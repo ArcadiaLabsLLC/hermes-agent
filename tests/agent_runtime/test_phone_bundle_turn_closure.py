@@ -16,7 +16,8 @@ switched-off modules it ships anyway, the forced sibling tree) — what ``bundle
 lays out — and each check is judged against it.
 
 Killing mutations (applied, red recorded, reverted — see the commit message):
-* drop ``build_turn_parser``'s import and hand-in from ``EmbeddedServe`` → the turn case reddens
+* drop ``hermes_cli.harness_parts.chat_turn_argv`` from ``bundled-phone.yaml``'s roots (the host's entry
+  hands ``EmbeddedServe`` its ``serve_harness()``, so the serve no longer imports it) → the turn case reddens
   (``hermes_cli.harness_parts.chat_turn_argv`` is no longer in the bundle);
 * ``start_serve_work_engine`` back to ``shipped("agent_runtime.work.boards.batch")`` → the work-engine case reddens.
 * drop ``"tools.connectors"`` from ``scripts/bundles/closure_tables.py::FACADE_TABLES`` → the tool-call

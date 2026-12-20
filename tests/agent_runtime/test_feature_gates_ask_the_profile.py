@@ -178,11 +178,11 @@ def test_a_developer_serve_start_builds_every_step(monkeypatch):
 
 
 def test_a_phone_registers_no_verb_of_a_feature_its_profile_switches_off(monkeypatch, phone):
-    from agent_runtime.serve.rpc.serve_rpc import method_manifest, registry
+    from agent_runtime.serve.rpc.serve_rpc import lazy_families, method_manifest, registry
 
     monkeypatch.setattr(registry, "_METHODS", {})
-    for ensure in (registry._ensure_local_llama_methods, registry._ensure_work_methods,
-                   registry._ensure_batch_methods, registry._ensure_messaging_methods):
+    for ensure in (lazy_families.ensure_local_llama_methods, lazy_families.ensure_work_methods,
+                   lazy_families.ensure_batch_methods, lazy_families.ensure_messaging_methods):
         ensure()
     assert registry._METHODS == {}
     manifest = method_manifest.manifest()
@@ -190,7 +190,7 @@ def test_a_phone_registers_no_verb_of_a_feature_its_profile_switches_off(monkeyp
                  "runtime.work.unlink_board", "runtime.work.copy_spec", "runtime.operator.conversation.targets"):
         assert name not in manifest["methods"] and name not in manifest["params"]
     monkeypatch.setattr(installed_profile, "PHONE_PLATFORMS", frozenset({"android", "ios"}))  # positive control
-    registry._ensure_work_methods()
+    lazy_families.ensure_work_methods()
     assert "runtime.work.capabilities" in registry._METHODS
     assert "runtime.operator.conversation.targets" in registry._METHODS
 

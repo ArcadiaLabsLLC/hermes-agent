@@ -111,6 +111,7 @@ packaging:
     - ios_arm64
   roots:
     - hermes_cli.harness_parts.serve.in_memory   # the embedded entry: the serve loop over the in-memory pipe
+    - hermes_cli.harness_parts.chat_turn_argv     # what the host's entry hands EmbeddedServe (serve_harness): the turn verbs, error envelope, door binding
     - agent_runtime.serve.rpc.serve_rpc                     # the runtime.* method lane
     - run_agent                                   # the core agent loop (upstream's own)
     - model_tools

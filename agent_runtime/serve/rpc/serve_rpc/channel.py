@@ -27,7 +27,7 @@ from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext, err, ok
 import agent_runtime.serve.rpc.serve_rpc.caller_scope as caller_scope
 from agent_runtime.serve.rpc.serve_rpc.chat_refusals import chat_turn_refused, open_chat_refused
-from agent_runtime.serve.rpc.serve_rpc.registry import method
+from agent_runtime.serve.rpc.serve_rpc.registry import method, publish_params
 
 __layer__ = "lanes"
 
@@ -37,6 +37,7 @@ __all__ = ["CHANNEL_MESSAGE_METHOD_PARAMS", "_runtime_channel_message"]
 CHANNEL_MESSAGE_METHOD_PARAMS: tuple[str, ...] = (
     "channel_key", "correlation_id", "persona_instance_id", "sender", "text", "turn_request_id",
 )
+publish_params({"runtime.channel.message": CHANNEL_MESSAGE_METHOD_PARAMS})
 _CHANNEL_KEY_LIMIT = 200
 _SENDER_LIMIT = 80
 

@@ -1,5 +1,6 @@
-"""The argv lane: one request's record, and :class:`ArgvLane` — the harness parser tree its
-serve was handed and ``dispatch`` with its three typed exits (RL-24).
+"""The argv lane: one request's record, :class:`ServeHarness` — what the entry that starts a serve
+lends it from the command line — and :class:`ArgvLane`, the harness parser tree its serve was handed
+and ``dispatch`` with its three typed exits (RL-24).
 """
 
 from __future__ import annotations
@@ -7,6 +8,7 @@ from __future__ import annotations
 import argparse
 import threading
 import time
+from dataclasses import dataclass
 from agent.interrupt_scope import InterruptScope
 from typing import Any, Callable
 
@@ -23,6 +25,7 @@ __all__ = [
     "ArgvRootUnsupported",
     "HandlerExit",
     "HarnessParserUnbound",
+    "ServeHarness",
     "_ArgvRequest",
     "_clean_argv_root",
     "_system_exit_code",
@@ -207,35 +210,54 @@ class ArgvRootUnsupported(SystemExit):
         self.root = root
 
 
-class ArgvLane:
-    """One serve's argv lane: the harness parser tree its entry handed in, and ``dispatch``.
+@dataclass(frozen=True, slots=True)
+class ServeHarness:
+    """What the entry that starts a serve lends it from the command line, so the serve imports no part
+    of the CLI.
 
-    The entry that starts the serve owns the tree: the desktop ``serve`` trampoline hands in the
-    whole ``hermes harness`` tree (``serve_verbs._cmd_serve_trampoline`` → ``_cmd_serve``), the
-    phone's :class:`~hermes_cli.harness_parts.serve.in_memory.EmbeddedServe` the two chat-turn verbs
-    (``chat_turn_argv.build_turn_parser``). So this package never imports the parser package (which
-    imports every verb family), and two serves in one process each parse with their own tree.
+    ``add_tree`` adds the ``harness`` parser tree to a subparsers action (the desktop ``serve``
+    trampoline's whole tree, the phone's two chat-turn verbs); ``render_error`` turns an exception a
+    handler raised into the harness error envelope and its exit code (``errors.emit_harness_error``);
+    ``bind_doors`` binds the CLI's handlers the mission-chat door runs, before any request can run a
+    turn (``mission_chat_door_binding.bind_mission_chat_door``, ruling Q10). Built by
+    ``chat_turn_argv.serve_harness``.
     """
 
-    __slots__ = ("_add_tree",)
+    add_tree: Callable[[Any], None]
+    render_error: Callable[..., int]
+    bind_doors: Callable[[], None]
 
-    def __init__(self, add_tree: Callable[[Any], None] | None) -> None:
-        #: Adds the ``harness`` tree to a subparsers action; ``None``: no tree was handed in.
-        self._add_tree = add_tree
+
+class ArgvLane:
+    """One serve's argv lane: the harness its entry handed in, and ``dispatch``.
+
+    The entry that starts the serve owns the harness: the desktop ``serve`` trampoline hands in the
+    whole ``hermes harness`` tree (``serve_verbs._cmd_serve_trampoline`` → ``_cmd_serve``), the
+    phone's entry the two chat-turn verbs (``chat_turn_argv.serve_harness()``, handed to
+    :class:`~hermes_cli.harness_parts.serve.in_memory.EmbeddedServe`). So this package never imports
+    the parser package (which imports every verb family) or the CLI's error envelope, and two serves in
+    one process each parse with their own tree.
+    """
+
+    __slots__ = ("_harness",)
+
+    def __init__(self, harness: ServeHarness | None) -> None:
+        #: The entry's harness; ``None``: none was handed in.
+        self._harness = harness
 
     def parser(self) -> argparse.ArgumentParser:
         """A fresh top-level parser holding only the harness tree. Built per
         request: cheap next to any handler, and avoids sharing one parser
         across pool threads."""
 
-        if self._add_tree is None:
+        if self._harness is None:
             raise HarnessParserUnbound(
                 "the serve argv lane has no harness parser; the serve trampoline (desktop) or "
-                "EmbeddedServe (phone) hands its tree to the serve (harness_parser=)"
+                "the phone's entry hands its harness to the serve (harness=)"
             )
         parser = argparse.ArgumentParser(prog="hermes")
         subparsers = parser.add_subparsers(dest="command")
-        self._add_tree(subparsers)
+        self._harness.add_tree(subparsers)
         return parser
 
     def dispatch(self, argv: list[str]) -> int:
@@ -248,8 +270,6 @@ class ArgvLane:
         ``argv_parse_failed``, unchanged — and :class:`HandlerExit` from the
         handler. Only the middle one means "nothing ran".
         """
-        from hermes_cli.harness_parts.errors import emit_harness_error
-
         root = argv[0] if argv else ""
         if root != ARGV_ROOT:
             raise ArgvRootUnsupported(str(root))
@@ -269,5 +289,5 @@ class ArgvLane:
         except SystemExit as exc:
             raise HandlerExit(_system_exit_code(exc)) from exc
         except BaseException as exc:  # mirror hermes_cli.main harness dispatch
-            return emit_harness_error(exc, args=args)
+            return self._harness.render_error(exc, args=args)
         return code if isinstance(code, int) else 0

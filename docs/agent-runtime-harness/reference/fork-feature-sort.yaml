@@ -2311,6 +2311,7 @@ sorts:
       - agent_runtime/serve/rpc/serve_rpc/home.py
       - agent_runtime/serve/rpc/serve_rpc/instance_history.py
       - agent_runtime/serve/rpc/serve_rpc/lens.py
+      - agent_runtime/serve/rpc/serve_rpc/lazy_families.py
       - agent_runtime/serve/rpc/serve_rpc/lens_recipes.py
       - agent_runtime/serve/rpc/serve_rpc/level.py
       - agent_runtime/serve/rpc/serve_rpc/list_watch.py

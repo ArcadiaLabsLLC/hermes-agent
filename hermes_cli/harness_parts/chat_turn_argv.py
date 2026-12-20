@@ -2,12 +2,12 @@
 
 A chat turn reaches its handler as argv (``runtime.chat.message`` / ``runtime.chat.steer`` →
 ``harness mission-chat message|steer`` → the serve's argv lane, ``serve.argv_lane.ArgvLane``).
-The argv lane parses with the tree its serve's entry handed in (``harness_parser=``): a desktop serve
+The argv lane parses with the tree its serve's entry handed in (``harness=``, :func:`serve_harness`): a desktop serve
 gets the whole ``hermes harness`` tree from its ``serve`` trampoline. The embedded serve (the phone entry,
 ``serve.in_memory.EmbeddedServe``) has no trampoline, and the whole tree is not a phone's: building it
 imports every verb family's wiring and names every handler module, which the phone bundle's closure
-would then have to ship (RT-PHONE-TURN-NEEDS-THE-HARNESS-PARSER). So the embedded serve hands in
-:func:`build_turn_parser`: ``harness mission-chat message`` and ``steer``, with the SAME arguments the
+would then have to ship (RT-PHONE-TURN-NEEDS-THE-HARNESS-PARSER). So the phone's entry hands its embedded
+serve :func:`serve_harness` over :func:`build_turn_parser`: ``harness mission-chat message`` and ``steer``, with the SAME arguments the
 full tree gives them — both trees take them from :func:`add_mission_chat_message_args` and
 :func:`add_mission_chat_steer_args` (``parser/persona.py`` is the full tree's caller), so one grammar
 cannot drift into two.
@@ -29,7 +29,7 @@ from typing import Any
 
 __layer__ = "lanes"
 
-__all__ = ["add_mission_chat_message_args", "add_mission_chat_steer_args", "build_turn_parser"]
+__all__ = ["add_mission_chat_message_args", "add_mission_chat_steer_args", "build_turn_parser", "serve_harness"]
 
 
 def add_mission_chat_message_args(parser: argparse.ArgumentParser) -> None:
@@ -160,3 +160,17 @@ def build_turn_parser(parent_subparsers: Any) -> None:
     steer = verbs.add_parser("steer", help="Steer an active streamed Mission Control chat turn")
     add_mission_chat_steer_args(steer)
     steer.set_defaults(func=_mission_chat_steer)
+
+
+def serve_harness(add_tree: Any = build_turn_parser) -> Any:
+    """What a serve's entry lends it from the command line (``serve.argv_lane.ServeHarness``): *add_tree*
+    (the phone's two turn verbs by default; the desktop ``serve`` trampoline passes the whole tree), the
+    harness error envelope (``errors.emit_harness_error``) and the mission-chat door binding
+    (``mission_chat_door_binding.bind_mission_chat_door``). The phone's entry hands
+    ``EmbeddedServe(harness=serve_harness())``; the serve imports none of these itself."""
+
+    from hermes_cli.harness_parts.errors import emit_harness_error
+    from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
+    from hermes_cli.harness_parts.serve import ServeHarness
+
+    return ServeHarness(add_tree=add_tree, render_error=emit_harness_error, bind_doors=bind_mission_chat_door)

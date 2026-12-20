@@ -14,6 +14,7 @@ import threading
 
 from hermes_cli.harness_parts.serve import serve_loop
 from hermes_cli.harness_parts.serve import in_memory
+from hermes_cli.harness_parts.chat_turn_argv import serve_harness
 
 SHUTDOWN = json.dumps({"op": "shutdown"}) + "\n"
 
@@ -51,11 +52,11 @@ def test_serve_start_runs_the_reconcile_once_after_ready_off_the_boot_thread(mon
 def test_the_embedded_serve_turns_the_reconcile_on_and_a_caller_can_replace_it():
     """The phone's entry. Killing mutation: drop ``default_model_reconcile`` from
     ``EmbeddedServe``'s default options -> the phone never reconciles, red."""
-    assert in_memory.EmbeddedServe(lambda _line: None)._options["default_model_reconcile"] is (
+    assert in_memory.EmbeddedServe(lambda _line: None, harness=serve_harness())._options["default_model_reconcile"] is (
         in_memory._reconcile_default_model)
 
     def own():
         return None
 
-    assert in_memory.EmbeddedServe(lambda _line: None, default_model_reconcile=own)._options[
+    assert in_memory.EmbeddedServe(lambda _line: None, harness=serve_harness(), default_model_reconcile=own)._options[
         "default_model_reconcile"] is own

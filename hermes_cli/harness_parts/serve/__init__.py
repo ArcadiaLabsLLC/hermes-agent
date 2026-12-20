@@ -7,9 +7,10 @@ Entry points (what calls in):
   so no other verb pays serve's import).
 * ``session.serve_loop`` — the dispatch loop over explicit streams; every serve test
   and the two field tools drive it directly.
-* ``argv_lane.ArgvLane`` — one argv request through the harness parser tree the
-  serve's entry hands in (``harness_parser=``: the ``serve`` trampoline, the phone's
-  ``EmbeddedServe``), so no part of this package imports the parser package.
+* ``argv_lane.ArgvLane`` / ``argv_lane.ServeHarness`` — one argv request through the harness the
+  serve's entry hands in (``harness=``: the ``serve`` trampoline, the phone's entry through
+  ``EmbeddedServe``; its parser tree, error envelope and mission-chat door binding), so no part of
+  this package imports the parser package, the error envelope or the door binding.
 * ``frames.current_serve_request_id`` — read by the harness verbs to learn the
   request they run under.
 * ``queued_turn_origin.serve_turn_request`` — the ``TurnRequest`` a harness verb
@@ -152,6 +153,7 @@ from hermes_cli.harness_parts.serve.argv_lane import (
     ArgvLane,
     ArgvRootUnsupported,
     HandlerExit,
+    ServeHarness,
 )
 from hermes_cli.harness_parts.serve.gateway_listener import (
     GATEWAY_OUTCOME_SOCKET_UNAVAILABLE,
@@ -230,6 +232,7 @@ __all__ = [
     "HandlerExit",
     "InMemoryPipe",
     "MessageHandling",
+    "ServeHarness",
     "ServeSession",
     "ServeShell",
     "SubscriptionLanes",

@@ -103,13 +103,7 @@
   "agent_runtime/chats/sessions/conversations|worker_app_functions.py|worker_permissions.py": 2,
   "agent_runtime/chats/sessions/conversations|worker_permissions.py|worker_app_functions.py": 1,
   "agent_runtime/running_work/dispatch/agent_chat_dispatch|cancel_watch.py|local.py": 2,
-  "agent_runtime/running_work/dispatch/agent_chat_dispatch|local.py|cancel_watch.py": 2,
-  "hermes_cli/harness_parts|chat_turn_argv.py|persona/": 1,
-  "hermes_cli/harness_parts|chat_turn_argv.py|serve/": 1,
-  "hermes_cli/harness_parts|mission_chat_door_binding.py|persona/": 1,
-  "hermes_cli/harness_parts|persona/|serve/": 3,
-  "hermes_cli/harness_parts|serve/|chat_turn_argv.py": 1,
-  "hermes_cli/harness_parts|serve/|mission_chat_door_binding.py": 1
+  "agent_runtime/running_work/dispatch/agent_chat_dispatch|local.py|cancel_watch.py": 2
  },
  "layers": [
   "models",

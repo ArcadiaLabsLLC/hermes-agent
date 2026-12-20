@@ -5,8 +5,9 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any, Callable
+from typing import Any
 
+from hermes_cli.harness_parts.serve.argv_lane import ServeHarness
 from hermes_cli.harness_parts.serve.constants import (
     DEFAULT_POOL_SIZE,
 )
@@ -133,10 +134,10 @@ def _process_chat_scope() -> Any:
         return None
 
 
-def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> int:
-    """``hermes harness serve``. *harness_parser* is the harness's parser-tree
-    builder, handed to this serve's argv lane (the parser's ``serve`` trampoline passes
-    it, so this package never imports the parser package)."""
+def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
+    """``hermes harness serve``. *harness* is what the CLI lends the serve: the harness's parser tree,
+    its error envelope and the mission-chat door binding (the parser's ``serve`` trampoline builds it
+    with ``chat_turn_argv.serve_harness``, so this package imports none of them)."""
 
     # Started before anything else this command does: everything from process
     # creation up to here is the interpreter + hermes import tax, and it is the
@@ -198,7 +199,7 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
             writer,
             pool_size=getattr(args, "pool_size", DEFAULT_POOL_SIZE)
             or DEFAULT_POOL_SIZE,
-            harness_parser=harness_parser,
+            harness=harness,
             boot_timeline=timeline,
             # The production wiring for the warmups, first on one thread. Injected
             # here rather than hardcoded in the loop (EG-3.2): it is policy, and a

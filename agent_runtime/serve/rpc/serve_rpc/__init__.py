@@ -157,6 +157,8 @@ Lanes:
   source catching up.
 - ``discussion``: ``runtime.discussion.*``: the discussions feature's calls and its change feed.
 - ``messaging``: ``runtime.messaging.*``: the messaging bridge's status, its subscription and the messaging verbs.
+- ``lazy_families``: registers the families that load on first ask, where the profile ships them (local LLM,
+  discussions, Work tasks, batch, messaging).
 
 Each verb family registers its handlers on import; the family import below is
 in the original definition order, so ``method_names()`` and ``manifest()`` are
@@ -236,6 +238,7 @@ from agent_runtime.serve.rpc.serve_rpc import (
     list_watch,
     prompt_reads,
     workspace_reads,
+    lazy_families,
 )
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
     DEFERRED,

@@ -22,7 +22,7 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
     err,
     ok,
 )
-from agent_runtime.serve.rpc.serve_rpc.registry import method, method_tier
+from agent_runtime.serve.rpc.serve_rpc.registry import method, method_tier, publish_params
 from agent_runtime.serve.rpc.serve_rpc.params import (
     ParamRefused,
     _correlation_id_param,
@@ -382,6 +382,7 @@ MEDIA_METHOD_PARAMS = {
     "runtime.media.index": ("client_scope", "correlation_id"),
     "runtime.media.get": ("client_scope", "correlation_id", "handle", "resource_id"),
 }
+publish_params(MEDIA_METHOD_PARAMS)
 
 
 @method(CONTEXT_FILE_WRITE_METHOD, tier=TIER_CONSOLE)

@@ -1,6 +1,7 @@
 """The lazy verb families are ONE table that the manifest and the dispatcher both read.
 
-``registry._LAZY_FAMILIES`` is the list; ``method_names()`` and
+``registry._LAZY_FAMILIES`` is the list, filled by ``lazy_families`` when the method lane's door loads;
+``method_names()`` and
 ``dispatch.handle_request`` reach it only through ``ensure_lazy_families``. A
 family appended to the table must be visible to BOTH readers without either
 being edited (RT-RPC-LAZY-FAMILY-TABLE).
@@ -9,7 +10,7 @@ being edited (RT-RPC-LAZY-FAMILY-TABLE).
 from __future__ import annotations
 
 from agent_runtime.vocabulary import TIER_READ
-from agent_runtime.serve.rpc.serve_rpc import dispatch, registry
+from agent_runtime.serve.rpc.serve_rpc import dispatch, lazy_families, registry
 from agent_runtime.serve import ok
 
 
@@ -21,7 +22,7 @@ def _install_fake_family(monkeypatch):
         if _NAME not in registry._METHODS:
             registry.method(_NAME, TIER_READ)(lambda rid, params, ctx: ok(rid, {"pong": True}))
 
-    monkeypatch.setattr(registry, "_LAZY_FAMILIES", registry._LAZY_FAMILIES + (_ensure_fake,))
+    monkeypatch.setattr(registry, "_LAZY_FAMILIES", [*registry._LAZY_FAMILIES, _ensure_fake])
     monkeypatch.delitem(registry._METHODS, _NAME, raising=False)
     monkeypatch.delitem(registry._METHOD_TIERS, _NAME, raising=False)
 
@@ -43,7 +44,7 @@ def test_a_table_row_reaches_the_dispatcher(monkeypatch):
 
 def test_every_ensure_function_is_a_table_row():
     ensures = {
-        name for name in vars(registry)
-        if name.startswith("_ensure_") and name.endswith("_methods")
+        name for name in vars(lazy_families)
+        if name.startswith("ensure_") and name.endswith("_methods")
     }
     assert ensures == {fn.__name__ for fn in registry._LAZY_FAMILIES}

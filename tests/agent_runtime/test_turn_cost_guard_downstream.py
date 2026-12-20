@@ -225,6 +225,7 @@ class _Serve:
 
     def __init__(self, monkeypatch, capsys) -> None:
         from hermes_cli.harness_parts.parser import build_parser
+        from hermes_cli.harness_parts.chat_turn_argv import serve_harness
         from hermes_cli.harness_parts.serve.argv_lane import ArgvLane
         from hermes_cli.harness_parts.serve.request_pool import RequestPool
         from tools import skills_tool
@@ -252,7 +253,7 @@ class _Serve:
                 self.handlers.setdefault(message_id, []).append(threading.current_thread().name)
                 if message_id == f"m-{TWIN_TURN}" and len(self.handlers[message_id]) == 1:
                     self._present_twin(argv)
-            return ArgvLane(build_parser).dispatch(argv)
+            return ArgvLane(serve_harness(build_parser)).dispatch(argv)
 
         self.pool = RequestPool(RIDERS)
         self.session, self.frames = _session(dispatch, self.pool)

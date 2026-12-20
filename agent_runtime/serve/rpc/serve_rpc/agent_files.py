@@ -51,7 +51,7 @@ from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reade
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, defer_or_inline, err, ok,
 )
-from agent_runtime.serve.rpc.serve_rpc.registry import method
+from agent_runtime.serve.rpc.serve_rpc.registry import method, publish_params
 
 __layer__ = "lanes"
 
@@ -84,6 +84,7 @@ AGENT_FILES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     VIRTUAL_METHOD: ("client_scope", "verb", "args"),
     VIRTUAL_WRITE_METHOD: ("client_scope", "verb", "args"),
 }
+publish_params(AGENT_FILES_METHOD_PARAMS)
 
 _CODES = {"not_found": ERR_NOT_FOUND, "invalid_path": ERR_INVALID_PARAMS, "bad_argument": ERR_INVALID_PARAMS}
 _ID_LIMIT = 256

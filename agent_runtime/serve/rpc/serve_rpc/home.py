@@ -12,7 +12,7 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_INVALID_PARAMS, RpcContext, err, ok
-from agent_runtime.serve.rpc.serve_rpc.registry import method
+from agent_runtime.serve.rpc.serve_rpc.registry import method, publish_params
 
 __layer__ = "lanes"
 
@@ -21,6 +21,7 @@ __all__ = ["_runtime_home_next_chat_ensure", "_runtime_home_next_chat_get"]
 #: The keys each verb honours (published in the manifest's ``params`` block).
 ENSURE_PARAMS = ("persona_id", "persona_instance_id", "client_scope", "install_id", "requested_by")
 GET_PARAMS = ("client_scope", "install_id")
+publish_params({"runtime.home.next_chat.ensure": ENSURE_PARAMS, "runtime.home.next_chat.get": GET_PARAMS})
 
 
 @method("runtime.home.next_chat.ensure", tier=TIER_CONSOLE)
