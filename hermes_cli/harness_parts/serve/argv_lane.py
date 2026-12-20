@@ -1,5 +1,5 @@
-"""The argv lane: one request's record, the harness parser, and ``dispatch_argv`` with
-its three typed exits (RL-24).
+"""The argv lane: one request's record, and :class:`ArgvLane` — the harness parser tree its
+serve was handed and ``dispatch`` with its three typed exits (RL-24).
 """
 
 from __future__ import annotations
@@ -19,16 +19,13 @@ __layer__ = "lanes"
 
 __all__ = [
     "ARGV_ROOT",
+    "ArgvLane",
     "ArgvRootUnsupported",
     "HandlerExit",
     "HarnessParserUnbound",
     "_ArgvRequest",
-    "_build_harness_parser",
     "_clean_argv_root",
     "_system_exit_code",
-    "bind_harness_parser",
-    "dispatch_argv",
-    "harness_parser_bound",
 ]
 
 
@@ -121,45 +118,8 @@ class _ArgvRequest:
         self.accepted: Any = None
 
 
-#: The harness parser tree's builder (``harness_parts.parser.build_parser``),
-#: BOUND by the parser's ``serve`` trampoline (``parser.machine._cmd_serve_trampoline``)
-#: before a serve runs, so this package never imports the parser package (which
-#: imports every verb family): the lane only borrows the tree per request.
-_harness_parser_builder: Callable[[Any], None] | None = None
-
-
 class HarnessParserUnbound(RuntimeError):
-    """``dispatch_argv`` ran before anything bound the harness parser."""
-
-
-def bind_harness_parser(build_parser: Callable[[Any], None]) -> None:
-    """Bind the function that adds the ``harness`` tree to a subparsers action."""
-
-    global _harness_parser_builder
-    _harness_parser_builder = build_parser
-
-
-def harness_parser_bound() -> bool:
-    """Whether a parser tree is bound: the embedded entry binds its own only when none is."""
-
-    return _harness_parser_builder is not None
-
-
-def _build_harness_parser() -> argparse.ArgumentParser:
-    """A fresh top-level parser holding only the harness tree. Built per
-    request: cheap next to any handler, and avoids sharing one parser
-    across pool threads."""
-
-    builder = _harness_parser_builder
-    if builder is None:
-        raise HarnessParserUnbound(
-            "the serve argv lane has no harness parser; the serve trampoline (desktop) or "
-            "EmbeddedServe.start (phone) binds it (bind_harness_parser) before serving"
-        )
-    parser = argparse.ArgumentParser(prog="hermes")
-    subparsers = parser.add_subparsers(dest="command")
-    builder(subparsers)
-    return parser
+    """An argv request reached a lane whose serve was handed no harness parser tree."""
 
 
 def _system_exit_code(exc: SystemExit) -> int:
@@ -177,7 +137,7 @@ def _system_exit_code(exc: SystemExit) -> int:
     return 0 if raw is None else 2
 
 
-#: The ONE argv root this lane owns. ``_build_harness_parser`` builds the
+#: The ONE argv root this lane owns. ``ArgvLane.parser`` builds the
 #: harness tree and nothing else, so every other root — ``profile``, ``agent``,
 #: ``gateway`` — reaches the parser only to be rejected by it (RL-24/R-C11).
 ARGV_ROOT = "harness"
@@ -208,7 +168,7 @@ class HandlerExit(SystemExit):
     answers it with its own terminal frame.
 
     A ``SystemExit`` subclass on purpose: every other caller of
-    :func:`dispatch_argv` — ``hermes_cli.main``, the test harness CLI — keeps
+    :meth:`ArgvLane.dispatch` — ``hermes_cli.main``, the test harness CLI — keeps
     the exact process behaviour it had, because to a plain ``except SystemExit``
     this IS one.
     """
@@ -237,36 +197,67 @@ class ArgvRootUnsupported(SystemExit):
         self.root = root
 
 
-def dispatch_argv(argv: list[str]) -> int:
-    """Parse and run one request exactly as ``hermes <argv…>`` would,
-    including the harness error-envelope contract.
+class ArgvLane:
+    """One serve's argv lane: the harness parser tree its entry handed in, and ``dispatch``.
 
-    Three ways out, and they are deliberately three different exceptions
-    (RL-24): :class:`ArgvRootUnsupported` before anything is built, a bare
-    ``SystemExit`` from ``parse_args`` — which the loop maps to
-    ``argv_parse_failed``, unchanged — and :class:`HandlerExit` from the
-    handler. Only the middle one means "nothing ran".
+    The entry that starts the serve owns the tree: the desktop ``serve`` trampoline hands in the
+    whole ``hermes harness`` tree (``parser.machine._cmd_serve_trampoline`` → ``_cmd_serve``), the
+    phone's :class:`~hermes_cli.harness_parts.serve.in_memory.EmbeddedServe` the two chat-turn verbs
+    (``chat_turn_argv.build_turn_parser``). So this package never imports the parser package (which
+    imports every verb family), and two serves in one process each parse with their own tree.
     """
-    from hermes_cli.harness_parts.errors import emit_harness_error
 
-    root = argv[0] if argv else ""
-    if root != ARGV_ROOT:
-        raise ArgvRootUnsupported(str(root))
+    __slots__ = ("_add_tree",)
 
-    # Everything from here to ``func`` is the PARSER's. A ``SystemExit`` out of
-    # either ``parse_args`` call — a usage error, or the ``--help`` exit-0 for a
-    # root verb with no handler — propagates as itself and is the only thing the
-    # loop is allowed to call a parse failure.
-    parser = _build_harness_parser()
-    args = parser.parse_args(argv)
-    func = getattr(args, "func", None)
-    if func is None:
-        parser.parse_args([*argv, "--help"])  # exits 0 after printing help
-        return 0
-    try:
-        code = func(args)
-    except SystemExit as exc:
-        raise HandlerExit(_system_exit_code(exc)) from exc
-    except BaseException as exc:  # mirror hermes_cli.main harness dispatch
-        return emit_harness_error(exc, args=args)
-    return code if isinstance(code, int) else 0
+    def __init__(self, add_tree: Callable[[Any], None] | None) -> None:
+        #: Adds the ``harness`` tree to a subparsers action; ``None``: no tree was handed in.
+        self._add_tree = add_tree
+
+    def parser(self) -> argparse.ArgumentParser:
+        """A fresh top-level parser holding only the harness tree. Built per
+        request: cheap next to any handler, and avoids sharing one parser
+        across pool threads."""
+
+        if self._add_tree is None:
+            raise HarnessParserUnbound(
+                "the serve argv lane has no harness parser; the serve trampoline (desktop) or "
+                "EmbeddedServe (phone) hands its tree to the serve (harness_parser=)"
+            )
+        parser = argparse.ArgumentParser(prog="hermes")
+        subparsers = parser.add_subparsers(dest="command")
+        self._add_tree(subparsers)
+        return parser
+
+    def dispatch(self, argv: list[str]) -> int:
+        """Parse and run one request exactly as ``hermes <argv…>`` would,
+        including the harness error-envelope contract.
+
+        Three ways out, and they are deliberately three different exceptions
+        (RL-24): :class:`ArgvRootUnsupported` before anything is built, a bare
+        ``SystemExit`` from ``parse_args`` — which the loop maps to
+        ``argv_parse_failed``, unchanged — and :class:`HandlerExit` from the
+        handler. Only the middle one means "nothing ran".
+        """
+        from hermes_cli.harness_parts.errors import emit_harness_error
+
+        root = argv[0] if argv else ""
+        if root != ARGV_ROOT:
+            raise ArgvRootUnsupported(str(root))
+
+        # Everything from here to ``func`` is the PARSER's. A ``SystemExit`` out of
+        # either ``parse_args`` call — a usage error, or the ``--help`` exit-0 for a
+        # root verb with no handler — propagates as itself and is the only thing the
+        # loop is allowed to call a parse failure.
+        parser = self.parser()
+        args = parser.parse_args(argv)
+        func = getattr(args, "func", None)
+        if func is None:
+            parser.parse_args([*argv, "--help"])  # exits 0 after printing help
+            return 0
+        try:
+            code = func(args)
+        except SystemExit as exc:
+            raise HandlerExit(_system_exit_code(exc)) from exc
+        except BaseException as exc:  # mirror hermes_cli.main harness dispatch
+            return emit_harness_error(exc, args=args)
+        return code if isinstance(code, int) else 0

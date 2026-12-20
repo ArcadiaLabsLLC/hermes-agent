@@ -73,20 +73,30 @@ def _sever_worktree_reparse_points(worktree: Path) -> int:
             continue
         for entry in entries:
             try:
-                if _entry_is_reparse_point(entry):
-                    if _remove_link_entry(entry.path):
-                        severed += 1
-                    else:
-                        _log_worktree_event(
-                            "worktree_link_sever_failed",
-                            {"worktree": str(worktree), "link": entry.name},
-                        )
-                    continue
-                if entry.is_dir(follow_symlinks=False) and entry.name != ".git":
-                    stack.append(Path(entry.path))
+                cut, child = _sever_or_descend(entry, worktree)
             except OSError:
                 continue
+            severed += cut
+            if child is not None:
+                stack.append(child)
     return severed
+
+
+def _sever_or_descend(entry: os.DirEntry, worktree: Path) -> tuple[int, Path | None]:
+    """One scanned entry: a link is severed (``1`` when it went, never followed);
+    a real directory other than ``.git`` comes back to be walked next."""
+
+    if _entry_is_reparse_point(entry):
+        if _remove_link_entry(entry.path):
+            return 1, None
+        _log_worktree_event(
+            "worktree_link_sever_failed",
+            {"worktree": str(worktree), "link": entry.name},
+        )
+        return 0, None
+    if entry.is_dir(follow_symlinks=False) and entry.name != ".git":
+        return 0, Path(entry.path)
+    return 0, None
 
 
 def _entry_is_reparse_point(entry: os.DirEntry) -> bool:

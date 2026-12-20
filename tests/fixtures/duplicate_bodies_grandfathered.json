@@ -2,10 +2,5 @@
  "body_groups": [
  ],
  "name_groups": [
-  "_correlation_id: agent_runtime/agents/create/agent_retire.py, agent_runtime/serve/rpc/serve_rpc/chat_send_params.py",
-  "_decode: agent_runtime/devices/gateway_identity.py, agent_runtime/devices/media_proxy.py",
-  "_resolve: agent_runtime/install_roots/process_stamp.py, scripts/doc_cite_report.py",
-  "_safe_text: agent_runtime/agents/identity/persona_templates/rows.py, agent_runtime/store/event_summary.py",
-  "_walk: agent_runtime/providers/local_llama/engine.py, scripts/dump_cli_contract.py"
  ]
 }

@@ -255,10 +255,10 @@ def _ask(connection: Any, handle: str) -> bytes | MediaRefusal:
         if "result" not in frame:
             continue
         result = frame.get("result") or {}
-        return _decode(result)
+        return _media_bytes_from_result(result)
 
 
-def _decode(result: dict) -> bytes | MediaRefusal:
+def _media_bytes_from_result(result: dict) -> bytes | MediaRefusal:
     """A ``peer.media.get`` result's ``data`` field → bytes.
 
     The encoding is READ rather than assumed, for the reason

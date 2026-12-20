@@ -2,23 +2,8 @@
  "functions": [
   {
    "depth": 5,
-   "lines": 42,
-   "unit": "agent_runtime/store/events.py|_archived_event_slices"
-  },
-  {
-   "depth": 5,
    "lines": 32,
    "unit": "agent_runtime/skills/queued.py|_queue_lock"
-  },
-  {
-   "depth": 5,
-   "lines": 38,
-   "unit": "agent_runtime/chat_turn/engine/repo_context.py|_sever_worktree_reparse_points"
-  },
-  {
-   "depth": 5,
-   "lines": 84,
-   "unit": "scripts/doc_cite_report.py|run"
   }
  ],
  "max_depth": 4,

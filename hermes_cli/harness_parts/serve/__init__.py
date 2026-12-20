@@ -7,9 +7,9 @@ Entry points (what calls in):
   so no other verb pays serve's import).
 * ``session.serve_loop`` — the dispatch loop over explicit streams; every serve test
   and the two field tools drive it directly.
-* ``argv_lane.dispatch_argv`` — one argv request through the harness parser,
-  which the ``serve`` trampoline binds (``bind_harness_parser``) so no part of
-  this package imports the parser package.
+* ``argv_lane.ArgvLane`` — one argv request through the harness parser tree the
+  serve's entry hands in (``harness_parser=``: the ``serve`` trampoline, the phone's
+  ``EmbeddedServe``), so no part of this package imports the parser package.
 * ``frames.current_serve_request_id`` — read by the harness verbs to learn the
   request they run under.
 * ``queued_turn_origin.serve_turn_request`` — the ``TurnRequest`` a harness verb
@@ -44,7 +44,7 @@ Lanes:
   the embedded serve's shell.
 - ``daemon_shell``: the desktop serve's host shell: the pid registry, its sidecars, the git build stamp and the
   token (lazy; never imported by this package map).
-- ``argv_lane``: runs one argv request through the bound harness parser, with its three typed exits.
+- ``argv_lane``: runs one argv request through the harness parser its serve was handed, with its three typed exits.
 - ``gateway_listener``: describes the gateway setting on a serve that does not own the desktop socket.
 - ``boot``: one-time boot helpers: logging repoint, the boot fault seam, the runtime-state fingerprint, the
   prewarms and the skill install.
@@ -149,9 +149,9 @@ from hermes_cli.harness_parts.serve.drain import (
 )
 from hermes_cli.harness_parts.serve.argv_lane import (
     ARGV_ROOT,
+    ArgvLane,
     ArgvRootUnsupported,
     HandlerExit,
-    dispatch_argv,
 )
 from hermes_cli.harness_parts.serve.gateway_listener import (
     GATEWAY_OUTCOME_SOCKET_UNAVAILABLE,
@@ -220,6 +220,7 @@ __all__ = [
     "SERVE_SCHEMA_VERSION",
     "SIGNAL_END_REASONS",
     "SUBSCRIBE_LANES",
+    "ArgvLane",
     "ArgvLanes",
     "ArgvRootUnsupported",
     "DrainLane",
@@ -234,7 +235,6 @@ __all__ = [
     "SubscriptionLanes",
     "configure_app_folder",
     "current_serve_request_id",
-    "dispatch_argv",
     "gateway_block_when_no_listener",
     "gateway_listen_config",
     "install_harness_skills_at_boot",

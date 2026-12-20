@@ -644,6 +644,17 @@ class Finding:
         return f"{self.doc}:{self.doc_line}  {self.cite} -> {self.target}  names: {names}"
 
 
+#: The :class:`Walk` counters each non-failing verdict bumps. A refusal to judge
+#: (``PAST_END``, ``NO_SUBJECT``) is never counted as checked; ``FAILED`` is
+#: absent because it records a finding instead.
+_PASSING_VERDICT_COUNTERS: dict[str, tuple[str, ...]] = {
+    PAST_END: ("past_end",),
+    NO_SUBJECT: ("unchecked_no_subject",),
+    ADJACENT: ("checked", "adjacent"),
+    IN_SYMBOL: ("checked", "in_symbol"),
+}
+
+
 class Walk:
     def __init__(self) -> None:
         self.docs = 0
@@ -689,19 +700,12 @@ def _judge_one(
         targets[resolved] = Target(resolved)
     target = targets[resolved]
     outcome, present = verdict(lines, index, match, target, radius, ceiling)
-    if outcome == PAST_END:
-        result.past_end += 1
-        return
-    if outcome == NO_SUBJECT:
-        result.unchecked_no_subject += 1
+    counters = _PASSING_VERDICT_COUNTERS.get(outcome)
+    if counters is not None:
+        for counter in counters:
+            setattr(result, counter, getattr(result, counter) + 1)
         return
     result.checked += 1
-    if outcome == ADJACENT:
-        result.adjacent += 1
-        return
-    if outcome == IN_SYMBOL:
-        result.in_symbol += 1
-        return
     cite = f"{token}:{first_raw}" + (f"-{last_raw}" if last_raw else "")
     key = f"{doc}|{token}:{first_raw}"
     if key in seen_keys:

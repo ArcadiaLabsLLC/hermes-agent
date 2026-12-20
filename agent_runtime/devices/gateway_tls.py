@@ -226,7 +226,7 @@ def ensure_certificate(
         return existing
     if not existing.state.endswith(":absent"):
         # A certificate that EXISTS and will not parse is never overwritten, on
-        # the asymmetry ``gateway_identity._decode`` documents for the install
+        # the asymmetry ``gateway_identity._parse_identity_record`` documents for the install
         # record: those bytes may be the ones a paired device pinned, and
         # re-minting to make a boot look tidy destroys the only copy of the join
         # value. An operator reads the typed reason and decides.

@@ -46,17 +46,13 @@ _E2E_OWNS_THE_REGISTRY = "HERMES_E2E_WINDOWS_INSTALL"
 #: ``hermes_cli.fork_install.registry_write_fence.ENV_VAR``, spelled here so the plugin imports no Hermes package.
 CHILD_FENCE_ENV = "HERMES_REGISTRY_WRITE_FENCE"
 
-#: Every refused write as ``(test node id, event)``, for a reader who wants to know who tried.
-REFUSED: list[tuple[str, str]] = []
-
-
 def _refuse_registry_write(event: str, args: tuple) -> None:
     if event not in _WRITE_EVENTS or os.environ.get(_E2E_OWNS_THE_REGISTRY) == "1":
         return
-    REFUSED.append((os.environ.get("PYTEST_CURRENT_TEST", "?"), event))
+    # The refusal names who tried: the test running now.
     raise PermissionError(
-        f"test fence: {event} refused — no test writes the real Windows registry "
-        "(tests/_downstream/registry_write_fence.py)"
+        f"test fence: {event} refused in {os.environ.get('PYTEST_CURRENT_TEST', '?')} — no test writes "
+        "the real Windows registry (tests/_downstream/registry_write_fence.py)"
     )
 
 

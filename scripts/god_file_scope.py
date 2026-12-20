@@ -147,27 +147,28 @@ def vocabulary_strings(module: ast.Module) -> set[str]:
 
 # ── what a module binds ─────────────────────────────────────────────────────
 
-#: Modules whose bindings are being read right now: an import cycle stops here.
-_READING: set[str] = set()
+# Each binder gets ``reading``: the modules whose bindings THIS walk is reading right now (the
+# chain from the top-level :func:`module_bindings` ask down to ``path``), so an import cycle stops
+# there. It belongs to the walk, handed down, never shared between two asks.
 
 
-def _assign(root: Path, path: str, node: ast.Assign) -> dict[str, Binding]:
+def _assign(root: Path, path: str, node: ast.Assign, reading: frozenset[str]) -> dict[str, Binding]:
     if not is_str(node.value):
         return {}
     return {t.id: ("str", node.value.value, module_name(path)) for t in node.targets if isinstance(t, ast.Name)}
 
 
-def _ann_assign(root: Path, path: str, node: ast.AnnAssign) -> dict[str, Binding]:
+def _ann_assign(root: Path, path: str, node: ast.AnnAssign, reading: frozenset[str]) -> dict[str, Binding]:
     if not (isinstance(node.target, ast.Name) and is_str(node.value)):
         return {}
     return {node.target.id: ("str", node.value.value, module_name(path))}
 
 
-def _class(root: Path, path: str, node: ast.ClassDef) -> dict[str, Binding]:
+def _class(root: Path, path: str, node: ast.ClassDef, reading: frozenset[str]) -> dict[str, Binding]:
     return {node.name: ("enum", "", module_name(path))} if _base_names(node) & _ENUM_BASES else {}
 
 
-def _import(root: Path, path: str, node: ast.Import) -> dict[str, Binding]:
+def _import(root: Path, path: str, node: ast.Import, reading: frozenset[str]) -> dict[str, Binding]:
     """``import a.b as m`` binds ``m`` to a module (an un-aliased dotted import binds no short name)."""
     return {
         alias.asname: ("module", "", alias.name)
@@ -176,30 +177,30 @@ def _import(root: Path, path: str, node: ast.Import) -> dict[str, Binding]:
     }
 
 
-def _import_from(root: Path, path: str, node: ast.ImportFrom) -> dict[str, Binding]:
+def _import_from(root: Path, path: str, node: ast.ImportFrom, reading: frozenset[str]) -> dict[str, Binding]:
     base = resolve_from(path, node)
     origin = module_path(root, base) if base else None
     out: dict[str, Binding] = {}
     for alias in node.names:
-        found = _imported(root, base, origin, alias.name)
+        found = _imported(root, base, origin, alias.name, reading)
         if found is not None:
             out[alias.asname or alias.name] = found
     return out
 
 
-def _imported(root: Path, base: str, origin: str | None, name: str) -> Binding | None:
+def _imported(root: Path, base: str, origin: str | None, name: str, reading: frozenset[str]) -> Binding | None:
     if module_path(root, f"{base}.{name}"):
         return ("module", "", f"{base}.{name}")
     if origin is None:
         return None
-    if origin in _READING:
+    if origin in reading:
         _CUTS[0] += 1
         return None
-    return module_bindings(root, origin).get(name)
+    return _bindings(root, origin, reading).get(name)
 
 
 #: Statement type -> the bindings it introduces (routing is data, rule 12).
-_BINDERS: Mapping[type, Callable[[Path, str, ast.AST], dict[str, Binding]]] = {
+_BINDERS: Mapping[type, Callable[[Path, str, ast.AST, frozenset[str]], dict[str, Binding]]] = {
     ast.Assign: _assign,
     ast.AnnAssign: _ann_assign,
     ast.ClassDef: _class,
@@ -208,9 +209,9 @@ _BINDERS: Mapping[type, Callable[[Path, str, ast.AST], dict[str, Binding]]] = {
 }
 
 
-def statement_bindings(root: Path, path: str, node: ast.AST) -> dict[str, Binding]:
+def statement_bindings(root: Path, path: str, node: ast.AST, reading: frozenset[str]) -> dict[str, Binding]:
     binder = _BINDERS.get(type(node))
-    return binder(root, path, node) if binder else {}
+    return binder(root, path, node, reading) if binder else {}
 
 
 #: ``module_bindings`` answers that read no cut: the same from every caller, so shared.
@@ -284,11 +285,16 @@ def module_bindings(root: Path, path: str) -> Mapping[str, Binding]:
     never served to a nested one. A chunked census (``scripts/census_pool.py``) therefore
     reads exactly what the serial walk reads, whichever file each worker reaches first.
     """
+    return _bindings(root, path, frozenset())
+
+
+def _bindings(root: Path, path: str, reading: frozenset[str]) -> Mapping[str, Binding]:
+    """:func:`module_bindings` inside one walk; ``reading`` is the chain of modules above ``path``."""
     key = (root, path)
     clean = _CLEAN.get(key)
     if clean is not None:
         return clean
-    top = not _READING
+    top = not reading
     if top and key in _TOP:
         return _TOP[key]
     cuts = _CUTS[0]
@@ -298,12 +304,9 @@ def module_bindings(root: Path, path: str) -> Mapping[str, Binding]:
         parsed = tree(root, path)
         body = parsed.body if parsed is not None else ()
     out: dict[str, Binding] = {}
-    _READING.add(path)
-    try:
-        for node in body:
-            out.update(statement_bindings(root, path, node))
-    finally:
-        _READING.discard(path)
+    inside = reading | {path}
+    for node in body:
+        out.update(statement_bindings(root, path, node, inside))
     if _CUTS[0] == cuts:
         _CLEAN[key] = out
     elif top:
@@ -389,7 +392,7 @@ def file_scope(root: Path, path: str) -> FileScope:
     imports = import_nodes(parsed) if parsed else []
     for node in imports:
         if id(node) not in top:  # a deferred import binds too
-            builder.bind_all(statement_bindings(root, path, node))
+            builder.bind_all(statement_bindings(root, path, node, frozenset()))
     return builder.scope(frozenset(vocabulary_strings(parsed)) if parsed is not None else frozenset())
 
 

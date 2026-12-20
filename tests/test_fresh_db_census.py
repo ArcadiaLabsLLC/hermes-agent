@@ -61,13 +61,13 @@ def test_a_store_holder_module_another_thread_is_still_importing_is_skipped_not_
     drop the ``_initializing`` check in ``install`` — the first call raises AttributeError (pytest
     INTERNALERROR, 152 in the land-w5 gate log)."""
 
-    monkeypatch.setattr(fresh_db_census, "_installed", {})
+    census = fresh_db_census.FreshDbCensus()
     monkeypatch.setitem(sys.modules, fresh_db_census._HOLDER_MODULE, _half_imported_holder(True))
-    assert fresh_db_census.install() is False and fresh_db_census._installed == {}
+    assert census.install() is False and census.wrapped is None
     # Finished importing and still no StoreHolder: a real break, never swallowed.
     monkeypatch.setitem(sys.modules, fresh_db_census._HOLDER_MODULE, _half_imported_holder(False))
     with pytest.raises(AttributeError):
-        fresh_db_census.install()
+        census.install()
 
 
 @pytest.mark.timeout(120)

@@ -166,7 +166,7 @@ def test_a_second_prefetch_while_one_is_in_flight_starts_nothing(monkeypatch):
     import threading
 
     gate = threading.Event()
-    monkeypatch.setattr(build_stamp_module, "_resolve", lambda: (gate.wait(10), SimpleNamespace())[1])
+    monkeypatch.setattr(build_stamp_module, "_measure_build_stamp", lambda: (gate.wait(10), SimpleNamespace())[1])
 
     first = prefetch_build_stamp()
     second = prefetch_build_stamp()

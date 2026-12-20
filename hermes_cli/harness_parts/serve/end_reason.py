@@ -19,7 +19,6 @@ __all__ = [
     "END_REASON_UNKNOWN",
     "END_REASON_VOCABULARY",
     "SIGNAL_END_REASONS",
-    "_CONSOLE_CTRL_HANDLER_KEEPALIVE",
     "_UNCAUGHT_TYPE_MAX_LENGTH",
     "EndReason",
     "_ServeEndReason",
@@ -201,7 +200,7 @@ class _ServeEndReason:
     a watchdog open — so nothing here raises, allocates a logger, or waits.
     """
 
-    __slots__ = ("_boot_id", "_lock", "_pid", "_reason", "_store_root", "_written")
+    __slots__ = ("_boot_id", "_console_ctrl_handler", "_lock", "_pid", "_reason", "_store_root", "_written")
 
     def __init__(
         self, store_root: Any, *, boot_id: str, pid: int | None = None
@@ -212,6 +211,11 @@ class _ServeEndReason:
         self._reason: str | None = None
         self._written = False
         self._lock = threading.Lock()
+        #: The registered ctypes console-control callback, held for as long as this recorder
+        #: lives (``_install_console_ctrl_reason_handler``): Windows keeps only the function
+        #: pointer, and a garbage-collected trampoline is an access violation on the next Ctrl-C.
+        #: The ``atexit`` hook ``arm_end_reason`` registers holds the recorder to process exit.
+        self._console_ctrl_handler: Any = None
 
     @property
     def latched(self) -> str | None:
@@ -281,18 +285,12 @@ def _console_ctrl_reason_callback(recorder: _ServeEndReason) -> Callable[[int], 
     return _handle
 
 
-#: The ctypes callback must outlive the call that registers it — Windows keeps
-#: only the function pointer, and a garbage-collected trampoline is an access
-#: violation the next time the operator presses Ctrl-C. Module-level, because
-#: there is exactly one serve per process.
-_CONSOLE_CTRL_HANDLER_KEEPALIVE: Any = None
-
-
 def _install_console_ctrl_reason_handler(recorder: _ServeEndReason) -> Any:
     """``SetConsoleCtrlHandler`` for the five events. Never raises.
 
-    Returns the registered callback (kept alive at module scope) or ``None``
-    where there is nothing to install onto.
+    Returns the registered callback or ``None`` where there is nothing to install
+    onto. The callback is kept alive by *recorder*, the owner it reports to: the
+    handler lives exactly as long as the recorder it writes into.
 
     **It must install cleanly with NO CONSOLE**, which is the case RL-17 is
     about to make normal: once the launcher starts the runtime with
@@ -303,7 +301,6 @@ def _install_console_ctrl_reason_handler(recorder: _ServeEndReason) -> Any:
     cost nothing later.
     """
 
-    global _CONSOLE_CTRL_HANDLER_KEEPALIVE
     if sys.platform != "win32":
         return None
     try:
@@ -314,7 +311,7 @@ def _install_console_ctrl_reason_handler(recorder: _ServeEndReason) -> Any:
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         if not kernel32.SetConsoleCtrlHandler(callback, 1):
             return None
-        _CONSOLE_CTRL_HANDLER_KEEPALIVE = callback
+        recorder._console_ctrl_handler = callback
         return callback
     except Exception:
         return None

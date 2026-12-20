@@ -24,7 +24,7 @@ What is REAL here, and what is not
 ----------------------------------
 Real: a ``serve_loop`` with both listeners up, a TLS-pinned socket, a device
 paired at ``console`` through the real ceremony, a ``stream`` subscription on
-that same connection, the real ``dispatch_argv``, the real
+that same connection, the real ``ArgvLane`` over the harness tree, the real
 ``runtime.chat.message`` accept, and the real ``mission-chat message`` handler
 running on the serve's worker pool with the real turn journal, chat-root lease,
 transcript persistence and event log.
@@ -65,7 +65,7 @@ import pytest
 
 from agent_runtime.chat_turn import TURN_TIMING_ORDER
 from agent_runtime.serve import RPC_CONTRACT_VERSION
-from hermes_cli.harness_parts.serve import dispatch_argv
+from hermes_cli.harness_parts.parser import build_parser
 from tests.agent_runtime.test_serve_gateway_lane import (
     WAIT,
     device_client,
@@ -342,7 +342,7 @@ def test_a_device_tier_turn_reports_which_lane_carries_its_start_and_reply(
     instance_id = placed_agent["persona_instance_id"]
     credential = pair_device(name="the mac")
 
-    with running_serve(dispatch=dispatch_argv) as handle:
+    with running_serve(harness_parser=build_parser, dispatch=None) as handle:
         with device_client(handle, credential) as (connection, hello):
             assert hello["event"] == "hello_ok"
             assert "subscribe" in hello["ops"]["ops"]

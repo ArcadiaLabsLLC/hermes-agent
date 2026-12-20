@@ -12,6 +12,9 @@ The map is ``tests/_downstream/id_markers/__init__.py``.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from types import MappingProxyType
+
 import sysconfig
 
 import pytest
@@ -48,7 +51,7 @@ from tests._downstream.id_markers.reasons import (
 
 __layer__ = "models"
 
-ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
+_EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     # Upstream's wire snapshots (v0.21.6) pin the registry's tool descriptions; the
     # fork's llm_request brief rewrites them. The fixture turns the brief off for these.
     # v0.21.6's #82010 test expects platform_toolsets.cli: [] to resolve to no toolsets; the
@@ -1016,29 +1019,35 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
 
 from tests._downstream.id_markers.measured_walls import _MEASURED_E2E_WALLS, _measured_bound  # noqa: E402
 
-ROWS.update({path: (pytest.mark.timeout(_measured_bound(wall)),)
-             for path, (wall, _blob) in _MEASURED_E2E_WALLS.items()})
+_MEASURED_TIMEOUTS = {path: (pytest.mark.timeout(_measured_bound(wall)),)
+             for path, (wall, _blob) in _MEASURED_E2E_WALLS.items()}
 
-if _WIN:
-    ROWS.update({
-        "tests/tools/test_local_env_blocklist.py::TestSanePathIncludesHomebrew::"
-        "test_make_run_env_preserves_windows_mixed_case_path_key": (
-            pytest.mark.xfail(reason=_FORK_SYSTEM_PATH, strict=True),
-        ),
-        # Upstream runs the bare binary name, which Windows resolves from System32 first; the fork's
-        # PR #121226 copies run the PATH binary (FH-FOOTPRINT-FORK-TEST-HUNKS-OUT: upstream bytes kept).
-        "tests/tools/test_execution_flag_detection.py::test_real_read_tool_binaries_confirm_option_ownership": (
-            pytest.mark.skip(reason="bare-name spawn hits System32 on Windows; fork copy: "
-                                    "tests/tools/test_execution_flag_detection_downstream.py"),
-        ),
-        "tests/hermes_cli/test_setup_hermes_script.py::test_setup_hermes_script_is_valid_shell": (
-            pytest.mark.skip(reason="bare 'bash' is the WSL launcher on Windows; fork copy: "
-                                    "tests/hermes_cli/test_setup_hermes_script_downstream.py"),
-        ),
-        # match= is a regex and a Windows path is not a valid one; the fork's PR #121224 copy escapes it.
-        "tests/hermes_cli/test_deleted_profile_tombstone.py::TestDeletedProfileTombstone::"
-        "test_marker_less_shell_is_not_a_profile": (
-            pytest.mark.skip(reason="raw Windows path in pytest.raises(match=); fork copy: "
-                                    "tests/hermes_cli/test_deleted_profile_tombstone_downstream.py"),
-        ),
-    })
+_WINDOWS_ONLY = {
+    "tests/tools/test_local_env_blocklist.py::TestSanePathIncludesHomebrew::"
+    "test_make_run_env_preserves_windows_mixed_case_path_key": (
+        pytest.mark.xfail(reason=_FORK_SYSTEM_PATH, strict=True),
+    ),
+    # Upstream runs the bare binary name, which Windows resolves from System32 first; the fork's
+    # PR #121226 copies run the PATH binary (FH-FOOTPRINT-FORK-TEST-HUNKS-OUT: upstream bytes kept).
+    "tests/tools/test_execution_flag_detection.py::test_real_read_tool_binaries_confirm_option_ownership": (
+        pytest.mark.skip(reason="bare-name spawn hits System32 on Windows; fork copy: "
+                                "tests/tools/test_execution_flag_detection_downstream.py"),
+    ),
+    "tests/hermes_cli/test_setup_hermes_script.py::test_setup_hermes_script_is_valid_shell": (
+        pytest.mark.skip(reason="bare 'bash' is the WSL launcher on Windows; fork copy: "
+                                "tests/hermes_cli/test_setup_hermes_script_downstream.py"),
+    ),
+    # match= is a regex and a Windows path is not a valid one; the fork's PR #121224 copy escapes it.
+    "tests/hermes_cli/test_deleted_profile_tombstone.py::TestDeletedProfileTombstone::"
+    "test_marker_less_shell_is_not_a_profile": (
+        pytest.mark.skip(reason="raw Windows path in pytest.raises(match=); fork copy: "
+                                "tests/hermes_cli/test_deleted_profile_tombstone_downstream.py"),
+    ),
+} if _WIN else {}
+
+#: The table: every part above, merged in order (a later part's key wins), read-only.
+ROWS: Mapping[str, tuple[pytest.MarkDecorator, ...]] = MappingProxyType({
+    **_EVERY_HOST,
+    **_MEASURED_TIMEOUTS,
+    **_WINDOWS_ONLY,
+})

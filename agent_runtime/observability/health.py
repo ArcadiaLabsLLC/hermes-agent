@@ -412,20 +412,24 @@ def _safe_event_payload(payload: dict[str, Any]) -> dict[str, Any]:
     safe: dict[str, Any] = {}
     for key in allowed:
         value = payload.get(key)
-        if key == "changed_files" and isinstance(value, list):
-            labels = safe_file_labels(value)[:12]
-            if labels:
-                safe[key] = labels
+        shaped = _SHAPED_PAYLOAD_FIELDS.get(key)
+        if shaped is not None and isinstance(value, shaped[0]):
+            projected = shaped[1](value)
+            if projected:
+                safe[key] = projected
             continue
-        if key == "reasoning_summary" and isinstance(value, str):
-            text = clip_display_text(value, ellipsis="…")
-            if text:
-                safe[key] = text
-            continue
-        if not isinstance(value, (str, int, float, bool)):
-            continue
-        safe[key] = scrub_display_text(value) if isinstance(value, str) else value
+        if isinstance(value, (str, int, float, bool)):
+            safe[key] = scrub_display_text(value) if isinstance(value, str) else value
     return safe
+
+
+#: Allowed payload fields with their own projection, keyed by field: (the shape
+#: the value must have, the projection). A field whose value has another shape
+#: falls back to the scalar rule every other allowed field takes.
+_SHAPED_PAYLOAD_FIELDS: dict[str, tuple[type, Callable[[Any], Any]]] = {
+    "changed_files": (list, lambda value: safe_file_labels(value)[:12]),
+    "reasoning_summary": (str, lambda value: clip_display_text(value, ellipsis="…")),
+}
 
 
 def _run_age_seconds(reference_time: datetime, run: Any) -> float | None:

@@ -66,7 +66,7 @@ What moved it:
 | `tts.piper.download_voices` | `tools.tts_tool_local._resolve_piper_voice_path` | a voice name not on disk is an error, never a `piper.download_voices` run |
 | `terminal.external_backends` | `tools.terminal_tool_backends._create_environment` | every backend but `local` is refused before its builder runs |
 | `gateway.platform_adapters` | `gateway.run_adapters.GatewayAdapterLifecycleMixin._create_adapter` | the messaging gateway starts no adapter, configured or not |
-| `updates.checkout_bound` | `agent_runtime.install_roots.process_stamp._resolve`, `agent_runtime.dirty_state.repo_dirty_states` | no git: the stamp comes from `.hermes_build_sha` beside the package (the wheel build must bake it), repos report `checkout_bound_off` |
+| `updates.checkout_bound` | `agent_runtime.install_roots.process_stamp._measure_build_stamp`, `agent_runtime.dirty_state.repo_dirty_states` | no git: the stamp comes from `.hermes_build_sha` beside the package (the wheel build must bake it), repos report `checkout_bound_off` |
 | `voice.mode_enabled` | `tui_gateway.methods_voice` (`voice.toggle on`, `wake.start`), `hermes_cli.cli_voice_mixin._enable_voice_mode` | voice mode and wake word are refused |
 
 All read through one helper, `hermes_cli.config.config_switch`. The profile also sets the existing `auth.adopt_external_logins: false` (Claude Code / Codex CLI logins never borrowed) and, for Qwen (whose only token store is the Qwen CLI's own file), the existing `providers.qwen-oauth.enabled: false` — ruling 2. Still unswitched: `agent_runtime.repo_context` (affected-repo resolution and harness worktree inventory consult git).

@@ -37,7 +37,7 @@ def _run_harness(*args: str) -> subprocess.CompletedProcess:
     # site here asserts verb behavior (envelope, exit code, store effect),
     # not the process boundary, and the real child cost ~3 s of interpreter
     # boot per call across 25 sites. See tests/agent_runtime/_harness_cli.py
-    # for the seam (production dispatch_argv) and what it does NOT prove.
+    # for the seam (production ArgvLane.dispatch) and what it does NOT prove.
     return run_harness_in_process(*args)
 
 

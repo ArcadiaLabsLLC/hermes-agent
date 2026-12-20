@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+from dataclasses import dataclass, field
 from pathlib import Path
 import re
 import subprocess
@@ -157,7 +158,7 @@ def _line_count(path: str) -> int:
         return 0
 
 
-def _resolve(token: str, paths: set[str], by_name: dict[str, list[str]]) -> str | None:
+def _tracked_path_for(token: str, paths: set[str], by_name: dict[str, list[str]]) -> str | None:
     """The tracked path this cite names, or ``None`` when it cannot be settled.
 
     ``None`` covers both "no such file" and "three files share that basename".
@@ -173,6 +174,52 @@ def _resolve(token: str, paths: set[str], by_name: dict[str, list[str]]) -> str 
     return candidates[0] if len(candidates) == 1 else None
 
 
+@dataclass
+class _LineCiteTally:
+    """What the walk found among ``path:N`` cites, in walk order."""
+
+    dead_path: list[str] = field(default_factory=list)
+    dead_line: list[str] = field(default_factory=list)
+    ambiguous: int = 0
+    cross_repo: int = 0
+    checked: int = 0
+
+
+def _judge_line_cite(
+    tally: _LineCiteTally,
+    where: str,
+    match: re.Match[str],
+    paths: set[str],
+    by_name: dict[str, list[str]],
+) -> None:
+    """Settle one ``path:N`` cite at ``where`` (``doc:line``) into ``tally``."""
+
+    token, first, last = match.group(1), match.group(2), match.group(3)
+    if token.endswith(".dart") or "..." in token:
+        # A launcher path, or one elided for width. Neither is
+        # checkable from this checkout, and reporting it as dead
+        # would be a finding about the wrong repo.
+        tally.cross_repo += 1
+        return
+    resolved = _tracked_path_for(token, paths, by_name)
+    if resolved is None:
+        if "/" not in token and len(by_name.get(token, [])) > 1:
+            # A bare basename several files share. Guessing which
+            # one the sentence meant is how a report invents rows.
+            tally.ambiguous += 1
+        else:
+            tally.dead_path.append(f"{where}  {token}:{first}")
+        return
+    tally.checked += 1
+    total = _line_count(resolved)
+    wanted = int(last or first)
+    if wanted > total:
+        tally.dead_line.append(
+            f"{where}  {token}:{first}"
+            f"{'-' + last if last else ''} -> {resolved} has {total} lines"
+        )
+
+
 def run(root: str, base: str, exclude: list[str]) -> int:
     paths, by_name = _tracked()
     docs = sorted(
@@ -183,13 +230,9 @@ def run(root: str, base: str, exclude: list[str]) -> int:
         and not any(fragment in path for fragment in exclude)
     )
 
-    dead_path: list[str] = []
-    dead_line: list[str] = []
+    cites = _LineCiteTally()
     unknown_sha: list[str] = []
     offline_sha: list[str] = []
-    ambiguous = 0
-    cross_repo = 0
-    checked_cites = 0
     # Sha cites are COLLECTED on the walk and classified after it, in one
     # batch. Order is the walk's, so the rows below come out doc-by-doc and
     # line-by-line exactly as the per-sha probe emitted them.
@@ -200,30 +243,7 @@ def run(root: str, base: str, exclude: list[str]) -> int:
         text = (REPO_ROOT / doc).read_bytes().decode("utf-8", "replace")
         for number, line in enumerate(text.splitlines(), start=1):
             for match in CITE.finditer(line):
-                token, first, last = match.group(1), match.group(2), match.group(3)
-                if token.endswith(".dart") or "..." in token:
-                    # A launcher path, or one elided for width. Neither is
-                    # checkable from this checkout, and reporting it as dead
-                    # would be a finding about the wrong repo.
-                    cross_repo += 1
-                    continue
-                resolved = _resolve(token, paths, by_name)
-                if resolved is None:
-                    if "/" not in token and len(by_name.get(token, [])) > 1:
-                        # A bare basename several files share. Guessing which
-                        # one the sentence meant is how a report invents rows.
-                        ambiguous += 1
-                    else:
-                        dead_path.append(f"{doc}:{number}  {token}:{first}")
-                    continue
-                checked_cites += 1
-                total = _line_count(resolved)
-                wanted = int(last or first)
-                if wanted > total:
-                    dead_line.append(
-                        f"{doc}:{number}  {token}:{first}"
-                        f"{'-' + last if last else ''} -> {resolved} has {total} lines"
-                    )
+                _judge_line_cite(cites, f"{doc}:{number}", match, paths, by_name)
             for match in SHA.finditer(line):
                 sha = match.group(1)
                 if sha not in distinct_shas:
@@ -239,14 +259,14 @@ def run(root: str, base: str, exclude: list[str]) -> int:
             offline_sha.append(f"{where}  {sha}")
 
     print(f"doc-cite report (ADVISORY — this is not a gate) over {len(docs)} docs under {root}/")
-    print(f"  line cites resolved      : {checked_cites}")
+    print(f"  line cites resolved      : {cites.checked}")
     print(f"  sha cites checked        : {checked_shas} ({len(distinct_shas)} distinct)")
-    print(f"  bare names left ambiguous: {ambiguous}")
-    print(f"  cross-repo/elided, skipped: {cross_repo}")
+    print(f"  bare names left ambiguous: {cites.ambiguous}")
+    print(f"  cross-repo/elided, skipped: {cites.cross_repo}")
     print()
     for title, rows in (
-        ("PATH DOES NOT RESOLVE", dead_path),
-        ("LINE IS PAST THE END OF THE FILE", dead_line),
+        ("PATH DOES NOT RESOLVE", cites.dead_path),
+        ("LINE IS PAST THE END OF THE FILE", cites.dead_line),
         ("SHA IS NOT A COMMIT IN THIS CLONE (some are launcher shas)", unknown_sha),
         (f"SHA EXISTS BUT IS NOT AN ANCESTOR OF {base}", offline_sha),
     ):

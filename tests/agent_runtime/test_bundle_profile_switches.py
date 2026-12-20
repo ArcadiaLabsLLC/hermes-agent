@@ -11,7 +11,7 @@ Killing mutations (applied, red recorded, reverted — see the commit message):
 * ``_create_environment`` drops the ``external_backends_allowed`` check -> backends test red.
 * ``_create_adapter`` drops the ``platform_adapters_allowed`` check     -> adapters test red.
 * ``_resolve_piper_voice_path`` drops the ``allow_download`` refusal    -> piper test red.
-* ``build_stamp._resolve`` drops the ``checkout_bound_enabled`` branch  -> checkout test red.
+* ``build_stamp._measure_build_stamp`` drops the ``checkout_bound_enabled`` branch  -> checkout test red.
 * ``_voice_toggle_mode`` drops the ``_voice_mode_available`` check      -> voice test red.
 * the profile drops ``auth.adopt_external_logins: false``               -> external-logins test red.
 * ``_load_nemo_relay`` drops its ``ModuleNotFoundError`` branch          -> nemo-relay test red.

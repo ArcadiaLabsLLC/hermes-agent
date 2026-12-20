@@ -98,7 +98,7 @@ def test_an_exact_tracked_path_resolves_to_itself():
     }
 
     assert (
-        report._resolve("agent_runtime/office_store.py", paths, by_name)
+        report._tracked_path_for("agent_runtime/office_store.py", paths, by_name)
         == "agent_runtime/office_store.py"
     )
 
@@ -120,8 +120,8 @@ def test_a_unique_bare_name_resolves_and_an_ambiguous_one_does_not():
         "models.py": ["agent_runtime/models.py", "gateway/models.py"],
     }
 
-    assert report._resolve("office_store.py", paths, by_name) == "agent_runtime/office_store.py"
-    assert report._resolve("models.py", paths, by_name) is None
+    assert report._tracked_path_for("office_store.py", paths, by_name) == "agent_runtime/office_store.py"
+    assert report._tracked_path_for("models.py", paths, by_name) is None
 
 
 def test_a_suffix_path_resolves_only_when_it_is_unique():
@@ -132,9 +132,9 @@ def test_a_suffix_path_resolves_only_when_it_is_unique():
     paths = {"agent_runtime/blueprints/resolve.py", "web/src/blueprints/resolve.py"}
     by_name = {"resolve.py": sorted(paths)}
 
-    assert report._resolve("blueprints/resolve.py", paths, by_name) is None
+    assert report._tracked_path_for("blueprints/resolve.py", paths, by_name) is None
     assert (
-        report._resolve("agent_runtime/blueprints/resolve.py", paths, by_name)
+        report._tracked_path_for("agent_runtime/blueprints/resolve.py", paths, by_name)
         == "agent_runtime/blueprints/resolve.py"
     )
 

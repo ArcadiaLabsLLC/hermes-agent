@@ -207,7 +207,7 @@ def test_an_empty_name_is_refused_rather_than_written(capsys):
 
 @pytest.mark.parametrize("verb", ["id", "rename"])
 def test_an_undecodable_record_refuses_and_is_never_re_minted(capsys, verb):
-    """The asymmetry ``gateway_identity._decode`` documents, held at the CLI.
+    """The asymmetry ``gateway_identity._parse_identity_record`` documents, held at the CLI.
 
     A zero-byte file's id is held by nobody, but a file with bytes in it may be
     a record whose id a paired device still names. Overwriting it to make a verb

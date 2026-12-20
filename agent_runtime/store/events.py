@@ -9,6 +9,7 @@ import os
 from collections import Counter
 from collections.abc import Collection, Iterator
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 import agent_runtime.store.event_rotation as event_rotation
@@ -365,6 +366,17 @@ def type_json_tokens(types: Collection[str] | None) -> tuple[str, ...] | None:
 # helper outliving its only caller is the residue S25 named when it retired
 # ``_safe_int`` with the formatter arm that used it.
 
+def _archived_slice_line_counts(event_path: Path) -> Counter[str]:
+    """Each non-blank line of one archived events file, newline-terminated, counted."""
+    counts: Counter[str] = Counter()
+    with open(event_path, encoding="utf-8") as handle:
+        for line in handle:
+            normalized = line if line.endswith("\n") else f"{line}\n"
+            if normalized.strip():
+                counts[normalized] += 1
+    return counts
+
+
 def _archived_event_slices() -> dict[str, Any]:
     archive_root = deleted_archive_dir()
     line_counts: Counter[str] = Counter()
@@ -390,13 +402,9 @@ def _archived_event_slices() -> dict[str, Any]:
             if not event_path.exists():
                 continue
             task_ids.add(task_id)
-            count = 0
-            with open(event_path, encoding="utf-8") as handle:
-                for line in handle:
-                    normalized = line if line.endswith("\n") else f"{line}\n"
-                    if normalized.strip():
-                        line_counts[normalized] += 1
-                        count += 1
+            slice_counts = _archived_slice_line_counts(event_path)
+            line_counts.update(slice_counts)
+            count = sum(slice_counts.values())
             row_count += count
             slices.append(
                 {

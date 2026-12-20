@@ -13,7 +13,8 @@ import threading
 import time
 from pathlib import Path
 
-from hermes_cli.harness_parts.serve import dispatch_argv, serve_loop
+from hermes_cli.harness_parts.parser import build_parser
+from hermes_cli.harness_parts.serve import serve_loop
 
 
 def _request(rid: str, argv: list[str]) -> str:
@@ -24,7 +25,7 @@ def _frames(buffer: io.StringIO) -> list[dict]:
     return [json.loads(line) for line in buffer.getvalue().splitlines() if line]
 
 
-def _run(requests, *, dispatch, pool_size: int = 4, **kwargs) -> list[dict]:
+def _run(requests, *, dispatch=None, pool_size: int = 4, **kwargs) -> list[dict]:
     out = io.StringIO()
     assert (
         serve_loop(iter(requests), out, pool_size=pool_size, dispatch=dispatch, **kwargs)
@@ -389,7 +390,7 @@ def test_read_model_cache_ignores_non_poll_commands():
 def test_real_dispatch_status_json(isolate_agent_runtime_root):
     frames = _run(
         [_request("s1", ["harness", "status", "--json"]), SHUTDOWN],
-        dispatch=dispatch_argv,
+        harness_parser=build_parser,
     )
 
     exits = [f for f in frames if f.get("event") == "exit"]
@@ -404,7 +405,7 @@ def test_real_dispatch_status_json(isolate_agent_runtime_root):
 def test_real_dispatch_argv_parse_failure(isolate_agent_runtime_root):
     frames = _run(
         [_request("bad", ["harness", "definitely-not-a-command"]), SHUTDOWN],
-        dispatch=dispatch_argv,
+        harness_parser=build_parser,
     )
 
     errors = [f for f in frames if f.get("event") == "error" and f.get("id") == "bad"]
@@ -425,8 +426,8 @@ def test_real_dispatch_argv_parse_failure(isolate_agent_runtime_root):
 # tests own the three shapes that lane can now answer with.
 
 
-def _exiting_handler_parser(marker_writes: list[str]):
-    """A parser whose one verb writes a marker file and then ``sys.exit(3)``.
+def _exiting_handler_tree(marker_writes: list[str]):
+    """A harness tree whose one verb writes a marker file and then ``sys.exit(3)``.
 
     Built here rather than found in ``hermes_cli/``: no shipped handler exits
     that way today (which is why the defect was latent rather than reported),
@@ -440,14 +441,14 @@ def _exiting_handler_parser(marker_writes: list[str]):
         marker_writes.append(args.marker)
         sys.exit(3)
 
-    parser = argparse.ArgumentParser(prog="hermes")
-    subparsers = parser.add_subparsers(dest="command")
-    harness = subparsers.add_parser("harness")
-    verbs = harness.add_subparsers(dest="harness_command")
-    exiting = verbs.add_parser("exiting")
-    exiting.add_argument("marker")
-    exiting.set_defaults(func=_handler)
-    return parser
+    def _add_tree(subparsers: argparse._SubParsersAction) -> None:
+        harness = subparsers.add_parser("harness")
+        verbs = harness.add_subparsers(dest="harness_command")
+        exiting = verbs.add_parser("exiting")
+        exiting.add_argument("marker")
+        exiting.set_defaults(func=_handler)
+
+    return _add_tree
 
 
 def test_a_handler_that_exits_is_handler_exit_and_not_a_parse_failure(
@@ -455,19 +456,12 @@ def test_a_handler_that_exits_is_handler_exit_and_not_a_parse_failure(
 ):
     """The effect happened. The frame must not invite a second one."""
 
-    from hermes_cli.harness_parts.serve import argv_lane as serve_argv_lane
-
     marker = tmp_path / "handler-effect.txt"
     writes: list[str] = []
-    monkeypatch.setattr(
-        serve_argv_lane,
-        "_build_harness_parser",
-        lambda: _exiting_handler_parser(writes),
-    )
 
     frames = _run(
         [_request("h", ["harness", "exiting", str(marker)]), SHUTDOWN],
-        dispatch=dispatch_argv,
+        harness_parser=_exiting_handler_tree(writes),
     )
 
     errors = [f for f in frames if f.get("event") == "error" and f.get("id") == "h"]
@@ -492,20 +486,15 @@ def test_a_non_harness_root_is_refused_before_any_parser_is_built(
     named refusal rather than an argparse rejection that reads like a stale
     child and gets replayed on a fresh CLI forever."""
 
-    from hermes_cli.harness_parts.serve import argv_lane as serve_argv_lane
-
     built: list[int] = []
-    real = serve_argv_lane._build_harness_parser
 
-    def _counting_parser():
+    def _counting_tree(subparsers):
         built.append(1)
-        return real()
-
-    monkeypatch.setattr(serve_argv_lane, "_build_harness_parser", _counting_parser)
+        build_parser(subparsers)
 
     frames = _run(
         [_request("p", ["profile", "delete", "persona_x", "--yes"]), SHUTDOWN],
-        dispatch=dispatch_argv,
+        harness_parser=_counting_tree,
     )
 
     errors = [f for f in frames if f.get("event") == "error" and f.get("id") == "p"]

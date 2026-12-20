@@ -431,8 +431,9 @@ A settled turn's history row carries `turn_outcome` and its `executions[]` entry
 spawns the Launcher bridge otherwise pays a ~3s import tax on
 (hermes_cli/harness_parts/serve/__init__.py:1-7). Requests arrive as NDJSON, one frame
 per line, and dispatch into the **existing** harness argparse tree unchanged:
-`dispatch_argv` (hermes_cli/harness_parts/serve/argv_lane.py:240) builds a fresh parser per request
-(`_build_harness_parser`, hermes_cli/harness_parts/serve/argv_lane.py:148) and calls the same `_cmd_*` handler the CLI
+`ArgvLane.dispatch` (hermes_cli/harness_parts/serve/argv_lane.py:231) builds a fresh parser per request
+(`ArgvLane.parser`, hermes_cli/harness_parts/serve/argv_lane.py:216, over the tree the serve's entry
+handed in: the `serve` trampoline's whole tree, the phone's two turn verbs) and calls the same `_cmd_*` handler the CLI
 would, including the harness error-envelope contract — argv arrives verbatim as
 the bridge already builds it, which keeps the per-call CLI fallback
 byte-identical to the served path. **`ready` is a BOOT frame, not a request
@@ -449,7 +450,7 @@ writes from handler-spawned threads carry `"id": null`.
 stale-child fallback re-runs that argv on a fresh CLI, which is safe only
 because the frame is supposed to mean "the parser refused this before a handler
 was bound". Until this stage `parser.parse_args(argv)` and `func(args)` shared
-one `SystemExit` path in `dispatch_argv`, so a handler calling `sys.exit()`
+one `SystemExit` path in the argv dispatch, so a handler calling `sys.exit()`
 AFTER its effect landed reported the parser's word and had the effect replayed.
 Three exits now, three frames, all on the request's own sink and all followed by
 the usual `exit` frame with the same code:
@@ -461,7 +462,7 @@ the usual `exit` frame with the same code:
 | `SystemExit` from the handler | `error: handler_exit`, `code: <int>` | it ran; terminal for this attempt |
 
 `HandlerExit` and `ArgvRootUnsupported` (`serve.py`) are `SystemExit`
-subclasses, so every non-serve caller of `dispatch_argv` keeps the process
+subclasses, so every non-serve caller of `ArgvLane.dispatch` keeps the process
 behaviour it had; the request loop orders their `except` arms above the generic
 one. The root refusal is R-C11's runtime half: `hermes profile delete <p> --yes`
 is a real CLI verb, this lane owns the harness parser only, and an argparse

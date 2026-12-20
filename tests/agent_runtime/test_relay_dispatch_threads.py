@@ -766,7 +766,8 @@ def test_a_far_question_answered_by_token_lands_in_its_own_thread(
     the real handler, in the thread the question was asked in."""
 
     from agent_runtime.chats import chat_principal_scope, ensure_persona_chat_session
-    from hermes_cli.harness_parts.serve.argv_lane import _build_harness_parser
+    from hermes_cli.harness_parts.parser import build_parser
+    from hermes_cli.harness_parts.serve.argv_lane import ArgvLane
 
     # The peer's chat is read through the scoped reader (``conversation_access.require_peer_chat``), which
     # refuses to guess the ambient store: the head home names it, as a serve's boot does.
@@ -786,7 +787,7 @@ def test_a_far_question_answered_by_token_lands_in_its_own_thread(
 
     assert reply["result"]["accepted"] is True, reply
     with chat_principal_scope(principals[0]):
-        answer = _send(capsys, _build_harness_parser().parse_args(spawned[0]))
+        answer = _send(capsys, ArgvLane(build_parser).parser().parse_args(spawned[0]))
     assert answer["session_id"] == asked["session_id"]
     assert answer["clarify_binding"]["bound_via"] == "clarify_token"
     assert answer["clarify_binding"]["bound_session_id"] == asked["session_id"]

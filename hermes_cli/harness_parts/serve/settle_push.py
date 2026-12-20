@@ -43,13 +43,13 @@ def _argv_flag(argv: Any, flag: str) -> str | None:
     return None
 
 
-def _turn_args(argv: list[str]) -> dict[str, Any]:
-    """The direct send's argument namespace, persisted the way a queued send's is."""
+def _turn_args(argv_lane: Any, argv: list[str]) -> dict[str, Any]:
+    """The direct send's argument namespace (parsed by the serve's own argv lane), persisted the way a
+    queued send's is."""
 
     from agent_runtime.chat_turn import persistable_args
-    from hermes_cli.harness_parts.serve.argv_lane import _build_harness_parser
 
-    return persistable_args(_build_harness_parser().parse_args(argv))
+    return persistable_args(argv_lane.parser().parse_args(argv))
 
 
 class SettlePush:
@@ -118,7 +118,7 @@ class SettlePush:
             try:
                 with self._settle_store_scope():
                     executor.direct_settled(record.session_id, record.client_message_id, record.exit_code,
-                                            payload, lambda: _turn_args(argv))
+                                            payload, lambda: _turn_args(self.argv_lane, argv))
             except Exception:
                 logger.warning("goal after-turn hook failed for a direct send", exc_info=True)
 

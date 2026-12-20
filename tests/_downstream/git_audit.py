@@ -13,7 +13,9 @@ negative inventory and over-approximates: every verb is recorded, lock-taking
 or not; ``os.system`` and ``os.spawn*`` are not seen.
 
 Off (the default), nothing is installed: an audit hook cannot be removed, so it
-is added only when asked for.
+is added only when asked for. On, the session's :class:`GitAudit` (a plugin of
+its manager) holds the receipt path and the running test; at unconfigure it
+goes quiet, so its hook records nothing for a later session.
 """
 
 from __future__ import annotations
@@ -30,9 +32,6 @@ import itertools
 GIT_AUDIT_ENV = "HERMES_TEST_GIT_AUDIT"
 RECEIPT = Path(".pytest_cache") / "hermes_git_in_checkout.jsonl"
 CHECKOUT = Path(__file__).resolve().parents[2]
-
-_state: dict = {"nodeid": None, "receipt": None}
-
 
 def _argv(args) -> list[str]:
     """The audit event's argv as a list. On Windows ``Popen`` audits the command
@@ -63,37 +62,47 @@ def in_checkout(path: Path, checkout: Path = CHECKOUT) -> bool:
     return True
 
 
-def _hook(event: str, args) -> None:
-    if event != "subprocess.Popen" or _state["receipt"] is None:
-        return
-    try:
-        _executable, popen_args, cwd, _env = args
-        argv = _argv(popen_args)
-        where = git_directory(argv, cwd)
-        if where is None or not in_checkout(where):
+class GitAudit:
+    """One session's receipt: where it is written and which test is running."""
+
+    def __init__(self, receipt: Path) -> None:
+        self.receipt: Path | None = receipt
+        self.nodeid: str | None = None
+
+    def hook(self, event: str, args) -> None:
+        if event != "subprocess.Popen" or self.receipt is None:
             return
-        nodeid = _state["nodeid"] or "<outside a test>"
-        line = {"file": nodeid.split("::", 1)[0], "nodeid": nodeid, "argv": argv, "cwd": str(where)}
-        with open(_state["receipt"], "a", encoding="utf-8") as handle:
-            handle.write(json.dumps(line) + "\n")
-    except Exception:  # an audit hook must never break the call it watches
-        return
+        try:
+            _executable, popen_args, cwd, _env = args
+            argv = _argv(popen_args)
+            where = git_directory(argv, cwd)
+            if where is None or not in_checkout(where):
+                return
+            nodeid = self.nodeid or "<outside a test>"
+            line = {"file": nodeid.split("::", 1)[0], "nodeid": nodeid, "argv": argv, "cwd": str(where)}
+            with open(self.receipt, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(line) + "\n")
+        except Exception:  # an audit hook must never break the call it watches
+            return
+
+    @pytest.hookimpl(hookwrapper=True)
+    def pytest_runtest_protocol(self, item, nextitem):  # pytest hook
+        self.nodeid = item.nodeid
+        try:
+            yield
+        finally:
+            self.nodeid = None
+
+    def pytest_unconfigure(self, config):  # pytest hook
+        self.receipt = None
 
 
 @pytest.hookimpl(specname="pytest_configure")
 def pytest_configure_git_audit(config):  # pytest hook
-    if os.environ.get(GIT_AUDIT_ENV) != "1" or _state["receipt"] is not None:
+    if os.environ.get(GIT_AUDIT_ENV) != "1" or config.pluginmanager.has_plugin("hermes_git_audit"):
         return
     receipt = Path(str(config.rootpath)) / RECEIPT
     receipt.parent.mkdir(parents=True, exist_ok=True)
-    _state["receipt"] = receipt
-    sys.addaudithook(_hook)
-
-
-@pytest.hookimpl(specname="pytest_runtest_protocol", hookwrapper=True)
-def pytest_runtest_protocol_git_audit(item, nextitem):  # pytest hook
-    _state["nodeid"] = item.nodeid
-    try:
-        yield
-    finally:
-        _state["nodeid"] = None
+    audit = GitAudit(receipt)
+    config.pluginmanager.register(audit, "hermes_git_audit")
+    sys.addaudithook(audit.hook)

@@ -2,14 +2,6 @@
  "kinds": "ladder = >=3 arms comparing one subject to strings (literals, names bound to one, Enum members); isinstance = >=3 isinstance arms on one subject; vocab = compares re-spelling a Final/Enum vocabulary member in the module's REACH (arms = count)",
  "sites": [
   {
-   "arms": 3,
-   "site": "agent_runtime/observability/health.py|_safe_event_payload|isinstance|value"
-  },
-  {
-   "arms": 4,
-   "site": "scripts/doc_cite_adjacency.py|_judge_one|ladder|outcome"
-  },
-  {
    "arms": 5,
    "site": "agent_runtime/chat_tools/toolset_scan.py|registration_rows.value|isinstance|node"
   }
