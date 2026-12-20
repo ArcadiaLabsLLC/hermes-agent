@@ -145,12 +145,7 @@ def sprite_payload(slug: str, *, include_sheet: bool = True) -> dict:
 
 
 def _handedness_accepted(manifest: dict) -> list[dict]:
-    """The manifest's accepted mirrored-art findings, JSON-safe and total.
-
-    Tolerates the ROUND-TWO spelling — a bare list of row keys — because a
-    character installed by that build is still installed, and a payload that
-    raised on it would take the whole sprite down over a provenance field.
-    """
+    """The manifest's accepted mirrored-art findings, JSON-safe and total."""
     raw = manifest.get("handednessAccepted") or []
     if not isinstance(raw, list):
         return []
@@ -164,6 +159,4 @@ def _handedness_accepted(manifest: dict) -> list[dict]:
                     "basis": str(entry.get("basis", "") or "unrecorded"),
                 }
             )
-        else:
-            out.append({"row": str(entry), "gain": 0.0, "basis": "unrecorded"})
     return out

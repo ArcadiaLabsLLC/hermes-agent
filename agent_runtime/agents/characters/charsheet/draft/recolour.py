@@ -28,7 +28,8 @@ from __future__ import annotations
 import logging
 
 from agent_runtime.agents.characters.charsheet import palette, pipeline
-from agent_runtime.agents.characters.charsheet._support import safe_segment, slugify, utc_now, write_bytes_atomic, write_json_atomic
+from agent_runtime.agents.characters.charsheet._support import safe_segment, slugify, utc_now, write_json_atomic
+from utils.files import atomic_write_bytes
 
 from agent_runtime.agents.characters.charsheet.draft.installed import read_installed_manifest
 from agent_runtime.agents.characters.charsheet.draft.layout import PALETTE_FILENAME, PALETTE_OPS_KEY, SHEET_FILENAME, characters_dir, read_palette
@@ -80,7 +81,7 @@ class PaletteOps:
             draft._save()
             sheet_path = directory / SHEET_FILENAME
             sheet, pixels = palette.recolour(palette.as_rgba(sheet_path), before, after)
-            write_bytes_atomic(sheet_path, pipeline.atlas_to_webp_bytes(sheet))
+            atomic_write_bytes(sheet_path, pipeline.atlas_to_webp_bytes(sheet), mode=0o600)
             table = pipeline.palette_table(sheet)
             write_json_atomic(directory / PALETTE_FILENAME, table)
             write_json_atomic(draft.directory / PALETTE_FILENAME, table)

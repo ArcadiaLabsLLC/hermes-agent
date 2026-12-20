@@ -10,15 +10,12 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from pathlib import Path
 
 import pytest
 
 from agent_runtime.agents import draft_lock
-from agent_runtime.agents import revisions as revisions_module
 from agent_runtime.agents import DRAFT_FILENAME, CharacterDraft, drafts_dir
-from agent_runtime.agents import STATE_FILENAME, ImageRevisionStore
 
 
 @pytest.fixture(autouse=True)
@@ -82,56 +79,10 @@ def test_a_claim_whose_holder_record_cannot_be_written_still_holds(tmp_path, mon
     assert draft_lock._claim(lock, {"pid": 2}) is False  # positive control: the claim excludes
 
 
-# ── agent_runtime/agents/characters/charsheet/revisions.py ───────────────────────────────────────────
-
-
-def _failing_replace(monkeypatch, *, target_name: str):
-    real_replace = os.replace
-
-    def replace(src, dst, *args, **kwargs):
-        if Path(dst).name == target_name:
-            raise OSError("replace failed")
-        return real_replace(src, dst, *args, **kwargs)
-
-    monkeypatch.setattr(revisions_module.os, "replace", replace)
-
-
-def _debris(root: Path) -> list[str]:
-    return sorted(p.name for p in root.rglob("*") if p.is_file() and p.name.endswith(revisions_module._TMP_SUFFIX))
-
-
-def test_a_state_write_that_fails_leaves_no_temp_file(tmp_path, monkeypatch):
-    source = tmp_path / "a.png"
-    source.write_bytes(b"a")
-    store = ImageRevisionStore(tmp_path / "rev")
-    _failing_replace(monkeypatch, target_name=STATE_FILENAME)
-    with pytest.raises(OSError, match="replace failed"):
-        store.propose("row@walk@e", source, note="n")
-    assert _debris(tmp_path / "rev") == []
-
-
-def test_an_image_copy_that_fails_leaves_no_temp_file(tmp_path, monkeypatch):
-    source = tmp_path / "a.png"
-    source.write_bytes(b"a")
-    store = ImageRevisionStore(tmp_path / "rev")
-    real_replace = os.replace
-
-    def replace(src, dst, *args, **kwargs):
-        if Path(dst).name != STATE_FILENAME:
-            raise OSError("replace failed")
-        return real_replace(src, dst, *args, **kwargs)
-
-    monkeypatch.setattr(revisions_module.os, "replace", replace)
-    with pytest.raises(OSError, match="replace failed"):
-        store.propose("row@walk@e", source, note="n")
-    assert _debris(tmp_path / "rev") == []
-
-
 # ── agent_runtime/agents/characters/charsheet/draft/ package (draft.py was split into it) ────────────
 
 from types import SimpleNamespace
 
-from agent_runtime.agents import _support
 from agent_runtime.agents import MANIFEST_FILENAME, SHEET_FILENAME, characters_dir, sprite_payload
 from agent_runtime.agents import Composer
 from agent_runtime.agents import sheet_revision
@@ -160,23 +111,6 @@ def test_a_corrupt_prior_manifest_does_not_block_composing_over_the_slug():
     (directory / MANIFEST_FILENAME).write_text(json.dumps({"draftId": "d_other"}), encoding="utf-8")
     with pytest.raises(ValueError, match="already installed from draft d_other"):
         composer._guard_slug()
-
-
-# ── agent_runtime/agents/characters/charsheet/_support.py ────────────────────────────────────────────
-
-
-@pytest.mark.parametrize("write", [
-    lambda path: _support.write_json_atomic(path, {"a": 1}),
-    lambda path: _support.write_bytes_atomic(path, b"a"),
-])
-def test_an_atomic_write_that_fails_leaves_no_temp_file(tmp_path, monkeypatch, write):
-    def replace(_src, _dst, *args, **kwargs):
-        raise OSError("replace failed")
-
-    monkeypatch.setattr(_support.os, "replace", replace)
-    with pytest.raises(OSError, match="replace failed"):
-        write(tmp_path / "out" / "f.json")
-    assert list((tmp_path / "out").iterdir()) == []
 
 
 # ── the charsheet's last unreached arms (unreachable_branch_report, 2026-10-02) ──

@@ -2179,7 +2179,6 @@
         "add-state",
         "approve-direction",
         "auto",
-        "backfill-home",
         "base",
         "cells",
         "compose",
@@ -2378,42 +2377,6 @@
         "harness",
         "characters",
         "auto"
-      ],
-      "positionals": [],
-      "subcommands": []
-    },
-    "harness characters backfill-home": {
-      "exclusive_groups": [],
-      "options": {
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "characters",
-        "backfill-home"
       ],
       "positionals": [],
       "subcommands": []

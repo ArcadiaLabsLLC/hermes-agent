@@ -303,38 +303,16 @@ def test_setting_a_stage_the_machine_does_not_know_is_refused_before_the_write(t
     assert not (directory / DRAFT_FILENAME).exists()
 
 
-def test_handedness_accepted_tolerates_a_non_list_and_the_round_two_spelling():
-    """`draft.py:1985→1986` and `1989→1998` — the back-compat arms.
+def test_handedness_accepted_tolerates_a_non_list():
+    """The back-compat arm: a non-list field is dropped, never raised on.
 
-    Deliberate tolerance with no fixture, and the population it protects is
-    installed characters ON DISK: a character installed by the ROUND-TWO build
-    recorded `handednessAccepted` as a bare list of row keys, and one written by
-    an older build can carry a non-list entirely. `sprite_payload` reads this on
-    every `characters` call, so raising here takes the whole sprite down over a
-    provenance field — which is exactly the `handednessAccepted` incident that
-    put a contract dump between these two repos.
+    An older build can leave a non-list on disk, and `sprite_payload` reads this
+    on every `characters` call, so raising here takes the whole sprite down over
+    a provenance field.
     """
-    # 1985: not a list at all — the whole field is dropped.
     assert _handedness_accepted({"handednessAccepted": {"idle_s": True}}) == []
     assert _handedness_accepted({"handednessAccepted": "idle_s"}) == []
     assert _handedness_accepted({}) == []
-
-    # 1989 FALSE arm: a list whose entries are the ROUND-TWO bare row keys.
-    # Re-measured before asserting — these are NORMALISED, not dropped: the row
-    # survives and the two facts round two never recorded are spelled as such.
-    assert _handedness_accepted({"handednessAccepted": ["idle_s", "walk_n"]}) == [
-        {"row": "idle_s", "gain": 0.0, "basis": "unrecorded"},
-        {"row": "walk_n", "gain": 0.0, "basis": "unrecorded"},
-    ]
-
-    # And a mixed manifest — one build's spelling beside the other's — comes
-    # back as one uniform list, which is the shape the payload publishes.
-    assert _handedness_accepted(
-        {"handednessAccepted": [{"row": "idle_s", "gain": 1.5, "basis": "rotation"}, "walk_n"]}
-    ) == [
-        {"row": "idle_s", "gain": 1.5, "basis": "rotation"},
-        {"row": "walk_n", "gain": 0.0, "basis": "unrecorded"},
-    ]
 
 
 # ───────────────────────────── pipeline.py ─────────────────────────────

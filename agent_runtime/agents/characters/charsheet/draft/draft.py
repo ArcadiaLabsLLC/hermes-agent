@@ -101,8 +101,7 @@ class CharacterDraft:
         reader already knows. What no other record carries is which profile turn
         authored the draft: ``authored_by`` names the persona, this names the
         profile side of the same turn. See :attr:`hermes_home` for what the
-        value means once it is stale, and :meth:`record_home` for the drafts
-        that arrive without it.
+        value means once it is stale.
         """
         concept = str(concept or "").strip()
         if not concept:
@@ -319,38 +318,6 @@ class CharacterDraft:
             stale_after_seconds=stale_after_seconds,
         ) as holder, character_run_slot():
             yield holder
-
-    # --------------------------------------------------------- provenance
-
-    def record_home(self) -> bool:
-        """Fill in a missing ``hermes_home``; return whether anything was written.
-
-        The stamp path for a draft that arrives in the library without the key
-        — one restored from quarantine, one hand-copied in — and the second site
-        that writes it (``create`` is the first). Two rules, and both are
-        load-bearing:
-
-        **It never rewrites.** A draft that already states a home keeps it, even
-        when that home is not the one resolving now — see :attr:`hermes_home`.
-        Stamping unconditionally would overwrite the history the field exists to
-        keep, silently, on every run, and it is the copied and backed-up drafts
-        — the ones whose recorded home is most interesting — that it would
-        destroy first. A present-but-blank value counts as absent, because the
-        accessor already rules that ``""`` is not a home.
-
-        **It does not go through :meth:`_save`.** ``_save`` stamps ``updated``
-        with "now", and the drafts this exists for are dormant exhibits whose
-        timeline is evidence: a backfill that bumped every one of them to the
-        moment an operator ran it would falsify exactly what those drafts are
-        kept to show. This writes the file directly, so every other byte —
-        ``updated`` and ``authored_by`` included — is left as it was found.
-        """
-        if self.hermes_home is not None:
-            return False
-        self._data["hermes_home"] = str(get_hermes_home())
-        write_json_atomic(self.directory / DRAFT_FILENAME, self._data)
-        logger.info("charsheet draft %s: recorded home %s", self.id, self._data["hermes_home"])
-        return True
 
     # ------------------------------------------------------------- internals
 

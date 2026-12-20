@@ -202,7 +202,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness characters](#hermes-harness-characters)
 - [hermes harness characters start](#hermes-harness-characters-start)
 - [hermes harness characters list](#hermes-harness-characters-list)
-- [hermes harness characters backfill-home](#hermes-harness-characters-backfill-home)
 - [hermes harness characters status](#hermes-harness-characters-status)
 - [hermes harness characters thumb](#hermes-harness-characters-thumb)
 - [hermes harness characters cells](#hermes-harness-characters-cells)
@@ -3968,20 +3967,12 @@ options:
 
 ```text
 usage: hermes harness characters [-h]
-                                 {start,list,backfill-home,status,thumb,cells,base,turnaround,reroll-direction,approve-direction,rows,reroll-row,compose,auto,reopen,recolour,add-state,sprite,payload-contract} ...
+                                 {start,list,status,thumb,cells,base,turnaround,reroll-direction,approve-direction,rows,reroll-row,compose,auto,reopen,recolour,add-state,sprite,payload-contract} ...
 
 positional arguments:
-  {start,list,backfill-home,status,thumb,cells,base,turnaround,reroll-direction,approve-direction,rows,reroll-row,compose,auto,reopen,recolour,add-state,sprite,payload-contract}
+  {start,list,status,thumb,cells,base,turnaround,reroll-direction,approve-direction,rows,reroll-row,compose,auto,reopen,recolour,add-state,sprite,payload-contract}
     start               Create a character draft at stage 'turnaround' (offline; generates nothing)
     list                List character drafts and installed characters
-    backfill-home       Record `hermes_home` on library drafts that carry no home, and on no others.
-                        The field is provenance of the authoring RUN, not an address — the library
-                        is install-wide, so this stamps the home THIS run resolved onto a draft that
-                        arrived without one (restored from quarantine, hand-copied in). Explicit and
-                        receipted on purpose: a draft that already states a home keeps it, and the
-                        write leaves `updated` and every other key exactly as it found them, because
-                        the drafts this reaches are dormant exhibits whose timeline is evidence.
-                        Idempotent — a second run stamps nothing
     status              Full draft state: stage, spec, per-item QA history
     thumb               Write a card-size QA crop of ONE FRAME of one row attempt (chroma keyed out,
                         NEAREST upscale on a flat dark backdrop) and return its path
@@ -4068,16 +4059,6 @@ options:
 
 ```text
 usage: hermes harness characters list [-h] [--json]
-
-options:
-  -h, --help  show this help message and exit
-  --json
-```
-
-## hermes harness characters backfill-home
-
-```text
-usage: hermes harness characters backfill-home [-h] [--json]
 
 options:
   -h, --help  show this help message and exit

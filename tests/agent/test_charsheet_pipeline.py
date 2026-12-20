@@ -205,7 +205,7 @@ def test_compose_refuses_a_spec_row_with_no_strip(strips, refs):
 
 # Transcribed, not derived from the spec under test: `SPEC` is FOUR_WAY, whose one
 # mirrored direction is w <- e, so these are the two row names a mirror-baking
-# compose would produce. Reading them out of `SPEC.mirrored_rows()` would make the
+# compose would produce. Reading them out of the spec's mirror map would make the
 # test follow the module under test into whatever it does next.
 DERIVED_KEYS = ("idle-w", "walk-w")
 

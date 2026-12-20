@@ -18,7 +18,7 @@ Lanes:
 - ``steps``: the four pipeline steps (turnaround, approve directions, rows, compose) and their one-call verbs,
   including the direction and row re-rolls.
 - ``commands``: the verbs outside the pipeline steps: start, list, status, thumb, cells, base, reopen, recolour,
-  add-state, sprite, home backfill and payload-contract.
+  add-state, sprite and payload-contract.
 - ``auto``: the one-shot autopilot that runs the pipeline steps in order and says what it skipped and what is next.
 - ``operation``: runs one ``characters`` verb in process as a typed call for the ``runtime.characters.*`` methods.
 - ``payload_contract``: walks every read verb against a throwaway library and reports the key set each payload

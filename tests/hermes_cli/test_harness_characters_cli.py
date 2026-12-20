@@ -185,7 +185,6 @@ def start_draft(capsys, *extra):
         (["reopen", "--draft", "d"], "reopen"),
         (["add-state", "--draft", "d", "--state", "jump:3"], "add-state"),
         (["sprite", "arrow-knight"], "sprite"),
-        (["backfill-home"], "backfill-home"),
     ],
 )
 def test_the_parser_exposes_every_characters_verb_with_json(argv, verb):
@@ -1220,10 +1219,8 @@ def test_start_shapes_the_sheet_from_the_states_and_directions_flags(fake, capsy
 def _forget_recorded_home(draft_id: str) -> Path:
     """Make a draft look like the dormant exhibits: no `hermes_home` key at all.
 
-    The population the backfill exists for cannot be created by any verb — every
-    draft written after this wave carries the key — so the fixture for it is a
-    draft with the key removed off disk, which is byte-for-byte what those
-    drafts are.
+    No verb can create that population — every draft written after this wave
+    carries the key — so the fixture is a draft with the key removed off disk.
     """
     path = drafts_dir() / draft_id / "draft.json"
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -1290,135 +1287,6 @@ def test_a_draft_written_before_the_field_reports_a_null_home_in_every_payload(
     assert one_json_object(list_text)["drafts"][0]["hermesHome"] is None
     assert '"hermesHome": null' in status_text
     assert '"hermesHome": null' in list_text
-
-
-def test_backfill_stamps_the_drafts_that_carry_no_home_and_skips_the_rest(fake, capsys):
-    """The receipt IS the evidence: what it wrote, what it left, and where."""
-    legacy_id = start_draft(capsys)
-    fresh_id = start_draft(capsys)
-    legacy_path = _forget_recorded_home(legacy_id)
-    fresh_path = drafts_dir() / fresh_id / "draft.json"
-    fresh_before = fresh_path.read_bytes()
-
-    code, receipt = run(["harness", "characters", "backfill-home", "--json"], capsys)
-    home = str(get_hermes_home())
-
-    assert (code, receipt["ok"]) == (0, True)
-    assert receipt["home"] == home
-    assert [row["id"] for row in receipt["stamped"]] == [legacy_id]
-    assert [row["id"] for row in receipt["skipped"]] == [fresh_id]
-    # The receipt names DIRECTORIES beside ids: two drafts can carry the SAME id
-    # (a copied draft keeps the id inside its `draft.json`), and an id-only
-    # receipt cannot say which of the two directories it just wrote.
-    assert [row["directory"] for row in receipt["stamped"]] == [str(legacy_path.parent)]
-    assert json.loads(legacy_path.read_text(encoding="utf-8"))["hermes_home"] == home
-    # A skipped draft is not rewritten, re-serialised, or touched at all.
-    assert fresh_path.read_bytes() == fresh_before
-
-
-def test_backfill_leaves_a_dormant_drafts_history_exactly_as_it_found_it(fake, capsys):
-    """The exhibits' `updated` and `authored_by` are the whole reason they are kept.
-
-    A backfill routed through `_save()` would stamp every dormant draft with the
-    moment the operator ran it and destroy the timeline those drafts prove. The
-    dedicated writer is load-bearing, and this is the assertion that says so.
-    """
-    draft_id = start_draft(capsys, "--authored-by", "chara_a2")
-    path = _forget_recorded_home(draft_id)
-    before = json.loads(path.read_text(encoding="utf-8"))
-
-    code, _receipt = run(["harness", "characters", "backfill-home", "--json"], capsys)
-    after = json.loads(path.read_text(encoding="utf-8"))
-
-    assert code == 0
-    assert after.pop("hermes_home") == str(get_hermes_home())
-    assert after == before
-    # Named separately from the dict comparison above: these two are the keys the
-    # not-through-`_save` ruling exists for, and a future red should say which.
-    assert after["updated"] == before["updated"]
-    assert after["authored_by"] == "chara_a2"
-
-
-def test_backfill_never_rewrites_a_home_a_draft_already_states(fake, capsys):
-    """The control on stamp-always: a copied draft keeps the home it was made in.
-
-    A run that wrote the current home over every draft would look the same in its
-    first receipt and would then silently rewrite provenance on every run after,
-    which is the one thing a provenance field must never do to itself.
-    """
-    draft_id = start_draft(capsys)
-    path = drafts_dir() / draft_id / "draft.json"
-    data = json.loads(path.read_text(encoding="utf-8"))
-    data["hermes_home"] = "/somewhere/else/profiles/original"
-    path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
-
-    code, receipt = run(["harness", "characters", "backfill-home", "--json"], capsys)
-    after = json.loads(path.read_text(encoding="utf-8"))
-
-    assert code == 0
-    assert receipt["stamped"] == []
-    assert [row["id"] for row in receipt["skipped"]] == [draft_id]
-    assert after["hermes_home"] == "/somewhere/else/profiles/original"
-    assert after["hermes_home"] != str(get_hermes_home())
-
-
-def test_running_the_backfill_twice_stamps_nothing_the_second_time(fake, capsys):
-    """Idempotent by construction: the second run has nothing left to select."""
-    draft_id = start_draft(capsys)
-    path = _forget_recorded_home(draft_id)
-
-    _code, first = run(["harness", "characters", "backfill-home", "--json"], capsys)
-    stamped_once = path.read_bytes()
-    code, second = run(["harness", "characters", "backfill-home", "--json"], capsys)
-
-    assert code == 0
-    assert [row["id"] for row in first["stamped"]] == [draft_id]
-    assert second["stamped"] == []
-    assert [row["id"] for row in second["skipped"]] == [draft_id]
-    assert path.read_bytes() == stamped_once
-
-
-def test_backfill_without_json_still_says_what_it_did(fake, capsys):
-    """An operator runs this by hand, so the receipt has to read as a sentence."""
-    draft_id = start_draft(capsys)
-    _forget_recorded_home(draft_id)
-
-    args = parser().parse_args(["harness", "characters", "backfill-home"])
-    assert args.func(args) == 0
-    line = capsys.readouterr().out
-
-    assert str(get_hermes_home()) in line
-    assert draft_id in line
-    assert "stamped" in line
-
-
-def test_the_human_receipt_names_the_directory_on_the_skipped_arm_too(fake, capsys):
-    """The one arm where the id genuinely cannot say which draft a row is about.
-
-    A copied draft keeps the `id` inside its own `draft.json` AND keeps the
-    home it was made in, so a skipped pair prints twice under one id and the
-    directory is the ONLY thing that distinguishes the two rows. The stamped
-    arm named it from the start; the skipped arm printed `<id>  already <home>`
-    and dropped it — the asymmetry landed on exactly the arm that needed it.
-    """
-    original = start_draft(capsys)
-    original_dir = drafts_dir() / original
-    # A copy is the population: same `id` inside `draft.json`, own directory.
-    copy_dir = drafts_dir() / f"{original}-copy"
-    shutil.copytree(original_dir, copy_dir)
-
-    args = parser().parse_args(["harness", "characters", "backfill-home"])
-    assert args.func(args) == 0
-    out = capsys.readouterr().out
-
-    skipped_lines = [ln for ln in out.splitlines() if ln.startswith("  skipped ")]
-    assert len(skipped_lines) == 2, out
-    # Both rows carry the same id; only the directory tells them apart.
-    assert all(original in ln for ln in skipped_lines)
-    assert any(str(original_dir) in ln for ln in skipped_lines)
-    assert any(str(copy_dir) in ln for ln in skipped_lines)
-    # The home the row was already carrying is still on the line.
-    assert all(f"already {get_hermes_home()}" in ln for ln in skipped_lines)
 
 
 # ────────────────────────────── the error shape ──────────────────────────────

@@ -2033,7 +2033,7 @@ def test_a_draft_that_predates_the_home_field_reads_as_none_and_never_as_empty(d
 
 
 def test_a_blank_recorded_home_reads_as_absent_rather_than_as_a_value(draft):
-    """`"   "` is not a home, and the backfill has to be able to select it.
+    """`"   "` is not a home.
 
     Same shape as `authored_by`: a present-but-empty key is a third spelling of
     absence that reads as a value to every consumer downstream.
@@ -2047,54 +2047,6 @@ def test_a_blank_recorded_home_reads_as_absent_rather_than_as_a_value(draft):
 
     assert blank.hermes_home is None
     assert blank.status_payload()["hermesHome"] is None
-
-
-def test_recording_a_home_on_a_legacy_draft_changes_nothing_else_on_disk(draft):
-    """The backfill writer adds ONE key and leaves the file otherwise equal.
-
-    The drafts this fills in are dormant exhibits: their `updated` timestamp and
-    their (mis-attributed) `authored_by` ARE the evidence. A write routed through
-    `_save()` would stamp `updated` with the moment the backfill ran and falsify
-    every one of them, which is why `record_home` writes the file itself. This
-    assertion is what makes that dedicated writer load-bearing rather than
-    stylistic.
-    """
-    path = draft.directory / "draft.json"
-    before = json.loads(path.read_text(encoding="utf-8"))
-    before.pop("hermes_home", None)
-    path.write_text(json.dumps(before, indent=2, sort_keys=True), encoding="utf-8")
-
-    stamped = CharacterDraft.load(draft.id).record_home()
-    after = json.loads(path.read_text(encoding="utf-8"))
-
-    assert stamped is True
-    assert after.pop("hermes_home") == str(get_hermes_home())
-    # `updated` is inside this comparison, and it is the key the whole
-    # not-through-`_save` ruling exists for; it is named again below so a reader
-    # of a future red does not have to diff two dicts to see what broke.
-    assert after == before
-    assert after["updated"] == before["updated"]
-
-
-def test_a_home_already_recorded_is_never_rewritten(draft):
-    """Provenance is about a PAST fact: a copied draft carries the ORIGINAL home.
-
-    A draft created in one home and later copied into another is telling the
-    truth when it still names the first — "where hermes recorded it", not "where
-    it sits now". A writer that stamped unconditionally would overwrite exactly
-    the history the field exists to keep, and would do it silently on every run.
-    """
-    path = draft.directory / "draft.json"
-    data = json.loads(path.read_text(encoding="utf-8"))
-    data["hermes_home"] = "/somewhere/else/profiles/original"
-    path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
-
-    stamped = CharacterDraft.load(draft.id).record_home()
-    after = json.loads(path.read_text(encoding="utf-8"))
-
-    assert stamped is False
-    assert after["hermes_home"] == "/somewhere/else/profiles/original"
-    assert after["hermes_home"] != str(get_hermes_home())
 
 
 def test_setting_a_base_image_that_does_not_exist_is_refused(draft, tmp_path):

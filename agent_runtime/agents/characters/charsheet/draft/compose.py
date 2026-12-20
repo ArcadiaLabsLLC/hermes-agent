@@ -7,7 +7,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from agent_runtime.agents.characters.charsheet import pipeline
-from agent_runtime.agents.characters.charsheet._support import safe_segment, slugify, utc_now, write_bytes_atomic, write_json_atomic
+from agent_runtime.agents.characters.charsheet._support import safe_segment, slugify, utc_now, write_json_atomic
+from utils.files import atomic_write_bytes
 from agent.pet.constants import DEFAULT_SCALE, LOOP_MS
 
 from agent_runtime.agents.characters.charsheet.draft.installed import _row_json, read_installed_manifest
@@ -167,7 +168,7 @@ class Composer:
         draft = self.draft
         directory.mkdir(parents=True, exist_ok=True)
         sheet_path = directory / SHEET_FILENAME
-        write_bytes_atomic(sheet_path, pipeline.atlas_to_webp_bytes(sheet))
+        atomic_write_bytes(sheet_path, pipeline.atlas_to_webp_bytes(sheet), mode=0o600)
 
         # The colour table, measured ONCE off the sheet that is being written
         # and copied to both homes. The producer knows this at write time; a

@@ -70,7 +70,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_CHARACTERS_AUTO_STEPS": "agent_runtime.agents.characters.verbs.auto",
     "_cmd_characters_auto": "agent_runtime.agents.characters.verbs.auto",
     "_cmd_characters_add_state": "agent_runtime.agents.characters.verbs.commands",
-    "_cmd_characters_backfill_home": "agent_runtime.agents.characters.verbs.commands",
     "_cmd_characters_base": "agent_runtime.agents.characters.verbs.commands",
     "_cmd_characters_cells": "agent_runtime.agents.characters.verbs.commands",
     "_cmd_characters_list": "agent_runtime.agents.characters.verbs.commands",

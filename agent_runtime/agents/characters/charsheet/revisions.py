@@ -48,13 +48,11 @@ this package imports ``agent_runtime`` at import time — its one call-time reac
 from __future__ import annotations
 
 import json
-import os
 import re
-import shutil
-import tempfile
 from pathlib import Path
 
-from agent_runtime.agents.characters.charsheet._support import utc_now
+from agent_runtime.agents.characters.charsheet._support import utc_now, write_json_atomic
+from utils.files import atomic_write_bytes
 
 __layer__ = "stores"
 
@@ -65,8 +63,6 @@ STATE_FILENAME = "state.json"
 _KEY_RE = re.compile(r"^[a-z0-9_@-]+$")
 
 _SUFFIX_RE = re.compile(r"^\.[a-z0-9]{1,8}$")
-
-_TMP_SUFFIX = ".tmp"
 
 _RESERVED_NAMES = frozenset(
     {"con", "prn", "aux", "nul"}
@@ -197,7 +193,7 @@ class ImageRevisionStore:
         state = self._read_state(key)
         index = len(state["attempts"])
         filename = f"attempt-{index + 1}{_attempt_suffix(source)}"
-        self._copy_into(source, directory, filename)
+        atomic_write_bytes(directory / filename, source.read_bytes(), mode=0o600)
         state["attempts"].append(
             {"file": filename, "note": str(note), "created": utc_now()}
         )
@@ -291,39 +287,9 @@ class ImageRevisionStore:
         }
 
     def _write_state(self, key: str, state: dict) -> None:
-        directory = self._item_dir(key)
-        directory.mkdir(parents=True, exist_ok=True)
         payload = {
             "schema": SCHEMA,
             "attempts": state["attempts"],
             "approved": state["approved"],
         }
-        fd, tmp_name = tempfile.mkstemp(
-            dir=directory, prefix=f"{STATE_FILENAME}.", suffix=_TMP_SUFFIX
-        )
-        tmp = Path(tmp_name)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as handle:
-                json.dump(payload, handle, indent=2, sort_keys=True)
-                handle.write("\n")
-                handle.flush()
-                os.fsync(handle.fileno())
-            os.replace(tmp, directory / STATE_FILENAME)
-        except BaseException:
-            tmp.unlink(missing_ok=True)
-            raise
-
-    def _copy_into(self, source: Path, directory: Path, filename: str) -> None:
-        fd, tmp_name = tempfile.mkstemp(
-            dir=directory, prefix=f"{filename}.", suffix=_TMP_SUFFIX
-        )
-        tmp = Path(tmp_name)
-        try:
-            with os.fdopen(fd, "wb") as target, source.open("rb") as handle:
-                shutil.copyfileobj(handle, target)
-                target.flush()
-                os.fsync(target.fileno())
-            os.replace(tmp, directory / filename)
-        except BaseException:
-            tmp.unlink(missing_ok=True)
-            raise
+        write_json_atomic(self._item_dir(key) / STATE_FILENAME, payload)

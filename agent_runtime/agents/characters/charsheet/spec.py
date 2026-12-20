@@ -13,8 +13,8 @@ A sheet composes the AUTHORED directions only; the mirrored ones are never baked
 into it (launcher ADR 0024 ruling 3-B, 2026-08-18 — until then hermes baked them
 and every sheet cost ~60% more decoded RAM). :meth:`SheetSpec.rows` is therefore
 state-major over ``scheme.authored``, so ``CHAR8`` is ten rows and 1536x2080.
-The derived directions live on as scheme knowledge (``scheme.mirrored``,
-:meth:`SheetSpec.mirrored_rows`) that the CONSUMER flips at draw time: the
+The derived directions live on as scheme knowledge (``scheme.mirrored``)
+that the CONSUMER flips at draw time: the
 launcher's candidate chains try the exact row and then its mirror, and
 ``_deriveDirectionSectors`` mirror-closes its coverage set, so an authored-only
 sheet still resolves all eight sectors.
@@ -22,7 +22,8 @@ sheet still resolves all eight sectors.
 Pure stdlib on purpose: this module is the one piece of the charsheet package
 that the CLI, the payload builder, and the tests all touch, and it must import
 with no Pillow, no ``agent_runtime`` (not in the shipped wheel — see the plan's
-§0.3 packaging boundary), and no ``agent.pet`` coupling.
+§0.3 packaging boundary); the one ``agent.pet`` import is the stdlib-only
+cell-size constants.
 
 Row identity is the string key ``"<state>-<direction>"`` for directional rows
 and the bare state name otherwise; ``-`` is therefore reserved and rejected in
@@ -41,15 +42,13 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from agent.pet.constants import FRAME_H as DEFAULT_FRAME_H
+from agent.pet.constants import FRAME_W as DEFAULT_FRAME_W
+
 __layer__ = "models"
 
-# Cell geometry, matching the petdex/Codex 192x208 cell the renderers already
-# assume. Duplicated as literals rather than imported from
-# ``agent.pet.constants`` so this module keeps zero coupling to the pet package
-# (§3 module boundaries); a divergence would be a deliberate format change, not
-# a drift, and would surface in the payload's frameW/frameH.
-DEFAULT_FRAME_W = 192
-DEFAULT_FRAME_H = 208
+# Cell geometry is the petdex/Codex cell the renderers already assume, imported
+# under the names this module re-exports.
 
 # A row is one horizontal strip generated in a single model call, and the
 # extractor's pose-separation heuristics degrade badly past eight poses per
@@ -207,10 +206,6 @@ class DirectionScheme:
         # mapping they passed in out from under a constructed scheme.
         object.__setattr__(self, "mirrored", dict(self.mirrored))
 
-    def source_of(self, direction: str) -> str | None:
-        """The authored direction ``direction`` is flipped from, if derived."""
-        return self.mirrored.get(direction)
-
 
 # Direction order is front-first, authored-first, for two reasons. (1) Row 0 of
 # the default character sheet is then ``idle-s``, so the launcher's degenerate
@@ -327,36 +322,6 @@ class SheetSpec:
         someone edits :meth:`rows`.
         """
         return self.rows()
-
-    def mirrored_rows(self) -> list[tuple[str, RowSpec]]:
-        """``(derived key, source row)`` — the flips the CONSUMER draws.
-
-        The derived half is a KEY, not a :class:`RowSpec`, and that is exactly
-        what ruling 3-B means: the sheet composes authored rows only, so a
-        mirrored direction has no row — it has a NAME the runtime resolves by
-        flipping the composed source row (launcher SPEC section C: every
-        candidate chain tries the exact row, then its mirror). Returning a
-        ``RowSpec`` would mean inventing an ``index`` into a sheet that does not
-        contain it.
-
-        Ordered by ``scheme.order`` within each directional state, so the pairs
-        are stable however the mirror map was written down.
-        """
-        pairs: list[tuple[str, RowSpec]] = []
-        for state in self.states:
-            if not state.directional:
-                continue
-            for direction in self.scheme.order:
-                source_direction = self.scheme.source_of(direction)
-                if source_direction is None:
-                    continue
-                pairs.append(
-                    (
-                        row_key(state.name, direction),
-                        self.row_by_key(row_key(state.name, source_direction)),
-                    )
-                )
-        return pairs
 
     def row_by_key(self, key: str) -> RowSpec:
         for row in self.rows():

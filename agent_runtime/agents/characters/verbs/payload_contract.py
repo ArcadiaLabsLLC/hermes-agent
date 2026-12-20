@@ -204,10 +204,7 @@ def _probe_specs() -> list[dict]:
                 states=parse_states("bounce:3,cheer:4:fixed"),
                 scheme=parse_directions("4"),
             ),
-            # The ROUND-TWO spelling (bare row keys), so the probe also exercises
-            # `_handedness_accepted`'s normalisation rather than only its
-            # pass-through: both shapes must land on the same key set.
-            "accepted": ["bounce-e"],
+            "accepted": [{"row": "bounce-e", "gain": 0.0, "basis": "unrecorded"}],
         },
     ]
 

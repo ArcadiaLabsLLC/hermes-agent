@@ -1,4 +1,4 @@
-"""The charsheet package's one owner of the time stamp, the two atomic writers, the slug
+"""The charsheet package's one owner of the time stamp, the atomic JSON writer, the slug
 helpers, and its one reach into the install roots for the shared character library.
 
 Sub-100 by statement (ruling 3): it exists to retire duplicate helper copies and
@@ -8,11 +8,11 @@ a hidden module-level import, not to hold a flow.
 from __future__ import annotations
 
 import json
-import os
 import re
-import tempfile
 from datetime import datetime, timezone, UTC
 from pathlib import Path
+
+from utils.files import atomic_write_bytes
 
 __layer__ = "models"
 
@@ -36,35 +36,9 @@ def utc_now() -> str:
 
 
 def write_json_atomic(path: Path, payload: dict | list) -> None:
-    """tmp + fsync + :func:`os.replace` — a reader never sees a partial file."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f"{path.name}.", suffix=".tmp")
-    tmp = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, indent=2, sort_keys=True)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
-
-
-def write_bytes_atomic(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f"{path.name}.", suffix=".tmp")
-    tmp = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(data)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp, path)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
+    """:func:`utils.files.atomic_write_bytes` of the sorted, indented JSON, mode 0600."""
+    text = json.dumps(payload, indent=2, sort_keys=True) + "\n"
+    atomic_write_bytes(path, text.encode("utf-8"), mode=0o600)
 
 
 def shared_characters_dir() -> Path:

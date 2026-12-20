@@ -1,7 +1,7 @@
 """``characters`` verbs outside the pipeline steps.
 
-Start, list, status, thumb, sprite, base, reopen, recolour, add-state and the home
-backfill/migrate pair; payload-contract lives beside the probes it runs, in ``payload_contract``.
+Start, list, status, thumb, sprite, base, reopen, recolour, add-state;
+payload-contract lives beside the probes it runs, in ``payload_contract``.
 """
 
 from __future__ import annotations
@@ -20,7 +20,6 @@ from .payloads import (
 __layer__ = "lanes"
 __all__ = [
     "_cmd_characters_add_state",
-    "_cmd_characters_backfill_home",
     "_cmd_characters_base",
     "_cmd_characters_cells",
     "_cmd_characters_list",
@@ -102,53 +101,6 @@ def _cmd_characters_list(args) -> int:
             else ""
         )
         for row in installed
-    ]
-    return _characters_emit(args, data, "\n".join(lines))
-
-
-def _cmd_characters_backfill_home(args) -> int:
-    """Stamp `hermes_home` on the library drafts that lack it, with THIS run's home.
-
-    **Why a verb, and not a hook.** Doing it on LOAD turns every read into a
-    disk writer — `characters list` is the launcher's cached polling read, and a
-    read-that-writes races any concurrent mutation of the same draft for the
-    rest of time. Doing it on the next MUTATION never reaches the dormant drafts
-    that are the entire backfill population, and hides a provenance write inside
-    every unrelated receipt. An explicit verb is bounded to the moment an
-    operator chose, and its receipt is the evidence that it was.
-
-    **The receipt names directories beside ids.** Two drafts can carry the same
-    `id` — a copied draft keeps the id inside its `draft.json` — so an id-only
-    receipt cannot say which of the two directories was written, which is the
-    one thing an operator reading it afterwards needs to know.
-    """
-    from agent_runtime.agents.characters.charsheet.draft.draft import CharacterDraft
-    from hermes_constants import get_hermes_home
-
-    home = str(get_hermes_home())
-    try:
-        stamped: list[dict] = []
-        skipped: list[dict] = []
-        # `list_drafts` already skips the unreadable ones, with a warning — a
-        # draft this cannot parse is not a draft this may rewrite.
-        for draft in CharacterDraft.list_drafts():
-            row = {"id": draft.id, "directory": str(draft.directory)}
-            if draft.record_home():
-                stamped.append(row)
-            else:
-                skipped.append({**row, "hermesHome": draft.hermes_home})
-    except _CHARACTERS_EXPECTED as exc:
-        return _characters_error(args, exc)
-    data = {"ok": True, "home": home, "stamped": stamped, "skipped": skipped}
-    lines = [f"{len(stamped)} draft(s) stamped with {home}; {len(skipped)} already recorded"]
-    lines += [f"  stamped {row['id']}  {row['directory']}" for row in stamped]
-    # The DIRECTORY rides on this arm too. The skipped rows are exactly the
-    # population an id cannot disambiguate — a copied draft keeps the id inside
-    # its `draft.json` AND keeps the home it was made in, so the two rows an
-    # id-collision produces here differ in nothing BUT their directory.
-    lines += [
-        f"  skipped {row['id']}  {row['directory']}  already {row['hermesHome']}"
-        for row in skipped
     ]
     return _characters_emit(args, data, "\n".join(lines))
 

@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 
 from agent_runtime.agents.characters.charsheet import pipeline
-from agent_runtime.agents.characters.charsheet._support import write_bytes_atomic
+from utils.files import atomic_write_bytes
 
 from agent_runtime.agents.characters.charsheet.draft.layout import Stage, turnaround_item
 
@@ -32,7 +32,7 @@ class DirectionStage:
         # Bytes are copied verbatim rather than re-encoded: the base is what the
         # provider is shown, and a re-encode would change what identity is
         # grounded on.
-        write_bytes_atomic(target, source.read_bytes())
+        atomic_write_bytes(target, source.read_bytes(), mode=0o600)
         draft._data["base_image"] = target.name
         draft._save()
         return target

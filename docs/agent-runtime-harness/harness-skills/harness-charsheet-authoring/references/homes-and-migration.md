@@ -2,7 +2,7 @@
 
 **When to open:** a draft the operator names is not in your `list`; a payload or
 refusal talks about `hermes_home`; `status --json` reports a home you did not
-expect; the image provider fails a probe; you are asked to run `backfill-home`.
+expect; the image provider fails a probe.
 The one-pair preflight in `SKILL.md` is the whole standard
 path — this file is the war stories behind it.
 

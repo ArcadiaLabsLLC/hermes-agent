@@ -41,10 +41,8 @@ def test_every_direction_is_authored_or_mirrored_and_never_both(scheme):
 def test_every_mirror_source_is_itself_authored(scheme):
     for derived, source in scheme.mirrored.items():
         assert source in scheme.authored, f"{derived} flips {source}, which is not drawn"
-        assert scheme.source_of(derived) == source
     for direction in scheme.authored:
         assert direction not in scheme.mirrored
-        assert scheme.source_of(direction) is None
 
 
 def test_scheme_rejects_a_mirror_of_a_direction_nobody_draws():
@@ -163,31 +161,6 @@ def test_authored_rows_are_exactly_the_rows_a_generator_must_draw(scheme):
         row.direction is None or row.direction in scheme.authored
         for row in spec.rows()
     )
-
-
-@pytest.mark.parametrize("scheme", SCHEMES)
-def test_a_mirrored_pair_names_a_row_the_sheet_lacks_and_a_row_it_has(scheme):
-    """The derived half is a KEY: since 3-B no sheet carries that row.
-
-    The pair is what the CONSUMER needs — "flip this composed row to draw that
-    name" — and it is the only place the mirror map is still projected onto row
-    names now that nothing composes them.
-    """
-    spec = spec_for(scheme, (StateSpec("walk", 3, True), StateSpec("cheer", 2, False)))
-    row_keys = {row.key for row in spec.rows()}
-    pairs = spec.mirrored_rows()
-
-    assert [key for key, _source in pairs] == [
-        f"walk-{direction}" for direction in scheme.order if direction in scheme.mirrored
-    ]
-    assert len(pairs) == len(scheme.mirrored)  # one directional state in this spec
-    for derived_key, source in pairs:
-        assert derived_key not in row_keys
-        assert source.key in row_keys
-        state, separator, direction = derived_key.rpartition("-")
-        assert (state, separator) == (source.state, "-")
-        assert scheme.source_of(direction) == source.direction
-        assert source.frames == 3
 
 
 @pytest.mark.parametrize("scheme", SCHEMES)
@@ -428,7 +401,6 @@ def test_parsed_states_build_a_valid_sheet_in_either_scheme():
         spec = SheetSpec(states=states, scheme=scheme)
         assert len(spec.rows()) == 2 * len(scheme.authored) + 1
         assert spec.authored_rows() == spec.rows()
-        assert len(spec.mirrored_rows()) == 2 * len(scheme.mirrored)
 
 
 # ───────────────────────────── parse_directions ─────────────────────────────

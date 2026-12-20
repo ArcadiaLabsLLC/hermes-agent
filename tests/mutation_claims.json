@@ -3524,21 +3524,6 @@
       ]
     },
     {
-      "id": "backfill-skipped-row-loses-its-directory",
-      "path": "agent_runtime/agents/characters/verbs/commands.py",
-      "symbol": "_cmd_characters_backfill_home",
-      "operator": "drop-directory-from-the-skipped-line",
-      "find": "    lines += [\n        f\"  skipped {row['id']}  {row['directory']}  already {row['hermesHome']}\"\n        for row in skipped\n    ]",
-      "replace": "    lines += [f\"  skipped {row['id']}  already {row['hermesHome']}\" for row in skipped]",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_harness_characters_cli.py::test_the_human_receipt_names_the_directory_on_the_skipped_arm_too"
-      ]
-    },
-    {
       "id": "w2-a-preload-over-its-ceiling-stops-being-over",
       "path": "agent_runtime/skills/install.py",
       "symbol": "SkillSizeState.over",
