@@ -57,7 +57,7 @@ Stores:
 - ``lookups``: identity answers that read the roster: a chat's owner persona, an instance's display name and default
   chat, and persona comparison.
 - ``identity_lookup``: resolves agent instance ids to their canonical ids through the alias map, as the frame's
-  ``identity_map`` says.
+  ``identity_map`` says, and reads the durable alias registry the map and the store's id read start from.
 - ``independent``: provisions the private persona and profile of an explicitly authored agent, and archives that
   identity when its placement fails.
 - ``roster``: the agent roster as Eternia reads it: every offered instance as its wire row, and an instance's

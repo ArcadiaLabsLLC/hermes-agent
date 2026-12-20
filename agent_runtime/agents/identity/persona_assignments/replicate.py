@@ -118,6 +118,7 @@ def replicate_instance(
     instance = store.write(instance, character_change=CharacterAssignmentReplication(
         expected_record=existing_character,
         incoming_record=body.get("character_assignment", existing_character),
+        travel_fields=PERSONA_INSTANCE_TRAVEL_FIELDS,
     ))
     # ``source``/``realm_id`` on the payload: the ``updated_by="realm_sync"``
     # precedent, so an operator reading the log can tell a peer's arrival

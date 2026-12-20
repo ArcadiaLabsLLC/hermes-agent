@@ -20,8 +20,10 @@ only the names in ``__all__``; the modules here import one another, never this d
 
 Its top-level modules:
 
-- ``agent_create_phases``: sub-phase spans for one ``runtime.agent.create``, as a log receipt (a leaf both the
-  identity and create parts time their writes with).
+- ``agent_create_phases``: sub-phase spans for one ``runtime.agent.create``, as a log receipt; it listens on the
+  instance writer's spans and the create part times its own writes with it.
+- ``instance_write_spans``: the timing spans the instance writer announces, heard only by a listener above it (a
+  leaf below both the identity part and the create receipt).
 - ``locations``: where the feature keeps its files under the store root: agent records, instance records and their
   archive, the alias registry, moved chats and the agent-create receipts.
 

@@ -27,6 +27,7 @@ report (the planned envelope) → apply (the persona authority) → emit → fin
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from collections.abc import Callable
 from typing import Any
 
 from hermes_time import now
@@ -100,11 +101,15 @@ def rebind_persona_profile(
     persona_id: str,
     *,
     profile: str,
+    realm_artifacts: Callable[[str], Any],
     dry_run: bool = False,
     actor: str = "operator",
     event_log: EventLog | None = None,
 ) -> dict[str, Any]:
     """Move a persona's ``hermes_profile``; every placement of it follows at once.
+
+    ``realm_artifacts`` is realm sync's ``resolve_realm_sync_artifacts``, handed in by the
+    caller: the before and after reads of what each realm publishes for the persona.
 
     Refusals, typed and in this order, all before ANY write:
 
@@ -127,11 +132,11 @@ def rebind_persona_profile(
 
     log = event_log or EventLog()
     store = AgentStore(event_log=log)
-    plan = _plan_rebind(store, str(persona_id or "").strip(), profile, log)
+    plan = _plan_rebind(store, str(persona_id or "").strip(), profile, log, realm_artifacts)
     envelope = _planned_envelope(plan, actor)
     if dry_run:
         return _dry_run_envelope(envelope, plan)
-    artifact_delta = _apply_rebind(plan, store)
+    artifact_delta = _apply_rebind(plan, store, realm_artifacts)
     # Only a real mutation emits: a no-op rebind wrote nothing, and an event would force
     # every gated consumer into a full-core rebuild for nothing.
     if plan.persona_changes:
@@ -148,7 +153,9 @@ def rebind_persona_profile(
 # --------------------------------------------------------------------------- #
 # Plan: detect and decide, refusing before any write
 # --------------------------------------------------------------------------- #
-def _plan_rebind(store: Any, persona_id: str, profile: str, log: EventLog) -> _RebindPlan:
+def _plan_rebind(
+    store: Any, persona_id: str, profile: str, log: EventLog, realm_artifacts: Callable[[str], Any],
+) -> _RebindPlan:
     from agent_runtime.install_roots import resolve_persona_profile
 
     persona = _persisted_persona(store, persona_id)
@@ -165,7 +172,7 @@ def _plan_rebind(store: Any, persona_id: str, profile: str, log: EventLog) -> _R
         from_profile=optional_text(persona.hermes_profile),
         old_home=old_binding.profile_home,
         new_home=target_binding.profile_home,
-        before_artifacts=persona_realm_artifacts(persona_id),
+        before_artifacts=persona_realm_artifacts(persona_id, realm_artifacts),
     )
 
 
@@ -282,13 +289,13 @@ def _applied_envelope(envelope: dict[str, Any], plan: _RebindPlan, artifact_delt
 # --------------------------------------------------------------------------- #
 # Apply: the persona authority, then the measured delta
 # --------------------------------------------------------------------------- #
-def _apply_rebind(plan: _RebindPlan, store: Any) -> list[dict[str, Any]]:
+def _apply_rebind(plan: _RebindPlan, store: Any, realm_artifacts: Callable[[str], Any]) -> list[dict[str, Any]]:
     """Move the persona authority (every placement reads it), then measure the realm delta."""
 
     if plan.persona_changes:
         plan.persona.hermes_profile = plan.target_profile
         store.save(plan.persona)
-    return measured_artifact_delta(plan.before_artifacts, persona_realm_artifacts(plan.persona_id))
+    return measured_artifact_delta(plan.before_artifacts, persona_realm_artifacts(plan.persona_id, realm_artifacts))
 
 
 # --------------------------------------------------------------------------- #

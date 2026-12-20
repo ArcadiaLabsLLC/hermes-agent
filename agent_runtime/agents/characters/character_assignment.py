@@ -149,6 +149,10 @@ class CharacterAssignmentChange:
 class CharacterAssignmentReplication:
     expected_record: dict[str, Any] | None
     incoming_record: dict[str, Any] | None
+    #: The record fields that travel with a replicated row (realm sync's travelling surface, handed
+    #: in by the replicating caller): an instance store's write keeps the stored row and takes only
+    #: these from the incoming copy. Empty for a persona record, whose store never reads it.
+    travel_fields: frozenset[str] = frozenset()
 
     def apply(self, current: Any, *, persona: bool = False) -> dict[str, Any] | None:
         if current != self.expected_record:
