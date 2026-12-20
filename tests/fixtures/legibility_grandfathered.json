@@ -1,5 +1,436 @@
 {
- "functions": [],
+ "functions": [
+  {
+   "depth": 1,
+   "lines": 104,
+   "unit": "agent_runtime/agents/characters/charsheet/draft/rows.py|RowStage.add_state"
+  },
+  {
+   "depth": 1,
+   "lines": 101,
+   "unit": "agent_runtime/agents/characters/charsheet/draft/thumbs.py|Thumbs._finish_thumb"
+  },
+  {
+   "depth": 1,
+   "lines": 140,
+   "unit": "agent_runtime/agents/characters/charsheet/draft/thumbs.py|Thumbs.row_thumb"
+  },
+  {
+   "depth": 0,
+   "lines": 117,
+   "unit": "agent_runtime/agents/characters/charsheet/pipeline/handedness.py|detect_mirrored_art"
+  },
+  {
+   "depth": 0,
+   "lines": 112,
+   "unit": "agent_runtime/agents/create/agent_create/perform.py|perform_agent_create"
+  },
+  {
+   "depth": 1,
+   "lines": 109,
+   "unit": "agent_runtime/agents/create/agent_retire.py|_already_retired_ack"
+  },
+  {
+   "depth": 1,
+   "lines": 119,
+   "unit": "agent_runtime/agents/identity/persona_assignments/retire.py|retire"
+  },
+  {
+   "depth": 1,
+   "lines": 140,
+   "unit": "agent_runtime/agents/identity/persona_assignments/summary.py|persona_instance_summary"
+  },
+  {
+   "depth": 2,
+   "lines": 127,
+   "unit": "agent_runtime/agents/profiles/persona_profiles.py|declared_lane_toolsets"
+  },
+  {
+   "depth": 3,
+   "lines": 124,
+   "unit": "agent_runtime/agents/profiles/profile_context.py|persona_profile_context"
+  },
+  {
+   "depth": 2,
+   "lines": 109,
+   "unit": "agent_runtime/agents/subagents/return_summary.py|return_summary_to_parent_session"
+  },
+  {
+   "depth": 1,
+   "lines": 121,
+   "unit": "agent_runtime/chat_tools/terminal_envelope/decision.py|envelope_decision"
+  },
+  {
+   "depth": 1,
+   "lines": 141,
+   "unit": "agent_runtime/chat_tools/tool_visibility.py|resolve_tool_visibility"
+  },
+  {
+   "depth": 2,
+   "lines": 134,
+   "unit": "agent_runtime/chat_turn/engine/chat_frame_tools.py|ChatFrameToolElements._tool_finished"
+  },
+  {
+   "depth": 4,
+   "lines": 133,
+   "unit": "agent_runtime/chat_turn/engine/chat_turn.py|_perform_chat_turn"
+  },
+  {
+   "depth": 1,
+   "lines": 144,
+   "unit": "agent_runtime/chat_turn/engine/mission_chat_prompts.py|mission_chat_operative_rules"
+  },
+  {
+   "depth": 1,
+   "lines": 144,
+   "unit": "agent_runtime/chat_turn/engine/mission_chat_turn_context.py|build_mission_chat_turn_context"
+  },
+  {
+   "depth": 2,
+   "lines": 118,
+   "unit": "agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py|_model_input_observability"
+  },
+  {
+   "depth": 1,
+   "lines": 102,
+   "unit": "agent_runtime/chat_turn/engine/profile_runner/progress.py|_progress_adapter"
+  },
+  {
+   "depth": 3,
+   "lines": 101,
+   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_history_writes.py|_resolve_relay_sender_marker"
+  },
+  {
+   "depth": 1,
+   "lines": 143,
+   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/context.py|_ContextPhases._build_context"
+  },
+  {
+   "depth": 1,
+   "lines": 132,
+   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py|_RunPhases._run_model"
+  },
+  {
+   "depth": 2,
+   "lines": 107,
+   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py|_SettlePhases._commit_native"
+  },
+  {
+   "depth": 0,
+   "lines": 138,
+   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py|_SettlePhases._success_payload"
+  },
+  {
+   "depth": 1,
+   "lines": 101,
+   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle_failure.py|_FailurePhases._settle_failure"
+  },
+  {
+   "depth": 1,
+   "lines": 104,
+   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/stream.py|_StreamPhases._write_ahead"
+  },
+  {
+   "depth": 1,
+   "lines": 106,
+   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_root.py|_mint_send_root"
+  },
+  {
+   "depth": 2,
+   "lines": 127,
+   "unit": "agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py|prewarm_chat_actor"
+  },
+  {
+   "depth": 3,
+   "lines": 106,
+   "unit": "agent_runtime/chats/console/operator_channels/summary.py|operator_channel_summary"
+  },
+  {
+   "depth": 3,
+   "lines": 103,
+   "unit": "agent_runtime/chats/console/operator_channels/trace_messages.py|_conversation_tool_call_messages"
+  },
+  {
+   "depth": 3,
+   "lines": 111,
+   "unit": "agent_runtime/chats/sessions/chat_session_scope.py|_resolve_chat_scope"
+  },
+  {
+   "depth": 3,
+   "lines": 106,
+   "unit": "agent_runtime/chats/sessions/persona_chat_continuity/runtime_registry.py|PersonaChatRuntimeRegistry.acquire"
+  },
+  {
+   "depth": 1,
+   "lines": 147,
+   "unit": "agent_runtime/chats/sessions/persona_chat_history/history_rows.py|_history_row"
+  },
+  {
+   "depth": 4,
+   "lines": 108,
+   "unit": "agent_runtime/chats/sessions/persona_chat_history/trace.py|persona_chat_trace_summary"
+  },
+  {
+   "depth": 1,
+   "lines": 108,
+   "unit": "agent_runtime/chats/sessions/persona_chat_history/trace_rows.py|_trace_entry"
+  },
+  {
+   "depth": 4,
+   "lines": 104,
+   "unit": "agent_runtime/chats/sessions/persona_chat_move.py|move_chat"
+  },
+  {
+   "depth": 2,
+   "lines": 122,
+   "unit": "agent_runtime/chats/sessions/persona_open_chat.py|perform_persona_instance_open_chat"
+  },
+  {
+   "depth": 2,
+   "lines": 130,
+   "unit": "agent_runtime/console/hud/capability.py|render_capability_block"
+  },
+  {
+   "depth": 3,
+   "lines": 116,
+   "unit": "agent_runtime/console/hud/hud.py|render_situational_hud_block"
+  },
+  {
+   "depth": 1,
+   "lines": 105,
+   "unit": "agent_runtime/console/hud/hud.py|resolve_situational_hud"
+  },
+  {
+   "depth": 3,
+   "lines": 147,
+   "unit": "agent_runtime/devices/gateway_peers/ceremony.py|redeem_peer_code"
+  },
+  {
+   "depth": 4,
+   "lines": 125,
+   "unit": "agent_runtime/devices/media_handles/scope.py|build_media_scope"
+  },
+  {
+   "depth": 3,
+   "lines": 147,
+   "unit": "agent_runtime/devices/peer_directory.py|read_chat_lane_tail"
+  },
+  {
+   "depth": 2,
+   "lines": 134,
+   "unit": "agent_runtime/office/actor_writes.py|upsert_actor_outcome"
+  },
+  {
+   "depth": 2,
+   "lines": 104,
+   "unit": "agent_runtime/prompt_observability/context_budget.py|_context_budget"
+  },
+  {
+   "depth": 2,
+   "lines": 117,
+   "unit": "agent_runtime/prompt_observability/skills_resolver.py|_accessible_skills_context"
+  },
+  {
+   "depth": 3,
+   "lines": 108,
+   "unit": "agent_runtime/providers/auth_noninteractive.py|set_key"
+  },
+  {
+   "depth": 3,
+   "lines": 122,
+   "unit": "agent_runtime/providers/visibility.py|build_provider_visibility"
+  },
+  {
+   "depth": 2,
+   "lines": 102,
+   "unit": "agent_runtime/realms/membership/realm_adopt.py|_upsert_realm"
+  },
+  {
+   "depth": 3,
+   "lines": 105,
+   "unit": "agent_runtime/realms/sync/flow_graph_sync.py|apply_flow_graph_pull"
+  },
+  {
+   "depth": 2,
+   "lines": 115,
+   "unit": "agent_runtime/realms/sync/realm_sync/artifacts.py|_resolve_artifacts_with_projection"
+  },
+  {
+   "depth": 3,
+   "lines": 105,
+   "unit": "agent_runtime/realms/sync/realm_sync/publish_scans.py|_office_publish_scan"
+  },
+  {
+   "depth": 1,
+   "lines": 133,
+   "unit": "agent_runtime/realms/sync/realm_sync/status.py|realm_sync_status"
+  },
+  {
+   "depth": 1,
+   "lines": 139,
+   "unit": "agent_runtime/running_work/dispatch/agent_chat/detached.py|_dispatch_detached"
+  },
+  {
+   "depth": 2,
+   "lines": 129,
+   "unit": "agent_runtime/running_work/dispatch/agent_chat/threads.py|agent_chat_log_path"
+  },
+  {
+   "depth": 3,
+   "lines": 132,
+   "unit": "agent_runtime/running_work/dispatch/agent_chat/threads.py|agent_chat_threads"
+  },
+  {
+   "depth": 4,
+   "lines": 116,
+   "unit": "agent_runtime/running_work/dispatch/delivery_directive.py|reap_orphan_worktrees"
+  },
+  {
+   "depth": 2,
+   "lines": 126,
+   "unit": "agent_runtime/running_work/dispatch/dispatch_delivery/forge.py|format_dispatch_delivery"
+  },
+  {
+   "depth": 2,
+   "lines": 109,
+   "unit": "agent_runtime/running_work/dispatch/dispatch_store/writes.py|record_completion"
+  },
+  {
+   "depth": 1,
+   "lines": 110,
+   "unit": "agent_runtime/serve/authorization/callers.py|caller_for_connection"
+  },
+  {
+   "depth": 2,
+   "lines": 144,
+   "unit": "agent_runtime/serve/authorization/decision.py|authorize_call"
+  },
+  {
+   "depth": 1,
+   "lines": 113,
+   "unit": "agent_runtime/serve/rpc/serve_rpc/level.py|_runtime_level_set"
+  },
+  {
+   "depth": 1,
+   "lines": 142,
+   "unit": "agent_runtime/serve/rpc/serve_rpc/method_manifest.py|manifest"
+  },
+  {
+   "depth": 1,
+   "lines": 106,
+   "unit": "agent_runtime/serve/rpc/serve_rpc/office_actor_writes.py|_runtime_office_remove"
+  },
+  {
+   "depth": 1,
+   "lines": 105,
+   "unit": "agent_runtime/serve/rpc/serve_rpc/office_actor_writes.py|_runtime_office_upsert"
+  },
+  {
+   "depth": 2,
+   "lines": 143,
+   "unit": "agent_runtime/serve/rpc/serve_rpc/office_surface_writes.py|_runtime_office_resolve_conflict"
+  },
+  {
+   "depth": 1,
+   "lines": 106,
+   "unit": "agent_runtime/serve/rpc/serve_rpc/office_surface_writes.py|_runtime_office_surface_update"
+  },
+  {
+   "depth": 4,
+   "lines": 131,
+   "unit": "agent_runtime/serve/socket/serve_socket/admit.py|ConnectionAdmitter.admit"
+  },
+  {
+   "depth": 4,
+   "lines": 108,
+   "unit": "agent_runtime/serve/socket/serve_socket/server.py|ServeSocketServer._accept_loop"
+  },
+  {
+   "depth": 2,
+   "lines": 111,
+   "unit": "agent_runtime/workspaces/manage/workspace_manage.py|remove_workspace"
+  },
+  {
+   "depth": 3,
+   "lines": 150,
+   "unit": "hermes_cli/harness_parts/doctor_commands.py|_cmd_doctor"
+  },
+  {
+   "depth": 1,
+   "lines": 118,
+   "unit": "hermes_cli/harness_parts/gateway_commands/devices.py|cmd_gateway_pair"
+  },
+  {
+   "depth": 0,
+   "lines": 123,
+   "unit": "hermes_cli/harness_parts/parser/characters.py|add_characters"
+  },
+  {
+   "depth": 0,
+   "lines": 105,
+   "unit": "hermes_cli/harness_parts/parser/machine.py|_add_gateway_pairing_verbs"
+  },
+  {
+   "depth": 1,
+   "lines": 108,
+   "unit": "hermes_cli/harness_parts/persona/chat_tickets_commands.py|_cmd_mission_chat_dispatch_redeliver"
+  },
+  {
+   "depth": 3,
+   "lines": 123,
+   "unit": "hermes_cli/harness_parts/persona/lifecycle_commands.py|_cmd_persona_instance_create"
+  },
+  {
+   "depth": 2,
+   "lines": 120,
+   "unit": "hermes_cli/harness_parts/serve/commands.py|_cmd_serve"
+  },
+  {
+   "depth": 3,
+   "lines": 108,
+   "unit": "hermes_cli/harness_parts/serve/drain.py|DrainLane._drain_monitor"
+  },
+  {
+   "depth": 4,
+   "lines": 143,
+   "unit": "hermes_cli/harness_parts/serve/drain_ops.py|DrainOps._request_drain"
+  },
+  {
+   "depth": 3,
+   "lines": 117,
+   "unit": "hermes_cli/harness_parts/serve/lanes.py|ArgvLanes._dispatch_guarded"
+  },
+  {
+   "depth": 1,
+   "lines": 121,
+   "unit": "hermes_cli/harness_parts/status/read.py|_build_status_in_runtime_scope"
+  },
+  {
+   "depth": 2,
+   "lines": 133,
+   "unit": "scripts/doc_cite_adjacency.py|run"
+  },
+  {
+   "depth": 2,
+   "lines": 109,
+   "unit": "scripts/dump_payload_contract.py|main"
+  },
+  {
+   "depth": 1,
+   "lines": 140,
+   "unit": "scripts/live_telegram_check.py|main"
+  },
+  {
+   "depth": 3,
+   "lines": 110,
+   "unit": "scripts/verify_harness_skill_install.py|main"
+  },
+  {
+   "depth": 2,
+   "lines": 127,
+   "unit": "tests/_downstream/conftest_plugin.py|pytest_configure"
+  }
+ ],
  "max_depth": 4,
- "max_lines": 150
+ "max_lines": 100
 }

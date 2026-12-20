@@ -10,7 +10,7 @@ its red recorded. The fork's bar is the fork-extraction runbook
 
 - **Signals:** a ladder of `if x == "…"` on an op, kind or mode; a `str` reason where an Enum belongs;
   one state written from two sites; one helper name in two modules; a closure reading more than three
-  enclosing locals; a function over 150 lines; a fork module importing a `_private` upstream name.
+  enclosing locals; a function over 100 lines; a fork module importing a `_private` upstream name.
 
 ## The domains
 
