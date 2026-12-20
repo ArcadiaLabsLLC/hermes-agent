@@ -2813,7 +2813,7 @@ usage: hermes harness persona instance open-chat [-h] --persona PERSONA_ID
                                                  [--persona-instance-id PERSONA_INSTANCE_ID]
                                                  [--session-id SESSION_ID] [--new-session]
                                                  [--idempotency-key IDEMPOTENCY_KEY]
-                                                 [--add-instance] [--requested-by REQUESTED_BY]
+                                                 [--requested-by REQUESTED_BY]
                                                  [--correlation-id CORRELATION_ID]
                                                  [--coordinator-id COORDINATOR_ID] [--json]
 
@@ -2826,8 +2826,6 @@ options:
   --new-session         Mint and select a fresh server-owned chat session for the target instance
   --idempotency-key IDEMPOTENCY_KEY
                         Stable retry key required with --new-session
-  --add-instance        Retired: refused placing_door_moved; place with `persona instance create
-                        --add-instance` (runtime.agent.place)
   --requested-by REQUESTED_BY
   --correlation-id CORRELATION_ID
   --coordinator-id COORDINATOR_ID

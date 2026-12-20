@@ -7825,14 +7825,6 @@
     "harness persona instance open-chat": {
       "exclusive_groups": [],
       "options": {
-        "--add-instance": {
-          "action": "store_true",
-          "canonical": "--add-instance",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
         "--coordinator-id": {
           "action": "store",
           "canonical": "--coordinator-id",
