@@ -232,7 +232,7 @@
   },
   {
    "depth": 3,
-   "lines": 122,
+   "lines": 119,
    "unit": "agent_runtime/providers/visibility.py|build_provider_visibility"
   },
   {
@@ -372,7 +372,7 @@
   },
   {
    "depth": 0,
-   "lines": 123,
+   "lines": 117,
    "unit": "hermes_cli/harness_parts/parser/characters.py|add_characters"
   },
   {

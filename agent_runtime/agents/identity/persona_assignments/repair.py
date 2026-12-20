@@ -213,7 +213,7 @@ def repair_missing_chat_session_bindings(
             missing = sorted(session_id for session_id in pointers if probe(session_id) == "absent")
             if not missing:
                 continue
-            if store.has_live_run(instance):
+            if store.turn_in_flight(instance):
                 held.extend(
                     {
                         "persona_instance_id": instance.id,

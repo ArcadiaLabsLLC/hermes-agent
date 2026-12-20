@@ -204,10 +204,10 @@ def retire_replica(
     """
 
     instance = store.get(persona_instance_id)
-    if store.has_live_run(instance):
+    if store.turn_in_flight(instance):
         raise PersonaInstanceRetireError(
             "instance_active",
-            f"{instance.id} has a live run binding; never archive a working agent",
+            f"{instance.id} has a turn in flight; never archive a working agent",
             persona_instance_id=instance.id,
             detail={"active_run_id": safe_optional_token(instance.active_run_id)},
         )
@@ -250,13 +250,13 @@ def retire_replica(
 def park_replica(store: PersonaInstanceStore, persona_instance_id: str, parked_dir: Path) -> PersonaInstance:
     """Move a live row whole into ``parked_dir`` (a realm re-key parks the team's agents there; never a retire,
     whose archive would stop a re-join's pull bringing the agent back). Refuses
-    ``instance_active``, as :func:`retire_replica` does, while the row has a live run binding."""
+    ``instance_active``, as :func:`retire_replica` does, while a turn of it is in flight."""
 
     instance = store.get(persona_instance_id)
-    if store.has_live_run(instance):
+    if store.turn_in_flight(instance):
         raise PersonaInstanceRetireError(
             "instance_active",
-            f"{instance.id} has a live run binding; never park a working agent",
+            f"{instance.id} has a turn in flight; never park a working agent",
             persona_instance_id=instance.id,
             detail={"active_run_id": safe_optional_token(instance.active_run_id)},
         )

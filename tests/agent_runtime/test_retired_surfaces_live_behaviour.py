@@ -28,7 +28,6 @@ import pytest
 from agent_runtime.vocabulary import yaml_io
 
 from hermes_cli.harness_parts.status import read as status
-from agent_runtime.agents import instance_busy_reason
 from agent_runtime.store import effective_config_summary, validate_runtime_config
 from agent_runtime.install_roots import roots
 from agent_runtime.store import events_path
@@ -189,8 +188,3 @@ def test_a_persisted_lane_row_reaches_no_status_key(isolate_agent_runtime_root):
     assert "runtime_instances" not in data and "foreground_runtime" not in data
     # Kill-mutation: restore ``_foreground_runtime_state`` in ``_runtime_dirty_state`` → red.
     assert "foreground" not in data["dirty_state"]["runtime"]
-
-
-def test_a_stale_persona_row_carrying_the_removed_worker_field_is_not_busy():
-    row = {"state": "idle", "active_worker_session_id": "worker_deadbeef"}
-    assert instance_busy_reason(row) is None

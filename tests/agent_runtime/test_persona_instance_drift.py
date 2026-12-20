@@ -406,7 +406,7 @@ def test_a_live_replica_is_never_archived_and_says_so(tmp_path, monkeypatch):
     _write_remote(tmp_path, _body(ws))
     apply_persona_instance_pull(realm_id, tmp_path)
 
-    monkeypatch.setattr(PersonaInstanceStore, "has_live_run", lambda self, inst: True)
+    monkeypatch.setattr(PersonaInstanceStore, "turn_in_flight", lambda self, inst: True)
     summary = apply_persona_instance_pull(realm_id, tmp_path, desks_removed=[INSTANCE_ID])
 
     assert summary.retired == []
@@ -453,7 +453,7 @@ def test_a_held_retire_keeps_its_baseline_entry(tmp_path, monkeypatch):
     PersonaInstanceStore().write(local)
     _write_remote(tmp_path, _body(ws, display_name="Remotely renamed"))
 
-    monkeypatch.setattr(PersonaInstanceStore, "has_live_run", lambda self, inst: True)
+    monkeypatch.setattr(PersonaInstanceStore, "turn_in_flight", lambda self, inst: True)
     summary = apply_persona_instance_pull(realm_id, tmp_path, desks_removed=[INSTANCE_ID])
 
     assert summary.retire_held == [{"key": INSTANCE_ID, "code": "instance_active"}]

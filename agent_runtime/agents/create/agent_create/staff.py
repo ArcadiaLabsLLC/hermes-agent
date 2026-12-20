@@ -9,7 +9,7 @@ in this workspace": the agent tool (``agent_runtime/running_work/dispatch/agent_
 * **Reuse idle, else new** (owner 2026-11-19, row ``MC-CHAT-LIST-GROUPS-CHATS-UNDER-THEIR-AGENT-INSTANCE``
   — the rule Eternia's ``reusableAgentInstance`` applies to a new chat): an instance of the agent
   already seated in the workspace and not busy is handed back before a new one is placed. Busy means
-  a turn holds its chat root or a send waits on it, a live run binds it (``instance_busy_reason``), or
+  a turn of it is in flight, holds its chat root or a send waits on it, or
   it holds a seat in a running group chat. The most recently used idle instance comes first.
 * **New ones go through ``runtime.agent.place``** (:func:`perform_agent_place`): the runtime names the
   seat (``numbered_instance_name``: "Launcher Dev · 2"), chooses the placement and the desk, and stamps
@@ -97,18 +97,14 @@ def _chat_root_busy(root: str | None) -> bool:
 
 
 def _instance_busy(store: Any, instance: Any, seated: frozenset[str]) -> bool:
-    from agent_runtime.agents.profiles.instance_busy import instance_busy_reason
-    from agent_runtime.vocabulary import to_jsonable
-
     # ``seated``: a running room's seats, and every instance a first send has chosen and not finished with.
     if instance.id in seated:
         return True
     try:
-        live = store.has_live_run(instance)  # the retire guard's own liveness read
+        if store.turn_in_flight(instance):  # the retire guard's own liveness read
+            return True
     except Exception:
-        live = True  # an instance whose run cannot be read is never handed out as idle
-    if instance_busy_reason(to_jsonable(instance), live_binding=live) is not None:
-        return True
+        return True  # an instance whose turns cannot be read is never handed out as idle
     return _chat_root_busy(instance.default_chat_session_id)
 
 

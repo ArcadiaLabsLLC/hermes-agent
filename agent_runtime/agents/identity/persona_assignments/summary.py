@@ -14,7 +14,6 @@ from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents.profiles.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.vocabulary import safe_assignment_token, skill_pointer_row
 from agent_runtime.skills import skill_pointers
-from agent_runtime.vocabulary import ACTIVE_LANE_STATES
 from agent_runtime.chat_tools import (
     default_permission_mode,
     permission_options_for_chat,
@@ -34,7 +33,6 @@ PersonaRoster = Callable[[], Iterable[AgentPersona]]
 __all__ = [
     "PERSONA_INSTANCE_LIST_FIELDS",
     "PERSONA_INSTANCE_VISIBILITY_FIELDS",
-    "_persona_instance_is_active_lane",
     "profile_visibility_persona",
     "active_persona_instance_agent_summaries",
     "instances_in_turn",
@@ -400,7 +398,7 @@ def active_persona_instance_agent_summaries(
         instance_id = safe_assignment_token(getattr(instance, "id", None))
         if not instance_id or instance_id in seen:
             continue
-        if not _persona_instance_is_active_lane(instance):
+        if not instance.goal_id:
             continue
         persona_id = safe_assignment_token(getattr(instance, "persona_id", None)) or instance_id
         row = persona_instance_summary(
@@ -420,17 +418,6 @@ def active_persona_instance_agent_summaries(
     return rows
 
 
-def _persona_instance_is_active_lane(instance: PersonaInstance) -> bool:
-    state = getattr(instance, "state", None)
-    state_text = state.value if hasattr(state, "value") else str(state or "")
-    if state_text in ACTIVE_LANE_STATES:
-        return True
-    return any(
-        bool(getattr(instance, attr, None))
-        for attr in ("current_task_id", "goal_id", "current_assignment_id", "active_run_id")
-    )
-
-
 def instances_in_turn() -> frozenset[str]:
     """The agents with a chat turn in flight now: one turn-journal walk, whatever the number of agents."""
 
@@ -441,20 +428,11 @@ def instances_in_turn() -> frozenset[str]:
 
 def instance_activity(instance: PersonaInstance, in_turn: frozenset[str], *,
                       instance_id: str) -> dict[str, Any]:
-    """Hermes' one verdict on whether an agent is working: an active lane (its state, or a task, goal,
-    assignment or run it holds) or a chat turn of its in flight (*in_turn*, :func:`instances_in_turn`)."""
+    """Hermes' one verdict on whether an agent is working: a chat turn of it in flight (*in_turn*,
+    :func:`instances_in_turn`)."""
 
-    state = _state_value(instance)
-    working = _persona_instance_is_active_lane(instance) or instance_id in in_turn or instance.id in in_turn
-    if working:
-        status = "blocked" if state in {"blocked", "waiting_on_human"} else "running"
-    elif state in {"closed", "completed"}:
-        status = "completed"
-    elif state in {"cancelled", "failed"}:
-        status = "failed"
-    else:
-        status = "idle" if state in {"idle", "blocked"} else "unknown"
-    return {"state": state, "working": working, "status": status}
+    working = instance_id in in_turn or instance.id in in_turn
+    return {"state": _state_value(instance), "working": working, "status": "running" if working else "idle"}
 
 
 def profile_visibility_persona(

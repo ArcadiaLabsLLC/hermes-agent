@@ -77,10 +77,10 @@ def retire(
             persona_instance_id=safe_assignment_token(persona_instance_id) or str(persona_instance_id),
         ) from exc
 
-    if store.has_live_run(instance):
+    if store.turn_in_flight(instance):
         raise PersonaInstanceRetireError(
             "instance_active",
-            f"{instance.id} has a live run binding; never retire a working agent",
+            f"{instance.id} has a turn in flight; never retire a working agent",
             persona_instance_id=instance.id,
             detail={
                 "active_run_id": safe_optional_token(instance.active_run_id),
