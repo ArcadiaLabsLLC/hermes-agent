@@ -65,7 +65,7 @@ def mint_seated(
     client-visible ``phases`` block. See ``agent_create_phases``.
     """
 
-    from agent_runtime.agents.create.agent_create_phases import CreateSubphases, log_create_subphases, using_create_subphases
+    from agent_runtime.agents.agent_create_phases import CreateSubphases, log_create_subphases, using_create_subphases
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     request = attempt.request

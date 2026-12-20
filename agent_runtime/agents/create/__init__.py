@@ -2,7 +2,6 @@
 
 - ``agent_create/``: the one agent-create sequence, and the policy layer above its stores.
 - ``bundled_agents/``: agents that ship with Eternia: read from the build, referenced by each install.
-- ``agent_create_phases.py``: sub-phase spans for one ``runtime.agent.create``, as a log receipt.
 - ``agent_create_reservations.py``: recorded-progress idempotency for ``runtime.agent.create``.
 - ``agent_profile_create.py``: an agent's own profile home is made by upstream's one profile creator.
 - ``agent_duplicate.py``: duplicate an agent under a new name, in one step, memory included.

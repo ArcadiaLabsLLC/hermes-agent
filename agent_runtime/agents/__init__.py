@@ -18,8 +18,10 @@ only the names in ``__all__``; the modules here import one another, never this d
   registry boundary, host observation, operator resolution, the bounded transcript projection, the shared history
   read service and the profile's delegation defaults.
 
-Its top-level module:
+Its top-level modules:
 
+- ``agent_create_phases``: sub-phase spans for one ``runtime.agent.create``, as a log receipt (a leaf both the
+  identity and create parts time their writes with).
 - ``locations``: where the feature keeps its files under the store root: agent records, instance records and their
   archive, the alias registry, moved chats and the agent-create receipts.
 
@@ -131,7 +133,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "admit_new_profile_personas": "agent_runtime.agents.profiles.profile_persona_discovery",
     "agent_create": "agent_runtime.agents.create.agent_create",
     "AGENT_CREATE_METHOD_PARAMS": "agent_runtime.agents.create.agent_create.request",
-    "agent_create_phases": "agent_runtime.agents.create.agent_create_phases",
+    "agent_create_phases": "agent_runtime.agents.agent_create_phases",
     "AGENT_CREATE_REFUSED_REASON": "agent_runtime.agents.create.agent_create.outcome",
     "agent_create_reservations": "agent_runtime.agents.create.agent_create_reservations",
     "agent_duplicate": "agent_runtime.agents.create.agent_duplicate",
@@ -212,7 +214,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "coordinator_scope": "agent_runtime.agents.create.agent_create.staff",
     "create_agent_template": "agent_runtime.agents.identity.persona_assignments.independent",
     "create_independent_agent": "agent_runtime.agents.identity.persona_assignments.independent",
-    "CreateSubphases": "agent_runtime.agents.create.agent_create_phases",
+    "CreateSubphases": "agent_runtime.agents.agent_create_phases",
     "DeclarationIssueKind": "agent_runtime.agents.identity.personas",
     "declared_lane_toolsets": "agent_runtime.agents.profiles.persona_profiles",
     "declared_mcp_server_names": "agent_runtime.agents.profiles.mcp_declarations",
@@ -305,7 +307,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MIN_FRAMES_PER_ROW": "agent_runtime.agents.characters.charsheet.spec",
     "mint_placement_id": "agent_runtime.agents.create.agent_create.placement_id",
     "mission_chat_envelope_scope": "agent_runtime.agents.identity.persona_runtime",
-    "NO_PHASES": "agent_runtime.agents.create.agent_create_phases",
+    "NO_PHASES": "agent_runtime.agents.agent_create_phases",
     "normalize_agent_create": "agent_runtime.agents.create.agent_create.request",
     "normalize_persona_id": "agent_runtime.agents.identity.persona_assignments.identity",
     "normalize_persona_or_template_id": "agent_runtime.agents.identity.persona_assignments.lookups",
@@ -362,7 +364,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PersonaRosterUnavailable": "agent_runtime.agents.create.agent_create.outcome",
     "personas": "agent_runtime.agents.identity.personas",
     "personas_equal": "agent_runtime.agents.identity.persona_assignments.lookups",
-    "PHASE_ORDER": "agent_runtime.agents.create.agent_create_phases",
+    "PHASE_ORDER": "agent_runtime.agents.agent_create_phases",
     "pipeline": "agent_runtime.agents.characters.charsheet.pipeline",
     "place_if_missing": "agent_runtime.agents.create.bundled_agents.realm",
     "placed_persona_instance_ids": "agent_runtime.agents.identity.persona_instance_prune_rules",
@@ -487,7 +489,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "sweep": "agent_runtime.agents.subagents.skill_lends",
     "sync_shipped_agents": "agent_runtime.agents.create.bundled_agents.resolve",
     "thumb_result": "agent_runtime.agents.characters.charsheet.draft.payloads",
-    "timed_create_subphase": "agent_runtime.agents.create.agent_create_phases",
+    "timed_create_subphase": "agent_runtime.agents.agent_create_phases",
     "TOOLSET_SOURCE_LANE_DEFAULT": "agent_runtime.agents.identity.personas",
     "TOOLSET_SOURCE_PROFILE_CONFIG": "agent_runtime.agents.identity.personas",
     "TOOLSET_SOURCE_PROFILE_CONFIG_UNREADABLE": "agent_runtime.agents.identity.personas",

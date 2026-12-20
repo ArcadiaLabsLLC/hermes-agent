@@ -15,7 +15,7 @@ from utils import atomic_json_write
 from agent_runtime.agents.locations import persona_instances_dir, persona_instance_path
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
 from agent_runtime.store import agent_record_write_lock
-from agent_runtime.agents.create.agent_create_phases import timed_create_subphase
+from agent_runtime.agents.agent_create_phases import timed_create_subphase
 from agent_runtime.vocabulary import PersonaInstancesUnreadable
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance

@@ -4061,7 +4061,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "capture_create_subphases",
-        scope=("agent_runtime.agents.create.agent_create_phases",),
+        scope=("agent_runtime.agents.agent_create_phases",),
     ),
     *rows(
         "s-h5-deadcode",
