@@ -17,6 +17,7 @@ from agent_runtime.serve_process.constants import (
     DRAIN_TIMEOUT_EXIT_CODE,
 )
 from agent_runtime.serve_process.end_reason import EndReason
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -150,7 +151,7 @@ class DrainLane:
             finally:
                 joined.set()
 
-        threading.Thread(target=_join, name="harness-serve-pool-join", daemon=True).start()
+        start_serve_thread(_join, name="harness-serve-pool-join")
         while not joined.wait(_DRAIN_EXIT_DEADLINE_SECONDS):
             with self.inflight_lock:
                 held = any(item.is_chat_turn or item.is_long_run for item in self.inflight.values())
@@ -235,12 +236,7 @@ class DrainLane:
         # outlived its own completed drain. From here to process exit
         # everything is inside one deadline.
         if self.hard_exit is not None:
-            threading.Thread(
-                target=self._force_exit_after_drain,
-                args=(code,),
-                name="harness-serve-drain-exit",
-                daemon=True,
-            ).start()
+            start_serve_thread(self._force_exit_after_drain, args=(code,), name="harness-serve-drain-exit")
         self._emit_stdio(frame)
         # Socket clients are owed the SAME terminal frame: a client that
         # asked for the drain over the socket, and every client that was

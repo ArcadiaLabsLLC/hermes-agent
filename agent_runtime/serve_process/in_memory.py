@@ -59,6 +59,7 @@ from typing import Any, Callable, Iterator, MutableMapping
 from agent_runtime.serve_process.argv_lane import ServeHarness
 from agent_runtime.serve_process.session import serve_loop
 from agent_runtime.serve_process.shell import EmbeddedShell
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -366,8 +367,7 @@ class EmbeddedServe:
         from agent_runtime.install_roots import namespace_stamp
 
         _SERVING_NAMESPACE[:] = [namespace_stamp()] if namespace_stamp() else []
-        self._thread = threading.Thread(target=self._run, name="hermes-embedded-serve", daemon=True)
-        self._thread.start()
+        self._thread = start_serve_thread(self._run, name="hermes-embedded-serve")
 
     def _run(self) -> None:
         try:

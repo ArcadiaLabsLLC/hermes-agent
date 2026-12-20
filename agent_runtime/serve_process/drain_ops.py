@@ -10,13 +10,13 @@ itself once begun (its monitor, terminal frame and watchdog) is
 from __future__ import annotations
 
 import os
-import threading
 from typing import Any
 
 from agent_runtime.serve import claim_idle_drain, claim_restart_drain
 from agent_runtime.serve_process.constants import _DRAIN_DEADLINE_FLOOR_SECONDS, READER_STOP
 from agent_runtime.serve_process.drain import _drain_deadline_seconds, _DrainState
 from agent_runtime.serve_process.manifest import _is_gateway
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -178,20 +178,10 @@ class DrainOps:
                 self.socket_lock.mark_draining()
             except Exception:
                 pass
-        threading.Thread(
-            target=self._drain_deadline_watchdog,
-            args=(started,),
-            name="harness-serve-drain-deadline",
-            daemon=True,
-        ).start()
+        start_serve_thread(self._drain_deadline_watchdog, args=(started,), name="harness-serve-drain-deadline")
         self._emit_stdio(draining_frame)
         self._close_doors_for_drain(draining_frame, connection)
-        threading.Thread(
-            target=self._drain_monitor,
-            args=(started,),
-            name="harness-serve-drain",
-            daemon=True,
-        ).start()
+        start_serve_thread(self._drain_monitor, args=(started,), name="harness-serve-drain")
         return None
 
     def _close_doors_for_drain(self, draining_frame: dict[str, Any], connection: Any) -> None:

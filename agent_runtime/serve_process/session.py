@@ -75,6 +75,7 @@ from agent_runtime.serve_process.subscriptions import SubscriptionLanes
 from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id, suggestion_process_probe
 from agent_runtime.install_roots import namespace_stamp, runs_here
 from agent_runtime.serve import TurnRequesters
+from agent_runtime.vocabulary import ServeScope, serve_scope_bound
 
 __layer__ = "lanes"
 
@@ -175,6 +176,9 @@ class ServeSession(
         #: This serve's live turn tokens (``serve.authorization.turn_tokens``): a token minted here is unknown to
         #: any other serve in the process, and goes with this session.
         self.turn_requesters = TurnRequesters()
+        #: This serve's scope (``vocabulary.serve_scope``): its features' owner objects, made on first use, bound
+        #: around this serve's run, each frame it answers and each piece of pool work, and closed when it stops.
+        self.scope = ServeScope("serve")
         self.dispatch = dispatch if dispatch is not None else self.argv_lane.dispatch
         self.fingerprint = fingerprint
         self.read_cache_max_age = read_cache_max_age
@@ -225,8 +229,17 @@ class ServeSession(
         return self.greeting.install
 
     def run(self) -> int:
-        """Boot, serve until the reader ends, unwind. The process's exit code."""
+        """Boot, serve until the reader ends, unwind, all bound to this serve's scope; then close the scope.
+        The process's exit code."""
 
+        # MUTATION: run unbound and test_two_serves_in_one_process_each_keep_their_own_scope reddens.
+        with serve_scope_bound(self.scope):
+            try:
+                return self._run_in_scope()
+            finally:
+                self.scope.close()
+
+    def _run_in_scope(self) -> int:
         if self.parent_pid is not None:
             self._arm_launcher_supervision()
         self._boot_prelude()
@@ -463,7 +476,7 @@ class ServeSession(
         self.connection_sinks_lock = threading.Lock()
 
     def _start_pool(self) -> None:
-        self.pool = RequestPool(self.pool_size)
+        self.pool = RequestPool(self.pool_size, scope=self.scope)
         # Beside the pool, for the reason the socket waits for it: a computer's call over a
         # reverse lane dispatches into this pool. Opens no socket by itself.
         from agent_runtime.serve_process.reverse_lanes import open_reverse_lanes

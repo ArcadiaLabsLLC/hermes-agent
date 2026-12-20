@@ -70,6 +70,8 @@ Process helpers
 - ``file_memo``: The process-wide memo for hot, idempotent file loads (a YAML file, a file's hash), keyed by the
   file's stamp, with room for a cross-process tier under it.
 - ``process_state``: Process-global state a fork module owns, declared beside the global with its reset.
+- ``serve_scope``: One serve's scope: the owner objects its features keep, made on first use, bound around the
+  serve's requests and threads, and closed when the serve stops.
 - ``turn_binding``: The persona agent of the turn running in this context, bound around the turn and read by
   whatever runs inside it.
 - ``windows_system_path``: Append-only Windows system-tooling PATH policy for local child environments.
@@ -308,6 +310,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "process_start_ticks": "agent_runtime.vocabulary.process_start",
     "process_started": "agent_runtime.vocabulary.process_start",
     "process_state": "agent_runtime.vocabulary.process_state",
+    "current_serve_scope": "agent_runtime.vocabulary.serve_scope",
+    "owner_of": "agent_runtime.vocabulary.serve_scope",
+    "ServeScope": "agent_runtime.vocabulary.serve_scope",
+    "serve_scope_bound": "agent_runtime.vocabulary.serve_scope",
+    "start_serve_thread": "agent_runtime.vocabulary.serve_scope",
     "ProcessGone": "agent_runtime.vocabulary.process_start",
     "ProcessIdentity": "agent_runtime.vocabulary.process_identity",
     "same_process": "agent_runtime.vocabulary.process_identity",

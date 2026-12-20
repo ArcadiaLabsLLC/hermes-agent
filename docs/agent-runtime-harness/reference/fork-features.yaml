@@ -204,6 +204,7 @@ features:
           - agent_runtime/vocabulary/uv_retry.py
           - agent_runtime/vocabulary/host_tools.py
           - agent_runtime/vocabulary/process_state.py
+          - agent_runtime/vocabulary/serve_scope.py
           - agent_runtime/vocabulary/lazy_doors.py
           - agent_runtime/vocabulary/process_start.py
           - agent_runtime/vocabulary/process_identity.py

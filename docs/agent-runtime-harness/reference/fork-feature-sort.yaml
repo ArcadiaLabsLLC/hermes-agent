@@ -777,6 +777,7 @@ sorts:
       - agent_runtime/vocabulary/process_identity.py
       - agent_runtime/vocabulary/process_start.py
       - agent_runtime/vocabulary/process_state.py
+      - agent_runtime/vocabulary/serve_scope.py
       - agent_runtime/vocabulary/turn_binding.py
       - agent_runtime/install_roots/runtime_resolution.py
       - agent_runtime/vocabulary/states.py

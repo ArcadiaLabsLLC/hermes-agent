@@ -20,6 +20,7 @@ import contextlib
 from typing import Any, Iterator
 
 from agent_runtime.serve_process.frames import _request_id, _request_sink
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -209,7 +210,6 @@ def start_brain_remote_ticker(*, stop_event: Any, interval_s: float | None = Non
     """
 
     import logging
-    import threading
 
     from agent_runtime.work import REMOTE_TICK_S, RemoteCheck
     from agent_runtime.work import home_scope
@@ -225,9 +225,7 @@ def start_brain_remote_ticker(*, stop_event: Any, interval_s: float | None = Non
             except Exception:
                 logging.getLogger(__name__).warning("brain remote check failed", exc_info=True)
 
-    thread = threading.Thread(target=_loop, name="harness-brain-remote", daemon=True)
-    thread.start()
-    return thread
+    return start_serve_thread(_loop, name="harness-brain-remote")
 
 
 def start_realmless_fold_ticker(*, stop_event: Any, interval_s: float | None = None, home: Any = None) -> Any:
@@ -239,7 +237,6 @@ def start_realmless_fold_ticker(*, stop_event: Any, interval_s: float | None = N
     """
 
     import logging
-    import threading
 
     from agent_runtime.chats import REALMLESS_FOLD_TICK_S, fold_realmless_workspaces
     from agent_runtime.work import home_scope
@@ -255,6 +252,4 @@ def start_realmless_fold_ticker(*, stop_event: Any, interval_s: float | None = N
             except Exception:
                 logging.getLogger(__name__).warning("realm-less workspace chat fold failed", exc_info=True)
 
-    thread = threading.Thread(target=_loop, name="harness-workspace-chat-fold", daemon=True)
-    thread.start()
-    return thread
+    return start_serve_thread(_loop, name="harness-workspace-chat-fold")

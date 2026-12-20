@@ -36,6 +36,8 @@ import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, Callable
 
+from agent_runtime.vocabulary import ServeScope, serve_scope_bound
+
 __layer__ = "lanes"
 
 logger = logging.getLogger(__name__)
@@ -121,8 +123,11 @@ class RequestPool:
     """The shared request lane and the chat-turn lane, each ``size`` workers, and the read lane
     (:data:`READ_LANE_WORKERS`)."""
 
-    def __init__(self, size: int) -> None:
+    def __init__(self, size: int, *, scope: ServeScope | None = None) -> None:
         workers = max(1, int(size))
+        #: The serve's scope every job here runs bound to (``vocabulary.serve_scope``): a pool worker
+        #: starts with an empty context, so without it a request would read no serve's owners.
+        self.scope = scope
         self.shared = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="harness-serve")
         self.turns = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="harness-serve-turn")
         self.reads = ThreadPoolExecutor(max_workers=READ_LANE_WORKERS, thread_name_prefix="harness-serve-read")
@@ -163,7 +168,8 @@ class RequestPool:
             with self._shared_lock:
                 self._running[name] += 1
             try:
-                return fn(*args)
+                with serve_scope_bound(self.scope):
+                    return fn(*args)
             finally:
                 ended = time.monotonic()
                 with self._shared_lock:
@@ -180,7 +186,12 @@ class RequestPool:
         return lane.submit(_timed)
 
     def submit_turn(self, fn: Callable[..., Any], *args: Any) -> Future:
-        return self.turns.submit(fn, *args)
+        return self.turns.submit(self._bound, fn, args)
+
+    def _bound(self, fn: Callable[..., Any], args: tuple[Any, ...]) -> Any:
+        # MUTATION: run fn unbound and test_two_serves_in_one_process_each_keep_their_own_scope reddens.
+        with serve_scope_bound(self.scope):
+            return fn(*args)
 
     def shutdown(self, wait: bool = True) -> None:
         """Stop every lane taking work, then (``wait``) join them all."""

@@ -16,6 +16,7 @@ import threading
 from typing import Any
 
 from agent_runtime.serve_process.manifest import _is_gateway
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -122,7 +123,7 @@ class SettlePush:
             except Exception:
                 logger.warning("goal after-turn hook failed for a direct send", exc_info=True)
 
-        threading.Thread(target=_run, name="harness-serve-goal-after-turn", daemon=True).start()
+        start_serve_thread(_run, name="harness-serve-goal-after-turn")
 
     def _wake_settle_pusher(self) -> None:
         wake = getattr(self, "settle_wake", None)
@@ -132,12 +133,7 @@ class SettlePush:
     def _start_settle_pusher(self) -> None:
         self.settle_wake = threading.Event()
         # Kept, so the serve's end joins it (``ServeSession._stop_background_workers``).
-        self.settle_pusher_thread = threading.Thread(
-            target=self._settle_pusher_loop,
-            name="harness-serve-settle-push",
-            daemon=True,
-        )
-        self.settle_pusher_thread.start()
+        self.settle_pusher_thread = start_serve_thread(self._settle_pusher_loop, name="harness-serve-settle-push")
 
     def _settle_pusher_loop(self) -> None:
         stop = self.liveness_stop

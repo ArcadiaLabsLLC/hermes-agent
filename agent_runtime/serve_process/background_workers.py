@@ -16,6 +16,7 @@ import time
 from typing import Any
 
 from agent_runtime.serve_process.boot_steps import start_or_warn
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -59,7 +60,7 @@ class BackgroundWorkers:
         # the engine.
         install_persona_prewarm(request_persona_prewarm)
         self.liveness_stop = threading.Event()
-        threading.Thread(target=self._liveness_pump, name="harness-serve-liveness", daemon=True).start()
+        start_serve_thread(self._liveness_pump, name="harness-serve-liveness")
         # Resumes any pending settle a previous serve left on disk; stops with the liveness pump.
         self._start_settle_pusher()
         self._start_build_tick()
@@ -186,7 +187,5 @@ class BackgroundWorkers:
             with process_home_scope(self.serve_request_home, head_home=getattr(self, "serve_head_home", None)):
                 reconcile()
 
-        self.default_model_reconcile_thread = threading.Thread(
-            target=lambda: start_or_warn(_reconcile, "default model reconcile did not run"),
-            name="harness-serve-default-model", daemon=True)
-        self.default_model_reconcile_thread.start()
+        self.default_model_reconcile_thread = start_serve_thread(
+            start_or_warn, args=(_reconcile, "default model reconcile did not run"), name="harness-serve-default-model")

@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import logging
 import os
-import threading
 from typing import Any, Callable, Iterable
 
 from agent_runtime.serve_process.boot_greeting import GreetingBlocks
 from agent_runtime.serve_process.constants import SERVE_SCHEMA_VERSION
 from agent_runtime.serve_process.manifest import ops_manifest
 from agent_runtime.install_roots import namespace_stamp
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
@@ -77,4 +77,4 @@ def start_prewarms(steps: Iterable[Callable[[], Any] | None]) -> None:
             except Exception:
                 logging.getLogger(__name__).debug("serve prewarm step did not complete", exc_info=True)
 
-    threading.Thread(target=_prewarm_worker, name="harness-serve-prewarm", daemon=True).start()
+    start_serve_thread(_prewarm_worker, name="harness-serve-prewarm")

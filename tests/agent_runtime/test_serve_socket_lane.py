@@ -2734,3 +2734,33 @@ def test_the_call_door_replaces_a_dead_engines_file_refuses_a_live_one_and_is_go
         assert door.exists()
         server.close()
         assert not door.exists()
+
+
+def test_a_socket_frame_is_answered_in_its_serves_scope(monkeypatch):
+    """A connection's reader thread starts with no scope of its own: a method answered over the socket reads the
+    same serve scope as that serve's pool work (``vocabulary.serve_scope``). Mutation: ``_handle_message``
+    answers unbound and the method reads none."""
+
+    from agent_runtime.serve.rpc.serve_rpc import registry
+    from agent_runtime.vocabulary import TIER_READ, current_serve_scope
+
+    seen: dict[str, object] = {}
+    answered, dispatched = threading.Event(), threading.Event()
+
+    def _scope_method(rid, params, context=None):
+        seen["method"] = current_serve_scope()
+        answered.set()
+        return {"jsonrpc": "2.0", "id": rid, "result": {}}
+
+    def _dispatch(argv):
+        seen["pool"] = current_serve_scope()
+        dispatched.set()
+        return 0
+
+    monkeypatch.setitem(registry._METHODS, "runtime.test.scope", _scope_method)
+    monkeypatch.setitem(registry._METHOD_TIERS, "runtime.test.scope", TIER_READ)
+    with running_serve(dispatch=_dispatch) as handle, client(handle) as (connection, _reply):
+        connection.send({"jsonrpc": "2.0", "id": 1, "method": "runtime.test.scope", "params": {}})
+        connection.send({"id": "req-scope", "argv": ["harness", "scope-read"]})
+        assert answered.wait(WAIT) and dispatched.wait(WAIT)
+    assert seen["method"] is not None and seen["method"] is seen["pool"]

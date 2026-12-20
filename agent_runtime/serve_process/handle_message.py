@@ -32,6 +32,7 @@ from agent_runtime.serve_process.launcher_supervision import LauncherSupervision
 from agent_runtime.serve_process.manifest import _is_gateway, refuse_gateway_denied_op
 from agent_runtime.serve_process.request_dispatch import RequestDispatch
 from agent_runtime.serve_process.settle_push import SettlePush
+from agent_runtime.vocabulary import serve_scope_bound
 
 __layer__ = "lanes"
 
@@ -76,9 +77,15 @@ class MessageHandling(HandshakeOps, DrainOps, RequestDispatch):
 
         Validate-then-dispatch: an op the table knows is answered by its method;
         anything else (no op, or an op this runtime does not carry) is a METHOD
-        lane frame or an argv request.
+        lane frame or an argv request. Answered bound to this serve's scope: a
+        socket connection's reader thread starts with no scope of its own.
         """
 
+        # MUTATION: answer unbound and test_a_socket_frame_is_answered_in_its_serves_scope reddens.
+        with serve_scope_bound(self.scope):
+            return self._answer_message(message, sink, connection)
+
+    def _answer_message(self, message: dict[str, Any], sink: Any, connection: Any) -> str | None:
         listener = getattr(self, "gateway_listener", None)
         if listener and _is_gateway(connection) and listener.access_unconfirmed:
             connection.close("access_unconfirmed")

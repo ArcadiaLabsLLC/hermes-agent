@@ -50,16 +50,8 @@ def _serve(executor, monkeypatch, *, inline=True):
         setattr(session, name, getattr(SettlePush, name).__get__(session))
     monkeypatch.setattr(settle_push, "_turn_args", lambda argv_lane, argv: dict(ARGS))
     if inline:
-        monkeypatch.setattr(settle_push, "threading", SimpleNamespace(Thread=_InlineThread))
+        monkeypatch.setattr(settle_push, "start_serve_thread", lambda target, *, name: target())
     return session
-
-
-class _InlineThread:
-    def __init__(self, *, target, name, daemon):
-        self._target = target
-
-    def start(self):
-        self._target()
 
 
 def _settle(session, *, rid="req-1", cmid=CMID, reply="did it", verb="message", payload=None):
