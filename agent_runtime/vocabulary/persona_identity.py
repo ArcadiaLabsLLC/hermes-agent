@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable
 from typing import Any
 
 from agent_runtime.vocabulary.persona_records import PERSONA_INSTANCE_ID_PREFIX, PersonaInstance, is_profile_persona
-from agent_runtime.vocabulary.serde import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary.serde import is_hex, safe_assignment_text, safe_assignment_token
 
 __layer__ = "policy"
 
@@ -116,8 +116,7 @@ def chat_session_owner_instance_id(session_id: str | None) -> str | None:
     if (
         sep
         and owner
-        and len(tail) == _CHAT_SESSION_HEX_SUFFIX_LEN
-        and all(ch in "0123456789abcdef" for ch in tail.lower())
+        and is_hex(tail.lower(), _CHAT_SESSION_HEX_SUFFIX_LEN)
     ):
         return owner
     return None

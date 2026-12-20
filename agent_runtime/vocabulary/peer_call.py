@@ -43,6 +43,7 @@ looking at a network that is fine.
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -149,9 +150,9 @@ def call_peer_method(
                 "params": dict(params or {}),
             }
         )
-        deadline = _monotonic() + float(reply_timeout)
+        deadline = time.monotonic() + float(reply_timeout)
         while True:
-            if _monotonic() >= deadline:
+            if time.monotonic() >= deadline:
                 return _refuse(
                     PEER_UNREACHABLE_REASON,
                     f"{peer_install_id} did not answer {method} within "
@@ -211,9 +212,3 @@ def _is_jsonable(value: Any) -> bool:
     except (TypeError, ValueError):
         return False
     return True
-
-
-def _monotonic() -> float:
-    import time
-
-    return time.monotonic()
