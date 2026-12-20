@@ -272,7 +272,7 @@ reader; a rotted correction tells them the code is wrong when it is right.)
 
 The reconciler checks owner liveness under the chart lock and holds the
 drawing if inventory is incomplete. It archives an ownerless drawing under
-`flow_graphs_stale/` (`FlowGraphStore.archive_locked` in `board/flow_graph.py`).
+`flow_graphs_stale/` (`FlowGraphStore.archive_locked` in `flow_charts/flow_graph.py`).
 The last revision survives archival so an editor holding an old revision
 cannot overwrite a recreated chart. An empty drawing with a live owner stays.
 
@@ -1017,7 +1017,7 @@ and the final acceptance are in
   (`persona_assignments._durable_chat_root`). The ordering is structural — the pointer
   cannot be bound without the durability call having returned.
 - **Graph ingest never creates, starts, or deletes an instance**
-  (`board/flow_graph.py:9-17`). A map states who steers whom, and only its own owner's
+  (`flow_charts/flow_graph.py:9-17`). A map states who steers whom, and only its own owner's
   edges, so two leads' maps compose into fan-in instead of fighting.
 - **Only an instance can be a steering parent** (`models.py:18`). A principal is
   provenance, not a parent.
