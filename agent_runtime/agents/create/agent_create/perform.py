@@ -18,6 +18,7 @@ from agent_runtime.agents.create.agent_create import recovery
 from agent_runtime.agents.create.agent_create.outcome import ERR_CONFLICT, ERR_NOT_FOUND, AgentCreateOutcome, refused
 from agent_runtime.agents.identity.edits.contracts import AgentEditRefused
 from agent_runtime.agents.identity.targets import ExactInstances, install_id
+from agent_runtime.agents.create.agent_create.display_name import placed_seat_display_name
 from agent_runtime.agents.create.agent_create.attempt import CreateAttempt, MintedAgent, SeatedMint
 from agent_runtime.agents.create.agent_create.finish import finish_seated, finish_unseated
 from agent_runtime.agents.create.agent_create.gates import parse_request, refuse_reservation, refuse_unauthorized, refuse_unknown_workspace
@@ -395,13 +396,15 @@ class AgentPlace(AgentCreate):
         authorize_placement(self.params, authority=self.authority, resume=resume, step=not self.call)
 
     def new_instance(self, store: Any, request: Any) -> Any:
-        """One more instance of the EXISTING agent ``request.persona_id``."""
+        """One more instance of the EXISTING agent ``request.persona_id``, wearing its
+        seat name: an explicit name numbered when another placed seat wears it (the
+        default is numbered already, by ``distinct_default_display_name``)."""
 
         return store.add_instance(
             session_id=request.session_id,
             persona_id=request.persona_id,
             placement_id=request.placement_id,
-            display_name=request.display_name,
+            display_name=placed_seat_display_name(request.display_name, request.persona_id, request.persona_instance_id),
             default_display_name=request.default_display_name,
             workspace_id=request.workspace_id,
             realm_id=request.realm_id,

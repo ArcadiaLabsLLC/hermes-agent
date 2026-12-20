@@ -57,12 +57,15 @@ def relay_runtime(tmp_path, monkeypatch):
                         "display_name": "Runtime Developer",
                         "role": "developer",
                         "hermes_profile": "receiver",
-                        "provider": "test-provider",
-                        "model": "head-model",
                     }
                 }
             },
         },
+    )
+    # The target's model is held by its profile (owner 2026-12-20), never by the persona.
+    atomic_config_write(
+        homes["receiver"] / "config.yaml",
+        {"toolsets": [], "model": {"default": "head-model", "provider": "test-provider"}},
     )
     atomic_config_replace(
         homes["sender_b"] / "config.yaml",

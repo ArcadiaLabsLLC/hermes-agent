@@ -236,7 +236,7 @@ def journal_instance(attempt, instance):
     record = attempt.reservation.record
     if not _binding(record, instance) or instance.realm_id != attempt.request.realm_id:
         raise ValueError("Mint returned a different instance.")
-    from agent_runtime.agents.create.agent_create_phases import timed_create_subphase
+    from agent_runtime.agents.agent_create_phases import timed_create_subphase
 
     with timed_create_subphase("spawned_by_write_ms"):
         instance.record_creator(attempt.requested_by)
