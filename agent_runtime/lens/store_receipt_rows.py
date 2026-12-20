@@ -28,7 +28,7 @@ RECEIPT_COLUMNS = ("episode_id", "monitor_id", "turn_id", "session_id", "started
 #: no check decided (notify, capped, skipped, a store written before the check).
 RULES_CHECK_COLUMNS = (("rules_verdict", "TEXT"), ("decided_by", "TEXT"), ("rules_check_tokens", "INTEGER"))
 #: A receipt READ: the stored columns plus its Episode's ``rule_id``, joined rather than stored twice (row
-#: ``RT-LENS-RECEIPT-RULE-ID`` — a ``schedule:run`` receipt is told from a breach's by it). ``NULL`` when the
+#: ``RT-LENS-RECEIPT-RULE-ID`` — a ``source_broken:`` receipt is told from a breach's by it). ``NULL`` when the
 #: Episode row is gone; callers append their own ``WHERE`` / ``ORDER BY`` over the ``r`` alias.
 #: The receipt's ``budget`` block (RT-LENS-INVESTIGATE-TOKEN-BUDGET) is its Episode's ``episode_spend`` row
 #: (``lens/budget.py``), joined the same way; ``null`` for a receipt that ran no turn and no rules check.

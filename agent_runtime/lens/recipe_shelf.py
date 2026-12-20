@@ -463,7 +463,6 @@ def recipe_summary(manifest: dict[str, Any]) -> dict[str, Any]:
     return {
         "level": manifest["automation"]["level"],
         "sources": [{"feed_id": feed["id"], "kind": feed["kind"], "host": host(feed)} for feed in manifest["feeds"]],
-        "scheduled": "schedule" in manifest,
         "needs_credentials": sorted({feed["credential_ref"] for feed in manifest["feeds"] if "credential_ref" in feed}),
         "private_network": any(is_private_reader(feed) for feed in manifest["feeds"]),
         "suggested_actions": list(manifest["automation"].get("actions", [])),

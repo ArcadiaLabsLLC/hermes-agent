@@ -55,7 +55,7 @@ def _enable(monitor_id: str) -> None:
 def test_a_shared_workspaces_recipe_is_not_polled_until_this_pcs_person_enables_it():
     store = LensStore()
     store.create(_recipe("shared"), workspace_id="ws_shared")
-    store.seal("shared")  # the whole recipe, sealed as it would arrive: sources, rules, schedule
+    store.seal("shared")  # the whole recipe, sealed as it would arrive: sources and rules
     reads: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:

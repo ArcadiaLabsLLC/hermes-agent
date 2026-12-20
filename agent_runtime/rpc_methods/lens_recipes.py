@@ -42,7 +42,7 @@ A row is ``{recipe_id, workspace_id, monitor_id, state, changed_here, manifest, 
   ``share`` publishes the new version (``recipe_shelf.changed_here``; a field beside ``state``,
   not a fifth state, so a client that reads only ``state`` still reads ``added``);
 * ``manifest`` — the shared manifest as published (null when withdrawn);
-* ``summary`` — ``{level, sources: [{feed_id, kind, host}], scheduled, needs_credentials: [ref],
+* ``summary`` — ``{level, sources: [{feed_id, kind, host}], needs_credentials: [ref],
   private_network, suggested_actions: [tool]}`` (null when withdrawn).
 
 ``share``, ``withdraw`` and ``add`` append ``lens.recipe.changed {workspace_id, recipe_id,

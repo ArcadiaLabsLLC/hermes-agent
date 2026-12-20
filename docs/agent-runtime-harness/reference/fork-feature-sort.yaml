@@ -2067,7 +2067,6 @@ sorts:
       - agent_runtime/lens/revision.py
       - agent_runtime/lens/rules.py
       - agent_runtime/lens/rules_check.py
-      - agent_runtime/lens/schedules.py
       - agent_runtime/lens/seal.py
       - agent_runtime/lens/settings.py
       - agent_runtime/lens/shapes.py

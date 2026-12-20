@@ -246,7 +246,7 @@ def _has_detached_data(conn: sqlite3.Connection, monitor_id: str) -> bool:
     """An orphan cannot be claimed by reusing its id, even after retention."""
     tables = ("episodes", "receipts", "receipt_rollups", "lens_actions", "ingress_routes", "observations",
               "feed_sequences", "rollups", "episode_spend", "lens_publications", "feed_shapes", "proposal_evidence",
-              "digest_windows", "schedule_arming")
+              "digest_windows")
     present = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     if "budget_limits" in present and conn.execute(
             "SELECT 1 FROM budget_limits WHERE scope = ?", ("monitor:" + monitor_id,)).fetchone():

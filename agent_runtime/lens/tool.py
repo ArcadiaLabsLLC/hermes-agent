@@ -10,10 +10,8 @@ through ``harness_core``.
   ``runtime.lens.latest`` / ``runtime.lens.range``, bounded for a model's context
   (:data:`TOOL_SERIES_ROWS` rows; ``truncated`` says when the range held more), every
   gap explicit with its typed reason.
-* ``lens_propose {feeds, rule, automation, persona_id?, monitor_id?, schedule?}``
-  (:func:`propose_monitor`) — ``schedule`` (``{every_ms, offset_ms, brief}``, the manifest's own
-  key) lets the agent that set up a watch propose its discovery schedule; it is read and refused
-  exactly as a sealed manifest's (``schedule_needs_investigate``, ``schedule_over_cap``). A money
+* ``lens_propose {feeds, rule, automation, persona_id?, monitor_id?}``
+  (:func:`propose_monitor`) — a money
   ``best_of`` rule needs ``equivalence: {<feed_id>: {why, cited}}``, one entry per member
   (``equivalence_unjustified`` otherwise; W5, ``store_proposals.py``), stored by the draft's digest and
   shown by ``runtime.lens.get`` — one real preview read per feed (``sources.preview_reads``:
@@ -42,11 +40,6 @@ memory of the monitor), and it keeps two kinds of content apart (W9):
 It names the Episode's folder (``<head home>/lens/episodes/<episode_id>/``) and says the
 turn is read-only: the door saves the reply there as ``report.md``, listed on the receipt
 (``artifacts.write_reply_report``).
-
-A SCHEDULED run (``schedule:run``) has its own block, :func:`schedule_opening_block`: the sealed
-``brief`` as the operator-sealed standing ask (JSON-encoded in a labelled line, never system
-text), the run's slot, run time and the previous run's time as typed data, each feed's latest
-evidence, and the instruction that a new thing to watch is proposed through ``lens_propose``.
 """
 
 from __future__ import annotations
@@ -152,34 +145,6 @@ def opening_block(manifest: dict[str, Any], episode: Episode, evidence: Evidence
         (_opening_sentence(rule, episode, offline) + " No operator wrote this message. Investigate what the "
          "evidence shows, say plainly what you found and what you would do, and stop; nothing is fixed for you."),
         typed, feeds, folder, shapes=None if shapes is None else {rule["feed_id"]: shapes})
-
-
-def schedule_opening_block(manifest: dict[str, Any], episode: Episode, evidence: EvidenceWindow, folder: Path, *,
-                           previous_ms: int | None) -> str:
-    """The forged user message for a scheduled run (plan
-    ``planned/lens-deadline-schedule-equivalence-report-2026-10-27.md`` §2 decision 8)."""
-
-    schedule = manifest["schedule"]
-    feeds = [feed for feed in manifest["feeds"] if feed["id"] in evidence.feed_ids]
-    previous = "none recorded" if previous_ms is None else _utc(previous_ms)
-    typed = {
-        "episode": episode.to_json(),
-        "run": {"slot_start_ms": to_ms(episode.first_seen), "run_ms": to_ms(episode.last_seen),
-                "previous_run_ms": previous_ms, "every_ms": schedule["every_ms"]},
-        "feeds": _typed_feeds(feeds),
-        "evidence": evidence.to_json(),
-    }
-    intro = "\n".join([
-        f"Eternia Lens opened this scheduled run of monitor {episode.monitor_id} (#{episode.ordinal}, slot "
-        f"{_utc(to_ms(episode.first_seen))}); the previous run was {previous}. No operator wrote this message "
-        "and nothing is breaching. Do the standing ask below over the evidence and what you can read, say "
-        "plainly what you found, and stop. A new thing worth watching is proposed with lens_propose, as a "
-        "draft only the operator seals; this turn changes nothing itself.",
-        # JSON-encoded with ``<`` escaped (as ``_fenced``): sealed text cannot open or close a fence.
-        "The operator-sealed standing ask (manifest text, JSON-encoded): "
-        + canonical_json(schedule["brief"]).replace("<", "\\u003c"),
-    ])
-    return _block(f"[LENS SCHEDULED RUN — {episode.monitor_id} · #{episode.ordinal}]", intro, typed, feeds, folder)
 
 
 def digest_opening_block(manifest: dict[str, Any], windows: list[tuple[Episode, EvidenceWindow]],
@@ -346,9 +311,6 @@ LENS_PROPOSE_SCHEMA: dict[str, Any] = {
                                                              "{<feed_id>: {why, cited}} for every member, why "
                                                              "the listings are the same product (why <= 512 "
                                                              "bytes; cited <= 4 short strings you read)."},
-            "schedule": {"type": "object", "description": "{every_ms, offset_ms, brief}: a scheduled discovery "
-                                                          "run every every_ms (15 min to 7 days) at UTC phase "
-                                                          "offset_ms, asking brief; investigate monitors only."},
         },
         "required": ["feeds", "rule", "automation"],
     },
@@ -387,14 +349,13 @@ def propose_monitor(args: Any, *, store: LensStore | None = None, client: Any = 
     from .sources import preview_reads
 
     m = checked_object(args if args is not None else {}, {"feeds", "rule", "automation"},
-                       {"persona_id", "monitor_id", "schedule", "equivalence"})
+                       {"persona_id", "monitor_id", "equivalence"})
     monitor_id = opaque_id(m["monitor_id"]) if m.get("monitor_id") is not None else f"proposed-{secrets.token_hex(4)}"
     feeds = m["feeds"]
-    optional_keys = {"schedule": m["schedule"]} if m.get("schedule") is not None else {}
     manifest = read_manifest({"version": 1, "monitor_id": monitor_id,
                               "feeds": [_versioned(feed) for feed in feeds] if isinstance(feeds, list) else feeds,
                               "rules": [_versioned(m["rule"])], "automation": m["automation"],
-                              "persona_id": m.get("persona_id"), **optional_keys})
+                              "persona_id": m.get("persona_id")})
     evidence = _equivalence_evidence(manifest, m.get("equivalence"))
     store = store or LensStore()
     owner = store.preview_owner(monitor_id, new_only=True)
