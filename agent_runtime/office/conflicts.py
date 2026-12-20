@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 from uuid import uuid4
 
 from hermes_time import now
@@ -34,12 +34,24 @@ if TYPE_CHECKING:
 __layer__ = "stores"
 
 __all__ = [
+    "TakeRemoteSettle",
     "_guard_no_conflict",
     "park_hold",
     "resolve_conflict",
     "retire_hold",
     "scan_conflicts",
 ]
+
+
+class TakeRemoteSettle(Protocol):
+    """What taking the team's copy of a held desk settles in realm sync, handed in by the caller (realms'
+    ``OfficeTakeSettle``): the office sits below realm sync and never imports its verbs."""
+
+    def actor(self, workspace_id: str, actor_key: str, actor: OfficeActor | None) -> object:
+        """That ONE desk's baseline entry: the adopted desk's hash, or none for a desk the team removed."""
+
+    def flow_graphs(self, workspace_id: str) -> object:
+        """The realm's drawing baselines whose desk left the walk's scope."""
 
 
 def _review_version(workspace_id: str, key: str, path: Path, payload: dict) -> str | None:
@@ -159,13 +171,14 @@ def resolve_conflict(
     updated_by: str = "operator",
     correlation_id: str | None = None,
     dry_run: bool = False,
+    settle: TakeRemoteSettle,
 ) -> OfficeActor | None:
     """Resolve a realm-sync conflict sidecar for an actor. ``take=local``
     keeps the local actor; ``take=remote`` adopts the sidecar's remote copy
     (or archives the local actor for an edit-vs-remove tombstone, as the
     pull's archive arm does: no tombstone of this machine's). Both
     ``take="remote"`` arms settle that ONE desk's realm baseline entry
-    (``realm_sync.settle.settle_office_actor``), so the team's copy is not
+    (the handed-in ``settle``: realms' ``OfficeTakeSettle``), so the team's copy is not
     offered back as an unpublished change. Always archives the sidecar and
     emits ``office.actor.conflict_resolved``.
 
@@ -186,9 +199,6 @@ def resolve_conflict(
     wsid = safe_id(workspace_id)
     if not wsid:
         raise ValueError("invalid_request")
-    # Deferred: ``office_sync`` imports this package.
-    from agent_runtime.realms import settle_office_actor
-
     with office_lock(wsid):
         sidecar_path = office_conflict_path(wsid, actor_key)
         if not sidecar_path.exists():
@@ -222,11 +232,11 @@ def resolve_conflict(
                     # (RT-REALM-TAKING-THE-TEAMS-COPY-OF-A-HELD-DESK-LEAVES-UNPUBLISHED-CHANGES).
                     # MUTATION: drop this call and
                     # test_taking_the_teams_edit_of_a_held_desk_leaves_nothing_to_publish reddens.
-                    settle_office_actor(wsid, actor.actor_key, actor)
+                    settle.actor(wsid, actor.actor_key, actor)
             elif store.actor_exists(wsid, actor_key):
                 # Remote removed the actor (edit-vs-remove) → archive local.
                 _take_remote_removal(store, wsid, actor_key, updated_by=updated_by,
-                                     correlation_id=correlation_id, dry_run=dry_run)
+                                     correlation_id=correlation_id, dry_run=dry_run, settle=settle)
         if dry_run:
             # take value + sidecar existence validated; return the would-be
             # resolved actor in memory. Leave the sidecar in place and emit
@@ -247,12 +257,9 @@ def resolve_conflict(
 
 
 def _take_remote_removal(store: OfficeStore, wsid: str, actor_key: str, *, updated_by: str,
-                         correlation_id: str | None, dry_run: bool) -> None:
+                         correlation_id: str | None, dry_run: bool, settle: TakeRemoteSettle) -> None:
     """``take=remote`` on an edit-vs-remove hold, under the held ``office_lock``: the team removed the
     desk, so the local one is archived as the pull's archive arm would (nothing on a dry run)."""
-
-    # Deferred: ``office_sync`` imports this package.
-    from agent_runtime.realms import settle_flow_graph_scope_for_workspace, settle_office_actor
 
     actor = store.get_actor(wsid, actor_key)
     if dry_run:
@@ -276,11 +283,11 @@ def _take_remote_removal(store: OfficeStore, wsid: str, actor_key: str, *, updat
         correlation_id=correlation_id,
         record_tombstone=False,
     )
-    settle_office_actor(wsid, actor_key, None)
+    settle.actor(wsid, actor_key, None)
     # The desk left this realm's shipped desks, so its drawing left the walk's scope with it.
     # MUTATION: drop this call and
     # test_taking_the_teams_delete_of_a_desk_leaves_its_drawing_unpublished_too reddens.
-    settle_flow_graph_scope_for_workspace(wsid)
+    settle.flow_graphs(wsid)
 
 
 def retire_hold(store: OfficeStore, workspace_id: str, actor_key: str) -> bool:

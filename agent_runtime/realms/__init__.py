@@ -204,6 +204,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "set_serve_liveness": "agent_runtime.realms.rekey.realm_rekey_triggers",
     "settle_flow_graph_scope_for_workspace": "agent_runtime.realms.sync.realm_sync.settle",
     "settle_office_actor": "agent_runtime.realms.sync.realm_sync.settle",
+    "OfficeTakeSettle": "agent_runtime.realms.sync.realm_sync.settle",
     "skill_store_drift_items": "agent_runtime.realms.sync.realm_sync.drift",
     "start_rekey_ticker": "agent_runtime.realms.rekey.realm_rekey_triggers",
     "store_drift_items": "agent_runtime.realms.sync.realm_sync.drift",

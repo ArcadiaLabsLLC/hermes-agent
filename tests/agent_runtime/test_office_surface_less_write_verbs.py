@@ -36,6 +36,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_runtime.realms import OfficeTakeSettle
 from agent_runtime.store import locks
 from agent_runtime.office import office_archived_actor_path, office_conflict_path, office_surface_path
 from agent_runtime.store import harness_root_config_path
@@ -144,7 +145,7 @@ def test_resolve_conflict_edit_vs_remove_completes_on_a_surface_less_workspace(
         encoding="utf-8",
     )
 
-    resolved = store.resolve_conflict(ws, "dev", review_version=store.scan_conflicts(ws).review_versions["dev"], take="remote")
+    resolved = store.resolve_conflict(ws, "dev", review_version=store.scan_conflicts(ws).review_versions["dev"], take="remote", settle=OfficeTakeSettle)
 
     assert resolved is None
     assert not store.actor_exists(ws, "dev")

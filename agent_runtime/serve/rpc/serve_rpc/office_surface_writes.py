@@ -196,6 +196,7 @@ def _runtime_office_resolve_conflict(
     """
 
     from agent_runtime.office import ConflictReviewChanged, OfficeStore
+    from agent_runtime.realms import OfficeTakeSettle
 
     workspace_id = _workspace_id_param(params)
     if workspace_id is None:
@@ -253,6 +254,7 @@ def _runtime_office_resolve_conflict(
             review_version=review_version,
             updated_by=updated_by or "operator",
             correlation_id=correlation_id,
+            settle=OfficeTakeSettle,
         )
     except ConflictReviewChanged as stale:
         return err(rid, ERR_CONFLICT, str(stale), {

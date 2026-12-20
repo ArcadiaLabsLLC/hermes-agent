@@ -406,12 +406,15 @@ def _cmd_office_resolve_conflict(args) -> int:
     if not workspace:
         return emit_harness_error(ValueError("no workspace selected; pass --workspace"), args=args, code="invalid_request")
     dry_run = bool(getattr(args, "dry_run", False))
+    from agent_runtime.realms import OfficeTakeSettle
+
     actor = store.resolve_conflict(
         workspace,
         args.actor,
         take=args.take,
         review_version=args.review_version,
         dry_run=dry_run,
+        settle=OfficeTakeSettle,
     )
     row = (
         _office_actor_row(actor, full=True)

@@ -31,6 +31,7 @@ from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 __layer__ = "stores"
 
 __all__ = [
+    "OfficeTakeSettle",
     "settle_flow_graph_scope",
     "settle_flow_graph_scope_for_realm",
     "settle_flow_graph_scope_for_workspace",
@@ -134,3 +135,11 @@ def settle_flow_graph_scope_for_realm(realm) -> list[str]:
     from agent_runtime.realms.sync.realm_sync.drift import flow_graph_walk_scope
 
     return settle_flow_graph_scope(realm.id, flow_graph_walk_scope(_workspaces_for_realm(realm)))
+
+
+class OfficeTakeSettle:
+    """The settle the office's take-remote resolve is handed (``office.TakeRemoteSettle``): the desk's entry and
+    the drawings whose desk left, so the team's copy is never offered back as an unpublished change."""
+
+    actor = staticmethod(settle_office_actor)
+    flow_graphs = staticmethod(settle_flow_graph_scope_for_workspace)

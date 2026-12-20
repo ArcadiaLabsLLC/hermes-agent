@@ -11,6 +11,7 @@ import json as _json
 
 from utils import atomic_json_write
 
+from agent_runtime.realms import OfficeTakeSettle
 from agent_runtime.office import defaults as office_models
 from agent_runtime.office import office_actor_path, office_actors_dir, office_archived_actor_path, office_conflict_path
 from agent_runtime.vocabulary import OfficeActor, OfficeItem
@@ -149,7 +150,7 @@ def test_same_actor_divergence_is_loud_conflict(tmp_path):
     # Local kept, never silently overwritten.
     assert store.get_actor(ws, "dev").items[0].position[0] == 7.0
     # take=remote adopts the sidecar copy.
-    resolved = store.resolve_conflict(ws, "dev", review_version=store.scan_conflicts(ws).review_versions["dev"], take="remote")
+    resolved = store.resolve_conflict(ws, "dev", review_version=store.scan_conflicts(ws).review_versions["dev"], take="remote", settle=OfficeTakeSettle)
     assert resolved is not None and resolved.items[0].position[0] == 9.0
 
 

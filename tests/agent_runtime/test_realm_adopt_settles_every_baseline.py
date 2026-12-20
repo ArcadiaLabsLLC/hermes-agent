@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import pytest
 
+from agent_runtime.realms import OfficeTakeSettle
 from agent_runtime.realms import flow_graph_baseline_key, read_flow_graph_baseline, write_flow_graph_baseline
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import revert_realm_sync
@@ -109,7 +110,7 @@ def test_taking_the_teams_delete_of_a_desk_leaves_its_drawing_unpublished_too(te
 
     team.be("bob")
     assert [row["actor_key"] for row in pull_realm_sync(shared.id)["office_sync"]["held"]] == [AGENT]
-    OfficeStore().resolve_conflict(workspace.id, AGENT, review_version=OfficeStore().scan_conflicts(workspace.id).review_versions[AGENT], take="remote")
+    OfficeStore().resolve_conflict(workspace.id, AGENT, review_version=OfficeStore().scan_conflicts(workspace.id).review_versions[AGENT], take="remote", settle=OfficeTakeSettle)
     assert _items(shared.id) == []
 
 
