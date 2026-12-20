@@ -1,8 +1,8 @@
 """The method lane's manifest: which methods this runtime offers, the credential each wants and the
 parameters each honours, for the greeting frames (``ready`` / ``hello_ok`` / the ``version`` reply).
 
-It reads the ``@method`` registry and every verb family's parameter table, so it sits above both:
-the registry never imports a family for the manifest's sake.
+It reads the ``@method`` registry, where every verb family publishes its parameter table when it loads
+(``registry.publish_params``), so it imports no family; the lower features' tables it reads from their doors.
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.serve.rpc.serve_rpc.protocol import RPC_CONTRACT_VERSION, RPC_REVISION
-from agent_runtime.serve.rpc.serve_rpc.registry import method_names, method_tiers
+from agent_runtime.serve.rpc.serve_rpc.registry import method_names, method_tiers, published_params
 
 __layer__ = "lanes"
 
@@ -82,7 +82,6 @@ def manifest() -> dict[str, Any]:
     """
 
     from agent_runtime.agents import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS, EDIT_METHOD_PARAMS
-    from agent_runtime.serve.rpc.serve_rpc.chat_send_params import CHAT_TURN_METHOD_PARAMS
     from agent_runtime.chats import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS, MISSION_PARAMS
     from agent_runtime.chat_turn import files_limits
     from agent_runtime.chat_turn import images_limits
@@ -92,17 +91,13 @@ def manifest() -> dict[str, Any]:
                                      CREATE_CONVERSATION_METHOD, CREATE_CONVERSATION_METHOD_PARAMS)
     from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
     from agent_runtime.realms import REALM_PARAMS
-    from agent_runtime.serve.rpc.serve_rpc.board import BOARD_METHOD_PARAMS
-    from agent_runtime.serve.rpc.serve_rpc.read_frames import READ_METHOD_PARAMS
-    from agent_runtime.serve.rpc.serve_rpc.home import ENSURE_PARAMS as HOME_ENSURE_PARAMS, GET_PARAMS as HOME_GET_PARAMS
-    from agent_runtime.serve.rpc.serve_rpc.channel import CHANNEL_MESSAGE_METHOD_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.twin_params import (COURSE_METHOD_PARAMS, PERSONA_TOOLSET_METHOD_PARAMS, SKILL_CHANGES_METHOD_PARAMS,
                               TWIN_METHOD_PARAMS)
     from agent_runtime.agents import METHOD_PARAMS as SUBAGENT_METHOD_PARAMS
     from agent_runtime.install_roots import runs_here
 
     # The Work read params ride beside the Work methods: where the profile switches Work off (the
-    # phone's, bundled-phone.yaml) there are neither, as ``_ensure_work_methods`` registers none.
+    # phone's, bundled-phone.yaml) there are neither, as ``lazy_families.ensure_work_methods`` registers none.
     installed = method_names()
     WORK_READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {}
     if runs_here("agent_runtime.work.boards.service"):
@@ -111,9 +106,6 @@ def manifest() -> dict[str, Any]:
     LOCAL_LLAMA_METHOD_PARAMS: dict[str, tuple[str, ...]] = {}
     if runs_here("agent_runtime.providers.local_llama"):
         from agent_runtime.providers import LOCAL_LLAMA_METHOD_PARAMS
-    from agent_runtime.serve.rpc.serve_rpc.workspace_slots import WORKSPACE_CONTENT_METHOD_PARAMS
-    from agent_runtime.serve.rpc.serve_rpc.agent_files import AGENT_FILES_METHOD_PARAMS
-    from agent_runtime.serve.rpc.serve_rpc.media import MEDIA_METHOD_PARAMS
 
     return {
         "contract": RPC_CONTRACT_VERSION,
@@ -122,18 +114,15 @@ def manifest() -> dict[str, Any]:
         "tiers": method_tiers(),
         "params": {
             name: list(keys) for name, keys in sorted({
-                **CHAT_TURN_METHOD_PARAMS,
+                **published_params(),
                 **{DISCUSSION_PREFIX + op: tuple(sorted((*required, *optional)))
                    for op, (_, required, optional) in DISCUSSION_METHODS.items()},
                 "runtime.agent.create": AGENT_CREATE_METHOD_PARAMS,
                 "runtime.agent.place": AGENT_PLACE_METHOD_PARAMS,
                 OPEN_CHAT_METHOD: OPEN_CHAT_METHOD_PARAMS,
-                "runtime.channel.message": CHANNEL_MESSAGE_METHOD_PARAMS,
                 CREATE_CONVERSATION_METHOD: CREATE_CONVERSATION_METHOD_PARAMS,
                 CONVERSATION_LIST_METHOD: CONVERSATION_LIST_METHOD_PARAMS,
                 "runtime.mission.list": MISSION_PARAMS,
-                "runtime.home.next_chat.ensure": HOME_ENSURE_PARAMS,
-                "runtime.home.next_chat.get": HOME_GET_PARAMS,
                 **TWIN_METHOD_PARAMS,
                 "runtime.realm.revoked": REALM_PARAMS["runtime.realm.revoked"],
                 "runtime.realm.skills.list": ("client_scope", "expected_binding", "install_id", "realm_id", "workspace_id"),
@@ -141,13 +130,8 @@ def manifest() -> dict[str, Any]:
                 **COURSE_METHOD_PARAMS,
                 **PERSONA_TOOLSET_METHOD_PARAMS,
                 **SKILL_CHANGES_METHOD_PARAMS,
-                **BOARD_METHOD_PARAMS,
-                **READ_METHOD_PARAMS,
                 **SUBAGENT_METHOD_PARAMS,
                 **WORK_READ_METHOD_PARAMS,
-                **WORKSPACE_CONTENT_METHOD_PARAMS,
-                **AGENT_FILES_METHOD_PARAMS,
-                **MEDIA_METHOD_PARAMS,
                 **EDIT_METHOD_PARAMS,
                 **LOCAL_LLAMA_METHOD_PARAMS,
                 # Listed with the workspace content contract the launcher mirrors.

@@ -4,34 +4,36 @@
 ONLY by :func:`method`; the manifest (``method_manifest``) and the dispatcher read them. Every verb
 family module registers itself on import, and ``serve_rpc/__init__`` imports
 the families in their original registration order so ``method_names()`` and
-``method_manifest.manifest()`` are unchanged by the package split.
+``method_manifest.manifest()`` are unchanged by the package split. The lazy families
+(:func:`lazy_family`) and the families' parameter tables (:func:`publish_params`) register here
+the same way, so this module imports no verb family.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIERS
 
-from agent_runtime.serve.rpc.serve_rpc.protocol import RpcContext, err, ok
+from agent_runtime.serve.rpc.serve_rpc.protocol import RpcContext
 
 __layer__ = "lanes"
 
 __all__ = [
     "_METHODS",
     "_METHOD_TIERS",
-    "_ensure_batch_methods",
-    "_ensure_discussion_methods",
-    "_ensure_local_llama_methods",
-    "_ensure_messaging_methods",
-    "_ensure_work_methods",
     "ensure_lazy_families",
+    "is_registered",
+    "lazy_family",
     "method",
     "method_names",
     "method_takes_client_scope",
     "method_tier",
     "caller_may_send_pictures",
     "method_tiers",
+    "publish_params",
+    "published_params",
 ]
 
 
@@ -110,65 +112,47 @@ def method(name: str, tier: str, *, takes_client_scope: bool = True):
     return dec
 
 
-def _ensure_discussion_methods():
-    if "runtime.discussion.capabilities" not in _METHODS:
-        from agent_runtime.serve.rpc.serve_rpc.discussion import register
-        register(method, ok, err)
-
-
-def _ensure_local_llama_methods():
-    from agent_runtime.install_roots import runs_here
-
-    # The phone's profile switches the local LLM adapter off (bundled-phone.yaml; it ships pinned), so it has
-    # no such methods.
-    if "runtime.local_llama.status" not in _METHODS and runs_here("agent_runtime.providers.local_llama"):
-        from agent_runtime.providers import register_local_llama_rpc as register
-        register(method, ok, err)
-
-
-def _ensure_work_methods():
-    from agent_runtime.install_roots import runs_here
-
-    # MUTATION: back to a presence probe and test_feature_gates_ask_the_profile's verb case reddens (the
-    # phone ships Work pinned).
-    if "runtime.work.capabilities" not in _METHODS and runs_here("agent_runtime.work.boards.service"):
-        from agent_runtime.serve.rpc.serve_rpc.work_tasks import register
-        register(method)
-
-
-def _ensure_batch_methods():
-    # The batch dispatcher rides Work (dispatcher plan §3); the phone's profile switches both off.
-    from agent_runtime.install_roots import batch_dispatcher_runs_here, runs_here
-
-    if "runtime.batch.plan" not in _METHODS and batch_dispatcher_runs_here() and runs_here("agent_runtime.work.boards.service"):
-        from agent_runtime.serve.rpc.serve_rpc.batch import register
-        register(method)
-
-
-def _ensure_messaging_methods():
-    from agent_runtime.install_roots import runs_here
-
-    # p10-messaging: both bundle manifests switch the package off, so a bundled build has no such methods.
-    if "runtime.messaging.status" not in _METHODS and runs_here("agent_runtime.messaging.platforms"):
-        from agent_runtime.serve.rpc.serve_rpc.messaging import register
-        register(method)
-
-
 #: The lazily registered verb families, in registration order. The ONE list both
 #: :func:`method_names` and ``dispatch.handle_request`` read (through
-#: :func:`ensure_lazy_families`), so a new family is one row here rather than a
-#: call copied into two sites that drift.
-_LAZY_FAMILIES: tuple[Callable[[], None], ...] = (
-    _ensure_local_llama_methods,
-    _ensure_discussion_methods,
-    _ensure_work_methods,
-    _ensure_batch_methods,
-    _ensure_messaging_methods,
-)
+#: :func:`ensure_lazy_families`). Filled by :func:`lazy_family` from the families' side
+#: (``lazy_families``) when the method lane's door loads, so the registry imports no family.
+_LAZY_FAMILIES: list[Callable[[], None]] = []
+
+#: name -> the parameter keys the method honours, for the manifest's ``params`` block. Filled by
+#: :func:`publish_params` from each family's own table when it loads, so the manifest reads the
+#: families' parameters here instead of importing them.
+_METHOD_PARAMS: dict[str, tuple[str, ...]] = {}
+
+
+def lazy_family(ensure: Callable[[], None]) -> Callable[[], None]:
+    """Register one lazy verb family's idempotent ``ensure`` (it registers the family's methods the
+    first time it runs, when the profile ships the family)."""
+
+    if ensure not in _LAZY_FAMILIES:
+        _LAZY_FAMILIES.append(ensure)
+    return ensure
+
+
+def publish_params(table: Mapping[str, Sequence[str]]) -> None:
+    """Publish the parameter keys each method in *table* honours, for the manifest."""
+
+    _METHOD_PARAMS.update({name: tuple(keys) for name, keys in table.items()})
+
+
+def published_params() -> dict[str, tuple[str, ...]]:
+    """Every published method's parameter keys (a copy)."""
+
+    return dict(_METHOD_PARAMS)
+
+
+def is_registered(name: str) -> bool:
+    """Whether a method named *name* is registered (a lazy family's ``ensure`` asks before it registers)."""
+
+    return name in _METHODS
 
 
 def ensure_lazy_families() -> None:
-    """Register every lazy verb family (each ``_ensure_*`` is idempotent)."""
+    """Register every lazy verb family (each ``ensure`` is idempotent)."""
 
     for ensure in _LAZY_FAMILIES:
         ensure()

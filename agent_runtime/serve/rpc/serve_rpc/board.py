@@ -64,7 +64,7 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ok,
 )
 from agent_runtime.serve.rpc.serve_rpc.reasons import RpcRefusal
-from agent_runtime.serve.rpc.serve_rpc.registry import method
+from agent_runtime.serve.rpc.serve_rpc.registry import method, publish_params
 from agent_runtime.vocabulary import SyncTake
 
 __layer__ = "lanes"
@@ -100,6 +100,7 @@ BOARD_METHOD_PARAMS: Mapping[str, tuple[str, ...]] = {
     CARD_RESTORE: ("board_id", "card_id", "correlation_id"),
     RESOLVE_CONFLICT: ("board_id", "card_id", "correlation_id", "take"),
 }
+publish_params(BOARD_METHOD_PARAMS)
 
 
 # ── store exceptions → frames (office_errors.translate walks these) ──────────

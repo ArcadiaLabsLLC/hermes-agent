@@ -38,6 +38,7 @@ from agent_runtime.chat_turn import (
     perform_chat_turn,
 )
 from agent_runtime.serve.rpc.serve_rpc.param_readers import read_flag, read_text
+from agent_runtime.serve.rpc.serve_rpc.registry import publish_params
 
 __layer__ = "lanes"
 __all__ = [
@@ -119,6 +120,7 @@ CHAT_TURN_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     CHAT_MESSAGE_METHOD: CHAT_MESSAGE_PARAMS,
     CHAT_STEER_METHOD: CHAT_STEER_PARAMS,
 }
+publish_params(CHAT_TURN_METHOD_PARAMS)
 
 
 #: ``runtime.chat.message``'s ``input_mode`` words (RT-CHAT-TURN-INPUT-MODE): how the operator made the message.

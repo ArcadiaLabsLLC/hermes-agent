@@ -170,6 +170,7 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ok,
 )
 from agent_runtime.serve.rpc.serve_rpc.account_fence import refusal
+from agent_runtime.serve.rpc.serve_rpc.registry import publish_params
 
 __layer__ = "lanes"
 
@@ -241,6 +242,7 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.instance.resolve": ("persona_instance_ids", "install_id", "client_scope", "targets"),
     "runtime.skills.installed.get": ("skill",),
 }
+publish_params(READ_METHOD_PARAMS)
 
 ID_LIMIT = 200
 #: The most rows a ``limit`` may ask a list for.

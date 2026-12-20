@@ -18,7 +18,7 @@ from types import MappingProxyType
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
-from agent_runtime.serve.rpc.serve_rpc.registry import method
+from agent_runtime.serve.rpc.serve_rpc.registry import method, publish_params
 
 __layer__ = "lanes"
 
@@ -281,6 +281,7 @@ WORKSPACE_CONTENT_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.workspace.chat.share": ("workspace_id", "session_id", "shared", "credential", "client_scope"),
     "runtime.workspace.chat.fold": ("workspace_id",),
 }
+publish_params(WORKSPACE_CONTENT_METHOD_PARAMS)
 
 def _inline_credential(params: dict):
     from agent_runtime.realm_kit import RealmSyncCredential
