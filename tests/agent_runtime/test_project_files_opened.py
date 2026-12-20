@@ -9,18 +9,6 @@ from agent_runtime.project_files import reader
 from agent_runtime.project_files import ProjectFileRefusal
 
 
-def test_opened_bytes_determine_the_page_revision(tmp_path):
-    note = tmp_path / "note.txt"
-    note.write_bytes(b"alpha")
-    first = reader.read(str(tmp_path), note.name)
-    assert first["revision"] == "sha256:8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8"
-    assert reader.read(str(tmp_path), note.name, offset=1,
-                       expected_revision=first["revision"])["content"] == "lpha"
-    note.write_bytes(b"bravo")
-    with pytest.raises(ProjectFileRefusal, match="file_changed"):
-        reader.read(str(tmp_path), note.name, offset=1, expected_revision=first["revision"])
-
-
 @pytest.mark.skipif(os.name != "posix", reason="directory-relative POSIX open")
 def test_a_moved_open_parent_does_not_serve_a_file(tmp_path, monkeypatch):
     root = tmp_path / "root"

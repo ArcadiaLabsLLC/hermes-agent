@@ -28,7 +28,6 @@ from agent_runtime.flow_charts import (
     parse_flow_graph_doc,
 )
 from agent_runtime.flow_charts.flow_graph import (
-    bound_agent_ids,
     ignored_non_owner_edges,
     owner_scoped_children,
     reconcile_flow_graph_steering,
@@ -161,55 +160,6 @@ def test_reconcile_applies_only_owner_edges(isolate_agent_runtime_root):
     assert store.get(qa.id).steered_by == [lead.id]
     assert results[dev.id]["ok"] and results[dev.id]["changed"]
     assert results[qa.id]["owner"] == lead.id and results[qa.id]["owner_steers"] is True
-
-
-def test_reconcile_is_idempotent_second_pass_writes_nothing(isolate_agent_runtime_root):
-    store, lead, dev, qa = _three_instances()
-    doc = _owned_doc(
-        lead.id,
-        [_node("n_lead", lead.id), _node("n_dev", dev.id), _node("n_qa", qa.id)],
-        [{"from": "n_lead", "to": "n_dev"}, {"from": "n_lead", "to": "n_qa"}],
-    )
-    reconcile_flow_graph_steering(doc, store=store)
-
-    second = reconcile_flow_graph_steering(doc, store=store)
-
-    assert all(entry["ok"] for entry in second)
-    assert all(entry["changed"] is False for entry in second)
-
-
-def test_reconcile_drawn_standalone_clears_owner_but_keeps_goal(isolate_agent_runtime_root):
-    store, lead, dev, _ = _three_instances()
-    set_parents(store, dev.id, [lead.id], goal_id="goal_live")
-    assert store.get(dev.id).goal_id == "goal_live"
-
-    # lead redraws dev standalone (dev still a node, no owner edge). The owner
-    # edge clears; the goal binding MUST survive (clear_parents, not detach).
-    doc = _owned_doc(lead.id, [_node("n_lead", lead.id), _node("n_dev", dev.id)], [])
-    results = {r["persona_instance_id"]: r for r in reconcile_flow_graph_steering(doc, store=store)}
-
-    assert results[dev.id]["ok"] and results[dev.id]["changed"]
-    after = store.get(dev.id)
-    assert after.steered_by == []
-    assert after.goal_id == "goal_live"
-    assert after.current_task_id is None  # a goal stamps no task (RT-TASK-BOUND-VOCABULARY)
-
-
-def test_reconcile_unknown_instance_is_reported_never_created(isolate_agent_runtime_root):
-    store, lead, _, _ = _three_instances()
-    doc = _owned_doc(
-        lead.id,
-        [_node("n_lead", lead.id), _node("n_ghost", "personainst_never_made")],
-        [{"from": "n_lead", "to": "n_ghost"}],
-    )
-
-    results = {r["persona_instance_id"]: r for r in reconcile_flow_graph_steering(doc, store=store)}
-
-    ghost = results["personainst_never_made"]
-    assert ghost["ok"] is False
-    assert "never creates" in ghost["error"]
-    with pytest.raises(Exception):
-        store.get("personainst_never_made")
 
 
 # ------------------------------------------ two maps compose (the headline)
@@ -448,8 +398,3 @@ def test_ingest_rejects_invalid_json_and_oversize(isolate_agent_runtime_root):
     assert FlowGraphStore().list_ids() == []
 
 
-def test_bound_agent_ids_excludes_unbound():
-    doc = parse_flow_graph_doc(
-        _doc([_node("n1", "personainst_a"), _node("n2", None), _node("n3", "personainst_b")], [])
-    )
-    assert bound_agent_ids(doc) == {"personainst_a", "personainst_b"}

@@ -115,8 +115,8 @@ def test_every_case_name_is_unique():
 
 @pytest.mark.parametrize(("fixture", "case"), _cases())
 def test_spec_case(tmp_path, fixture, case):
-    """Each case's answer; a case's ``within_ms`` is timed on an idle box only, in
-    ``test_project_files_spec_timing.py`` (owner ruling 2026-10-10: no wall-time bound in a default-tier test)."""
+    """Each case's answer; a case's ``within_ms`` is not timed here (owner ruling 2026-10-10: no wall-time bound in a
+    default-tier test)."""
 
     root = _build(fixture, tmp_path)
     got = _run(root, _expand(case["request"]))

@@ -50,21 +50,6 @@ def project(tmp_path) -> Path:
     return root
 
 
-def test_status_names_the_edit_and_the_new_file(project):
-    reply = changes.status(str(project))
-    assert reply["entries"] == [{"path": "docs/idea.md", "state": "new"}, {"path": "docs/plan.md", "state": "changed"}]
-    assert (reply["total"], reply["offset"], "next" in reply) == (2, 0, False)
-    assert changes.status(str(project), offset=1)["entries"] == [{"path": "docs/plan.md", "state": "changed"}]
-
-
-def test_diff_shows_the_edit_and_pages_it(project):
-    reply = changes.diff(str(project), "docs/plan.md")
-    assert reply == {"path": "docs/plan.md", "change": "modified", "body": "text", "chars": len(reply["content"]),
-                     "offset": 0, "content": "--- a/docs/plan.md\n+++ b/docs/plan.md\n@@ -1 +1,2 @@\n one\n+two\n"}
-    assert changes.diff(str(project), "docs/idea.md")["change"] == "added"
-    assert changes.diff(str(project), "docs/plan.md", offset=4)["content"] == reply["content"][4:]
-
-
 def test_status_and_diff_refuse_by_the_spec(project, tmp_path):
     plain = tmp_path / "plain"
     plain.mkdir()

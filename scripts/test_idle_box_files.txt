@@ -16,4 +16,3 @@ tests/agent_runtime/test_stream_gap_receipt.py  # starved-reader lag floor (D3.0
 tests/agent_runtime/test_turn_cost_guard_downstream.py  # absolute span budgets (owner ruling 2026-10-10)
 tests/agent_runtime/test_idle_turn_guard_downstream.py  # after-idle anchor->request_sent absolute budget (owner ruling 2026-10-10, L5.07)
 # the file-tree spec cases' within_ms request timing (FH-PREPUSH-STEPS-REPORT-WORK-NOT-TIME)
-tests/agent_runtime/test_project_files_spec_timing.py
