@@ -21,7 +21,7 @@ from agent_runtime.chat_media import digests
 from agent_runtime.prompt_observability.context_store import persist_context_row
 from agent_runtime.realm_kit import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import channel
+from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.skills import review_changes
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.upstream_doors import session_store
@@ -53,7 +53,7 @@ def shared(tmp_path, monkeypatch):
     home = tmp_path / "home"
     target = fixture(home, monkeypatch, "Shared")
     monkeypatch.setattr(hermes_constants, "_default_hermes_root_memo", None, raising=False)
-    monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("device", device_id))
+    monkeypatch.setattr(caller_scope, "device_identity", lambda device_id: ("device", device_id))
     monkeypatch.delenv("HERMES_REALM_SYNC_CREDENTIAL", raising=False)
     ids = [target["session_id"], target["session_id"][:-12] + "bbbbbbbbbbbb",
            target["session_id"][:-12] + "cccccccccccc"]
@@ -96,8 +96,8 @@ def test_restart_keeps_only_the_captured_root(shared, monkeypatch):
     assert emitted
     # Empty process memory and reopen the persisted evidence and session store.
     script = """
-from tests.agent_runtime.test_artifact_authority import channel, rows, A, B
-channel._device_identity = lambda device_id: ("device", device_id)
+from tests.agent_runtime.test_artifact_authority import caller_scope, rows, A, B
+caller_scope.device_identity = lambda device_id: ("device", device_id)
 assert len(rows(A)) == 1 and not rows(B)
 """
     subprocess.run([sys.executable, "-c", script], check=True, timeout=45)

@@ -25,6 +25,8 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext, err, ok
+import agent_runtime.serve.rpc.serve_rpc.caller_scope as caller_scope
+from agent_runtime.serve.rpc.serve_rpc.chat_refusals import chat_turn_refused, open_chat_refused
 from agent_runtime.serve.rpc.serve_rpc.registry import method
 
 __layer__ = "lanes"
@@ -90,52 +92,13 @@ def _runtime_channel_message(rid: Any, params: dict, context: RpcContext | None 
     return _send_turn(rid, params, context, session, f"{sender}: {text}" if sender else text, channel_key)
 
 
-def _device_identity(device_id: str) -> tuple[str, str | None]:
-    """The paired row's name and owning account scope (``RT-EXTERNAL-GATEWAY-CHANNEL-CLIENT-SCOPE``).
-
-    Read from the device store, never the request: the scope a channel's conversations carry is
-    what the owner bound at pairing, so a gateway cannot file its chats under another account.
-    """
-
-    try:
-        from agent_runtime.devices import peer_store_root
-        from agent_runtime.devices import lookup_device
-
-        record = lookup_device(peer_store_root(), device_id)
-    except Exception:
-        record = None
-    if record is None:
-        return device_id, None
-    return record.name, record.client_scope
-
-
-def caller_client_scope(params: dict, caller: Any) -> str | None:
-    """The account ``caller`` may act as for this request (``conversation_owner.checked_client_scope``).
-
-    A paired device is held to the scope its pairing bound, read here off the device store
-    (:func:`_device_identity`), never off the request (one with none bound is refused); every other caller kind holds this install's
-    own credential and acts as the scope it names. Raises ``ConversationOwnerError``."""
-
-    from agent_runtime.chats import checked_client_scope
-    from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE
-
-    if getattr(caller, "kind", None) == CALLER_COMPUTER:
-        from agent_runtime.chats import current_chat_principal
-
-        principal = current_chat_principal()
-        return checked_client_scope(params, principal.client_scope if principal else None, device=True)
-    if getattr(caller, "kind", None) != CALLER_DEVICE:
-        return checked_client_scope(params, None, device=False)
-    return checked_client_scope(params, _device_identity(caller.device_id)[1], device=True)
-
-
 def _open_conversation(rid: Any, caller: Any, authority: Any, instance_id: str, channel_key: str) -> dict:
     """Mint-or-replay the (device, channel_key) root through the chats door's channel open."""
 
     from agent_runtime.messaging import channel_session_key
     from agent_runtime.chats import ChannelChatInstanceMissing, open_channel_chat
 
-    name, client_scope = _device_identity(caller.device_id)
+    name, client_scope = caller_scope.device_identity(caller.device_id)
     try:
         outcome = open_channel_chat(authority=authority, instance_id=instance_id, channel_key=channel_key,
                                     idempotency_key=channel_session_key(caller.device_id, channel_key),
@@ -144,8 +107,6 @@ def _open_conversation(rid: Any, caller: Any, authority: Any, instance_id: str, 
         return _refuse(rid, ERR_INVALID_PARAMS, "persona_instance_not_found",
                        f"persona instance not found: {instance_id}")
     if outcome.refusal is not None:
-        from agent_runtime.serve.rpc.serve_rpc.chat import open_chat_refused
-
         return open_chat_refused(rid, outcome.refusal)
     return {"result": outcome.result}
 
@@ -166,8 +127,6 @@ def _send_turn(rid: Any, params: dict, context: RpcContext | None, session: dict
     outcome = perform_chat_turn_from_params(turn, verb=CHAT_MESSAGE_METHOD,
                                 spawn=None if context is None else context.spawn_chat_turn)
     if outcome.refusal is not None:
-        from agent_runtime.serve.rpc.serve_rpc.chat import chat_turn_refused
-
         return chat_turn_refused(rid, outcome.refusal)
     return ok(rid, {
         **outcome.result,

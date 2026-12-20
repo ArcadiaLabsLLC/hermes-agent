@@ -290,7 +290,7 @@ def flow_notice(facts, params, context):
     """Recheck the read grant at delivery, including changes since subscription."""
     from agent_runtime.board import read_flow_chart
     from agent_runtime.serve.authorization.decision import authorize_call
-    from agent_runtime.serve.rpc.serve_rpc.channel import caller_client_scope
+    from agent_runtime.serve.rpc.serve_rpc.caller_scope import caller_client_scope
     from agent_runtime.chats import ConversationOwnerError
 
     if not authorize_call(TIER_CONSOLE, context.caller, method="runtime.flow.get").ok:

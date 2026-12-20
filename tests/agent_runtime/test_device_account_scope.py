@@ -2,7 +2,7 @@
 
 Row ``RT-PKG-EVERY-CALL-THAT-NAMES-AN-ACCOUNT-IS-CHECKED-AGAINST-THE-ACCOUNT-THE-CALLER-PAIRED-WITH``: the
 rule is ``conversation_owner.checked_client_scope``; the serve dispatcher reads a device's bound scope off
-the device store (``serve_rpc.channel.caller_client_scope``) and hands the checked scope down in
+the device store (``serve_rpc.caller_scope.caller_client_scope``) and hands the checked scope down in
 ``params``. A same-install caller acts as the scope it names, unchanged.
 """
 
@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import channel
+from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.serve import ERR_CONFLICT, RpcContext
 from agent_runtime.serve import _METHODS, ensure_lazy_families
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
@@ -31,7 +31,7 @@ CHAT_VERBS = (
 
 
 def _device(monkeypatch, bound: str | None) -> RpcContext:
-    monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("phone", bound))
+    monkeypatch.setattr(caller_scope, "device_identity", lambda device_id: ("phone", bound))
     return RpcContext(caller=RpcCaller(kind=CALLER_DEVICE, device_id="dev_1", device_tier="console"))
 
 

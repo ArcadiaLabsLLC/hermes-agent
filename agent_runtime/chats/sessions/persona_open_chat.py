@@ -76,7 +76,7 @@ KILL_ACTIVE_RETIRED_MESSAGE = (
 
 #: This module's own refusal kinds, for the cases that happen before (or
 #: around) the open-chat handler, so no handler row names them. A wire lane maps
-#: each to its code (``serve_rpc.chat.open_chat_refusal_codes``).
+#: each to its code (``serve_rpc.chat_refusals.open_chat_refusal_codes``).
 INSTALLATION_CHANGED = "installation_changed"
 INVALID_CONVERSATION_OWNER = "invalid_conversation_owner"
 PERSONA_ID_REQUIRED = "persona_id_required"
@@ -95,7 +95,7 @@ class PersonaOpenChatRefusal:
     ``error_kind`` is the refusal's own name (a ``ChatErrorKind`` value, a
     mint code, or one of this module's own cases); a lane that answers it on
     a wire maps the kind to its own code
-    (``serve_rpc.chat.open_chat_refusal_codes``).
+    (``serve_rpc.chat_refusals.open_chat_refusal_codes``).
     """
 
     error_kind: str

@@ -13,7 +13,7 @@ MESSAGE_LENGTH_UNIT = "unicode_code_point"
 def operator_text_admission() -> dict[str, Any]:
     """The admission rule a composer reads before send, from the one owner of the number.
 
-    Advertised on the method-lane manifest (``serve_rpc.registry.manifest``'s ``limits``)
+    Advertised on the method-lane manifest (``serve_rpc.method_manifest.manifest``'s ``limits``)
     so a client never copies the constant. A client may resolve a SMALLER limit (product
     entitlements); the server refusal below stays the final authority either way.
     """

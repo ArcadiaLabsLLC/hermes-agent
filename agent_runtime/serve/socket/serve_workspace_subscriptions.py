@@ -135,7 +135,7 @@ def publish_office_change(workspace_id: str) -> int:
 def watch_as_account(subscriptions: WorkspaceSubscriptions, key: Any, emit: Callable[[dict], None] | None,
                      watch_key: str, client_scope: str | None) -> bool:
     """Subscribe a connection acting as ``client_scope`` (the caller's checked account,
-    ``serve_rpc.channel.caller_client_scope``); ``False`` when it has no push channel."""
+    ``serve_rpc.caller_scope.caller_client_scope``); ``False`` when it has no push channel."""
 
     return subscriptions.register(key, emit, watch_key, _account_accepts(client_scope))
 

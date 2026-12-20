@@ -16,11 +16,11 @@ def _request(context, operation, **params):
 
 @pytest.mark.parametrize("device", [True, False])
 def test_paired_identity_controls_private_rows(engine, device, monkeypatch):
-    from agent_runtime.serve.rpc.serve_rpc import channel
+    from agent_runtime.serve.rpc.serve_rpc import caller_scope
     service, _ = engine
     assert "result" in _save(service, owner=OTHER)
     if device:
-        monkeypatch.setattr(channel, "_device_identity", lambda _: ("phone", OWNER))
+        monkeypatch.setattr(caller_scope, "device_identity", lambda _: ("phone", OWNER))
         caller = RpcCaller(kind=CALLER_DEVICE, device_id="dev_phone", device_tier="console")
     else:
         caller = RpcCaller(kind=CALLER_COMPUTER, transport="gateway", connection_key="lane-1",
