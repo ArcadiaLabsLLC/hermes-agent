@@ -12,7 +12,7 @@ from typing import Any
 from agent_runtime.agents.create.agent_copy_delete import DeleteInventory
 from agent_runtime.agents.create.bundled_agents import shipped_reference
 from agent_runtime.office import OfficeStore
-from agent_runtime.realms import realm_agents_show
+from agent_runtime.realm_kit import realm_agent_selection
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 
 __layer__ = "lanes"
@@ -31,7 +31,7 @@ def unknown_impact() -> dict[str, Any]:
 
 
 class RealmImpact:
-    """A call-local inventory. The Realms door owns all effective selection decisions."""
+    """A call-local inventory. The realm-kit noun ``realm_agent_selection`` owns every effective selection decision."""
 
     def __init__(self, inventory: DeleteInventory, *, disclose: bool):
         self.disclose = disclose
@@ -56,31 +56,28 @@ class RealmImpact:
             if realm:
                 self.seat_realms[instance.id].add(realm)
                 self.references[instance.persona_id].add(realm)
-        for realm_id in self.realm_ids:
-            selection = realm_agents_show(realm_id)
-            if selection["id"] != realm_id:
-                self.complete = False
-                continue
-            self.missing.update(selection["missing"])
-            for persona_id in set(selection["published"]).union(selection["required"]):
-                self.references[persona_id].add(realm_id)
+        required: dict[str, set[str]] = defaultdict(set)
         office = OfficeStore()
         for workspace in inventory.workspaces:
             realm_id = workspace.realm_id
             if not realm_id:
                 continue
-            for persona_id in workspace.agent_ids or ():
-                self.references[persona_id].add(realm_id)
+            required[realm_id].update(workspace.agent_ids or ())
             scan = office.scan_actors(workspace.id)
             if scan.unreadable:
                 self.complete = False
             for actor in scan.actors:
                 if actor.persona_id:
-                    self.references[actor.persona_id].add(realm_id)
+                    required[realm_id].add(actor.persona_id)
                     if actor.backing_profile:
                         self.owners[actor.backing_profile].add(actor.persona_id)
                 if actor.persona_instance_id:
                     self.seat_realms[actor.persona_instance_id].add(realm_id)
+        for realm in inventory.realms:
+            selection = realm_agent_selection(realm, inventory.roster, required.get(realm.id, ()))
+            self.missing.update(selection["missing"])
+            for persona_id in set(selection["published"]).union(selection["required"]):
+                self.references[persona_id].add(realm.id)
 
     def for_subject(self, persona: AgentPersona, instance: PersonaInstance | None = None, *,
                     kind: str | None = None) -> dict[str, Any]:

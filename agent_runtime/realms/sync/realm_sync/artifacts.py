@@ -25,6 +25,7 @@ from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.realm_kit import RealmSyncArtifact
 from agent_runtime.realm_kit import SyncFamily, _is_hard_excluded_path
 from agent_runtime.realm_kit import is_skill_folder_junk
+from agent_runtime.realm_kit import realm_agent_selection
 from agent_runtime.realms.sync.realm_sync.ledgers import drop_left_workspace_ids, forget_leaves_the_team_never_held, team_workspace_ids
 from agent_runtime.realms.sync.realm_sync.publish_scans import (
     _board_publish_scan,
@@ -251,7 +252,7 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
         instance_projection=instance_projection,
         visibility=visibility,
         office_hashes=office_scan.hashes,
-        agent_state=_selection_state(realm, sorted(personas), _required_realm_persona_ids(
+        agent_state=realm_agent_selection(realm, sorted(personas), _required_realm_persona_ids(
             workspaces, office_persona_ids=office_scan.persona_ids
         )),
         flow_graph_projection=flow_graph_projection,
@@ -419,26 +420,7 @@ def realm_agent_selection_state(realm_id: str) -> dict[str, Any]:
     workspaces = _workspaces_for_realm(realm)
     catalog_personas = ensure_persisted_personas(load_agent_runtime_config())
     catalog = sorted({persona.id for persona in catalog_personas})
-    return _selection_state(realm, catalog, _required_realm_persona_ids(workspaces))
-
-
-def _selection_state(realm: Realm, catalog: list[str], required: list[str]) -> dict[str, Any]:
-    required = sorted(set(required))
-    selection = sorted(set(getattr(realm, "agent_selection", None) or []))
-    mode = getattr(realm, "agent_publish_mode", "workspace") or "workspace"
-    effective = set(required)
-    if mode == "selected":
-        effective.update(selection)
-    published = sorted(effective & set(catalog))
-    missing = sorted(effective - set(catalog))
-    return {
-        "mode": mode,
-        "selection": selection,
-        "catalog": catalog,
-        "required": required,
-        "published": published,
-        "missing": missing,
-    }
+    return realm_agent_selection(realm, catalog, _required_realm_persona_ids(workspaces))
 
 
 def sync_artifacts_for_workspace_agent(workspace_id: str, persona_id: str) -> list[dict[str, str]]:
