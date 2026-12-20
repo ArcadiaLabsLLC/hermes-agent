@@ -99,13 +99,14 @@ def numbered_instance_name(base: str, existing: Sequence[str]) -> str:
     return f"{root}{INSTANCE_NUMBER_SEPARATOR}{number}"
 
 
-def placed_instance_display_names(persona_id: str) -> list[str]:
+def placed_instance_display_names(persona_id: str, *, excluding_instance_id: str | None = None) -> list[str]:
     """The names every placed instance of ``persona_id`` wears, in EVERY
     workspace (owner 2026-11-19: "Per agent, everywhere").
 
     An instance is placed when it carries a ``workspace_id``; the agent's
     canonical roster row carries none and is not a seat, so the first placement
-    keeps the plain name. An unreadable store counts nothing.
+    keeps the plain name. ``excluding_instance_id`` leaves out the seat being
+    written, so a retry keeps its own number. An unreadable store counts nothing.
     """
 
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
@@ -118,8 +119,34 @@ def placed_instance_display_names(persona_id: str) -> list[str]:
     return [
         instance.display_name
         for instance in instances
-        if instance.persona_id == persona and instance.workspace_id and instance.display_name
+        if instance.persona_id == persona
+        and instance.id != excluding_instance_id
+        and instance.workspace_id
+        and instance.display_name
     ]
+
+
+def placed_seat_display_name(display_name: str | None, persona_id: str, instance_id: str) -> str | None:
+    """The name a PLACED seat wears for an explicit ``display_name``: kept verbatim
+    when no other placed seat of the agent (any workspace) wears it, else numbered
+    by :func:`numbered_instance_name` (``Neko Mission Lead · 2``).
+
+    Row Eternia ``MC-OLD-PLACEMENT-PATH-NAMES-A-SECOND-SEAT-WITH-PARENTHESES``
+    (owner 2026-11-19: "numbered per agent across every workspace"; the runtime
+    owns instance names). The seat being written (``instance_id``) is not counted, so a
+    retry keeps its number; an unreadable store numbers nothing.
+    """
+
+    name = safe_assignment_text(display_name, limit=120)
+    if not name:
+        return display_name
+    others = placed_instance_display_names(persona_id, excluding_instance_id=instance_id)
+    # A name no other seat wears is the caller's own and is kept verbatim (a new
+    # agent's name, a deliberate seat label); only a clash is numbered.
+    key = " ".join(name.split()).casefold()
+    if all(" ".join(other.split()).casefold() != key for other in others):
+        return name
+    return numbered_instance_name(name, others) or name
 
 
 def distinct_default_display_name(persona_id: str, persona: Any | None) -> str:

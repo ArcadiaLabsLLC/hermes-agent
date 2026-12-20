@@ -99,7 +99,7 @@
   "agent_runtime/agents|create/|identity/": 67,
   "agent_runtime/agents|create/|profiles/": 2,
   "agent_runtime/agents|identity/|characters/": 13,
-  "agent_runtime/agents|identity/|create/": 38,
+  "agent_runtime/agents|identity/|create/": 37,
   "agent_runtime/agents|identity/|profiles/": 25,
   "agent_runtime/agents|profiles/|create/": 2,
   "agent_runtime/agents|profiles/|identity/": 20,
