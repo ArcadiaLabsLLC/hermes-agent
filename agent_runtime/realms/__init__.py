@@ -23,7 +23,7 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "adopt_realms": "agent_runtime.realms.membership.realm_membership",
+    "adopt_realms": "agent_runtime.realms.membership.realm_adopt",
     "apply_board_pull": "agent_runtime.realms.sync.board_sync",
     "apply_document_pull": "agent_runtime.realms.sync.realm_sync.document_family",
     "apply_flow_graph_pull": "agent_runtime.realms.sync.flow_graph_sync",

@@ -11,10 +11,8 @@ import secrets
 from pathlib import Path
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.locations import record_baseline_path
 from .git_plumbing import sync_git
 from .models import RealmSyncError
-from .sync_repo import _realm_subtree, sync_repo_path
 
 __layer__ = "stores"
 
@@ -85,17 +83,6 @@ def tips(repo):
     git = sync_git(repo)
     tracking = git.upstream()
     return git.resolve("HEAD"), git.resolve(tracking) if tracking else None
-
-
-def sync_revision(realm, scope, artifacts=None):
-    from .artifacts import _resolve_artifacts_with_projection
-
-    repo = sync_repo_path(realm)
-    if artifacts is None:
-        artifacts = _resolve_artifacts_with_projection(realm.id).artifacts
-    image = sorted((item.relative_path, hashlib.sha256(item.read_bytes()).hexdigest()) for item in artifacts)
-    return seal("sync", scope, tips(repo), digest(repo / ".git/index"), image, tree_digest(_realm_subtree(repo, realm.id)),
-                tree_digest(record_baseline_path(realm.id).parent), digest(repo / ".git/hermes/adopted_head.txt"))
 
 
 _reviewed = ContextVar("reviewed_realm_tips", default=None)

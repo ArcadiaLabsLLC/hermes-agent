@@ -13,11 +13,10 @@ from typing import Any
 
 from agent_runtime.vocabulary import redact_url
 from agent_runtime.store import RealmStore
-from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
+from agent_runtime.realms.sync.realm_sync.git_plumbing import _looks_like_remote, sync_git
 from agent_runtime.realms.sync.realm_sync.sync_repo import (
     _adopt_local_remote,
     _ensure_sync_repo,
-    _looks_like_remote,
     sync_repo_path,
 )
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncError

@@ -36,6 +36,7 @@ __all__ = [
     "_git_failure",
     "_git_state",
     "_has_remote",
+    "_looks_like_remote",
     "_merge_remote",
     "_push_was_rejected",
     "_refresh_remote_tracking",
@@ -352,3 +353,9 @@ def _refresh_remote_tracking(repo: Path, *, credential: RealmSyncCredential | No
         # (``host_refusal``) -- never part of an envelope.
         return {"checked": False, "error": exc.code, "failure": exc}
     return {"checked": True, "error": None, "failure": None}
+
+
+def _looks_like_remote(value: str) -> bool:
+    # ``file://`` is a remote too: a backup repository on a disk or share. Read as a
+    # path it named a sync repo called "file:" (RT-HARNESS-REALM-SET-BACKUP-REMOTE).
+    return value.startswith(("http://", "https://", "ssh://", "git@", "file://"))

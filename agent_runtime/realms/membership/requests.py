@@ -1,21 +1,37 @@
 """The reviewed realm operations, shared by local and served requests."""
 from __future__ import annotations
 
+import hashlib
+
 from agent_runtime.store import realm_write_lock
 from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
-from agent_runtime.realms.sync.realm_sync.guards import compare, pinned, sync_revision
+from agent_runtime.realms.locations import record_baseline_path
+from agent_runtime.realms.sync.realm_sync.guards import compare, digest, pinned, seal, tips, tree_digest
 from agent_runtime.realms.sync.realm_sync.history import realm_sync_history, require_history_version
 from agent_runtime.realms.sync.realm_sync.holds import live_holds, offer, resolve
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
 from agent_runtime.realms.sync.realm_sync.pull_receipt import last_pull
 from agent_runtime.realms.sync.realm_sync.revocation import MEMBER_ACCESS_REASONS
-from agent_runtime.realms.sync.realm_sync.sync_repo import sync_repo_path
+from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, sync_repo_path
 from . import realm_verbs as verbs
 from .realm_params import REALM_FIELDS
 from .realm_scope import checked_scope, check_install, invalid, realm_detail, text
 from .realm_selection import publish_offer, select, show
 
 __layer__ = "lanes"
+
+
+def sync_revision(realm, scope, artifacts=None):
+    """The reviewed revision of a realm's sync state: both git tips, the index, the artifacts' bytes, the realm's
+    subtree and record baselines and the adopted head, sealed with this install's comparison key."""
+    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
+
+    repo = sync_repo_path(realm)
+    if artifacts is None:
+        artifacts = _resolve_artifacts_with_projection(realm.id).artifacts
+    image = sorted((item.relative_path, hashlib.sha256(item.read_bytes()).hexdigest()) for item in artifacts)
+    return seal("sync", scope, tips(repo), digest(repo / ".git/index"), image, tree_digest(_realm_subtree(repo, realm.id)),
+                tree_digest(record_baseline_path(realm.id).parent), digest(repo / ".git/hermes/adopted_head.txt"))
 
 
 def _status(scope, p, credential, caller):

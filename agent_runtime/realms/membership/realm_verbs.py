@@ -203,7 +203,7 @@ def realm_adopt(
 ) -> dict:
     """Adopt the server-granted realms the credential admits. A missing
     credential is ``sync_auth_failed`` — adopt has no local-stub arm."""
-    from agent_runtime.realms.membership.realm_membership import adopt_realms
+    from agent_runtime.realms.membership.realm_adopt import adopt_realms
     from agent_runtime.realms.sync.realm_sync import RealmSyncError
     from agent_runtime.workspaces import realm_row
 

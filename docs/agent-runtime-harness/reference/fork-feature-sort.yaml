@@ -1718,6 +1718,7 @@ sorts:
   # realms
   - paths:
       - agent_runtime/realms/membership/default_realm.py
+      - agent_runtime/realms/membership/realm_adopt.py
       - agent_runtime/realms/membership/realm_held.py
       - agent_runtime/realms/membership/realm_leave.py
       - agent_runtime/realms/membership/realm_manage.py
