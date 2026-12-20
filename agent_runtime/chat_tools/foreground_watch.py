@@ -27,6 +27,8 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
+from agent_runtime.vocabulary import register_process_state
+
 __layer__ = "stores"
 
 __all__ = ["ForegroundCommand", "publish", "retract", "snapshot"]
@@ -83,8 +85,20 @@ class _Entry:
         self.last_output_mono = now
 
 
-_lock = threading.Lock()
-_entries: dict[int, _Entry] = {}
+class _InFlight:
+    """The foreground commands this process is running now, by the key their spawn published."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.entries: dict[int, _Entry] = {}
+
+    def reset(self) -> None:
+        with self.lock:
+            self.entries.clear()
+
+
+_IN_FLIGHT = _InFlight()
+register_process_state(__name__, _IN_FLIGHT.reset, holds=("_IN_FLIGHT",))
 
 
 def publish(key: int, *, pid: Any, command: str, timeout: Any, owner_tid: Any, output: Any) -> None:
@@ -94,13 +108,13 @@ def publish(key: int, *, pid: Any, command: str, timeout: Any, owner_tid: Any, o
         entry = _Entry(pid=pid, command=command, timeout=timeout, owner_tid=owner_tid, output=output)
     except Exception:
         return
-    with _lock:
-        _entries[key] = entry
+    with _IN_FLIGHT.lock:
+        _IN_FLIGHT.entries[key] = entry
 
 
 def retract(key: int) -> None:
-    with _lock:
-        _entries.pop(key, None)
+    with _IN_FLIGHT.lock:
+        _IN_FLIGHT.entries.pop(key, None)
 
 
 def _chars(output: Any) -> int:
@@ -126,9 +140,9 @@ def snapshot(*, owner_tid: int | None = None) -> list[ForegroundCommand]:
     """
 
     now = time.monotonic()
-    with _lock:
+    with _IN_FLIGHT.lock:
         items = [
-            (key, entry) for key, entry in _entries.items()
+            (key, entry) for key, entry in _IN_FLIGHT.entries.items()
             if owner_tid is None or entry.owner_tid == owner_tid
         ]
         observed = []

@@ -38,6 +38,7 @@ from typing import Any, Iterable
 from agent_runtime.chat_tools.chat_lane_defer import AGENT_DEFER_ATTR
 from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR
 from agent_runtime.chat_tools.tool_blocks import tool_definition_name as _def_name
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"
 
@@ -55,8 +56,30 @@ _SETTLED_ATTR = "_chat_lane_tool_form_settled"
 RECEIPT_ATTR = "_chat_lane_tool_form_receipt"
 
 _MEMO_LIMIT = 64
-_RAW_MEMO: OrderedDict[tuple, list] = OrderedDict()
-_FORM_MEMO: OrderedDict[tuple, list] = OrderedDict()
+
+
+class _ToolFormMemo:
+    """The process's two bounded memos: a lane's raw tool read by its key, and an assembled surface by key and
+    extras. Least recently used first out past :data:`_MEMO_LIMIT` each."""
+
+    def __init__(self) -> None:
+        self.raw: OrderedDict[tuple, list] = OrderedDict()
+        self.form: OrderedDict[tuple, Any] = OrderedDict()
+
+    def reset(self) -> None:
+        self.raw.clear()
+        self.form.clear()
+
+    @staticmethod
+    def remember(memo: OrderedDict, key: tuple, value: Any) -> None:
+        memo[key] = value
+        memo.move_to_end(key)
+        while len(memo) > _MEMO_LIMIT:
+            memo.popitem(last=False)
+
+
+_MEMO = _ToolFormMemo()
+register_process_state(__name__, _MEMO.reset, holds=("_MEMO",))
 
 
 @dataclass(frozen=True)
@@ -76,19 +99,11 @@ class ToolFormReceipt:
 def clear_tool_form_memo() -> None:
     """Drop the per-process memo (tests; an explicit catalog reset)."""
 
-    _RAW_MEMO.clear()
-    _FORM_MEMO.clear()
+    _MEMO.reset()
 
 
 def _dump(defs: Any) -> str:
     return json.dumps(defs, ensure_ascii=False, separators=(",", ":"), default=str)
-
-
-def _remember(memo: OrderedDict, key: tuple, value: list) -> None:
-    memo[key] = value
-    memo.move_to_end(key)
-    while len(memo) > _MEMO_LIMIT:
-        memo.popitem(last=False)
 
 
 def _config_signature() -> Any:
@@ -186,21 +201,21 @@ def _derive(agent: Any, key: tuple, names: frozenset[str], base: Any) -> tuple[A
     from tools.deferral import BRIDGE_TOOL_NAMES
 
     source = "memo"
-    raw = _RAW_MEMO.get(key)
+    raw = _MEMO.raw.get(key)
     if raw is None:
         raw = _read_raw(agent)
-        _remember(_RAW_MEMO, key, raw)
+        _MEMO.remember(_MEMO.raw, key, raw)
         source = "rebuilt"
     seen = frozenset(getattr(agent, _RAW_NAMES_ATTR, None) or ()) | {_def_name(td) for td in raw}
     setattr(agent, _RAW_NAMES_ATTR, seen)
     extras = [td for td in agent.tools
               if _def_name(td) not in seen and _def_name(td) not in BRIDGE_TOOL_NAMES]
     form_key = (key, hashlib.sha256(_dump(extras).encode("utf-8")).hexdigest())
-    surface = _FORM_MEMO.get(form_key)
+    surface = _MEMO.form.get(form_key)
     if surface is None:
         compressor = getattr(agent, "context_compressor", None)
         surface = _assemble(agent, raw, extras, names, base, int(getattr(compressor, "context_length", 0) or 0))
-        _remember(_FORM_MEMO, form_key, surface)
+        _MEMO.remember(_MEMO.form, form_key, surface)
         source = "rebuilt"
     return surface, source
 
@@ -319,10 +334,10 @@ def _account_constructor_form(agent: Any, key: tuple, names: frozenset[str], bas
     from tools.deferral import BRIDGE_TOOL_NAMES
     from agent_runtime.chat_tools.tool_surface import assemble_surface, not_computed
 
-    raw = _RAW_MEMO.get(key)
+    raw = _MEMO.raw.get(key)
     if raw is None:
         raw = _read_raw(agent)
-        _remember(_RAW_MEMO, key, raw)
+        _MEMO.remember(_MEMO.raw, key, raw)
     raw_names = {_def_name(td) for td in raw}
     extras = [td for td in agent.tools
               if _def_name(td) not in raw_names and _def_name(td) not in BRIDGE_TOOL_NAMES]

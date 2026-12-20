@@ -1,6 +1,4 @@
 {
-  "agent_runtime/chat_tools/chat_lane_tool_form.py|_FORM_MEMO": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/chat_tools/chat_lane_tool_form.py|_RAW_MEMO": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/running_work/dispatch/dispatch_delivery/drain.py|_drain_thread": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/providers/local_llama/binding.py|_bindings": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/providers/model_admission.py|_admission": "seeded 2026-10-16 from the census; reason owed",
@@ -12,6 +10,5 @@
   "hermes_cli/fork_install/boot_clock.py|MAIN_ENTERED": "process boot facts: written from upstream hermes_cli/main.py module scope and the plugin loader's setup: callback before any owner exists; one boot per process (w1220e-hmglobals 2026-12-20; an owner needs new upstream main.py lines, owner's call)",
   "hermes_cli/fork_install/boot_clock.py|MAIN_IMPORT_COMPLETED": "process boot facts: written from upstream hermes_cli/main.py module scope and the plugin loader's setup: callback before any owner exists; one boot per process (w1220e-hmglobals 2026-12-20; an owner needs new upstream main.py lines, owner's call)",
   "hermes_cli/fork_install/boot_clock.py|MAIN_IMPORT_STARTED": "process boot facts: written from upstream hermes_cli/main.py module scope and the plugin loader's setup: callback before any owner exists; one boot per process (w1220e-hmglobals 2026-12-20; an owner needs new upstream main.py lines, owner's call)",
-  "agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py|_thread": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/chat_tools/foreground_watch.py|_entries": "seeded 2026-10-16 from the census; reason owed"
+  "agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py|_thread": "seeded 2026-10-16 from the census; reason owed"
 }

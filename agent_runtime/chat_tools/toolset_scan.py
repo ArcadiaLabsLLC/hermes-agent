@@ -32,33 +32,44 @@ def registration_rows(tree: ast.Module):
                     reassigned.add(target.id)
                 definitions[target.id] = value
 
-    def value(node, bindings, visiting=frozenset()):
-        if isinstance(node, ast.Constant):
-            return node.value
-        if isinstance(node, ast.Name):
-            if node.id in bindings:
-                return bindings[node.id]
-            if node.id in reassigned or node.id in visiting:
-                return _UNKNOWN
-            target = definitions.get(node.id)
-            return value(target, bindings, visiting | {node.id}) if target else _UNKNOWN
-        if isinstance(node, (ast.Tuple, ast.List)):
-            return [value(item, bindings, visiting) for item in node.elts]
-        if isinstance(node, ast.Dict):
-            result = {}
-            for key, item in zip(node.keys, node.values):
-                key_value = value(key, bindings, visiting)
-                if isinstance(key_value, str):
-                    result[key_value] = value(item, bindings, visiting)
-            return result
-        if isinstance(node, ast.Subscript):
-            owner = value(node.value, bindings, visiting)
-            key = value(node.slice, bindings, visiting)
-            if isinstance(owner, dict) and isinstance(key, str):
-                return owner.get(key, _UNKNOWN)
-            if isinstance(owner, list) and isinstance(key, int) and -len(owner) <= key < len(owner):
-                return owner[key]
+    def constant(node, bindings, visiting):
+        return node.value
+
+    def name(node, bindings, visiting):
+        if node.id in bindings:
+            return bindings[node.id]
+        if node.id in reassigned or node.id in visiting:
+            return _UNKNOWN
+        target = definitions.get(node.id)
+        return value(target, bindings, visiting | {node.id}) if target else _UNKNOWN
+
+    def sequence(node, bindings, visiting):
+        return [value(item, bindings, visiting) for item in node.elts]
+
+    def mapping(node, bindings, visiting):
+        result = {}
+        for key, item in zip(node.keys, node.values):
+            key_value = value(key, bindings, visiting)
+            if isinstance(key_value, str):
+                result[key_value] = value(item, bindings, visiting)
+        return result
+
+    def subscript(node, bindings, visiting):
+        owner = value(node.value, bindings, visiting)
+        key = value(node.slice, bindings, visiting)
+        if isinstance(owner, dict) and isinstance(key, str):
+            return owner.get(key, _UNKNOWN)
+        if isinstance(owner, list) and isinstance(key, int) and -len(owner) <= key < len(owner):
+            return owner[key]
         return _UNKNOWN
+
+    #: The literal shapes this reader resolves, by node type; anything else is unknown.
+    readers = {ast.Constant: constant, ast.Name: name, ast.Tuple: sequence, ast.List: sequence,
+               ast.Dict: mapping, ast.Subscript: subscript}
+
+    def value(node, bindings, visiting=frozenset()):
+        reader = readers.get(type(node))
+        return reader(node, bindings, visiting) if reader is not None else _UNKNOWN
 
     def bind(target, item, bindings):
         if isinstance(target, ast.Name):
