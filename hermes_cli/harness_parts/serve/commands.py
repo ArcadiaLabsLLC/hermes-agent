@@ -151,9 +151,11 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
     apply_harness_process_env_defaults()
     # Every engine pack the environment names joins the import path here, not only through a
     # launch line that read the core's .pth: a restarted serve's fresh argv never did.
-    from agent_runtime.providers import join_engine_packs
+    from agent_runtime.providers import join_engine_packs, never_open_a_browser_here
 
     join_engine_packs()
+    # A serve never opens a browser on its own machine: a sign-in's link goes to the client that asked.
+    never_open_a_browser_here()
     refusal = _serve_args_refusal(args)
     if refusal is not None:
         return refusal

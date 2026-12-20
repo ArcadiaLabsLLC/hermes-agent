@@ -175,23 +175,26 @@ def _anthropic_home(tmp_path, monkeypatch):
         monkeypatch.delenv(name, raising=False)
 
 
-def test_anthropic_pkce_driver_surfaces_the_link_and_saves_through_upstream_add(tmp_path, monkeypatch, capsys):
-    """Killing mutation: drop the ``verify(match.group(0), "")`` call in ``shown`` -> no code event, red."""
-    import webbrowser
+def test_a_sign_in_hands_the_link_and_completes_with_the_pasted_code(tmp_path, monkeypatch, capsys):
+    """Upstream's own Anthropic login, unchanged: the link reaches Eternia's verification callback (a ``code``
+    event), the pasted ``code#state`` reaches the exchange, the account lands in the pool, and afterwards the
+    process's own prints and stdin are untouched.
+
+    Killing mutation: drop the ``verify`` call in ``_AnthropicTerminal.show_link`` -> no code event, red.
+    """
+    import sys
+
     from agent import anthropic_credentials as anthropic_mod
-    from hermes_cli import auth as auth_mod
     from hermes_cli.harness_parts.auth_commands import _cmd_auth_login
 
     _anthropic_home(tmp_path, monkeypatch)
     seen, exchanged = [], []
-    real_can_open = auth_mod._can_open_graphical_browser
 
     def post(data, **_):
         exchanged.append(json.loads(data))
         return {"access_token": "SENTINEL-access", "refresh_token": "SENTINEL-refresh", "expires_in": 3600}
 
     monkeypatch.setattr(anthropic_mod, "_post_oauth_token", post)
-    monkeypatch.setattr(webbrowser, "open", lambda *_a, **_k: pytest.fail("driver opened a browser"))
     monkeypatch.setattr("sys.stdin", _PastedCode(seen))
     original = wire._DRIVERS["anthropic"]
     monkeypatch.setitem(wire._DRIVERS, "anthropic", lambda verify, flow, expiry: original(
@@ -205,12 +208,57 @@ def test_anthropic_pkce_driver_surfaces_the_link_and_saves_through_upstream_add(
     stored = json.loads((tmp_path / "auth.json").read_text())
     assert stored["active_provider"] == "openrouter"
     assert [e["access_token"] for e in stored["credential_pool"]["anthropic"]] == ["SENTINEL-access"]
-    # The stand-ins stay installed (``_route``, RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES) and,
-    # once the sign-in's context is gone, answer as the originals for every other caller.
-    assert wire._ROUTES.get() is None
-    anthropic_mod.print("after the sign-in")
+    print("after the sign-in")
     assert capsys.readouterr().out == "after the sign-in\n"
-    assert auth_mod._can_open_graphical_browser() == real_can_open()
+    assert sys.stdin.readline().startswith("SENTINEL-CODE#")
+
+
+def test_a_browser_open_during_a_sign_in_launches_nothing(tmp_path, monkeypatch, capsys):
+    """With a display, upstream's login asks the default browser to open the link; the process's own browser
+    takes it (and hands it to the sign-in), and the machine's real browser is never reached.
+
+    Killing mutation: skip ``webbrowser.register`` in ``never_open_a_browser_here`` -> the real browser opens, red.
+    """
+    import io
+    import re
+    import webbrowser
+
+    from agent import anthropic_credentials as anthropic_mod
+
+    opened = []
+
+    class _RealBrowser(webbrowser.BaseBrowser):
+        def open(self, url, new=0, autoraise=True):
+            opened.append(url)
+            return True
+
+    import importlib.util
+    import sys
+
+    from hermes_cli import auth_device_flow
+
+    _anthropic_home(tmp_path, monkeypatch)
+    monkeypatch.setenv("DISPLAY", ":99")
+    monkeypatch.delenv("BROWSER", raising=False)
+    # The stdlib registry as a process has it (the suite's autouse fixture stubs the shared module), with the
+    # machine's "real" default browser in it.
+    spec = importlib.util.find_spec("webbrowser")
+    stdlib = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(stdlib)
+    stdlib._browsers, stdlib._tryorder = {"qa-real": [None, _RealBrowser("qa-real")]}, ["qa-real"]
+    monkeypatch.setitem(sys.modules, "webbrowser", stdlib)
+    monkeypatch.setattr(wire, "webbrowser", stdlib)
+    monkeypatch.setattr(auth_device_flow, "webbrowser", stdlib)
+    monkeypatch.setattr(anthropic_mod, "_post_oauth_token", lambda *_a, **_k: None)
+    linked = []
+    monkeypatch.setattr(wire, "_ANTHROPIC_AUTHORIZE_URL", re.compile("a^"))  # only the browser call hands the link
+    original = wire._DRIVERS["anthropic"]
+    monkeypatch.setitem(wire._DRIVERS, "anthropic", lambda verify, flow, expiry: original(
+        lambda url, code: (linked.append(url), verify(url, code)), flow))
+    monkeypatch.setattr("sys.stdin", io.StringIO(""))
+    wire.browser_login_command("anthropic", home=str(tmp_path))
+    assert opened == []
+    assert linked and linked[0].startswith("https://claude.ai/oauth/authorize?")
 
 
 def test_anthropic_pkce_driver_refuses_a_foreign_state_and_reads_the_next_paste(tmp_path, monkeypatch, capsys):

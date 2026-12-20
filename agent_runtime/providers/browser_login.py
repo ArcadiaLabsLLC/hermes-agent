@@ -1,4 +1,15 @@
-"""Machine sign-in over Hermes's canonical account flows; no second OAuth engine."""
+"""Machine sign-in over Hermes's canonical account flows; no second OAuth engine.
+
+A serve (and a sign-in child) never opens a browser on its own machine, for any provider: the client that
+asked for the sign-in shows the link. :func:`never_open_a_browser_here` registers :class:`_SignInBrowser` as the
+process's preferred ``webbrowser`` controller (the stdlib registry, public Python); its ``open`` launches
+nothing and hands the URL to the running sign-in. Upstream's flows run unchanged: the drivers that take
+``open_browser=False`` say so, and Anthropic's login, which prints its link and reads ``input()``, has its
+terminal routed by context (:data:`_SIGN_IN`): the process streams are routed once
+(:func:`_ensure_context_streams`), and only the running sign-in's prints, pasted line and browser call reach it,
+so no upstream module attribute is ever replaced (row
+``RT-PKG-ETERNIAS-ANTHROPIC-SIGN-IN-RUNS-WITHOUT-SWAPPING-UPSTREAMS-NAMES``).
+"""
 
 from __future__ import annotations
 
@@ -11,9 +22,11 @@ import json
 import logging
 import re
 import sys
-import threading
+import webbrowser
 from types import SimpleNamespace
 from typing import Callable, Iterator
+
+logger = logging.getLogger(__name__)
 
 
 def _persist(provider_id: str, state: dict) -> None:
@@ -89,113 +102,76 @@ def _paste_refusal(line: str, expected_state: str) -> str | None:
     return None if (parts[1] if len(parts) > 1 else "") == expected_state else "code_mismatch"
 
 
-def _anthropic(verify: Callable[[str, str], None], flow: str, expiry=None) -> None:
-    """Upstream's own ``hermes auth add anthropic --type oauth``, with its terminal routed.
+class _AnthropicTerminal:
+    """One Anthropic sign-in's terminal: the link it shows goes to ``verify`` once, the pasted line comes from the
+    sign-in's reader (the command's stdin, or the serve's in-process queue ``runtime.provider.signin.complete``
+    writes)."""
 
-    ``run_hermes_oauth_login_pure`` prints the authorize link and ``input()``s the pasted code.
-    For this sign-in's context only (:func:`_route`), its ``print`` hands the link to ``verify``
-    and its ``input`` reads the pasted-line reader — the command's stdin, or the serve's
-    in-process runner's queue, which ``runtime.provider.signin.complete`` writes. Every other
-    caller of those names, on any other thread, gets the real builtins: nothing is swapped
-    process-wide (RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES). PKCE, the state check,
-    the exchange and the pool write stay upstream's. The browser is not auto-opened, matching
-    every other driver's ``open_browser=False``.
+    def __init__(self, verify: Callable[[str, str], None]) -> None:
+        self._verify = verify
+        self.link: str | None = None
+        self.handed = False
 
-    A pasted line that is empty or whose ``#state`` is not the shown link's would end
-    upstream's whole sign-in; it is refused here instead (a ``code_rejected`` event with
-    ``code_empty`` / ``code_mismatch``) and the next pasted line is read. A matching code
-    that upstream then cannot exchange ends as ``exchange_failed``, not ``login_failed``.
-    """
-    from urllib.parse import parse_qs, urlsplit
+    def show_link(self, url: str) -> None:
+        if self.link is None:
+            self.link = url
+            # MUTATION: drop this call and test_a_sign_in_hands_the_link_and_completes_with_the_pasted_code reddens.
+            self._verify(url, "")
 
-    from agent import anthropic_credentials as anthropic_mod
-    from hermes_cli import auth as auth_mod
-    from hermes_cli.auth_commands import auth_add_command
+    def printed(self, text: str) -> None:
+        """Upstream prints the authorize link before it asks the browser; either reaches :meth:`show_link`."""
+        for match in _ANTHROPIC_AUTHORIZE_URL.finditer(text):
+            self.show_link(match.group(0))
 
-    seen: list[str] = []
-    handed: list[bool] = []
+    def read_line(self) -> str:
+        """The next pasted line whose ``#state`` is the shown link's; ``""`` (EOF) when the paste ends.
 
-    def shown(*values, **_kwargs) -> None:
-        for match in _ANTHROPIC_AUTHORIZE_URL.finditer(" ".join(str(v) for v in values)):
-            if not seen:
-                seen.append(match.group(0))
-                verify(match.group(0), "")
+        A pasted line that is empty or whose ``#state`` is not the shown link's would end upstream's whole
+        sign-in; it is refused here instead (a ``code_rejected`` event with ``code_empty`` / ``code_mismatch``)
+        and the next pasted line is read.
+        """
+        from urllib.parse import parse_qs, urlsplit
 
-    def pasted(_prompt: str = "") -> str:
-        if not seen:
+        if self.link is None:
             raise RuntimeError("anthropic_authorize_url_missing")
-        expected = parse_qs(urlsplit(seen[0]).query).get("state", [""])[0]
+        expected = parse_qs(urlsplit(self.link).query).get("state", [""])[0]
         while True:
             raw = _read_pasted_line()
             if not raw:
-                raise EOFError
+                return ""
             line = raw.strip()
             refusal = _paste_refusal(line, expected)
             if refusal is None:
-                handed.append(True)
-                return line
+                self.handed = True
+                return line + "\n"
             _emit_event({"event": "code_rejected", "code": refusal})
 
-    login = _route(anthropic_mod, "run_hermes_oauth_login_pure")
 
-    def login_or_closed_failure():
-        creds = login()
-        if not creds and handed:
-            # Past the state check upstream returns None only when the exchange failed
-            # or answered no access token: both are the exchange, never the paste.
-            raise _SignInStepFailed("exchange_failed")
-        return creds
+def _anthropic(verify: Callable[[str, str], None], flow: str, expiry=None) -> None:
+    """Upstream's own ``hermes auth add anthropic --type oauth``, its terminal routed to this sign-in.
 
-    routes = {_route_key(anthropic_mod, "print"): shown, _route_key(anthropic_mod, "input"): pasted,
-              _route_key(anthropic_mod, "run_hermes_oauth_login_pure"): login_or_closed_failure,
-              _route_key(auth_mod, "_can_open_graphical_browser"): lambda: False}
-    for module, name in ((anthropic_mod, "print"), (anthropic_mod, "input"), (auth_mod, "_can_open_graphical_browser")):
-        _route(module, name)
-    bound = _ROUTES.set({**(_ROUTES.get() or {}), **routes})
+    PKCE, the state check, the exchange and the pool write stay upstream's. A matching code upstream then
+    cannot exchange ends as ``exchange_failed``, not ``login_failed``: past the state check upstream returns no
+    credentials only when the exchange failed or answered no access token.
+    """
+    from hermes_cli.auth_commands import auth_add_command
+
+    terminal = _AnthropicTerminal(verify)
+    _ensure_context_streams()
+    bound = _SIGN_IN.set(terminal)
     try:
         auth_add_command(SimpleNamespace(provider="anthropic", auth_type="oauth", label=None, priority=None))
+    except SystemExit:
+        if terminal.handed:
+            raise _SignInStepFailed("exchange_failed") from None
+        raise
     finally:
-        _ROUTES.reset(bound)
+        _SIGN_IN.reset(bound)
 
 
-#: The running sign-in's routes for names :func:`_route` stood in for, keyed by :func:`_route_key`.
-_ROUTES: ContextVar[dict | None] = ContextVar("provider_login_routes", default=None)
-_ROUTE_LOCK = threading.Lock()
+#: The running Anthropic sign-in's terminal, for this context only.
+_SIGN_IN: ContextVar[_AnthropicTerminal | None] = ContextVar("provider_login_terminal", default=None)
 
-
-def _route_key(module, name: str) -> str:
-    return f"{module.__name__}.{name}"
-
-
-def _route(module, name: str) -> Callable:
-    """Stand in for ``module.<name>`` with a callable that runs this context's route, else the original.
-
-    Installed once and kept (re-installed if something replaced it): outside a sign-in's context
-    it calls what was there — a module global, or the builtin of that name when the module had
-    none — so no other caller sees a change. Returns the original it delegates to.
-    """
-    import builtins
-
-    key = _route_key(module, name)
-    with _ROUTE_LOCK:
-        current = module.__dict__.get(name, _ABSENT)
-        if getattr(current, "_provider_login_route", None) == key:
-            return current.__wrapped__
-        original = current
-
-        def routed(*args, **kwargs):
-            route = (_ROUTES.get() or {}).get(key)
-            if route is None:
-                route = getattr(builtins, name) if original is _ABSENT else original
-            return route(*args, **kwargs)
-
-        routed._provider_login_route = key
-        routed.__wrapped__ = (lambda *a, **kw: getattr(builtins, name)(*a, **kw)) if original is _ABSENT else original
-        setattr(module, name, routed)
-        return routed.__wrapped__
-
-
-_ABSENT = object()
 
 _DRIVERS = {"openai-codex": _codex, "xai-oauth": _xai, "minimax-oauth": _minimax, "nous": _nous,
             "anthropic": _anthropic}
@@ -239,7 +215,10 @@ _READ_LINE: ContextVar[Callable[[], str] | None] = ContextVar("provider_login_re
 
 def _read_pasted_line() -> str:
     reader = _READ_LINE.get()
-    return reader() if reader is not None else sys.stdin.readline()
+    if reader is not None:
+        return reader()
+    stdin = sys.stdin
+    return (stdin.target if isinstance(stdin, _ContextStdin) else stdin).readline()
 
 
 #: The running sign-in's event sink, for a driver event that is not its terminal one.
@@ -270,13 +249,21 @@ _QUIET: ContextVar[bool] = ContextVar("provider_login_quiet", default=False)
 
 
 class _QuietContextStream(io.TextIOBase):
-    """``sys.stdout``/``sys.stderr`` stand-in: a quiet context's writes vanish, others pass."""
+    """``sys.stdout``/``sys.stderr`` stand-in: a running sign-in sees its own context's writes, a quiet context's
+    writes vanish, others pass."""
 
     def __init__(self, target) -> None:
         self.target = target
 
     def write(self, value: str) -> int:
+        if (terminal := _SIGN_IN.get()) is not None:
+            terminal.printed(value)
         return len(value) if _QUIET.get() else self.target.write(value)
+
+    def fileno(self) -> int:
+        if _SIGN_IN.get() is not None:
+            raise io.UnsupportedOperation("a sign-in's terminal has no descriptor")
+        return self.target.fileno()
 
     def flush(self) -> None:
         if not _QUIET.get():
@@ -292,6 +279,38 @@ class _QuietContextFilter(logging.Filter):
 
 
 _QUIET_FILTER = _QuietContextFilter()
+
+
+class _ContextStdin(io.TextIOBase):
+    """``sys.stdin`` stand-in: a running sign-in reads its own pasted line, everyone else the real stdin.
+
+    No descriptor inside a sign-in, so ``input()`` takes its ``readline`` path rather than the terminal's.
+    """
+
+    def __init__(self, target) -> None:
+        self.target = target
+
+    def readable(self) -> bool:
+        return True
+
+    def readline(self, *args) -> str:
+        terminal = _SIGN_IN.get()
+        return terminal.read_line() if terminal is not None else self.target.readline(*args)
+
+    def fileno(self) -> int:
+        if _SIGN_IN.get() is not None:
+            raise io.UnsupportedOperation("a sign-in's terminal has no descriptor")
+        return self.target.fileno()
+
+    def __getattr__(self, name: str):
+        return getattr(self.target, name)
+
+
+def _ensure_context_streams() -> None:
+    """The quiet routes plus the context stdin; idempotent, installed once and left in place."""
+    _ensure_quiet_routes()
+    if not isinstance(sys.stdin, _ContextStdin):
+        sys.stdin = _ContextStdin(sys.stdin)
 
 
 def _ensure_quiet_routes() -> None:
@@ -324,6 +343,44 @@ def quiet_current_thread() -> Iterator[None]:
         yield
     finally:
         _QUIET.reset(token)
+
+
+#: The name :class:`_SignInBrowser` is registered under; not a console browser's name, so upstream's
+#: ``_can_open_graphical_browser`` asks it (and it opens nothing).
+SIGN_IN_BROWSER = "hermes-sign-in"
+
+
+class _SignInBrowser(webbrowser.BaseBrowser):
+    """The process's preferred browser: launches nothing; inside a sign-in it hands the URL to that sign-in."""
+
+    def __init__(self) -> None:
+        super().__init__(SIGN_IN_BROWSER)
+        self._told = False
+
+    def open(self, url: str, new: int = 0, autoraise: bool = True) -> bool:
+        if (terminal := _SIGN_IN.get()) is not None:
+            terminal.show_link(url)
+        elif not self._told:
+            self._told = True
+            logger.info("a browser open was asked outside a sign-in; this process opens none")
+        # True ends webbrowser.open's walk here: no browser after this one in the list is ever tried.
+        return True
+
+
+def never_open_a_browser_here() -> None:
+    """Make :class:`_SignInBrowser` this process's preferred browser; idempotent.
+
+    Called at the serve's entry and the sign-in child's: a process that signs in for a client never opens a
+    browser on its own machine. ``register(preferred=True)`` puts it ahead of every standard entry, a
+    ``$BROWSER`` one included (the standard list is built first, inside ``register``).
+    """
+    try:
+        if isinstance(webbrowser.get(SIGN_IN_BROWSER), _SignInBrowser):
+            return
+    except webbrowser.Error:
+        pass
+    # MUTATION: skip this register and test_a_browser_open_during_a_sign_in_launches_nothing reddens.
+    webbrowser.register(SIGN_IN_BROWSER, None, _SignInBrowser(), preferred=True)
 
 
 def run_browser_login(
@@ -376,6 +433,7 @@ def run_browser_login(
 def browser_login_command(provider: str, *, home: str, flow: str | None = None) -> int:
     """One owned child, one selected home, one terminal NDJSON event."""
     output = sys.stdout
+    never_open_a_browser_here()
 
     def emit(event: dict) -> None:
         output.write(json.dumps(event) + "\n")
