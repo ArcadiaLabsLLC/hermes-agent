@@ -17,6 +17,7 @@ import ast
 import os
 import re
 import shlex
+from types import MappingProxyType
 
 # The upstream guard imports ``gateway.status`` lazily, inside its subprocess wrapper.
 # Its first import there can run under a test that patched ``sys.platform`` to a POSIX
@@ -105,6 +106,15 @@ def script_words(token: str) -> list[str]:
 _BACKEND_SUBCOMMANDS = ("gateway", "serve", "dashboard")
 _HERMES_ENTRYPOINT_BASENAMES = ("hermes", "hermes.exe")
 _PYTHON_BASENAME_RE = re.compile(r"^pythonw?(\d+(\.\d+)*)?(\.exe)?$")
+#: What each interpreter flag ``_without_python_c_argv`` reads does at *index*: ``(kept argv, next index)``,
+#: the argv ``None`` while the walk goes on. ``-c CODE`` ends at CODE, ``-m MODULE ARGS`` is never cut,
+#: ``-X``/``-W`` carry one value.
+_PYTHON_FLAG_STEPS = MappingProxyType({
+    "-c": lambda raw, index: (raw[: index + 2], index),
+    "-m": lambda raw, index: (raw, index),
+    "-X": lambda raw, index: (None, index + 2),
+    "-W": lambda raw, index: (None, index + 2),
+})
 
 
 def _without_python_c_argv(raw: list) -> list:
@@ -125,13 +135,11 @@ def _without_python_c_argv(raw: list) -> list:
     index = 1
     while index < len(raw):
         token = str(raw[index])
-        if token == "-c":
-            return raw[: index + 2]
-        if token in ("-X", "-W"):
-            index += 2
+        if (step := _PYTHON_FLAG_STEPS.get(token)) is not None:
+            kept, index = step(raw, index)
+            if kept is not None:
+                return kept
             continue
-        if token == "-m":
-            return raw
         if not token.startswith("-"):
             # SCRIPT: cut its ARGS unless the script itself is a hermes entry point.
             script = token.replace("\\", "/").rsplit("/", 1)[-1].lower()
@@ -526,35 +534,35 @@ def _hermes_main_driver_argv(code: str) -> list | None:
     body = tree.body
     for position, node in enumerate(body):
         last = position == len(body) - 1
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name != "sys" and not _hermes_module(alias.name):
+        match node:
+            case ast.Import():
+                for alias in node.names:
+                    if alias.name != "sys" and not _hermes_module(alias.name):
+                        return None
+                    modules.add(alias.asname or alias.name.split(".")[0])
+            case ast.ImportFrom():
+                names = [(alias.name, alias.asname) for alias in node.names]
+                if node.module == "hermes_cli.main" and names == [("main", None)] and not node.level:
+                    main_name = "main"
+                else:
                     return None
-                modules.add(alias.asname or alias.name.split(".")[0])
-        elif isinstance(node, ast.ImportFrom):
-            names = [(alias.name, alias.asname) for alias in node.names]
-            if node.module == "hermes_cli.main" and names == [("main", None)] and not node.level:
-                main_name = "main"
-            else:
-                return None
-        elif _is_raising_stub(node):
-            stubs.add(node.name)
-        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Attribute):
-            target = node.targets[0]
-            owner = target.value.id if isinstance(target.value, ast.Name) else None
-            if owner == "sys" and target.attr == "argv" and argv is None and "sys" in modules:
-                argv = _constant_argv(node.value)
-                if argv is None:
+            case _ if _is_raising_stub(node):
+                stubs.add(node.name)
+            case ast.Assign(targets=[ast.Attribute() as target]):
+                owner = target.value.id if isinstance(target.value, ast.Name) else None
+                if owner == "sys" and target.attr == "argv" and argv is None and "sys" in modules:
+                    argv = _constant_argv(node.value)
+                    if argv is None:
+                        return None
+                elif not (owner in modules and owner != "sys" and isinstance(node.value, ast.Name)
+                          and node.value.id in stubs):
                     return None
-            elif not (owner in modules and owner != "sys" and isinstance(node.value, ast.Name)
-                      and node.value.id in stubs):
+            case ast.Expr(value=ast.Call(func=ast.Name(id=called), args=[], keywords=[])) if (
+                last and called == main_name and main_name is not None
+            ):
+                return argv if argv else None
+            case _:
                 return None
-        elif (last and isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
-              and isinstance(node.value.func, ast.Name) and node.value.func.id == main_name
-              and main_name is not None and not node.value.args and not node.value.keywords):
-            return argv if argv else None
-        else:
-            return None
     return None
 
 
@@ -565,6 +573,20 @@ def _python_c_driver_argv(cmd) -> list | None:
     if not _PYTHON_BASENAME_RE.match(str(cmd[0]).replace("\\", "/").rsplit("/", 1)[-1].lower()):
         return None
     return _hermes_main_driver_argv(str(cmd[-1]))
+
+
+#: Each backend subcommand's carve-outs: readers of the argv after it that each answer "this run starts no
+#: backend". A word not named here is no backend subcommand.
+#: MUTATION: drop _is_discovery_only_attach and test_gateway_attach_without_start_is_not_a_backend_start reddens.
+#: MUTATION: drop _is_read_only_gateway_action and
+#: test_gateway_status_and_printing_migrate_are_not_a_backend_start reddens.
+#: MUTATION: drop _is_offline_dashboard_action and test_dashboard_password_is_not_a_backend_start reddens.
+#: MUTATION: drop _is_status_only_dashboard and test_dashboard_status_is_not_a_backend_start reddens.
+_BACKEND_CARVE_OUTS = MappingProxyType({
+    "gateway": (_is_discovery_only_attach, _is_read_only_gateway_action),
+    "serve": (),
+    "dashboard": (_is_offline_dashboard_action, _is_status_only_dashboard),
+})
 
 
 def backend_spawn_subcommand(cmd, cmd_to_string, kwargs=None):
@@ -600,25 +622,18 @@ def backend_spawn_subcommand(cmd, cmd_to_string, kwargs=None):
         text = str(token)
         if text.startswith("-"):
             continue
-        if text.lower() in _BACKEND_SUBCOMMANDS:
-            # A carve-out below answers only for the command it reads: a second hermes entry point or
-            # backend word after it (``hermes gateway tickets; hermes serve``) is classified as that start.
-            # MUTATION: drop this check and test_a_chained_start_after_an_allowed_command_is_refused reddens.
-            if not _names_no_second_start(rest[index + 1:]):
-                return backend_spawn_subcommand(rest[index + 1:], cmd_to_string) or text.lower()
-            # MUTATION: drop this check and test_gateway_attach_without_start_is_not_a_backend_start reddens.
-            if text.lower() == "gateway" and _is_discovery_only_attach(rest[index + 1:]):
-                return None
-            # MUTATION: drop this check and test_gateway_status_and_printing_migrate_are_not_a_backend_start reddens.
-            if text.lower() == "gateway" and _is_read_only_gateway_action(rest[index + 1:]):
-                return None
-            # MUTATION: drop this check and test_dashboard_password_is_not_a_backend_start reddens.
-            if text.lower() == "dashboard" and _is_offline_dashboard_action(rest[index + 1:]):
-                return None
-            # MUTATION: drop this check and test_dashboard_status_is_not_a_backend_start reddens.
-            if text.lower() == "dashboard" and _is_status_only_dashboard(rest[index + 1:]):
-                return None
-            return text.lower()
+        subcommand = text.lower()
+        carve_outs = _BACKEND_CARVE_OUTS.get(subcommand)
+        if carve_outs is None:
+            continue
+        # A carve-out below answers only for the command it reads: a second hermes entry point or
+        # backend word after it (``hermes gateway tickets; hermes serve``) is classified as that start.
+        # MUTATION: drop this check and test_a_chained_start_after_an_allowed_command_is_refused reddens.
+        if not _names_no_second_start(rest[index + 1:]):
+            return backend_spawn_subcommand(rest[index + 1:], cmd_to_string) or subcommand
+        if any(reads_as_no_start(rest[index + 1:]) for reads_as_no_start in carve_outs):
+            return None
+        return subcommand
     return None
 
 

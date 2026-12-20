@@ -10,6 +10,7 @@ turns a raise into a ``refused_store_error`` row, so nothing here reports.
 
 from __future__ import annotations
 
+from types import MappingProxyType
 from typing import Any
 
 from agent_runtime.office import defaults as office_models
@@ -50,6 +51,120 @@ def _refuse_flow_graph(body):
     return None
 
 
+def _adopt_flow_graph(item: StoreDriftItem, entity, *, office_store, board_store, realm_id: str | None) -> None:
+    # ``set_doc`` is the pull's own arm, so the document is validated by
+    # ``parse_flow_graph_doc`` on the way in and never written raw.
+    # ``requested_by`` says which lane moved it, the way ``REVERT_ACTOR_REF``
+    # does for the stores that take an ``updated_by``.
+    from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
+
+    FlowGraphStore().set_doc(parse_flow_graph_doc(entity), requested_by=REVERT_ACTOR_REF)
+
+
+def _adopt_persona_instance(
+    item: StoreDriftItem, entity, *, office_store, board_store, realm_id: str | None
+) -> None:
+    # Through the SAME store door the pull writes replicas with, so a revert
+    # writes nothing a pull could not have written — including the delta
+    # patch and the ``persona_instance.replicated`` receipt. ``entity`` here
+    # is the projected BODY (a dict), not a record: this family's upstream
+    # artifact is one document for the whole realm.
+    from agent_runtime.agents import PersonaInstanceStore
+
+    store = PersonaInstanceStore()
+    try:
+        existing = store.get(item.item_key)
+    except Exception:
+        existing = None
+    store.replicate_instance(entity, realm_id=str(realm_id or ""), adopt_existing=existing)
+    # The realm's steering too, through the pull's phase-two door, and any dropped edge recorded
+    # in the pull's ledger, so the baseline below is the one the next pull agrees with.
+    from agent_runtime.realms.sync.persona_instance_sync.pull import settle_reverted_instance
+
+    settle_reverted_instance(str(realm_id or ""), store, item.item_key, entity)
+
+
+def _adopt_office_actor(item: StoreDriftItem, entity, *, office_store, board_store, realm_id: str | None) -> None:
+    entity.workspace_id = item.container
+    entity.state = "active"
+    office_store.adopt_remote_actor(entity, updated_by=REVERT_ACTOR_REF)
+
+
+def _adopt_office_surface(item: StoreDriftItem, entity, *, office_store, board_store, realm_id: str | None) -> None:
+    entity.workspace_id = item.container
+    office_store.adopt_remote_surface(entity, updated_by=REVERT_ACTOR_REF)
+
+
+def _adopt_board(item: StoreDriftItem, entity, *, office_store, board_store, realm_id: str | None) -> None:
+    entity.board_id = item.container
+    board_store.adopt_remote_board(entity, updated_by=REVERT_ACTOR_REF)
+
+
+#: Each family's adopt arm; a family not named here is a board card (``_adopt_from_upstream``'s own body).
+_ADOPT_ARMS = MappingProxyType({
+    SyncFamily.FLOW_GRAPH: _adopt_flow_graph,
+    SyncFamily.PERSONA_INSTANCE: _adopt_persona_instance,
+    SyncFamily.OFFICE_ACTOR: _adopt_office_actor,
+    SyncFamily.OFFICE_SURFACE: _adopt_office_surface,
+    SyncFamily.BOARD: _adopt_board,
+})
+
+
+def _adopt_from_upstream(
+    item: StoreDriftItem, entity, *, office_store, board_store, realm_id: str | None = None
+) -> None:
+    """Write the subtree artifact over the local row — the pull's adopt arms,
+    unchanged.
+
+    "Unchanged" is the whole contract of this function, and it is why the board
+    families moved when their pull arm did. They went through
+    ``atomic_json_write`` for as long as ``board_sync.apply_board_pull`` did —
+    the office store grew evented ``adopt_remote_*`` verbs in the actor-lifecycle
+    wave (H1) and the board store did not, so this lane matched its family's pull
+    arm rather than inventing a third spelling. The board store now has
+    ``adopt_remote_board`` / ``adopt_remote_card`` and the pull routes through
+    them, so this lane does too: four families, four store doors, and a revert
+    that still writes nothing a pull could not have written.
+    """
+
+    arm = _ADOPT_ARMS.get(item.family)
+    if arm is not None:
+        arm(item, entity, office_store=office_store, board_store=board_store, realm_id=realm_id)
+        return
+    entity.state = "active"
+    board_store.adopt_remote_card(
+        entity, board_id=item.container, updated_by=REVERT_ACTOR_REF
+    )
+
+
+def _restore_office_actor(
+    item: StoreDriftItem, entity, *, office_store, board_store, realm_id: str | None
+) -> None:
+    if office_archived_actor_path(item.container, item.item_key).exists():
+        restored = office_store.restore_actor(
+            item.container, item.item_key, updated_by=REVERT_ACTOR_REF
+        )
+        if office_models.office_content_hash(restored) == office_models.office_content_hash(entity):
+            return
+    _adopt_from_upstream(item, entity, office_store=office_store, board_store=board_store)
+
+
+#: Each family's restore arm; a family not named here is a board card (``_restore_from_upstream``'s own body).
+#: The canvas has no un-archive verb, and for a stronger reason than the instance family's:
+#: ``FlowGraphStore.archive`` MOVES the file into ``flow_graphs_stale/`` and leaves no ledger entry behind,
+#: so there is no resurrection guard to clear and "restore" and "adopt" are the same write. The stale copy
+#: stays where archive-never-delete put it — a second copy of a drawing the projection can rebuild is not
+#: worth a second verb, and the operator's own last local bytes are exactly what ``flow_graphs_stale/`` is for.
+#: A replicated AGENT has no un-archive verb of its own and does not need one: the store door mints a row
+#: for an id with no live file, deriving this machine's §1.3 half exactly as the pull would. So "restore"
+#: and "adopt" are the same write for that family too, and its archived copy stays on disk.
+_RESTORE_ARMS = MappingProxyType({
+    SyncFamily.FLOW_GRAPH: _adopt_from_upstream,
+    SyncFamily.PERSONA_INSTANCE: _adopt_from_upstream,
+    SyncFamily.OFFICE_ACTOR: _restore_office_actor,
+})
+
+
 def _restore_from_upstream(
     item: StoreDriftItem, entity, *, office_store, board_store, realm_id: str | None = None
 ) -> None:
@@ -73,38 +188,9 @@ def _restore_from_upstream(
     not "is this key archived".
     """
 
-    if item.family == SyncFamily.FLOW_GRAPH:
-        # A canvas has no un-archive verb either, and for a stronger reason than
-        # the instance family's: ``FlowGraphStore.archive`` MOVES the file into
-        # ``flow_graphs_stale/`` and leaves no ledger entry behind, so there is
-        # no resurrection guard to clear and "restore" and "adopt" are the same
-        # write. The stale copy stays where archive-never-delete put it — a
-        # second copy of a drawing the projection can rebuild is not worth a
-        # second verb, and the operator's own last local bytes are exactly what
-        # ``flow_graphs_stale/`` is for.
-        _adopt_from_upstream(
-            item, entity, office_store=office_store, board_store=board_store, realm_id=realm_id
-        )
-        return
-    if item.family == SyncFamily.PERSONA_INSTANCE:
-        # A replicated AGENT has no un-archive verb of its own and does not need
-        # one: the store door mints a row for an id with no live file, deriving
-        # this machine's §1.3 half exactly as the pull would. So "restore" and
-        # "adopt" are the same write for this family, and the archived copy on
-        # disk stays where archive-never-delete put it — a second copy of a row
-        # the projection can rebuild is not worth a second verb.
-        _adopt_from_upstream(
-            item, entity, office_store=office_store, board_store=board_store, realm_id=realm_id
-        )
-        return
-    if item.family == SyncFamily.OFFICE_ACTOR:
-        if office_archived_actor_path(item.container, item.item_key).exists():
-            restored = office_store.restore_actor(
-                item.container, item.item_key, updated_by=REVERT_ACTOR_REF
-            )
-            if office_models.office_content_hash(restored) == office_models.office_content_hash(entity):
-                return
-        _adopt_from_upstream(item, entity, office_store=office_store, board_store=board_store)
+    arm = _RESTORE_ARMS.get(item.family)
+    if arm is not None:
+        arm(item, entity, office_store=office_store, board_store=board_store, realm_id=realm_id)
         return
     if board_archived_card_path(item.container, item.item_key).exists():
         restored = board_store.restore_card(
@@ -115,69 +201,46 @@ def _restore_from_upstream(
     _adopt_from_upstream(item, entity, office_store=office_store, board_store=board_store)
 
 
-def _adopt_from_upstream(
-    item: StoreDriftItem, entity, *, office_store, board_store, realm_id: str | None = None
-) -> None:
-    """Write the subtree artifact over the local row — the pull's adopt arms,
-    unchanged.
+def _archive_flow_graph(item: StoreDriftItem, *, office_store, board_store) -> None:
+    # A drawing the realm does not have. ``archive`` MOVES it into
+    # ``flow_graphs_stale/`` — the same door owner-liveness reaping uses —
+    # so archive-never-delete holds and the operator's map is recoverable by
+    # hand. ``record_tombstone=False`` is structural here rather than a
+    # parameter: a graph carries no realm-visible ledger at all, so there is
+    # nowhere for this lane to mint one.
+    from agent_runtime.board import FlowGraphStore
 
-    "Unchanged" is the whole contract of this function, and it is why the board
-    families moved when their pull arm did. They went through
-    ``atomic_json_write`` for as long as ``board_sync.apply_board_pull`` did —
-    the office store grew evented ``adopt_remote_*`` verbs in the actor-lifecycle
-    wave (H1) and the board store did not, so this lane matched its family's pull
-    arm rather than inventing a third spelling. The board store now has
-    ``adopt_remote_board`` / ``adopt_remote_card`` and the pull routes through
-    them, so this lane does too: four families, four store doors, and a revert
-    that still writes nothing a pull could not have written.
-    """
+    store = FlowGraphStore()
+    store.archive(item.item_key, store.stale_dir())
 
-    if item.family == SyncFamily.FLOW_GRAPH:
-        # ``set_doc`` is the pull's own arm, so the document is validated by
-        # ``parse_flow_graph_doc`` on the way in and never written raw.
-        # ``requested_by`` says which lane moved it, the way ``REVERT_ACTOR_REF``
-        # does for the stores that take an ``updated_by``.
-        from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 
-        FlowGraphStore().set_doc(parse_flow_graph_doc(entity), requested_by=REVERT_ACTOR_REF)
-        return
-    if item.family == SyncFamily.PERSONA_INSTANCE:
-        # Through the SAME store door the pull writes replicas with, so a revert
-        # writes nothing a pull could not have written — including the delta
-        # patch and the ``persona_instance.replicated`` receipt. ``entity`` here
-        # is the projected BODY (a dict), not a record: this family's upstream
-        # artifact is one document for the whole realm.
-        from agent_runtime.agents import PersonaInstanceStore
+def _archive_persona_instance(item: StoreDriftItem, *, office_store, board_store) -> None:
+    # A locally-authored agent the realm does not have. The instance record
+    # carries NO realm-visible ledger at all, so ``record_tombstone=False``
+    # is structural here rather than a parameter: ``retire_replica`` archives
+    # the row and deliberately runs no office half, which is the only place
+    # this lane could have minted a ledger entry.
+    from agent_runtime.agents import PersonaInstanceStore
 
-        store = PersonaInstanceStore()
-        try:
-            existing = store.get(item.item_key)
-        except Exception:
-            existing = None
-        store.replicate_instance(entity, realm_id=str(realm_id or ""), adopt_existing=existing)
-        # The realm's steering too, through the pull's phase-two door, and any dropped edge recorded
-        # in the pull's ledger, so the baseline below is the one the next pull agrees with.
-        from agent_runtime.realms.sync.persona_instance_sync.pull import settle_reverted_instance
+    PersonaInstanceStore().retire_replica(item.item_key, reason="revert_local_only")
 
-        settle_reverted_instance(str(realm_id or ""), store, item.item_key, entity)
-        return
-    if item.family == SyncFamily.OFFICE_ACTOR:
-        entity.workspace_id = item.container
-        entity.state = "active"
-        office_store.adopt_remote_actor(entity, updated_by=REVERT_ACTOR_REF)
-        return
-    if item.family == SyncFamily.OFFICE_SURFACE:
-        entity.workspace_id = item.container
-        office_store.adopt_remote_surface(entity, updated_by=REVERT_ACTOR_REF)
-        return
-    if item.family == SyncFamily.BOARD:
-        entity.board_id = item.container
-        board_store.adopt_remote_board(entity, updated_by=REVERT_ACTOR_REF)
-        return
-    entity.state = "active"
-    board_store.adopt_remote_card(
-        entity, board_id=item.container, updated_by=REVERT_ACTOR_REF
+
+def _archive_office_actor(item: StoreDriftItem, *, office_store, board_store) -> None:
+    office_store.remove_actor(
+        item.container,
+        item.item_key,
+        reason="revert_local_only",
+        updated_by=REVERT_ACTOR_REF,
+        record_tombstone=False,
     )
+
+
+#: Each family's archive-local arm; a family not named here is a board card (``_archive_local_only``'s own body).
+_ARCHIVE_ARMS = MappingProxyType({
+    SyncFamily.FLOW_GRAPH: _archive_flow_graph,
+    SyncFamily.PERSONA_INSTANCE: _archive_persona_instance,
+    SyncFamily.OFFICE_ACTOR: _archive_office_actor,
+})
 
 
 def _archive_local_only(item: StoreDriftItem, *, office_store, board_store) -> None:
@@ -185,36 +248,9 @@ def _archive_local_only(item: StoreDriftItem, *, office_store, board_store) -> N
     ``record_tombstone=False`` lane on both stores, so no realm-visible ledger
     entry is minted. See the module docstring (§AX7)."""
 
-    if item.family == SyncFamily.FLOW_GRAPH:
-        # A drawing the realm does not have. ``archive`` MOVES it into
-        # ``flow_graphs_stale/`` — the same door owner-liveness reaping uses —
-        # so archive-never-delete holds and the operator's map is recoverable by
-        # hand. ``record_tombstone=False`` is structural here rather than a
-        # parameter: a graph carries no realm-visible ledger at all, so there is
-        # nowhere for this lane to mint one.
-        from agent_runtime.board import FlowGraphStore
-
-        store = FlowGraphStore()
-        store.archive(item.item_key, store.stale_dir())
-        return
-    if item.family == SyncFamily.PERSONA_INSTANCE:
-        # A locally-authored agent the realm does not have. The instance record
-        # carries NO realm-visible ledger at all, so ``record_tombstone=False``
-        # is structural here rather than a parameter: ``retire_replica`` archives
-        # the row and deliberately runs no office half, which is the only place
-        # this lane could have minted a ledger entry.
-        from agent_runtime.agents import PersonaInstanceStore
-
-        PersonaInstanceStore().retire_replica(item.item_key, reason="revert_local_only")
-        return
-    if item.family == SyncFamily.OFFICE_ACTOR:
-        office_store.remove_actor(
-            item.container,
-            item.item_key,
-            reason="revert_local_only",
-            updated_by=REVERT_ACTOR_REF,
-            record_tombstone=False,
-        )
+    arm = _ARCHIVE_ARMS.get(item.family)
+    if arm is not None:
+        arm(item, office_store=office_store, board_store=board_store)
         return
     board_store.archive_card(
         item.item_key,
@@ -281,6 +317,56 @@ def _apply_store_row(
         _archive_local_only(item, office_store=office_store, board_store=board_store)
 
 
+def _hash_persona_definition(item: StoreDriftItem, *, office_store, board_store) -> str:
+    from agent_runtime.realms.sync.persona_config_projection import local_persona_bodies, persona_def_hash
+
+    # What a publish would now ship for this persona — the same body the
+    # drift walk hashes, so a reverted row reads ``local == baseline``.
+    return persona_def_hash(local_persona_bodies([item.item_key])[item.item_key])
+
+
+def _hash_flow_graph(item: StoreDriftItem, *, office_store, board_store) -> str:
+    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.realms.sync.flow_graph_sync import flow_graph_def_hash, project_flow_graph
+
+    return flow_graph_def_hash(
+        project_flow_graph(FlowGraphStore().get(item.item_key), dropped=[])
+    )
+
+
+def _hash_persona_instance(item: StoreDriftItem, *, office_store, board_store) -> str:
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.realms.sync.persona_instance_sync import persona_instance_def_hash, project_persona_instance
+
+    return persona_instance_def_hash(
+        project_persona_instance(PersonaInstanceStore().get(item.item_key))
+    )
+
+
+def _hash_office_actor(item: StoreDriftItem, *, office_store, board_store) -> str:
+    return office_models.office_content_hash(office_store.get_actor(item.container, item.item_key))
+
+
+def _hash_office_surface(item: StoreDriftItem, *, office_store, board_store) -> str:
+    return office_models.office_content_hash(office_store.get_surface(item.container))
+
+
+def _hash_board(item: StoreDriftItem, *, office_store, board_store) -> str:
+    return board_models.board_content_hash(board_store.get(item.container))
+
+
+#: Each family's post-write content hash; a family not named here is a board card
+#: (``_current_content_hash``'s own body).
+_HASH_ARMS = MappingProxyType({
+    SyncFamily.PERSONA_DEFINITION: _hash_persona_definition,
+    SyncFamily.FLOW_GRAPH: _hash_flow_graph,
+    SyncFamily.PERSONA_INSTANCE: _hash_persona_instance,
+    SyncFamily.OFFICE_ACTOR: _hash_office_actor,
+    SyncFamily.OFFICE_SURFACE: _hash_office_surface,
+    SyncFamily.BOARD: _hash_board,
+})
+
+
 def _current_content_hash(item: StoreDriftItem, *, office_store, board_store) -> str:
     """The baseline is realigned from the STORE's post-write content, not from
     the upstream artifact's hash.
@@ -293,32 +379,9 @@ def _current_content_hash(item: StoreDriftItem, *, office_store, board_store) ->
     make the sheet read in-sync for content this install does not hold.
     """
 
-    if item.family == SyncFamily.PERSONA_DEFINITION:
-        from agent_runtime.realms.sync.persona_config_projection import local_persona_bodies, persona_def_hash
-
-        # What a publish would now ship for this persona — the same body the
-        # drift walk hashes, so a reverted row reads ``local == baseline``.
-        return persona_def_hash(local_persona_bodies([item.item_key])[item.item_key])
-    if item.family == SyncFamily.FLOW_GRAPH:
-        from agent_runtime.board import FlowGraphStore
-        from agent_runtime.realms.sync.flow_graph_sync import flow_graph_def_hash, project_flow_graph
-
-        return flow_graph_def_hash(
-            project_flow_graph(FlowGraphStore().get(item.item_key), dropped=[])
-        )
-    if item.family == SyncFamily.PERSONA_INSTANCE:
-        from agent_runtime.agents import PersonaInstanceStore
-        from agent_runtime.realms.sync.persona_instance_sync import persona_instance_def_hash, project_persona_instance
-
-        return persona_instance_def_hash(
-            project_persona_instance(PersonaInstanceStore().get(item.item_key))
-        )
-    if item.family == SyncFamily.OFFICE_ACTOR:
-        return office_models.office_content_hash(office_store.get_actor(item.container, item.item_key))
-    if item.family == SyncFamily.OFFICE_SURFACE:
-        return office_models.office_content_hash(office_store.get_surface(item.container))
-    if item.family == SyncFamily.BOARD:
-        return board_models.board_content_hash(board_store.get(item.container))
+    arm = _HASH_ARMS.get(item.family)
+    if arm is not None:
+        return arm(item, office_store=office_store, board_store=board_store)
     return board_models.board_content_hash(board_store.get_card(item.item_key, board_id=item.container))
 
 

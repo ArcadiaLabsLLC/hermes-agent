@@ -1918,10 +1918,10 @@
     {
       "id": "realm-revert-never-mints-an-office-tombstone",
       "path": "agent_runtime/realms/revert/realm_revert_writes.py",
-      "symbol": "_archive_local_only",
+      "symbol": "_archive_office_actor",
       "operator": "record-the-realm-visible-tombstone-anyway",
-      "find": "            reason=\"revert_local_only\",\n            updated_by=REVERT_ACTOR_REF,\n            record_tombstone=False,\n",
-      "replace": "            reason=\"revert_local_only\",\n            updated_by=REVERT_ACTOR_REF,\n            record_tombstone=True,\n",
+      "find": "        reason=\"revert_local_only\",\n        updated_by=REVERT_ACTOR_REF,\n        record_tombstone=False,\n",
+      "replace": "        reason=\"revert_local_only\",\n        updated_by=REVERT_ACTOR_REF,\n        record_tombstone=True,\n",
       "test": [
         "{python}",
         "-m",
