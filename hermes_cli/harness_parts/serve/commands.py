@@ -7,7 +7,6 @@ import json
 import os
 from typing import Any, Callable
 
-from hermes_cli.harness_parts.serve.argv_lane import bind_harness_parser
 from hermes_cli.harness_parts.serve.constants import (
     DEFAULT_POOL_SIZE,
 )
@@ -136,7 +135,7 @@ def _process_chat_scope() -> Any:
 
 def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> int:
     """``hermes harness serve``. *harness_parser* is the harness's parser-tree
-    builder, bound into the argv lane (the parser's ``serve`` trampoline passes
+    builder, handed to this serve's argv lane (the parser's ``serve`` trampoline passes
     it, so this package never imports the parser package)."""
 
     # Started before anything else this command does: everything from process
@@ -170,8 +169,6 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
     from agent_runtime.chat_turn import enable_selective_load
 
     enable_selective_load(serve=True)
-    if harness_parser is not None:
-        bind_harness_parser(harness_parser)
     protocol_in, protocol_out = _claim_protocol_pipes()
     writer = os.fdopen(protocol_out, "w", encoding="utf-8", newline="\n")
     # Deferred to the one serve that publishes the anchor. (This used to say the file was exec'd into
@@ -199,6 +196,7 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
             writer,
             pool_size=getattr(args, "pool_size", DEFAULT_POOL_SIZE)
             or DEFAULT_POOL_SIZE,
+            harness_parser=harness_parser,
             boot_timeline=timeline,
             # The production wiring for the warmups, first on one thread. Injected
             # here rather than hardcoded in the loop (EG-3.2): it is policy, and a

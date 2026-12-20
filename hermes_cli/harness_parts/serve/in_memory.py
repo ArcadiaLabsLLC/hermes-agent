@@ -42,9 +42,8 @@ directory scans never see it. It also registers the agent loop's lifecycle place
 phone wheel does not ship the terminal and browser tool lifecycles it imports —
 and rebinds the upstream functions that would start a process to their phone
 stand-ins (``agent_runtime.phone.spawn_stand_ins``; only under the phone's config).
-It binds the argv lane's parser to the two chat-turn verbs (``harness_parts.chat_turn_argv``)
-when nothing bound one: the desktop's serve trampoline binds the whole tree, which a phone does
-not ship. The profile's switches (``bundled-phone.yaml``: no provider SDK, no subprocess
+It hands its serve's argv lane the two chat-turn verbs (``harness_parts.chat_turn_argv``): the
+desktop's serve trampoline hands its serve the whole tree, which a phone does not ship. The profile's switches (``bundled-phone.yaml``: no provider SDK, no subprocess
 worker, no subprocess sign-in) are the host's config, written like any profile's.
 """
 
@@ -56,6 +55,7 @@ import threading
 from pathlib import Path
 from typing import Any, Callable, Iterator, MutableMapping
 
+from hermes_cli.harness_parts.chat_turn_argv import build_turn_parser
 from hermes_cli.harness_parts.serve.session import serve_loop
 from hermes_cli.harness_parts.serve.shell import EmbeddedShell
 
@@ -281,7 +281,7 @@ def _reconcile_default_model() -> Any:
 
 def prepare_embedded_process() -> None:
     """What the embedded serve runs in its process before it serves, once the store is bound: the
-    contract catalog, the stand-ins, the phone's native libraries and TLS anchors, the chat-turn parser.
+    contract catalog, the stand-ins, the phone's native libraries and TLS anchors.
 
     :meth:`EmbeddedServe.start` calls it; the bundle's serve import probe
     (``scripts/bundles/serve_probe.py``, ``EMBEDDED_PREPARE``) calls it too, so the probe walks the
@@ -316,15 +316,6 @@ def prepare_embedded_process() -> None:
     from agent_runtime.phone import ensure_phone_tls_trust
 
     ensure_phone_tls_trust()  # Android/iOS: certifi's anchors, before any HTTPS client is built
-    from hermes_cli.harness_parts.chat_turn_argv import build_turn_parser
-    from hermes_cli.harness_parts.serve.argv_lane import bind_harness_parser, harness_parser_bound
-
-    # A chat turn runs as `harness mission-chat message` argv through the argv lane; the desktop's
-    # serve trampoline binds the whole tree, the phone binds the two turn verbs it ships
-    # (RT-PHONE-TURN-NEEDS-THE-HARNESS-PARSER). MUTATION: drop this bind and
-    # test_embedded_phone_session's reserved chat turn ends `dispatch_failed HarnessParserUnbound`.
-    if not harness_parser_bound():
-        bind_harness_parser(build_turn_parser)
 
 
 class EmbeddedServe:
@@ -351,6 +342,11 @@ class EmbeddedServe:
             "phone_account_scope": phone_account_scope,
             "shell": EmbeddedShell(),
             "default_model_reconcile": _reconcile_default_model,
+            # A chat turn runs as `harness mission-chat message` argv through the argv lane: the
+            # phone's serve parses with the two turn verbs it ships, whatever else runs in this
+            # process (RT-PHONE-TURN-NEEDS-THE-HARNESS-PARSER). MUTATION: drop this line and
+            # test_embedded_phone_session's reserved chat turn ends `dispatch_failed HarnessParserUnbound`.
+            "harness_parser": build_turn_parser,
             **options,
         }
         self._thread: threading.Thread | None = None

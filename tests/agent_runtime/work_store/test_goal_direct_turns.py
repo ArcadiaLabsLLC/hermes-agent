@@ -44,11 +44,11 @@ def _executor(goals):
 def _serve(executor, monkeypatch, *, inline=True):
     """A serve's settle half: the real ``_record_turn_settle``, its hook run inline instead of on a thread."""
 
-    session = SimpleNamespace(boot_id="boot-1", work_executor=executor, _service_log=lambda record: None,
-                              _settle_store_scope=contextlib.nullcontext, _wake_settle_pusher=lambda: None)
+    session = SimpleNamespace(boot_id="boot-1", work_executor=executor, argv_lane=None,
+                              _service_log=lambda record: None, _settle_store_scope=contextlib.nullcontext, _wake_settle_pusher=lambda: None)
     for name in ("_record_turn_settle", "_goal_after_direct_turn"):
         setattr(session, name, getattr(SettlePush, name).__get__(session))
-    monkeypatch.setattr(settle_push, "_turn_args", lambda argv: dict(ARGS))
+    monkeypatch.setattr(settle_push, "_turn_args", lambda argv_lane, argv: dict(ARGS))
     if inline:
         monkeypatch.setattr(settle_push, "threading", SimpleNamespace(Thread=_InlineThread))
     return session
@@ -141,12 +141,11 @@ def test_the_hook_runs_off_the_worker_thread(monkeypatch):
     assert seen == ["harness-serve-goal-after-turn"]
 
 
-def test_the_direct_sends_argv_parses_to_the_args_a_queued_send_persists(monkeypatch):
+def test_the_direct_sends_argv_parses_to_the_args_a_queued_send_persists():
     from hermes_cli.harness_parts.parser import build_parser
-    from hermes_cli.harness_parts.serve import argv_lane
+    from hermes_cli.harness_parts.serve.argv_lane import ArgvLane
 
-    monkeypatch.setattr(argv_lane, "_harness_parser_builder", build_parser)
-    args = settle_push._turn_args(["harness", "mission-chat", "message", "--persona", "neko", "--session-id", ROOT,
+    args = settle_push._turn_args(ArgvLane(build_parser), ["harness", "mission-chat", "message", "--persona", "neko", "--session-id", ROOT,
                                    "--client-message-id", CMID, "--message", "hi", "--json"])
 
     assert args["persona_id"] == "neko" and args["session_id"] == ROOT and args["message"] == "hi"

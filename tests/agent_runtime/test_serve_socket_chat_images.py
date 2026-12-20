@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_cli.harness_parts.serve.argv_lane import dispatch_argv
+from hermes_cli.harness_parts.parser import build_parser
 from tests.agent_runtime.test_serve_rpc_office import _read_rpc
 from tests.agent_runtime.test_serve_socket_lane import _read_until, client, running_serve
 from tests.hermes_cli.test_mission_chat_budget_payload import _SESSION_ID, _seed
@@ -69,7 +69,7 @@ def test_full_size_pictures_reach_the_turn_and_one_byte_over_gets_a_typed_refusa
                          "method": "runtime.chat.message"})
         return _read_rpc(connection, rid)
 
-    with running_serve(dispatch=dispatch_argv) as handle, client(handle) as (connection, hello):
+    with running_serve(harness_parser=build_parser, dispatch=None) as handle, client(handle) as (connection, hello):
         limit = hello["rpc"]["limits"]["images"]
         size = limit["max_image_bytes"]
         pictures = [_png_bytes(size, i) for i in range(limit["max_count"])]

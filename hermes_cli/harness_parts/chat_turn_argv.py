@@ -1,12 +1,12 @@
 """The two chat-turn verbs' argv grammar, and the embedded serve's harness tree of those two verbs only.
 
 A chat turn reaches its handler as argv (``runtime.chat.message`` / ``runtime.chat.steer`` →
-``harness mission-chat message|steer`` → the serve's argv lane, ``serve.argv_lane.dispatch_argv``).
-The argv lane parses with whatever tree was bound (``bind_harness_parser``): a desktop serve binds the
-whole ``hermes harness`` tree from its ``serve`` trampoline. The embedded serve (the phone entry,
+``harness mission-chat message|steer`` → the serve's argv lane, ``serve.argv_lane.ArgvLane``).
+The argv lane parses with the tree its serve's entry handed in (``harness_parser=``): a desktop serve
+gets the whole ``hermes harness`` tree from its ``serve`` trampoline. The embedded serve (the phone entry,
 ``serve.in_memory.EmbeddedServe``) has no trampoline, and the whole tree is not a phone's: building it
 imports every verb family's wiring and names every handler module, which the phone bundle's closure
-would then have to ship (RT-PHONE-TURN-NEEDS-THE-HARNESS-PARSER). So the embedded serve binds
+would then have to ship (RT-PHONE-TURN-NEEDS-THE-HARNESS-PARSER). So the embedded serve hands in
 :func:`build_turn_parser`: ``harness mission-chat message`` and ``steer``, with the SAME arguments the
 full tree gives them — both trees take them from :func:`add_mission_chat_message_args` and
 :func:`add_mission_chat_steer_args` (``parser/persona.py`` is the full tree's caller), so one grammar

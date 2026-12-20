@@ -8,7 +8,7 @@ interpreter boot and tree import per call, 37 call sites, ~100 s of a serial
 class 3).
 
 This is NOT a test double. It drives
-``hermes_cli.harness_parts.serve.dispatch_argv`` — the production dispatcher
+``hermes_cli.harness_parts.serve.ArgvLane`` over the whole harness tree — the production dispatcher
 the Mission Control serve lane itself routes every harness request through,
 whose contract is "parse and run one request exactly as ``hermes <argv…>``
 would, including the harness error-envelope contract". Parser construction,
@@ -50,12 +50,13 @@ def run_harness_in_process(*args: str) -> subprocess.CompletedProcess:
     Returns a ``subprocess.CompletedProcess`` so existing call sites keep
     their ``returncode``/``stdout``/``stderr`` shape unchanged.
     """
-    from hermes_cli.harness_parts.serve import dispatch_argv
+    from hermes_cli.harness_parts.parser import build_parser
+    from hermes_cli.harness_parts.serve import ArgvLane
 
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         try:
-            code = dispatch_argv(["harness", *args])
+            code = ArgvLane(build_parser).dispatch(["harness", *args])
         except SystemExit as exc:  # argparse --help / usage errors exit here
             if isinstance(exc.code, int):
                 code = exc.code

@@ -415,7 +415,7 @@ class ArgvLanes:
             # RL-24, refused before a parser existed. Ordered ABOVE the
             # generic ``SystemExit`` arm because both of RL-24's new types
             # are ``SystemExit`` subclasses — which is what keeps every
-            # non-serve caller of ``dispatch_argv`` behaving as it did.
+            # non-serve caller of ``ArgvLane.dispatch`` behaving as it did.
             state.code = _system_exit_code(exc)
             state.sink.emit(
                 {
