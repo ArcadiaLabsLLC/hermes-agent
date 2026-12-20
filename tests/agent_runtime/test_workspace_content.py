@@ -198,9 +198,20 @@ def chat(tmp_path):
     db.close()
 
 
-def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(shared_workspace, chat, monkeypatch):
-    # The unshare reaches the shared chats through the store listener, as in every harness process.
-    monkeypatch.setattr("agent_runtime.store.store_events._LISTENERS", [])
+@pytest.fixture
+def serve_scope():
+    """A serve scope bound around the test, as a serve or a harness verb binds one: the store listeners live in it."""
+
+    from agent_runtime.vocabulary import ServeScope, serve_scope_bound
+
+    scope = ServeScope("test")
+    with serve_scope_bound(scope):
+        yield scope
+    scope.close()
+
+
+def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(shared_workspace, chat, serve_scope):
+    # The unshare reaches the shared chats through the store listener, inside a serve scope, as in a serve or a harness verb.
     register_chats_unshared_listener(CHATS_UNSHARED)
     ws = shared_workspace
     home = ChatHome.workspace(ws)

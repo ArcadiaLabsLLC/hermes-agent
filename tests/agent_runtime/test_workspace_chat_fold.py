@@ -8,6 +8,8 @@ from persistence.conversation.messages import NewMessage
 
 import json
 
+import pytest
+
 from agent_runtime.chats import workspace_chat_store_path, workspace_chat_fold_path
 from agent_runtime.chats import is_canonical_session_persistence
 from agent_runtime.chats import (
@@ -90,9 +92,20 @@ def test_the_shared_store_is_never_canonical_chat_persistence(tmp_path):
         own.close()
 
 
-def test_unsharing_the_chats_drops_the_store_and_nothing_else(tmp_path, monkeypatch):
-    # The shared chats hear the unshare through the store listener, as in every harness process.
-    monkeypatch.setattr("agent_runtime.store.store_events._LISTENERS", [])
+@pytest.fixture
+def serve_scope():
+    """A serve scope bound around the test, as a serve or a harness verb binds one: the store listeners live in it."""
+
+    from agent_runtime.vocabulary import ServeScope, serve_scope_bound
+
+    scope = ServeScope("test")
+    with serve_scope_bound(scope):
+        yield scope
+    scope.close()
+
+
+def test_unsharing_the_chats_drops_the_store_and_nothing_else(tmp_path, serve_scope):
+    # The shared chats hear the unshare through the store listener, inside a serve scope, as in a serve or a harness verb.
     register_chats_unshared_listener(CHATS_UNSHARED)
     from tests._downstream.state_db_scope import open_test_store
 
