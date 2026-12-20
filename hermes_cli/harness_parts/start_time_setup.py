@@ -154,7 +154,7 @@ def wire_chat_core_hooks() -> None:
     from agent_runtime.chats import add_approval_raised_listener, bind_chat_head_instances
 
     add_approval_raised_listener(_APPROVAL_RAISED)
-    bind_chat_head_instances(_persona_instances, _late("agent_runtime.agents", "chat_session_owner_instance_id"))
+    bind_chat_head_instances(_persona_instances, _late("agent_runtime.vocabulary", "chat_session_owner_instance_id"))
     bind_run_passes(stop=_late("agent_runtime.work", "stop_from_conversation"),
                     stopping=_late("agent_runtime.work", "stopping_pass"))
     bind_gateway_delivery(owner_of=_late("agent_runtime.running_work", "sender_persona"),

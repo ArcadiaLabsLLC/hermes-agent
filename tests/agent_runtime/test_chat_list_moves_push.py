@@ -39,7 +39,7 @@ EventLog().append(Event(type="persona_chat.deleted", task_id=None, run_id=None, 
 
 _OTHER_PROCESS_MINT = """
 import sys
-from agent_runtime.agents import persona_chat_session_id_for
+from agent_runtime.vocabulary import persona_chat_session_id_for
 from agent_runtime.chats import ensure_persona_chat_session
 from pathlib import Path
 from persistence_assembly import open_persistence, profile_scope

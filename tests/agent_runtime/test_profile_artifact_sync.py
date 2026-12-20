@@ -21,6 +21,7 @@ import pytest
 
 from agent_runtime import realm_kit
 from agent_runtime import realm_sync
+import agent_runtime.realm_sync.persona_artifacts  # noqa: F401 - the door is lazy: binds realm_sync.persona_artifacts
 from agent_runtime.realm_families.profile_artifact_sync import resolve_profile_artifact
 from agent_runtime.realm_kit import (
     board_baseline_path,
