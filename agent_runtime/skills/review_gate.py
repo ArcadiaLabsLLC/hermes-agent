@@ -33,8 +33,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.skills.review_words import write_targets
+
 __layer__ = "lanes"
-__all__ = ["PRE_REVIEW_SUFFIX", "REVIEW_GATED_ACTIONS", "review_shared_skill_write", "write_targets"]
+__all__ = ["PRE_REVIEW_SUFFIX", "REVIEW_GATED_ACTIONS", "review_shared_skill_write"]
 
 logger = logging.getLogger(__name__)
 
@@ -59,15 +61,6 @@ def _shared_package_dir(name: Any, shared_root: Path) -> Path | None:
         return target if Path(target).resolve().is_relative_to(shared_root.resolve()) else None
     except Exception:  # an unresolvable name is not a shared write; skill_manage reports it
         return None
-
-
-def write_targets(args: dict[str, Any]) -> list[tuple[str, str]]:
-    """``(action, name)`` of every write a ``skill_manage`` call makes (a batch's operations, or the flat call)."""
-    operations = args.get("operations")
-    if isinstance(operations, list):
-        return [(str(op.get("action") or ""), str(op.get("name") or args.get("name") or ""))
-                for op in operations if isinstance(op, dict)]
-    return [(str(args.get("action") or ""), str(args.get("name") or ""))]
 
 
 def _keep_prior_package(package: Path, shared_root: Path) -> Path | None:

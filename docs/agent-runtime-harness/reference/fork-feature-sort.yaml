@@ -1544,6 +1544,7 @@ sorts:
       - agent_runtime/skills/review_changes.py
       - agent_runtime/skills/review_gate.py
       - agent_runtime/skills/review_pending.py
+      - agent_runtime/skills/review_words.py
       - agent_runtime/skills/activity.py
       - agent_runtime/skills/freshness.py
       - agent_runtime/skills/inspection.py

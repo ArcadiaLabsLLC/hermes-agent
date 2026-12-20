@@ -45,6 +45,8 @@ Background review
 - ``review_prompts``: the harness agents' background skill-review prompts.
 - ``review_gate``: the background review never writes a shared skill directly.
 - ``review_pending``: the owner's door onto staged skill writes across the namespace's profiles.
+- ``review_words``: the words the review modules share: the namespace's profile homes, the staged-write refusals,
+  the writes a ``skill_manage`` call makes.
 - ``review_changes``: which chat and turn a background-review skill change came from, and a skill's history.
 
 The surface is served lazily (PEP 562, ``lazy_door``): upstream's ``agent.prompt_builder`` and
@@ -120,7 +122,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "remove_workspace_skill": "agent_runtime.skills.workspace",
     "repointed_skill_list": "agent_runtime.skills.share",
     "REPLACED_ARCHIVE_DIR_NAME": "agent_runtime.skills.install",
-    "required_preload_skill_ids": "agent_runtime.skills.resolution",
+    "required_preload_skill_ids": "agent_runtime.skills.pointers",
     "resolution": "agent_runtime.skills.resolution",
     "resolve_skill": "agent_runtime.skills.resolution",
     "resolve_skill_pointer": "agent_runtime.skills.pointers",
@@ -163,8 +165,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SkillGrantRefused": "agent_runtime.skills.refusals",
     "SkillInspectionError": "agent_runtime.skills.inspection",
     "SkillInstallResult": "agent_runtime.skills.install",
-    "SkillPendingError": "agent_runtime.skills.review_pending",
-    "SkillPendingRefusal": "agent_runtime.skills.review_pending",
+    "SkillPendingError": "agent_runtime.skills.review_words",
+    "SkillPendingRefusal": "agent_runtime.skills.review_words",
     "SkillPreparationEpoch": "agent_runtime.skills.frontmatter",
     "SkillResolutionCandidate": "agent_runtime.skills.resolution",
     "SkillShared": "agent_runtime.skills.share",
