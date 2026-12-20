@@ -2683,6 +2683,8 @@ sorts:
       - agent_runtime/realms/sync/profile_artifact_sync.py
       - agent_runtime/realm_kit/git_authorization.py
       - agent_runtime/realm_kit/git_plumbing.py
+      - agent_runtime/realm_kit/git_program.py
+      - agent_runtime/realm_kit/review_pin.py
       - agent_runtime/realm_kit/git_redaction.py
       - agent_runtime/realms/sync/realm_sync/pull.py
       - agent_runtime/realms/sync/realm_sync/pull_accounting.py

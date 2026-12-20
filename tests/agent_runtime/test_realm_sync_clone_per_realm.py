@@ -219,7 +219,7 @@ def test_no_read_or_pull_of_a_moved_realm_shares_the_members_unpublished_work(
     unchanged Publish below pushes nothing, red."""
     from agent_runtime.realms.sync.realm_sync import realm_sync_status
 
-    from agent_runtime.realm_kit import git_plumbing as sync_git
+    from agent_runtime.realm_kit import git_program as sync_git
 
     realm, clone, new_bare, unpublished = _moved_with_unpublished_work(tmp_path)
     credential = _credential_for(realm, new_bare.as_uri())

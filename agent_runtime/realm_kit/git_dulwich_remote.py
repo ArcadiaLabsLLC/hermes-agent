@@ -17,7 +17,7 @@ from dulwich.repo import Repo
 from agent_runtime.realm_kit.git_dulwich_merge import DulwichMergeSteps
 from agent_runtime.realm_kit.git_dulwich_words import HEADS, REMOTES, b, failure, get, s
 from agent_runtime.realm_kit.git_dulwich_worktree import reset_worktree
-from agent_runtime.realm_kit.git_plumbing import MERGE_REMOTE_THEIRS_STEP, _push_was_rejected, push_step
+from agent_runtime.realm_kit.git_program import MERGE_REMOTE_THEIRS_STEP, _push_was_rejected, push_step
 from agent_runtime.realm_kit.git_port import FetchOutcome, MergeOutcome, PushOutcome, PushReport
 from agent_runtime.realm_kit.merge_theirs import Favour
 from agent_runtime.realm_kit.models import RealmSyncError
@@ -170,8 +170,8 @@ class DulwichRemoteSteps(DulwichMergeSteps):
         step = ["pull", "--ff-only"]
         with self._open() as repo:
             self._fetch(repo, auth, step)
-            from agent_runtime.realm_kit.guards import verify_fetch
-            verify_fetch(self.repo)
+            from agent_runtime.realm_kit.review_pin import verify_fetch
+            verify_fetch(self)
             upstream = self._upstream(repo)
             if upstream is None:
                 raise failure(step, "There is no tracking information for the current branch.")
@@ -186,8 +186,8 @@ class DulwichRemoteSteps(DulwichMergeSteps):
         step = list(MERGE_REMOTE_THEIRS_STEP)
         with self._open() as repo:
             self._fetch(repo, auth, step)
-            from agent_runtime.realm_kit.guards import verify_fetch
-            verify_fetch(self.repo)
+            from agent_runtime.realm_kit.review_pin import verify_fetch
+            verify_fetch(self)
             upstream = self._upstream(repo)
             if upstream is None:
                 raise failure(step, "There is no tracking information for the current branch.")

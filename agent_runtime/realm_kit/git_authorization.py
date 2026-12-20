@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 from agent_runtime.vocabulary import Realm
 from agent_runtime.realm_kit.models import RealmMembershipProvider, RealmSyncError
-from agent_runtime.realm_kit.git_plumbing import _looks_like_remote
+from agent_runtime.realm_kit.git_program import _looks_like_remote
 
 __layer__ = "stores"
 __all__ = ["_authorize", "may_publish"]

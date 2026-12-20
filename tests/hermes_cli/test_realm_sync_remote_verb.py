@@ -67,7 +67,7 @@ def _own_repo(realm_id: str) -> Path:
 
 
 def test_set_adopts_a_file_url_and_a_publish_backs_up_into_it(bare, capsys):
-    """*Killing mutation:* drop ``"file://"`` from ``git_plumbing._looks_like_remote`` — the URL is
+    """*Killing mutation:* drop ``"file://"`` from ``git_program._looks_like_remote`` — the URL is
     refused as not a remote (and, hand-written into the realm, was read as a path)."""
     realm = RealmStore().create(name="Personal Realm")
     WorkspaceStore().create(name="Launcher", realm_id=realm.id, agent_ids=["dev"])

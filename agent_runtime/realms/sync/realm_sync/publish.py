@@ -116,7 +116,7 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential) -> dict
     # Best-effort — an unreachable remote falls through to the push's own error.
     _refresh_remote_tracking(repo, credential=credential)
     from agent_runtime.realm_kit import verify_fetch
-    verify_fetch(repo)
+    verify_fetch(sync_git(repo))
     git = _git_state(repo)
     if git["conflicts"]:
         raise RealmSyncError("sync_conflict", "Realm sync repo has unresolved git conflicts.", safe_details={"conflicts": git["conflicts"]})

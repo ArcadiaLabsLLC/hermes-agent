@@ -41,11 +41,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: install-roots, store, vocabulary.
+- Waits on: install-roots, realm-kit, store, vocabulary.
 - Waited on by: agents, doctor, harness-cli, realms, serve, work, workspaces.
-- Uses (links): vocabulary (55), realms (20), store (15), agents (5), install-roots (2).
+- Uses (links): vocabulary (55), store (15), realm-kit (11), realms (9), agents (5), install-roots (2).
 - Used by (links): realms (25), serve (24), agents (19), harness-cli (6), workspaces (3), doctor (1), work (1).
 
 ### Upward edges it owns

@@ -19,12 +19,15 @@ first:
 - ``merge_theirs``: a pure-Python three-way text merge where the remote side wins overlapping hunks, for the phone's
   git.
 - ``path_diff``: one changed path's diff (``HEAD`` blob against the working file), shared by both git backends.
-- ``guards``: install-local HMAC review stamps over realm state, so an operation refuses when what was reviewed
-  changed.
+- ``review_pin``: the reviewed tips an operation pins and the fetch check both git backends make against them.
+- ``git_program``: the git program under realm sync and the step words both backends share: the commit identity, the
+  runner, clone, a failed step's refusal, the push argv and its rejection tells, the credential's config.
 - ``git_port``: the named git steps realm sync asks for and their typed answers: the one contract both git backends
   meet.
-- ``git_plumbing``: picks which git backend answers each call, runs the git program, and holds the shared push, pull,
-  merge and reset steps.
+- ``git_plumbing``: picks which git backend answers each call and holds the steps every verb shares on top of it:
+  the merge of the remote, the clone's state, revert's reset and folder restore.
+- ``guards``: install-local HMAC review stamps over realm state, so an operation refuses when what was reviewed
+  changed.
 - ``git_binary``: the git program's answers to the git port: runs each step's argv and parses git's text.
 - ``git_redaction``: makes a git step's error text safe: scrubs config values, secrets and home paths.
 - ``git_authorization``: decides who may sync or publish a realm, asked by every feature that writes realm-synced
@@ -56,24 +59,24 @@ __layer__ = "stores"
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "_authorize": "agent_runtime.realm_kit.git_authorization",
-    "_credential_git_config": "agent_runtime.realm_kit.git_plumbing",
+    "_credential_git_config": "agent_runtime.realm_kit.git_program",
     "_destination_for_sync_path": "agent_runtime.realm_kit.families",
-    "_git_clone": "agent_runtime.realm_kit.git_plumbing",
+    "_git_clone": "agent_runtime.realm_kit.git_program",
     "_git_state": "agent_runtime.realm_kit.git_plumbing",
     "_has_remote": "agent_runtime.realm_kit.git_plumbing",
     "_is_hard_excluded_path": "agent_runtime.realm_kit.families",
     "_kind_for_sync_path": "agent_runtime.realm_kit.families",
-    "_looks_like_remote": "agent_runtime.realm_kit.git_plumbing",
+    "_looks_like_remote": "agent_runtime.realm_kit.git_program",
     "_merge_remote": "agent_runtime.realm_kit.git_plumbing",
-    "_push_was_rejected": "agent_runtime.realm_kit.git_plumbing",
+    "_push_was_rejected": "agent_runtime.realm_kit.git_program",
     "_REALM_SYNC_GITATTRIBUTES": "agent_runtime.realm_kit.models",
     "_REALM_SYNC_GITATTRIBUTES_MARKER": "agent_runtime.realm_kit.models",
     "_redact_text": "agent_runtime.realm_kit.git_redaction",
     "_refresh_remote_tracking": "agent_runtime.realm_kit.git_plumbing",
-    "_REPO_CONFIG": "agent_runtime.realm_kit.git_plumbing",
+    "_REPO_CONFIG": "agent_runtime.realm_kit.git_program",
     "_reset_clone_to_team_copy": "agent_runtime.realm_kit.git_plumbing",
     "_safe_display_path": "agent_runtime.realm_kit.models",
-    "_sync_git_stdout": "agent_runtime.realm_kit.git_plumbing",
+    "_sync_git_stdout": "agent_runtime.realm_kit.git_program",
     "_sync_state": "agent_runtime.realm_kit.git_plumbing",
     "apply_document_pull": "agent_runtime.realm_kit.document_family",
     "ask_backend_permission": "agent_runtime.realm_kit.realm_membership",
@@ -109,6 +112,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "git_binary": "agent_runtime.realm_kit.git_binary",
     "git_dulwich": "agent_runtime.realm_kit.git_dulwich",
     "git_plumbing": "agent_runtime.realm_kit.git_plumbing",
+    "git_program": "agent_runtime.realm_kit.git_program",
     "git_port": "agent_runtime.realm_kit.git_port",
     "git_redaction": "agent_runtime.realm_kit.git_redaction",
     "guards": "agent_runtime.realm_kit.guards",
@@ -158,7 +162,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RepoState": "agent_runtime.realm_kit.git_port",
     "restore_folder_from_commit": "agent_runtime.realm_kit.git_plumbing",
     "revocation": "agent_runtime.realm_kit.revocation",
-    "run_sync_git": "agent_runtime.realm_kit.git_plumbing",
+    "run_sync_git": "agent_runtime.realm_kit.git_program",
     "scrub_config_values": "agent_runtime.realm_kit.git_redaction",
     "seal": "agent_runtime.realm_kit.guards",
     "SECRET_PATH_MARKERS": "agent_runtime.realm_kit.models",
@@ -168,7 +172,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "stored_sha256": "agent_runtime.realm_kit.document_family",
     "sync_git": "agent_runtime.realm_kit.git_plumbing",
     "sync_git_backend": "agent_runtime.realm_kit.git_plumbing",
-    "SYNC_IDENTITY": "agent_runtime.realm_kit.git_plumbing",
+    "SYNC_IDENTITY": "agent_runtime.realm_kit.git_program",
     "SYNC_PATH_FAMILIES": "agent_runtime.realm_kit.families",
     "SyncFamily": "agent_runtime.realm_kit.families",
     "SyncGit": "agent_runtime.realm_kit.git_port",
@@ -178,7 +182,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "tree_digest": "agent_runtime.realm_kit.guards",
     "update_document_baseline_after_publish": "agent_runtime.realm_kit.document_family",
     "validate_document": "agent_runtime.realm_kit.document_family",
-    "verify_fetch": "agent_runtime.realm_kit.guards",
+    "verify_fetch": "agent_runtime.realm_kit.review_pin",
     "write_document_baseline": "agent_runtime.realm_kit.document_family",
     "write_realm_shared_from": "agent_runtime.realm_kit.revocation",
 }

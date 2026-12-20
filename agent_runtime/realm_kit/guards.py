@@ -1,8 +1,6 @@
 """Install-local comparison keys and reviewed sync inputs. No wire or transport dependencies."""
 from __future__ import annotations
 
-from contextlib import contextmanager
-from contextvars import ContextVar
 import hashlib
 import hmac
 import json
@@ -13,6 +11,7 @@ from pathlib import Path
 from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit.git_plumbing import sync_git
 from agent_runtime.realm_kit.models import RealmSyncError
+from agent_runtime.realm_kit.review_pin import pin, tips_of
 
 __layer__ = "stores"
 
@@ -80,26 +79,12 @@ def tree_digest(root: Path):
 
 
 def tips(repo):
-    git = sync_git(repo)
-    tracking = git.upstream()
-    return git.resolve("HEAD"), git.resolve(tracking) if tracking else None
+    """The clone's ``HEAD`` and upstream tips, through this device's git."""
+
+    return tips_of(sync_git(repo))
 
 
-_reviewed = ContextVar("reviewed_realm_tips", default=None)
-
-
-@contextmanager
 def pinned(repo):
-    token = _reviewed.set(tips(repo))
-    try:
-        yield
-    finally:
-        _reviewed.reset(token)
+    """Pins the clone's reviewed tips for the duration: a fetch inside it refuses if the remote moved."""
 
-
-def verify_fetch(repo, *, fetch_head=False):
-    expected = _reviewed.get()
-    if expected is None:
-        return
-    if tips(repo) != expected or (fetch_head and sync_git(repo).resolve("FETCH_HEAD") != expected[1]):
-        raise RealmSyncError("stale_revision", "The remote changed since review.")
+    return pin(tips(repo))

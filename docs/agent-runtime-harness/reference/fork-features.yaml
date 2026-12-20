@@ -74,6 +74,7 @@ order:
   - install-roots
   - store
   - observability
+  - realm-kit
   - office
   - workspaces
   - board
