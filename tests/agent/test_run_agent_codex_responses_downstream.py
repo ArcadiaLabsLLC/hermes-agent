@@ -73,3 +73,11 @@ def test_a_prestream_failure_is_retried_once_on_either_client(monkeypatch, clien
 
     assert len(calls) == 2
     assert response.status == "completed" and response.id == "resp_retry_1"
+
+
+def test_retry_fixture_preserves_background_sleep():
+    """Background workers share this clock; the shared agent conftest accelerates only retry backoff."""
+    import time
+    started = time.monotonic()
+    time.sleep(0.01)  # health: allow HX013 -- the shared sleep behavior is under test
+    assert time.monotonic() - started >= 0.01

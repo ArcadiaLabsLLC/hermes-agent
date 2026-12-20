@@ -164,7 +164,7 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     # attempt hangs and is killed at 30 s), then a ~15 s retry: 31 s Timeout alone at
     # load 16, 2026-10-17. 180 s sits above the test's own subprocess bound (170 s), so
     # a real hang fails that assertion instead of killing the file's process.
-    "tests/scripts/test_run_tests_parallel.py::"
+    "tests/scripts/test_run_tests_parallel_downstream.py::"
     "test_isolation_retry_keeps_the_scaled_timeout_and_counts_skips": (pytest.mark.timeout(180),),
     # Two v0.22.4 tests that run a real gateway turn in a child process under its own bound (130 s,
     # 180 s): 43-46 s and 37 s green alone on the merge, 2026-10-22, so the runner's 30 s default
@@ -764,10 +764,46 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         pytest.mark.skip(reason="probes the real hermes install, which the fork keeps under "
                                 "the guarded real store root (<root>/bin/hermes.exe)"),
     ),
+    # Upstream test files back at upstream's bytes (FH-FOOTPRINT-UPSTREAM-TEST-FILES-GO-BACK-TO-UPSTREAM-BYTES,
+    # w1220r-hmfootprint): the fork halves live in the named *_downstream.py siblings.
+    **{"tests/tui_gateway/test_ws_orphan_races.py::" + case: (_fork_replaces(
+        "session.resume's require_new (read off the resume context by tui_gateway/methods_session.py's _Resume paths), "
+        "which upstream's hand-built SimpleNamespace ctx lacks",
+        "tests/tui_gateway/test_ws_orphan_races_downstream.py",
+    ),) for case in (
+        *(f"test_reconnect_cannot_cross_orphan_interrupt_claim[{c}-{p}]"
+          for c in ("already_claimed", "wins_lock", "retired") for p in ("unpersisted", "reuse", "eager")),
+        *(f"test_late_rpc_from_closed_socket_keeps_orphan_reap_armed[{s}-{p}]"
+          for s in ("closed", "live") for p in ("unpersisted", "reuse")),
+    )},
+    **{"tests/tui_gateway/test_history_inline_images.py::test_resume_live_reattach_carries_the_switch[" + flag + "]": (
+        _fork_replaces(
+            "_reattach_refusal(..., require_new=...) keyword, which upstream's positional-only stub rejects",
+            "tests/tui_gateway/test_history_inline_images_downstream.py",
+        ),) for flag in ("True", "False")},
+    "tests/pm/test_python_release_identity.py::"
+    "test_python_candidate_preserves_the_advertised_patch_and_build[linux-x64-x86_64-unknown-linux-gnu]": (
+        _fork_replaces(
+            "hermes_cli.fork_install.python_flavor.pbs_flavor (linux-x64 fetches the install_only_stripped flavor)",
+            "tests/pm/test_python_release_identity_downstream.py",
+        ),
+    ),
+    **{"tests/agent/test_ssl_verify.py::" + name: (_fork_replaces(
+        "agent.ssl_verify default verify (one shared truststore SSLContext, carried PR #128649, not True)",
+        "tests/agent/test_ssl_verify_downstream.py",
+    ),) for name in (
+        "test_missing_explicit_bundle_falls_back_to_the_platform_store",
+        "test_replaced_install_environment_re_resolves_certifi_in_place",
+        "test_rotation_repair_and_warning_happen_once",
+    )},
     # Upstream asserts an all-ok readiness while probing the REAL test-tmp volume; the
     # fork's test-tmp drive is over the probe's 90 % line (fixture: host_disk_room).
     "tests/gateway/test_readiness.py::"
     "test_collect_runtime_readiness_reports_healthy_local_runtime": (_HOST_DISK_HAS_ROOM,),
+    # Upstream's omitted-resume tests count the reply frames; on a box under the prune advisor's
+    # free-disk line its low-disk notice adds one (hermes_cli.prune_advisor.should_ask reads
+    # shutil.disk_usage), so the frame counts read one high (fixture: host_disk_room).
+    "tests/gateway/test_resume_omit_messages.py": (_HOST_DISK_HAS_ROOM,),
     # uv records a python-build-standalone interpreter's REAL directory as the venv home, not the
     # symlink upstream asserts; the shared test venv (and PM's store Python) is one. The point
     # (PM-built, no pre-PM baseline) is the twin's on any interpreter
@@ -795,9 +831,13 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     # c994c87d26, hermes_cli -> agent_runtime, run_tests.sh -> _fork_test_env.sh). Fixture:
     # fork_files_travel. The cold e2e row names its test: the file key is measured_walls' timeout.
     "tests/pm/test_activation_runtime.py": (_FORK_FILES_TRAVEL("tests.pm.activation_support"),),
+    # The fork half takes upstream's _probe_root by import, so its copies travel too.
+    "tests/scripts/test_run_tests_parallel_downstream.py": (_FORK_FILES_TRAVEL("test_run_tests_parallel"),),
     **{path: (_FORK_FILES_TRAVEL,) for path in (
         "tests/pm/test_startup_recovery.py", "tests/scripts/test_bundle_native.py",
         "tests/scripts/test_pm_runtime_bundle.py", "tests/scripts/test_tool_store_pins.py",
+        "tests/scripts/test_run_tests_parallel.py", "tests/scripts/run_tests/test_split.py",
+        "tests/scripts/test_run_tests_pooled.py",
         "tests/pm/test_cold_runtime_e2e.py::test_cold_cli_builds_own_runtime_discovers_plugins_and_repairs_app",
         "tests/scripts/test_source_driver.py",
     )},

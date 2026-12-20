@@ -5,17 +5,55 @@ Same names, same bodies; the upstream file keeps only upstream's tests.
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
+import textwrap
 from pathlib import Path
 
 import pytest
 
-from test_run_tests_parallel import (  # upstream names the moved tests use
-    _make_probe_dir,
-    _probe_root,
-)
+from test_run_tests_parallel import _probe_root  # upstream name the moved tests use
+
+
+def _root_the_probe(directory: Path) -> Path:
+    """Give a probe tree its own ``pytest.ini``, and return the directory.
+
+    Without one, the inner pytest finds no ini file at or above the probe —
+    ``tmp_path`` is under the system temp, which has none — and its rootdir
+    falls back ABOVE the probe. The collection tree is then rooted over the
+    shared temp directory, which on this box means walking every other test
+    process's hermetic home while those are being created and deleted.
+
+    Measured 2026-09-04 on the Windows dev box, the same probe both ways:
+    ``python -m pytest --collect-only <probe>`` cost 58.5 s and died with
+    ``FileNotFoundError`` on a sibling temp dir that vanished underneath the
+    walk, against 1.0 s with this file present. That is why this test FILE
+    could not finish inside its own budget — one inner invocation cost more
+    than the repo-wide per-test cap, so the file timed out at 8 workers and
+    passed only on the runner's 1-worker retry (185.8 s total, 111.8 s of it
+    the retry).
+
+    An empty ``[pytest]`` section is the entire content: what is wanted is a
+    rootdir anchor, not configuration. The probe deliberately does not inherit
+    this repo's ``addopts`` — it is a couple of trivial asserts, and the bound
+    that matters to it is the runner's own ``--file-timeout``.
+    """
+
+    (directory / "pytest.ini").write_text("[pytest]\n", encoding="utf-8")
+    return directory
+
+
+def _make_probe_dir(tmp_path: Path) -> Path:
+    """Two trivial passing tests, one named test_alpha, one test_beta."""
+    probe_dir = tmp_path / "probe"
+    probe_dir.mkdir()
+    (probe_dir / "test_flagprobe.py").write_text(
+        "def test_alpha():\n    assert True\n\n"
+        "def test_beta():\n    assert True\n"
+    )
+    return _root_the_probe(probe_dir)
 
 
 def test_a_probe_dir_roots_the_inner_pytest_on_itself(tmp_path: Path) -> None:
@@ -512,3 +550,91 @@ def test_the_runner_scratch_follows_the_named_root_only_when_it_is_a_directory(t
     assert scratch_root("hermes-pytest-1", default, {TEST_TMP_ROOT_ENV: str(tmp_path / "missing")}) == default
     assert scratch_root("hermes-pytest-1", default, {TEST_TMP_ROOT_ENV: str(tmp_path)}) == os.path.join(
         str(tmp_path), "hermes-pytest-1")
+
+
+def test_isolation_retry_keeps_the_scaled_timeout_and_counts_skips(tmp_path: Path) -> None:
+    """The 1-worker retry gets the pool's scaled bound, and its skips are counted.
+
+    The cached 10 s duration scales the 2 s flat cap to 30 s.
+    The first (pool) attempt hangs and is killed at 30 s; the retry sleeps 3 s
+    (about 15 s of wall with interpreter start on a busy Windows box), which the
+    30 s bound survives and the 2 s flat cap cannot, and it skips one test.
+    """
+    repo_root = _probe_root(tmp_path)
+    (repo_root / "tests").mkdir()
+    tests_dir = _root_the_probe(repo_root / "tests")
+    probe = tests_dir / "test_straggler_probe.py"
+    marker = tmp_path / "first-attempt"
+    probe.write_text(
+        textwrap.dedent(
+            f"""
+            import time
+            from pathlib import Path
+            import pytest
+
+            def test_straggler():
+                marker = Path({str(marker)!r})
+                if not marker.exists():
+                    marker.write_text("hung once")
+                    time.sleep(120)
+                time.sleep(3)
+
+            @pytest.mark.skip(reason="counted by the retry")
+            def test_skipped():
+                pass
+            """
+        ),
+        encoding="utf-8",
+    )
+    (repo_root / "test_durations.json").write_text(
+        json.dumps({str(Path("tests") / probe.name): 10.0}), encoding="utf-8"
+    )
+    proc = subprocess.run(
+        [sys.executable, str(repo_root / "scripts" / "run_tests_parallel.py"),
+         "--files", str(probe), "--file-timeout", "2", "--file-retries", "0", "-j", "1"],
+        cwd=repo_root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        encoding="utf-8", errors="replace", timeout=170, check=False,
+    )
+    assert marker.exists(), proc.stdout  # the pool attempt really ran first
+    assert "RETRY PASS" in proc.stdout, proc.stdout
+    assert proc.returncode == 0, proc.stdout
+    assert "1 skipped" in proc.stdout, proc.stdout
+
+
+def test_node_id_selector_runs_the_named_test(tmp_path: Path) -> None:
+    """``file.py::test_alpha`` runs that test instead of discovering nothing."""
+    probe_dir = _make_probe_dir(tmp_path)
+    target = probe_dir / "test_flagprobe.py"
+    repo_root = Path(__file__).resolve().parent.parent.parent
+    proc = subprocess.run(
+        [sys.executable, str(repo_root / "scripts" / "run_tests_parallel.py"),
+         f"{target}::test_alpha", "-j", "1", "--file-timeout", "30"],
+        cwd=repo_root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        # Decode as UTF-8 like the runner emits (see _run_runner's note);
+        # text=True alone uses the locale codec and blows up on cp1252.
+        encoding="utf-8", errors="replace", timeout=60, check=False,
+    )
+    assert proc.returncode == 0, proc.stdout
+    assert "No test files to run" not in proc.stdout
+    assert "node id" in proc.stdout  # explains the translation
+    # Ran exactly the one selected test, not both in the file.
+    assert "1 tests passed" in proc.stdout
+
+
+def test_explicit_k_wins_over_node_id_inference(tmp_path: Path) -> None:
+    """A caller's own ``-k`` is not overridden by the node-id translation."""
+    probe_dir = _make_probe_dir(tmp_path)
+    target = probe_dir / "test_flagprobe.py"
+    repo_root = Path(__file__).resolve().parent.parent.parent
+    proc = subprocess.run(
+        [sys.executable, str(repo_root / "scripts" / "run_tests_parallel.py"),
+         f"{target}::test_alpha", "-k", "test_beta",
+         "-j", "1", "--file-timeout", "30"],
+        cwd=repo_root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        # Decode as UTF-8 like the runner emits (see _run_runner's note);
+        # text=True alone uses the locale codec and blows up on cp1252.
+        encoding="utf-8", errors="replace", timeout=60, check=False,
+    )
+    # -k test_beta wins: one test ran, and it wasn't filtered to nothing.
+    assert proc.returncode == 0, proc.stdout
+    assert "1 tests passed" in proc.stdout

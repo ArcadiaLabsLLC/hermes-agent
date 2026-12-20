@@ -1414,15 +1414,9 @@ class TestProfileRestoration:
         from hermes_cli.backup import run_import
         run_import(args)
 
-        # Only valid profile should get a wrapper.  The wrapper is a POSIX
-        # shell script named after the profile on POSIX and a ".bat" of the
-        # same stem on Windows (hermes_cli.profiles.create_alias) — assert the
-        # native spelling, and assert the OTHER profile got no wrapper under
-        # EITHER spelling so the negative half can never pass vacuously.
-        suffix = ".bat" if os.name == "nt" else ""
-        assert (wrapper_dir / f"valid{suffix}").exists()
+        # Only valid profile should get a wrapper
+        assert (wrapper_dir / "valid").exists()
         assert not (wrapper_dir / "empty").exists()
-        assert not (wrapper_dir / "empty.bat").exists()
 
 
 # ---------------------------------------------------------------------------
@@ -1806,12 +1800,7 @@ class TestQuickSnapshotProjectsKanban:
         monkeypatch.setattr(bk, "_safe_copy_db", _spy)
         snap_id = create_quick_snapshot(hermes_home=hermes_home)
         # The board db was copied via _safe_copy_db (not raw copy).
-        # Compare with normalised separators: the copy source is a real
-        # filesystem path, which spells the separator "\" on Windows and "/"
-        # on POSIX.  The guarantee being pinned is WHICH file went through
-        # _safe_copy_db, not how the OS spells its separator.
-        copied = [s.replace(os.sep, "/") for s in called["db"]]
-        assert any(s.endswith("boards/work/kanban.db") for s in copied), called["db"]
+        assert any(s.endswith("boards/work/kanban.db") for s in called["db"]), called["db"]
         copy = hermes_home / "state-snapshots" / snap_id / "kanban" / "boards" / "work" / "kanban.db"
         rows = sqlite3.connect(str(copy)).execute("SELECT * FROM tasks").fetchall()
         assert rows == [("w1", "ship")]
