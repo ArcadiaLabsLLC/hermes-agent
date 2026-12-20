@@ -17,6 +17,10 @@ first:
   last-synced baseline.
 - ``rekey_journal``: a realm re-key's journal as other features read it: its state and path, its body, and which
   realm a finished re-key made local.
+- ``persona_instance_contract``: which persona-instance fields travel, are re-derived or stay local, the projection
+  constants, the refusal codes and the typed pull accounting.
+- ``agent_selection``: which agent definitions a realm publishes: its required and selected agents, published where
+  the local catalog has them and missing where it does not.
 - ``realm_held``: who archived each key of a resurrection-guard ledger, this machine or the realm.
 - ``models``: realm sync's error type, the artifact record, the membership boundary, secret and state path sets and
   the LF pin.
@@ -154,6 +158,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_realm_revocation": "agent_runtime.realm_kit.revocation",
     "read_realm_shared_from": "agent_runtime.realm_kit.revocation",
     "read_remote_documents": "agent_runtime.realm_kit.document_family",
+    "realm_agent_selection": "agent_runtime.realm_kit.agent_selection",
     "realm_held": "agent_runtime.realm_kit.realm_held",
     "REALM_MANIFEST_FILENAME": "agent_runtime.realm_kit.families",
     "realm_membership": "agent_runtime.realm_kit.realm_membership",
@@ -246,6 +251,23 @@ _LAZY_EXPORTS: dict[str, str] = {
     "rekey_journal_path": "agent_runtime.realm_kit.rekey_journal",
     "rekeyed_from": "agent_runtime.realm_kit.rekey_journal",
     "sync_repo_path": "agent_runtime.realm_kit.realm_clone",
+    "PERSONA_INSTANCE_ALLOWED_KEYS": "agent_runtime.realm_kit.persona_instance_contract",
+    "PERSONA_INSTANCE_DERIVED_KEYS": "agent_runtime.realm_kit.persona_instance_contract",
+    "PERSONA_INSTANCE_LOCAL_ONLY_KEYS": "agent_runtime.realm_kit.persona_instance_contract",
+    "PERSONA_INSTANCE_NEVER_TRAVELS_KEYS": "agent_runtime.realm_kit.persona_instance_contract",
+    "PERSONA_INSTANCE_TRAVEL_FIELDS": "agent_runtime.realm_kit.persona_instance_contract",
+    "PROJECTION_KIND": "agent_runtime.realm_kit.persona_instance_contract",
+    "PROJECTION_RELATIVE_PATH": "agent_runtime.realm_kit.persona_instance_contract",
+    "PROJECTION_SCHEMA_VERSION": "agent_runtime.realm_kit.persona_instance_contract",
+    "PersonaInstancePullSummary": "agent_runtime.realm_kit.persona_instance_contract",
+    "REFUSAL_CANONICAL_CHANNEL": "agent_runtime.realm_kit.persona_instance_contract",
+    "REFUSAL_INCOMPLETE": "agent_runtime.realm_kit.persona_instance_contract",
+    "REFUSAL_INVALID_INSTANCE_ID": "agent_runtime.realm_kit.persona_instance_contract",
+    "REFUSAL_STEERING_SHAPE": "agent_runtime.realm_kit.persona_instance_contract",
+    "REFUSAL_UNEXPECTED_KEY": "agent_runtime.realm_kit.persona_instance_contract",
+    "canonical_instance_body": "agent_runtime.realm_kit.persona_instance_contract",
+    "cleared_travel_value": "agent_runtime.realm_kit.persona_instance_contract",
+    "hash_spelled_body": "agent_runtime.realm_kit.persona_instance_contract",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

@@ -798,7 +798,7 @@ def test_a_local_row_that_will_not_decode_is_refused_never_minted_over(tmp_path)
 def test_the_pull_ack_carries_the_summary_under_the_contract_key():
     """The ONE contract seam the launcher pins to (plan §6)."""
 
-    from agent_runtime.realms import PersonaInstancePullSummary
+    from agent_runtime.realm_kit import PersonaInstancePullSummary
 
     shape = PersonaInstancePullSummary().as_dict()
     assert sorted(shape) == [
@@ -884,7 +884,7 @@ def test_the_projection_publishes_the_workspace_key_and_an_s1_reader_hashes_it_u
     import json
 
     from agent_runtime.realms import project_persona_instances
-    from agent_runtime.realms import PERSONA_INSTANCE_ALLOWED_KEYS
+    from agent_runtime.realm_kit import PERSONA_INSTANCE_ALLOWED_KEYS
 
     realm_id, ws = _realm_workspace()
     _write_remote(tmp_path, _body(workspace_id=ws, recall_shared_projects=True))

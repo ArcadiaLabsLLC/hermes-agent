@@ -42,8 +42,6 @@ def test_agent_files_offer_only_the_frames_the_caller_passes_down(tmp_path):
     frames = prompt_observability.load_latest_prompt_observability_contexts()
 
     reader = ArtifactReader(None, True)
-    roots = agents.agent_tree.context_project_roots
-    files = agents.agent_written_files(limit=10, reader=reader, project_roots=roots, context_frames=frames)
+    files = agents.agent_written_files(limit=10, reader=reader, context_frames=frames)
     assert str(soul) in [item.reference for item in files]
-    assert [row for row in agents.agent_written_files(limit=10, reader=reader, project_roots=roots)
-            if row.kind == "context_file"] == []
+    assert [row for row in agents.agent_written_files(limit=10, reader=reader) if row.kind == "context_file"] == []

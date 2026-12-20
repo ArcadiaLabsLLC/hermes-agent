@@ -14,7 +14,7 @@ from typing import Any
 from agent_runtime.vocabulary import canonical_json_sha256, yaml_io
 
 from agent_runtime.vocabulary import looks_like_persona_instance_id
-from agent_runtime.realms.sync.persona_instance_sync.contract import (
+from agent_runtime.realm_kit import (
     PERSONA_INSTANCE_ALLOWED_KEYS,
     hash_spelled_body,
     PROJECTION_KIND,

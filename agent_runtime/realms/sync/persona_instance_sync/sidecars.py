@@ -13,7 +13,7 @@ from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime.realms.sync.persona_instance_sync.contract import PROJECTION_RELATIVE_PATH
+from agent_runtime.realm_kit import PROJECTION_RELATIVE_PATH
 from agent_runtime.realms.sync.persona_instance_sync.projection import PersonaInstanceProjection, read_projection_document
 
 __layer__ = "stores"

@@ -1917,7 +1917,7 @@
     },
     {
       "id": "ir-h1-record-split-loses-a-field",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/contract.py",
+      "path": "agent_runtime/realm_kit/persona_instance_contract.py",
       "symbol": "PERSONA_INSTANCE_LOCAL_ONLY_KEYS",
       "operator": "reclassify-a-local-only-field-as-travelling",
       "find": "        \"current_chat_goal\",\n        \"current_task_id\",\n",

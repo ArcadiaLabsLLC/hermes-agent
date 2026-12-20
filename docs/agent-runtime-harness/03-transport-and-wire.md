@@ -1910,7 +1910,7 @@ media_type, size_bytes, encoding: "base64", data}`.
 `image` (a chat's declared picture), `diff` (a patch call's diff artifact in the live
 `patch_diffs` directory, the path its trace row names) or `context_file` (SOUL.md, AGENTS.md or
 `.skills_prompt_snapshot.json`, as the newest prompt-context frames list them loaded), enumerated by
-`agent_runtime/agents/profiles/agent_file_handles.py`, so a device driving this engine from elsewhere opens what the
+`agent_runtime/agents/identity/agent_file_handles.py`, so a device driving this engine from elsewhere opens what the
 trace and the Context Inspector show by path. `config.yaml` is never a row (it can hold inline
 secrets; never served, owner 2026-11-22), nor are the memory files. An agent's safe settings reach a
 device instead as the `settings` block of `runtime.persona.instance.detail` (read tier, owner

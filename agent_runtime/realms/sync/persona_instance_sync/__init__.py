@@ -48,13 +48,13 @@ the hash and the admission grammar are unit-testable without a store.
 
 Where the projection is PUBLISHED and how it is merged on pull live in
 ``realm_sync`` (the publish scan) and ``persona_instance_pull`` semantics inside
-``realm_sync.apply_persona_instance_pull`` — this module owns only the contract.
+``realm_sync.apply_persona_instance_pull``. The contract (the three key sets, the document constants,
+the refusal codes and the typed pull accounting) is the realm-kit noun ``persona_instance_contract``, read here and by
+the agents' replica writer.
 
 The package map (rule 16), lowest layer first — no module imports one above it
 (W0-G6):
 
-- ``contract``: (models) the three key sets that say which persona-instance fields travel, are re-derived or stay
-  local, plus the document constants, refusal codes and typed pull accounting.
 - ``projection``: (policy) builds the portable persona-instance projection and its definition hash for publish, and
   admits or refuses each projected instance on pull.
 - ``sidecars``: (stores) the never-synced files beside the projection: the baseline, the dropped-steering ledger and
@@ -63,14 +63,14 @@ The package map (rule 16), lowest layer first — no module imports one above it
 
 Entry points: the pull (``realm_sync/pull.py``) → ``pull`` → ``sidecars`` and
 ``projection``; the publish (``realm_sync/persona_artifacts.py``) →
-``projection.project_persona_instances`` → ``contract``; the baseline update
+``projection.project_persona_instances`` → the realm-kit contract; the baseline update
 after publish (``realm_sync/publish.py``) → ``sidecars`` → ``projection``; the
 drift/revert readers → ``sidecars`` / ``projection``.
 """
 
 from __future__ import annotations
 
-from agent_runtime.realms.sync.persona_instance_sync.contract import (  # the contract names
+from agent_runtime.realm_kit import (
     PERSONA_INSTANCE_ALLOWED_KEYS,
     PERSONA_INSTANCE_DERIVED_KEYS,
     PERSONA_INSTANCE_LOCAL_ONLY_KEYS,

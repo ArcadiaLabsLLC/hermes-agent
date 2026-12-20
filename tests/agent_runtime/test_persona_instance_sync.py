@@ -22,7 +22,27 @@ import pytest
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.realms import PERSONA_INSTANCE_ALLOWED_KEYS, PERSONA_INSTANCE_DERIVED_KEYS, PERSONA_INSTANCE_LOCAL_ONLY_KEYS, PERSONA_INSTANCE_NEVER_TRAVELS_KEYS, PERSONA_INSTANCE_TRAVEL_FIELDS, REFUSAL_CANONICAL_CHANNEL, REFUSAL_INCOMPLETE, REFUSAL_INVALID_INSTANCE_ID, REFUSAL_STEERING_SHAPE, REFUSAL_UNEXPECTED_KEY, cleared_travel_value, persona_instance_def_hash, project_persona_instance, project_persona_instances, read_projection_document, refuse_persona_instance, valid_persona_instance_id
+from agent_runtime.realm_kit import (
+    PERSONA_INSTANCE_ALLOWED_KEYS,
+    PERSONA_INSTANCE_DERIVED_KEYS,
+    PERSONA_INSTANCE_LOCAL_ONLY_KEYS,
+    PERSONA_INSTANCE_NEVER_TRAVELS_KEYS,
+    PERSONA_INSTANCE_TRAVEL_FIELDS,
+    REFUSAL_CANONICAL_CHANNEL,
+    REFUSAL_INCOMPLETE,
+    REFUSAL_INVALID_INSTANCE_ID,
+    REFUSAL_STEERING_SHAPE,
+    REFUSAL_UNEXPECTED_KEY,
+    cleared_travel_value,
+)
+from agent_runtime.realms import (
+    persona_instance_def_hash,
+    project_persona_instance,
+    project_persona_instances,
+    read_projection_document,
+    refuse_persona_instance,
+    valid_persona_instance_id,
+)
 from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.vocabulary import WorkerSessionState
 
@@ -78,7 +98,7 @@ def test_every_persona_instance_field_is_classified():
     assert unclassified == set(), (
         f"unclassified PersonaInstance field(s): {sorted(unclassified)} — decide "
         "whether each travels, is re-derived on mint, or is local-only, and add "
-        "it to the matching set in agent_runtime/realms/sync/persona_instance_sync/contract.py"
+        "it to the matching set in agent_runtime/realm_kit/persona_instance_contract.py"
     )
 
     invented = (

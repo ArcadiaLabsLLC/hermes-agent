@@ -1,6 +1,7 @@
 """The persona-instance sync contract: the three key sets, the projection constants, the refusal codes, the pull summary.
 
-Map: ``agent_runtime/realms/sync/persona_instance_sync/__init__.py``.
+A realm noun: the realms' persona-instance family projects and pulls by it, and the agents' replica writer reads which
+fields travel and what a cleared field becomes. Map: ``agent_runtime/realm_kit/__init__.py``.
 """
 
 from __future__ import annotations

@@ -17,7 +17,7 @@ from agent_runtime.vocabulary import (
     PullAction,
     classify_three_way_pull,
 )
-from agent_runtime.realms.sync.persona_instance_sync.contract import PROJECTION_RELATIVE_PATH, PersonaInstancePullSummary, canonical_instance_body
+from agent_runtime.realm_kit import PROJECTION_RELATIVE_PATH, PersonaInstancePullSummary, canonical_instance_body
 from agent_runtime.realms.sync.persona_instance_sync.projection import persona_instance_def_hash, project_persona_instance, refuse_persona_instance
 from agent_runtime.store import park_conflict_sidecar
 from agent_runtime.realms.sync.persona_instance_sync.sidecars import (
