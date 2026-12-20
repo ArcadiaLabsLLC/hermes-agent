@@ -430,12 +430,6 @@ sorts:
     why: One published door per fork plugin, the only fork names on the plugin surface; live callers, no copy.
     by: full sort; split out of mcp by w1127m-hmdoors-mcp (coordinator 2026-12-11)
   - paths:
-      - agent_runtime/doctor/__init__.py
-      - agent_runtime/doctor/census.py
-      - agent_runtime/doctor/doctor_extensions.py
-      - agent_runtime/doctor/model.py
-      - agent_runtime/doctor/probes.py
-      - agent_runtime/doctor/run.py
       - agent_runtime/console/drafts/__init__.py
       - agent_runtime/console/drafts/notifications.py
       - agent_runtime/console/drafts/plugin_llm.py
@@ -463,8 +457,8 @@ sorts:
       - agent_runtime/launcher_supervision/watchdog.py
       - agent_runtime/vocabulary/row_envelopes.py
     kind: good
-    why: Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live 
-      callers; one job each, no copy of upstream doctor or summaries.
+    why: Console runtime strip, suggestions, launcher supervision and app-function code with live 
+      callers; one job each, no copy of upstream summaries.
     by: full sort
   - paths:
       - tool/test_quality/README.md
@@ -863,7 +857,6 @@ sorts:
       - agent_runtime/install_roots/persona_profile.py
       - agent_runtime/install_roots/root_observability.py
       - agent_runtime/install_roots/run_provenance.py
-      - agent_runtime/install_roots/worktree_age.py
     kind: good
     why: "Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines."
     by: sort sweep (w1127m-hmsort1)
@@ -2520,7 +2513,6 @@ sorts:
       - hermes_cli/harness_parts/board.py
       - hermes_cli/harness_parts/builds_commands.py
       - hermes_cli/harness_parts/chat_turn_argv.py
-      - hermes_cli/harness_parts/doctor_commands.py
       - hermes_cli/harness_parts/flow_commands.py
       - hermes_cli/harness_parts/gateway_commands/__init__.py
       - hermes_cli/harness_parts/gateway_commands/devices.py
@@ -2647,6 +2639,7 @@ sorts:
       - hermes_cli/fork_install/child_interpreter.py
       - agent_runtime/install_roots/install_switches.py
       - agent_runtime/vocabulary/flag_binding.py
+      - hermes_cli/fork_install/gateway_launcher_check.py
       - hermes_cli/fork_install/gateway_windows_launcher.py
       - hermes_cli/fork_install/gettext_find_memo.py
       - hermes_cli/fork_install/install_method.py

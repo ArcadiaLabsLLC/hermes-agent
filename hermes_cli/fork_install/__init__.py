@@ -44,6 +44,8 @@ Modules:
   bootstrap script.
 - ``gateway_windows_launcher``: Pins the named-profile Windows gateway wrapper and reads back the interpreter the
   installed launcher runs.
+- ``gateway_launcher_check``: The Windows gateway launcher check upstream's ``hermes doctor`` runs first: fails when the
+  launcher names an interpreter outside the Hermes environment.
 - ``windows_console``: Writes terminal escapes to stdout on Windows, where there is no ``/dev/tty``.
 - ``update_history``: Assesses a checkout's fork history and guards an update from rewriting a fork branch.
 - ``update_inventory_history``: Shows, in ``hermes update --plan``, how a fork checkout's cached ``origin/main``
@@ -74,6 +76,8 @@ import sys
 # follows this table).
 _EXPORTS: dict[str, str] = {
     "DEFAULT_EXTRAS": "default_extras",
+    "_check_gateway_launcher_interpreter": "gateway_launcher_check",
+    "check_gateway_launcher": "gateway_launcher_check",
     "GatewayWrapperNotPinned": "gateway_windows_launcher",
     "add_postinstall_arguments": "postinstall_flags",
     "apply_cli_namespace": "namespace_bootstrap",

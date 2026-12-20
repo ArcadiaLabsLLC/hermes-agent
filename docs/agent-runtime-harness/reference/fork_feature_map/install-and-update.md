@@ -8,7 +8,7 @@ What the hermes command does before it runs a command: boot clock, bytecode swee
 
 - **hermes-install** (Installing Hermes): Installs Hermes on this machine: the postinstall step, its paths, the Windows environment, launchers, default extras.
 - **hermes-update** (Checking an update): Checks an update is safe, then says what restarted.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 38 / 4,348; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 39 / 4,412; not sorted yet 0 / 0.
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes postinstall`: hermes-connection.runtime-setup
@@ -19,7 +19,7 @@ Extraction: done (`RT-PKG-THE-INSTALL-FILES-HELD-AT-THEIR-UPSTREAM-PR-PATHS-MOVE
 
 - Waits on: install-roots, messaging, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli, serve-process.
-- Uses (links): install-roots (42), upstream-doors (7), store (5), vocabulary (2), messaging (1).
+- Uses (links): install-roots (42), upstream-doors (8), store (5), messaging (3), vocabulary (2).
 - Used by (links): harness-cli (6), serve-process (3).
 
 ### Upward edges it owns
@@ -32,7 +32,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `hermes_cli/fork_install/__init__.py` |  |  | 169 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> (module, attribute) table as __all__, no behaviour. | harness-cli, plugin-doors, serve-process, upstream | hermes_bootstrap.py (1), hermes_cli/ (17), hermes_constants.py (1), hermes_logging.py (1), pm/ (5) |
+| `hermes_cli/fork_install/__init__.py` |  |  | 173 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> (module, attribute) table as __all__, no behaviour. | harness-cli, plugin-doors, serve-process, upstream | hermes_bootstrap.py (1), hermes_cli/ (18), hermes_constants.py (1), hermes_logging.py (1), pm/ (5) |
 | `hermes_cli/fork_install/base_profile_config.py` | the base profile settings provisioned by harness init. | hermes-install | 37 | good | move whole | Harness init uses the profile and config writers. Source update uses Hermes admission, checkout recovery and completion. |  |  |
 | `hermes_cli/fork_install/boot_clock.py` | monotonic anchors that split the CLI's import tax into named boot segments. |  | 211 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. |  |  |
 | `hermes_cli/fork_install/borrowed_home.py` | Finds the owner's committed environment when a checkout's launcher runs under a borrowed home with no install state of its own. |  | 85 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. | upstream | pm/ (1) |
@@ -42,6 +42,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `hermes_cli/fork_install/dependency_borrow.py` | Lets a data root borrow another root's dependency environment read-only, and refuses syncs while borrowing. |  | 192 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. |  |  |
 | `hermes_cli/fork_install/desktop_secure_store.py` | the bundled desktop's process-start bind of the OS secure store and the move of old plaintext sign-ins into it. |  | 155 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. |  |  |
 | `hermes_cli/fork_install/downstream_cli.py` | The ``hermes postinstall`` handler: provisions Git Bash and extras through the package manager. | hermes-install | 141 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. |  |  |
+| `hermes_cli/fork_install/gateway_launcher_check.py` | The Windows gateway launcher check upstream's ``hermes doctor`` runs first: fails when the launcher names an interpreter outside the Hermes environment. | hermes-install | 60 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. |  |  |
 | `hermes_cli/fork_install/gateway_windows_launcher.py` | Pins the named-profile Windows gateway wrapper and reads back the interpreter the installed launcher runs. | hermes-install | 112 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. |  |  |
 | `hermes_cli/fork_install/gettext_find_memo.py` | ``gettext.find`` answers remembered for one CLI process. |  | 60 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. |  |  |
 | `hermes_cli/fork_install/install_method.py` | Stamps how this install was made, for downstream postinstall. | hermes-install | 36 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. |  |  |

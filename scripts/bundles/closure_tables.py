@@ -96,7 +96,6 @@ FACADE_TABLES = {
     "agent_runtime.running_work": "_LAZY_EXPORTS",
     "agent_runtime.work": "_LAZY_EXPORTS",
     "agent_runtime.messaging": "_LAZY_EXPORTS",
-    "agent_runtime.doctor": "_LAZY_EXPORTS",
     "hermes_cli.cloud_agents": "_SURFACE",
     "tools.builtin.files": "_LAZY_EXPORTS",
     "tools.mcp": "_EXPORTS",

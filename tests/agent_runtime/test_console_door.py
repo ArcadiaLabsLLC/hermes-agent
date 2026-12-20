@@ -37,8 +37,7 @@ def test_the_door_loads_none_of_its_modules_until_a_name_is_read():
 
 def test_every_name_the_door_serves_is_defined_in_a_console_module():
     """Another feature's name read through the console door hides where it lives. Killing mutation: serve
-    ``DEFAULT_WORKTREE_MIN_AGE_SECONDS`` (install_roots', re-imported by ``doctor/model.py``) from the door
-    again -> its row's module only imports it, red."""
+    another feature's name from the door -> its row's module only imports it, red."""
     for name, target in console._LAZY_EXPORTS.items():
         module_name, _, attr = target.partition(":")
         assert module_name.startswith("agent_runtime.console."), (name, module_name)

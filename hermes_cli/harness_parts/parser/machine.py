@@ -1,4 +1,4 @@
-"""The machine-level families: init, roots, gateway, the status/health/doctor reads, work and serve.
+"""The machine-level families: init, roots, gateway, the status/health reads, work and serve.
 
 One ``add_<family>(subs)`` per ``hermes harness`` family, in the order the
 contract fixture lists them; ``parser.PARSER_FAMILIES`` is the only reader.
@@ -9,11 +9,9 @@ from __future__ import annotations
 import argparse
 
 from .common_args import _add_stage42_global_args
-from agent_runtime.install_roots import DEFAULT_WORKTREE_MIN_AGE_SECONDS
 from agent_runtime.providers import DEFAULT_USAGE_TIMEOUT
 from .lazy import lazy_module
 
-doctor_commands = lazy_module("hermes_cli.harness_parts.doctor_commands")
 gateway_commands = lazy_module("hermes_cli.harness_parts.gateway_commands")
 gateway_identity_commands = lazy_module("hermes_cli.harness_parts.gateway_identity_commands")
 init_commands = lazy_module("hermes_cli.harness_parts.init_commands")
@@ -33,7 +31,6 @@ __all__ = [
     "add_builds",
     "add_config",
     "add_contracts",
-    "add_doctor",
     "add_gateway",
     "add_health",
     "add_init",
@@ -349,20 +346,6 @@ def add_usage(subs) -> None:
         help="Overall wall-clock bound (seconds) for the concurrent lane fetches",
     )
     usage.set_defaults(func=usage_commands._cmd_usage)
-
-
-def add_doctor(subs) -> None:
-    """``hermes harness doctor``."""
-    doctor = subs.add_parser("doctor", help="Show Harness runtime diagnostics: orphan worktrees, snapshot ids, event-log health, model authority, persona/profile binding")
-    doctor.add_argument("--json", action="store_true")
-    doctor.add_argument("--fix", action="store_true", help="Capture-then-reap the orphan worktrees the scan reports")
-    doctor.add_argument("--dry-run", action="store_true", help="Preview --fix repairs without mutating runtime state")
-    doctor.add_argument("--yes", "-y", action="store_true", help="Confirm --fix repairs")
-    doctor.add_argument("--worktree-min-age-seconds", type=int, default=DEFAULT_WORKTREE_MIN_AGE_SECONDS)
-    # The six stale-threshold / --compact-events knobs were removed: they fed
-    # task, run, worker and incident sweeps that died with the mission lane, so
-    # the CLI accepted them and silently ignored them.
-    doctor.set_defaults(func=doctor_commands._cmd_doctor)
 
 
 def add_health(subs) -> None:

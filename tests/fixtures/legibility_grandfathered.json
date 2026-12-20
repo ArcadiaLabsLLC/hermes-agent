@@ -361,11 +361,6 @@
    "unit": "agent_runtime/workspace_admin/workspace_manage.py|remove_workspace"
   },
   {
-   "depth": 3,
-   "lines": 133,
-   "unit": "hermes_cli/harness_parts/doctor_commands.py|_cmd_doctor"
-  },
-  {
    "depth": 1,
    "lines": 118,
    "unit": "hermes_cli/harness_parts/gateway_commands/devices.py|cmd_gateway_pair"

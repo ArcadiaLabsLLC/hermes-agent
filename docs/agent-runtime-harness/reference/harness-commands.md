@@ -162,7 +162,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness status](#hermes-harness-status)
 - [hermes harness providers](#hermes-harness-providers)
 - [hermes harness usage](#hermes-harness-usage)
-- [hermes harness doctor](#hermes-harness-doctor)
 - [hermes harness health](#hermes-harness-health)
 - [hermes harness verify](#hermes-harness-verify)
 - [hermes harness config](#hermes-harness-config)
@@ -222,10 +221,10 @@ before changing state. Alias paths share the canonical command's flags.
 
 ```text
 usage: hermes harness [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color] [--fields FIELDS]
-                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters} ...
+                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters} ...
 
 positional arguments:
-  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters}
+  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters}
     execution-identity  Identify this Hermes installation without starting a service
     auth                Connect a provider without a terminal prompt
     init                Initialize the harness store
@@ -253,8 +252,6 @@ positional arguments:
     status              Show harness status
     providers           List credential pools with typed auth health (machine-readable via --json)
     usage               Per-provider account usage/limit windows (machine-readable via --json)
-    doctor              Show Harness runtime diagnostics: orphan worktrees, snapshot ids, event-log
-                        health, model authority, persona/profile binding
     health              Check Harness runtime/provider dependencies are reachable and configured
     verify              Run runtime smoke verification: read-only harness CLI commands plus the
                         focused store/snapshot/status test modules
@@ -3356,21 +3353,6 @@ options:
   --json
   --provider PROVIDER  Restrict to a single provider lane (still emits the full envelope)
   --timeout TIMEOUT    Overall wall-clock bound (seconds) for the concurrent lane fetches
-```
-
-## hermes harness doctor
-
-```text
-usage: hermes harness doctor [-h] [--json] [--fix] [--dry-run] [--yes]
-                             [--worktree-min-age-seconds WORKTREE_MIN_AGE_SECONDS]
-
-options:
-  -h, --help            show this help message and exit
-  --json
-  --fix                 Capture-then-reap the orphan worktrees the scan reports
-  --dry-run             Preview --fix repairs without mutating runtime state
-  --yes, -y             Confirm --fix repairs
-  --worktree-min-age-seconds WORKTREE_MIN_AGE_SECONDS
 ```
 
 ## hermes harness health

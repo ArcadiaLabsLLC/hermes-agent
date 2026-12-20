@@ -204,7 +204,6 @@ HARNESS_NAMESPACE = (
     "agent_runtime.agents.characters.verbs.commands",
     "agent_runtime.agents.characters.verbs.payloads",
     "agent_runtime.agents.characters.verbs.steps",
-    "hermes_cli.harness_parts.doctor_commands",
     "hermes_cli.harness_parts.gateway_identity_commands",
     "hermes_cli.harness_parts.init_commands",
     "hermes_cli.harness_parts.parser",
@@ -3438,27 +3437,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "_sweep_stale_snapshot_tmp_files",
         "_STALE_SNAPSHOT_TMP_AGE_SECONDS",
         scope=("agent_runtime.snapshot",),
-    ),
-    *rows(
-        # ``s75`` and not ``hh12``: every wave in this table is ``sNN`` and the
-        # integrity test asserts it. The plan stage this cut belongs to (H-H12)
-        # is named in the reason, which is where a row's provenance lives.
-        "s75",
-        "HEAD",
-        Form.ATTR,
-        "the desk-litter classifier's id-SPELLING reader, replaced by the "
-        "store's own record of what an item was minted as "
-        "(OfficeItem.minted_kind). It parsed three launcher minting "
-        "conventions that nothing enforces, so a launcher rename would have "
-        "silently reclassified every mis-kinded agent as a widowed desk — a "
-        "POSITIVE claim resting on a spelling, which this repo's gate rule "
-        "forbids. Production may not re-grow a reader that decides an item's "
-        "kind from its id",
-        "_office_item_id_shape",
-        "ITEM_ID_SHAPE_AGENT",
-        "ITEM_ID_SHAPE_DESK",
-        "ITEM_ID_SHAPE_UNKNOWN",
-        scope=("agent_runtime.doctor",),
     ),
     *rows(
         # ``s76`` and not ``ax2``: the sNN spelling is the table's, and the plan

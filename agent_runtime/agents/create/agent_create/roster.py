@@ -186,7 +186,7 @@ def require_known_persona(
             "reason": PERSONA_ROSTER_UNAVAILABLE_REASON,
             "persona_id": persona_id,
             "next_expected": (
-                "run `harness doctor` to find why the agent roster cannot be "
+                "check the agents store for why the agent roster cannot be "
                 "read, then re-run — the persona id is not the problem"
             ),
         }

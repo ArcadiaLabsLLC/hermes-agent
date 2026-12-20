@@ -938,16 +938,6 @@
     "runtime.operator.conversation.suggestions"
    ]
   },
-  "doctor": {
-   "package": "agent_runtime",
-   "module": "agent_runtime.doctor",
-   "door": "agent_runtime/doctor/__init__.py",
-   "calls": [],
-   "commands": [
-    "harness doctor"
-   ],
-   "pushes": []
-  },
   "launcher-supervision": {
    "package": "agent_runtime",
    "module": "agent_runtime.launcher_supervision",
