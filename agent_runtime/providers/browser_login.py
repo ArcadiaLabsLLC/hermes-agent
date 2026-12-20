@@ -102,6 +102,9 @@ def _paste_refusal(line: str, expected_state: str) -> str | None:
     return None if (parts[1] if len(parts) > 1 else "") == expected_state else "code_mismatch"
 
 
+# Deferred FH-UPSTREAM-PR-ANTHROPIC-OAUTH-LOGIN-TAKES-LINK-AND-CODE-CALLBACKS: once upstream's Anthropic sign-in takes
+# open_browser / on_verification like Codex, xAI and MiniMax, this link catching and the print/input routing it needs
+# can be deleted.
 class _AnthropicTerminal:
     """One Anthropic sign-in's terminal: the link it shows goes to ``verify`` once, the pasted line comes from the
     sign-in's reader (the command's stdin, or the serve's in-process queue ``runtime.provider.signin.complete``
@@ -350,6 +353,8 @@ def quiet_current_thread() -> Iterator[None]:
 SIGN_IN_BROWSER = "hermes-sign-in"
 
 
+# Hands Anthropic's link to its sign-in until FH-UPSTREAM-PR-ANTHROPIC-OAUTH-LOGIN-TAKES-LINK-AND-CODE-CALLBACKS lands
+# (upstream's Anthropic sign-in taking open_browser / on_verification); the no-launch policy itself stays.
 class _SignInBrowser(webbrowser.BaseBrowser):
     """The process's preferred browser: launches nothing; inside a sign-in it hands the URL to that sign-in."""
 

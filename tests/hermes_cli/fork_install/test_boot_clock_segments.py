@@ -35,9 +35,18 @@ def _clean_anchors():
     _boot_clock.reset_for_tests()
 
 
+_PER_CALL = {"MAIN_ENTERED": "entered", "BYTECODE_SWEEP_MS": "bytecode_sweep_ms", "HARNESS_PARSER_MS": "harness_parser_ms"}
+
+
 def _anchor(monkeypatch, **values) -> None:
+    """Import marks onto the module, per-call marks onto one boot."""
+    boot = _boot_clock._Boot(None)
     for name, value in values.items():
-        monkeypatch.setattr(_boot_clock, name, value, raising=True)
+        if name in _PER_CALL:
+            setattr(boot, _PER_CALL[name], value)
+        else:
+            monkeypatch.setattr(_boot_clock, name, value, raising=True)
+    monkeypatch.setattr(_boot_clock, "_BOOT", boot)
 
 
 # ---------------------------------------------------------------------------
@@ -198,6 +207,7 @@ def test_the_bytecode_sweep_duration_is_reported_verbatim(recorded):
     must still be distinguishable from "nobody measured".
     """
 
+    _boot_clock.mark_main_entered()
     _boot_clock.record_bytecode_sweep_ms(recorded)
 
     segments = _boot_clock.import_tax_segments(
@@ -205,19 +215,6 @@ def test_the_bytecode_sweep_duration_is_reported_verbatim(recorded):
     )
 
     assert segments["bytecode_sweep_ms"] == recorded
-
-
-def test_a_second_sweep_accumulates_rather_than_replacing():
-    """Two sweeps in one process cost the sum, the same rule ``phases()`` keeps."""
-
-    _boot_clock.record_bytecode_sweep_ms(120)
-    _boot_clock.record_bytecode_sweep_ms(30)
-
-    segments = _boot_clock.import_tax_segments(
-        process_start=None, dispatch_reached=None
-    )
-
-    assert segments["bytecode_sweep_ms"] == 150
 
 
 def test_the_harness_parser_duration_is_reported_and_is_not_the_sweep():
@@ -228,6 +225,7 @@ def test_the_harness_parser_duration_is_reported_and_is_not_the_sweep():
     values — a single shared global cannot report 2200 and 40 at once.
     """
 
+    _boot_clock.mark_main_entered()
     _boot_clock.record_harness_parser_ms(2200)
     _boot_clock.record_bytecode_sweep_ms(40)
 
@@ -244,17 +242,41 @@ def test_the_harness_parser_duration_is_reported_and_is_not_the_sweep():
 # ---------------------------------------------------------------------------
 
 
-def test_an_anchor_is_written_once_so_a_module_reload_cannot_move_it():
-    """``hermes update`` reloads runtime modules in-process; a reload must not
-    re-anchor a boot that happened minutes earlier."""
+@pytest.mark.parametrize("write", [
+    lambda: _boot_clock.mark_main_import_started(),
+    lambda: _boot_clock.mark_main_import_completed(),
+    lambda: _boot_clock.record_bytecode_sweep_ms(120),
+    lambda: _boot_clock.record_harness_parser_ms(2200),
+])
+def test_a_boot_mark_is_written_once(write):
+    """Owner 2026-12-20: each mark is write-once in its lifetime. The import marks once per process, the per-call
+    marks once per boot: a second write raises and the first value stands, and readers see it read-only. A new
+    boot (the next ``main()``) starts its per-call marks afresh.
 
-    _boot_clock.mark_main_import_started()
-    first = _boot_clock.MAIN_IMPORT_STARTED
-    assert first is not None
+    Killing mutation: drop the per-boot guard in ``_Boot.record`` -> a second write in one boot passes, red.
+    """
 
-    _boot_clock.mark_main_import_started()
+    _boot_clock.mark_main_entered()
+    write()
+    first = dict(_boot_clock.boot_marks())
+    with pytest.raises(_boot_clock.BootMarkAlreadyRecorded):
+        write()
+    assert dict(_boot_clock.boot_marks()) == first
+    with pytest.raises(TypeError):
+        _boot_clock.boot_marks()["MAIN_ENTERED"] = 0.0
 
-    assert _boot_clock.MAIN_IMPORT_STARTED == first
+
+def test_each_main_call_opens_its_own_boot():
+    """A process that calls ``main()`` twice reports the second call's timings, never the first's.
+
+    Killing mutation: keep the previous boot in ``mark_main_entered`` -> the second call's sweep write raises, red.
+    """
+
+    _boot_clock.mark_main_entered()
+    _boot_clock.record_bytecode_sweep_ms(500)
+    _boot_clock.mark_main_entered()
+    _boot_clock.record_bytecode_sweep_ms(7)
+    assert _boot_clock.boot_marks()["BYTECODE_SWEEP_MS"] == 7
 
 
 def test_the_real_process_sets_all_three_module_anchors():
@@ -282,7 +304,7 @@ def test_the_real_process_sets_all_three_module_anchors():
 
     assert _boot_clock.MAIN_IMPORT_STARTED is not None
     assert _boot_clock.MAIN_IMPORT_COMPLETED is not None
-    assert _boot_clock.MAIN_ENTERED is None
+    assert _boot_clock.boot_marks()["MAIN_ENTERED"] is None
     # main.py's `_boot_clock` is the feature's door; what it marks must be THIS
     # module's anchors, not a copy's — a separate instance would make every
     # anchor main.py writes invisible here and to the serve child's frame.

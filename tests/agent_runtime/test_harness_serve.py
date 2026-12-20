@@ -757,9 +757,10 @@ def test_booting_frame_carries_the_named_segments_of_the_interpreter_stamp(monke
     process_start = now - 30.0
     monkeypatch.setattr(_boot_clock, "MAIN_IMPORT_STARTED", process_start + 2.5)
     monkeypatch.setattr(_boot_clock, "MAIN_IMPORT_COMPLETED", process_start + 6.0)
-    monkeypatch.setattr(_boot_clock, "MAIN_ENTERED", process_start + 6.125)
-    monkeypatch.setattr(_boot_clock, "BYTECODE_SWEEP_MS", 913)
-    monkeypatch.setattr(_boot_clock, "HARNESS_PARSER_MS", 2211)
+    boot = _boot_clock._Boot(process_start + 6.125)
+    boot.record("bytecode_sweep_ms", 913)
+    boot.record("harness_parser_ms", 2211)
+    monkeypatch.setattr(_boot_clock, "_BOOT", boot)
 
     timeline = BootTimeline(process_start_monotonic=process_start)
     dispatch_reached = timeline.started_monotonic
@@ -799,9 +800,7 @@ def test_an_unmeasured_segment_is_absent_from_the_booting_frame(monkeypatch):
 
     monkeypatch.setattr(_boot_clock, "MAIN_IMPORT_STARTED", None)
     monkeypatch.setattr(_boot_clock, "MAIN_IMPORT_COMPLETED", None)
-    monkeypatch.setattr(_boot_clock, "MAIN_ENTERED", None)
-    monkeypatch.setattr(_boot_clock, "BYTECODE_SWEEP_MS", None)
-    monkeypatch.setattr(_boot_clock, "HARNESS_PARSER_MS", None)
+    monkeypatch.setattr(_boot_clock, "_BOOT", None)
 
     timeline = BootTimeline(process_start_monotonic=time.monotonic() - 1.0)
     frames = _run([SHUTDOWN], dispatch=lambda argv: 0, boot_timeline=timeline)

@@ -38,11 +38,28 @@ a reader cannot tell it from a genuinely instant phase.
 Nothing here is authority. Every value is additive observability, and every
 writer below is written so that failing to write costs a missing key and
 nothing else.
+
+**Each mark is write-once, by its real lifetime** (owner 2026-12-20, row
+``RT-PKG-THE-COMMAND-LINES-BOOT-CLOCK-AND-SERVE-ENTRY-KEEP-NO-LOOSE-GLOBALS``). They stay
+process-wide because the start-up records them before anything could own them, so how
+they change is guarded instead:
+
+* the two import marks (``MAIN_IMPORT_STARTED``, ``MAIN_IMPORT_COMPLETED``, written at
+  ``main.py``'s module scope) are write-once per process: a second write raises
+  :class:`BootMarkAlreadyRecorded`;
+* the per-call marks (``MAIN_ENTERED``, ``BYTECODE_SWEEP_MS``, ``HARNESS_PARSER_MS``, all
+  written inside ``main()``) belong to the boot ``main()`` starts:
+  :func:`mark_main_entered` opens a new :class:`_Boot`, and each of its marks is write-once
+  within it. A process that calls ``main()`` twice reports the second call's timings, never
+  the first's. A per-call mark written while no boot is open is not recorded.
+
+Readers take :func:`boot_marks`, a read-only view of the import marks and the current boot.
 """
 
 from __future__ import annotations
 
 import time
+from types import MappingProxyType
 
 #: ``time.monotonic()`` at ``hermes_cli/main.py``'s first statement.
 MAIN_IMPORT_STARTED: float | None = None
@@ -50,63 +67,88 @@ MAIN_IMPORT_STARTED: float | None = None
 #: ``time.monotonic()`` at the end of ``hermes_cli/main.py``'s module scope.
 MAIN_IMPORT_COMPLETED: float | None = None
 
-#: ``time.monotonic()`` at the first statement of ``hermes_cli.main.main()``.
-MAIN_ENTERED: float | None = None
 
-#: Wall milliseconds spent in ``_sweep_stale_bytecode_if_checkout_changed``.
-BYTECODE_SWEEP_MS: int | None = None
+class _Boot:
+    """One ``main()`` call's marks, each written once: ``entered`` (``time.monotonic()`` at ``main()``'s first
+    statement), ``bytecode_sweep_ms`` (wall ms in ``_sweep_stale_bytecode_if_checkout_changed``) and
+    ``harness_parser_ms`` (wall ms importing ``hermes_cli.harness_parts.entry`` and registering its parser)."""
 
-#: Wall milliseconds spent importing ``hermes_cli.harness_parts.entry`` and registering its
-#: parser (``main.py``'s harness-parser block).
-HARNESS_PARSER_MS: int | None = None
+    __slots__ = ("entered", "bytecode_sweep_ms", "harness_parser_ms")
+
+    def __init__(self, entered: float) -> None:
+        self.entered = entered
+        self.bytecode_sweep_ms: int | None = None
+        self.harness_parser_ms: int | None = None
+
+    def record(self, field: str, elapsed_ms: int) -> None:
+        # MUTATION: drop this guard and test_a_boot_mark_is_written_once reddens (a second write in one boot passes).
+        if getattr(self, field) is not None:
+            raise BootMarkAlreadyRecorded(f"boot mark {field} is write-once within a boot and was already recorded")
+        setattr(self, field, int(max(0, elapsed_ms)))
+
+
+#: The boot the latest ``main()`` call opened; ``None`` before any.
+_BOOT: _Boot | None = None
+
+
+class BootMarkAlreadyRecorded(RuntimeError):
+    """A boot mark was written a second time in its lifetime (the process for an import mark, the boot for a
+    per-call one); the first value stands."""
 
 
 def mark_main_import_started() -> None:
-    """Anchor ``main.py``'s module import. First write wins.
-
-    First-write-wins rather than last: ``hermes update`` reloads a set of
-    runtime modules in-process, and a reload must not re-anchor a boot that
-    happened minutes ago to the moment of the reload.
-    """
+    """Anchor ``main.py``'s module import. Write-once per process."""
 
     global MAIN_IMPORT_STARTED
-    if MAIN_IMPORT_STARTED is None:
-        MAIN_IMPORT_STARTED = time.monotonic()
+    if MAIN_IMPORT_STARTED is not None:
+        raise BootMarkAlreadyRecorded("boot mark MAIN_IMPORT_STARTED is write-once per process")
+    MAIN_IMPORT_STARTED = time.monotonic()
 
 
 def mark_main_import_completed() -> None:
-    """Anchor the end of ``main.py``'s module scope. First write wins."""
+    """Anchor the end of ``main.py``'s module scope. Write-once per process."""
 
     global MAIN_IMPORT_COMPLETED
-    if MAIN_IMPORT_COMPLETED is None:
-        MAIN_IMPORT_COMPLETED = time.monotonic()
+    if MAIN_IMPORT_COMPLETED is not None:
+        raise BootMarkAlreadyRecorded("boot mark MAIN_IMPORT_COMPLETED is write-once per process")
+    MAIN_IMPORT_COMPLETED = time.monotonic()
 
 
 def mark_main_entered() -> None:
-    """Anchor entry into ``main()``. First write wins."""
+    """Open the boot this ``main()`` call starts: its entry anchor, and fresh per-call marks."""
 
-    global MAIN_ENTERED
-    if MAIN_ENTERED is None:
-        MAIN_ENTERED = time.monotonic()
+    global _BOOT
+    # MUTATION: keep the previous boot when one is open and the double-main tests redden (their second main()
+    # writes the first boot's marks again).
+    _BOOT = _Boot(time.monotonic())
 
 
 def record_bytecode_sweep_ms(elapsed_ms: int) -> None:
-    """Record what the launch-time bytecode sweep cost.
+    """Record what this boot's launch-time bytecode sweep cost. Write-once within the boot."""
 
-    Accumulates rather than overwrites, for the same reason
-    ``BootTimeline.phases()`` does: a process that somehow sweeps twice should
-    report the whole cost of sweeping, not the cheaper of the two attempts.
-    """
-
-    global BYTECODE_SWEEP_MS
-    BYTECODE_SWEEP_MS = int(max(0, elapsed_ms)) + int(BYTECODE_SWEEP_MS or 0)
+    if _BOOT is not None:
+        _BOOT.record("bytecode_sweep_ms", elapsed_ms)
 
 
 def record_harness_parser_ms(elapsed_ms: int) -> None:
-    """Record what importing ``hermes_cli.harness_parts.entry`` + parser registration cost."""
+    """Record what this boot's ``hermes_cli.harness_parts.entry`` import + parser registration cost. Write-once
+    within the boot."""
 
-    global HARNESS_PARSER_MS
-    HARNESS_PARSER_MS = int(max(0, elapsed_ms)) + int(HARNESS_PARSER_MS or 0)
+    if _BOOT is not None:
+        _BOOT.record("harness_parser_ms", elapsed_ms)
+
+
+def boot_marks() -> MappingProxyType:
+    """The import marks and the current boot's marks, read-only (``None`` = not measured)."""
+
+    boot = _BOOT
+    return MappingProxyType({
+        "MAIN_IMPORT_STARTED": MAIN_IMPORT_STARTED,
+        "MAIN_IMPORT_COMPLETED": MAIN_IMPORT_COMPLETED,
+        "MAIN_ENTERED": boot.entered if boot is not None else None,
+        "BYTECODE_SWEEP_MS": boot.bytecode_sweep_ms if boot is not None else None,
+        "HARNESS_PARSER_MS": boot.harness_parser_ms if boot is not None else None,
+    })
 
 
 def import_tax_segments(
@@ -138,30 +180,29 @@ def import_tax_segments(
     import calls for a different fix than the reverse.
     """
 
+    marks = boot_marks()
+    started, completed, entered = marks["MAIN_IMPORT_STARTED"], marks["MAIN_IMPORT_COMPLETED"], marks["MAIN_ENTERED"]
     segments: dict[str, int] = {}
-    if process_start is not None and MAIN_IMPORT_STARTED is not None:
-        segments["interpreter_boot_ms"] = _ms(MAIN_IMPORT_STARTED - process_start)
-    if MAIN_IMPORT_STARTED is not None and MAIN_IMPORT_COMPLETED is not None:
-        segments["main_import_ms"] = _ms(MAIN_IMPORT_COMPLETED - MAIN_IMPORT_STARTED)
-    if MAIN_ENTERED is not None and dispatch_reached is not None:
-        segments["dispatch_ms"] = _ms(dispatch_reached - MAIN_ENTERED)
-    if BYTECODE_SWEEP_MS is not None:
-        segments["bytecode_sweep_ms"] = int(BYTECODE_SWEEP_MS)
-    if HARNESS_PARSER_MS is not None:
-        segments["harness_parser_ms"] = int(HARNESS_PARSER_MS)
+    if process_start is not None and started is not None:
+        segments["interpreter_boot_ms"] = _ms(started - process_start)
+    if started is not None and completed is not None:
+        segments["main_import_ms"] = _ms(completed - started)
+    if entered is not None and dispatch_reached is not None:
+        segments["dispatch_ms"] = _ms(dispatch_reached - entered)
+    if marks["BYTECODE_SWEEP_MS"] is not None:
+        segments["bytecode_sweep_ms"] = int(marks["BYTECODE_SWEEP_MS"])
+    if marks["HARNESS_PARSER_MS"] is not None:
+        segments["harness_parser_ms"] = int(marks["HARNESS_PARSER_MS"])
     return segments
 
 
 def reset_for_tests() -> None:
-    """Clear every anchor. Tests only — production has one boot per process."""
+    """Clear the import marks and close the boot. Tests only — production imports ``main.py`` once per process."""
 
-    global MAIN_IMPORT_STARTED, MAIN_IMPORT_COMPLETED, MAIN_ENTERED
-    global BYTECODE_SWEEP_MS, HARNESS_PARSER_MS
+    global MAIN_IMPORT_STARTED, MAIN_IMPORT_COMPLETED, _BOOT
     MAIN_IMPORT_STARTED = None
     MAIN_IMPORT_COMPLETED = None
-    MAIN_ENTERED = None
-    BYTECODE_SWEEP_MS = None
-    HARNESS_PARSER_MS = None
+    _BOOT = None
 
 
 def _ms(seconds: float) -> int:

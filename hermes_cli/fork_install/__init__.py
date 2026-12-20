@@ -98,6 +98,8 @@ _EXPORTS: dict[str, str] = {
     "flavor_python_downloads": "python_flavor",
     "guard_fork_history": "update_history",
     "has_fork_ancestry": "update_history",
+    "boot_marks": "boot_clock",
+    "BootMarkAlreadyRecorded": "boot_clock",
     "import_tax_segments": "boot_clock",
     "install_gettext_find_memo": "gettext_find_memo",
     "install_registry_write_fence": "registry_write_fence",

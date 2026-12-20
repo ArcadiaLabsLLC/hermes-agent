@@ -52,6 +52,7 @@ def repo(monkeypatch, tmp_path) -> Path:
     monkeypatch.setattr(hermes_main, "PROJECT_ROOT", root)
     monkeypatch.setattr(bytecode_sweep, "LOCK_WAIT_SECONDS", 0.2)
     boot_clock.reset_for_tests()
+    boot_clock.mark_main_entered()  # the sweep is timed into the boot main() opens
     yield root
     boot_clock.reset_for_tests()
 
@@ -106,7 +107,7 @@ def test_the_winner_sweeps_restamps_releases_and_times_itself(repo, purge, caplo
     assert _outcomes(caplog) == ["swept"]
     assert _stamped(repo) == NEW
     assert not _lock(repo).exists()
-    assert boot_clock.BYTECODE_SWEEP_MS is not None
+    assert boot_clock.boot_marks()["BYTECODE_SWEEP_MS"] is not None
 
 
 def test_an_unchanged_checkout_never_touches_the_lock_and_is_still_timed(repo, purge, caplog):
@@ -115,7 +116,7 @@ def test_an_unchanged_checkout_never_touches_the_lock_and_is_still_timed(repo, p
     _sweep(caplog)
     assert purge.calls == 0
     assert not (repo / bytecode_sweep.LOCK_DIR).exists()
-    assert boot_clock.BYTECODE_SWEEP_MS is not None
+    assert boot_clock.boot_marks()["BYTECODE_SWEEP_MS"] is not None
 
 
 def test_two_concurrent_entries_run_exactly_one_sweep(repo, monkeypatch, caplog):
