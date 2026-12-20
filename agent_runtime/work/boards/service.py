@@ -12,6 +12,10 @@ across every board it can see, answered as a view over the same owners (RT-GENER
 """
 from __future__ import annotations
 
+import functools
+from types import SimpleNamespace
+from typing import Any
+
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, TIER_CONSOLE, authority_refusal
 from agent_runtime.install_roots import read_install_identity
 from agent_runtime.install_roots import store_root
@@ -194,7 +198,8 @@ def _scoped_work_request(operation, params, caller, install, *, executor=None):
     from agent_runtime.work.boards.run_targets import current_runs
 
     principal = fingerprint([install, _actor(caller), params.get("client_scope"), params.get("conversation")])
-    params = {**params, "_principal": principal, "_actor": _actor(caller), "_runs": current_runs, "_executor": executor}
+    params = {**params, "_principal": principal, "_actor": _actor(caller), "_runs": current_runs,
+              "_turns": row_turns(executor)}
     kind = params.get("kind")
     view = _KIND_VIEWS.get((kind, operation))
     if view is not None:
@@ -294,3 +299,15 @@ def _agent_view(params, context, install):
 
 #: ``(kind, operation)`` pairs answered as a VIEW over every owner instead of one owner's board.
 _KIND_VIEWS = {(KIND_AGENT, "list"): _agent_view}
+
+
+def row_turns(executor: Any) -> Any:
+    """The row-turn functions (``work_store.engine``) bound to the serve's executor, handed to the board store
+    (which sits below them); None with no serve behind the call, and a claim then refuses ``door_unbound``."""
+
+    if executor is None:
+        return None
+    from agent_runtime.work.boards.work_store.engine import claimant, start_refusal, start_row_turn
+
+    return SimpleNamespace(claimant=claimant, refusal=functools.partial(start_refusal, executor),
+                           start=functools.partial(start_row_turn, executor))

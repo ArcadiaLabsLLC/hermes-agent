@@ -89,7 +89,7 @@ def start_refusal(executor: Executor, workspace_id: str, persona_instance_id: st
 
 
 def start_row_turn(executor: Executor, workspace_id: str, row: Row, writer: Any, *, persona: str,
-                   claim_request: str = "", goal_mode: GoalMode = GoalMode.NONE,
+                   claim_request: str = "", goal_mode: GoalMode | str = GoalMode.NONE,
                    origin: Mapping[str, Any] | None = None) -> Run:
     """Start a claimed row's turn: check it may start, render the row's brief, queue it on the agent's chat.
 
@@ -104,6 +104,7 @@ def start_row_turn(executor: Executor, workspace_id: str, row: Row, writer: Any,
     tail = _token(claim_request) if claim_request else os.urandom(4).hex()
     request_id = f"{_token(workspace_id)}:{_token(row.ref.slot)}:{row.ref.id}:{tail}"
     body = brief_text(row, getattr(writer, "worktree", None))
+    goal_mode = GoalMode(goal_mode)
     keeps_going = goal_mode is GoalMode.UNTIL_DONE
     # An until-done run is judged against the task's text and the tests its body names (owner ruling 2026-11-12).
     brief = Brief(title=row.title,

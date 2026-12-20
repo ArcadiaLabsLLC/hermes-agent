@@ -49,9 +49,7 @@ def _drop_steps(target, column, params, actor, request):
     if column == "active":
         instance = text(params.get("persona_instance_id"))
         _instance_exists(instance)
-        from agent_runtime.work.boards.work_store.engine import claimant
-
-        return [RowOp(target.ref, Op.CLAIM, claimant(instance), request)]
+        return [RowOp(target.ref, Op.CLAIM, _turns(params).claimant(instance), request)]
     steps = []
     if column == "needs_you":
         question = text(params.get("question"), maximum=900).strip()
@@ -95,42 +93,39 @@ def drop(scope, params, actor, view, board, *, context):
                     raise WorkRefused(Reason.INVALID)
                 if choice["column"] == "active":
                     # A drop on the active column is a claim: its start is asked before anything is written.
-                    _refuse_a_start(_executor(params), scope.workspace_id, text(params.get("persona_instance_id")))
+                    _refuse_a_start(_turns(params), scope.workspace_id, text(params.get("persona_instance_id")))
                 return [step for r in targets for step in _drop_steps(r, choice["column"], params, actor, request)]
         raise WorkRefused(Reason.DROP_NOT_ALLOWED)
 
     op = RowOp(ref, Op.SET_STATUS, actor, request, review=prepare, intent=intent(params, "drop"))
     receipt = writer.apply(op)
     if "persona_instance_id" in params:
-        start_claimed(_executor(params), scope.workspace_id, writer, list(receipt.affected) or [ref],
+        start_claimed(_turns(params), scope.workspace_id, writer, list(receipt.affected) or [ref],
                       persona=text(params.get("persona_instance_id")), goal_mode="none", claim_request=request)
     return {"task": _task(writer, ref, context), "receipt": receipt.wire(), "unchanged": False,
             "affected": [ref_wire(scope, ref) for ref in receipt.affected]}
 
 
-def _executor(params: Mapping[str, Any]) -> Any:
-    executor = params.get("_executor")
-    if executor is None:
+def _turns(params: Mapping[str, Any]) -> Any:
+    """The serve's row turns (``service.row_turns``: ``claimant``, ``refusal``, ``start``), handed in by the call."""
+
+    turns = params.get("_turns")
+    if turns is None:
         raise WorkRefused(Reason.DOOR_UNBOUND, "no Work executor is bound here; a claim starts its turn in the serve")
-    return executor
+    return turns
 
 
-def _refuse_a_start(executor: Any, workspace_id: str, instance: str) -> None:
-    from agent_runtime.work.boards.work_store.engine import start_refusal
-
+def _refuse_a_start(turns: Any, workspace_id: str, instance: str) -> None:
     # MUTATION: drop this check and test_work_service's "a refused start leaves the row untouched" reddens.
-    refusal = start_refusal(executor, workspace_id, instance)
+    refusal = turns.refusal(workspace_id, instance)
     if refusal is not None:
         raise WorkRefused(refusal, instance)
 
 
-def start_claimed(executor: Any, workspace_id: str, writer: Any, refs: list[RowRef], *, persona: str,
+def start_claimed(turns: Any, workspace_id: str, writer: Any, refs: list[RowRef], *, persona: str,
                   goal_mode: str, claim_request: str) -> None:
     """Start the turn of each row just claimed for ``persona`` (``engine.start_row_turn``), read from the writer's
     worktree; a start refused after the write releases that row (the claim never stands without its turn)."""
-
-    from agent_runtime.work.boards.work_store.engine import start_row_turn
-    from agent_runtime.work.boards.work_store.executor import GoalMode
 
     targets = RowTargets(board_rows(replace(writer.board, read_root=writer.worktree)))
     for ref in refs:
@@ -138,9 +133,9 @@ def start_claimed(executor: Any, workspace_id: str, writer: Any, refs: list[RowR
         if row is None or row.taken is None or row.taken.persona_instance_id != persona:
             continue
         try:
-            start_row_turn(executor, workspace_id, row, writer, persona=persona,
+            turns.start(workspace_id, row, writer, persona=persona,
                            claim_request=f"{claim_request}:{ref.id}" if len(refs) > 1 else claim_request,
-                           goal_mode=GoalMode(goal_mode))
+                           goal_mode=goal_mode)
         except WorkRefused:
             writer.apply(RowOp(ref, Op.RELEASE, row.taken.who, f"{claim_request}:{ref.id}:unstarted", {}))
             raise
