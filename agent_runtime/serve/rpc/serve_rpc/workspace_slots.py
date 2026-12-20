@@ -14,14 +14,18 @@ The setup recipe lives in the repository (plan ``slot-setup-recipe-2026-11-15.md
 ``recipe_in_repository`` (a recipe changes by a commit).
 """
 
+from types import MappingProxyType
+
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
 from agent_runtime.serve.rpc.serve_rpc.registry import method
 
 __layer__ = "lanes"
 
-#: ``SlotRefused.reason`` / ``SlotEnvRefused.reason`` → the JSON-RPC error code it rides.
-_REFUSAL_CODES = {
+#: ``SlotRefused.reason`` / ``SlotEnvRefused.reason`` → the JSON-RPC error code it rides, and the content refusals
+#: beside them; ``category_not_shared`` / ``chats_folder_unbound`` / ``guidance_not_shared`` / ``stale_revision``
+#: ride ERR_CONFLICT.
+_REFUSAL_CODES = MappingProxyType({
     "invalid_slot_name": ERR_INVALID_PARAMS,
     "invalid_clone_url": ERR_INVALID_PARAMS,
     "invalid_declaration": ERR_INVALID_PARAMS,
@@ -49,7 +53,12 @@ _REFUSAL_CODES = {
     # set up by Clone; a device whose git cannot be read refuses rather than guessing one.
     "slot_has_repository": ERR_INVALID_PARAMS,
     "git_unavailable": ERR_HANDLER_FAILED,
-}
+    "unknown_category": ERR_INVALID_PARAMS,
+    "guidance_too_long": ERR_INVALID_PARAMS,
+    "category_not_source_controlled": ERR_INVALID_PARAMS,
+    "session_not_found": ERR_NOT_FOUND,
+    "invalid_client_scope": ERR_INVALID_PARAMS,
+})
 
 
 def _refused(rid, exc) -> dict:
@@ -272,17 +281,6 @@ WORKSPACE_CONTENT_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.workspace.chat.share": ("workspace_id", "session_id", "shared", "credential", "client_scope"),
     "runtime.workspace.chat.fold": ("workspace_id",),
 }
-
-# The content refusals beside the slot ones; ``category_not_shared`` / ``chats_folder_unbound`` /
-# ``guidance_not_shared`` / ``stale_revision`` ride ERR_CONFLICT.
-_REFUSAL_CODES.update({
-    "unknown_category": ERR_INVALID_PARAMS,
-    "guidance_too_long": ERR_INVALID_PARAMS,
-    "category_not_source_controlled": ERR_INVALID_PARAMS,
-    "session_not_found": ERR_NOT_FOUND,
-    "invalid_client_scope": ERR_INVALID_PARAMS,
-})
-
 
 def _inline_credential(params: dict):
     from agent_runtime.realm_kit import RealmSyncCredential

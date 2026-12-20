@@ -9,7 +9,9 @@ can see; never an owner, never storage). A refusal is the work store's ``Reason`
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 
 from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
@@ -21,7 +23,7 @@ __all__ = ["BOARD_KINDS", "KIND_AGENT", "KIND_PERSONAL", "KIND_WORKSPACE", "OPER
 #: reader sees ``observe`` in the greeting before its first call (RT-WORK-OBSERVE-MANIFEST-PARAMS: an older
 #: runtime answers ``capabilities`` by provisioning). Sorted; ``service`` / ``store`` / ``context`` read them.
 _SCOPED = ("client_scope", "conversation", "install_id", "owner")
-READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
+_READS: dict[str, tuple[str, ...]] = {
     "runtime.work.capabilities": ("observe",),
     "runtime.work.inspect": tuple(sorted((*_SCOPED, "board_kind", "history_month", "kind", "observe", "slot", "stale_ok", "task_id"))),
     "runtime.work.list": tuple(sorted((*_SCOPED, "board_kind", "history_month", "assignee", "group", "kind", "observe", "slot", "stale_ok", "status",
@@ -34,7 +36,7 @@ OPERATIONS = ("inspect", "start", "edit", "assign", "claim", "release", "set_sta
 WORK_METHODS = ("capabilities", "context", "list", *OPERATIONS)
 _LINKS = ("client_scope", "credential", "install_id", "owner", "workspace_id")
 _CHANGE = tuple(sorted((*_LINKS, "board", "request_id", "revision")))
-READ_METHOD_PARAMS.update({
+_CHANGES = {
     "runtime.work.board_links": _LINKS,
     "runtime.work.create_brain": ("client_scope", "install_id", "kind", "owner", "promote", "request_id", "slot"),
     "runtime.work.pull": ("client_scope", "install_id", "kind", "owner", "request_id", "slot", "sync_guard"),
@@ -44,7 +46,7 @@ READ_METHOD_PARAMS.update({
     "runtime.operator.conversation.targets": tuple(sorted((*_SCOPED, "slot", "limit", "cursor"))),
     "runtime.work.start": tuple(sorted((*_SCOPED, "assignee", "body", "group", "kind", "note", "request_id",
                                         "slot", "target_id", "title"))),
-})
+}
 _ROW = (*_SCOPED, "board_kind", "guard", "kind", "note", "request_id", "slot", "task_id")
 _ROW_INPUTS = {
     "claim": ("goal_mode", "who"), "release": ("status", "who"), "edit": ("title", "body", "expected_raw", "who"),
@@ -53,7 +55,9 @@ _ROW_INPUTS = {
     "set_status": ("status", "expected_raw", "who"), "done": ("result", "expected_raw", "who"),
     "close": ("intent", "line", "result", "words", "who"), "lend_skills": ("mode", "skills", "who"),
 }
-READ_METHOD_PARAMS.update({f"runtime.work.{op}": tuple(sorted((*_ROW, *keys))) for op, keys in _ROW_INPUTS.items()})
+READ_METHOD_PARAMS: Mapping[str, tuple[str, ...]] = MappingProxyType({
+    **_READS, **_CHANGES, **{f"runtime.work.{op}": tuple(sorted((*_ROW, *keys))) for op, keys in _ROW_INPUTS.items()},
+})
 _BATCH = ("batch_id", "client_scope", "install_id", "owner")
 BATCH_METHOD_PARAMS = {
     "runtime.batch.status": _BATCH,
