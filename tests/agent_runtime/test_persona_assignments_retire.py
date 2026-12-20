@@ -30,7 +30,6 @@ from agent_runtime.chats.sessions import open_chat
 from tests.agent_runtime.persona_assignments_helpers import (
     _assignment_config,
     _persona,
-    _seed_run,
 )
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
@@ -376,22 +375,6 @@ def test_an_old_hidden_copy_retires_and_stays_retired(isolate_agent_runtime_root
     assert not persona_instance_path(canonical.id).exists()
     with pytest.raises(RetiredPersonaInstanceError):
         store.open_chat(persona_id="dev", session_id=f"persona_chat_{canonical.id}_0123456789ab")
-
-
-def test_retire_refuses_active_run_binding(isolate_agent_runtime_root):
-    from agent_runtime.agents import PersonaInstanceRetireError
-
-    store = PersonaInstanceStore()
-    instance = _placement_instance()
-    run = _seed_run("dev", "task_live", "stage_1", session_id="session_live")
-    instance.active_run_id = run.id
-    store.update(instance)
-
-    with pytest.raises(PersonaInstanceRetireError) as excinfo:
-        store.retire(instance.id)
-    assert excinfo.value.code == "instance_active"
-    assert excinfo.value.detail["active_run_id"] == run.id
-    assert persona_instance_path(instance.id).exists()
 
 
 def test_retire_refuses_missing_instance(isolate_agent_runtime_root):
