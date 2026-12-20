@@ -57,18 +57,16 @@ try:  # imported as ``scripts.god_file_probe`` (the gates)
     from scripts import census_pool as _pool
     from scripts import god_file_chunks as _chunks
     from scripts import god_file_domain_layers as _domain
-    from scripts import god_file_door_only as _door_only
+    from scripts import god_file_feature_arms as _arms
     from scripts import god_file_scope as _scope
-    from scripts import god_file_sideways_cycles as _sideways
     from scripts import god_file_door_operations as _operations
     from scripts import god_file_update_door as _update_door
 except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
     import census_pool as _pool
     import god_file_chunks as _chunks
     import god_file_domain_layers as _domain
-    import god_file_door_only as _door_only
+    import god_file_feature_arms as _arms
     import god_file_scope as _scope
-    import god_file_sideways_cycles as _sideways
     import god_file_door_operations as _operations
     import god_file_update_door as _update_door
 
@@ -722,66 +720,9 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
     }
 
 
-def _feature_edges(root: Path) -> tuple[dict[tuple[str, str], list[tuple[str, int]]], dict[str, str]]:
-    """``(edges, layers)``: every import between two features' files and each feature's layer on the fork feature
-    map, the one walk the domain and sideways-cycle arms read (``god_file_domain_layers.feature_edges``)."""
-    try:  # the map imports this probe's domain module, so it is read here, not at import
-        from scripts import fork_feature_map as _map
-    except ImportError:
-        import fork_feature_map as _map
-    homes = _map.feature_homes(root)
-    edges = _domain.feature_edges(homes, lambda f: _tree(root, f), module_name, _resolve_from)
-    return edges, {home.feature: home.layer for home in homes.values()}
-
-
-def domain_census(root: Path = ROOT) -> dict[str, list[tuple[str, int]]]:
-    """W0-G6's domain-layer arm: ``{"importer feature|target feature": [(path, line)]}``, each file's layer
-    its feature's on the fork feature map (``god_file_domain_layers``)."""
-    return _domain.census(*_feature_edges(root))
-
-
-def sideways_census(root: Path = ROOT) -> dict[str, list[tuple[str, int]]]:
-    """W0-G6's sideways-cycle arm: ``{"importer feature|target feature": [(path, line)]}`` for every same-layer edge
-    inside a feature cycle (``god_file_sideways_cycles``)."""
-    return _sideways.census(*_feature_edges(root))
-
-
-def sideways_fixture(path: Path = LAYER_FIXTURE) -> dict[str, int]:
-    return dict(_read(path).get(_sideways.FIXTURE_KEY, {}))
-
-
-def sideways_drift(live: dict[str, int], fixture: dict[str, int]) -> Drift:
-    return Drift("W0-G6 sideways_cycles", *_domain.compare(live, fixture))
-
-
-def door_only_census(root: Path = ROOT) -> dict[str, list[tuple[str, int]]]:
-    """W0-G6's door-only arm: ``{"importer feature|target feature": [(path, line)]}`` for every reach past another
-    feature's door (``god_file_door_only``)."""
-    try:  # the map imports this probe's domain module, so it is read here, not at import
-        from scripts import fork_feature_map as _map
-    except ImportError:
-        import fork_feature_map as _map
-    _data, features, _problems = _map.load_source((root / _map.SOURCE).read_text(encoding="utf-8"))
-    doors = _door_only.door_files({f.id: f.door for f in features}, [d for f in features for d in f.doors])
-    published = _door_only.published_names(module_name(door) for door in doors if (root / door).is_file())
-    return _door_only.inner_reaches(_map.feature_homes(root), doors, lambda f: _tree(root, f), module_name,
-                                    _resolve_from, published)
-
-
-def door_only_fixture(path: Path = LAYER_FIXTURE) -> dict[str, int]:
-    return dict(_read(path).get(_door_only.FIXTURE_KEY, {}))
-
-
-def door_only_drift(live: dict[str, int], fixture: dict[str, int]) -> Drift:
-    return Drift("W0-G6 door_only", *_domain.compare(live, fixture))
-
-
-def domain_fixture(path: Path = LAYER_FIXTURE) -> dict[str, int]:
-    return dict(_read(path).get(_domain.FIXTURE_KEY, {}))
-
-
-def domain_drift(live: dict[str, int], fixture: dict[str, int]) -> Drift:
-    return Drift("W0-G6 domain_upward", *_domain.compare(live, fixture))
+def feature_arm_drift(key: str, sites: dict[str, list[tuple[str, int]]], path: Path = LAYER_FIXTURE) -> Drift:
+    """One feature-map arm's sites (``god_file_feature_arms.censuses``) against its exact, shrink-only baseline."""
+    return Drift(f"W0-G6 {key}", *_domain.compare(_domain.counts(sites), _arms.fixture(key, path)))
 
 
 def layer_violations(layers: dict[str, str], imports: dict[str, Iterable[str]]) -> list[str]:
@@ -963,9 +904,7 @@ def all_drift(root: Path = ROOT) -> list[Drift]:
     fixture_layers = layer_fixture()
     for key in LAYER_ARMS:
         out.append(compare_sets(f"W0-G6 {key}", set(layers[key]), fixture_layers.get(key, set())))
-    out.append(domain_drift(_domain.counts(domain_census(root)), domain_fixture()))
-    out.append(door_only_drift(_domain.counts(door_only_census(root)), door_only_fixture()))
-    out.append(sideways_drift(_domain.counts(sideways_census(root)), sideways_fixture()))
+    out += [feature_arm_drift(key, sites) for key, sites in _arms.censuses(root).items()]
     return out
 
 
@@ -997,9 +936,8 @@ def write_fixtures(root: Path = ROOT, *, bootstrap: bool = False) -> int:
     bodies, names = duplicate_live(root)
     _write(DUPLICATE_FIXTURE, {"body_groups": sorted(bodies), "name_groups": sorted(names)})
     _write(LAYER_FIXTURE, {
-        "layers": list(LAYERS), **layer_census(root), _domain.FIXTURE_KEY: _domain.counts(domain_census(root)),
-        _door_only.FIXTURE_KEY: _domain.counts(door_only_census(root)),
-        _sideways.FIXTURE_KEY: _domain.counts(sideways_census(root)),
+        "layers": list(LAYERS), **layer_census(root),
+        **{key: _domain.counts(sites) for key, sites in _arms.censuses(root).items()},
     })
     print("fixtures written")
     return 0

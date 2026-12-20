@@ -112,8 +112,16 @@ def test_update_door_detects_a_changed_indirect_main_hook(tmp_path, original, re
 
 
 @pytest.fixture(scope="module")
-def domain_sites() -> dict[str, list[tuple[str, int]]]:
-    return probe.domain_census()
+def arm_sites() -> dict[str, dict[str, list[tuple[str, int]]]]:
+    """The three feature-map arms' live sites, from one map read and one edge walk."""
+    from scripts import god_file_feature_arms as arms
+
+    return arms.censuses(probe.ROOT)
+
+
+@pytest.fixture(scope="module")
+def domain_sites(arm_sites) -> dict[str, list[tuple[str, int]]]:
+    return arm_sites[domain.FIXTURE_KEY]
 
 
 def _fork_written(sites: dict[str, list[tuple[str, int]]], rows: list[str]) -> list[str]:
@@ -147,7 +155,7 @@ def test_upstream_doors_do_not_reach_higher_feature_facades():
 
 
 def test_no_new_upward_domain_import(domain_sites):
-    drift = probe.domain_drift(domain.counts(domain_sites), probe.domain_fixture())
+    drift = probe.feature_arm_drift(domain.FIXTURE_KEY, domain_sites)
     reached = _fork_written(domain_sites, drift.new + drift.grew)
     assert not reached, (
         "new upward imports between the fork's feature layers — move the code down, publish an "
@@ -156,7 +164,7 @@ def test_no_new_upward_domain_import(domain_sites):
 
 
 def test_a_removed_upward_domain_import_leaves_the_baseline(domain_sites):
-    drift = probe.domain_drift(domain.counts(domain_sites), probe.domain_fixture())
+    drift = probe.feature_arm_drift(domain.FIXTURE_KEY, domain_sites)
     assert not drift.stale, (
         "lower these rows in the same commit (`python scripts/god_file_probe.py --write-fixtures`):\n"
         + drift.render()
@@ -486,12 +494,12 @@ def test_fork_uses_current_storage_and_tool_modules():
 
 
 @pytest.fixture(scope="module")
-def door_only_sites() -> dict[str, list[tuple[str, int]]]:
-    return probe.door_only_census()
+def door_only_sites(arm_sites) -> dict[str, list[tuple[str, int]]]:
+    return arm_sites["door_only"]
 
 
 def test_no_new_reach_past_another_features_door(door_only_sites):
-    drift = probe.door_only_drift(domain.counts(door_only_sites), probe.door_only_fixture())
+    drift = probe.feature_arm_drift("door_only", door_only_sites)
     reached = _fork_written(door_only_sites, drift.new + drift.grew)
     assert not reached, (
         "new imports of another feature's inner module — import its door (widen its __all__ on purpose); "
@@ -500,7 +508,7 @@ def test_no_new_reach_past_another_features_door(door_only_sites):
 
 
 def test_a_removed_reach_past_a_door_leaves_the_baseline(door_only_sites):
-    drift = probe.door_only_drift(domain.counts(door_only_sites), probe.door_only_fixture())
+    drift = probe.feature_arm_drift("door_only", door_only_sites)
     assert not drift.stale, (
         "lower these rows in the same commit (`python scripts/god_file_probe.py --write-fixtures`):\n"
         + drift.render()
@@ -553,12 +561,12 @@ def test_the_door_only_arm_counts_an_inner_reach_and_not_a_door():
 
 
 @pytest.fixture(scope="module")
-def sideways_sites() -> dict[str, list[tuple[str, int]]]:
-    return probe.sideways_census()
+def sideways_sites(arm_sites) -> dict[str, list[tuple[str, int]]]:
+    return arm_sites["sideways_cycles"]
 
 
 def test_no_new_sideways_edge_closes_or_widens_a_feature_cycle(sideways_sites):
-    drift = probe.sideways_drift(domain.counts(sideways_sites), probe.sideways_fixture())
+    drift = probe.feature_arm_drift("sideways_cycles", sideways_sites)
     reached = _fork_written(sideways_sites, drift.new + drift.grew)
     assert not reached, (
         "new imports between two features of one layer that close or widen a cycle between them — move the code "
@@ -567,7 +575,7 @@ def test_no_new_sideways_edge_closes_or_widens_a_feature_cycle(sideways_sites):
 
 
 def test_a_broken_sideways_cycle_edge_leaves_the_baseline(sideways_sites):
-    drift = probe.sideways_drift(domain.counts(sideways_sites), probe.sideways_fixture())
+    drift = probe.feature_arm_drift("sideways_cycles", sideways_sites)
     assert not drift.stale, (
         "lower these rows in the same commit (`python scripts/god_file_probe.py --write-fixtures`):\n"
         + drift.render()
