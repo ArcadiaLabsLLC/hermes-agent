@@ -15,7 +15,7 @@ from agent_runtime.realm_kit import MEMBER_ACCESS_REASONS
 from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, sync_repo_path
 from . import realm_verbs as verbs
 from .realm_params import REALM_FIELDS
-from .realm_scope import checked_scope, check_install, invalid, realm_detail, text
+from agent_runtime.realms.realm_scope import checked_scope, check_install, invalid, realm_detail, text
 from .realm_selection import publish_offer, select, show
 
 __layer__ = "lanes"
@@ -175,7 +175,7 @@ def local_review(name, realm_id, *, workspace_id=None, credential=None, authorit
     from agent_runtime.install_roots import roots
     from agent_runtime.store import RealmStore
     from agent_runtime.vocabulary import STDIO_OWNER
-    from .realm_scope import binding
+    from agent_runtime.realms.realm_scope import binding
 
     installation = ensure_install_identity(roots.store_root()).install_id
     revision = binding(RealmStore().get(realm_id), installation)["binding_revision"]

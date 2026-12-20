@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 
 from agent_runtime.devices import read_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.vocabulary import NotFound
+from agent_runtime.vocabulary import NotFound, Realm, read_json
+from agent_runtime.realms.locations import realm_binding_path
 from agent_runtime.realm_kit import compare, seal
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_kit import read_realm_shared_from, read_realm_revocation
@@ -39,8 +41,6 @@ def check_install(params):
 def binding(realm, installation):
     source = read_realm_shared_from(realm.id) if not realm.server_id else None
     kind = "server" if realm.server_id else ("local_copy" if source else "local")
-    from agent_runtime.realms.rekey.realm_rekey_journal import adoption_stamp
-
     try:
         generation = adoption_stamp(realm)
     except (OSError, KeyError, TypeError, ValueError) as exc:
@@ -48,6 +48,20 @@ def binding(realm, installation):
     revision = seal("binding", installation, realm.id, realm.server_id, generation,
                     realm.sync_manifest_ref, source, read_realm_revocation(realm.id))
     return {"server_id": realm.server_id, "binding_revision": revision, "realm_kind": kind, "label": realm.name}
+
+
+def adoption_stamp(realm: Realm):
+    """A team record's timestamp is replicated. The grant's incarnation is local."""
+    if not realm.server_id:
+        return None, realm.created_at
+    path = realm_binding_path(realm.id)
+    if not path.exists():
+        # Directly created server realms have no broker adoption.
+        return None, realm.created_at
+    record = read_json(path)
+    if record["realm_id"] != realm.id or record["server_id"] != realm.server_id:
+        raise ValueError("Inconsistent realm binding")
+    return record["generation"], datetime.fromisoformat(record["bound_at"])
 
 
 @dataclass(frozen=True)

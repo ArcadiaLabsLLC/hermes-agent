@@ -12,19 +12,18 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import roots
+from agent_runtime.realms.locations import REKEY_JOURNAL_DIRNAME, realm_binding_path
 from agent_runtime.store import RealmStore, WorkspaceStore, workspace_realm_assign_lock
 from agent_runtime.vocabulary import NotFound, PersonaInstance, Realm, looks_like_persona_instance_id, read_json
 from utils import atomic_json_write
 
 __layer__ = "stores"
 __all__ = [
-    "JOURNAL_DIRNAME",
     "AgentRekey",
     "RekeyOutcome",
     "RekeyOwner",
     "RekeyState",
     "bind_rekey_owner",
-    "adoption_stamp",
     "confirm_adoption",
     "clear_rekey_owner",
     "read_rekey_journal",
@@ -35,9 +34,6 @@ __all__ = [
     "resolve_agent_rekeys",
 ]
 
-JOURNAL_DIRNAME = "realm_rekey"
-
-
 class RekeyState(str, Enum):
     OWED = "owed"
     RUNNING = "running"
@@ -45,7 +41,7 @@ class RekeyState(str, Enum):
 
 
 def rekey_journal_path(realm_id: str) -> Path:
-    return roots.store_root() / JOURNAL_DIRNAME / f"{roots.safe_path_token(realm_id)}.json"
+    return roots.store_root() / REKEY_JOURNAL_DIRNAME / f"{roots.safe_path_token(realm_id)}.json"
 
 
 def read_rekey_journal(realm_id: str) -> dict[str, Any] | None:
@@ -59,7 +55,7 @@ def rekeyed_from(realm_id: str) -> dict[str, Any] | None:
     """``{realm_id, workspaces, agents, at}`` for a realm that is the local copy a finished re-key made — the
     ids it had while it was the team's, old -> new, and when it took its own (from that moment it has its own
     agents) — else ``None``. A read of the journals, which are filed under the OLD realm id."""
-    directory = roots.store_root() / JOURNAL_DIRNAME
+    directory = roots.store_root() / REKEY_JOURNAL_DIRNAME
     for path in sorted(directory.glob("*.json")) if directory.is_dir() else []:
         try:
             journal = read_json(path)
@@ -84,21 +80,16 @@ class RekeyOwner:
     client_scope: str
 
 
-def _binding_path(realm_id: str) -> Path:
-    journal = rekey_journal_path(realm_id)
-    return journal.parent / "bindings" / journal.name
-
-
 def clear_rekey_owner(source: str) -> None:
     """Reset before creation and retire before completion. Pull can overwrite realm.created_at
     with the team's timestamp, so it cannot identify an install's adoption.
     """
-    _binding_path(source).unlink(missing_ok=True)
+    realm_binding_path(source).unlink(missing_ok=True)
 
 
 def bind_rekey_owner(realm: Realm, owner: RekeyOwner | None, *, granted_at: datetime | None = None) -> None:
     """Only on fresh adoption. This private record never travels with the shared realm."""
-    path = _binding_path(realm.id)
+    path = realm_binding_path(realm.id)
     path.parent.mkdir(parents=True, exist_ok=True)
     import uuid
     atomic_json_write(path, {"realm_id": realm.id, "server_id": realm.server_id,
@@ -114,25 +105,11 @@ def confirm_adoption(realm: Realm, owner: RekeyOwner | None, granted_at: datetim
     """
     if owner is None or not realm.server_id:
         return
-    path = _binding_path(realm.id)
+    path = realm_binding_path(realm.id)
     if not path.exists():
         return
     if read_json(path) == {"realm_id": realm.id, "server_id": realm.server_id, "owner": asdict(owner)}:
         bind_rekey_owner(realm, owner, granted_at=granted_at)
-
-
-def adoption_stamp(realm: Realm):
-    """A team record's timestamp is replicated. The grant's incarnation is local."""
-    if not realm.server_id:
-        return None, realm.created_at
-    path = _binding_path(realm.id)
-    if not path.exists():
-        # Directly created server realms have no broker adoption.
-        return None, realm.created_at
-    record = read_json(path)
-    if record["realm_id"] != realm.id or record["server_id"] != realm.server_id:
-        raise ValueError("Inconsistent realm binding")
-    return record["generation"], datetime.fromisoformat(record["bound_at"])
 
 
 def rekey_owner(realm: Realm) -> dict[str, str] | None:
@@ -140,7 +117,7 @@ def rekey_owner(realm: Realm) -> dict[str, str] | None:
     from agent_runtime.realm_kit import read_realm_shared_from
 
     try:
-        binding = read_json(_binding_path(realm.id))
+        binding = read_json(realm_binding_path(realm.id))
     except (OSError, ValueError):
         return None
     server = realm.server_id or (read_realm_shared_from(realm.id) or {}).get("server_id")

@@ -7,7 +7,7 @@ from agent_runtime.realm_kit import _authorize
 from agent_runtime.realm_kit import compare, digest, seal
 from agent_runtime.realms.sync.realm_sync.holds import offer
 from agent_runtime.realm_kit import RealmSyncError
-from .realm_scope import invalid
+from agent_runtime.realms.realm_scope import invalid
 from .realm_verbs import realm_agents_show, realm_agents_set
 
 __layer__ = "lanes"

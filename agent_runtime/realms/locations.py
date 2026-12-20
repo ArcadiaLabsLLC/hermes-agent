@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent_runtime import install_roots
+from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import realm_sync_root
 
 __layer__ = "models"
@@ -27,6 +28,8 @@ __all__ = [
     "MAPS_DIRNAME",
     "maps_root",
     "office_baseline_path",
+    "PARKED_DIRNAME",
+    "parked_agents_dir",
     "persona_config_baseline_path",
     "persona_instance_baseline_path",
     "persona_instance_dropped_steering_path",
@@ -38,6 +41,8 @@ __all__ = [
     "record_baseline_path",
     "record_conflict_path",
     "record_conflicts_root",
+    "REKEY_JOURNAL_DIRNAME",
+    "realm_binding_path",
 ]
 
 
@@ -247,3 +252,23 @@ def profile_artifact_baseline_path(realm_id: str) -> Path:
     # realm-sync baseline sidecar for the per-profile FILE family (MEMORY.md,
     # core-context files, persona prompts); NEVER synced, NEVER published.
     return realm_sync_root() / install_roots.safe_path_token(realm_id) / "profile_artifact_baseline.json"
+
+
+#: The re-key's own folder (``realm_rekey/<realm>.json``, the journal ``rekey.realm_rekey_journal`` keeps) and
+#: the install-private adoption binding beside it (``realm_rekey/bindings/<realm>.json``), which never travels.
+REKEY_JOURNAL_DIRNAME = "realm_rekey"
+
+
+def realm_binding_path(realm_id: str) -> Path:
+    """This install's private adoption binding of a realm: its generation, grant time and re-key owner."""
+
+    return roots.store_root() / REKEY_JOURNAL_DIRNAME / "bindings" / f"{roots.safe_path_token(realm_id)}.json"
+
+
+#: Where a re-key parks the team's agents of a realm that turned local (``rekey.realm_rekey_agents``), and a
+#: re-join's first pull puts them back from (``persona_instance_sync.pull.restore_parked_agents``).
+PARKED_DIRNAME = "persona_instances_parked"
+
+
+def parked_agents_dir(realm_id: str) -> Path:
+    return roots.store_root() / PARKED_DIRNAME / roots.safe_path_token(realm_id)

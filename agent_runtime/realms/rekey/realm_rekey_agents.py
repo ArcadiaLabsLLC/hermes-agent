@@ -6,7 +6,8 @@ identity and its chats are named after it, so the team's agents cannot follow th
 re-join's pull bringing the agent back) and the local copy gets a new agent of the same persona for each, minted
 through the door a first-time joiner's pull uses (``PersonaInstanceStore.replicate_instance``: the definition
 copied, the runtime state born fresh, an empty chat). ``agent_runtime.realms.rekey.realm_rekey`` owns the map, the journal
-and the order; this module is its ``agents`` step and the restore a re-join runs before its pull.
+and the order; this module is its ``agents`` step. The restore a re-join runs before its pull is the pull's own
+(``persona_instance_sync.pull.restore_parked_agents``).
 
 What names an agent in the local copy — the desk (``office/<ws>/actors/``: actor key, file name, the agent
 item's id), the flow graph it owns (``flow_graphs/runtime_<agent>.json``), a schedule, an open Work claim
@@ -21,25 +22,22 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.agents import persona_instances_dir, persona_instance_path
+from agent_runtime.agents import persona_instance_path
+from agent_runtime.realms.locations import parked_agents_dir
 from agent_runtime.vocabulary import DELIBERATE_PLACEMENT_SUFFIX, PERSONA_INSTANCE_ID_PREFIX
 from agent_runtime.office import actor_file_token
 from agent_runtime.vocabulary import safe_assignment_token
 
 __layer__ = "lanes"
 __all__ = [
-    "PARKED_DIRNAME",
     "RekeyAgentBusy",
     "agent_forms",
     "agent_name_forms",
     "agents_of",
     "fresh_agent_id",
-    "parked_agents_dir",
-    "restore_parked_agents",
     "step_agents",
 ]
 
-PARKED_DIRNAME = "persona_instances_parked"
 #: The local half a new agent of the same persona keeps from the one it replaces: both are this machine's own
 #: answers about the agent (a custom name, a local context-file path), not chat or run state.
 _KEPT_LOCAL_FIELDS = ("display_name_custom", "slot_context_custom")
@@ -48,10 +46,6 @@ _GRAPH_PREFIX = "runtime_"
 
 class RekeyAgentBusy(RuntimeError):
     """An agent of the map has a live run binding: the re-key runs only when idle, and waits (journal ``running``)."""
-
-
-def parked_agents_dir(realm_id: str) -> Path:
-    return roots.store_root() / PARKED_DIRNAME / roots.safe_path_token(realm_id)
 
 
 def fresh_agent_id(old: str, persona_id: str) -> str:
@@ -129,41 +123,3 @@ def step_agents(root: Path, mapping: Any) -> None:
     for new, steered_by in parents.items():
         if steered_by:
             store.apply_replicated_steering(new, steered_by, realm_id=mapping.realm_new)
-
-
-def restore_parked_agents(realm_id: str, *, only: set[str] | None = None) -> list[str]:
-    """Put the team's agents of ``realm_id`` (its id before the re-key) back, in a re-join's first pull just
-    before the mint door: the pull then finds them present and their chats re-attach by id. ``only`` is the
-    set the team's copy publishes now — an agent the team has since removed stays parked (its chats stay on
-    disk, unseen). A row that is somehow live already is left as it is and its parked copy stays.
-
-    Each restored row is recorded in the realm's instance baseline AS IT STANDS: the fresh realm has no
-    baseline (the old one went with the local copy), and without one a row the team changed while the member
-    was away would read as "both sides added it" and be held as a conflict. With it the team's body is adopted.
-    Returns the ids restored."""
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.realms.sync.persona_instance_sync.pull import _local_projection_hash
-    from agent_runtime.realms.sync.persona_instance_sync.sidecars import (
-        instance_baseline_key,
-        read_persona_instance_baseline,
-        write_persona_instance_baseline,
-    )
-
-    store = PersonaInstanceStore()
-    parked_dir = parked_agents_dir(realm_id)
-    restored = []
-    for parked in sorted(parked_dir.glob("*.json")) if parked_dir.is_dir() else []:
-        live = persona_instances_dir() / parked.name
-        if live.exists() or (only is not None and parked.stem not in only):
-            continue
-        restored.append(store.unpark_replica(parked).id)
-    if restored:
-        baseline = read_persona_instance_baseline(realm_id)
-        for instance_id in restored:
-            body_hash = _local_projection_hash(store, instance_id)[0]
-            if body_hash is not None:
-                baseline[instance_baseline_key(instance_id)] = body_hash
-        write_persona_instance_baseline(realm_id, baseline)
-    if parked_dir.is_dir() and not any(parked_dir.iterdir()):
-        parked_dir.rmdir()
-    return restored

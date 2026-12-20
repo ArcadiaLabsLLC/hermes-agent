@@ -202,7 +202,7 @@ def test_a_left_realm_is_rekeyed_whole_and_no_old_id_stays_where_the_local_copy_
     census = _census(journal)
     assert census.get("moves", []) == [] and census.get("unclassified", []) == []
     # The journal (history) is the one place that must still name the old ids: it is the map.
-    assert {row["path"] for row in census["history"]} >= {f"{realm_rekey.JOURNAL_DIRNAME}/realm_team.json"}
+    assert {row["path"] for row in census["history"]} >= {f"{realm_rekey.REKEY_JOURNAL_DIRNAME}/realm_team.json"}
     assert _git(tmp_path / "team.git", "rev-parse", "main") == team_head
     assert rekey_realm(realm.id) == journal  # a done re-key is answered, not run again
 

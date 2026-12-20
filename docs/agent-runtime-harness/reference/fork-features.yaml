@@ -857,6 +857,7 @@ features:
         paths:
           - agent_runtime/realms/__init__.py
           - agent_runtime/realms/membership/
+          - agent_runtime/realms/realm_scope.py
       - id: realms.sync
         name: Pulling and merging
         does: The three-way pull and merge of each synced family, with loud conflicts.

@@ -9,7 +9,7 @@ from agent_runtime.realm_kit import compare, digest, seal, tips, tree_digest
 from agent_runtime.realms.sync.realm_sync.journal import transaction
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realms.sync.realm_sync.sync_repo import sync_repo_path
-from .realm_scope import invalid, text
+from agent_runtime.realms.realm_scope import invalid, text
 from .realm_selection import require_publish
 
 __layer__ = "lanes"
