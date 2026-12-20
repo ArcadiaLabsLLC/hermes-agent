@@ -782,6 +782,7 @@ sorts:
       - agent_runtime/install_roots/runtime_resolution.py
       - agent_runtime/vocabulary/states.py
       - agent_runtime/store/store_events.py
+      - agent_runtime/store/owner.py
       - agent_runtime/vocabulary/windows_system_path.py
       - agent_runtime/vocabulary/yaml_io.py
     kind: good

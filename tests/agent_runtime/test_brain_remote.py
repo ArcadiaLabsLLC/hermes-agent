@@ -21,11 +21,16 @@ from agent_runtime.workspaces import BRAIN_PATH_INPUTS
 
 
 @pytest.fixture(autouse=True)
-def _brain_paths_listener(monkeypatch):
-    """A slot bind reaches the brain-path list through its listener, as in every harness process."""
+def _brain_paths_listener():
+    """A slot bind reaches the brain-path list through its listener, inside a serve scope, as in a serve or a harness verb."""
 
-    monkeypatch.setattr("agent_runtime.store.store_events._LISTENERS", [])
-    brain_paths.register_brain_paths_listener(BRAIN_PATH_INPUTS)
+    from agent_runtime.vocabulary import ServeScope, serve_scope_bound
+
+    scope = ServeScope("test")
+    with serve_scope_bound(scope):
+        brain_paths.register_brain_paths_listener(BRAIN_PATH_INPUTS)
+        yield
+    scope.close()
 
 ID = ("-c", "user.name=t", "-c", "user.email=t@t.invalid")
 

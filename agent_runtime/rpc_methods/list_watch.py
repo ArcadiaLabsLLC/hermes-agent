@@ -68,5 +68,7 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     if context is None or context.emit is None or not watch_as_account(LIST_SUBSCRIPTIONS, key, emit, LIST_WATCH_KEY, asker):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "the lists by call instead.", {"reason": "no_push_channel"})
+    # MUTATION: drop this and test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list hears nothing.
+    list_changes.hear_store_writes()
     list_changes.follow_chat_moves()
     return ok(rid, {"subscribed": True})

@@ -30,8 +30,8 @@ default-brain binding and a local brain's first worktree, below this module in W
 (``models.BRAIN_PATH_WRITES``), and
 :func:`register_brain_paths_listener` (run in every harness process by ``install_harness_globals``: the serve, a
 ``hermes harness`` verb, a plugin load) hears ``workspace.created``, ``workspace.updated``, ``workspace.archived`` and
-those and calls :func:`changed`. Listeners live per
-process, so a process that writes workspaces without registering leaves the list stale.
+those and calls :func:`changed`. Listeners live in the serve scope bound when they register (a serve, or a
+harness verb's one-call scope; ``vocabulary.serve_scope``), so a write made outside any scope leaves the list stale.
 """
 
 from __future__ import annotations
@@ -229,8 +229,8 @@ class _BrainPathsListener:
 
 def register_brain_paths_listener(inputs: frozenset[str]) -> None:
     """Hear the workspace store's writes, and the writes below this feature that keep no event of their own
-    (``inputs``: the workspaces feature's ``BRAIN_PATH_INPUTS``, handed in by the wiring), in this process.
-    Idempotent."""
+    (``inputs``: the workspaces feature's ``BRAIN_PATH_INPUTS``, handed in by the wiring), in the serve scope bound
+    now (none bound: nothing is kept). Idempotent per scope."""
 
     from agent_runtime.store import add_store_event_listener
 

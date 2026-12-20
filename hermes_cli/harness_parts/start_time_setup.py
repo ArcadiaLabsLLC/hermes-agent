@@ -8,7 +8,8 @@ Two calls, two owners (``RT-FU-CLOSING-A-SESSION-DOES-NOT-COLD-LOAD-PLUGINS``):
   (``RT-FU-HERMES-STARTS-WITHOUT-REWRITING-SETTINGS-AND-STORES-FROM-RETIRED-FORMATS``).
 * :func:`install_harness_globals` is what the plugin's ``register(ctx)`` installs on every load: the
   mission-chat door, ``harness_core``, process presence, the peer dialler, the guard's filesystem-read names, the
-  brain-path list's workspace listener and the chat core's hooks into the features above it
+  brain-path list's workspace listener (into the serve scope bound then, ``mission_chat_door_binding.wire_scope_listeners``) and the
+  chat core's hooks into the features above it
   (:func:`wire_chat_core_hooks`). Each is idempotent and is what any process that resolves the plugin's tools
   or writes a workspace needs. A plugin load runs NO
   migration: discovery happens at unpredictable points (the first chat close of a conversation process ran
@@ -108,10 +109,9 @@ def install_harness_globals() -> None:
     from agent_runtime.mcp import add_registry_spelled_filesystem_reads
 
     add_registry_spelled_filesystem_reads()  # the no-progress guard reads mcp__filesystem__* names
-    from agent_runtime.work import register_brain_paths_listener
-    from agent_runtime.workspaces import BRAIN_PATH_INPUTS
+    from hermes_cli.harness_parts.mission_chat_door_binding import wire_scope_listeners
 
-    register_brain_paths_listener(BRAIN_PATH_INPUTS)  # a workspace write in this process rewrites the brain-path list Eternia reads
+    wire_scope_listeners()
     wire_chat_core_hooks()
 
 

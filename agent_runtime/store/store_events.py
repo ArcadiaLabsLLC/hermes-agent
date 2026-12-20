@@ -15,8 +15,10 @@ writer, not this — it is named here so nobody folds it.
 
 A store event is also told to the listeners registered with :func:`add_store_event_listener`
 (``agent_runtime.serve.socket.list_changes``: the push that says a workspace or realm list moved, row
-RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME). The stores call DOWN
-into the list; a listener's failure is logged and never the write's. :func:`announce_store_change` tells the same
+RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME; the work feature's brain-path
+list). The listeners belong to the serve scope bound where they were added (:mod:`agent_runtime.store.owner`,
+owner 2026-12-20 option B): a serve hears only its own writes, and outside a serve a listener is not kept and a
+write tells nobody. The stores call DOWN into the list; a listener's failure is logged and never the write's. :func:`announce_store_change` tells the same
 listeners of a write that keeps no event of its own (a folder slot bound or declared, a workspace's files removed),
 so a feature above the writer (the work feature's brain-path list) hears it without the writer calling up.
 """
@@ -24,24 +26,33 @@ so a feature above the writer (the work feature's brain-path list) hears it with
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from typing import Any
 
 from hermes_time import now
 
 from agent_runtime.store.events import EventLog
+from agent_runtime.store.owner import StoreListener, store_owner
 from agent_runtime.vocabulary import Event
 
 __layer__ = "stores"
 
 __all__ = ["add_store_event_listener", "announce_store_change", "emit_store_event"]
 
-_LISTENERS: list[Callable[[str, Mapping[str, Any]], None]] = []
+def add_store_event_listener(listener: StoreListener) -> bool:
+    """Tell ``listener`` of every store write in the serve bound now; whether it was kept (``False`` outside a
+    serve, where nothing hears a write). Kept once per serve."""
+
+    owner = store_owner()
+    if owner is None:
+        return False
+    owner.add_listener(listener)
+    return True
 
 
-def add_store_event_listener(listener: Callable[[str, Mapping[str, Any]], None]) -> None:
-    if listener not in _LISTENERS:
-        _LISTENERS.append(listener)
+def _listeners() -> tuple[StoreListener, ...]:
+    owner = store_owner()
+    return () if owner is None else owner.listeners()
 
 
 def emit_store_event(
@@ -70,7 +81,7 @@ def emit_store_event(
             "%s event append failed: %s", domain, event_type, exc_info=True
         )
         return
-    for listener in tuple(_LISTENERS):
+    for listener in _listeners():
         try:
             # MUTATION: skip this and test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list reddens.
             listener(event_type, body)
@@ -83,7 +94,7 @@ def announce_store_change(event_type: str, payload: Mapping[str, Any] | None = N
     record: nothing reaches the event log, and a listener's failure is logged and never the write's."""
 
     body = dict(payload or {})
-    for listener in tuple(_LISTENERS):
+    for listener in _listeners():
         try:
             listener(event_type, body)
         except Exception:  # health: allow BLE001 -- a listener is a notification, never the write it reports

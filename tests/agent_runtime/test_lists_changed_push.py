@@ -34,28 +34,53 @@ def _subscribe(connection, rid: str = "sub") -> None:
     assert _read_rpc(connection, rid)["result"] == {"subscribed": True}
 
 
+def _in_serve(connection, monkeypatch, rid: str, write):
+    """Run ``write`` inside the serve, as a verb's write runs there (the store bus is the serve's own); its result
+    and the notices this connection heard before the answer."""
+
+    from agent_runtime.serve.rpc.serve_rpc import registry
+    from agent_runtime.vocabulary import TIER_READ
+
+    done = []
+    monkeypatch.setitem(registry._METHODS, "runtime.test.write", lambda rid_, params, context=None: done.append(
+        write()) or {"jsonrpc": "2.0", "id": rid_, "result": {}})
+    monkeypatch.setitem(registry._METHOD_TIERS, "runtime.test.write", TIER_READ)
+    connection.send({"jsonrpc": "2.0", "id": rid, "method": "runtime.test.write", "params": {}})
+    heard = []
+    while (frame := connection.read_frame()) is not None and frame.get("id") != rid:
+        if frame.get("method") == LISTS_CHANGED_METHOD:
+            heard.append(frame["params"])
+    assert frame is not None and "result" in frame
+    return done[0], heard
+
+
 def _of(heard: list[dict], kind: str) -> list[dict]:
     return [notice for notice in heard if notice["kind"] == kind]
 
 
-def test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list(isolate_agent_runtime_root):
+def test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list(isolate_agent_runtime_root, monkeypatch):
     """KILLING MUTATION (seen red): ``emit_store_event`` not telling its listeners -> nothing heard."""
 
     from agent_runtime.store import RealmStore, WorkspaceStore
 
-    with running_serve() as handle, client(handle, name="watcher") as (watcher, _), \
-            client(handle, name="bystander") as (bystander, _):
-        _subscribe(watcher)
+    def _writes():
         realm = RealmStore().create(name="Side realm")
         workspace = WorkspaceStore().create(name="Team", realm_id=realm.id)
         WorkspaceStore().rename(workspace.id, "Team two")
         RealmStore().set_active(realm.id)
-        heard = _heard(watcher, "after")
+        return realm, workspace
+
+    with running_serve() as handle, client(handle, name="watcher") as (watcher, _), \
+            client(handle, name="bystander") as (bystander, _):
+        _subscribe(watcher)
+        (realm, workspace), heard_writing = _in_serve(watcher, monkeypatch, "writes", _writes)
+        heard = heard_writing + _heard(watcher, "after")
         heard_by_bystander = _heard(bystander, "after2")
         watcher.send({"jsonrpc": "2.0", "id": "stop", "method": SUBSCRIBE, "params": {"watch": False}})
         assert _read_rpc(watcher, "stop")["result"] == {"subscribed": False}
-        WorkspaceStore().rename(workspace.id, "Team three")
-        heard_after_stop = _heard(watcher, "after3")
+        _, heard_writing_after_stop = _in_serve(
+            watcher, monkeypatch, "writes2", lambda: WorkspaceStore().rename(workspace.id, "Team three"))
+        heard_after_stop = heard_writing_after_stop + _heard(watcher, "after3")
 
     workspaces = [(notice["workspace_id"], notice["change"]) for notice in _of(heard, "workspaces")]
     assert workspaces.count((workspace.id, "workspace.created")) == 1

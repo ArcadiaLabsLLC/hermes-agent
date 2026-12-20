@@ -47,14 +47,23 @@ def _harness_entry(fn):
         # The start-time migrations and process globals the plugin's ``register(ctx)`` also runs: the
         # command line is built with no plugin load (``plugin.yaml`` ``setup:``), so the verb asks here.
         from hermes_cli.harness_parts.start_time_setup import run_start_time_setup
+        from agent_runtime.vocabulary import ServeScope, current_serve_scope, serve_scope_bound
 
-        run_start_time_setup()
-        try:
-            return fn(args, *rest, **kwargs)
-        except Exception as exc:
-            from hermes_cli.harness_parts.errors import emit_harness_error
+        # A verb run from the command line gets a one-call serve scope (its listeners hear its own writes and go
+        # with it); a verb a serve's argv lane runs keeps that serve's scope.
+        one_call = ServeScope("cli") if current_serve_scope() is None else None
+        with serve_scope_bound(one_call or current_serve_scope()):
+            try:
+                run_start_time_setup()
+                try:
+                    return fn(args, *rest, **kwargs)
+                except Exception as exc:
+                    from hermes_cli.harness_parts.errors import emit_harness_error
 
-            sys.exit(emit_harness_error(exc, args=args))
+                    sys.exit(emit_harness_error(exc, args=args))
+            finally:
+                if one_call is not None:
+                    one_call.close()
 
     entry.__harness_entry__ = True
     return entry

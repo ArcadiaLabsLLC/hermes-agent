@@ -62,8 +62,9 @@ the publish's facts, ``serve_workspace_subscriptions.OWNER_FACT``). Mission noti
 
 ``change`` is the store event's type (``workspace.created``, ``realm.updated``, ...). The senders are the
 stores' own write points, which call DOWN into listener lists (``store_events``,
-``persona_instance_changes``); this lane registers into them when it loads, in the process that holds the
-subscribers (``runtime.lists.subscribe``). With no subscriber it reads and sends nothing. It is not built
+``persona_instance_changes``); this lane registers into the feature lists when it loads, and into the store
+bus of the serve that holds the subscribers when one subscribes (:func:`hear_store_writes`, from
+``runtime.lists.subscribe``: the store bus belongs to that serve's scope). With no subscriber it reads and sends nothing. It is not built
 from the frame, so it outlives it (``RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL``).
 Not sent: a workspace's last activity moving, a folder slot change, and the identity
 reconciler's archive of a legacy-id or orphan row (``persona_instance_identity``: no offered list row moves).
@@ -84,7 +85,7 @@ from agent_runtime.store import add_store_event_listener
 
 __layer__ = "lanes"
 
-__all__ = ["CHAT_FOLLOW_POLL_SECONDS", "ListKind", "follow_chat_moves", "publish_list_change"]
+__all__ = ["CHAT_FOLLOW_POLL_SECONDS", "ListKind", "follow_chat_moves", "hear_store_writes", "publish_list_change"]
 
 logger = logging.getLogger(__name__)
 
@@ -125,6 +126,13 @@ def _store_event(event_type: str, payload: Mapping[str, Any]) -> None:
     if kind is ListKind.WORKSPACES and payload.get("realm_id"):
         facts["realm_id"] = payload["realm_id"]
     publish_list_change(kind, facts)
+
+
+def hear_store_writes() -> None:
+    """Hear this serve's workspace and realm writes (its store bus, ``store.add_store_event_listener``). Kept once
+    per serve; called where a connection subscribes, inside the serve's scope."""
+
+    add_store_event_listener(_store_event)
 
 
 def _agent_listing(persona_instance_id: str, workspace_ids: tuple[str, ...]) -> None:
@@ -233,6 +241,5 @@ def _chat_activity(session_id: str, change: Any, _persona_instance_id: str | Non
     publish_chat_change(chat[0], session_id, str(change), chat[1])  # the chat's recorded holder, as the list names it
 
 
-add_store_event_listener(_store_event)
 add_listing_listener(_agent_listing)
 add_chat_activity_listener(_chat_activity)

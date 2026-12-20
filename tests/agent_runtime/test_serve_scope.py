@@ -66,3 +66,39 @@ def test_two_serves_in_one_process_each_keep_their_own_scope():
     assert scope_b is not scope_a and owner_b is not owner_a
     assert scope_a.closed and owner_a.closed and owner_b.closed
     assert owner_of(_Owner) is None  # outside a serve: no owner
+
+
+def _serve_hearing(write_type: str) -> list[str]:
+    """One serve: its first request adds a listener to its store bus, its second announces a store change."""
+
+    from agent_runtime.store import add_store_event_listener, announce_store_change
+
+    heard: list[str] = []
+    added = threading.Event()
+
+    def dispatch(argv):
+        if argv[-1] == "listen":
+            assert add_store_event_listener(lambda event_type, _payload: heard.append(event_type))
+            added.set()
+        else:
+            assert added.wait(10)
+            announce_store_change(write_type)
+        return 0
+
+    frames = [_request("r1", ["harness", "listen"]), _request("r2", ["harness", "write"]), SHUTDOWN]
+    assert serve_loop(iter(frames), io.StringIO(), dispatch=dispatch) == 0
+    return heard
+
+
+def test_two_serves_in_one_process_each_hear_only_their_own_store_writes():
+    """KILLING MUTATION (seen red 2026-12-20, w1220ze-hmservescope): ``store.owner.store_owner`` answering one
+    owner for the whole process -> the first serve's listener also hears the second serve's write."""
+
+    from agent_runtime.store import add_store_event_listener, announce_store_change
+
+    first = _serve_hearing("workspace.first")
+    second = _serve_hearing("workspace.second")
+    assert first == ["workspace.first"]  # the second serve's write never reached the first serve's listener
+    assert second == ["workspace.second"]
+    assert add_store_event_listener(lambda *_: None) is False  # outside a serve nothing is kept
+    announce_store_change("workspace.nobody")  # and nothing hears it

@@ -109,7 +109,6 @@ def counted(monkeypatch):
     monkeypatch.setattr("agent_runtime.chat_tools.harness_toolset.ensure_harness_core", lambda: ran.append("harness_core"))
     monkeypatch.setattr("agent_runtime.running_work.running.process_presence.install_process_presence", lambda: None)
     monkeypatch.setattr("agent_runtime.mcp.guardrail_names.add_registry_spelled_filesystem_reads", lambda: None)
-    monkeypatch.setattr("agent_runtime.store.store_events._LISTENERS", [])
     return ran
 
 
@@ -213,17 +212,21 @@ def test_the_globals_tell_the_paired_installs_when_an_agent_list_moves(counted, 
 
     assert sent == [{"roster_changed": True}]
 
-def test_a_workspace_written_in_a_harness_process_reaches_the_brain_path_list(counted):
+def test_a_workspace_written_by_a_harness_verb_reaches_the_brain_path_list(counted):
     """RT-PKG-THE-WORKSPACE-STORE-TELLS-ITS-CHANGES-BY-EVENT-SO-THE-BRAIN-LIST-CAN-MOVE-INTO-WORK: the workspace store
-    does not call the brain-path list; every harness entry and plugin load registers its listener. Killed by dropping
-    ``register_brain_paths_listener()`` from the globals (red recorded 2026-12-12, w1127m-hmstore1: the created
-    workspace is not in the list)."""
+    does not call the brain-path list; a harness verb's entry registers its listener into the verb's one-call serve
+    scope (RT-END-ONE-SERVE-SCOPE-IS-BUILT-AT-START-AND-BOUND-TO-EVERY-REQUEST). Killed by dropping
+    ``register_brain_paths_listener()`` from the globals (red recorded 2026-12-12, w1127m-hmstore1) and by the entry
+    binding no scope (red recorded 2026-12-20, w1220ze-hmservescope): the created workspace is not in the list."""
 
     from agent_runtime.work import brain_paths
     from agent_runtime.store import WorkspaceStore
+    from hermes_cli.harness_parts.entry import _harness_entry
 
-    start_time.install_harness_globals()
-    WorkspaceStore().create(name="Gamma", workspace_id="ws-gamma")
-    assert (brain_paths.read_brain_paths() or {}).get("workspaces", {}).get("ws-gamma", {}).get("name") == "Gamma"
-    WorkspaceStore().rename("ws-gamma", "Gamma two")
-    assert brain_paths.read_brain_paths()["workspaces"]["ws-gamma"]["name"] == "Gamma two"
+    def verb(_args):
+        WorkspaceStore().create(name="Gamma", workspace_id="ws-gamma")
+        assert (brain_paths.read_brain_paths() or {}).get("workspaces", {}).get("ws-gamma", {}).get("name") == "Gamma"
+        WorkspaceStore().rename("ws-gamma", "Gamma two")
+        return brain_paths.read_brain_paths()["workspaces"]["ws-gamma"]["name"]
+
+    assert _harness_entry(verb)(None) == "Gamma two"

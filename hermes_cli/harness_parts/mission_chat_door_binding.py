@@ -18,7 +18,7 @@ from __future__ import annotations
 from agent_runtime.chat_turn import INSTANCE_CREATE_VERB, bind_chat_verb, bind_turn_resolvers
 
 __layer__ = "lanes"
-__all__ = ["bind_mission_chat_door"]
+__all__ = ["bind_mission_chat_door", "bind_serve_doors", "wire_scope_listeners"]
 
 
 def _instance_create_via_cli(args) -> int:
@@ -32,3 +32,23 @@ def bind_mission_chat_door() -> None:
 
     bind_turn_resolvers(chat_turn_resolvers)
     bind_chat_verb(INSTANCE_CREATE_VERB, _instance_create_via_cli)
+
+
+def wire_scope_listeners() -> None:
+    """The listeners that live in a serve scope (``vocabulary.serve_scope``), registered into the scope bound now:
+    the brain-path list's store listener, so a workspace write in this serve or harness verb rewrites the list
+    Eternia reads. With no scope bound (a plugin load outside any serve or verb) nothing is kept. Idempotent per
+    scope."""
+
+    from agent_runtime.work import register_brain_paths_listener
+    from agent_runtime.workspaces import BRAIN_PATH_INPUTS
+
+    register_brain_paths_listener(BRAIN_PATH_INPUTS)
+
+
+def bind_serve_doors() -> None:
+    """What a serve binds at boot, inside its own scope (``ServeHarness.bind_doors``): the mission-chat door
+    (ruling Q10) and the scope's listeners (:func:`wire_scope_listeners`)."""
+
+    bind_mission_chat_door()
+    wire_scope_listeners()

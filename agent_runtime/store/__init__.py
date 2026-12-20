@@ -48,6 +48,7 @@ Stores:
 - ``event_watermark``: where the event log ends now and when that was read, the watermark a read is taken at
   (never a fabricated 0).
 - ``store_events``: the one way a store write appends its domain event and tells its listeners.
+- ``owner``: the store feature's live state in one serve scope: the store bus's listeners (``vocabulary.serve_scope``).
 - ``base``: reads and writes the model files (``_write_model`` is the one writer), the active-pointer
   compare-and-set, and the run and incident stores.
 - ``realms``: ``RealmStore``: creates, saves, archives and activates realms and binds their server and agent

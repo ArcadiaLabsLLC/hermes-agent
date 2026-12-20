@@ -31,11 +31,16 @@ WRITTEN = datetime(2026, 11, 2, 23, 0, tzinfo=UTC)
 
 
 @pytest.fixture(autouse=True)
-def _workspace_listener(monkeypatch):
-    """The workspace store's writes reach the list through its listener, as in every harness process."""
+def _workspace_listener():
+    """The workspace store's writes reach the list through its listener, inside a serve scope, as in a serve or a harness verb."""
 
-    monkeypatch.setattr("agent_runtime.store.store_events._LISTENERS", [])
-    brain_paths.register_brain_paths_listener(BRAIN_PATH_INPUTS)
+    from agent_runtime.vocabulary import ServeScope, serve_scope_bound
+
+    scope = ServeScope("test")
+    with serve_scope_bound(scope):
+        brain_paths.register_brain_paths_listener(BRAIN_PATH_INPUTS)
+        yield
+    scope.close()
 
 
 def _checkout(root: Path, brain: str | None) -> Path:
