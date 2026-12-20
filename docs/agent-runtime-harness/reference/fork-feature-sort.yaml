@@ -2157,6 +2157,14 @@ sorts:
     kind: good
     why: "Used read-side modules with one job each: the event log's watermark (read by the office subscribe; moved from parity.py into the store by w1219ax-hmreach2, its two unread names deleted) and the append-time Mission Control event contract registry."
     by: sort sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/vocabulary/call_authority.py
+      - agent_runtime/serve/authorization/__init__.py
+      - agent_runtime/serve/authorization/authority.py
+      - agent_runtime/serve/authorization/connections.py
+    kind: good
+    why: "Call authorization option A (docs/agent-runtime-harness/planned/call-authorization-option-a.md): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve/authorization; new code, one job each."
+    by: lane w1220c-hmauthz
   # serve
   - paths:
       - agent_runtime/serve/registry/serve_auth.py

@@ -1,0 +1,25 @@
+"""Test-side mint of the serve's ``AuthorizedCaller`` (plan ``call-authorization-option-a.md``): tests are not
+layered, so they mint through the serve door exactly as the CLI does, never by building a token."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from typing import Any
+
+from agent_runtime.vocabulary import CLI_CONSOLE, TIER_CONSOLE
+
+
+def minted(method: str, *, caller: Any = CLI_CONSOLE, tier: str = TIER_CONSOLE) -> Any:
+    """The authority ``authorize`` mints for *caller* on *method*; ``None`` when the policy refuses it."""
+
+    from agent_runtime.serve import authorize
+
+    return authorize(tier, caller, method=method).authority
+
+
+def authorized_context(context: Any, method: str) -> Any:
+    """*context* with the authority the dispatcher would have minted for *method* (a handler called directly)."""
+
+    from agent_runtime.serve import authorize, method_tier
+
+    return replace(context, authority=authorize(method_tier(method), context.caller, method=method).authority)

@@ -28,7 +28,7 @@ import os
 from collections.abc import Mapping
 from typing import Any
 
-from agent_runtime.chat_tools import CallAuthorization
+from agent_runtime.vocabulary import CallAuthorization
 from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_CHANNEL
 
 __layer__ = "stores"

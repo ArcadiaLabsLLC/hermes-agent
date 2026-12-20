@@ -380,8 +380,9 @@ def _lane_ids(call: PairCall) -> set[str]:
 
 def _access_change_on(engine: _Engine) -> int:
     from agent_runtime.devices.gateway_access import drop_session_remote_callers
+    from agent_runtime.serve import remote_connection
 
-    return drop_session_remote_callers(_ServeSession(engine), "access_changed")
+    return drop_session_remote_callers(_ServeSession(engine), "access_changed", remote=remote_connection)
 
 
 def test_an_access_change_closes_a_devices_lane_on_a_call(pair):

@@ -12,8 +12,7 @@ across every board it can see, answered as a view over the same owners (RT-GENER
 """
 from __future__ import annotations
 
-from agent_runtime.chat_tools import authorize_call
-from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, TIER_CONSOLE
+from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, TIER_CONSOLE, authority_refusal
 from agent_runtime.devices import read_install_identity
 from agent_runtime.install_roots import store_root
 
@@ -48,9 +47,11 @@ _READS = {"list": listing.list_work, "inspect": listing.inspect}
 OBSERVE_OPERATIONS = ("capabilities", "list", "inspect")
 
 
-def conversation_targets(params, caller):
-    if not authorize_call(TIER_CONSOLE, caller, method="runtime.operator.conversation.targets").ok:
+def conversation_targets(params, authority):
+    """``runtime.operator.conversation.targets``: *authority* is the serve's ``AuthorizedCaller``, asked here again."""
+    if authority_refusal(authority, method="runtime.operator.conversation.targets", tier=TIER_CONSOLE) is not None:
         raise WorkRefused(Reason.DENIED)
+    caller = authority.caller
     install = read_install_identity(store_root()).install_id
     if not install:
         raise WorkRefused(Reason.UNAVAILABLE)
@@ -58,12 +59,16 @@ def conversation_targets(params, caller):
     return _scoped_work_request("targets", params, caller, install)
 
 
-def work_request(operation, params, caller):
+def work_request(operation, params, authority):
+    """``runtime.work.<operation>``: *authority* is the serve's ``AuthorizedCaller``, asked here again first."""
     from agent_runtime.work.boards.model import WORK_METHODS
     if operation not in WORK_METHODS:
         raise WorkRefused(Reason.INVALID)
-    if not authorize_call(TIER_CONSOLE, caller, method="runtime.work." + operation).ok:
+    # MUTATION: skip this check and test_a_guarded_feature_refuses_a_call_with_no_serve_authority sees a task read
+    # run with no authority.
+    if authority_refusal(authority, method="runtime.work." + operation, tier=TIER_CONSOLE) is not None:
         raise WorkRefused(Reason.DENIED)
+    caller = authority.caller
     install = read_install_identity(store_root()).install_id
     if not install:
         raise WorkRefused(Reason.UNAVAILABLE)

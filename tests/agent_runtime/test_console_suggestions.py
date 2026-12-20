@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import time
 
 import pytest
+from tests.serve_authority import minted
 
 from agent_runtime.console import SuggestionRefused, SuggestionSettings, suggestion_home
 from agent_runtime.console import SuggestionStore, single_process_probe
@@ -71,7 +72,6 @@ def test_capacity_retains_live_receipts_and_provider_slots(tmp_path):
 @pytest.fixture
 def service(tmp_path, monkeypatch):
     monkeypatch.setattr(lifecycle, "validate_operator_conversation", lambda subject: None)
-    monkeypatch.setattr(lifecycle, "authorize_call", lambda *a, **kw: SimpleNamespace(ok=True))
     source = {"source_turn_id": "turn", "source_revision": "revision", "source_time": time.time()}
     svc = lifecycle.ConsoleSuggestions(tmp_path, probe=single_process_probe(), install_id=lambda: "install",  context_reader=lambda *a: deepcopy(source),
         generator=lambda session, turn: {"text": "[foo] を説明して", "provider": "p", "model": "m"})
@@ -84,7 +84,7 @@ def subject(session="chat"):
 
 
 def caller(connection="connection"):
-    return SimpleNamespace(connection_key=connection, caller=None, emit=lambda frame: None, push=lambda *a: None)
+    return SimpleNamespace(connection_key=connection, caller=None, authority=minted(lifecycle.CHAT_PREFIX + ".subscribe"), emit=lambda frame: None, push=lambda *a: None)
 
 
 def enable(svc):

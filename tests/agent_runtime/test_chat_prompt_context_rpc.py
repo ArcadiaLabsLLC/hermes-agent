@@ -10,7 +10,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.prompt_observability import prompt_observability_dir
-from agent_runtime.chat_tools import REASON_SCOPE_DENIED
+from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import UNKNOWN_CALLER
 from agent_runtime.prompt_observability.context_store import persist_context_row
 from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext

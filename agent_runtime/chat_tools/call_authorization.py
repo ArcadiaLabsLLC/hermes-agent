@@ -75,7 +75,6 @@ would silently include every future ``read`` verb the moment one was added.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
 from agent_runtime.vocabulary import (
@@ -95,8 +94,11 @@ from agent_runtime.vocabulary import (
     TIERS,
     TIER_CONSOLE,
     TIER_READ,
+    REASON_SCOPE_DENIED,
+    REASON_UNKNOWN_TIER,
     TRANSPORT_GATEWAY,
     UNKNOWN_CALLER,
+    CallAuthorization,
     RpcCaller,
 )
 
@@ -107,10 +109,7 @@ __all__ = [
     "CHANNEL_METHOD_ALLOWLIST",
     "LOCAL_CONSOLE_METHODS",
     "PEER_METHOD_ALLOWLIST",
-    "REASON_SCOPE_DENIED",
-    "REASON_UNKNOWN_TIER",
     "SERVICE_DEFAULT_CALLER",
-    "CallAuthorization",
     "authorize_call",
     "caller_for_connection",
     "is_machine_owner",
@@ -485,14 +484,6 @@ def caller_for_connection(connection: Any) -> RpcCaller:
 
 # ── the decision (Stage A3) ──────────────────────────────────────────────────
 
-#: The caller does not hold the tier this verb wants. CONTRACT, not prose: the
-#: launcher's decoders branch on ``data.reason`` first and the numeric code
-#: second, so this string is as much a shape as the frame around it.
-REASON_SCOPE_DENIED = "scope_denied"
-#: The verb declared a tier this build does not know. A programming error
-#: surfaced as a refusal rather than as an allow — see :func:`authorize_call`.
-REASON_UNKNOWN_TIER = "unknown_tier"
-
 #: Kinds whose authority IS their kind: the machine owner, at its own pipe or
 #: over its own loopback socket. A3 landed the enforcement point with this set
 #: covering every caller that existed, so nothing observable moved. Stage A5
@@ -510,33 +501,6 @@ def is_machine_owner(caller: RpcCaller | None) -> bool:
     computer on the reverse lane and an unplaced caller are not."""
 
     return caller is not None and caller.kind in _CONSOLE_KINDS
-
-
-@dataclass(frozen=True, slots=True)
-class CallAuthorization:
-    """The answer, with the reason spelled for a machine."""
-
-    ok: bool
-    reason: str
-    tier: str
-    caller_kind: str
-    #: The operator-facing sentence, when the dispatcher's default one would be
-    #: WRONG rather than merely terse. It is set by exactly one arm — the
-    #: machine-owner restriction (WS4) — because that is the one refusal where
-    #: "requires the console tier" is false: the caller may well HOLD console
-    #: and be refused anyway. Prose only, and deliberately not on
-    #: :meth:`refusal_data`: a message is for an operator's eyes and is free to
-    #: change, while ``reason`` is the contract a client branches on.
-    #:
-    #: ``None`` everywhere else, so the dispatcher's own sentence stays the
-    #: default and no existing refusal's wording moves.
-    detail: str | None = None
-
-    def refusal_data(self) -> dict[str, Any]:
-        """The ``data`` block of the typed refusal. ``reason`` leads because
-        that is what a client branches on."""
-
-        return {"reason": self.reason, "tier": self.tier, "caller": self.caller_kind}
 
 
 def _access_arm(resolved: RpcCaller, name: str, tier: str) -> CallAuthorization | None:

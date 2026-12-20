@@ -30,12 +30,8 @@ import pytest
 from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import perform_agent_create
 from agent_runtime.agents import perform_agent_retire
-from agent_runtime.chat_tools import (
-    LOCAL_CONSOLE_METHODS,
-    REASON_SCOPE_DENIED,
-    REASON_UNKNOWN_TIER,
-    authorize_call,
-)
+from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS, authorize_call
+from agent_runtime.vocabulary import REASON_SCOPE_DENIED, REASON_UNKNOWN_TIER
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     CALLER_LOCAL_CONSOLE,
@@ -432,15 +428,15 @@ def test_the_handlers_hand_the_proven_caller_to_the_service():
     one.
     """
 
-    from agent_runtime.chat_tools import CallAuthorization
+    from agent_runtime.vocabulary import CallAuthorization
 
-    def _always_allow(tier, caller, *, method=None):
+    def _always_allow(tier, caller, *, method=None):  # authority None: the dispatcher mints nothing
         return CallAuthorization(
             ok=True, reason="stubbed", tier=tier, caller_kind=getattr(caller, "kind", "?")
         )
 
-    original = serve_rpc.dispatch.authorize_call
-    serve_rpc.dispatch.authorize_call = _always_allow
+    original = serve_rpc.dispatch.authorize
+    serve_rpc.dispatch.authorize = _always_allow
     try:
         for name in ("runtime.agent.create", "runtime.agent.retire"):
             frame = serve_rpc.handle_request(
@@ -450,4 +446,4 @@ def test_the_handlers_hand_the_proven_caller_to_the_service():
             assert frame["error"]["data"]["reason"] == REASON_SCOPE_DENIED, name
             assert frame["error"]["data"]["caller"] == CALLER_PEER, name
     finally:
-        serve_rpc.dispatch.authorize_call = original
+        serve_rpc.dispatch.authorize = original

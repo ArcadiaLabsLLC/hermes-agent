@@ -20,7 +20,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import chat_live_log
 
 from agent_runtime.devices.media_handles import artifacts, digests, grammar
-from agent_runtime.chat_tools import REASON_SCOPE_DENIED
+from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import (
     CALLER_COMPUTER,
     CALLER_DEVICE,
