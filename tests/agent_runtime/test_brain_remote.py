@@ -6,16 +6,15 @@ clean and kept when dirty; a slot brain (the user's repo) is only counted; a bra
 
 from __future__ import annotations
 
-import json
 import subprocess
-import threading
 from pathlib import Path
 
 from agent_runtime.work import brain_paths
 from agent_runtime.work import checkout_remote as brain_remote
 import pytest
 
-from agent_runtime.work import RemoteCheck, check_brain, pull_checkout
+from agent_runtime.work import check_brain, pull_checkout
+from tests.agent_runtime.test_work_service import call, work  # noqa: F401  (``work`` is a fixture)
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.workspaces import BRAIN_PATH_INPUTS
 
@@ -95,109 +94,50 @@ def test_no_upstream_or_no_repo_is_null(tmp_path):
     assert check_brain(str(tmp_path / "missing"), "workspace") is None
 
 
-def _listing(entries: dict[str, str]) -> dict:
-    """A list whose brains are ``{path: kind}`` (each with a brain folder)."""
-
-    slots = [{"slot": f"s{i}", "path": p, "brain_dir": "Work_Brain"} for i, (p, k) in enumerate(entries.items())
-             if k == "slot"]
-    own = [p for p, k in entries.items() if k == "workspace"]
-    return {"schema_version": 2, "personal": {"path": None, "brain_dir": None},
-            "workspaces": {"ws": {"name": "W", "brain": {"path": own[0] if own else None,
-                                                         "brain_dir": "Work_Brain" if own else None},
-                                  "slots": slots}}}
-
-
-def test_a_tick_is_bounded_round_robin_and_writes_the_counts(tmp_path, monkeypatch):
-    """Mutations: drop the ``per_tick`` slice -> all three checked in one tick, red; drop the cursor advance ->
-    the second tick re-checks the first brains, red."""
-    paths_ = {str(tmp_path / f"b{i}"): "slot" for i in range(3)}
-    monkeypatch.setattr(brain_remote, "read_brain_paths", lambda: _listing(paths_))
-    monkeypatch.setattr(brain_remote, "check_brain", lambda path, kind: 7)
-    written: list[dict] = []
-    monkeypatch.setattr(brain_remote, "write_brain_paths", lambda behind: written.append(dict(behind)) or True)
-    monkeypatch.setattr(brain_remote, "held_counts", dict)
-    check = RemoteCheck(per_tick=2)
-    first = check.tick()["checked"]
-    second = check.tick()["checked"]
-    assert len(first) == 2 and second[0] not in first and set(first) | set(second) == set(paths_)
-    assert written[-1] == {path: 7 for path in paths_}
-
-
-def test_one_checkout_bound_as_slot_and_own_is_never_fast_forwarded(tmp_path, monkeypatch):
-    shared = str(tmp_path / "shared")
-    listing = _listing({shared: "workspace"})
-    listing["workspaces"]["ws"]["slots"] = [{"slot": "s", "path": shared, "brain_dir": "X_Brain"}]
-    monkeypatch.setattr(brain_remote, "read_brain_paths", lambda: listing)
-    assert RemoteCheck().due() == [(shared, "slot")]
-
-
-def test_a_brain_already_in_flight_is_skipped(tmp_path, monkeypatch):
-    path = str(tmp_path / "b")
-    monkeypatch.setattr(brain_remote, "read_brain_paths", lambda: _listing({path: "slot"}))
-    monkeypatch.setattr(brain_remote, "write_brain_paths", lambda behind: False)
-    monkeypatch.setattr(brain_remote, "held_counts", dict)
-    check = RemoteCheck()
-    check._inflight.add(path)
-    assert check.tick()["checked"] == []
-
-
-def test_the_measured_count_reaches_the_written_list(tmp_path):
-    """End to end on the isolated home: a workspace slot behind its upstream lists ``behind: 2``."""
-    from agent_runtime.store import WorkspaceStore
-    from agent_runtime.workspaces import bind
+def test_the_work_views_list_fetches_the_upstream_once_a_minute_and_an_observe_read_never(work, tmp_path, monkeypatch):
+    """RT-SM-BRAIN-UPSTREAM-COUNTS-ARE-FETCHED-WHEN-THE-WORK-VIEW-OPENS through ``runtime.work.list``: an observe read
+    asks git nothing; the view's read checks the brain once and shows the upstream's commits; a second read inside a minute fetches no more.
+    Mutations: drop ``fetch_if_stale`` from ``list_work`` -> no fetch is counted, red; drop its ``_last_fetched`` check ->
+    the third read fetches again, red; fetch on an observe read -> the first read counts a fetch, red."""
     from agent_runtime.workspace_admin.workspace_slot_declare import declare
+    from agent_runtime.workspaces import bind
 
     brain = _behind_by_two(tmp_path, "app")
-    WorkspaceStore().create(name="R", workspace_id="ws-r")
-    declare("ws-r", [{"name": "app", "repo": {"clone_url": "https://example.com/a.git"}}],
+    declare(work.ws, [{"name": "app", "repo": {"clone_url": "https://example.com/a.git"}}],
             issued_at="2026-11-02T22:00:00+00:00", machine="m")
-    bind("ws-r", "app", str(brain), issued_at="2026-11-02T22:00:00+00:00")
-    RemoteCheck().tick()
-    listed = json.loads(brain_paths.brain_paths_path().read_text(encoding="utf-8"))
-    assert listed["workspaces"]["ws-r"]["slots"][0]["behind"] == 2
+    bind(work.ws, "app", str(brain), issued_at="2026-11-02T22:00:00+00:00")
+    fetched: list[str] = []
+    real = brain_remote.check_brain
+    monkeypatch.setattr(brain_remote, "check_brain", lambda path, kind: fetched.append(path) or real(path, kind))
+
+    def behind(**params) -> int | None:
+        listed = call(work, "list", **params)
+        return next(board for board in listed["boards"] if board["slot"] == "app")["sync"]["behind"]
+
+    behind(observe=True)
+    assert fetched == []
+    assert behind() == 2 and fetched == [str(brain)]
+    seed = tmp_path / "app-seed"
+    (seed / "Work_Brain" / "n4.md").write_text("4\n", encoding="utf-8")
+    git("add", "-A", cwd=seed)
+    git("commit", "-q", "-m", "c4", cwd=seed)
+    git("push", "-q", "origin", "main", cwd=seed)
+    behind()  # the board's own sync follows a moved tip, so the count is not what this asserts: the fetches are
+    assert fetched == [str(brain)]
 
 
-def test_a_phone_never_asks_the_git_program_for_a_project_brain(tmp_path, monkeypatch):
-    """RT-FU-A-PHONE-NEVER-ASKS-THE-GIT-PROGRAM-TO-CHECK-A-PROJECT-BRAINS-REMOTE: under the phone's installed
-    profile (``agent_runtime.vocabulary.git_cmd`` switched off, though shipped pinned), a bound project holding a brain
-    is checked by no git process and the tick fails nothing. Killing mutation: drop the
-    ``installed_switched_off`` check from ``RemoteCheck.due`` -> a ``run_git`` call per brain, red."""
+def test_a_phone_never_asks_the_git_program_for_the_views_fetch(tmp_path, monkeypatch):
+    """RT-FU-A-PHONE-NEVER-ASKS-THE-GIT-PROGRAM-TO-CHECK-A-PROJECT-BRAINS-REMOTE: with ``git_cmd`` switched off by the
+    installed profile, ``fetch_if_stale`` runs no check. Mutation: drop its ``runs_here`` gate -> a check, red."""
     import sys
 
-    from agent_runtime.vocabulary import git_cmd
     from agent_runtime.install_roots import installed_profile
-    from agent_runtime.store import WorkspaceStore
-    from agent_runtime.workspaces import bind
-    from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
-    brain = _behind_by_two(tmp_path, "app")
-    WorkspaceStore().create(name="R", workspace_id="ws-r")
-    declare("ws-r", [{"name": "app", "repo": {"clone_url": "https://example.com/a.git"}}],
-            issued_at="2026-11-02T22:00:00+00:00", machine="m")
-    bind("ws-r", "app", str(brain), issued_at="2026-11-02T22:00:00+00:00")
-    assert RemoteCheck().due() == [(str(brain), "slot")]  # positive control: a desktop checks it
-    calls: list = []
-    monkeypatch.setattr(git_cmd, "run_git", lambda args, **_: calls.append(args))
+    checked: list[str] = []
+    monkeypatch.setattr(brain_remote, "check_brain", lambda path, kind: checked.append(path))
     monkeypatch.setattr(installed_profile, "PHONE_PLATFORMS", frozenset({*installed_profile.PHONE_PLATFORMS, sys.platform}))
-    assert RemoteCheck().tick() == {"checked": [], "written": False}
-    assert calls == []
-
-
-def test_the_ticker_ticks_until_stopped(monkeypatch):
-    ticks: list[int] = []
-    stop = threading.Event()
-
-    class _Check:
-        def tick(self):
-            ticks.append(1)
-            if len(ticks) >= 2:
-                stop.set()
-
-    from agent_runtime.serve_process.queued_turns import start_brain_remote_ticker
-
-    thread = start_brain_remote_ticker(stop_event=stop, interval_s=0.01, check=_Check())
-    thread.join(timeout=5)
-    assert not thread.is_alive() and len(ticks) >= 2
+    brain_remote.fetch_if_stale(tmp_path / "phone", "slot")
+    assert checked == []
 
 
 # ── runtime.work.pull's git half (RT-WORK-PULL-PROJECT-CHECKOUT) ──────────────────

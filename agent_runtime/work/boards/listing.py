@@ -15,6 +15,7 @@ from agent_runtime.work.boards.sync import _view_board, observed, synced
 from agent_runtime.work.boards.wire import _now, board_wire, project, status_word
 from agent_runtime.work.boards.row_facts import RowIndex, archive_summary
 from agent_runtime.work.boards.sync_evidence import evidence
+from agent_runtime.work.boards.work_store.checkout_remote import fetch_if_stale
 
 __layer__ = "stores"
 __all__ = ["list_work", "inspect", "archived_ending", "parent_task"]
@@ -60,6 +61,8 @@ def list_work(scope, params, *, context=None, assignees: frozenset[str] | None =
         writer = None if board.key in index.refused else view.writer_of(board)
         refusal = index.refused.get(board.key) or view.refused.get(board.key)
         part = _listed_board(board, writer, refusal, keep, context, index)
+        if params.get("observe") is not True and board.checkout and not board.local:
+            fetch_if_stale(board.checkout, "workspace" if board.is_default else "slot")  # the view's counts, <= 60 s old
         part["sync"] = evidence(board, writer, at, index.authority.principal)
         boards.append(part)
     summary["counts"]["on_board"] = sum(1 for board in boards for queue in board["queues"] for row in queue["rows"]

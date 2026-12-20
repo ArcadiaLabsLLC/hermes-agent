@@ -192,8 +192,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RecordState": "agent_runtime.work.boards.work_store.engine",
     "register_brain_paths_listener": "agent_runtime.work.boards.work_store.brain_paths",
     "REMOTE_OFFERED": "agent_runtime.work.boards.work_store.brain_remote",
-    "REMOTE_TICK_S": "agent_runtime.work.boards.work_store.checkout_remote",
-    "RemoteCheck": "agent_runtime.work.boards.work_store.checkout_remote",
     "render_brief": "agent_runtime.work.boards.work_store.persona_turn",
     "render_lane_brief": "agent_runtime.work.boards.batch.lane_executor",
     "REPORT_INFO": "agent_runtime.work.boards.work_store.persona_turn",
