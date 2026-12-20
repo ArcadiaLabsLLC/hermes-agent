@@ -19,7 +19,6 @@ from __future__ import annotations
 import functools
 import json
 import logging
-import threading
 from datetime import datetime, timezone, UTC
 from enum import StrEnum
 from pathlib import Path
@@ -27,6 +26,7 @@ from typing import Any
 
 from agent_runtime.install_roots import installed_profile
 from agent_runtime.install_roots import DESKTOP_PROFILE
+from agent_runtime.vocabulary import cached_by_mtime
 
 __layer__ = "stores"  # it writes the approval record
 
@@ -120,31 +120,19 @@ def persona_home(persona: Any) -> Path:
     return resolve_persona_profile(persona).profile_home or get_hermes_home()
 
 
-_cache_lock = threading.Lock()
-_cache: dict[str, tuple[tuple[int, int], tuple[dict, ...]]] = {}
+def _bundled_approval_rows(path: Path) -> tuple[dict, ...]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return tuple(row for row in data.get("approvals") or () if isinstance(row, dict) and row.get("toolset"))
+    except (OSError, ValueError, AttributeError):
+        logger.warning("bundled_toolsets_record_unreadable path=%s", path)
+        return ()
 
 
 def read_approvals(home: Path) -> tuple[dict, ...]:
-    """The record's approval rows (``()`` when absent or unreadable), cached by mtime and size."""
-    path = record_path(home)
-    try:
-        stat = path.stat()
-    except OSError:
-        return ()
-    stamp = (stat.st_mtime_ns, stat.st_size)
-    with _cache_lock:
-        hit = _cache.get(str(path))
-    if hit is not None and hit[0] == stamp:
-        return hit[1]
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        rows = tuple(row for row in data.get("approvals") or () if isinstance(row, dict) and row.get("toolset"))
-    except (OSError, ValueError, AttributeError):
-        logger.warning("bundled_toolsets_record_unreadable path=%s", path)
-        rows = ()
-    with _cache_lock:
-        _cache[str(path)] = (stamp, rows)
-    return rows
+    """The record's approval rows (``()`` when absent or unreadable), through the shared stamp-keyed file memo
+    (a write replaces the file, so the next read misses)."""
+    return cached_by_mtime(record_path(home), _bundled_approval_rows, default=())
 
 
 def approved_toolsets(home: Path, profile: Any) -> tuple[str, ...]:
@@ -199,8 +187,6 @@ def write_approval(home: Path, toolset: str, *, mode: Mode | str, reason: str = 
     path = record_path(home)
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(path, record)
-    with _cache_lock:
-        _cache.pop(str(path), None)
     return record
 
 

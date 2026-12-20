@@ -11,8 +11,8 @@ The join, end to end:
    :data:`NEVER_PROMOTE` tools are never bracketed (their result must land in-turn, or they own
    their own background door: ``terminal(background=True)``, ``delegate_task``).
 2. **The bracket.** :func:`bracket` runs the call on a worker thread (the caller's contextvars
-   copied) and waits. Past the threshold — :data:`DECLARED_GRACE_S` for a tool declared long-running
-   (:func:`declare_long_running`), else :data:`THRESHOLD_S` — or on the operator's "Send to
+   copied) and waits. Past the threshold — :data:`DECLARED_GRACE_S` for a tool whose registry entry
+   says ``long_running``, else :data:`THRESHOLD_S` — or on the operator's "Send to
    background" (:func:`request_promotion`, ``runtime.work.background.promote``), the caller
    returns :func:`running_in_background` — ``{"status": "running_in_background", "handle":
    "bg:<id>"}`` — so the provider gets its one tool_result per tool_use and the turn goes on.
@@ -90,18 +90,11 @@ _RUNNING_TTL_S = 24 * 3600.0
 _FINISHED_TTL_S = 30 * 60.0
 _LIVE_TURNS = "agent_runtime.chat_turn.engine.live_turns"
 
-_declared: set[str] = set()
-
 __layer__ = "lanes"
 
 
-def declare_long_running(*names: str) -> None:
-    """Declare tools long-running: promoted after :data:`DECLARED_GRACE_S`, not :data:`THRESHOLD_S`."""
-    _declared.update(str(name) for name in names if name)
-
-
 def is_declared_long_running(name: str, entry: Any = None) -> bool:
-    return name in _declared or bool(getattr(entry, "long_running", False))
+    return bool(getattr(entry, "long_running", False))
 
 
 @dataclass

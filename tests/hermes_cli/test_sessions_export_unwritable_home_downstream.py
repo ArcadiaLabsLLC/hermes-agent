@@ -102,3 +102,25 @@ def test_a_live_wal_keeps_the_plain_uri_even_when_unwritable(tmp_path):
         assert _reader_uri(db).endswith("immutable=1")
     finally:
         tmp_path.chmod(stat.S_IRWXU)
+
+
+def test_a_reloaded_reader_keeps_the_immutable_snapshot_rebind(tmp_path, monkeypatch):
+    """The install was already made when the reader module loaded; the module leaving ``sys.modules`` and
+    loading again (a reload) must come back rebound, not as upstream's plain builder."""
+    from agent_runtime.store import read_only_snapshot
+
+    (tmp_path / "fake_store_reader.py").write_text("def read_only_db_uri(db_path):\n    return 'file:x?mode=ro'\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setattr(read_only_snapshot, "READER_MODULE", "fake_store_reader")
+    monkeypatch.delitem(sys.modules, "fake_store_reader", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [f for f in sys.meta_path if f is not read_only_snapshot._FINDER])
+    import fake_store_reader
+
+    read_only_snapshot.install()
+    assert fake_store_reader.read_only_db_uri.__wrapped_snapshot__
+    del sys.modules["fake_store_reader"]
+    import fake_store_reader as reloaded
+
+    assert reloaded is not fake_store_reader
+    assert getattr(reloaded.read_only_db_uri, "__wrapped_snapshot__", False)
+    del sys.modules["fake_store_reader"]

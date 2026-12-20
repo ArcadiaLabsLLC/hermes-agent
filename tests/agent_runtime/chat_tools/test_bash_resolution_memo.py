@@ -9,7 +9,6 @@ from __future__ import annotations
 import pm.shell
 import pytest
 
-from agent_runtime.chat_tools import bash_resolution_memo
 from agent_runtime.chat_tools.bash_resolution_memo import memoize_find_bash
 
 
@@ -89,7 +88,7 @@ def test_a_miss_is_never_remembered(resolver, monkeypatch):
 def test_clear_forgets(resolver):
     find, _bash, calls = resolver
     find()
-    bash_resolution_memo.clear()
+    find.cache_clear()
     find()
     assert calls == ["probe", "probe"]
 
@@ -111,7 +110,7 @@ def test_upstreams_own_caller_reaches_the_memo(tmp_path, monkeypatch):
 
     monkeypatch.setattr(pm.shell, "bash", fake_bash)
     monkeypatch.delenv("SHELL", raising=False)
-    bash_resolution_memo.clear()
+    local._find_bash.cache_clear()
     assert local._find_shell() == str(bash)
     assert local._find_shell() == str(bash)
     assert calls == ["probe"]

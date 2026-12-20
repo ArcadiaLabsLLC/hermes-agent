@@ -23,6 +23,14 @@ REPORT mode (owner ruling 2026-10-15, decision 4): the population outside the
 seeded allowlist is printed, not failed, until the allowlist holds only reasoned
 entries; then ``ENFORCE`` flips to True. The allowlist is
 ``tests/fixtures/process_globals_allowlist.json`` (``path|NAME`` -> reason).
+
+What may stay process-wide (owner ruling 2026-12-20, row
+``RT-PKG-EVERY-FORK-PROCESS-GLOBAL-HAS-AN-OWNER-AND-THE-CENSUS-IS-ENFORCED``): a declared reset hook, or an
+allowlist row, only for a pure memo keyed by content, start-up wiring or records, and a fact of the process
+itself (an OS handle, its own start time). Live serve state, threads, handles, switches, listener lists and
+injected slots move into an object the serve builds at start-up, hands to the code that needs it and tears
+down when it stops; a constant table becomes immutable. An allowlist row says in plain words why its global
+is one of the kinds that may stay; a row is never added to dodge a change.
 """
 
 from __future__ import annotations

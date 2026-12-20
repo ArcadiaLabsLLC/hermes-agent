@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 
 from agent_runtime.skills.content_hash import skill_package_content_hash
 from agent_runtime.skills.policy import skill_runtime_compatibility
-from agent_runtime.skills.resolution import SkillResolution, register_pointer_lookup, resolve_skill_unscoped
+from agent_runtime.skills.resolution import SkillResolution, pointer_lookup_scope, resolve_skill_unscoped
 from agent_runtime.skills.root_freshness import TurnRootRegistries
 from agent_runtime.vocabulary import NotFound, SkillPointer, SkillPointerError, parse_skill_pointer, register_process_state
 
@@ -137,7 +137,8 @@ def skill_pointer_scope(pointers: Iterable[SkillPointer]) -> Iterator[tuple[Skil
     bound = skill_pointers(pointers)
     token = _TURN_POINTERS.set(bound)
     try:
-        yield bound
+        with pointer_lookup_scope(pointed_skill_resolution):
+            yield bound
     finally:
         _TURN_POINTERS.reset(token)
 
@@ -159,8 +160,6 @@ def pointed_skill_resolution(name: str) -> SkillResolution | None:
     resolution = resolve_skill_pointer(pointed[0])
     return SkillResolution(name, resolution.status, resolution.candidates)
 
-
-register_pointer_lookup(pointed_skill_resolution)
 
 
 __all__ = [
