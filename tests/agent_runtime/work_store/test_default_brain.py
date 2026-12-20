@@ -19,7 +19,8 @@ from agent_runtime.work import board, default_brain
 from agent_runtime.work.boards.work_store import brain_naming, brain_promotion, brain_remote, brain_skeleton
 from agent_runtime.work import is_queue
 from agent_runtime.work import Reason, WorkRefused
-from agent_runtime.workspaces import bound_path, install_id, load_document, show
+from agent_runtime.workspaces import bound_path, install_id, load_document
+from agent_runtime.workspace_admin import show
 from work_store_support import ISSUED, LATER, bind_here, checkout, declare_slots, slot_decl
 
 

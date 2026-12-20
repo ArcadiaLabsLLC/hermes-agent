@@ -1,19 +1,17 @@
-"""Creates and manages workspaces: their realm, categories and guidance, the repositories each one binds (slots) and how this machine fills them, and project folders.
+"""A workspace's records: its categories and guidance, the repositories it declares (slots) and how this machine fills them, who may read or change it, and the context an agent's turns load from its slots.
 
 The door of the fork feature ``workspaces``: upstream code, the serve's RPC methods and every other fork feature import
-only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
+only the names in ``__all__``; the modules here import one another, never this door. Making, listing and managing
+workspaces and realms is ``workspace-admin``'s; a project folder's reader is ``project-files``'. Its part folders:
 
-- ``manage/``: making and managing workspaces: creating, unarchiving and moving them, the scope a lane works in, their
-  categories and guidance, the template copy, parking the scope pointers, and the workspace and realm rows and lists.
+- ``manage/``: a workspace's content (its categories, guidance and share rule) and the roster a lane working inside it
+  is scoped to.
 - ``slots/``: the repositories a workspace declares, how this machine clones and sets them up (the fill, the overlay, the
-  recipe, the setup runs), the development worktrees cut from a slot, which agent works in which, the git remote and
-  host-account doors, and the user's line-ending config carried into Hermes's internal git.
-- ``project_files/``: hermes' direct reader of a project folder: the rule spec's values and refusals, the path grammar,
-  the walk's skip rules, the glob and line dialects, the reader and writer, git status and diff, an agent's roots as
-  one tree, and the native (ripgrep's matcher over ``crates/project_files_match``) and fallback regex engines.
+  recipe, the setup runs), the development worktrees cut from a slot, the slots an agent may be assigned and the
+  context they load, the git remote door, and the user's line-ending config carried into Hermes's internal git.
 - ``access``: The one account access rule: who may read or change a workspace or a realm, asked by every surface.
-- ``announcements``: the workspace writes that keep no event of their own (slot writes, a workspace's files removed),
-  announced to the store listeners.
+- ``announcements``: the workspace writes that keep no event of their own (slot writes, a workspace's files removed,
+  its chats unshared), announced to the store listeners.
 - ``locations``: Names where the workspaces feature keeps its files under the store root: each workspace's slot
   document and the worktrees cut from a slot.
 
@@ -129,6 +127,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "patch": "agent_runtime.workspaces.project_files.writer",
     "patterns": "agent_runtime.workspaces.project_files.patterns",
     "persona_slots": "agent_runtime.workspaces.slots.persona_slots",
+    "binding_machines": "agent_runtime.workspaces.slots.workspace_slot_machine",
+    "default_clone_paths": "agent_runtime.workspaces.slots.workspace_slot_clone_home",
+    "default_context_files": "agent_runtime.workspaces.slots.persona_slots",
     "OVERRIDE_TOGGLE_FILES": "agent_runtime.workspaces.slots.persona_slots",
     "bound_slot_path": "agent_runtime.workspaces.slots.persona_slots",
     "context_files_override": "agent_runtime.workspaces.slots.persona_slots",
@@ -186,7 +187,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "set_slot_env": "agent_runtime.workspaces.slots.workspace_slot_here",
     "set_slot_fill": "agent_runtime.workspaces.slots.workspace_slot_env",
     "settle_runs": "agent_runtime.workspaces.slots.workspace_slot_setup",
-    "show": "agent_runtime.workspaces.slots.workspace_slot_here",
     "show_recipe": "agent_runtime.workspaces.slots.workspace_slot_setup",
     "show_script": "agent_runtime.workspaces.slots.workspace_slot_recipe_store",
     "slot_census": "agent_runtime.workspaces.slots.workspace_slot_fills",
