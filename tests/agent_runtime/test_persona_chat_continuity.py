@@ -453,14 +453,19 @@ def test_31_resident_finish_detaches_turn_handles_without_erasing_history():
     assert agent._persona_chat_turn_id is None
 
 
-def test_orphan_sweep_repairs_only_lease_free_sessions(isolate_agent_runtime_root):
-    """Live incident 2026-07-25: a reaped Launcher killed the serve child
-    mid-turn and the QA record froze at ``executing``. The boot sweep must
-    settle exactly the sessions whose root lease is acquirable (dead
-    executor) and leave lease-held sessions (live turns) alone."""
+def test_a_dead_turn_reads_as_interrupted_and_a_live_one_as_in_flight(isolate_agent_runtime_root):
+    """RT-SM-AN-ORPHANED-TURN-IS-READ-AS-INTERRUPTED-NOT-REPAIRED-BY-A-BOOT-SWEEP. Live incident 2026-07-25: a
+    reaped Launcher killed the serve child mid-turn and the QA record froze at ``executing``. No boot sweep
+    writes it now: a session's read shows a record in flight whose root lease is free (a dead executor) as
+    ``interrupted``, leaves a lease-held one (a live turn) as it is, and writes nothing.
+    Killing mutation (run 2026-12-20): ``markers.dead_turns_read_as_interrupted`` returning ``records`` unchanged ->
+    the dead turn reads ``executing``, red."""
 
-    from agent_runtime.store import EventLog
-    from agent_runtime.chats import repair_orphaned_chat_turns
+    from agent_runtime.chat_turn import mission_chat_turn_records
+    from agent_runtime.chats.sessions.persona_chat_history.markers import dead_turns_read_as_interrupted
+
+    def read(root):
+        return [r["state"] for r in dead_turns_read_as_interrupted(root, mission_chat_turn_records(session_id=root))]
 
     for root in ("root_dead", "root_live"):
         transition_mission_chat_turn(
@@ -478,34 +483,10 @@ def test_orphan_sweep_repairs_only_lease_free_sessions(isolate_agent_runtime_roo
         )
 
     with persona_chat_root_lease("root_live"):
-        repaired = repair_orphaned_chat_turns()
-
-    assert repaired == ["root_dead"]
-    dead = mission_chat_turn_record(session_id="root_dead", client_message_id="m1")
-    assert dead["state"] == "interrupted"
-    live = mission_chat_turn_record(session_id="root_live", client_message_id="m1")
-    assert live["state"] == "executing"
-    # The repair is a store mutation: watermark-gated consumers must converge.
-    tail = EventLog().tail(1)
-    assert tail and tail[0].type == "state.reconciled"
-    assert tail[0].payload["source"] == "chat_orphan_sweep"
-
-
-def test_orphan_sweep_without_orphans_appends_no_event(isolate_agent_runtime_root):
-    from agent_runtime.store import EventLog
-    from agent_runtime.chats import repair_orphaned_chat_turns
-
-    for state in ("pending", "executing", "native_committed", "projected"):
-        transition_mission_chat_turn(
-            session_id="root_settled",
-            client_message_id="m1",
-            turn_id="t1",
-            state=state,
-            metadata={"root_chat_session_id": "root_settled"},
-        )
-
-    assert repair_orphaned_chat_turns() == []
-    assert EventLog().tail(1) == []
+        assert read("root_live") == ["executing"]
+    assert read("root_dead") == ["interrupted"]
+    # Read, never written: the record is flipped at the chat's next turn.
+    assert mission_chat_turn_record(session_id="root_dead", client_message_id="m1")["state"] == "executing"
 
 
 # ── clarify tickets: the answer's binding to its question's thread ──────────

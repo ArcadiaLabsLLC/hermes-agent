@@ -15,6 +15,7 @@ from agent_runtime.chat_turn import (
     TURN_ENDED_AT_KEY,
     TURN_OUTCOME_KEY,
     TURN_VISIBILITY_KEY,
+    INFLIGHT_TURN_STATES,
     classify_persisted_turn_row,
     mission_chat_turn_records,
     refusal_never_left_hermes,
@@ -37,6 +38,7 @@ from agent_runtime.vocabulary import iso_timestamp, safe_assignment_text, safe_a
 
 __layer__ = "stores"
 __all__ = [
+    "dead_turns_read_as_interrupted",
     "_carry_run_budget",
     "_carry_turn_activity",
     "_carry_turn_outcome",
@@ -223,6 +225,37 @@ def _retried_as_by_origin(records: list[dict[str, Any]]) -> dict[str, str]:
     return {origin: retry for origin, (_stamp, retry) in newest.items()}
 
 
+def dead_turns_read_as_interrupted(session_id: str, records: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """``records`` (a chat's journal read) with each in-flight one read as ``interrupted`` when no turn holds
+    the chat's root lease.
+
+    A native turn holds the OS-backed root lease for its whole run and the kernel frees it when the process
+    dies, so an in-flight record whose lease is free can no longer settle itself: after a restart the chat
+    reads it as interrupted (the history's typed ``turn_interrupted`` marker), never as a turn that runs
+    forever. Nothing is written here: the record is flipped at the chat's next turn
+    (``chat_turn_commit.stream.interrupt_dead_turns``;
+    RT-SM-AN-ORPHANED-TURN-IS-READ-AS-INTERRUPTED-NOT-REPAIRED-BY-A-BOOT-SWEEP). The lease is probed only
+    when a record is in flight, and a probe that fails reads as busy (nothing changes). A reader inside the
+    live turn sees the lease held (the lock is per open file), so a live turn's records never change.
+    """
+
+    def in_flight(record: dict[str, Any]) -> bool:
+        return str((record or {}).get("state") or "") in INFLIGHT_TURN_STATES
+
+    if not any(in_flight(record) for record in records):
+        return records
+    try:
+        from agent_runtime.chats.sessions.persona_chat_continuity.lease import chat_root_is_busy
+
+        # MUTATION: answer True here and test_persona_chat_continuity's "a dead turn reads as interrupted"
+        # and test_queued_message_after_restart_is_its_own_turn's first-hydrate case redden.
+        if chat_root_is_busy(session_id, probe_owner="journal-read"):
+            return records
+    except Exception:
+        return records
+    return [{**record, "state": TURN_STATE_INTERRUPTED} if in_flight(record) else record for record in records]
+
+
 def _terminal_turn_marker_rows(
     *,
     session_id: str,
@@ -252,6 +285,7 @@ def _terminal_turn_marker_rows(
     rows: list[dict[str, Any]] = []
     if records is None:
         records = mission_chat_turn_records(session_id=session_id)
+    records = dead_turns_read_as_interrupted(session_id, records)
     retried_as = _retried_as_by_origin(records)
     for record in records:
         state = safe_assignment_token(record.get("state"))

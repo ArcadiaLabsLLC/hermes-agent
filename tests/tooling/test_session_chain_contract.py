@@ -84,15 +84,6 @@ def test_the_forks_behavioural_vars_are_scrubbed(_set_before_the_autouse_fixture
     assert _FORK_BEHAVIOURAL not in os.environ
 
 
-def test_process_state_is_reset_into_the_sandbox(tmp_path):
-    """``conftest_plugin.py::_isolate_launcher_process_index``: the process index writes under
-    ``tmp_path``, never the operator's Launcher index. Mutation: drop its ``monkeypatch.setattr``."""
-
-    from agent_runtime.chats import process_index
-
-    assert Path(process_index.index_directory()).resolve().is_relative_to(tmp_path.resolve())
-
-
 def test_every_test_has_the_forks_default_timeout(request):
     """``conftest_plugin.py::pytest_configure``: 30 s per test, thread method, unless the
     command line says otherwise. Mutation: ``FORK_TEST_TIMEOUT_SECONDS = 300.0``."""

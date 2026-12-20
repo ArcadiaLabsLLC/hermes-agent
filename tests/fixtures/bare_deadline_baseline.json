@@ -25,7 +25,6 @@
     "tests/agent_runtime/test_local_llama_adapter.py": 1,
     "tests/agent_runtime/test_local_llama_adapter_gateway.py": 1,
     "tests/agent_runtime/test_mission_chat_turn_context.py": 2,
-    "tests/agent_runtime/test_process_index_native_peer.py": 1,
     "tests/agent_runtime/test_process_presence.py": 1,
     "tests/agent_runtime/test_provider_refusal_pool.py": 1,
     "tests/agent_runtime/test_provider_retry_wait.py": 2,

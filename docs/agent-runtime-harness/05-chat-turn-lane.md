@@ -1221,9 +1221,9 @@ operator conversation message); absent on every other reply. The window-filled e
 carry none: their reply already says so. Owner: `agent_runtime/chat_turn/engine/reply_cut_off.py`; Eternia's mirror
 `tests/fixtures/reply_cut_off_v1.json`. Pins: `tests/agent_runtime/test_reply_cut_off.py`.
 
-**A cut-off turn says so on reload, and a steer it accepted is not lost** (2026-11-12). The serve-boot
-sweep (`persona_chat_continuity.repair_orphaned_chat_turns`) flips a dead executor's in-flight records
-to `interrupted` before the first hydrate; the history projection then shows the `turn_interrupted`
+**A cut-off turn says so on reload, and a steer it accepted is not lost** (2026-11-12). A dead executor's
+in-flight record reads as `interrupted` while its root lease is free (`persona_chat_history.markers`), and the
+chat's next turn writes the flip (`chat_turn_commit.stream.interrupt_dead_turns`); the history projection then shows the `turn_interrupted`
 marker unless the turn has a REPLY row — a tool-request row, or a half reply upstream marked
 `display_metadata.interrupted`, no longer stands in for it (`turn_visibility.persisted_row_is_reply`; before, any stored
 assistant row hid the marker, so a turn cut off after one tool call reloaded as nothing). The steer

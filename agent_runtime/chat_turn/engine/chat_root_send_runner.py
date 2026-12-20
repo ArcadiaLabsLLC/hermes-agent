@@ -63,9 +63,6 @@ logger = logging.getLogger(__name__)
 
 #: How often the runner looks for a freed root when nothing woke it.
 RUNNER_TICK_SECONDS = 1.0
-#: A run that RAISES (never a refused or failed turn — those settle) is retried
-#: this many times, then settled ``chat_turn_may_have_run`` and removed.
-MAX_RUN_EXCEPTIONS = 3
 #: The settle's ``request_id`` prefix, and the stream's request id: the turn was
 #: not a serve request, so it is named after the message it runs.
 SETTLE_REQUEST_PREFIX = "queued:"
@@ -167,16 +164,15 @@ def _run_entry(entry: queue.QueuedSend, policy: RunnerPolicy) -> None:
     try:
         exit_code, payload = _run_streamed(entry, policy)
     except Exception as exc:
-        attempts = entry.attempts + 1
-        logger.warning("queued send %s raised (attempt %d)", cmid, attempts, exc_info=True)
-        if attempts < MAX_RUN_EXCEPTIONS:
-            queue.mark(root, cmid, state=queue.STATE_QUEUED, attempts=attempts)
-            return
+        # A turn that raises settles on this first raise: its failure is the agent loop's, and the journal
+        # already answers ``chat_turn_may_have_run`` (RT-SM-A-QUEUED-TURN-THAT-RAISES-SETTLES-ON-THE-FIRST-RAISE).
+        # MUTATION: re-queue the entry here and test_busy_root_send_queue's "settles on the first raise" reddens.
+        logger.warning("queued send %s raised", cmid, exc_info=True)
         _settle(entry, 2, TurnOutcome(
             session_id=root,
             turn_id=cmid,
             refusal_class=str(ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN),
-            summary=f"the queued turn raised {attempts} times: {type(exc).__name__}",
+            summary=f"the queued turn raised: {type(exc).__name__}",
         ))
         _tell_settled(policy, entry, 2, None)
         queue.remove(root, cmid)

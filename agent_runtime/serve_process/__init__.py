@@ -75,7 +75,7 @@ Lanes:
 - ``boot_greeting``: reads the store root and the build, auth and install blocks a serve greets with before
   ``ready``.
 - ``boot_records``: the serve's records on disk: its registry row, boot prunes, stderr log and end reason.
-- ``boot_sweeps``: the repair sweeps a serve runs before ``ready`` (orphaned turns, dead steers, lost dispatches
+- ``boot_sweeps``: the repair sweeps a serve runs before ``ready`` (orphaned accept receipts, dead steers, lost dispatches
   and calls), each fail-open and timed.
 - ``ready_frame``: builds the ``ready`` frame a serve announces and starts the prewarm thread just before it.
 - ``serve_homes``: captures the serve's homes at boot, opens its chat registry and publishes the root anchor.
