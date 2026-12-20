@@ -58,7 +58,9 @@ HARNESS_CORE_MEMBERS = [
 # RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE (2026-11-20, review w1118a.53 D8, owner "it needs a first class
 # row"): ``agent_add_instance`` joins ``agent_chat``, so a lead agent staffs a wave without its terminal:
 # 35 -> 36, re-measured.
-DECLARED_TOOL_COUNT = 36
+# Mission Board deletion (RT-END-THE-MISSION-BOARD-IS-DELETED-WHOLE): ``board_card_add`` / ``board_cards`` leave
+# the ``board`` toolset (its name stays declared): 36 -> 34, re-measured.
+DECLARED_TOOL_COUNT = 34
 # Upstream's canonical tool names and refreshed manifest: same 44 declared
 # tools, measured name/schema estimate +13 tokens (1177 -> 1190).
 # HQ1 (2026-10-01) added ``harness_query`` to ``agent_chat``: 45 tools,
@@ -100,7 +102,7 @@ DECLARED_TOOL_COUNT = 36
 # The rule for this pin (owner 2026-12-04, "depends if its a necessary feature i authorize it may raise otherwise
 # ideally it should try to shrink"): it rises only for a feature the owner authorized that needs the tokens; every
 # other change tries to shrink it.
-DECLARED_TOKEN_ESTIMATE = 7334
+DECLARED_TOKEN_ESTIMATE = 7086
 MISSION_PERSONAS = ("neko_supervisor", "dev", "backend_dev", "qa")
 
 
@@ -169,7 +171,7 @@ def test_the_fork_lanes_and_the_conversational_core_are_all_callable():
     assert {
         "agent_chat_threads", "agent_chat_send", "agent_chat_open",
         "agent_chat_dispatches", "agent_chat_log_path",
-        "board_card_add", "board_cards", "clarify", "delegate_task",
+        "clarify", "delegate_task",
         "terminal", "read_file", "write_file", "patch", "search_files",
         "web_search", "session_search", "skill_search", "vision_analyze",
         "execute_code", "memory", "todo_list",

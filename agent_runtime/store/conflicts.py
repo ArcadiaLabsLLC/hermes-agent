@@ -9,12 +9,10 @@ caller's hold or resolve tells, never this helper. :func:`check_revision` is the
 optimistic-concurrency check a guarded write spends.
 
 :func:`park_conflict_sidecar` is the PULL side: the one best-effort write of
-the body a HOLD refused to adopt, for ``persona_instance_sync``, ``board_sync``,
+the body a HOLD refused to adopt, for ``persona_instance_sync``,
 ``office_sync`` and ``flow_graph_sync`` (fork-same-jobs ``conflict-sidecars``).
 
-Owners today: ``office_store``. ``board_store``'s three twins
-(``_guard_no_conflict``, ``_archive_conflict_sidecar``, ``_check_revision``) fold
-here in its own lane. Each store keeps only its own PATHS and its own refusal
+Owners today: ``office_store``. Each store keeps only its own PATHS and its own refusal
 token; the rule is here.
 """
 
@@ -72,7 +70,7 @@ def park_conflict_sidecar(
     <remote_field>: remote_body}``.
 
     Each family keeps its own sidecar keys, which Eternia reads: ``ids`` are the row's identifying fields
-    (``realm_id`` + ``graph_id``, ``board_id`` + ``card_id``, ...), ``kind`` is left out when the family records
+    (``realm_id`` + ``graph_id``, ...), ``kind`` is left out when the family records
     none, and ``remote_field`` names the remote body's key (``remote_card``, ``remote_actor``).
 
     Return whether this write succeeded. A failed write leaves the local

@@ -13,8 +13,7 @@ first:
   the parked agents.
 - ``sync_admission``: what may travel through a realm: the one per-entity admission guard every pull applier runs.
 - ``realm_clone``: where a realm's synced clone is on this machine and its skills folder, as other features read it.
-- ``sync_state``: the sync state a realm leaves here, as other features read it: the status sidecar and the board's
-  last-synced baseline.
+- ``sync_state``: the sync state a realm leaves here, as other features read it: the status sidecar.
 - ``rekey_journal``: a realm re-key's journal as other features read it: its state and path, its body, and which
   realm a finished re-key made local.
 - ``persona_instance_contract``: which persona-instance fields travel, are re-derived or stay local, the projection
@@ -209,7 +208,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PARKED_DIRNAME": "agent_runtime.realm_kit.realm_locations",
     "REKEY_JOURNAL_DIRNAME": "agent_runtime.realm_kit.realm_locations",
     "Refusal": "agent_runtime.realm_kit.sync_admission",
-    "board_baseline_path": "agent_runtime.realm_kit.realm_locations",
     "content_refusal": "agent_runtime.realm_kit.sync_admission",
     "find_nonportable_values": "agent_runtime.realm_kit.sync_admission",
     "flow_graph_baseline_path": "agent_runtime.realm_kit.realm_locations",
@@ -242,7 +240,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_realm_subtree": "agent_runtime.realm_kit.realm_clone",
     "_review_checkout": "agent_runtime.realm_kit.realm_clone",
     "is_skill_folder_junk": "agent_runtime.realm_kit.realm_clone",
-    "read_board_baseline": "agent_runtime.realm_kit.sync_state",
     "read_realm_sync_sidecar": "agent_runtime.realm_kit.sync_state",
     "read_rekey_journal": "agent_runtime.realm_kit.rekey_journal",
     "realm_has_clone": "agent_runtime.realm_kit.realm_clone",

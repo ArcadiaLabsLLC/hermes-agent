@@ -10,7 +10,6 @@ from agent_runtime.realm_kit import SyncFamily
 
 __layer__ = "stores"
 __all__ = [
-    "DRIFT_KEY_BOARD_DEF",
     "DRIFT_KEY_OFFICE_SURFACE",
     "DRIFT_KIND_ADDED",
     "DRIFT_KIND_CHANGED",
@@ -25,9 +24,8 @@ DRIFT_KIND_REMOVED = "removed"
 
 #: The item_key a CONTAINER definition row carries. The container itself is
 #: already named by ``container``, so this is the same suffix its baseline key
-#: has always used (``<board_id>:board`` / ``<workspace_id>:office``) rather
+#: has always used (``<workspace_id>:office``) rather
 #: than a second spelling invented for the wire.
-DRIFT_KEY_BOARD_DEF = "board"
 DRIFT_KEY_OFFICE_SURFACE = "office"
 
 
@@ -45,7 +43,7 @@ class StoreDriftItem:
     """
 
     family: str
-    container: str  # workspace_id (office families) or board_id (board families)
+    container: str  # workspace_id (office families)
     item_key: str
     kind: str  # added | changed | removed
 
@@ -73,18 +71,6 @@ class StoreDriftItem:
 
         return _BASELINE_KEY_OF.get(self.family, _office_actor_baseline_key)(self)
 
-
-
-def _board_baseline_key(item: StoreDriftItem) -> str:
-    from agent_runtime.realm_families import _board_key
-
-    return _board_key(item.container)
-
-
-def _board_card_baseline_key(item: StoreDriftItem) -> str:
-    from agent_runtime.realm_families import _card_key
-
-    return _card_key(item.container, item.item_key)
 
 
 def _office_surface_baseline_key(item: StoreDriftItem) -> str:
@@ -146,8 +132,6 @@ def _lens_recipe_baseline_key(item: StoreDriftItem) -> str:
 #: for the ladder ``baseline_key`` used to be). A family missing here is keyed
 #: as an office actor, which is what the ladder's last arm did.
 _BASELINE_KEY_OF: Final[Mapping[str, Callable[[StoreDriftItem], str]]] = {
-    SyncFamily.BOARD: _board_baseline_key,
-    SyncFamily.BOARD_CARD: _board_card_baseline_key,
     SyncFamily.OFFICE_SURFACE: _office_surface_baseline_key,
     SyncFamily.OFFICE_ACTOR: _office_actor_baseline_key,
     SyncFamily.PERSONA_INSTANCE: _persona_instance_drift_key,

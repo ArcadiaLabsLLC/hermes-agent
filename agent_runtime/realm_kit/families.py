@@ -70,8 +70,6 @@ class SyncFamily(StrEnum):
     SKILL = "skill"
     REALM = "realm"
     WORKSPACE = "workspace"
-    BOARD = "board"
-    BOARD_CARD = "board_card"
     OFFICE = "office"
     OFFICE_SURFACE = "office_surface"
     OFFICE_ACTOR = "office_actor"
@@ -280,9 +278,7 @@ SYNC_PATH_FAMILIES: Final[tuple[SyncPathFamily, ...]] = (
         owner=GENERIC_PULL,
         destination=_store_record(realms_dir, "realms"),
     ),
-    # store/office/* and store/boards/* are 3-way baseline merges; the generic
-    # loop never touches them. (Boards have no kind row: a board path's kind was
-    # never asked for, because nothing but the applier reads it.)
+    # store/office/* is a 3-way baseline merge; the generic loop never touches it.
     SyncPathFamily(
         SyncFamily.OFFICE_ACTOR,
         lambda rel: rel.startswith("store/office/") and "/actors/" in rel,

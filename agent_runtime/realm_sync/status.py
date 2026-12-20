@@ -63,10 +63,10 @@ __all__ = [
 
 
 #: The families this status already compares by CONTENT in its own rows, so the publish
-#: compare (``publish_changes``) leaves them to those rows: ``store_drift`` (boards, office,
+#: compare (``publish_changes``) leaves them to those rows: ``store_drift`` (office,
 #: agents and their definitions, canvases, skills, levels), the ``maps`` / ``prefabs`` rows,
 #: the Lens recipe count and ``workspace_changes``. A member's
-#: pulled board or office row differs from the team's in bytes only by
+#: pulled office row differs from the team's in bytes only by
 #: ``updated_by: realm_sync``, which those rows rightly ignore and a byte compare does not
 #: (RT-REALM-MEMBER-TOLD-UNPUBLISHED-OVER-A-WORKSPACE-NEVER-SHARED). Every family NOT named
 #: here — the realm record, the slot documents, the profile files, the next one — is counted
@@ -76,8 +76,6 @@ _COUNTED_BY_OWN_ROWS: frozenset[str] = frozenset(
     for family in (
         SyncFamily.SKILL,
         SyncFamily.WORKSPACE,
-        SyncFamily.BOARD,
-        SyncFamily.BOARD_CARD,
         SyncFamily.OFFICE,
         SyncFamily.OFFICE_SURFACE,
         SyncFamily.OFFICE_ACTOR,
@@ -362,8 +360,7 @@ def _status_repo(
 def _status_store_drift(realm_id: str, workspaces: list[Workspace]) -> dict[str, Any]:
     """Local store drift vs the never-synced baseline sidecars.
 
-    The git state only knows the checked-out realm repo, so a local board card
-    add or an archived office actor — neither of which touches the repo until
+    The git state only knows the checked-out realm repo, so an archived office actor — which does not touch the repo until
     publish — leaves git ``in_sync`` while real unpublished changes sit in the
     store. This surfaces that honestly (pure hash/baseline compare — no extra
     git/network on the status path). ONE walk per family, and the counts derived

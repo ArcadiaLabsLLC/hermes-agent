@@ -2,7 +2,7 @@
 
 Plan: ``docs/agent-runtime-harness/archive/tool-visibility-authority-split-2026-10-08.md`` §3
 slice 3. The fixture is the recorded Neko lane ``test_chat_lane_defer`` carries, plus the fork's
-own harness tools registered into their real toolsets (``agent_chat``, ``board``) and the lane's
+own harness tools registered into their real toolsets (``agent_chat``) and the lane's
 admitted ``launcher_qa`` server — so the requested set comes from upstream's own toolset
 definitions (``toolsets.resolve_toolset``) and every rule the note names has a name to move.
 """
@@ -22,7 +22,7 @@ from tests.agent_runtime.chat_tools.test_tool_search_downstream import _launcher
 HARNESS_TOOLS = {
     "agent_chat_open": "agent_chat", "agent_chat_threads": "agent_chat",
     "agent_chat_installs": "agent_chat", "agent_chat_log_path": "agent_chat",
-    "harness_query": "agent_chat", "board_cards": "board", "board_card_add": "board",
+    "harness_query": "agent_chat",
 }
 ENABLED = ["harness_core", "mcp-launcher_qa"]
 OPEN_APP_TAB = "mcp__launcher_qa__mcp_launcher_qa_open_app_tab"

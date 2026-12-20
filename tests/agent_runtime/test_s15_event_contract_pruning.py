@@ -298,7 +298,8 @@ REMOVED_EVENT_TYPES = frozenset(
 # 79 (w1220s-hmleftovers): child.returned de-registered with emit_child_returned, and
 # persona_instance.reconciled, whose boot migration emitter was already deleted.
 # 78 (w1220zh-hmdaemoncuts slice 3): state.reconciled de-registered with the boot orphan-turn sweep.
-SURVIVING_EVENT_COUNT = 78
+# 69 (RT-END-THE-MISSION-BOARD-IS-DELETED-WHOLE): the nine ``board.*`` contracts de-registered with the board store.
+SURVIVING_EVENT_COUNT = 69
 
 
 def test_the_unemittable_event_types_are_no_longer_registered():
@@ -349,7 +350,6 @@ def test_the_near_miss_survivors_stay_registered():
         "run.progress",
         # the chat/board/office/realm keep set.
         "persona_instance.created",
-        "board.card.created",
         "office.actor.upserted",
         "realm.sync.published",
     }

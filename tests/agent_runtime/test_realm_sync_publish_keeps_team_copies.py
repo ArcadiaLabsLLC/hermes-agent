@@ -1,4 +1,4 @@
-"""A publish writes the board and office documents the member changed, and the team's copy of the rest.
+"""A publish writes the office documents the member changed, and the team's copy of the rest.
 
 Two rules, one module (``agent_runtime.realm_sync.publish_keep``), both gits (``REALM_SYNC_BOTH_ARMS``), one
 bare remote on disk per the ``_Team`` harness:
@@ -16,9 +16,7 @@ import json
 import pytest
 
 from agent_runtime.realm_sync import OfficeTakeSettle
-from agent_runtime.board import defaults as board_models
 from agent_runtime.office import office_conflict_path
-from agent_runtime.board import BoardStore
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_sync.status import realm_sync_status
@@ -37,57 +35,49 @@ def _remote_files(team: _Team, shared, fragment: str) -> dict[str, bytes]:
     return {name: _git(remote, "show", f"main:{name}").encode("utf-8") for name in names}
 
 
-def _card(workspace_id: str):
-    board_id = board_models.default_board_id(workspace_id)
-    return board_id, BoardStore().list_cards(board_id)[0]
-
-
 def _desk(workspace_id: str, x: float) -> None:
     OfficeStore().upsert_actor(workspace_id, {"persona_id": "dev", "items": [
         {"item_id": "dev", "persona_id": "dev", "kind": "agent", "position": [x, -2.0], "folder": "Agents"}]})
 
 
 def test_a_publish_after_a_pull_leaves_the_teammates_documents_as_they_were(team):
-    """Alice edits the card and the desk; Bob pulls them (the adopters stamp ``updated_by: realm_sync``) and
-    publishes a change of his own. The team's card and desk keep Alice's bytes.
+    """Alice edits the desk; Bob pulls it (the adopters stamp ``updated_by: realm_sync``) and
+    publishes a change of his own. The team's desk keeps Alice's bytes.
 
-    Mutation: drop the content-compare branch in ``publish_keep.keep_team_copies`` -> red: both files carry
+    Mutation: drop the content-compare branch in ``publish_keep.keep_team_copies`` -> red: the file carries
     ``realm_sync``."""
 
     shared, workspace = _shared_workspace(team, members=("bob",))
-    board_id, card = _card(workspace.id)
-    BoardStore().edit_card(card.card_id, board_id=board_id, title="Ship it today")
     _desk(workspace.id, 4.0)
     publish_realm_sync(shared.id)
-    before = {**_remote_files(team, shared, "/cards/"), **_remote_files(team, shared, "/actors/")}
-    assert len(before) == 2
+    before = _remote_files(team, shared, "/actors/")
+    assert len(before) == 1
 
     team.be("bob")
     pull_realm_sync(shared.id)
-    assert _card(workspace.id)[1].title == "Ship it today"
+    assert OfficeStore().scan_actors(workspace.id).actors[0].items[0].position[0] == 4.0
     WorkspaceStore().rename(workspace.id, "Bob renamed")
     assert publish_realm_sync(shared.id)["state"] == "published"
 
-    after = {**_remote_files(team, shared, "/cards/"), **_remote_files(team, shared, "/actors/")}
+    after = _remote_files(team, shared, "/actors/")
     assert after == before
     assert all(b"realm_sync" not in body for body in after.values())
     assert _git(team.remote(shared.server_id), "grep", "-l", "Bob renamed", "main").strip()
 
 
 def test_a_publish_carries_the_members_own_edit(team):
-    """The content compare names Bob's own card edit, so that one document IS written from his store.
+    """The content compare names Bob's own desk edit, so that one document IS written from his store.
 
     Mutation: always keep the team's bytes in ``publish_keep.keep_team_copies`` (drop its ``not in drifted``
-    test) -> red: the remote card keeps the old title."""
+    test) -> red: the remote desk keeps the old position."""
 
     shared, workspace = _shared_workspace(team, members=("bob",))
     team.be("bob")
-    board_id, card = _card(workspace.id)
-    BoardStore().edit_card(card.card_id, board_id=board_id, title="Bob's title")
+    _desk(workspace.id, 7.0)
     assert publish_realm_sync(shared.id)["state"] == "published"
 
-    (body,) = _remote_files(team, shared, "/cards/").values()
-    assert json.loads(body)["title"] == "Bob's title"
+    (body,) = _remote_files(team, shared, "/actors/").values()
+    assert json.loads(body)["items"][0]["position"][0] == 7.0
 
 
 def test_a_held_desk_is_not_published_until_the_member_chooses(team):

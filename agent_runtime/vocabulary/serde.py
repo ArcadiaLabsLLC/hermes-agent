@@ -564,7 +564,7 @@ SYNC_HASH_EXCLUDE = frozenset({"revision", "created_at", "updated_at", "updated_
 
 def sync_content_hash(entity: Any) -> str:
     """Semantic content hash H(entity) over every field except
-    :data:`SYNC_HASH_EXCLUDE` — the one body behind ``board_content_hash`` and
+    :data:`SYNC_HASH_EXCLUDE` — the one body behind
     ``office_content_hash``."""
 
     payload = to_jsonable(entity)

@@ -12,11 +12,10 @@ from agent_runtime.realm_sync.drift_items import (
     DRIFT_KIND_REMOVED,
     StoreDriftItem,
 )
-from agent_runtime.realm_sync.drift import board_store_drift_items, office_store_drift_items
+from agent_runtime.realm_sync.drift import office_store_drift_items
 
 __layer__ = "stores"
 __all__ = [
-    "BOARD_DRIFT_COUNTS",
     "FLOW_GRAPH_DRIFT_COUNTS",
     "LEVEL_DRIFT_COUNTS",
     "OFFICE_DRIFT_COUNTS",
@@ -24,7 +23,6 @@ __all__ = [
     "PERSONA_INSTANCE_DRIFT_COUNTS",
     "SKILL_DRIFT_COUNTS",
     "any_store_drift",
-    "board_store_drift",
     "drift_counts",
     "office_store_drift",
     "store_drift_family_counts",
@@ -34,12 +32,6 @@ __all__ = [
 #: (count name, family, kind or None for "every row of this family"). The
 #: existing four-key count shapes are DERIVED through these tables — the
 #: launcher parses them today, so they are additive-only contracts.
-BOARD_DRIFT_COUNTS = (
-    ("boards_changed", SyncFamily.BOARD, None),
-    ("cards_changed", SyncFamily.BOARD_CARD, DRIFT_KIND_CHANGED),
-    ("cards_added", SyncFamily.BOARD_CARD, DRIFT_KIND_ADDED),
-    ("cards_removed", SyncFamily.BOARD_CARD, DRIFT_KIND_REMOVED),
-)
 OFFICE_DRIFT_COUNTS = (
     ("offices_changed", SyncFamily.OFFICE_SURFACE, None),
     ("actors_changed", SyncFamily.OFFICE_ACTOR, DRIFT_KIND_CHANGED),
@@ -119,7 +111,6 @@ def store_drift_family_counts(drift_items: list) -> dict[str, Any]:
     revert (RT-REVERT-DRIFT-AFTER-OMITS-FAMILIES)."""
 
     return {
-        "boards": drift_counts(drift_items, BOARD_DRIFT_COUNTS),
         "office": drift_counts(drift_items, OFFICE_DRIFT_COUNTS),
         # Additive third family (instance-replication H4). ``any_store_drift``
         # sums every family it finds, so a locally-authored agent nobody has
@@ -151,43 +142,16 @@ def store_drift_family_counts(drift_items: list) -> dict[str, Any]:
     }
 
 
-def board_store_drift(realm_id: str, workspaces: list[Workspace]) -> dict[str, int]:
-    """Board content drift vs the never-synced baseline sidecar, for boards whose
-    ``workspace_id`` belongs to this realm's workspaces.
-
-    Compares CURRENT ``BoardStore`` semantic content hashes (``board_content_hash``
-    — revision/timestamps excluded) against ``read_board_baseline(realm_id)``: the
-    exact hash/baseline machinery the publish and pull lanes already use. A
-    missing/empty baseline on a server-bound realm means nothing has been
-    published yet, so every board+card counts as unpublished — that is honest.
-
-    Pure and read-only: no git, no network, no new merge rules (office plan §10
-    simplicity budget). ``boards_changed`` counts board defs whose hash drifted;
-    ``cards_changed`` counts active cards whose hash drifted from a known
-    baseline; ``cards_added`` counts active cards with no baseline entry; and
-    ``cards_removed`` counts baseline cards no longer active locally (archived /
-    deleted since the last publish).
-
-    DERIVED from :func:`board_store_drift_items` since 2026-08-31 — one walk,
-    one authority. The four keys and their exact meanings are unchanged (the
-    launcher parses them); what changed is that each one is now the size of a
-    NAMED set of rows rather than an accumulator nothing else can see.
-    """
-
-    return drift_counts(board_store_drift_items(realm_id, workspaces), BOARD_DRIFT_COUNTS)
-
-
 def office_store_drift(realm_id: str, workspaces: list[Workspace]) -> dict[str, int]:
     """Mission Office content drift vs the never-synced baseline sidecar, for the
     workspaces that belong to this realm.
 
-    The office twin of ``board_store_drift`` directly above, and deliberately
-    the same shape: compare CURRENT ``OfficeStore`` semantic content hashes
+    Compare CURRENT ``OfficeStore`` semantic content hashes
     (``office_content_hash`` — revision/timestamps excluded) against
     ``read_office_baseline(realm_id)``, the exact baseline the office publish and
     pull lanes already write and read. A missing/empty baseline on a server-bound
     realm means nothing has been published yet, so every current actor counts as
-    added — that is honest, and it mirrors the board rule.
+    added — that is honest.
 
     This exists because the outbound direction had no accounting at all: git only
     knows the checked-out realm repo, and archiving every actor of a workspace
@@ -215,7 +179,7 @@ def office_store_drift(realm_id: str, workspaces: list[Workspace]) -> dict[str, 
       actor accounting still runs when the listing is readable).
 
     DERIVED from :func:`office_store_drift_items` since 2026-08-31 — one walk,
-    one authority, the board twin's change for the board twin's reason. The four
+    one authority. The four
     keys and their meanings are unchanged.
     """
 

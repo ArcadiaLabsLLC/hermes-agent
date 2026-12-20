@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realm_sync.drift_items import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
+from agent_runtime.realm_sync.drift_items import DRIFT_KEY_OFFICE_SURFACE
 from agent_runtime.realm_kit import SyncFamily, _kind_for_sync_path, is_realm_bookkeeping_path
 from agent_runtime.realm_kit import sync_git
 from agent_runtime.realm_kit import sync_repo_path
@@ -57,14 +57,6 @@ class _ItemShape:
     read: Callable[[tuple[str, ...]], tuple[str, str, str] | None]  # parts after prefix -> (family, container, key)
 
 
-def _board(parts: tuple[str, ...]) -> tuple[str, str, str] | None:
-    if len(parts) == 2 and parts[1] == "board.json":
-        return SyncFamily.BOARD, parts[0], DRIFT_KEY_BOARD_DEF
-    if len(parts) == 3 and parts[1] == "cards":
-        return SyncFamily.BOARD_CARD, parts[0], _stem(parts[2])
-    return None
-
-
 def _office(parts: tuple[str, ...]) -> tuple[str, str, str] | None:
     if len(parts) == 2 and parts[1] == "office.json":
         return SyncFamily.OFFICE_SURFACE, parts[0], DRIFT_KEY_OFFICE_SURFACE
@@ -84,7 +76,6 @@ def _document(family: SyncFamily) -> Callable[[tuple[str, ...]], tuple[str, str,
 #: Published path prefix -> item reader, first match wins. A path no row claims keeps
 #: its kind from :data:`families.SYNC_PATH_FAMILIES` and is keyed by the path itself.
 _ITEM_SHAPES: tuple[_ItemShape, ...] = (
-    _ItemShape("store/boards/", _board),
     _ItemShape("store/office/", _office),
     _ItemShape("skills/", _skill),
     _ItemShape("store/levels/", _document(SyncFamily.LEVEL)),

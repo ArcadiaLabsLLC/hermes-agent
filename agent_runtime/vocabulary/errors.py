@@ -100,48 +100,6 @@ class ActorArchived(AgentRuntimeError):
         self.safe_details = dict(safe_details or {})
 
 
-class CardsUnreadable(ArchiveUnreadable):
-    """Raised when a board's order-key allocation cannot see the WHOLE column.
-
-    The board twin of :class:`ActorsUnreadable`, and the same defect reached
-    through a different guard. A card-directory scan drops a card file it
-    cannot decode, and every order-key decision is computed from that scan's
-    result (``_ordering_cards``, the one read that refuses): the
-    neighbour keys an insert brackets between, and the keys a column rebalance
-    rewrites wholesale. A card the platform would not open is therefore a card
-    the allocator places on top of, and a rebalance reassigns every key in the
-    column around a row it never saw — so the invisible card's key lands in an
-    order nothing agrees on, and the corruption is written, not merely read.
-
-    A write that cannot read the evidence it allocates against REFUSES. Reads
-    are untouched: the board still lists, and the count travels beside the rows
-    (``CardScan``) so the projection can state it.
-    """
-
-    code = "cards_unreadable"
-
-
-class CardAmbiguous(AgentRuntimeError):
-    """Raised when a card verb names no board and the card id is held on more than one.
-
-    One install can hold one card id on two boards: a card adopted from a Work
-    row keeps the row's id, a leave's re-key renames only the cards a board
-    minted, and a re-join pulls the team's board fresh beside the local copy.
-    A verb that names only the card would then change whichever board folder
-    the directory listing happened to return first. The store does not guess:
-    it refuses and names the boards, and the caller names one (``board_id``).
-
-    NON-RETRYABLE as sent. ``code`` rides the RPC error envelope verbatim.
-    """
-
-    code = "card_ambiguous"
-
-    def __init__(self, card_id: str, board_ids: tuple[str, ...]):
-        super().__init__(f"card_ambiguous:{card_id}: held on boards {', '.join(board_ids)}; name board_id")
-        self.card_id = card_id
-        self.board_ids = tuple(board_ids)
-
-
 class PersonaInstancesUnreadable(ArchiveUnreadable):
     """Raised when a persona-lane write cannot see the WHOLE instance directory.
 
@@ -163,62 +121,9 @@ class PersonaInstancesUnreadable(ArchiveUnreadable):
     code = "persona_instances_unreadable"
 
 
-class IdempotentReplayUnresolved(AgentRuntimeError):
-    """A receipt for this idempotency key EXISTS, but the row it names cannot
-    be resolved — so the write must refuse rather than run a second time.
-
-    The board's replay used to answer this by returning ``None``, which is the
-    same value it returns for "no receipt at all". The caller cannot tell those
-    apart, so it did the write again — and ``add_card`` mints a NEW card id per
-    call, so a key whose entire purpose is to prevent a duplicate produced one,
-    and the follow-up ``_record_idempotency`` then overwrote the receipt so the
-    first card was orphaned and permanently unreachable by that key.
-
-    Cards are never hard-deleted (``archive_card`` writes the archive copy
-    before unlinking the active one; ``restore_card`` does the reverse), so
-    "resolves to neither" is a truncated write or a corrupted file — never a
-    routine purge. There is no retry this refusal can wrongly break.
-
-    The honest-answer principle is ``agent_create``'s: a replay that cannot
-    re-read the row it describes says so (``actor_fresh: false``) instead of
-    presenting a stale or invented answer. This is that branch for a lane whose
-    ack cannot be degraded, only refused.
-
-    ``code`` rides the RPC error envelope verbatim.
-    """
-
-    code = "idempotent_replay_unresolved"
-
-
-class IdempotencyKeyVerbMismatch(AgentRuntimeError):
-    """One idempotency key was presented to TWO different board verbs.
-
-    The board's receipt namespace is per-BOARD (``boards/<id>/idempotency/``),
-    not per-verb, and ``add_card``, ``edit_card`` and ``move_card`` all consult
-    it. So a key reused across verbs replayed the OTHER verb's card and the
-    second write silently did not happen: ``move_card`` with ``add_card``'s key
-    returned the freshly-added card, unmoved, with a card-shaped ack that no
-    caller could tell from a real move.
-
-    Its own class rather than :class:`IdempotentReplayUnresolved`, because the
-    two refusals have opposite cures and opposite retry semantics. Unresolved
-    means a FILE is damaged: nothing about the request is wrong, an operator
-    repairs the file, and the identical call then succeeds — which is why that
-    code rides ``retryable: true``. This one means the REQUEST is wrong: the
-    same call repeated forever gets the same refusal, and the cure is a
-    distinct key per gesture. Sharing a code would have made the envelope's
-    ``retryable`` half lie about half of the calls that carry it.
-
-    ``code`` rides the CLI error envelope; its exit family is 2 (the fault is
-    in the request and the operator's next move is to change what they typed).
-    """
-
-    code = "idempotency_key_verb_mismatch"
-
-
 class SyncConflict(AgentRuntimeError):
-    """Raised when a board card is under an unresolved realm-sync conflict, or a
-    conflict-resolution verb targets a card that has none."""
+    """Raised when an office row is under an unresolved realm-sync conflict, or a
+    conflict-resolution verb targets a row that has none."""
 
 
 class ProbeIsolationViolation(AgentRuntimeError):

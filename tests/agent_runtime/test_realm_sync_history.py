@@ -57,8 +57,8 @@ def _realm_with_remote(tmp_path: Path):
 
 def test_history_lists_local_and_upstream_versions_with_their_items(isolate_agent_runtime_root, tmp_path):
     realm, repo, bare, sub = _realm_with_remote(tmp_path)
-    first = _commit(repo, {f"{sub}/manifest.json": "{}", f"{sub}/store/boards/b1/board.json": "{}",
-                           f"{sub}/store/boards/b1/cards/c1.json": "{}"}, "Publish 1")
+    first = _commit(repo, {f"{sub}/manifest.json": "{}", f"{sub}/store/office/ws0/office.json": "{}",
+                           f"{sub}/store/maps/m1.json": "{}"}, "Publish 1")
     _commit(repo, {"realms/other-realm/store/personas.yaml": "x: 1\n"}, "another realm")
     second = _commit(repo, {f"{sub}/store/office/ws1/actors/a1.json": "{}", f"{sub}/store/personas.yaml": "p: 1\n",
                             f"{sub}/skills/deploy/SKILL.md": "# s\n"}, "Publish 2")
@@ -78,7 +78,7 @@ def test_history_lists_local_and_upstream_versions_with_their_items(isolate_agen
     assert by_sha[second]["is_local_head"] and not by_sha[second]["is_upstream_head"]
     assert not by_sha[first]["is_local_head"] and not by_sha[first]["is_upstream_head"]
     items = lambda sha: sorted((i["family"], i["container"], i["item_key"]) for i in by_sha[sha]["changed_paths"])
-    assert items(first) == [("board", "b1", "board"), ("board_card", "b1", "c1")]  # manifest.json is not an item
+    assert items(first) == [("map", "", "m1"), ("office_surface", "ws0", "office")]  # manifest.json is not an item
     assert items(second) == [("office_actor", "ws1", "a1"), ("persona_config", "", "personas"), ("skill", "", "deploy")]
     assert items(third) == [("level", "", "lvl1")]
     assert realm_sync_history(realm.id, limit=1)["history"][0]["sha"] == third

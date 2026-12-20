@@ -21,8 +21,6 @@ Modules (verb families and their shared helpers):
 - ``office_actor_writes``: ``runtime.office.upsert/remove``: adds, changes or removes one actor row in the office.
 - ``office_surface_writes``: ``runtime.office.surface.update/resolve_conflict``: updates the office surface and
   resolves a conflicting write.
-- ``board``: ``runtime.board.card.*`` and ``.resolve_conflict``: adds, edits, moves, archives and restores a board
-  card through the board store.
 - ``level``: ``runtime.level.get/set/clear``: reads, saves and clears a workspace's level document.
 - ``map``: ``runtime.map.list/get/set/clear``: lists, reads, saves and clears map documents.
 - ``prefab``: ``runtime.prefab.*``: lists, reads, saves and clears a profile's prefab shelf.
@@ -66,7 +64,7 @@ Modules (verb families and their shared helpers):
   between realms and lists its conversations.
 - ``workspace_slots``: a workspace's repo slots, recipes, category, guidance, artifacts and chat share/fold, and
   an agent's slots and recall.
-- ``workspace_reads``: reads workspaces, realms, boards, operator channels and an agent's steering, fenced to the
+- ``workspace_reads``: reads workspaces, realms, operator channels and an agent's steering, fenced to the
   asking account.
 - ``read_frames``: the read-tier calls' shared frame: their honoured params, id and scope readers, the account
   fence's refusal and the list and detail answers.
@@ -144,7 +142,6 @@ from agent_runtime.rpc_methods import (
     office_read,
     office_actor_writes,
     office_surface_writes,
-    board,
     level,
     map,
     prefab,

@@ -99,18 +99,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness skills pending reject](#hermes-harness-skills-pending-reject)
 - [hermes harness prompt-context](#hermes-harness-prompt-context)
 - [hermes harness prompt-context show](#hermes-harness-prompt-context-show)
-- [hermes harness board](#hermes-harness-board)
-- [hermes harness board list](#hermes-harness-board-list)
-- [hermes harness board show](#hermes-harness-board-show)
-- [hermes harness board create](#hermes-harness-board-create)
-- [hermes harness board update](#hermes-harness-board-update)
-- [hermes harness board card](#hermes-harness-board-card)
-- [hermes harness board card add](#hermes-harness-board-card-add)
-- [hermes harness board card edit](#hermes-harness-board-card-edit)
-- [hermes harness board card move](#hermes-harness-board-card-move)
-- [hermes harness board card archive](#hermes-harness-board-card-archive)
-- [hermes harness board card restore](#hermes-harness-board-card-restore)
-- [hermes harness board resolve-conflict](#hermes-harness-board-resolve-conflict)
 - [hermes harness office](#hermes-harness-office)
 - [hermes harness office show](#hermes-harness-office-show)
 - [hermes harness office actor-upsert](#hermes-harness-office-actor-upsert)
@@ -216,10 +204,10 @@ before changing state. Alias paths share the canonical command's flags.
 
 ```text
 usage: hermes harness [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color] [--fields FIELDS]
-                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters} ...
+                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters} ...
 
 positional arguments:
-  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters}
+  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters}
     execution-identity  Identify this Hermes installation without starting a service
     auth                Connect a provider without a terminal prompt
     init                Initialize the harness store
@@ -234,10 +222,8 @@ positional arguments:
     skills              Inspect the shared skills substrate the Launcher's Skills console consumes
     prompt-context      S8: on-demand prompt-observability contexts (the frame ships only LIVE
                         persona instances' current-session rows; historical rows are fetched here)
-    board               Manage Mission Board planning boards + cards (planning only — cards never
-                        drive runtime execution)
-    office              Manage the Mission Office layout (one file per actor placement; realm-synced
-                        like boards)
+    office              Manage the Mission Office layout (one file per actor placement; realm-
+                        synced)
     level               Read a workspace's LEVEL document (the environment it stands in; realm-
                         synced whole-document; writes are runtime.level.*)
     map                 Map CATALOGUE: the named scenes this install knows about, carried by the
@@ -775,7 +761,7 @@ positional arguments:
     archive             Archive a workspace
     unarchive           Bring an archived workspace back
     move-realm          Move a workspace into another realm
-    delete              Permanently delete a workspace and its office/board content (archive is the
+    delete              Permanently delete a workspace and its office content (archive is the
                         reversible path)
     slots               Repo slots: declare, bind on this machine, fill the environment, report
 
@@ -824,9 +810,8 @@ options:
 usage: hermes harness workspace create [-h] --name NAME [--realm REALM] [--agent AGENT]
                                        [--blueprint BLUEPRINT] [--isolation {soft,hard}]
                                        [--max-lanes MAX_LANES] [--from-workspace FROM_WORKSPACE]
-                                       [--copy {office,board,agents,settings}]
-                                       [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                       [--fields FIELDS] [--dry-run]
+                                       [--copy {office,agents,settings}] [-o {json,table,yaml,wide}]
+                                       [--json] [-q] [--no-color] [--fields FIELDS] [--dry-run]
 
 options:
   -h, --help            show this help message and exit
@@ -839,7 +824,7 @@ options:
   --from-workspace FROM_WORKSPACE
                         Use this workspace (any realm) as the template: copy the scopes below into
                         the new workspace
-  --copy {office,board,agents,settings}
+  --copy {office,agents,settings}
                         Template scope to copy (repeatable). Default with --from-workspace: every
                         scope. Requires --from-workspace.
   -o, --output {json,table,yaml,wide}
@@ -1932,274 +1917,6 @@ options:
   -h, --help            show this help message and exit
   --context-id CONTEXT_ID
   --json
-```
-
-## hermes harness board
-
-```text
-usage: hermes harness board [-h] {list,show,create,update,card,resolve-conflict} ...
-
-positional arguments:
-  {list,show,create,update,card,resolve-conflict}
-    list                List boards
-    show                Show one board
-    create              Create a board
-    update              Update a board title/columns
-    card                Manage board cards
-    resolve-conflict    Resolve a realm-sync conflict on a card
-
-options:
-  -h, --help            show this help message and exit
-```
-
-## hermes harness board list
-
-```text
-usage: hermes harness board list [-h] [--workspace WORKSPACE] [-o {json,table,yaml,wide}] [--json]
-                                 [-q] [--no-color] [--fields FIELDS] [--sort SORT]
-
-options:
-  -h, --help            show this help message and exit
-  --workspace, --workspace-id WORKSPACE
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-  --sort SORT
-```
-
-## hermes harness board show
-
-```text
-usage: hermes harness board show [-h] [--full] [-o {json,table,yaml,wide}] [--json] [-q]
-                                 [--no-color] [--fields FIELDS]
-                                 board_id
-
-positional arguments:
-  board_id
-
-options:
-  -h, --help            show this help message and exit
-  --full                Include card bodies
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-```
-
-## hermes harness board create
-
-```text
-usage: hermes harness board create [-h] --workspace WORKSPACE [--title TITLE]
-                                   [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                   [--fields FIELDS] [--dry-run]
-
-options:
-  -h, --help            show this help message and exit
-  --workspace, --workspace-id WORKSPACE
-  --title TITLE
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-  --dry-run
-```
-
-## hermes harness board update
-
-```text
-usage: hermes harness board update [-h] [--title TITLE] [--columns-json COLUMNS_JSON]
-                                   [--expect-revision EXPECT_REVISION] [-o {json,table,yaml,wide}]
-                                   [--json] [-q] [--no-color] [--fields FIELDS]
-                                   board_id
-
-positional arguments:
-  board_id
-
-options:
-  -h, --help            show this help message and exit
-  --title TITLE
-  --columns-json COLUMNS_JSON
-                        JSON array of {column_id,title,kind,wip_limit}
-  --expect-revision EXPECT_REVISION
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-```
-
-## hermes harness board card
-
-```text
-usage: hermes harness board card [-h] {add,edit,move,archive,restore} ...
-
-positional arguments:
-  {add,edit,move,archive,restore}
-    add                 Add a card
-    edit                Edit a card
-    move                Move a card to a column / position
-    archive             Archive a card (archive-never-delete)
-    restore             Restore an archived card
-
-options:
-  -h, --help            show this help message and exit
-```
-
-## hermes harness board card add
-
-```text
-usage: hermes harness board card add [-h] [--board BOARD] [--workspace WORKSPACE] --title TITLE
-                                     [--description DESCRIPTION] [--column COLUMN]
-                                     [--priority {p0,p1,p2,p3}] [--labels LABELS]
-                                     [--assignee ASSIGNEE] [--created-by CREATED_BY]
-                                     [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                     [--fields FIELDS] [--dry-run]
-                                     [--idempotency-key IDEMPOTENCY_KEY]
-
-options:
-  -h, --help            show this help message and exit
-  --board BOARD         Board id (default: active workspace's default board)
-  --workspace, --workspace-id WORKSPACE
-  --title TITLE
-  --description DESCRIPTION
-  --column COLUMN       Column id or kind (default: first queued column)
-  --priority {p0,p1,p2,p3}
-  --labels LABELS       Comma-separated labels
-  --assignee ASSIGNEE
-  --created-by CREATED_BY
-                        operator (default) or a persona id
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-  --dry-run
-  --idempotency-key IDEMPOTENCY_KEY
-```
-
-## hermes harness board card edit
-
-```text
-usage: hermes harness board card edit [-h] [--board BOARD] [--title TITLE]
-                                      [--description DESCRIPTION] [--priority {p0,p1,p2,p3}]
-                                      [--labels LABELS] [--assignee ASSIGNEE] [--clear-assignee]
-                                      [--expect-revision EXPECT_REVISION]
-                                      [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                      [--fields FIELDS] [--idempotency-key IDEMPOTENCY_KEY]
-                                      card_id
-
-positional arguments:
-  card_id
-
-options:
-  -h, --help            show this help message and exit
-  --board BOARD         Board id (needed when two boards hold this card id)
-  --title TITLE
-  --description DESCRIPTION
-  --priority {p0,p1,p2,p3}
-  --labels LABELS       Comma-separated labels (replaces)
-  --assignee ASSIGNEE
-  --clear-assignee
-  --expect-revision EXPECT_REVISION
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-  --idempotency-key IDEMPOTENCY_KEY
-```
-
-## hermes harness board card move
-
-```text
-usage: hermes harness board card move [-h] [--board BOARD] --column COLUMN [--before BEFORE]
-                                      [--after AFTER] [--expect-revision EXPECT_REVISION]
-                                      [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                      [--fields FIELDS] [--idempotency-key IDEMPOTENCY_KEY]
-                                      card_id
-
-positional arguments:
-  card_id
-
-options:
-  -h, --help            show this help message and exit
-  --board BOARD         Board id (needed when two boards hold this card id)
-  --column COLUMN       Target column id or kind
-  --before BEFORE       Place before this card id
-  --after AFTER         Place after this card id
-  --expect-revision EXPECT_REVISION
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-  --idempotency-key IDEMPOTENCY_KEY
-```
-
-## hermes harness board card archive
-
-```text
-usage: hermes harness board card archive [-h] [--board BOARD] [-o {json,table,yaml,wide}] [--json]
-                                         [-q] [--no-color] [--fields FIELDS]
-                                         card_id
-
-positional arguments:
-  card_id
-
-options:
-  -h, --help            show this help message and exit
-  --board BOARD         Board id (needed when two boards hold this card id)
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-```
-
-## hermes harness board card restore
-
-```text
-usage: hermes harness board card restore [-h] [--board BOARD] [-o {json,table,yaml,wide}] [--json]
-                                         [-q] [--no-color] [--fields FIELDS]
-                                         card_id
-
-positional arguments:
-  card_id
-
-options:
-  -h, --help            show this help message and exit
-  --board BOARD         Board id (needed when two boards hold this card id)
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-```
-
-## hermes harness board resolve-conflict
-
-```text
-usage: hermes harness board resolve-conflict [-h] [--board BOARD] --take {local,remote}
-                                             [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                             [--fields FIELDS]
-                                             card_id
-
-positional arguments:
-  card_id
-
-options:
-  -h, --help            show this help message and exit
-  --board BOARD         Board id (needed when two boards hold this card id)
-  --take {local,remote}
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
 ```
 
 ## hermes harness office

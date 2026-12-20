@@ -1,7 +1,7 @@
 """Whose facts a read answers, declared for every read-tier method, and the workspace fence for the account-owned ones.
 
 Row ``RT-PKG-A-READ-ABOUT-A-WORKSPACE-ANSWERS-ONLY-WHAT-THE-ASKING-ACCOUNT-MAY-SEE`` (owner ruling 2026-12-18). A read
-that answers a fact placed in a workspace (the workspace itself, its realm, its agents, boards, office, skills, an
+that answers a fact placed in a workspace (the workspace itself, its realm, its agents, office, skills, an
 agent's steering or operator channel) answers it only where THE workspace access rule
 (``agent_runtime/workspaces/access.py::AccessCheck``) allows the asking reader: the dispatcher's checked account
 (``chat_prompt_context.artifact_reader``; a paired device's is the one its pairing bound, whether or not it named one)
@@ -62,8 +62,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "peer.ping": (_P, "PEER_METHOD_ALLOWLIST: a peer's liveness answer about this install, no workspace fact"),
     "peer.roster.list": (_P, "PEER_METHOD_ALLOWLIST: the roster this install shares with that proven peer"),
     "runtime.admission.status": (_I, "this machine's model-load pools and reservations"),
-    "runtime.board.get": (_W, "fenced: the board's workspace"),
-    "runtime.board.list": (_W, "fenced: the workspace asked, or the readable workspaces' newest boards"),
     "runtime.build.status": (_I, "this install's build"),
     "runtime.character.assignment.get": (_W, "fenced for kind instance (the agent's workspace); a persona's "
                                              "assignment is its install-wide template's"),

@@ -1,4 +1,4 @@
-"""One pass per store family over what this realm publishes: board, office, level, map.
+"""One pass per store family over what this realm publishes: office, level, map.
 
 Each scan returns the artifacts together with what it refused (and, where the
 publish records a baseline, the hashes it read) so a family that cannot travel is a
@@ -14,7 +14,6 @@ if TYPE_CHECKING:
     from agent_runtime.agents import InstanceVisibility
 
 from agent_runtime.install_roots import roots
-from agent_runtime.board import board_def_path, board_cards_dir
 from agent_runtime.office import office_actor_path, office_surface_path
 from agent_runtime.vocabulary import Workspace, to_jsonable
 from agent_runtime.realm_kit import RealmSyncArtifact
@@ -23,95 +22,13 @@ from agent_runtime.realm_kit import DocumentPublishScan, document_publish_scan
 
 __layer__ = "stores"
 __all__ = [
-    "BoardPublishScan",
     "LevelPublishScan",
     "MapPublishScan",
     "OfficePublishScan",
-    "_board_publish_scan",
     "_level_publish_scan",
     "_map_publish_scan",
     "_office_publish_scan",
 ]
-
-
-class BoardPublishScan(NamedTuple):
-    """What ONE pass over the board store says this realm publishes, and what
-    it refused. ``OfficePublishScan``'s twin, for the same defect."""
-
-    artifacts: list[RealmSyncArtifact]
-    refused: list[dict[str, Any]]
-
-
-def _board_publish_scan(workspaces: list[Workspace]) -> BoardPublishScan:
-    """Mission Board artifact family: board.json + active card files for boards
-    whose workspace belongs to this realm. ``archive/``, ``conflicts/``,
-    ``idempotency/`` and the never-synced baseline are all excluded (only
-    ``board.json`` and ``cards/`` are walked). Publish replaces the realm subtree
-    wholesale (see ``publish_realm_sync``), so card removals/archives propagate
-    as absences; pull applies per-card LWW via ``board_sync.apply_board_pull``.
-
-    A board whose card directory does not fully read publishes NOTHING and is
-    refused typed instead — the office arm's reasoning, unchanged: publish
-    copies card FILES verbatim, absences ARE removals, so a card that merely
-    would not decode here becomes a card archived on every peer. Dropping the
-    whole board from the subtree is safe where dropping one card is not, because
-    a pull only classifies the board directories the subtree contains.
-    """
-
-    from agent_runtime.board import BoardStore
-
-    workspace_ids = {ws.id for ws in workspaces}
-    store = BoardStore()
-    artifacts: list[RealmSyncArtifact] = []
-    refused: list[dict[str, Any]] = []
-    board_scan = store.scan_all()
-    if board_scan.unreadable:
-        # Cannot be realm-filtered or even named: the board id and its workspace
-        # both live inside the file that would not parse. Counted anyway —
-        # silence here published a realm that quietly lacked a board.
-        refused.append(
-            {
-                "board_id": None,
-                "reason": "board_unreadable",
-                "unreadable": board_scan.unreadable,
-            }
-        )
-    for board in board_scan.boards:
-        if board.workspace_id not in workspace_ids:
-            continue
-        card_scan = store.scan_cards(board.board_id)
-        if card_scan.unreadable:
-            refused.append(
-                {
-                    "board_id": board.board_id,
-                    "reason": "sync_unknowable",
-                    "unreadable": card_scan.unreadable,
-                }
-            )
-            continue
-        board_token = roots.safe_path_token(board.board_id)
-        def_path = board_def_path(board.board_id)
-        if def_path.exists():
-            artifacts.append(
-                RealmSyncArtifact(
-                    kind=SyncFamily.BOARD,
-                    source=def_path,
-                    relative_path=f"store/boards/{board_token}/board.json",
-                    destination=def_path,
-                )
-            )
-        cards_dir = board_cards_dir(board.board_id)
-        if cards_dir.exists():
-            for card_path in sorted(cards_dir.glob("*.json")):
-                artifacts.append(
-                    RealmSyncArtifact(
-                        kind=SyncFamily.BOARD_CARD,
-                        source=card_path,
-                        relative_path=f"store/boards/{board_token}/cards/{card_path.name}",
-                        destination=card_path,
-                    )
-                )
-    return BoardPublishScan(artifacts=artifacts, refused=refused)
 
 
 class OfficePublishScan(NamedTuple):

@@ -4,16 +4,15 @@
 workspace's authored STRUCTURE into a freshly created workspace:
 
 - ``office``   — Mission Office folder taxonomy + active actor placements
-- ``board``    — the default Mission Board's active cards
 - ``agents``   — the workspace agent roster (consumed at create time)
 - ``settings`` — isolation / max lanes / default blueprint (create time)
 
-Everything flows through the OfficeStore / BoardStore write chokepoints, so
+Everything flows through the OfficeStore write chokepoint, so
 every copied artifact emits its contract event and converges under realm
 sync exactly like an operator write (Stage 12 — no silent store writes).
 Goals, runs, chat history, and archives are deliberately NEVER copied: a
 template is structure, not history. Copying across realms is legal because
-office/board content is keyed only by workspace id.
+office content is keyed only by workspace id.
 
 Per-artifact failures degrade to typed warnings instead of aborting the
 create: the workspace already exists at that point, and a half-copied
@@ -30,10 +29,10 @@ from typing import Any
 
 __layer__ = "stores"
 
-COPY_SCOPES = ("office", "board", "agents", "settings")
+COPY_SCOPES = ("office", "agents", "settings")
 # Scopes materialized AFTER the workspace exists (content stores). The
 # ``agents`` / ``settings`` scopes are consumed by the create verb itself.
-CONTENT_COPY_SCOPES = ("office", "board")
+CONTENT_COPY_SCOPES = ("office",)
 
 
 def normalize_copy_scopes(raw: list[str] | tuple[str, ...] | None) -> tuple[str, ...]:
@@ -51,18 +50,16 @@ def copy_workspace_content(
     scopes: tuple[str, ...],
     updated_by: str = "operator",
 ) -> dict[str, Any]:
-    """Copy office/board content between workspaces via the store chokepoints.
+    """Copy office content between workspaces via the store chokepoints.
 
     Returns ``{"copied": {...counts...}, "warnings": [...]}``; callers attach
     both to the create envelope so the operator sees exactly what a template
     produced (and what it could not).
     """
-    copied = {"office_actors": 0, "office_folders": 0, "board_cards": 0}
+    copied = {"office_actors": 0, "office_folders": 0}
     warnings: list[dict[str, Any]] = []
     if "office" in scopes:
         _copy_office(source_workspace_id, dest_workspace_id, updated_by=updated_by, copied=copied, warnings=warnings)
-    if "board" in scopes:
-        _copy_default_board(source_workspace_id, dest_workspace_id, updated_by=updated_by, copied=copied, warnings=warnings)
     return {"copied": copied, "warnings": warnings}
 
 
@@ -150,53 +147,6 @@ def _copy_office(
                 {
                     "code": "office_actor_copy_failed",
                     "actor_key": actor.actor_key,
-                    "message": str(exc),
-                }
-            )
-
-
-def _copy_default_board(
-    source_workspace_id: str,
-    dest_workspace_id: str,
-    *,
-    updated_by: str,
-    copied: dict[str, int],
-    warnings: list[dict[str, Any]],
-) -> None:
-    from agent_runtime.board import defaults as board_models
-    from agent_runtime.board import BoardStore
-
-    store = BoardStore()
-    source_board_id = board_models.default_board_id(source_workspace_id)
-    try:
-        source_cards = store.list_cards(source_board_id)
-    except Exception:  # no source board = nothing to copy
-        return
-    # Materialize the destination default board even for an empty source, so
-    # a "board" copy always yields the same deterministic board shape.
-    store.ensure_default_board(dest_workspace_id, created_by=updated_by)
-    dest_board_id = board_models.default_board_id(dest_workspace_id)
-    for card in source_cards:
-        try:
-            store.add_card(
-                board_id=dest_board_id,
-                title=card.title,
-                description=card.description,
-                # Default boards share FIXED column ids, so the source column
-                # id resolves 1:1 on the destination default board.
-                column=card.column_id,
-                priority=card.priority,
-                labels=list(card.labels),
-                assignee=card.assignee,
-                checklist=[dict(entry) for entry in card.checklist],
-                created_by=card.created_by,
-            )
-            copied["board_cards"] += 1
-        except Exception as exc:
-            warnings.append(
-                {
-                    "code": "board_card_copy_failed",
-                    "card_id": card.card_id,
                     "message": str(exc),
                 }
             )

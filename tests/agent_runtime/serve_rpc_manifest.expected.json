@@ -59,14 +59,6 @@
     "runtime.batch.start",
     "runtime.batch.status",
     "runtime.batch.stop",
-    "runtime.board.card.add",
-    "runtime.board.card.archive",
-    "runtime.board.card.edit",
-    "runtime.board.card.move",
-    "runtime.board.card.restore",
-    "runtime.board.get",
-    "runtime.board.list",
-    "runtime.board.resolve_conflict",
     "runtime.build.status",
     "runtime.channel.message",
     "runtime.character.appearance.set",
@@ -621,66 +613,6 @@
       "owner",
       "request_id",
       "review_id"
-    ],
-    "runtime.board.card.add": [
-      "assignee",
-      "board_id",
-      "column_id",
-      "correlation_id",
-      "created_by",
-      "description",
-      "idempotency_key",
-      "labels",
-      "priority",
-      "title",
-      "workspace_id"
-    ],
-    "runtime.board.card.archive": [
-      "board_id",
-      "card_id",
-      "correlation_id"
-    ],
-    "runtime.board.card.edit": [
-      "assignee",
-      "board_id",
-      "card_id",
-      "clear_assignee",
-      "correlation_id",
-      "description",
-      "expect_revision",
-      "idempotency_key",
-      "labels",
-      "priority",
-      "title"
-    ],
-    "runtime.board.card.move": [
-      "after",
-      "before",
-      "board_id",
-      "card_id",
-      "column_id",
-      "correlation_id",
-      "expect_revision",
-      "idempotency_key"
-    ],
-    "runtime.board.card.restore": [
-      "board_id",
-      "card_id",
-      "correlation_id"
-    ],
-    "runtime.board.get": [
-      "board_id",
-      "client_scope"
-    ],
-    "runtime.board.list": [
-      "workspace_id",
-      "client_scope"
-    ],
-    "runtime.board.resolve_conflict": [
-      "board_id",
-      "card_id",
-      "correlation_id",
-      "take"
     ],
     "runtime.channel.message": [
       "channel_key",
@@ -2093,14 +2025,6 @@
     "runtime.batch.start": "console",
     "runtime.batch.status": "console",
     "runtime.batch.stop": "console",
-    "runtime.board.card.add": "console",
-    "runtime.board.card.archive": "console",
-    "runtime.board.card.edit": "console",
-    "runtime.board.card.move": "console",
-    "runtime.board.card.restore": "console",
-    "runtime.board.get": "read",
-    "runtime.board.list": "read",
-    "runtime.board.resolve_conflict": "console",
     "runtime.build.status": "read",
     "runtime.channel.message": "console",
     "runtime.character.appearance.set": "console",

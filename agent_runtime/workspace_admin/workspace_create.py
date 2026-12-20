@@ -168,7 +168,7 @@ def apply_workspace_create(
             workspace_id=workspace_id,
         )
         _join_realm(item)
-    # Office/board content copies AFTER the workspace exists, through the
+    # Office content copies AFTER the workspace exists, through the
     # store chokepoints, so every copied artifact rides its contract event.
     warnings: list[dict] = []
     copied = None

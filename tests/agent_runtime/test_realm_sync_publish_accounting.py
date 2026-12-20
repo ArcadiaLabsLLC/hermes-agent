@@ -11,11 +11,14 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from agent_runtime.board import BoardStore
+from agent_runtime.office import OfficeStore
 from agent_runtime.realm_sync import publish_realm_sync
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_sync import publish as publish_module
 from agent_runtime.store import RealmStore, WorkspaceStore
+
+_ACTOR = {"persona_id": "dev", "items": [
+        {"item_id": "dev", "persona_id": "dev", "kind": "agent", "position": [1.0, 2.0], "folder": "Agents"}]}
 
 
 def _realm_with_remote(tmp_path: Path):
@@ -39,16 +42,16 @@ def _realm_with_remote(tmp_path: Path):
 def test_a_publish_names_the_paths_it_changed_and_a_no_op_names_none(isolate_agent_runtime_root, tmp_path):
     realm = _realm_with_remote(tmp_path)
     workspace = WorkspaceStore().create(name="WS", realm_id=realm.id)
-    card = BoardStore().add_card(workspace_id=workspace.id, title="Ship me")
+    OfficeStore().upsert_actor(workspace.id, dict(_ACTOR))
 
     first = publish_realm_sync(realm.id)
 
     assert first["changed"] is True
     assert first["changed_count"] == len(first["changed_paths"]) > 0
     assert "manifest.json" not in first["changed_paths"]
-    assert any(p.startswith("store/boards/") and p.endswith(f"{card.card_id}.json") for p in first["changed_paths"]), \
+    assert any(p.startswith("store/office/") and p.endswith("/actors/dev.json") for p in first["changed_paths"]), \
         first["changed_paths"]
-    assert any(p.startswith("store/boards/") and p.endswith("/board.json") for p in first["changed_paths"])
+    assert any(p.startswith("store/office/") and p.endswith("/office.json") for p in first["changed_paths"])
     assert first["residual_drift"] == []  # every drifted row shipped and its baseline was recorded
 
     again = publish_realm_sync(realm.id)
@@ -58,7 +61,7 @@ def test_a_publish_names_the_paths_it_changed_and_a_no_op_names_none(isolate_age
 def test_residual_drift_names_the_rows_a_failed_baseline_left(isolate_agent_runtime_root, tmp_path, monkeypatch):
     realm = _realm_with_remote(tmp_path)
     workspace = WorkspaceStore().create(name="WS", realm_id=realm.id)
-    card = BoardStore().add_card(workspace_id=workspace.id, title="Ship me")
+    OfficeStore().upsert_actor(workspace.id, dict(_ACTOR))
 
     def _boom(_realm, _resolved):
         raise OSError("baseline sidecar is read-only")
@@ -66,12 +69,12 @@ def test_residual_drift_names_the_rows_a_failed_baseline_left(isolate_agent_runt
     monkeypatch.setattr(
         publish_module,
         "BASELINE_FAMILIES",
-        tuple((family, _boom if family == SyncFamily.BOARD else record)
+        tuple((family, _boom if family == SyncFamily.OFFICE else record)
               for family, record in publish_module.BASELINE_FAMILIES),
     )
 
     result = publish_realm_sync(realm.id)
 
     residual = {(row["family"], row["item_key"]): row["reason"] for row in result["residual_drift"]}
-    assert residual[(SyncFamily.BOARD_CARD, card.card_id)] == "baseline_write_failed", result["residual_drift"]
-    assert all(row["family"] in (SyncFamily.BOARD, SyncFamily.BOARD_CARD) for row in result["residual_drift"])
+    assert residual[(SyncFamily.OFFICE_ACTOR, "dev")] == "baseline_write_failed", result["residual_drift"]
+    assert all(row["family"] in (SyncFamily.OFFICE_SURFACE, SyncFamily.OFFICE_ACTOR) for row in result["residual_drift"])

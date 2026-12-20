@@ -77,18 +77,6 @@ ERROR_EXIT_CODES = {
     # code is WHICH correction.
     "skill_slug_invalid": 2,
     "skill_installer_owned": 2,
-    # One board idempotency key presented to two card verbs
-    # (``IdempotencyKeyVerbMismatch``). Family 2 on this table's standing rule —
-    # the family is the next MOVE and the code is WHICH correction: the caller
-    # retypes the gesture with a key of its own. Deliberately NOT beside
-    # ``idempotent_replay_unresolved`` (family 7, retryable): that one is a
-    # damaged file an operator repairs before the identical call succeeds, and
-    # this one is a request that will be refused identically forever.
-    "idempotency_key_verb_mismatch": 2,
-    # A card verb named no board and two boards hold the card id (a re-joined
-    # realm beside its local copy). Family 2: the identical command is refused
-    # identically until it names ``--board``.
-    "card_ambiguous": 2,
     # THIS machine's operating system refused to put a packet on its own local
     # network (R-D20). Measured on the operator's Mac 2026-09-04: macOS 15 Local
     # Network privacy had never been granted to the responsible app, so the
@@ -218,8 +206,8 @@ ERROR_EXIT_CODES = {
     # the file is readable), the code is WHICH file to repair.
     "archive_unreadable": 7,
     "actors_unreadable": 7,
-    # The other two ``ArchiveUnreadable`` subclasses, added 2026-09-04. They
-    # were raised (``board_store`` card reads, ``persona_assignments.py``
+    # The other ``ArchiveUnreadable`` subclass, added 2026-09-04. It
+    # was raised (``persona_assignments.py``
     # instance reads) and mapped -- ``_error_code_for_exception`` returns
     # ``exc.code`` for the whole family -- but they had no ROW here, so
     # ``ERROR_EXIT_CODES.get(code, 1)`` handed them 1: the number the two rows
@@ -229,15 +217,7 @@ ERROR_EXIT_CODES = {
     # cure, one code per file, pinned now by
     # ``tests/hermes_cli/test_error_exit_code_producers.py``
     # ``::test_every_archive_unreadable_subclass_inherits_the_exit_family_it_claims``.
-    "cards_unreadable": 7,
     "persona_instances_unreadable": 7,
-    # A recorded idempotency receipt that cannot be resolved to the row it
-    # names. Family 7 beside the two rows above because the operator cure is
-    # theirs exactly — repair or remove one unreadable file and run the same
-    # command again — and because the alternative is what it did before this
-    # row existed: fall through to the AgentRuntimeError catch-all and exit 1
-    # as ``internal_error``, reporting a refusal as a harness crash.
-    "idempotent_replay_unresolved": 7,
     # Data integrity (1)
     "store_corrupt": 1,
     # This machine's own store could not be WRITTEN (R-D14). Family 1 beside
@@ -304,7 +284,7 @@ def emit_harness_error(exc: BaseException, *, args=None, code: str | None = None
         # AV hold releases or an operator repairs it, and the identical call then
         # succeeds. Saying ``retryable: false`` beside a 7 would have the two
         # halves of one envelope disagree about the same fault.
-        retryable=getattr(exc, "retryable", False) or error_code in {"runtime_unavailable", "daemon_offline", "timeout", "archive_unreadable", "actors_unreadable", "cards_unreadable", "persona_instances_unreadable", "idempotent_replay_unresolved"},
+        retryable=getattr(exc, "retryable", False) or error_code in {"runtime_unavailable", "daemon_offline", "timeout", "archive_unreadable", "actors_unreadable", "persona_instances_unreadable"},
         safe_details=safe_details,
     )
     cleaned = str(reason or "").strip()
@@ -403,13 +383,6 @@ def error_hint(code: str) -> str:
         # ``core_cache.py``'s exclusion note already spells out that these two
         # trees are distinct; this hint is where that distinction was lost.
         "archive_unreadable": "Repair or remove the undecodable archived actor copy under office/<workspace-id>/archive/ in the runtime store, then retry the same command.",
-        "idempotent_replay_unresolved": "The idempotency receipt named in the message records a write whose row cannot be found. Repair or remove that receipt file under boards/<board-id>/idempotency/, or retry with a fresh --idempotency-key, then run the same command again.",
-        # Names the two verbs' collision and the ONE cure. It must not say
-        # "retry the same command": the same command is exactly what is refused,
-        # and the neighbouring hint's "repair the file" is wrong here — the
-        # receipt is intact and correct about the gesture that wrote it.
-        "idempotency_key_verb_mismatch": "That --idempotency-key already belongs to a different board verb on this board (the message names both). One key names one gesture: re-run with a key of its own. Retrying this command unchanged will be refused identically.",
-        "card_ambiguous": "Two boards hold this card id (the message names them). Re-run with --board <board-id> to say which copy you mean; without it nothing is changed.",
         "actors_unreadable": "Repair or remove the undecodable actor file named in the message, or pass --persona-instance-id to place the instance, then retry.",
         # ``duplicate_desk``'s hint stood here until 2026-09-18 and left with
         # its code and the fence that produced it (see ERROR_EXIT_CODES above).

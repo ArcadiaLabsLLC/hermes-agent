@@ -20,7 +20,6 @@ __layer__ = "stores"
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "_age_phrase": "agent_runtime.console.hud.hud",
-    "_board_digest_for_workspace": "agent_runtime.console.hud.ambient",
     "ambient": "agent_runtime.console.hud.ambient",
     "capability_account": "agent_runtime.console.hud.capability_account",
     "capability_block_for_persona": "agent_runtime.console.hud.capability_account",

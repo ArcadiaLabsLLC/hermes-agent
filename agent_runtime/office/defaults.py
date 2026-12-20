@@ -2,9 +2,6 @@
 surface factory, the semantic content hash used by realm-sync change
 detection, and the small vocabulary constants. No I/O — kept import-light so
 both the store and the realm-sync pull applier can depend on it.
-
-Mirrors ``board_models`` 1:1 (the plan's lean directive: office machinery is
-the board family's shape, never a new invention).
 """
 
 from __future__ import annotations
@@ -40,7 +37,7 @@ SCALE_MAX = 1.8
 DEFAULT_FOLDERS = ("Agents", "Desks")
 
 # Fields excluded from the semantic content hash: ``serde.SYNC_HASH_EXCLUDE``
-# (revision + timestamps + updated_by), shared with the board. The excluded
+# (revision + timestamps + updated_by). The excluded
 # revision lets a converged actor settle without a spurious diff.
 _HASH_EXCLUDE = SYNC_HASH_EXCLUDE
 

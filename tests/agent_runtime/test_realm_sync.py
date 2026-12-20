@@ -965,49 +965,12 @@ def test_status_and_sidecar_carry_agent_selection_fields(
     assert sidecar["agents_published"] >= 2
 
 
-# ── H1: store-drift honesty surfaced in `realm sync status` ────────────────
-
-
-def test_status_surfaces_store_drift_and_unpublished_changes(
-    isolate_agent_runtime_root, tmp_path
-):
-    from agent_runtime.board import defaults as board_models
-    from agent_runtime.board import BoardStore
-    from agent_runtime.realm_families.board_sync import update_board_baseline_after_sync
-
-    realm, _repo = _realm_with_repo(tmp_path)
-    ws = WorkspaceStore().create(name="Board WS", realm_id=realm.id)
-    BoardStore().add_card(workspace_id=ws.id, title="Unpublished card")
-
-    status = realm_sync_status(realm.id)
-    boards = status["store_drift"]["boards"]
-    assert set(boards) == {"boards_changed", "cards_changed", "cards_added", "cards_removed"}
-    # A fresh local board add never touched the repo, so git state is otherwise
-    # in_sync — but the store drift is honest about the unpublished changes.
-    assert boards["cards_added"] >= 1
-    assert boards["boards_changed"] >= 1
-    assert status["unpublished_changes"] is True
-    # The additive fields never disturb the git-derived state vocabulary.
-    assert status["state"] in {"in_sync", "ahead", "behind", "conflict"}
-
-    # After recording the baseline (as a publish/pull would), drift clears.
-    update_board_baseline_after_sync(realm.id, [board_models.default_board_id(ws.id)])
-    cleared = realm_sync_status(realm.id)
-    assert cleared["unpublished_changes"] is False
-    assert cleared["store_drift"]["boards"] == {
-        "boards_changed": 0,
-        "cards_changed": 0,
-        "cards_added": 0,
-        "cards_removed": 0,
-    }
-
-
 # ── S1: office store drift is accounted in the same envelope ──────────────
 #
 # The measured defect (2026-08-29): every actor of a workspace was archived
-# locally, the realm repo never moved, and `store_drift` counted boards only —
+# locally, the realm repo never moved, and `store_drift` counted a different family only —
 # so the sheet said "In sync" with nothing to publish. These three cover the
-# outbound direction the way the board rows cover theirs.
+# outbound direction the way the inbound rows do.
 
 
 _OFFICE_ACTOR_PAYLOAD = {

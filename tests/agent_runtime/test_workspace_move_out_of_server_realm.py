@@ -13,10 +13,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import roots
 from agent_runtime.store import realm_path, workspace_path
-from agent_runtime.board import BoardStore
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError
@@ -103,12 +101,11 @@ def team(tmp_path, monkeypatch):
 
 
 def _shared_workspace(team: _Team, *, members: tuple[str, ...] = ("bob",)):
-    """Alice's shared realm with one workspace (an office desk, a board card), published and pulled by ``members``."""
+    """Alice's shared realm with one workspace (an office desk), published and pulled by ``members``."""
     shared = team.found("alice", "Team Realm", "srv_team")
     workspace = WorkspaceStore().create(name="Roadmap", realm_id=shared.id)
     OfficeStore().upsert_actor(workspace.id, {"persona_id": "dev", "items": [
         {"item_id": "dev", "persona_id": "dev", "kind": "agent", "position": [1.5, -2.0], "folder": "Agents"}]})
-    BoardStore().add_card(workspace_id=workspace.id, title="Ship it", description="seeded", priority="p1")
     publish_realm_sync(shared.id)
     for member in members:
         team.join(member, shared)
@@ -118,11 +115,10 @@ def _shared_workspace(team: _Team, *, members: tuple[str, ...] = ("bob",)):
 
 
 def _whole(workspace_id: str, realm_id: str) -> None:
-    """The workspace is here, owned by ``realm_id``, with its desk and its card."""
+    """The workspace is here, owned by ``realm_id``, with its desk."""
     stored = WorkspaceStore().get(workspace_id)
     assert (stored.realm_id, stored.archived, stored.name) == (realm_id, False, "Roadmap")
     assert [actor.actor_key for actor in OfficeStore().scan_actors(workspace_id).actors] == ["dev"]
-    assert [card.title for card in BoardStore().list_cards(board_models.default_board_id(workspace_id))] == ["Ship it"]
 
 
 def _gone(workspace_id: str) -> None:

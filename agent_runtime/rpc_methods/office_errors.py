@@ -40,9 +40,8 @@ class OfficeWriteScope:
     verb's own keys a row may carry into ``data`` (``actor_key``,
     ``expect_revision``, ``take`` …).
 
-    The ``runtime.board.*`` twins ride the same scope: a card verb knows a
-    ``card_id`` and no workspace, so ``workspace_id`` is ``None`` there and
-    ``fields`` holds only the keys the request actually named."""
+    ``workspace_id`` is ``None`` where the verb names none, and ``fields``
+    holds only the keys the request actually named."""
 
     rid: Any
     workspace_id: str | None
@@ -75,7 +74,7 @@ def refusal(
     is the exception's own (``ArchiveUnreadable.code`` on a subclass).
     ``message`` defaults to ``str(exc)`` — the store's own sentence.
     ``workspace_id`` is omitted when the scope has none and a ``carry`` key the
-    scope's ``fields`` does not hold is omitted (a board card verb); every
+    scope's ``fields`` does not hold is omitted; every
     office verb names both, so its frames are unchanged.
     """
 

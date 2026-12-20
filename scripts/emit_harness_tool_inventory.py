@@ -7,7 +7,7 @@ preloaded into every mission-chat turn (`load_policy: required_preload`) — it 
 the routing model every harness agent reads before it acts. On 2026-09-03 it
 named exactly ONE in-turn tool (`agent_chat_send`) in its whole Operate table and
 routed "find the instances to message" and "track follow-up work" to terminal
-CLI calls that `agent_chat_threads` and `board_card_add` answer in-turn. A manual
+CLI calls that `agent_chat_threads` answers in-turn. A manual
 that under-reports the agent's own hands is not a documentation problem: it is
 the agent shelling out for something it can call, every turn, forever.
 
@@ -285,7 +285,7 @@ def cross_check(root: Path, inventory: dict[str, Any]) -> list[str]:
     for name in sorted(set(_TOOLISH.findall(text))):
         if name in MANUAL_NAME_EXEMPTIONS or name in all_registered:
             continue
-        if name.startswith(("agent_chat_", "board_")) or name in {
+        if name.startswith("agent_chat_") or name in {
             "clarify",
             "delegate_task",
             "read_file",
@@ -297,7 +297,7 @@ def cross_check(root: Path, inventory: dict[str, Any]) -> list[str]:
             )
 
     # (2) the tools the routing table promises must be in the declared set.
-    for name in ("agent_chat_send", "agent_chat_threads", "board_card_add", "clarify"):
+    for name in ("agent_chat_send", "agent_chat_threads", "clarify"):
         if name not in registered:
             problems.append(
                 f"`{name}` is routed by the Operate table but is not in harness_core."

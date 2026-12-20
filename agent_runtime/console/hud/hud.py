@@ -1,7 +1,7 @@
 """The situational HUD itself: resolved from loaded facts, then rendered as the hashed body.
 
 ``resolve_situational_hud`` assembles the typed snapshot (pure — no I/O) from
-the lane, mission, roster, residency stamp, steering, board, budget and
+the lane, mission, roster, residency stamp, steering, budget and
 capability facts; ``render_situational_hud_block`` renders the ``## Runtime
 Situation`` block from ``fields.stable_hud_fields`` only, with the handle /
 install / age phrasings.
@@ -196,7 +196,6 @@ def resolve_situational_hud(
     workspace: str | None = None,
     roster: Iterable[Any] = (),
     identity_roster: Iterable[Any] | None = None,
-    board: dict[str, Any] | None = None,
     turn_budget: dict[str, Any] | None = None,
     capability: dict[str, Any] | None = None,
     installs: list[dict[str, Any]] | None = None,
@@ -257,7 +256,7 @@ def resolve_situational_hud(
     if roster_block:
         hud["roster"] = roster_block
     if install_rows:
-        # Drops when empty, like ``board``: an install with no paired peers
+        # Drops when empty: an install with no paired peers
         # contributes NO line, so the fixtures' HUD bytes are untouched and an
         # operator reading a single-machine runtime sees nothing about machines.
         hud["installs"] = install_rows
@@ -269,12 +268,6 @@ def resolve_situational_hud(
     # workspace is a genuine graph fact even when it is not addressable from
     # here, so scoping must never blank out a steering name.
     hud["steering"] = _steering_block(instance, identity_roster, self_id=self_id)
-
-    # Advisory Mission Board digest (nudge, not instruction): a one-line
-    # awareness cue. Absent when there is no board or it has no open cards, so a
-    # workspace with no board contributes NO line (nudged-never-forced).
-    if isinstance(board, dict) and board:
-        hud["board"] = board
 
     # Wall budget for THIS turn (``turn_budget.TurnWallBudget.hud_block``).
     # Volatile by construction, so it is excluded from the revision hash and
@@ -342,20 +335,6 @@ def render_situational_hud_block(hud: dict[str, Any]) -> str:
         lines.append(f"- Mission: {' · '.join(bits)}")
     else:
         lines.append("- Mission: no mission bound to this lane")
-
-    board = section(hud, "board")
-    if board:
-        segments = [
-            (board.get("queued"), "queued"),
-            (board.get("active"), "in progress"),
-            (board.get("review"), "in review"),
-        ]
-        parts = [f"{count} {label}" for count, label in segments if isinstance(count, int) and count > 0]
-        if parts:
-            lines.append(
-                f"- Board: {' · '.join(parts)} (a workspace board exists; you MAY add a "
-                "card for follow-up work worth tracking — advisory, never required)"
-            )
 
     lane = section(hud, "lane")
     if lane:

@@ -1,11 +1,9 @@
 """Shared 3-way pull-merge classifier for realm-synced artifact families.
 
-Lifted VERBATIM from ``board_sync.classify_board_pull`` on 2026-07-17, when the
+Lifted VERBATIM from the retired ``board_sync.classify_board_pull`` on 2026-07-17, when the
 Mission Office family became the classifier's second consumer
 (``docs/archive/mission_control/2026-08-22-pre-consolidation/OFFICE_LAYOUT_REALM_SYNC_PLAN_2026-07-17.md`` §5 —
-launcher repo). ``board_sync`` re-exports the board-named aliases so its
-exhaustive decision-table tests keep passing unmodified, which is the proof the
-lift changed nothing.
+launcher repo).
 
 The model: change is detected against a NEVER-synced per-realm baseline sidecar
 (semantic content hash ``H``, timestamps excluded). Divergence on both sides is
@@ -111,11 +109,11 @@ def merge_archived_ledgers(peer_keys, local_keys, *, cap: int) -> list[str]:
     The classifier above reads ``locally_archived`` to refuse a resurrection,
     and this is the function that keeps that input alive across a pull. It
     lives here, beside the classifier, for the same reason the classifier does:
-    the office family (``archived_actor_keys``) and the board family
-    (``archived_card_ids``) are two spellings of one rule, and a rule with two
+    the office family (``archived_actor_keys``) and the retired board family
+    (``archived_card_ids``) were two spellings of one rule, and a rule with two
     copies is free to disagree with itself — which is exactly what happened.
     Written for the office family on 2026-08-30 (C1) and lifted here on
-    2026-09-03 when the board family's ``adopt_remote_board`` took it too.
+    2026-09-03 when the (since retired) board family took it too.
 
     The hole it closes: a ledger that one side can OVERWRITE guards nothing.
     Both families' adopt verbs wrote the peer's list verbatim, so a pull from a
@@ -140,8 +138,7 @@ def merge_archived_ledgers(peer_keys, local_keys, *, cap: int) -> list[str]:
       witness to.
 
     ``cap`` is a required argument rather than a constant here: each family owns
-    its own ledger bound (``office.ARCHIVED_LEDGER_CAP``,
-    ``board.ARCHIVED_LEDGER_CAP``), and a third copy in this module would
+    its own ledger bound (``office.ARCHIVED_LEDGER_CAP``), and a second copy in this module would
     be the same duplication this lift exists to remove.
 
     Deduplicated on first occurrence: neither family's local archive arm can
@@ -169,14 +166,11 @@ def merge_archived_ledgers(peer_keys, local_keys, *, cap: int) -> list[str]:
     it stands and losing tombstones remains the worse failure. The TYPED SPLIT —
     an authored tombstone versus a local eviction that mints no realm-visible
     one — belongs with the delete lane that decides between the two verbs
-    (Track A1's hermes half), not with this merge. The board family's
-    ``archive_card(..., record_tombstone=False)`` is that split's near half,
-    already shipped: a ledger entry withheld never reaches this union at all.
-
-    Both families now record the RECEIVING half of the split too:
+    (Track A1's hermes half), not with this merge.
+    The office family records the RECEIVING half of the split too:
     :func:`merge_archived_ledgers_by_origin` keeps apart the keys the realm put
     in a member's ledger (recorded by ``agent_runtime.realm_kit.realm_held``, one helper
-    for the office and the board), so a tombstone the realm drops leaves the
+    for the office), so a tombstone the realm drops leaves the
     member as well, and only this machine's own deletes block a resurrection. The
     one-way paragraph above is still true of an OWN key.
     """

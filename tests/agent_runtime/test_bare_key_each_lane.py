@@ -11,10 +11,8 @@ import json
 
 from agent_runtime.chats import chat_live_log_path, reset_chat_live_log_state
 from agent_runtime.agents import return_summary_to_parent_session
-from agent_runtime.vocabulary import BoardCard
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_session_messages
-from agent_runtime.board import board_card_row
 from tests.agent_runtime.persona_samples import sample_personas
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 from agent_runtime.agents.identity.persona_assignments.steering import set_parents
@@ -62,12 +60,6 @@ def test_a_child_s_returned_bare_key_is_masked_in_the_chat_history():
     assert page.get("messages"), page
     assert _leaks(page) == []
     reset_chat_live_log_state()
-
-
-def test_a_board_card_s_bare_key_is_masked_in_the_snapshot():
-    card = BoardCard(card_id="c1", board_id="b1", column_id="todo", order_key="a", title=f"rotate {FAKE_HF}",
-                     description=PROSE)
-    assert _leaks(board_card_row(card)) == []
 
 
 def test_a_bare_key_in_a_chat_title_and_preview_is_masked():

@@ -10,12 +10,11 @@ import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.install_roots import roots as runtime_paths
-from agent_runtime.realm_kit import realm_sync_clone_dir, board_baseline_path
+from agent_runtime.realm_kit import realm_sync_clone_dir, office_baseline_path
 from agent_runtime.store import realm_path
 from agent_runtime.serve import serve_rpc
 from agent_runtime.realms.membership import realm_leave
 from agent_runtime.chat_turn import turn_activity
-from agent_runtime.board import BoardStore
 from agent_runtime.realm_kit import read_rekey_journal
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_sync import realm_sync_status
@@ -94,7 +93,6 @@ def test_leaving_makes_the_realm_local_keeps_its_workspaces_and_a_repeat_writes_
     realm.sync_manifest_ref = "https://git.test.invalid/team.git"
     realm = realms.save(realm)
     workspace = WorkspaceStore().create(name="Shared", realm_id=realm.id)
-    card = BoardStore().add_card(workspace_id=workspace.id, title="Team card")
     # A record beside a still-bound realm (a crash between the two writes) is never shown.
     write_realm_shared_from(realm.id, server_id="srv_stale", server_name=None, reason=RealmRevokedReason.GRANT_REMOVED)
     assert realm_summary(realm, workspaces=[])["shared_from"] is None
@@ -109,7 +107,6 @@ def test_leaving_makes_the_realm_local_keeps_its_workspaces_and_a_repeat_writes_
     assert (stored.server_id, stored.sync_manifest_ref, stored.archived) == (None, None, False)
     assert [item.id for item in realms.list_all()] == [realm.id]
     assert WorkspaceStore().get(workspace.id).realm_id == realm.id
-    assert BoardStore().get_card(card.card_id).title == "Team card"
     assert read_realm_revocation(realm.id) is None  # the record is the history; no "revoked" on a local realm
     row = _rpc("runtime.realm.archive", realm_id=realm.id)["error"]["data"]
     assert row["reason"] != "realm_server_bound"
@@ -173,7 +170,7 @@ def test_nothing_reaches_the_team_after_leaving_and_the_teams_copy_is_untouched(
     stale ``sync`` state stays on the snapshot row, red."""
     realm, bare, clone = _team_realm(tmp_path)
     workspace = WorkspaceStore().create(name="Shared", realm_id=realm.id)
-    BoardStore().add_card(workspace_id=workspace.id, title="Published while a member")
+    WorkspaceStore().rename(workspace.id, "Shared while a member")
     assert publish_realm_sync(realm.id)["changed"] is True
     team_head, team_tree = _git(bare, "rev-parse", "main"), _git(bare, "ls-tree", "-r", "main")
     assert realm_sync_sidecar_path(realm.id).exists()
@@ -186,7 +183,7 @@ def test_nothing_reaches_the_team_after_leaving_and_the_teams_copy_is_untouched(
     assert sync_repo_path(local) == realm_sync_clone_dir(local.id)
     assert realm_summary(local, workspaces=[])["sync"] is None
     # A local edit, then a publish: it is a local realm's publish and never reaches the team.
-    BoardStore().add_card(workspace_id=workspace.id, title="Added after leaving")
+    WorkspaceStore().rename(workspace.id, "Renamed after leaving")
     assert publish_realm_sync(realm.id)["changed"] is True  # into the local realm's own history, nowhere else
     assert _git(bare, "rev-parse", "main") == team_head
     assert _git(clone, "rev-parse", "HEAD") == team_head
@@ -250,7 +247,7 @@ def test_no_address_or_token_stays_behind_once_the_realm_leaves(tmp_path, monkey
                       if path.is_file() and SECRET.encode() in path.read_bytes())
 
     first, clone = _bound("realm_first", "srv_team")
-    baseline = board_baseline_path(first.id)
+    baseline = office_baseline_path(first.id)
     baseline.parent.mkdir(parents=True, exist_ok=True)
     baseline.write_text("{}", encoding="utf-8")
     assert _leaks()

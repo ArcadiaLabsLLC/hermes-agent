@@ -18,7 +18,6 @@ from agent_runtime.realm_kit import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
-from agent_runtime.board import BoardStore
 from tests.agent_runtime.realm_reviews import reviewed
 from tests.agent_runtime.test_persona_instance_identity import _seed_row
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona
@@ -77,7 +76,6 @@ def world(tmp_path, monkeypatch, qa_persona, dev_persona):
     alias = _seed_row("persona_personainst_teamalias", persona_id="dev", display_name="Team alias")
     alias.workspace_id = TEAM
     store.update(alias)
-    board = BoardStore().ensure_default_board(TEAM).board_id
     monkeypatch.setattr(ArtifactReader, "_owns", lambda self, session_id: session_id == "sess_team")
     credential = tmp_path / "bound.json"
     credential.write_text(json.dumps(dict(client_scope=MEMBER, realm_id=realm.id, api_base="https://example.invalid",
@@ -92,7 +90,7 @@ def world(tmp_path, monkeypatch, qa_persona, dev_persona):
         return 200, {"allowed": url.endswith("=pull")}
 
     monkeypatch.setattr(realm_membership, "_request_json", backend_answer)
-    return {"realm": realm.id, "team": team.id, "local": local.id, "loose": loose.id, "board": board,
+    return {"realm": realm.id, "team": team.id, "local": local.id, "loose": loose.id,
             "alias": alias.id, "backend": backend}
 
 
@@ -110,12 +108,10 @@ def _single_reads(w):
         ("runtime.persona.instance.list", {"workspace_id": TEAM}, {"workspace_id": GHOST}),
         ("runtime.persona.instance.list", {"realm_id": w["realm"]}, {"realm_id": "realm_ghost"}),
         ("runtime.workspace.list", {"realm_id": w["realm"]}, {"realm_id": "realm_ghost"}),
-        ("runtime.board.list", {"workspace_id": TEAM}, {"workspace_id": GHOST}),
         ("runtime.realm.get", {"realm_id": w["realm"]}, {"realm_id": "realm_ghost"}),
         ("runtime.office.get", {"workspace_id": TEAM}, {"workspace_id": GHOST}),
         ("runtime.workspace.skills.list", {"workspace_id": TEAM}, {"workspace_id": GHOST}),
         ("runtime.persona.instance.detail", {"instance_id": w["team"]}, {"instance_id": "personainst_ghost"}),
-        ("runtime.board.get", {"board_id": w["board"]}, {"board_id": "board_ghost"}),
         ("runtime.realm.skills.list", {"realm_id": w["realm"], "workspace_id": None},
          {"realm_id": "realm_ghost", "workspace_id": None}),
         ("runtime.persona.instance.resolve", {"persona_instance_ids": [w["alias"]]},
@@ -172,8 +168,6 @@ def test_lists_answer_only_the_readers_rows(world):
         assert world["team"] in json.dumps(result(MEMBER, method)), method
         assert world["team"] not in json.dumps(result(STRANGER, method)), method
     assert TEAM not in json.dumps(result(STRANGER, "runtime.persona.list"))
-    boards = lambda account: {row["board_id"] for row in result(account, "runtime.board.list")["boards"]}
-    assert world["board"] in boards(MEMBER) and world["board"] not in boards(STRANGER)
     # The local agent's steering names its parent only to a reader of the parent's workspace.
     parents = lambda account: [p["persona_instance_id"] for row in result(
         account, "runtime.persona.instance.steering", workspace_id=WORKSPACE)["steering"] for p in row["parents"]]

@@ -1,18 +1,17 @@
-"""Which board and office documents a publish writes from the store, and which keep the team copy's bytes.
+"""Which office documents a publish writes from the store, and which keep the team copy's bytes.
 
-A publish used to export every board and office document byte for byte, so it shipped what the member never
+A publish used to export every office document byte for byte, so it shipped what the member never
 changed, and shipped over what the member had not yet chosen:
 
 * **A document the member did not change keeps the team's bytes** (RT-REALM-PUBLISH-RESTAMPS-UNCHANGED-FILES,
   review w1118a.36 D3). A pull's adopters, and revert, stamp ``updated_by`` on what they write, and the content
   compare ignores the stamp while the byte export did not: every publish after a pull rewrote "who last edited"
   on each document a teammate had touched. "Did the member change this document" has ONE owner, the status's
-  per-family content compare against the baseline (``drift.office_store_drift_items`` /
-  ``drift.board_store_drift_items``): a document it does not name, which the team copy holds, is written as the
+  per-family content compare against the baseline (``drift.office_store_drift_items``): a document it does not name, which the team copy holds, is written as the
   team copy holds it.
 * **A HELD document keeps the team's copy** (RT-REALM-LOCAL-EDIT-OUTLIVES-A-TEAMMATES-DELETE, review w1118a.36
-  D1). A pull that meets an unpublished local edit of a desk or card the team changed or deleted holds it — a
-  conflict sidecar, the member's to resolve (``office_store.conflicts``, ``board_sync``). Publishing the local
+  D1). A pull that meets an unpublished local edit of a desk the team changed or deleted holds it — a
+  conflict sidecar, the member's to resolve (``office_store.conflicts``). Publishing the local
   copy over the hold re-added a desk a teammate deleted before the member chose anything. Until they do, the
   publish carries the team's copy of it (the team's bytes, or its absence), and the baseline keeps the entry it
   had (``baseline_holds.held_baseline_entries``), so the next pull still sees the two-sided change.
@@ -33,13 +32,13 @@ __layer__ = "stores"
 __all__ = ["held_document_paths", "keep_team_copies"]
 
 #: The published families whose documents the content compare decides, and where each holds its rows.
-_HOLDING_FAMILIES = (("office", "actors", SyncFamily.OFFICE_ACTOR), ("boards", "cards", SyncFamily.BOARD_CARD))
+_HOLDING_FAMILIES = (("office", "actors", SyncFamily.OFFICE_ACTOR),)
 
 
 def held_document_paths() -> frozenset[str]:
-    """Subtree-relative paths (``store/office/<ws>/actors/<file>``, ``store/boards/<board>/cards/<file>``) of
-    every desk and card a pull HELD here: an unresolved conflict sidecar sits beside it, under the same file
-    name (``office.office_conflict_path`` / ``board.board_conflict_path``)."""
+    """Subtree-relative paths (``store/office/<ws>/actors/<file>``) of
+    every desk a pull HELD here: an unresolved conflict sidecar sits beside it, under the same file
+    name (``office.office_conflict_path``)."""
 
     held: set[str] = set()
     for family, rows, _kind in _HOLDING_FAMILIES:
@@ -53,9 +52,9 @@ def held_document_paths() -> frozenset[str]:
 
 
 def _drift_key(artifact: RealmSyncArtifact) -> tuple[str, str, str] | None:
-    """The status's row key for a board or office document, read from the store file it publishes."""
+    """The status's row key for an office document, read from the store file it publishes."""
 
-    from agent_runtime.realm_sync.drift_items import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
+    from agent_runtime.realm_sync.drift_items import DRIFT_KEY_OFFICE_SURFACE
 
     try:
         data = json.loads(artifact.read_bytes())
@@ -68,10 +67,6 @@ def _drift_key(artifact: RealmSyncArtifact) -> tuple[str, str, str] | None:
         parts = (SyncFamily.OFFICE_SURFACE, data.get("workspace_id"), DRIFT_KEY_OFFICE_SURFACE)
     elif kind == str(SyncFamily.OFFICE_ACTOR):
         parts = (SyncFamily.OFFICE_ACTOR, data.get("workspace_id"), data.get("actor_key"))
-    elif kind == str(SyncFamily.BOARD):
-        parts = (SyncFamily.BOARD, data.get("board_id"), DRIFT_KEY_BOARD_DEF)
-    elif kind == str(SyncFamily.BOARD_CARD):
-        parts = (SyncFamily.BOARD_CARD, data.get("board_id"), data.get("card_id"))
     else:
         return None
     if not all(isinstance(part, str) and part for part in parts[1:]):
@@ -82,17 +77,17 @@ def _drift_key(artifact: RealmSyncArtifact) -> tuple[str, str, str] | None:
 def keep_team_copies(
     realm_id: str, workspaces: list[Workspace], subtree: Path, artifacts: list[RealmSyncArtifact], *, visibility
 ) -> list[RealmSyncArtifact]:
-    """``artifacts`` as the publish writes them: a held desk or card as the team copy has it, and a board or
+    """``artifacts`` as the publish writes them: a held desk as the team copy has it, and an
     office document the content compare does not name as changed with the team copy's bytes."""
 
-    from agent_runtime.realm_sync.drift import board_store_drift_items, office_store_drift_items
+    from agent_runtime.realm_sync.drift import office_store_drift_items
 
     held = held_document_paths()
     drifted = {
         (str(item.family), item.container, item.item_key)
-        for item in (*office_store_drift_items(realm_id, workspaces, visibility=visibility), *board_store_drift_items(realm_id, workspaces))
+        for item in office_store_drift_items(realm_id, workspaces, visibility=visibility)
     }
-    compared = {str(SyncFamily.OFFICE), str(SyncFamily.OFFICE_ACTOR), str(SyncFamily.BOARD), str(SyncFamily.BOARD_CARD)}
+    compared = {str(SyncFamily.OFFICE), str(SyncFamily.OFFICE_ACTOR)}
     kept: list[RealmSyncArtifact] = []
     seen: set[str] = set()
     for artifact in artifacts:

@@ -23,7 +23,6 @@ logger = logging.getLogger(__name__)
 
 FORK_TOOL_MODULES: tuple[str, ...] = (
     "tools.agent_chat_tool",
-    "tools.board_tool",
     "tools.course_tool",
 )
 

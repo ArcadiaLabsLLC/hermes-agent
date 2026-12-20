@@ -86,8 +86,7 @@ def _manage(rid, keys, params, call, optional=frozenset()):
         return err(rid, ERR_CONFLICT, "The workspace was not changed.",
                    {"reason": exc.code, "retryable": bool(exc.retryable)})
     except WorkspaceDeleteBlocked as exc:
-        # A delete guard: ``realm_default_workspace`` (+ ``realm_id``), ``workspace_boards_unreadable``
-        # (+ ``unreadable``) — the code the argv envelope carries, with its safe details.
+        # A delete guard: ``realm_default_workspace`` (+ ``realm_id``) — the code the argv envelope carries, with its safe details.
         return err(rid, ERR_CONFLICT, "The workspace was not changed.", {"reason": exc.code, **exc.safe_details})
     return ok(rid, dict(to_jsonable({**row, **flags})))
 
@@ -118,7 +117,7 @@ def runtime_workspace_delete(rid, params, context=None):
     """Delete a workspace for good (argv twin ``harness workspace delete --yes``): ``{workspace_id}`` -> the
     store's delete row; deleting the active workspace moves the pointer to its realm's default. Refusals:
     ``invalid_request``, ``workspace_not_found``, and the store's delete guards at 4090
-    (``realm_default_workspace`` + ``realm_id``, ``workspace_boards_unreadable`` + ``unreadable``). Local
+    (``realm_default_workspace`` + ``realm_id``). Local
     console only (``LOCAL_CONSOLE_METHODS``)."""
     from agent_runtime.workspace_admin import delete_workspace
 

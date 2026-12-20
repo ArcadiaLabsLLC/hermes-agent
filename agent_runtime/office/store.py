@@ -1,6 +1,6 @@
 """OfficeStore — the single write chokepoint for the Mission Office domain.
 
-Mirrors ``BoardStore`` 1:1 (the plan's lean directive —
+Written to the plan's lean directive (
 ``docs/archive/mission_control/2026-08-22-pre-consolidation/OFFICE_LAYOUT_REALM_SYNC_PLAN_2026-07-17.md``, launcher
 repo): file-per-actor JSON under the runtime root, the shared store-lock
 discipline, atomic writes, and a typed ``EventLog`` event on EVERY mutation
@@ -28,8 +28,7 @@ Hard invariants this store upholds:
 - **A content-equal upsert is a no-op** (keyed by ``actor_key``; a payload
   equal to the live row outside the stamped fields writes no file, bumps no
   revision and emits nothing — ``office_store/noop.py``), so no idempotency
-  ledger is needed — the board's ledger exists because ``add_card`` mints a
-  new id per call; office writes don't. (This line used to say identical
+  ledger is needed. (This line used to say identical
   re-writes "converge on the same file"; they did not — the revision and
   ``updated_at`` moved on every write, measured in
   ``docs/agent-runtime-harness/planned/office-page-open-write-storm.md`` §1.1.)

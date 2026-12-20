@@ -2,11 +2,11 @@
 """Course authoring persona tools — the registrar for ``agent_runtime.work.course.course_tool`` (RT-COURSE-PERSONA-TOOLS).
 
 ``course_checkout`` / ``course_commit`` / ``course_pull_request`` in the ``course`` toolset, which the
-fork's ``harness_core`` composite includes. Registered here, as a builtin beside ``board_tool``, so the
+fork's ``harness_core`` composite includes. Registered here, as a builtin, so the
 toolset is in the committed manifest (``agent_runtime/chat_tools/toolset_manifest.json``) and a declaration read that expands
 ``harness_core`` never has to discover plugins to know it. The behaviour lives in
 ``agent_runtime/work/course/course_tool.py``; the handlers are lambdas HERE so a handler's module is the module that
-registered it (``board_tool``'s shape).
+registered it.
 """
 
 from agent_runtime.work.course import course_tool

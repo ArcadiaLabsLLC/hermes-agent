@@ -158,7 +158,7 @@ def test_a_mutated_reference_table_reds_the_check(emitter, repo_copy, capsys):
     path = repo_copy / emitter.INVENTORY_MD
     text = path.read_text(encoding="utf-8")
     path.write_text(
-        text.replace("| `board_cards` |", "| `board_cardz` |", 1),
+        text.replace("| `agent_chat_threads` |", "| `agent_chat_threadz` |", 1),
         encoding="utf-8",
         newline="",
     )

@@ -3,7 +3,7 @@
 It does the lookups one mission-chat turn needs — the stored permission posture,
 the chat-lane drops, the terminal-envelope view — then calls the pure
 :func:`resolve_capability_block`. Every lookup is a store read or pure policy, so
-this is a store; the lanes-level wrappers (the board digest, the paired installs,
+this is a store; the lanes-level wrappers (the paired installs,
 the situational HUD) stay in ``ambient``. ``chat_lane_bundle`` (stores) resolves
 the account through here, which is why it cannot live beside them.
 """

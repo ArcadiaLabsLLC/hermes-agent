@@ -24,12 +24,12 @@ Three rulings shape every line below.
   LAST-PULLED upstream picture. A fresher upstream is what Pull is for, and the
   verb refuses ``sync_repo_missing`` rather than inventing one.
 * **Archive-never-delete stands.** Reverting a locally-added row archives it;
-  nothing is unlinked, and ``actor-restore`` / ``board card restore`` still
+  nothing is unlinked, and ``actor-restore`` still
   reach it.
 
 The write arms are the PULL lane's arms, not new ones: ``adopt_remote_actor`` /
-``adopt_remote_surface`` / ``adopt_remote_board`` / ``adopt_remote_card`` /
-``restore_actor`` / ``restore_card`` / ``archive_card`` / ``remove_actor``,
+``adopt_remote_surface`` /
+``restore_actor`` / ``remove_actor``,
 — and, for the SKILL family, the realm skills folder written back from the
 clone's ``HEAD`` (``realm_kit.git_plumbing.restore_folder_from_commit``; a skill folder
 ``HEAD`` never held is removed, as git's own clean would),
@@ -38,10 +38,6 @@ and — since the replicated persona-INSTANCE family joined on 2026-08-31 —
 family joined on 2026-09-05, ``FlowGraphStore.set_doc`` / ``.archive``, plus the
 same admission door every pulled payload passes. A revert writes nothing a pull
 could not have written.
-(The two board adopt verbs arrived on 2026-09-02 with the pull arm that grew
-them; until then both lanes wrote board rows with a raw ``atomic_json_write``
-and emitted nothing, which is why the sentence above was true and the module's
-own "a live subscriber that never heard" note below was not.)
 
 The instance family's ``added`` arm needs no ``record_tombstone=False``
 parameter, and that is not an omission: a persona-instance record carries no
@@ -57,7 +53,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.realm_kit import board_baseline_path
 from agent_runtime.realms.revert.realm_revert_decision import (
     REFUSED_ADMISSION,
     REFUSED_STORE_ERROR,
@@ -98,8 +93,6 @@ __all__ = [
 def _baseline_io() -> dict[str, tuple[Any, Any]]:
     """``{baseline: (read, write)}`` in the order a pass writes them back."""
 
-    from agent_runtime.realm_kit import read_board_baseline
-    from agent_runtime.store import write_sync_baseline
     from agent_runtime.realm_families import read_flow_graph_baseline, write_flow_graph_baseline
     from agent_runtime.realm_families import read_office_baseline, write_office_baseline
     from agent_runtime.realm_families import read_persona_config_baseline, write_persona_config_baseline
@@ -110,7 +103,6 @@ def _baseline_io() -> dict[str, tuple[Any, Any]]:
 
     return {
         "office": (read_office_baseline, write_office_baseline),
-        "board": (read_board_baseline, lambda realm_id, entries: write_sync_baseline(board_baseline_path(realm_id), entries)),
         "instances": (read_persona_instance_baseline, write_persona_instance_baseline),
         "flow_graphs": (read_flow_graph_baseline, write_flow_graph_baseline),
         "persona_defs": (read_persona_config_baseline, write_persona_config_baseline),
@@ -237,7 +229,6 @@ def revert_realm_sync(
     outside the store is the checked-out subtree already on disk.
     """
 
-    from agent_runtime.board import BoardStore
     from agent_runtime.office import OfficeStore
 
     requested = [spec for spec in (item_specs or []) if str(spec).strip()]
@@ -258,7 +249,6 @@ def revert_realm_sync(
     head = sync_git(repo).resolve("HEAD")
     upstream = Upstream(subtree, realm_id=realm.id, skill_commit=(repo, head) if head else None)
     office_store = OfficeStore()
-    board_store = BoardStore()
     baselines = _Baselines(realm.id)
 
     for item in sorted(selected, key=lambda row: (PROCESS_ORDER[row.family], row.family, row.container, row.item_key)):
@@ -266,7 +256,6 @@ def revert_realm_sync(
             item,
             upstream=upstream,
             office_store=office_store,
-            board_store=board_store,
             baselines=baselines,
             realm_id=realm.id,
             dry_run=dry_run,
@@ -303,7 +292,7 @@ def revert_realm_sync(
         # is the unchanged current drift — ``dry_run`` above is what says which.
         # Every family ``realm sync status`` counts, from the same table, so a caller reads
         # "now clean" for the family it just reverted (RT-REVERT-DRIFT-AFTER-OMITS-FAMILIES).
-        # MUTATION: count only boards and office and test_realm_level_revert reddens.
+        # MUTATION: count only office and test_realm_level_revert reddens.
         "store_drift_after": store_drift_family_counts(store_drift_items(realm.id, workspaces)),
         "sync_repo": _safe_display_path(repo),
         # What Revert all reset the clone from and to (``None``: it already sat on the team's copy). Additive.
@@ -316,7 +305,6 @@ def _revert_one(
     *,
     upstream: Upstream,
     office_store,
-    board_store,
     baselines: _Baselines,
     realm_id: str | None = None,
     dry_run: bool,
@@ -365,7 +353,7 @@ def _revert_one(
     try:
         apply_revert(
             item, entity, decision.action,
-            office_store=office_store, board_store=board_store, realm_id=realm_id,
+            office_store=office_store, realm_id=realm_id,
         )
     except Exception as exc:  # accounted, never silent; the pass continues
         row.outcome = REFUSED_STORE_ERROR
@@ -374,7 +362,7 @@ def _revert_one(
 
     _realign_baseline(
         item, decision.action, baseline, key, row,
-        office_store=office_store, board_store=board_store, realm_id=realm_id,
+        office_store=office_store, realm_id=realm_id,
     )
     return row
 
@@ -399,12 +387,12 @@ def admission_refusal(item: StoreDriftItem, entity, key: str):
 
 
 def apply_revert(
-    item: StoreDriftItem, entity, action: RevertAction, *, office_store, board_store, realm_id: str | None
+    item: StoreDriftItem, entity, action: RevertAction, *, office_store, realm_id: str | None
 ) -> None:
     """The one store write a decided revert makes, through the family's arm. Raises; the caller accounts."""
 
     FAMILY_ARMS[item.family].apply(
-        item, entity, action, office_store=office_store, board_store=board_store, realm_id=realm_id
+        item, entity, action, office_store=office_store, realm_id=realm_id
     )
 
 
@@ -416,7 +404,6 @@ def _realign_baseline(
     row: RevertRow,
     *,
     office_store,
-    board_store,
     realm_id: str | None = None,
 ) -> None:
     """Record the applied row's post-write content as its new baseline."""
@@ -432,7 +419,7 @@ def _realign_baseline(
         content_hash = FAMILY_ARMS[item.family].content_hash
         baseline[key] = (
             content_hash(item, realm_id) if content_hash is not None
-            else _current_content_hash(item, office_store=office_store, board_store=board_store)
+            else _current_content_hash(item, office_store=office_store)
         )
     except Exception as exc:  # the write landed; the receipt did not
         # The write happened, so the row is NOT reported as refused — but a

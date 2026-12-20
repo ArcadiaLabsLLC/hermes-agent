@@ -125,8 +125,6 @@ def test_the_operate_table_routes_in_turn_tools_before_the_terminal():
         "agent_chat_open",
         "agent_chat_dispatches",
         "agent_chat_log_path",
-        "board_card_add",
-        "board_cards",
         "clarify",
         "delegate_task",
     ):

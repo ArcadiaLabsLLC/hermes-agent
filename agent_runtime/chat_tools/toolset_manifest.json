@@ -9,8 +9,6 @@
     "agent_chat_send": "agent_chat",
     "agent_chat_threads": "agent_chat",
     "annotate_preview": "desktop_ui",
-    "board_card_add": "board",
-    "board_cards": "board",
     "browser_cdp": "browser-cdp",
     "browser_dialog": "browser-cdp",
     "browser_exec": "browser-use",
@@ -88,10 +86,6 @@
     ],
     "annotate_preview_tool": [
       "annotate_preview"
-    ],
-    "board_tool": [
-      "board_card_add",
-      "board_cards"
     ],
     "browser_cdp_tool": [
       "browser_cdp"

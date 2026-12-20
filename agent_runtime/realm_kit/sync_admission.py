@@ -2,7 +2,7 @@
 
 ``pull_realm_sync`` runs ``_assert_no_secret_artifacts`` over the artifacts the
 GENERIC write-loop maps — and only those. Every specialized applier
-(``board_sync``, ``office_sync``,
+(``office_sync``,
 ``persona_config_pull``, ``profile_artifact_sync``) exists precisely because its
 family is EXCLUDED from that loop (``_destination_for_sync_path`` → ``None``),
 which means those families were never scanned on the way in. The persona-config
@@ -23,7 +23,7 @@ Two deliberate posture rules, both learned the hard way in this subsystem:
 
 2. **Portability is scanned only over WIRING, never over prose.**
    ``realm_sync._assert_portable_artifacts`` already documents why: a skill's
-   ``SKILL.md``, a profile ``MEMORY.md``, an ``AGENTS.md`` or a board card
+   ``SKILL.md``, a profile ``MEMORY.md``, an ``AGENTS.md`` or an office
    description legitimately mentions absolute paths as English, and "a refusal
    that bricks a publish over a false positive" is a failure class this
    subsystem has already paid for. So free-text keys (:data:`PROSE_KEYS`) are
@@ -44,8 +44,7 @@ from agent_runtime.vocabulary import SECRET_ASSIGNMENT_RE
 __layer__ = "policy"
 
 #: Free-text keys pruned before the portability walk, at ANY depth. These carry
-#: operator/agent English (board card titles + descriptions + checklist text,
-#: column titles, office folder names, actor display names), where an absolute
+#: operator/agent English (office folder names, actor display names), where an absolute
 #: path is a legitimate mention and never live wiring.
 PROSE_KEYS: frozenset[str] = frozenset(
     {
@@ -248,7 +247,7 @@ def payload_refusal(
     check_portability: bool = True,
     prose_keys: frozenset[str] = PROSE_KEYS,
 ) -> tuple[str, str] | None:
-    """Typed refusal for a pulled STRUCTURED entity (a board card, an office
+    """Typed refusal for a pulled STRUCTURED entity (an office
     actor, a persona definition).
 
     Runs the secret-assignment scan over the whole payload and — when

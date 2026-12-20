@@ -23,4 +23,4 @@ def test_importing_them_registers_the_fork_tools():
 
     assert import_fork_tool_modules() == list(FORK_TOOL_MODULES)
     names = set(registry.get_all_tool_names())
-    assert {"board_card_add", "board_cards", "course_checkout"} <= names
+    assert {"course_checkout"} <= names

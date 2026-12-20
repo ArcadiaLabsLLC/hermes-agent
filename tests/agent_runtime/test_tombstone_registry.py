@@ -164,7 +164,6 @@ HERMES_ROOT = Path(__file__).resolve().parents[2]
 #: harness.py's own verb families into ``harness_parts`` too; they are listed.
 HARNESS_NAMESPACE = (
     "hermes_cli.harness_parts.entry",
-    "hermes_cli.harness_parts.board",
     "hermes_cli.harness_parts.checkpoint_commands",
     "hermes_cli.harness_parts.flow_commands",
     "hermes_cli.harness_parts.level",
@@ -300,7 +299,7 @@ _AR = ("agent_runtime",)
 # The record modules models.py split into (w1127m-hmdoors-vocabulary-3): a class banned from the old
 # models module is banned from every one of them.
 _RECORDS = tuple(f"agent_runtime.vocabulary.{m}" for m in (
-    "board_records", "event_model", "office_records", "persona_records", "place_records", "run_records"))
+    "event_model", "office_records", "persona_records", "place_records", "run_records"))
 
 TOMBSTONES: tuple[Tombstone, ...] = (
     *rows("s-g14", "6feb9fd8a6b", Form.CODE,
@@ -1262,14 +1261,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "25ea4439a",
         Form.ATTR,
         "individually dead: zero production references at the cut",
-        "is_default_board_id",
-        scope=("agent_runtime.board.defaults",),
-    ),
-    *rows(
-        "s43",
-        "25ea4439a",
-        Form.ATTR,
-        "individually dead: zero production references at the cut",
         "FieldContract",
         scope=("agent_runtime.vocabulary.event_contracts",),
     ),
@@ -1764,15 +1755,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "agent_runtime.runtime_instances",
     ),
     # -- S54 — 30 individually dead symbols across 21 modules ---------------
-    *rows(
-        "s54",
-        "90dbe908a",
-        Form.ATTR,
-        "individually dead: reachability re-verified per symbol immediately "
-        "before the cut, and checked for dynamic dispatch",
-        "needs_rebalance",
-        scope=("agent_runtime.board.order",),
-    ),
     *rows(
         "s54",
         "90dbe908a",
@@ -2428,15 +2410,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "PARKED_STATE",
         "WAITING_STATE",
         scope=("agent_runtime.runtime_instances",),
-    ),
-    *rows(
-        "s61",
-        "c4a1fdef5",
-        Form.CLASS_ATTR,
-        "board convenience readers with no production or test caller",
-        "board.store.BoardStore.default_board_for_workspace",
-        "board.store.BoardStore.archive_board",
-        scope=_AR,
     ),
     *rows(
         "s61",
@@ -3167,25 +3140,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "mcp.admission.McpAdmissionOutcome.registered_tool_names",
         "agents.create.agent_create.AgentCreateOutcome.ok",
         scope=_AR,
-    ),
-    # -- S72 stage HB-4 — orphans from ML-8's chokepoint. -----------------
-    # `_list_active_cards` / `_list_archived_cards` lost their callers when
-    # `_ordering_cards` became THE read every order-key decision goes through.
-    # Rowed despite being private because their resurrection is precisely the
-    # defect `CardsUnreadable` exists to prevent: they return `.cards` from a
-    # scan and DROP the scan's unreadable count, so an allocator computing
-    # order keys from one of them cannot see the card it must not overwrite.
-    *rows(
-        "s72",
-        "HEAD",
-        Form.CODE,
-        "dead-code audit pass 2 HB-4 — the pre-ML-8 card reads that discard "
-        "the unreadable count; `_ordering_cards` is the one read that refuses, "
-        "and a re-grown silent lister re-opens the order-key corruption "
-        "CardsUnreadable was raised to stop",
-        "_list_active_cards",
-        "_list_archived_cards",
-        scope=("agent_runtime.board",),
     ),
     *rows(
         "s72",
@@ -4455,7 +4409,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "agent_runtime.store.state_patch_rows",
         "agent_runtime.store.state_patch_words",
         "agent_runtime.office.patches",
-        "agent_runtime.board.patches",
         "agent_runtime.agents.identity.persona_patch",
         "agent_runtime.chat_turn.engine.turn_section_read",
         "agent_runtime.observability.snapshot_build_census",

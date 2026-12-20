@@ -8,11 +8,8 @@ import sys
 import pytest
 from hermes_time import now
 
-from agent_runtime.board import defaults as board_models
-from agent_runtime.board import board_dir
 from agent_runtime.store import workspace_path
 from agent_runtime.office import office_dir
-from agent_runtime.board import BoardStore
 from agent_runtime.vocabulary import WorkspaceDeleteBlocked
 from agent_runtime.store import EventLog
 from types import SimpleNamespace
@@ -36,10 +33,6 @@ def _seed_office_actor(workspace_id: str, persona_id: str = "dev") -> None:
             ],
         },
     )
-
-
-def _seed_board_card(workspace_id: str, title: str = "Template card") -> None:
-    BoardStore().add_card(workspace_id=workspace_id, title=title, description="seeded", priority="p1")
 
 
 def _task_for(workspace_id: str, task_id: str, state: str = "created") -> Task:
@@ -70,23 +63,19 @@ def _run_harness(*args: str) -> subprocess.CompletedProcess:
 # ── delete ────────────────────────────────────────────────────────────────
 
 
-def test_delete_cascades_office_board_and_records_tombstone():
+def test_delete_cascades_office_and_records_tombstone():
     realm = RealmStore().create(name="Delete Realm")
     workspace = WorkspaceStore().create(name="Doomed", realm_id=realm.id)
     realm.workspace_ids.append(workspace.id)
     RealmStore().save(realm)
     _seed_office_actor(workspace.id)
-    _seed_board_card(workspace.id)
-    board_id = board_models.default_board_id(workspace.id)
     assert office_dir(workspace.id).exists()
-    assert board_dir(board_id).exists()
 
     row = remove_workspace(workspace.id)
 
     assert row == {"id": workspace.id, "name": "Doomed", "realm_id": realm.id, "deleted": True}
     assert not workspace_path(workspace.id).exists()
     assert not office_dir(workspace.id).exists()
-    assert not board_dir(board_id).exists()
     refreshed = RealmStore().get(realm.id)
     assert workspace.id not in refreshed.workspace_ids
     assert workspace.id in refreshed.deleted_workspace_ids
@@ -154,7 +143,6 @@ def test_cli_create_from_workspace_copies_scoped_content_and_settings():
     realm.workspace_ids.append(source.id)
     RealmStore().save(realm)
     _seed_office_actor(source.id)
-    _seed_board_card(source.id)
 
     created = _run_harness(
         "workspace", "create", "--name", "From Template", "--from-workspace", source.id, "--json"
@@ -162,13 +150,12 @@ def test_cli_create_from_workspace_copies_scoped_content_and_settings():
     assert created.returncode == 0, created.stderr
     row = json.loads(created.stdout)
     assert row["template_workspace_id"] == source.id
-    assert set(row["copy_scopes"]) == {"office", "board", "agents", "settings"}
-    assert row["copied"] == {"office_actors": 1, "office_folders": 2, "board_cards": 1}
+    assert set(row["copy_scopes"]) == {"office", "agents", "settings"}
+    assert row["copied"] == {"office_actors": 1, "office_folders": 2}
     created_ws = WorkspaceStore().get(row["id"])
     assert created_ws.isolation == "hard"
     assert created_ws.max_concurrent_lanes == 3
     assert OfficeStore().scan_actors(created_ws.id).actors
-    assert BoardStore().list_cards(board_models.default_board_id(created_ws.id))
 
 
 def test_cli_create_blank_stays_blank():
@@ -177,7 +164,6 @@ def test_cli_create_blank_stays_blank():
     row = json.loads(created.stdout)
     assert "template_workspace_id" not in row
     assert not OfficeStore().surface_exists(row["id"])
-    assert not BoardStore().exists(board_models.default_board_id(row["id"]))
 
 
 def test_cli_copy_without_from_workspace_is_rejected():
@@ -223,7 +209,6 @@ def test_apply_workspace_tombstones_deletes_local_copy():
 def test_apply_workspace_tombstones_deletes_without_retired_goal_records():
     realm = RealmStore().create(name="Tombstone Realm 2")
     dead = WorkspaceStore().create(name="Has Local Goals", realm_id=realm.id)
-    _seed_board_card(dead.id, title="Board data follows workspace lifecycle")
     realm.workspace_ids.append(dead.id)
     realm.deleted_workspace_ids = [dead.id]
     RealmStore().save(realm)

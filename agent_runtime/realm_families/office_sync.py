@@ -1,10 +1,10 @@
 """Realm-sync for the Mission Office: per-actor 3-way baseline merge with loud
-conflicts, no CRDT — the board family's shape applied to office actor files
+conflicts, no CRDT — applied to office actor files
 (``docs/archive/mission_control/2026-08-22-pre-consolidation/OFFICE_LAYOUT_REALM_SYNC_PLAN_2026-07-17.md`` §5,
 launcher repo).
 
 The pure classifier is the SHARED ``sync_merge.classify_three_way_pull`` (lifted
-from board_sync when this module became its second consumer). Change is
+from the retired board family). Change is
 detected against a NEVER-synced baseline sidecar (semantic content hash H,
 timestamps excluded — so the deterministic default surface converges instead of
 conflicting). A durable hold appears on the workspace's office read and

@@ -67,7 +67,7 @@ from agent_runtime.realm_sync import (
     store_drift_items,
 )
 from agent_runtime.realm_kit import RealmSyncError, _safe_display_path
-from agent_runtime.realm_sync import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
+from agent_runtime.realm_sync import DRIFT_KEY_OFFICE_SURFACE
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_kit import sync_git
 from agent_runtime.realm_sync import store_drift_family_counts
@@ -158,15 +158,6 @@ def _pair_rows(family: str, container: str, current: dict, version: dict) -> lis
     return rows
 
 
-def _container_dirs(*subtrees: Path, kind: str) -> list[str]:
-    names: set[str] = set()
-    for subtree in subtrees:
-        root = subtree / "store" / kind
-        if root.is_dir():
-            names.update(child.name for child in root.iterdir() if child.is_dir())
-    return sorted(names)
-
-
 def _upstream_moved_rows(realm, workspaces, current: Upstream, version: Upstream,
                          current_subtree: Path, version_subtree: Path) -> list[StoreDriftItem]:
     """Rows whose PUBLISHED artifact differs between the last-pulled subtree and
@@ -186,12 +177,6 @@ def _upstream_moved_rows(realm, workspaces, current: Upstream, version: Upstream
                            {DRIFT_KEY_OFFICE_SURFACE: cur.surface} if cur.surface is not None else {},
                            {DRIFT_KEY_OFFICE_SURFACE: ver.surface} if ver.surface is not None else {})
         rows += _pair_rows(SyncFamily.OFFICE_ACTOR, ws.id, dict(cur.actors), dict(ver.actors))
-    for board_id in _container_dirs(current_subtree, version_subtree, kind="boards"):
-        cur, ver = current._board(board_id), version._board(board_id)
-        rows += _pair_rows(SyncFamily.BOARD, board_id,
-                           {DRIFT_KEY_BOARD_DEF: cur.board} if cur.board is not None else {},
-                           {DRIFT_KEY_BOARD_DEF: ver.board} if ver.board is not None else {})
-        rows += _pair_rows(SyncFamily.BOARD_CARD, board_id, dict(cur.cards), dict(ver.cards))
 
     cur_i, cur_src = read_remote_persona_instances(current_subtree)
     ver_i, ver_src = read_remote_persona_instances(version_subtree)
@@ -260,7 +245,6 @@ def revert_realm_sync_to_version(
 ) -> dict[str, Any]:
     """Restore the selected rows to version ``to``. Writes no baseline."""
 
-    from agent_runtime.board import BoardStore
     from agent_runtime.office import OfficeStore
     requested = [spec for spec in (item_specs or []) if str(spec).strip()]
     check_selection(requested, revert_all=revert_all)
@@ -280,9 +264,9 @@ def revert_realm_sync_to_version(
             _upstream_moved_rows(realm, workspaces, current, version, subtree, version_subtree),
         )
         selected, rows = select_items(candidates, requested, revert_all=revert_all)
-        office_store, board_store = OfficeStore(), BoardStore()
+        office_store = OfficeStore()
         for item in sorted(selected, key=lambda r: (PROCESS_ORDER[r.family], r.family, r.container, r.item_key)):
-            rows.append(_restore_one(item, version, office_store=office_store, board_store=board_store,
+            rows.append(_restore_one(item, version, office_store=office_store,
                                      realm_id=realm.id, dry_run=dry_run))
 
     applied = [row for row in rows if row.applied]
@@ -302,13 +286,13 @@ def revert_realm_sync_to_version(
         "items": [row.as_dict() for row in rows],
         # Every family ``realm sync status`` counts, from the same table, so a caller reads
         # "now clean" for the family it just reverted (RT-REVERT-DRIFT-AFTER-OMITS-FAMILIES).
-        # MUTATION: count only boards and office and test_realm_level_revert reddens.
+        # MUTATION: count only office and test_realm_level_revert reddens.
         "store_drift_after": store_drift_family_counts(store_drift_items(realm.id, workspaces)),
         "sync_repo": _safe_display_path(repo),
     }
 
 
-def _restore_one(item: StoreDriftItem, version: Upstream, *, office_store, board_store,
+def _restore_one(item: StoreDriftItem, version: Upstream, *, office_store,
                  realm_id: str, dry_run: bool) -> RevertRow:
     entity, unreadable = version.lookup(item.family, item.container, item.item_key)
     row = RevertRow(family=item.family, container=item.container, item_key=item.item_key,
@@ -327,7 +311,7 @@ def _restore_one(item: StoreDriftItem, version: Upstream, *, office_store, board
     if dry_run:
         return row
     try:
-        apply_revert(item, entity, action, office_store=office_store, board_store=board_store, realm_id=realm_id)
+        apply_revert(item, entity, action, office_store=office_store, realm_id=realm_id)
     except Exception as exc:  # accounted, never silent; the pass continues
         row.outcome, row.detail = REFUSED_STORE_ERROR, type(exc).__name__
     return row

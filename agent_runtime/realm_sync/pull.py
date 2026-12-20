@@ -41,7 +41,6 @@ __all__ = [
     "PULL_APPLIERS",
     "PullApplier",
     "_PullRun",
-    "_pull_boards",
     "_pull_flow_graphs",
     "_pull_level",
     "_pull_map",
@@ -180,7 +179,6 @@ class _PullRun:
     realm: Realm
     subtree: Path
     changed: bool = False
-    board: Any = None
     office: Any = None
     level: Any = None
     map: Any = None
@@ -201,16 +199,6 @@ class PullApplier(NamedTuple):
 
     name: str
     apply: Callable[[_PullRun], bool]
-
-
-def _pull_boards(run: _PullRun) -> bool:
-    # Mission Board: board card files are excluded from the generic overwrite
-    # loop (_destination_for_sync_path returns None for store/boards/*); apply
-    # the per-card LWW decision table + baseline + conflict sidecars here.
-    from agent_runtime.realm_families import apply_board_pull
-
-    run.board = apply_board_pull(run.realm.id, run.subtree)
-    return bool(run.board.adopted or run.board.converged or run.board.archived)
 
 
 def _pull_office(run: _PullRun) -> bool:
@@ -401,7 +389,6 @@ def _pull_workspace_tombstones(run: _PullRun) -> bool:
 #: lane, so a replica is never minted into a workspace this same pull is about
 #: to archive. ``pull_realm_sync`` iterates this and nothing else.
 PULL_APPLIERS: Final[tuple[PullApplier, ...]] = (
-    PullApplier("board_sync", _pull_boards),
     PullApplier("office_sync", _pull_office),
     PullApplier("level_sync", _pull_level),
     PullApplier("map_sync", _pull_map),

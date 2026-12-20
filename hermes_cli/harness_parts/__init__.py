@@ -23,8 +23,6 @@ Verb families (one module each):
   an agent's profile.
 - ``auth_commands``: ``harness auth set-key``, ``login`` and ``mark``: stores a provider key or sign-in through
   the providers door and prints one JSON line.
-- ``board``: ``harness board``: lists, shows, creates and edits Mission Boards and their cards through the
-  board store.
 - ``builds_commands``: ``harness builds``: prints the path of the announced-build registry file.
 - ``flow_commands``: ``harness flow set``, ``show`` and ``list``: stores Eternia's agent-map document and
   re-steers the existing instances it names.

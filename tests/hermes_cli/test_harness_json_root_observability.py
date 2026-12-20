@@ -123,11 +123,6 @@ LEDGER: dict[str, str] = {
         "_cmd_agent_set_profile",
         "_cmd_pets_gallery", "_cmd_pets_install", "_cmd_pets_sprite", "_cmd_pets_thumb",
         "_cmd_init", "_cmd_install_harness_skills", "_cmd_providers",
-        # harness_parts/board.py
-        "_cmd_board_list", "_cmd_board_show", "_cmd_board_create", "_cmd_board_update",
-        "_cmd_board_card_add", "_cmd_board_card_edit", "_cmd_board_card_move",
-        "_cmd_board_card_archive", "_cmd_board_card_restore",
-        "_cmd_board_resolve_conflict",
         # harness_parts/flow_commands.py
         "_cmd_flow_set", "_cmd_flow_show", "_cmd_flow_list",
         # harness_parts/office.py
@@ -348,7 +343,6 @@ def test_the_scan_sees_the_known_emitters():
 
     handlers = _handlers()
     for name in (
-        "_cmd_board_card_add",
         "_cmd_persona_permission_set",
         "_cmd_characters_list",
         "_cmd_persona_slots_set",
