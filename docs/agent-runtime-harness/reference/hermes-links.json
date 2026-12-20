@@ -240,8 +240,7 @@
     "harness persona-instance chat-bindings"
    ],
    "pushes": [
-    "runtime.conversation.send",
-    "runtime.worker.ready"
+    "runtime.conversation.send"
    ]
   },
   "chat-turn": {
