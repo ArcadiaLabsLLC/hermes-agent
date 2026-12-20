@@ -1,5 +1,9 @@
-"""Per-root install identity for the remote gateway. Minted at boot; presented,
-never proven.
+"""Per-root install identity: which install a store root is. Minted at boot; presented, never proven.
+
+An install fact, kept in ``install_roots`` beside the machine id (``machine_identity``): every feature that
+names this install reads it from below (lane w1220k-hmdevices, 2026-12-20). The ``install`` block greetings
+carry is built from it by ``agent_runtime.devices.gateway_report.install_frame_block``, beside the address
+the devices feature answers from.
 
 What this is, and what it is NOT
 -------------------------------
@@ -98,10 +102,10 @@ from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.devices.locations import install_record_path
-from agent_runtime.store import os_error_reason as _error_reason
-from agent_runtime.store import read_raw_text as _read_raw
+from .install_record import install_record_path
 from agent_runtime.vocabulary import create_exclusive
+from agent_runtime.vocabulary import os_error_reason as _error_reason
+from agent_runtime.vocabulary import read_raw_text as _read_raw
 
 __layer__ = "stores"
 
@@ -140,34 +144,6 @@ class InstallIdentity:
     @property
     def ok(self) -> bool:
         return self.state in (STATE_LOADED, STATE_MINTED)
-
-    def frame_payload(self) -> dict[str, Any]:
-        """The ``install`` block on ``ready`` / ``hello_ok`` / ``version``.
-
-        Two deliberate deviations from the primary plan's ``{install_id,
-        display_name, build}``:
-
-        * **no ``build``** — the greeting frames already carry a top-level
-          ``build`` block, and a second copy nested here is a second authority
-          that can disagree with the first;
-        * **plus ``state``** — so a client can tell "this runtime has no gateway
-          identity because it could not write one" from "…because it predates
-          the lane", which absence alone cannot say.
-
-        ``created_at`` stays out of the frame: it is provenance for an operator
-        reading the file, and no client behaviour keys off it.
-        """
-
-        from .hello_address import install_address
-
-        return {
-            "install_id": self.install_id,
-            "display_name": self.display_name,
-            "state": self.state,
-            # The address this install answers from, machine first (``hello_address``): every
-            # hermes dialer checks both against what its caller handed it before it sends a request.
-            **install_address(),
-        }
 
 
 def default_display_name(store_root: Path | str) -> str:
@@ -404,5 +380,5 @@ def _error(path: Path, reason: str) -> InstallIdentity:
     )
 
 
-# The bodies live in ``store_file_io`` (one authority); the conventional
-# private names stay so call sites and tests read unchanged.
+# The bodies live in ``agent_runtime.vocabulary.serde`` (one authority); the conventional
+# private names stay so call sites read unchanged.

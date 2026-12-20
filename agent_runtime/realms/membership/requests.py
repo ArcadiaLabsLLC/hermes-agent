@@ -171,7 +171,7 @@ def realm_request(name, params, *, caller=None, authority=None, owner=None, occu
 @realm_write_lock()
 def local_review(name, realm_id, *, workspace_id=None, credential=None, authority=None, **options):
     """The local operator addresses the selected store directly. Never manufacture a write guard."""
-    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
     from agent_runtime.install_roots import roots
     from agent_runtime.store import RealmStore
     from agent_runtime.vocabulary import STDIO_OWNER

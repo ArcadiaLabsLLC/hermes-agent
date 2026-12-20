@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.devices.hello_address import HELLO_MACHINE_MISMATCH, hello_fields, install_address
 from agent_runtime.devices.gateway_peers import mint_peer_code
 from agent_runtime.peer_calls.pair_call import dialer as dialer_module

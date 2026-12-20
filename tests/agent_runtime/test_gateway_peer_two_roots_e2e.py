@@ -527,7 +527,7 @@ _PEER_CALL_SOURCE = """
 import json, sys
 from agent_runtime.install_roots import roots as paths
 from agent_runtime.devices import list_peers
-from agent_runtime.running_work import call_peer_method
+from agent_runtime.vocabulary import call_peer_method
 
 root = paths.store_root()
 target = [p.peer_install_id for p in list_peers(root)][0]

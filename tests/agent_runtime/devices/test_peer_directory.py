@@ -30,6 +30,28 @@ from agent_runtime.devices.peer_directory import (
 from tests._downstream.split_package_source import patch_where_bound
 
 
+def _resolve_persona(persona_id, persona_instance_id):
+    """The chat turn's target resolver, read on each call (so a test's patch applies), as the serve hands it in."""
+
+    from agent_runtime.chat_turn.engine import mission_chat_persona
+
+    return mission_chat_persona.resolve_mission_chat_persona_id(persona_id, persona_instance_id)
+
+
+def _tail(*args, **kwargs):
+    """``read_chat_lane_tail`` with running-work's two lane rules handed in, as both its callers do (read on
+    each call, so a test's patch of either applies)."""
+
+    from agent_runtime.running_work.dispatch.agent_chat import lane, threads
+
+    return read_chat_lane_tail(
+        *args,
+        resolve_target=lambda *a, **k: threads.resolve_chat_lane_target(*a, **k),
+        session_in_lane=lambda *a, **k: lane.session_belongs_to_chat_lane(*a, **k),
+        **kwargs,
+    )
+
+
 # ── the roster ───────────────────────────────────────────────────────────────
 
 
@@ -40,7 +62,7 @@ def test_roster_rows_carry_exactly_the_projection_fields_and_only_sendable_insta
     rule, and it matters more across a machine boundary: an agent that addresses
     an unreachable row loses a turn AND a network round trip finding out."""
 
-    projection = peer_roster_projection(scope_workspace_id=None)
+    projection = peer_roster_projection(scope_workspace_id=None, resolve_persona=_resolve_persona)
 
     assert projection["contract"] == PEER_ROSTER_CONTRACT
     assert projection["at"]
@@ -91,7 +113,7 @@ def test_the_roster_is_capped_and_says_truncated(monkeypatch):
         lambda a, b: "dev",
     )
 
-    projection = peer_roster_projection(scope_workspace_id="ws-1")
+    projection = peer_roster_projection(scope_workspace_id="ws-1", resolve_persona=_resolve_persona)
 
     assert projection["truncated"] is True
     assert projection["count"] == ROSTER_ROW_CAP
@@ -164,7 +186,7 @@ def test_thread_read_refuses_an_unknown_target_with_unsupported_persona(monkeypa
         ),
     )
 
-    data = peer_directory.read_chat_lane_tail(
+    data = _tail(
         "nobody_at_all", session_id="persona_chat_x_0123456789ab"
     )
 
@@ -196,7 +218,7 @@ def test_thread_read_applies_the_same_lane_guard_as_agent_chat_open(monkeypatch)
         ),
     )
 
-    data = peer_directory.read_chat_lane_tail(
+    data = _tail(
         "dev", session_id="persona_chat_somebody_else_0123456789ab"
     )
 
@@ -231,9 +253,9 @@ def test_thread_read_clamps_limit_to_forty(monkeypatch):
         lambda *, session_id, limit: (seen.append(limit) or {"ok": True, "messages": []}),
     )
 
-    peer_directory.read_chat_lane_tail("dev", limit=9999)
-    peer_directory.read_chat_lane_tail("dev", limit=0)
-    peer_directory.read_chat_lane_tail("dev", limit="nonsense")
+    _tail("dev", limit=9999)
+    _tail("dev", limit=0)
+    _tail("dev", limit="nonsense")
 
     assert seen == [40, 20, 20]
 
@@ -276,7 +298,7 @@ def test_thread_read_surfaces_a_scope_refusal_and_never_sets_the_env(monkeypatch
     )
     monkeypatch.delenv("HERMES_ALLOW_AMBIENT_CHAT_READS", raising=False)
 
-    data = peer_directory.read_chat_lane_tail("dev")
+    data = _tail("dev")
 
     assert data["ok"] is False
     assert data["error_kind"] == "chat_scope_mismatch"
@@ -303,7 +325,7 @@ def test_a_teammate_with_no_thread_answers_honestly_and_mints_nothing(monkeypatc
         ),
     )
 
-    data = peer_directory.read_chat_lane_tail("dev")
+    data = _tail("dev")
 
     assert data == {
         "ok": True,

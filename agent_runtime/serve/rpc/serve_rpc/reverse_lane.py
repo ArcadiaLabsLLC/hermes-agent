@@ -195,7 +195,7 @@ def _grant_params(params: Any) -> tuple[dict, str]:
 def _runtime_gateway_reverse_grant(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The phone's switch, on: grant one paired computer at ``level`` (``account``) and offer it its credential."""
 
-    from agent_runtime.devices import read_install_identity
+    from agent_runtime.install_roots import read_install_identity
 
     try:
         texts, machine_id = _grant_params(params)
@@ -229,7 +229,7 @@ def _runtime_gateway_reverse_grant(rid: Any, params: dict, context: RpcContext |
 def _runtime_gateway_reverse_reoffer(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Offer one paired computer this phone's grant again, only when it no longer holds it (``offer.reoffer``)."""
 
-    from agent_runtime.devices import read_install_identity
+    from agent_runtime.install_roots import read_install_identity
 
     try:
         texts, machine_id = _grant_params(params)

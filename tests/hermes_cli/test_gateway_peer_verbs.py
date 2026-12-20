@@ -249,7 +249,7 @@ def test_pair_mints_the_identity_and_certificate_the_payload_has_to_name(capsys)
     could not produce an id or a fingerprint would print a payload with a hole
     where the trust decision goes."""
 
-    from agent_runtime.devices import install_record_path
+    from agent_runtime.install_roots import install_record_path
     from agent_runtime.devices.gateway_tls import certificate_path
 
     assert not certificate_path(roots.store_root()).exists()
@@ -1629,11 +1629,12 @@ def test_a_broken_identity_or_certificate_refuses_with_its_state(
 ):
     """``pair``'s certificate arm and both arms of ``_install_and_certificate``."""
 
-    from agent_runtime.devices import gateway_identity, gateway_tls
+    from agent_runtime.devices import gateway_tls
+    from agent_runtime.install_roots import install_identity
     from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
 
     if broken == "identity":
-        monkeypatch.setattr(gateway_identity, "ensure_install_identity", lambda *_a, **_k: _broken(state))
+        monkeypatch.setattr(install_identity, "ensure_install_identity", lambda *_a, **_k: _broken(state))
     else:
         monkeypatch.setattr(gateway_tls, "ensure_certificate", lambda *_a, **_k: _broken(state))
 

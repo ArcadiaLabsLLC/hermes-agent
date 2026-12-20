@@ -1,12 +1,8 @@
 """Chat media as CONTENT HANDLES, so a remote client stops needing our paths.
 
-The part of the fork feature ``devices`` that names chat media by content. Its modules, by job:
-
-- ``grammar``: the handle grammar, the image and operator-file type tables, the refusal reasons.
-- ``artifacts``: a local artifact, a paired install's artifact, a refusal, and a scope of them.
-- ``declarations``: which ``MEDIA:`` / ``FILE:`` lines in a message body declare a file.
-- ``digests``: the per-file digest memo, keyed on the stat triple.
-- ``mint``: one declared path to an artifact, and the handles one reply mints.
+The part of the fork feature ``devices`` that builds a media scope over chat media named by content. The handle
+grammar, the artifact nouns, the declarations, the digest memo and the mint sit below agents, chats and devices in
+the fork feature ``chat-media`` (``agent_runtime/chat_media/``). Its modules, by job:
 - ``log_scan``: the declarations in one chat live-log mirror file.
 - ``remote``: stored cross-install completions to the remote half of a scope.
 - ``scope``: deriving the scope, resolving a handle against it, reading the bytes.

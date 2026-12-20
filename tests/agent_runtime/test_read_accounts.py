@@ -127,7 +127,7 @@ def _single_reads(w):
 
 
 def _install():
-    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
     from agent_runtime.install_roots import roots
 
     return ensure_install_identity(roots.store_root()).install_id

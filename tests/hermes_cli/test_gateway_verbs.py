@@ -17,7 +17,7 @@ Two claims carry the suite, and neither can be read off the handler:
   (Stage 1); a rename that rotated it would be a lockout wearing a cosmetic
   verb's name.
 
-The service half (``agent_runtime/devices/gateway_identity.py``) is tested at
+The service half (``agent_runtime/install_roots/install_identity.py``) is tested at
 ``tests/agent_runtime/devices/test_gateway_identity.py``. What is tested HERE is the
 part that suite cannot see: that argparse routes to it, that the envelope says
 which root answered, and that a typed ``error:<reason>`` becomes the right exit
@@ -66,7 +66,7 @@ def _run(capsys, *argv: str) -> tuple[int, dict]:
 
 
 def _record_path():
-    from agent_runtime.devices import install_record_path
+    from agent_runtime.install_roots import install_record_path
 
     return install_record_path(roots.store_root())
 
@@ -142,7 +142,7 @@ def test_rename_normalises_the_name_the_way_every_greeting_frame_needs(capsys):
     ``hello_ok`` / ``version`` on every boot, so a pasted paragraph would bloat
     every greeting on the wire."""
 
-    from agent_runtime.devices.gateway_identity import DISPLAY_NAME_MAX_CHARS
+    from agent_runtime.install_roots import DISPLAY_NAME_MAX_CHARS
 
     _, collapsed = _run(capsys, "rename", "  workshop   desktop ")
     assert collapsed["display_name"] == "workshop desktop"
@@ -160,7 +160,7 @@ def test_dry_run_writes_nothing_and_previews_the_name_that_would_land(capsys):
     A dry run that echoed the raw name would preview a 500-character paste at
     500 and land it at 64 — a preview that disagrees with its own write is worse
     than no preview, which is why the CLI asks
-    ``gateway_identity.clean_display_name`` rather than keeping a second copy of
+    ``install_identity.clean_display_name`` rather than keeping a second copy of
     the rule.
     """
 
@@ -207,7 +207,7 @@ def test_an_empty_name_is_refused_rather_than_written(capsys):
 
 @pytest.mark.parametrize("verb", ["id", "rename"])
 def test_an_undecodable_record_refuses_and_is_never_re_minted(capsys, verb):
-    """The asymmetry ``gateway_identity._parse_identity_record`` documents, held at the CLI.
+    """The asymmetry ``install_identity._parse_identity_record`` documents, held at the CLI.
 
     A zero-byte file's id is held by nobody, but a file with bytes in it may be
     a record whose id a paired device still names. Overwriting it to make a verb

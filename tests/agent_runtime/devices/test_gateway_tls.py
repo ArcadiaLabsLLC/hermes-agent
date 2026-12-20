@@ -97,7 +97,7 @@ def test_the_read_only_half_never_mints(tmp_path: Path):
 def test_a_certificate_that_will_not_parse_is_typed_and_is_never_overwritten(
     tmp_path: Path,
 ):
-    """The asymmetry ``gateway_identity._parse_identity_record`` documents, on this file: those
+    """The asymmetry ``install_identity._parse_identity_record`` documents, on this file: those
     bytes may be the ones a paired device pinned."""
 
     ensure_certificate(tmp_path)

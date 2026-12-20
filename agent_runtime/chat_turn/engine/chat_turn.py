@@ -359,7 +359,7 @@ def peer_clarify_token(token: str, *, peer_install_id: str) -> tuple[str, str]:
     if not token:
         return "", ""
     from agent_runtime.chats import PersonaChatClarifyTicketStore
-    from agent_runtime.devices import PEER_REQUESTED_BY_PREFIX
+    from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
 
     ticket = PersonaChatClarifyTicketStore().resolve(token) or {}
     session = str(ticket.get("chat_session_id") or "")
@@ -382,7 +382,7 @@ def lower_peer_chat(send: PeerChatSend) -> ChatTurnRequest:
     """
 
     from agent_runtime.vocabulary import safe_assignment_token
-    from agent_runtime.devices import PEER_REQUESTED_BY_PREFIX
+    from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
 
     clarify_token, clarify_session = peer_clarify_token(send.clarify_token, peer_install_id=send.peer_install_id)
     target = send.target

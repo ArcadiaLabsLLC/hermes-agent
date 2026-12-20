@@ -48,7 +48,7 @@ from agent_runtime.running_work import (
 from agent_runtime.devices.gateway_peers import record_peer, revoke_peer
 from agent_runtime.running_work import agent_chat_dispatch
 from tools.agent_chat_tool import agent_chat_send
-from agent_runtime.running_work import install_peer_dialler
+from agent_runtime.vocabulary import install_peer_dialler
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
 

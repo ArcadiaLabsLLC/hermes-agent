@@ -9,7 +9,7 @@ import pytest
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import chat_goal, persist_mission_chat_turn
 from agent_runtime.chats.sessions import mission_goals, mission_list
-from agent_runtime.devices import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.vocabulary import WorkerSessionState

@@ -137,7 +137,7 @@ dispatch_store.record_completion(
         "size_bytes": int(size),
     }],
 )
-scope = build_media_scope()
+scope = build_media_scope(remote_completions=dispatch_store.remote_media_completions())
 print(json.dumps({
     "completions": [c["peer_install_id"] for c in dispatch_store.remote_media_completions()],
     "remote": [a.describe() for a in scope.remote.values()],

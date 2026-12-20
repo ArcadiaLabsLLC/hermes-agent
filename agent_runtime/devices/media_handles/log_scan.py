@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Iterable
 
-from .declarations import DECLARATION_ADMITS, media_declarations
+from agent_runtime.chat_media import DECLARATION_ADMITS, media_declarations
 
 __layer__ = "stores"
 

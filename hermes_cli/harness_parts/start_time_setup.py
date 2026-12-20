@@ -94,9 +94,13 @@ def install_harness_globals() -> None:
 
     install_process_presence()  # RT-EMIT-RUNNING-WORK-CHAT: process spawn/exit -> running_work events
     from agent_runtime.peer_calls import dial_peer
-    from agent_runtime.running_work import install_peer_dialler
+    from agent_runtime.vocabulary import install_peer_dialler
+    from agent_runtime.devices import roster_moved
 
     install_peer_dialler(dial_peer)  # every peer call (chat, dispatch, cancel, media, announce) dials through it
+    from agent_runtime.agents import add_listing_listener
+
+    add_listing_listener(roster_moved)  # an agent created, renamed, re-placed or retired tells the paired installs
     from agent_runtime.mcp import add_registry_spelled_filesystem_reads
 
     add_registry_spelled_filesystem_reads()  # the no-progress guard reads mcp__filesystem__* names

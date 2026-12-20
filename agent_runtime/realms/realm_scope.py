@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from agent_runtime.devices import read_install_identity
+from agent_runtime.install_roots import read_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.vocabulary import NotFound, Realm, read_json

@@ -8,7 +8,7 @@ import pytest
 from agent_runtime.serve import caller_for_connection
 from agent_runtime.chat_turn import read_chat_turn_receipt
 from agent_runtime.chats import current_chat_principal
-from agent_runtime.devices import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.devices.hello_address import hello_fields
 from agent_runtime.devices.serve_gateway_auth.proof import grant_dial_proof, reverse_lane_proof
 from agent_runtime.peer_calls.pair_call.calls import LaneBinding, call_lane_authenticator

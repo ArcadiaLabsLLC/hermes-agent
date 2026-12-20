@@ -5,7 +5,7 @@ import json
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_aliases_path
-from agent_runtime.devices import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, qa_persona

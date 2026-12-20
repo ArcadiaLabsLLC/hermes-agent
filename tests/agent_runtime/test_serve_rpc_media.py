@@ -19,7 +19,7 @@ from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import chat_live_log
 
-from agent_runtime.devices.media_handles import artifacts, digests, grammar
+from agent_runtime.chat_media import artifacts, digests, grammar
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import (
     CALLER_COMPUTER,

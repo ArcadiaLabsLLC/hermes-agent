@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.devices import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import agent_duplicate
 from agent_runtime.vocabulary import yaml_io

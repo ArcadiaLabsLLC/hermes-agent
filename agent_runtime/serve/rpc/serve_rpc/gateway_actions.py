@@ -95,7 +95,8 @@ def _texts(params: Any, *keys: str, required: tuple[str, ...] = (), limit: int =
 def _runtime_gateway_id(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """``harness gateway id``: this install's identity, read without minting one. Params: none."""
 
-    from agent_runtime.devices import gateway_identity_error, gateway_install_row, read_install_identity
+    from agent_runtime.devices import gateway_identity_error, gateway_install_row
+    from agent_runtime.install_roots import read_install_identity
     from agent_runtime.install_roots import attach_root_observability, roots
     from agent_runtime.vocabulary import object_envelope
 

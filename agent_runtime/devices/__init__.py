@@ -6,10 +6,9 @@ import only the names in ``__all__``; the modules here import one another, never
 Pairing and access
 - ``gateway_pairing_codes``: the pairing-code discipline both gateway ceremonies share.
 - ``serve_gateway_auth/``: per-device credentials for the gateway listener (pair, verify, revoke).
-- ``gateway_identity``: this root's install identity, minted at boot and presented.
-- ``gateway_report``: Builds the install and listener facts the gateway identity RPC and CLI both answer with.
-- ``locations``: Names where this install's gateway record lives under a store root: ``gateway/install.json`` and its
-  folder.
+- ``locations``: where the devices and peers stores live under a store root (``gateway/``).
+- ``gateway_report``: Builds the install and listener facts the gateway identity RPC and CLI both answer with, and
+  the greetings' ``install`` block (the install identity record itself is ``install_roots``').
 - ``gateway_tls``: the self-signed per-install certificate the listener wraps itself in.
 - ``gateway_access``: the "Allow access" fact, read at call time.
 - ``gateway_listen_setting``: the narrow writes of the listen pair and the "Allow access" flag.
@@ -22,13 +21,13 @@ Paired installs
 - ``gateway_announce``: telling paired installs what changed here.
 - ``gateway_capabilities``: what this build can do on the peer lane.
 - ``peer_directory``: what a paired install may look at here (the roster, one thread's tail).
-- ``peer_chat_cancel``: stopping a turn a paired install asked this one to run.
 - ``serve_gateway_peers_rpc``: the peer directory as the serve's own Eternia reads it, and each change as a notification.
 - ``gateway_verbs/``: the gateway verbs both doors run (``introduce``, ``peers join``, ``peers revoke``, ``devices
   list``), each answering its envelope or raising ``GatewayVerbRefused``, and the refusal taxonomy they share.
 
 Media across devices
-- ``media_handles/``: chat media as content handles (grammar, declarations, mint, scope, remote rows, context-file save).
+- ``media_handles/``: chat media scopes: deriving one, resolving a handle against it, remote rows and the context-file
+  save, over ``chat_media``'s handle grammar and mint.
 - ``media_proxy``: fetching one artifact's bytes from a paired install, verified.
 - ``media_cache``: the proxy cache for cross-install media.
 
@@ -47,51 +46,35 @@ __layer__ = "models"
 
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
+    "MAX_REMOTE_COMPLETIONS": "agent_runtime.devices.media_handles.remote",
     "CREDENTIAL_TTL_SECONDS_INTRODUCED": "agent_runtime.devices.serve_gateway_auth",
     "ContextFileRefusal": "agent_runtime.devices.media_handles.save",
     "ContextFileSaved": "agent_runtime.devices.media_handles.save",
     "DIAL_LOCAL_POLICY": "agent_runtime.devices.gateway_endpoints",
     "DIAL_UNREACHABLE": "agent_runtime.devices.gateway_endpoints",
     "DeviceCredential": "agent_runtime.devices.serve_gateway_auth",
-    "FILE_DECLARATION_PREFIX": "agent_runtime.devices.media_handles.grammar",
     "GATEWAY_CAPABILITIES": "agent_runtime.devices.gateway_capabilities",
-    "gateway_dir": "agent_runtime.devices.locations",
-    "GATEWAY_DIRNAME": "agent_runtime.devices.locations",
     "GatewayListenReason": "agent_runtime.devices.gateway_listen_setting",
     "endpoints_for_listener": "agent_runtime.devices.gateway_endpoints",
     "published_endpoint": "agent_runtime.devices.gateway_endpoints",
     "gateway_install_row": "agent_runtime.devices.gateway_report",
+    "install_frame_block": "agent_runtime.devices.gateway_report",
+    "gateway_dir": "agent_runtime.devices.locations",
     "gateway_identity_error": "agent_runtime.devices.gateway_report",
     "GatewayListenRefused": "agent_runtime.devices.gateway_listen_setting",
-    "HANDLE_RE": "agent_runtime.devices.media_handles.grammar",
     "HELLO_MACHINE_ID": "agent_runtime.devices.hello_address",
     "HELLO_MACHINE_MISMATCH": "agent_runtime.devices.hello_address",
     "HELLO_NAMESPACE": "agent_runtime.devices.hello_address",
     "HELLO_NAMESPACE_MISMATCH": "agent_runtime.devices.hello_address",
-    "INSTALL_RECORD_FILENAME": "agent_runtime.devices.locations",
-    "install_record_path": "agent_runtime.devices.locations",
     "LOCAL_POLICY_SENTENCE": "agent_runtime.devices.gateway_endpoints",
     "MAX_CANDIDATE_ENDPOINTS": "agent_runtime.devices.gateway_endpoints.addresses",
-    "MAX_FETCH_BYTES": "agent_runtime.devices.media_handles.grammar",
-    "MEDIA_TYPES": "agent_runtime.devices.media_handles.grammar",
-    "MediaArtifact": "agent_runtime.devices.media_handles.artifacts",
-    "MediaRefusal": "agent_runtime.devices.media_handles.artifacts",
-    "OPERATOR_FILES_DIRNAME": "agent_runtime.devices.media_handles.grammar",
-    "OPERATOR_FILE_EXTENSIONS": "agent_runtime.devices.media_handles.grammar",
-    "PEER_CANCEL_OUTCOMES": "agent_runtime.devices.peer_chat_cancel",
     "PEER_DIRECTORY_CHANGED_METHOD": "agent_runtime.devices.serve_gateway_peers_rpc",
     "PEER_DIRECTORY_CONTRACT": "agent_runtime.devices.serve_gateway_peers_rpc",
-    "PEER_REQUESTED_BY_PREFIX": "agent_runtime.devices.gateway_peers.models",
     "PEER_THREAD_CONTRACT": "agent_runtime.devices.peer_directory",
     "PeerCredential": "agent_runtime.devices.gateway_peers",
     "REASON_ACCESS_OFF": "agent_runtime.devices.gateway_access",
-    "REASON_ARTIFACT_TOO_LARGE": "agent_runtime.devices.media_handles.grammar",
-    "REASON_CONVERSATION_OWNER_CHANGED": "agent_runtime.devices.media_handles.grammar",
-    "REASON_HANDLE_INVALID": "agent_runtime.devices.media_handles.grammar",
     "REASON_MACHINE_NOT_PAIRED": "agent_runtime.devices.gateway_targets",
-    "REASON_UNKNOWN_HANDLE": "agent_runtime.devices.media_handles.grammar",
     "REASON_UNKNOWN_INSTALL": "agent_runtime.devices.gateway_targets",
-    "RemoteMediaArtifact": "agent_runtime.devices.media_handles.artifacts",
     "SOURCE_CONFIG": "agent_runtime.devices.gateway_endpoints",
     "SOURCE_LIVE": "agent_runtime.devices.gateway_endpoints",
     "SOURCE_NOT_LISTENING": "agent_runtime.devices.gateway_endpoints",
@@ -102,6 +85,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "add_peer_event_listener": "agent_runtime.devices.gateway_peers.events",
     "announce_in_background": "agent_runtime.devices.gateway_announce",
     "announce_roster_changed": "agent_runtime.devices.gateway_announce",
+    "roster_moved": "agent_runtime.devices.gateway_announce",
     "announce_to_peers": "agent_runtime.devices.gateway_announce",
     "answer_address_refusal": "agent_runtime.devices.hello_address",
     "apply_peer_announce": "agent_runtime.devices.gateway_peers",
@@ -110,10 +94,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "cache_peer_roster": "agent_runtime.devices.gateway_peers",
     "call_lane_proof": "agent_runtime.devices.serve_gateway_auth.proof",
     "call_lane_proof_from_verifier": "agent_runtime.devices.serve_gateway_auth.proof",
-    "cancel_peer_turn": "agent_runtime.devices.peer_chat_cancel",
     "candidate_endpoints": "agent_runtime.devices.gateway_endpoints",
     "classify_dial_error": "agent_runtime.devices.gateway_endpoints",
-    "clean_display_name": "agent_runtime.devices.gateway_identity",
     "clean_machine_id": "agent_runtime.devices.hello_address",
     "decode_device": "agent_runtime.devices.serve_gateway_auth.store",
     "device_proof": "agent_runtime.devices.serve_gateway_auth",
@@ -124,13 +106,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "dial_host": "agent_runtime.devices.gateway_endpoints",
     "drop_session_remote_callers": "agent_runtime.devices.gateway_access",
     "ensure_certificate": "agent_runtime.devices.gateway_tls",
-    "ensure_install_identity": "agent_runtime.devices.gateway_identity",
     "fetch_remote_artifact": "agent_runtime.devices.media_proxy",
     "gateway_access_allowed": "agent_runtime.devices.gateway_access",
     "gateway_listen_config": "agent_runtime.devices.gateway_endpoints.candidates",
     "grant_dial_proof": "agent_runtime.devices.serve_gateway_auth.proof",
     "grant_dial_proof_from_verifier": "agent_runtime.devices.serve_gateway_auth.proof",
-    "handle_for_bytes": "agent_runtime.devices.media_handles.grammar",
     "hello_address_refusal": "agent_runtime.devices.hello_address",
     "hello_fields": "agent_runtime.devices.hello_address",
     "install_address": "agent_runtime.devices.hello_address",
@@ -143,14 +123,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "lookup_peer": "agent_runtime.devices.gateway_peers",
     "mint_pairing_code": "agent_runtime.devices.serve_gateway_auth",
     "mint_peer_code": "agent_runtime.devices.gateway_peers",
-    "mint_reply_media": "agent_runtime.devices.media_handles.mint",
     "note_device_seen": "agent_runtime.devices.serve_gateway_auth",
     "note_dial_result": "agent_runtime.devices.gateway_peers",
     "note_peer_seen": "agent_runtime.devices.gateway_peers",
     "note_peer_store_read": "agent_runtime.devices.gateway_peers",
     "own_namespace": "agent_runtime.devices.hello_address",
     "pairing_store_path": "agent_runtime.devices.serve_gateway_auth",
-    "parse_media_declaration": "agent_runtime.devices.media_handles.declarations",
     "peer_directory_change": "agent_runtime.devices.serve_gateway_peers_rpc",
     "peer_directory_rows": "agent_runtime.devices.serve_gateway_peers_rpc",
     "peer_proof": "agent_runtime.devices.gateway_peers",
@@ -164,7 +142,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_certificate": "agent_runtime.devices.gateway_tls",
     "read_chat_lane_tail": "agent_runtime.devices.peer_directory",
     "read_devices": "agent_runtime.devices.serve_gateway_auth.store",
-    "read_install_identity": "agent_runtime.devices.gateway_identity",
     "read_peer_cache": "agent_runtime.devices.gateway_peers",
     "read_peer_directory": "agent_runtime.devices.serve_gateway_peers_rpc",
     "read_peer_media": "agent_runtime.devices.media_handles.scope",
@@ -183,7 +160,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "save_context_file": "agent_runtime.devices.media_handles.save",
     "verified_gateway_tls": "agent_runtime.devices.gateway_tls",
     "server_ssl_context": "agent_runtime.devices.gateway_tls",
-    "set_display_name": "agent_runtime.devices.gateway_identity",
     "read_gateway_boot_setting": "agent_runtime.devices.gateway_listen_setting",
     "set_gateway_access": "agent_runtime.devices.gateway_listen_setting",
     "set_gateway_listen": "agent_runtime.devices.gateway_listen_setting",

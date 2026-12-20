@@ -41,7 +41,7 @@ def install_id() -> str:
     one shared clone, so their branch names must differ, which the machine id would not give.
     """
 
-    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
 
     identity = ensure_install_identity(roots.store_root())
     if not identity.ok or not identity.install_id:

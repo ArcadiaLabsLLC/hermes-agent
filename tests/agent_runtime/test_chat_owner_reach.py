@@ -205,7 +205,7 @@ def pictured(tmp_path, monkeypatch):
     import json
 
     from agent_runtime.chats import chat_live_log
-    from agent_runtime.devices.media_handles import digests
+    from agent_runtime.chat_media import digests
 
     def seed(owner: str | None, *, episode: bool = False) -> str:
         target = _chat(tmp_path, monkeypatch, owner, episode=episode)

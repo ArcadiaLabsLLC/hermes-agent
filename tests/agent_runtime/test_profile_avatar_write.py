@@ -11,7 +11,7 @@ import pytest
 from PIL import Image
 
 from agent_runtime.vocabulary import STDIO_OWNER, UNKNOWN_CALLER
-from agent_runtime.devices.media_handles.grammar import handle_for_bytes
+from agent_runtime.chat_media.grammar import handle_for_bytes
 from agent_runtime.serve import handle_request, manifest
 from agent_runtime.serve import RpcContext
 
@@ -30,7 +30,7 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_PROFILE", "alice")
     from agent_runtime.agents import AgentStore
-    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
     from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import AgentPersona
     ensure_install_identity(roots.store_root())

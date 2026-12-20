@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from agent_runtime.devices.media_handles import artifacts, declarations, digests, grammar
+from agent_runtime.chat_media import artifacts, declarations, digests, grammar
 from agent_runtime.devices.media_handles.scope import build_media_scope, read_artifact_bytes, resolve_handle
 
 

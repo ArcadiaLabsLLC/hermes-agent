@@ -8,7 +8,7 @@ import pytest
 from tests.serve_authority import minted
 
 from agent_runtime.agents import AgentStore, PersonaInstanceStore, agent_action_facts, authorize_action_ids
-from agent_runtime.devices import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve import serve_rpc
 from agent_runtime.store import RealmStore, realm_path

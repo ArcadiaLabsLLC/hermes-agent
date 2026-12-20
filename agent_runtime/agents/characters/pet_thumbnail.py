@@ -11,7 +11,7 @@ import base64
 
 from agent.pet import store
 
-from agent_runtime.devices import handle_for_bytes
+from agent_runtime.chat_media import handle_for_bytes
 
 __layer__ = "stores"
 __all__ = ["PET_THUMB_MEDIA_TYPE", "pet_thumbnail"]

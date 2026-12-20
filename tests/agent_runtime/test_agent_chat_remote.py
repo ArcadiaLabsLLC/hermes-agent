@@ -16,14 +16,14 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.running_work import (
+from agent_runtime.vocabulary import (
     CAPABILITY_MISSING_REASON,
     PEER_READ_DIAL_TIMEOUT_SECONDS,
     PEER_READ_REPLY_TIMEOUT_SECONDS,
     PEER_UNREACHABLE_REASON,
     call_peer_method,
 )
-from agent_runtime.running_work import install_peer_dialler
+from agent_runtime.vocabulary import install_peer_dialler
 
 
 class _Connection:

@@ -97,7 +97,7 @@ from typing import Any
 
 from agent_runtime.devices.locations import gateway_dir
 from agent_runtime.store import narrow_windows_acl as _narrow_windows_acl
-from agent_runtime.store import os_error_reason as _os_reason
+from agent_runtime.vocabulary import os_error_reason as _os_reason
 from agent_runtime.store import prepare_windows_replace as _prepare_windows_replace
 
 __layer__ = "stores"
@@ -226,7 +226,7 @@ def ensure_certificate(
         return existing
     if not existing.state.endswith(":absent"):
         # A certificate that EXISTS and will not parse is never overwritten, on
-        # the asymmetry ``gateway_identity._parse_identity_record`` documents for the install
+        # the asymmetry ``install_identity._parse_identity_record`` documents for the install
         # record: those bytes may be the ones a paired device pinned, and
         # re-minting to make a boot look tidy destroys the only copy of the join
         # value. An operator reads the typed reason and decides.

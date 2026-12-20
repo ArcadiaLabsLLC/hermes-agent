@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
-from .artifacts import RemoteMediaArtifact
-from .grammar import ABSOLUTE_PATH_RE, HANDLE_RE, MEDIA_TYPES, extension
+from agent_runtime.chat_media import ABSOLUTE_PATH_RE, HANDLE_RE, MEDIA_TYPES, RemoteMediaArtifact, extension
 
 __layer__ = "stores"
 
-__all__ = ["MAX_REMOTE_ARTIFACTS", "MAX_REMOTE_COMPLETIONS", "remote_artifacts_from_completions", "remote_media_completions"]
+__all__ = ["MAX_REMOTE_ARTIFACTS", "MAX_REMOTE_COMPLETIONS", "remote_artifacts_from_completions"]
 
 #: Bounds on the REMOTE half of one scope derivation: how many stored
 #: cross-install completions are read, and how many rows they may contribute.
@@ -72,23 +71,6 @@ def remote_artifacts_from_completions(
                 continue
             rows[artifact.handle] = artifact
     return rows, truncated
-
-
-def remote_media_completions() -> list[dict[str, Any]]:
-    """Stored cross-install completions carrying a media map, newest first.
-
-    Function-local import and total by construction, for
-    :func:`build_media_scope`'s reason: a scope derivation that raised would
-    turn a store hiccup into a refused fetch of a LOCAL picture, and the honest
-    failure direction here is "no remote pictures", never "no pictures".
-    """
-
-    try:
-        from agent_runtime.running_work import remote_media_completions
-
-        return remote_media_completions(limit=MAX_REMOTE_COMPLETIONS)
-    except Exception:  # pragma: no cover - defensive
-        return []
 
 
 def _remote_artifact_for(

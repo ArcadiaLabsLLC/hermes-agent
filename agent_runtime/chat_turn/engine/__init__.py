@@ -48,6 +48,8 @@ budgets it, and pushes when it settles. Its modules:
 - ``mission_chat_finalization``: A mission-chat turn's bookkeeping after its reply: deferred past the chat-root
   lease, and warned on, never silent.
 - ``mission_chat_outcome``: Mission-chat turn OUTCOME vocabulary — ``execution_state`` / ``error_kind``.
+- ``peer_turn_cancel``: stopping a turn a paired install asked this one to run, by the turn request id the serve
+  derives from its dispatch id.
 - ``mission_chat_persona``: Which persona a mission-chat target names — the runtime's own resolver.
 - ``mission_chat_phase_hooks``: The phase marks' process-wide hooks: the ``request_sent`` listeners and the trace
   payloads that carry a mark.

@@ -14,7 +14,7 @@ import pytest
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_aliases_path
 from agent_runtime.chat_turn import WORKDIR_LOCK
-from agent_runtime.devices import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.devices.hello_address import hello_fields
 from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
 from agent_runtime.install_roots import roots

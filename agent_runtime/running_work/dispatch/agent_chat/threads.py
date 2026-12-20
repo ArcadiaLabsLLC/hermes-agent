@@ -256,6 +256,8 @@ def agent_chat_open(*, persona_id, session_id=None, limit=20, requested_by_sessi
         session_id=session_id,
         limit=limit,
         requested_by_session=requested_by_session,
+        resolve_target=resolve_chat_lane_target,
+        session_in_lane=session_belongs_to_chat_lane,
     )
     return json.dumps(data, default=str)
 

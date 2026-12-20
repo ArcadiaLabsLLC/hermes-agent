@@ -64,11 +64,12 @@ def _failed_build_block(exc: BaseException) -> dict[str, Any]:
 
 def _install_block(store_root: Path) -> dict[str, Any]:
     """WHICH install this is: minted iff absent, per root. Not a secret and never an authority (the
-    auth block authorises; ``agent_runtime/devices/gateway_identity.py`` argues why the two differ)."""
+    auth block authorises; ``agent_runtime/install_roots/install_identity.py`` argues why the two differ)."""
 
-    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.devices import install_frame_block
+    from agent_runtime.install_roots import ensure_install_identity
 
-    return ensure_install_identity(store_root).frame_payload()
+    return install_frame_block(ensure_install_identity(store_root))
 
 
 def read_greeting(shell: Any, *, mark: Callable[[str], None]) -> GreetingBlocks:

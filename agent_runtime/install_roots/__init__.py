@@ -14,6 +14,8 @@ Roots and homes
 - ``root_issues``: the typed reason a config path field could not be resolved, and its codes.
 - ``root_platforms``: the platform words a config entry declares, and whether this machine is one of them.
 - ``machine_identity``: one machine id per PC, kept with the shared namespaces folder.
+- ``install_record``: where the install identity record and its folder live under a store root.
+- ``install_identity``: which install a store root is (``gateway/install.json``), minted at boot.
 - ``this_address``: where this process lives as a typed address (``machine:…/namespace:…``), and the
   persona-instance and turn addresses under it.
 - ``root_anchor``: publishes the machine root anchor, the fact "this machine's runtime root is X".
@@ -82,6 +84,16 @@ __layer__ = "models"
 # name -> module owning it: the single source of truth for __all__ and __getattr__. A name equal to its module's
 # last segment exports the module itself (``model_downloads`` is the module under ``bundle_profiles/``).
 _LAZY_EXPORTS: dict[str, str] = {
+    "DISPLAY_NAME_MAX_CHARS": "agent_runtime.install_roots.install_identity",
+    "GATEWAY_DIRNAME": "agent_runtime.install_roots.install_record",
+    "INSTALL_RECORD_FILENAME": "agent_runtime.install_roots.install_record",
+    "InstallIdentity": "agent_runtime.install_roots.install_identity",
+    "clean_display_name": "agent_runtime.install_roots.install_identity",
+    "default_display_name": "agent_runtime.install_roots.install_identity",
+    "ensure_install_identity": "agent_runtime.install_roots.install_identity",
+    "install_record_path": "agent_runtime.install_roots.install_record",
+    "read_install_identity": "agent_runtime.install_roots.install_identity",
+    "set_display_name": "agent_runtime.install_roots.install_identity",
     "active_profile_name": "agent_runtime.install_roots.profile_identity",
     "BATCH_DISPATCHER_MODULES": "agent_runtime.install_roots.module_presence",
     "BuildStamp": "agent_runtime.install_roots.process_stamp",

@@ -74,6 +74,7 @@ order:
   - install-roots
   - store
   - observability
+  - chat-media
   - realm-kit
   - office
   - workspaces
@@ -199,6 +200,8 @@ features:
           - agent_runtime/vocabulary/process_identity.py
           - agent_runtime/vocabulary/parent_watch.py
           - agent_runtime/vocabulary/client_requests.py
+          - agent_runtime/vocabulary/peer_dialler.py
+          - agent_runtime/vocabulary/peer_call.py
           # workspace_feeds.py moved down from the serve's serve_workspace_subscriptions (lane w1127m-hmdoors-work,
           # S5c): a stdlib-only per-workspace feed, so the feature that writes a change owns its feed.
           - agent_runtime/vocabulary/workspace_feeds.py
@@ -246,6 +249,8 @@ features:
           - agent_runtime/install_roots/root_tokens.py
           - agent_runtime/install_roots/docs/machine_roots_path_portability.md
           - agent_runtime/install_roots/machine_identity.py
+          - agent_runtime/install_roots/install_record.py
+          - agent_runtime/install_roots/install_identity.py
           - agent_runtime/install_roots/this_address.py
           - agent_runtime/install_roots/root_anchor.py
           - agent_runtime/install_roots/anchor_config.py
@@ -818,6 +823,21 @@ features:
           - agent_runtime/workspaces/project_files/
           - crates/
 
+  - id: chat-media
+    name: Chat media handles
+    does: >-
+      Names chat media by content: the handle grammar, the image and operator-file type tables and refusal
+      words, which lines of a message declare a file, and minting a reply's declared files into handles.
+    layer: L2
+    home: agent_runtime/chat_media/
+    door: agent_runtime/chat_media/__init__.py
+    truth: hermes
+    rows:
+      - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
+      - RT-PKG-AGENTS-AND-CHATS-READ-THE-INSTALL-ID-AND-MEDIA-WORDS-FROM-BELOW-THEM
+    paths:
+      - agent_runtime/chat_media/
+
   - id: realm-kit
     name: Realm sync's building blocks
     does: >-
@@ -1137,7 +1157,6 @@ features:
           - agent_runtime/devices/locations.py
           - agent_runtime/devices/serve_gateway_auth/
           - agent_runtime/devices/gateway_pairing_codes.py
-          - agent_runtime/devices/gateway_identity.py
           - agent_runtime/devices/gateway_tls.py
           - agent_runtime/devices/gateway_access.py
           - agent_runtime/devices/gateway_listen_setting.py
@@ -1157,13 +1176,12 @@ features:
           - agent_runtime/devices/gateway_peers/
           - agent_runtime/devices/serve_gateway_peers_rpc.py
           - agent_runtime/devices/peer_directory.py
-          - agent_runtime/devices/peer_chat_cancel.py
           - agent_runtime/devices/gateway_announce.py
           - agent_runtime/devices/gateway_targets.py
           - agent_runtime/devices/gateway_capabilities.py
       - id: devices.media
         name: Media across devices
-        does: Chat media as handles, fetched and cached from a paired install.
+        does: Chat media scopes over content handles, fetched and cached from a paired install.
         calls:
           - runtime.media.*
         paths:

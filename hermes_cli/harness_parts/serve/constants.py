@@ -353,7 +353,7 @@ DEFAULT_POOL_SIZE = 4
 #
 # A THIRD block rides the same three frames, and it is not a manifest: ``install``
 # (``{install_id, display_name, state}``, from
-# ``agent_runtime.devices.gateway_identity``) names WHICH runtime a client reached, where
+# ``agent_runtime.install_roots.install_identity``) names WHICH runtime a client reached, where
 # ``rpc``/``ops`` say what it can do. It is on the greeting for the same reason
 # they are — a remote client (gateway plan Stage 2+) has no ``runtime_root`` path
 # it can interpret and no second question it can afford to ask — but it is a pair

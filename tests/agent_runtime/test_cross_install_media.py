@@ -33,9 +33,10 @@ import pytest
 from agent_runtime.running_work import dispatch_store
 
 from agent_runtime.devices import media_cache, media_proxy
-from agent_runtime.devices.media_handles import artifacts, digests, grammar, mint, remote
+from agent_runtime.chat_media import artifacts, digests, grammar, mint
+from agent_runtime.devices.media_handles import remote
 from agent_runtime.devices.media_handles.scope import build_media_scope, resolve_handle
-from agent_runtime.devices import PEER_REQUESTED_BY_PREFIX
+from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
 from agent_runtime.running_work import (
     STATE_COMPLETED,
     get_dispatch,
@@ -44,7 +45,7 @@ from agent_runtime.running_work import (
     remote_media_completions,
 )
 from agent_runtime.running_work import agent_chat_dispatch
-from agent_runtime.running_work import install_peer_dialler
+from agent_runtime.vocabulary import install_peer_dialler
 
 PROOF_BYTES = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 5
 PROOF_HANDLE = "sha256:" + hashlib.sha256(PROOF_BYTES).hexdigest()
@@ -578,8 +579,9 @@ def test_a_store_that_will_not_open_costs_the_local_pictures_nothing(
         return RuntimeError("the store is locked")
 
     monkeypatch.setattr(dispatch_store.db, "remote_media_completions", boom)
+    from agent_runtime.serve.rpc.serve_rpc.media import _remote_completions
 
-    scope = build_media_scope(root=mirror)
+    scope = build_media_scope(root=mirror, remote_completions=_remote_completions())
 
     assert PROOF_HANDLE in scope.artifacts
     assert scope.remote == {}

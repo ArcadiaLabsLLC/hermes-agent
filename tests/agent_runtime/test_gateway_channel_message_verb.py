@@ -106,7 +106,7 @@ def test_two_gateways_sharing_a_channel_key_never_share_a_session(placed_agent):
 
 @pytest.mark.usefixtures("bound_device_scope")
 def test_the_session_lists_in_the_instances_conversations(placed_agent):
-    from agent_runtime.devices.gateway_identity import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
 
     instance = placed_agent["persona_instance_id"]
     sent = _send(_channel(instance), channel_key="telegram:42", turn="l-1")["result"]
@@ -166,7 +166,7 @@ _ACCOUNT = "a" * 64
 
 
 def _scoped_list(instance: str, client_scope: str) -> set[str]:
-    from agent_runtime.devices.gateway_identity import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
 
     reply = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "scoped", "method": "runtime.operator.conversation.list",

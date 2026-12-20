@@ -4,7 +4,7 @@ import json
 import pytest
 
 from agent_runtime.agents import AgentStore, PersonaInstanceStore, mission_chat_surface_message
-from agent_runtime.devices import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.prompt_observability import prompt_observability_dir
 from tests.agent_runtime.test_agent_duplicate_in_one_step import NEKO, shipped_neko

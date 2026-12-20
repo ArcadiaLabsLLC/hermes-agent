@@ -8,10 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
-from agent_runtime.install_roots import roots
-
-from .artifacts import MediaArtifact, MediaRefusal, MediaScope, RemoteMediaArtifact
-from .grammar import (
+from agent_runtime.chat_media import (
     HANDLE_RE,
     MAX_FETCH_BYTES,
     REASON_ARTIFACT_TOO_LARGE,
@@ -19,11 +16,17 @@ from .grammar import (
     REASON_CONVERSATION_OWNER_CHANGED,
     REASON_HANDLE_INVALID,
     REASON_UNKNOWN_HANDLE,
+    MediaArtifact,
+    MediaRefusal,
+    MediaScope,
+    RemoteMediaArtifact,
+    artifact_for,
     handle_for_bytes,
 )
+from agent_runtime.install_roots import roots
+
 from .log_scan import declarations_in_log
-from .mint import artifact_for
-from .remote import MAX_REMOTE_ARTIFACTS, remote_artifacts_from_completions, remote_media_completions
+from .remote import MAX_REMOTE_ARTIFACTS, remote_artifacts_from_completions
 
 __layer__ = "stores"
 
@@ -54,7 +57,7 @@ def build_media_scope(
     max_artifacts: int = MAX_SCOPE_ARTIFACTS,
     max_logs: int = MAX_SCOPE_LOGS,
     tail_bytes: int = SCOPE_LOG_TAIL_BYTES,
-    remote_completions: Iterable[Any] | None = None,
+    remote_completions: Iterable[Any] = (),
     max_remote_artifacts: int = MAX_REMOTE_ARTIFACTS,
     agent_files: bool = False,
     reader=None,
@@ -79,10 +82,10 @@ def build_media_scope(
 
     ``remote_completions`` (Stage P4) is the SECOND source: stored cross-install
     dispatch completions carrying the ``reference → handle`` maps paired
-    installs minted. ``None`` reads the store; an explicit (possibly empty)
-    iterable is the injection seam a test uses. It never raises either — a
-    store that will not open contributes no remote rows, which degrades this
-    install to exactly the scope it had before Stage P4.
+    installs minted, handed in by the caller (the serve reads running-work's
+    dispatch store for them; ``()`` is no remote half). A caller whose store
+    will not open hands in no rows, which degrades this install to exactly the
+    scope it had before Stage P4.
 
     ``agent_files`` (RT-FU-A-DEVICE-DRIVING-THIS-ENGINE-OPENS-THE-DIFFS-AND-CONTEXT-FILES-ITS-AGENT-WROTE)
     folds in the diffs and context files ``agent_file_handles`` enumerates, under their own kind
@@ -99,9 +102,7 @@ def build_media_scope(
     forged into (the completion's ``sender_session_id``). Sensitive artifacts use the stricter chat reader separately.
     """
 
-    remote_source = (
-        remote_media_completions() if remote_completions is None else remote_completions
-    )
+    remote_source = remote_completions
     refused_remote: dict[str, Any] = {}
     if chat_admits is not None:
         # A paired install's picture belongs to the chat its reply was forged into (the dispatch's
@@ -252,15 +253,15 @@ def read_artifact_bytes(artifact: MediaArtifact) -> bytes | MediaRefusal:
 
 def resolve_media_handle(
     raw: Any, *, for_peer: bool = False, reader=None, resource_id: Any = None, context_frames: Sequence[Any] = (),
-    chat_admits: Callable[[str], bool] | None = None,
+    chat_admits: Callable[[str], bool] | None = None, remote_completions: Iterable[Any] = (),
 ) -> MediaArtifact | RemoteMediaArtifact | MediaRefusal:
     """A caller's handle argument to an artifact of this install's scope, or a refusal.
 
     The grammar runs on the RAW argument before any scope is derived, so a
     malformed handle costs no scan: no caller can use a fetch to make this
     install hash its disk. A device's scope is the local rows, the agent files
-    and the paired installs' rows (a remote row is fetched through
-    ``media_proxy``). A paired install's scope is the local rows only
+    and the paired installs' rows the caller hands in as ``remote_completions``
+    (a remote row is fetched through ``media_proxy``). A paired install's scope is the local rows only
     (``remote_completions=()``): a handle this install holds as a remote row is
     ``unknown_handle`` to a peer, never a second proxy hop, so two paired
     installs cannot bounce a fetch between them.
@@ -271,7 +272,8 @@ def resolve_media_handle(
     if for_peer and chat_admits is None:
         return MediaRefusal(REASON_UNKNOWN_HANDLE)
     scope = (build_media_scope(remote_completions=(), chat_admits=chat_admits, track_withheld=False) if for_peer
-             else build_media_scope(agent_files=True, reader=reader, context_frames=context_frames, chat_admits=chat_admits))
+             else build_media_scope(agent_files=True, reader=reader, context_frames=context_frames, chat_admits=chat_admits,
+                                    remote_completions=remote_completions))
     return resolve_handle(raw, scope, resource_id=resource_id)
 
 

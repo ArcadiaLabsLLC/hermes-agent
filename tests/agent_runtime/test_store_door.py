@@ -19,7 +19,7 @@ def test_an_upstream_seam_gets_the_host_store_secret_files_module():
 
 def test_each_os_error_class_gets_its_own_reason_specific_before_general():
     # MUTATION: an (OSError, "unwritable") row on top of _OS_ERROR_REASONS (general first) -> red
-    from agent_runtime.store import os_error_reason
+    from agent_runtime.vocabulary import os_error_reason
 
     assert os_error_reason(PermissionError(errno.EACCES, "x")) == "permission_denied"
     assert os_error_reason(FileNotFoundError(errno.ENOENT, "x")) == "root_missing"

@@ -195,7 +195,7 @@ def test_a_chat_deleted_from_the_command_line_is_heard_as_deleted(placed_agent):
 def _directory_runtime_state(chat: str) -> str:
     """The chat's word on ``runtime.operator.conversation.list`` (Eternia's AI Chat history)."""
 
-    from agent_runtime.devices.gateway_identity import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
     from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import LOCAL_CONSOLE
 
@@ -264,7 +264,7 @@ def test_a_chats_permission_change_tells_its_owner_and_moves_its_row(placed_agen
     chat = create(placed_agent, "guarded")
 
     def mode() -> str:
-        from agent_runtime.devices.gateway_identity import ensure_install_identity
+        from agent_runtime.install_roots import ensure_install_identity
         from agent_runtime.install_roots import roots
 
         install = ensure_install_identity(roots.store_root()).install_id

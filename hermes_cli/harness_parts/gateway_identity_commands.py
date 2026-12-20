@@ -1,7 +1,7 @@
 """``hermes harness gateway id`` / ``rename``: the install-identity verbs.
 
 Separate from ``gateway_commands`` (pairing, peers, devices) because the install
-identity is a different store (``agent_runtime.devices.gateway_identity``) with its own
+identity is a different store (``agent_runtime.install_roots.install_identity``) with its own
 error families.
 """
 
@@ -23,7 +23,7 @@ __all__ = [
 
 # ── remote-gateway install identity (Stage 0b) ───────────────────────────────
 #
-# The operator's door onto `agent_runtime/devices/gateway_identity.py`, which is the
+# The operator's door onto `agent_runtime/install_roots/install_identity.py`, which is the
 # service half Stage 0a shipped and tested. These two handlers hold no rule of
 # their own: WHAT a name may be, WHERE the record lives, and WHEN a record is
 # minted are all decided there, because the greeting frame
@@ -63,7 +63,7 @@ def _cmd_gateway_id(args) -> int:
     """
 
     from agent_runtime.install_roots import roots
-    from agent_runtime.devices import read_install_identity
+    from agent_runtime.install_roots import read_install_identity
 
     identity = read_install_identity(roots.store_root())
     if not identity.ok:
@@ -90,11 +90,7 @@ def _cmd_gateway_rename(args) -> int:
     """
 
     from agent_runtime.install_roots import roots
-    from agent_runtime.devices import (
-        clean_display_name,
-        read_install_identity,
-        set_display_name,
-    )
+    from agent_runtime.install_roots import clean_display_name, read_install_identity, set_display_name
 
     dry_run = bool(getattr(args, "dry_run", False))
     # Asked here rather than only inside the service because `--dry-run` must

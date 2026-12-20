@@ -27,7 +27,7 @@ def cmd_gateway_pair(args) -> int:
     """
 
     from agent_runtime.install_roots import roots
-    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
     from agent_runtime.devices import ensure_certificate
     from agent_runtime.devices import (
         StoreRefusal,

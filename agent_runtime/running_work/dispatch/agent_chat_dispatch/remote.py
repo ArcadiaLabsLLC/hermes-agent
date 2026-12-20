@@ -10,7 +10,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
-from agent_runtime.running_work.dispatch.peer_dialler import dial_installed_peer
+from agent_runtime.vocabulary import dial_installed_peer
 from agent_runtime.running_work.dispatch.agent_chat_dispatch.outcome import KILL_GRACE_SECONDS, SERVE_STDOUT_EVENT, _detached_error_text, parse_reply_payload
 
 logger = logging.getLogger(__name__)
@@ -167,8 +167,8 @@ def request_remote_cancel(row: dict[str, Any], *, reason: str) -> dict[str, Any]
 
     from agent_runtime.running_work.dispatch import dispatch_store
     from agent_runtime.chat_turn import PEER_CHAT_CANCEL_METHOD
+    from agent_runtime.vocabulary import PEER_CANCEL_OUTCOMES
     from agent_runtime.devices import peer_store_root
-    from agent_runtime.devices import PEER_CANCEL_OUTCOMES
 
     dispatch_id = str(row.get("dispatch_id") or "")
     install_id = str(row.get("remote_install_id") or "")

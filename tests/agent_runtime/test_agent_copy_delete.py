@@ -20,7 +20,7 @@ from agent_runtime.agents import agents_dir
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.agents import seed_fresh_install_persona
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.store import RealmStore
 from agent_runtime.agents import AgentStore

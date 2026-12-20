@@ -205,7 +205,7 @@ def _raw_active_config() -> dict[str, Any]:
 def _instance_portrait_artifacts(projection) -> tuple[list[RealmSyncArtifact], list[dict[str, str]]]:
     """Bytes for exactly the admitted realm instances, never a second census."""
     from agent_runtime.agents import AVATAR_UPLOAD_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, agent_portrait_asset_path
-    from agent_runtime.devices import handle_for_bytes
+    from agent_runtime.chat_media import handle_for_bytes
     from agent_runtime.realm_kit import KIND_PROFILE_PORTRAIT, published_relative_path
 
     artifacts: list[RealmSyncArtifact] = []

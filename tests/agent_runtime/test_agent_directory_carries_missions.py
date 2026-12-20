@@ -7,7 +7,7 @@ agent's mission from ``runtime.agent.directory`` instead of the snapshot frame, 
 from dataclasses import replace
 
 from agent_runtime.install_roots import roots
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
 from agent_runtime.vocabulary import WorkerSessionState
 from tests.agent_runtime.test_agent_directory_use_facts import directory

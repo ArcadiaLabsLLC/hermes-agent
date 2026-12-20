@@ -13,7 +13,7 @@ from typing import Any
 
 from agent_runtime.upstream_doors import session_record_row
 from agent_runtime.install_roots import roots
-from agent_runtime.devices import read_install_identity
+from agent_runtime.install_roots import read_install_identity
 from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
 from agent_runtime.workspaces import effective_workspace_id
 from agent_runtime.running_work import session_belongs_to_chat_lane

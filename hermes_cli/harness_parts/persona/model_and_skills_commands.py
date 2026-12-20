@@ -20,7 +20,7 @@ def command_edit_result(method: str, params: dict) -> dict:
     from agent_runtime.agents import AgentEditRefused, apply_agent_edit
     from hermes_cli.harness_parts.cli_authority import cli_authority
 
-    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
     from agent_runtime.install_roots import roots
 
     # A local CLI process has no serve boot phase. Bootstrap the same durable

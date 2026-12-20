@@ -15,12 +15,12 @@ import time
 from pathlib import Path
 from typing import Any
 
-from ..gateway_identity import clean_display_name
+from agent_runtime.install_roots import clean_display_name
 from ..hello_address import clean_machine_id
 from ..serve_gateway_auth import StoreRefusal, store_lock
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.vocabulary import iso_stamp as _iso
-from agent_runtime.store import os_error_reason as _os_reason
+from agent_runtime.vocabulary import os_error_reason as _os_reason
 from agent_runtime.store import write_secure_json as _write_secure
 from .cache import _clear_revoked_you, _touch_cache
 from .events import _emit_peer_event, _note_write

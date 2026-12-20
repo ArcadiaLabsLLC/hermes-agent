@@ -46,12 +46,16 @@ import json
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.running_work.dispatch.peer_dialler import dial_installed_peer
+from agent_runtime.vocabulary.peer_dialler import dial_installed_peer
 
 __all__ = [
     "CAPABILITY_MISSING_REASON",
     "PEER_READ_DIAL_TIMEOUT_SECONDS",
     "PEER_READ_REPLY_TIMEOUT_SECONDS",
+    "PEER_CANCEL_ALREADY_FINISHED",
+    "PEER_CANCEL_NOT_RUNNING",
+    "PEER_CANCEL_OUTCOMES",
+    "PEER_CANCEL_STOPPING",
     "PEER_UNREACHABLE_REASON",
     "call_peer_method",
 ]
@@ -77,6 +81,21 @@ CAPABILITY_MISSING_REASON = "capability_missing"
 #: JSON-RPC's own "no such method". Named rather than inlined because it is the
 #: single number this module translates into a domain word.
 _ERR_METHOD_NOT_FOUND = -32601
+
+
+#: ``peer.agent_chat.cancel``'s outcome words, read by the asking install and answered by the one running the turn
+#: (``agent_runtime.chat_turn.engine.peer_turn_cancel``).
+#: A live turn was found and its Stop was delivered; the turn settles itself.
+PEER_CANCEL_STOPPING = "stopping"
+#: The turn is settled here; its ``exit_code`` is echoed.
+PEER_CANCEL_ALREADY_FINISHED = "already_finished"
+#: No turn for this dispatch, accepted from the ASKING install, exists here.
+PEER_CANCEL_NOT_RUNNING = "not_running"
+PEER_CANCEL_OUTCOMES: tuple[str, ...] = (
+    PEER_CANCEL_STOPPING,
+    PEER_CANCEL_ALREADY_FINISHED,
+    PEER_CANCEL_NOT_RUNNING,
+)
 
 
 def call_peer_method(

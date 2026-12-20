@@ -444,6 +444,14 @@
    ],
    "pushes": []
   },
+  "chat-media": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.chat_media",
+   "door": "agent_runtime/chat_media/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "realm-kit": {
    "package": "agent_runtime",
    "module": "agent_runtime.realm_kit",

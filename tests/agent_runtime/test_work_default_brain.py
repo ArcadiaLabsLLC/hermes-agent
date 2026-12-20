@@ -103,7 +103,7 @@ def test_new_slot_less_rows_go_to_the_repo_brain(work, tmp_path):
 
 def test_a_workspace_bound_to_a_repo_brain_first_still_gets_its_own(tmp_path):
     """Mutation: restore ``ensure_default_brain``'s early return of the repo board -> no workspace brain, red."""
-    from agent_runtime.devices.gateway_identity import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
 
     ws = WorkspaceStore().create(name="Repo first").id
     surface = office_surface_path(ws)

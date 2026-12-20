@@ -66,6 +66,7 @@ the argv ``harness persona chat history`` — and is not invented here.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -136,14 +137,17 @@ def resolve_far_target_scope(target: Any = None) -> str | None:
     return active
 
 
-def peer_roster(target: Any = None) -> dict[str, Any]:
+def peer_roster(target: Any = None, *, resolve_persona: Callable[[Any, Any], str]) -> dict[str, Any]:
     """Who is addressable here for a far ``target``: the roster in the workspace that target resolves in."""
 
-    return peer_roster_projection(scope_workspace_id=resolve_far_target_scope(target))
+    return peer_roster_projection(scope_workspace_id=resolve_far_target_scope(target), resolve_persona=resolve_persona)
 
 
-def peer_roster_projection(*, scope_workspace_id: str | None) -> dict[str, Any]:
+def peer_roster_projection(*, scope_workspace_id: str | None, resolve_persona: Callable[[Any, Any], str]) -> dict[str, Any]:
     """Who is addressable in one workspace, as rows a far install can send to.
+
+    ``resolve_persona`` is the chat turn's target resolver (``resolve_mission_chat_persona_id``), handed in by the
+    caller so this module reads no chat-turn code (lane w1220k-hmdevices): a row it refuses is not reachable.
 
     The composition is ``agent_chat_threads``' own, minus the thread bodies:
     the persisted personas seed the instance store, ``addressable_roster``
@@ -162,7 +166,6 @@ def peer_roster_projection(*, scope_workspace_id: str | None) -> dict[str, Any]:
     from agent_runtime.vocabulary import safe_assignment_text
     from agent_runtime.chats import persona_chat_history_summary
     from agent_runtime.workspaces import addressable_roster
-    from agent_runtime.chat_turn import resolve_mission_chat_persona_id
 
     store = PersonaInstanceStore()
     instances = [
@@ -194,7 +197,7 @@ def peer_roster_projection(*, scope_workspace_id: str | None) -> dict[str, Any]:
         # and it matters more across a machine boundary: an agent that addresses
         # an unreachable row loses a turn AND a network round trip finding out.
         try:
-            reachable = resolve_mission_chat_persona_id(persona_id, persona_id)
+            reachable = resolve_persona(persona_id, persona_id)
         except ValueError:
             continue
         if len(rows) >= ROSTER_ROW_CAP:
@@ -253,8 +256,14 @@ def read_chat_lane_tail(
     requested_by_session: Any = None,
     peer: bool = False,
     peer_install_id: str | None = None,
+    resolve_target: Callable[..., tuple[Any, str | None]],
+    session_in_lane: Callable[..., bool],
 ) -> dict[str, Any]:
     """The bounded tail of ONE chat lane, as a dict. ONE implementation, two doors.
+
+    The caller hands in the chat lane's two rules, running-work's: ``resolve_target`` (its
+    ``resolve_chat_lane_target``) and ``session_in_lane`` (its ``session_belongs_to_chat_lane``), so this
+    module reads no running-work code (lane w1220k-hmdevices).
 
     ``peer.thread.read`` refuses machine-local and unclassifiable targets.
 
@@ -279,10 +288,7 @@ def read_chat_lane_tail(
         MAX_PERSONA_CHAT_MESSAGE_TAIL,
         persona_chat_session_messages,
     )
-    from agent_runtime.running_work import session_belongs_to_chat_lane
-    from agent_runtime.running_work import resolve_chat_lane_target
-
-    target, refusal = resolve_chat_lane_target(
+    target, refusal = resolve_target(
         persona_id, requested_by_session=requested_by_session, verb="agent_chat_open"
     )
     if refusal is not None:
@@ -311,7 +317,7 @@ def read_chat_lane_tail(
 
     requested_session = (str(session_id).strip() or None) if session_id else None
     if requested_session is not None:
-        if not session_belongs_to_chat_lane(
+        if not session_in_lane(
             requested_session, handle=handle, default_session=default_session
         ):
             return {

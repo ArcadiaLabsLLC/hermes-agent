@@ -219,7 +219,8 @@ _REALM_VERB_LOCK = threading.Lock()
 def _rekey_reader(context: RpcContext | None):
     """Authenticate against the live pairing, including on deferred work. Wire params grant nothing."""
     from agent_runtime.serve.authorization.callers import is_machine_owner
-    from agent_runtime.devices import lookup_device, peer_store_root, read_install_identity
+    from agent_runtime.devices import lookup_device, peer_store_root
+    from agent_runtime.install_roots import read_install_identity
     from agent_runtime.install_roots import roots
     from agent_runtime.realms import RekeyOwner
     from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, NotFound
