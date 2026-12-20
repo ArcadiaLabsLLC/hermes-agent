@@ -939,11 +939,6 @@ sorts:
     why: "w1218yn-hmmods2: the character verbs (draft steps, autopilot, library reads, the RPC operation table) and the pet verbs moved from the harness CLI behind the agents door, kind unchanged; the CLI and the runtime.characters/pets methods both call them through the door."
     by: lane w1218yn-hmmods2
   - paths:
-      - scripts/charsheet_payload_contract.py
-    kind: good
-    why: "Rebuilt 2026-12-20 (RT-PKG-A-CHARACTER-VERBS-PAYLOAD-SHAPE-IS-DECLARED-AND-WALKED-ONCE): one walk (_nodes) yields each node's contract path; the key set and the flag inventory both read it, so the isinstance ladder and the second walk are gone and both baselines lowered."
-    by: lane w1220d-hmrewrite
-  - paths:
       - agent_runtime/agents/identity/instance_working.py
     kind: good
     why: "Rebuilt from persona_instance_push.py: the agents feature reads one agent's working state; the serve owns the push and the marks of what it pushed, so agents no longer imports the serve."
@@ -1576,7 +1571,6 @@ sorts:
       - agent_runtime/chat_tools/tool_defs_observability.py
       - agent_runtime/chat_tools/toolset_manifest.json
       - agent_runtime/chat_tools/toolset_manifest.py
-      - scripts/toolset_scan.py
     kind: good
     why: "Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay)."
     by: sort sweep (w1127m-hmsort1)
