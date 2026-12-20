@@ -538,9 +538,6 @@ def _isolate_launcher_process_index(tmp_path, monkeypatch):
     from agent_runtime.chats import process_index
 
     monkeypatch.setattr(process_index, "index_directory", lambda: tmp_path / "launcher-process-index")
-    process_index.reset_for_tests()
-    yield
-    process_index.reset_for_tests()
 
 
 @pytest.fixture(autouse=True)

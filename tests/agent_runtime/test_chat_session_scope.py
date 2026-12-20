@@ -721,7 +721,6 @@ def test_opening_the_chat_db_deletes_retired_scratch_rows_and_reports_them(
     seed.sessions.create(NewSession(session_id="new-scratch", source="tool"))
     seed.close()
 
-    scope_mod._SCRATCH_PURGED.discard(str(scope.db_path))
     with caplog.at_level(logging.WARNING, logger=scope_mod.__name__):
         db = open_chat_session_db(scope, access=scope_mod.SessionDbAccess.WRITE)
     try:
@@ -733,6 +732,17 @@ def test_opening_the_chat_db_deletes_retired_scratch_rows_and_reports_them(
         db.close()
     assert "retired_scratch_sessions_purged" in caplog.text
     assert "count=1" in caplog.text
+
+    # A store replaced at the same path in this process (a restored copy) is purged
+    # at its next writer open, never skipped by an earlier open of that path.
+    seed = open_test_store(db_path=scope.db_path)
+    seed.sessions.create(NewSession(session_id="restored-scratch", source=RETIRED_SCRATCH_SOURCE))
+    seed.close()
+    db = open_chat_session_db(scope, access=scope_mod.SessionDbAccess.WRITE)
+    try:
+        assert session_record_row(db, "restored-scratch") is None
+    finally:
+        db.close()
 
 
 # ── a serve nothing names a head for (runtime-queue row, h3-runser 2026-10-16) ──

@@ -12,12 +12,14 @@ Launcher's ``test/fixtures/process_index/``).
 
 hermes children that can outlive the serve were invisible to it. This module is
 the ONE writer of hermes' entries: a spawn site calls :func:`record_child`
-after the child exists and :func:`forget_child` when it has ended. Identity is
+after the child exists, keeps the :class:`Entry` it answers, and hands that
+entry to :func:`forget_child` when the child has ended. Identity is
 pid + start, ``started_at_ticks`` in the serve register's unit
 (``agent_runtime.vocabulary.process_start_ticks``, which the register reads too: centiseconds
 since the epoch on Windows/macOS, ``/proc`` clock ticks on Linux -- the Launcher's
-``missionServeObservedStart``). A forget removes only an entry THIS process
-recorded for that identity, never another writer's. Nothing here raises: a
+``missionServeObservedStart``). A forget removes only the file that still holds
+the entry its caller recorded (this process, that start), never another writer's
+nor another caller's entry for a reused pid. Nothing here raises: a
 spawn must never fail because a note could not be kept. The serve itself is
 not written here (the Launcher knows it by its own register).
 """
@@ -37,10 +39,6 @@ __layer__ = "stores"
 
 #: The Launcher's ``MissionProcessPurpose.hermesChild`` wire word.
 PURPOSE_HERMES_CHILD = "hermes_child"
-
-_LOCK = threading.Lock()
-_RECORDED: dict[int, int | None] = {}
-
 
 @dataclass(frozen=True, slots=True)
 class Entry:
@@ -104,26 +102,20 @@ def record_child(pid: int | None, *, purpose: str = PURPOSE_HERMES_CHILD, starte
         staged = directory / f".{entry.pid}.{os.getpid()}.{threading.get_ident()}.tmp"
         staged.write_text(entry.to_json_text(), encoding="utf-8")
         os.replace(staged, target)
-        with _LOCK:
-            _RECORDED[entry.pid] = entry.started_at_ticks
         return entry
     except Exception:
         return None
 
 
-def forget_child(pid: int | None) -> bool:
-    """Unlink the entry THIS process recorded for ``pid``, if it still names that identity. Never raises."""
+def forget_child(entry: Entry | None) -> bool:
+    """Unlink ``entry``'s file, the one :func:`record_child` answered, if it still names that identity. Never raises."""
     try:
-        if not isinstance(pid, int):
+        if not isinstance(entry, Entry):
             return False
-        with _LOCK:
-            if int(pid) not in _RECORDED:
-                return False
-            ticks = _RECORDED.pop(int(pid))
         directory = index_directory()
         if directory is None:
             return False
-        target = directory / f"{int(pid)}.json"
+        target = directory / f"{entry.pid}.json"
         try:
             current = json.loads(target.read_text(encoding="utf-8"))
         except FileNotFoundError:
@@ -131,18 +123,14 @@ def forget_child(pid: int | None) -> bool:
         except (OSError, ValueError):
             current = None
         if isinstance(current, dict) and (
-            current.get("recorded_by_pid") != os.getpid() or current.get("started_at_ticks") != ticks
+            current.get("recorded_by_pid") != entry.recorded_by_pid
+            or current.get("started_at_ticks") != entry.started_at_ticks
         ):
             return False  # rewritten since: a newer process, or another writer, owns the pid now
         target.unlink()
         return True
     except Exception:
         return False
-
-
-def reset_for_tests() -> None:
-    with _LOCK:
-        _RECORDED.clear()
 
 
 __all__ = [
@@ -152,6 +140,5 @@ __all__ = [
     "index_directory",
     "process_start_ticks",
     "record_child",
-    "reset_for_tests",
     "resolve_index_directory",
 ]

@@ -2,7 +2,7 @@
 
 Separate because acquisition is its own job: the scope says which ``state.db``,
 this module opens it (read-only attach or writer), probes an absent or
-schema-less store, and runs the writer-only retired-scratch purge once per DB.
+schema-less store, and runs the writer-only retired-scratch purge at each writer open.
 """
 
 from __future__ import annotations
@@ -78,7 +78,7 @@ def open_chat_session_db(
     in an absent store as :data:`SESSION_DB_ABSENT`.
 
     WRITE opens a writer, creating the store when it is absent, and runs the
-    once-per-process retired-scratch purge.
+    retired-scratch purge.
     """
 
     resolved = scope or _scope.resolve_process_chat_scope()
@@ -146,7 +146,7 @@ def chat_session_db_read_scope(scope: ChatSessionScope | None = None):
 
 def prepare_chat_session_writer(db: Any, scope: ChatSessionScope) -> None:
     """Apply the existing writer-only preparation to a bare or leased writer."""
-    _purge_retired_scratch_once(db, scope.db_path)
+    _purge_retired_scratch(db, scope.db_path)
 
 
 def chat_session_store_exists(scope: ChatSessionScope | None = None) -> bool:
@@ -192,21 +192,16 @@ def _has_sessions_table(db_path: Path) -> bool:
     return found is not None
 
 
-# db paths whose retired scratch rows this process already purged.
-_SCRATCH_PURGED: set[str] = set()
-
-
-def _purge_retired_scratch_once(db: Any, db_path: Any) -> None:
+def _purge_retired_scratch(db: Any, db_path: Any) -> None:
     """The ONE chokepoint that deletes retired-source scratch sessions.
 
-    Runs once per chat DB per process and REPORTS the count on stderr; a
-    purge failure never costs the caller its handle.
+    Runs at every writer open and asks the store itself whether any retired row
+    is left (an indexed read, no write transaction when none is), so a store
+    replaced at the same path or a purge that failed is purged at the next open;
+    it REPORTS the count on stderr, and a purge failure never costs the caller its handle.
     """
 
     key = str(db_path)
-    if key in _SCRATCH_PURGED:
-        return
-    _SCRATCH_PURGED.add(key)
     try:
         from agent_runtime.chats.sessions.session_extensions import (
             RETIRED_SCRATCH_SOURCE,

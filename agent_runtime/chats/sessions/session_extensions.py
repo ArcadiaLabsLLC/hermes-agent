@@ -72,8 +72,14 @@ def purge_retired_scratch_sessions(db: Any, sessions_dir: Optional[Path] = None)
 
     Children of a purged row are detached, not deleted (``delete_session``'s
     child semantics). Returns the purged ids so the caller reports the count.
+    A store with no such row is answered by one indexed read, without a writer
+    transaction, so the purge is cheap enough to run at every writer open.
     """
 
+    from agent_runtime.upstream_doors import session_db_read_all
+
+    if not session_db_read_all(db, "SELECT 1 FROM sessions WHERE source = ? LIMIT 1", (RETIRED_SCRATCH_SOURCE,)):
+        return []
     removed: list[str] = []
 
     def _do(conn):

@@ -47,7 +47,7 @@ def test_stub_and_interpreter_remain_distinct_and_rss_is_tree_total(tree, monkey
     assert result.status is evidence.TreeStatus.COMPLETE
     peer = NativePeer.__new__(NativePeer)
     peer.launcher_identity, peer._worker_identity = (10, 1.0), None
-    peer._worker_purpose = "native-conversation"
+    peer._worker_purpose, peer._index_entries = "native-conversation", []
     registered = []
     monkeypatch.setattr("hermes_cli.process_identity.register_child", lambda pid, purpose: registered.append((pid, purpose)))
     peer.bind_worker_identity({"worker_pid": 20, "worker_created": 2.0})

@@ -90,13 +90,25 @@ def test_a_record_names_this_store_and_a_forget_removes_only_its_own_identity(mo
 
     # Another writer took the pid since: its entry survives our forget.
     _entry_file(os.getpid()).write_text(json.dumps({**stored, "started_at_ticks": 1}), encoding="utf-8")
-    assert process_index.forget_child(os.getpid()) is False
+    assert process_index.forget_child(entry) is False
     assert _entry_file(os.getpid()).exists()
 
-    process_index.record_child(os.getpid())
-    assert process_index.forget_child(os.getpid()) is True
+    entry = process_index.record_child(os.getpid())
+    assert process_index.forget_child(entry) is True
     assert not _entry_file(os.getpid()).exists()
-    assert process_index.forget_child(os.getpid()) is False, "a pid this process did not record is never removed"
+    assert process_index.forget_child(None) is False, "nothing recorded is never a removal"
+
+
+def test_a_forget_spares_a_newer_recorders_entry_for_a_reused_pid():
+    """Two owners in one process recorded the same pid (the first child ended, the pid came back):
+    the first owner's forget must leave the second owner's live entry. Killing mutation: drop the
+    ``started_at_ticks`` compare in ``forget_child`` -> the first forget removes the second entry."""
+    first = process_index.record_child(6262, started_at_ticks=100, store_root="")
+    second = process_index.record_child(6262, started_at_ticks=200, store_root="")
+
+    assert process_index.forget_child(first) is False
+    assert json.loads(_entry_file(6262).read_text(encoding="utf-8"))["started_at_ticks"] == 200
+    assert process_index.forget_child(second) is True
 
 
 def test_no_directory_writes_nothing_and_raises_nothing(monkeypatch, tmp_path):
