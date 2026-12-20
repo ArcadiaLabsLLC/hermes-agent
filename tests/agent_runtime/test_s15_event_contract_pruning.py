@@ -145,6 +145,9 @@ REMOVED_EVENT_TYPES = frozenset(
         # hmframe1 slice 3 (RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL):
         # the frame's patch rows and every writer of them are deleted.
         "state.patched",
+        # w1220zh-hmdaemoncuts slice 3: the boot orphan-turn sweep, its only
+        # writer, is deleted; a dead turn is read as interrupted instead.
+        "state.reconciled",
     }
 )
 
@@ -294,7 +297,8 @@ REMOVED_EVENT_TYPES = frozenset(
 # Revision 18 adds flow_graph.changed for a committed save or adoption.
 # 79 (w1220s-hmleftovers): child.returned de-registered with emit_child_returned, and
 # persona_instance.reconciled, whose boot migration emitter was already deleted.
-SURVIVING_EVENT_COUNT = 79
+# 78 (w1220zh-hmdaemoncuts slice 3): state.reconciled de-registered with the boot orphan-turn sweep.
+SURVIVING_EVENT_COUNT = 78
 
 
 def test_the_unemittable_event_types_are_no_longer_registered():
@@ -348,6 +352,5 @@ def test_the_near_miss_survivors_stay_registered():
         "board.card.created",
         "office.actor.upserted",
         "realm.sync.published",
-        "state.reconciled",
     }
     assert survivors <= ALLOWED_EVENT_TYPES

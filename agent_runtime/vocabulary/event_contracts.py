@@ -381,11 +381,6 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
         ("persona_id", "from_profile", "to_profile"),
         ("actor",),
     ),
-    # Synthetic watchdog event: appended by stream_frames when the scope/catalog
-    # fingerprint changed while the EventLog offset did not — an event-less write
-    # slipped the Stage 12 rule. Advances the watermark so gated consumers
-    # converge; every occurrence names a producer bug to fix at the source.
-    "state.reconciled": EventContract("state.reconciled", "Read model reconciled after event-less write", ("fingerprint",), ("source",)),
     # The LIVE orphan-worktree janitor (delivery_directive.reap_orphan_worktrees,
     # two production callers: harness_doctor and the `worktree reap` CLI verb).
     # Emitted but never registered, so every destructive reap appended nothing —
