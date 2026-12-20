@@ -372,7 +372,7 @@ def test_snapshot_evicts_layer_bodies_while_disk_keeps_them(
     )
 
     section = prompt_observability_section(
-        personas=[],
+        personas=[_alice_persona()],
         persona_instances=[_profile_instance("persona_chat_alice")],
     )
     row = next(r for r in section["chat_contexts"] if r["context_id"] == "ctx_alice")
@@ -432,6 +432,13 @@ def _profile_instance(session_id: str):
     )
 
 
+def _alice_persona():
+    """The stored persona of Alice's profile channel: an instance whose persona is gone builds no row (2e4a0e759e)."""
+    from agent_runtime.vocabulary import AgentPersona
+
+    return AgentPersona(id="profile_alice", display_name="Alice Agent", role="profile", hermes_profile="alice")
+
+
 def _persist_alice_row(context_id: str = "ctx_alice"):
     po.persist_prompt_observability_context(
         {
@@ -454,7 +461,7 @@ def _persist_alice_row(context_id: str = "ctx_alice"):
 def test_snapshot_prompt_observability_hoists_by_default(isolate_agent_runtime_root):
     _persist_alice_row()
     section = prompt_observability_section(
-        personas=[],
+        personas=[_alice_persona()],
         persona_instances=[_profile_instance("persona_chat_alice")],
     )
     row = next(r for r in section["chat_contexts"] if r["context_id"] == "ctx_alice")
@@ -574,7 +581,7 @@ def test_hoisted_refs_resolve_to_the_persisted_lists(isolate_agent_runtime_root)
     # against the known persisted input, not a legacy inline frame build.)
     _persist_alice_row()
     hoisted = prompt_observability_section(
-        personas=[], persona_instances=[_profile_instance("persona_chat_alice")]
+        personas=[_alice_persona()], persona_instances=[_profile_instance("persona_chat_alice")]
     )
     hoisted_row = next(r for r in hoisted["chat_contexts"] if r["context_id"] == "ctx_alice")
 
@@ -646,7 +653,7 @@ def test_a_per_profile_instances_lineage_is_read_from_its_own_head(isolate_agent
     instance.chat_head_home, instance.chat_head_kind = str(alice), kind
     process = open_test_store(db_path=base / "state.db")
     try:
-        section = prompt_observability_section(personas=[], persona_instances=[instance], session_db=process)
+        section = prompt_observability_section(personas=[_alice_persona()], persona_instances=[instance], session_db=process)
     finally:
         process.close()
     row = next(r for r in section["chat_contexts"] if r.get("persona_instance_id") == instance.id)

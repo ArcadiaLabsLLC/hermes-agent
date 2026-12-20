@@ -59,7 +59,7 @@ Process helpers
 - ``file_locks``: Exclusive, non-blocking byte-0 file locks on an open handle (program rule 15).
 - ``git_cmd``: One door for running ``git`` as a subprocess (program rule 15's ``git_cmd``).
 - ``uv_retry``: Re-run a ``uv`` call that failed only on a Windows sharing violation (ledger row ``pm/environment.py``).
-- ``lazy_door``: A package door that serves its names lazily (PEP 562), shared by every door that must not import
+- ``lazy_doors``: A package door that serves its names lazily (PEP 562), shared by every door that must not import
   eagerly.
 - ``host_tools``: Which tool on this host: the fork's ONE answer for git, node and the platform-default root
   (FH-ONE-HOST-TOOL-RESOLVER, task one-tool-resolver-per-host).
@@ -82,7 +82,7 @@ and an eager load would pull every module here (yaml, git, redaction) into each 
 first read.
 """
 
-from agent_runtime.vocabulary.lazy_door import lazy_door
+from agent_runtime.vocabulary.lazy_doors import lazy_door
 
 __layer__ = "models"  # holds no code and imports nothing at load; each name's own module carries its layer
 
@@ -231,7 +231,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "journal_cursor": "agent_runtime.vocabulary.journal_cursor",
     "KANBAN_CLAIM_TTL_SECONDS": "agent_runtime.vocabulary.process_env_defaults",
     "Kind": "agent_runtime.vocabulary.address",
-    "lazy_door": "agent_runtime.vocabulary.lazy_door",
+    "lazy_door": "agent_runtime.vocabulary.lazy_doors",
     "list_flag_or_absent": "agent_runtime.vocabulary.flag_binding",
     "list_flag_or_empty": "agent_runtime.vocabulary.flag_binding",
     "list_envelope": "agent_runtime.vocabulary.stage42_envelopes",

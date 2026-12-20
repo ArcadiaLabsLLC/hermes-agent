@@ -55,6 +55,18 @@ UPSTREAM_WIRE_UNBRIEFED_MARK = "upstream_wire_unbriefed"
 #: Pins ``make_restart_runner``'s ``_cron_drain_timeout`` to 0.01 s for a shutdown test
 #: whose API work shares the 30 s cron drain floor (FH-FOOTPRINT-FORK-TEST-HUNKS-OUT).
 SHUTDOWN_CRON_DRAIN_PINNED_MARK = "shutdown_cron_drain_pinned"
+#: ``hermes_cli.gateway.resolve_managed_python`` answers whatever ``get_python_path`` answers, so an
+#: upstream test that steers the launcher interpreter through ``get_python_path`` steers the fork's too.
+MANAGED_PYTHON_FOLLOWS_GET_PYTHON_PATH_MARK = "managed_python_follows_get_python_path"
+#: With no ``python`` on PATH (a box with only ``python3``), PATH gains the test interpreter under
+#: that name, as setup-python / an activated venv gives a replayed CI step that calls ``python``.
+TEST_PYTHON_ON_PATH_MARK = "test_python_on_path"
+#: The root conftest's ``GIT_OPTIONAL_LOCKS=0`` is lifted for a test whose own tmp repo needs git's
+#: opportunistic ``index.lock`` (a ``git status`` that takes it is the test's premise).
+GIT_OPTIONAL_LOCKS_ON_MARK = "git_optional_locks_on"
+#: Upstream's e2e history helper's ``identity`` (the message as the model sees it) also reads an
+#: assistant row's ``api_content`` sidecar, which the fork writes for a person-stopped turn (c1500e565b).
+ASSISTANT_API_CONTENT_IDENTITY_MARK = "assistant_api_content_identity"
 #: Upstream's own mark (read by ``tests/conftest.py``'s live-system guard, used by
 #: upstream tests); nobody registers it -- see tests/test_id_markers_downstream.py.
 SPAWNS_GATEWAY_LOOKALIKE_MARK = "spawns_gateway_lookalike"
@@ -153,6 +165,10 @@ _STORE_PNPM_ON_PATH = getattr(pytest.mark, STORE_PNPM_ON_PATH_MARK)
 _FORK_FILES_TRAVEL = getattr(pytest.mark, FORK_FILES_TRAVEL_MARK)
 _UPSTREAM_WIRE_UNBRIEFED = getattr(pytest.mark, UPSTREAM_WIRE_UNBRIEFED_MARK)
 _CRON_DRAIN_PINNED = getattr(pytest.mark, SHUTDOWN_CRON_DRAIN_PINNED_MARK)
+_MANAGED_PYTHON_FOLLOWS = getattr(pytest.mark, MANAGED_PYTHON_FOLLOWS_GET_PYTHON_PATH_MARK)
+_TEST_PYTHON_ON_PATH = getattr(pytest.mark, TEST_PYTHON_ON_PATH_MARK)
+_GIT_OPTIONAL_LOCKS_ON = getattr(pytest.mark, GIT_OPTIONAL_LOCKS_ON_MARK)
+_ASSISTANT_API_CONTENT_IDENTITY = getattr(pytest.mark, ASSISTANT_API_CONTENT_IDENTITY_MARK)
 _COLD_PLUGIN_DISCOVERY = getattr(pytest.mark, COLD_PLUGIN_DISCOVERY_MARK)
 _PLATFORM_HOME_TMP = getattr(pytest.mark, PLATFORM_HOME_IS_TMP_PATH_MARK)
 
@@ -219,6 +235,15 @@ _NEEDS_TMUX = pytest.mark.skipif(
 _NEEDS_NODE = pytest.mark.skipif(
     shutil.which("node") is None,
     reason="REQUIRES node: drives Node.js (`node`/`npm`), which is not on PATH; runs once it is",
+)
+
+#: ``node`` outside ``~/.hermes``: upstream's source-driver fixture drops every ``.hermes`` PATH entry
+#: before ``shutil.which("node")`` (it links Node into its store and hashes the tree), so the managed
+#: Node the fork puts on PATH under ``~/.hermes/tools`` does not count (lane w1220l-hmreds, 2026-12-20).
+_NEEDS_NODE_OUTSIDE_HERMES = pytest.mark.skipif(
+    shutil.which("node", path=os.pathsep.join(
+        p for p in os.get_exec_path() if ".hermes" not in Path(p).parts)) is None,
+    reason="REQUIRES node outside ~/.hermes: the fixture ignores .hermes PATH entries; runs once one is on PATH",
 )
 
 #: ``node`` AND ``pnpm``: upstream's source-launch and web-build tests prepare a real workspace

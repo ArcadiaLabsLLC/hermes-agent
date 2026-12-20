@@ -27,7 +27,7 @@ A0's install is not reproducible on a fresh machine.
    `skills_remove` in the override loop that runs for every persona, over the
    dataclass default `[]`. Config skills DO reach the catalog record. Pinned by
    `tests/hermes_cli/test_agent_list_skill_sources.py::test_a_config_only_persona_reports_the_catalog_and_no_difference`
-   — run here, 4 passed, 8.3 s.
+   — run here, 4 passed, 8.3 s; the test was deleted in `dc3605e173` with the config.yaml skills tier.
 2. **The store-wins merge is a RULING, not an oversight.** S0a A6c settled it and
    wrote the reasoning into `config.persona_skill_sources`' docstring: skills have
    a store-writing verb with its own supersede clock (`persona set-skills` →

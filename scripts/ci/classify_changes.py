@@ -457,6 +457,7 @@ _UPDATE_DEPENDENCIES = (
     "hermes_cli/observability/shared_metrics_update.py",
     "hermes_cli/main_install_repair.py",
     "hermes_cli/fork_install/interpreter_abi.py",  # venv_sync re-enters a generation built for another Python
+    "agent_runtime/messaging/__init__.py",  # fork seam in update_cmd_windows (RT-EXPLICIT-PROFILE-ARGS-SEAM)
     "hermes_logging.py",
     "hermes_platform/host/__init__.py",
     "hermes_platform/host/facts.py",

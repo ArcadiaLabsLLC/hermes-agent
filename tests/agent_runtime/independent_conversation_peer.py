@@ -130,6 +130,7 @@ class IndependentConversationPeer:
 def independent_conversation_peer(monkeypatch):
     from hermes_constants import get_hermes_home
     from hermes_cli.profiles import get_profile_dir
+    from hermes_cli.harness_parts.parser import build_parser
     from hermes_cli.harness_parts.serve import serve_loop
 
     monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
@@ -151,7 +152,9 @@ def independent_conversation_peer(monkeypatch):
     peer = IndependentConversationPeer()
     result = {}
     def run():
-        result["code"] = serve_loop(peer.reader, peer.writer, socket_lane=True)
+        result["code"] = serve_loop(peer.reader, peer.writer, socket_lane=True,
+                                    # The harness tree the serve trampoline hands its serve (c80c6516fa).
+                                    harness_parser=build_parser)
     runtime_thread = threading.Thread(target=run, daemon=True)
     runtime_thread.start()
     try:

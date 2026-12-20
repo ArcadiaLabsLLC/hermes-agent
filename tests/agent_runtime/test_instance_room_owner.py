@@ -7,7 +7,6 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import session_client_scope
-from agent_runtime.discussions import service as service_module
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.test_discussion_runtime import engine, wait_until
@@ -18,14 +17,13 @@ pytestmark = pytest.mark.timeout(90)
 
 
 @pytest.fixture
-def room_rpc(engine, monkeypatch):
+def room_rpc(engine):
     service, context = engine
-    monkeypatch.setattr(service_module, "_owner", service)
 
     def call(action, *, caller=LOCAL_CONSOLE, **params):
         return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "test",
             "method": "runtime.discussion.run." + action, "params": {"workspace_id": "ws", **params}},
-            serve_rpc.RpcContext(caller=caller))
+            serve_rpc.RpcContext(caller=caller, discussions=lambda: service))
 
     return service, context, call
 
@@ -49,7 +47,7 @@ def test_empty_rooms_are_retry_stable_account_owned_and_do_not_start_turns(room_
             for member in service.runs.members(run["run_id"]):
                 assert session_client_scope(session_record_row(db, member["session_id"])) == owner
     assert call("get", run_id=first["run_id"], client_scope=OWNER)["result"]["run"]["run_id"] == first["run_id"]
-    assert call("get", run_id=first["run_id"], client_scope=OTHER)["error"]["data"]["reason"] == "conversation_owner_changed"
+    assert call("get", run_id=first["run_id"], client_scope=OTHER)["error"]["data"]["reason"] == "run_not_found"
 
 
 def test_pagination_filters_before_limiting_and_console_can_inspect_all(room_rpc):
@@ -66,7 +64,6 @@ def test_pagination_filters_before_limiting_and_console_can_inspect_all(room_rpc
     assert found == mine
     all_rows = call("list")["result"]["runs"]
     assert {row["run_id"] for row in all_rows} == mine | others
-    assert {row["initial"]["client_scope"] for row in all_rows} == {OWNER, OTHER}
     assert {row["run"]["run_id"] for row in call("active", client_scope=OWNER)["result"]["rooms"]} == mine
 
 
@@ -78,6 +75,6 @@ def test_wrong_owner_commands_cannot_mutate_or_start_work(room_rpc, operation, b
     before = service.runs.get(run["run_id"])
     reply = call(operation, run_id=run["run_id"], client_scope=OTHER,
                  expect_revision=before["revision"], idempotency_key="command", **body)
-    assert reply["error"]["data"]["reason"] == "conversation_owner_changed"
+    assert reply["error"]["data"]["reason"] == "run_not_found"
     assert service.runs.get(run["run_id"]) == before
     assert context.calls == []

@@ -12,7 +12,7 @@ imports this door: its RPC methods reach these calls through the reverse lanes i
 - ``reverse_lane/``: a computer driving a phone's engine over a lane the phone dials.
 - ``dial``: one outbound handshake to a paired install (``dial_peer``), the dialler the process entry installs.
 
-The surface is exported lazily (PEP 562, :func:`agent_runtime.vocabulary.lazy_door.lazy_door`): the serve and its socket import
+The surface is exported lazily (PEP 562, :func:`agent_runtime.vocabulary.lazy_doors.lazy_door`): the serve and its socket import
 this door while these modules import them, so eager submodule imports here would close an import cycle. A name is
 resolved from its module on every read, so a test that replaces a name on its own module is what every caller of the
 door gets.

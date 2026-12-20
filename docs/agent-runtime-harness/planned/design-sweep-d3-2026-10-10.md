@@ -263,7 +263,7 @@ question on publishing sanitized shapes).
 
 **Decision and why.** The refusal is fixed (`a40612b68c`, `5c02a698ae`) and
 `tests/agent_runtime/test_persona_records.py::test_a_profile_config_carrying_the_key_keeps_the_producer_serving`
-pins ONE key on ONE hand-written config. The gap is the class: a config-reading change is
+(deleted in `14392e181e` with the legacy toolsets key) pinned ONE key on ONE hand-written config. The gap is the class: a config-reading change is
 never run against a root shaped like the operator's. Census of the operator's live root
 (key paths only, 2026-10-10): ten profiles, 148–705 keys each, 0–5 personas; four shapes —
 the bundled minimum (`base`: 148 keys, 5 personas), the full operator persona home

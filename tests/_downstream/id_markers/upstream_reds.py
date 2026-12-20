@@ -43,15 +43,9 @@ QUALIFIED = "CPython 3.14.7 / SQLite 3.53.1 (2026-10-22)"
 
 _up_red = functools.partial(_up_red_unqualified, qualified=QUALIFIED)
 
-_EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
-    # Every host: the test stubs ``subprocess.run`` but upstream ``ea665a911d`` moved
-    # ``checkout_contains`` onto ``update_custody.run_git``, so the stub never answers and the
-    # probe fails closed. Code and test are byte-identical to upstream/main 9e01b44dd2. The file
-    # is also an `unused` skip-list row (ADR 0015); this row keeps a named run honest.
-    "tests/hermes_cli/test_update_fleet_checkout_build_stamp.py::test_git_checkout_still_walks_ancestry": (
-        _up_red("test stubs subprocess.run after the custody move to update_custody.run_git"),
-    ),
-}
+# Every host: empty since upstream 89538dc51d (#163660, taken with v1.0.7) retargeted
+# test_update_fleet_checkout_build_stamp.py's stubs; its strict xfail row XPASSed and went.
+_EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {}
 
 # v0.23.6 (a6d60eda2aa), Windows CPython 3.14.7, 2026-12-14. See
 # docs/agent-runtime-harness/upstream-prs/hosted-cwd-windows.md.

@@ -21,6 +21,7 @@ from tests._downstream.id_markers.reasons import (
     _NEEDS_GIT_2_44,
     _NEEDS_GIT_ISO_STRICT_UTC_Z,
     _NEEDS_NODE,
+    _NEEDS_NODE_OUTSIDE_HERMES,
     _NEEDS_NODE_AND_PNPM,
     _NEEDS_RIPGREP,
     _NEEDS_TMUX,
@@ -81,7 +82,7 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/scripts/test_source_build_env.py::"
     "test_posix_build_children_stamp_old_and_new_without_changing_parent[node]": (_NEEDS_NODE,),
     "tests/scripts/test_source_driver.py::"
-    "test_pm_observer_accepts_ready_fixture_and_leaves_failed_fixture_untouched": (_NEEDS_NODE,),
+    "test_pm_observer_accepts_ready_fixture_and_leaves_failed_fixture_untouched": (_NEEDS_NODE_OUTSIDE_HERMES,),
     # Node (and pnpm) for upstream's photon sidecar, source-launch, web-build and desktop-reuse tests
     # (FH-LINUX-BOX-NO-NODE-UPSTREAM-REDS): red at setup or on spawn on a box without them; the
     # tests of the same files that need neither keep running.
