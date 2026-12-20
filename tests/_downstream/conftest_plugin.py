@@ -41,6 +41,13 @@ from tests._downstream.fork_files_travel import (  # id-marked fixture + hook re
     _fork_files_travel,
     pytest_configure_fork_files_travel,
 )
+from tests._downstream.upstream_test_steers import (  # id-marked fixtures + hook re-export
+    _assistant_api_content_identity,
+    _git_optional_locks_on,
+    _managed_python_follows_get_python_path,
+    _test_python_on_path,
+    pytest_configure_upstream_test_steers,
+)
 from tests._downstream.store_pnpm_on_path import (  # id-marked fixture + hook re-export
     _store_pnpm_on_path,
     pytest_configure_store_pnpm_on_path,

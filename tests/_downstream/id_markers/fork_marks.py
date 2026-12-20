@@ -30,6 +30,10 @@ from tests._downstream.id_markers.reasons import (
     _FORK_LIVE_GUARD_ENSURE,
     _FORK_LIVE_SYSTEM_GUARD,
     _FORK_MANAGED_PYTHON,
+    _MANAGED_PYTHON_FOLLOWS,
+    _TEST_PYTHON_ON_PATH,
+    _GIT_OPTIONAL_LOCKS_ON,
+    _ASSISTANT_API_CONTENT_IDENTITY,
     _fork_replaces,
     _FORK_SPAWN_DETACHED,
     _FORK_SYSTEM_PATH,
@@ -113,6 +117,12 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/approval/test_approval_quoted_words.py::"
     "test_corpus_head_equals_base_except_quoted_command_and_option_words": (pytest.mark.timeout(120),),
     "tests/approval/test_guard_invariants.py": (pytest.mark.timeout(210),),
+    # Upstream's hub check parses every product module for its imports (ast.walk over ~5,800 files,
+    # ~1,565 of them the fork's agent_runtime): 30.0 s green alone at load 29, 2026-12-20, so the fork's
+    # --timeout=30 killed the file; the 180 s cap covers a loaded box (parallel runner, other lanes).
+    "tests/ci/test_update_ci_routing.py::test_shared_hubs_are_real_hubs_still_on_the_update_path": (
+        pytest.mark.timeout(180),
+    ),
     # MCF-66: these classes exercise the real ~/.claude/.credentials.json
     # reader/writer; each redirects Path.home() at its tmp_path (enforced by
     # tests/test_claude_code_credentials_file_gate.py, which reads this table).
@@ -364,20 +374,14 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         )
     },
     # v0.23.6's Store-update launcher repair steers the interpreter through gateway.get_python_path;
-    # the fork's resolve_managed_python renders the launcher instead (test_an_unstattable_... passes).
-    **{
-        f"tests/hermes_cli/test_gateway_windows_dead_launcher.py::{test}": (
-            pytest.mark.xfail(reason=_FORK_MANAGED_PYTHON, strict=True),
-        )
-        for test in (
-            "test_ensure_rerenders_the_task_launcher_before_running_it",
-            "test_ensure_rerenders_the_startup_entry_launcher",
-            "test_an_unreadable_cmd_helper_blocks_neither_discovery_nor_the_vbs",
-            "test_a_named_profile_client_renders_the_root_launcher_for_the_root",
-            "test_the_repair_keeps_the_installed_home_spelling",
-            "test_a_live_or_foreign_launcher_is_left_alone",
-        )
-    },
+    # the fork renders launchers through resolve_managed_python, which the mark points at that steer.
+    # Without it every test of the file rendered the shared test venv's answer: none, where that venv
+    # does not install the checkout (2 errors, 12 xfails for that reason, 2026-12-20).
+    "tests/hermes_cli/test_gateway_windows_dead_launcher.py": (_MANAGED_PYTHON_FOLLOWS,),
+    # Upstream's replay of the commit-claim staging steps hands them os.environ's PATH, and the steps
+    # call `python`: 127 on a box whose only system interpreter is python3 (8 reds, 2026-12-20).
+    "tests/ci/test_commit_claim_trust_boundary.py::"
+    "test_claim_staging_runs_the_controller_recorder_on_the_built_artifacts": (_TEST_PYTHON_ON_PATH,),
     # v0.23.6 reads least_used's per-login request_count back from auth.json; the fork keeps the
     # counts in the rotation-cursor sidecar and writes no auth.json row per pick (MCF-16).
     "tests/hermes_cli/test_external_process_provider_seam.py::"
@@ -454,6 +458,21 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     # v0.23.1's holder scan finds a sleeper the test spawned with its cwd in tmp_path's release
     # dir; tests/hermes_cli's _no_live_process_table empties psutil.process_iter, so it found none.
     "tests/hermes_cli/test_desktop_release_holders.py": (_REAL_PROCESS_TABLE,),
+    # The fork closes a turn the person stopped with a hidden assistant row whose api_content sidecar is
+    # what the model is sent (c1500e565b); upstream's history helper reads api_content for user rows only.
+    "tests/e2e/core/history/test_transcript_ledger.py::test_transcript_ledger[interrupt]": (
+        _ASSISTANT_API_CONTENT_IDENTITY,
+    ),
+    # Upstream's lock sweep must see the dashed git the test runs (3f29cc2c2b); the empty
+    # psutil.process_iter hid it, so the sweep took the live writer's lock.
+    "tests/hermes_cli/test_gitlock.py::test_graph_refresh_clears_object_store_debris_and_leaves_the_index_lock": (
+        _REAL_PROCESS_TABLE,
+    ),
+    # Its premise is a real `git status` holding index.lock in the test's repo (a81d3408bc); the root
+    # conftest's GIT_OPTIONAL_LOCKS=0 (078fa50bff) stops git taking it.
+    "tests/hermes_cli/test_gitlock.py::test_a_killed_gits_index_lock_goes_at_once_and_a_live_ones_stays": (
+        _GIT_OPTIONAL_LOCKS_ON,
+    ),
     # The same fork arm refuses the host start first, with its own message, so upstream's
     # "REAL hermes gateway runtime" match fails off Windows too (seen red on Linux main, lane
     # w1101h-h); on win32 the v0.22.4 upstream-red row already xfails it.
@@ -780,6 +799,7 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         "tests/pm/test_startup_recovery.py", "tests/scripts/test_bundle_native.py",
         "tests/scripts/test_pm_runtime_bundle.py", "tests/scripts/test_tool_store_pins.py",
         "tests/pm/test_cold_runtime_e2e.py::test_cold_cli_builds_own_runtime_discovers_plugins_and_repairs_app",
+        "tests/scripts/test_source_driver.py",
     )},
     # v0.23.6's explicit-pick test (410176be97) expects a plugin key named like a built-in toolset
     # (``delegation``) to ride a pick that covers it; the fork keeps a built-in toolset built-in

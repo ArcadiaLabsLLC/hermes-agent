@@ -135,12 +135,14 @@ path), plus the fork's `requirements-fork-dev.txt`. `--extra telegram` is the fo
 and the fork's `validated-suite` gate, which syncs it too, fails them instead
 (`tests/agent_runtime/messaging/_telegram_extra.py`, RT-MESSAGING-TESTS-NEED-THE-MESSAGING-EXTRA). A venv built
 before 2026-11-14 takes it additively, without a re-sync:
-`uv pip install --python <venv python> "python-telegram-bot[webhooks]==22.8"` (the lock's pin):
+`uv pip install --python <venv python> "python-telegram-bot[webhooks]==22.8"` (the lock's pin).
+`--extra keychain` (keyring, upstream's CI test extra since 7abb9cc0fa) is what `tests/agent/test_vault_key_storage.py`
+imports; a venv built without it takes it the same way: `uv pip install --python <venv python> keyring==25.7.0`:
 
 ```bash
 UV_PROJECT_ENVIRONMENT=X:/Eternia/.venvs/hermes-test-314 uv sync --locked --python 3.14 \
   --no-install-project --extra all --group dev --group test --extra anthropic \
-  --extra mistral --extra fal --extra modal --extra parallel-web --extra telegram
+  --extra mistral --extra fal --extra modal --extra parallel-web --extra telegram --extra keychain
 uv pip install --python X:/Eternia/.venvs/hermes-test-314/Scripts/python.exe -r requirements-fork-dev.txt
 ```
 
@@ -156,7 +158,7 @@ interpreter is `bin/python`), and
 ```bash
 UV_PROJECT_ENVIRONMENT=~/.venvs/hermes-test-314 uv sync --locked --python 3.14 \
   --no-install-project --extra all --group dev --group test --extra anthropic \
-  --extra mistral --extra fal --extra modal --extra parallel-web --extra telegram
+  --extra mistral --extra fal --extra modal --extra parallel-web --extra telegram --extra keychain
 uv pip install --python ~/.venvs/hermes-test-314/bin/python -r requirements-fork-dev.txt
 ln -sfn ~/.venvs/hermes-test-314 ~/.venvs/hermes-test
 ```
