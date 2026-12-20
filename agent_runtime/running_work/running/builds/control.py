@@ -37,11 +37,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.running_work.running.vocabulary import BUILD_REGISTRY_DIRNAME
 from agent_runtime.vocabulary import same_process
 
 from agent_runtime.running_work.running.builds.vocabulary import (
     IN_FLIGHT_STATUSES,
-    BUILD_REGISTRY_DIRNAME,
     CONTROL_ALLOWED,
     CONTROL_REASON_ARGV_UNKNOWN,
     CONTROL_REASON_OWNER_NOT_HERE,

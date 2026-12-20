@@ -26,6 +26,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
+from agent_runtime.running_work.running.vocabulary import BUILD_REGISTRY_DIRNAME
 from agent_runtime.running_work.running.builds import history as build_history
 from agent_runtime.running_work.running.builds import registry as build_registry
 from agent_runtime.running_work.running.builds.flutter_argv import COMMAND_OTHER, recognize_command
@@ -34,7 +35,6 @@ from agent_runtime.running_work.running.builds.recognizer_flutter import Flutter
 from agent_runtime.running_work.running.builds.unknowns import UNKNOWN_WRITER_UNIDENTIFIED
 from agent_runtime.running_work.running.builds.vocabulary import (
     ANNOUNCED_SUB_REASONS,
-    BUILD_REGISTRY_DIRNAME,
     BUILD_STAGES,
     CONTROL_ALLOWED,
     CONTROL_REASON_ARGV_UNKNOWN,

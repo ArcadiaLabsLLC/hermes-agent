@@ -429,7 +429,7 @@ def _folded_mcp_jobs(head: Path, now: float) -> set[tuple[str, str]]:
 
     try:
         from agent_runtime.running_work.running.builds.registry import mcp_job_keys
-        from agent_runtime.running_work.running.builds.vocabulary import BUILD_REGISTRY_DIRNAME
+        from agent_runtime.running_work.running.vocabulary import BUILD_REGISTRY_DIRNAME
 
         return mcp_job_keys(head / BUILD_REGISTRY_DIRNAME, now=now)
     except Exception:  # an unreadable registry folds nothing; the build lane says why

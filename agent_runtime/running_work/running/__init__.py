@@ -16,6 +16,8 @@
 - ``lanes_messaging.py``: the ``messaging_turn`` lane, a platform message from queueing until its turn settles.
 - ``lanes_process.py``: the lanes whose liveness is a process this runtime owns.
 - ``lanes_schedule.py``: the ``scheduled_turn`` lane, a scheduler fire from queueing until its turn settles.
+- ``sweep.py``: the serve's build tick: fails stalled builds, ends finished ones, writes history, clears old
+  records (it reads the terminal and build lanes, so it sits above ``builds/``).
 - ``ownership.py``: who owns what (the head home, the store paths, PID identity, the session owner).
 - ``peek.py``: a bounded read-only look at what one piece of running work is doing, by kind.
 - ``process_presence.py``: a terminal background process publishes its own start and end on the stream lane.
