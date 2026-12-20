@@ -10,7 +10,7 @@ import base64
 
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentReason, CharacterAssignmentRefused
 from agent_runtime.agents.characters.character_assignment_service import _character_subject, write_character_assignment
-from agent_runtime.devices import handle_for_bytes
+from agent_runtime.chat_media import handle_for_bytes
 from agent_runtime.agents.profiles.profile_avatar import AVATAR_UPLOAD_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, portrait_png, agent_portrait_asset_path
 
 __layer__ = "stores"

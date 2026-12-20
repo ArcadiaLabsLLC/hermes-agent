@@ -83,7 +83,7 @@ def _without_volatile(envelope: dict) -> dict:
 
 
 def test_gateway_id_answers_the_verbs_own_envelope(root, capsys):
-    from agent_runtime.devices.gateway_identity import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
 
     ensure_install_identity(root)
     reply = _rpc("runtime.gateway.id")

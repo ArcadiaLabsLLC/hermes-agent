@@ -50,7 +50,7 @@ def phone_account(source: Callable[[], str | None] | None) -> str | None:
 
 
 def clean_name(value: Any) -> str:
-    """Printable, single-line, bounded — the rule ``gateway_identity`` states.
+    """Printable, single-line, bounded — the rule ``install_roots.install_identity`` states.
 
     Not imported from there: that one is capped for a GREETING FRAME's budget
     and this one names a row in a device list. The rule happens to be the same

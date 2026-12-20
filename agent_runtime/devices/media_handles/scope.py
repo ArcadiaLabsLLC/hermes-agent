@@ -8,10 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
-from agent_runtime.install_roots import roots
-
-from .artifacts import MediaArtifact, MediaRefusal, MediaScope, RemoteMediaArtifact
-from .grammar import (
+from agent_runtime.chat_media import (
     HANDLE_RE,
     MAX_FETCH_BYTES,
     REASON_ARTIFACT_TOO_LARGE,
@@ -19,10 +16,16 @@ from .grammar import (
     REASON_CONVERSATION_OWNER_CHANGED,
     REASON_HANDLE_INVALID,
     REASON_UNKNOWN_HANDLE,
+    MediaArtifact,
+    MediaRefusal,
+    MediaScope,
+    RemoteMediaArtifact,
+    artifact_for,
     handle_for_bytes,
 )
+from agent_runtime.install_roots import roots
+
 from .log_scan import declarations_in_log
-from .mint import artifact_for
 from .remote import MAX_REMOTE_ARTIFACTS, remote_artifacts_from_completions, remote_media_completions
 
 __layer__ = "stores"

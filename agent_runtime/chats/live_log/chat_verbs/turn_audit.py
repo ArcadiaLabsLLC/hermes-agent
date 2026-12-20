@@ -9,7 +9,7 @@ branches it created or removed, its commits, and its model and tokens.
 
 ``namespace`` names the store that answered by KIND and id — the account namespace (``acct-…``), an
 account sandbox, a profile namespace, or ``base`` — plus the store root, that store's install id
-(one namespace's data root, re-minted by a reseed: ``gateway_identity.read_install_identity``) and
+(one namespace's data root, re-minted by a reseed: ``install_identity.read_install_identity``) and
 this PC's machine id (``machine_identity.read_machine_id``), so "which namespace" and "which
 machine" never mean two things. Each turn carries the ``address`` its journal record was stamped
 with (``mission_chat_turns.journal._turn_stamps``); absent stays absent. Strictly read-only:
@@ -193,7 +193,7 @@ def audit_namespace() -> dict[str, Any]:
     PC's machine id (``None`` when hermes has never minted one — this read never mints)."""
 
     from agent_runtime.install_roots import roots
-    from agent_runtime.devices import read_install_identity
+    from agent_runtime.install_roots import read_install_identity
     from agent_runtime.install_roots import read_machine_id
     from agent_runtime.install_roots import namespace_kind, namespace_stamp
 

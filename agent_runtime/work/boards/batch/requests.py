@@ -82,7 +82,7 @@ def batch_request(operation: str, params: Mapping[str, Any], authority: Any, *, 
     What ``runtime.batch.<operation>`` answers: the serve method checks nothing more, calls this and shapes a
     :class:`WorkRefused` into its error."""
 
-    from agent_runtime.devices import read_install_identity
+    from agent_runtime.install_roots import read_install_identity
     from agent_runtime.install_roots import store_root
     from agent_runtime.work.boards.model import WorkScope, text
     from agent_runtime.work.boards.service import git_shipped, workspace_ids

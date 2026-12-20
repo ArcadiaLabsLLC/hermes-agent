@@ -2775,7 +2775,7 @@
     },
     {
       "id": "p4-scope-prefers-the-peer-over-this-disk",
-      "path": "agent_runtime/devices/media_handles/artifacts.py",
+      "path": "agent_runtime/chat_media/artifacts.py",
       "symbol": "MediaScope.get",
       "operator": "invert-resolution-order",
       "find": "        local = self.artifacts.get(handle)\n        if local is not None:\n            return local\n        resource = next((item for item in self.resources.values() if item.handle == handle), None)\n        return resource or self.remote.get(handle)\n",

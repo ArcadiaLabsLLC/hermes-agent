@@ -19,7 +19,7 @@ from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona
 
 
 def _rpc(method, **params):
-    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
     from agent_runtime.install_roots import roots
 
     assert ensure_install_identity(roots.store_root()).install_id

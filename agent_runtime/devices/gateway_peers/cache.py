@@ -15,7 +15,7 @@ import threading as _threading
 from pathlib import Path
 from typing import Any
 
-from ..gateway_identity import clean_display_name
+from agent_runtime.install_roots import clean_display_name
 from ..serve_gateway_auth import store_lock
 from agent_runtime.vocabulary import iso_stamp as _iso
 from agent_runtime.store import read_json_object as _read_json

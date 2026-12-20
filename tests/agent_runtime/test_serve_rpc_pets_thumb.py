@@ -20,7 +20,7 @@ import pytest
 pytest.importorskip("PIL")
 
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.devices.media_handles.grammar import handle_for_bytes
+from agent_runtime.chat_media.grammar import handle_for_bytes
 from agent_runtime.serve import handle_request, manifest, method_tier
 from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext
 

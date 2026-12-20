@@ -111,7 +111,7 @@ def _caller_may_write_context_files(context: RpcContext | None) -> bool:
 def _index_row(artifact: Any, may_write: bool) -> dict[str, Any]:
     """One index row with ``writable`` STATED (false on images, diffs, the skills snapshot, remote rows)."""
 
-    from agent_runtime.devices import MediaArtifact
+    from agent_runtime.chat_media import MediaArtifact
 
     row = artifact.describe()
     row["writable"] = may_write and isinstance(artifact, MediaArtifact) and artifact.fetchable and artifact.writable
@@ -174,7 +174,8 @@ def _runtime_media_index(
 
 
 def _index_answer(rid, params, context):
-    from agent_runtime.devices import MAX_FETCH_BYTES, build_media_scope
+    from agent_runtime.chat_media import MAX_FETCH_BYTES
+    from agent_runtime.devices import build_media_scope
 
     try:
         correlation_id = _correlation_id_param(params)
@@ -296,7 +297,7 @@ def _runtime_media_get(
     the peer edge.
 
     **The proxy arm (Stage P4, ruling R-P3).** A handle that resolves to a
-    :class:`~agent_runtime.devices.media_handles.artifacts.RemoteMediaArtifact` — an artifact a
+    :class:`~agent_runtime.chat_media.artifacts.RemoteMediaArtifact` — an artifact a
     paired install minted for a cross-install reply forged into this install's
     chat — is fetched through ``agent_runtime.devices.media_proxy``: one dial, the bytes
     verified against the handle, cached by content address, served in a reply
@@ -330,7 +331,8 @@ def _runtime_media_get(
 
 
 def _get_answer(rid, params, reader, context):
-    from agent_runtime.devices import MediaRefusal, REASON_HANDLE_INVALID, RemoteMediaArtifact, read_artifact_bytes, resolve_media_handle
+    from agent_runtime.chat_media import MediaRefusal, REASON_HANDLE_INVALID, RemoteMediaArtifact
+    from agent_runtime.devices import read_artifact_bytes, resolve_media_handle
 
     try:
         correlation_id = _correlation_id_param(params)
@@ -392,7 +394,8 @@ def _runtime_media_context_file_write(
 
 def _context_file_write_answer(rid, params, context):
     from agent_runtime.agents import agent_file_handles
-    from agent_runtime.devices import HANDLE_RE, REASON_HANDLE_INVALID, ContextFileRefusal, save_context_file
+    from agent_runtime.chat_media import HANDLE_RE, REASON_HANDLE_INVALID
+    from agent_runtime.devices import ContextFileRefusal, save_context_file
 
     try:
         correlation_id = _correlation_id_param(params)
@@ -449,7 +452,7 @@ def _media_get_frame(
     artifact from a local one" would quietly stop being true.
     """
 
-    from agent_runtime.devices import MediaRefusal
+    from agent_runtime.chat_media import MediaRefusal
 
     if isinstance(data, MediaRefusal):
         return media_refused(rid, "runtime.media.get", data)
@@ -481,7 +484,7 @@ def media_refused(rid: Any, verb: str, refusal: Any) -> dict:
     other reason is ``<verb> refused: <reason>`` with the refusal's own data.
     """
 
-    from agent_runtime.devices import REASON_CONVERSATION_OWNER_CHANGED, REASON_HANDLE_INVALID
+    from agent_runtime.chat_media import REASON_CONVERSATION_OWNER_CHANGED, REASON_HANDLE_INVALID
 
     if refusal.reason == REASON_CONVERSATION_OWNER_CHANGED:
         return err(rid, ERR_CONFLICT, "This picture belongs to another account's conversation.",

@@ -44,7 +44,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
 from agent_runtime.devices.hello_address import hello_fields, install_address
 from agent_runtime.peer_calls.pair_call import dialer as dialer_module
@@ -455,7 +455,7 @@ def test_an_access_change_before_any_lane_builds_no_admitter(pair):
 
 
 def test_a_computers_eternia_uses_the_phones_engine_on_a_lane_of_the_call_the_phone_opened(phone, tmp_path):
-    from agent_runtime.devices.gateway_identity import ensure_install_identity as identity
+    from agent_runtime.install_roots import ensure_install_identity as identity
 
     computer = _Engine(tmp_path / "computer-root", "computer")
     try:

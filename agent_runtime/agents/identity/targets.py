@@ -30,7 +30,7 @@ __all__ = ["ExactInstances", "TargetRefused", "install_id", "resolve_agent_targe
 
 def install_id() -> str:
     """Read the identity without creating one or redirecting a missing binding."""
-    from agent_runtime.devices import read_install_identity
+    from agent_runtime.install_roots import read_install_identity
 
     return read_install_identity(roots.store_root()).install_id or ""
 

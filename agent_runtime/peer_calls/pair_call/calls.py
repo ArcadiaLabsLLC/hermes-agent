@@ -93,7 +93,7 @@ class LaneBinding:
 
 
 def own_endpoint(store_root: Path | str) -> Endpoint:
-    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
 
     machine = install_address().get("machine_id") or ""
     return Endpoint(str(machine), own_namespace(), ensure_install_identity(store_root).install_id)

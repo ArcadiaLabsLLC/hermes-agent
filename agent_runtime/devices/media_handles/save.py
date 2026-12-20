@@ -6,7 +6,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Sequence
 
-from .grammar import MAX_FETCH_BYTES, REASON_ARTIFACT_TOO_LARGE, REASON_UNKNOWN_HANDLE, handle_for_bytes
+from agent_runtime.chat_media import (
+    MAX_FETCH_BYTES,
+    REASON_ARTIFACT_TOO_LARGE,
+    REASON_UNKNOWN_HANDLE,
+    handle_for_bytes,
+)
 from .scope import _fold_agent_files
 
 __layer__ = "stores"

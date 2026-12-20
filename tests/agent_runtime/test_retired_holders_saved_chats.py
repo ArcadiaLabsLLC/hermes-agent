@@ -106,7 +106,7 @@ def _directory_row(chat: str) -> dict | None:
     from agent_runtime.serve import serve_rpc
     from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import LOCAL_CONSOLE
-    from agent_runtime.devices.gateway_identity import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
 
     install = ensure_install_identity(roots.store_root()).install_id
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "dir", "method": "runtime.operator.conversation.list",

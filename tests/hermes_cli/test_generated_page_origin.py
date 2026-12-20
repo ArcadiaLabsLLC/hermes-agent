@@ -7,7 +7,7 @@ import pytest
 
 from agent_runtime.chat_turn import mission_chat_turn_record, operator_origin, transition_mission_chat_turn
 from agent_runtime.chats import persona_chat_session_messages
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message, chat_turn_root

@@ -9,7 +9,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir
 from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.upstream_doors import session_db_execute_write
 from agent_runtime.chats import default_persona_session_db
 from tests.agent_runtime.test_instance_conversation_owner import chat_head

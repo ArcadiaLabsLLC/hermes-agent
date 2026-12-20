@@ -13,6 +13,8 @@ from pathlib import Path
 from types import NoneType, UnionType
 from typing import Any, Union, get_args, get_origin, get_type_hints
 
+from agent_runtime.vocabulary.file_locks import HarnessLockUnavailable
+
 __layer__ = "models"
 
 
@@ -437,6 +439,39 @@ def write_text_atomic(path: Path, text: str) -> None:
         except OSError:
             pass
         raise
+
+
+def read_raw_text(path: Path) -> str | None:
+    """The file's text, ``None`` when it is absent or holds only whitespace."""
+
+    if not path.is_file():
+        return None
+    value = path.read_bytes().decode("utf-8", errors="replace").strip()
+    return value or None
+
+
+#: The store-failure word for each failure kind, most specific first; anything else is ``unwritable``.
+_OS_ERROR_REASONS: tuple[tuple[type[BaseException], str], ...] = (
+    (HarnessLockUnavailable, "unwritable"),
+    (PermissionError, "permission_denied"),
+    (FileNotFoundError, "root_missing"),
+    (NotADirectoryError, "root_not_a_directory"),
+)
+
+
+def os_error_reason(exc: OSError | HarnessLockUnavailable) -> str:
+    """The store-failure vocabulary, one word per condition.
+
+    :class:`~agent_runtime.vocabulary.HarnessLockUnavailable` is in the signature
+    since R-D27 and answers ``unwritable``, which is the same answer it fell
+    into by accident when :func:`store_lock` still swallowed it. Deliberate now
+    and named here rather than at seven call sites: the caller could not perform
+    its write, and ``unwritable`` is exactly what the CLI's ``store_unwritable``
+    family (D4h) is for — the message an operator reads then carries the lock's
+    own sentence, which names the budget and the file it waited on.
+    """
+
+    return next((reason for kind, reason in _OS_ERROR_REASONS if isinstance(exc, kind)), "unwritable")
 
 
 def create_exclusive(path: Path, data: bytes, mode: int) -> None:

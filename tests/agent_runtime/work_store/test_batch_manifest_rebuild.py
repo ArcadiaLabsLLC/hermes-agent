@@ -29,7 +29,7 @@ from agent_runtime.work import (
 )
 from agent_runtime.work import Member
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service
 from agent_runtime.work import synced

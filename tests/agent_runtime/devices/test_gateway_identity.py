@@ -17,13 +17,14 @@ import os
 import uuid
 from pathlib import Path
 
-from agent_runtime.devices.gateway_identity import (
+from agent_runtime.devices import install_frame_block
+from agent_runtime.install_roots import (
     DISPLAY_NAME_MAX_CHARS,
     ensure_install_identity,
+    install_record_path,
     read_install_identity,
     set_display_name,
 )
-from agent_runtime.devices import install_record_path
 
 
 # ── mint, then never again ──────────────────────────────────────────────────
@@ -158,7 +159,7 @@ def test_a_long_name_is_bounded_because_it_rides_every_greeting(tmp_path: Path):
 
 
 def test_the_frame_block_names_and_never_carries_the_creation_stamp(tmp_path: Path):
-    payload = ensure_install_identity(tmp_path).frame_payload()
+    payload = install_frame_block(ensure_install_identity(tmp_path))
 
     assert set(payload) == {"install_id", "display_name", "state", "machine_id", "namespace"}
     # Deliberately NOT `build`: the greeting frames already carry a top-level
@@ -180,7 +181,7 @@ def test_an_unwritable_root_yields_a_typed_state_rather_than_an_exception(
 
     assert identity.ok is False
     assert identity.state.startswith("error:")
-    payload = identity.frame_payload()
+    payload = install_frame_block(identity)
     assert payload["install_id"] is None
     assert payload["state"].startswith("error:")
 

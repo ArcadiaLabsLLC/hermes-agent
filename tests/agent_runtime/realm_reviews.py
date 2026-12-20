@@ -1,7 +1,7 @@
 """Drive the real scoped review sequence in Realms integration tests."""
 from datetime import datetime, timezone
 
-from agent_runtime.devices import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve import serve_rpc
 

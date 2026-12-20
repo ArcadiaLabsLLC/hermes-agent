@@ -195,7 +195,7 @@ def _thumb_media(result: dict) -> dict | None:
     """The crop's pixels, only inside the console's decode ceiling."""
     from pathlib import Path
 
-    from agent_runtime.devices import handle_for_bytes
+    from agent_runtime.chat_media import handle_for_bytes
     from agent_runtime.serve.rpc.serve_rpc.media import media_block
 
     if not result["withinConsoleBudget"]:
@@ -212,7 +212,7 @@ def _runtime_characters_cells(rid: Any, params: dict, context=None) -> dict:
     """
     from pathlib import Path
 
-    from agent_runtime.devices import MAX_FETCH_BYTES, handle_for_bytes
+    from agent_runtime.chat_media import MAX_FETCH_BYTES, handle_for_bytes
     from agent_runtime.serve.rpc.serve_rpc.media import media_block
 
     params = _params(params)
@@ -240,7 +240,7 @@ def _runtime_characters_sprite(rid: Any, params: dict, context=None) -> dict:
     from pathlib import Path
 
     from agent_runtime.agents import draft as charsheet_draft
-    from agent_runtime.devices import MAX_FETCH_BYTES, handle_for_bytes
+    from agent_runtime.chat_media import MAX_FETCH_BYTES, handle_for_bytes
     from agent_runtime.serve.rpc.serve_rpc.media import media_block
 
     params = _params(params)

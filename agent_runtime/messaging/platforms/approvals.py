@@ -82,7 +82,7 @@ def _identity(root: str, instance_id: str) -> dict[str, Any]:
     """The exact-owner reference ``respond_operator_approval`` checks, unscoped (the runtime's own console)."""
 
     from agent_runtime.install_roots import roots as install_roots_paths
-    from agent_runtime.devices import read_install_identity
+    from agent_runtime.install_roots import read_install_identity
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.workspaces import effective_workspace_id
 

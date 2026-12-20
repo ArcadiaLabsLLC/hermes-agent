@@ -17,7 +17,7 @@ from agent_runtime import chat_turn, prompt_observability
 from agent_runtime.chat_turn.engine.operator_turn_agent import build_turn_state
 from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
-from agent_runtime.devices.media_handles import digests
+from agent_runtime.chat_media import digests
 from agent_runtime.prompt_observability.context_store import persist_context_row
 from agent_runtime.realm_kit import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc

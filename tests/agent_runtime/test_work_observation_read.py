@@ -15,7 +15,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.work import default_brain_dir
 from agent_runtime.office import office_surface_path
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service
 from agent_runtime.work import default_brain

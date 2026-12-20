@@ -33,9 +33,10 @@ import pytest
 from agent_runtime.running_work import dispatch_store
 
 from agent_runtime.devices import media_cache, media_proxy
-from agent_runtime.devices.media_handles import artifacts, digests, grammar, mint, remote
+from agent_runtime.chat_media import artifacts, digests, grammar, mint
+from agent_runtime.devices.media_handles import remote
 from agent_runtime.devices.media_handles.scope import build_media_scope, resolve_handle
-from agent_runtime.devices import PEER_REQUESTED_BY_PREFIX
+from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
 from agent_runtime.running_work import (
     STATE_COMPLETED,
     get_dispatch,

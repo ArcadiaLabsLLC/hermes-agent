@@ -30,6 +30,7 @@ __all__ = [
     "DEVICE_KIND_CHANNEL",
     "DEVICE_KIND_DEVICE",
     "LOCAL_CONSOLE",
+    "PEER_REQUESTED_BY_PREFIX",
     "ROUTE_MACHINE_KIND",
     "ROUTE_MACHINE_NOT_PROVEN",
     "ROUTE_MACHINE_OUTSIDE_SPEC",
@@ -87,6 +88,14 @@ CALLER_DEVICE = "device"
 #: tier and is answered from :data:`PEER_METHOD_ALLOWLIST` instead — see
 #: :func:`authorize_call`.
 CALLER_PEER = "peer"
+#: The ``--requested-by`` prefix a peer-executed turn carries. Beside
+#: ``gateway_device`` (a device's, hardcoded in :func:`agent_runtime.chat_turn.engine.chat_turn.lower_chat_message`)
+#: and ``agent:<session>`` (a local relay's, ``tools/agent_chat_tool``). The
+#: install id after the colon is the ONE variable part, and it is the reason
+#: this is a prefix rather than a constant: an operator on B reading their own
+#: chat has to be able to see WHICH paired install asked, and "a peer" would not
+#: tell them.
+PEER_REQUESTED_BY_PREFIX = "peer:"
 #: A paired COMPUTER driving this phone over a lane the phone dialled
 #: (``agent_runtime.peer_calls.reverse_lane``). Its authority is the phone's account-level grant, answered
 #: by :func:`_computer_arm` as a ``console``-tier paired device; it carries no tier of its own.

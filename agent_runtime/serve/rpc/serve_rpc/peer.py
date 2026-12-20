@@ -345,7 +345,8 @@ def _peer_media_get(
     larger scope from it.
     """
 
-    from agent_runtime.devices import MediaRefusal, REASON_HANDLE_INVALID, read_peer_media
+    from agent_runtime.chat_media import MediaRefusal, REASON_HANDLE_INVALID
+    from agent_runtime.devices import read_peer_media
 
     peer_install_id = _proven_peer(context)
     if not peer_install_id:

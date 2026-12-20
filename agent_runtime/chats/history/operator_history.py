@@ -50,7 +50,7 @@ def _scopes(params):
 
 
 def require_history_idle(params):
-    from agent_runtime.devices import PEER_REQUESTED_BY_PREFIX
+    from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
     session = params["session_id"]
     from agent_runtime.chats.history.history_recovery import pending_history_operation
     pending = pending_history_operation(session)

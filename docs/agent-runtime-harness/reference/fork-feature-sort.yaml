@@ -2067,6 +2067,7 @@ sorts:
     by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/devices/media_handles/
+      - agent_runtime/chat_media/
     kind: good
     why: "Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded."
     by: w1127m-hmdoors-devices2
@@ -2092,7 +2093,8 @@ sorts:
       - agent_runtime/devices/gateway_endpoints/addresses.py
       - agent_runtime/devices/gateway_endpoints/route_command.py
       - agent_runtime/devices/gateway_endpoints/routes.py
-      - agent_runtime/devices/gateway_identity.py
+      - agent_runtime/install_roots/install_identity.py
+      - agent_runtime/install_roots/install_record.py
       - agent_runtime/devices/gateway_listen_setting.py
       - agent_runtime/devices/gateway_pairing_codes.py
       - agent_runtime/devices/gateway_peers/__init__.py

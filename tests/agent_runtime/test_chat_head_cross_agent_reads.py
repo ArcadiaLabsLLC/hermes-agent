@@ -16,7 +16,7 @@ import pytest
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.install_roots import roots
 from agent_runtime.chats import CHAT_HEAD_MISSING, SessionDbAccess, resolve_process_chat_scope
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.chats import list_instance_conversations
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
 from agent_runtime.agents import PersonaInstanceStore

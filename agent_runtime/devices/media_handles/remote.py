@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
-from .artifacts import RemoteMediaArtifact
-from .grammar import ABSOLUTE_PATH_RE, HANDLE_RE, MEDIA_TYPES, extension
+from agent_runtime.chat_media import ABSOLUTE_PATH_RE, HANDLE_RE, MEDIA_TYPES, RemoteMediaArtifact, extension
 
 __layer__ = "stores"
 

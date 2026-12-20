@@ -13,13 +13,9 @@ names through alias imports, so its call sites and its tests read unchanged.
 
 The rules the bodies carry are load-bearing, so they live here once:
 
-- ``read_raw_text``: read_bytes + decode, never ``read_text`` — the repo's
-  standing EOL rule; a record (or token) an operator saved with CRLF must
-  still parse.
-- ``os_error_reason``: the OSError→reason vocabulary the greeting blocks put
-  on the wire (``permission_denied`` / ``root_missing`` /
-  ``root_not_a_directory`` / ``unwritable``). Adding a word here changes what
-  clients can read — keep it in step with the greeting docs.
+- ``read_raw_text`` and ``os_error_reason`` (the CRLF-safe byte read and the OSError→reason words the
+  greeting blocks put on the wire) live in :mod:`agent_runtime.vocabulary.serde` since lane w1220k-hmdevices
+  (2026-12-20): the install identity record in ``install_roots`` reads with them, below this feature.
 - ``narrow_windows_acl``: best-effort DACL narrowing, outcome RETURNED never
   assumed. ``serve_auth.py`` recorded that Windows mode bits are not a
   permission and declined to fix it, on the grounds that the real control
@@ -69,43 +65,9 @@ from typing import Any
 # that module derives a path from ``lock_dir()``, and this lane must not,
 # so the path-taking form is the one door it can use. :func:`store_lock` below
 # is that public name for this package.
-from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store.locks import _file_lock
 
 __layer__ = "stores"
-
-
-def read_raw_text(path: Path) -> str | None:
-    """The file's text, ``None`` when it is absent or holds only whitespace."""
-
-    if not path.is_file():
-        return None
-    value = path.read_bytes().decode("utf-8", errors="replace").strip()
-    return value or None
-
-
-#: The store-failure word for each failure kind, most specific first; anything else is ``unwritable``.
-_OS_ERROR_REASONS: tuple[tuple[type[BaseException], str], ...] = (
-    (HarnessLockUnavailable, "unwritable"),
-    (PermissionError, "permission_denied"),
-    (FileNotFoundError, "root_missing"),
-    (NotADirectoryError, "root_not_a_directory"),
-)
-
-
-def os_error_reason(exc: OSError | HarnessLockUnavailable) -> str:
-    """The store-failure vocabulary, one word per condition.
-
-    :class:`~agent_runtime.vocabulary.HarnessLockUnavailable` is in the signature
-    since R-D27 and answers ``unwritable``, which is the same answer it fell
-    into by accident when :func:`store_lock` still swallowed it. Deliberate now
-    and named here rather than at seven call sites: the caller could not perform
-    its write, and ``unwritable`` is exactly what the CLI's ``store_unwritable``
-    family (D4h) is for — the message an operator reads then carries the lock's
-    own sentence, which names the budget and the file it waited on.
-    """
-
-    return next((reason for kind, reason in _OS_ERROR_REASONS if isinstance(exc, kind)), "unwritable")
 
 
 #: The grant ``narrow_windows_acl`` writes. ``D`` is R-D9 and it is not a

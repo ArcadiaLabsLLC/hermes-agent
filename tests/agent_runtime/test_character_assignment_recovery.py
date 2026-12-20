@@ -27,7 +27,7 @@ from agent_runtime.serve import handle_request
 
 @pytest.fixture
 def recovery_subject(isolate_agent_runtime_root):
-    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
     ensure_install_identity(roots.store_root())
     persona = AgentPersona(id="recovery_character", display_name="Recovery", role="dev")
     AgentStore().save(persona)

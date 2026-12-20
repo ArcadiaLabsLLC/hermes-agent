@@ -233,7 +233,7 @@ def shared_attachments(content: Any) -> tuple[str, list[dict[str, Any]]]:
     ``MEDIA:`` (not absolute, not an admitted file) is not a declaration and passes unchanged.
     """
 
-    from agent_runtime.devices import mint_reply_media, parse_media_declaration
+    from agent_runtime.chat_media import mint_reply_media, parse_media_declaration
 
     text = content if isinstance(content, str) else str(content)
     out_lines: list[str] = []

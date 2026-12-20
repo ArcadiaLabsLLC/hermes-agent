@@ -2,8 +2,8 @@
 
 Bytes a paired install served are cached here under their content address, so
 the fetch lane's second hop is free. The handle grammar, the cap and the mint
-(:data:`~agent_runtime.devices.media_handles.grammar.HANDLE_RE`, ``MAX_FETCH_BYTES``,
-``handle_for_bytes``) are ``agent_runtime/devices/media_handles/grammar.py``'s.
+(:data:`~agent_runtime.chat_media.grammar.HANDLE_RE`, ``MAX_FETCH_BYTES``,
+``handle_for_bytes``) are ``agent_runtime/chat_media/grammar.py``'s.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from .media_handles.grammar import HANDLE_PREFIX, HANDLE_RE, MAX_FETCH_BYTES, handle_for_bytes
+from agent_runtime.chat_media import HANDLE_PREFIX, HANDLE_RE, MAX_FETCH_BYTES, handle_for_bytes
 
 __layer__ = "stores"
 

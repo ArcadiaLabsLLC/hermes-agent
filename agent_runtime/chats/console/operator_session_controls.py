@@ -11,7 +11,7 @@ from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerErr
 from agent_runtime.chats.sessions.chat_standing_rule import chat_standing_rule
 from agent_runtime.chats.sessions.persona_chat_history.messages import ChatSessionReadRefused, existing_chat_session
 from agent_runtime.chats.sessions.persona_chat_session import persona_chat_session_owner
-from agent_runtime.devices import read_install_identity
+from agent_runtime.install_roots import read_install_identity
 from agent_runtime.running_work import collect_pending_approvals
 from agent_runtime.workspaces import effective_workspace_id
 from agent_runtime.chats.console.operator_session_inspection import (

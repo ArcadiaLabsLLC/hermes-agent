@@ -15,7 +15,7 @@ from agent_runtime.discussions import running_room_seats
 from agent_runtime.discussions import DefinitionStore
 from agent_runtime.discussions import RoomSpec
 from agent_runtime.discussions import RunStore
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.test_native_discussion_room import spec

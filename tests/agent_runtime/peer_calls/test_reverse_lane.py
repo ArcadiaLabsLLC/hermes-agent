@@ -319,7 +319,7 @@ def test_the_computer_is_handed_a_picture_from_the_phones_chats_by_handle(phone,
 
     from agent_runtime.chats import chat_live_log
 
-    from agent_runtime.devices.media_handles import digests
+    from agent_runtime.chat_media import digests
 
     chat_live_log.reset_chat_live_log_state()
     digests.MEMO.clear()

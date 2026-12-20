@@ -3,7 +3,7 @@
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_path
-from agent_runtime.devices import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.office import OfficeStore
 from tests.agent_runtime.test_agent_duplicate_in_one_step import NEKO, shipped_neko

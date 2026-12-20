@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from .gateway_peers.models import PEER_REQUESTED_BY_PREFIX
+from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
 
 __layer__ = "lanes"
 

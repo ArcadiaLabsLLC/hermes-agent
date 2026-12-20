@@ -34,7 +34,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn import chat_goal
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.chat_turn import live_turn
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.work import Assignment, Brief, GoalMode, Verdict

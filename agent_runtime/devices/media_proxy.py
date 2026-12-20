@@ -69,9 +69,16 @@ import base64
 import logging
 from typing import Any
 
+from agent_runtime.chat_media import (
+    MAX_FETCH_BYTES,
+    REASON_ARTIFACT_TOO_LARGE,
+    REASON_UNKNOWN_HANDLE,
+    MediaRefusal,
+    RemoteMediaArtifact,
+    handle_for_bytes,
+)
+
 from . import media_cache
-from .media_handles import grammar
-from .media_handles.artifacts import MediaRefusal, RemoteMediaArtifact
 
 __layer__ = "lanes"
 
@@ -132,8 +139,8 @@ def fetch_remote_artifact(
     Returns the bytes, or a :class:`~agent_runtime.devices.MediaRefusal`
     whose reason is one of :data:`REASON_PEER_UNREACHABLE`,
     :data:`REASON_PEER_REFUSED`,
-    ``grammar.REASON_UNKNOWN_HANDLE`` (the bytes did not hash to the name)
-    or ``grammar.REASON_ARTIFACT_TOO_LARGE``.
+    ``REASON_UNKNOWN_HANDLE`` (the bytes did not hash to the name)
+    or ``REASON_ARTIFACT_TOO_LARGE``.
 
     **The cache is consulted before anything else and that is the acceptance's
     "second fetch costs zero dials".** It is checked even for an install that is
@@ -183,12 +190,12 @@ def fetch_remote_artifact(
 
     # Everything below is the far install's answer being CHECKED rather than
     # believed. A peer is another runtime, not a trusted subsystem.
-    if len(answer) > grammar.MAX_FETCH_BYTES:
+    if len(answer) > MAX_FETCH_BYTES:
         return MediaRefusal(
-            grammar.REASON_ARTIFACT_TOO_LARGE,
-            {"cap_bytes": grammar.MAX_FETCH_BYTES, "size_bytes": len(answer)},
+            REASON_ARTIFACT_TOO_LARGE,
+            {"cap_bytes": MAX_FETCH_BYTES, "size_bytes": len(answer)},
         )
-    if grammar.handle_for_bytes(answer) != artifact.handle:
+    if handle_for_bytes(answer) != artifact.handle:
         # The one arm that makes content addressing load-bearing rather than
         # decorative: whatever came back, it is not what the handle names, so it
         # is refused with the word for "this install cannot produce those
@@ -197,7 +204,7 @@ def fetch_remote_artifact(
             "media proxy: %s answered bytes that do not match the handle",
             artifact.peer_install_id,
         )
-        return MediaRefusal(grammar.REASON_UNKNOWN_HANDLE)
+        return MediaRefusal(REASON_UNKNOWN_HANDLE)
 
     media_cache.write_cached_bytes(artifact.handle, answer, root=store_root)
     return answer

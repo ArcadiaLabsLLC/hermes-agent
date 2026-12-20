@@ -6,7 +6,7 @@ from tests.agent_runtime.test_console_suggestions_native import native
 from agent_runtime.serve import serve_rpc
 from agent_runtime.console import ConsoleSuggestions, single_process_probe
 from agent_runtime.console.drafts import settings as suggestion_settings
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from hermes_cli import config
 from hermes_cli.harness_parts.serve.suggestion_wiring import suggestion_install_id

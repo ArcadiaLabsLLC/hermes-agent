@@ -18,7 +18,7 @@ from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
 from agent_runtime.vocabulary import now_iso
 from agent_runtime.install_roots import read_owner_record, read_socket_owner, socket_owner_path, store_identity
 from agent_runtime.vocabulary import safe_int, write_json_atomic
-from agent_runtime.store import os_error_reason
+from agent_runtime.vocabulary import os_error_reason
 
 from agent_runtime.serve.socket.serve_socket.vocabulary import (
     LOCK_OUTCOME_ACQUIRED,

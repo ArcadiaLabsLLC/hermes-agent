@@ -190,7 +190,7 @@ def store_write_refusal(exc: OSError, *, store_path: Any) -> GatewayVerbRefused:
     different stories depending on which line inside the store it surfaced on.
     """
 
-    from agent_runtime.store import os_error_reason
+    from agent_runtime.vocabulary import os_error_reason
 
     reason = os_error_reason(exc)
     if reason not in STORE_WRITE_REASONS:
@@ -325,7 +325,7 @@ def gateway_install_and_certificate():
 
     from agent_runtime.install_roots import roots
 
-    from ..gateway_identity import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
     from ..gateway_tls import ensure_certificate
 
     root = roots.store_root()

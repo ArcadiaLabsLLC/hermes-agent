@@ -129,7 +129,7 @@ def idle_instances(
     """
 
     from agent_runtime.install_roots import roots
-    from agent_runtime.devices import read_install_identity
+    from agent_runtime.install_roots import read_install_identity
     from agent_runtime.chat_turn import last_turn_started_by_instance, start_claimed_instances
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 

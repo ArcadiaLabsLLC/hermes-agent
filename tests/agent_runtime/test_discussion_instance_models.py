@@ -12,7 +12,7 @@ from agent_runtime.discussions import NativeContext
 from tests.agent_runtime.discussion_principal import call as execute
 from agent_runtime.discussions import DiscussionError
 from agent_runtime.discussions import DiscussionService
-from agent_runtime.devices.gateway_identity import ensure_install_identity
+from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import default_persona_session_db

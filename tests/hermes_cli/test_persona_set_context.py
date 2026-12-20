@@ -66,7 +66,7 @@ def test_an_unknown_persona_is_refused(capsys):
 
 
 def test_the_wire_twin_writes_the_same_row_and_refuses_a_non_bool(capsys):
-    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import ensure_install_identity
     from agent_runtime.install_roots import roots
     from agent_runtime.serve import serve_rpc
     from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS

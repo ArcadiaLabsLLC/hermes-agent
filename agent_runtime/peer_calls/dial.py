@@ -149,7 +149,7 @@ class Dial:
                 f"the peer row for {peer_install_id!r} names no endpoint to dial"
             )
 
-        from agent_runtime.devices import read_install_identity
+        from agent_runtime.install_roots import read_install_identity
 
         identity = read_install_identity(root)
         if not identity.ok or not identity.install_id:
