@@ -106,6 +106,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ACTIVE_RUN_STATES": "agent_runtime.store.base",
     "active_workspace_path": "agent_runtime.store.locations",
     "add_store_event_listener": "agent_runtime.store.store_events",
+    "announce_store_change": "agent_runtime.store.store_events",
     "agent_create_lock": "agent_runtime.store.locks",
     "agent_record_write_lock": "agent_runtime.store.locks",
     "agent_staffing_lock": "agent_runtime.store.locks",

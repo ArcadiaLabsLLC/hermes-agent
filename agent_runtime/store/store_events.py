@@ -16,7 +16,9 @@ writer, not this — it is named here so nobody folds it.
 A store event is also told to the listeners registered with :func:`add_store_event_listener`
 (``agent_runtime.serve.socket.list_changes``: the push that says a workspace or realm list moved, row
 RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME). The stores call DOWN
-into the list; a listener's failure is logged and never the write's.
+into the list; a listener's failure is logged and never the write's. :func:`announce_store_change` tells the same
+listeners of a write that keeps no event of its own (a folder slot bound or declared, a workspace's files removed),
+so a feature above the writer (the work feature's brain-path list) hears it without the writer calling up.
 """
 
 from __future__ import annotations
@@ -32,7 +34,7 @@ from agent_runtime.vocabulary import Event
 
 __layer__ = "stores"
 
-__all__ = ["add_store_event_listener", "emit_store_event"]
+__all__ = ["add_store_event_listener", "announce_store_change", "emit_store_event"]
 
 _LISTENERS: list[Callable[[str, Mapping[str, Any]], None]] = []
 
@@ -74,3 +76,15 @@ def emit_store_event(
             listener(event_type, body)
         except Exception:  # health: allow BLE001 -- a listener is a notification, never the write it reports
             logging.getLogger(__name__).warning("store event listener failed for %s", event_type, exc_info=True)
+
+
+def announce_store_change(event_type: str, payload: Mapping[str, Any] | None = None) -> None:
+    """Tell the store listeners of a write that appends no event; never raises. A notification, not a mutation
+    record: nothing reaches the event log, and a listener's failure is logged and never the write's."""
+
+    body = dict(payload or {})
+    for listener in tuple(_LISTENERS):
+        try:
+            listener(event_type, body)
+        except Exception:  # health: allow BLE001 -- a listener is a notification, never the write it reports
+            logging.getLogger(__name__).warning("store change listener failed for %s", event_type, exc_info=True)

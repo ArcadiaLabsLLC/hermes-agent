@@ -12,6 +12,8 @@ only the names in ``__all__``; the modules here import one another, never this d
   the walk's skip rules, the glob and line dialects, the reader and writer, git status and diff, an agent's roots as
   one tree, and the native (ripgrep's matcher over ``crates/project_files_match``) and fallback regex engines.
 - ``access``: The one account access rule: who may read or change a workspace or a realm, asked by every surface.
+- ``changes``: the workspace writes that keep no event of their own (slot writes, a workspace's files removed),
+  announced to the store listeners.
 - ``locations``: Names where the workspaces feature keeps its files under the store root: each workspace's slot
   document and the worktrees cut from a slot.
 
@@ -26,6 +28,7 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "BRAIN_PATH_INPUTS": "agent_runtime.workspaces.changes",
     "_admissible": "agent_runtime.workspaces.project_files.agent_tree",
     "_default_file_receipts": "agent_runtime.workspaces.slots.persona_slots",
     "_inside_checkout": "agent_runtime.workspaces.slots.workspace_slots",

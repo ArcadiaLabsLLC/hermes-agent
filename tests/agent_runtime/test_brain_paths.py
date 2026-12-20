@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_runtime.workspaces import BRAIN_PATH_INPUTS
 from agent_runtime.store import workspace_path
 from agent_runtime.work import brain_paths
 from agent_runtime.store import WorkspaceStore
@@ -34,7 +35,7 @@ def _workspace_listener(monkeypatch):
     """The workspace store's writes reach the list through its listener, as in every harness process."""
 
     monkeypatch.setattr("agent_runtime.store.store_events._LISTENERS", [])
-    brain_paths.register_brain_paths_listener()
+    brain_paths.register_brain_paths_listener(BRAIN_PATH_INPUTS)
 
 
 def _checkout(root: Path, brain: str | None) -> Path:

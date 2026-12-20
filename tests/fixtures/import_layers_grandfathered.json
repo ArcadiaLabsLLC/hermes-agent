@@ -38,7 +38,7 @@
   "workspaces|devices": 1,
   "workspaces|realms": 5,
   "workspaces|running-work": 4,
-  "workspaces|work": 8
+  "workspaces|work": 5
  },
  "domain_upward": {},
  "door_only": {},
@@ -667,7 +667,7 @@
   "workspaces|office": 3,
   "workspaces|realms": 5,
   "workspaces|running-work": 4,
-  "workspaces|work": 8,
+  "workspaces|work": 5,
   "work|agents": 8,
   "work|chat-turn": 25,
   "work|chats": 12,

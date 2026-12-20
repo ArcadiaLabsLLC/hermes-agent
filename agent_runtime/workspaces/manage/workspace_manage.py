@@ -27,6 +27,8 @@ from agent_runtime.store import (
     office_lock,
     workspace_realm_assign_lock,
 )
+from agent_runtime.store import announce_store_change
+from agent_runtime.workspaces.changes import WORKSPACE_FILES_REMOVED
 from agent_runtime.workspaces.manage.scope_activation import reconcile_active_workspace_to_realm, workspace_row
 from agent_runtime.store import RealmStore, WorkspaceStore, lift_deleted_workspace, record_deleted_workspace
 
@@ -133,8 +135,6 @@ def remove_workspace(
 
     # Cascade content stores under their own write locks so a concurrent
     # office/board write cannot interleave with the removal.
-    from agent_runtime.work import brain_paths_changed as changed
-
     from agent_runtime.board import BoardStore
 
     # THE CASCADE'S ENUMERATION IS ITS DELETE LIST, so it is refused whole
@@ -187,7 +187,7 @@ def remove_workspace(
         )
 
     workspace_path(item.id).unlink(missing_ok=True)
-    changed("workspace.deleted")
+    announce_store_change(WORKSPACE_FILES_REMOVED, {"workspace_id": item.id})
     if workspaces.active_id() == item.id:
         # Clear the dangling pointer; verb-layer callers may re-reconcile
         # to the realm's default afterwards.

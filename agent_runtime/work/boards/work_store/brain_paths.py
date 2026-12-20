@@ -21,12 +21,14 @@ Three brains, one shape (``{path, brain_dir, behind}``):
 ``brain_dir`` is relative to ``path``; ``behind`` is the upstream commit count the remote check
 (:mod:`agent_runtime.work.boards.work_store.checkout_remote`) last measured, null when unmeasured or the brain has no upstream.
 
-:func:`changed` is the one call every write chokepoint makes (slot fills, slot documents, default-brain bindings, brain
-creation, a realm pull, a workspace delete) and the serve calls once at boot before any heavy boot work. It never raises
-into its caller; an unchanged list is not rewritten (``written_at`` aside). The workspace store sits below this feature,
-so it does not call it: it announces each write as a store event, and :func:`register_brain_paths_listener` (run in
-every harness process by ``install_harness_globals``: the serve, a ``hermes harness`` verb, a plugin load) hears
-``workspace.created``, ``workspace.updated`` and ``workspace.archived`` and calls :func:`changed`. Listeners live per
+:func:`changed` is the one call every write chokepoint above this feature makes (default-brain bindings, brain
+creation, a realm pull) and the serve calls once at boot before any heavy boot work. It never raises into its caller;
+an unchanged list is not rewritten (``written_at`` aside). The workspace store and the workspaces feature sit below
+this one, so they do not call it: the store announces each write as a store event and the workspaces feature
+announces its slot writes and a workspace's removal (``workspaces.BRAIN_PATH_INPUTS``, handed in), and
+:func:`register_brain_paths_listener` (run in every harness process by ``install_harness_globals``: the serve, a
+``hermes harness`` verb, a plugin load) hears ``workspace.created``, ``workspace.updated``, ``workspace.archived`` and
+those and calls :func:`changed`. Listeners live per
 process, so a process that writes workspaces without registering leaves the list stale.
 """
 
@@ -36,6 +38,7 @@ import json
 import logging
 import threading
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -210,14 +213,22 @@ def changed(reason: str) -> bool:
 WORKSPACE_WRITES = frozenset({"workspace.created", "workspace.updated", "workspace.archived"})
 
 
-def _on_store_event(event_type: str, _payload: Mapping[str, Any]) -> None:
-    if event_type in WORKSPACE_WRITES:
-        changed(event_type)
+@dataclass(frozen=True)
+class _BrainPathsListener:
+    """Rewrites the list on each store change it hears. Equal listeners are one (the store keeps one copy)."""
+
+    hears: frozenset[str]
+
+    def __call__(self, event_type: str, _payload: Mapping[str, Any]) -> None:
+        if event_type in self.hears:
+            changed(event_type)
 
 
-def register_brain_paths_listener() -> None:
-    """Hear the workspace store's writes in this process (idempotent: the store keeps one copy of a listener)."""
+def register_brain_paths_listener(inputs: frozenset[str]) -> None:
+    """Hear the workspace store's writes, and the writes below this feature that keep no event of their own
+    (``inputs``: the workspaces feature's ``BRAIN_PATH_INPUTS``, handed in by the wiring), in this process.
+    Idempotent."""
 
     from agent_runtime.store import add_store_event_listener
 
-    add_store_event_listener(_on_store_event)
+    add_store_event_listener(_BrainPathsListener(WORKSPACE_WRITES | frozenset(inputs)))

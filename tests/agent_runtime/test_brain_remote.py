@@ -17,6 +17,15 @@ import pytest
 
 from agent_runtime.work import RemoteCheck, check_brain, pull_checkout
 from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.workspaces import BRAIN_PATH_INPUTS
+
+
+@pytest.fixture(autouse=True)
+def _brain_paths_listener(monkeypatch):
+    """A slot bind reaches the brain-path list through its listener, as in every harness process."""
+
+    monkeypatch.setattr("agent_runtime.store.store_events._LISTENERS", [])
+    brain_paths.register_brain_paths_listener(BRAIN_PATH_INPUTS)
 
 ID = ("-c", "user.name=t", "-c", "user.email=t@t.invalid")
 

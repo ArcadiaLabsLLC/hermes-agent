@@ -803,6 +803,7 @@ features:
           - harness workspace slots *
           - harness persona slots *
         paths:
+          - agent_runtime/workspaces/changes.py
           - agent_runtime/workspaces/locations.py
           - agent_runtime/workspaces/slots/
       - id: workspaces.project-files

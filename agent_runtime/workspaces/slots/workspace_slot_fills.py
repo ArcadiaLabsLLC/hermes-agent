@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import load_machine_roots, write_machine_roots
+from agent_runtime.workspaces.changes import SLOT_BOUND, SLOT_UNBOUND
 from agent_runtime.workspaces.slots.workspace_slot_machine import binding_machines
 from agent_runtime.workspaces.slots.workspace_slots import (
     REASON_INVALID_PATH,
@@ -62,9 +63,9 @@ def _write_fill(slot: str, path: str | None, *, workspace_id: str) -> None:
     else:
         fills[slot] = path
     write_machine_roots(dict(current.roots), workspace_roots=scoped, dry_run=False)
-    from agent_runtime.work import brain_paths_changed as changed
+    from agent_runtime.store import announce_store_change
 
-    changed("slot.unbound" if path is None else "slot.bound")
+    announce_store_change(SLOT_UNBOUND if path is None else SLOT_BOUND, {"workspace_id": str(workspace_id)})
 
 
 def _bind_target(path: str) -> Path:

@@ -40,6 +40,7 @@ from typing import Any, NamedTuple
 
 from utils import atomic_json_write
 
+from agent_runtime.workspaces.changes import SLOTS_WRITTEN
 from agent_runtime.workspaces.locations import workspace_slots_dir, workspace_slots_path
 from agent_runtime.store import workspace_path
 from agent_runtime.install_roots import ROOT_NAME_RE
@@ -141,9 +142,9 @@ def write_document(workspace_id: str, document: dict[str, Any]) -> None:
     target = workspace_slots_path(workspace_id)
     target.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(target, document, indent=2, sort_keys=True)
-    from agent_runtime.work import brain_paths_changed as changed
+    from agent_runtime.store import announce_store_change
 
-    changed("workspace_slots.written")
+    announce_store_change(SLOTS_WRITTEN, {"workspace_id": workspace_id})
 
 
 def live_slots(document: dict[str, Any]) -> dict[str, dict[str, Any]]:

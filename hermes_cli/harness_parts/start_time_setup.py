@@ -101,8 +101,9 @@ def install_harness_globals() -> None:
 
     add_registry_spelled_filesystem_reads()  # the no-progress guard reads mcp__filesystem__* names
     from agent_runtime.work import register_brain_paths_listener
+    from agent_runtime.workspaces import BRAIN_PATH_INPUTS
 
-    register_brain_paths_listener()  # a workspace write in this process rewrites the brain-path list Eternia reads
+    register_brain_paths_listener(BRAIN_PATH_INPUTS)  # a workspace write in this process rewrites the brain-path list Eternia reads
 
 
 def run_start_time_setup() -> None:
