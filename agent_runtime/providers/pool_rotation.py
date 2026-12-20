@@ -14,7 +14,6 @@ __layer__ = "stores"
 if TYPE_CHECKING:
     from agent.credential_pool import PooledCredential
 logger = logging.getLogger(__name__)
-_rotation_persist_warned = set()
 
 #: Whether a pool selection made in this context writes the rotation cursor back.
 #: ``False`` only inside :func:`pool_rotation_scope` — the readiness probe's
@@ -102,29 +101,37 @@ def read_pool_rotation_cursor(provider: str) -> PoolRotationCursor:
         )
         return PoolRotationCursor()
 
-def write_pool_rotation_cursor(provider: str, cursor: PoolRotationCursor) -> None:
-    """Persist one provider's cursor.
+def write_pool_rotation_cursor(provider: str, cursor: PoolRotationCursor) -> Exception | None:
+    """Persist one provider's cursor; the failure, if any, is returned rather than raised.
 
     A failure here does NOT fail the selection: the caller already holds a
     usable credential, and refusing to hand it over because the rotation
-    bookkeeping did not land would turn housekeeping into an outage. It is not
-    silent either — the degradation (this process stops distributing across
-    processes) is named once per provider, because a silent drop with no
-    accounting is the class this whole line exists to retire.
+    bookkeeping did not land would turn housekeeping into an outage. The pool
+    that picked names the degradation once (:meth:`PoolRotationMixin._persist_rotation_cursor`).
     """
     try:
         write_pool_rotation_state(provider, cursor.to_state())
     except Exception as exc:
-        if provider not in _rotation_persist_warned:
-            _rotation_persist_warned.add(provider)
+        return exc
+    return None
+
+class PoolRotationMixin:
+    #: Whether this pool already named a failed cursor write; set on the pool itself on its first failure.
+    _rotation_persist_warned: bool = False
+
+    def _persist_rotation_cursor(self) -> None:
+        """Write the cursor; a failure is not silent either — this pool names the degradation (it
+        stops distributing across processes) once, so every pool that hits it says so."""
+        exc = write_pool_rotation_cursor(self.provider, self._rotation_cursor)
+        if exc is not None and not self._rotation_persist_warned:
+            self._rotation_persist_warned = True
             logger.warning(
                 "credential pool: could not persist the %s rotation cursor "
                 "(%s) — selection still succeeded, but rotation will not "
                 "distribute across processes until this store is writable",
-                provider, exc,
+                self.provider, exc,
             )
 
-class PoolRotationMixin:
     def _usage_counts(self) -> dict[str, int]:
         """The usage vector as it stands in memory, pruned to live entries.
 
@@ -210,7 +217,7 @@ class PoolRotationMixin:
             self._rotation_cursor = replace(self._rotation_cursor_unlocked(),
                 last_selected_id=entry.id, request_counts=self._usage_counts())
             if persist_rotation:
-                write_pool_rotation_cursor(self.provider, self._rotation_cursor)
+                self._persist_rotation_cursor()
         self._current_id = entry.id
         return entry
 

@@ -319,3 +319,27 @@ def test_a_rotation_write_never_fsyncs_and_every_pick_still_reaches_disk(home, m
     assert picks[0] != picks[1] and picks[2] == picks[0], picks
     raw = json.loads(_rotation_path(home).read_text(encoding="utf-8"))
     assert raw["providers"][PROVIDER]["last_selected_id"] == picks[2]
+
+
+# -- Gate 7 (w1220e-hmglobals) -------------------------------------------------
+
+
+def test_every_pool_whose_cursor_write_fails_names_it_once(home, monkeypatch, caplog):
+    """The warn-once belongs to the pool, so a second pool's failed write is not swallowed.
+
+    Killing mutation: keep ``_rotation_persist_warned`` as a module-level set keyed by provider in
+    ``agent_runtime.providers.pool_rotation`` — the second pool's failure goes unnamed.
+    """
+    from agent.credential_pool import load_pool
+
+    def _refuse(provider, state):
+        raise OSError("read-only store")
+
+    _seed(home, monkeypatch, [_entry(0, MARKER_A), _entry(1, MARKER_B)])
+    monkeypatch.setattr("agent_runtime.providers.pool_rotation.write_pool_rotation_state", _refuse)
+    pools = [load_pool(PROVIDER), load_pool(PROVIDER)]
+    with caplog.at_level("WARNING", logger="agent_runtime.providers.pool_rotation"):
+        for pool in pools + pools:
+            _selected_id(pool.select())
+    named = [r for r in caplog.records if "could not persist" in r.getMessage()]
+    assert len(named) == 2, [r.getMessage() for r in named]

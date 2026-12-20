@@ -36,6 +36,7 @@ from __future__ import annotations
 
 __layer__ = "stores"
 
+import functools
 import json
 import sys
 from collections.abc import Callable, Iterable, Iterator, Mapping
@@ -142,7 +143,11 @@ class APITimeoutError(APIConnectionError):
         super().__init__(message="Request timed out.", request=request)
 
 
-_SDK_SHAPED: dict[type, type] = {}
+@functools.cache
+def _shaped_over(cls: type[APIConnectionError], base: type) -> type[APIConnectionError]:
+    """The one class that is both ``cls`` and the real SDK's ``base`` (memoized, so an ``except`` on
+    either matches every raise of it)."""
+    return type(cls.__name__, (cls, base), {"__module__": __name__, "code": None, "param": None, "type": None})
 
 
 def _sdk_shaped(cls: type[APIConnectionError]) -> type[APIConnectionError]:
@@ -159,11 +164,7 @@ def _sdk_shaped(cls: type[APIConnectionError]) -> type[APIConnectionError]:
     base = getattr(real, cls.__name__, None)
     if not isinstance(base, type) or not issubclass(base, BaseException) or issubclass(cls, base):
         return cls
-    shaped = _SDK_SHAPED.get(base)
-    if shaped is None:
-        shaped = _SDK_SHAPED[base] = type(cls.__name__, (cls, base), {
-            "__module__": __name__, "code": None, "param": None, "type": None})
-    return shaped
+    return _shaped_over(cls, base)
 
 
 class SdkFreeWireUnavailable(RuntimeError):
