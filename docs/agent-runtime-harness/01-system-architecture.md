@@ -219,10 +219,9 @@ The archived entity model called `PersonaInstance.mode` derived. It is not:
 `PersonaInstanceStore.open_chat` writes `instance.mode = "chat"`,
 `clear_chat_session_binding` reverts the last unbind to `"configured"`, and
 `create_free_floating` minted `"free_floating"` (all in
-`persona_assignments.py`). `"task_bound"` is stored-only: nothing writes it,
-the decode reads any stored `task_bound` row as `"configured"`, and every serve
-boot runs reconcile phase 0, which archives a mission-shaped row and normalises a
-steer-shaped one (`agent_runtime/agents/identity/persona_assignments/repair.py::retire_task_bound_rows`).
+`persona_assignments.py`). `"task_bound"` is retired: nothing writes it and
+nothing reads it any more (the boot sweep and decode rewrite that drained old rows
+are gone; a row still carrying it is not migrated).
 `current_task_id` stays a stored model field, always `None` on a live row, and is
 off the wire since RT-TASK-BOUND-WIRE-PRUNE (2026-11-02; contract 54 KEPT, see
 [02 § The contract version ledger](02-runtime-data-and-shapes.md#the-contract-version-ledger)).

@@ -389,7 +389,6 @@ def _run_every_sweep_a_serve_start_and_a_reconcile_run() -> None:
 
     repair_orphaned_chat_turns()
     repair_orphaned_chat_receipts()
-    PersonaInstanceStore().retire_task_bound_rows(apply=True)
     reconcile_persona_instances(apply=True)
 
 

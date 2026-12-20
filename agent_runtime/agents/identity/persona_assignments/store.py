@@ -46,24 +46,11 @@ __all__ = [
 
 
 def decode_stored_instance(raw: dict[str, Any]) -> PersonaInstance:
-    """THE decode of one stored row; ``get`` and ``scan_all`` both go through it.
-
-    A retired meaning is dropped here, once, so no reader carries a branch for it.
-    """
+    """THE decode of one stored row; ``get`` and ``scan_all`` both go through it."""
     from agent_runtime.vocabulary import stored_instance_body
 
     # A row written by an edition that stored the Project spelling (RT-WS-RECALL-RENAME-S2-FIELD).
-    instance = from_jsonable(PersonaInstance, stored_instance_body(raw))
-    if instance.mode == "task_bound":
-        # ``task_bound`` is stored-only: nothing writes it, so no reader branches on it
-        # (RT-TASK-BOUND-MISSION-LANES). A STEER-shaped row (its task IS its goal, a
-        # correlation id) drops the task too. A MISSION-shaped row (a task that is not
-        # its goal) keeps ``current_task_id`` so the archive record is whole; phase 0
-        # reads the RAW row for its shape and archives it, at every serve boot.
-        if (instance.current_task_id or None) == (instance.goal_id or None):
-            instance.current_task_id = None
-        instance.mode = "configured"
-    return instance
+    return from_jsonable(PersonaInstance, stored_instance_body(raw))
 
 
 def read_instance_row(path: Path) -> PersonaInstance:
@@ -557,7 +544,6 @@ class PersonaInstanceStore:
     # steering
     steering_lock = steering_lane.steering_lock
     toggle_steering_owner = steering_lane.toggle_steering_owner
-    steer = steering_lane.steer
     set_parents = steering_lane.set_parents
     add_parent = steering_lane.add_parent
     remove_parent = steering_lane.remove_parent
@@ -572,7 +558,6 @@ class PersonaInstanceStore:
     repair_non_instance_steering = repair_lane.repair_non_instance_steering
     repair_missing_steering_references = repair_lane.repair_missing_steering_references
     repair_missing_chat_session_bindings = repair_lane.repair_missing_chat_session_bindings
-    retire_task_bound_rows = repair_lane.retire_task_bound_rows
 
     # chat_binding
     clear_chat_session_binding = chat_binding_lane.clear_chat_session_binding
@@ -601,6 +586,5 @@ class PersonaInstanceStore:
     _write_retire_receipt = retire_receipt._write_retire_receipt
     read_retire_receipt = retire_receipt.read_retire_receipt
     _archive_instance_row = retire_archive._archive_instance_row
-    retired_instance_ids = retired_ids.retired_instance_ids
     retired_instance_archive_path = retired_ids.retired_instance_archive_path
     retired_instance_row = retired_ids.retired_instance_row

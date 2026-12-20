@@ -25,7 +25,6 @@ __layer__ = "stores"
 __all__ = [
     "instance_resolves",
     "retired_instance_archive_path",
-    "retired_instance_ids",
     "retired_instance_row",
     "retired_persona_instance_ids",
 ]
@@ -72,13 +71,6 @@ def _iter_archived_instance_ids() -> Iterator[str]:
             instance_id = safe_assignment_token(row.stem)
             if instance_id:
                 yield instance_id
-
-
-def retired_instance_ids(store: PersonaInstanceStore) -> frozenset[str]:
-    """Every retired instance id, in one archive listing — the bulk reader's
-    door to :func:`retired_persona_instance_ids` (see it for the contract and
-    for why the LIVE half of the predicate is the caller's to supply)."""
-    return retired_persona_instance_ids()
 
 
 def retired_instance_archive_path(

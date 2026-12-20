@@ -106,7 +106,7 @@ def test_steering_repair_refuses_typed_when_a_row_will_not_decode(
     store = PersonaInstanceStore()
     parent = _instance("steer_parent_agent_1")
     child = _instance("steer_child_agent_1", display_name="Child")
-    store.steer(child.id, parent_instance_id=parent.id)
+    store.set_parents(child.id, [parent.id])
 
     # The parent is live and readable; the corruption is elsewhere entirely.
     # That is the point: the repair's answer for THIS child is poisoned by a row
@@ -147,7 +147,7 @@ def test_steering_repair_destroys_no_edge_it_cannot_prove_is_dangling(
     store = PersonaInstanceStore()
     parent = _instance("recorder_parent_agent_1")
     child = _instance("recorder_child_agent_1", display_name="Child")
-    store.steer(child.id, parent_instance_id=parent.id)
+    store.set_parents(child.id, [parent.id])
 
     # THE PARENT ITSELF is the row that will not decode, which is the scenario
     # that actually destroys data: ``live_ids`` is built by reading rows, so a
@@ -182,7 +182,7 @@ def test_steering_repair_still_strips_a_genuinely_dangling_parent(
     store = PersonaInstanceStore()
     parent = _instance("gone_parent_agent_1")
     child = _instance("live_child_agent_1", display_name="Child")
-    store.steer(child.id, parent_instance_id=parent.id)
+    store.set_parents(child.id, [parent.id])
     persona_instance_path(parent.id).unlink()
 
     result = store.repair_missing_steering_references(apply=True)
@@ -266,7 +266,7 @@ def test_owner_removal_refuses_when_child_backlinks_cannot_all_be_seen(
     store = PersonaInstanceStore()
     parent = _instance("owner_parent_agent_1")
     child = _instance("owner_child_agent_1", display_name="Child")
-    store.steer(child.id, parent_instance_id=parent.id)
+    store.set_parents(child.id, [parent.id])
     _corrupt_instance_rows(corrupt_count)
 
     before = _instance_row_bytes()
@@ -373,7 +373,7 @@ def test_steering_cycle_check_still_admits_and_still_rejects_on_a_clean_store(
     store._validate_no_steering_cycle(child.id, parent.id)
 
     # A real cycle is still rejected.
-    store.steer(parent.id, parent_instance_id=child.id)
+    store.set_parents(parent.id, [child.id])
     with pytest.raises(ValueError, match="cycle"):
         store._validate_no_steering_cycle(child.id, parent.id)
 

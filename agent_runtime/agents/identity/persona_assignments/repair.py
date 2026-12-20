@@ -11,7 +11,6 @@ from contextlib import ExitStack
 
 from typing import TYPE_CHECKING, Any
 
-from agent_runtime.agents.locations import persona_instances_dir, persona_instances_archive_dir
 from agent_runtime.vocabulary import looks_like_persona_instance_id
 from agent_runtime.agents.identity.persona_assignments.scan import _session_presence_probe, PersonaScanRefusal
 from agent_runtime.agents.identity.persona_assignments.vocabulary import _BINDING_REPAIR_REASON
@@ -26,7 +25,6 @@ __all__ = [
     "repair_missing_chat_session_bindings",
     "repair_missing_steering_references",
     "repair_non_instance_steering",
-    "retire_task_bound_rows",
 ]
 
 
@@ -251,47 +249,3 @@ def repair_missing_chat_session_bindings(
             "held_count": len(held),
         }
 
-
-def retire_task_bound_rows(store: PersonaInstanceStore, *, apply: bool = True) -> dict[str, list[dict[str, Any]]]:
-    """Retire every STORED ``mode == "task_bound"`` row (RT-TASK-BOUND-VOCABULARY).
-
-    The decode already reads a steer-shaped row (its task IS its goal) as an
-    ordinary instance; this persists that as ``normalised``. A mission-shaped
-    row (a task that is not its goal) is a retired-lane mission: it is moved to a
-    ``*_retire`` archive (archive-never-delete, a retirement tombstone) and listed
-    as ``archived`` — except a canonical operator channel, which retire never
-    ends and which is normalised instead. One ``persona_instance.reconciled`` per
-    row; ``apply=False`` reports and writes nothing; a second apply finds nothing.
-    """
-    import json
-
-    from hermes_time import now
-
-    from agent_runtime.agents.identity.persona_assignments.identity import is_reserved_channel
-
-    directory = persona_instances_dir()
-    report: dict[str, list[dict[str, Any]]] = {"normalised": [], "archived": []}
-    archive_dir = persona_instances_archive_dir() / f"{now().strftime('%Y%m%dT%H%M%SZ')}_task_bound_retire"
-    for path in sorted(directory.glob("*.json")) if directory.exists() else []:
-        try:
-            raw = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
-            continue  # an unreadable row is scan_all's to account, not this phase's
-        if not isinstance(raw, dict) or raw.get("mode") != "task_bound":
-            continue
-        task_id, goal_id = raw.get("current_task_id") or None, raw.get("goal_id") or None
-        # A reserved channel is local. Its task cannot turn the channel into a disposable mission.
-        mission = task_id != goal_id and not is_reserved_channel(raw.get("id"), raw.get("persona_id"))
-        action = "task_bound_archived" if mission else "task_bound_normalised"
-        item = {"persona_instance_id": raw.get("id"), "current_task_id": task_id, "goal_id": goal_id, "action": action}
-        report["archived" if mission else "normalised"].append(item)
-        if not apply:
-            continue
-        instance = store.get(raw["id"])
-        if mission:
-            store._archive_instance_row(instance, archive_dir)
-        else:
-            instance.mode, instance.current_task_id = "configured", None  # a canonical mission row too
-            store._write(instance)
-        store._event("persona_instance.reconciled", instance, dict(item))
-    return report

@@ -375,7 +375,7 @@ def test_persona_instance_steer_cli_detaches_to_standalone(monkeypatch, isolate_
     store = PersonaInstanceStore()
     mint_hidden_copy(store=store, persona=_persona("neko_supervisor"))
     mint_hidden_copy(store=store, persona=_persona("dev"))
-    store.steer("personainst_dev", parent_instance_id="personainst_neko_supervisor", goal_id="task_77")
+    store.set_parents("personainst_dev", ["personainst_neko_supervisor"], goal_id="task_77")
 
     code = instance_commands._cmd_persona_instance_steer(
         Namespace(
@@ -449,31 +449,31 @@ def test_persona_instance_steer_cli_rejects_missing_parent(monkeypatch, capsys, 
     assert "parent persona instance not found" in payload["error"]
 
 
-def test_persona_instance_steer_store_reroutes_without_minting_instances(isolate_agent_runtime_root):
+def test_persona_instance_set_parents_reroutes_without_minting_instances(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
     mint_hidden_copy(store=store, persona=_persona("neko_supervisor"))
     mint_hidden_copy(store=store, persona=_persona("pm"))
     mint_hidden_copy(store=store, persona=_persona("dev"))
     before = {item.id for item in store.list_all()}
 
-    store.steer("personainst_dev", parent_instance_id="personainst_neko_supervisor", goal_id="task_77")
-    rewired = store.steer("personainst_dev", parent_instance_id="personainst_pm", goal_id="task_77")
+    store.set_parents("personainst_dev", ["personainst_neko_supervisor"], goal_id="task_77")
+    rewired = store.set_parents("personainst_dev", ["personainst_pm"], goal_id="task_77")
 
     assert rewired.steered_by == ["personainst_pm"]
     # Re-routing must mutate the existing instance, never spawn a new one.
     assert {item.id for item in store.list_all()} == before
 
 
-def test_persona_instance_steer_store_rejects_cycles(isolate_agent_runtime_root):
+def test_persona_instance_set_parents_rejects_cycles(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
     mint_hidden_copy(store=store, persona=_persona("neko_supervisor"))
     mint_hidden_copy(store=store, persona=_persona("dev"))
     mint_hidden_copy(store=store, persona=_persona("qa"))
-    store.steer("personainst_dev", parent_instance_id="personainst_neko_supervisor", goal_id="task_77")
-    store.steer("personainst_qa", parent_instance_id="personainst_dev", goal_id="task_77")
+    store.set_parents("personainst_dev", ["personainst_neko_supervisor"], goal_id="task_77")
+    store.set_parents("personainst_qa", ["personainst_dev"], goal_id="task_77")
 
     with pytest.raises(ValueError, match="cycle"):
-        store.steer("personainst_dev", parent_instance_id="personainst_qa", goal_id="task_77")
+        store.set_parents("personainst_dev", ["personainst_qa"], goal_id="task_77")
 
     assert store.get("personainst_dev").steered_by == ["personainst_neko_supervisor"]
 

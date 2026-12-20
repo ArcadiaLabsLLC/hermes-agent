@@ -38,7 +38,6 @@ __all__ = [
     "detach_parents",
     "remove_parent",
     "set_parents",
-    "steer",
     "toggle_steering_owner",
     "steering_lock",
 ]
@@ -91,30 +90,6 @@ def toggle_steering_owner(store: PersonaInstanceStore, child: str, owner: str, *
             return dict(row, ok=False, changed=False, reason="instance_scan_partial", error=str(exc))
         except Exception as exc:  # One child can fail without losing the other outcomes.
             return dict(row, ok=False, changed=False, reason="steering_failed", error=str(exc))
-
-
-def steer(
-    store: PersonaInstanceStore,
-    persona_instance_id: str,
-    *,
-    parent_instance_id: str | None,
-    goal_id: str | None = None,
-    detach: bool = False,
-) -> PersonaInstance:
-    """Back-compat single-parent re-route (Stage 77).
-
-    Preserves the original ``--parent`` semantics EXACTLY: replace the whole
-    steering set with the one given parent, or clear it on ``detach``. New
-    multi-parent callers use :meth:`set_parents` / :meth:`add_parent` /
-    :meth:`remove_parent` / :meth:`detach_parents`. This is a re-route (a
-    STEER verb, ungated per 76D.3), never a create/kill.
-    """
-    if detach:
-        return store.detach_parents(persona_instance_id)
-    normalized_parent = safe_optional_token(parent_instance_id)
-    if not normalized_parent:
-        raise ValueError("parent_instance_id is required unless detach is set")
-    return store.set_parents(persona_instance_id, [normalized_parent], goal_id=goal_id)
 
 
 def set_parents(

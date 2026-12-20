@@ -50,16 +50,6 @@ def _requeue_dead_turn_steers() -> None:
         requeue_dead_turn_steers()
 
 
-def _retire_task_bound_rows() -> int:
-    """Reconcile phase 0 (RT-TASK-BOUND-BOOT-SWEEP): stored ``task_bound`` rows are normalised or
-    archived without an operator reconcile."""
-
-    from agent_runtime.agents import PersonaInstanceStore
-
-    retired = PersonaInstanceStore().retire_task_bound_rows(apply=True)
-    return len(retired["normalised"]) + len(retired["archived"])
-
-
 def _restore_undelivered_dispatches() -> int:
     """A ``running`` dispatch whose owner is provably gone becomes a delivered "outcome unknown,
     re-send if you still need it", before the delivery drain starts. Identity-verified pids."""
@@ -100,8 +90,6 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
     repaired = best_effort(_repair_orphaned_turns, fallback=[])
     best_effort(_requeue_dead_turn_steers)
     mark("orphaned_turn_sweep_ms")
-    task_bound_retired = best_effort(_retire_task_bound_rows, fallback=0)
-    mark("task_bound_retire_ms")
     dispatches_restored = best_effort(_restore_undelivered_dispatches, fallback=0)
     mark("dispatch_restore_ms")
     long_calls_lost = best_effort(_sweep_lost_long_calls, fallback=[])
@@ -127,8 +115,6 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
         earned["default_scope_created"] = True
     if repaired:
         earned["orphaned_turns_repaired"] = len(repaired)
-    if task_bound_retired:
-        earned["task_bound_retired"] = task_bound_retired
     if dispatches_restored:
         earned["dispatches_restored"] = dispatches_restored
     if long_calls_lost:

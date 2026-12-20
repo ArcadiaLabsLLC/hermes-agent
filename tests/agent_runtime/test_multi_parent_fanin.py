@@ -99,21 +99,6 @@ def test_detach_parents_clears_all():
     assert detached.steered_by == []
 
 
-def test_back_compat_steer_replaces_and_detaches():
-    store = PersonaInstanceStore()
-    child = _make(store, "qa")
-    p1 = _make(store, "dev")
-    p2 = _make(store, "backend_dev")
-
-    # --parent semantics preserved exactly: REPLACE the whole set with one.
-    store.set_parents(child.id, [p1.id, p2.id])
-    replaced = store.steer(child.id, parent_instance_id=p1.id)
-    assert replaced.steered_by == [p1.id]
-
-    detached = store.steer(child.id, parent_instance_id=None, detach=True)
-    assert detached.steered_by == []
-
-
 def test_cycle_guard_rejects_but_allows_diamond():
     store = PersonaInstanceStore()
     g = _make(store, "neko_supervisor")

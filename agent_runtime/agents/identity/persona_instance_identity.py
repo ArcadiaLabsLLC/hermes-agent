@@ -179,7 +179,7 @@ def _prune_orphans(store, surviving, surviving_by_id, by_id, apply) -> _Reap:
     """Phase 2 — orphan / legacy-role prune. Rows whose backing persona/profile is absent
     (or a mothballed role) project as phantom "on level" agents. Archive them (never
     delete), emit a typed ``persona_instance.pruned`` event, and account the held ones.
-    Runs over the rows that survived phase 0; live activity is always
+    Runs over every stored row; live activity is always
     protected, re-verified against the cross-store binding check as a belt."""
     template_names = _profile_template_names()
     backed_persona_ids, backed_profile_names = backed_persona_identity(profile_names=template_names)
@@ -250,7 +250,6 @@ class _Run:
     """Every phase's outcome, in phase order; :meth:`report` is the reconciler's return."""
 
     apply: bool
-    task_bound: dict[str, list[dict[str, Any]]]
     remaining: dict[str, PersonaInstance]
     orphans: _Reap
     unplaced: _Reap
@@ -292,10 +291,6 @@ class _Run:
             "graphs_held_count": len(graphs["held"]),
             "graph_departed_steering": graphs["departed_steering"],
             "graph_departed_steering_count": sum(1 for item in graphs["departed_steering"] if item.get("changed")),
-            "task_bound_normalised": self.task_bound["normalised"],
-            "task_bound_archived": self.task_bound["archived"],
-            "task_bound_normalised_count": len(self.task_bound["normalised"]),
-            "task_bound_archived_count": len(self.task_bound["archived"]),
             "prune_archive_dir": orphans.archive_dir_report(self.apply),
             "unplaced_archive_dir": unplaced.archive_dir_report(self.apply),
             "graph_prune_archive_dir": graphs["archive_dir"],
@@ -306,9 +301,9 @@ class _Run:
 def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | None = None) -> dict[str, Any]:
     """Repair the persona-instance store; running twice is a no-op the second time.
 
-    The phases run in order: (0) stored ``task_bound`` retirement, (2) orphan / legacy-role
-    prune, (2b) unplaced-instance prune, (3) missing steering-parent repair,
-    (4) missing chat-session-binding repair, (5) owner-less flow-graph prune.
+    The phases run in order: (2) orphan / legacy-role prune, (2b) unplaced-instance prune,
+    (3) missing steering-parent repair, (4) missing chat-session-binding repair, (5) owner-less
+    flow-graph prune.
     ``apply=False`` (the CLI's ``--dry-run``) reports every phase and writes
     nothing — no store rows, no graph docs, no events.
 
@@ -316,14 +311,12 @@ def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | Non
     ordinals are cited by name across this repo's docs and tests; it is a second
     ARCHIVE phase and belongs beside the first.
 
-    Phase 0 runs first so every later phase reads the surviving set; a dry run's
-    later phases still see the rows it would archive. Phase 3 repairs foreign-key
-    misses (an owner retired, reaped or removed) after the archive phases so the
-    next snapshot cannot retain a missing owner; phase 4 retires chat-session
+    Phase 3 repairs foreign-key misses (an owner retired, reaped or removed) after the
+    archive phases so the next snapshot cannot retain a missing owner; phase 4 retires chat-session
     bindings SessionDB no longer has, which the read-only snapshot could only hide
     behind a permanent ``session_not_in_db`` parity drop.
 
-    Only phases 0-2b remove rows. Phases 3-4 only repair pointers
+    Only phases 2-2b remove rows. Phases 3-4 only repair pointers
     inside surviving rows, so by phase 5 the live-instance set is final and the
     "does this graph's owner still exist?" question is asked exactly once
     against it. Running after phase 3 also makes phase 5's departure settlement
@@ -333,7 +326,6 @@ def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | Non
     write from a second authority.
     """
     store = PersonaInstanceStore(event_log=event_log)
-    task_bound = store.retire_task_bound_rows(apply=apply)
     surviving = store.list_all()
     surviving_by_id = {instance.id: instance for instance in surviving}
     remaining = dict(surviving_by_id)
@@ -343,12 +335,12 @@ def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | Non
     )
     steering = store.repair_missing_steering_references(apply=apply)
     bindings = store.repair_missing_chat_session_bindings(apply=apply)
-    departed = _ids_of(orphans.pruned) | _ids_of(unplaced.pruned) | _ids_of(task_bound["archived"])
+    departed = _ids_of(orphans.pruned) | _ids_of(unplaced.pruned)
     graphs = prune_owner_less_flow_graphs(
         store=store, live_instance_ids=_final_live_ids(surviving, departed), apply=apply
     )
     return _Run(
-        apply=apply, task_bound=task_bound, remaining=remaining, orphans=orphans, unplaced=unplaced,
+        apply=apply, remaining=remaining, orphans=orphans, unplaced=unplaced,
         unplaced_skipped=unplaced_skipped, steering=steering, bindings=bindings,
         graphs=graphs,
     ).report()

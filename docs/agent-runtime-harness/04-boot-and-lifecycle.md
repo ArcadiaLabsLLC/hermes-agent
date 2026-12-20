@@ -446,13 +446,6 @@ queues the steers a dead turn had accepted as their root's next turn
 (`leftover_steer.requeue_dead_turn_steers`, `05-chat-turn-lane.md`); a boot with no steer ledger imports
 nothing of the chat lane for it.
 
-**Stored `task_bound` rows** (`task_bound_retire_ms`,
-`agent_runtime/agents/identity/persona_assignments/repair.py::retire_task_bound_rows`). Reconcile phase 0 and
-only phase 0 — the merge / rename / prune phases stay operator decisions behind
-`harness persona-instance reconcile --dry-run`. Steer-shaped rows are normalised, mission-shaped
-rows archived, once per row ever; fail-open, and `task_bound_retired` rides the ready frame when
-nonzero.
-
 **Detached dispatches** (`dispatch_restore_ms`, `serve.py`). Same moment, same reason:
 a row still marked `running` whose owning process is provably gone can never finish, and the
 sender is owed that answer. Identity-verified — a recycled PID is not the old owner — and

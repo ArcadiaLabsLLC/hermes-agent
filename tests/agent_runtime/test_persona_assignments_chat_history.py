@@ -349,8 +349,6 @@ def test_retired_persona_instance_ids_lists_only_retirement_tombstones(
 
     assert retiring.id in ids
     assert "personainst_reconciled_only" not in ids
-    # The store is the discoverable door to the same listing.
-    assert PersonaInstanceStore().retired_instance_ids() == ids
 
 
 def test_persona_chat_history_summary_empty_bound_chat_is_safe_placeholder(isolate_agent_runtime_root):
