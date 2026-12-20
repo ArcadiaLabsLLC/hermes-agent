@@ -12,6 +12,8 @@ at the CLI entry).
 - ``decision``: ``authorize_call``, the policy's arms and ``paired_device_answers``; the token's ``permits`` re-asks it.
 - ``turn_tokens``: the serve's random per-turn token for a turn's requester, put in the turn's command env and
   forgotten when the turn ends; a ``harness`` verb relayed with it runs as that requester.
+- ``remote_turn_flags``: a remote requester's turn that manages agents or reads the serve's secrets is handed
+  to upstream's approval guard (the eternia-harness ``pre_tool_call`` hook).
 - ``connections``: ``remote_connection``, whether a live connection is one of your devices or installs, handed to
   the devices feature's drop functions so it never identifies a connection itself.
 

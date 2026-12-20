@@ -276,7 +276,9 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     (staged for the owner, ``agent_runtime.skills.review_gate``), a host write to a generated-document
     path (``agent_runtime.chat_tools.generated_tree_teach``), then a ``flutter build`` that collides with the live
     Launcher (``agent_runtime.chat_tools.flutter_build_guard``); a paused profile's new ``delegate_task`` spawn
-    (``agent_runtime.agents.subagents.spawning``) right after the block. One callback for all seven.
+    (``agent_runtime.agents.subagents.spawning``) right after the block; last, a remote requester's turn that
+    manages agents or reads the serve's secrets is held for your approval (``agent_runtime.serve.remote_turn_approval``).
+    One callback for all eight.
     """
     from agent_runtime.plugin_doors.harness import (
         flutter_build_refusal, gate_tool_call, review_shared_skill_write, spawn_pause_refusal,
@@ -303,7 +305,12 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     if taught is not None:
         return taught
     message = flutter_build_refusal(tool_name, args, task_id=task_id)
-    return None if message is None else {"action": "block", "message": message}
+    if message is not None:
+        return {"action": "block", "message": message}
+    from agent_runtime.plugin_doors.harness import remote_turn_approval
+
+    # Last, so every block above wins: a remote requester's turn asks you before it manages agents or reads secrets.
+    return remote_turn_approval(tool_name, args)
 
 
 def default_background_notify(tool_name=None, args=None, **_context):

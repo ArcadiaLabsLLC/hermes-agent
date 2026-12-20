@@ -2180,6 +2180,7 @@ sorts:
       - agent_runtime/serve/authorization/method_tables.py
       - agent_runtime/serve/authorization/decision.py
       - agent_runtime/serve/authorization/turn_tokens.py
+      - agent_runtime/serve/authorization/remote_turn_flags.py
       - hermes_cli/harness_parts/cli_authority.py
     kind: good
     why: "Call authorization option A (docs/agent-runtime-harness/planned/call-authorization-option-a.md): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve/authorization; new code, one job each."

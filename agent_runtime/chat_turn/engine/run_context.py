@@ -32,6 +32,7 @@ __all__ = [
     "RUNTIME_ROOT_ENV",
     "TURN_AUTHORITY_ENV",
     "apply_run_context_child_env",
+    "bound_turn_authority",
     "turn_authority_scope",
     "bound_runtime_root",
     "run_runtime_root_scope",
@@ -100,6 +101,12 @@ def turn_authority_scope(token: str) -> Iterator[None]:
         yield
     finally:
         _TURN_AUTHORITY.reset(reset)
+
+
+def bound_turn_authority() -> str:
+    """The turn token bound on this thread, or ``""`` outside a serve-run turn."""
+
+    return _TURN_AUTHORITY.get()
 
 
 def apply_run_context_child_env(env: MutableMapping[str, str]) -> None:

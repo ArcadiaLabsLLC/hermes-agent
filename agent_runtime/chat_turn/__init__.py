@@ -442,6 +442,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "run_pass": "agent_runtime.chat_turn.engine.chat_goal",
     "run_runtime_root_scope": "agent_runtime.chat_turn.engine.run_context",
     "turn_authority_scope": "agent_runtime.chat_turn.engine.run_context",
+    "bound_turn_authority": "agent_runtime.chat_turn.engine.run_context",
     "TURN_AUTHORITY_ENV": "agent_runtime.chat_turn.engine.run_context",
     "RUN_WORKDIR_ARG": "agent_runtime.chat_turn.engine.mission_chat_workdir",
     "RunBudgetEnforcement": "agent_runtime.chat_turn.engine.run_budget",

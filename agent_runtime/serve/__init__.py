@@ -39,6 +39,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bound_cli_requester": "agent_runtime.serve.authorization.turn_tokens",
     "cli_requester_scope": "agent_runtime.serve.authorization.turn_tokens",
     "requester_for_token": "agent_runtime.serve.authorization.turn_tokens",
+    "remote_turn_approval": "agent_runtime.serve.authorization.remote_turn_flags",
     "turn_requester_scope": "agent_runtime.serve.authorization.turn_tokens",
     "ACCESS_OFF_ANSWERS": "agent_runtime.serve.authorization.method_tables",
     "CHANNEL_METHOD_ALLOWLIST": "agent_runtime.serve.authorization.method_tables",
