@@ -13,7 +13,7 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-CONSOLE-FEATURE-SPLITS-INTO-ITS-FIVE-JOBS`); wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-THE-CONSOLE-FEATURE-SPLITS-INTO-ITS-FIVE-JOBS`); wave 16 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, install-roots, messaging, office, running-work, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli.
