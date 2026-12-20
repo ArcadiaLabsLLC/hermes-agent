@@ -44,13 +44,9 @@ class StaleSkill:
 def skill_version(package_dir: Path) -> str | None:
     """The ``version:`` a package's ``SKILL.md`` frontmatter declares, or None."""
 
-    from agent.skill_utils import parse_frontmatter
+    from agent_runtime.skills.frontmatter import cached_skill_frontmatter
 
-    try:
-        text = (package_dir / "SKILL.md").read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return None
-    value = parse_frontmatter(text)[0].get("version")
+    value = cached_skill_frontmatter(package_dir / "SKILL.md").get("version")
     if value is None:
         return None
     return str(value).strip() or None

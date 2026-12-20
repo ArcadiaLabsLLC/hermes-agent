@@ -13,8 +13,9 @@ Two things the fork used to write inside ``tools/skills_tool.py::skill_view`` an
 The frontmatter is read from the SKILL.md the result was served from: the result's
 ``skill_dir``, else upstream's own lookup run again through the skills-tool door
 (``upstream_doors.skills_tool_inspection_doors``: search dirs + locate — a linked-file view
-names no directory), or the plugin registry's public ``find_plugin_skill`` — with upstream's
-public ``agent.skill_utils.parse_frontmatter``. Upstream 7dcb1b4cfdb dropped the internal
+names no directory), or the plugin registry's public ``find_plugin_skill`` — through the feature's
+one frontmatter cache (``frontmatter.cached_skill_frontmatter``, upstream's ``parse_frontmatter``
+underneath). Upstream 7dcb1b4cfdb dropped the internal
 ``_source_path`` field this used to read (RT-SKILL-VIEW-SOURCE-PATH). This covers the MODEL path
 only: a direct in-process ``skill_view`` caller sees the skill (plugin-fit §4 Q3). A
 result this cannot read (not JSON, a failure, no path) is left alone.
@@ -65,16 +66,6 @@ def _skill_md(args: dict, payload: dict) -> tuple[Path | None, bool]:
     return (None if error is not None or skill_md is None else Path(skill_md)), False
 
 
-def _frontmatter(skill_md: Path) -> dict:
-    from agent.skill_utils import parse_frontmatter
-
-    try:
-        frontmatter, _body = parse_frontmatter(skill_md.read_text(encoding="utf-8-sig", errors="replace"))
-    except OSError:
-        return {}
-    return frontmatter if isinstance(frontmatter, dict) else {}
-
-
 def _source_kind(skill_md: Path) -> str:
     from agent.skill_utils import get_project_skills_dirs
     from agent_runtime.skills.policy import skill_source_kind
@@ -104,6 +95,7 @@ def transform_skill_view_result(tool_name: Any = None, args: Any = None, result:
     if skill_md is None or not skill_md.is_file():
         return None
 
+    from agent_runtime.skills.frontmatter import cached_skill_frontmatter
     from agent_runtime.skills.policy import current_skill_runtime_context, skill_frontmatter_runtime_compatibility
 
     from agent_runtime.skills.content_hash import skill_package_content_hash
@@ -111,7 +103,7 @@ def transform_skill_view_result(tool_name: Any = None, args: Any = None, result:
     active_surface, root_node_mode = current_skill_runtime_context()
     if active_surface:
         compatibility = skill_frontmatter_runtime_compatibility(
-            _frontmatter(skill_md), surface=active_surface, root_node_mode=root_node_mode)
+            cached_skill_frontmatter(skill_md), surface=active_surface, root_node_mode=root_node_mode)
         if not compatibility.get("compatible"):
             name = payload.get("name") or args.get("name")
             return json.dumps({

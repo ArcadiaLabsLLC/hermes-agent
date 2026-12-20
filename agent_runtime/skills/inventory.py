@@ -41,17 +41,10 @@ def _skill_metadata(skill_dir: Path) -> tuple[str, str]:
     Falls back to the directory slug for the title and an empty description so
     the console never renders a bare slug or crashes on a malformed manifest.
     """
-    slug = skill_dir.name
-    try:
-        raw = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
-    except OSError:
-        return slug, ""
-    try:
-        from agent.skill_utils import parse_frontmatter
+    from agent_runtime.skills.frontmatter import cached_skill_frontmatter
 
-        frontmatter, _ = parse_frontmatter(raw)
-    except Exception:
-        return slug, ""
+    slug = skill_dir.name
+    frontmatter = cached_skill_frontmatter(skill_dir / "SKILL.md")
     title = str(frontmatter.get("name") or slug).strip() or slug
     description = str(frontmatter.get("description") or "").strip()
     return title, description

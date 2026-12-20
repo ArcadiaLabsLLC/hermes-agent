@@ -381,15 +381,23 @@ groups:
     keeps: hermes_cli/config_store.py (ConfigStore readonly RAW read, which keeps backend routing and its stamp cache)
     goes:
       - "agent_runtime/store/parse_cache.py: cached_yaml_file for its config.yaml callers (store/config loader and knobs, lens/settings, persona_profiles, profile_readiness, mcp_declarations, mcp/admission/resolve, runtime_resolution, chat_head_records)"
-    rec: The config.yaml readers move to the readonly RAW read; cached_by_mtime and the skill-frontmatter tier stay.
+    rec: >-
+      The config.yaml readers move to the readonly RAW read; cached_by_mtime and the skill-frontmatter tier stay.
+      Not folded by lane w1220s-hmleftovers: ConfigStore.for_path(...).read(RAW) runs _run_explicit, which under a
+      bound worker config snapshot refuses a cross-profile read and answers the active store instead, so
+      mcp/declarations and profile_readiness (another profile's config.yaml) and the harness root config read from a
+      worker would change answer, and a parse error comes back as a FailedConfigRead, not the caller's default; each
+      caller needs that checked first, and half of them sit in the folders lane w1220q-hmtargetmap plans.
   - id: lenient-json-object-read
     side: upstream
     sort: twice
     job: Read a JSON object file; {} when missing, unreadable, malformed or not an object.
     keeps: utils/files.py (read_json_or_empty)
-    goes:
-      - "agent_runtime/store/file_io.py: read_json_object"
-    rec: Four callers call read_json_or_empty (it also takes a BOM).
+    goes: []
+    rec: >-
+      Done (lane w1220s-hmleftovers): store/file_io.read_json_object's body is upstream's read_json_or_empty (it
+      also takes a BOM; undecodable bytes now read as {} instead of a replacement-decoded parse); the name stays as
+      the store door's, which the devices, peer-calls and local-llama stores import.
   - id: atomic-text-write
     side: upstream
     sort: overlap
@@ -397,7 +405,13 @@ groups:
     keeps: utils/files.py (atomic_write_bytes, atomic_json_write)
     goes:
       - "agent_runtime/vocabulary/serde.py: write_text_atomic and write_json_atomic's bodies (the names may stay as one-line calls)"
-    rec: The do-not-fold note rests on upstream writing CRLF, and atomic_write_bytes now writes bytes untranslated; fold, gaining fsync and mode keeping.
+    rec: >-
+      Not folded (lane w1220s-hmleftovers, read in code): upstream's _atomic_write gives a NEW target the process
+      umask mode (default_new_file_mode) where serde's NamedTemporaryFile leaves 0600, and write_json_atomic writes
+      the messaging platform credentials and operators, so a fold without mode=0o600 for new files would widen a
+      secret file; it also creates the parent through mkdir_under_hermes_home (refuses a deleted profile's home,
+      user-dir ACLs) for stores under the runtime root outside any home, and fsyncs every serve-registry and
+      work-store write. A fold passes an explicit mode and is measured on the serve registry first.
   - id: compression-lineage-delete
     side: upstream
     sort: twice
@@ -552,11 +566,15 @@ groups:
     job: List the skill packages under a root and read a SKILL.md's frontmatter.
     keeps: agent_runtime/skills/scan.py (iter_skill_packages), agent_runtime/skills/frontmatter.py (cached_skill_frontmatter)
     goes:
-      - "agent_runtime/skills/inventory.py: build_shared_catalog's walk, _skill_metadata, _persona_local_skill_slugs"
+      - "agent_runtime/skills/inventory.py: build_shared_catalog's walk, _persona_local_skill_slugs"
       - "agent_runtime/skills/external_links.py: shared_skill_names"
-      - "agent_runtime/skills/view_result.py: _frontmatter"
-      - "agent_runtime/skills/freshness.py: skill_version's parse"
-    rec: One walker and one cache; today a categorized shared skill is missed by the top-level walks.
+    rec: >-
+      One walker and one cache; today a categorized shared skill is missed by the top-level walks. The parses are
+      done (lane w1220s-hmleftovers): inventory._skill_metadata, view_result and freshness.skill_version read
+      cached_skill_frontmatter. The walks wait on a slug decision: iter_skill_packages answers cat/name, which the
+      inventory row, the shadow match against a profile's skills and the external-harness link name (a flat
+      folder) each read differently, and the inventory change shows in Eternia's skills list (row
+      RT-PKG-SKILL-FOLDERS-ARE-WALKED-BY-ONE-WALKER).
   - id: process-identity-residue
     side: fork
     sort: twice
@@ -595,19 +613,25 @@ groups:
     sort: twice
     job: Read which dependency environment an install committed.
     keeps: pm/environments.py (committed_venv_under)
-    goes:
-      - "hermes_cli/fork_install/borrowed_home.py: _owner_committed_venv's facts.json parse"
-      - "hermes_cli/fork_install/dependency_borrow.py: _has_committed_environment's facts.json parse"
-    rec: Ask upstream's reader; it raises on a broken record where the fork answers None.
+    goes: []
+    rec: >-
+      Done for borrowed_home (lane w1220s-hmleftovers): _owner_committed_venv asks committed_venv_under under the
+      owner's root and answers its RuntimeError as none. dependency_borrow._has_committed_environment is kept: it
+      asks whether the lender's state folder records an environment before the borrower reads that folder, and
+      committed_venv_under would also answer a sealed payload's own venv, which leaves the folder empty.
   - id: path-on-user-path
     side: upstream
     sort: twice
     job: Put hermes on the user's PATH (shim, Windows user PATH and the change broadcast).
     keeps: hermes_cli/_launchers.py (expose_cli, _register_windows_user_path, _broadcast_environment_change)
-    goes:
-      - "hermes_cli/fork_install/path_setup.py: whole file"
-      - "hermes_cli/fork_install/windows_env.py: whole file"
-    rec: hermes postinstall calls upstream's launcher exposure; about 430 fork lines and one call site.
+    goes: []
+    rec: >-
+      Kept (lane w1220s-hmleftovers, read in code; was: postinstall calls upstream's launcher exposure). Not the
+      same job: path_setup writes a hermes shim that bakes this HERMES_HOME for a pip-channel install, where
+      upstream's expose_cli answers no-store-python (it publishes PM store launchers only), and on POSIX upstream
+      registers no PATH entry while the fork names the missing one; on Windows upstream's _merge_user_path does not
+      fold / to \ (C:/x/bin beside C:\x\bin is added twice, the case the fork's test pins) and its registry
+      helpers are private with no door. Revisit if upstream exposes a public user-PATH call with that fold.
   - id: profile-route-gates
     side: fork
     sort: overlap
@@ -615,7 +639,12 @@ groups:
     keeps: agent_runtime/install_roots/bundle_profiles/route_gate.py (install_route_gate)
     goes:
       - "agent_runtime/install_roots/bundle_profiles/model_downloads.py: gate_model_download_routes' own route check, refusal_body and middleware"
-    rec: One gate entry taking paths and a body.
+    rec: >-
+      One gate entry taking paths and a body. Not folded (lane w1220s-hmleftovers): install_route_gate has no
+      production caller (only tests reach it; no shipped profile names refused_routes), while
+      gate_model_download_routes is the live gate and must check its paths against the router, not app.openapi(),
+      because the dashboard app is still being assembled; the two already share ProfileRouteGate and
+      RouteGateError. Whether install_route_gate is dead is a sort question for install-roots.
   - id: account-usage-dispatch
     side: upstream
     sort: overlap
@@ -635,12 +664,16 @@ groups:
     rec: One PresetEntry through write_presets; check the fork's version header first.
   - id: turn-timing-judges
     side: fork
-    sort: overlap
+    sort: read-alike
     job: Judge recent chat turns' timings against committed numbers.
     keeps: agent_runtime/observability/turn_latency_check.py (check, judge)
-    goes:
-      - "agent_runtime/observability/turn_timing_census.py: compare, census_turn_timing and parse_local_stamp"
-    rec: Plausible; one judge over one committed number file if both read the same receipts.
+    goes: []
+    rec: >-
+      Read-alike (lane w1220s-hmleftovers, read in code): the census compares segment medians from
+      mission_chat_turns records against tests/fixtures/turn_timing_baseline.json for regressions, the check
+      classifies warm and cold turns from send_prep, send_window and stream_gap receipts against
+      turn_latency_budgets.json; only accept_to_anchor is in both, and the check already imports the census'
+      parsers (parse_local_stamp included), so nothing is written twice.
   - id: provider-connection-keepers
     side: fork
     sort: overlap
@@ -656,7 +689,12 @@ groups:
     keeps: gateway (get_python_path over resolve_store_python, upstream)
     goes:
       - "agent_runtime/messaging/upstream_gateway/gateway_boot.py: resolve_managed_python (the venv layout)"
-    rec: Plausible legacy; the two answers disagree about which interpreter a saved launcher runs.
+    rec: >-
+      Plausible legacy; the two answers disagree about which interpreter a saved launcher runs. Not folded by lane
+      w1220s-hmleftovers: the fork line in hermes_cli/gateway_windows.py and the doctor check both call it, 19
+      upstream store tests are strict-xfail on it, and the footprint ledger records why pm's committed environment
+      does not find a launcher's out-of-checkout venv; a Windows-only change, carried by
+      RT-FU-A-MICROSOFT-STORE-INSTALL-CAN-INSTALL-AND-REPAIR-ITS-GATEWAY-TASK.
   - id: harness-config-homes
     side: fork
     sort: overlap

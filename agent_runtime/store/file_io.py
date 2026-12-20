@@ -66,6 +66,7 @@ from typing import Any
 # so the path-taking form is the one door it can use. :func:`store_lock` below
 # is that public name for this package.
 from agent_runtime.store.locks import _file_lock
+from utils.files import read_json_or_empty
 
 __layer__ = "stores"
 
@@ -142,28 +143,17 @@ def prepare_windows_replace(temp_path: Path, target: Path) -> tuple[str, str]:
 
 
 def read_json_object(path: Path) -> dict[str, Any]:
-    """The file as a dict, ``{}`` when absent/empty/undecodable. Never raises.
+    """The file as a dict, ``{}`` when absent/empty/undecodable or not an object. Never raises.
 
     A corrupt store reads as EMPTY rather than as an exception, and that is the
     fail-closed direction: an empty credential store authenticates nobody, while
     a raised OSError on the handshake path is a peer that learns nothing and a
     traceback on a stream ``serve_loop`` has redirected onto the NDJSON protocol.
+    The read is upstream's ``utils.files.read_json_or_empty`` (which also takes a
+    BOM); this name is the store door's (same-jobs group lenient-json-object-read).
     """
 
-    try:
-        if not path.is_file():
-            return {}
-        # read_bytes + decode, never read_text: the repo's standing EOL rule.
-        raw = path.read_bytes().decode("utf-8", errors="replace").strip()
-    except OSError:
-        return {}
-    if not raw:
-        return {}
-    try:
-        value = json.loads(raw)
-    except (json.JSONDecodeError, ValueError):
-        return {}
-    return value if isinstance(value, dict) else {}
+    return read_json_or_empty(path)
 
 
 def write_secure_json(path: Path, payload: dict[str, Any]) -> None:

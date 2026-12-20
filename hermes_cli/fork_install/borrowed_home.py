@@ -26,20 +26,14 @@ from pathlib import Path
 
 
 def _owner_committed_venv(owner: Path, project_root: Path) -> Path | None:
-    from pm.environments import install_key
+    """The environment the owning root committed for this checkout, ``None`` when it has none or its record is
+    unreadable: upstream's ``committed_venv_under`` read under the owner's root, its refusals answered as none."""
+    from pm.environments import committed_venv_under
 
-    state = owner / "installs" / install_key(project_root)
     try:
-        data = json.loads((state / "facts.json").read_text(encoding="utf-8-sig"))
-        value = data.get("packages", {}).get("venv", {}).get("environment")
-    except (OSError, ValueError, AttributeError):
+        return committed_venv_under(project_root, owner)
+    except RuntimeError:
         return None
-    if not isinstance(value, str):
-        return None
-    environment = Path(value).resolve()
-    if not environment.is_relative_to((state / "environments").resolve()) or not (environment / "pyvenv.cfg").is_file():
-        return None
-    return environment
 
 
 def _bare_store_python() -> bool:
