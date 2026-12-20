@@ -33,6 +33,7 @@ import subprocess
 from collections.abc import Callable
 from pathlib import Path
 
+from agent_runtime.vocabulary import VERIFY_HEAD
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "stores"
@@ -122,14 +123,14 @@ def advance(git: Git, repo: Path, branch: str, commit: str, expected: str) -> bo
     checkout, rebasing = held
     if rebasing:
         raise WorkRefused(Reason.WORKTREE_DIRTY, f"{branch} is being rebased in {checkout}")
-    head = git(["rev-parse", "-q", "--verify", "HEAD"], repo=checkout)
+    head = git(list(VERIFY_HEAD), repo=checkout)
     if head.returncode != 0 or str(head.stdout).strip() != expected:
         return False
     heal_drift(git, checkout)
     merged = git(["merge", "--ff-only", "-q", commit], repo=checkout, config=_NO_HOOKS)
     if merged.returncode == 0:
         return True
-    now = git(["rev-parse", "-q", "--verify", "HEAD"], repo=checkout)
+    now = git(list(VERIFY_HEAD), repo=checkout)
     if now.returncode == 0 and str(now.stdout).strip() != expected:
         return False
     raise WorkRefused(Reason.WORKTREE_DIRTY,

@@ -281,6 +281,7 @@ def manifest() -> dict[str, Any]:
     from agent_runtime.chats import (OPEN_CHAT_METHOD, OPEN_CHAT_METHOD_PARAMS,
                                      CREATE_CONVERSATION_METHOD, CREATE_CONVERSATION_METHOD_PARAMS)
     from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
+    from agent_runtime.realms import REALM_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.board import BOARD_METHOD_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.read_frames import READ_METHOD_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.home import ENSURE_PARAMS as HOME_ENSURE_PARAMS, GET_PARAMS as HOME_GET_PARAMS
@@ -324,7 +325,7 @@ def manifest() -> dict[str, Any]:
                 "runtime.home.next_chat.ensure": HOME_ENSURE_PARAMS,
                 "runtime.home.next_chat.get": HOME_GET_PARAMS,
                 **TWIN_METHOD_PARAMS,
-                "runtime.realm.revoked": ("install_id", "occurred_at", "realm_id", "reason", "server_name"),
+                "runtime.realm.revoked": REALM_PARAMS["runtime.realm.revoked"],
                 "runtime.realm.skills.list": ("client_scope", "expected_binding", "install_id", "realm_id", "workspace_id"),
                 "runtime.realm.skills.share": ("credential", "dry_run", "expected_binding", "expected_share_revision", "install_id", "pointer", "realm_id", "workspace_id"),
                 **COURSE_METHOD_PARAMS,

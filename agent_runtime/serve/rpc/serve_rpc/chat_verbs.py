@@ -35,6 +35,7 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ok,
 )
 from agent_runtime.serve.rpc.serve_rpc.registry import method
+from agent_runtime.serve.rpc.serve_rpc.twin_params import CHAT_VERB_METHOD_PARAMS
 
 __layer__ = "lanes"
 
@@ -312,7 +313,7 @@ def rename_saved_chat(rid: Any, params: dict, _context: RpcContext | None = None
     return row_reply(rid, rename_persona_chat(_params(params)), "rename")
 
 
-_RULE_SET_KEYS = frozenset({"session_id", "text", "expected_revision", "client_scope"})
+_RULE_SET_KEYS = frozenset(CHAT_VERB_METHOD_PARAMS["runtime.persona.chat.rule.set"])
 
 
 @method("runtime.persona.chat.rule.set", tier=TIER_CONSOLE)

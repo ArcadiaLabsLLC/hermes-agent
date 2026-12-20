@@ -208,7 +208,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "realm_sync_sidecar_path": "agent_runtime.realms.sync.realm_sync.sidecar",
     "local_review": "agent_runtime.realms.membership.requests",
     "realm_request": "agent_runtime.realms.membership.requests",
-    "REALM_PARAMS": "agent_runtime.realms.membership.requests",
+    "REALM_PARAMS": "agent_runtime.realms.membership.realm_params",
     "realm_sync_status": "agent_runtime.realms.membership.realm_verbs",
     "realm_verbs": "agent_runtime.realms.membership.realm_verbs",
     "RealmManageRefused": "agent_runtime.realms.membership.realm_manage",

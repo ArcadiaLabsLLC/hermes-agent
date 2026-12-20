@@ -89,7 +89,6 @@ DEAD_REASONS = ("unreached", "legacy")
 #: The columns a map counts, in order.
 COLUMNS = (*KINDS, NOT_SORTED)
 TRUTHS = ("hermes", "upstream", "backend", "machine", "none")
-LAYERS = ("L0", "L1", "L2", "L3", "L4", "L5")
 FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "commands", "rows", "parts",
                 "extraction", "fixed_homes", "doors"}
 #: Where open queue rows live; a row found only under the archive is closed.
@@ -168,8 +167,8 @@ def load_source(text: str) -> tuple[dict, list[Feature], list[str]]:
         problems += fixed_problems
         if feature.truth not in TRUTHS:
             problems.append(f"{feature.id}: truth {feature.truth!r} is not one of {', '.join(TRUTHS)}")
-        if feature.layer not in LAYERS:
-            problems.append(f"{feature.id}: layer {feature.layer!r} is not one of {', '.join(LAYERS)}")
+        if feature.layer not in domain.LAYERS:
+            problems.append(f"{feature.id}: layer {feature.layer!r} is not one of {', '.join(domain.LAYERS)}")
         if raw.get("paths") or raw.get("calls") or raw.get("commands"):
             feature.owners.append(_owner(raw, feature.id))
         for part in raw.get("parts") or []:

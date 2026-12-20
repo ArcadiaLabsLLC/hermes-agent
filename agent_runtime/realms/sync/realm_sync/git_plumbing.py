@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
-from agent_runtime.vocabulary import run_git
+from agent_runtime.vocabulary import VERIFY_HEAD, run_git
 from agent_runtime.realms.sync.realm_sync.git_port import SyncGit
 from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, scrub_config_values
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
@@ -180,7 +180,7 @@ def _git_clone(ref: str, repo: Path, *, extra_config: Sequence[str] | None = Non
             retryable=True,
             safe_details={"stderr": _redact_text(scrub_config_values(proc.stderr, extra_config))},
         )
-    if run_sync_git(["rev-parse", "-q", "--verify", "HEAD"], repo=repo, config=_REPO_CONFIG).returncode == 0:
+    if run_sync_git(list(VERIFY_HEAD), repo=repo, config=_REPO_CONFIG).returncode == 0:
         _sync_git_stdout(repo, "reset", "-q", "--hard")
 
 

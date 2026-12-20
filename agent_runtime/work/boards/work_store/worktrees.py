@@ -27,6 +27,7 @@ from pathlib import Path, PurePosixPath
 from agent_runtime.install_roots import roots
 from agent_runtime.work.locations import work_worktrees_dir, work_worktree_dir
 from agent_runtime.work.boards.work_store import receipts
+from agent_runtime.vocabulary import ORIGIN_PUSH_URL, VERIFY_HEAD
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "stores"
@@ -302,7 +303,7 @@ class WorktreeKeeper:
             raise WorkRefused(Reason.PUSH_REFUSED, f"a QA namespace pushes to a local origin only, not {_tail(url) or 'none'}")
 
     def _push_url(self, clone: Path) -> str:
-        done = self._git(["remote", "get-url", "--push", "origin"], repo=clone)
+        done = self._git(list(ORIGIN_PUSH_URL), repo=clone)
         return str(done.stdout or "").strip() if done.returncode == 0 else ""
 
     def _dirty(self) -> bool:
@@ -340,7 +341,7 @@ class WorktreeKeeper:
     def at_tip(self) -> bool:
         """Read-only: the existing worktree's HEAD is the local tip (no fetch, no reset)."""
 
-        head = self._git(["rev-parse", "-q", "--verify", "HEAD"], repo=self.worktree)
+        head = self._git(list(VERIFY_HEAD), repo=self.worktree)
         tip = self._git(["rev-parse", "-q", "--verify", self.tip], repo=self.worktree)
         return head.returncode == 0 and tip.returncode == 0 and head.stdout.strip() == tip.stdout.strip()
 

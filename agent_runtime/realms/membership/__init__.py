@@ -12,6 +12,8 @@
   caller without the publish right.
 - ``realm_sharing.py``: lists a realm's skills and shares a local skill into the realm, repointing every agent and
   workspace that used it.
+- ``realm_params.py``: the keys each ``runtime.realm.*`` request accepts, the one table the request check and the serve
+  manifest read.
 - ``requests.py``: the one checked entry for every ``runtime.realm.*`` request (local or served): validates its
   fields and routes it to the realm verb.
 
