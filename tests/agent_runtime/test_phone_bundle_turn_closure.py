@@ -106,9 +106,8 @@ def _start_work_engine(monkeypatch, present) -> list[str]:
     monkeypatch.setattr(loop_tool_lifecycles, "shipped", probe)
     monkeypatch.setattr(persona_turn, "PersonaTurnExecutor",
                         lambda **_: SimpleNamespace(wake_parked=lambda: None))
-    monkeypatch.setattr(engine, "WorkEngine", lambda **hooks: SimpleNamespace(hooks=hooks))
-    monkeypatch.setattr(engine, "start_work_engine", lambda **_: started.append("engine"))
-    monkeypatch.setattr(queued_turns, "_batch_hooks", lambda session: started.append("batch") or {})
+    monkeypatch.setattr(engine, "WorkEngine", lambda **hooks: started.append("engine") or SimpleNamespace(hooks=hooks))
+    monkeypatch.setattr(queued_turns, "_build_batch_dispatcher", lambda session: started.append("batch"))
     for step in ("start_serve_scheduler", "start_realmless_fold_ticker"):
         monkeypatch.setattr(queued_turns, step, lambda *a, _s=step, **k: started.append(_s))
     session = SimpleNamespace(serve_request_home=None, drain_state=None, liveness_stop=None)
@@ -164,12 +163,12 @@ def test_three_phone_call_paths_run_on_only_what_the_phone_bundle_ships(phone_mo
     first-party module outside the packager's phone plan refuses to import and every spawn is refused
     (``_phone_call_paths_child.py``, the installed profile made the phone's), a phone agent's ``read_file``
     through ``model_tools.handle_function_call``, the identity a resumed chat on a bare custom endpoint asks
-    for, and one Work-engine tick each run with no ImportError, no spawn and no warning.
+    for, and one Work-engine fire each run with no ImportError, no spawn and no warning.
 
     Killing mutations (applied, red recorded, reverted — see the commit message):
     * drop ``"tools.connectors"`` from ``FACADE_TABLES`` -> the tool-call case reddens;
     * drop ``walk.profile_forced`` from ``plan.forced_modules`` -> the custom-endpoint case reddens;
-    * drop the switched-off check from ``serve_hooks.engine_hooks`` -> the tick case reddens;
+    * drop the switched-off check from ``serve_hooks.engine_hooks`` -> the fire case reddens;
     * skip the upstream module import in ``phone_file_tools.ensure_phone_file_tools`` -> the read after
       upstream's module is imported (as the turn-end ``forget_file_state`` does) runs upstream's, red."""
     import json
@@ -204,6 +203,7 @@ def test_three_phone_call_paths_run_on_only_what_the_phone_bundle_ships(phone_mo
     for read in (reads["first"], reads["after_upstreams_import"]):
         assert read.get("content") == "1|# Notes\n2|- buy milk", read
     assert cases["custom_endpoint_resume"]["answer"] == "custom"
-    # Only the tick's own warning is judged: the checkout's plugin directory scan reports plugins a phone
+    assert cases["work_engine_fire"]["answer"] is True, "a phone's engine finds no board and refuses the fire"
+    # Only the engine's own warning is judged: the checkout's plugin directory scan reports plugins a phone
     # bundle does not hold on disk, which no phone sees.
     assert [w for w in got["warnings"] if "work engine" in w or w.startswith("agent_runtime.work")] == [], got["warnings"]

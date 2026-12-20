@@ -1,5 +1,5 @@
-"""A workspace's task activity sidecar (RT-WORKSPACE-SUMMARY-ACTIVITY): the counting rule, the engine tick as
-its one writer, and ``workspace_summary`` as its reader — with no board walk and no git on the snapshot path.
+"""A workspace's task activity sidecar (RT-WORKSPACE-SUMMARY-ACTIVITY): the counting rule, a whole-workspace sync as
+its writer, and ``workspace_summary`` as its reader — with no board walk and no git on the snapshot path.
 Killing mutations are named per test."""
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from agent_runtime.work import Synced
 from agent_runtime.work import activity
 from agent_runtime.work import count_tasks, read_activity, record_view
 from agent_runtime.work import Board, board_rows
-from agent_runtime.work import WorkEngine
+from agent_runtime.work.boards.sync import record_activity
 from agent_runtime.work import parse_note
 from agent_runtime.work import Reason, WorkRefused
 
@@ -66,8 +66,8 @@ def test_the_counts_are_over_tasks_claimed_is_running_and_an_unclaimed_owner_wai
     assert count_tasks([]) == {"tasks_running": 0, "needs_you": 0}
 
 
-def test_the_engine_tick_writes_the_sidecar_and_the_snapshot_row_reads_it_without_touching_a_board(tmp_path, monkeypatch):
-    """Mutations: drop the engine's ``record_view`` call -> the row stays unknown (None), red; make
+def test_a_whole_workspace_sync_records_the_counts_and_the_snapshot_row_reads_them_without_touching_a_board(tmp_path, monkeypatch):
+    """A whole-workspace sync records the counts. Mutations: drop ``record_activity``'s ``record_view`` call -> the row stays unknown (None), red; make
     ``workspace_summary`` count from the board -> ``board_rows`` is called on the snapshot path, red; emit
     ``workspace.updated`` on a time-only change -> a second event, red; drop the event -> no event, red."""
     from agent_runtime.workspace_admin.workspace_rows import workspace_summary
@@ -76,9 +76,10 @@ def test_the_engine_tick_writes_the_sidecar_and_the_snapshot_row_reads_it_withou
     unknown = workspace_summary(workspace)
     assert (unknown["tasks_running"], unknown["needs_you"], unknown["last_activity_at"]) == (None, None, None)
     board, writer = _board(tmp_path, "repo", ROWS), _Writer(tmp_path)
-    engine = WorkEngine(executor=_NoRuns(), sync=lambda ws: Synced([board], {"repo": writer}, False),
-                        workspaces=lambda: [WS], brief_of=lambda row, w: "", cap_for=lambda ws: 0)
-    engine.tick()
+    def sync():
+        record_activity(WS, Synced([board], {"repo": writer}, False))
+
+    sync()
     assert writer.asked == [BRAIN]
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr("agent_runtime.work.boards.work_store.board.board_rows", _never)
@@ -87,13 +88,13 @@ def test_the_engine_tick_writes_the_sidecar_and_the_snapshot_row_reads_it_withou
         stamp = datetime.fromtimestamp(1_762_900_000, UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
         assert (row["tasks_running"], row["needs_you"], row["last_activity_at"]) == (3, 3, stamp)
     assert len(_events()) == 1 and _events()[0]["workspace_id"] == WS
-    engine.tick()
+    sync()
     assert len(_events()) == 1, "an unchanged read writes nothing and appends nothing"
     writer.committed_at += 60
-    engine.tick()
+    sync()
     assert read_activity(WS)["last_activity_at"] > stamp and len(_events()) == 1, "a time-only change rides the next build"
     _board(tmp_path, "repo", ROWS[:-1] + (ROWS[-1] + f" · **TAKEN {D} lane-c on box as me in tree**",))
-    engine.tick()
+    sync()
     assert read_activity(WS)["tasks_running"] == 4 and len(_events()) == 2
 
 
@@ -115,19 +116,6 @@ def test_a_board_the_engine_could_not_read_leaves_the_counts_unknown_and_no_boar
 
 def _never(*_args, **_kwargs):
     raise AssertionError("the snapshot path walked a board")
-
-
-class _NoRuns:
-    kind = "persona_turn"
-
-    def can_start(self, assignment):
-        return Reason.INVALID
-
-    def status(self, run_id):
-        return None
-
-    def on_settle(self, callback):
-        self.callback = callback
 
 
 # ── chat recency (RT-WORKSPACE-LAST-ACTIVITY-COUNTS-CHATS) ──────────────────

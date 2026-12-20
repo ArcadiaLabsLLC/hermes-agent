@@ -45,7 +45,7 @@ def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch
     later = start(work, "q2", title="Picked up later")["task"]["id"]
     start(work, "q3", title="Someone else's", assignee=f"persona:{bob.id}")
     claimed = call(work, "claim", request_id="c1", slot="brain", task_id=later, conversation=reference)["task"]
-    assert claimed["taken"]["who"] == f"persona:{alice.id}" and claimed["in_conversation"] is True
+    assert claimed["taken"]["who"] == work.engine.claimant(alice.id) and claimed["in_conversation"] is True
     rows = rows_of(call(work, "list", view="conversation", conversation=reference))
     assert sorted(row["id"] for row in rows) == sorted([started["id"], later])
     agent = call(work, "list", kind="agent", conversation=reference)  # no assignee: the chat's instance

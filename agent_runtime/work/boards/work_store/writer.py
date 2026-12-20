@@ -40,7 +40,7 @@ from agent_runtime.work.boards.work_store.checked_out import advance
 from agent_runtime.work.boards.work_store.close_step import brain_of_folder, brain_siblings, close_and_step
 from agent_runtime.work.boards.work_store.commit_times import NoteCommitTimes
 from agent_runtime.work.boards.work_store.brain_skeleton import IDENTITY_PAIRS
-from agent_runtime.work.boards.work_store.grammar import Op, Row, RowRef, apply as apply_line, find, is_queue, local_day, parse_note, row_defects
+from agent_runtime.work.boards.work_store.grammar import Claim, Op, Row, RowRef, apply as apply_line, find, is_queue, local_day, parse_note, row_defects
 from agent_runtime.work.boards.work_store.models import OPERATOR
 from agent_runtime.work.boards.work_store.queue_notes import is_note_file
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
@@ -92,7 +92,9 @@ class Receipt:
 
 
 def _holder_or_operator(op: RowOp, row: Row) -> None:
-    if row.taken is not None and op.who not in (row.taken.who, OPERATOR):
+    # The holder is named with or without the claim's place: ``persona:<id>`` writes a row claimed
+    # ``persona:<id> on <machine>`` (an agent's claim names its machine, owner ruling 2026-12-20).
+    if row.taken is not None and op.who != OPERATOR and Claim("", op.who).claimant != row.taken.claimant:
         raise WorkRefused(Reason.NOT_CLAIMANT, row.taken.who)
 
 

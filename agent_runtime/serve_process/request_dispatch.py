@@ -168,6 +168,7 @@ class RequestDispatch:
                 interrupt_operator=partial(interrupt_operator_turn, self),
                 launcher_request=self._launcher_requester(connection, sink),
                 batch_dispatcher=partial(getattr, self, "batch_dispatcher", None),
+                work_engine=partial(getattr, self, "work_engine", None),
                 console_suggestions=self._console_suggestions_service,
                 provider_signins=self._provider_signins_service,
                 speech=self._speech_service, discussions=partial(getattr, self, "discussion_owner", None),

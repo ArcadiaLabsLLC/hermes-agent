@@ -11,7 +11,7 @@ from agent_runtime.work.boards.work_store.writer import Writer
 from agent_runtime.work.boards.model import text
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.assignee import _assignee_token
-from agent_runtime.work.boards.sync import _view_board, observed, synced
+from agent_runtime.work.boards.sync import _view_board, observed, record_activity, synced
 from agent_runtime.work.boards.wire import _now, board_wire, project, status_word
 from agent_runtime.work.boards.row_facts import RowIndex, archive_summary
 from agent_runtime.work.boards.sync_evidence import evidence
@@ -31,7 +31,7 @@ def _row_filter(params: Mapping[str, Any], context, assignees: frozenset[str] | 
                         and (group is None or row.group == group)
                         and (assignees is None or (row.assignee is not None and row.assignee.token in assignees))
                         and (not in_view or bool(context and context.assignee and row.taken
-                                                 and row.taken.who == context.assignee)))
+                                                 and row.taken.claimant == context.assignee)))
 
 
 def _group_slug(value: Any) -> str:
@@ -67,6 +67,8 @@ def list_work(scope, params, *, context=None, assignees: frozenset[str] | None =
         boards.append(part)
     summary["counts"]["on_board"] = sum(1 for board in boards for queue in board["queues"] for row in queue["rows"]
                                          if row["board"]["kind"] == "task" and row["board"]["column"])
+    if params.get("observe") is not True and slot is None:
+        record_activity(scope.workspace_id, view)
     return {"boards": boards, "cursor": None, "read_at": at, "stale": view.stale, **summary}
 
 

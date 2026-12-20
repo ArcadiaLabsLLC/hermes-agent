@@ -113,7 +113,7 @@ def route(scope, params, caller, context):
     source = params["conversation"]
     if "target_id" in params:
         if set(params) - {"install_id", "owner", "client_scope", "request_id", "conversation", "target_id",
-                          "title", "body", "group", "_principal", "_actor", "_runs"}:
+                          "title", "body", "group", "_principal", "_actor", "_runs", "_engine"}:
             raise WorkRefused(Reason.INVALID)
         token = text(params["target_id"])
         chosen = next(_destinations(scope, params, caller, selected=token), None)

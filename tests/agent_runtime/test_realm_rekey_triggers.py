@@ -2,7 +2,7 @@
 RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START; plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §5).
 
 The realm is the census test's: real stores, a bare team repository, a real leave, a local-era sync. The busy
-facts are the real ones (an admitted turn, a Work run record on disk, the workspace-writer lock, a rename the
+facts are the real ones (an admitted turn, a live Work turn on the send queue, the workspace-writer lock, a rename the
 OS refuses); a build and a second serve are stood in at the one function that lists them. Killing mutations
 are named per test."""
 import threading
@@ -21,8 +21,7 @@ from agent_runtime.realms import owe_rekey
 from agent_runtime.realms import RekeyBusy, RekeyTrigger
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.work import engine
-from agent_runtime.work import RowRef
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from tests.agent_runtime.test_realm_rekey_census import HELPER, _left_realm
 
 
@@ -30,19 +29,19 @@ def _state(realm_id: str) -> str:
     return read_rekey_journal(realm_id)["state"]
 
 
-def _work_run(workspace_id: str, state: engine.RecordState) -> engine.RunRecord:
-    record = engine.RunRecord(
-        request_id=f"req_{workspace_id}", ref=RowRef("brain", "queue.md", "ROW-1"), workspace_id=workspace_id,
-        persona_instance_id=HELPER, root_session_id="root", client_message_id="msg",
-        started_at="2026-11-12T00:00:00+00:00", state=state)
-    engine._save(record)
-    return record
+def _work_run(workspace_id: str) -> str:
+    """A live Work turn: an entry on the send queue whose origin names the workspace (what ``live_runs`` reads)."""
+    root = f"root-{workspace_id}"
+    send_queue.enqueue(root, "msg", {send_queue.ORIGIN_ARG: {
+        "kind": "work", "work": f"req_{workspace_id}", "work_workspace": workspace_id,
+        "rows": [["brain", "queue.md", "ROW-1"]]}})
+    return root
 
 
 def test_an_owed_rekey_waits_for_a_turn_a_work_run_a_build_and_another_serve_then_runs(tmp_path, monkeypatch):
     """Mutations: drop ``_a_turn_is_running`` from BUSY_FACTS -> the re-key runs under an admitted turn, red;
     read Work runs of every workspace (drop ``record.workspace_id in workspaces``) -> the neighbour's run holds
-    this realm, red; count a settled run as open -> red at the neighbour step's twin below; drop the
+    this realm, red; drop the
     ``os.getpid()`` exclusion -> a serve waits on itself, red; drop the non-blocking take of the
     workspace-writer lock -> the re-key runs while a restore holds it, red."""
     realm, first, _second, _extra, _head = _left_realm(tmp_path)
@@ -54,13 +53,12 @@ def test_an_owed_rekey_waits_for_a_turn_a_work_run_a_build_and_another_serve_the
     assert _state(realm.id) == RekeyState.OWED.value
 
     neighbour = WorkspaceStore().get("ws_shared_2")
-    settled, theirs = _work_run(first.id, engine.RecordState.SETTLED), _work_run(neighbour.id, engine.RecordState.RUNNING)
-    assert triggers.busy_fact(read_rekey_journal(realm.id)["map"]) is None  # a settled run, and another realm's
-    engine._drop(settled)
-    mine = _work_run(first.id, engine.RecordState.RUNNING)
+    theirs = _work_run(neighbour.id)
+    assert triggers.busy_fact(read_rekey_journal(realm.id)["map"]) is None  # another realm's run, and no run of ours
+    mine = _work_run(first.id)
     assert triggers.try_rekey(realm.id).busy is RekeyBusy.WORK_RUN
-    engine._drop(mine)
-    engine._drop(theirs)
+    send_queue.remove(mine, "msg")
+    send_queue.remove(theirs, "msg")
 
     from agent_runtime.running_work import sweep
     from agent_runtime.install_roots import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN

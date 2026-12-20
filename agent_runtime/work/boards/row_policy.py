@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from agent_runtime.work.boards.work_store.models import fingerprint
-from agent_runtime.work.boards.work_store.grammar import Op, Row, Status, STARTABLE, asks_owner
+from agent_runtime.work.boards.work_store.grammar import Claim, Op, Row, Status, STARTABLE, asks_owner
 from agent_runtime.work.boards.work_store.models import OPERATOR
 from agent_runtime.work.boards.work_store.reasons import Reason
 from agent_runtime.work.boards.work_store.tasks import waits_on_owner
@@ -79,7 +79,7 @@ class Authority:
                 return Reason.TASK_NOT_READY
             if action == "select_for_wave" and row.status is not Status.READY:
                 return Reason.TASK_NOT_READY
-        if row.taken and self.actor not in (OPERATOR, row.taken.who):
+        if row.taken and self.actor != OPERATOR and Claim("", self.actor).claimant != row.taken.claimant:
             return Reason.NOT_CLAIMANT
         taken = Reason.ALREADY_TAKEN if row.taken else None
         return {Op.ASSIGN: taken, Op.EDIT: taken,

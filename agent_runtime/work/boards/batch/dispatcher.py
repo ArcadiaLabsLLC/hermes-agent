@@ -303,12 +303,13 @@ class BatchDispatcher:
         if planned.asks:
             raise WorkRefused(Reason.PERSONA_UNRESOLVED, "name a persona instance for " + ", ".join(planned.asks))
         move(BATCH_MOVES, BatchState.PLANNED, BatchEvent.START)
-        from agent_runtime.work.boards.work_store.persona_turn import render_brief
+        from agent_runtime.work.boards.work_store.persona_turn import REPORT_CLOSING, render_brief
 
         files = {manifest_path(plan_id): head(planned, owner_machine=self._machine(), created_at=self._at())}
         for lane in (*planned.lanes, planned.landing):
             files[brief_path(plan_id, lane.id)] = render_brief(self._assignment(plan_id, lane.rows, lane.persona or "",
-                                                                                lane, lane.id)) + "\n"
+                                                                                lane, lane.id),
+                                                               closing=REPORT_CLOSING) + "\n"
         line = entry_line(self._at(), BATCH_SUBJECT, BatchState.STARTED.value, {"plan": planned.wire()})
         self.manifests.append(workspace_id, plan_id, [line], f"{plan_id}:started", files=files)
 

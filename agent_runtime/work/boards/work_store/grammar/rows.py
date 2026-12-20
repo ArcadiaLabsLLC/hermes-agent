@@ -256,8 +256,15 @@ class Claim:
     who: str
 
     @property
+    def claimant(self) -> str:
+        """Who holds the row, without its place: ``persona:<id>`` of ``persona:<id> on <machine>``, or a lane."""
+        match = CLAIM_WHO.match(self.who)
+        return match.group(1) if match else self.who
+
+    @property
     def persona_instance_id(self) -> str | None:
-        return self.who[len(PERSONA_PREFIX):] if self.who.startswith(PERSONA_PREFIX) else None
+        claimant = self.claimant
+        return claimant[len(PERSONA_PREFIX):] if claimant.startswith(PERSONA_PREFIX) else None
 
     @property
     def machine(self) -> str | None:

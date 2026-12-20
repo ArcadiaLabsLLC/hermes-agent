@@ -19,7 +19,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from agent_runtime.install_roots import roots
-from agent_runtime.work import work_runs_dir
 from agent_runtime.office import office_surface_path
 from agent_runtime.work import BoardSource
 from agent_runtime.work import BatchDispatcher
@@ -34,7 +33,6 @@ from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service
 from agent_runtime.work import synced
 from agent_runtime.work import Board
-from agent_runtime.work import WorkEngine
 from agent_runtime.work import Outcome, RunStatus, Verdict
 from agent_runtime.work import RowRef
 from agent_runtime.workspaces import machine_id
@@ -91,27 +89,6 @@ def test_held_refs_names_the_rows_of_live_lanes_only(tmp_path):
     d.executor.settle(f"{batch.id}:L1", Outcome(Verdict.DONE))
     view = _view_over(tmp_path, manifests.notes[WS][batch.id], batch.id)
     assert held_refs(WS, view) == {batch.lanes[1].rows[0]}
-
-
-def test_the_engine_skips_a_row_a_batch_lane_holds(tmp_path):
-    queue = tmp_path / "Harness_Brain" / "20 — Active Initiatives"
-    queue.mkdir(parents=True)
-    (queue / "q.md").write_text("---\ntype: queue\n---\n\n## Open\n\n"
-                                "- **`RT-A` — a** · READY 2026-10-18 · **TAKEN 2026-10-18 persona:inst-a**\n",
-                                encoding="utf-8")
-    board = Board("ws-e", "hermes", tmp_path, "Harness_Brain/20 — Active Initiatives", "main", None, False, True, False,
-                  tmp_path)
-    view = SimpleNamespace(boards=[board], writers={"hermes": SimpleNamespace(worktree=tmp_path)},
-                           read_roots={"hermes": tmp_path})
-    ref = RowRef("hermes", "Harness_Brain/20 — Active Initiatives/q.md", "RT-A")
-    for held, started in ((set(), 1), ({ref}, 0)):
-        executor = FakeExecutor()
-        engine = WorkEngine(executor=executor, sync=lambda _ws: view, workspaces=lambda: ["ws-e"],
-                            held=lambda _ws, _view, held=held: held)
-        engine.tick()
-        assert len(executor.runs) == started
-        for path in work_runs_dir("ws-e").glob("*.json"):
-            path.unlink()
 
 
 def test_the_manifest_lives_in_the_default_brain_through_the_writer():

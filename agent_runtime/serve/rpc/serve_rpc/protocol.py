@@ -567,6 +567,9 @@ class RpcContext:
     interrupt_operator: Callable[[str], bool] | None = None
     launcher_request: Callable[[str, dict], dict] | None = None
     batch_dispatcher: Callable[[], Any] | None = None
+    #: The serve session's Work engine (``queued_turns.start_serve_work_engine``): a claim starts its agent's turn
+    #: through it. ``None`` with no serve behind the call; a claim then refuses ``door_unbound``.
+    work_engine: Callable[[], Any] | None = None
     console_suggestions: Callable[[], Any] | None = None
     #: This serve's live provider sign-in sessions (``agent_runtime.providers.ProviderSignIns``), built
     #: on first call: ``runtime.provider.signin.*``'s door. ``None`` with no serve behind it.

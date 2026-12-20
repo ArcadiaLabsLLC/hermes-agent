@@ -461,6 +461,11 @@ def register(ctx) -> None:
         "skill_search", toolset="skills", schema=SKILL_SEARCH_SCHEMA, handler=_handle_skill_search,
         check_fn=_check_skill_search, emoji="🔎",
     )
+    # The agent's row tool (owner ruling 2026-12-20): an agent marks its own claimed board row from its turn. It joins
+    # the `board` toolset (in harness_core) by registry membership, so every persona has it.
+    from agent_runtime.plugin_doors.harness import WORK_ROW_SCHEMA, WORK_ROW_TOOL, handle_work_row
+
+    ctx.register_tool(WORK_ROW_TOOL, toolset="board", schema=WORK_ROW_SCHEMA, handler=handle_work_row, emoji="✅")
     # The serve scheduler's one tool (dispatcher plan §4, B4), in the opt-in `schedule` toolset — never
     # harness_core: a persona schedules only when the operator opted its profile in.
     from agent_runtime.plugin_doors.harness import SCHEDULE_MANAGE_SCHEMA, SCHEDULE_TOOLSET, handle_schedule_manage

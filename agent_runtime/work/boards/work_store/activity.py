@@ -1,10 +1,11 @@
 """A workspace's task activity, kept as a sidecar the snapshot reads (RT-WORKSPACE-SUMMARY-ACTIVITY).
 
 ``workspace_summary`` carries ``tasks_running``, ``needs_you`` and ``last_activity_at`` for every workspace
-card, and the snapshot path may not walk a board's notes or call git to get them. So the Work engine — which
-already syncs and reads every workspace's boards on each tick (``WorkEngine._start_claimed``) — hands what it
-read to :func:`record_view`, which keeps ``<work>/<workspace>/activity.json``; the snapshot reads that one small
-file through :func:`read_activity` (the pattern of the realm sync sidecar). One writer, one reader.
+card, and the snapshot path may not walk a board's notes or call git to get them. So every whole-workspace board
+sync (``boards.sync.synced``: a Work read or write of the workspace) hands what it read to :func:`record_view`,
+which keeps ``<work>/<workspace>/activity.json``; the snapshot reads that one small file through
+:func:`read_activity` (the pattern of the realm sync sidecar). One writer, one reader. (The Work engine's 15 s sweep
+of every board wrote it until the sweep went, RT-SM-THE-WORK-TICKS-RIDERS-GET-A-HOME-OR-GO-WITH-THE-TICK.)
 
 The counts follow the launcher's one column rule (``workBoardColumnOf``), over TASKS — a ``task:`` row, or a row
 no task on these boards owns (a subtask counts through its task):
@@ -14,7 +15,7 @@ no task on these boards owns (a subtask counts through its task):
 * ``last_activity_at`` — the newer of the newest commit that changed a board's queue notes (the last time a
   task here was created, claimed, moved or closed) and the last chat turn held in the workspace (ISO-8601 UTC).
 
-The two counts are ``None`` until the engine has read every board of the workspace on this machine whole — a
+The two counts are ``None`` until a sync has read every board of the workspace on this machine whole — a
 board with no worktree here, or one whose sync refused, is "not known", never a zero. A workspace with no
 board has no tasks: both counts are 0.
 
@@ -100,7 +101,7 @@ def _last_chat_at(workspace_id: str) -> str | None:
 
 
 def _tasks(workspace_id: str) -> dict[str, Any]:
-    """The engine's sidecar as stored (``last_activity_at`` there is the TASK time only)."""
+    """The sidecar as stored (``last_activity_at`` there is the TASK time only)."""
 
     try:
         raw = read_json(_path(workspace_id))
@@ -113,7 +114,7 @@ def _tasks(workspace_id: str) -> dict[str, Any]:
 
 
 def read_activity(workspace_id: str) -> dict[str, Any]:
-    """The three fields ``workspace_summary`` carries: the engine's counts, and the newer of the task time
+    """The three fields ``workspace_summary`` carries: the recorded counts, and the newer of the task time
     and the last chat turn. Two small file reads, no board walk, no git — the snapshot path's read."""
 
     fields = _tasks(workspace_id)
@@ -145,8 +146,8 @@ def _committed_at(view: Any) -> str | None:
 
 def record_view(workspace_id: str, view: Any, read: Mapping[str, list[Row]],
                 *, event_log: EventLog | None = None) -> bool:
-    """Keep the sidecar from one engine read of the workspace: ``view`` (``work.store.Synced``) and ``read``,
-    the rows of each board the engine read, keyed by board key. Returns whether the file was written.
+    """Keep the sidecar from one whole-workspace read: ``view`` (``work.store.Synced``) and ``read``,
+    the rows of each board read, keyed by board key. Returns whether the file was written.
 
     Nothing is recorded unless EVERY board of the view was read (a refused or worktree-less board would make
     the counts a partial truth). The file is written only when a field changed, and ``workspace.updated``

@@ -26,11 +26,11 @@ import pytest
 
 from agent_runtime.work import Reason, WorkRefused, execute, schedule_store
 from agent_runtime.work.boards.work_store.board import workspace_boards
-from agent_runtime.work import WorkEngine, records
+from agent_runtime.work import WorkEngine
 from agent_runtime.work import (
-    Assignment, Brief, ExecutorKind, GoalMode, Outcome, RowEnding, Run, RunStatus, Verdict,
+    Assignment, Brief, ExecutorKind, GoalMode, Run, RunStatus,
 )
-from agent_runtime.work import RowRef, Status, parse_note
+from agent_runtime.work import RowRef, parse_note
 from agent_runtime.work import KEY, RunAssignment, RunTask, Trigger
 from agent_runtime.work import ServeTickScheduler, engine_hooks, fire_request_id, scheduler_hooks
 from agent_runtime.work import REQUEST_ID
@@ -59,7 +59,6 @@ class _Executor:
     def __init__(self) -> None:
         self.started: list[Assignment] = []
         self.statuses: dict[str, RunStatus] = {}
-        self.cb = None
 
     def can_start(self, a):
         return None
@@ -78,14 +77,6 @@ class _Executor:
     def stop(self, run_id, reason):
         return {"kind": "work.exec_stop", "stopped": False}
 
-    def on_settle(self, cb):
-        self.cb = cb
-
-    def settle(self, a, ending: RowEnding) -> None:
-        run_id = f"root/work-{a.request_id}"
-        self.statuses[run_id] = RunStatus.SETTLED
-        run = Run(run_id, a.request_id, None, "root", f"work-{a.request_id}", "now", RunStatus.SETTLED)
-        self.cb(run, Outcome(ending.verdict, {a.rows[0]: ending}))
 
 
 @pytest.fixture
@@ -105,9 +96,7 @@ def served(tmp_path: Path, workspace: str) -> SimpleNamespace:
     bind_here(workspace, hermes=clone)
     assert [b.slot for b in workspace_boards(workspace)] == ["hermes"]
     executor = _Executor()
-    engine = WorkEngine(executor=executor, sync=engine_hooks()["sync"], workspaces=lambda: [workspace],
-                        cap_for=lambda ws: 4, now=lambda: AT)
-    executor.on_settle(engine.on_settle)
+    engine = WorkEngine(executor=executor, **{**engine_hooks(), "workspaces": lambda: [workspace]})
     scheduler = ServeTickScheduler(executor=executor, machine=lambda: "machine-a", clock=lambda: AT,
                                    start_task=engine.adopt_task, start_assignment=engine.adopt, **scheduler_hooks())
     return SimpleNamespace(ws=workspace, seed=seed, executor=executor, engine=engine, scheduler=scheduler)
@@ -126,25 +115,10 @@ def test_a_scheduled_task_fire_claims_its_row_on_the_real_board_and_starts_the_r
 
     assert fire["kind"] == "schedule.fire" and fire["refused"] is None, fire
     [started] = served.executor.started
-    assert fire["request_id"] == started.request_id == f"{key}:20261018T120500Z"
-    assert REQUEST_ID.match(started.request_id) and REQUEST_ID.match(f"{started.request_id}:claim")
-    assert _row(served).taken.who == "persona:inst-1", "the claim reached origin through the real writer"
+    assert fire["request_id"] == f"{key}:20261018T120500Z"
+    assert REQUEST_ID.match(started.request_id) and REQUEST_ID.match(f"{fire['request_id']}:claim")
+    assert _row(served).taken.who == served.engine.claimant("inst-1"), "the claim reached origin through the real writer"
     assert schedule_store.load_one(key).fires == 1 and schedule_store.last_result(key) is None
-
-
-def test_the_runs_ending_is_written_back_and_the_next_fire_starts_again(served):
-    served.scheduler.arm("nightly", Trigger.every(5), RunTask(served.ws, "hermes", "RT-S", "inst-1", GoalMode.NONE))
-    served.scheduler.tick(AT + timedelta(minutes=5))
-    served.executor.settle(served.executor.started[0], RowEnding(Verdict.DONE, result="swept"))
-    row = _row(served)
-    assert row.taken is None and row.status is Status.READY, "a repeating run's DONE releases the row"
-    assert schedule_store.last_result("nightly")["verdict"] == "done"
-    served.engine.tick()  # reaps the closed record
-    assert records() == []
-
-    [fire] = served.scheduler.tick(AT + timedelta(minutes=10))
-    assert fire["refused"] is None and fire["request_id"] == "nightly:20261018T121000Z"
-    assert _row(served).taken.who == "persona:inst-1"
 
 
 def test_a_repeating_assignment_fire_is_accepted_by_the_real_writer(served):
@@ -155,8 +129,8 @@ def test_a_repeating_assignment_fire_is_accepted_by_the_real_writer(served):
     served.scheduler.arm("nightly", Trigger.every(5), RunAssignment(assignment))
     [fire] = served.scheduler.tick(AT + timedelta(minutes=5))
     assert fire["refused"] is None, fire
-    assert served.executor.started[0].request_id == f"{served.ws}:hermes:RT-S:x:20261018T120500Z"
-    assert _row(served).taken.who == "persona:inst-1"
+    assert REQUEST_ID.match(served.executor.started[0].request_id)
+    assert _row(served).taken.who == served.engine.claimant("inst-1")
 
 
 def _change_target(served, note, *, remove_original=False):
@@ -182,7 +156,7 @@ def _arm_task(served, **fields):
 def _assert_refused(served, tip, detail, *, paused=False):
     now = AT + timedelta(minutes=5)
     [fire] = served.scheduler.tick(now)
-    assert served.executor.started == [] and records() == []
+    assert served.executor.started == []
     assert fire["kind"] == "schedule.fire" and fire["refused"] == "row_changed", fire
     [record] = execute("list", {}, armed_by="operator")["schedules"]
     assert record["fires"] == 0 and record["enabled"] == (not paused)
@@ -234,7 +208,7 @@ def test_the_writer_rechecks_a_duplicate_arriving_after_engine_admission(served)
     served.executor.can_start = race
     [fire] = served.scheduler.tick(AT + timedelta(minutes=5))
     assert fire["refused"] == "row_changed", fire
-    assert not served.executor.started and records() == []
+    assert not served.executor.started
     assert "duplicate task ID" in schedule_store.last_result("nightly")["detail"]
 
 

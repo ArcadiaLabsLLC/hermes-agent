@@ -152,15 +152,12 @@ def test_reviewed_close_is_replayable_and_archive_failure_is_incomplete(work, mo
 
 def test_live_attempt_requires_exact_session_message_and_workspace(work, monkeypatch):
     """MUTATION: join on message alone or return the task ID for Stop."""
-    from types import SimpleNamespace
     from agent_runtime import running_work, chat_turn
-    from agent_runtime.work import RowRef
-    from agent_runtime.work.boards import run_targets
+    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 
     task = start(work)["task"]
-    ref = RowRef(task["slot"], task["note"], task["id"])
-    record = SimpleNamespace(workspace_id=work.ws, ref=ref, run_id="root/message", state=run_targets.RecordState.RUNNING)
-    monkeypatch.setattr(run_targets, "records", lambda: [record])
+    send_queue.enqueue("root", "message", {send_queue.ORIGIN_ARG: {
+        "kind": "work", "work": "run-1", "work_workspace": work.ws, "rows": [[task["slot"], task["note"], task["id"]]]}})
     turn = dict(root_chat_session_id="other", client_message_id="message", turn_id="turn")
     monkeypatch.setattr(chat_turn, "all_mission_chat_turn_records", lambda: [turn])
     live = dict(workspace_id=work.ws, work_id="chat_turn:turn", cancellable=True)
