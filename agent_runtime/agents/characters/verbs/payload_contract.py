@@ -641,3 +641,36 @@ def build_flag_inventory() -> dict[str, list[str]]:
         return sorted(found)
 
     return _probe(flags)
+
+
+def _cmd_characters_payload_contract(args) -> int:
+    """Publish the key set of every `characters` READ payload.
+
+    The artifact the launcher's fixture is vendored from. Everything about how
+    the key set is measured — probing rather than declaring, two vocabularies to
+    tell data keys from schema keys, modes for the conditional slot — lives in
+    this module, which is also where a new payload kind is added.
+
+    It prints through `_characters_print`, not `_characters_emit`: the document is
+    a key set, read from no library, so it carries no `home` block and a hand run
+    stays byte-identical to `scripts/dump_payload_contract.py`. `--json` prints the
+    document and a bare call prints a human line. There is no draft and no slug:
+    the probes are built and thrown away inside the call.
+    """
+    from .payloads import _characters_print
+
+    document = build_payload_contract()
+    kinds = document["payloads"]
+    return _characters_print(
+        args,
+        document,
+        "; ".join(
+            f"{name}: {len(kind['keys'])} keys"
+            + (
+                f" ({sum(1 for k in kind['keys'].values() if k['conditional'])} conditional)"
+                if any(k["conditional"] for k in kind["keys"].values())
+                else ""
+            )
+            for name, kind in sorted(kinds.items())
+        ),
+    )

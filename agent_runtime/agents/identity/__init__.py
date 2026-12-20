@@ -5,7 +5,7 @@
 - ``harness_query/``: the one read-only core answering roster, instance, sessions and live QA questions for the
   in-turn ``harness_query`` tool and the ``hermes harness query`` verb.
 - ``personas.py``: the agent persona model and its role coercion.
-- ``persona_instance_identity.py``: persona-instance identity aliases and the store reconciler, one named step per phase.
+- ``persona_instance_identity.py``: the persona-instance store reconciler, one named step per phase (the alias registry is ``persona_assignments/identity_lookup.py``).
 - ``persona_instance_prune_rules.py``: which instance rows are orphans or ghosts of an archived placement, and which are held.
 - ``persona_instance_graph_prune.py``: the reconciler's phase 5, archiving flow graphs whose owner instance is gone.
 - ``persona_instance_changes.py``: who hears that an agent's working state may have moved: a listener list the stores call down into.

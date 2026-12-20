@@ -1,8 +1,9 @@
-"""Persona-instance identity aliases + store reconciliation.
+"""Persona-instance store reconciliation.
 
-- :func:`identity_aliases_for_rows` — the id -> canonical-id map
-  emitted as ``identity_map`` (registry file plus structurally derivable
-  aliases for rows still live).
+The alias registry and the ``identity_map`` it feeds (``identity_aliases_for_rows``) live
+below the store, in ``persona_assignments.identity_lookup``, so the store's read of an
+asked id needs nothing from this reconciler.
+
 - :func:`reconcile_persona_instances` — the store repair: archives orphan and
   unplaced rows (the rules live in ``persona_instance_prune_rules``) and
   owner-less flow graphs (``persona_instance_graph_prune``, ``flow_graph.pruned``),
@@ -17,7 +18,6 @@ Creation-path canonicalization lives in
 
 from __future__ import annotations
 
-import json
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -26,9 +26,9 @@ from typing import Any
 
 from hermes_time import now
 
-from agent_runtime.agents.locations import persona_instance_path, persona_instances_archive_dir, persona_instance_aliases_path
+from agent_runtime.agents.locations import persona_instance_path, persona_instances_archive_dir
 from agent_runtime.store import EventLog
-from agent_runtime.vocabulary import PersonaInstance, safe_assignment_token
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore, canonical_persona_instance_id, repair
 from agent_runtime.agents.identity.roster import persona_profiles
 from agent_runtime.agents.identity.persona_instance_graph_prune import prune_owner_less_flow_graphs
@@ -36,73 +36,6 @@ from agent_runtime.agents.identity.persona_instance_prune_rules import HELD_REAS
 from agent_runtime.vocabulary import to_jsonable
 
 __layer__ = "stores"
-
-# --- the alias registry ----------------------------------------------------
-
-
-def load_persona_instance_aliases(*, strict: bool = False) -> dict[str, str]:
-    path = persona_instance_aliases_path()
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return {}
-    except Exception:
-        if strict:
-            raise
-        return {}
-    if not isinstance(raw, dict):
-        if strict:
-            raise ValueError("invalid instance alias registry")
-        return {}
-    aliases: dict[str, str] = {}
-    for key, value in raw.items():
-        alias = safe_assignment_token(key)
-        canonical = safe_assignment_token(value)
-        if strict and (not alias or not canonical or key != alias or value != canonical or alias == canonical):
-            raise ValueError("invalid instance alias")
-        if alias and canonical and alias != canonical:
-            aliases[alias] = canonical
-    return aliases
-
-
-def _canonical_for_row(instance_id: str, persona_id: str | None) -> str:
-    return canonical_persona_instance_id(instance_id, persona_id=persona_id) or instance_id
-
-
-def _row_ids(rows: list[dict[str, Any]] | None):
-    """(instance id, canonical id) for every dict row that names an instance."""
-    for row in rows or []:
-        if not isinstance(row, dict):
-            continue
-        instance_id = str(row.get("persona_instance_id") or row.get("id") or "").strip()
-        if not instance_id:
-            continue
-        persona_id = str(row.get("persona_id") or "").strip() or None
-        yield instance_id, _canonical_for_row(instance_id, persona_id)
-
-
-def identity_aliases_for_rows(rows: list[dict[str, Any]] | None, *, strict: bool = False) -> dict[str, str]:
-    """The ``identity_map`` for a snapshot: durable registry aliases plus the
-    structurally derivable aliases of rows still live in this snapshot."""
-    aliases = load_persona_instance_aliases(strict=True) if strict else load_persona_instance_aliases()
-    for instance_id, canonical in _row_ids(rows):
-        if canonical != instance_id:
-            aliases.setdefault(instance_id, canonical)
-    return aliases
-
-
-def duplicate_persona_instance_groups(rows: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
-    """Groups of live rows that alias to one canonical id — each group is a
-    duplicate-agent-cards bug in waiting and a pending reconciler run."""
-    by_canonical: dict[str, list[str]] = {}
-    for instance_id, canonical in _row_ids(rows):
-        by_canonical.setdefault(canonical, []).append(instance_id)
-    return [
-        {"canonical_id": canonical, "instance_ids": sorted(ids)}
-        for canonical, ids in sorted(by_canonical.items())
-        if len(ids) > 1
-    ]
-
 
 def _profile_template_names() -> list[str]:
     """The live named profiles, from upstream's one roster (``default`` dropped)."""
@@ -346,9 +279,4 @@ def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | Non
     ).report()
 
 
-__all__ = [
-    "duplicate_persona_instance_groups",
-    "identity_aliases_for_rows",
-    "load_persona_instance_aliases",
-    "reconcile_persona_instances",
-]
+__all__ = ["reconcile_persona_instances"]

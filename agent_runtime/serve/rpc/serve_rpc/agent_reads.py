@@ -191,10 +191,10 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
                    {"reason": "invalid_params", "param": "persona_instance_ids"})
 
     def read() -> dict:
-        from agent_runtime.agents import resolve_persona_instance_ids
+        from agent_runtime.agents import offered_persona_instances, resolve_persona_instance_ids
         from agent_runtime.workspaces import Access
 
-        canonical = resolve_persona_instance_ids(ids)
+        canonical = resolve_persona_instance_ids(ids, instances=offered_persona_instances())
         check = access_check(params, context)
         if check.reader.unbounded:
             return {"canonical": canonical}

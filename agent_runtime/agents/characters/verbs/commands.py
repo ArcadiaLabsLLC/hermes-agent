@@ -1,7 +1,7 @@
 """``characters`` verbs outside the pipeline steps.
 
-Start, list, status, thumb, sprite, base, reopen, recolour, add-state, the home
-backfill/migrate pair, and payload-contract.
+Start, list, status, thumb, sprite, base, reopen, recolour, add-state and the home
+backfill/migrate pair; payload-contract lives beside the probes it runs, in ``payload_contract``.
 """
 
 from __future__ import annotations
@@ -14,7 +14,6 @@ from .payloads import (
     _characters_emit,
     _characters_error,
     _characters_next,
-    _characters_print,
     _characters_verb,
 )
 
@@ -25,7 +24,6 @@ __all__ = [
     "_cmd_characters_base",
     "_cmd_characters_cells",
     "_cmd_characters_list",
-    "_cmd_characters_payload_contract",
     "_cmd_characters_recolour",
     "_cmd_characters_reopen",
     "_cmd_characters_sprite",
@@ -323,39 +321,5 @@ def _cmd_characters_sprite(args) -> int:
             )
             if accepted
             else ""
-        ),
-    )
-
-
-def _cmd_characters_payload_contract(args) -> int:
-    """Publish the key set of every `characters` READ payload.
-
-    The artifact the launcher's fixture is vendored from. Everything about how
-    the key set is measured — probing rather than declaring, two vocabularies to
-    tell data keys from schema keys, modes for the conditional slot — lives in
-    `agent_runtime/agents/characters/verbs/payload_contract.py`, which is also where a new
-    payload kind is added.
-
-    It prints through `_characters_print`, not `_characters_emit`: the document is
-    a key set, read from no library, so it carries no `home` block and a hand run
-    stays byte-identical to `scripts/dump_payload_contract.py`. `--json` prints the
-    document and a bare call prints a human line. There is no draft and no slug:
-    the probes are built and thrown away inside the call.
-    """
-    from .payload_contract import build_payload_contract
-
-    document = build_payload_contract()
-    kinds = document["payloads"]
-    return _characters_print(
-        args,
-        document,
-        "; ".join(
-            f"{name}: {len(kind['keys'])} keys"
-            + (
-                f" ({sum(1 for k in kind['keys'].values() if k['conditional'])} conditional)"
-                if any(k["conditional"] for k in kind["keys"].values())
-                else ""
-            )
-            for name, kind in sorted(kinds.items())
         ),
     )

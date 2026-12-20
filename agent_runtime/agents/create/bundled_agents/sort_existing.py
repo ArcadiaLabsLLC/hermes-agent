@@ -30,17 +30,22 @@ stay on the reference. Nothing is deleted.
 
 from __future__ import annotations
 
+import os
+import tempfile
 from dataclasses import replace
+from pathlib import Path
 from typing import Any
 
-from agent_runtime.vocabulary import AgentPersona
+from hermes_cli.profiles_initialization import finish_profile_layout
+
+from agent_runtime.vocabulary import AgentPersona, yaml_io
 from agent_runtime.agents.create.bundled_agents.catalog import SHIPPED_AGENTS, ShippedAgent
 from agent_runtime.agents.create.bundled_agents.fold_discovered import discovered_over, fold_discovered
 from agent_runtime.agents.create.bundled_agents.resolve import _definition, _soul_edited, reference_record, shipped_reference
 
 __layer__ = "stores"
 
-__all__ = ["apply_sort", "place_shipped", "plan_sort"]
+__all__ = ["SEED_MARKER", "apply_sort", "place_shipped", "plan_sort", "stage_shipped_profile"]
 
 
 def _differences(record: AgentPersona, shipped: ShippedAgent) -> list[str]:
@@ -102,6 +107,28 @@ def plan_sort(names: dict[str, str] | None = None) -> list[dict[str, Any]]:
     return [_sort_entry(shipped, stored, names or {}, roster) for shipped in SHIPPED_AGENTS]
 
 
+#: Written into the profile a shipped agent's staging publishes, so a run interrupted between the
+#: profile publish and the record save finishes on the next init instead of
+#: refusing a profile it cannot tell from a user's own.
+SEED_MARKER = ".eternia-seeded-persona"
+
+
+def stage_shipped_profile(home: Path, soul: str, persona_id: str) -> None:
+    """Publish a shipped agent's profile atomically: built in a sibling temp dir, then renamed."""
+
+    home.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=home.parent, prefix=f".{home.name}-") as temp:
+        stage = Path(temp) / "profile"
+        stage.mkdir()
+        (stage / "config.yaml").write_text(yaml_io.dump({}), encoding="utf-8")
+        finish_profile_layout(
+            stage, no_skills=False, clone_all=False, description=None,
+            soul=soul,
+        )
+        (stage / SEED_MARKER).write_text(persona_id, encoding="utf-8")
+        os.rename(stage, home)
+
+
 def place_shipped(shipped: ShippedAgent, store) -> dict[str, Any] | None:
     """Add the shipped reference (staging its profile when none exists).
 
@@ -110,8 +137,6 @@ def place_shipped(shipped: ShippedAgent, store) -> dict[str, Any] | None:
     """
 
     from hermes_cli.profiles import get_profile_dir
-
-    from agent_runtime.agents.create.fresh_install_seed import stage_shipped_profile
 
     soul = shipped.soul_text()
     home = get_profile_dir(shipped.definition["hermes_profile"])
