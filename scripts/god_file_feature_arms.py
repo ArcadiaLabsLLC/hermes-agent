@@ -1,0 +1,55 @@
+"""W0-G6's three feature-map arms read on the live tree: upward edges, reaches past a door, same-layer cycle edges.
+
+Split out of ``scripts/god_file_probe.py`` so the probe stays under its W0-G1 size ceiling (row
+``RT-PKG-A-NEW-SIDEWAYS-IMPORT-THAT-CLOSES-A-FEATURE-CYCLE-IS-CAUGHT``). Each arm's rule lives in its own module
+(``god_file_domain_layers``, ``god_file_door_only``, ``god_file_sideways_cycles``); this one reads the fork feature map
+once, walks the import edges once (``god_file_domain_layers.feature_edges``, shared by the domain and sideways arms, so
+the map and the gate agree), and hands each arm's ``{"importer feature|target feature": [(path, line)]}`` sites and
+its baseline counts to the probe, which compares them (``god_file_domain_layers.compare``: exact, shrink-only).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+try:  # imported as ``scripts.god_file_feature_arms`` (the gates)
+    from scripts import god_file_domain_layers as _domain
+    from scripts import god_file_door_only as _door_only
+    from scripts import god_file_sideways_cycles as _sideways
+    from scripts.god_file_scope import module_name, resolve_from, tree
+except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
+    import god_file_domain_layers as _domain
+    import god_file_door_only as _door_only
+    import god_file_sideways_cycles as _sideways
+    from god_file_scope import module_name, resolve_from, tree
+
+#: The arms' fixture keys, in the order the probe reports them.
+KEYS = (_domain.FIXTURE_KEY, _door_only.FIXTURE_KEY, _sideways.FIXTURE_KEY)
+
+Sites = dict[str, list[tuple[str, int]]]
+
+
+def censuses(root: Path) -> dict[str, Sites]:
+    """``{fixture key: sites}`` for the three arms, from one read of the map and one edge walk."""
+    try:  # the map imports the domain arm, so it is read here, not at import
+        from scripts import fork_feature_map as _map
+    except ImportError:
+        import fork_feature_map as _map
+    homes = _map.feature_homes(root)
+    tree_of = lambda f: tree(root, f)  # noqa: E731
+    edges = _domain.feature_edges(homes, tree_of, module_name, resolve_from)
+    layers = {home.feature: home.layer for home in homes.values()}
+    _data, features, _problems = _map.load_source((root / _map.SOURCE).read_text(encoding="utf-8"))
+    doors = _door_only.door_files({f.id: f.door for f in features}, [d for f in features for d in f.doors])
+    published = _door_only.published_names(module_name(door) for door in doors if (root / door).is_file())
+    return {
+        _domain.FIXTURE_KEY: _domain.census(edges, layers),
+        _door_only.FIXTURE_KEY: _door_only.inner_reaches(homes, doors, tree_of, module_name, resolve_from, published),
+        _sideways.FIXTURE_KEY: _sideways.census(edges, layers),
+    }
+
+
+def fixture(key: str, path: Path) -> dict[str, int]:
+    """The baseline counts of arm ``key`` in the layer fixture at ``path``."""
+    return dict(json.loads(path.read_text(encoding="utf-8-sig")).get(key, {}))
