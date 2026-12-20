@@ -3138,7 +3138,7 @@
       "path": "agent_runtime/agents/characters/charsheet/draft_lock.py",
       "symbol": "draft_generation_lock",
       "operator": "deny-same-thread-reentry",
-      "find": "        if entry is not None and entry[0] == ident:",
+      "find": "    if (ident, key) in held:",
       "replace": "        if False:",
       "test": [
         "{python}",
