@@ -7,8 +7,6 @@ from dataclasses import dataclass
 from typing import Final
 
 from agent_runtime.realm_kit import SyncFamily
-from agent_runtime.realms.sync.realm_sync.level_drift import level_drift_key
-from agent_runtime.realms.sync.realm_sync.lens_recipe_drift import lens_recipe_drift_key
 
 __layer__ = "stores"
 __all__ = [
@@ -132,6 +130,18 @@ def _flow_graph_drift_key(item: StoreDriftItem) -> str:
     return flow_graph_baseline_key(item.item_key)
 
 
+def _level_baseline_key(item: StoreDriftItem) -> str:
+    from agent_runtime.realms.sync.level_sync import level_baseline_key
+
+    return level_baseline_key(item.item_key)
+
+
+def _lens_recipe_baseline_key(item: StoreDriftItem) -> str:
+    from agent_runtime.lens import LENS_RECIPE_FAMILY
+
+    return LENS_RECIPE_FAMILY.baseline_key(item.item_key)
+
+
 #: Which baseline-sidecar key a drift row realigns, per family (rule 12's table
 #: for the ladder ``baseline_key`` used to be). A family missing here is keyed
 #: as an office actor, which is what the ladder's last arm did.
@@ -144,6 +154,6 @@ _BASELINE_KEY_OF: Final[Mapping[str, Callable[[StoreDriftItem], str]]] = {
     SyncFamily.SKILL: _skill_drift_key,
     SyncFamily.FLOW_GRAPH: _flow_graph_drift_key,
     SyncFamily.PERSONA_DEFINITION: _persona_definition_drift_key,
-    SyncFamily.LEVEL: level_drift_key,
-    SyncFamily.LENS_RECIPE: lens_recipe_drift_key,
+    SyncFamily.LEVEL: _level_baseline_key,
+    SyncFamily.LENS_RECIPE: _lens_recipe_baseline_key,
 }

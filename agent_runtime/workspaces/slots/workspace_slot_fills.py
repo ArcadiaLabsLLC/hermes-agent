@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import load_machine_roots, write_machine_roots
-from agent_runtime.workspaces.changes import SLOT_BOUND, SLOT_UNBOUND
+from agent_runtime.workspaces.announcements import SLOT_BOUND, SLOT_UNBOUND
 from agent_runtime.workspaces.slots.workspace_slot_machine import binding_machines
 from agent_runtime.workspaces.slots.workspace_slots import (
     REASON_INVALID_PATH,

@@ -228,6 +228,7 @@ def test_manifest_read_denial_does_not_leak_into_fresh_request(tmp_path, monkeyp
 
 def test_actual_preload_and_catalog_share_request_manifest_epoch(tmp_path, monkeypatch):
     from types import SimpleNamespace
+    from agent_runtime.skills import pointers as skill_pointers_module
     from agent_runtime.skills import resolution as skill_resolution
     from agent_runtime.skills import TurnRootRegistries
     from agent_runtime.prompt_observability import skills_context, skills_resolver
@@ -247,7 +248,7 @@ def test_actual_preload_and_catalog_share_request_manifest_epoch(tmp_path, monke
         if path in files: stats.append(path)
         return original(path, *args, **kwargs)
     monkeypatch.setattr(Path, "stat", stat)
-    assert skill_resolution.required_preload_skill_ids(list(resolutions), surface="mission_chat", _root_registries=turn_map) == []
+    assert skill_pointers_module.required_preload_skill_ids(list(resolutions), surface="mission_chat", _root_registries=turn_map) == []
     rows = skills_context.available_skills_context(skill_resolver=resolver, limit=186)
     assert len(rows) == 186 and all(row["loadable"] for row in rows)
     assert len(stats) == 186

@@ -95,6 +95,7 @@ def test_only_the_operator_rpc_and_the_store_move_a_monitors_state():
 #: each reaches Lens through ``lens.recipe_shelf`` and nothing else, and the shelf never imports
 #: ``lens.store`` (``test_lens_recipe_shelf.py``), so nothing synced can create, seal or enable.
 SHELF_CARRIERS = {
+    "agent_runtime/realms/sync/realm_sync/drift_items.py",
     "agent_runtime/realms/sync/realm_sync/lens_recipe_drift.py",
     "agent_runtime/realms/sync/realm_sync/publish.py",
     "agent_runtime/realms/sync/realm_sync/publish_scans.py",

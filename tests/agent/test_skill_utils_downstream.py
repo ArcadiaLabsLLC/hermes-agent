@@ -5,6 +5,7 @@ Same names, same bodies; the upstream file keeps only upstream's tests.
 
 from agent import skill_utils
 import pytest
+from agent_runtime.skills import pointers as skill_pointers_module
 from agent_runtime.skills import resolution as skill_resolution
 from agent_runtime.skills import policy, root_registry
 from agent.skill_utils import extract_skill_conditions
@@ -368,7 +369,7 @@ def test_one_registry_fingerprint_walk_per_root_per_turn(tmp_path, monkeypatch):
     registries: dict = {}
     root_registry.reset_skill_root_walks_for_tests()
 
-    skill_resolution.required_preload_skill_ids(
+    skill_pointers_module.required_preload_skill_ids(
         ["alpha"], surface="mission_chat", _root_registries=registries
     )
     skill_resolution.resolve_skills(["alpha", "beta"], _root_registries=registries)

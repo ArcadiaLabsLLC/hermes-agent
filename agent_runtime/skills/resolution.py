@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
-from agent_runtime.skills.policy import skill_runtime_compatibility, skill_source_kind
+from agent_runtime.skills.policy import skill_source_kind
 from agent_runtime.skills.root_freshness import TurnRootRegistries, needs_fresh_walk, registry_for_turn, walk_served_roots
 from agent_runtime.skills.root_registry import SkillRootRegistry, registries_for_call, skill_root_registry
 from agent_runtime.skills.scan import resolved_path
@@ -198,48 +198,7 @@ def _skill_resolution_status(
     return "resolved"
 
 
-def required_preload_skill_ids(
-    identifiers: list[str],
-    *,
-    surface: str,
-    root_node_mode: bool = False,
-    _root_registries: dict[str, SkillRootRegistry] | None = None,
-) -> list[str]:
-    """Return the names of the assigned skills whose resolved policy requires model loading.
-
-    ``identifiers`` is a stored skill list: each entry a pointer (``local/<skill>``, ``realm/<realm>/<skill>``),
-    resolved in the folder it names; an entry that is not a pointer (a bare name) is dropped, never guessed.
-
-    ``_root_registries`` is chat-turn-prep CP-5's shared walk: the mission-chat
-    handler hands the same map to this call and to the prompt-observability
-    resolver, so the preload policy and the observability row are answered from
-    ONE registry snapshot per physical root per turn instead of one each.
-    """
-
-    # Imported here: ``pointers`` imports this module.
-    from agent_runtime.skills.pointers import resolve_skill_pointer, skill_pointers
-
-    required: list[str] = []
-    for pointer in skill_pointers(identifiers):
-        resolution = resolve_skill_pointer(pointer, _root_registries=_root_registries)
-        compatibility = skill_runtime_compatibility(
-            resolution.candidate,
-            surface=surface,
-            root_node_mode=root_node_mode,
-            preparation_epoch=(_root_registries.preparation_epoch
-                               if isinstance(_root_registries, TurnRootRegistries) else None),
-        )
-        if (
-            resolution.status == "resolved"
-            and compatibility.get("compatible")
-            and compatibility.get("load_policy") == "required_preload"
-            and pointer.skill not in required
-        ):
-            required.append(pointer.skill)
-    return required
-
-
 __all__ = [
-    "SkillResolution", "SkillResolutionCandidate", "register_pointer_lookup", "required_preload_skill_ids",
+    "SkillResolution", "SkillResolutionCandidate", "register_pointer_lookup",
     "resolve_skill", "resolve_skill_unscoped", "resolve_skills", "skill_search_roots",
 ]

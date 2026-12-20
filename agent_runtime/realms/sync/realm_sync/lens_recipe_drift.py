@@ -25,12 +25,6 @@ if TYPE_CHECKING:
 __layer__ = "stores"
 
 
-def lens_recipe_drift_key(item: StoreDriftItem) -> str:
-    from agent_runtime.lens import LENS_RECIPE_FAMILY
-
-    return LENS_RECIPE_FAMILY.baseline_key(item.item_key)
-
-
 def lens_recipe_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[StoreDriftItem]:
     """One row per shelf document of this realm's workspaces whose bytes differ from the last-synced
     baseline, keyed ``<workspace token>/<recipe id>`` and held by its workspace token.

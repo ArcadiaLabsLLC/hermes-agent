@@ -21,11 +21,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from agent_runtime.skills.content_hash import skill_package_content_hash
+from agent_runtime.skills.policy import skill_runtime_compatibility
 from agent_runtime.skills.resolution import SkillResolution, register_pointer_lookup, resolve_skill_unscoped
+from agent_runtime.skills.root_freshness import TurnRootRegistries
 from agent_runtime.vocabulary import NotFound, SkillPointer, SkillPointerError, parse_skill_pointer, register_process_state
 
 if TYPE_CHECKING:
     from agent_runtime.realms import Refusal
+    from agent_runtime.skills.root_registry import SkillRootRegistry
 
 __layer__ = "stores"
 
@@ -161,7 +164,45 @@ register_pointer_lookup(pointed_skill_resolution)
 
 
 __all__ = [
-    "clear_admission_cache", "current_skill_pointers", "package_admission_refusal", "resolve_skill_pointer",
-    "skill_pointer_folder",
+    "clear_admission_cache", "current_skill_pointers", "package_admission_refusal", "required_preload_skill_ids",
+    "resolve_skill_pointer", "skill_pointer_folder",
     "skill_pointer_scope", "skill_pointers",
 ]
+
+
+def required_preload_skill_ids(
+    identifiers: list[str],
+    *,
+    surface: str,
+    root_node_mode: bool = False,
+    _root_registries: dict[str, SkillRootRegistry] | None = None,
+) -> list[str]:
+    """Return the names of the assigned skills whose resolved policy requires model loading.
+
+    ``identifiers`` is a stored skill list: each entry a pointer (``local/<skill>``, ``realm/<realm>/<skill>``),
+    resolved in the folder it names; an entry that is not a pointer (a bare name) is dropped, never guessed.
+
+    ``_root_registries`` is chat-turn-prep CP-5's shared walk: the mission-chat
+    handler hands the same map to this call and to the prompt-observability
+    resolver, so the preload policy and the observability row are answered from
+    ONE registry snapshot per physical root per turn instead of one each.
+    """
+
+    required: list[str] = []
+    for pointer in skill_pointers(identifiers):
+        resolution = resolve_skill_pointer(pointer, _root_registries=_root_registries)
+        compatibility = skill_runtime_compatibility(
+            resolution.candidate,
+            surface=surface,
+            root_node_mode=root_node_mode,
+            preparation_epoch=(_root_registries.preparation_epoch
+                               if isinstance(_root_registries, TurnRootRegistries) else None),
+        )
+        if (
+            resolution.status == "resolved"
+            and compatibility.get("compatible")
+            and compatibility.get("load_policy") == "required_preload"
+            and pointer.skill not in required
+        ):
+            required.append(pointer.skill)
+    return required
