@@ -8,7 +8,7 @@ from agent_runtime.work import Reason, WorkRefused
 
 def test_work_family_private_deferred_and_execution_guarded(monkeypatch):
     calls, replies = [], []
-    def execute(operation, params, caller):
+    def execute(operation, params, caller, **_):
         calls.append(operation)
         return {"version": 1}
     monkeypatch.setattr(work, "work_request", execute)
@@ -34,7 +34,7 @@ def test_work_family_private_deferred_and_execution_guarded(monkeypatch):
 
 
 def test_work_failure_does_not_leak_native_diagnostics(monkeypatch):
-    def fail(*args):
+    def fail(*args, **_):
         raise RuntimeError("private prompt and token")
     monkeypatch.setattr(work, "work_request", fail)
     reply = work._work_reply("r", "start", {}, STDIO_OWNER)
@@ -43,7 +43,7 @@ def test_work_failure_does_not_leak_native_diagnostics(monkeypatch):
 
 
 def test_work_refusal_carries_reason_and_detail(monkeypatch):
-    def refuse(*args):
+    def refuse(*args, **_):
         raise WorkRefused(Reason.ALREADY_TAKEN, "persona:pi_alice_01")
     monkeypatch.setattr(work, "work_request", refuse)
     reply = work._work_reply("r", "claim", {}, STDIO_OWNER)

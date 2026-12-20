@@ -1,7 +1,7 @@
 """A judge ``wait`` parks a bound Work run; the serve's waker continues it when the barrier lifts.
 
-``RT-GOAL-WAIT-WAKER``: upstream's CLI polls the barrier when idle; the serve polls it on the Work
-engine's tick (``goal_turns.wake_parked`` through ``PersonaTurnExecutor.wake_parked``).
+``RT-GOAL-WAIT-WAKER``: upstream's CLI polls the barrier when idle; the serve polls it on the queued-send
+runner's pass (``queued_turns._parked_goal_waker``) (``goal_turns.wake_parked`` through ``PersonaTurnExecutor.wake_parked``).
 
 Killing mutation: ``wake_parked`` returns 0 without looking → ``test_a_lifted_barrier_continues_the_run``
 red. A turn that settles while the barrier still holds answers ``waiting``; mapping it to ``_stopped``
@@ -10,13 +10,11 @@ again → ``test_a_turn_settled_while_parked_keeps_the_run`` red.
 
 from __future__ import annotations
 
-import threading
 from types import SimpleNamespace
 
 from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_turn import chat_goal_loop
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.work import engine as work_engine
 from agent_runtime.work import goal_turns
 from agent_runtime.work import PersonaTurnExecutor
 
@@ -105,15 +103,22 @@ def test_a_turn_settled_while_parked_keeps_the_run():
     assert told == [] and chat_goal.binding(ROOT) is not None and goals(ROOT).state.status == "active"
 
 
-def test_the_engine_loop_runs_the_waker_after_each_tick():
-    stop = threading.Event()
-    calls: list = []
-    engine = SimpleNamespace(tick=lambda: calls.append("tick"))
-    thread = work_engine.start_work_engine(stop_event=stop, engine=engine, interval_s=0.01,
-                                           on_tick=lambda: (calls.append("wake"), stop.set()))
-    thread.join(10)
+def test_the_runner_pass_wakes_parked_goals_at_most_every_wake_interval(monkeypatch):
+    """Mutation: drop the interval guard -> the second pass wakes again, red; drop the call -> never wakes, red."""
+    from agent_runtime.serve_process import queued_turns
 
-    assert calls[:2] == ["tick", "wake"]
+    woken: list = []
+    clock = [100.0]
+    monkeypatch.setattr("time.monotonic", lambda: clock[0])
+    wake = queued_turns._parked_goal_waker(SimpleNamespace(work_executor=SimpleNamespace(
+        wake_parked=lambda: woken.append(clock[0]))))
+    wake()
+    clock[0] += 1
+    wake()
+    clock[0] += queued_turns.PARKED_GOAL_WAKE_SECONDS
+    wake()
+
+    assert woken == [100.0, 116.0]
 
 
 # ── RT-CHAT-GOAL-WAIT-NO-WAKER: a chat goal no Work run owns parks and wakes the same way ──

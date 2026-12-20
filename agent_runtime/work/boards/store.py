@@ -22,9 +22,9 @@ from agent_runtime.work.boards.model import text
 from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.assignee import _assignee_token, _instance_exists, _writer_who, resolve_assignee
-from agent_runtime.work.boards.row_mutations import drop, intent, reviewed
+from agent_runtime.work.boards.row_mutations import _engine, _refuse_a_start, drop, intent, reviewed, start_claimed
 from agent_runtime.work.boards.listing import _group_slug, archived_ending, parent_task
-from agent_runtime.work.boards.sync import _create_target, _view_board, observed, synced, worktree_brain, writer_for
+from agent_runtime.work.boards.sync import _create_target, _view_board, observed, record_activity, synced, worktree_brain, writer_for
 from agent_runtime.work.boards.wire import BODY_LIMIT, _now, _task, board_wire, project
 
 __layer__ = "stores"
@@ -172,6 +172,8 @@ def _row_write(scope, params, op: Op, who: str, payload: Mapping[str, Any], *, c
     if "guard" in params:
         from agent_runtime.work.boards.row_policy import ref_wire
         params["_affected"] = [ref_wire(scope, item) for item in receipt.affected]
+    if not receipt.replayed:
+        record_activity(scope.workspace_id, view)
     return writer, receipt
 
 
@@ -228,30 +230,30 @@ def lend_skills(scope, params, actor, *, context=None, rejected=None):
 
 
 def claim(scope, params, actor, *, context=None):
+    """``runtime.work.claim``: the row is claimed ``persona:<id> on <machine>`` and its agent's turn starts at once.
+
+    The serve's Work engine (``params["_engine"]``, the serve's door; ``door_unbound`` with none) is asked before the
+    claim is written, so a refused start (the executor's refusal, ``cap_reached``) leaves the row untouched
+    (RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS). A start that fails after the
+    write releases the row again.
+    """
+
     who = params.get("who") or (context.assignee if context else None)
     instance = _assignee_token(who) if who else None
     if instance is None:
         raise WorkRefused(Reason.INVALID, "a claim names who: persona:<instance_id>")
     _instance_exists(instance)
+    engine = _engine(params)
     parent: dict[str, Any] = {}
-    undo: list[Callable[[], None]] = []
     goal_mode = until_done.goal_mode_of(params.get("goal_mode"))
 
     def gate(row: Row) -> None:
         parent.update(parent_task(scope.workspace_id, row) or {})
-        # Kept BEFORE the claim is written: the engine's run of this row is UNTIL_DONE
-        # (RT-WORK-CLAIM-RUNS-UNTIL-DONE), and the engine may start the row the instant the claim lands
-        # (RT-RUN-UNTIL-DONE-RUNS-ONE-PASS). MUTATION: keep it after ``_row_write`` instead and
-        # test_work_service's "the mode is kept before the claim lands" reddens.
-        undo.append(until_done.keep_before_the_claim(scope.workspace_id, row.ref, f"persona:{instance}", goal_mode))
+        _refuse_a_start(engine, scope.workspace_id, instance)
 
-    try:
-        writer, receipt = _row_write(scope, params, Op.CLAIM, f"persona:{instance}", {}, context=context,
-                                     gate=gate)
-    except BaseException:
-        for put_back in undo:
-            put_back()
-        raise
+    writer, receipt = _row_write(scope, params, Op.CLAIM, engine.claimant(instance), {}, context=context, gate=gate)
+    start_claimed(engine, scope.workspace_id, writer, [receipt.ref], persona=instance, goal_mode=goal_mode,
+                  claim_request=text(params.get("request_id")) or receipt.commit or "")
     return {"task": _task(writer, receipt.ref, context), "receipt": receipt.wire(), "parent_task": parent or None,
             "goal_mode": goal_mode}
 
@@ -276,18 +278,17 @@ def _status_segment(value: Any) -> str:
     return segment
 
 
-def release(scope, params, actor, *, context=None):
+def release(scope, params, actor, *, context=None, gate=None):
     who = _writer_who(params, actor)
     payload = _board_live_check(_status_segment(params["status"]), who) if params.get("status") is not None else {}
-    writer, receipt = _row_write(scope, params, Op.RELEASE, who, payload, context=context)
-    until_done.forget(scope.workspace_id, receipt.ref)
+    writer, receipt = _row_write(scope, params, Op.RELEASE, who, payload, context=context, gate=gate)
     return {"task": _task(writer, receipt.ref, context), "receipt": receipt.wire()}
 
 
-def set_status(scope, params, actor, *, context=None):
+def set_status(scope, params, actor, *, context=None, gate=None):
     who = _writer_who(params, actor)
     payload = _board_live_check(_status_segment(params.get("status")), who)
-    writer, receipt = _row_write(scope, params, Op.SET_STATUS, who, payload, context=context)
+    writer, receipt = _row_write(scope, params, Op.SET_STATUS, who, payload, context=context, gate=gate)
     return {"task": _task(writer, receipt.ref, context), "receipt": receipt.wire()}
 
 
@@ -351,8 +352,6 @@ def move(scope, params, actor, *, context=None):
         return steps
 
     receipt = writer.apply(RowOp(row.ref, Op.SET_STATUS, who, request, payload, prepare, intent(params, "move")))
-    if row.taken:
-        until_done.forget(scope.workspace_id, row.ref)
     return {"task": _task(writer, receipt.ref, context), "receipt": receipt.wire(), "unchanged": False}
 
 
@@ -431,11 +430,11 @@ def pull(scope, params, actor, *, context=None):
     return {"slot": board.slot, **pulled, "receipt": record}
 
 
-def done(scope, params, actor, *, context=None):
+def done(scope, params, actor, *, context=None, gate=None):
     result = text(params.get("result"), maximum=RESULT_LIMIT)
     writer, receipt = _row_write(scope, params, Op.CLOSE, _writer_who(params, actor),
                                  {"outcome": "DONE", "commit": "here", "result": result},
-                                 context=context)
+                                 context=context, gate=gate)
     return {"ending": archived_ending(replace(writer.board, read_root=writer.worktree), writer, receipt.ref.id),
             "receipt": receipt.wire()}
 

@@ -45,7 +45,7 @@ def test_a_running_now_method_refuses_an_unknown_id_in_running_words(monkeypatch
 def test_a_task_method_refuses_in_task_words(monkeypatch):
     """Killing mutation: the refusal message back to "This work request could not be accepted." -> red."""
 
-    def refuse(operation, params, caller):
+    def refuse(operation, params, caller, **_):
         raise WorkRefused(Reason.INVALID, "no such row")
 
     monkeypatch.setattr(task_rpc, "work_request", refuse)

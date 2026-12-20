@@ -63,7 +63,7 @@ def project(row: Row, writer: Writer | None, *, context=None, detail: bool = Fal
         "rulings": list(row.rulings), "pointers": list(row.pointers), "heading": row.heading, "raw": row.raw,
         "body": body[:BODY_LIMIT], "body_truncated": len(body) > BODY_LIMIT, "result": "",
         "result_truncated": False,
-        "in_conversation": bool(context and context.assignee and taken and taken.who == context.assignee),
+        "in_conversation": bool(context and context.assignee and taken and taken.claimant == context.assignee),
         "updated_at": committed_at,
     }
     value["revision"] = fingerprint(value)

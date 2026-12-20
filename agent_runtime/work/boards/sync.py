@@ -8,6 +8,7 @@ its rows into the first repo brain); a slot-less ``start`` still lands in a repo
 """
 from __future__ import annotations
 
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -20,6 +21,8 @@ from agent_runtime.work.boards.work_store.worktrees import checkout_token, work_
 from agent_runtime.work.boards.work_store.writer import Writer
 
 __layer__ = "stores"
+
+logger = logging.getLogger(__name__)
 __all__ = ["Synced", "writer_for", "worktree_brain", "SYNC_WORKERS", "synced", "observed"]
 
 
@@ -130,6 +133,23 @@ def synced(workspace_id: str, *, stale_ok: bool = False, slot: str | None = None
     roots = {key: writer.worktree for key, writer in writers.items()}
     return Synced(boards_store.workspace_boards(workspace_id, read_roots=roots), writers,
                   any(writer.stale for writer in writers.values()), refused)
+
+
+def record_activity(workspace_id: str, view: Synced) -> None:
+    """The workspace card's task counts and task time (``activity.record_view``) from a whole-workspace synced view,
+    after a Work list read (its commit times already read) or a row write: they rode the Work engine's 15 s board
+    sweep, which is gone (RT-SM-THE-WORK-TICKS-RIDERS-GET-A-HOME-OR-GO-WITH-THE-TICK). A failure is logged, never
+    the caller's."""
+
+    from agent_runtime.work.boards.work_store.activity import record_view
+    from agent_runtime.work.boards.work_store.board import board_rows
+
+    try:
+        # MUTATION: drop this call and test_activity's "a whole-workspace sync records the counts" reddens.
+        record_view(workspace_id, view, {board.key: board_rows(board) for board in view.boards
+                                         if board.key in view.writers and board.read_root is not None})
+    except Exception:
+        logger.warning("workspace %s's task activity was not recorded", workspace_id, exc_info=True)
 
 
 def observed(workspace_id: str, *, slot: str | None = None) -> Synced:

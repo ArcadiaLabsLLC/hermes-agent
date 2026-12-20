@@ -26,9 +26,11 @@ def _assembled_names(defer: frozenset[str], names: list[str]) -> tuple[set[str],
 
 def test_the_never_defer_board_set_is_every_tool_the_board_toolset_registers():
     import tools.board_tool
+    from hermes_cli.plugins import discover_plugins
     from tools.registry import registry
     from agent_runtime.chat_tools.never_defer import BOARD_TOOLS
 
+    discover_plugins()  # the harness plugin registers ``work_row`` into the board toolset
     registered = set(registry.get_tool_names_for_toolset("board"))
     assert registered, "the board toolset registers no tool"
     assert set(BOARD_TOOLS) == registered

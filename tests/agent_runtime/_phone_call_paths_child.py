@@ -145,13 +145,14 @@ def _custom_endpoint_resume():
     return session_provider_identity("custom", "custom", "http://10.0.2.2:8080/v1", "qa-model")
 
 
-@case("work_engine_tick")
-def _work_engine_tick():
-    """One tick of the serve's Work engine, with its default board sync and workspace list."""
+@case("work_engine_fire")
+def _work_engine_fire():
+    """A scheduled fire at the serve's Work engine, with its default board sync: the phone's profile hands it none."""
     from types import SimpleNamespace
 
     from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
-    from agent_runtime.work import WorkEngine
+    from agent_runtime.work import RowRef, Reason, WorkEngine, WorkRefused, engine_hooks
+    from agent_runtime.work import Assignment, Brief
     from agent_runtime.workspaces import bind
     from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
@@ -160,8 +161,12 @@ def _work_engine_tick():
     declare(DEFAULT_WORKSPACE_ID, [{"name": "notes", "repo": {"clone_url": None, "local": True}}],
             issued_at=T0, machine="m")
     bind(DEFAULT_WORKSPACE_ID, "notes", str(project), issued_at=T0)
-    executor = SimpleNamespace(on_settle=lambda _cb: None, status=lambda _run_id: None)
-    return WorkEngine(executor=executor).tick()
+    engine = WorkEngine(executor=SimpleNamespace(can_start=lambda _a: None), **engine_hooks())
+    try:
+        engine.adopt(Assignment((RowRef("notes", "q.md", "RT-A"),), "inst-1", Brief(title="t", objective="o"), "r"), {})
+    except WorkRefused as refused:
+        return refused.reason in (Reason.SLOT_UNBOUND, Reason.ROW_GONE)
+    return False
 
 
 OUT.write_text(json.dumps({"cases": results, "warnings": warnings}, default=str), encoding="utf-8")

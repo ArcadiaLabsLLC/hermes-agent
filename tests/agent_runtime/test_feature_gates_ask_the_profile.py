@@ -153,9 +153,8 @@ def _serve_start(monkeypatch) -> list[str]:
 
     started: list[str] = []
     monkeypatch.setattr(persona_turn, "PersonaTurnExecutor", lambda **_: SimpleNamespace(wake_parked=lambda: None))
-    monkeypatch.setattr(engine, "WorkEngine", lambda **hooks: SimpleNamespace(hooks=hooks))
-    monkeypatch.setattr(engine, "start_work_engine", lambda **_: started.append("engine"))
-    monkeypatch.setattr(queued_turns, "_batch_hooks", lambda session: started.append("batch") or {})
+    monkeypatch.setattr(engine, "WorkEngine", lambda **hooks: started.append("engine") or SimpleNamespace(hooks=hooks))
+    monkeypatch.setattr(queued_turns, "_build_batch_dispatcher", lambda session: started.append("batch"))
     for step in ("start_serve_scheduler", "start_brain_remote_ticker", "start_realmless_fold_ticker"):
         monkeypatch.setattr(queued_turns, step, lambda *a, _s=step, **k: started.append(_s))
     from agent_runtime.messaging import serve_lane

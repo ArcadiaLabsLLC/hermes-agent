@@ -39,7 +39,7 @@ def parse_never_defer(never_defer_raw) -> tuple[str, ...]:
 #: board exists (``runtime_hud.hud`` "- Board: …"), and a told agent must SEE how — never find the tools
 #: only after a ``tool_search``. They are every tool registered into the ``board`` toolset
 #: (``tests/tools/test_board_tools_ride_eager_downstream.py`` holds the two sets equal).
-BOARD_TOOLS = frozenset({"board_card_add", "board_cards"})
+BOARD_TOOLS = frozenset({"board_card_add", "board_cards", "work_row"})
 #: The opt-in ``schedule`` toolset's tools (``RT-SCHEDULE-TOOL-HIDDEN-FROM-OPTED-IN-AGENT``). A plugin tool, so
 #: upstream deferred it: a persona whose profile declares ``schedule`` was sent 35 tools and not this one
 #: (live, 2026-11-12). It is registered into a toolset only an opted-in profile declares, so naming it here

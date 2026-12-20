@@ -94,8 +94,8 @@ class BackgroundWorkers:
             _tick, "build tick did not start; stalled builds are not ended until the next serve")
 
     def _start_owner_workers(self) -> None:
-        """The workers only the store's owner runs, in order (the Work engine before the queued-send
-        runner, so its boot read of the run records precedes the runner's first pass)."""
+        """The workers only the store's owner runs, in order (the Work executor before the queued-send
+        runner, whose settles it hears)."""
 
         stop, home = self.liveness_stop, self.serve_request_home
 
@@ -108,7 +108,7 @@ class BackgroundWorkers:
         def _rekey_ticker() -> None:
             from agent_runtime.realms import start_rekey_ticker
 
-            start_rekey_ticker(stop_event=stop, home=home)
+            self.rekey_ticker_thread = start_rekey_ticker(stop_event=stop, home=home)
 
         def _work_engine() -> None:
             from agent_runtime.serve_process.queued_turns import start_serve_work_engine
@@ -124,7 +124,7 @@ class BackgroundWorkers:
         start_or_warn(_delivery_drain, "dispatch delivery drain did not start; "
                                        "agent_chat_send will be refused for this serve")
         start_or_warn(_rekey_ticker, "realm re-key ticker did not start; an owed re-key waits for the next serve start")
-        start_or_warn(_work_engine, "work engine did not start; claimed rows wait for the next serve")
+        start_or_warn(_work_engine, "work engine did not start; a claim is refused door_unbound until the next serve")
         self.queued_send_runner = start_or_warn(
             _queued_send_runner,
             "queued-send runner did not start; sends queued behind a busy root wait for the next serve")
@@ -142,9 +142,11 @@ class BackgroundWorkers:
         wake = getattr(self, "settle_wake", None)
         if wake is not None:
             wake.set()
+        # The re-key ticker and the schedule ticker sleep on ``liveness_stop`` itself, so they end at once; they are
+        # joined like the rest (RT-SM-THE-LOOP-DEFECTS-THE-DAEMON-SWEEP-SAW-ARE-SETTLED, defect 3).
         threads = [getattr(self, name, None) for name in (
             "settle_pusher_thread", "delivery_drain_thread", "build_tick_thread",
-        "default_model_reconcile_thread")]
+            "default_model_reconcile_thread", "rekey_ticker_thread", "scheduler_thread")]
         runner = getattr(self, "queued_send_runner", None)
         if runner is not None:
             from agent_runtime.chat_turn import wake_queued_send_runner

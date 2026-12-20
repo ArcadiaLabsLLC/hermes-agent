@@ -151,6 +151,9 @@ class RunnerPolicy:
     on_settle: Callable[[queue.QueuedSend, int, dict | None], None] | None = None
     #: The lanes by origin key, and the journal half of a lane entry's idle check.
     lanes: Mapping[str, EntryLane] = field(default_factory=lambda: ORIGIN_LANES)
+    #: Run after every dispatcher pass, under the runner's home; its failure is logged, never the runner's. The
+    #: serve hangs the parked chat-goal waker here (``queued_turns._parked_goal_waker``).
+    on_pass: Callable[[], None] | None = None
     no_turn_in_flight: Callable[[str], bool] = _no_turn_in_flight
 
 
@@ -373,6 +376,17 @@ class QueuedSendRunner:
         with self._lock:
             return sorted(queued_request_id(cmid) for cmid in self._active.values())
 
+    def after_pass(self) -> None:
+        """``policy.on_pass``, under the runner's home. Never raises."""
+
+        if self.policy.on_pass is None:
+            return
+        try:
+            with self._home():
+                self.policy.on_pass()
+        except Exception:
+            logger.warning("queued-send runner's after-pass hook failed", exc_info=True)
+
     def _release(self, root: str) -> None:
         with self._lock:
             self._active.pop(root, None)
@@ -428,6 +442,7 @@ def start_queued_send_runner(
                     runner.dispatch_once()
                 except Exception:  # pragma: no cover - the dispatcher must never die
                     logger.warning("queued-send pass failed", exc_info=True)
+                runner.after_pass()
                 WAKE.wait(tick_seconds)
         finally:
             runner.shutdown(wait=False)

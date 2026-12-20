@@ -147,10 +147,10 @@ def _a_turn_is_running(_workspaces: set[str]) -> bool:
 
 
 def _a_work_run_is_open(workspaces: set[str]) -> bool:
-    from agent_runtime.work import RecordState, records
+    from agent_runtime.work import live_runs
 
-    open_states = {RecordState.STARTING, RecordState.RUNNING}
-    return any(record.workspace_id in workspaces and record.state in open_states for record in records())
+    # A Work run is its agent's queued or running turn (or until-done goal) in the workspace, read from the chat.
+    return any(run.workspace_id in workspaces for run in live_runs())
 
 
 def _a_build_is_running(workspaces: set[str]) -> bool:

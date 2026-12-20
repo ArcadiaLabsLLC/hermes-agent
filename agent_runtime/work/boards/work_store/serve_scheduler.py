@@ -15,14 +15,14 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
   through ``PersonaTurnExecutor.queue_prompt`` / ``start_from`` (``chat_root_send_queue``), so a busy root holds the fire until idle and
   never steers (RT-D3 by construction); the entry's origin names the schedule, which is what the
   ``running_work`` ``scheduled_turn`` lane reads. A ``RunAssignment`` goes through the Work engine's door
-  the serve binds (``WorkEngine.adopt``: claim, record, start; ``door_unbound`` until it does), so its
-  settle is written back to the row. ``StartBatch`` goes through the batch door the
+  the serve binds (``WorkEngine.adopt``: claim, start; ``door_unbound`` until it does); the agent marks the
+  row itself. ``StartBatch`` goes through the batch door the
   dispatcher binds (``door_unbound`` until it does) and is armed only when the workspace's
   ``batch_automation`` is ``start``. An Action is never a script (RT-D1).
 * **A ``RunTask``** (``RT-SCHEDULE-RUN-TASK-REPEATS``) names a board task, an agent and a goal mode and
   no brief: each fire goes through ``WorkEngine.adopt_task`` under the request id ``<key>:<fire stamp>``,
   which builds the assignment from the row as it reads THEN; a run of an ``every`` / ``cron`` schedule
-  that ends DONE leaves the row open and unclaimed, and a fire that finds the row gone removes the
+  is marked repeating, so the row tool's ``done`` leaves the row open and unclaimed, and a fire that finds the row gone removes the
   schedule (``schedule.abandoned``, ``reason: row_gone``).
 * **``arm(..., replace=True)``** overwrites the record under the key (an edit); without it a second arm
   joins the first. An edit keeps the schedule's ``fires`` count and its ``last_result``.
@@ -36,8 +36,8 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
 * **``skip_while_running``** (default on for a ``RunTask``): a fire that finds the task's last run still
   live advances ``next_fire``, counts nothing and records a ``skipped`` ``last_result`` (``schedule.skipped``).
   A repeating ``RunTask`` whose row asks the owner a question is skipped the same way until it is answered.
-* **``last_result``** (``schedule_store.write_result``): written here for a ``skipped`` or ``refused`` fire,
-  and by the Work engine when the fire's run settles (``RunRecord.schedule``).
+* **``last_result``** (``schedule_store.write_result``): written here for a ``skipped`` or ``refused`` fire. A
+  started run's ending is the row and the chat (the Work engine keeps no record of it, owner ruling 2026-12-20).
 * **The cap.** At most ``max_parallel`` scheduled turns in flight — the root config's
   ``agent_runtime.scheduler.max_parallel``, read each tick (default 4, ``0`` unlimited); a due fire
   over the cap stays due, logs ``schedule.queued`` once, and its ``schedule.fire`` carries ``waited_s``
@@ -475,11 +475,14 @@ def start_schedule_ticker(
     scheduler: ServeTickScheduler,
     interval_s: float = TICK_SECONDS,
     home: Any = None,
+    on_tick: Callable[[], Any] | None = None,
 ) -> threading.Thread:
     """Tick ``scheduler`` on a daemon thread until ``stop_event``; a failed tick is logged, never fatal.
 
     ``home`` is the serve's request home, bound around every tick (``engine.home_scope``) so the
-    schedules and the send queue are read where the queued-send runner reads them.
+    schedules and the send queue are read where the queued-send runner reads them. ``on_tick`` runs after
+    each tick under the same home (the serve passes ``BatchDispatcher.tick``, the one timer batches advance on);
+    its failure is logged like a tick's.
     """
 
     from agent_runtime.work.boards.work_store.engine import home_scope
@@ -489,6 +492,8 @@ def start_schedule_ticker(
             try:
                 with home_scope(home):
                     scheduler.tick()
+                    if on_tick is not None:
+                        on_tick()
             except Exception:
                 logger.warning("schedule tick failed", exc_info=True)
 

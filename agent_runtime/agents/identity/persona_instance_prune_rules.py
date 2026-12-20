@@ -40,12 +40,10 @@ PRUNE_REASON_LEGACY_ROLE = "legacy-role"
 PRUNE_REASON_UNPLACED = "unplaced-instance"
 # Held = orphan-shaped but protected from prune; surfaced for accounting, never reaped.
 HELD_REASON_ACTIVE = "active-binding"
-HELD_REASON_HEARTBEAT = "fresh-heartbeat"
 HELD_REASON_RECENT = "recently-updated"
 
 # Liveness grace windows. A genuine orphan tombstone is weeks stale; these only protect
 # rows that are actively being written (races) from being reaped mid-flight.
-_HEARTBEAT_FRESH_SECONDS = 24 * 3600
 _UPDATED_MIN_AGE_SECONDS = 48 * 3600
 
 _ACTIVITY_KEYS = ("active_run_id", "current_assignment_id", "current_task_id")
@@ -188,15 +186,15 @@ def held_reason_for(
     row: dict[str, Any],
     *,
     current: datetime,
-    heartbeat_fresh_seconds: float,
     updated_min_age_seconds: float,
     allow_recent_hold: bool,
 ) -> str | None:
     """THE held rules, once, for every prune classifier in this module.
 
     A candidate row is HELD — surfaced for accounting, never reaped — when it
-    shows live activity (a mission-shaped row's ``current_task_id`` included) or has a
-    fresh heartbeat; ``task_bound`` mode alone is no hold (RT-TASK-BOUND-VOCABULARY). ``allow_recent_hold`` adds the min-age grace, which is what
+    shows live activity (a mission-shaped row's ``current_task_id`` included); ``task_bound`` mode alone is no hold (RT-TASK-BOUND-VOCABULARY).
+    ``last_heartbeat_at`` holds nothing: no code writes it (RT-SM-THE-LOOP-DEFECTS-THE-DAEMON-SWEEP-SAW-ARE-SETTLED,
+    defect 2); the field stays only because answers still carry it. ``allow_recent_hold`` adds the min-age grace, which is what
     protects a row that is actively being written from being reaped mid-flight.
 
     It lives here rather than inline because the unplaced-instance classifier
@@ -216,8 +214,6 @@ def held_reason_for(
 
     if any(_row_text(row, key) for key in _ACTIVITY_KEYS):
         return HELD_REASON_ACTIVE
-    if _within(current, _as_datetime(_row_get(row, "last_heartbeat_at")), heartbeat_fresh_seconds):
-        return HELD_REASON_HEARTBEAT
     if allow_recent_hold and _within(current, _as_datetime(_row_get(row, "updated_at")), updated_min_age_seconds):
         return HELD_REASON_RECENT
     return None
@@ -244,7 +240,6 @@ def classify_unplaced_persona_instances(
     live_placement_instance_ids: Any,
     archived_placement_instance_ids_by_workspace: dict[str, Any] | None,
     now: datetime | None = None,
-    heartbeat_fresh_seconds: float = _HEARTBEAT_FRESH_SECONDS,
     updated_min_age_seconds: float = _UPDATED_MIN_AGE_SECONDS,
 ) -> dict[str, list[dict[str, Any]]]:
     """Pure classifier: which workspace-scoped rows are GHOSTS of a placement
@@ -313,7 +308,6 @@ def classify_unplaced_persona_instances(
         held_reason = held_reason_for(
             row,
             current=current,
-            heartbeat_fresh_seconds=heartbeat_fresh_seconds,
             updated_min_age_seconds=updated_min_age_seconds,
             allow_recent_hold=True,
         )
@@ -332,7 +326,6 @@ def classify_orphan_persona_instances(
     backed_profile_names: Any,
     now: datetime | None = None,
     profile_catalog_authoritative: bool = True,
-    heartbeat_fresh_seconds: float = _HEARTBEAT_FRESH_SECONDS,
     updated_min_age_seconds: float = _UPDATED_MIN_AGE_SECONDS,
 ) -> dict[str, list[dict[str, Any]]]:
     """Pure classifier: split orphan-shaped persona-instance rows into ``prunable`` and
@@ -341,8 +334,7 @@ def classify_orphan_persona_instances(
     A row is an *orphan candidate* when its backing persona/profile is absent from the
     backed universe (``orphan-no-profile``) OR its role/persona is mothballed
     (``legacy-role``). A real product agent (backed and not mothballed) is skipped
-    entirely. A candidate is HELD (never pruned) when it shows any live activity or
-    has a fresh heartbeat. The
+    entirely. A candidate is HELD (never pruned) when it shows any live activity. The
     min-age grace protects ordinary orphans, but not a retired definition: the
     shared lifecycle predicate prevents that row from being rematerialized.
 
@@ -383,7 +375,6 @@ def classify_orphan_persona_instances(
         held_reason = held_reason_for(
             row,
             current=current,
-            heartbeat_fresh_seconds=heartbeat_fresh_seconds,
             updated_min_age_seconds=updated_min_age_seconds,
             allow_recent_hold=not is_retired,
         )
@@ -473,7 +464,6 @@ def office_placement_evidence(office_store) -> tuple[set[str] | None, dict[str, 
 
 __all__ = [
     "HELD_REASON_ACTIVE",
-    "HELD_REASON_HEARTBEAT",
     "HELD_REASON_RECENT",
     "PRUNE_REASON_LEGACY_ROLE",
     "PRUNE_REASON_NO_PROFILE",

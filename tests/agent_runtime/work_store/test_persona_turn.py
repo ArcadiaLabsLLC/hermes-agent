@@ -24,6 +24,7 @@ from agent_runtime.work import (
     BRIEF_MAX_LINES, PersonaTurnExecutor, parse_work_report, render_brief,
 )
 from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work.boards.work_store.persona_turn import REPORT_CLOSING
 
 ROOT = "persona_chat_root_work"
 REF = RowRef("repo", "Repo_Brain/20 — Active Initiatives/q.md", "RT-A")
@@ -252,7 +253,10 @@ def test_render_brief_is_under_forty_lines_and_names_the_row_and_pointers():
     lines = text.split("\n")
     assert len(lines) <= BRIEF_MAX_LINES
     assert ROW in text and "`docs/p0.md`" in text and "RT-0" in text
-    assert lines[-1] == "```" and "```work_report" in lines
+    assert "`work_row`" in text and "```work_report" not in lines
+    batch = render_brief(Assignment(tuple(RowRef("repo", "q.md", f"RT-{i}") for i in range(9)), "inst-1", long, "r"),
+                         closing=REPORT_CLOSING).split("\n")
+    assert batch[-1] == "```" and "```work_report" in batch and len(batch) <= BRIEF_MAX_LINES
     short = render_brief(_assignment())
     assert "Make it work." in short and "`docs/plan.md`" in short and len(short.split("\n")) <= BRIEF_MAX_LINES
 

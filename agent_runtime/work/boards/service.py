@@ -61,8 +61,9 @@ def conversation_targets(params, authority):
     return _scoped_work_request("targets", params, caller, install)
 
 
-def work_request(operation, params, authority):
-    """``runtime.work.<operation>``: *authority* is the serve's ``AuthorizedCaller``, asked here again first."""
+def work_request(operation, params, authority, *, engine=None):
+    """``runtime.work.<operation>``: *authority* is the serve's ``AuthorizedCaller``, asked here again first.
+    ``engine`` is the serve's Work engine (a claim starts its turn through it); None with no serve behind the call."""
     from agent_runtime.work.boards.model import WORK_METHODS
     if operation not in WORK_METHODS:
         raise WorkRefused(Reason.INVALID)
@@ -78,7 +79,7 @@ def work_request(operation, params, authority):
         return _work_capabilities(install, observe=params.get("observe") is True)
     if operation != "context":
         _require_git()
-    return _scoped_work_request(operation, params, caller, install)
+    return _scoped_work_request(operation, params, caller, install, engine=engine)
 
 
 def _require_git():
@@ -177,7 +178,7 @@ def _actor(caller):
     return f"device:{caller.device_id or caller.computer_id or caller.kind}"
 
 
-def _scoped_work_request(operation, params, caller, install):
+def _scoped_work_request(operation, params, caller, install, *, engine=None):
     if any(key.startswith("_") for key in params):
         raise WorkRefused(Reason.INVALID)
     if text(params.get("install_id")) != install:
@@ -193,7 +194,7 @@ def _scoped_work_request(operation, params, caller, install):
     from agent_runtime.work.boards.run_targets import current_runs
 
     principal = fingerprint([install, _actor(caller), params.get("client_scope"), params.get("conversation")])
-    params = {**params, "_principal": principal, "_actor": _actor(caller), "_runs": current_runs}
+    params = {**params, "_principal": principal, "_actor": _actor(caller), "_runs": current_runs, "_engine": engine}
     kind = params.get("kind")
     view = _KIND_VIEWS.get((kind, operation))
     if view is not None:

@@ -377,7 +377,7 @@ class PersonaInstance:
     # removed) was left resetting values nothing could set. ``token_budget_used`` and
     # ``last_heartbeat_at`` are equally writer-less but STAY: both still have live
     # readers (the Launcher's token-total fallback and its roster-recency /
-    # gateway-frame lanes; the orphan classifier's heartbeat hold), so retiring
+    # gateway-frame lanes; the orphan classifier's heartbeat hold went 2026-12-20), so retiring
     # them is a reader-side decision, not a wire cleanup. Dropping a field here is
     # safe against persisted rows: ``serde._coerce`` builds kwargs from the
     # dataclass fields and silently ignores unknown keys already on disk.

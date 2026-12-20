@@ -19,7 +19,6 @@ __all__ = [
     "schedules_dir",
     "work_dir",
     "WORK_DIRNAME",
-    "work_runs_dir",
     "work_workspace_dir",
     "work_worktree_dir",
     "work_worktrees_dir",
@@ -57,10 +56,6 @@ def work_worktree_dir(workspace_id: str, slot: str, checkout_token: str) -> Path
     """
 
     return work_worktrees_dir(workspace_id) / f"{install_roots.safe_path_token(slot)}-{install_roots.safe_path_token(checkout_token)}"
-
-
-def work_runs_dir(workspace_id: str) -> Path:
-    return work_workspace_dir(workspace_id) / "runs"
 
 
 def schedules_dir() -> Path:

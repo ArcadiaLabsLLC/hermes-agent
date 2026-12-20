@@ -8,9 +8,11 @@ through the mission-chat door exactly as a queued operator send does. The entry 
 (``{"work": <request_id>, "rows": [...]}``), so when the runner settles it (``RunnerPolicy.on_settle``
 → :meth:`PersonaTurnExecutor.settled`) the run and its rows are known even after a restart.
 
-The ending is the LAST fenced ``work_report`` block of the reply (:func:`parse_work_report`); no block,
-an unknown verdict, or a ``blocked`` with no question is ``FAILED``. ``stop`` removes a send that has
-not begun and waits on a running turn (RULED on ``RT-DISPATCH-B2-BATCH``).
+A claimed row's turn (its origin names the workspace, ``WORKSPACE_ORIGIN_KEY``) reports to nobody: the agent
+marks its own row with its row tool (owner ruling 2026-12-20). A batch lane's ending is the LAST fenced
+``work_report`` block of the reply (:func:`parse_work_report`); no block, an unknown verdict, or a ``blocked``
+with no question is ``FAILED``. ``stop`` removes a send that has not begun and waits on a running turn (RULED
+on ``RT-DISPATCH-B2-BATCH``).
 
 ``goal_mode=UNTIL_DONE`` (dispatcher B3): ``start`` sets a goal on the root and binds the root to the
 run (``goal_turns.arm_run``); every terminal settle on a bound root goes to ``goal_turns.after_turn``,
@@ -47,7 +49,7 @@ from agent_runtime.chat_turn import RUN_WORKDIR_ARG
 from agent_runtime.work.boards.work_store import goal_turns
 from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store.executor import (
-    OPERATOR_STOP_REASON, Assignment, Brief, ExecutorKind, GoalMode, Outcome, RowEnding, Run, RunStatus, StopReason,
+    OPERATOR_STOP_REASON, WORKSPACE_ORIGIN_KEY, Assignment, Brief, ExecutorKind, GoalMode, Outcome, RowEnding, Run, RunStatus, StopReason,
     Verdict,
 )
 from agent_runtime.work.boards.work_store.grammar import RowRef
@@ -55,7 +57,7 @@ from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "lanes"
 logger = logging.getLogger(__name__)
-__all__ = ["BRIEF_MAX_LINES", "ORIGIN_KIND_KEY", "REPORT_CLOSING", "REPORT_INFO", "OriginKind", "OriginListener",
+__all__ = ["BRIEF_MAX_LINES", "ORIGIN_KIND_KEY", "REPORT_CLOSING", "REPORT_INFO", "ROW_TOOL_CLOSING", "OriginKind", "OriginListener",
            "PersonaTurnExecutor", "Queued", "origin_kind", "parse_work_report", "render_brief", "instance_runs_here"]
 
 REPORT_INFO = "work_report"
@@ -63,6 +65,15 @@ BRIEF_MAX_LINES = 40
 _REPORT_FENCE = re.compile(r"^[ \t]*```[ \t]*work_report[ \t]*\r?\n(.*?)^[ \t]*```", re.MULTILINE | re.DOTALL)
 _VERDICTS = {"done": Verdict.DONE, "blocked": Verdict.BLOCKED, "stopped": Verdict.STOPPED}
 _REPORT_TAIL = 4000
+#: The closing of a claimed row's brief: the agent marks its own row (owner ruling 2026-12-20, ``boards.row_tool``);
+#: nothing reads its reply for an ending.
+ROW_TOOL_CLOSING = (
+    "",
+    "When you finish, mark the row yourself with the `work_row` tool: `done` with a one-line result;",
+    "`set_status` with `DECISION: <the one question for the owner> · Recommend: <your answer>` and then",
+    "`release` when you need the owner; `release` with a status such as `DEFERRED: <why>` when you stop.",
+)
+#: The closing of a batch lane's brief: the batch dispatcher writes its rows' endings from this block.
 REPORT_CLOSING = (
     "",
     f"When you finish, END your reply with a fenced code block whose info string is `{REPORT_INFO}`:",
@@ -97,10 +108,11 @@ def _clip(lines: list[str], budget: int) -> list[str]:
     return lines if len(lines) <= budget else [*lines[:budget - 1], "…"]
 
 
-def render_brief(a: Assignment) -> str:
+def render_brief(a: Assignment, *, closing: tuple[str, ...] = ROW_TOOL_CLOSING) -> str:
     """The turn's message, at most :data:`BRIEF_MAX_LINES` lines: the row(s), the brief, the closing ask.
 
     ``brief.inputs`` carries the row line(s) verbatim first, then each pointer (the engine builds it so).
+    ``closing`` is :data:`ROW_TOOL_CLOSING` for a claimed row's turn, :data:`REPORT_CLOSING` for a batch lane's.
     """
 
     brief = a.brief
@@ -114,7 +126,7 @@ def render_brief(a: Assignment) -> str:
         body += ["", "Constraints:", *_clip([f"- {item}" for item in brief.constraints], 3)]
     if brief.acceptance:
         body += ["", f"Done when: {' '.join(brief.acceptance.split())[:500]}"]
-    return "\n".join([*head, *body][:BRIEF_MAX_LINES - len(REPORT_CLOSING)] + list(REPORT_CLOSING))
+    return "\n".join([*head, *body][:BRIEF_MAX_LINES - len(closing)] + list(closing))
 
 
 class OriginKind(StrEnum):
@@ -378,8 +390,8 @@ class PersonaTurnExecutor:
                              detail=detail)
 
     def on_settle(self, cb: Callable[[Run, Outcome], None]) -> None:
-        """Add a listener: the W3 engine and the batch dispatcher (B2) each hear every settle and
-        ignore a run they did not start (the engine by run record, the dispatcher by ``BATCH-`` id)."""
+        """Add a listener: the batch dispatcher (B2) hears every reported settle and ignores a run it did not
+        start (by ``BATCH-`` id)."""
 
         if cb not in self._callbacks:
             self._callbacks.append(cb)
@@ -436,6 +448,9 @@ class PersonaTurnExecutor:
 
     def _work_settled(self, entry: send_queue.QueuedSend, exit_code: int, payload: dict | None) -> None:
         origin = entry.args.get(send_queue.ORIGIN_ARG) or {}
+        if origin.get(WORKSPACE_ORIGIN_KEY):
+            # A claimed row's turn: the agent marked its row itself; no listener reads an ending from the reply.
+            return
         rows = tuple(ref for ref in map(RowRef.of, origin.get("rows") or []) if ref is not None)
         self._report(str(origin.get("work")), entry.root_session_id, entry.client_message_id, entry.queued_at, rows,
                      outcome_of(exit_code, payload, rows))

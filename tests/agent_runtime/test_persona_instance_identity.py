@@ -209,7 +209,6 @@ def test_classify_orphan_truth_table():
         _orphan_row("held_assign", current_assignment_id="a_1"),
         # task_bound mode alone no longer holds (RT-TASK-BOUND-VOCABULARY).
         _orphan_row("taskbound_mode_only", mode="task_bound"),
-        _orphan_row("held_heartbeat", last_heartbeat_at=_FRESH.isoformat()),
         _orphan_row("held_recent", updated_at=_FRESH.isoformat()),
     ]
     res = classify_orphan_persona_instances(
@@ -232,7 +231,6 @@ def test_classify_orphan_truth_table():
     assert held == {
         "held_run": "active-binding",
         "held_assign": "active-binding",
-        "held_heartbeat": "fresh-heartbeat",
         "held_recent": "recently-updated",
     }
 

@@ -269,6 +269,9 @@ def test_the_serve_binds_start_batch_to_its_dispatcher_as_a_scheduled_start(monk
     started = []
 
     class _Dispatcher:
+        def tick(self):
+            pass
+
         def start(self, workspace_id, plan_id, *, personas=None, scheduled=False):
             started.append((workspace_id, plan_id, scheduled))
             return SimpleNamespace(wire=lambda: {"id": plan_id, "state": "RUNNING"})

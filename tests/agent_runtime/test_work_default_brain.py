@@ -87,7 +87,7 @@ def test_binding_a_repo_brain_keeps_the_workspace_brain_and_its_rows(work, tmp_p
     assert [b["slot"] for b in listed["boards"]] == ["hermes", "brain"]
     by_slot = {b["slot"]: [row["id"] for q in b["queues"] for row in q["rows"]] for b in listed["boards"]}
     assert by_slot == {"hermes": ["RT-A"], "brain": [first, second]}
-    assert next(row for row in rows_of(listed) if row["id"] == second)["taken"]["who"] == f"persona:{alice.id}"
+    assert next(row for row in rows_of(listed) if row["id"] == second)["taken"]["who"] == work.engine.claimant(alice.id)
     assert commits(origin) == 1 and board.default_board(work.ws) is not None
     caps = service.work_request("capabilities", {}, minted("runtime.work.capabilities", caller=STDIO_OWNER))
     assert caps["default_brain"][work.ws] == {"state": "present", "reason": "needs_git_account"}
