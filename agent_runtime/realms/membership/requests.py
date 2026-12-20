@@ -11,29 +11,11 @@ from agent_runtime.realms.sync.realm_sync.pull_receipt import last_pull
 from agent_runtime.realms.sync.realm_sync.revocation import MEMBER_ACCESS_REASONS
 from agent_runtime.realms.sync.realm_sync.sync_repo import sync_repo_path
 from . import realm_verbs as verbs
+from .realm_params import REALM_FIELDS
 from .realm_scope import checked_scope, check_install, invalid, realm_detail, text
 from .realm_selection import publish_offer, select, show
 
 __layer__ = "lanes"
-
-_SCOPE = {"install_id", "realm_id", "expected_binding", "workspace_id"}
-_SYNC = {"dry_run", "expected_sync_revision"}
-_FIELDS = {
-    "get": {"realm_id", "install_id"},
-    "adopt": {"install_id", "credential", "sort", "server_id", "dry_run"},
-    "revoked": {"install_id", "realm_id", "reason", "server_name", "occurred_at"},
-    "sync.status": _SCOPE | {"credential"},
-    "sync.pull": _SCOPE | _SYNC | {"credential"},
-    "sync.publish": _SCOPE | _SYNC | {"credential", "yes"},
-    "sync.history": _SCOPE | {"limit", "cursor"},
-    "sync.revert": _SCOPE | _SYNC | {"items", "all", "to", "yes"},
-    "sync.resolve": _SCOPE | {"family", "key", "take", "expected_hold_revision", "dry_run", "yes"},
-    "agents.show": _SCOPE | {"credential"},
-    "agents.set": _SCOPE | {"credential", "agents", "workspace", "none", "expected_selection_revision", "dry_run"},
-    "skills.list": _SCOPE,
-    "skills.share": _SCOPE | {"pointer", "dry_run", "credential", "expected_share_revision"},
-}
-REALM_PARAMS = {"runtime.realm." + name: tuple(sorted(fields)) for name, fields in _FIELDS.items()}
 
 
 def _status(scope, p, credential, caller):
@@ -143,7 +125,7 @@ def _notice(p, owner, occurred_at):
 @realm_write_lock()
 def realm_request(name, params, *, caller=None, owner=None, occurred_at=None, credential=None):
     p = params
-    fields = _FIELDS[name]
+    fields = REALM_FIELDS[name]
     if not isinstance(p, dict) or p.keys() - fields:
         invalid("params")
     if "yes" in p and type(p["yes"]) is not bool:

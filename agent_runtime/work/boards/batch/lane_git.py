@@ -18,6 +18,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from agent_runtime.vocabulary import ORIGIN_PUSH_URL
 from agent_runtime.work.boards.work_store.checked_out import advance
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.batch.machine import Batch, LaneRecord, LaneState
@@ -254,7 +255,7 @@ class LaneGit:
                 raise WorkRefused(Reason.PUSH_REFUSED, f"{target} moved during the landing; land again")
             return
         url = qa_blocked_push_url(
-            lambda: str(self._git(["remote", "get-url", "--push", "origin"], site.worktree).stdout or ""))
+            lambda: str(self._git(list(ORIGIN_PUSH_URL), site.worktree).stdout or ""))
         if url is not None:  # no URL in the detail: a push URL can carry a credential
             raise WorkRefused(Reason.PUSH_REFUSED, "a QA namespace pushes to a local origin only")
         self._must(["push", "-q", "origin", f"{head}:{target}"], Reason.PUSH_REFUSED, site.worktree)

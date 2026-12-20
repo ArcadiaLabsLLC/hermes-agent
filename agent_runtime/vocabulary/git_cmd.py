@@ -37,10 +37,14 @@ from agent_runtime.vocabulary.host_tools import git_command
 from utils.git import run_git as _upstream_run_git
 
 __layer__ = "stores"
-__all__ = ["UNTRACKED_PATHS_Z", "run_git"]
+__all__ = ["ORIGIN_PUSH_URL", "UNTRACKED_PATHS_Z", "VERIFY_HEAD", "run_git"]
 
 #: ``git ls-files`` of the untracked, unignored paths, NUL-separated: the one spelling of that question.
 UNTRACKED_PATHS_Z = ("ls-files", "--others", "--exclude-standard", "-z")
+#: ``git rev-parse`` of the checked-out commit, quiet when there is none: the one spelling of "what is HEAD".
+VERIFY_HEAD = ("rev-parse", "-q", "--verify", "HEAD")
+#: ``git remote get-url`` of where ``origin`` pushes: the one spelling of that question.
+ORIGIN_PUSH_URL = ("remote", "get-url", "--push", "origin")
 
 #: The config keys that may be read in a process list: who commits, and how files are written.
 _ARGV_KEYS = frozenset({"user.name", "user.email", "core.longpaths", "core.autocrlf", "core.quotepath",

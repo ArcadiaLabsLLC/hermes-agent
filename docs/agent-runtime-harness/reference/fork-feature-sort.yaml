@@ -76,6 +76,7 @@ sorts:
       without a second goal store or a stored phase.
     by: w1217-missions-b11
   - paths:
+      - agent_runtime/realms/membership/realm_params.py
       - agent_runtime/realms/membership/realm_scope.py
       - agent_runtime/realms/membership/realm_selection.py
       - agent_runtime/realms/membership/realm_sharing.py
