@@ -150,7 +150,7 @@ class OfficeStore:
 
         Forking readers is the failure this shape forbids: a count that reached
         ``runtime.office.get`` and not the ``subscribe`` baseline would put the
-        two back in the silent-disagreement state ``_office_projection`` was
+        two back in the silent-disagreement state ``project_office`` was
         extracted to end.
         """
 

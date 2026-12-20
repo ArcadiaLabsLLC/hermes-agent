@@ -1631,21 +1631,6 @@
       ]
     },
     {
-      "id": "dcw-h1-the-row-builder-defaults-the-guess-list",
-      "path": "agent_runtime/office/rows.py",
-      "symbol": "office_summary_row",
-      "operator": "default-the-required-keyword",
-      "find": "    conflict_guessed_keys,\n",
-      "replace": "    conflict_guessed_keys=(),\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_office_store.py::test_the_row_builder_refuses_to_default_the_guess_list"
-      ]
-    },
-    {
       "id": "dcw-h1-the-cli-full-row-drops-the-guess-list",
       "path": "hermes_cli/harness_parts/office.py",
       "symbol": "_office_surface_row",

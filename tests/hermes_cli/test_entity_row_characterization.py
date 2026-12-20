@@ -23,7 +23,7 @@ harness `_realm_row`      realm list/show/create/         `realm_summary`
 board `board_row`        board list/show/create/update   `board_summary_row`
 board `card_row`         board card add/edit/move/       `board_card_row`
                           archive/restore/resolve-conflict
-office `_office_actor_row` office actor upsert/remove/    `office_actor_summary_row`
+office `_office_actor_row` office actor upsert/remove/    `office_actor_row`
                           restore/resolve-conflict
 ======================= ============================== ========================
 
@@ -231,9 +231,10 @@ def test_board_full_row_accounts_its_card_bound(fixture_store, monkeypatch):
 
 
 def test_office_full_row_accounts_its_actor_bound(fixture_store, monkeypatch):
-    from agent_runtime.office import rows
+    """Kills: project_office counting the cut list as the actor count (the cut reads as a smaller office)."""
+    from agent_runtime.office import projection
 
-    monkeypatch.setattr(rows, "MAX_OFFICE_ACTORS_PROJECTED", 1)
+    monkeypatch.setattr(projection, "MAX_OFFICE_ACTORS_PROJECTED", 1)
     office, workspace = fixture_store["office"], fixture_store["workspace"]
     for name in ("bob", "carol"):
         office.upsert_actor(
@@ -566,25 +567,22 @@ def test_board_and_card_rows_delegate_to_the_snapshot_builders(fixture_store, mo
     assert board_commands.card_row(fixture_store["card"])["priority"] == "FROM-BUILDER"
 
 
-def test_office_rows_delegate_to_the_office_row_builders(fixture_store, monkeypatch):
+def test_office_rows_delegate_to_the_office_projection(fixture_store, monkeypatch):
     import agent_runtime.office as office_door
 
-    real_surface = office_door.office_summary_row
-    real_actor = office_door.office_actor_summary_row
+    real_projection = office_door.project_office
+    real_actor = office_door.office_actor_row
 
-    def _tagged_surface(surface, actors, **kwargs):
-        row = real_surface(surface, actors, **kwargs)
-        row["folders"] = ["FROM-BUILDER"]
-        return row
+    def _tagged_projection(store, workspace_id, **kwargs):
+        projection = real_projection(store, workspace_id, **kwargs)
+        return projection._replace(actor_count=-1)
 
-    def _tagged_actor(actor, **kwargs):
-        row = real_actor(actor, **kwargs)
-        row["persona_id"] = "FROM-BUILDER"
-        return row
+    def _tagged_actor(actor):
+        return {**real_actor(actor), "persona_id": "FROM-BUILDER"}
 
     # harness_parts.office imports both from the office door inside the row builders.
-    monkeypatch.setattr(office_door, "office_summary_row", _tagged_surface)
-    monkeypatch.setattr(office_door, "office_actor_summary_row", _tagged_actor)
+    monkeypatch.setattr(office_door, "project_office", _tagged_projection)
+    monkeypatch.setattr(office_door, "office_actor_row", _tagged_actor)
     office, workspace = fixture_store["office"], fixture_store["workspace"]
-    assert office_commands._office_surface_row(office, workspace.id)["folders"] == ["FROM-BUILDER"]
+    assert office_commands._office_surface_row(office, workspace.id)["actors"] == -1
     assert office_commands._office_actor_row(fixture_store["actor"])["persona_id"] == "FROM-BUILDER"

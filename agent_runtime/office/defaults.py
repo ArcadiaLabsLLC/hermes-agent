@@ -196,14 +196,14 @@ def actor_file_token(actor_key: str) -> str:
 def office_item_wire_row(actor: OfficeActor, item: OfficeItem) -> dict:
     """ONE scene item in the shape every reader on the wire already decodes.
 
-    THE shape ``runtime.office.get`` renders (``serve_rpc._office_projection``
+    THE shape ``runtime.office.get`` renders (``projection.OfficeProjection.wire``
     flattens its items through this function), and therefore the shape the
     create's ack carries inside ``result.actor`` (plan D11). Lives here, in the
     pure module, because ``agent_create`` cannot import ``serve_rpc`` — that
     import is inverted by design, and the comment above ``ERR_INVALID_PARAMS``
     in ``agent_create`` says so. A second copy of these keys is the
     silent-disagreement shape this repo has already paid for once, in the
-    ``get``-vs-``subscribe`` split that ``_office_projection`` was extracted to
+    ``get``-vs-``subscribe`` split that one projection was made to
     end; one function is the answer, not one function plus a test that they
     match.
 
@@ -239,7 +239,7 @@ def office_actor_wire_row(actor: OfficeActor) -> dict:
     returning it at all: the launcher stops trusting its own predicted key,
     position and revision and adopts the server's.
 
-    Deliberately NOT carried, matching ``_office_projection``'s own exclusions:
+    Deliberately NOT carried, matching the office projection's own exclusions:
     ``updated_by`` / ``created_at`` / ``updated_at`` / ``backing_profile`` (none
     of it renderable, the first three provenance for a different surface) and
     ``state``, which a create can only ever answer ``"active"``.

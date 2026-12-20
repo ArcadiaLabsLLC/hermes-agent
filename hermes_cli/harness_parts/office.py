@@ -47,25 +47,13 @@ def _office_workspace_for(args) -> str | None:
     return getattr(args, "workspace", None) or WorkspaceStore().active_id()
 
 
-def _office_actor_row(actor, *, full: bool = False, summary: dict | None = None) -> dict:
-    """One office actor row — a RE-KEY of the snapshot's own
-    ``office_actor_summary_row`` (S48, ledger item 4).
+def _office_actor_row(actor, *, full: bool = False) -> dict:
+    """One office actor row: a RE-KEY of the office's ``office_actor_row``, plus the CLI-only model scalars
+    ``workspace_id``, ``state`` and ``created_at``."""
 
-    ``_office_item_row`` went with the consolidation: it re-declared, key for
-    key, the item block the snapshot builder already projects. Two copies of a
-    scene-item schema is exactly how the workspace/realm rows drifted.
+    from agent_runtime.office import office_actor_row
 
-    CLI-only fields, all three plain model scalars the wire never carried:
-    ``workspace_id``, ``state``, ``created_at``.
-
-    ``summary`` lets ``_office_surface_row`` pass the row the surface builder
-    ALREADY projected for this actor (it owns the per-surface cap).
-    """
-
-    if summary is None:
-        from agent_runtime.office import office_actor_summary_row
-
-        summary = office_actor_summary_row(actor, unpublished=None)
+    summary = office_actor_row(actor)
     row = {
         "id": summary["actor_key"],
         "workspace_id": actor.workspace_id,
@@ -85,71 +73,37 @@ def _office_actor_row(actor, *, full: bool = False, summary: dict | None = None)
 
 
 def _office_surface_row(store, workspace_id: str, *, full: bool = False, surface=None) -> dict:
-    """`office show|folders|actor …` surface row — a RE-KEY of the snapshot's
-    own ``office_summary_row`` (S48, ledger item 4).
+    """`office show|folders|actor …` surface row: a RE-KEY of the office's one projection
+    (``office.project_office``, row RT-PKG-THE-OFFICE-HAS-ONE-SURFACE-PROJECTION), so the actor bound and its two
+    accountings (``actors_truncated``, ``actors_unreadable``) are the ones ``runtime.office.get`` answers.
 
-    ``--full`` used to print EVERY actor; the wire had been bounding the actor
-    list at ``MAX_OFFICE_ACTORS_PROJECTED`` all along. The bound is now the
-    builder's and it is ACCOUNTED — ``actors_truncated`` rides the full row
-    whenever actors were cut.
-
-    ``surface`` lets a dry-run render the WOULD-BE surface (folders/revision the
-    write would produce) instead of re-reading the untouched on-disk copy. Actor
-    counts/conflicts stay disk-sourced — a folder edit never touches actors.
-
-    Function-local builder import: see the module header on part namespaces.
+    ``surface`` lets a dry-run render the WOULD-BE surface (folders/revision the write would produce); actors and
+    conflicts stay disk-sourced, a folder edit never touches actors. Under ``--full`` the conflict keys ride with
+    the subset that is a filename GUESS (RD-5): ``office resolve-conflict --actor <guess>`` finds nothing.
     """
 
-    from agent_runtime.office import office_summary_row
+    from agent_runtime.office import project_office
 
     if surface is None:
         surface = store.get_surface(workspace_id)
-    # ``scan.unreadable`` is passed on, not dropped: the row this feeds accounts
-    # BOTH ways the actor list can be short — the cut we chose and the files the
-    # platform would not open (RD-H4 / EG-1.5). The CLI tier is the other reader
-    # of the snapshot's row builder, and a reader that passed a shortened list
-    # would re-open the hole at this seam.
-    scan = store.scan_actors(workspace_id)
-    actors = scan.actors
-    # ONE scan, both lists (RD-5). ``scan_conflicts`` reports which of those
-    # keys came from a sidecar that would not decode and is therefore a FILENAME
-    # token rather than an actor key — for a long key not the actor key at all,
-    # so ``office resolve-conflict --actor <it>`` finds nothing. This tier prints
-    # the keys under ``--full``, so it prints the guess list beside them; a
-    # second ``scan_conflicts`` for the second list would be two reads of one
-    # directory, free to disagree.
-    conflicts = store.scan_conflicts(workspace_id)
-    summary = office_summary_row(
-        surface,
-        actors,
-        actors_unreadable=scan.unreadable,
-        conflict_actor_keys=conflicts.keys,
-        conflict_guessed_keys=conflicts.guessed_keys,
-    )
+    projection = project_office(store, workspace_id, surface=surface)
+    conflicts = projection.conflicts
     row = {
-        "workspace_id": summary["workspace_id"],
-        "folders": summary["folders"],
-        "actors": summary["actor_count"],
-        "conflicts": len(summary["conflict_actor_keys"]),
-        "revision": summary["revision"],
+        "workspace_id": surface.workspace_id,
+        "folders": list(surface.folders),
+        "actors": projection.actor_count,
+        "conflicts": len(conflicts.keys),
+        "revision": surface.revision,
         "updated_at": surface.updated_at,
     }
     if full:
-        by_key = {actor.actor_key: actor for actor in actors}
-        row["actor_defs"] = [
-            _office_actor_row(by_key[projected["actor_key"]], full=True, summary=projected)
-            for projected in summary["actors"]
-        ]
-        row["actors_truncated"] = summary["actors_truncated"]
-        row["actors_unreadable"] = summary["actors_unreadable"]
-        row["archived_actor_keys"] = summary["archived_actor_keys"]
+        row["actor_defs"] = [_office_actor_row(actor, full=True) for actor in projection.actors]
+        row["actors_truncated"] = projection.actors_truncated
+        row["actors_unreadable"] = projection.actors_unreadable
+        row["archived_actor_keys"] = list(surface.archived_actor_keys)
         row["conflict_review_versions"] = conflicts.review_versions
-        row["conflict_actor_keys"] = summary["conflict_actor_keys"]
-        # Rides ``--full`` beside the keys it qualifies, and only there: the
-        # skinny row hands over a COUNT and no tokens, so it cannot hand an
-        # operator a token ``resolve-conflict`` will not find. Printing the keys
-        # without this list is exactly what did (RD-5).
-        row["conflict_guessed_keys"] = summary["conflict_guessed_keys"]
+        row["conflict_actor_keys"] = list(conflicts.keys)
+        row["conflict_guessed_keys"] = list(conflicts.guessed_keys)
     return row
 
 
