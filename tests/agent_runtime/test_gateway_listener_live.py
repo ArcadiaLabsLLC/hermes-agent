@@ -10,6 +10,7 @@ import pytest
 
 from agent_runtime.devices import listener_endpoint, read_certificate
 from agent_runtime.serve import ServeSocketServer, read_socket_owner
+from agent_runtime.peer_calls import serve_gateway_credentials
 from agent_runtime.serve.lifecycle.gateway_listener import publication, reconciler
 from tests.agent_runtime.test_serve_gateway_lane import (
     _frames_until, _rpc, _store_root, device_client, loopback_client, pair_device, running_serve,
@@ -361,7 +362,7 @@ def test_discovery_identity_and_peer_withdrawal_share_one_generation(monkeypatch
 
 def test_late_authenticated_device_cannot_enter_retired_server(monkeypatch, servers):
     entered, release = Event(), Event()
-    original = reconciler.authenticate_hello
+    original = serve_gateway_credentials.authenticate_hello
 
     def delayed(*args, **kwargs):
         decision = original(*args, **kwargs)
@@ -369,7 +370,7 @@ def test_late_authenticated_device_cannot_enter_retired_server(monkeypatch, serv
         assert release.wait(6)
         return decision
 
-    monkeypatch.setattr(reconciler, "authenticate_hello", delayed)
+    monkeypatch.setattr(serve_gateway_credentials, "authenticate_hello", delayed)
     credential = pair_device()
     with running_serve() as handle, loopback_client(handle) as console:
         live = _set(console)

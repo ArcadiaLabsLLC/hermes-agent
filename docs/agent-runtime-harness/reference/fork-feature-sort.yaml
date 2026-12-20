@@ -2082,7 +2082,6 @@ sorts:
       - agent_runtime/peer_calls/reverse_lane/grants.py
       - agent_runtime/peer_calls/reverse_lane/lanes.py
       - agent_runtime/peer_calls/reverse_lane/offer.py
-      - agent_runtime/peer_calls/roster.py
       - agent_runtime/devices/serve_gateway_auth/__init__.py
       - agent_runtime/devices/serve_gateway_auth/devices.py
       - agent_runtime/devices/serve_gateway_auth/pairing.py
@@ -2194,6 +2193,7 @@ sorts:
       - agent_runtime/serve/rpc/serve_rpc/dispatch.py
       - agent_runtime/serve/rpc/serve_rpc/events_after.py
       - agent_runtime/serve/rpc/serve_rpc/gateway_peers.py
+      - agent_runtime/serve/rpc/serve_rpc/peer_roster.py
       - agent_runtime/serve/rpc/serve_rpc/health.py
       - agent_runtime/serve/rpc/serve_rpc/home.py
       - agent_runtime/serve/rpc/serve_rpc/instance_history.py
@@ -2245,6 +2245,7 @@ sorts:
       - agent_runtime/serve/socket/serve_socket/chat_frames.py
       - agent_runtime/serve/socket/serve_socket/cli_route.py
       - agent_runtime/serve/socket/serve_socket/client.py
+      - agent_runtime/serve/socket/serve_socket/join_hello.py
       - agent_runtime/serve/socket/serve_socket/connection.py
       - agent_runtime/serve/socket/serve_socket/handshake.py
       - agent_runtime/serve/socket/serve_socket/hello.py

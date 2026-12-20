@@ -17,7 +17,7 @@ def cmd_gateway_peers_join(args) -> int:
     """
 
     from agent_runtime.devices import GatewayVerbRefused, gateway_peers_join
-    from agent_runtime.peer_calls import peer_join_hello
+    from agent_runtime.serve import peer_join_hello
 
     try:
         envelope = gateway_peers_join(

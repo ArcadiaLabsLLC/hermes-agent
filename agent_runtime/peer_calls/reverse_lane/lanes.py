@@ -30,7 +30,7 @@ from typing import Any, Callable
 
 from agent_runtime.devices import hello_address_refusal, install_address
 from ..pair_call.call import _close_quietly
-from ..pair_call.calls import PairCalls
+from ..pair_call.calls import CallWay, PairCalls
 from agent_runtime.serve import HelloAuthOutcome
 from agent_runtime.serve import (
     REJECT_BAD_PROOF,
@@ -39,6 +39,7 @@ from agent_runtime.serve import (
 )
 from . import accepts as _accepts
 from . import grants as _grants
+from . import offer as _offer
 
 __layer__ = "lanes"
 
@@ -263,6 +264,62 @@ class ReverseLanes:
 
         with self._lock:
             return self._ways.pop(str(computer_install_id), None)
+
+    # ── the owner's grant verbs (``runtime.gateway.reverse.*``): the serve reaches them only through these lanes ──
+
+    def grant(self, *, level: str, computer_machine_id: str, phone_install_id: str,
+              phone_account_scope: _grants.PhoneAccountScope, **way: Any) -> dict[str, Any]:
+        """Grant one paired computer at *level* and offer it its credential; the way is kept on success."""
+
+        answer = _offer.grant_and_offer(self._store_root, level=level, phone_install_id=phone_install_id,
+                                        computer_machine_id=computer_machine_id,
+                                        phone_account_scope=phone_account_scope, **way)
+        if answer.get("ok"):
+            self._keep_way(way, computer_machine_id)
+        return answer
+
+    def reoffer(self, *, computer_machine_id: str, phone_install_id: str,
+                phone_account_scope: _grants.PhoneAccountScope, **way: Any) -> dict[str, Any]:
+        """Offer one paired computer this phone's grant again, only when it no longer holds it (``offer.reoffer``)."""
+
+        answer = _offer.reoffer(self._store_root, phone_install_id=phone_install_id,
+                                computer_machine_id=computer_machine_id, phone_account_scope=phone_account_scope,
+                                **way)
+        if answer.get("ok"):
+            self._keep_way(way, computer_machine_id)
+        return answer
+
+    def _keep_way(self, way: dict[str, Any], machine_id: str) -> None:
+        way = dict(way)
+        self.remember_way(way.pop("computer_install_id"), machine_id=machine_id, **way)
+
+    def revoke(self, computer_install_id: str) -> tuple[list[str], ComputerWay | None]:
+        """Delete this computer's grants and close its lane: the grant ids removed and the way to tell it, if known."""
+
+        revoked = _grants.revoke_install_grants(self._store_root, computer_install_id)
+        self.hangup(computer_install_id)
+        return revoked, self.take_way(computer_install_id)
+
+    def withdraw(self, way: ComputerWay, computer_ids: list[str]) -> dict[str, Any]:
+        """Tell the computer at *way* to forget its accept of these grant ids. ``ok`` or ``reason``."""
+
+        return _offer.withdraw_accept(**way.params(), computer_ids=computer_ids)
+
+    def accept_of(self, device_id: str) -> _accepts.ReverseAccept | None:
+        """This computer's accept of the phone *device_id* (an unpaired or retired row is never named)."""
+
+        return next((a for a in _accepts.list_accepts(self._store_root) if a.device_id == device_id), None)
+
+    def record_accept(self, offer: _accepts.ReverseOffer, *, machine_id: str) -> _accepts.ReverseAccept:
+        return _accepts.record_accept(self._store_root, offer, machine_id=machine_id)
+
+    def forget_accept(self, device_id: str, *, naming: list[str] | None = None) -> bool:
+        return _accepts.forget_accept(self._store_root, device_id, naming=naming)
+
+    def dial_call(self, **way: Any) -> dict[str, Any]:
+        """Keep trying to call one of your other devices (:class:`~..pair_call.calls.CallWay`'s fields)."""
+
+        return self.calls.dial(CallWay(**way))
 
     def dial(self, *, computer_install_id: str, host: str, port: int, cert_fingerprint: str,
              device_id: str, token: str) -> dict[str, Any]:

@@ -164,7 +164,7 @@ def _runtime_gateway_peers_roster(
     misleading answer available.
     """
 
-    from agent_runtime.peer_calls import RosterRefused, fetch_peer_roster
+    from agent_runtime.serve.rpc.serve_rpc.peer_roster import RosterRefused, fetch_peer_roster
 
     try:
         correlation_id = _correlation_id_param(params)

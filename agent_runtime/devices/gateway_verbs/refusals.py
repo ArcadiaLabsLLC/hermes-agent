@@ -56,7 +56,7 @@ class JoinPinMismatch(Exception):
     """A ``peers join`` candidate presented a certificate that is not the pinned one.
 
     Raised by the ``dial_hello`` the caller hands ``gateway_peers_join`` (the transport's
-    ``peer_calls.peer_join_hello``): a statement about the far INSTALL, so the dial loop stops at it, where any
+    ``serve.peer_join_hello``): a statement about the far INSTALL, so the dial loop stops at it, where any
     other exception is about one address and moves on. ``error_class`` is the transport's own exception class
     name, which the refusal's safe details carry as they always did.
     """

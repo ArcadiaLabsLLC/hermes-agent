@@ -8,7 +8,6 @@ import threading
 from types import SimpleNamespace
 
 from agent_runtime.install_roots import BuildWatch
-from agent_runtime.peer_calls.pair_call import changes
 from agent_runtime.peer_calls.pair_call.dialer import CallDialer
 from agent_runtime.peer_calls.pair_call.registry import CallRegistry
 from agent_runtime.serve.rpc.serve_rpc import RpcContext
@@ -39,8 +38,8 @@ class _Call:
 def test_a_subscriber_hears_open_redial_and_drop_once_each(monkeypatch):
     """Kills: skipping calls_changed() in CallRegistry.add (no open notice); the last_failure setter notifying
     only on a state change (a redial's new failure is silent)."""
-    heard: list[int] = []
-    monkeypatch.setattr(changes, "_listeners", [lambda: heard.append(1)])
+    heard: list = []
+    monkeypatch.setattr(list_changes, "publish_list_change", lambda kind, facts, **_: heard.append(kind))
     registry, call = CallRegistry(), _Call()
     registry.add(call)
     assert len(heard) == 1

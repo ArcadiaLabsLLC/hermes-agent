@@ -110,6 +110,8 @@ Lanes:
   roster and thread read.
 - ``gateway_peers``: lists and watches paired installs and their rosters, and reads and sets this machine's LAN
   listen and access settings.
+- ``peer_roster``: asks a paired install who is on it, on this install's behalf, and caches the answer
+  (``runtime.gateway.peers.roster``'s body).
 - ``gateway_actions``: ``runtime.gateway.id/introduce/peers.join/peers.revoke/devices.list``: this install's
   identity, pairing and device list.
 - ``reverse_lane``: ``runtime.gateway.reverse.*`` and ``.call.*``: phone grants, offers and accepts, and dialing,

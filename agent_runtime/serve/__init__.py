@@ -90,6 +90,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "origin_scope": "agent_runtime.serve.rpc.serve_rpc.request_origin",
     "origin_token": "agent_runtime.serve.rpc.serve_rpc.request_origin",
     "parse_request_line": "agent_runtime.serve.socket.serve_socket.wire",
+    "peer_join_hello": "agent_runtime.serve.socket.serve_socket.join_hello",
     "PART_LIMIT": "agent_runtime.serve.rpc.serve_rpc.request_origin",
     "PEER_ANNOUNCE_NAMES_OTHER_REASON": "agent_runtime.serve.rpc.serve_rpc.peer",
     "PEER_CHAT_NOT_A_PEER_REASON": "agent_runtime.serve.rpc.serve_rpc.peer",

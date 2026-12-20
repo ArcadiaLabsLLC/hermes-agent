@@ -19,7 +19,7 @@ from typing import Any, Callable, Generic, Protocol, TypeVar
 from .changes import calls_changed
 from .envelope import Endpoint, emit_quietly
 
-__layer__ = "stores"
+__layer__ = "lanes"
 
 __all__ = ["DUPLICATE_CALL", "CallRegistry", "HeldCall", "kept_call"]
 

@@ -26,7 +26,7 @@ from typing import Any, Callable
 
 from agent_runtime.vocabulary import COMPUTER_GRANT_ACCOUNT, COMPUTER_GRANTS
 from agent_runtime.vocabulary import now_iso
-from agent_runtime.devices import clean_machine_id, decode_client_scope
+from agent_runtime.devices import clean_machine_id, decode_client_scope, phone_account
 from agent_runtime.devices import gateway_dir
 from agent_runtime.devices import device_verifier, grant_dial_proof_from_verifier, reverse_proof_from_verifier
 from agent_runtime.store import read_json_object as _read_json
@@ -40,7 +40,6 @@ __all__ = [
     "GrantUnavailable",
     "PhoneAccountScope",
     "bind_computer",
-    "phone_account",
     "GRANT_ACCOUNT",
     "GRANT_LEVELS",
     "REVERSE_GRANTS_FILENAME",
@@ -170,15 +169,6 @@ def _grant_id_text(value: Any) -> str:
 
 
 PhoneAccountScope = Callable[[], str | None]
-
-
-def phone_account(source: PhoneAccountScope | None) -> str | None:
-    """Only the embedded host knows the phone's signed-in chat account. Never use a wire value."""
-    try:
-        return decode_client_scope(source()) if source is not None else None
-    except Exception:
-        # The native account bridge can disappear on sign-out or shutdown.
-        return None
 
 
 @dataclass(frozen=True, slots=True)
