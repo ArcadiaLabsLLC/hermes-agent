@@ -16,6 +16,12 @@ __layer__ = "stores"
 # ── the derivation ───────────────────────────────────────────────────────────
 
 
+
+def keyed_proof(verifier: str, message: str) -> str:
+    """HMAC-SHA256 of *message* under *verifier*, hex: the body every hello proof shares."""
+
+    return hmac.new(str(verifier).encode("ascii"), message.encode("utf-8"), hashlib.sha256).hexdigest()
+
 def device_verifier(token: str) -> str:
     """``sha256(token)`` as lowercase hex — what the install stores.
 
@@ -51,19 +57,14 @@ def device_proof(token: str, nonce: str, *, port: int, device_id: str) -> str:
     proof discloses nothing about it. It does not travel, in either direction.
     """
 
-    message = f"gwv{GATEWAY_PROOF_CONTRACT}|{int(port)}|{device_id!s}|{nonce}"
-    return hmac.new(
-        device_verifier(token).encode("ascii"), message.encode("utf-8"), hashlib.sha256
-    ).hexdigest()
+    return proof_from_verifier(device_verifier(token), nonce, port=port, device_id=device_id)
 
 
 def proof_from_verifier(verifier: str, nonce: str, *, port: int, device_id: str) -> str:
     """The server's half: it holds the verifier, never the token."""
 
     message = f"gwv{GATEWAY_PROOF_CONTRACT}|{int(port)}|{device_id!s}|{nonce}"
-    return hmac.new(
-        str(verifier).encode("ascii"), message.encode("utf-8"), hashlib.sha256
-    ).hexdigest()
+    return keyed_proof(verifier, message)
 
 
 # ── the reverse lane's proof (review w1118a.79) ──────────────────────────────
@@ -88,9 +89,7 @@ def reverse_proof_from_verifier(verifier: str, nonce: str, *, lane_id: str, devi
     """The phone's half: it holds the grant's verifier, never the token."""
 
     message = f"gwvr{GATEWAY_PROOF_CONTRACT}|{lane_id!s}|{device_id!s}|{nonce}"
-    return hmac.new(
-        str(verifier).encode("ascii"), message.encode("utf-8"), hashlib.sha256
-    ).hexdigest()
+    return keyed_proof(verifier, message)
 
 
 # ── a lane of a call between two of your devices ─────────────────────────────
@@ -112,9 +111,7 @@ def call_lane_proof(token: str, nonce: str, *, call_id: str, lane_id: str, devic
 def call_lane_proof_from_verifier(verifier: str, nonce: str, *, call_id: str, lane_id: str,
                                   device_id: str) -> str:
     message = f"gwvc{GATEWAY_PROOF_CONTRACT}|{call_id!s}|{lane_id!s}|{device_id!s}|{nonce}"
-    return hmac.new(
-        str(verifier).encode("ascii"), message.encode("utf-8"), hashlib.sha256
-    ).hexdigest()
+    return keyed_proof(verifier, message)
 
 
 # ── a granted computer dialling a phone's listener ───────────────────────────
@@ -137,6 +134,4 @@ def grant_dial_proof_from_verifier(verifier: str, nonce: str, *, port: int, comp
     """The phone's half: it holds the grant's verifier, never the token."""
 
     message = f"gwvg{GATEWAY_PROOF_CONTRACT}|{int(port)}|{computer_id!s}|{nonce}"
-    return hmac.new(
-        str(verifier).encode("ascii"), message.encode("utf-8"), hashlib.sha256
-    ).hexdigest()
+    return keyed_proof(verifier, message)

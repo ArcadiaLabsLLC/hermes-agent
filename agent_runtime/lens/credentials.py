@@ -151,13 +151,6 @@ class LensCredential:
         pair = f"{self.username or ''}:{self.secret}".encode()
         return {"Authorization": "Basic " + base64.b64encode(pair).decode("ascii")}
 
-    def secret_forms(self) -> tuple[str, ...]:
-        """Every spelling of the secret a redaction check must look for."""
-
-        forms = [self.secret, base64.b64encode(self.secret.encode()).decode("ascii")]
-        if self.scheme is CredentialScheme.BASIC:
-            forms.append(self.headers()["Authorization"].split(" ", 1)[1])
-        return tuple(forms)
 
 
 def _home() -> Path:

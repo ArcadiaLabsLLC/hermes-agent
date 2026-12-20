@@ -12,7 +12,7 @@ module that names the Lens store path) and must call ``bump_store_revision``.
 
 Killing mutations (red recorded in the change commit):
 * drop the bump from ``LensStore._db`` -> ``test_every_store_transaction_moves_the_revision_once_when_it_changed``
-  names each writer (``seal``, ``record``, ``save_receipt``, ``record_evidence``, ...);
+  names each writer (``seal``, ``record``, ``save_receipt``, ...);
 * drop ``on_change`` from ``recipe_shelf.LENS_RECIPE_FAMILY`` -> the shelf test reds on the share and the pull;
 * drop the ``bump_store_revision`` call from ``realm_rekey_outside._rekey_lens`` -> the source test names
   ``agent_runtime/realms/rekey/realm_rekey_outside.py`` and the re-key test reds.
@@ -29,7 +29,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from agent_runtime.realms import RekeyMap
 
-from agent_runtime.lens import lens_recipe_path
+from agent_runtime.lens.locations import lens_recipe_path
 from agent_runtime.store import EventLog
 from agent_runtime.lens import recipe_shelf
 from agent_runtime.lens.episode import Episode, EpisodeState
@@ -37,7 +37,6 @@ from agent_runtime.lens.recipe_shelf import LENS_RECIPE_FAMILY, recipe_document
 from agent_runtime.lens.revision import lens_revision, read_store_revision
 from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.store_values import ReceiptOutcome, to_ms
-from agent_runtime.lens.store_proposals import record_evidence
 from agent_runtime.realm_kit import DocumentStore, apply_document_pull
 
 RUNTIME = Path(__file__).resolve().parents[3] / "agent_runtime"
@@ -106,7 +105,6 @@ def test_every_store_transaction_moves_the_revision_once_when_it_changed(isolate
                    "started_ms": to_ms(T0), "outcome": ReceiptOutcome.FORGING.value, "tool_admission": "read_only"}
         store.save_receipt(receipt, episode=replace(episode, turn_id=receipt["turn_id"]))
         store.finish_receipt(episode.id, outcome=ReceiptOutcome.FORGED.value, finished_ms=to_ms(T0) + 1)
-        record_evidence(store, "status", "digest-1", {"kind": "test"})
         store.mark_shared("status", "hash-1")
         _rpc("runtime.lens.pause", {"monitor_id": "status"})
         _rpc("runtime.lens.receipts", {"monitor_id": "status"})
@@ -115,7 +113,7 @@ def test_every_store_transaction_moves_the_revision_once_when_it_changed(isolate
     assert not wrong, f"writers that did not move the Lens store revision exactly once: {wrong}"
     writers = {opener for opener, changed, _ in seen if changed}
     assert {"create", "seal", "set_state", "record", "move_episode", "save_receipts", "finish_receipt",
-            "record_evidence", "mark_shared"} <= writers, writers
+            "mark_shared"} <= writers, writers
     assert any(not changed for _, changed, _ in seen), "the journey must include reads that move nothing"
 
 

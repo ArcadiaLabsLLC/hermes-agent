@@ -81,8 +81,6 @@ class ReadReason(str, Enum):
     FX_STALE = "fx_stale"
     #: A ``push`` feed is written by its ingress route only; nothing reads it (L3).
     PUSH_ONLY = "push_only"
-    #: Historical refused-POST gaps remain readable. Refusals no longer write observations.
-    INGRESS_REFUSED = "ingress_refused"
     #: A ``sql_readonly`` statement that does not begin with SELECT / WITH (L4).
     STATEMENT_REFUSED = "statement_refused"
     #: A ``command_allowlisted`` argv outside its allow list (L4).

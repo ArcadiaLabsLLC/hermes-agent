@@ -415,10 +415,6 @@ class PushDoor:
 _DOOR = PushDoor()
 
 
-def push_door() -> PushDoor:
-    return _DOOR
-
-
 def active_listener() -> IngressListener | None:
     return _DOOR.status.listener
 

@@ -61,6 +61,47 @@ def lookup_device(store_root: Path | str, device_id: str) -> DeviceRecord | None
     return decode_device(row) if isinstance(row, dict) else None
 
 
+def check_proof(
+    rows: Any, decode: Any, verifier_key: str, prove: Any, raw_id: Any, presented: Any, nonce: str
+) -> tuple[str, str | None, Any]:
+    """The one proof ladder a device hello and a peer hello climb: ``(step, id, record)``.
+
+    Fails CLOSED, always: no store, an unknown id, an empty nonce or a non-string proof is a
+    refusal, never a degrade, because the ladder is reachable by an unauthenticated caller on a
+    listener bound beyond loopback. The steps are distinguished here and collapsed on the wire, so
+    a caller cannot learn whether an id exists. ``prove(verifier, id)`` is the hello's HMAC.
+    """
+
+    ident = str(raw_id or "").strip()
+    if not ident or len(ident) > 128:
+        return "malformed", None, None
+    if not isinstance(presented, str) or not presented.strip() or not nonce:
+        return "malformed", ident, None
+    row = rows().get(ident)
+    record = decode(row) if isinstance(row, dict) else None
+    verifier = str(row.get(verifier_key) or "").strip() if record is not None else ""
+    if not verifier:
+        return "unknown", ident, None
+    # BYTES, never str: ``hmac.compare_digest`` RAISES TypeError on a non-ASCII str, and
+    # ``presented`` is attacker-controlled; encoding first makes a hostile proof merely wrong.
+    if not hmac.compare_digest(
+        presented.strip().lower().encode("utf-8", "replace"), prove(verifier, ident).encode("ascii")
+    ):
+        return "bad_proof", ident, None
+    # Revocation, then expiry, only AFTER the proof: checked first they would let a caller holding
+    # nothing probe which ids are revoked or lapsed. A row that is both reports revoked, because an
+    # operator's decision outranks a clock.
+    if record.revoked:
+        return "revoked", ident, record
+    if record.expired:
+        return "expired", ident, record
+    return "ok", ident, record
+
+
+_DEVICE_OUTCOMES = {"malformed": AUTH_MALFORMED, "unknown": AUTH_UNKNOWN_DEVICE, "bad_proof": AUTH_BAD_PROOF,
+                    "revoked": AUTH_REVOKED, "expired": AUTH_EXPIRED, "ok": AUTH_OK}
+
+
 def verify_device_proof(
     store_root: Path | str,
     device_id: Any,
@@ -69,65 +110,14 @@ def verify_device_proof(
     *,
     port: int,
 ) -> DeviceAuth:
-    """Constant-time check of a device hello's proof. Fails CLOSED, always.
+    """Constant-time check of a device hello's proof (:func:`check_proof`). Fails CLOSED, always."""
 
-    Every missing input is a refusal rather than a degrade: no store, an unknown
-    id, a revoked row, an empty nonce, a non-string proof. "Nothing configured,
-    let everyone in" is the failure mode that turns a hardening into a bypass,
-    and this function is reachable by an unauthenticated peer on a listener that
-    is bound beyond loopback.
-
-    The outcomes are DISTINGUISHED here and deliberately COLLAPSED on the wire:
-    the socket lane answers every one of them with the same typed rejection, so
-    a peer cannot use the reason to learn whether a device id exists. The
-    distinction is for the runtime's own log and for the rate limiter, which
-    charges a bad proof and an unknown device alike.
-    """
-
-    device_id = str(device_id or "").strip()
-    if not device_id or len(device_id) > 128:
-        return DeviceAuth(outcome=AUTH_MALFORMED)
-    if not isinstance(presented, str) or not presented.strip():
-        return DeviceAuth(outcome=AUTH_MALFORMED, device_id=device_id)
-    if not nonce:
-        return DeviceAuth(outcome=AUTH_MALFORMED, device_id=device_id)
-    row = read_devices(store_root).get(device_id)
-    if not isinstance(row, dict):
-        return DeviceAuth(outcome=AUTH_UNKNOWN_DEVICE, device_id=device_id)
-    record = decode_device(row)
-    if record is None:
-        return DeviceAuth(outcome=AUTH_UNKNOWN_DEVICE, device_id=device_id)
-    verifier = str(row.get("verifier") or "").strip()
-    if not verifier:
-        return DeviceAuth(outcome=AUTH_UNKNOWN_DEVICE, device_id=device_id)
-    expected = proof_from_verifier(verifier, nonce, port=port, device_id=device_id)
-    # BYTES, never str: ``hmac.compare_digest`` RAISES TypeError when either str
-    # operand is non-ASCII, and ``presented`` is attacker-controlled on a path
-    # no credential is needed to reach. One accented character used to unwind
-    # out of the loopback handshake entirely (``serve_socket.verify_hello_proof``
-    # carries the same note and the same fix); encoding first makes a hostile
-    # proof merely wrong.
-    if not hmac.compare_digest(
-        presented.strip().lower().encode("utf-8", "replace"), expected.encode("ascii")
-    ):
-        return DeviceAuth(outcome=AUTH_BAD_PROOF, device_id=device_id)
-    # Revocation is checked AFTER the proof on purpose. Checking it first would
-    # let an unauthenticated peer probe which device ids are revoked (and, by
-    # difference, which are live) without holding any credential at all. A
-    # revoked device that still holds its token learns it is revoked; nobody
-    # else learns anything.
-    if record.revoked:
-        return DeviceAuth(outcome=AUTH_REVOKED, device_id=device_id, record=record)
-    # Expiry sits in the SAME place as revocation and for the same reason: after
-    # the proof. Checking a stamp before the HMAC would let an unauthenticated
-    # peer sweep device ids and learn which ones have lapsed — and, by
-    # difference, which are live — while holding nothing. It also keeps the two
-    # end-of-life conditions answering in one order everywhere: a revoked AND
-    # expired row reports ``device_revoked``, because that is the decision an
-    # operator made rather than a clock running out.
-    if record.expired:
-        return DeviceAuth(outcome=AUTH_EXPIRED, device_id=device_id, record=record)
-    return DeviceAuth(outcome=AUTH_OK, device_id=device_id, record=record)
+    step, ident, record = check_proof(
+        lambda: read_devices(store_root), decode_device, "verifier",
+        lambda verifier, ident: proof_from_verifier(verifier, nonce, port=port, device_id=ident),
+        device_id, presented, nonce,
+    )
+    return DeviceAuth(outcome=_DEVICE_OUTCOMES[step], device_id=ident, record=record)
 
 
 # ── device store: writes ─────────────────────────────────────────────────────

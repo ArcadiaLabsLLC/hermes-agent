@@ -143,13 +143,12 @@ def _open_episode_chat(persona_id: str, episode: Episode, turn_key: str, mode: s
     from agent_runtime.chats import perform_persona_instance_open_chat
     from agent_runtime.chat_tools import ChatToolPermissionStore
     from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
-    from .episode_owners import monitor_client_scope
     from .store_values import LensStoreError
 
     # Never borrow an account from the persona's selected chat. An absent owner
     # is operator-only, and failure to read the monitor cannot mint anything.
     try:
-        owner = monitor_client_scope(episode.monitor_id)
+        owner = LensStore().owner_of(episode.monitor_id)
     except LensStoreError:
         return None, {"ok": False, "error_kind": "monitor_not_found"}
     outcome = perform_persona_instance_open_chat({
@@ -192,9 +191,8 @@ def forge_episode_turn(*, manifest: dict[str, Any], episode: Episode, message: s
     else:
         from agent_runtime.chats import episode_chat_matches
         from agent_runtime.chat_tools import ChatToolPermissionStore
-        from .episode_owners import monitor_client_scope
 
-        if not episode_chat_matches(session_id, episode.monitor_id, monitor_client_scope(episode.monitor_id)):
+        if not episode_chat_matches(session_id, episode.monitor_id, LensStore().owner_of(episode.monitor_id)):
             return False, {"ok": False, "error_kind": "episode_chat_mismatch"}
         ChatToolPermissionStore().set(persona_id=manifest["persona_id"], session_id=session_id,
                                       mode=permission_mode or TOOL_ADMISSION_READ_ONLY,

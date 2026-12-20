@@ -12,16 +12,11 @@ reader), or None when those rows are gone; every other Episode row is unchanged.
 
 Carriage: served on the method lane as ``runtime.lens.fold`` AND as the push
 lane snapshot's top-level ``lens`` section (``snapshot.sections``; owner ruling
-2026-10-18). The watcher state is this process's memory, so a snapshot built in
-the worker carries the SERVE's (:func:`recorded_watcher`), as ``running_work``
-rides the request.
+2026-10-18).
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterator
-from contextlib import contextmanager
-from contextvars import ContextVar
 from typing import Any
 
 from .missed_deadlines import offline_interval
@@ -34,34 +29,13 @@ from .store_scope import with_scope
 __layer__ = "lanes"
 
 MAXIMUM_OPEN_EPISODES = 32
-_WATCHER_KEYS = frozenset({"running", "since_ms", "last_tick_ms"})
-_RECORDED_WATCHER: ContextVar[dict[str, Any] | None] = ContextVar("lens_recorded_watcher", default=None)
-
-
-def watcher_state() -> dict[str, Any]:
-    """The watcher's state: the serve's when a worker build carries it, else this process's."""
-
-    from .poller import WATCHER
-
-    recorded = _RECORDED_WATCHER.get()
-    return dict(recorded) if recorded is not None else WATCHER.to_json()
-
-
-@contextmanager
-def recorded_watcher(state: Any) -> Iterator[None]:
-    """Fold with the serve's watcher state (the worker's side); a malformed one = read here."""
-
-    valid = isinstance(state, dict) and set(state) == _WATCHER_KEYS
-    token = _RECORDED_WATCHER.set(state if valid else None)
-    try:
-        yield
-    finally:
-        _RECORDED_WATCHER.reset(token)
 
 
 def lens_fold(store: LensStore | None = None, *, workspace_id: str | None = None) -> dict[str, Any]:
     """The fold; only ``workspace_id``'s monitors, Episodes and receipts when it is given
     (``store_scope``). Every open Episode row carries ``workspace_id`` and ``orphan``."""
+
+    from .poller import WATCHER
 
     store = store or LensStore()
     enabled = [row for row in store.monitors(states=(MonitorState.ENABLED,))
@@ -81,7 +55,7 @@ def lens_fold(store: LensStore | None = None, *, workspace_id: str | None = None
             store, limit=MAXIMUM_OPEN_EPISODES, workspace_id=workspace_id)]),
         "latest": latest,
         "last_receipt": next(iter(store.receipts(limit=1, workspace_id=workspace_id)), None),
-        "watcher": watcher_state(),
+        "watcher": WATCHER.to_json(),
     }
 
 

@@ -16,8 +16,7 @@ import pytest
 from agent_runtime.lens.episode import EpisodeState, observe
 from agent_runtime.lens.feed import Observation
 from agent_runtime.lens.manifest import read_manifest
-from agent_runtime.lens.rules import ATTESTING_REASONS, NON_ATTESTING_REASONS, Verdict, evaluate, read_rule
-from agent_runtime.lens.sources.transport import ReadReason
+from agent_runtime.lens.rules import Verdict, evaluate, read_rule
 from agent_runtime.lens.wire_value import WireError
 
 CORPUS = json.loads((Path(__file__).with_name("conformance") / "missing_data_corpus.json").read_text(encoding="utf-8"))
@@ -62,15 +61,6 @@ def test_without_a_watch_start_absence_never_fires():
     observations = [Observation(monitor_id="m", feed_id="beat", sequence=1, observed_at=_at(-1000),
                                 received_at=_at(-1000), value=None, gap=True, reason="timeout")]
     assert evaluate(RULE, observations, now=_at(0), expected_interval=INTERVAL, was_firing=False) is Verdict.UNKNOWN
-
-
-def test_every_gap_reason_is_classified_exactly_once():
-    """Enumerated from ``ReadReason`` itself: a reason added later must be placed on one side."""
-
-    carry_a_value = {"ok", "not_modified"}  # §2 decision 5's ``not_modified`` records the last value
-    gaps = {reason.value for reason in ReadReason} - carry_a_value
-    assert gaps <= ATTESTING_REASONS | NON_ATTESTING_REASONS, gaps - ATTESTING_REASONS - NON_ATTESTING_REASONS
-    assert not ATTESTING_REASONS & NON_ATTESTING_REASONS
 
 
 def _manifest(window_ms: int, **rule) -> dict:
@@ -148,7 +138,7 @@ def _silent_push(monkeypatch, bound_since: datetime):
     from agent_runtime.lens.poller import LensPoller
 
     store = _enable(_manifest(120_000))
-    monkeypatch.setattr(ingress.push_door(), "_status",
+    monkeypatch.setattr(ingress._DOOR, "_status",
                         ingress.DoorStatus(ingress.DoorState.LISTENING, listener=SimpleNamespace(bound_since=bound_since)))
     LensPoller(store_factory=lambda: store, clock=lambda: NOW,
                push_bound_since=ingress.listener_bound_since).tick()

@@ -160,9 +160,9 @@ from __future__ import annotations
 # The layout (FH-SERVE-GATEWAY-AUTH-OVER-CEILING): one module per responsibility, this package
 # the one public door — every caller keeps importing from ``agent_runtime.devices.serve_gateway_auth``.
 from ..gateway_pairing_codes import CODE_ALPHABET, CODE_LENGTH, CODE_TTL_SECONDS, LOCKOUT_SECONDS, MAX_FAILED_REDEEMS, MAX_PENDING_CODES
-from .devices import list_devices, lookup_device, note_device_seen, prune_revoked_devices, revoke_device, verify_device_proof
+from .devices import check_proof, list_devices, lookup_device, note_device_seen, prune_revoked_devices, revoke_device, verify_device_proof
 from .pairing import mint_pairing_code, redeem_pairing_code
-from .proof import device_proof, device_verifier
+from .proof import device_proof, device_verifier, keyed_proof
 from .records import (
     AUTH_BAD_PROOF,
     AUTH_EXPIRED,
@@ -218,9 +218,11 @@ __all__ = [
     "DeviceRecord",
     "PairingCode",
     "StoreRefusal",
+    "check_proof",
     "device_proof",
     "device_store_path",
     "device_verifier",
+    "keyed_proof",
     "list_devices",
     "lookup_device",
     "mint_pairing_code",

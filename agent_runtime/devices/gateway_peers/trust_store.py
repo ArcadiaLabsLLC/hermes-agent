@@ -10,14 +10,13 @@ their ONE write door (rule 13), the external-write revision memo and
 from __future__ import annotations
 
 import hashlib
-import hmac
 import time
 from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import clean_display_name
 from ..hello_address import clean_machine_id
-from ..serve_gateway_auth import StoreRefusal, store_lock
+from ..serve_gateway_auth import StoreRefusal, check_proof, keyed_proof, store_lock
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.vocabulary import iso_stamp as _iso
 from agent_runtime.vocabulary import os_error_reason as _os_reason
@@ -98,9 +97,11 @@ def peer_proof(verifier: str, nonce: str, *, port: int, peer_install_id: str) ->
     """
 
     message = f"pwv{PEER_PROOF_CONTRACT}|{int(port)}|{peer_install_id!s}|{nonce}"
-    return hmac.new(
-        str(verifier).encode("ascii"), message.encode("utf-8"), hashlib.sha256
-    ).hexdigest()
+    return keyed_proof(verifier, message)
+
+
+_PEER_OUTCOMES = {"malformed": PEER_AUTH_MALFORMED, "unknown": PEER_AUTH_UNKNOWN, "bad_proof": PEER_AUTH_BAD_PROOF,
+                  "revoked": PEER_AUTH_REVOKED, "expired": PEER_AUTH_EXPIRED, "ok": PEER_AUTH_OK}
 
 
 def verify_peer_proof(
@@ -111,68 +112,14 @@ def verify_peer_proof(
     *,
     port: int,
 ) -> PeerAuth:
-    """Constant-time check of a peer hello's proof. Fails CLOSED, always.
+    """Constant-time check of a peer hello's proof: the device ladder (``check_proof``). Fails CLOSED."""
 
-    Every missing input is a refusal rather than a degrade: no store, an unknown
-    id, a revoked row, an empty nonce, a non-string proof. "Nothing configured,
-    let everyone in" is the failure mode that turns a hardening into a bypass,
-    and this function is reachable by an unauthenticated peer on a listener
-    bound beyond loopback.
-
-    The outcomes are DISTINGUISHED here and deliberately COLLAPSED on the wire:
-    the socket lane answers every one of them with the same typed rejection, and
-    with the same reason a DEVICE failure gets — so a peer cannot use the reason
-    to learn whether an install id is paired, nor even which of the two
-    ceremonies it just failed.
-    """
-
-    peer_install_id = str(peer_install_id or "").strip()
-    if not peer_install_id or len(peer_install_id) > 128:
-        return PeerAuth(outcome=PEER_AUTH_MALFORMED)
-    if not isinstance(presented, str) or not presented.strip():
-        return PeerAuth(outcome=PEER_AUTH_MALFORMED, peer_install_id=peer_install_id)
-    if not nonce:
-        return PeerAuth(outcome=PEER_AUTH_MALFORMED, peer_install_id=peer_install_id)
-    row = _read_peers(store_root).get(peer_install_id)
-    if not isinstance(row, dict):
-        return PeerAuth(outcome=PEER_AUTH_UNKNOWN, peer_install_id=peer_install_id)
-    record = _decode_peer(row)
-    if record is None:
-        return PeerAuth(outcome=PEER_AUTH_UNKNOWN, peer_install_id=peer_install_id)
-    verifier = str(row.get("secret_verifier") or "").strip()
-    if not verifier:
-        return PeerAuth(outcome=PEER_AUTH_UNKNOWN, peer_install_id=peer_install_id)
-    expected = peer_proof(
-        verifier, nonce, port=port, peer_install_id=peer_install_id
+    step, ident, record = check_proof(
+        lambda: _read_peers(store_root), _decode_peer, "secret_verifier",
+        lambda verifier, ident: peer_proof(verifier, nonce, port=port, peer_install_id=ident),
+        peer_install_id, presented, nonce,
     )
-    # BYTES, never str: ``hmac.compare_digest`` RAISES TypeError when either str
-    # operand is non-ASCII, and ``presented`` is attacker-controlled on a path no
-    # credential is needed to reach. Both sibling verifiers carry this note and
-    # the same fix; one accented character used to unwind out of the loopback
-    # handshake entirely.
-    if not hmac.compare_digest(
-        presented.strip().lower().encode("utf-8", "replace"), expected.encode("ascii")
-    ):
-        return PeerAuth(outcome=PEER_AUTH_BAD_PROOF, peer_install_id=peer_install_id)
-    # Revocation is checked AFTER the proof, for ``verify_device_proof``'s
-    # reason: checking it first would let an unauthenticated peer probe which
-    # install ids are revoked (and, by difference, which are live) while holding
-    # no credential at all.
-    if record.revoked:
-        return PeerAuth(
-            outcome=PEER_AUTH_REVOKED, peer_install_id=peer_install_id, record=record
-        )
-    # Expiry sits beside revocation, AFTER the proof, for the same anti-probing
-    # reason and in the same order: a row that is both reports ``peer_revoked``,
-    # because a decision an operator made outranks a clock. Distinguished here,
-    # collapsed on the wire.
-    if record.expired:
-        return PeerAuth(
-            outcome=PEER_AUTH_EXPIRED, peer_install_id=peer_install_id, record=record
-        )
-    return PeerAuth(
-        outcome=PEER_AUTH_OK, peer_install_id=peer_install_id, record=record
-    )
+    return PeerAuth(outcome=_PEER_OUTCOMES[step], peer_install_id=ident, record=record)
 
 
 # ── peer store: writes ───────────────────────────────────────────────────────

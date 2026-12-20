@@ -414,7 +414,7 @@ def _stopped(stop) -> None:
 
     stop.set()
     for _ in range(100):
-        if ingress.push_door().status.state is ingress.DoorState.OFF:
+        if ingress._DOOR.status.state is ingress.DoorState.OFF:
             break
         threading.Event().wait(0.05)
 

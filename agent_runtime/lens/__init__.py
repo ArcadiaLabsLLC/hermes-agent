@@ -27,7 +27,6 @@ Contracts:
 Episodes:
 
 - ``episode``: an Episode per rule breach and the pure transition that opens, recovers, re-arms and settles it.
-- ``episode_owners``: one monitor's owner read from the home store.
 - ``evidence``: builds the bounded evidence window of typed observations an Episode's turn carries, refusing an
   oversize one whole.
 - ``schedules``: opens one ``schedule:run`` Episode per due slot of a monitor's sealed schedule.
@@ -162,15 +161,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "LENS_PROPOSE_SCHEMA": "agent_runtime.lens.tool",
     "LENS_READ_SCHEMA": "agent_runtime.lens.tool",
     "LENS_RECIPE_FAMILY": "agent_runtime.lens.recipe_shelf",
-    "lens_recipe_baseline_path": "agent_runtime.lens.locations",
-    "lens_recipe_conflict_path": "agent_runtime.lens.locations",
-    "lens_recipe_conflicts_root": "agent_runtime.lens.locations",
-    "lens_recipe_path": "agent_runtime.lens.locations",
     "lens_recipe_publish_scan": "agent_runtime.lens.recipe_shelf",
     "lens_recipe_status_row": "agent_runtime.lens.recipe_shelf",
     "LENS_RECIPES_DIRNAME": "agent_runtime.lens.locations",
-    "lens_recipes_root": "agent_runtime.lens.locations",
-    "lens_revision": "agent_runtime.lens.revision",
     "LENS_TOOLSET": "agent_runtime.lens.tool",
     "LensPrincipal": "agent_runtime.lens.store_owner",
     "LensOwnerError": "agent_runtime.lens.store_owner",
@@ -182,15 +175,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "opaque_id": "agent_runtime.lens.wire_value",
     "OwnerRefusal": "agent_runtime.lens.store_owner",
     "parse_lens_requested_by": "agent_runtime.lens.provenance",
-    "poller": "agent_runtime.lens.poller",
     "preview_monitor": "agent_runtime.lens.calls",
     "read_artifact": "agent_runtime.lens.artifacts",
-    "read_store_revision": "agent_runtime.lens.revision",
     "receipt_page": "agent_runtime.lens.calls",
     "recipe_shelf_page": "agent_runtime.lens.calls",
     "RecipeDocumentError": "agent_runtime.lens.recipe_shelf",
     "RecipeRefusal": "agent_runtime.lens.recipe_shelf",
-    "recorded_watcher": "agent_runtime.lens.snapshot_fold",
     "register_route": "agent_runtime.lens.ingress_routes",
     "rekey_recipe_marks": "agent_runtime.lens.store_monitors",
     "rekey_workspace_guidance": "agent_runtime.lens.guidance",
@@ -209,7 +199,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "sync_ingress": "agent_runtime.lens.ingress",
     "undo_action": "agent_runtime.lens.undo:undo",
     "update_lens_recipe_baseline_after_publish": "agent_runtime.lens.recipe_shelf",
-    "watcher_state": "agent_runtime.lens.snapshot_fold",
     "withdraw_recipe": "agent_runtime.lens.calls",
     "workspace_guidance": "agent_runtime.lens.guidance",
     "workspace_param": "agent_runtime.lens.store_scope",

@@ -89,11 +89,6 @@ sorts:
     why: "New 2026-12-20 (RT-PKG-AN-OLD-LENS-EPISODE-CHAT-FAILS-CLOSED-WITHOUT-A-BOOT-MIGRATION): the row an owner check reads, flagged when an owner-less independent chat's root opens with the Lens Episode marker, so the check holds it operator-only without the boot migration; one read per chunk of rows."
     by: w1220l-hmreds
   - paths:
-      - agent_runtime/lens/episode_owners.py
-    kind: good
-    why: "w1220j-hmcuts, the lens store graph one way: the two reads that open the home's default store (monitor_client_scope, and migrate_episode_chat_owners, deleted 2026-12-20 by w1220l-hmreds when chats' owner check held old episode chats closed) moved out of store_owner, which the store builds on, so store_owner stops importing store back; the store's helpers name LensStore for annotations only, the undo table is added by store_schema beside the action table, and read_artifact takes its store"
-    by: lane w1220j-hmcuts
-  - paths:
       - agent_runtime/providers/provider_refusal.py
     kind: good
     why: "w1220j-hmcuts, the providers graph one way: ProviderRefused, the one refusal every provider verb and read raises, moved out of account so credential_source, default_model, packs, dependencies and agent_scope stop importing account back; provider_source_set moved into credential_source and the serve-start default-model reconcile up into account"

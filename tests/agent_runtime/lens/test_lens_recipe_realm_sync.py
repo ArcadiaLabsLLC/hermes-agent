@@ -42,7 +42,8 @@ import httpx
 import pytest
 
 from agent_runtime.install_roots import roots
-from agent_runtime.lens import LENS_RECIPES_DIRNAME, lens_recipe_path
+from agent_runtime.lens import LENS_RECIPES_DIRNAME
+from agent_runtime.lens.locations import lens_recipe_path
 from agent_runtime.store import realm_path
 from agent_runtime.lens.poller import LensPoller
 from agent_runtime.lens.recipe_shelf import (

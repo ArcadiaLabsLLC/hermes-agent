@@ -40,6 +40,7 @@ from __future__ import annotations
 from agent_runtime import rpc_methods  # noqa: E402
 
 import ast
+import base64
 import json
 import shutil
 from datetime import UTC, datetime
@@ -48,10 +49,9 @@ from pathlib import Path
 import httpx
 import pytest
 
-from agent_runtime.lens import lens_recipe_path
+from agent_runtime.lens.locations import lens_recipe_path
 from agent_runtime.store import EventLog
 from agent_runtime.lens import recipe_shelf
-from agent_runtime.lens.credentials import LensCredential, CredentialScheme
 from agent_runtime.lens.episode import Episode, EpisodeState
 from agent_runtime.lens.poller import LensPoller
 from agent_runtime.lens.recipe_shelf import (
@@ -485,8 +485,7 @@ def test_no_secret_episode_or_receipt_is_in_a_shared_recipe():
     document = json.loads(published)
     assert set(document) == {"version", "workspace_id", "monitor_id", "withdrawn", "manifest"}
     assert document["manifest"] == store.get(monitor_id)["sealed"]["manifest"]
-    credential = LensCredential(ref="api", scheme=CredentialScheme.BEARER, secret=SECRET)
-    for needle in (*credential.secret_forms(), episode.id, "turn-1", "revision", "digest", "state", "recipe_hash"):
+    for needle in (SECRET, base64.b64encode(SECRET.encode()).decode(), episode.id, "turn-1", "revision", "digest", "state", "recipe_hash"):
         assert needle.encode() not in published, needle
 
 

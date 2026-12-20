@@ -235,21 +235,21 @@ def test_a_malformed_scope_is_refused_and_nothing_is_sealed():
 
 
 def test_a_scoped_reseal_never_moves_another_accounts_monitor():
-    from agent_runtime.lens.episode_owners import monitor_client_scope
+    from agent_runtime.lens.store import LensStore
 
     _created()
     _seal({"monitor_id": "status", "client_scope": SCOPE})
     _created()  # the next revision's draft
     refused = _seal({"monitor_id": "status", "client_scope": OTHER})["error"]
     assert refused["data"] == {"reason": "monitor_not_found", "detail": ""}
-    assert monitor_client_scope("status") == SCOPE
+    assert LensStore().owner_of("status") == SCOPE
     # An unscoped native operator's re-seal keeps the recorded owner rather than clearing it.
     assert _seal({"monitor_id": "status"})["result"]["sealed"]["revision"] == 2
-    assert monitor_client_scope("status") == SCOPE
+    assert LensStore().owner_of("status") == SCOPE
 
 
 def test_a_paired_device_is_held_to_its_pairing_scope():
-    from agent_runtime.lens.episode_owners import monitor_client_scope
+    from agent_runtime.lens.store import LensStore
 
     _created()
     # Naming another account than the one its pairing bound: refused, nothing sealed.
@@ -258,7 +258,7 @@ def test_a_paired_device_is_held_to_its_pairing_scope():
     # A device whose pairing bound no account is refused, naming one or not.
     refused = _seal({"monitor_id": "status", "client_scope": SCOPE}, device=True, device_scope=None)["error"]
     assert refused["data"] == {"reason": "device_account_unbound", "detail": ""}
-    assert monitor_client_scope("status") == SCOPE
+    assert LensStore().owner_of("status") == SCOPE
     # Naming nothing uses the pairing digest already recorded on the draft.
     assert _seal({"monitor_id": "status"}, device=True, device_scope=SCOPE)["result"]["sealed"]["revision"] == 1
-    assert monitor_client_scope("status") == SCOPE
+    assert LensStore().owner_of("status") == SCOPE

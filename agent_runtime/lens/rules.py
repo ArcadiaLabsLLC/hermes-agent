@@ -119,12 +119,11 @@ DEADLINE_FORMS = frozenset({RuleForm.ENDS_WITHIN})
 ATTESTING_REASONS = frozenset({
     "http_status", "timeout", "network", "redirect_refused", "too_large", "not_json", "selector_missing",
     "not_a_number", "private_address_refused", "credential_missing", "credential_host_mismatch", "no_series", "ambiguous_series",
-    "query_failed", "type_mismatch", "implausible", "outlier", "fx_stale", "ingress_refused",
+    "query_failed", "type_mismatch", "implausible", "outlier", "fx_stale",
     "statement_refused", "command_refused", "command_failed", "source_failed",
 })
-#: Gap reasons that attest nothing: nobody could ask. A gap with no reason, or one in neither set,
-#: is read as this — absence that cannot be told from a blind spot never fires.
-NON_ATTESTING_REASONS = frozenset({"watcher_offline", "not_sealed", "push_only", "host_budget_deferred"})
+#: Any other gap reason attests nothing (nobody could ask): absence that cannot be told from a blind
+#: spot never fires.
 
 #: The reserved rule id of a feed's source-drift Episode (W1, plan
 #: ``planned/LENS_EXTENSIONS_2026-10-27.md`` §1 decision 5): ``source_broken:<feed_id>``. The poller

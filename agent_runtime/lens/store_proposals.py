@@ -32,7 +32,6 @@ from .wire_value import (
     bounded_string,
     canonical_digest,
     checked_object,
-    require,
 )
 
 if TYPE_CHECKING:
@@ -71,13 +70,6 @@ def draft_digest(manifest: dict[str, Any]) -> str:
     """The digest a seal of ``manifest`` would carry (``seal.seal_manifest``: sha256 of canonical bytes)."""
 
     return canonical_digest(read_manifest(manifest))
-
-
-def record_evidence(store: LensStore, monitor_id: str, digest: str, evidence: dict[str, Any]) -> None:
-    require(bool(evidence), "equivalence")
-    with store.connection() as conn:
-        store.require_parent(conn, monitor_id)
-        write_evidence(conn, monitor_id, digest, evidence)
 
 
 def write_evidence(conn, monitor_id: str, digest: str, evidence: dict[str, Any]) -> None:
