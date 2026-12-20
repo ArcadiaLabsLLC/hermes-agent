@@ -1,6 +1,6 @@
 """The keys each argv-twin method honours, for the manifest ``params`` block (owner ruling L4.22).
 
-A ``models`` table so ``registry.manifest`` can read it without importing the
+A ``models`` table so ``method_manifest.manifest`` can read it without importing the
 ``lanes`` modules that register the methods. A row lists every key the handler reads.
 """
 

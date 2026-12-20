@@ -37,7 +37,7 @@ logger = logging.getLogger(__name__)
 
 def _granted(context, params, operation):
     from agent_runtime.chats import chat_principal_scope, ConversationOwnerError
-    from agent_runtime.serve.rpc.serve_rpc.channel import caller_client_scope
+    from agent_runtime.serve.rpc.serve_rpc.caller_scope import caller_client_scope
 
     if not authorize_call(TIER_CONSOLE, context.caller, method=DISCUSSION_PREFIX + operation).ok:
         return False

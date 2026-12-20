@@ -48,19 +48,19 @@ def _call(method: str, params: dict) -> dict:
 
 def _seal(params: dict, *, device_scope=None, device=False) -> dict:
     from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
-    from agent_runtime.serve.rpc.serve_rpc import channel
+    from agent_runtime.serve.rpc.serve_rpc import caller_scope
     from agent_runtime.serve import _runtime_lens_seal
     from agent_runtime.serve import RpcContext
 
     if not device:
         return _call("runtime.lens.seal", params)
-    original = channel._device_identity
-    channel._device_identity = lambda device_id: ("phone", device_scope)
+    original = caller_scope.device_identity
+    caller_scope.device_identity = lambda device_id: ("phone", device_scope)
     try:
         caller = RpcCaller(kind=CALLER_DEVICE, device_id="dev_1", device_tier="console")
         return _runtime_lens_seal(1, params, RpcContext(caller=caller))
     finally:
-        channel._device_identity = original
+        caller_scope.device_identity = original
 
 
 def _created(monitor_id="status", *, owner=SCOPE) -> None:

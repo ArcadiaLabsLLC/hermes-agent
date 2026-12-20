@@ -23,7 +23,7 @@ from agent_runtime.board.flow_graph import ingest_flow_graph
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_kit import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import channel
+from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reader
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspaces import AccessReader, OPERATOR, agent_tree
@@ -67,7 +67,7 @@ def world(tmp_path, monkeypatch, dev_persona):  # noqa: F811
         raise RealmSyncError("sync_remote_unreachable", "unexpected", retryable=True)
 
     monkeypatch.setattr(realm_membership, "_request_json", backend_answer)
-    monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("phone", device_id))
+    monkeypatch.setattr(caller_scope, "device_identity", lambda device_id: ("phone", device_id))
     return {"folder": folder, "local": local, "team": team, "realm": realm.id,
             "local_chart": _chart(agent("lead", local), agent("dev", local)),
             "loose_chart": _chart(agent("loose_lead"), agent("loose_dev")),

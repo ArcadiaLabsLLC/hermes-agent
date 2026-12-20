@@ -56,7 +56,7 @@ def mission_reader_current(caller, result_scope):
 
 def chat_reader_current(caller, result_scope):
     """Recheck transcript authority and device binding when delivering a scoped answer or notice."""
-    from agent_runtime.serve.rpc.serve_rpc.channel import caller_client_scope
+    from agent_runtime.serve.rpc.serve_rpc.caller_scope import caller_client_scope
     from agent_runtime.vocabulary import CALLER_DEVICE
 
     if not row_readable_by(caller):

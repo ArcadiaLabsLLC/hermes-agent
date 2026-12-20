@@ -16,7 +16,7 @@ from agent_runtime.chats.sessions.persona_chat_history.messages import ArtifactR
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_kit import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import channel
+from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
 from agent_runtime.board import BoardStore
 from tests.agent_runtime.realm_reviews import reviewed
@@ -54,7 +54,7 @@ def world(tmp_path, monkeypatch, qa_persona, dev_persona):
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.store import RealmStore, WorkspaceStore
 
-    monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("device", device_id))
+    monkeypatch.setattr(caller_scope, "device_identity", lambda device_id: ("device", device_id))
     _seed_workspace()
     _seed_workspace(TEAM)
     realm = RealmStore().create(name="Team", server_id="server")

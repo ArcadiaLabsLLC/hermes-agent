@@ -138,14 +138,14 @@ def test_rebinding_a_phone_suppresses_both_old_subscriptions_and_a_late_read(pla
     from dataclasses import replace
 
     from agent_runtime.serve import serve_rpc
-    from agent_runtime.serve.rpc.serve_rpc import channel
+    from agent_runtime.serve.rpc.serve_rpc import caller_scope
     from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
     from tests.agent_runtime.test_subscription_account_filter import _Connection
 
     chat = target(placed_agent["persona_instance_id"])
     root = chat["session_id"]
     bound = OWNER
-    monkeypatch.setattr(channel, "_device_identity", lambda _: ("phone", bound))
+    monkeypatch.setattr(caller_scope, "device_identity", lambda _: ("phone", bound))
     phone = _Connection("g9-phone", RpcCaller(kind=CALLER_DEVICE, device_id="g9-phone", device_tier="console"))
     method = "runtime.operator.conversation.approvals"
     try:

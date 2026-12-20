@@ -17,7 +17,7 @@ from hermes_time import now
 
 from agent_runtime.chats import read_operator_channel
 from agent_runtime.serve import RpcContext, serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import channel
+from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reader
 from agent_runtime.store import EventLog
 from agent_runtime.upstream_doors import session_store
@@ -35,7 +35,7 @@ def agent(tmp_path, monkeypatch):
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
     EventLog().append(Event(ts=now(), type="run.tool.started", task_id=None, run_id=None, persona_id="builder",
                             payload={"tool_name": "terminal"}, session_id=target["session_id"]))
-    monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("phone", device_id))
+    monkeypatch.setattr(caller_scope, "device_identity", lambda device_id: ("phone", device_id))
 
     def owned_by(owner):
         if owner is not None:

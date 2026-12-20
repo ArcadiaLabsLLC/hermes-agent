@@ -15,7 +15,7 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import channel
+from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.serve import ERR_NOT_FOUND, RpcContext
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
@@ -31,7 +31,7 @@ def _spawn(reply) -> bool:
 
 
 def _get(monkeypatch, session_id: str, bound: str) -> dict:
-    monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("phone", bound))
+    monkeypatch.setattr(caller_scope, "device_identity", lambda device_id: ("phone", bound))
     context = RpcContext(caller=RpcCaller(kind=CALLER_DEVICE, device_id="dev_1", device_tier="console"),
                          spawn_reply=_spawn)
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.persona.chat.get",

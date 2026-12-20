@@ -18,6 +18,13 @@ sorts:
     why: "w1220j-hmcuts, chat-tools one way: the runtime-wide default permission mode and its config faults moved out of tool_permissions (which reads tool_visibility) so the visibility preview reads the default without importing tool_permissions back; one job"
     by: lane w1220j-hmcuts
   - paths:
+      - agent_runtime/serve/rpc/serve_rpc/method_manifest.py
+      - agent_runtime/serve/rpc/serve_rpc/caller_scope.py
+      - agent_runtime/serve/rpc/serve_rpc/chat_refusals.py
+    kind: good
+    why: "w1220j-hmcuts, the serve RPC families import one way: the manifest, which reads every family's params, moved out of the registry the families register through; the caller's account scope (with the device-identity read tests bind) moved out of channel, and the chat refusal-to-code mapping out of chat, below the families that answer with them"
+    by: lane w1220j-hmcuts
+  - paths:
       - agent_runtime/chats/sessions/persona_chat_root_mint.py
     kind: good
     why: "w1220j-hmcuts, the chats sessions graph one way: the chat-root mint moved out of the persona_chat_continuity primitives (which persona_chat_session and persona_chat_durability build on) up beside them, since it builds on durability, the session's model config and the standing rule; PERSONA_CHAT_SESSION_SOURCE moved down to persona_chat_identity and persona_chat_native_tip into session_store_reads"

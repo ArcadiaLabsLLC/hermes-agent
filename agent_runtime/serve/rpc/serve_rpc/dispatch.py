@@ -207,7 +207,7 @@ def _owner_refusal(rid: Any, reason: str) -> dict:
 def _authenticated_request(context: RpcContext, name: str, params: dict) -> tuple[RpcContext, dict]:
     """Resolve authority once, including for strict verbs. Wire scopes can only narrow a request."""
     from agent_runtime.chats import ChatPrincipal, ConversationOwnerError, checked_client_scope
-    from agent_runtime.serve.rpc.serve_rpc.channel import caller_client_scope
+    from agent_runtime.serve.rpc.serve_rpc.caller_scope import caller_client_scope
 
     caller = context.caller
     kind = getattr(caller, "kind", None)
@@ -257,6 +257,6 @@ def _hears_client_scope(name: str) -> bool:
 
 @functools.cache
 def _published_params() -> dict[str, tuple[str, ...]]:
-    from agent_runtime.serve.rpc.serve_rpc.registry import manifest
+    from agent_runtime.serve.rpc.serve_rpc.method_manifest import manifest
 
     return {name: tuple(keys) for name, keys in manifest()["params"].items()}

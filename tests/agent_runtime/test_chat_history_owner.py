@@ -15,7 +15,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import PersonaInstanceStore, persona_profiles
-from agent_runtime.serve.rpc.serve_rpc import channel
+from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.serve import ERR_CONFLICT, RpcContext
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
@@ -26,7 +26,7 @@ ACCOUNT_A, ACCOUNT_B = "a" * 64, "b" * 64
 
 
 def _device(monkeypatch, bound: str) -> RpcContext:
-    monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("phone", bound))
+    monkeypatch.setattr(caller_scope, "device_identity", lambda device_id: ("phone", bound))
     return RpcContext(caller=RpcCaller(kind=CALLER_DEVICE, device_id="dev_1", device_tier="console"))
 
 

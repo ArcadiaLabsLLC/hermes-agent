@@ -195,7 +195,7 @@ def _caller_store(params: dict, context: RpcContext | None):
     from agent_runtime.chats import ConversationOwnerError
     from agent_runtime.lens import LensOwnerError, LensPrincipal, LensStore, OwnerRefusal
     from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, CALLER_DEVICE
-    from agent_runtime.serve.rpc.serve_rpc.channel import caller_client_scope
+    from agent_runtime.serve.rpc.serve_rpc.caller_scope import caller_client_scope
 
     caller = getattr(context, "caller", None)
     if getattr(caller, "kind", None) not in (CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, CALLER_DEVICE):

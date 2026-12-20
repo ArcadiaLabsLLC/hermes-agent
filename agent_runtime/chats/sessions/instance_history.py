@@ -29,7 +29,7 @@ class InstanceHistoryRefused(ValueError):
 
 
 #: The keys ``runtime.operator.conversation.list`` honours, published in the serve
-#: manifest's ``params`` block (``serve_rpc.registry.manifest``) so a client can tell
+#: manifest's ``params`` block (``serve_rpc.method_manifest.manifest``) so a client can tell
 #: an honoured ``persona_instance_id`` / ``persona_id`` filter from a runtime that
 #: would ignore it.
 #: Pinned by ``tests/agent_runtime/serve_rpc_manifest.expected.json`` and

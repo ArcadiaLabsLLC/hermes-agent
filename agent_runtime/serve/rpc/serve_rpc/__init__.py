@@ -4,7 +4,7 @@ Entry points (what calls in):
 
 * ``dispatch.handle_request`` / ``dispatch.is_rpc_frame`` — the serve dispatcher
   (``harness_parts.serve.request_dispatch``) routes a ``jsonrpc``/``method`` frame here.
-* ``registry.manifest`` — rides ``ready`` / ``hello_ok`` / the ``version`` reply.
+* ``method_manifest.manifest`` — rides ``ready`` / ``hello_ok`` / the ``version`` reply.
 * ``protocol`` — the frames and ``ERR_*`` codes every handler and several
   services (``chat_turn``, ``persona_open_chat``, ``scope_activation``) spend.
 
@@ -14,8 +14,7 @@ Models:
 
 - ``protocol``: the JSON-RPC 2.0 frame vocabulary: error codes, ok/err/notification frames, the deferred-reply
   sentinel and ``RpcContext`` (and the protocol prose, as its docstring).
-- ``registry``: the ``@method`` registry of every named call with its tier, and the manifest that rides ``ready``,
-  ``hello_ok`` and the ``version`` reply.
+- ``registry``: the ``@method`` registry of every named call with its tier.
 - ``reasons``: names every ``data.reason`` this lane's own guards refuse with (``RpcRefusal``).
 - ``twin_params``: lists the parameters each command-line-twin method honours, for the manifest's ``params``
   block.
@@ -32,6 +31,11 @@ Policy:
 
 Lanes:
 
+- ``caller_scope``: which account a caller may act as on a request; a paired device is held to the scope its
+  pairing bound.
+- ``chat_refusals``: a chat turn's and a chat open's refusals on the wire, the serve's JSON-RPC code for each kind.
+- ``method_manifest``: the manifest that rides ``ready``, ``hello_ok`` and the ``version`` reply: methods, tiers,
+  params and limits.
 - ``dispatch``: detects a JSON-RPC frame, normalises the request, checks the caller against the method's tier and
   runs its handler.
 - ``account_fence``: declares whose facts every read-tier method answers and hides a workspace's facts from an
@@ -249,13 +253,13 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
 from agent_runtime.serve.rpc.serve_rpc.registry import (
     _METHODS,
     _METHOD_TIERS,
-    manifest,
     method,
     method_names,
     method_tier,
     method_tiers,
 )
 from agent_runtime.serve.rpc.serve_rpc.dispatch import handle_request, is_rpc_frame
+from agent_runtime.serve.rpc.serve_rpc.method_manifest import manifest
 from agent_runtime.serve.rpc.serve_rpc.params import CORRELATION_ID_INVALID_REASON
 from agent_runtime.serve.rpc.serve_rpc.office_read import _runtime_office_get
 from agent_runtime.serve.rpc.serve_rpc.office_actor_writes import _runtime_office_upsert

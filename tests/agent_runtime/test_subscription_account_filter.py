@@ -13,7 +13,7 @@ import threading
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import channel
+from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.serve import RpcContext
 from agent_runtime.serve import LENS_CHANGED_METHOD, LISTS_CHANGED_METHOD
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
@@ -55,7 +55,7 @@ def connections(monkeypatch, isolate_agent_runtime_root):
 
     _quiet_follower()
     bound = {"dev_a": ACCOUNT_A, "dev_b": ACCOUNT_B}
-    monkeypatch.setattr(channel, "_device_identity", lambda device_id: ("phone", bound[device_id]))
+    monkeypatch.setattr(caller_scope, "device_identity", lambda device_id: ("phone", bound[device_id]))
 
     def device(device_id: str) -> _Connection:
         return _Connection(device_id, RpcCaller(kind=CALLER_DEVICE, device_id=device_id, device_tier="console"))
