@@ -25,6 +25,7 @@ from agent_runtime.vocabulary import MODEL_SELECTION_KEYS, is_secret_field_name
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.realms import content_refusal, payload_refusal
+from agent_runtime.agents.identity.persona_assignments.chat_binding import assert_bindable
 from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
 from agent_runtime.agents.identity.persona_assignments.identity import persona_chat_session_id_for, persona_instance_id_for_placement
 
@@ -395,7 +396,8 @@ def create_independent_agent(
             if name_is_taken(display_name):
                 raise AgentCreateNameTaken(display_name)
         instance_id = persona_instance_id_for_placement(placement)
-        store.assert_bindable(
+        assert_bindable(
+            store,
             persona_id=persona_id,
             session_id=session_id or persona_chat_session_id_for(instance_id),
             persona_instance_id=instance_id,

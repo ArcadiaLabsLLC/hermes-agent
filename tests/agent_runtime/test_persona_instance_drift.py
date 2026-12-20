@@ -107,7 +107,7 @@ def _local(ws: str, instance_id: str = INSTANCE_ID, **overrides) -> PersonaInsta
     )
     base.update(overrides)
     instance = PersonaInstance(**base)
-    PersonaInstanceStore()._write(instance)
+    PersonaInstanceStore().write(instance)
     return instance
 
 
@@ -150,7 +150,7 @@ def test_a_locally_edited_replica_is_reported_as_changed_drift(tmp_path):
 
     instance = PersonaInstanceStore().get(INSTANCE_ID)
     instance.display_name = "Locally renamed"
-    PersonaInstanceStore()._write(instance)
+    PersonaInstanceStore().write(instance)
 
     items = _drift(realm_id, ws)
     assert len(items) == 1
@@ -249,7 +249,7 @@ def test_reverting_an_edited_replica_restores_the_upstream_body(tmp_path):
 
     instance = PersonaInstanceStore().get(INSTANCE_ID)
     instance.display_name = "Locally renamed"
-    PersonaInstanceStore()._write(instance)
+    PersonaInstanceStore().write(instance)
     assert len(_drift(realm_id, ws)) == 1
 
     result = revert_realm_sync(realm_id, item_specs=[f"{SyncFamily.PERSONA_INSTANCE}:{ws}:{INSTANCE_ID}"])
@@ -351,7 +351,7 @@ def test_a_blank_container_is_not_a_wildcard(tmp_path):
     apply_persona_instance_pull(realm_id, subtree)
     instance = PersonaInstanceStore().get(INSTANCE_ID)
     instance.display_name = "Locally renamed"
-    PersonaInstanceStore()._write(instance)
+    PersonaInstanceStore().write(instance)
 
     result = revert_realm_sync(
         realm_id, item_specs=[f"{SyncFamily.PERSONA_INSTANCE}::{INSTANCE_ID}"]
@@ -405,7 +405,7 @@ def test_a_live_replica_is_never_archived_and_says_so(tmp_path, monkeypatch):
     _write_remote(tmp_path, _body(ws))
     apply_persona_instance_pull(realm_id, tmp_path)
 
-    monkeypatch.setattr(PersonaInstanceStore, "_has_live_binding", lambda self, inst: True)
+    monkeypatch.setattr(PersonaInstanceStore, "has_live_run", lambda self, inst: True)
     summary = apply_persona_instance_pull(realm_id, tmp_path, desks_removed=[INSTANCE_ID])
 
     assert summary.retired == []
@@ -449,10 +449,10 @@ def test_a_held_retire_keeps_its_baseline_entry(tmp_path, monkeypatch):
 
     local = PersonaInstanceStore().get(INSTANCE_ID)
     local.display_name = "Locally renamed"
-    PersonaInstanceStore()._write(local)
+    PersonaInstanceStore().write(local)
     _write_remote(tmp_path, _body(ws, display_name="Remotely renamed"))
 
-    monkeypatch.setattr(PersonaInstanceStore, "_has_live_binding", lambda self, inst: True)
+    monkeypatch.setattr(PersonaInstanceStore, "has_live_run", lambda self, inst: True)
     summary = apply_persona_instance_pull(realm_id, tmp_path, desks_removed=[INSTANCE_ID])
 
     assert summary.retire_held == [{"key": INSTANCE_ID, "code": "instance_active"}]

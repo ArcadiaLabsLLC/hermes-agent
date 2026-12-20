@@ -136,7 +136,7 @@ PERSONA_INSTANCE_DERIVED_KEYS: frozenset[str] = frozenset(
 #: Never travels and never re-derived: born at the dataclass default (plan §1.2).
 #:
 #: Live execution bindings (``active_run_id`` and its four siblings) are the
-#: sharp ones — ``_has_live_binding`` reads them to refuse retiring a working
+#: sharp ones — ``has_live_run`` reads them to refuse retiring a working
 #: agent, so importing a peer's binding would make a replica look busy with a
 #: run this machine has never heard of. ``current_chat_goal`` is here by the
 #: 2026-08-31 ruling (`[AUDIT]` in the plan): it is conversation-adjacent like

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona
+from agent_runtime.agents.identity.persona_assignments.steering import add_parent
 
 __all__ = ["dev_persona", "qa_persona"]
 
@@ -102,7 +103,7 @@ def test_steering_answers_each_agents_parents_as_the_frame_row_carries_them(qa_p
                              _agent("dev", "QA"))
     _result("runtime.flow.apply", {"expected_revision": None, "graph": _chart(lead, dev, qa)})
     # A second parent set by a steer, not a chart: fan-in order keeps the chart's lead first.
-    PersonaInstanceStore().add_parent(dev, second)
+    add_parent(PersonaInstanceStore(), dev, second)
 
     answer = _result("runtime.persona.instance.steering", {"workspace_id": WORKSPACE})
     assert answer["workspace_id"] == WORKSPACE

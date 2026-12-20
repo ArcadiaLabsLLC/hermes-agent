@@ -404,8 +404,10 @@ class AgentPlace(AgentCreate):
             session_id=request.session_id,
             persona_id=request.persona_id,
             placement_id=request.placement_id,
-            display_name=placed_seat_display_name(request.display_name, request.persona_id, request.persona_instance_id),
-            default_display_name=request.default_display_name,
+            display_name=(
+                placed_seat_display_name(request.display_name, request.persona_id, request.persona_instance_id)
+                or request.default_display_name
+            ),
             workspace_id=request.workspace_id,
             realm_id=request.realm_id,
             client_scope=request.client_scope,

@@ -28,8 +28,8 @@ from hermes_time import now
 
 from agent_runtime.agents.locations import persona_instance_path, persona_instances_archive_dir, persona_instance_aliases_path
 from agent_runtime.store import EventLog
-from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore, canonical_persona_instance_id, safe_assignment_token
+from agent_runtime.vocabulary import PersonaInstance, safe_assignment_token
+from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore, canonical_persona_instance_id, repair
 from agent_runtime.agents.identity.roster import persona_profiles
 from agent_runtime.agents.identity.persona_instance_graph_prune import prune_owner_less_flow_graphs
 from agent_runtime.agents.identity.persona_instance_prune_rules import HELD_REASON_ACTIVE, backed_persona_identity, classify_orphan_persona_instances, classify_unplaced_persona_instances, office_placement_evidence
@@ -162,7 +162,7 @@ def _reap_candidates(store, candidates, surviving_by_id, by_id, reap: _Reap, app
         instance = surviving_by_id.get(candidate["persona_instance_id"])
         if instance is None:
             continue
-        if store._has_live_binding(instance):  # reconciler IS store maintenance
+        if store.has_live_run(instance):  # reconciler IS store maintenance
             reap.held.append({**candidate, "reason": HELD_REASON_ACTIVE})
             continue
         reap.pruned.append(dict(candidate))
@@ -172,7 +172,7 @@ def _reap_candidates(store, candidates, surviving_by_id, by_id, reap: _Reap, app
         by_id.pop(instance.id, None)
         payload = {"reason": candidate["reason"], "role": instance.role or None, **detail(instance, candidate)}
         payload["updated_at"] = candidate.get("updated_at")
-        store._event("persona_instance.pruned", instance, payload)  # the reconciler IS store maintenance
+        store.event("persona_instance.pruned", instance, payload)  # the reconciler IS store maintenance
 
 
 def _prune_orphans(store, surviving, surviving_by_id, by_id, apply) -> _Reap:
@@ -333,8 +333,8 @@ def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | Non
     unplaced, unplaced_skipped = _prune_unplaced(
         store, surviving, surviving_by_id, remaining, _ids_of(orphans.pruned), apply
     )
-    steering = store.repair_missing_steering_references(apply=apply)
-    bindings = store.repair_missing_chat_session_bindings(apply=apply)
+    steering = repair.repair_missing_steering_references(store, apply=apply)
+    bindings = repair.repair_missing_chat_session_bindings(store, apply=apply)
     departed = _ids_of(orphans.pruned) | _ids_of(unplaced.pruned)
     graphs = prune_owner_less_flow_graphs(
         store=store, live_instance_ids=_final_live_ids(surviving, departed), apply=apply

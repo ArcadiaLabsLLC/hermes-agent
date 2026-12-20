@@ -11,6 +11,7 @@ from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.persona_samples import sample_personas
 from hermes_cli.harness_parts.persona import instance_commands
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 
 
 def _persona(persona_id: str):
@@ -33,7 +34,7 @@ def test_return_summary_posts_bounded_parent_message_and_records_lineage():
     store = PersonaInstanceStore()
     parent = mint_hidden_copy(store=store, persona=_persona("neko_supervisor"))
     child = mint_hidden_copy(store=store, persona=_persona("dev"))
-    child = store.set_parents(child.id, [parent.id], goal_id="task_r3")
+    child = set_parents(store, child.id, [parent.id], goal_id="task_r3")
     summary = "R3 continuity proof " + ("x" * (SUMMARY_LIMIT + 200))
     proof_ids = [f"proof_{idx}_{'p' * 200}" for idx in range(20)]
     artifact_refs = [f"artifact://r3/{idx}/{'a' * 200}" for idx in range(20)]
@@ -127,7 +128,7 @@ def test_returned_summary_reaches_the_parent_thread_live_log():
         store = PersonaInstanceStore()
         parent = mint_hidden_copy(store=store, persona=_persona("neko_supervisor"))
         child = mint_hidden_copy(store=store, persona=_persona("dev"))
-        child = store.set_parents(child.id, [parent.id], goal_id="task_mirror")
+        child = set_parents(store, child.id, [parent.id], goal_id="task_mirror")
 
         return_summary_to_parent_session(
             child.id,
@@ -174,7 +175,7 @@ def test_a_failed_return_summary_append_is_not_mirrored():
         store = PersonaInstanceStore()
         parent = mint_hidden_copy(store=store, persona=_persona("neko_supervisor"))
         child = mint_hidden_copy(store=store, persona=_persona("dev"))
-        store.set_parents(child.id, [parent.id], goal_id="task_mirror_fail")
+        set_parents(store, child.id, [parent.id], goal_id="task_mirror_fail")
 
         try:
             return_summary_to_parent_session(

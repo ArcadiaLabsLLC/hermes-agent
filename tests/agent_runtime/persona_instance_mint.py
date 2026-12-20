@@ -54,8 +54,8 @@ def mint_instance(
         state=WorkerSessionState.IDLE,
         updated_at=now(),
     )
-    store._write(instance)
-    store._event("persona_instance.created", instance, {})
+    store.write(instance)
+    store.event("persona_instance.created", instance, {})
     return store.get(instance_id)
 
 
@@ -86,7 +86,7 @@ def mint_placed_instance(
         workspace_id=workspace_id,
         updated_at=now(),
     )
-    store._write(instance)
+    store.write(instance)
     return store.get(instance.id)
 
 
@@ -115,6 +115,6 @@ def mint_hidden_copy(
         **({"adopted_from_global": "2026-11-21"} if held else {}),
         **fields,
     )
-    store._write(instance)
-    store._event("persona_instance.created", instance, {})
+    store.write(instance)
+    store.event("persona_instance.created", instance, {})
     return store.get(instance_id)

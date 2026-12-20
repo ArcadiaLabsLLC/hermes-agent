@@ -40,6 +40,7 @@ from agent_runtime.chats.sessions import open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.chat_turn_request import unserved_turn
+from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -92,7 +93,8 @@ def _chat_lane(monkeypatch, db):
 
 def _owned_root(db, *, persona_id="dev", display_name="Dev"):
     # A bind on the agent's bare id is refused (agent_not_placed): own the root on a named placement.
-    instance = PersonaInstanceStore().create_operator_chat(
+    instance = create_operator_chat(
+        PersonaInstanceStore(),
         persona_id=persona_id,
         persona_instance_id=f"personainst_{persona_id}_agent_1",
         display_name=display_name,

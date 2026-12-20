@@ -237,7 +237,7 @@ def move_chat(
         store.clear_chat_session_binding(
             holder, session_id=session, reason=CHAT_BINDING_CLEARED_REASON_MOVED
         )
-    store._event(
+    store.event(
         CHAT_MOVED_EVENT,
         bound,
         {

@@ -21,6 +21,7 @@ from agent_runtime.agents import PersonaInstanceStore, canonical_persona_instanc
 from agent_runtime.agents import backed_persona_identity, classify_orphan_persona_instances, duplicate_persona_instance_groups, identity_aliases_for_rows, reconcile_persona_instances
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
+from agent_runtime.agents.identity.persona_assignments.repair import repair_missing_chat_session_bindings
 
 
 def _seed_row(
@@ -367,7 +368,8 @@ def test_repair_missing_chat_session_bindings_clears_only_the_dangling_pointer()
     _bind("personainst_live", persona_id="backend_dev", session_id="persona_chat_live")
     store = PersonaInstanceStore()
 
-    report = store.repair_missing_chat_session_bindings(
+    report = repair_missing_chat_session_bindings(
+        store,
         session_db=_FakeSessionDB(["persona_chat_live"])
     )
 
@@ -399,7 +401,8 @@ def test_repair_missing_chat_session_bindings_dry_run_writes_nothing():
     _bind("personainst_gone", persona_id="dev", session_id="persona_chat_gone")
     store = PersonaInstanceStore()
 
-    report = store.repair_missing_chat_session_bindings(
+    report = repair_missing_chat_session_bindings(
+        store,
         apply=False,
         session_db=_FakeSessionDB(["persona_chat_other"]),
     )
@@ -420,11 +423,13 @@ def test_repair_missing_chat_session_bindings_ignores_blank_legacy_pointers():
     instance = _bind("personainst_blank", persona_id="dev", session_id="")
     store = PersonaInstanceStore()
 
-    dry = store.repair_missing_chat_session_bindings(
+    dry = repair_missing_chat_session_bindings(
+        store,
         apply=False,
         session_db=_FakeSessionDB(["persona_chat_live"]),
     )
-    applied = store.repair_missing_chat_session_bindings(
+    applied = repair_missing_chat_session_bindings(
+        store,
         session_db=_FakeSessionDB(["persona_chat_live"]),
     )
 
@@ -453,7 +458,8 @@ def test_repair_missing_chat_session_bindings_repairs_a_stored_mission_row():
     stored.current_task_id = "task_live"
     PersonaInstanceStore().update(stored)
 
-    report = PersonaInstanceStore().repair_missing_chat_session_bindings(
+    report = repair_missing_chat_session_bindings(
+        PersonaInstanceStore(),
         session_db=_FakeSessionDB(["persona_chat_other"])
     )
 
@@ -466,18 +472,20 @@ def test_repair_missing_chat_session_bindings_refuses_on_blind_database():
     _bind("personainst_gone", persona_id="dev", session_id="persona_chat_gone")
     store = PersonaInstanceStore()
 
-    empty = store.repair_missing_chat_session_bindings(session_db=_FakeSessionDB([]))
+    empty = repair_missing_chat_session_bindings(store, session_db=_FakeSessionDB([]))
     assert empty["skipped"] == "session_db_empty"
     assert empty["repaired_count"] == 0
 
-    unreadable = store.repair_missing_chat_session_bindings(
+    unreadable = repair_missing_chat_session_bindings(
+        store,
         session_db=_FakeSessionDB([], list_raises=True)
     )
     assert unreadable["skipped"] == "session_db_unavailable"
     assert unreadable["repaired_count"] == 0
 
     # Enumerates, but every row probe raises: "unknown" is never "absent".
-    blind_probe = store.repair_missing_chat_session_bindings(
+    blind_probe = repair_missing_chat_session_bindings(
+        store,
         session_db=_FakeSessionDB(["persona_chat_other"], get_raises=True)
     )
     assert blind_probe["repaired_count"] == 0
@@ -503,7 +511,7 @@ def test_repair_skips_when_head_home_is_not_authoritative(monkeypatch):
         lambda *_args, **_access: (_ for _ in ()).throw(AssertionError("guard must refuse before resolving the DB")),
     )
 
-    report = PersonaInstanceStore().repair_missing_chat_session_bindings()
+    report = repair_missing_chat_session_bindings(PersonaInstanceStore())
 
     assert report["skipped"] == "head_home_not_authoritative"
     assert report["repaired_count"] == 0

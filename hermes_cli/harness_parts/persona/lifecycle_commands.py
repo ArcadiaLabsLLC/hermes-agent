@@ -15,7 +15,7 @@ import uuid
 from dataclasses import asdict
 
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id
+from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, create_operator_chat, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import (
     PersonaChatPersistenceError,
@@ -212,8 +212,8 @@ def _cmd_persona_instance_create(args) -> int:
                                               "error": place_refusal["message"]})
             return 2
         try:
-            instance = PersonaInstanceStore().create_operator_chat(
-                persona_id=persona_id,
+            instance = create_operator_chat(
+                PersonaInstanceStore(), persona_id=persona_id,
                 display_name=display_name or safe_assignment_text(args.title, limit=120) or persona_id,
                 session_id=getattr(args, "session_id", None),
                 client_scope=owner,

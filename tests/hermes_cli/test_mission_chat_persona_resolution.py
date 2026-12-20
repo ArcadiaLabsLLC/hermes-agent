@@ -144,7 +144,7 @@ def _send_capturing_bind(monkeypatch, capsys, *extra):
     genuinely evaluate, since it is the thing that refused live — and then ends
     the turn before the model plumbing runs. ``mint_chat_root``
     also binds through ``open_chat`` (that is the mint chokepoint, one write
-    path); only the SEND's bind carries ``default_display_name``, so that is the
+    path); only the SEND's bind carries ``display_name``, so that is the
     call the sentinel ends on.
     """
     from agent_runtime.agents import PersonaInstanceStore
@@ -155,7 +155,7 @@ def _send_capturing_bind(monkeypatch, capsys, *extra):
     def _spy(self, **kwargs):
         instance = real_open_chat(self, **kwargs)
         captured["binds"].append((kwargs.get("persona_instance_id"), instance.id))
-        if "default_display_name" in kwargs:
+        if "display_name" in kwargs:
             captured["bound_instance_id"] = instance.id
             captured["bound_session_id"] = kwargs.get("session_id")
             raise _StopAfterBind

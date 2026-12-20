@@ -24,7 +24,7 @@ which made chat-root durability a CLI-LANE concern: every call site of
 (:func:`agent_runtime.agents.create.agent_create.perform_agent_create` — the lane the
 launcher's drag-drop reaches over RPC) therefore could not reach it, and the
 mint fallbacks in :meth:`PersonaInstanceStore.add_instance` /
-:meth:`PersonaInstanceStore.create_operator_chat` bound a
+:func:`chat_binding.create_operator_chat` bound a
 ``persona_chat_session_id_for()`` string — a bare ``uuid4`` — with nothing
 anywhere creating its row.
 

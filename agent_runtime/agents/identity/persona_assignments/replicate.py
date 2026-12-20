@@ -2,8 +2,7 @@
 instance from a peer's row (only the travel allowlist crosses), retire a
 replica, and apply a peer's steering edges (cycle-validated like a local edit).
 
-Functions over a ``PersonaInstanceStore`` (composition — the class binds each
-one as a method, so ``store.replicate_instance(...)`` reads as before).
+Functions taking the ``PersonaInstanceStore`` writer as their first argument.
 """
 
 from __future__ import annotations
@@ -23,6 +22,8 @@ from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents.identity.persona_assignments.chat_binding import _durable_chat_root
 from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
+from agent_runtime.agents.identity.persona_assignments.retire_archive import _archive_instance_row
+from agent_runtime.agents.identity.persona_assignments.steering import _validate_no_steering_cycle
 from agent_runtime.agents.identity.persona_assignments.identity import _coerce_travel_value, _MISSING_TRAVEL_FIELD, _role_for_persona_or_template, persona_chat_session_id_for
 from agent_runtime.agents.identity.request_actor import REALM_SYNC_ACTOR, removal_activity
 from agent_runtime.vocabulary import dedupe_tokens, safe_assignment_text, safe_optional_token
@@ -96,7 +97,7 @@ def replicate_instance(
     if adopt_existing is not None:
         instance = replace(adopt_existing)
     else:
-        instance = store._replica_row(instance_id, persona_id, body)
+        instance = _replica_row(store, instance_id, persona_id, body)
 
     # The travelling SURFACE, wholesale. A key the publisher cleared clears
     # here too — a locally stale override that outlived the upstream write
@@ -114,14 +115,14 @@ def replicate_instance(
     instance.updated_at = now()
 
     existing_character = adopt_existing.character_assignment if adopt_existing is not None else None
-    instance = store._write(instance, character_change=CharacterAssignmentReplication(
+    instance = store.write(instance, character_change=CharacterAssignmentReplication(
         expected_record=existing_character,
         incoming_record=body.get("character_assignment", existing_character),
     ))
     # ``source``/``realm_id`` on the payload: the ``updated_by="realm_sync"``
     # precedent, so an operator reading the log can tell a peer's arrival
     # from their own click without joining against anything.
-    store._event(
+    store.event(
         "persona_instance.replicated",
         instance,
         {
@@ -197,7 +198,7 @@ def retire_replica(
     """
 
     instance = store.get(persona_instance_id)
-    if store._has_live_binding(instance):
+    if store.has_live_run(instance):
         raise PersonaInstanceRetireError(
             "instance_active",
             f"{instance.id} has a live run binding; never archive a working agent",
@@ -209,7 +210,7 @@ def retire_replica(
         persona_instances_archive_dir()
         / f"{now().strftime('%Y%m%dT%H%M%SZ')}_replica_retire"
     )
-    archived_path = store._archive_instance_row(instance, archive_dir)
+    archived_path = _archive_instance_row(store, instance, archive_dir)
     if archived_path is None:
         raise PersonaInstanceRetireError(
             "not_found",
@@ -231,7 +232,7 @@ def retire_replica(
     }
     if realm_id:
         payload["realm_id"] = str(realm_id)
-    store._event("persona_instance.retired", instance, payload)
+    store.event("persona_instance.retired", instance, payload)
     return {
         "persona_instance_id": instance.id,
         "persona_id": instance.persona_id,
@@ -246,7 +247,7 @@ def park_replica(store: PersonaInstanceStore, persona_instance_id: str, parked_d
     ``instance_active``, as :func:`retire_replica` does, while the row has a live run binding."""
 
     instance = store.get(persona_instance_id)
-    if store._has_live_binding(instance):
+    if store.has_live_run(instance):
         raise PersonaInstanceRetireError(
             "instance_active",
             f"{instance.id} has a live run binding; never park a working agent",
@@ -262,7 +263,7 @@ def park_replica(store: PersonaInstanceStore, persona_instance_id: str, parked_d
 def unpark_replica(store: PersonaInstanceStore, parked_path: Path) -> PersonaInstance:
     """Move a parked row back into the live folder and return it."""
 
-    from agent_runtime.agents.identity.persona_assignments.store import decode_stored_instance
+    from agent_runtime.agents.identity.persona_assignments.scan import decode_stored_instance
 
     live = persona_instances_dir() / parked_path.name
     live.parent.mkdir(parents=True, exist_ok=True)
@@ -294,7 +295,7 @@ def apply_replicated_steering(
             dropped.append({"parent": parent, "reason": "parent_absent"})
             continue
         try:
-            store._validate_no_steering_cycle(persona_instance_id, parent)
+            _validate_no_steering_cycle(store, persona_instance_id, parent)
         except Exception as exc:  # accounted, never silent
             dropped.append({"parent": parent, "reason": type(exc).__name__})
             continue
@@ -308,8 +309,8 @@ def apply_replicated_steering(
         return applied, dropped
     instance.steered_by = applied
     instance.updated_at = now()
-    store._write(instance)
-    store._event(
+    store.write(instance)
+    store.event(
         "persona_instance.replicated",
         instance,
         {

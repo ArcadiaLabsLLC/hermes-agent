@@ -39,7 +39,7 @@ def _row(instance_id: str, persona_id: str, *, workspace_id: str | None = None) 
         workspace_id=workspace_id,
         updated_at=now(),
     )
-    PersonaInstanceStore()._write(instance)
+    PersonaInstanceStore().write(instance)
     return PersonaInstanceStore().get(instance_id)
 
 

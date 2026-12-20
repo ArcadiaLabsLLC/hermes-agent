@@ -16,6 +16,7 @@ from agent_runtime.console import render_situational_hud_block
 from agent_runtime.console import _board_digest_for_workspace
 from agent_runtime.store import WorkspaceStore
 from tools.registry import discover_builtin_tools, registry
+from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 
 @pytest.fixture(autouse=True)
@@ -165,7 +166,8 @@ def test_created_by_resolves_persona_from_session():
     _make_workspace()
     from agent_runtime.agents import PersonaInstanceStore
 
-    instance = PersonaInstanceStore().create_operator_chat(
+    instance = create_operator_chat(
+        PersonaInstanceStore(),
         persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Dev", session_id="sess_board_attr"
     )
     result = json.loads(

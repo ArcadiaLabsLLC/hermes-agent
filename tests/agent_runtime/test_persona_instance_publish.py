@@ -80,7 +80,7 @@ def _mint_instance(instance_id: str = INSTANCE_ID, *, persona_id: str = "dev", *
     )
     base.update(overrides)
     instance = PersonaInstance(**base)
-    PersonaInstanceStore()._write(instance)
+    PersonaInstanceStore().write(instance)
     return instance
 
 

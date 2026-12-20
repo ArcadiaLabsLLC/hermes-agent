@@ -18,7 +18,7 @@ def character_records(isolate_agent_runtime_root):
     AgentStore().save(persona)
     store = PersonaInstanceStore()
     instance = PersonaInstance(id="personainst_character_agent_aabbccdd", persona_id=persona.id, role="dev", display_name="First", runtime_root="", state=WorkerSessionState.IDLE)
-    store._write(instance)
+    store.write(instance)
     return persona, instance
 
 
@@ -40,7 +40,7 @@ def test_inheritance_tracks_persona_but_a_sibling_override_does_not(character_re
     store = PersonaInstanceStore()
     inherited = store.set_character_assignment(instance.id, CharacterAssignmentChange(0, "inherit", None, "inherit"))
     sibling = PersonaInstance(id="personainst_character_agent_11223344", persona_id=persona.id, role="dev", display_name="Sibling", runtime_root="", state=WorkerSessionState.IDLE)
-    store._write(sibling)
+    store.write(sibling)
     fixed = store.set_character_assignment(sibling.id, CharacterAssignmentChange(0, "assigned", "other", "sibling"))
     for revision, asset in enumerate(["amelia", "chara:aura"]):
         base = AgentStore().save(persona, character_change=CharacterAssignmentChange(revision, "assigned", asset, f"default-{revision}"))
@@ -170,7 +170,7 @@ def test_new_instance_inherits_the_persona_choice_and_an_older_sibling_keeps_non
     store = PersonaInstanceStore()
     persona = AgentStore().save(persona, character_change=CharacterAssignmentChange(0, "assigned", "amelia", "default"))
     created = replace(older, id="personainst_character_new_33445566")
-    store._write(created)
+    store.write(created)
     restarted = store.get(created.id)
     assert restarted.character_assignment["mode"] == "inherit"
     assert resolve_character_assignment(restarted, persona)["asset_reference"] == "amelia"

@@ -1,4 +1,4 @@
-"""Whole-roster reads that must say what they could not read: the scan results
+"""The decode of one stored instance row, and whole-roster reads that must say what they could not read: the scan results
 (``PersonaInstanceScan``), the typed refusal an arm
 spends when rows are unreadable, the process-wide unreadable-row ledger, and the
 session-presence probe the chat-binding repair reads.
@@ -8,18 +8,37 @@ from __future__ import annotations
 
 from agent_runtime.upstream_doors import session_record_row
 
+import json
+from pathlib import Path
 from typing import Any, NamedTuple
 
-from agent_runtime.vocabulary import PersonaInstance
+from agent_runtime.agents.locations import persona_instance_path
+from agent_runtime.vocabulary import PersonaInstance, from_jsonable, stored_instance_body
 from agent_runtime.agents.identity.persona_assignments.vocabulary import PERSONA_ROWS_UNREADABLE
 
 __layer__ = "stores"
 
 __all__ = [
     "PersonaInstanceScan",
+    "decode_stored_instance",
+    "read_instance_row",
     "PersonaScanRefusal",
     "_session_presence_probe",
 ]
+
+
+def decode_stored_instance(raw: dict[str, Any]) -> PersonaInstance:
+    """THE decode of one stored row; ``get`` and ``scan_all`` both go through it."""
+    # A row written by an edition that stored the Project spelling (RT-WS-RECALL-RENAME-S2-FIELD).
+    return from_jsonable(PersonaInstance, stored_instance_body(raw))
+
+
+def read_instance_row(path: Path) -> PersonaInstance:
+    """Decode a live or archived file. A misfiled row cannot vouch for either identity."""
+    row = decode_stored_instance(json.loads(path.read_text(encoding="utf-8")))
+    if not row.id or not row.persona_id or path.name != persona_instance_path(row.id).name:
+        raise ValueError("Incomplete or mismatched instance identity")
+    return row
 
 
 class PersonaInstanceScan(NamedTuple):

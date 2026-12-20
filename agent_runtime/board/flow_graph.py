@@ -337,7 +337,7 @@ def reconcile_flow_graph_steering(
       * **Never creates.** The chart references instances the runtime already
         made; an unknown reference is reported (``ok: false``), not spawned.
       * **Never touches goal membership.** Writes go through the goal-preserving
-        [PersonaInstanceStore.set_parents] / [PersonaInstanceStore.clear_parents]
+        [steering.set_parents] / [steering.clear_parents]
         — never ``detach_parents`` (which strips the agent's live goal binding).
       * **No-ops are skipped**, so re-ingesting an unchanged doc writes nothing
         and emits no events.

@@ -49,6 +49,7 @@ from tests.agent_runtime.persona_assignments_helpers import (
 )
 from tests.chat_turn_request import unserved_turn
 from tests.agent_runtime.persona_samples import hold_model
+from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -213,7 +214,7 @@ def test_a_draft_chats_first_send_pins_its_model_to_the_new_session_only(
                                    total_tokens=2, raw={})
 
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
-    instance = PersonaInstanceStore().create_operator_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Dev")
+    instance = create_operator_chat(PersonaInstanceStore(), persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Dev")
     first_thread = instance.default_chat_session_id
     assert chat_commands._cmd_persona_instance_open_chat(Namespace(
         persona_id="dev", persona_instance_id=instance.id, session_id=None, new_session=True,

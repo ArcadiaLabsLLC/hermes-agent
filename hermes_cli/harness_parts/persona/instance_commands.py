@@ -12,7 +12,7 @@ from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.agents import return_summary_to_parent_session
 from agent_runtime.chat_tools import review_coordinator_budget
-from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
+from agent_runtime.agents import PersonaInstanceStore, add_parent, detach_parents, persona_instance_summary, remove_parent, repair_non_instance_steering, set_parents
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token
 from agent_runtime.vocabulary import list_flag_or_absent, list_flag_or_empty
 from .chat_coordinator import (
@@ -127,7 +127,7 @@ def _cmd_persona_instance_repair_steering(args) -> int:
     dry_run = bool(getattr(args, "dry_run", False))
     store = PersonaInstanceStore()
     try:
-        result = store.repair_non_instance_steering(target or None, apply=not dry_run)
+        result = repair_non_instance_steering(store, target or None, apply=not dry_run)
     except Exception as exc:
         data = {"ok": False, "error": safe_assignment_text(str(exc), limit=240) or "repair failed"}
         print(emit_json(data) if args.json else data["error"])
@@ -153,13 +153,14 @@ def _cmd_persona_instance_repair_steering(args) -> int:
 #: is the back-compat alias for "replace the set with this single parent".
 _STEER_OPS: Final[Mapping[str, Callable[[PersonaInstanceStore, str, Any, str | None], Any]]] = MappingProxyType(
     {
-        "detach": lambda store, instance_id, _value, _goal_id: store.detach_parents(instance_id),
-        "parent": lambda store, instance_id, value, goal_id: store.set_parents(instance_id, [value], goal_id=goal_id),
-        "set_parents": lambda store, instance_id, value, goal_id: store.set_parents(
+        "detach": lambda store, instance_id, _value, _goal_id: detach_parents(store, instance_id),
+        "parent": lambda store, instance_id, value, goal_id: set_parents(store, instance_id, [value], goal_id=goal_id),
+        "set_parents": lambda store, instance_id, value, goal_id: set_parents(
+            store,
             instance_id, list(value or []), goal_id=goal_id
         ),
-        "add_parent": lambda store, instance_id, value, goal_id: store.add_parent(instance_id, value, goal_id=goal_id),
-        "remove_parent": lambda store, instance_id, value, _goal_id: store.remove_parent(instance_id, value),
+        "add_parent": lambda store, instance_id, value, goal_id: add_parent(store, instance_id, value, goal_id=goal_id),
+        "remove_parent": lambda store, instance_id, value, _goal_id: remove_parent(store, instance_id, value),
     }
 )
 

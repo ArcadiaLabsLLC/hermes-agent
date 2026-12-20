@@ -41,6 +41,7 @@ from tests.agent_runtime.persona_assignments_helpers import (
 from tests.chat_turn_request import unserved_turn
 from tests.agent_runtime.persona_samples import save_discovered_profile_persona
 from agent_runtime.chat_turn import ensure_default_scope
+from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -397,7 +398,8 @@ def test_persona_instance_update_profile_persists_runtime_overrides_only(isolate
 
     save_discovered_profile_persona("alice")
     store = PersonaInstanceStore()
-    instance = store.create_operator_chat(
+    instance = create_operator_chat(
+        store,
         persona_id="profile_alice",
         display_name="Alice Agent",
         session_id="chat_alice",
@@ -748,7 +750,8 @@ def test_persona_chat_delete_removes_session_and_clears_binding(
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
     store = PersonaInstanceStore()
-    instance = store.create_operator_chat(
+    instance = create_operator_chat(
+        store,
         persona_id="profile_reviewer",
         display_name="Reviewer",
     )
@@ -826,7 +829,7 @@ def test_persona_chat_delete_unbinds_every_row_pointing_at_the_deleted_session(
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
     store = PersonaInstanceStore()
-    owner = store.create_operator_chat(persona_id="profile_reviewer", display_name="Reviewer")
+    owner = create_operator_chat(store, persona_id="profile_reviewer", display_name="Reviewer")
     db.sessions.create(NewSession(session_id=owner.default_chat_session_id, source="agent_runtime_persona_chat"))
 
     sibling = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id="persona_chat_sibling_seed")
@@ -896,7 +899,7 @@ def test_persona_chat_delete_rejects_foreign_instance_before_mutation(
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
     store = PersonaInstanceStore()
-    owner = store.create_operator_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Owner")
+    owner = create_operator_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Owner")
     foreign = store.add_instance(
         persona_id="qa", placement_id="foreign-delete_agent_2", display_name="Foreign"
     )

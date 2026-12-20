@@ -16,12 +16,14 @@ import pytest
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.settle import _SettlePhases
+from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 
 def _chat_instance(store: PersonaInstanceStore):
-    return store.create_operator_chat(
+    return create_operator_chat(
+        store,
         persona_id="profile:alice", display_name="Alice Agent", session_id="chat_alice"
     )
 

@@ -89,7 +89,7 @@ def test_store_write_invalidates_epoch_even_without_stamp_change(instances, monk
     unchanged_receipt = epoch._fingerprint(instances)
     monkeypatch.setattr(epoch, "_fingerprint", lambda root: unchanged_receipt)
     row = store.get("i0"); row.display_name = "write"
-    store._write(row)
+    store.write(row)
     assert epoch._entry is None
     assert any(row.display_name == "write" for row in epoch.scan(store).instances)
     epoch.close(); assert epoch._entry is None
@@ -258,7 +258,8 @@ def test_retirement_explicitly_invalidates_preparation_rows(instances, monkeypat
     from agent_runtime.agents import _archive_instance_row
     epoch = InstanceReadEpoch(); store = PersonaInstanceStore(preparation_epoch=epoch)
     epoch.scan(store)
-    monkeypatch.setattr(store, "_release_parent_references", lambda instance_id: None)
+    from agent_runtime.agents.identity.persona_assignments import retire_archive
+    monkeypatch.setattr(retire_archive, "_release_parent_references", lambda store, instance_id: None)
     archived = _archive_instance_row(store, store.get("i0"), tmp_path / "archive")
     assert archived.exists() and not (instances / "i0.json").exists()
     assert epoch._entry is None

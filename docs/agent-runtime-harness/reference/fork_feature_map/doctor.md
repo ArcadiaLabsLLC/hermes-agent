@@ -17,7 +17,7 @@ Extraction: done (`RT-PKG-THE-CONSOLE-FEATURE-SPLITS-INTO-ITS-FIVE-JOBS`); wave 
 
 - Waits on: agents, install-roots, messaging, office, running-work, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli.
-- Uses (links): store (8), agents (4), messaging (2), install-roots (1), office (1), running-work (1), upstream-doors (1), vocabulary (1).
+- Uses (links): store (8), agents (5), messaging (2), install-roots (1), office (1), running-work (1), upstream-doors (1), vocabulary (1).
 - Used by (links): harness-cli (3).
 
 ### Upward edges it owns

@@ -30,6 +30,8 @@ from agent_runtime.console import resolve_situational_hud
 from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli.harness_parts.persona import instance_commands, lifecycle_commands
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from agent_runtime.agents.identity.persona_assignments.repair import repair_non_instance_steering
+from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 
 
 def _persona(persona_id: str = "dev") -> AgentPersona:
@@ -64,7 +66,7 @@ def _write_corrupt_row(store: PersonaInstanceStore, instance_id: str, *, steered
         steered_by=list(steered_by),
         spawned_by=spawned_by,
     )
-    store._write(inst)  # test fabricates a pre-fix on-disk row
+    store.write(inst)  # test fabricates a pre-fix on-disk row
 
 
 # ── predicate ──────────────────────────────────────────────────────────────
@@ -88,10 +90,10 @@ def test_set_parents_rejects_a_non_instance_principal_with_the_reason():
     store = PersonaInstanceStore()
     child = mint_hidden_copy(store=store, persona=_persona("qa"))
     with pytest.raises(ValueError, match="persona-instance id"):
-        store.set_parents(child.id, ["operator"])
+        set_parents(store, child.id, ["operator"])
     # A bare persona id is also not a resolved steer parent.
     with pytest.raises(ValueError, match="non-instance principal"):
-        store.set_parents(child.id, ["neko_supervisor"])
+        set_parents(store, child.id, ["neko_supervisor"])
     # The store row is untouched by the rejected write.
     assert store.get(child.id).steered_by == []
 
@@ -100,7 +102,7 @@ def test_set_parents_still_accepts_a_real_instance_parent():
     store = PersonaInstanceStore()
     child = mint_hidden_copy(store=store, persona=_persona("qa"))
     parent = mint_hidden_copy(store=store, persona=_persona("dev"))
-    result = store.set_parents(child.id, [parent.id])
+    result = set_parents(store, child.id, [parent.id])
     assert result.steered_by == [parent.id]
 
 
@@ -115,7 +117,7 @@ def test_repair_dry_run_is_byte_identical_and_eventless():
     before_bytes = path.read_bytes()
     before_events = _event_count()
 
-    result = store.repair_non_instance_steering(iid, apply=False)
+    result = repair_non_instance_steering(store, iid, apply=False)
 
     assert result["dry_run"] is True
     assert result["repaired_count"] == 1
@@ -135,7 +137,7 @@ def test_repair_real_strips_principal_and_emits_event():
     _write_corrupt_row(store, iid, steered_by=["operator"], spawned_by="operator")
     before_events = _event_count()
 
-    result = store.repair_non_instance_steering(iid, apply=True)
+    result = repair_non_instance_steering(store, iid, apply=True)
 
     assert result["applied"] is True
     assert result["repaired_count"] == 1
@@ -154,7 +156,7 @@ def test_repair_keeps_instance_parents_and_repoints_mirror():
     iid = "personainst_neko_supervisor_agent_2"
     _write_corrupt_row(store, iid, steered_by=[parent.id, "operator"], spawned_by="operator")
 
-    result = store.repair_non_instance_steering(iid, apply=True)
+    result = repair_non_instance_steering(store, iid, apply=True)
 
     assert result["repaired_count"] == 1
     repaired = store.get(iid)
@@ -166,7 +168,7 @@ def test_repair_scan_all_finds_and_skips_clean_rows():
     mint_hidden_copy(store=store, persona=_persona("qa"))  # clean
     _write_corrupt_row(store, "personainst_neko_supervisor_agent_2", steered_by=["operator"], spawned_by="operator")
 
-    dry = store.repair_non_instance_steering(None, apply=False)
+    dry = repair_non_instance_steering(store, None, apply=False)
     ids = {rec["persona_instance_id"] for rec in dry["repaired"]}
     assert ids == {"personainst_neko_supervisor_agent_2"}  # only the corrupt row
 

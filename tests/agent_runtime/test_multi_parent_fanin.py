@@ -20,6 +20,7 @@ from hermes_cli.harness_parts.persona import (
 )
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from agent_runtime.agents.identity.persona_assignments.steering import add_parent, detach_parents, remove_parent, set_parents
 
 
 def _persona(persona_id: str = "dev") -> AgentPersona:
@@ -52,7 +53,7 @@ def test_set_parents_replaces_and_mirrors_primary():
     p1 = _make(store, "dev")
     p2 = _make(store, "backend_dev")
 
-    result = store.set_parents(child.id, [p1.id, p2.id])
+    result = set_parents(store, child.id, [p1.id, p2.id])
 
     assert result.steered_by == [p1.id, p2.id]
     # persisted, survives a re-read.
@@ -65,11 +66,11 @@ def test_add_parent_is_idempotent_union():
     p1 = _make(store, "dev")
     p2 = _make(store, "backend_dev")
 
-    store.set_parents(child.id, [p1.id])
+    set_parents(store, child.id, [p1.id])
     # adding an existing parent is a no-op set-union.
-    assert store.add_parent(child.id, p1.id).steered_by == [p1.id]
+    assert add_parent(store, child.id, p1.id).steered_by == [p1.id]
     # adding a new parent unions in.
-    assert store.add_parent(child.id, p2.id).steered_by == [p1.id, p2.id]
+    assert add_parent(store, child.id, p2.id).steered_by == [p1.id, p2.id]
 
 
 def test_remove_parent_detaches_one_then_last():
@@ -77,13 +78,13 @@ def test_remove_parent_detaches_one_then_last():
     child = _make(store, "qa")
     p1 = _make(store, "dev")
     p2 = _make(store, "backend_dev")
-    store.set_parents(child.id, [p1.id, p2.id], goal_id="g1")
+    set_parents(store, child.id, [p1.id, p2.id], goal_id="g1")
 
-    after_one = store.remove_parent(child.id, p1.id)
+    after_one = remove_parent(store, child.id, p1.id)
     assert after_one.steered_by == [p2.id]
 
     # removing the last parent detaches the child entirely.
-    detached = store.remove_parent(child.id, p2.id)
+    detached = remove_parent(store, child.id, p2.id)
     assert detached.steered_by == []
     assert detached.goal_id is None
     assert detached.mode == "configured"
@@ -93,9 +94,9 @@ def test_detach_parents_clears_all():
     store = PersonaInstanceStore()
     child = _make(store, "qa")
     p1 = _make(store, "dev")
-    store.set_parents(child.id, [p1.id])
+    set_parents(store, child.id, [p1.id])
 
-    detached = store.detach_parents(child.id)
+    detached = detach_parents(store, child.id)
     assert detached.steered_by == []
 
 
@@ -106,18 +107,18 @@ def test_cycle_guard_rejects_but_allows_diamond():
     p2 = _make(store, "backend_dev")
     c = _make(store, "qa")
 
-    store.set_parents(p1.id, [g.id])
-    store.set_parents(p2.id, [g.id])
+    set_parents(store, p1.id, [g.id])
+    set_parents(store, p2.id, [g.id])
     # Diamond: c steered by p1 AND p2, both sharing ancestor g — NOT a cycle.
-    store.set_parents(c.id, [p1.id, p2.id])
+    set_parents(store, c.id, [p1.id, p2.id])
     assert set(store.get(c.id).steered_by) == {p1.id, p2.id}
 
     # A real cycle: making g a child of c (c already reaches g via p1/p2).
     with pytest.raises(ValueError, match="cycle"):
-        store.set_parents(g.id, [c.id])
+        set_parents(store, g.id, [c.id])
     # self-steer is rejected too.
     with pytest.raises(ValueError, match="cannot steer itself"):
-        store.set_parents(c.id, [c.id])
+        set_parents(store, c.id, [c.id])
 
 
 # --- store: id-scheme drift tolerance at the steer boundary ---------------
@@ -155,7 +156,7 @@ def test_set_parents_canonicalizes_drifted_parent_ids():
     p2 = _make(store, "backend_dev")
 
     # The operator wired the graph from nodes carrying the drifted ids.
-    result = store.set_parents(child.id, [f"persona_{p1.id}", f"persona_{p2.id}"])
+    result = set_parents(store, child.id, [f"persona_{p1.id}", f"persona_{p2.id}"])
 
     # The steer lands, and the PERSISTED set is canonical — never the drift —
     # so the next snapshot re-emits ids the Launcher graph can resolve.
@@ -169,7 +170,7 @@ def test_set_parents_dedupes_a_drift_and_canonical_twin_of_one_parent():
     p1 = _make(store, "dev")
 
     # The same parent named two ways collapses to a single canonical edge.
-    result = store.set_parents(child.id, [p1.id, f"persona_{p1.id}"])
+    result = set_parents(store, child.id, [p1.id, f"persona_{p1.id}"])
     assert result.steered_by == [p1.id]
 
 

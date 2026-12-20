@@ -14,6 +14,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.vocabulary import safe_assignment_token
+from agent_runtime.agents.identity.persona_assignments.retired_ids import retired_instance_archive_path
 
 if TYPE_CHECKING:
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
@@ -117,7 +118,7 @@ def read_retire_receipt(
     of inventing an empty list.
     """
 
-    tombstone = store.retired_instance_archive_path(persona_instance_id)
+    tombstone = retired_instance_archive_path(store, persona_instance_id)
     if tombstone is None:
         return None
     instance_id = safe_assignment_token(persona_instance_id)

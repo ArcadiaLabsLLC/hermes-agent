@@ -2868,10 +2868,14 @@ sorts:
     by: lane w1220d-hmrewrite
   - paths:
       - agent_runtime/agents/identity/persona_assignments/store.py
+    kind: good
+    why: "Rebuilt 2026-12-20 (RT-PKG-AN-AGENTS-CHAT-SEATS-ARE-KEPT-BY-ONE-SMALL-WRITER-WITH-A-TYPED-INSTANCE-KIND): no bound lane attributes and no private reach-in; the writer keeps its record verbs (get, scans, update, patch_fields, write, event, character, add_instance, has_live_run) and each lane is functions taking it first. The lane verbs callers outside the part use stay one-line methods that hand to their lane function (the row's \"the lane functions as its methods\"): retire, add_instance, toggle_steering_owner and 14 more (chat binding, replicas, profile writes, retired rows), since moving those callers to facade functions would grow create|identity, board|agents and the chats, chat-turn, realms and discussions sideways cycles with agents."
+    by: lane w1219ba-hmpersona
+  - paths:
       - agent_runtime/agents/identity/persona_assignments/chat_binding.py
-    kind: needs rewrite
-    why: "w1219am-hmowners: a god class with about 40 lane functions bound on as attributes reaching its private writer, two near-duplicate stale-copy clock rules, a legacy task_bound decode, and instance modes as raw strings with startswith(\"profile_\") standing in for a typed instance kind"
-    by: lane w1219am-hmowners
+    kind: good
+    why: "Rebuilt 2026-12-20 (RT-PKG-AN-AGENTS-CHAT-SEATS-ARE-KEPT-BY-ONE-SMALL-WRITER-WITH-A-TYPED-INSTANCE-KIND): plain functions taking the writer first; one display_name that names a seat only when the bind makes it; refusals decided before any write."
+    by: lane w1219ba-hmpersona
   - paths:
       - agent_runtime/office/projection.py
     kind: good

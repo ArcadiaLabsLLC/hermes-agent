@@ -62,7 +62,7 @@ def _seed(persona: AgentPersona, *, placements: tuple[str, ...] = ("agent_aaa", 
     store = PersonaInstanceStore()
     mint_hidden_copy(store=store, persona=saved)
     for suffix in placements:
-        store._write(
+        store.write(
             PersonaInstance(
                 id=f"personainst_{saved.id}_{suffix}",
                 persona_id=saved.id,
@@ -218,7 +218,7 @@ def test_rebind_refuses_while_an_instance_is_busy_and_writes_nothing(profiles):
     _seed(_persona())
     busy = PersonaInstanceStore().get("personainst_widget_agent_aaa")
     busy.current_assignment_id = "assign_live"  # current_task_id is no busy signal since RT-TASK-BOUND-MISSION-LANES
-    PersonaInstanceStore()._write(busy)
+    PersonaInstanceStore().write(busy)
     before = _store_bytes()
 
     with pytest.raises(PersonaProfileRebindError) as excinfo:
@@ -234,7 +234,7 @@ def test_rebind_refuses_while_an_instance_is_busy_and_writes_nothing(profiles):
 
 def test_rebind_refuses_on_a_live_run_binding(profiles, monkeypatch):
     _seed(_persona())
-    monkeypatch.setattr(PersonaInstanceStore, "_has_live_binding", lambda self, instance: instance.id.endswith("bbb"))
+    monkeypatch.setattr(PersonaInstanceStore, "has_live_run", lambda self, instance: instance.id.endswith("bbb"))
 
     with pytest.raises(PersonaProfileRebindError) as excinfo:
         rebind_persona_profile("widget", profile="beta")

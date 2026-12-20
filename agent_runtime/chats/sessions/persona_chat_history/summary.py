@@ -546,7 +546,7 @@ class HistorySummary:
                     # SessionDB no longer has. Hiding the row is correct here (this
                     # projection is READ-ONLY), but the stale binding is a real
                     # defect a write path must clear —
-                    # ``PersonaInstanceStore.repair_missing_chat_session_bindings``
+                    # ``repair.repair_missing_chat_session_bindings``
                     # via ``harness persona-instance reconcile``.
                     self.accountant.consider(1)
                     self.accountant.drop("session_not_in_db", entity_id=session_id)

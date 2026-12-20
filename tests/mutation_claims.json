@@ -351,7 +351,7 @@
       "path": "agent_runtime/agents/identity/persona_assignments/retire.py",
       "symbol": "retire",
       "operator": "drop-the-office-half",
-      "find": "    office = store._archive_office_placements(\n        instance, correlation_id=correlation_id, requested_by=normalized_requested_by\n    )",
+      "find": "    office = _archive_office_placements(\n        store,\n        instance, correlation_id=correlation_id, requested_by=normalized_requested_by\n    )",
       "replace": "    office = {\"archived\": 0, \"failed\": 0, \"archived_actor_keys\": [], \"failures\": []}",
       "test": [
         "{python}",
@@ -516,8 +516,8 @@
       "path": "agent_runtime/agents/identity/persona_assignments/retire.py",
       "symbol": "retire",
       "operator": "drop-correlation-thread",
-      "find": "    office = store._archive_office_placements(\n        instance, correlation_id=correlation_id, requested_by=normalized_requested_by\n    )",
-      "replace": "    office = store._archive_office_placements(\n        instance, requested_by=normalized_requested_by\n    )",
+      "find": "    office = _archive_office_placements(\n        store,\n        instance, correlation_id=correlation_id, requested_by=normalized_requested_by\n    )",
+      "replace": "    office = _archive_office_placements(\n        store,\n        instance, requested_by=normalized_requested_by\n    )",
       "test": [
         "{python}",
         "-m",
@@ -2190,8 +2190,8 @@
       "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
       "symbol": "apply_replicated_steering",
       "operator": "skip-the-cycle-validator",
-      "find": "                store._validate_no_steering_cycle(persona_instance_id, parent)\n",
-      "replace": "                pass\n",
+      "find": "            _validate_no_steering_cycle(store, persona_instance_id, parent)\n",
+      "replace": "            pass\n",
       "test": [
         "{python}",
         "-m",
@@ -2280,8 +2280,8 @@
       "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
       "symbol": "retire_replica",
       "operator": "drop-the-live-binding-guard",
-      "find": "        if store._has_live_binding(instance):\n            raise PersonaInstanceRetireError(\n                \"instance_active\",",
-      "replace": "        if False:\n            raise PersonaInstanceRetireError(\n                \"instance_active\",",
+      "find": "    if store.has_live_run(instance):\n        raise PersonaInstanceRetireError(\n            \"instance_active\",",
+      "replace": "    if False:\n        raise PersonaInstanceRetireError(\n            \"instance_active\",",
       "test": [
         "{python}",
         "-m",
@@ -2325,8 +2325,8 @@
       "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
       "symbol": "retire_replica",
       "operator": "run-the-office-half",
-      "find": "        store._event(\"persona_instance.retired\", instance, payload)\n        return {\n            \"persona_instance_id\": instance.id,\n            \"persona_id\": instance.persona_id,\n            \"archive_path\": str(archived_path),",
-      "replace": "        store._event(\"persona_instance.retired\", instance, payload)\n        store._archive_office_placements(instance)\n        return {\n            \"persona_instance_id\": instance.id,\n            \"persona_id\": instance.persona_id,\n            \"archive_path\": str(archived_path),",
+      "find": "    store.event(\"persona_instance.retired\", instance, payload)\n    return {\n        \"persona_instance_id\": instance.id,\n        \"persona_id\": instance.persona_id,\n        \"archive_path\": str(archived_path),",
+      "replace": "    store.event(\"persona_instance.retired\", instance, payload)\n    _archive_office_placements(store, instance)\n    return {\n        \"persona_instance_id\": instance.id,\n        \"persona_id\": instance.persona_id,\n        \"archive_path\": str(archived_path),",
       "test": [
         "{python}",
         "-m",
@@ -5994,7 +5994,7 @@
       "path": "agent_runtime/agents/identity/persona_assignments/steering.py",
       "symbol": "toggle_steering_owner",
       "operator": "unlock-toggle",
-      "find": "with store.steering_lock():",
+      "find": "with steering_lock(store):",
       "replace": "if True:",
       "test": [
         "{python}",
@@ -6562,7 +6562,7 @@
     {
       "id": "discussions-h17-partial-default",
       "path": "agent_runtime/agents/identity/persona_assignments/store.py",
-      "symbol": "PersonaInstanceStore._write",
+      "symbol": "PersonaInstanceStore.write",
       "operator": "partial-default",
       "find": "resets[session] = choice",
       "replace": "resets[session] = \"\"",

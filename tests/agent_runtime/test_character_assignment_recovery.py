@@ -37,7 +37,7 @@ def recovery_subject(isolate_agent_runtime_root):
         instance = PersonaInstance(id=f"personainst_recovery_agent_{suffix}", persona_id=persona.id,
             role="dev", display_name=suffix, runtime_root="",
             current_chat_goal="Keep this goal", skill_overrides=["existing-skill"], state=WorkerSessionState.IDLE)
-        store._write(instance)
+        store.write(instance)
         instances.append(instance)
     workspace = WorkspaceStore().create(name="Recovery office")
     payload = {"persona_id": persona.id, "persona_instance_id": instances[0].id, "items": [

@@ -104,7 +104,7 @@ def _instance_busy(store: Any, instance: Any, seated: frozenset[str]) -> bool:
     if instance.id in seated:
         return True
     try:
-        live = store._has_live_binding(instance)  # the retire guard's own liveness read
+        live = store.has_live_run(instance)  # the retire guard's own liveness read
     except Exception:
         live = True  # an instance whose run cannot be read is never handed out as idle
     if instance_busy_reason(to_jsonable(instance), live_binding=live) is not None:

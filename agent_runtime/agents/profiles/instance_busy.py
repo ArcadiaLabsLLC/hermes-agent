@@ -38,7 +38,7 @@ def instance_busy_reason(
     """PURE: the typed reason this persona-instance row is in flight, or None.
 
     ``live_binding`` is the store-verified liveness check
-    (``PersonaInstanceStore._has_live_binding``: the referenced run is actually in an
+    (``PersonaInstanceStore.has_live_run``: the referenced run is actually in an
     active state) and outranks the raw pointers, which can be stale. ``goal_id`` is
     deliberately NOT a busy signal — a chat instance can carry a goal pointer while
     nothing is executing.
@@ -88,11 +88,11 @@ def _classified_row(store: Any, instance: Any) -> dict[str, Any]:
 
 
 def _verified_live(store: Any, instance: Any) -> bool:
-    """``_has_live_binding`` already fails soft; when it cannot resolve the run the raw
+    """``has_live_run`` already fails soft; when it cannot resolve the run the raw
     pointer checks still catch the row, so the gate never opens on an unverifiable one."""
 
     try:
-        return store._has_live_binding(instance)  # the rebind gate IS store maintenance
+        return store.has_live_run(instance)  # the rebind gate IS store maintenance
     except Exception:
         return False
 

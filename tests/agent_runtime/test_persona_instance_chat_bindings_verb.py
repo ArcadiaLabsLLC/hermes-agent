@@ -197,9 +197,8 @@ def test_a_question_it_cannot_answer_is_not_reported_as_a_clean_store(monkeypatc
     """
 
     monkeypatch.setattr(
-        "agent_runtime.agents.identity.persona_assignments.PersonaInstanceStore"
-        ".repair_missing_chat_session_bindings",
-        lambda self, **kwargs: {
+        "agent_runtime.agents.identity.persona_assignments.repair.repair_missing_chat_session_bindings",
+        lambda store, **kwargs: {
             "applied": False,
             "dry_run": True,
             "skipped": "head_home_not_authoritative",
