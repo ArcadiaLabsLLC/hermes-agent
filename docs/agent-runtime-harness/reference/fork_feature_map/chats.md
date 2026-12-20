@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the chat verbs Eternia runs on it: open, history, delete, archive, rename, queue a skill, resolve or audit a turn, dismiss a question.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 130 / 28,468; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 130 / 28,467; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -106,7 +106,7 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 
 - Waits on: agents, chat-tools, install-roots, observability, providers, store, upstream-doors, vocabulary.
 - Waited on by: chat-turn, discussions, harness-cli, messaging, prompt-observability, serve, work.
-- Uses (links): vocabulary (174), chat-turn (126), agents (118), upstream-doors (107), install-roots (39), store (29), chat-tools (25), workspaces (23), running-work (20), providers (19), work (12), skills (9), devices (6), console (2), observability (1).
+- Uses (links): vocabulary (174), chat-turn (126), agents (117), upstream-doors (107), install-roots (39), store (29), chat-tools (25), workspaces (23), running-work (20), providers (19), work (12), skills (9), devices (6), console (2), observability (1).
 - Used by (links): chat-turn (160), serve (138), agents (59), harness-cli (38), discussions (25), devices (12), work (12), running-work (11), prompt-observability (5), chat-tools (4), lens (4), workspaces (4), messaging (3), console (2), realms (1).
 
 ### Upward edges it owns
@@ -239,7 +239,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/sessions/persona_chat_identity.py` | hashes a resident persona chat's identity fields (permissions, runtime) into revisions that tell when its actor must be rebuilt. | sessions | 118 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_mints.py` | keeps the chat-root mint receipt: reserves a mint under its cross-process lock, validates its key and marks it bound. | sessions | 245 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_move.py` | moves a saved chat to another instance of its agent, the one rebind owner. | sessions | 251 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/chats/sessions/persona_chat_session.py` | reads a persona chat's session row: its owner, model override, the effective model and reasoning for the next turn, and its native history tip. | sessions | 694 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
+| `agent_runtime/chats/sessions/persona_chat_session.py` | reads a persona chat's session row: its owner, model override, the effective model and reasoning for the next turn, and its native history tip. | sessions | 693 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_open_chat.py` | the ``runtime.persona.instance.open_chat`` method: reads its params and runs the open-chat sequence (``chat_verbs.open_chat``). | sessions | 372 | good | move whole | Opens or mints an agent chat and answers a typed refusal kind; the serve_rpc methods pick the code. |  |  |
 | `agent_runtime/chats/sessions/session_extensions.py` | deletes a chat's whole native compression lineage and purges retired scratch sessions. | sessions | 116 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/session_lineage_stamp.py` | answers a cheap stamp of whether a chat's native history changed, without reading the history. | sessions | 188 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

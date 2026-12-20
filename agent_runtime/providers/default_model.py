@@ -303,9 +303,22 @@ def set_agent_profile_model(
     The write keeps its own clock, :data:`AGENT_MODEL_ISSUED_AT_SETTING`, beside the model: a write issued no
     later than the last applied one answers ``status: "superseded"`` and writes nothing; an applied write that
     moved the block stamps ``issued_at`` (now when none was given). No event: the serve's runtime default did
-    not move. Answers ``{ok, status, changed, provider, model, api_mode, warning}`` read off the block after it.
+    not move. Answers ``{ok, status, changed, provider, model, api_mode, warning}`` read off the block after it;
+    a refusal is answered, not raised: ``{ok: False, status: "refused", reason, message, data}`` with the closed
+    reasons :class:`DefaultModelRefused` names, so the agent edit never reaches for a providers error class.
     """
 
+    try:
+        return _write_agent_profile_model(provider=provider, model=model, use_default=use_default,
+                                          issued_at=issued_at)
+    except DefaultModelRefused as exc:
+        return {"ok": False, "status": "refused", "reason": exc.reason, "message": exc.message,
+                "data": dict(exc.data)}
+
+
+def _write_agent_profile_model(
+    *, provider: str | None, model: str | None, use_default: bool, issued_at: datetime | None,
+) -> dict:
     cfg = _writable_config()
     stamped = _stored_issued_at(cfg)
     if issued_at is not None and stamped is not None and _as_utc(issued_at) <= stamped:

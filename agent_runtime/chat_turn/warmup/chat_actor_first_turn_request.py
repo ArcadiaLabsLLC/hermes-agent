@@ -102,7 +102,7 @@ def _next_reply_model(session_db: Any, root: str, persona: Any, cfg: Any, instan
     provider = selection.get("effective_provider")
     model = selection.get("effective_model") or ""
     try:
-        from agent_runtime.providers import ModelChoice
+        from agent_runtime.vocabulary import ModelChoice
 
         assert_provider_health_for_model(
             ModelChoice(provider=provider, model=model, api_mode=selection.get("effective_api_mode")))

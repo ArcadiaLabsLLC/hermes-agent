@@ -398,7 +398,7 @@ def mission_chat_envelope_scope(
 
 def _assert_turn_provider_health(provider: str, model: str, api_mode: str | None) -> None:
     """Provider health for the provider/model this turn will actually run on."""
-    from agent_runtime.providers import ModelChoice
+    from agent_runtime.vocabulary import ModelChoice
 
     assert_provider_health_for_model(ModelChoice(provider=provider, model=model, api_mode=api_mode))
 

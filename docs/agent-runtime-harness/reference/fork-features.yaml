@@ -89,6 +89,7 @@ features:
           - agent_runtime/vocabulary/errors.py
           - agent_runtime/vocabulary/states.py
           - agent_runtime/vocabulary/persona_records.py
+          - agent_runtime/vocabulary/model_choice.py
           - agent_runtime/vocabulary/place_records.py
           - agent_runtime/vocabulary/board_records.py
           - agent_runtime/vocabulary/office_records.py

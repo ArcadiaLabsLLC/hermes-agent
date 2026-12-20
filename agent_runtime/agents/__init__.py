@@ -143,6 +143,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ProfileModelRefused": "agent_runtime.agents.profiles.profile_model",
     "agent_model_choice": "agent_runtime.agents.profiles.profile_model",
     "persona_profile_model": "agent_runtime.agents.profiles.profile_model",
+    "persona_profile_tier": "agent_runtime.agents.profiles.profile_model",
+    "persisted_agent_models": "agent_runtime.agents.profiles.profile_model",
     "set_persona_profile_model": "agent_runtime.agents.profiles.profile_model",
     "agent_written_files": "agent_runtime.agents.profiles.agent_file_handles",
     "AgentCreateOutcome": "agent_runtime.agents.create.agent_create.outcome",

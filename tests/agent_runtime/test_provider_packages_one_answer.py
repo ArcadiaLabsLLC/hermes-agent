@@ -27,7 +27,7 @@ def _persona(provider: str, api_mode: str):
 @pytest.fixture(autouse=True)
 def _profile_model(monkeypatch):
     from agent_runtime.agents.profiles import profile_model
-    from agent_runtime.providers import ModelChoice
+    from agent_runtime.vocabulary import ModelChoice
 
     monkeypatch.setattr(profile_model, "persona_profile_model",
                         lambda persona: ModelChoice(persona.provider, persona.model, persona.api_mode))

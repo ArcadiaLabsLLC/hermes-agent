@@ -9,7 +9,7 @@ from .runtime_environment import required_packages_for, runtime_environment_stat
 from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import active_profile_name
 from agent_runtime.providers.dependency_error import ProviderDependencyError
-from agent_runtime.providers.model_route import ModelChoice
+from agent_runtime.vocabulary import ModelChoice
 
 __layer__ = "stores"
 
@@ -69,11 +69,9 @@ def runtime_health() -> dict[str, Any]:
     interpreter running it — the ``runtime_health`` key ``harness status`` also
     carries, computed the same way.
     """
-    from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.agents import ensure_persisted_personas, persona_profile_model
+    from agent_runtime.agents import persisted_agent_models
 
-    return provider_health_for_models(
-        [persona_profile_model(persona) for persona in ensure_persisted_personas(load_agent_runtime_config())])
+    return provider_health_for_models(persisted_agent_models())
 
 
 def provider_health_for_model(choice: ModelChoice) -> dict[str, Any]:

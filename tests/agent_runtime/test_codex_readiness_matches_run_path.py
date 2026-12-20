@@ -150,7 +150,7 @@ def _persona() -> AgentPersona:
 def _profile_model(monkeypatch):
     """The agent's model is its profile's (owner 2026-12-20); answered here so the probe keeps its subject."""
     from agent_runtime.agents.profiles import profile_model
-    from agent_runtime.providers import ModelChoice
+    from agent_runtime.vocabulary import ModelChoice
 
     monkeypatch.setattr(profile_model, "persona_profile_model", lambda _persona: ModelChoice(PROVIDER, MODEL))
 

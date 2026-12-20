@@ -250,7 +250,7 @@
   "providers|agents": 6,
   "providers|chat-turn": 5,
   "providers|devices": 1,
-  "realms|agents": 65,
+  "realms|agents": 64,
   "realms|board": 32,
   "realms|chat-turn": 7,
   "realms|chats": 1,

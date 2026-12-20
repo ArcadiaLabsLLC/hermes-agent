@@ -346,15 +346,14 @@ def _chat_effective_model_payload(
     default_provider = getattr(config, "default_provider", None)
     default_model = getattr(config, "default_model", None)
     profile_api_mode = None
-    from agent_runtime.agents import resolve_persona_profile, persona_profile_context, persona_profile_model
+    from agent_runtime.agents import persona_profile_context, persona_profile_tier
     # An instance whose persona left the roster still gets a summary; it has no
     # profile to scope into, so only the instance and config tiers apply.
-    binding = resolve_persona_profile(persona) if persona is not None else None
+    binding, profile_choice = persona_profile_tier(persona)
     chat_effort = (override or {}).get("reasoning_effort")
     effort = chat_effort or getattr(instance, "reasoning_effort", None)
     reasoning = None
     if binding is not None and binding.readiness == "ready":
-        profile_choice = persona_profile_model(persona)
         default_model = profile_choice.model or default_model
         default_provider = profile_choice.provider or default_provider
         profile_api_mode = profile_choice.api_mode

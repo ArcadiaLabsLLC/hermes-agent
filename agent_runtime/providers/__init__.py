@@ -111,8 +111,7 @@ Models and reasoning:
 - ``default_model``: ``runtime.default_model.set`` and ``.get``: reads and writes the serve profile's default
   model and provider, and seeds it after sign-in; and writes an agent's model into its own profile's block.
 - ``effort``: reads the reasoning effort an assembled provider request carries, as the one word a receipt logs.
-- ``model_route``: the bounded provider and model identity one model execution ran on, and the model choice
-  one tier of the cascade names.
+- ``model_route``: the bounded provider and model identity one model execution ran on.
 - ``picker_policy``: where the model picker's choices for a provider come from (non-secret), including verified
   Codex model ids.
 - ``reasoning``: read-only reasoning facts per profile: whether a model reasons and which effort levels it
@@ -157,7 +156,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MODEL_ROUTE": "agent_runtime.providers.model_route",
     "MODEL_UNSET_REASON": "agent_runtime.providers.dependency_error",
     "ModelAdmission": "agent_runtime.providers.model_admission",
-    "ModelChoice": "agent_runtime.providers.model_route",
     "ModelRoute": "agent_runtime.providers.model_route",
     "NonInteractiveAuthError": "agent_runtime.providers.auth_noninteractive",
     "OAUTH_FLOW_OVERRIDES": "agent_runtime.providers.login_catalog",

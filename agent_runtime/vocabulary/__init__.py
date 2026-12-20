@@ -26,6 +26,8 @@ Words
   top of upstream's agent.redact.
 - ``operator_view``: What the operator's tool view may show: the one text rule for a tool event's command, output,
   input/result blocks and changed paths, its shapes, and the producer, boundary and read-side caps.
+- ``model_choice``: Which model an agent runs on (``ModelChoice``): the plain value one tier of the model cascade
+  names (its profile, an instance override, the turn's folded answer).
 - ``persona_records``: The agent records: a persona, an instance of it (with its id shape and model overrides) and
   an assignment.
 - ``place_records``: The workspace and realm records, with a realm's skill tombstones, workspace lifts and publish
@@ -226,6 +228,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mask_secret_lines": "agent_runtime.vocabulary.redaction",
     "MEMO_MISS": "agent_runtime.vocabulary.file_memo",
     "MemoTier": "agent_runtime.vocabulary.file_memo",
+    "ModelChoice": "agent_runtime.vocabulary.model_choice",
     "merge_archived_ledgers": "agent_runtime.vocabulary.sync_merge",
     "merge_archived_ledgers_by_origin": "agent_runtime.vocabulary.sync_merge",
     "node_executable": "agent_runtime.vocabulary.host_tools",

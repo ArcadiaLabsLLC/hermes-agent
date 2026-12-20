@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 Task = SimpleNamespace
 from agent_runtime.agents import GPTPersonaRuntime
-from agent_runtime.providers import ModelChoice
+from agent_runtime.vocabulary import ModelChoice
 from agent_runtime.providers.health import provider_health_for_models
 from hermes_cli.harness_parts.status.read import build_status
 from agent_runtime.vocabulary import RunState

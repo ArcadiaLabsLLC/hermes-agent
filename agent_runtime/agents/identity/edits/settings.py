@@ -266,7 +266,6 @@ def _persona_model(params: dict, cfg) -> dict:
     if target is None:
         return refusal
     from agent_runtime.agents.profiles.profile_model import ProfileModelRefused, set_persona_profile_model
-    from agent_runtime.providers import DefaultModelRefused
 
     try:
         written = set_persona_profile_model(
@@ -274,12 +273,8 @@ def _persona_model(params: dict, cfg) -> dict:
             use_default=request["use_default"], issued_at=request["issued_at"],
         )
     except ProfileModelRefused as exc:
-        return _set_model_error_payload(_SettingError(exc.reason, str(exc)), persona_id=persona_id, scope="agent_default")
-    except DefaultModelRefused as exc:
-        return _set_model_error_payload(
-            _SettingError(exc.reason, exc.message or f"model write refused: {exc.reason}", extra=dict(exc.data)),
-            persona_id=persona_id, scope="agent_default",
-        )
+        return _set_model_error_payload(_SettingError(exc.reason, str(exc), extra=exc.data),
+                                        persona_id=persona_id, scope="agent_default")
     status, changed = written["status"], written["changed"]
     default_provider = getattr(cfg, "default_provider", None)
     default_model = getattr(cfg, "default_model", None)

@@ -794,12 +794,10 @@ def test_selection_profile_fallback_and_effort_are_one_authority(tmp_path, monke
     from agent_runtime.chats import persona_chat_session as selection
     from agent_runtime.agents import profile_context
     from agent_runtime.agents.profiles import profile_model
-    from agent_runtime.providers import ModelChoice
-    monkeypatch.setattr(profile_context, "resolve_persona_profile",
-        lambda persona: SimpleNamespace(readiness="ready"))
+    from agent_runtime.vocabulary import ModelChoice
     monkeypatch.setattr(profile_context, "persona_profile_context", lambda binding: nullcontext())
-    monkeypatch.setattr(profile_model, "persona_profile_model",
-        lambda persona: ModelChoice(provider="profile-provider", model="profile-model"))
+    monkeypatch.setattr(profile_model, "persona_profile_tier", lambda persona: (
+        SimpleNamespace(readiness="ready"), ModelChoice(provider="profile-provider", model="profile-model")))
     persona = SimpleNamespace()
     cfg = SimpleNamespace(default_model=None, default_provider=None)
     instance = SimpleNamespace(model=None, provider=None, reasoning_effort="high")

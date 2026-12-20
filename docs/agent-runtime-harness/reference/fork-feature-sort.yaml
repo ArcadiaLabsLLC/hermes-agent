@@ -662,6 +662,11 @@ sorts:
     why: "An event-log cursor's text form (journal id and logical offset), written and read back in one 23-line leaf; split out when the event log moved up into the store, standard library only."
     by: w1127m-hmdoors-vocabulary-4
   - paths:
+      - agent_runtime/vocabulary/model_choice.py
+    kind: good
+    why: "New 2026-12-20 (w1219ba-hmpersona): ModelChoice, the plain provider/model/api_mode value one tier of the model cascade names, moved down from providers.model_route so agents, chat-turn and providers share the word without a sideways import; a dependency-free dataclass."
+    by: w1219ba-hmpersona
+  - paths:
       - agent_runtime/vocabulary/persona_records.py
     kind: good
     why: "The persona and persona-instance records, split out of models.py. One chat pointer (default_chat_session_id) and one parent set (steered_by); spawned_by is provenance written once by record_creator; no v1 back-fill (RT-PKG-A-PERSONA-INSTANCE-KEEPS-ONE-CHAT-POINTER-AND-ONE-PARENT-SET)."

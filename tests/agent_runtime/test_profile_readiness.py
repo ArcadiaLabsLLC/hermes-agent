@@ -188,7 +188,7 @@ def test_provider_issue_memo_is_scoped_per_profile_home(monkeypatch):
 
     monkeypatch.setattr(provider_readiness, "resolve_runtime_provider", _resolver)
     from agent_runtime.agents.profiles import profile_model
-    from agent_runtime.providers import ModelChoice
+    from agent_runtime.vocabulary import ModelChoice
 
     # The fake homes hold no config.yaml: the persona's profile model is answered here.
     monkeypatch.setattr(profile_model, "persona_profile_model", lambda _persona: ModelChoice("openai", "gpt-5"))
@@ -239,7 +239,7 @@ def test_provider_issue_memo_is_scoped_per_contextvar_override(monkeypatch):
 
     monkeypatch.setattr(provider_readiness, "resolve_runtime_provider", _resolver)
     from agent_runtime.agents.profiles import profile_model
-    from agent_runtime.providers import ModelChoice
+    from agent_runtime.vocabulary import ModelChoice
 
     # The fake homes hold no config.yaml: the persona's profile model is answered here.
     monkeypatch.setattr(profile_model, "persona_profile_model", lambda _persona: ModelChoice("openai", "gpt-5"))
