@@ -136,7 +136,6 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # delta. Round 4 removed the last production caller of RunStore.cancel ->
     # close_run and de-registered run.closed; historical rows remain readable.
     "run.progress": EventContract("run.progress", "Run progress", ("phase", "step", "status", "summary"), ("next_expected", "proof_id")),
-    "child.returned": EventContract("child.returned", "Child returned", ("parent_node_id", "child_node_id", "summary"), ("proof_ids", "artifact_refs", "stage_id", "persona_instance_id")),
     "run.tool.started": EventContract("run.tool.started", "Tool started", ("tool_name",), ("run_id",)),
     "run.tool.finished": EventContract("run.tool.finished", "Tool finished", ("tool_name", "status"), ("duration_ms",)),
     # S32 de-registered decision_contract.parity behind its emitter: S27

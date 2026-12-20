@@ -40,7 +40,7 @@ class InstanceHistoryRefused(ValueError):
 CONVERSATION_LIST_METHOD = "runtime.operator.conversation.list"
 CONVERSATION_LIST_METHOD_PARAMS = (
     "all_accounts", "archived_only", "before", "client_scope", "include_archived", "install_id", "limit", "persona_id",
-    "persona_instance_id", "legacy_route_id", "query",
+    "persona_instance_id", "query",
 )
 
 _INSTANCE_ID_LIMIT = 200
@@ -79,27 +79,23 @@ def list_instance_conversations(params: dict) -> dict:
                                     or len(instance_id) > _INSTANCE_ID_LIMIT):
         raise InstanceHistoryRefused("invalid_history_query")
     persona_id = _requested_persona(params.get("persona_id"))
-    legacy_route = params.get("legacy_route_id")
-    if legacy_route is not None and (not isinstance(legacy_route, str) or not legacy_route
-                                     or len(legacy_route) > 512):
-        raise InstanceHistoryRefused("invalid_history_query")
     search = _requested_search(params.get("query"))
     # Optional filters join the cursor's scope only when asked. Each archive
     # mode and search pages only its own results.
     # MUTATION: leave ``query`` out of the scope and test_a_search_finds_a_chat_on_a_page_never_loaded reddens.
-    scope = (params["install_id"], owner, all_accounts, instance_id, persona_id, legacy_route,
+    scope = (params["install_id"], owner, all_accounts, instance_id, persona_id,
              *((True,) if include_archived else ()), *(("archived_only",) if archived_only else ()),
              *(("query", search) if search else ()))
     before = _history_position(params.get("before"), scope)
     raw, rows = _account_page(
         params["install_id"], asker=owner, limit=limit, persona_id=persona_id,
-        owner=None if all_accounts else owner, instance_id=instance_id, legacy_route=legacy_route, before=before,
+        owner=None if all_accounts else owner, instance_id=instance_id, before=before,
         include_archived=include_archived, archived_only=archived_only, search=search)
     cursor = None
     if len(raw) > limit:
         last = raw[limit - 1][1]
         cursor = json.dumps([*scope, last["started_at"], last["id"]], separators=(",", ":"))
-    return {"conversations": rows, "next_cursor": cursor, "legacy_route_id": legacy_route}
+    return {"conversations": rows, "next_cursor": cursor}
 
 
 def read_account_chat_row(session_id: str, *, install_id: Any, client_scope: str | None) -> dict | None:
@@ -228,9 +224,6 @@ def _project_instance_history(db, raw, instances, install_id, *, asker, retired=
     if row["messages"]:
         row["last_message_preview"] = row["messages"][-1]["text"][:180]
     row.pop("messages")
-    origin = config.get("legacy_conversation")
-    if isinstance(origin, dict):
-        row["legacy_conversation"] = {key: origin.get(key) for key in ("route_id", "profile")}
     return row
 
 
@@ -277,7 +270,7 @@ def _history_position(value, scope):
         raise InstanceHistoryRefused("invalid_history_cursor") from exc
 
 
-def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, legacy_route=None, before=None, limit,
+def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, before=None, limit,
                   include_archived=False, archived_only=False, search=None, session_id=None):
     # SessionDB has no metadata predicate on list_sessions_rich. Use its pooled
     # read boundary; owner, instance AND persona filtering must precede the page
@@ -308,9 +301,6 @@ def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, lega
     if session_id is not None:
         clauses.append("id=?")
         args.append(session_id)
-    if legacy_route is not None:
-        clauses.append("json_extract(model_config,'$.legacy_conversation.route_id')=?")
-        args.append(legacy_route)
     if instance_id is not None:
         clause, values = instance_session_clause(instance_id)
         clauses.append(clause)

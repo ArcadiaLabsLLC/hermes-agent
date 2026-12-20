@@ -11,10 +11,6 @@ them. What stayed behind was a chain of parameters that could only ever be
   stamped onto the ``steer.returned`` event's ``task_id`` column and its
   ``stage_id`` payload key. With ``Task`` deleted in S8 there is no record for
   either to point at, so both rows were a permanent ``None``.
-* ``child_events.emit_child_returned(task_id=, stage_id=)`` -- required
-  keyword-only parameters that the function body **never reads**: the event it
-  appends hardcodes ``task_id=None`` and carries no ``stage_id`` key at all.
-  ``continuity`` is its only caller.
 
 KEPT, deliberately: ``proof_ids``. It is live -- ``_format_parent_message``
 renders a "Proof refs:" line into the parent's chat message, which the operator
@@ -26,22 +22,12 @@ from __future__ import annotations
 import inspect
 
 from agent_runtime.agents.subagents import return_summary as continuity
-from agent_runtime.agents import child_events
 
 
 def test_the_continuity_return_no_longer_declares_task_or_stage():
     parameters = inspect.signature(continuity.return_summary_to_parent_session).parameters
     assert "task_id" not in parameters
     assert "stage_id" not in parameters
-
-
-def test_the_child_return_emitter_no_longer_declares_task_or_stage():
-    """They were required keyword-only parameters the body never read."""
-
-    parameters = inspect.signature(child_events.emit_child_returned).parameters
-    assert "task_id" not in parameters
-    assert "stage_id" not in parameters
-
 
 
 

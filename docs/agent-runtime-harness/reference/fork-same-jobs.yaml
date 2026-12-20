@@ -496,8 +496,7 @@ groups:
     keeps: agent_runtime/chat_turn/engine/repo_context.py (harness_worktree_inventory, remove_orphan_worktree; the reaper moves beside them)
     goes:
       - "agent_runtime/running_work/dispatch/delivery_directive.py: whole file (named for the retired delivery-directive contract)"
-      - "agent_runtime/chat_turn/engine/repo_context.py: legacy_harness_worktree_base_dir and the include_legacy_temp arm, with --include-legacy-temp in hermes_cli/harness_parts"
-    rec: The janitor moves to chat-turn, which owns every fact it reads; the legacy temp base goes; the 3600 literal reads install_roots' DEFAULT_WORKTREE_MIN_AGE_SECONDS.
+    rec: The janitor moves to chat-turn, which owns every fact it reads; the 3600 literal reads install_roots' DEFAULT_WORKTREE_MIN_AGE_SECONDS. The legacy temp base, its include_legacy_temp arm and --include-legacy-temp are deleted (lane w1220s-hmleftovers, no converter).
   - id: agent-working-verdict
     side: fork
     sort: twice
@@ -572,9 +571,8 @@ groups:
     sort: legacy
     job: Tell a parent agent its child returned.
     keeps: agent_runtime/agents/subagents/return_summary.py (the parent-chat message)
-    goes:
-      - "agent_runtime/agents/subagents/child_events.py: emit_child_returned (retained after mission-task removal; no reader but its event contract)"
-    rec: Delete once Eternia is confirmed not to tail child.returned.
+    goes: []
+    rec: Done (lane w1220s-hmleftovers) - Eternia tails no child.returned (its main holds the name only in a contract fixture), so emit_child_returned, the event contract and the supervision.child_events_enabled flag that gated it are deleted; child_events.py keeps the return bounds.
   - id: secret-json-file-seam
     side: fork
     sort: overlap

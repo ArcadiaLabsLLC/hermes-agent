@@ -100,9 +100,6 @@ def _build_status_in_runtime_scope(run_store: RunStore | None = None, incident_s
         # the writer-less GoalRuntimeInstanceStore (no writer since S53), so they
         # could only report what the 2026-07-30 migration left on disk. No
         # Launcher reader decodes either key.
-        "recursive_supervision": {
-            "enabled": _recursive_supervision_enabled(cfg),
-        },
         "observability": build_observability(runs=runs, incidents=incidents, events=recent_events, execution_mode=execution_mode),
         "agents": [_agent_status(a) for a in agents],
     }
@@ -159,17 +156,6 @@ def _build_status_in_runtime_scope(run_store: RunStore | None = None, incident_s
         persona_chat_trace=data["persona_chat_trace"],
     )
     return data
-
-
-def _recursive_supervision_enabled(cfg) -> bool:
-    # S56 pruned `supervision` to its one live field. The three other flags this
-    # OR-chain read (`recursive_enabled`, `hierarchical_budget_enabled`,
-    # `deploy_verification_enabled`) and `swarm.enabled` were config the runtime
-    # never consulted anywhere else, so they could only ever widen this answer
-    # without anything acting on it. `child_events_enabled` is real: continuity.py
-    # reads it to decide whether child.* events are emitted.
-    supervision = getattr(cfg, "supervision", None)
-    return bool(getattr(supervision, "child_events_enabled", False))
 
 
 # S21: the `next_actions` routing chain (`_next_action`, `_stopped_progress`,

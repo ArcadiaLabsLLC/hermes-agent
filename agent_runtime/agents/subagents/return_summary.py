@@ -1,7 +1,7 @@
 """Return a child agent's distilled summary to the chat it was spawned from (the R3 continuity primitive).
 
 The summary lands as one assistant message on the parent chat, the child records where it returned, and the
-parent hears ``steer.returned`` (and ``child.returned`` when supervision's child events are on).
+parent hears ``steer.returned``.
 """
 
 from __future__ import annotations
@@ -14,9 +14,9 @@ from typing import Any
 from hermes_time import now
 
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.subagents.child_events import SUMMARY_LIMIT, bounded_refs, emit_child_returned
+from agent_runtime.agents.subagents.child_events import SUMMARY_LIMIT, bounded_refs
 from agent_runtime.chats import mirrored_persona_chat_append
-from agent_runtime.store import EventLog, load_root_runtime_config
+from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, safe_assignment_text
 
 __layer__ = "lanes"
@@ -32,7 +32,6 @@ def return_summary_to_parent_session(
     proof_ids: list[str] | None = None,
     artifact_refs: list[str] | None = None,
     event_log: EventLog | None = None,
-    child_events_enabled: bool | None = None,
 ) -> dict[str, Any]:
     """Post a bounded child summary into the parent's chat session.
 
@@ -106,20 +105,6 @@ def return_summary_to_parent_session(
             },
         )
     )
-    if child_events_enabled is None:
-        try:
-            supervision = getattr(load_root_runtime_config(), "supervision", None)
-            child_events_enabled = bool(getattr(supervision, "child_events_enabled", False))
-        except Exception:
-            child_events_enabled = False
-    if child_events_enabled:
-        emit_child_returned(
-            child=instance,
-            summary=safe_summary,
-            proof_ids=proofs,
-            artifact_refs=artifacts,
-            event_log=log,
-        )
 
     return {
         "ok": True,

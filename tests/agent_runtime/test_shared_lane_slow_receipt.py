@@ -89,7 +89,7 @@ def test_a_hung_shared_lane_never_starves_the_chat_list(monkeypatch):
     from agent_runtime.serve.rpc.serve_rpc import instance_history as list_rpc
 
     monkeypatch.setattr(list_rpc, "list_instance_conversations",
-                        lambda params: {"conversations": [], "next_cursor": None, "legacy_route_id": None})
+                        lambda params: {"conversations": [], "next_cursor": None})
     frame = _answer_with_the_shared_lane_hung(lambda context: list_rpc.list_conversations(
         "req-list", {"install_id": "install-1", "client_scope": "a" * 64}, context))
     assert frame is not None, "the chat list waited behind the hung shared lane"

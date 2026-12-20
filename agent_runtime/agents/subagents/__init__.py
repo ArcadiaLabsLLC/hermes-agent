@@ -21,7 +21,7 @@ No spawner, scheduler or new durable store.
 - ``history_store``: reads upstream's existing child completion, transcript and saved-tree stores without writing to
   them.
 - ``history_projection``: trims and redacts a child's stored results and tree into the bounded public answer.
-- ``child_events``: appends a bounded "child returned" event to the instance that spawned a child agent.
+- ``child_events``: the bounds a child agent's returned summary and refs are cut to.
 - ``return_summary``: posts a child agent's distilled summary back into the chat it was spawned from.
 - ``settings``: reads and writes the ``delegation`` defaults in one profile's ``config.yaml``.
 - ``spawning``: pauses or resumes child spawning for the one host process that runs ``delegate_task``, per profile.

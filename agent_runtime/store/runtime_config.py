@@ -35,9 +35,9 @@ DEFAULT_DISPATCH_SESSION_POLICY = NEW_PER_DISPATCH
 #     ``production_envelope`` prose block, itself removed here.
 #   * ``SwarmConfig`` / ``swarm`` — report-only. The enforcement the fields
 #     describe (global/per-lane token + API ceilings) was never implemented.
-#   * ``SupervisionConfig`` is PRUNED, not removed: ``child_events_enabled`` is
-#     live (``continuity.py`` reads it to gate child.* emission). The other three
-#     flags had no reader.
+#   * ``SupervisionConfig`` / ``supervision`` — its last flag,
+#     ``child_events_enabled``, gated the ``child.returned`` event no client read
+#     (deleted as legacy, w1220s-hmleftovers).
 #
 # An operator yaml that still sets any removed block LOADS AND IS IGNORED (S47
 # precedent, pinned by test).
@@ -96,11 +96,6 @@ class EventLogConfig:
     """
 
     rotation_cap_bytes: int = 16 * 1024 * 1024
-
-
-@dataclass(slots=True)
-class SupervisionConfig:
-    child_events_enabled: bool = False
 
 
 @dataclass(slots=True)
@@ -391,7 +386,6 @@ class RuntimeConfig:
     lock_acquire_timeout_seconds: int = 15
     persona_chat: PersonaChatConfig = field(default_factory=PersonaChatConfig)
     event_log: EventLogConfig = field(default_factory=EventLogConfig)
-    supervision: SupervisionConfig = field(default_factory=SupervisionConfig)
     coordinator_permissions: CoordinatorPermissionConfig = field(default_factory=CoordinatorPermissionConfig)
     mission_chat: MissionChatConfig = field(default_factory=MissionChatConfig)
     mcp_admission: McpAdmissionConfig = field(default_factory=McpAdmissionConfig)

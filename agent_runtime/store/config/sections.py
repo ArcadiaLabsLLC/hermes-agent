@@ -23,7 +23,6 @@ from agent_runtime.store.runtime_config import (
     McpAdmissionConfig,
     MissionChatConfig,
     PersonaChatConfig,
-    SupervisionConfig,
     TerminalEnvelopeConfig,
     ToolPermissionConfig,
 )
@@ -171,14 +170,6 @@ def _event_log_config(raw: dict[str, Any]) -> EventLogConfig:
     return EventLogConfig(rotation_cap_bytes=cap_int)
 
 
-def _supervision_config(raw: dict[str, Any]) -> SupervisionConfig:
-    raw = _mapping(raw)
-    defaults = SupervisionConfig()
-    return SupervisionConfig(
-        child_events_enabled=bool(raw.get("child_events_enabled", defaults.child_events_enabled)),
-    )
-
-
 def _coordinator_permission_config(raw: dict[str, Any]) -> CoordinatorPermissionConfig:
     return CoordinatorPermissionConfig(
         max_spawns=max(0, int(raw.get("max_spawns", 0))),
@@ -312,7 +303,6 @@ def _clamped_positive_float(value: Any, default: float, *, minimum: float, maxim
 SECTION_PARSERS: Mapping[str, Callable[[Any], Any]] = {
     "persona_chat": _persona_chat_config,
     "event_log": _event_log_config,
-    "supervision": _supervision_config,
     "coordinator_permissions": _coordinator_permission_config,
     "mission_chat": _mission_chat_config,
     "mcp_admission": _mcp_admission_config,

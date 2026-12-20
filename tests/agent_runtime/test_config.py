@@ -194,8 +194,6 @@ def test_normal_worker_flow_config_block_is_ignored_after_s56(tmp_path):
     cfg = load_agent_runtime_config(p)
 
     assert not hasattr(cfg, "normal_worker_flow")
-    # A stale block must not poison the sibling blocks that DO still load.
-    assert cfg.supervision.child_events_enabled is False
 
 
 def test_retired_worker_lane_config_blocks_all_load_and_are_ignored_after_s56(tmp_path):
@@ -203,9 +201,7 @@ def test_retired_worker_lane_config_blocks_all_load_and_are_ignored_after_s56(tm
 
     ``continuous_role_sessions``, ``enterprise_worker_sessions``,
     ``repo_bundle_routing``, ``simplified_agent_contract`` and ``swarm`` are gone
-    outright; ``supervision`` was PRUNED to its one live field
-    (``child_events_enabled``, read by continuity.py) and must drop the other
-    three rather than reload them.
+    outright, and so is ``supervision`` (its last field was retired too).
     """
 
     p = tmp_path / "config.yaml"
@@ -240,13 +236,10 @@ def test_retired_worker_lane_config_blocks_all_load_and_are_ignored_after_s56(tm
         "repo_bundle_routing",
         "simplified_agent_contract",
         "swarm",
+        "supervision",
     ):
         assert not hasattr(cfg, retired), retired
 
-    # `supervision` survives, pruned to the one field anything reads.
-    assert cfg.supervision.child_events_enabled is True
-    for pruned in ("recursive_enabled", "hierarchical_budget_enabled", "deploy_verification_enabled"):
-        assert not hasattr(cfg.supervision, pruned), pruned
 
 
 def test_legacy_mission_plan_config_is_ignored_after_stage_graph_removal(tmp_path):
@@ -266,9 +259,6 @@ def test_legacy_mission_plan_config_is_ignored_after_stage_graph_removal(tmp_pat
     cfg = load_agent_runtime_config(p)
 
     assert not hasattr(cfg, "mission_plan")
-    # S56 retired `normal_worker_flow`; the sibling-block liveness check now
-    # reads the one supervision field that survived the prune.
-    assert cfg.supervision.child_events_enabled is False
 
 
 def test_role_envelope_config_block_is_ignored_after_s47(tmp_path):
@@ -294,10 +284,6 @@ def test_role_envelope_config_block_is_ignored_after_s47(tmp_path):
     cfg = load_agent_runtime_config(p)
 
     assert not hasattr(cfg, "role_envelope")
-    # A stale block must not poison the sibling blocks that DO still load.
-    # S56 retired `normal_worker_flow`; `supervision.child_events_enabled` is
-    # the surviving live sibling.
-    assert cfg.supervision.child_events_enabled is False
 
 
 def test_neko_supervisor_does_not_inherit_head_agent_profile(tmp_path):
@@ -502,7 +488,6 @@ _EVERY_SECTION_NON_DEFAULT = (
     "agent_runtime:\n"
     "  persona_chat:\n    hot_sessions_enabled: true\n"
     "  event_log:\n    rotation_cap_bytes: 1024\n"
-    "  supervision:\n    child_events_enabled: true\n"
     "  coordinator_permissions:\n    max_spawns: 2\n"
     "  mission_chat:\n    default_max_seconds: 600\n"
     "  mcp_admission:\n    enabled: true\n"
@@ -534,7 +519,7 @@ def test_every_config_section_reaches_its_parser(tmp_path):
     p.write_text(_EVERY_SECTION_NON_DEFAULT, encoding="utf-8")
     cfg = load_agent_runtime_config(p)
     sections = _section_fields()
-    assert len(sections) >= 8, sections
+    assert len(sections) >= 7, sections
     assert [name for name, cls in sections.items() if getattr(cfg, name) == cls()] == []
 
 

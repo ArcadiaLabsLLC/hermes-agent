@@ -51,11 +51,6 @@
    "unit": "agent_runtime/agents/profiles/profile_context.py|persona_profile_context"
   },
   {
-   "depth": 2,
-   "lines": 109,
-   "unit": "agent_runtime/agents/subagents/return_summary.py|return_summary_to_parent_session"
-  },
-  {
    "depth": 1,
    "lines": 121,
    "unit": "agent_runtime/chat_tools/terminal_envelope/decision.py|envelope_decision"
