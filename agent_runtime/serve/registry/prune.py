@@ -16,7 +16,7 @@ import os
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.serve.lifecycle.serve_lifecycle import remove_observed_registration
+from agent_runtime.serve.registry.registration import remove_observed_registration
 from agent_runtime.install_roots import list_serve_instances, read_serve_row
 from agent_runtime.install_roots import (
     CLASSIFICATION_LIVE,

@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from agent_runtime.install_roots import ProcessProbe, default_process_probe, safe_probe, serve_instances_dir, store_identity
-from agent_runtime.serve.lifecycle.serve_lifecycle import registration_lock
+from agent_runtime.serve.registry.registration import registration_lock
 from agent_runtime.vocabulary import now_iso, write_json_atomic
 
 __layer__ = "stores"
