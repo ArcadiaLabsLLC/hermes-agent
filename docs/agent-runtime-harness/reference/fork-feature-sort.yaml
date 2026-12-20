@@ -1517,11 +1517,6 @@ sorts:
     why: "Rebuilt: every job's wake route, its background-work row and the writer identity live in one owned JobWakeStore, declared with its reset."
     by: rebuild (w1127m-hmdoors-chat-tools-3)
   - paths:
-      - agent_runtime/chat_tools/mcp_progress_relay.py
-    kind: good
-    why: "Rebuilt: every open MCP dispatch's record, its progress token and each server's adopted idle bound live in one owned McpProgressStore, declared with its reset."
-    by: rebuild (w1127m-hmdoors-chat-tools-3)
-  - paths:
       - agent_runtime/chat_tools/permission_operations.py
     kind: good
     why: "New: the operator's permission verbs (the tool-diff preview, a profile conversation's preview, setting a chat's mode) behind the door, moved out of the harness CLI so the CLI prints and the runtime.persona.permission.* methods only check, resolve the persona and call it."

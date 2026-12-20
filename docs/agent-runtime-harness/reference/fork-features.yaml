@@ -1185,12 +1185,11 @@ features:
       - id: chat-tools.long-tool-calls
         name: Tool calls that outlive their turn
         does: >-
-          Carries a tool call that outlives its turn: promotes it, wakes the chat when it ends, relays its progress.
+          Carries a tool call that outlives its turn: promotes it and wakes the chat when it ends.
         paths:
           - agent_runtime/chat_tools/fork_completion_events.py
           - agent_runtime/chat_tools/long_tool_calls.py
           - agent_runtime/chat_tools/mcp_job_wake.py
-          - agent_runtime/chat_tools/mcp_progress_relay.py
 
   - id: skills
     name: Skills

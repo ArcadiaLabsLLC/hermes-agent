@@ -32,7 +32,6 @@ from tools.mcp.auth.flows import contextvar_set
 from tools.mcp.elicitation import ElicitationHandler, SamplingHandler
 from tools.mcp.structured_output import install_lenient_output_validation
 from agent_runtime.chat_tools import mcp_job_wake as _job_wake  # fork: a job-finished event wakes its caller
-from agent_runtime.chat_tools import mcp_progress_relay as _progress_relay  # fork
 from tools.mcp.errors import (
     _MCP_HTTP_MAX_BODY_BYTES,
     McpCredentialsRejectedError,
@@ -1030,7 +1029,7 @@ class MCPServerTask:
 
         kwargs: dict = {
             "client_info": Implementation(name="hermes-agent", version=get_version_info().base_version),
-            "message_handler": _progress_relay.tee_message_handler(self._make_message_handler()),  # fork: tee
+            "message_handler": self._make_message_handler(),
             "logging_callback": self._make_logging_callback(),
         }
         for handler in (self._sampling, self._elicitation):
@@ -1088,7 +1087,6 @@ class MCPServerTask:
         self.initialize_result = await self._negotiate_session(session, connect_timeout)
         self._reconnecting = False
         self.session = session
-        _progress_relay.instrument_session(session, self.name, self)  # fork: progress + reset-on-progress timeout
         if mark_lifecycle:
             self._mark_lifecycle_started()
         await self._discover_tools()

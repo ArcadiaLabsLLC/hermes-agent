@@ -20,7 +20,6 @@ from typing import Callable, Dict, Iterable, List, Optional, Set
 
 from hermes_constants import hermes_home_key, normalize_scope
 from tools.context import hosted_tool_refusal, run_async
-from agent_runtime.chat_tools import mcp_progress_relay as _mcp_progress_relay  # fork: stdlib-only, cycle-safe
 from agent_runtime.chat_tools import long_tool_calls as _long_tool_calls  # fork: RT-LONG-TOOL-CALLS-BACKGROUND, stdlib-only
 from agent_runtime.chat_tools import _note_check_fn_probe, _probe_round, bump_check_fn_epoch, check_fn_epoch, probe_rounds_this_thread  # fork: probe accounting; the last two re-exported
 
@@ -1048,7 +1047,6 @@ class ToolRegistry:
             return tool_error(f"Unknown tool: {name}")
         if _long_tool_calls.armed(name, entry):  # fork: a serve turn's call moves to the background past its threshold
             return _long_tool_calls.bracket(name, args, kwargs, lambda: self.dispatch(name, args, scope=scope, **kwargs), entry=entry)
-        _mcp_progress = _mcp_progress_relay.enter_dispatch(args, entry.toolset)  # fork: MCP progress joins this thread
         from tools.arg_validation import check_tool_args, flag_unknown_args
         refusal, unknown, valid = check_tool_args(entry, args)
         if refusal is not None:
@@ -1075,8 +1073,6 @@ class ToolRegistry:
             except Exception:
                 sanitized = raw  # defensive: never let the sanitizer block error propagation
             return tool_error(sanitized)
-        finally:
-            _mcp_progress_relay.exit_dispatch(_mcp_progress)
 
     # ---- Query helpers -----------------------------------------------
 
