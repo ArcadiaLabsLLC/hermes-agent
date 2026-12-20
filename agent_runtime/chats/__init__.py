@@ -423,7 +423,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "stored_chat_delete_notice": "agent_runtime.chats.sessions.chat_list_moves",
     "logical_persona_chat_client_message_id": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
     "stored_row_id": "agent_runtime.chats.sessions.persona_chat_history.curation_state",
-    "suggestion_context": "agent_runtime.chats.sessions.persona_chat_history.suggestion_context:suggestion_context",
+    "suggestion_context": "agent_runtime.chats.sessions.suggestion_context:suggestion_context",
     "TERMINAL_TURN_MARKERS": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
     "tool_execution_scope": "agent_runtime.chats.sessions.persona_chat_continuity.lease",
     "TRIGGER_NAMES": "agent_runtime.chats.sessions.session_lineage_stamp",

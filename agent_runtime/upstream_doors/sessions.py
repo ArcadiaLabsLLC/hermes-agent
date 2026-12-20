@@ -192,7 +192,7 @@ def session_active_transcript_counts(conn: object, session_id: str) -> tuple[int
 def session_turn_lease_key(session_db: object, conn: object, session_id: str) -> str:
     """``persistence.sqlite.conversation._store.compression._session_turn_lease_key_on_conn`` — the
     ``session_turn_leases`` key of a session's conversation, read on *conn*; read by
-    ``persona_chat_history/suggestion_context.py`` (the coordination repository reads one named
+    ``chats/sessions/suggestion_context.py`` (the coordination repository reads one named
     holder's lease only)."""
     from persistence.sqlite.conversation._store.compression import _session_turn_lease_key_on_conn
 

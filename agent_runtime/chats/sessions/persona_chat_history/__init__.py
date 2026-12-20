@@ -50,8 +50,6 @@ Lanes:
 - ``search``: finds a chat's messages matching a query without loading its whole history.
 - ``content``: reads a window of one displayed message's text or a native tool record's content.
 - ``chat_list``: lists the recent chats as Eternia reads them, live ones pinned, titles only.
-- ``suggestion_context``: clips a chat's recent curated messages into the bounded context a next-message draft
-  reads.
 
 Stores written: none (reads SessionDB, the turn journal and the event log).
 Never imported from here: ``hermes_cli.harness_parts.entry``, and no module here imports a

@@ -69,6 +69,8 @@ Who may read a chat:
   the current chat principal.
 - ``operator_session_access.py``: resolves which operator chat a console call addresses and opens the checked read
   and owner-checked write handles on it, refusing with ``OperatorConversationRefused``.
+- ``suggestion_context.py``: clips an operator chat's recent curated messages into the bounded context a
+  next-message draft reads.
 - ``session_store_reads.py``: reads a chat's native session store: its holder, the resume tip and the message ids
   a rewind archived.
 - ``conversation_access.py``: checks a console caller may read a peer chat through the native transcript

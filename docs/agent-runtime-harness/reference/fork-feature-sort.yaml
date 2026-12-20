@@ -1185,7 +1185,7 @@ sorts:
       - agent_runtime/chats/sessions/persona_chat_history/messages.py
       - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
       - agent_runtime/chats/sessions/persona_chat_history/search.py
-      - agent_runtime/chats/sessions/persona_chat_history/suggestion_context.py
+      - agent_runtime/chats/sessions/suggestion_context.py
       - agent_runtime/chats/sessions/persona_chat_history/summary.py
       - agent_runtime/chats/sessions/persona_chat_history/trace.py
       - agent_runtime/chats/sessions/persona_chat_history/trace_journal.py
