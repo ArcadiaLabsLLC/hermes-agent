@@ -27,8 +27,10 @@ async def _local_session(tmp_path, monkeypatch):
     from gateway.session import SessionStore
     from gateway.session_authority import initialize_session_authority
     from gateway.session_contract import SessionActor
-    monkeypatch.setattr(run, '_load_gateway_config', dict)
+    from hermes_cli import prune_advisor
+    monkeypatch.setattr(run, '_load_gateway_config', lambda *a: {})
     monkeypatch.setattr(session_local, 'local_session_info', lambda *a: {})
+    monkeypatch.setattr(prune_advisor, 'should_ask', lambda *a: None)  # the box's free disk adds no notice frame
     store = SessionStore(tmp_path / 'sessions', GatewayConfig())
     runner = SimpleNamespace(session_store=store, _session_db=store.persistence, adapters={}, _draining=False,
                              _cached_agent_for=lambda *a, **k: None, _evict_cached_agent=lambda *a, **k: None)

@@ -3,6 +3,7 @@ import threading
 from concurrent.futures import Future
 from types import SimpleNamespace
 
+from agent_runtime.serve import TurnRequesters
 from hermes_cli.harness_parts.serve.handle_message import MessageHandling
 from hermes_cli.harness_parts.serve.lanes import ArgvLanes
 from hermes_cli.harness_parts.serve.request_pool import TurnClaims
@@ -29,6 +30,7 @@ class OperatorLane(MessageHandling, ArgvLanes, SettlePush):
         )
         self.pool = SimpleNamespace(submit=self.submit, submit_turn=self.submit)
         self.turn_claims = TurnClaims()
+        self.turn_requesters = TurnRequesters()
         # SettlePush (56fbb418de) records each claimed turn's settle; no pusher thread here.
         self.boot_id, self.service_log = "operator-lane-fixture", []
         self._service_log = self.service_log.append
