@@ -17,6 +17,7 @@ from agent_runtime.work import board
 from agent_runtime.work import parse_note
 from agent_runtime.workspace_admin.workspace_slot_declare import declare
 from tests.agent_runtime.persona_instance_mint import mint_instance
+from agent_runtime.work.boards.work_store import engine
 from tests.agent_runtime.test_work_service import call, rows_of, start, work
 
 BRAIN = "Harness_Brain/20 — Active Initiatives"
@@ -87,7 +88,7 @@ def test_binding_a_repo_brain_keeps_the_workspace_brain_and_its_rows(work, tmp_p
     assert [b["slot"] for b in listed["boards"]] == ["hermes", "brain"]
     by_slot = {b["slot"]: [row["id"] for q in b["queues"] for row in q["rows"]] for b in listed["boards"]}
     assert by_slot == {"hermes": ["RT-A"], "brain": [first, second]}
-    assert next(row for row in rows_of(listed) if row["id"] == second)["taken"]["who"] == work.engine.claimant(alice.id)
+    assert next(row for row in rows_of(listed) if row["id"] == second)["taken"]["who"] == engine.claimant(alice.id)
     assert commits(origin) == 1 and board.default_board(work.ws) is not None
     caps = service.work_request("capabilities", {}, minted("runtime.work.capabilities", caller=STDIO_OWNER))
     assert caps["default_brain"][work.ws] == {"state": "present", "reason": "needs_git_account"}

@@ -1,4 +1,4 @@
-"""The Work engine: a claim or a schedule fire starts its agent's turn; nothing ticks and nothing is recorded.
+"""Row turns: a claim or a schedule fire starts its agent's turn; nothing ticks and nothing is recorded.
 
 Owner rulings 2026-12-20 (``RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS``): the row's
 claim (``persona:<id> on <machine>``) and the chat's queued Work turn are the whole run state. A fake executor
@@ -8,6 +8,7 @@ it; a fake writer applies each ``RowOp`` to a real note with the real ``grammar.
 
 from __future__ import annotations
 
+import functools
 from pathlib import Path
 
 import pytest
@@ -15,8 +16,10 @@ import pytest
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.work import Synced
 from agent_runtime.work import Board
-from agent_runtime.work import WorkEngine, live_runs
+from agent_runtime.work import live_runs
+from agent_runtime.work.boards.work_store import engine
 from agent_runtime.work import ExecutorKind, Run, RunStatus
+from agent_runtime.work import GoalMode
 from agent_runtime.work import Op, Status, apply as apply_line, archive_note_for, find, parse_note, row_defects
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work import Receipt
@@ -106,13 +109,17 @@ def board(tmp_path):
     return make
 
 
-def _engine(writer, board, executor=None, **kw):
+@pytest.fixture(autouse=True)
+def _pinned(monkeypatch):
+    monkeypatch.setattr(engine, "_this_machine", lambda: "machine-a")
+    monkeypatch.setattr(engine, "default_cap", lambda ws: 4)
+
+
+def _door(writer, board, executor=None, *, workspaces=None, sync=None):
+    """``engine.fire_row`` bound as the serve binds it: to the executor and the (fake) boards."""
     executor = executor or FakeExecutor()
-    kw.setdefault("cap_for", lambda ws: 4)
-    kw.setdefault("brief_of", lambda row, writer: "")
-    engine = WorkEngine(executor=executor, sync=lambda ws: Synced([board], {"repo": writer}, False),
-                        workspaces=lambda: [WS], machine=lambda: "machine-a", **kw)
-    return engine, executor
+    sync = sync or (lambda ws: Synced([board], {"repo": writer}, False))
+    return functools.partial(engine.fire_row, executor, sync=sync, workspaces=workspaces or (lambda: [WS])), executor
 
 
 def _rows(writer: FakeWriter):
@@ -131,46 +138,46 @@ def _scheduled(board, *rows):
     from agent_runtime.work import ServeTickScheduler
 
     writer, b = board(*rows)
-    engine, executor = _engine(writer, b)
+    door, executor = _door(writer, b)
     at = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
     scheduler = ServeTickScheduler(executor=executor, machine=lambda: "machine-a", clock=lambda: at,
-                                   start_assignment=engine.adopt)
+                                   start_row=door)
     assignment = Assignment((RowRef("repo", NOTE, "RT-S"),), "inst-1",
                             Brief(title="nightly", objective="Run the nightly row."), "ws:repo:RT-S:x")
     scheduler.arm("nightly", Trigger.at_utc(at), RunAssignment(assignment))
     [fire] = scheduler.tick(at)
-    return writer, engine, executor, assignment, fire
+    return writer, executor, assignment, fire
 
 
 def test_a_scheduled_assignment_claims_its_row_for_this_machine_and_starts_one_turn(board):
-    """Killing mutation: ``_adopt_row`` starts the turn without writing the claim → the row is never TAKEN, red."""
+    """Killing mutation: ``fire_row`` starts the turn without writing the claim → the row is never TAKEN, red."""
 
-    writer, engine, executor, assignment, fire = _scheduled(board, _row("RT-S"))
+    writer, executor, assignment, fire = _scheduled(board, _row("RT-S"))
 
     assert fire["refused"] is None and executor.origins[0]["schedule"] == "nightly"
     assert _rows(writer)["RT-S"].taken.who == "persona:inst-1 on machine-a"
     [run] = live_runs()
     assert run.workspace_id == WS and [ref.id for ref in run.rows] == ["RT-S"] and len(executor.started) == 1
-    assert [op.op for op in writer.ops] == [Op.CLAIM], "the engine writes nothing but the claim"
+    assert [op.op for op in writer.ops] == [Op.CLAIM], "a fire writes nothing but the claim"
 
 
 def test_a_scheduled_assignment_on_a_row_another_claimant_holds_is_refused(board):
-    writer, _engine, executor, _assignment, fire = _scheduled(board, _row("RT-S", taken="lane-x"))
+    writer, executor, _assignment, fire = _scheduled(board, _row("RT-S", taken="lane-x"))
 
     assert fire["refused"] == Reason.ALREADY_TAKEN.value and executor.started == [] and live_runs() == []
     assert writer.ops == []
 
 
 def test_a_refused_start_leaves_the_row_untouched(board):
-    """Killing mutation: ``_adopt_row`` writes the claim before asking ``refusal`` → the row is TAKEN, red."""
+    """Killing mutation: ``fire_row`` writes the claim before asking ``start_refusal`` → the row is TAKEN, red."""
 
-    from agent_runtime.work import RowRef, Assignment, Brief
+    from agent_runtime.work import RowRef
 
     writer, b = board(_row("RT-S"))
-    engine, executor = _engine(writer, b)
+    door, executor = _door(writer, b)
     executor.refuse = Reason.PERSONA_UNAVAILABLE
     with pytest.raises(WorkRefused) as refused:
-        engine.adopt(Assignment((RowRef("repo", NOTE, "RT-S"),), "inst-1", Brief(title="t", objective="o"), "r1"), {})
+        door(RowRef("repo", NOTE, "RT-S"), "inst-1", "r1", GoalMode.NONE, {})
     assert refused.value.reason is Reason.PERSONA_UNAVAILABLE
     assert writer.ops == [] and _rows(writer)["RT-S"].taken is None and executor.started == []
 
@@ -180,29 +187,14 @@ def test_a_refused_start_leaves_the_row_untouched(board):
     ([WS, "ws_second"], NOTE, "across workspaces"),
 ])
 def test_an_assignment_cannot_pick_the_first_workspace_or_ignore_its_note(board, workspaces, note, detail):
-    from agent_runtime.work import Assignment, Brief, RowRef
+    from agent_runtime.work import RowRef
 
     writer, b = board(_row("RT-S"))
-    executor = FakeExecutor()
-    engine = WorkEngine(executor=executor, sync=lambda ws: Synced([b], {"repo": writer}, False),
-                        workspaces=lambda: workspaces, machine=lambda: "machine-a")
-    assignment = Assignment((RowRef("repo", note, "RT-S"),), "inst-1",
-                            Brief(title="nightly", objective="Sweep."), "nightly")
+    door, executor = _door(writer, b, workspaces=lambda: workspaces)
     with pytest.raises(WorkRefused, match=detail) as caught:
-        engine.adopt(assignment, {})
+        door(RowRef("repo", note, "RT-S"), "inst-1", "nightly", GoalMode.NONE, {})
     assert caught.value.reason is Reason.ROW_CHANGED
     assert writer.ops == [] and not executor.started and not live_runs()
-
-
-def test_a_task_without_a_bound_note_cannot_infer_one_at_execution(board):
-    from agent_runtime.work import RunTask
-
-    writer, b = board(_row("RT-S"))
-    engine, executor = _engine(writer, b)
-    with pytest.raises(WorkRefused) as caught:
-        engine.adopt_task(RunTask(WS, "repo", "RT-S", "inst-1"), "nightly", {})
-    assert caught.value.reason is Reason.SCHEDULE_INVALID
-    assert not executor.started and not writer.ops and not live_runs()
 
 
 def _task_schedule(board, *rows, minutes=5, goal_mode="none"):
@@ -213,12 +205,13 @@ def _task_schedule(board, *rows, minutes=5, goal_mode="none"):
     from agent_runtime.work import ServeTickScheduler
 
     writer, b = board(*rows)
-    engine, executor = _engine(writer, b)
+    boards = {"sync": lambda ws: Synced([b], {"repo": writer}, False)}
+    door, executor = _door(writer, b, sync=lambda ws: boards["sync"](ws))
     at = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
     scheduler = ServeTickScheduler(executor=executor, machine=lambda: "machine-a", clock=lambda: at,
-                                   start_task=engine.adopt_task)
+                                   start_row=door)
     scheduler.arm("nightly", Trigger.every(minutes), RunTask(WS, "repo", "RT-S", "inst-1", GoalMode(goal_mode), note=NOTE))
-    return writer, engine, executor, scheduler, [at + timedelta(minutes=minutes * n) for n in (1, 2, 3)]
+    return writer, boards, executor, scheduler, [at + timedelta(minutes=minutes * n) for n in (1, 2, 3)]
 
 
 def _release(writer: FakeWriter, row_id: str) -> None:
@@ -230,10 +223,10 @@ def _release(writer: FakeWriter, row_id: str) -> None:
 
 
 def test_a_repeating_scheduled_task_marks_its_run_and_each_fire_reads_the_row_as_it_is_then(board):
-    """Killing mutations: ``adopt_task`` drops ``REPEATS_ORIGIN_KEY`` → the run is not marked repeating (the row
-    tool's done would archive the row), red; ``adopt_task`` reusing the first fire's assignment → stale brief, red."""
+    """Killing mutations: ``fire_row`` drops ``REPEATS_ORIGIN_KEY`` → the run is not marked repeating (the row
+    tool's done would archive the row), red; ``fire_row`` reusing the first fire's assignment → stale brief, red."""
 
-    writer, engine, executor, scheduler, (t1, t2, _t3) = _task_schedule(board, _row("RT-S"), goal_mode="until_done")
+    writer, _boards, executor, scheduler, (t1, t2, _t3) = _task_schedule(board, _row("RT-S"), goal_mode="until_done")
     [fire] = scheduler.tick(t1)
     assert fire["refused"] is None and fire["request_id"] == "nightly:20261018T120500Z"
     [first] = executor.started
@@ -255,7 +248,7 @@ def test_a_repeating_scheduled_task_marks_its_run_and_each_fire_reads_the_row_as
 def test_a_scheduled_task_whose_row_is_gone_removes_its_schedule(board):
     from agent_runtime.work import schedule_store
 
-    writer, _eng, executor, scheduler, (t1, _t2, _t3) = _task_schedule(board, _row("RT-OTHER"))
+    writer, _boards, executor, scheduler, (t1, _t2, _t3) = _task_schedule(board, _row("RT-OTHER"))
     [receipt] = scheduler.tick(t1)
     assert receipt["kind"] == "schedule.abandoned" and receipt["reason"] == "row_gone"
     assert executor.started == [] and schedule_store.load_all() == [] and writer.ops == []
@@ -267,18 +260,18 @@ def test_a_scheduled_task_whose_board_cannot_be_read_keeps_its_schedule(board):
 
     from agent_runtime.work import schedule_store
 
-    _writer, engine, executor, scheduler, (t1, _t2, _t3) = _task_schedule(board, _row("RT-S"))
-    engine._sync = lambda ws: Synced([], {}, False, {"repo": WorkRefused(Reason.UNAVAILABLE, "fetch failed")})
+    _writer, boards, executor, scheduler, (t1, _t2, _t3) = _task_schedule(board, _row("RT-S"))
+    boards["sync"] = lambda ws: Synced([], {}, False, {"repo": WorkRefused(Reason.UNAVAILABLE, "fetch failed")})
     [fire] = scheduler.tick(t1)
     assert fire["kind"] == "schedule.fire" and fire["refused"] == Reason.UNAVAILABLE.value
     assert [r.key for r in schedule_store.load_all()] == ["nightly"] and executor.started == []
 
 
 def test_a_scheduled_task_fire_while_its_last_turn_is_queued_starts_no_second_run(board):
-    """The live run is read from the chat's queue. Killing mutation: ``_adopt_row`` skips ``_live_run_of`` → a
+    """The live run is read from the chat's queue. Killing mutation: ``fire_row`` skips ``_live_run_of`` → a
     second turn is started, red."""
 
-    _writer, _eng, executor, scheduler, (t1, t2, _t3) = _task_schedule(board, _row("RT-S"))
+    _writer, _boards, executor, scheduler, (t1, t2, _t3) = _task_schedule(board, _row("RT-S"))
     scheduler.tick(t1)
     [fire] = scheduler.tick(t2)
     assert fire["kind"] == "schedule.skipped" and fire["run_id"].startswith("root/work-")
@@ -291,7 +284,7 @@ def test_a_repeating_schedule_waits_for_the_owners_answer_before_it_runs_the_tas
 
     from agent_runtime.work import schedule_store
 
-    writer, engine, executor, scheduler, (t1, t2, t3) = _task_schedule(board, _row("RT-S"))
+    writer, _boards, executor, scheduler, (t1, t2, t3) = _task_schedule(board, _row("RT-S"))
     scheduler.tick(t1)
     executor.settle(executor.started[0])
     note = writer.worktree / NOTE
@@ -313,11 +306,12 @@ def test_a_repeating_schedule_waits_for_the_owners_answer_before_it_runs_the_tas
 
 
 def test_a_claim_that_asked_for_it_runs_until_done_judged_against_the_tasks_text_and_tests(board):
-    from agent_runtime.work import GoalMode
-
-    writer, b = board(_row("RT-A", "persona:inst-1 on machine-a"))
-    engine, executor = _engine(writer, b, brief_of=lambda row, writer: "Answer every thread.\nTests: `pytest tests/inbox`")
-    engine.start(WS, _rows(writer)["RT-A"], writer, claim_request="c1", goal_mode=GoalMode.UNTIL_DONE)
+    writer, b = board(f"- **`RT-A` — do rt-a** · brief: `docs/RT-A.md` · READY {DATE} · **TAKEN {DATE} persona:inst-1 on machine-a**")
+    (writer.worktree / "docs").mkdir()
+    (writer.worktree / "docs" / "RT-A.md").write_text("Answer every thread.\nTests: `pytest tests/inbox`", encoding="utf-8")
+    executor = FakeExecutor()
+    engine.start_row_turn(executor, WS, _rows(writer)["RT-A"], writer, persona="inst-1", claim_request="c1",
+                          goal_mode=GoalMode.UNTIL_DONE)
     [kept] = executor.started
     assert kept.goal_mode is GoalMode.UNTIL_DONE and kept.persona_instance_id == "inst-1"
     assert kept.brief.objective == "do rt-a\n\nAnswer every thread.\nTests: `pytest tests/inbox`"
@@ -330,24 +324,27 @@ def test_a_row_with_skills_hands_them_to_the_assignment(board):
 
     lent = f"- **`RT-L` — lend** · `docs/RT-L.md` · skills: `git-workflow`, `eternia/qa` · READY {DATE} · **TAKEN {DATE} persona:inst-1 on machine-a**"
     writer, b = board(lent)
-    engine, executor = _engine(writer, b)
-    engine.start(WS, _rows(writer)["RT-L"], writer, claim_request="c1")
+    executor = FakeExecutor()
+    engine.start_row_turn(executor, WS, _rows(writer)["RT-L"], writer, persona="inst-1", claim_request="c1")
     [assignment] = executor.started
     assert assignment.skills == ("git-workflow", "eternia/qa")
     assert "`git-workflow`" not in assignment.brief.inputs[1:]
 
 
 def test_the_lane_cap_counts_the_workspaces_queued_work_turns(board):
-    """The cap reads live runs from the chat, never a record. Killing mutation: ``refusal`` drops its cap arm →
+    """The cap reads live runs from the chat, never a record. Killing mutation: ``start_refusal`` drops its cap arm →
     the fifth start is not refused, red."""
 
     writer, b = board(*(_row(f"RT-{n}", "persona:inst-1 on machine-a") for n in range(5)))
-    engine, executor = _engine(writer, b, cap_for=lambda ws: 4)
+    executor = FakeExecutor()
     rows = _rows(writer)
     for n in range(4):
-        assert engine.refusal(WS, "inst-1") is None
-        engine.start(WS, rows[f"RT-{n}"], writer, claim_request=f"c{n}")
-    assert engine.running(WS) == 4 and engine.refusal(WS, "inst-1") is Reason.CAP_REACHED
-    assert engine.refusal("ws_other", "inst-1") is None, "another workspace's lanes are its own"
+        assert engine.start_refusal(executor, WS, "inst-1") is None
+        engine.start_row_turn(executor, WS, rows[f"RT-{n}"], writer, persona="inst-1", claim_request=f"c{n}")
+    assert engine.start_refusal(executor, WS, "inst-1") is Reason.CAP_REACHED
+    assert engine.start_refusal(executor, "ws_other", "inst-1") is None, "another workspace's lanes are its own"
+    with pytest.raises(WorkRefused) as refused:
+        engine.start_row_turn(executor, WS, rows["RT-4"], writer, persona="inst-1", claim_request="c4")
+    assert refused.value.reason is Reason.CAP_REACHED and len(executor.started) == 4
     executor.settle(executor.started[0])
-    assert engine.refusal(WS, "inst-1") is None
+    assert engine.start_refusal(executor, WS, "inst-1") is None

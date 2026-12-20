@@ -17,6 +17,7 @@ Killing mutations (each recorded red in the commit body):
 
 from __future__ import annotations
 
+import functools
 import subprocess
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -26,7 +27,8 @@ import pytest
 
 from agent_runtime.work import Reason, WorkRefused, execute, schedule_store
 from agent_runtime.work.boards.work_store.board import workspace_boards
-from agent_runtime.work import WorkEngine
+from agent_runtime.work import fire_row
+from agent_runtime.work.boards.work_store import engine
 from agent_runtime.work import (
     Assignment, Brief, ExecutorKind, GoalMode, Run, RunStatus,
 )
@@ -96,10 +98,10 @@ def served(tmp_path: Path, workspace: str) -> SimpleNamespace:
     bind_here(workspace, hermes=clone)
     assert [b.slot for b in workspace_boards(workspace)] == ["hermes"]
     executor = _Executor()
-    engine = WorkEngine(executor=executor, **{**engine_hooks(), "workspaces": lambda: [workspace]})
+    door = functools.partial(fire_row, executor, **{**engine_hooks(), "workspaces": lambda: [workspace]})
     scheduler = ServeTickScheduler(executor=executor, machine=lambda: "machine-a", clock=lambda: AT,
-                                   start_task=engine.adopt_task, start_assignment=engine.adopt, **scheduler_hooks())
-    return SimpleNamespace(ws=workspace, seed=seed, executor=executor, engine=engine, scheduler=scheduler)
+                                   start_row=door, **scheduler_hooks())
+    return SimpleNamespace(ws=workspace, seed=seed, executor=executor, scheduler=scheduler)
 
 
 def _row(served: SimpleNamespace):
@@ -117,7 +119,7 @@ def test_a_scheduled_task_fire_claims_its_row_on_the_real_board_and_starts_the_r
     [started] = served.executor.started
     assert fire["request_id"] == f"{key}:20261018T120500Z"
     assert REQUEST_ID.match(started.request_id) and REQUEST_ID.match(f"{fire['request_id']}:claim")
-    assert _row(served).taken.who == served.engine.claimant("inst-1"), "the claim reached origin through the real writer"
+    assert _row(served).taken.who == engine.claimant("inst-1"), "the claim reached origin through the real writer"
     assert schedule_store.load_one(key).fires == 1 and schedule_store.last_result(key) is None
 
 
@@ -130,7 +132,7 @@ def test_a_repeating_assignment_fire_is_accepted_by_the_real_writer(served):
     [fire] = served.scheduler.tick(AT + timedelta(minutes=5))
     assert fire["refused"] is None, fire
     assert REQUEST_ID.match(served.executor.started[0].request_id)
-    assert _row(served).taken.who == served.engine.claimant("inst-1")
+    assert _row(served).taken.who == engine.claimant("inst-1")
 
 
 def _change_target(served, note, *, remove_original=False):

@@ -97,7 +97,7 @@ def _start_work_engine(monkeypatch, present) -> list[str]:
     """``start_serve_work_engine`` with presence answered from *present*; the steps it starts recorded."""
     from agent_runtime.install_roots import module_presence
     from agent_runtime.chat_tools import loop_tool_lifecycles
-    from agent_runtime.work import engine, persona_turn
+    from agent_runtime.work import persona_turn
     from agent_runtime.serve_process import queued_turns
 
     started: list[str] = []
@@ -106,10 +106,17 @@ def _start_work_engine(monkeypatch, present) -> list[str]:
     monkeypatch.setattr(loop_tool_lifecycles, "shipped", probe)
     monkeypatch.setattr(persona_turn, "PersonaTurnExecutor",
                         lambda **_: SimpleNamespace(wake_parked=lambda: None))
-    monkeypatch.setattr(engine, "WorkEngine", lambda **hooks: started.append("engine") or SimpleNamespace(hooks=hooks))
     monkeypatch.setattr(queued_turns, "_build_batch_dispatcher", lambda session: started.append("batch"))
-    for step in ("start_serve_scheduler", "start_realmless_fold_ticker"):
-        monkeypatch.setattr(queued_turns, step, lambda *a, _s=step, **k: started.append(_s))
+    def step(name):
+        def run(session=None, *a, **k):
+            # The row door is bound before the scheduler starts on it.
+            if name == "start_serve_scheduler" and getattr(session, "start_row", None) is not None:
+                started.append("engine")
+            started.append(name)
+        return run
+
+    for name in ("start_serve_scheduler", "start_realmless_fold_ticker"):
+        monkeypatch.setattr(queued_turns, name, step(name))
     session = SimpleNamespace(serve_request_home=None, drain_state=None, liveness_stop=None)
     queued_turns.start_serve_work_engine(session)
     return started

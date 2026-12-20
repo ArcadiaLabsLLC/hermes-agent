@@ -148,15 +148,22 @@ def test_runs_here_on_a_developer_install_is_presence():
 
 
 def _serve_start(monkeypatch) -> list[str]:
-    from agent_runtime.work import engine, persona_turn
+    from agent_runtime.work import persona_turn
     from agent_runtime.serve_process import queued_turns
 
     started: list[str] = []
     monkeypatch.setattr(persona_turn, "PersonaTurnExecutor", lambda **_: SimpleNamespace(wake_parked=lambda: None))
-    monkeypatch.setattr(engine, "WorkEngine", lambda **hooks: started.append("engine") or SimpleNamespace(hooks=hooks))
     monkeypatch.setattr(queued_turns, "_build_batch_dispatcher", lambda session: started.append("batch"))
-    for step in ("start_serve_scheduler", "start_realmless_fold_ticker"):
-        monkeypatch.setattr(queued_turns, step, lambda *a, _s=step, **k: started.append(_s))
+    def step(name):
+        def run(session=None, *a, **k):
+            # The row door is bound before the scheduler starts on it.
+            if name == "start_serve_scheduler" and getattr(session, "start_row", None) is not None:
+                started.append("engine")
+            started.append(name)
+        return run
+
+    for name in ("start_serve_scheduler", "start_realmless_fold_ticker"):
+        monkeypatch.setattr(queued_turns, name, step(name))
     from agent_runtime.messaging import serve_lane
 
     monkeypatch.setattr(serve_lane, "start_messaging_bridge", lambda session: started.append("messaging"))

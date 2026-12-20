@@ -8,6 +8,7 @@ from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.work import service
 from agent_runtime.work import Reason, WorkRefused
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
+from agent_runtime.work.boards.work_store import engine
 from tests.agent_runtime.test_work_service import call, rows_of, start, work
 
 
@@ -45,7 +46,7 @@ def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch
     later = start(work, "q2", title="Picked up later")["task"]["id"]
     start(work, "q3", title="Someone else's", assignee=f"persona:{bob.id}")
     claimed = call(work, "claim", request_id="c1", slot="brain", task_id=later, conversation=reference)["task"]
-    assert claimed["taken"]["who"] == work.engine.claimant(alice.id) and claimed["in_conversation"] is True
+    assert claimed["taken"]["who"] == engine.claimant(alice.id) and claimed["in_conversation"] is True
     rows = rows_of(call(work, "list", view="conversation", conversation=reference))
     assert sorted(row["id"] for row in rows) == sorted([started["id"], later])
     agent = call(work, "list", kind="agent", conversation=reference)  # no assignee: the chat's instance

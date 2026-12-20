@@ -147,12 +147,11 @@ def _custom_endpoint_resume():
 
 @case("work_engine_fire")
 def _work_engine_fire():
-    """A scheduled fire at the serve's Work engine, with its default board sync: the phone's profile hands it none."""
+    """A scheduled fire at the serve's row door, with its default board sync: the phone's profile hands it none."""
     from types import SimpleNamespace
 
     from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
-    from agent_runtime.work import RowRef, Reason, WorkEngine, WorkRefused, engine_hooks
-    from agent_runtime.work import Assignment, Brief
+    from agent_runtime.work import GoalMode, RowRef, Reason, WorkRefused, engine_hooks, fire_row
     from agent_runtime.workspaces import bind
     from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
@@ -161,9 +160,9 @@ def _work_engine_fire():
     declare(DEFAULT_WORKSPACE_ID, [{"name": "notes", "repo": {"clone_url": None, "local": True}}],
             issued_at=T0, machine="m")
     bind(DEFAULT_WORKSPACE_ID, "notes", str(project), issued_at=T0)
-    engine = WorkEngine(executor=SimpleNamespace(can_start=lambda _a: None), **engine_hooks())
     try:
-        engine.adopt(Assignment((RowRef("notes", "q.md", "RT-A"),), "inst-1", Brief(title="t", objective="o"), "r"), {})
+        fire_row(SimpleNamespace(can_start=lambda _a: None), RowRef("notes", "q.md", "RT-A"), "inst-1", "r",
+                 GoalMode.NONE, {}, **engine_hooks())
     except WorkRefused as refused:
         return refused.reason in (Reason.SLOT_UNBOUND, Reason.ROW_GONE)
     return False

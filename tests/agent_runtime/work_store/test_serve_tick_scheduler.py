@@ -11,6 +11,7 @@ Killing mutations (each recorded red in the B4 commit body):
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import os
 from datetime import UTC, datetime, timedelta
@@ -210,7 +211,10 @@ def test_start_batch_fire_without_a_bound_door_is_refused_and_advanced():
 def test_run_assignment_fire_queues_the_brief_naming_the_schedule():
     brief = Brief(title="nightly", objective="Run the nightly row.")
     action = RunAssignment(Assignment((RowRef("repo", "q.md", "RT-N"),), "inst-1", brief, "ws:repo:RT-N:x"))
-    scheduler, _ = _scheduler(start_assignment=lambda a, origin: scheduler._turns().start_from(a, origin))
+    def door(ref, persona, request_id, goal_mode, origin, **_):
+        return scheduler._turns().start_from(Assignment((ref,), persona, brief, request_id, goal_mode=goal_mode), origin)
+
+    scheduler, _ = _scheduler(start_row=door)
     scheduler.arm("nightly", Trigger.at_utc(T0), action)
     assert schedule_store.load_one("nightly").action == action  # the wire round-trips
     scheduler.tick(T0)
@@ -289,8 +293,8 @@ def test_the_serve_binds_start_batch_to_its_dispatcher_as_a_scheduled_start(monk
     assert started == [("ws-1", "BATCH-ABCDEF", True)]
 
 
-def test_run_assignment_fire_without_a_bound_engine_is_refused_and_advanced():
-    """A RunAssignment is the Work engine's (``WorkEngine.adopt``); with no engine bound it never queues an
+def test_run_assignment_fire_without_a_bound_row_door_is_refused_and_advanced():
+    """A RunAssignment is the row door's (``engine.fire_row``); with no door bound it never queues an
     orphan run whose settle nobody writes back (RT-SCHEDULE-RUN-ASSIGNMENT-CLAIM)."""
 
     action = RunAssignment(Assignment((RowRef("repo", "q.md", "RT-N"),), "inst-1", Brief(title="n", objective="n"),
@@ -301,16 +305,15 @@ def test_run_assignment_fire_without_a_bound_engine_is_refused_and_advanced():
     assert fire["refused"] == Reason.DOOR_UNBOUND.value and _scheduled_entries() == []
 
 
-def test_the_serve_binds_run_assignment_to_its_work_engine():
+def test_the_serve_binds_run_assignment_to_its_row_door():
     import threading
 
     from agent_runtime.serve_process.queued_turns import start_serve_scheduler
 
     stop = threading.Event()
     stop.set()
-    adopted = []
-    engine = SimpleNamespace(adopt=lambda a, origin: adopted.append((a, origin)) or SimpleNamespace(run_id="r/1"))
-    session = SimpleNamespace(work_executor=None, work_engine=engine, liveness_stop=stop, drain_state=None,
+    calls = []
+    session = SimpleNamespace(work_executor=None, start_row=_row_door(calls), liveness_stop=stop, drain_state=None,
                               serve_request_home=None)
     scheduler = start_serve_scheduler(session)
     scheduler._machine = lambda: "machine-a"
@@ -318,8 +321,10 @@ def test_the_serve_binds_run_assignment_to_its_work_engine():
                                       "ws:repo:RT-N:z"))
     scheduler.arm("adopted", Trigger.at_utc(T0), action)
     [receipt] = scheduler.tick(T0)
-    assert receipt["refused"] is None and receipt["run_id"] == "r/1"
-    assert adopted[0][0] == action.assignment and adopted[0][1][ORIGIN_KEY] == "adopted"
+    assert receipt["refused"] is None and receipt["run_id"] == "root/work-ws:repo:RT-N:z"
+    [(ref, persona, request_id, _goal, origin, _kw)] = calls
+    assert (ref, persona, request_id) == (action.assignment.rows[0], "inst-1", "ws:repo:RT-N:z")
+    assert origin[ORIGIN_KEY] == "adopted"
 
 
 @pytest.mark.parametrize(("raw", "cap"), [(None, 4), ("1", 1), ("0", 0), ("-2", 4), ("true", 4), ("'3'", 4)])
@@ -344,20 +349,44 @@ def test_max_parallel_is_the_root_config_knob_read_each_tick(raw, cap):
     assert scheduler._cap() == 2  # call time: the next tick reads the edit
 
 
+def test_a_scheduled_assignment_names_one_row_with_its_queue_note():
+    """Killing mutation: ``_fire_assignment`` drops its shape check → a two-row or note-less assignment reaches the
+    row door, red."""
+
+    calls = []
+    scheduler, _ = _scheduler(start_row=_row_door(calls))
+    brief = Brief(title="n", objective="n")
+    for key, rows in (("none", ()), ("two", (RowRef("repo", "q.md", "RT-A"), RowRef("repo", "q.md", "RT-B"))),
+                      ("bare", (RowRef("repo", "", "RT-A"),))):
+        scheduler.arm(key, Trigger.at_utc(T0), RunAssignment(Assignment(rows, "inst-1", brief, f"ws:{key}")))
+    fires = scheduler.tick(T0)
+    assert [f["refused"] for f in fires] == [Reason.SCHEDULE_INVALID.value] * 3 and calls == []
+
+
+def test_a_run_task_the_bind_left_without_a_note_is_refused_at_its_fire():
+    """Killing mutation: ``_fire_task`` drops its note check → the fire reaches the row door note-less, red."""
+
+    calls = []
+    scheduler, _ = _scheduler(start_row=_row_door(calls), bind_task=lambda action: dataclasses.replace(action, note=None))
+    scheduler.arm("unbound", Trigger.every(5), RunTask("ws-1", "repo", "RT-N", "inst-1"))
+    [fire] = scheduler.tick(T0 + timedelta(minutes=5))
+    assert fire["refused"] == Reason.SCHEDULE_INVALID.value and calls == []
+
+
 def test_each_fire_of_a_repeating_assignment_runs_under_its_own_request_id():
     """RT-SCHEDULE-REPEAT-REQUEST-ID: a repeating ``RunAssignment`` fires as ``<armed id>:<fire stamp>``, so a
     second fire after a release claims and writes back under its own id; a one-shot keeps the armed id.
     Killing mutation: ``_fire`` hands the fire ``record.action`` (the armed id) → both fires share one id, red."""
 
     adopted = []
-    scheduler, _ = _scheduler(start_assignment=lambda a, origin: adopted.append(a) or SimpleNamespace(run_id="r"))
+    scheduler, _ = _scheduler(start_row=_row_door(adopted))
     armed = Assignment((RowRef("repo", "q.md", "RT-N"),), "inst-1", Brief(title="n", objective="n"), "ws:repo:RT-N:r")
     scheduler.arm("repeat", Trigger.every(5), RunAssignment(armed))
     scheduler.tick(T0 + timedelta(minutes=5))
     scheduler.tick(T0 + timedelta(minutes=10))
-    first, second = (a.request_id for a in adopted)
+    first, second = (call[2] for call in adopted)
     assert first == "ws:repo:RT-N:r:20261018T120500Z" and second == "ws:repo:RT-N:r:20261018T121000Z"
-    assert adopted[0].rows == armed.rows and schedule_store.load_one("repeat").action.assignment == armed
+    assert (adopted[0][0],) == armed.rows and schedule_store.load_one("repeat").action.assignment == armed
 
 
 # ── RT-SCHEDULE-RUN-TASK-REPEATS ──
@@ -365,50 +394,53 @@ def test_each_fire_of_a_repeating_assignment_runs_under_its_own_request_id():
 TASK = RunTask("ws-1", "repo", "RT-N", "inst-1", GoalMode.UNTIL_DONE, note="queue.md")
 
 
-def _task_door(calls, refuse=None):
-    def start(action, request_id, origin, *, repeats):
-        calls.append((action, request_id, dict(origin), repeats))
+def _row_door(calls, refuse=None):
+    """A ``start_row`` stand-in: records ``(ref, persona, request_id, goal_mode, origin, kwargs)``."""
+
+    def start(ref, persona, request_id, goal_mode, origin, **kw):
+        calls.append((ref, persona, request_id, goal_mode, dict(origin), kw))
         if refuse is not None:
             raise refuse
         return SimpleNamespace(run_id=f"root/work-{request_id}")
     return start
 
 
-def test_each_fire_of_a_run_task_asks_the_engine_under_key_at_fire_stamp():
+def test_each_fire_of_a_run_task_asks_the_row_door_under_key_at_fire_stamp():
     """Killing mutation: ``_fire_task`` passes ``repeats=False`` → the ``every`` rows' flag is False, red."""
 
     calls = []
-    scheduler, _ = _scheduler(start_task=_task_door(calls))
+    scheduler, _ = _scheduler(start_row=_row_door(calls))
     scheduler.arm("nightly", Trigger.every(5), TASK)
     [first] = scheduler.tick(T0 + timedelta(minutes=5))
     scheduler.tick(T0 + timedelta(minutes=10))
-    assert [c[1] for c in calls] == ["nightly:20261018T120500Z", "nightly:20261018T121000Z"]
-    assert all(c[0] == TASK and c[3] is True and c[2][ORIGIN_KEY] == "nightly" for c in calls)
+    assert [c[2] for c in calls] == ["nightly:20261018T120500Z", "nightly:20261018T121000Z"]
+    assert all((c[0], c[1], c[3]) == (RowRef("repo", "queue.md", "RT-N"), "inst-1", GoalMode.UNTIL_DONE)
+               and c[5] == {"workspace_id": "ws-1", "repeats": True} and c[4][ORIGIN_KEY] == "nightly" for c in calls)
     assert first["refused"] is None and first["run_id"] == "root/work-nightly:20261018T120500Z"
     assert schedule_store.load_one("nightly").action == TASK, "the record still carries the action as armed"
     once = []
-    scheduler, _ = _scheduler(start_task=_task_door(once))
+    scheduler, _ = _scheduler(start_row=_row_door(once))
     scheduler.arm("once", Trigger.at_utc(T0), TASK)
     scheduler.tick(T0)
-    assert once[0][3] is False, "a one-shot's run archives its task like any other"
+    assert once[0][5]["repeats"] is False, "a one-shot's run archives its task like any other"
 
 
 def test_a_run_task_fire_that_finds_the_row_gone_removes_the_schedule():
     """Killing mutation: drop the ``row_gone`` arm of ``_fire`` → the schedule stays and refuses for ever, red."""
 
-    scheduler, _ = _scheduler(start_task=_task_door([], WorkRefused(Reason.ROW_GONE, "repo/RT-N")))
+    scheduler, _ = _scheduler(start_row=_row_door([], WorkRefused(Reason.ROW_GONE, "repo/RT-N")))
     scheduler.arm("gone", Trigger.every(5), TASK)
     [receipt] = scheduler.tick(T0 + timedelta(minutes=5))
     assert receipt["kind"] == "schedule.abandoned" and receipt["reason"] == "row_gone"
     assert schedule_store.load_one("gone") is None
-    busy, _ = _scheduler(start_task=_task_door([], WorkRefused(Reason.ALREADY_TAKEN, "lane-x")))
+    busy, _ = _scheduler(start_row=_row_door([], WorkRefused(Reason.ALREADY_TAKEN, "lane-x")))
     busy.arm("busy", Trigger.every(5), TASK)
     [fire] = busy.tick(T0 + timedelta(minutes=5))
     assert fire["kind"] == "schedule.fire" and fire["refused"] == "already_taken"
     assert schedule_store.load_one("busy") is not None, "any other refusal keeps the schedule for its next fire"
 
 
-def test_a_run_task_fire_without_a_bound_engine_is_refused():
+def test_a_run_task_fire_without_a_bound_row_door_is_refused():
     scheduler, _ = _scheduler()
     scheduler.arm("unbound", Trigger.every(5), TASK)
     [fire] = scheduler.tick(T0 + timedelta(minutes=5))
@@ -425,7 +457,7 @@ def test_arm_with_replace_overwrites_the_record_under_the_key():
     assert schedule_store.load_one("a").action == TASK
 
 
-def test_the_serve_binds_run_task_to_its_work_engine():
+def test_the_serve_binds_run_task_to_its_row_door():
     import threading
 
     from agent_runtime.serve_process.queued_turns import start_serve_scheduler
@@ -433,14 +465,13 @@ def test_the_serve_binds_run_task_to_its_work_engine():
     stop = threading.Event()
     stop.set()
     calls = []
-    engine = SimpleNamespace(adopt=None, adopt_task=_task_door(calls))
-    session = SimpleNamespace(work_executor=None, work_engine=engine, liveness_stop=stop, drain_state=None,
+    session = SimpleNamespace(work_executor=None, start_row=_row_door(calls), liveness_stop=stop, drain_state=None,
                               serve_request_home=None)
     scheduler = start_serve_scheduler(session)
     scheduler._machine = lambda: "machine-a"
     scheduler.arm("bound", Trigger.at_utc(T0), TASK)
     [receipt] = scheduler.tick(T0)
-    assert receipt["refused"] is None and calls[0][0] == TASK
+    assert receipt["refused"] is None and calls[0][0] == RowRef("repo", "queue.md", "RT-N")
 
 
 # ── RT-SCHEDULE-PAUSE-END-AND-LAST-RESULT ──
@@ -467,13 +498,13 @@ def test_a_schedule_ends_after_its_number_of_started_fires_and_a_refused_fire_co
 
     calls, refusal = [], [WorkRefused(Reason.ALREADY_TAKEN, "lane-x")]
 
-    def door(action, request_id, origin, *, repeats):
+    def door(ref, persona, request_id, goal_mode, origin, **_):
         calls.append(request_id)
         if refusal:
             raise refusal.pop()
         return SimpleNamespace(run_id=f"root/work-{request_id}")
 
-    scheduler, _ = _scheduler(start_task=door)
+    scheduler, _ = _scheduler(start_row=door)
     scheduler.arm("twice", Trigger.every(5), TASK, ends=(2, None))
     [refused] = scheduler.tick(T0 + timedelta(minutes=5))
     assert refused["refused"] == "already_taken" and schedule_store.load_one("twice").fires == 0
@@ -504,7 +535,7 @@ def test_a_fire_while_the_last_run_is_still_going_is_skipped_not_counted():
     """Killing mutation: ``_fire`` ignores ``skip_while_running`` → the fire reads ``refused``, red."""
 
     live = WorkRefused(Reason.ALREADY_TAKEN, "run nightly@x", data={"live_run": "nightly@x"})
-    scheduler, _ = _scheduler(start_task=_task_door([], live))
+    scheduler, _ = _scheduler(start_row=_row_door([], live))
     scheduler.arm("skip", Trigger.every(5), TASK)
     [receipt] = scheduler.tick(T0 + timedelta(minutes=5))
     record = schedule_store.load_one("skip")
@@ -519,7 +550,7 @@ def test_a_fire_while_the_last_run_is_still_going_is_skipped_not_counted():
 
 
 def test_an_edit_keeps_the_count_and_a_fresh_arm_starts_clean():
-    scheduler, _ = _scheduler(start_task=_task_door([]))
+    scheduler, _ = _scheduler(start_row=_row_door([]))
     scheduler.arm("e", Trigger.every(5), TASK)
     scheduler.tick(T0 + timedelta(minutes=5))
     schedule_store.write_result("e", "done", at=T0, detail="ran", run_id="r/1")

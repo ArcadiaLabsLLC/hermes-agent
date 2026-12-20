@@ -20,7 +20,8 @@ from agent_runtime.work import service
 from agent_runtime.work import Reason, WorkRefused, WorkScope
 from agent_runtime.work import WORK_ID
 from tests.agent_runtime.persona_instance_mint import mint_instance, mint_placed_instance
-from tests.agent_runtime.work_engine_support import test_engine
+from agent_runtime.work.boards.work_store import engine
+from tests.agent_runtime.work_engine_support import QueueingExecutor
 
 
 @pytest.fixture
@@ -34,12 +35,12 @@ def work():
     owner = next(row for row in caps["owners"] if row["workspace_id"] == ws)
     scope = {"install_id": caps["install_id"], "owner": owner["owner"], "client_scope": "a" * 64}
     service.work_request("create_brain", {**scope, "request_id": "setup"}, minted("runtime.work.create_brain", caller=STDIO_OWNER))
-    return SimpleNamespace(ws=ws, caps=caps, scope=scope, engine=test_engine())
+    return SimpleNamespace(ws=ws, caps=caps, scope=scope, executor=QueueingExecutor())
 
 
 def call(work, operation, caller=STDIO_OWNER, **params):
     return service.work_request(operation, {**work.scope, **params}, minted(f"runtime.work.{operation}", caller=caller),
-                                engine=work.engine)
+                                executor=work.executor)
 
 
 def rows_of(listing):
@@ -326,8 +327,8 @@ def test_refusals_are_typed_and_leak_nothing(work):
     alice = mint_instance("alice")
     call(work, "claim", request_id="c2", who=f"persona:{alice.id}", **where)
     reply = rpc._work_reply("r", "claim", {**work.scope, "request_id": "c3", "who": f"persona:{alice.id}", **where},
-                            minted("runtime.work.claim", caller=STDIO_OWNER), engine=work.engine)
-    assert reply["error"]["data"] == {"reason": "already_taken", "detail": work.engine.claimant(alice.id)}
+                            minted("runtime.work.claim", caller=STDIO_OWNER), executor=work.executor)
+    assert reply["error"]["data"] == {"reason": "already_taken", "detail": engine.claimant(alice.id)}
     with pytest.raises(WorkRefused) as titled:
         start(work, "q9", title="has `code`")
     assert titled.value.reason is Reason.INVALID
@@ -605,7 +606,7 @@ def test_a_claim_starts_its_turn_with_the_goal_mode_it_asked_for_and_refuses_an_
     assert call(work, "list")["boards"][0]["queues"][0]["rows"][0]["status"] == "READY", "refused before any write"
     claimed = call(work, "claim", request_id="c1", who=who, goal_mode="until_done", **where)
     assert claimed["goal_mode"] == "until_done" and claimed["task"]["status"] == "TAKEN"
-    [started] = work.engine.executor.started
+    [started] = work.executor.started
     assert started.goal_mode.value == "until_done" and started.persona_instance_id == alice.id
 
 
@@ -618,18 +619,18 @@ def test_a_claim_starts_exactly_one_turn_and_a_refused_start_leaves_the_row_unto
     alice = mint_instance("alice")
     task = start(work)["task"]
     where = {"slot": task["slot"], "task_id": task["id"]}
-    work.engine.executor.refuse = Reason.PERSONA_UNAVAILABLE
+    work.executor.refuse = Reason.PERSONA_UNAVAILABLE
     with pytest.raises(WorkRefused) as refused:
         call(work, "claim", request_id="c1", who=f"persona:{alice.id}", **where)
     assert refused.value.reason is Reason.PERSONA_UNAVAILABLE
     row = call(work, "inspect", **where)["task"]
-    assert row["status"] == "READY" and row["taken"] is None and work.engine.executor.started == []
-    work.engine.executor.refuse = None
+    assert row["status"] == "READY" and row["taken"] is None and work.executor.started == []
+    work.executor.refuse = None
     claimed = call(work, "claim", request_id="c2", who=f"persona:{alice.id}", **where)["task"]
     assert claimed["taken"]["persona_instance_id"] == alice.id and claimed["taken"]["who"].endswith(
-        " on " + work.engine.claimant(alice.id).split(" on ")[1])
+        " on " + engine.claimant(alice.id).split(" on ")[1])
     call(work, "claim", request_id="c2", who=f"persona:{alice.id}", **where)  # a replayed claim
-    assert len(work.engine.executor.started) == 2 and len(live_runs()) == 1, "the replay converges on the one turn"
+    assert len(work.executor.started) == 2 and len(live_runs()) == 1, "the replay converges on the one turn"
 
 
 def test_a_claim_with_no_serve_engine_is_refused_before_it_is_written(work):
@@ -698,7 +699,7 @@ def test_domain_notes_claim_and_close_on_one_board(work):
         key = domain.upper() + "-SLICE"
         where = {"slot": "brain", "task_id": key}
         claimed = call(work, "claim", request_id=f"claim-{domain}", who=who, **where)
-        assert claimed["task"]["status"] == "TAKEN" and claimed["task"]["taken"]["who"] == work.engine.claimant(who[len("persona:"):])
+        assert claimed["task"]["status"] == "TAKEN" and claimed["task"]["taken"]["who"] == engine.claimant(who[len("persona:"):])
         if index == 0:
             assert listed()["BETA-SLICE"]["status"] == "READY"
         done = call(work, "close", request_id=f"close-{domain}", line=claimed["task"]["raw"], words=domain, **where)
