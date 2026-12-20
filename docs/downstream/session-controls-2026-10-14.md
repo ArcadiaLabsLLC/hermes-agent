@@ -47,8 +47,8 @@ added to the helper's own. Both ride the fork's read projection
 `approval_surface_policy.scoped_approval_policy`), so no upstream file changed. The hard
 floors (hardline, `sudo -S` piping, both deny lists) hold under every mode, an Off lead's
 helper included. A chat this install does not hold (a cross-install turn names none) leaves
-the helper's own policy. The supervisor (`native.run_turn`) and the turn's own hard wall
-(`OperatorTurn.wall_timer_fired`) add the person-wait back
+the helper's own policy. The turn's own hard wall
+(`OperatorTurn.wall_timer_fired`) adds the person-wait back
 (`dispatched_person_wait_seconds`), so a wait never ends as `budget_exceeded`. A Stop
 still ends the wait, fail-closed. Pinned by
 `tests/agent_runtime/test_dispatched_helper_approvals.py`.

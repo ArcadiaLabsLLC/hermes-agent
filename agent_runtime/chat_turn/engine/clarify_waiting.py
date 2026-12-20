@@ -34,8 +34,8 @@ __all__ = [
 _STORE_UNAVAILABLE = "clarify_store_unavailable"
 
 #: Turn ids the runtime mints for what it delivers into a chat by itself:
-#: ``dispatch_store.delivery_client_message_id`` and the background-completion
-#: drain (``dispatch_delivery/completions.py``).
+#: ``agent_chat_dispatch.local.delivery_client_message_id`` and the background-completion
+#: forge.
 _RUNTIME_DELIVERED = ("dispatch-delivery-", "bg-completion-")
 
 

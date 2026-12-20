@@ -108,12 +108,12 @@ def test_a_copy_the_root_also_sets_says_delete_it(monkeypatch):
         root="""
         agent_runtime:
           mission_chat:
-            dispatch_max_concurrent: 2
+            dispatch_max_seconds: 600
         """,
         profile="""
         agent_runtime:
           mission_chat:
-            dispatch_max_concurrent: 9
+            dispatch_max_seconds: 900
         """,
     )
 
@@ -211,6 +211,6 @@ def test_every_root_knob_name_is_on_the_root_only_list():
         and getattr(node.func, "id", None) == "_root_knob"
         and isinstance(node.args[1], ast.Constant)
     }
-    assert len(names) == 6, sorted(names)
+    assert len(names) == 5, sorted(names)
     listed = {path[1] for path, _reader in ROOT_ONLY_CONFIG_KEYS if path[0] == "mission_chat" and len(path) == 2}
     assert names <= listed, sorted(names - listed)

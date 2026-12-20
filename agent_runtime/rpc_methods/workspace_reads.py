@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_READ
-from agent_runtime.serve import ERR_HANDLER_FAILED, RpcContext, defer_read, err, ok
+from agent_runtime.serve import RpcContext, defer_read
 from agent_runtime.serve import method
 from agent_runtime.rpc_methods.account_fence import InstancePlaces, access_check, refusal
 from agent_runtime.rpc_methods.read_frames import (
@@ -25,7 +25,6 @@ from agent_runtime.rpc_methods.read_frames import (
 __layer__ = "lanes"
 
 __all__ = [
-    "_runtime_operator_channel_deliveries_subscribe",
     "_runtime_operator_channel_get",
     "_runtime_operator_channel_list",
     "_runtime_persona_instance_steering",
@@ -202,57 +201,7 @@ def _runtime_operator_channel_get(rid: Any, params: dict, context: RpcContext | 
     return detail_read(rid, context, method_name, "channel", "channel_id", channel_id, read)
 
 
-@method("runtime.operator.channel.deliveries.subscribe", tier=TIER_READ)
-def _runtime_operator_channel_deliveries_subscribe(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Watch every operator channel's dispatch deliveries: ``{subscribed}``, then
-    ``runtime.operator.channel.deliveries.changed {session_id, persona_instance_id, dispatch_id}`` each time a
-    delivery turn is forged into a chat (``dispatch_delivery.forge``); re-read ``runtime.operator.channel.get``.
-    ``watch: false`` stops it; a caller with no push channel is refused (``no_push_channel``)."""
-
-    from agent_runtime.running_work import DISPATCH_DELIVERY_SUBSCRIPTIONS, DISPATCH_DELIVERY_WATCH_KEY
-
-    method_name = "runtime.operator.channel.deliveries.subscribe"
-    refused = params_refused(rid, method_name, params)
-    if refused is not None:
-        return refused
-    watching = params.get("watch", True)
-    if type(watching) is not bool:
-        return bad_param(rid, "watch")
-    key = context.connection_key if context is not None else None
-    if not watching:
-        DISPATCH_DELIVERY_SUBSCRIPTIONS.unwatch(key, DISPATCH_DELIVERY_WATCH_KEY)
-        return ok(rid, {"subscribed": False})
-    emit = None if context is None or context.emit is None else _delivery_emit(params, context)
-    if emit is None or not DISPATCH_DELIVERY_SUBSCRIPTIONS.register(key, emit, DISPATCH_DELIVERY_WATCH_KEY):
-        return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
-                   "runtime.operator.channel.get instead.", {"reason": "no_push_channel"})
-    return ok(rid, {"subscribed": True})
-
-
 def _chat_reader(check) -> str | None:
     """The account whose chats a channel read carries (``None``: the operator's, every chat)."""
 
     return None if check.reader.unbounded else check.reader.scope
-
-
-def _delivery_emit(params: dict, context: RpcContext):
-    """The connection's sink, rechecking at delivery that its reader may read the delivered agent and, under the
-    chats' one owner rule, the chat it was delivered into."""
-
-    def emit(frame: dict) -> None:
-        from agent_runtime.chats import readable_chat_ids
-        from agent_runtime.workspaces import Access
-
-        check, delivered = access_check(params, context), frame["params"]
-        if check.reader.unbounded:
-            context.emit(frame)
-            return
-        # MUTATION: send every delivery and test_read_accounts' stranger hears another account's delivery.
-        if InstancePlaces(check).answer(delivered.get("persona_instance_id")) is not Access.ALLOWED:
-            return
-        # MUTATION: drop this arm and test_operator_channel_owner's other account hears a delivery into a chat not its own.
-        if delivered.get("session_id") in readable_chat_ids([delivered.get("session_id")], client_scope=check.reader.scope):
-            context.emit(frame)
-
-    return emit
-

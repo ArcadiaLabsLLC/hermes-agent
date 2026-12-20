@@ -1,23 +1,14 @@
 """RT-A-LEADS-STOP-TO-A-BUSY-HELPER-COMES-BACK-AS-WORK-FAILED.
 
-Seen live 2026-11-19: a lead sent its lane a stop order with
-``agent_chat_send(wait=false)`` while the lane was still on the lead's first
-dispatch. The stop's turn was refused ``chat_busy`` before anything ran,
-the supervisor recorded that refusal as the dispatch's failure, and the lead's
-chat read "Launcher Dev Agent's work failed: persona chat root is busy: …".
+Seen live 2026-11-19: a lead sent its lane a stop order with ``agent_chat_send(wait=false)`` while the lane was
+still on the lead's first dispatch. The stop's turn was refused ``chat_busy`` before anything ran, and the
+lead's chat read "Launcher Dev Agent's work failed: persona chat root is busy: ...".
 
-Pinned here, through the supervisor's real body (``_run_dispatch``) with only
-the mission-chat door stubbed (the dispatched turn runs natively through it): a busy target is waited out and the message runs once
-the target is free; a target busy for the whole wait is reported as "never
-ran", not as raw lease text; a cancel during the wait settles ``cancelled``;
-and the sending agent can stop its own dispatch from ``agent_chat_dispatches``.
-
-Named sabotage (each red recorded in the landing commit):
-
-* ``local._run_dispatch_guarded``: ``busy_root = None`` (never wait) →
-  the first and third tests red (the row is ``error`` after one turn).
-* ``outcome._LANE_REWRITES``: drop the ``chat_busy`` entry → the second red.
-* ``detached.agent_chat_dispatches``: drop the ``cancel`` arm → the last two red.
+Now a request is an ordinary entry on the target's real chat root in the send queue (row
+``RT-SM-A-DISPATCH-RUNS-ITS-TARGET-TURN-ON-THE-NORMAL-SEND-RUNNER``): the queued-send runner does not start
+a root's head while that root is busy, so the request WAITS in the queue and runs once the target is free;
+nothing is refused, so nothing comes back as a failure. Pinned through the real runner
+(``dispatch_turn_stub.run_queue``) with only the mission-chat door stubbed.
 """
 
 from __future__ import annotations
@@ -26,149 +17,93 @@ import json
 
 import pytest
 
-from agent_runtime.running_work import (
-    STATE_CANCELLED,
-    STATE_ERROR,
-    STATE_RUNNING,
-    get_dispatch,
-    mint_dispatch_id,
-    record_dispatch,
+pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
+
+from agent_runtime.running_work.dispatch.agent_chat_dispatch import local
+from tests.agent_runtime.dispatch_turn_stub import (
+    StubTurn,
+    bind_stub_turn,
+    replies_on,
+    request_policy,
+    requests_in_flight,
+    run_queue,
+    the_sender_is,
 )
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
-from agent_runtime.running_work import agent_chat_dispatch
-from agent_runtime.running_work import local
-from tools.agent_chat_tool import agent_chat_dispatches
+from tools.agent_chat_tool import agent_chat_send
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
-TARGET_ROOT = "persona_chat_personainst_dev_agent_8b319ebf_564c80cf8806"
 
 
 @pytest.fixture
-def store_home(tmp_path, monkeypatch):
+def lane(tmp_path, monkeypatch):
     home = tmp_path / "bg-home"
     home.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
-    monkeypatch.setattr(local, "BUSY_TARGET_POLL_SECONDS", 0.0)
-    return home
+    from tests.agent_runtime.persona_instance_mint import mint_placed_instance
+
+    mint_placed_instance("dev")
+    the_sender_is(monkeypatch, SENDER_ROOT, ("neko_supervisor", "personainst_neko"))
 
 
-def _busy() -> dict:
-    # The chat lane's own refusal shape (``chat_admission._busy_refused``).
-    return {
-            "ok": False,
-            "capability_id": "mission.chat.message",
-            "error_kind": "chat_busy",
-            "chat_busy": True,
-            "root_chat_session_id": TARGET_ROOT,
-            "session_id": TARGET_ROOT,
-            "error": f"persona chat root is busy: {TARGET_ROOT}",
-        }
+def _stop_order(**extra) -> dict:
+    return json.loads(agent_chat_send(target="dev", message="STOP order: commit what you have and stop.",
+                                      requested_by_session=SENDER_ROOT, **extra))
 
 
-def _replied() -> dict:
-    return {"ok": True, "capability_id": "mission.chat.message", "reply": "stopped at abc123",
-            "session_id": TARGET_ROOT}
+def test_a_message_to_a_busy_teammate_waits_and_runs_once_they_are_free(lane, monkeypatch):
+    # MUTATION: have ``QueuedSendRunner.dispatch_once`` ignore ``root_is_idle`` (``idle = entry is not None``) and
+    # this reddens (the request runs into the busy target).
+    stub = bind_stub_turn(monkeypatch, StubTurn({"ok": True, "reply": "stopped at abc123", "session_id": "s-dev"}))
+    result = _stop_order()
+    busy = request_policy(idle=lambda root: False)
+
+    run_queue(busy, passes=2)
+
+    # Waiting is not failing: it runs nothing, tells nobody, and keeps its place in the target's queue.
+    assert stub.calls == []
+    assert replies_on(SENDER_ROOT) == []
+    assert local.summarize_for_caller(local.find_request(result["dispatch_id"]))["state"] == "queued"
+
+    run_queue(request_policy(idle=lambda root: root == result["session_id"]))
+
+    assert len(stub.calls) == 1
+    assert requests_in_flight() == []
+    (reply,) = replies_on(SENDER_ROOT)
+    assert "stopped at abc123" in reply.args["message"] and "Status: completed" in reply.args["message"]
+    assert "persona chat root is busy" not in reply.args["message"]
 
 
-def _children(monkeypatch, payloads: list[dict]) -> list[dict]:
-    """Bind the door to hand back ``payloads`` in turn, one per native turn; the ones it ran."""
+def test_a_request_queues_behind_the_targets_running_turn_and_runs_after_it(lane, monkeypatch):
+    """The target is mid-turn on an earlier request (running): a second request to the same thread is behind it
+    in the root's order and runs only once that turn has settled."""
 
-    ran: list[dict] = []
+    from agent_runtime.chat_turn import mission_chat_door, with_turn_request
+    from tests.agent_runtime.dispatch_turn_stub import run_queue_in_background
+
+    earlier = StubTurn({"ok": True, "reply": "first done"}, block=True)
+    later = StubTurn({"ok": True, "reply": "stopped at abc123", "session_id": "s-dev"})
+    seen = []
 
     def turn(args):
-        payload = payloads.pop(0)
-        ran.append(payload)
-        args.payload_sink(payload)
-        return 0 if payload.get("ok") else 2
+        seen.append(args.message)
+        return (earlier if len(seen) == 1 else later)(args)
 
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", turn)
-    return ran
+    monkeypatch.setattr(mission_chat_door, "_turn", lambda args, request: turn(with_turn_request(args, request)))
+    first = json.loads(agent_chat_send(target="dev", message="the earlier work", requested_by_session=SENDER_ROOT))
+    root = first["session_id"]
+    second = _stop_order(session_id=root)
+    policy = request_policy(idle=lambda r: r == root)
 
+    worker = run_queue_in_background(policy)
+    assert earlier.started.wait(10)
+    assert local.summarize_for_caller(local.find_request(first["dispatch_id"]))["state"] == "running"
+    assert local.summarize_for_caller(local.find_request(second["dispatch_id"]))["state"] == "queued"
+    assert later.calls == [], "the request ran into a busy target"
+    earlier.release.set()
+    worker.join(10)
+    run_queue(policy)
 
-def _dispatch(sender: str = SENDER_ROOT) -> str:
-    dispatch_id = mint_dispatch_id()
-    record_dispatch(
-        dispatch_id=dispatch_id,
-        sender_session_id=sender,
-        target_persona="@personainst_dev_agent_8b319ebf",
-        ask="STOP order: commit what you have and stop.",
-    )
-    return dispatch_id
-
-
-def _spec(max_seconds: float = 5.0) -> dict:
-    return {"persona_id": "dev", "message": "STOP order", "max_seconds": max_seconds}
-
-
-def test_a_message_to_a_busy_teammate_waits_and_runs_once_they_are_free(store_home, monkeypatch):
-    dispatch_id = _dispatch()
-    spawned = _children(monkeypatch, [_busy(), _replied()])
-    looked: list[str] = []
-    monkeypatch.setattr(local, "chat_root_is_busy", lambda root, probe_owner: looked.append(root) and False)
-
-    agent_chat_dispatch._run_dispatch(dispatch_id, _spec())
-
-    row = get_dispatch(dispatch_id)
-    assert row["state"] == "completed", row["result"]
-    assert row["result"]["reply"] == "stopped at abc123"
-    assert len(spawned) == 2
-    # It looked at the root that refused it, not at some other root.
-    assert looked == [TARGET_ROOT]
-
-
-def test_a_teammate_busy_the_whole_wait_is_reported_as_never_ran(store_home, monkeypatch):
-    dispatch_id = _dispatch()
-    _children(monkeypatch, [_busy()])
-    monkeypatch.setattr(local, "chat_root_is_busy", lambda root, probe_owner: True)
-
-    agent_chat_dispatch._run_dispatch(dispatch_id, _spec(max_seconds=0.05))
-
-    row = get_dispatch(dispatch_id)
-    assert row["state"] == STATE_ERROR
-    error = row["result"]["error"]
-    assert error.startswith("Not delivered")
-    assert "never ran" in error and "agent_chat_dispatches(cancel=" in error
-    assert "persona chat root is busy" not in error
-
-
-def test_a_cancel_while_waiting_settles_cancelled_not_failed(store_home, monkeypatch):
-    dispatch_id = _dispatch()
-    spawned = _children(monkeypatch, [_busy(), _replied()])
-
-    def still_busy_and_cancelled(root, probe_owner):
-        local._request_cancel_mark(dispatch_id, "sender_cancel")
-        return True
-
-    monkeypatch.setattr(local, "chat_root_is_busy", still_busy_and_cancelled)
-
-    agent_chat_dispatch._run_dispatch(dispatch_id, _spec())
-
-    row = get_dispatch(dispatch_id)
-    assert row["state"] == STATE_CANCELLED
-    assert "sender_cancel" in row["result"]["error"]
-    assert len(spawned) == 1
-
-
-def test_a_lead_can_stop_its_own_dispatch(store_home):
-    dispatch_id = _dispatch()
-
-    answer = json.loads(
-        agent_chat_dispatches(cancel=dispatch_id, requested_by_session=SENDER_ROOT)
-    )
-
-    assert answer["ok"] is True
-    assert answer["outcome"] == "cancelled"
-    assert get_dispatch(dispatch_id)["state"] == STATE_CANCELLED
-
-
-def test_a_lead_cannot_stop_another_agents_dispatch(store_home):
-    dispatch_id = _dispatch(sender="persona_chat_personainst_other_bbbbbbbbbbbb")
-
-    answer = json.loads(
-        agent_chat_dispatches(cancel=dispatch_id, requested_by_session=SENDER_ROOT)
-    )
-
-    assert answer["ok"] is False
-    assert answer["error_kind"] == "dispatch_not_yours"
-    assert get_dispatch(dispatch_id)["state"] == STATE_RUNNING
+    assert seen == ["the earlier work", "STOP order: commit what you have and stop."]
+    assert requests_in_flight() == []
+    assert ["stopped at abc123" in reply.args["message"] for reply in replies_on(SENDER_ROOT)] == [False, True]

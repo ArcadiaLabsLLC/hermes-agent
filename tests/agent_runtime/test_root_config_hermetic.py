@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.store import harness_root_config_path, load_root_runtime_config
-from agent_runtime.store import mission_chat_dispatch_max_concurrent
+from agent_runtime.store import mission_chat_dispatch_max_seconds
 from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import get_hermes_head_home
 
@@ -78,7 +78,7 @@ def test_root_gated_reader_answers_from_the_shipped_default_not_a_live_file():
     from agent_runtime.store import MissionChatConfig
 
     assert not harness_root_config_path().exists()
-    assert mission_chat_dispatch_max_concurrent() == MissionChatConfig().dispatch_max_concurrent
+    assert mission_chat_dispatch_max_seconds() == MissionChatConfig().dispatch_max_seconds
 
 
 def test_live_operator_root_is_not_what_the_suite_reads():
@@ -223,12 +223,12 @@ def test_root_loader_is_reachable_and_reads_the_sandbox(tmp_path):
     path = harness_root_config_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
-        "agent_runtime:\n  mission_chat:\n    dispatch_max_concurrent: 7\n", encoding="utf-8"
+        "agent_runtime:\n  mission_chat:\n    dispatch_max_seconds: 700\n", encoding="utf-8"
     )
 
     cfg = load_root_runtime_config()
-    assert cfg.mission_chat.dispatch_max_concurrent == 7
-    assert mission_chat_dispatch_max_concurrent() == 7, (
+    assert cfg.mission_chat.dispatch_max_seconds == 700.0
+    assert mission_chat_dispatch_max_seconds() == 700.0, (
         "the sandbox root config was written and ignored — the reader resolves "
         "one path and loads another"
     )
@@ -265,17 +265,17 @@ def test_root_reader_is_immune_to_the_active_profile_redirect(tmp_path, monkeypa
     )
 
     (root / "config.yaml").write_text(
-        "agent_runtime:\n  mission_chat:\n    dispatch_max_concurrent: 7\n", encoding="utf-8"
+        "agent_runtime:\n  mission_chat:\n    dispatch_max_seconds: 700\n", encoding="utf-8"
     )
     (profile / "config.yaml").write_text(
-        "agent_runtime:\n  mission_chat:\n    dispatch_max_concurrent: 9\n", encoding="utf-8"
+        "agent_runtime:\n  mission_chat:\n    dispatch_max_seconds: 900\n", encoding="utf-8"
     )
 
-    assert load_root_runtime_config().mission_chat.dispatch_max_concurrent == 7, (
+    assert load_root_runtime_config().mission_chat.dispatch_max_seconds == 700.0, (
         "load_root_runtime_config() answered from profiles/alice/config.yaml — "
         "the sticky-active profile is shadowing harness-global policy again"
     )
-    assert mission_chat_dispatch_max_concurrent() == 7, (
+    assert mission_chat_dispatch_max_seconds() == 700.0, (
         "the ROOT_ONLY reader answered from the profile copy, which "
         "config.ROOT_ONLY_CONFIG_KEYS documents as inert"
     )

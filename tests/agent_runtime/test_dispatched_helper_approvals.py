@@ -20,14 +20,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import live_turns
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from agent_runtime.install_roots import process_home_scope
-from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.chats import SessionControlStore
 from agent_runtime.chats import (
     APPROVAL_CHOICES,
-    dispatched_person_wait_seconds,
     pending_session_approvals,
     session_approval_scope,
     turn_approval_policy,
@@ -224,79 +220,6 @@ def test_a_helper_never_supplies_a_sudo_password(lead, monkeypatch):
                         lambda *a, **k: pytest.fail("a helper's turn prompted for a sudo password"))
     with process_home_scope(lead.helper_home), session_approval_scope(HELPER, requested_by_session=lead.root):
         assert terminal_tool_sudo._transform_sudo_command("sudo ls /root") == ("sudo ls /root", None)
-
-
-def _door_turn(lead, outcome: dict):
-    """A dispatched turn through the real door: one flagged step under the lead's policy, interruptible
-    through ``live_turns`` as a real turn's agent is."""
-    from tools.context import set_interrupt
-
-    def turn(args):
-        tid = threading.get_ident()
-        agent = SimpleNamespace(interrupt=lambda *a, **k: set_interrupt(True, tid, reason="dispatch_cancel"))
-        key = safe_assignment_token(str(args.client_message_id))
-        try:
-            with live_turns.live_turn(turn_id=key, session_id=HELPER, persona_instance_id="personainst_helper",
-                                      agent=agent):
-                outcome["verdict"] = _helper_step(lead, RISKY_PROBE, turn_key=args.client_message_id)
-        finally:
-            set_interrupt(False, tid)
-        args.payload_sink({"ok": True, "reply": "done", "session_id": HELPER})
-        return 0
-
-    return turn
-
-
-def _spec(max_seconds: float) -> dict:
-    return {"persona_id": "dev", "message": "probe the tree", "max_seconds": max_seconds,
-            "client_message_id": "dispatch-helperappr-1", "requested_by": "agent:lead"}
-
-
-def test_a_manual_leads_helper_waits_past_its_budget_then_runs(lead, monkeypatch):
-    """Killing mutation: drop ``+ _person_wait(args)`` in ``native.run_turn`` -> the supervisor calls
-    the wait ``budget_exceeded`` and interrupts it (red: denied, exit_reason set)."""
-    from agent_runtime.running_work import native
-
-    SessionControlStore().update(lead.root, "approval_mode", "manual")
-    monkeypatch.setattr(native, "KILL_GRACE_SECONDS", 0.05)
-    monkeypatch.setattr(native, "SUPERVISE_POLL_SECONDS", 0.02)
-    monkeypatch.setattr(native, "ABANDON_GRACE_SECONDS", 0.5)
-    outcome: dict = {}
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", _door_turn(lead, outcome))
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(native.run_turn, _spec(1.0), budget=1.0, stop_requested=lambda: False)
-        card = _waiting_card()
-        try:
-            time.sleep(2.5)  # past the budget and its grace, twice over
-            waited = dispatched_person_wait_seconds("dispatch-helperappr-1")
-            assert not future.done(), future.result()
-            assert waited >= 1.5, waited
-        finally:
-            _answer(card, "once")
-        run = future.result(timeout=10)
-    assert run.exit_reason == "" and not run.abandoned
-    assert outcome["verdict"]["approved"] is True
-
-
-def test_stop_ends_a_waiting_helper(lead, monkeypatch):
-    """A Stop in Running now still ends a helper parked on a card with no expiry, fail-closed. Killing
-    mutation: drop the ``is_interrupted()`` arm of upstream ``_poll_event`` -> the wait never ends (red)."""
-    from agent_runtime.running_work import native
-
-    SessionControlStore().update(lead.root, "approval_mode", "manual")
-    monkeypatch.setattr(native, "SUPERVISE_POLL_SECONDS", 0.02)
-    monkeypatch.setattr(native, "ABANDON_GRACE_SECONDS", 5.0)
-    stop = threading.Event()
-    outcome: dict = {}
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", _door_turn(lead, outcome))
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(native.run_turn, _spec(600), budget=600, stop_requested=stop.is_set)
-        _waiting_card()
-        stop.set()
-        run = future.result(timeout=10)
-    assert run.interrupted and not run.abandoned
-    assert outcome["verdict"]["approved"] is False and outcome["verdict"]["outcome"] == "cancelled"
-    assert pending_session_approvals(HELPER) == []
 
 
 def test_the_turns_hard_wall_waits_out_a_person_wait(lead, monkeypatch):

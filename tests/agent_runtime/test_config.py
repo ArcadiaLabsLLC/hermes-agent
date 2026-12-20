@@ -529,7 +529,6 @@ _KNOB_CASES = (
     ("mission_chat_dispatch_session_policy", "dispatch_session_policy: sticky", "sticky"),
     ("mission_chat_default_max_seconds", "default_max_seconds: 600", 600.0),
     ("mission_chat_dispatch_max_seconds", "dispatch_max_seconds: 900", 900.0),
-    ("mission_chat_dispatch_max_concurrent", "dispatch_max_concurrent: 7", 7),
 )
 
 

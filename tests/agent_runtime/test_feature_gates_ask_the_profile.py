@@ -240,12 +240,7 @@ def test_a_phone_refuses_managed_llama_before_opening_its_binding(monkeypatch, p
         pytest.fail("a managed llama turn ran in the phone profile")
 
 
-def test_a_phone_lists_no_local_runtime_row_and_drains_no_background_process(monkeypatch, phone):
-    from agent_runtime.running_work import completions
+def test_a_phone_lists_no_local_runtime_row(phone):
     from hermes_cli import inventory
 
     assert inventory._local_runtime_row(SimpleNamespace(current_provider="llamacpp")) is None
-    empty = completions.BackgroundDrain.empty_tally()
-    # A drain would construct one: a namespace is not callable, so a drain on the phone raises.
-    monkeypatch.setattr(completions, "BackgroundDrain", SimpleNamespace(empty_tally=lambda: dict(empty)))
-    assert completions.drain_background_completions() == empty

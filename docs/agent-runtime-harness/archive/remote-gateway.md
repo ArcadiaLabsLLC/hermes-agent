@@ -1105,7 +1105,7 @@ Full session record, including where §P4's spec disagreed with the code:
 
 ### What the acceptance proves
 
-`tests/agent_runtime/test_gateway_peer_cross_install_media_e2e.py`, two real
+`tests/agent_runtime/test_gateway_peer_cross_install_media_e2e.py`, two real (deleted 2026-12-20 with the dispatch store)
 serve children, two roots, real TLS with a real pin, real HMAC:
 
 - a `console` device paired with A indexes and fetches a picture that exists
@@ -1141,7 +1141,7 @@ line carries a `p4-*` claim in `tests/mutation_claims.json`.
    emitted from the worker on the request's own id. The frame, the refusals and
    `media_proxy`'s two timeouts are unchanged; what moved is arrival order.
    Pinned by
-   `test_serve_rpc_media.py::test_a_peer_that_never_answers_no_longer_delays_the_next_request`.
+   (deleted 2026-12-20 with the dispatch store) `test_serve_rpc_media.py::test_a_peer_that_never_answers_no_longer_delays_the_next_request`.
 4. **A→B→C is refused rather than routed.** By design; recorded so it is a
    decision and not an omission.
 5. **`peer.media.get`'s scope is B's whole local media scope**, not the

@@ -481,19 +481,21 @@ def _seed_persona(install: _Install, model) -> None:
 _PEER_TURN_SOURCE = """
 import json, sys
 from contextlib import closing
+from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
+from agent_runtime.devices import peer_store_root
 from agent_runtime.peer_calls import dial_peer
-from agent_runtime.running_work import agent_chat_dispatch
+from agent_runtime.running_work.dispatch.agent_chat_dispatch import remote
 
-turn = agent_chat_dispatch.RemoteDispatch.for_spec("dispatch-thread-read", {
-    "remote_install_id": sys.argv[1], "remote_target": sys.argv[2],
+params = remote.build_peer_execute_params("dispatch-thread-read", {
+    "client_message_id": "agent-dispatch-dispatch-thread-read", "remote_target": sys.argv[2],
     "message": "how did the build go?", "new_session": True, "max_seconds": 60,
 })
-connection, _ = dial_peer(turn.root, turn.install_id, timeout_seconds=30.0)
+connection, _ = dial_peer(peer_store_root(), sys.argv[1], timeout_seconds=30.0)
 with closing(connection):
-    ack = turn._send_and_ack(connection)
+    ack = remote._call(connection, "peer-exec-thread-read", PEER_CHAT_EXECUTE_METHOD, params)
     assert ack and "result" in ack, ack
     connection.set_timeout(120.0)
-    result = agent_chat_dispatch._remote_reply_payload(connection, ack["result"]["request_id"])
+    result = remote._remote_reply_payload(connection, ack["result"]["request_id"])
     assert result and result["code"] == 0 and result["payload"] and result["payload"]["ok"], result
     print(json.dumps({"peer": ack["result"]["peer"], "session_id": result["payload"]["session_id"]}))
 """

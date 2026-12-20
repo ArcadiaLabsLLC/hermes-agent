@@ -1,10 +1,7 @@
-"""What a dispatched turn's outcome becomes on its row: the one payload mapping, the lane rewrites, the peer frame payload reader.
+"""What a request's turn came back with, in the reply's words: the lane rewrites and the peer frame payload reader.
 
-The local leg runs the turn natively (``native.py``) and hands its payload dict straight here; the
-cross-install leg (``remote.py``) reads the far install's payload out of its stdout frames with
-:func:`parse_reply_payload` first. Until 2026-11-21 this module was ``child.py`` and also built the
-local child process (its argv, environment, pumps, group and kill); that leg retired with row
-``RT-AGENT-DISPATCH-RUNS-AS-A-NATIVE-TURN-IN-THE-SAME-HERMES``.
+The local reply (``local.result_of``) reads the payload straight; the cross-install leg (``remote.py``)
+reads the far install's payload out of its stdout frames with :func:`parse_reply_payload` first.
 
 Map: ``agent_runtime/running_work/dispatch/agent_chat_dispatch/__init__.py``.
 """
@@ -20,11 +17,9 @@ logger = logging.getLogger(__name__)
 __layer__ = "policy"
 
 
-#: How long a turn gets to honour its own budget before its supervisor stops waiting for it to end by
-#: itself. The turn enforces the budget itself and settles gracefully (``budget_exhausted``); this is
-#: the backstop for one that cannot — wedged in a syscall, stuck inside a tool that ignores its
-#: interrupt — and it is generous on purpose, because stopping a turn that was about to write its
-#: result loses the result.
+#: How long past its budget the cross-install leg keeps reading a far turn's frames. The turn enforces
+#: the budget itself and settles gracefully (``budget_exhausted``); this is generous on purpose, because
+#: stopping a read just before the result lands loses the result.
 KILL_GRACE_SECONDS = 120.0
 
 #: The ``event`` a serve request's STDOUT lines carry
@@ -91,36 +86,6 @@ def parse_reply_payload(text: str) -> dict[str, Any] | None:
     return marked if marked is not None else fallback
 
 
-def payload_completion(payload: dict[str, Any], returncode: int | None) -> dict[str, Any]:
-    """``record_completion``'s fields for a dispatched turn's reply payload — THE one mapping.
-
-    Read by the local supervisor (``local._record_local_outcome``) for the payload the native turn
-    handed back. ``returncode`` is the handler's exit code, or ``None`` when it is not known: the
-    payload's own ``ok`` decides then.
-    """
-
-    from agent_runtime.running_work.dispatch.dispatch_store.models import STATE_COMPLETED, STATE_ERROR
-    from agent_runtime.chat_turn import TurnVisibility
-
-    ok = bool(payload.get("ok")) and returncode in (0, None)
-    return {
-        "state": STATE_COMPLETED if ok else STATE_ERROR,
-        "reply": str(payload.get("reply") or ""),
-        "error": "" if ok else _detached_error_text(payload),
-        "target_session_id": str(payload.get("session_id") or payload.get("chat_session_id") or ""),
-        "total_tokens": payload.get("total_tokens"),
-        # Read, never re-derived: `agent_runtime.turn_visibility` owns the verdict.
-        "visibility": TurnVisibility.from_payload(payload).as_dict(),
-        # The teammate's clarify question and its token, or the delivery hands
-        # the asking agent a question it has no token to answer on.
-        "clarify_request": payload.get("clarify_request"),
-        # The turn's typed refusal (``chat_busy``: the target stayed busy for the
-        # whole wait, so the message never ran) — the delivery reads it, never the
-        # rewrite's words (RT-DELIVERY-BLOCK-SAYS-A-MESSAGE-NEVER-RAN-AS-A-TYPED-FIELD).
-        "error_kind": "" if ok else str(payload.get("error_kind") or ""),
-    }
-
-
 def _detached_error_text(payload: dict[str, Any]) -> str:
     """The refusal text, rewritten for the lane it will actually be READ on.
 
@@ -152,24 +117,14 @@ _RELAY_REACH_REWRITE = (
     "Nothing was executed. Ask the agent directly, or do it yourself."
 )
 
-_BUSY_TARGET_REWRITE = (
-    "Not delivered: they were still busy with another turn for the whole time this waited, "
-    "so this message never ran and they have not seen it. If that turn is work you sent them, "
-    "stop it with agent_chat_dispatches(cancel=\"<its dispatch_id>\") and send this again; "
-    "otherwise send it again once they are free."
-)
-
 #: The refusals whose guidance is lane-specific, by ``error_kind`` (rule 12).
 #: The relay kinds are ``agent_runtime.running_work.dispatch.relay_policy``'s (recorded in
 #: ``mission_chat_outcome.DELEGATED_ERROR_KIND_SOURCES``); named here, their one
 #: reader, rather than minted as an Enum — they ride every chat payload as
-#: strings. ``chat_busy`` is ``ChatErrorKind.CHAT_BUSY``'s value. Every other kind
+#: strings. Every other kind
 #: passes through verbatim.
 _LANE_REWRITES: Mapping[str, str] = {
     "relay_budget_exhausted": _RELAY_BUDGET_REWRITE,
     "relay_cycle": _RELAY_REACH_REWRITE,
     "relay_depth_limit": _RELAY_REACH_REWRITE,
-    # The supervisor waits out a busy target (``local._wait_for_busy_target``); this is
-    # read only when the target was still busy at the end of the dispatch's waiting time.
-    "chat_busy": _BUSY_TARGET_REWRITE,
 }

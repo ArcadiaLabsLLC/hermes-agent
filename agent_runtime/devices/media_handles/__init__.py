@@ -98,8 +98,7 @@ Stage P4 (ruling R-P3). A cross-install dispatch's reply is forged into install
 A's chat carrying a ``MEDIA:`` line that names a path on install **B**. A holds
 no bytes for it and can never hash it, so A cannot mint that handle — B does, at
 reply time (:func:`mint_reply_media`), and the ``reference → handle`` map rides
-the dispatch completion home (``dispatch_store.record_completion``'s ``media``
-argument). What lands in A's scope is therefore a :class:`RemoteMediaArtifact`:
+the reply home. What lands in A's scope is therefore a :class:`RemoteMediaArtifact`:
 the handle B minted, the reference the transcript already shows, the peer that
 holds the bytes, and **no path** — because there is no file on this disk to name
 and a nullable path field would be an invitation to open one.

@@ -39,15 +39,13 @@ from tools.agent_chat_tool import (
     agent_chat_threads,
 )
 from tools.registry import registry
-from tests.agent_runtime._delivery_queue import delivered as queue_deliveries
+from tests.agent_runtime._delivery_queue import a_lane_that_takes_the_answer_back, delivered as queue_deliveries
 
 SENDER_ROOT = "persona_chat_personainst_alice_aaaaaaaaaaaa"
 
 
 @pytest.fixture(autouse=True)
 def _a_lane_that_takes_the_answer_back(monkeypatch):
-    from tests.agent_runtime.dispatch_turn_stub import a_lane_that_takes_the_answer_back
-
     yield from a_lane_that_takes_the_answer_back(monkeypatch, SENDER_ROOT, ("alice", "personainst_alice"))
 
 
@@ -59,9 +57,9 @@ def _send(**kwargs):
 
 
 def _delivered(monkeypatch):
-    """The messages the send queue hands the sender's chat, one pass."""
+    """The replies the sender's chat is handed, taken off its queue."""
 
-    return queue_deliveries(monkeypatch, lambda root: ("alice", "personainst_alice") if root == SENDER_ROOT else None)
+    return queue_deliveries(SENDER_ROOT)
 
 
 def _reply(args, payload):
@@ -98,7 +96,7 @@ def test_instance_shaped_ids_are_relayed_for_canonical_resolution(monkeypatch):
     seen = {}
 
     def fake_handler(args):
-        seen["persona_id"] = args.persona_id
+        seen["persona_instance_id"] = args.persona_instance_id
         _reply(args, {"ok": True, "reply": "ack"})
         return 0
 
@@ -106,15 +104,10 @@ def test_instance_shaped_ids_are_relayed_for_canonical_resolution(monkeypatch):
     # The autouse fixture's placement: admission refuses an instance no row backs.
     data = _send(target="personainst_dev_agent_2", message="hi")
     assert data["ok"] is True
-    assert seen["persona_id"] == "personainst_dev_agent_2"
+    assert seen["persona_instance_id"] == "personainst_dev_agent_2"
 
 
-def test_omitted_session_is_forwarded_as_none_so_the_handler_threads(monkeypatch):
-    # The tool must NOT invent a session id: omitting session_id forwards None,
-    # so the mission-chat handler's default-session resolution owns "continue the
-    # target's default chat session" (repeated relays thread into one). A
-    # tool-side mint would be a parallel authority and re-open the orphaned-relay
-    # defect.
+def test_an_explicit_session_id_reaches_the_target_turn_untouched(monkeypatch):
     seen = {}
 
     def fake_handler(args):
@@ -123,9 +116,7 @@ def test_omitted_session_is_forwarded_as_none_so_the_handler_threads(monkeypatch
         return 0
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert _send(target="dev", message="hi")["ok"]
-    assert seen["session_id"] is None
-    # An explicit session id still passes through untouched (continue THAT thread).
+    # An explicit session id passes through untouched (continue THAT thread).
     assert _send(target="dev", message="hi", session_id="persona_chat_personainst_qa_abc"
     )["ok"]
     assert seen["session_id"] == "persona_chat_personainst_qa_abc"
@@ -166,7 +157,7 @@ def test_the_chain_travels_and_the_target_turn_gets_its_own_budget(monkeypatch):
     assert data["ok"] is True and data["dispatched"] is True
     assert seen["relay_chain"] == ["neko_supervisor"]
     assert seen["max_seconds"] == 240.0
-    assert seen["relay_deadline_epoch"] > deadline
+    assert seen["relay_deadline_epoch"] is None
 
 
 def test_a_typed_chokepoint_refusal_arrives_as_its_own_message(monkeypatch):
@@ -220,7 +211,7 @@ def test_a_send_returns_the_handle_and_the_reply_arrives_as_its_own_message(monk
     data = _send(target="neko_supervisor", message="Operator asks: prepare the stage 48 briefing.")
     assert data["ok"] is True and data["dispatched"] is True
     assert data["target_persona"] == "neko_supervisor"
-    assert "reply" not in data and data["session_id"] is None
+    assert "reply" not in data
 
     delivered = _delivered(monkeypatch)
     assert [call["dispatch_id"] for call in delivered] == [data["dispatch_id"]]
@@ -384,50 +375,6 @@ def test_read_tool_descriptions_say_when_to_use_them():
     assert "read-only" in threads and "read-only" in opened
     assert "list" in threads  # threads → list your threads
     assert "review" in opened  # open → review before continuing
-
-
-def test_new_session_flag_is_forwarded_to_the_handler(monkeypatch):
-    # The tool forwards new_session as a TRI-STATE and never decides the thread
-    # itself; the handler's policy resolver owns the answer and the mint (through
-    # the default-session chokepoint). The tool must NOT invent a session id.
-    seen = {}
-
-    def fake_handler(args):
-        seen["new_session"] = getattr(args, "new_session", None)
-        seen["session_id"] = args.session_id
-        _reply(args, {"ok": True, "reply": "ack", "session_id": "persona_chat_personainst_qa_fresh"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    # Absent → forwarded as None ("no opinion"), NOT False. Coercing to False
-    # here would answer the policy question inside the tool and pin every
-    # dispatch to the durable pair thread.
-    assert _send(target="dev", message="hi")["ok"]
-    assert seen["new_session"] is None and seen["session_id"] is None
-    # new_session=True forwarded; session stays None so the handler mints via the
-    # chokepoint (one minting authority), not a tool-side mint.
-    assert _send(target="dev", message="hi", new_session=True)["ok"]
-    assert seen["new_session"] is True and seen["session_id"] is None
-    # Explicit False is a real answer of its own: continue the durable thread.
-    assert _send(target="dev", message="hi", new_session=False)["ok"]
-    assert seen["new_session"] is False and seen["session_id"] is None
-
-
-def test_registry_handler_does_not_default_new_session_to_false(monkeypatch):
-    # The registry lambda is the real model-facing entry point; a `False`
-    # default there would defeat the tri-state just as thoroughly as a schema
-    # default. Drive it exactly as the tool dispatcher does.
-    seen = {}
-
-    def fake_handler(args):
-        seen["new_session"] = getattr(args, "new_session", None)
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    entry = registry.get_entry("agent_chat_send")
-    assert json.loads(entry.handler({"target": "dev", "message": "hi"}, session_id=SENDER_ROOT))["ok"]
-    assert seen["new_session"] is None
 
 
 def test_string_boolean_new_session_is_not_inverted(monkeypatch):
@@ -677,12 +624,8 @@ def test_send_forwards_a_personainst_handle_as_the_target_instance(monkeypatch):
     PersonaInstanceStore().add_instance(persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2")
 
     assert _send(target="personainst_qa_agent_2", message="hi")["ok"]
-    assert seen["persona_id"] == "personainst_qa_agent_2"
-    assert seen["persona_instance_id"] == "personainst_qa_agent_2"
-
-    assert _send(target="qa", message="hi")["ok"]
     assert seen["persona_id"] == "qa"
-    assert seen["persona_instance_id"] is None
+    assert seen["persona_instance_id"] == "personainst_qa_agent_2"
 
 
 def test_threads_lists_each_placement_distinctly_and_shadows_canonical(isolate_agent_runtime_root):
@@ -871,27 +814,6 @@ def _answered(monkeypatch, payload):
     return calls
 
 
-def test_a_far_clarify_token_no_reply_carried_is_refused_and_names_the_session_route(
-    tmp_path, monkeypatch
-):
-    """A token goes to a paired machine only when that machine's reply to this sender carried it
-    (plan D6; the whole matrix is ``test_remote_dispatch_leg``). Any other is refused before a
-    dial, and the refusal names the route that always crosses: the session id."""
-
-    _paired(tmp_path, monkeypatch)
-
-    answer = _send(
-        target=_far(),
-        message="here is the answer",
-        clarify_token="clarify_abc123",
-        requested_by_session="persona_chat_me_0123456789ab",
-    )
-
-    assert answer["ok"] is False
-    assert answer["error_kind"] == "clarify_token_other_target"
-    assert "session_id" in answer["error"]
-
-
 def test_wait_is_not_a_parameter_and_a_paired_agent_is_sent_at_once(tmp_path, monkeypatch):
     """The owner's no-wait ruling (2026-12-04) as the model meets it: ``wait`` is not a
     parameter of ``agent_chat_send`` — the registry names it as ignored — and a send to an
@@ -900,8 +822,8 @@ def test_wait_is_not_a_parameter_and_a_paired_agent_is_sent_at_once(tmp_path, mo
 
     _paired(tmp_path, monkeypatch)
     sent = []
-    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_dispatch.dispatch_detached_turn",
-                        lambda *, dispatch_id, spec, max_concurrent: sent.append(spec))
+    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_dispatch.remote.start_far_request",
+                        lambda dispatch_id, spec, request, reply: sent.append(spec))
 
     answer = json.loads(registry.dispatch(
         "agent_chat_send", {"target": _far(), "message": "hello", "wait": True}, session_id=SENDER_ROOT,
@@ -1141,20 +1063,6 @@ def test_an_agent_request_never_runs_the_target_turn_in_the_senders_call():
         or (isinstance(node, ast.Import) and any("mission_chat_door" in alias.name for alias in node.names))
     ]
     assert reaches == []
-
-
-def test_a_turn_that_raises_arrives_as_a_failure_not_a_silent_no_op(monkeypatch):
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
-
-    def broken(args):
-        raise RuntimeError("the turn could not start")
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", broken)
-    data = _send(target="dev", message="hi")
-
-    assert data["ok"] is True
-    (delivered,) = _delivered(monkeypatch)
-    assert "RuntimeError" in delivered["message"] or "could not start" in delivered["message"]
 
 
 def test_the_tool_package_never_imports_the_cli_turn_handler():

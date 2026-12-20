@@ -3,8 +3,8 @@
 The join, end to end: a tool result names a running ``job`` → ``agent_runtime/chat_tools/mcp_job_wake.py`` writes a
 row to ``mcp_jobs.json`` in the background-work home → the ``running_work`` projection's
 ``mcp_job`` lane (``agent_runtime/running_work/running/lanes_process.py``) ships it beside the
-``terminal`` lane's rows → the finish notification turns it ready/failed → the serve drain
-settling the wake retires it.
+``terminal`` lane's rows → the finish notification turns it ready/failed → the delivery
+acknowledgement retires it.
 
 A QA build (``build_job``) is the exception (build plan §8 step 3, row H9): its writer announces
 it into the build registry, so it is a ``build`` row — its wake is bound exactly as before, and no
@@ -16,8 +16,6 @@ import time
 
 import pytest
 
-from agent_runtime.running_work import completions
-from agent_runtime.running_work import DrainPolicy
 from agent_runtime.running_work import build_running_work
 from tests.agent_runtime.chat_tools.test_mcp_job_wake import (  # `registry` is the shared fixture
     JOB,
@@ -79,15 +77,6 @@ def _terminal_checkpoint(head_home):
     (head_home / "processes.json").write_text(json.dumps([entry]), encoding="utf-8")
 
 
-class _Forge:
-    def __init__(self):
-        self.calls = []
-
-    def __call__(self, **kwargs):
-        self.calls.append(kwargs)
-        return True, {"ok": True}
-
-
 def test_positive_control_a_terminal_and_an_mcp_job_side_by_side(registry, head):
     _terminal_checkpoint(head)
     _call_qa_tool(MagicMock(), _job_envelope())
@@ -133,19 +122,6 @@ def test_a_duplicate_bind_or_finish_never_adds_an_entry(registry, head):
     _notify(_job_finished(outcome="failed"))  # the duplicate is dropped; it must not rewrite the row
     [job] = _rows("mcp_job")
     assert (job["owner"]["session_id"], job["status"]) == (SESSION, "completed")
-
-
-def test_the_entry_leaves_once_the_drain_delivers_the_wake(registry, head):
-    _call_qa_tool(MagicMock(), _job_envelope())
-    _notify(_job_finished())
-    assert len(_rows("mcp_job")) == 1
-    completions._background_attempts.clear()
-    policy = DrainPolicy(sender_persona=lambda root: ("neko", "personainst_neko") if root == SESSION else None,
-                         sender_is_idle=lambda _root: True)
-    forge = _Forge()
-    tally = completions.drain_background_completions(policy=policy, forge=forge)
-    assert tally["delivered"] == 1 and len(forge.calls) == 1
-    assert _rows("mcp_job") == []
 
 
 def test_an_expired_entry_is_not_shown(registry, head, monkeypatch):

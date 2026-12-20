@@ -12,7 +12,7 @@ Three defects, one incident:
    the sidecar stamp and the monitor, so the runtime answered
    ``drain_in_progress`` for 115 minutes with ``deadline_holds=0``.
 3. A serve that did NOT own the socket lane still ran the store-writing
-   delivery drain beside the owner.
+   queued-send runner beside the owner.
 
 Each is driven through ``serve_loop`` with the real socket lane over the
 isolated runtime root — the faithful harness the lane rule asks for: the lock
@@ -285,21 +285,19 @@ def test_a_drain_whose_monitor_never_runs_is_ended_by_the_deadline_watchdog(monk
         release.set()
 
 
-# ── 3. only the socket owner runs the store-writing delivery drain ──────────
+# ── 3. only the socket owner runs the store-writing queued-send runner ─────
 
 
 @pytest.fixture
-def delivery_starts(monkeypatch):
-    from agent_runtime.running_work import dispatch_delivery
+def runner_starts(monkeypatch):
+    import agent_runtime.chat_turn as chat_turn
 
     calls: list[int] = []
-    monkeypatch.setattr(
-        dispatch_delivery.drain, "start_delivery_drain", lambda **kwargs: calls.append(1)
-    )
+    monkeypatch.setattr(chat_turn, "start_queued_send_runner", lambda **kwargs: calls.append(1))
     return calls
 
 
-def test_a_serve_that_lost_the_lane_runs_no_delivery_drain(delivery_starts):
+def test_a_serve_that_lost_the_lane_runs_no_queued_send_runner(runner_starts):
     """*Killing mutation:* drop the ``_another_serve_owns_this_root`` gate — 1 start."""
 
     root = _store_root()
@@ -310,25 +308,25 @@ def test_a_serve_that_lost_the_lane_runs_no_delivery_drain(delivery_starts):
     try:
         with running_serve() as handle:
             assert handle.ready["socket"]["outcome"] == "lock_held_by"
-            # The drain decision runs just AFTER ``ready`` (session.run:
+            # The owner decision runs just AFTER ``ready`` (session.run:
             # _announce_ready, then _start_background_workers), so wait for the
             # skip line — the decision itself — before asserting nothing started.
             skipped = _wait_until(lambda: [
                 row for row in handle.sink.frames()
-                if row.get("event") == "stderr" and "dispatch_delivery_drain_skipped" in (row.get("line") or "")
+                if row.get("event") == "stderr" and "owner_workers_skipped" in (row.get("line") or "")
             ])
             assert skipped, "the skip must be on the service log, not silent"
-            assert delivery_starts == []
+            assert runner_starts == []
     finally:
         incumbent.release()
 
 
-def test_the_owner_still_runs_the_delivery_drain(delivery_starts):
+def test_the_owner_still_runs_the_queued_send_runner(runner_starts):
     """Positive control: the same capture sees the owner's start."""
 
     with running_serve() as handle:
         assert handle.ready["socket"]["outcome"] == "listening"
-        assert _wait_until(lambda: list(delivery_starts)) == [1]
+        assert _wait_until(lambda: list(runner_starts)) == [1]
 
 
 def test_a_shutdown_order_with_a_stuck_worker_is_bounded_too(monkeypatch):

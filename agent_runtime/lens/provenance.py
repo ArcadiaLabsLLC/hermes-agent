@@ -5,7 +5,7 @@ row that no operator typed; the mission-chat handler decodes this value (in
 ``chat_history_writes._resolve_relay_sender_marker``) into the ``lens_episode:``
 ``finish_reason`` marker that ``relay_policy`` builds and parses, so the row reads
 as Lens, never as the operator. Same road as a dispatch delivery
-(``dispatch_delivery.vocabulary.delivery_requested_by``).
+(``relay_policy.delivery_requested_by``).
 
 * ``requested_by`` = ``lens-episode:<episode_id>:<monitor_id>``;
 * ``client_message_id`` = ``lens-episode-<episode_id>`` — the idempotency key, so a

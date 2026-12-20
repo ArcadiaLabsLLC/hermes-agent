@@ -13,7 +13,7 @@ running-work collector (``build_running_work``), the projection the card reads:
 Killing mutations (reds recorded in the commit body):
 * ``enrich_live`` drops the ``asked_by`` / ``cwd`` lines -> the live turn test red;
 * ``enrich_live`` keeps the summary without ``items`` -> the live turn test red;
-* ``DispatchLane.running_row`` drops ``extra=self.asked_where(record)`` -> the request test red;
+* ``DispatchLane.row`` drops the ``asked_by`` line of its ``extra`` -> the request test red;
 * ``readable_log_path`` drops its under-the-root check -> the build log test red.
 """
 
@@ -27,7 +27,7 @@ import pytest
 from agent_runtime.chat_turn import live_turns
 from agent_runtime.running_work import readable_log_path
 from agent_runtime.running_work import SOURCE_ANNOUNCED
-from agent_runtime.running_work import mint_dispatch_id, record_dispatch, set_dispatch_owner
+from agent_runtime.running_work.dispatch.agent_chat_dispatch import local
 from agent_runtime.running_work import build_relay_sender_marker
 from agent_runtime.running_work import KIND_CHAT_TURN, build_running_work, lanes_chat_turn, lanes_delegation, lanes_dispatch
 from agent_runtime.running_work import BuildFacts, build_extra
@@ -93,12 +93,13 @@ def test_an_agent_request_says_which_agent_asked_and_the_targets_workspace(tmp_p
     monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
     for module in (lanes_chat_turn, lanes_delegation, lanes_dispatch):
         monkeypatch.setattr(module, "_owner_of", lambda session, memo=None: ("lead", "personainst_lead"))
-    dispatch_id = mint_dispatch_id()
-    record_dispatch(
-        dispatch_id=dispatch_id, sender_session_id=SENDER_ROOT, sender_persona_id="lead",
-        target_persona="dev", target_instance_id="personainst_dev", ask="run the suite",
+    dispatch_id = local.mint_dispatch_id()
+    target = SimpleNamespace(persona="dev", instance_id="personainst_dev", default_session=None)
+    local.queue_request(
+        dispatch_id=dispatch_id, target=target, root="persona_chat_personainst_dev_bbbbbbbbbbbb", message="run the suite",
+        title=None, max_seconds=60.0, sender_root=SENDER_ROOT, chain=[], parent_turn_id="", notify_operator=False,
+        clarify_token=None,
     )
-    set_dispatch_owner(dispatch_id, owner_pid=424242, owner_started_at=None)
 
     rows, _source = DispatchLane(now=time.time(), accountant=None).collect()
 

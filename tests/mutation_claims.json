@@ -2479,21 +2479,6 @@
       ]
     },
     {
-      "id": "p4-remote-leg-drops-the-far-installs-map",
-      "path": "agent_runtime/running_work/dispatch/agent_chat_dispatch/remote.py",
-      "symbol": "RemoteDispatch._settle_payload",
-      "operator": "drop-argument",
-      "find": "            media=payload.get(\"media\"),\n",
-      "replace": "            media=None,\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_cross_install_media.py::test_the_remote_leg_puts_the_far_installs_map_on_the_row"
-      ]
-    },
-    {
       "id": "p4-peer-media-type-is-taken-on-trust",
       "path": "agent_runtime/devices/media_handles/remote.py",
       "symbol": "_remote_artifact_for",
@@ -2581,66 +2566,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_cross_install_media.py::test_a_tampered_cache_entry_is_deleted_rather_than_served"
-      ]
-    },
-    {
-      "id": "p4-completion-event-carries-the-whole-map",
-      "path": "agent_runtime/running_work/dispatch/dispatch_store/writes.py",
-      "symbol": "_completion_events",
-      "operator": "widen-event-payload",
-      "find": "            media_count=len(media_rows) or None,\n",
-      "replace": "            media_count=len(media_rows) or None,\n            media=media_rows or None,\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_cross_install_media.py::test_the_completion_event_carries_a_count_and_never_the_map"
-      ]
-    },
-    {
-      "id": "p4-store-takes-the-peers-map-unbounded",
-      "path": "agent_runtime/running_work/dispatch/dispatch_store/models.py",
-      "symbol": "_media_rows",
-      "operator": "drop-bound",
-      "find": "        if len(rows) >= MEDIA_MAP_LIMIT:\n            break\n",
-      "replace": "        if False:\n            break\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_cross_install_media.py::test_the_store_bounds_a_map_the_far_install_chose"
-      ]
-    },
-    {
-      "id": "p4-peer-keyhole-would-proxy-a-third-install",
-      "path": "agent_runtime/devices/media_handles/scope.py",
-      "symbol": "resolve_media_handle",
-      "operator": "widen-resolution-scope",
-      "find": "    scope = (build_media_scope(remote_completions=(), chat_admits=chat_admits, track_withheld=False) if for_peer\n",
-      "replace": "    scope = (build_media_scope() if for_peer\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_serve_rpc_media.py::test_the_peer_keyhole_resolves_no_remote_row_so_the_lane_cannot_chain"
-      ]
-    },
-    {
-      "id": "p4-media-get-never-reaches-the-proxy-arm",
-      "path": "agent_runtime/rpc_methods/media.py",
-      "symbol": "_get_answer",
-      "operator": "drop-branch",
-      "find": "    if isinstance(resolved, RemoteMediaArtifact):\n",
-      "replace": "    if False:\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_serve_rpc_media.py::test_a_console_client_fetching_a_remote_handle_is_answered_by_the_proxy"
       ]
     },
     {
@@ -3331,51 +3256,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_agent_create_service.py::test_a_replay_whose_instance_is_gone_returns_the_recorded_skills_unchanged"
-      ]
-    },
-    {
-      "id": "w5-media-get-dials-on-the-reader-again",
-      "path": "agent_runtime/rpc_methods/media.py",
-      "symbol": "_proxied_media_get",
-      "operator": "drop-deferral",
-      "find": "        if spawn is not None and spawn(\n",
-      "replace": "        if False and spawn(\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_serve_rpc_media.py::test_a_peer_that_never_answers_no_longer_delays_the_next_request"
-      ]
-    },
-    {
-      "id": "w5-the-reply-seam-is-not-wired-to-the-pool",
-      "path": "agent_runtime/serve_process/request_dispatch.py",
-      "symbol": "RequestDispatch._dispatch_rpc/spawn_reply wiring",
-      "operator": "unwire-seam",
-      "find": "                spawn_reply=partial(self._spawn_reply, sink),\n",
-      "replace": "                spawn_reply=None,\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_serve_rpc_media.py::test_a_peer_that_never_answers_no_longer_delays_the_next_request"
-      ]
-    },
-    {
-      "id": "w5-the-deferred-sentinel-is-written-to-the-wire",
-      "path": "agent_runtime/serve/rpc/serve_rpc/protocol.py",
-      "symbol": "is_deferred",
-      "operator": "break-identity-check",
-      "find": "    return frame is DEFERRED\n",
-      "replace": "    return False\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_serve_rpc_media.py::test_a_peer_that_never_answers_no_longer_delays_the_next_request"
       ]
     },
     {
@@ -6759,21 +6639,6 @@
       ]
     },
     {
-      "id": "acctreads-delivery-to-everyone",
-      "path": "agent_runtime/rpc_methods/workspace_reads.py",
-      "symbol": "_delivery_emit",
-      "operator": "push-every-delivery",
-      "find": "        if InstancePlaces(check).answer(delivered.get(\"persona_instance_id\")) is not Access.ALLOWED:\n            return\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_cannot_watch_another_accounts_agents_or_deliveries"
-      ]
-    },
-    {
       "id": "acctreads-office-unfenced",
       "path": "agent_runtime/rpc_methods/office_read.py",
       "symbol": "_office_refused",
@@ -6905,7 +6770,7 @@
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_cannot_watch_another_accounts_agents_or_deliveries"
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_cannot_watch_another_accounts_agents"
       ]
     },
     {
@@ -7119,21 +6984,6 @@
       ]
     },
     {
-      "id": "acctwrites-channel-delivery-owner-dropped",
-      "path": "agent_runtime/rpc_methods/workspace_reads.py",
-      "symbol": "_delivery_emit",
-      "operator": "push-into-any-chat",
-      "find": "        if delivered.get(\"session_id\") in readable_chat_ids([delivered.get(\"session_id\")], client_scope=check.reader.scope):\n",
-      "replace": "        if True:\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_operator_channel_owner.py::test_a_delivery_is_pushed_only_to_an_account_that_reads_its_chat"
-      ]
-    },
-    {
       "id": "acctwrites-account-writes-local",
       "path": "agent_runtime/workspaces/access.py",
       "symbol": "AccessCheck.workspace",
@@ -7266,21 +7116,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_operator_channel_owner.py::test_the_signed_in_desktop_carries_only_its_accounts_chat"
-      ]
-    },
-    {
-      "id": "acctwrites-delivery-to-the-connection",
-      "path": "agent_runtime/rpc_methods/workspace_reads.py",
-      "symbol": "_delivery_emit",
-      "operator": "push-to-the-operators-connection",
-      "find": "        if check.reader.unbounded:\n            context.emit(frame)\n",
-      "replace": "        if check.reader.operator:\n            context.emit(frame)\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_operator_channel_owner.py::test_a_delivery_is_pushed_only_to_an_account_that_reads_its_chat"
       ]
     },
     {

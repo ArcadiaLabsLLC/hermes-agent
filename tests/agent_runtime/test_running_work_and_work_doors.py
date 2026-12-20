@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import agent_runtime.running_work as running_work
 import agent_runtime.work as work
-from agent_runtime.vocabulary import reset_all_process_state
 
 
 def test_both_doors_serve_public_names_only_and_every_name_resolves():
@@ -25,12 +24,3 @@ def test_a_stop_aimed_at_nothing_running_is_refused_not_found(monkeypatch):
     assert running_work.stop_running("terminal:gone", issued_at="") == {
         "status": "refused", "code": running_work.TARGET_NOT_FOUND, "work_id": "terminal:gone", "started_at": None,
     }
-
-
-def test_the_process_state_reset_forgets_every_supervised_dispatch():
-    from agent_runtime.running_work.dispatch.dispatch_store import supervision
-
-    supervision._mark_supervised("dispatch-a")
-    # MUTATION: delete supervision's register_process_state line -> the id survives the reset.
-    reset_all_process_state()
-    assert supervision.supervised_dispatch_ids() == set()

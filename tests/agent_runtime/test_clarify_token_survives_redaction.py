@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from agent_runtime.running_work.dispatch.dispatch_delivery.forge import _clarify_lines
+from agent_runtime.running_work.dispatch.delivery_turn import _clarify_lines
 from agent_runtime.chats import safe_native_message
 from agent_runtime.chats import bound_composed_user_content
 

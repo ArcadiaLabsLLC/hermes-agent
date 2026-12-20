@@ -3,7 +3,7 @@
 Cancel is owned by the process that supervises the work, and for a cross-install
 dispatch that is THIS install: the sender's row lives on install A, the turn runs
 here. A asks with the dispatch id; the serve's handler re-derives the turn request id the
-execute carried (:func:`agent_runtime.running_work.dispatch.dispatch_store.models.dispatch_turn_request_id`) and
+execute carried (:func:`agent_runtime.running_work.dispatch.agent_chat_dispatch.local.dispatch_turn_request_id`) and
 hands it in; this module proves the receipt belongs to the asking install, and stops the turn through the chat
 Stop door (the serve's ``interrupt_operator`` seam plus the receipt's durable
 ``stop_requested``, which a turn still queued on the pool reads when it starts).

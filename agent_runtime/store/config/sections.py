@@ -119,12 +119,6 @@ def _mission_chat_config(raw: dict[str, Any]) -> MissionChatConfig:
             minimum=MISSION_CHAT_MIN_MAX_SECONDS,
             maximum=MISSION_CHAT_MAX_MAX_SECONDS,
         ),
-        dispatch_max_concurrent=_clamped_positive_int(
-            raw.get("dispatch_max_concurrent"),
-            defaults.dispatch_max_concurrent,
-            minimum=1,
-            maximum=32,
-        ),
         compaction_threshold_tokens=_compaction_threshold_tokens(
             raw.get("compaction_threshold_tokens"), defaults.compaction_threshold_tokens
         ),

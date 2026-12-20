@@ -106,7 +106,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.office.get": (_W, "fenced: the workspace's office"),
     "runtime.office.subscribe": (_W, "fenced: the workspace's office, at subscribe"),
     "runtime.office.unsubscribe": (_I, "drops this connection's own watch; answers no fact"),
-    "runtime.operator.channel.deliveries.subscribe": (_W, "fenced at delivery: the delivered agent's workspace"),
     "runtime.operator.channel.get": (_W, "fenced: the channel's agent's workspace"),
     "runtime.operator.channel.list": (_W, "fenced: the readable workspaces' agents' channels"),
     "runtime.persona.chat.get": (_C, "chats.read_persona_chat(client_scope): the chat's owner rule"),

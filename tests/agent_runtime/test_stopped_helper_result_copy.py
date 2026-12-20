@@ -6,7 +6,7 @@ processed. Send it again if you still want me to carry it out."
 
 Reproduced whole: an operator send whose model calls ``delegate_task``, the helper's own model call held
 (``held_model_turn``), ``runtime.work.cancel`` on the helper's running-now row (the Activity list's
-"Cancel it"), and the real delivery drain forging the result turn — the text asserted on is what the
+"Cancel it"), and the delegation's own completion delivery forging the result turn — the text asserted on is what the
 parent's model was sent. The sentence is the core's failed-turn boundary: the stopped child's closer wrote
 it into the CHILD's transcript (its interrupt reason is "parent delegation ended", not a person's stop),
 and the delegation result takes the child's last assistant text as its partial output. A helper has no
@@ -24,7 +24,6 @@ Killing mutations (reds recorded in the commit body):
 from __future__ import annotations
 
 import json
-import threading
 import time
 from types import SimpleNamespace
 
@@ -33,7 +32,6 @@ import pytest
 from agent_runtime.chat_turn import helper_ended_by_its_delegation as _helper_ended_by_its_delegation
 from agent.interrupt_control import HELPER_DELEGATION_ENDED_REASON
 from agent_runtime.serve import serve_rpc
-from agent_runtime.running_work import start_delivery_drain
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
@@ -75,10 +73,7 @@ def model(chat_head):
     held.hold_if = lambda body: _users(body)[:1] == [GOAL]  # the helper: its goal is its first message
     held.reply = _reply
     held.configure(get_hermes_home())
-    stop = threading.Event()
-    start_delivery_drain(stop_event=stop, interval_seconds=0.3)  # the serve's drain: delegations run detached
     yield held
-    stop.set()
     held.close()
     # The delegations this file starts end ``error``/``interrupted`` but stay in the
     # process-global registry; a later bundle member's running-work projection then

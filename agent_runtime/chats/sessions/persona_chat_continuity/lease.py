@@ -53,9 +53,8 @@ def chat_root_session_key_scope(scope_id: str | None) -> Iterator[None]:
     ``proc_b0593bc9fb0e``):
 
     * its ``notify_on_complete`` completion event named no session that
-      resolves to a persona chat root, so serve's completion drain
-      (``dispatch_delivery._chat_root_of_completion`` — positive proof only,
-      the #64484 no-guessing rule) re-queued it every pass forever, and the
+      resolves to a persona chat root, so the completion
+      poller re-queued it every pass forever, and the
       ledgerless event evaporated on the next serve restart with the output
       tail it carried;
     * the ``running_work`` projection could not attribute the row to an agent

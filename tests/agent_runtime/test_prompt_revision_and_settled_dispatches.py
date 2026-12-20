@@ -1,9 +1,6 @@
-"""Two small reads Eternia polls instead of the snapshot frame: an agent's prompt revision, and the settled
-agent requests (dispatches) since a revision.
+"""The small read Eternia polls instead of the snapshot frame: an agent's prompt revision.
 
-Rows RT-PKG-ETERNIA-READS-AN-AGENTS-PROMPT-REVISION-WITH-ONE-CALL and
-RT-PKG-ETERNIA-READS-AN-ACCOUNTS-SETTLED-DISPATCHES-WITH-ONE-CALL-NOT-THE-FRAME, each pinned through its
-registered method.
+Row RT-PKG-ETERNIA-READS-AN-AGENTS-PROMPT-REVISION-WITH-ONE-CALL, pinned through its registered method.
 """
 from __future__ import annotations
 
@@ -70,45 +67,3 @@ def test_an_agents_prompt_revision_moves_with_its_system_prompt(chatting_agent):
                                          ({"instance_id": "a", "x": 1}, -32602)])
 def test_a_prompt_revision_of_no_agent_is_refused(isolate_agent_runtime_root, params, code):
     assert _call("runtime.prompt_observability.revision", params)["error"]["code"] == code
-
-
-def _settled(dispatch_id: str, sender_session: str, *, state: str = "completed", notify: bool = False) -> None:
-    from agent_runtime.running_work import writes
-
-    writes.record_dispatch(dispatch_id=dispatch_id, sender_session_id=sender_session, sender_persona_id="dev",
-                           target_persona="qa", notify_operator=notify)
-    assert writes.record_completion(dispatch_id, state=state, reply="done")
-
-
-def test_an_agents_settled_dispatches_are_its_own_since_a_revision(isolate_agent_runtime_root):
-    """KILLING MUTATION (seen red): ``read_settled_dispatches`` dropping the sender test (the other agent's
-    dispatch joins)."""
-
-    from agent_runtime.vocabulary import persona_chat_session_id_for
-
-    mine, theirs = persona_chat_session_id_for("personainst_mine_1"), persona_chat_session_id_for("personainst_theirs_1")
-    _settled("dispatch_a", mine, notify=True)
-    _settled("dispatch_b", theirs)
-    _settled("dispatch_c", mine, state="error")
-
-    answer = _result("runtime.work.dispatches.settled", {"persona_instance_id": "personainst_mine_1"})
-    assert [(row["dispatch_id"], row["state"], row["notify_operator"]) for row in answer["rows"]] == [
-        ("dispatch_c", "error", False), ("dispatch_a", "completed", True)]
-    assert {row["persona_instance_id"] for row in answer["rows"]} == {"personainst_mine_1"}
-    assert {row["session_id"] for row in answer["rows"]} == {mine}
-    assert set(answer["rows"][0]) == {"dispatch_id", "persona_instance_id", "session_id", "state",
-                                      "notify_operator", "completed_at"}
-
-    unchanged = _result("runtime.work.dispatches.settled",
-                        {"persona_instance_id": "personainst_mine_1", "since_revision": answer["revision"]})
-    assert unchanged == {"rows": [], "revision": answer["revision"]}
-    _settled("dispatch_d", mine)
-    later = _result("runtime.work.dispatches.settled",
-                    {"persona_instance_id": "personainst_mine_1", "since_revision": answer["revision"]})
-    assert [row["dispatch_id"] for row in later["rows"]] == ["dispatch_d"]
-    assert len(_result("runtime.work.dispatches.settled")["rows"]) == 4
-
-
-@pytest.mark.parametrize("params", [{"since_revision": "yesterday"}, {"persona_instance_id": 7}, {"scope": "all"}])
-def test_a_bad_settled_dispatches_param_is_refused(isolate_agent_runtime_root, params):
-    assert _call("runtime.work.dispatches.settled", params)["error"]["code"] == -32602

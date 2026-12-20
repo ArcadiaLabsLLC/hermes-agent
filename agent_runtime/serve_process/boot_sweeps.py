@@ -1,10 +1,10 @@
 """The boot sweeps a serve runs before ``ready``, in order, each fail-open and timed.
 
 Serve boot is the moment a launcher restart replaces a dead runtime, and the first hydrate is only
-asked for after ``ready``: so whatever a dead process left frozen (an in-flight turn, a ``running``
-dispatch, a long call, an owed re-key) is settled here, before the socket accepts and before the
-read model is first built, and no client of this serve sees the old state. A dead turn's journal
-record is the exception: the chat reads it as interrupted, and its next turn writes it.
+asked for after ``ready``: so whatever a dead process left frozen (an in-flight turn, a long call, an owed
+re-key) is settled here, before the socket accepts and before the read model is first built, and no client
+of this serve sees the old state. A dead turn's journal record is the exception: the chat reads it as
+interrupted, and its next turn writes it.
 """
 
 from __future__ import annotations
@@ -53,15 +53,6 @@ def _requeue_dead_turn_steers() -> None:
         requeue_dead_turn_steers()
 
 
-def _restore_undelivered_dispatches() -> int:
-    """A ``running`` dispatch whose owner is provably gone becomes a delivered "outcome unknown,
-    re-send if you still need it", before the delivery drain starts. Identity-verified pids."""
-
-    from agent_runtime.running_work import restore_undelivered_dispatches
-
-    return int((restore_undelivered_dispatches() or {}).get("restored") or 0)
-
-
 def _sweep_lost_long_calls() -> list[str]:
     """A long tool call promoted to the background whose writer is gone is re-owned as ``lost`` and
     its session woken (RT-LONG-CALL-WAKE-LOST-ON-RESTART)."""
@@ -93,8 +84,6 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
     best_effort(_repair_orphaned_receipts, fallback=[])
     best_effort(_requeue_dead_turn_steers)
     mark("orphaned_turn_sweep_ms")
-    dispatches_restored = best_effort(_restore_undelivered_dispatches, fallback=0)
-    mark("dispatch_restore_ms")
     long_calls_lost = best_effort(_sweep_lost_long_calls, fallback=[])
     mark("long_call_sweep_ms")
     # This serve answers the re-key's ``serve`` fact for every trigger it runs from here on.
@@ -113,8 +102,6 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
     # No boot sweep repairs a dead turn any more, so the count Eternia reads is always 0; the key stays until
     # Eternia drops it.
     earned["orphaned_turns_repaired"] = 0
-    if dispatches_restored:
-        earned["dispatches_restored"] = dispatches_restored
     if long_calls_lost:
         earned["long_calls_lost"] = len(long_calls_lost)
     return earned

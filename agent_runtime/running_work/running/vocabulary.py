@@ -23,8 +23,7 @@ KIND_TERMINAL = "terminal"
 KIND_DELEGATION = "delegation"
 KIND_CHAT_TURN = "chat_turn"
 KIND_CRON_JOB = "cron_job"
-#: Detached agent-to-agent dispatches (``agent_chat_send(wait=false)``), backed
-#: by :mod:`agent_runtime.running_work.dispatch.dispatch_store`. Declared in this tuple one wave
+#: Detached agent-to-agent dispatches (``agent_chat_send(wait=false)``). Declared in this tuple one wave
 #: BEFORE its producer existed, so the wire vocabulary was complete from the
 #: first landing and no consumer had to re-derive it when the lane arrived.
 KIND_DISPATCH = "dispatch"
@@ -49,20 +48,6 @@ KIND_SCHEDULED_TURN = "scheduled_turn"
 #: read durably from the send-queue entries whose origin carries a ``messaging`` block (p10-messaging M4).
 KIND_MESSAGING_TURN = "messaging_turn"
 
-#: How far back an UNDELIVERABLE dispatch keeps surfacing on the Activity
-#: projection. A day, because "your agent's answer was thrown away" is worth
-#: seeing on the next session start, and not forever, because the HUD reports
-#: what the machine is doing now rather than serving as an incident archive.
-#:
-#: BOUND, STATED: past this window the row goes silent here with no "N older"
-#: affordance. That is a deliberate limit of THIS surface, not a claim that
-#: nothing older happened — the drop is still in the EventLog
-#: (``dispatch.dropped``), still on the store row, and still reported to the
-#: dispatching agent through ``agent_chat_dispatches``. A counted-older
-#: affordance belongs here eventually; until it exists, a reader must not treat
-#: an empty dispatch lane as "nothing was ever abandoned".
-_UNDELIVERABLE_WINDOW_SECONDS = 24 * 60 * 60
-
 RUNNING_WORK_KINDS = (
     KIND_TERMINAL,
     KIND_DELEGATION,
@@ -76,7 +61,7 @@ RUNNING_WORK_KINDS = (
 )
 
 #: The lanes that report a ``sources`` entry on every build. ``dispatch`` joined
-#: at WP-H2, when it acquired a producer (:mod:`agent_runtime.running_work.dispatch.dispatch_store`);
+#: at WP-H2, when it acquired a producer;
 #: until then declaring a source for a lane nothing could write would have been
 #: the dead-by-emptiness the parity rules forbid.
 RUNNING_WORK_SOURCES = (

@@ -2,7 +2,7 @@
 marker every agent lane applies to a row it keeps after the work settled.
 
 RT-FU-RUNNING-WORK-KEEPS-ENDED-AGENT-WORK-FOR-A-WHILE (review w1118a.58 D2): a chat turn, a
-request (dispatch), a delegation or a background terminal that ended stays on the projection
+delegation or a background terminal (an agent request's ended turn is its chat turn's row) that ended stays on the projection
 for :data:`ENDED_RETENTION_SECONDS` — status ``completed`` (it finished) or ``error`` (it failed,
 was stopped or was lost), its ``outcome`` and ``finished_at``, never a Stop — so Eternia's
 Finished section reads one answer that survives an Eternia restart. The runtime is the one place that knows a row ended and how; a row that merely
@@ -25,7 +25,6 @@ from agent_runtime.running_work.running.vocabulary import (
     FINISHED_RECORD_TTL_SECONDS,
     KIND_CHAT_TURN,
     KIND_DELEGATION,
-    KIND_DISPATCH,
     KIND_TERMINAL,
     OUTCOME_FAILED,
     OUTCOME_LOST,
@@ -45,7 +44,7 @@ ENDED_RETENTION_SECONDS = FINISHED_RECORD_TTL_SECONDS
 MAX_ENDED_ROWS_PER_LANE = 50
 
 #: The kinds whose lanes keep ended rows.
-ENDED_KINDS = frozenset({KIND_CHAT_TURN, KIND_DISPATCH, KIND_DELEGATION, KIND_TERMINAL})
+ENDED_KINDS = frozenset({KIND_CHAT_TURN, KIND_DELEGATION, KIND_TERMINAL})
 
 #: The turn journal's settled states → outcome. ``native_committed`` is a reply that is durable
 #: and only awaits its projection: the work is done.
@@ -57,13 +56,6 @@ OUTCOME_BY_TURN_STATE: Mapping[str, str] = MappingProxyType({
     TURN_STATE_FAILED: OUTCOME_FAILED,
     TURN_STATE_BUDGET_EXHAUSTED: OUTCOME_FAILED,
     TURN_STATE_PROVIDER_REFUSED: OUTCOME_FAILED,
-})
-#: The dispatch store's terminal states → outcome.
-OUTCOME_BY_DISPATCH_STATE: Mapping[str, str] = MappingProxyType({
-    STATE_COMPLETED: OUTCOME_SUCCEEDED,
-    STATE_CANCELLED: OUTCOME_STOPPED,
-    STATE_ERROR: OUTCOME_FAILED,
-    STATE_UNKNOWN: OUTCOME_LOST,
 })
 #: The delegation store's settled record words (``agent.subagents.background``) → outcome.
 OUTCOME_BY_DELEGATION_STATE: Mapping[str, str] = MappingProxyType({

@@ -2,13 +2,15 @@
 
 Every request is a dispatch (owner 2026-12-04: no wait); its target's turn runs through the real
 handler on the supervisor, run to its end in the send here, and what that turn did is read off the
-dispatch row the answer is delivered from.
+reply its sender is handed.
 """
 
 import json
 from pathlib import Path
 
 import pytest
+
+from tests.agent_runtime._delivery_queue import a_lane_that_takes_the_answer_back, delivered
 
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import PersonaInstanceStore
@@ -25,8 +27,6 @@ SENDER_ROOT = "persona_chat_personainst_alice_aaaaaaaaaaaa"
 
 @pytest.fixture(autouse=True)
 def _deliverable(monkeypatch):
-    from tests.agent_runtime.dispatch_turn_stub import a_lane_that_takes_the_answer_back
-
     yield from a_lane_that_takes_the_answer_back(monkeypatch, SENDER_ROOT, ("alice", "personainst_alice"))
 
 
@@ -103,9 +103,7 @@ def relay_runtime(tmp_path, monkeypatch):
 
 
 def _send(target, **kwargs):
-    """The send, and, once dispatched, what the target's turn did (its dispatch row's outcome)."""
-
-    from agent_runtime.running_work import STATE_COMPLETED, get_dispatch
+    """The send, and, once dispatched, what the target's turn did (the reply its sender is handed)."""
 
     handle = json.loads(
         registry.get_entry("agent_chat_send").handler(
@@ -114,14 +112,11 @@ def _send(target, **kwargs):
     )
     if not handle.get("dispatched"):
         return handle
-    row = get_dispatch(handle["dispatch_id"])
-    result = row.get("result") or {}
+    (reply,) = delivered(SENDER_ROOT)
     return {
-        "ok": row["state"] == STATE_COMPLETED,
-        "persona_instance_id": row.get("target_instance_id"),
-        "session_id": result.get("target_session_id") or row.get("target_session_id"),
-        "error_kind": result.get("error_kind"),
-        "error": result.get("error"),
+        "ok": reply["state"] == "completed",
+        "session_id": handle["session_id"],
+        "reply": reply["message"],
     }
 
 
@@ -154,7 +149,6 @@ def test_a_real_agent_request_uses_head_roster_and_keeps_sibling_threads_distinc
             )
             result = _send(target.id, new_session=False)
             assert result["ok"], result
-            assert result["persona_instance_id"] == target.id
             session = result["session_id"]
             assert session == store.get(target.id).default_chat_session_id
             if target.id in sessions:
@@ -224,7 +218,6 @@ def test_plain_head_caller_keeps_ambiguity_and_exact_handle_admission(
     for target in siblings:
         result = _send(target.id)
         assert result["ok"], result
-        assert result["persona_instance_id"] == target.id
     assert len(executed) == 2
     assert get_hermes_home() == head
     assert not hermes_head_home_is_authoritative()

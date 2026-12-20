@@ -71,7 +71,6 @@ boards and chats does not apply to workspace inventories (owner 2026-12-15).
 | `runtime.realm.list` (`limit?`) | `{realms: [{id, name, archived, default_workspace_id, slug, server_id, workspaces, sync, actions}], active_realm_id, default_realm_id}` (archived included), most recently updated first | `workspace_lists.py::read_realm_list` |
 | `runtime.lists.subscribe` (`watch?`, `client_scope?`) | `{subscribed}`, then pushes `runtime.lists.changed {kind, ...}` when a list moves: `workspaces {workspace_id, realm_id?, change}`, `realms {realm_id, change}`, `agents {persona_instance_id, workspace_ids}`, `chats {persona_instance_id, session_id, change}` (`created`, `deleted`, `archived`, `unarchived`, `renamed`, `titled`; every change but `created` is read off the event log, so a command-line process's change is heard too); `missions {install_id, workspace_id}` (revision 15). Re-read only that list. A `chats` or `missions` notice reaches only connections whose account (a paired device's bound one) may read that chat (`serve_workspace_subscriptions.watch_as_account`). `watch: false` stops it | `serve/list_changes.py` |
 | `runtime.prompt_observability.revision` (`instance_id`) | `{revision: {persona_instance_id, session_id, context_id, system_prompt_hash, revision}}`: moves when the agent's chat finishes a turn or its stored system prompt changes; re-read `runtime.prompt_observability.agent` then | `prompt_observability/revision.py` |
-| `runtime.work.dispatches.settled` (`persona_instance_id?`, `since_revision?`) | `{rows: [{dispatch_id, persona_instance_id, session_id, state, notify_operator, completed_at}], revision}`: the sender's settled agent requests newest first (unscoped, the 5 newest); `since_revision` answers only those after it. Tier console | `running_work/settled_dispatches.py` |
 | `runtime.realm.get` (`realm_id`) | `{realm}` with `actions` and `rekeyed_from` null for server realms and remote callers | `workspace_lists.py::read_realm` |
 | `runtime.realm.agent_rekeys.resolve` (`realm_id`, `persona_instance_ids`, `client_scope?`) | Read 1-200 prior placements on this install using their original realm ID. `results` preserves request order and duplicates. Each row has `requested_id` and `status`. Only `rekeyed` adds `realm_id_was`, `realm_id`, `persona_instance_id_was`, `persona_instance_id` and the completion time `at`. The destination is a distinct agent with its own chats. Prefer a restored `original_live`. Never redirect on `unchanged`, `pending`, `ambiguous` or refusal. A remote read requires the live paired account and install bound on fresh adoption. Unattributed history stays local to the operator. A hidden or unknown resource refuses the entire batch with `not_found`. | `realm_rekey_journal.py::resolve_agent_rekeys` |
 | `runtime.board.list` (`workspace_id?`) | `{boards: [{board_id, workspace_id, title, revision, updated_at, orphaned}], boards_unreadable}`: the workspace's boards; unscoped, the 5 most recently updated | `board/summary.py::read_board_list` |
@@ -987,11 +986,11 @@ inbound agent message. There is no distributed row and no two-phase state.
 Every send returns its handle at once and the far answer arrives as its own
 message (owner 2026-12-04: no sender waits).
 
-**A local dispatch ends with its serve.** Its turn runs natively on a thread of the serve
-(`agent_runtime/running_work/dispatch/agent_chat_dispatch/native.py`, 2026-11-21), so a serve that stops mid-dispatch takes the turn
-with it, as it takes an operator's own turn. The row's owner is that serve; at the next boot and on the
-drain's orphan sweep `settle_if_orphaned` settles it `unknown`, pointing the sender at the target's
-thread. (Until 2026-11-21 a dispatch ran in a child process that could outlive its serve, with a result
+**A local dispatch ends with its serve.** Its turn rides the chat send queue
+(`agent_runtime/running_work/dispatch/agent_chat_dispatch/local.py`, row
+`RT-SM-A-DISPATCH-RUNS-ITS-TARGET-TURN-ON-THE-NORMAL-SEND-RUNNER`), so a serve that stops mid-dispatch takes
+the turn with it, as it takes an operator's own turn; the next boot's queued-send runner finds the entry
+left running and settles the row `unknown`, pointing the sender at the target's thread. (Until 2026-11-21 a dispatch ran in a child process that could outlive its serve, with a result
 file, a re-adoption pass and a Windows Job Object per dispatch; all three retired with the child.)
 
 **Who asked comes off the CONNECTION.** B derives the calling install from
@@ -1197,8 +1196,7 @@ PRESENT in ``core_cache._EXCLUDED_STORE_ENTRIES``. They appear at
 the first socket boot and vanish on every clean exit, which inside a
 fingerprint would cold the read-model cache exactly when a fresh runtime is
 warming up and make the stream emit ``state.reconciled`` on every restart. Same
-standing precedent as ``dispatch_delivery.DRAIN_STATE_FILENAME``,
-``paths.SERVE_AUTH_TOKEN_FILENAME``, and ``serve_instances/``.
+standing precedent as ``paths.SERVE_AUTH_TOKEN_FILENAME``, and ``serve_instances/``.
 
 The sentence above names TWO obligations because there are two fingerprint
 designs in this runtime with OPPOSITE defaults, and one doctrine written for the
@@ -1304,18 +1302,14 @@ that correction, made while adding the thirteenth rather than filed for later.
 **`peer.agent_chat.cancel` (D1.07).** Cancel is owned by the process that
 supervises the work; for a cross-install dispatch that is the install running
 the turn. The sender (`agent_runtime/running_work/dispatch/agent_chat_dispatch/remote.request_remote_cancel`,
-reached from `running_work.cancel_work("dispatch:…")` in any process) writes the
-row's durable `cancel_requested`, dials ONCE at the dial timeout and sends
+reached from `running_work.cancel_work("dispatch:…")`) dials ONCE at the dial timeout and sends
 `{dispatch_id, reason}`. The owner (`agent_runtime/devices/peer_chat_cancel.cancel_peer_turn`)
-re-derives the execute's `turn_request_id` (`dispatch_store.models.dispatch_turn_request_id`,
-`agent-dispatch-<id>` — a wire literal between builds), refuses to see a receipt
+re-derives the execute's `turn_request_id` (`agent-dispatch-<id>` — a wire literal between builds), refuses to see a receipt
 whose replay scope names another install, and answers `stopping` (the receipt's
 `stop_requested` made durable for a queued turn, then the serve's
 `interrupt_operator` seam), `already_finished` (with `exit_code`) or
 `not_running`. A stopped turn keeps the partial output it wrote (owner ruling
-2026-10-10). The sender's own supervisor reads the mark before every attempt and
-after an accept, so it never re-sends the execute after a Stop, and forwards the
-cancel on its own edge when the Stop raced the accept. An install that cannot be
+2026-10-10). An install that cannot be
 reached answers `peer_unreachable`; one without the verb, `peer_refused`.
 
 `peer.ping` is the first name outside the `runtime.*` family, and the prefix is
@@ -1696,7 +1690,7 @@ realm read only means read only"; row
 
 Contract 1 keeps the same 473 methods. The names here omit `runtime.`.
 
-* `operator.channel.list`, `.get` and `.deliveries.changed`, read by an account, carry only the chats the chats'
+* `operator.channel.list` and `.get`, read by an account, carry only the chats the chats'
   one owner rule opens to it (its own and untagged ones, as `persona.chat.list`). An agent whose bound chat is
   another account's answers with no chat: `session_id` null, a conversation with no chat's title, no `history`,
   `trace` or `dispatch_deliveries`, and the channel id `<persona>::<instance>` instead of
@@ -1736,7 +1730,7 @@ in a server realm needs that account's live membership.
   agents). A decoder that accepts only `kind: "install"` must take `"account"`.
 * Steering names only parents, and charts, the account may read. An agent placed in no workspace is the
   operator's alone. `persona.instance.resolve` answers an alias of an unreadable agent as itself.
-* `lists.changed` (workspaces, realms, agents), `operator.channel.deliveries.changed` and the
+* `lists.changed` (workspaces, realms, agents) and the
   `persona.instance` and `office` watches reach only a reader of the workspace, rechecked at delivery.
 * Every such read publishes `client_scope`: a paired device is the account its pairing bound whether or not it
   names one, and naming another is refused. `account_fence.READ_ACCOUNTS` declares whose facts each read-tier
@@ -3362,8 +3356,7 @@ request_id}` is the worker half of lending (a write verb, RULED 2026-10-18; a ta
 compact set ∩ compact(lent) (an unscoped parent stays unscoped; nothing lent restores the unscoped child),
 then a steer (`Skills lent: …` / `Skills no longer lent: …`). Reply `{target, skills_lent, effective:
 "next_turn", steered}` — a body already loaded is not unloaded mid-turn. The `eternia.subagents.list` roster
-row carries `skills_lent`. The record lives as long as its child: the dispatch drain's orphan cadence
-(`dispatch_delivery/drain.py::sweep_skill_lends`) and every lend drop a record whose child this process no
+row carries `skills_lent`. The record lives as long as its child: every lend drops a record whose child this process no
 longer registers, and another process's record once that process is dead.
 
 ## Optional Console follow-up suggestions

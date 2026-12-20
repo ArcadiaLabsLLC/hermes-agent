@@ -33,6 +33,7 @@ import os
 import time
 from contextvars import ContextVar
 from dataclasses import dataclass
+from typing import Any
 from urllib.parse import quote, unquote
 
 from agent_runtime.vocabulary import LENS_EPISODE_FINISH_REASON_PREFIX
@@ -266,7 +267,7 @@ def parse_relay_sender_marker(value) -> RelaySender | None:
 
 # ── Harness-delivery origin attribution ─────────────────────────────
 #
-# A dispatch delivery turn (agent_runtime.running_work.dispatch.dispatch_delivery) is forged into the
+# A dispatch delivery turn (agent_runtime.running_work.dispatch.delivery_turn) is forged into the
 # SENDER's own chat session as a role="user" row — at rest indistinguishable
 # from a message the operator typed, exactly like a relay. Without a marker the
 # launcher attributes a result the HARNESS delivered to the operator ("You"),
@@ -298,6 +299,9 @@ HARNESS_DELIVERY_FINISH_REASON_PREFIX = "harness_delivery:"
 #: success on its behalf is the one wrong answer.
 HARNESS_DELIVERY_UNKNOWN_STATE = "unknown"
 
+#: The most of a reply a delivery block carries.
+REPLY_LIMIT = 8000
+
 
 @dataclass(frozen=True)
 class HarnessDeliveryOrigin:
@@ -310,8 +314,7 @@ class HarnessDeliveryOrigin:
 
     dispatch_id: str | None = None
     notify_operator: bool = False
-    #: How the dispatch ended: ``completed`` | ``error`` | ``unknown`` (the
-    #: ``dispatch_store.TERMINAL_STATES`` vocabulary). Never ``running`` — a
+    #: How the dispatch ended: ``completed`` | ``error`` | ``unknown``. Never ``running`` — a
     #: delivery only exists once the work settled.
     state: str = HARNESS_DELIVERY_UNKNOWN_STATE
     #: The thread the dispatch ran in (the dispatch row's ``target_session_id``)
@@ -448,3 +451,123 @@ def parse_lens_episode_marker(value) -> LensEpisodeMarker | None:
         return None
     episode_id = value[len(LENS_EPISODE_FINISH_REASON_PREFIX):].strip()
     return LensEpisodeMarker(episode_id=episode_id or None)
+
+
+#: Provenance stamped on every forged delivery turn. The launcher renders turns
+#: by origin, so this is what lets a delivered result read as a delivered result
+#: instead of as something the operator typed.
+#:
+#: This is the PREFIX, not the whole value — see :func:`delivery_requested_by`.
+DELIVERY_REQUESTED_BY = "harness-delivery"
+
+
+def delivery_requested_by(
+    dispatch_id: str,
+    *,
+    notify_operator: bool = False,
+    state: str | None = None,
+    target_session_id: str | None = None,
+    target_name: str | None = None,
+) -> str:
+    """The ``requested_by`` provenance a forged delivery turn is sent under.
+
+    Shape: ``harness-delivery:<dispatch_id>:<0|1>:<state>``. Structured
+    provenance in this field is the ESTABLISHED convention on this lane, not a
+    new one — an ``agent_chat_send`` relay already travels as
+    ``agent:<caller session id>`` and the mission-chat handler already decodes
+    that into the marker its user row is typed with. A delivery follows the same
+    road.
+
+    Three facts ride along because the handler is the last place that has them
+    and the persisted row is the last place they can be recovered from: WHICH
+    dispatch this settles, whether the dispatching agent flagged the operator to
+    be told, and HOW IT ENDED. Without the first two, a consumer would have to
+    join against a ``running_work`` row that no longer exists by then (a
+    dispatch leaves that projection the moment it stops running). Without the
+    third, an ``error`` delivery is indistinguishable from a successful one
+    except in prose — and ``pending_deliveries`` selects ``state != running``,
+    so failures genuinely travel this lane.
+
+    The dispatch's target thread and the target's name ride last
+    (RT-DELIVERY-MARKER-NO-TARGET-SESSION), in the same order the
+    ``finish_reason`` marker carries them (one spelling,
+    :func:`delivery_segments`) — so the row can draw
+    "Open thread" from the typed block, and a request stopped before any thread
+    opened still names its target.
+    """
+
+    return f"{DELIVERY_REQUESTED_BY}:" + delivery_segments(
+        str(dispatch_id or ""), notify_operator, state, target_session_id, target_name
+    )
+
+
+def parse_delivery_requested_by(value):
+    """Decode a ``requested_by`` value into a ``HarnessDeliveryOrigin`` or None.
+
+    Tolerates the bare ``harness-delivery`` (no suffix) that a pre-attribution
+    build stamped: those rows are still deliveries and must still render as
+    deliveries; they simply carry no dispatch id, no flag, and an ``unknown``
+    outcome. Returns ``None`` for every other value, so operator, CLI,
+    coordinator and relay sends are untouched.
+    """
+
+    if not isinstance(value, str):
+        return None
+    token = value.strip()
+    if token == DELIVERY_REQUESTED_BY:
+        return HarnessDeliveryOrigin()
+    prefix = f"{DELIVERY_REQUESTED_BY}:"
+    if not token.startswith(prefix):
+        return None
+    return harness_delivery_origin_from_segments(token[len(prefix):].split(":", 5))
+
+
+# ── the delivery block's sections, written by the forge and read back for a person ──
+
+#: The block's first-line prefix (:func:`format_dispatch_delivery`).
+DELIVERY_BLOCK_OPENER = "[BACKGROUND DISPATCH COMPLETE"
+#: Section headers the forge writes. One spelling: the forge writes them, and
+#: :func:`delivery_reader_parts` finds them again.
+DELIVERY_REPLY_HEADER = "--- THEIR REPLY ---"
+DELIVERY_QUESTION_HEADER = "--- THEY ASKED YOU A QUESTION (clarify) ---"
+DELIVERY_ERROR_HEADER = "--- ERROR ---"
+#: The paragraph that closes a ``notify_operator`` block — model-facing, never a reply.
+DELIVERY_NOTIFY_OPENER = "OPERATOR IS WAITING ON THIS:"
+_CHOICE_PREFIX = "  - "
+
+
+def delivery_reader_parts(text: str) -> dict[str, Any] | None:
+    """What a PERSON reads of a delivery block: the teammate's reply, the question
+    they asked (and its choices), the error — without the instructions the block
+    gives the asking MODEL (MC-DELIVERED-RESULT-SHOWS-MODEL-INSTRUCTIONS).
+
+    ``None`` when *text* is not a delivery block (a hidden/redacted row, an old
+    shape): the reader then keeps the body as stored. Every key is present
+    otherwise, ``""`` / ``[]`` when that section is absent — "no reply" is an
+    answer the console words itself.
+    """
+
+    lines = str(text or "").split("\n")
+    if not lines or not lines[0].startswith(DELIVERY_BLOCK_OPENER):
+        return None
+    headers = {DELIVERY_REPLY_HEADER, DELIVERY_QUESTION_HEADER, DELIVERY_ERROR_HEADER}
+    sections: dict[str, list[str]] = {}
+    current: str | None = None
+    for line in lines[1:]:
+        if line in headers:
+            current = line
+            sections[current] = []
+        elif line.startswith(DELIVERY_NOTIFY_OPENER):
+            current = None
+        elif current is not None:
+            sections[current].append(line)
+    question_lines = sections.get(DELIVERY_QUESTION_HEADER, [])
+    question = question_lines[0].strip() if question_lines else ""
+    choices = [line[len(_CHOICE_PREFIX):].strip() for line in question_lines[1:]
+               if line.startswith(_CHOICE_PREFIX)]
+    return {
+        "reply": "\n".join(sections.get(DELIVERY_REPLY_HEADER, [])).strip(),
+        "question": question,
+        "choices": choices,
+        "error": "\n".join(sections.get(DELIVERY_ERROR_HEADER, [])).strip(),
+    }

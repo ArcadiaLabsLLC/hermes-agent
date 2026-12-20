@@ -3,14 +3,14 @@
 Owner ruling 2026-10-10: busy is not a reason to refuse. A send that finds its root
 held by another turn (or other sends already waiting on it) is persisted in
 ``agent_runtime.chat_turn.engine.chat_root_send_queue`` and answered "queued"; the serve's
-queued-send runner (``agent_runtime.running_work.dispatch.dispatch_delivery.queued_sends``) runs it after
+serve's queued-turn runner (``serve_process/queued_turns.py``) runs it after
 the current turn, in arrival order. Contract:
 ``docs/agent-runtime-harness/archive/busy-root-queue-2026-10-10.md``.
 
 Who queues: an OPERATOR send — one with no ``requested_by_session`` and no
 in-process ``payload_sink`` — and every send the runner runs from the queue,
-whatever its origin (a finished dispatch's delivery, queued by
-``dispatch_store.queue_delivery``, comes back "queued" here when it loses the
+whatever its origin (a settled request's reply, queued by
+``agent_chat_dispatch.local.reply_to_sender``, comes back "queued" here when it loses the
 root). An agent relay names its sender's root and keeps ``chat_busy``; every
 other in-process door caller (a discussion member turn, the background
 completion forge) keeps it because it needs the reply inside the calling turn.

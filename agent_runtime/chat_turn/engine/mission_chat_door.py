@@ -8,9 +8,8 @@ itself, in the runtime head's home (:func:`_head_scope`), looking the handler up
 at CALL time so a test's stub on ``chat_turn_message._cmd_mission_chat_message``
 reaches every caller:
 
-- :func:`run_mission_chat_turn` for the in-process callers — an agent request's
-  dispatched turn (``agent_runtime/running_work/dispatch/agent_chat_dispatch/native.py``), the
-  dispatch delivery's forged turn (``agent_runtime/running_work/dispatch/dispatch_delivery/forge.py``),
+- :func:`run_mission_chat_turn` for the in-process callers — the
+  dispatch delivery's forged turn (``agent_runtime/running_work/dispatch/delivery_turn.py``),
   the native discussion worker, the Lens trigger and the queued-send runner —
   answering ``(exit_code, last payload)``;
 - :func:`run_mission_chat_message` for the harness CLI and the serve's route

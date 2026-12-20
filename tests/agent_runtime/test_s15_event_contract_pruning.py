@@ -300,7 +300,8 @@ REMOVED_EVENT_TYPES = frozenset(
 # 78 (w1220zh-hmdaemoncuts slice 3): state.reconciled de-registered with the boot orphan-turn sweep.
 # 76 (w1220zq-hmwholeA-builds): build.ended and build.liveness_changed de-registered with the build tracker.
 # 67 (RT-END-THE-MISSION-BOARD-IS-DELETED-WHOLE): the nine ``board.*`` contracts de-registered with the board store.
-SURVIVING_EVENT_COUNT = 67
+# 61 (w1220zo-hmdispatch): the six dispatch.* contracts de-registered with the dispatch store, their only emitter.
+SURVIVING_EVENT_COUNT = 61
 
 
 def test_the_unemittable_event_types_are_no_longer_registered():

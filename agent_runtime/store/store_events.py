@@ -8,8 +8,7 @@ swallowed rather than turned into a failed write the caller would retry.
 
 Callers: ``office_store`` (through ``OfficeStore._emit``, which adds the
 gesture token first), ``store`` (every workspace / realm / persona write),
-``dispatch_store`` (``db._emit``,
-over a fresh ``EventLog()``) and ``gateway_peers`` (``_emit_peer_event``, with its
+and ``gateway_peers`` (``_emit_peer_event``, with its
 nullable keys in ``keep_none``). ``serve``'s ``_emit`` is a FRAME
 writer, not this — it is named here so nobody folds it.
 

@@ -1,34 +1,27 @@
-"""The forge and the message it forges: provenance, the delivered block, idle gating, forge_delivery_turn, and
-``announce_delivery``, which publishes into the dispatch-delivery push feed (``dispatch/delivery_feed.py``)."""
+"""A delivery turn: a message the harness puts in an agent's own chat on its behalf, and how a reader finds it.
+
+The delivery turn's arguments and the forge that runs one (a request's reply, a gateway-claimed completion, a
+Lens episode), the reply block a request's answer is written as, the ``harness-delivery`` provenance marker and the
+reader that splits the block for a person.
+"""
 
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Any, Callable
+from typing import Any
 
-from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
-from agent_runtime.running_work.dispatch.dispatch_delivery.accounting import IdleProbe, _LAST_IDLE_PROBE
-from agent_runtime.running_work.dispatch.dispatch_store.models import REPLY_LIMIT
-from agent_runtime.running_work.dispatch.dispatch_delivery.vocabulary import (
-    IDLE_JOURNAL_INFLIGHT,
-    IDLE_JOURNAL_UNREADABLE,
-    IDLE_LEASE_BUSY_OWNED,
-    IDLE_LEASE_BUSY_OWNERLESS,
-    IDLE_LEASE_PROBE_ERROR,
+from agent_runtime.running_work.dispatch.relay_policy import (
     DELIVERY_BLOCK_OPENER,
     DELIVERY_ERROR_HEADER,
     DELIVERY_NOTIFY_OPENER,
     DELIVERY_QUESTION_HEADER,
     DELIVERY_REPLY_HEADER,
+    REPLY_LIMIT,
     delivery_requested_by,
 )
-from agent_runtime.running_work.dispatch.delivery_feed import DISPATCH_DELIVERY_SUBSCRIPTIONS, DISPATCH_DELIVERY_WATCH_KEY
 
 __layer__ = "lanes"
-
-
 
 def format_elapsed(seconds: float) -> str:
     """Seconds as the delivered block's prose ("3m12s"); not :func:`clock.elapsed_ms`'s arithmetic."""
@@ -82,9 +75,8 @@ def format_dispatch_delivery(row: dict[str, Any]) -> str:
     #
     # The resolution is fail-safe by construction — see
     # :func:`persona_assignments.persona_instance_display_name` — because THIS
-    # function runs inside the forge, whose exceptions burn one of eight delivery
-    # attempts. A name that will not resolve degrades to the id, never to a lost
-    # delivery, and never to a guessed name.
+    # function runs as a request settles. A name that will not resolve degrades to
+    # the id, never to a lost delivery, and never to a guessed name.
     display_name = persona_instance_display_name(instance)
     # Most-to-least specific, and every tier is something the reader can act on:
     # the name they know, else the exact instance, else the persona, else the
@@ -227,92 +219,6 @@ def _clarify_lines(clarify: Any, target: str) -> list[str]:
     return lines
 
 
-# --------------------------------------------------------------------------
-# idle gating
-# --------------------------------------------------------------------------
-
-
-def _probe_sender_idle(root_session_id: str) -> IdleProbe:
-    """Whether the sender's chat root has a turn in flight, AND why not.
-
-    Two independent signals, and BOTH are needed. The lease answers "is a turn
-    holding this root right now" — but only while its holder is alive, so a
-    turn whose executor died leaves the lease free while the journal still shows
-    it in flight. The journal answers "does the record say a turn is running" —
-    but it is written by whichever process ran the turn and lags a live
-    acquisition. Trusting either one alone delivers into a thread that is mid-turn.
-
-    Pure: it reads the same two sources in the same order and takes the same
-    zero-timeout, release-immediately lease probe as before — no extra lock
-    traffic. What is new is the typed reason on each way out, because four
-    distinct causes collapsing into one silent ``False`` is exactly why the
-    2026-08-11 stall could not be classified. The busy sub-reasons:
-
-    * ``journal_inflight`` — a turn record says a turn is running.
-    * ``journal_unreadable`` — the journal store itself could not be read
-      (fail-closed: a delayed delivery costs nothing, a spliced one corrupts a
-      conversation).
-    * ``lease_busy_owned`` — the lease is held and the owner file names its
-      holder. Normal contention.
-    * ``lease_busy_ownerless`` — the lease is held and NO owner file is
-      readable. Release order is unlink-owner-then-unlock, so one sample can be
-      a releasing holder caught mid-window; REPEATS across consecutive passes
-      are the stale-byte-range-lock fingerprint.
-    * ``lease_probe_error`` — anything else the probe raised.
-    """
-
-    from agent_runtime.chat_turn import mission_chat_turn_records
-    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
-    from agent_runtime.chats import chat_root_lease_holder
-
-    try:
-        records = mission_chat_turn_records(session_id=root_session_id)
-    except Exception as exc:
-        # Cannot read the journal ⇒ cannot prove idle. Fail closed: a delayed
-        # delivery costs nothing, a spliced one corrupts a conversation.
-        return IdleProbe(False, IDLE_JOURNAL_UNREADABLE, repr(exc))
-    for record in records or []:
-        state = str((record or {}).get("state") or "")
-        if state in INFLIGHT_TURN_STATES:
-            return IdleProbe(
-                False,
-                IDLE_JOURNAL_INFLIGHT,
-                f"client_message_id={(record or {}).get('client_message_id')!r} state={state}",
-            )
-
-    try:
-        # The shared busy check: a zero-wait acquire, released at once. Holding it
-        # across the forge would deadlock against the handler's own acquisition
-        # of the same root.
-        owner = chat_root_lease_holder(root_session_id, probe_owner="dispatch-delivery-probe")
-    except Exception as exc:
-        return IdleProbe(False, IDLE_LEASE_PROBE_ERROR, repr(exc))
-    if owner is not None:
-        # `owner` comes from `<stem>.owner.json`; empty means the lock is held
-        # with no readable owner.
-        if owner:
-            return IdleProbe(False, IDLE_LEASE_BUSY_OWNED, f"owner={owner}")
-        return IdleProbe(
-            False, IDLE_LEASE_BUSY_OWNERLESS, "lease held with no readable owner file"
-        )
-    return IdleProbe.idle()
-
-
-def _sender_is_idle(root_session_id: str) -> bool:
-    """True when the sender's chat root has no turn in flight.
-
-    THE DECISION — the default :attr:`DrainPolicy.sender_is_idle`, and the
-    only idle answer a drain consults. Tests replace it by injecting a
-    :class:`DrainPolicy`, never by patching this name. Accounting reads the
-    stash below AFTER the fact; it never replaces this call (an injected
-    decision leaves no stash, which accounting names ``unprobed``).
-    """
-
-    probe = _probe_sender_idle(root_session_id)
-    _LAST_IDLE_PROBE.set(probe)  # A — accounting stash; see _record_sender_busy
-    return probe.is_idle  # D — unchanged meaning, unchanged truth table
-
-
 def sender_persona(root_session_id: str) -> tuple[str, str] | None:
     """``(persona_id, persona_instance_id)`` that owns a chat root, or None.
 
@@ -334,30 +240,6 @@ def sender_persona(root_session_id: str) -> tuple[str, str] | None:
     return chat_session_owner_persona(root_session_id)
 
 
-@dataclass(frozen=True)
-class DrainPolicy:
-    """The drain's two decision seams, injected — one object, not module globals.
-
-    ``DispatchDeliveryLane`` and ``BackgroundDrain`` (and the ownership filter the
-    background lane hands upstream) consult ONLY the policy they were built
-    with, so a test passes a policy instead of patching a name in every module
-    that happens to bind it (the retired ``patch_delivery_seam``, lane W3-B).
-    The defaults are the real decisions.
-    """
-
-    sender_is_idle: Callable[[str], bool] = _sender_is_idle
-    sender_persona: Callable[[str], tuple[str, str] | None] = sender_persona
-
-
-#: The production policy: the real idle probe and the real ownership proof.
-DEFAULT_DRAIN_POLICY = DrainPolicy()
-
-
-# --------------------------------------------------------------------------
-# the forge
-# --------------------------------------------------------------------------
-
-
 def delivery_turn_args(
     *,
     root_session_id: str,
@@ -372,8 +254,8 @@ def delivery_turn_args(
     target_session_id: str | None = None,
     target_name: str | None = None,
 ) -> dict[str, Any]:
-    """The mission-chat turn arguments one delivery runs with: the forge's, and the chat send
-    queue's dispatch lane's (:class:`~agent_runtime.running_work.dispatch.dispatch_delivery.drain.DispatchDeliveryLane`)."""
+    """The mission-chat turn arguments one delivery runs with: the forge's, and a request's queued reply
+    (``agent_chat_dispatch.local.send_reply``)."""
 
     from agent_runtime.store import mission_chat_default_max_seconds
 
@@ -424,40 +306,13 @@ def forge_delivery_turn(**fields: Any) -> tuple[bool, dict[str, Any] | None]:
     *fields* are :func:`delivery_turn_args`'s. Goes through the mission-chat turn door
     (:mod:`agent_runtime.chat_turn.engine.mission_chat_door`), which runs the chat-turn pipeline's canonical
     handler; the door takes the payload off the handler's ``payload_sink`` seam, so nothing is printed
-    into the serve frame protocol. A turn that raises is a forge exception, which the caller records as
-    ``forge_failed:exception`` and retries within its budget.
+    into the serve frame protocol. A turn that raises raises to the caller.
     """
 
+    from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
+
     args = SimpleNamespace(**delivery_turn_args(**fields))
-    try:
-        # A forged delivery turn has no serve request of its own.
-        exit_code, payload = run_mission_chat_turn(args, request=TurnRequest.unserved())
-    finally:
-        # The delivery row is durable once the turn returns, failed or not; a refused turn may still
-        # have written it, so the readers re-ask either way.
-        announce_delivery(args.session_id, args.persona_instance_id, str(fields.get("dispatch_id") or ""))
+    # A forged delivery turn has no serve request of its own.
+    exit_code, payload = run_mission_chat_turn(args, request=TurnRequest.unserved())
     ok = exit_code == 0 and bool((payload or {}).get("ok"))
     return ok, payload
-
-
-def announce_delivery(session_id: str, persona_instance_id: str, dispatch_id: str) -> int:
-    """``runtime.operator.channel.deliveries.changed {session_id, persona_instance_id, dispatch_id}`` to the
-    connections watching the operator channels: the chat's ``dispatch_deliveries`` (its rows' delivery
-    markers, ``persona_chat_history.deliveries``) may have gained this one. Ids only; never raises.
-
-    Here because every delivery row is written by a turn a delivery runs (the chat send queue's
-    dispatch lane, the background drain and the gateway's answered-clarify lane, the last two through
-    this forge); the dispatch store's own writes change no chat row, so they send nothing."""
-
-    if not DISPATCH_DELIVERY_SUBSCRIPTIONS.has_subscribers():
-        return 0
-    # MUTATION: return 0 here and test_a_forged_delivery_pushes_one_notice_to_a_watcher reddens.
-    return DISPATCH_DELIVERY_SUBSCRIPTIONS.publish(DISPATCH_DELIVERY_WATCH_KEY, {
-        "session_id": _id_or_none(session_id),
-        "persona_instance_id": _id_or_none(persona_instance_id),
-        "dispatch_id": _id_or_none(dispatch_id),
-    })
-
-
-def _id_or_none(value: str | None) -> str | None:
-    return str(value) if value else None

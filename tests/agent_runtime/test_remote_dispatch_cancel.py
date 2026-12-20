@@ -1,49 +1,25 @@
-"""D1.07 S2 — the sender's leg: a Stop on a cross-install dispatch asks the install running it.
+"""D1.07 S2 -- the sender's leg: a Stop on a cross-install request asks the install running it.
 
-The far install is a fake connection, as in ``test_remote_dispatch_leg``: what is
-under test is the leg — one dial, the peer's typed answer passed through, the
-row's durable mark that keeps this install's own supervisor from re-sending the
-execute. The owner side is ``test_peer_agent_chat_cancel``.
+The far install is a fake connection, as in ``test_remote_dispatch_leg``: what is under test is the leg --
+one dial, the peer's typed answer passed through. A request to a paired install is open (``far_request``)
+exactly as long as its one peer call; a cancel then asks that install ONCE (``request_remote_cancel``), and
+the request's reply is still what the far turn's own frames report, so a turn stopped with partial output keeps
+it (owner ruling D1.07 b). The owner side is ``test_peer_agent_chat_cancel``.
 """
 
 from __future__ import annotations
 
-import json
+import threading
+from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.running_work import (
-    REMOTE_UNREACHABLE_REASON,
-    STATE_CANCELLED,
-    STATE_ERROR,
-    STATE_RUNNING,
-    get_dispatch,
-    record_dispatch,
-    request_dispatch_cancel,
-)
-from agent_runtime.running_work import cancel_work
-from agent_runtime.running_work import agent_chat_dispatch
+from agent_runtime.running_work.dispatch.agent_chat_dispatch import local, remote
 from agent_runtime.vocabulary import install_peer_dialler
+from tests._downstream.load_wait import wait_for
 
-SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
 DISPATCH_ID = "dispatch-remote1"
-
-
-@pytest.fixture
-def remote_row(tmp_path, monkeypatch):
-    home = tmp_path / "bg-home"
-    home.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
-    monkeypatch.setattr(agent_chat_dispatch.remote.time, "sleep", lambda _s: None)
-    record_dispatch(
-        dispatch_id=DISPATCH_ID,
-        sender_session_id=SENDER_ROOT,
-        target_persona="@workstation/dev",
-        ask="go",
-        remote_install_id="install-b",
-    )
-    return DISPATCH_ID
+SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
 
 
 class _FakeConnection:
@@ -65,153 +41,113 @@ class _FakeConnection:
         self.closed = True
 
 
-def _dial_with(monkeypatch, *connections, on_dial=None):
+@pytest.fixture
+def far_request(tmp_path, monkeypatch):
+    """A request whose one peer call to ``install-b`` is open (its dial held), and the dials the install sees
+    after it: ``dials`` lists install ids in order, ``cancel_connections`` is what answers each later dial."""
+
+    home = tmp_path / "bg-home"
+    home.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
+    held, executing = threading.Event(), threading.Event()
     dials: list[str] = []
-    queue = list(connections)
+    answers: list[_FakeConnection] = []
 
     def dial(root, install_id, *, timeout_seconds, **_):
         dials.append(install_id)
-        if on_dial is not None:
-            on_dial()
-        if not queue:
+        if len(dials) == 1:  # the request's own call: held until the test is done with it
+            executing.set()
+            held.wait(10)
+            raise ConnectionError("the held call ends")
+        if not answers:
             raise ConnectionError("no endpoint answered")
-        return queue.pop(0), {"event": "hello_ok"}
+        return answers.pop(0), {"event": "hello_ok"}
 
     install_peer_dialler(dial)
-    return dials
+    spec = {"client_message_id": f"agent-dispatch-{DISPATCH_ID}", "remote_install_id": "install-b",
+            "remote_display_name": "workstation", "remote_target": "dev", "message": "go", "max_seconds": 60.0}
+    replied: list[dict] = []
+    remote.start_far_request(DISPATCH_ID, spec, {"dispatch_id": DISPATCH_ID, "sender_root": SENDER_ROOT},
+                             lambda request, result: replied.append(result))
+    assert executing.wait(10)
+    try:
+        yield SimpleNamespace(dials=dials, answers=answers, end_the_call=held.set)
+    finally:
+        held.set()
+        wait_for(lambda: remote.far_request(DISPATCH_ID) is None, 10, what="the held far call to end")
 
 
-def _answer(rid, outcome):
-    return {"jsonrpc": "2.0", "id": rid, "result": {"outcome": outcome, "dispatch_id": DISPATCH_ID}}
+def _answer(outcome):
+    return {"jsonrpc": "2.0", "id": f"peer-cancel-{DISPATCH_ID}", "result": {"outcome": outcome, "dispatch_id": DISPATCH_ID}}
 
 
-def test_a_cancel_of_a_remote_dispatch_dials_once_and_returns_the_peers_answer(remote_row, monkeypatch):
-    """Killing mutation: keep the ``not_owned_here``/elsewhere branch ahead of the
-    remote check in ``request_cancel`` → the row is settled ``cancelled`` HERE,
-    nothing is dialled, and the turn on B runs on."""
+def test_a_cancel_of_a_far_request_dials_once_and_returns_the_peers_answer(far_request):
+    """Killing mutation: ``local.request_cancel`` checks the queue before ``far_request`` -> the request is not
+    in the queue, so it answers ``already_finished``, nothing is dialled, and the turn on B runs on."""
 
-    connection = _FakeConnection([_answer(f"peer-cancel-{remote_row}", "stopping")])
-    dials = _dial_with(monkeypatch, connection)
+    connection = _FakeConnection([_answer("stopping")])
+    far_request.answers.append(connection)
 
-    answer = agent_chat_dispatch.request_cancel(remote_row, reason="operator_stop")
+    answer = local.request_cancel(DISPATCH_ID, reason="operator_stop")
 
     assert answer["outcome"] == "stopping"
-    assert dials == ["install-b"]
+    assert far_request.dials == ["install-b", "install-b"]  # the request's own call, then the one cancel
     assert connection.sent == [{
-        "jsonrpc": "2.0", "id": f"peer-cancel-{remote_row}", "method": "peer.agent_chat.cancel",
-        "params": {"dispatch_id": remote_row, "reason": "operator_stop"},
+        "jsonrpc": "2.0", "id": f"peer-cancel-{DISPATCH_ID}", "method": "peer.agent_chat.cancel",
+        "params": {"dispatch_id": DISPATCH_ID, "reason": "operator_stop"},
     }]
     assert connection.closed
-    row = get_dispatch(remote_row)
-    # Running until B's turn reports its end through the supervisor's frames.
-    assert (row["state"], row["cancel_requested"]) == (STATE_RUNNING, "operator_stop")
 
 
-def test_an_unreachable_peer_is_peer_unreachable_after_one_dial_and_the_row_keeps_running(remote_row, monkeypatch):
-    dials = _dial_with(monkeypatch)  # nothing answers
+def test_an_unreachable_peer_is_peer_unreachable_after_one_dial(far_request):
+    answer = local.request_cancel(DISPATCH_ID, reason="operator_stop")
 
-    answer = agent_chat_dispatch.request_cancel(remote_row, reason="operator_stop")
-
-    assert answer["outcome"] == REMOTE_UNREACHABLE_REASON
-    assert dials == ["install-b"]
-    assert get_dispatch(remote_row)["state"] == STATE_RUNNING
+    assert answer["outcome"] == remote.REMOTE_UNREACHABLE_REASON
+    assert far_request.dials == ["install-b", "install-b"]
+    assert remote.far_request(DISPATCH_ID) is not None, "an unanswered cancel must not forget the request"
 
 
-def test_an_install_without_the_verb_is_a_typed_refusal(remote_row, monkeypatch):
-    rid = f"peer-cancel-{remote_row}"
-    _dial_with(monkeypatch, _FakeConnection([{
-        "jsonrpc": "2.0", "id": rid,
+def test_an_install_without_the_verb_is_a_typed_refusal(far_request):
+    far_request.answers.append(_FakeConnection([{
+        "jsonrpc": "2.0", "id": f"peer-cancel-{DISPATCH_ID}",
         "error": {"code": -32601, "message": "method not found", "data": {"reason": "method_not_found"}},
     }]))
 
-    answer = agent_chat_dispatch.request_cancel(remote_row)
+    answer = local.request_cancel(DISPATCH_ID)
 
     assert (answer["outcome"], answer["detail"]) == ("peer_refused", "method_not_found")
 
 
-def test_cancel_work_surfaces_the_remote_answers_typed(remote_row, monkeypatch):
-    _dial_with(monkeypatch, _FakeConnection([_answer(f"peer-cancel-{remote_row}", "stopping")]))
-    result = cancel_work(f"dispatch:{remote_row}", reason="operator_stop")
-    assert (result["status"], result["outcome"]) == ("ok", "stopping")
+def test_a_request_whose_call_has_ended_is_already_finished_and_nothing_is_dialled(far_request):
+    """The call's end is the request's end: its reply is (or was) sent as usual, so a late cancel asks nobody."""
 
-    other = "dispatch-remote2"
-    record_dispatch(dispatch_id=other, sender_session_id=SENDER_ROOT, target_persona="@workstation/dev",
-                    ask="go", remote_install_id="install-b")
-    _dial_with(monkeypatch)
-    result = cancel_work(f"dispatch:{other}")
-    assert (result["status"], result["code"]) == ("error", REMOTE_UNREACHABLE_REASON)
-    assert "could not be reached" in result["detail"]
+    far_request.end_the_call()
+    wait_for(lambda: remote.far_request(DISPATCH_ID) is None, 10, what="the far call to end")
+
+    answer = local.request_cancel(DISPATCH_ID)
+
+    assert answer == {"dispatch_id": DISPATCH_ID, "outcome": "already_finished"}
+    assert far_request.dials == ["install-b"]
 
 
-def _spec():
-    return {
-        "client_message_id": f"agent-dispatch-{DISPATCH_ID}",
-        "remote_install_id": "install-b",
-        "remote_display_name": "workstation",
-        "remote_target": "dev",
-        "message": "go",
-        "max_seconds": 60.0,
-    }
+def test_another_senders_cancel_of_a_far_request_is_refused_and_dials_nothing(far_request):
+    """SECURITY: ``agent_chat_dispatches(cancel=...)`` stops the CALLER's requests only. A far request is the
+    sender's by the root it was sent from; another agent that learned its id is refused, and nobody is asked."""
 
+    import json
 
-def _turn(request_id, payload, code):
-    lines = [] if payload is None else json.dumps(payload).split("\n")
-    return [{"id": request_id, "event": agent_chat_dispatch.SERVE_STDOUT_EVENT, "line": line} for line in lines] + [
-        {"id": request_id, "event": "exit", "code": code}
-    ]
+    from tools.agent_chat_tool import agent_chat_dispatches
 
+    # MUTATION: drop the sender_root comparison for far requests in ``detached._cancel_own_dispatch`` and this
+    # reddens (the other agent's cancel dials the install).
+    other = "persona_chat_personainst_other_bbbbbbbbbbbb"
+    refused = json.loads(agent_chat_dispatches(cancel=DISPATCH_ID, requested_by_session=other))
 
-def _ack(rid):
-    return {"jsonrpc": "2.0", "id": rid, "result": {"accepted": True, "request_id": "chat-1"}}
-
-
-def test_the_supervisor_sends_nothing_after_a_stop(remote_row, monkeypatch):
-    dials = _dial_with(monkeypatch)
-    request_dispatch_cancel(remote_row, "operator_stop")
-
-    agent_chat_dispatch._run_remote_dispatch(remote_row, _spec())
-
-    assert dials == []
-    row = get_dispatch(remote_row)
-    assert row["state"] == STATE_CANCELLED
-    assert row["result"]["remote"]["reason"] == "cancelled"
-
-
-def test_a_stop_landing_during_the_accept_is_carried_to_b_and_partial_output_is_kept(remote_row, monkeypatch):
-    rid = f"peer-exec-{remote_row}"
-    partial = {"ok": False, "reply": "ran 40 of 120 files", "error": "interrupted"}
-    connection = _FakeConnection([_ack(rid)] + _turn("chat-1", partial, 130))
-    _dial_with(monkeypatch, connection, on_dial=lambda: request_dispatch_cancel(remote_row, "operator_stop"))
-
-    agent_chat_dispatch._run_remote_dispatch(remote_row, _spec())
-
-    assert [frame["method"] for frame in connection.sent] == ["peer.agent_chat.execute", "peer.agent_chat.cancel"]
-    row = get_dispatch(remote_row)
-    assert row["state"] == STATE_ERROR  # the turn's own verdict
-    assert row["result"]["reply"] == "ran 40 of 120 files"  # ruling b: kept
-
-
-def test_a_stopped_turn_that_wrote_no_reply_settles_cancelled(remote_row, monkeypatch):
-    rid = f"peer-exec-{remote_row}"
-    connection = _FakeConnection([_ack(rid)] + _turn("chat-1", None, 130))
-    _dial_with(monkeypatch, connection, on_dial=lambda: request_dispatch_cancel(remote_row, "operator_stop"))
-
-    agent_chat_dispatch._run_remote_dispatch(remote_row, _spec())
-
-    assert get_dispatch(remote_row)["state"] == STATE_CANCELLED
-
-
-def test_a_remote_row_supervised_here_is_still_asked_of_b(remote_row, monkeypatch):
-    """Before S2 this branch settled the row ``cancelled before it started`` here
-    while the turn ran on B; the remote check now precedes the local one."""
-
-    connection = _FakeConnection([_answer(f"peer-cancel-{remote_row}", "not_running")])
-    _dial_with(monkeypatch, connection)
-    agent_chat_dispatch._mark_supervised(remote_row)
-    try:
-        answer = agent_chat_dispatch.request_cancel(remote_row)
-    finally:
-        agent_chat_dispatch._forget_supervised(remote_row)
-
-    assert answer["outcome"] == "not_running"
-    assert get_dispatch(remote_row)["state"] == STATE_RUNNING
+    assert (refused["ok"], refused["error_kind"]) == (False, "dispatch_not_yours")
+    assert far_request.dials == ["install-b"], "another agent's cancel reached the far install"
+    # Positive control: the request's own sender is not refused.
+    connection = _FakeConnection([_answer("stopping")])
+    far_request.answers.append(connection)
+    stopped = json.loads(agent_chat_dispatches(cancel=DISPATCH_ID, requested_by_session=SENDER_ROOT))
+    assert (stopped["ok"], stopped["outcome"]) == (True, "stopping")

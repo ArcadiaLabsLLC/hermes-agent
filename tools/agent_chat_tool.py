@@ -53,10 +53,7 @@ Scope contract (V2 — chained relays enabled 2026-07-08):
   anchor when it lands.
 """
 
-from agent_runtime.running_work.dispatch.agent_chat.detached import (
-    agent_chat_dispatches,
-    _async_delivery_available,
-)
+from agent_runtime.running_work.dispatch.agent_chat.detached import agent_chat_dispatches
 from agent_runtime.running_work.dispatch.agent_chat.instances import (
     AGENT_ADD_INSTANCE_SCHEMA,
     agent_add_instance,
@@ -104,7 +101,6 @@ __all__ = [
     "AGENT_CHAT_THREADS_SCHEMA",
     "HARNESS_QUERY_SCHEMA",
     "_MESSAGE_LIMIT",
-    "_async_delivery_available",
     "agent_add_instance",
     "agent_chat_dispatches",
     "agent_chat_installs",

@@ -7,7 +7,7 @@ from collections.abc import Callable
 from agent_runtime.running_work.dispatch import relay_policy
 from agent_runtime.running_work.dispatch.dispatch_session_policy import coerce_optional_flag
 
-from agent_runtime.running_work.dispatch.agent_chat.detached import _async_delivery_available, _dispatch_detached, _persona_of_chat_root
+from agent_runtime.running_work.dispatch.agent_chat.detached import _dispatch_detached, _persona_of_chat_root
 from agent_runtime.running_work.dispatch.agent_chat.lane import _instance_handle, refusal_json, scope_off
 from agent_runtime.running_work.dispatch.agent_chat.schemas import _MESSAGE_LIMIT
 
@@ -42,14 +42,14 @@ def agent_chat_send(
 
 
 class Send:
-    """``agent_chat_send`` as phases: ``validate -> target -> envelope -> remote ->
-    local_target -> admit -> budget`` each answer a refusal or ``None``; then
-    ``dispatch`` records the request and returns its handle at once.
+    """``agent_chat_send`` as phases: ``validate -> target -> envelope -> local_target ->
+    admit -> budget`` each answer a refusal or ``None``; then ``dispatch`` queues the
+    request and returns its handle at once.
 
     Every agent request is sent at once (owner 2026-12-04: "it should just send it right
     away no wait needed, remove the wait feature for now"). The target's turn runs on its
-    own serve — here as ``native.run_turn``, on a paired machine through
-    ``_run_remote_dispatch`` — and its answer arrives later as its own message; nothing
+    own serve — here on the chat send queue, on a paired machine through
+    ``remote.start_far_request`` — and its answer arrives later as its own message; nothing
     here hosts the target's turn on the sender's thread.
     """
 
@@ -85,7 +85,6 @@ class Send:
             self.validate()
             or self.target()
             or self.envelope()
-            or self.remote()
             or self.local_target()
             or self.admit()
             or self.budget()
@@ -129,26 +128,6 @@ class Send:
         self.notify = coerce_optional_flag(self.notify_operator) is True
         self.sender_session = str(self.requested_by_session or "").strip()
 
-    def remote(self):
-        """A clarify token sent to a paired machine must be one that machine's reply to THIS sender
-        carried, from THIS target (plan D6): else it refuses before any dial. The far serve then
-        takes it only from the peer whose turn asked (``chat_turn.peer_clarify_token``)."""
-        if self.remote_target is None or not self.resolved_clarify_token:
-            return None
-        from agent_runtime.running_work.dispatch.dispatch_store import dispatch_that_asked
-
-        asked = dispatch_that_asked(self.sender_session, self.resolved_clarify_token)
-        # MUTATION: pass every token here and
-        # test_a_far_question_is_answered_by_its_token_only_to_the_agent_that_asked reddens.
-        if asked is None or asked.get("target_address") != self.remote_target.address:
-            return refusal_json(
-                f"that clarify_token was not asked by {self.persona_id}; send it to the agent whose "
-                "reply carried it, or answer by session_id. Nothing was sent.",
-                error_kind="clarify_token_other_target",
-                target=self.persona_id,
-            )
-        return None
-
     def local_target(self):
         """A local target must address a teammate NOW, not fail in the background (``addressing``):
         the name is resolved to a handle, then the turn's own target resolver judges it."""
@@ -170,30 +149,18 @@ class Send:
         )
 
     def admit(self):
-        """The three preconditions the promise "their answer arrives as its own message" needs,
-        checked before any work starts — the failure a send must never have is "it ran and
-        nobody was told"."""
+        """The preconditions the promise "their answer arrives as its own message" needs, checked
+        before any work starts — the failure a send must never have is "it ran and nobody was told".
+        The request and its reply are both queued sends, so they wait on disk for a serve that is not
+        running; what must hold is a sender chat an agent owns, for the reply to land in."""
         persona_id, sender_session = self.persona_id, self.sender_session
         if not sender_session:
             # With no caller session there is nowhere to deliver the answer.
             return _undeliverable(persona_id, "this lane has no chat session to deliver their answer into")
-        if not _async_delivery_available():
-            # The capability contract, bound per request by the mission-chat handler: True
-            # only for a serve-hosted turn whose delivery drain is running. A cold one-shot
-            # ends with its turn, so nothing would be left to receive the answer or to
-            # settle the dispatch row.
-            return _undeliverable(
-                persona_id,
-                "this lane ends when this turn ends, so nothing would be left to receive their "
-                "answer or to record what happened to the work",
-            )
-        # The delivery drain addresses its forged turn by resolving this root to a persona
-        # (``_persona_of_chat_root`` is the drain's own resolver); a root it cannot resolve
-        # would drop the answer AFTER the target did the work, so it refuses here.
-        sender_persona = _persona_of_chat_root(sender_session)
-        if not sender_persona:
+        # The reply resolves this root to its agent (``_persona_of_chat_root`` is its own resolver); a root
+        # it cannot resolve would drop the answer AFTER the target did the work, so it refuses here.
+        if not _persona_of_chat_root(sender_session):
             return _undeliverable(persona_id, "this session is not an agent's chat thread their answer could be delivered into")
-        self.sender_persona = sender_persona
         return None
 
     def budget(self):
@@ -201,9 +168,8 @@ class Send:
 
         RELAY RULING (operator-approved 2026-08-03): a dispatch is a NEW CHAIN ROOT with
         its own deadline, and the chain is still forwarded — a dispatched hop buys time,
-        never reach. No deadline is minted here: the supervisor mints it when the turn
-        actually starts (``agent_chat_dispatch.native.run_turn``), so a dispatch queued
-        behind the concurrency cap does not burn its budget sitting in a queue.
+        never reach. No deadline is minted here: the turn mints it from its budget when it
+        actually starts (``turn_budget``), so a request waiting in the queue does not burn it.
         """
         from agent_runtime.store import resolve_mission_chat_dispatch_max_seconds
 
@@ -214,46 +180,22 @@ class Send:
         self.wall_budget = float(resolve_mission_chat_dispatch_max_seconds(stated))
 
     def dispatch(self):
-        """Record the request, hand its turn to the dispatch supervisor and return the handle."""
-        source_token = str(self.requested_by_session or "").strip()
-        requested_by = f"agent:{source_token[:120]}" if source_token else "agent-chat-relay"
-        # Instance targeting: a personainst_* handle addresses THAT instance (a persona may
-        # have more than one live instance); a bare persona id forwards no handle → the
-        # persona's canonical primary. A target on a paired machine forwards NO local
-        # handle: its instance id is the far serve's, split by its own rule
-        # (`chat_turn.lower_peer_chat`).
-        target_instance_id = (
-            None
-            if self.remote_target is not None
-            # MUTATION: forward ``self.persona_id`` when it looks like a handle (the raw "@…") and
-            # test_an_at_handle_is_forwarded_as_the_clean_instance_id reddens.
-            else _instance_handle(self.persona_id)
-        )
-        # The turn runs later on another thread, so it takes a plain spec rather than
-        # this send's context: the spec is that turn's whole input.
+        """Queue the request on the target's chat (or call the paired install) and return the handle."""
         return _dispatch_detached(
             spec={
                 "persona_id": self.persona_id,
-                "persona_instance_id": target_instance_id,
                 "session_id": self.resolved_session_id,
-                # Clarify continuity: the handler resolves this token to the thread the
-                # question was asked in; forwarded verbatim (the handler resolves it from the journal).
+                # Clarify continuity: the token names the thread the question was asked in.
                 "clarify_token": self.resolved_clarify_token,
-                # Forwarded UNCOERCED (None stays None) so the handler's policy resolver
-                # can tell "the caller said nothing" from "the caller said continue".
+                # Forwarded UNCOERCED (None stays None) so the thread policy can tell "the caller
+                # said nothing" from "the caller said continue".
                 "new_session": self.new_session,
                 "title": self.resolved_title,
                 "message": self.message,
-                "intent_hint": "chat",
-                "requested_by": requested_by,
-                "requested_by_session": source_token or None,
-                "relay_chain": list(self.chain),
                 "max_seconds": self.wall_budget,
             },
             persona_id=self.persona_id,
-            target_instance_id=target_instance_id,
             sender_session=self.sender_session,
-            sender_persona=self.sender_persona,
             message=self.message,
             title=self.resolved_title,
             notify_operator=self.notify,

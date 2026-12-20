@@ -91,6 +91,12 @@ def _queued_turn_stream(session: Any, entry: Any) -> Iterator[QueuedTurnStream]:
 
 
 def _work_settled(session: Any, entry: Any, exit_code: int, payload: dict | None) -> None:
+    from agent_runtime.running_work import reply_to_sender
+
+    # An agent request's turn: its answer goes back to the sender as one queued reply.
+    # MUTATION: drop this call and test_a_request_reaches_its_target_and_its_reply_reaches_the_sender_once reddens.
+    if reply_to_sender(entry, exit_code, payload):
+        return
     executor = getattr(session, "work_executor", None)
     if executor is not None:
         executor.settled(entry, exit_code, payload)
@@ -99,8 +105,9 @@ def _work_settled(session: Any, entry: Any, exit_code: int, payload: dict | None
 def queued_turn_runner_policy(session: Any) -> Any:
     """The runner policy a serve starts its queued-send runner with.
 
-    ``on_settle`` hands every terminal settle to the serve's Work executor when one was built
-    (:func:`start_serve_work_engine`); it reads ``session.work_executor`` at settle time.
+    ``on_settle`` answers an agent request's settle with its reply to the sender, and hands every other
+    terminal settle to the serve's Work executor when one was built (:func:`start_serve_work_engine`);
+    it reads ``session.work_executor`` at settle time.
     """
 
     from agent_runtime.chat_turn import RunnerPolicy

@@ -592,8 +592,8 @@ is named beside the change that moves it.
 | `wait=false` reply delivered | existing e2e `test_a_chat_turn_crosses…` + `test_dispatch_delivery.py` delivery line carries `Their thread:` | unchanged |
 | `session_id` continuation | e2e `test_a_cross_install_session_id_continuation_lands_in_the_same_far_thread` | two dispatches, second with the first's `target_session_id`; B's store shows ONE session with two turns |
 | `new_session` | e2e `test_new_session_true_opens_a_second_far_thread` | distinct far ids |
-| `clarify_token` | `test_agent_chat_tool.py::test_a_far_clarify_token_no_reply_carried_is_refused_and_names_the_session_route`; e2e `test_a_far_clarify_answered_by_session_id_lands_in_the_questions_thread` | R-IP10 |
-| `notify_operator` | `test_agent_chat_dispatch.py::test_notify_operator_rides_the_row` | sender side |
+| `clarify_token` | `test_agent_chat_tool.py::test_a_far_clarify_token_no_reply_carried_is_refused_and_names_the_session_route`; e2e `test_a_far_clarify_answered_by_session_id_lands_in_the_questions_thread` | R-IP10 (deleted 2026-12-20 with the dispatch store) |
+| `notify_operator` | `test_agent_chat_dispatch.py::test_notify_operator_rides_the_row` | sender side (deleted 2026-12-20 with the dispatch store) |
 | `agent_chat_open`/`threads` on the far thread | e2e `test_agent_chat_open_reads_the_far_thread_the_delivery_named` (through `peer.thread.read`, on the REAL serve — proves §0.10 fact 1); `test_agent_chat_threads_lists_the_far_installs_roster_rows` | shape per R-S2-12 |
 | media handles | existing media e2e unchanged | — |
 | roster / discovery | e2e `test_agent_chat_installs_lists_paired_installs_and_fetches_one_roster`; `test_runtime_hud.py::test_the_hud_carries_install_lines_and_a_cached_roster_and_dials_nothing` | HUD from store only |

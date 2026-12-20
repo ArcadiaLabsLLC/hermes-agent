@@ -179,7 +179,7 @@ def test_queued_sends_run_in_arrival_order_even_when_the_lease_frees_between(
 
 def test_a_relay_send_to_a_busy_root_keeps_its_chat_busy_refusal():
     """Agent relays and delivery forges name their sender's root; both retry from
-    a queue of their own (``dispatch_store``) or need the reply in the calling
+    a queue of their own or need the reply in the calling
     turn, so ``chat_busy`` keeps its meaning there."""
 
     from agent_runtime.chat_turn.engine.turn_pipeline.chat_send_queue import _busy_root_queues

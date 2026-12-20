@@ -185,7 +185,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mission_chat_clarify_token_binding": "agent_runtime.store.config.knobs",
     "mission_chat_compaction_threshold_tokens": "agent_runtime.store.config.knobs",
     "mission_chat_default_max_seconds": "agent_runtime.store.config.knobs",
-    "mission_chat_dispatch_max_concurrent": "agent_runtime.store.config.knobs",
     "mission_chat_dispatch_max_seconds": "agent_runtime.store.config.knobs",
     "mission_chat_dispatch_session_policy": "agent_runtime.store.config.knobs",
     "mission_chat_lean_operative_rules": "agent_runtime.store.config",

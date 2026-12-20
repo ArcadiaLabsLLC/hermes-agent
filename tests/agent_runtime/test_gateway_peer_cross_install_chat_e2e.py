@@ -25,9 +25,6 @@ What is REAL here
   answered by B's state rather than by anything install A said.
 * The edge staying exactly two verbs wide: ``runtime.chat.message`` — the
   console door onto the same service — is refused to a peer.
-* R8's transport class, against a genuinely dead listener: B is stopped, and the
-  remote leg dials its real recorded endpoint, exhausts the attempts cap, and
-  settles the row with ``peer_unreachable``.
 * The deterministic class, against a revoked edge: refused before a row exists.
 
 What is NOT real, and named rather than implied
@@ -146,48 +143,6 @@ print(json.dumps({
 }))
 """
 
-#: Run in A's environment with B stopped. Records a real dispatch row and drives
-#: the supervisor's remote leg against B's REAL recorded endpoint, which is now
-#: a dead port. The backoff is flattened so the acceptance converges in seconds
-#: instead of two minutes — the CAP is the thing under test, not the wall clock.
-_UNREACHABLE_SOURCE = r"""
-import json, sys
-from agent_runtime.running_work import dispatch_store
-from agent_runtime.install_roots import here
-from agent_runtime.vocabulary import Kind
-from agent_runtime.running_work.dispatch.agent_request_route import route
-from agent_runtime.running_work import agent_chat_dispatch
-
-# The remote leg reads its own module's constants (agent_runtime/running_work/dispatch/agent_chat_dispatch/remote.py).
-agent_chat_dispatch.remote.PEER_RETRY_BACKOFF_SECONDS = 0.0
-agent_chat_dispatch.remote.PEER_DIAL_TIMEOUT_SECONDS = 2.0
-
-address = f"machine:{sys.argv[1]}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev"
-resolved = route(address)
-dispatch_id = "dispatch-accept01"
-dispatch_store.record_dispatch(
-    dispatch_id=dispatch_id,
-    sender_session_id="persona_chat_personainst_sender",
-    target_persona=address,
-    ask="Stage 7 acceptance: an install that is not there.",
-    remote_install_id=resolved.install_id,
-)
-agent_chat_dispatch._run_remote_dispatch(
-    dispatch_id,
-    {
-        "client_message_id": "agent-dispatch-" + dispatch_id,
-        "remote_install_id": resolved.install_id,
-        "remote_display_name": resolved.display_name,
-        "remote_target": resolved.target,
-        "message": "Stage 7 acceptance: an install that is not there.",
-        "max_seconds": 30.0,
-    },
-)
-row = dispatch_store.get_dispatch(dispatch_id)
-print(json.dumps({"row": row, "cap": dispatch_store.MAX_DELIVERY_ATTEMPTS}))
-"""
-
-
 #: Run in A's environment. An agent request sent through ``agent_chat_send`` itself
 #: (owner 2026-12-04: every request is sent at once, no wait) to B's agent by its
 #: address, from a sending turn's lane: a declared delivery channel and a sender
@@ -196,51 +151,42 @@ print(json.dumps({"row": row, "cap": dispatch_store.MAX_DELIVERY_ATTEMPTS}))
 #: delivery pass hands the sender's chat B's answer as its own message.
 _SEND_SOURCE = r"""
 import json, sys, time
-import agent_runtime.running_work.dispatch.dispatch_delivery as dispatch_delivery
-from agent_runtime.running_work import dispatch_store
+import agent_runtime.running_work.dispatch.delivery_turn as delivery_turn
+from agent_runtime.running_work.dispatch.relay_policy import parse_delivery_requested_by
 from agent_runtime.install_roots import here
 from agent_runtime.vocabulary import Kind
-from agent_runtime.running_work.dispatch.delivery_capability import declare_async_delivery_channel
+from agent_runtime.upstream_doors import declare_async_delivery_channel
 from agent_runtime.chat_turn import chat_root_send_queue, chat_root_send_runner
-from agent_runtime.chat_turn.engine.chat_root_send_queue import DISPATCH_ORIGIN_KEY
 from agent_runtime.chat_turn.engine.chat_root_send_runner import QueuedSendRunner, RunnerPolicy
-from agent_runtime.running_work.dispatch.dispatch_delivery import DispatchDeliveryLane, DrainPolicy, parse_delivery_requested_by
 from tools.agent_chat_tool import agent_chat_send
 
 SENDER_ROOT = "persona_chat_personainst_sender_aaaaaaaaaaaa"
 SENDER = ("sender", "personainst_sender")
 declare_async_delivery_channel()
-dispatch_delivery.sender_persona = lambda root: SENDER if root == SENDER_ROOT else None
+delivery_turn.sender_persona = lambda root: SENDER if root == SENDER_ROOT else None
 
 address = f"machine:{sys.argv[1]}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev"
 handle = json.loads(agent_chat_send(
     target=address, message="Stage 7 acceptance: an agent request.", requested_by_session=SENDER_ROOT,
 ))
-row = None
 if handle.get("dispatched"):
     give_up = time.monotonic() + 120
-    while time.monotonic() < give_up:
-        row = dispatch_store.get_dispatch(handle["dispatch_id"])
-        if row["state"] != dispatch_store.STATE_RUNNING:
-            break
-        time.sleep(0.2)
-    # The settle commits before record_completion queues the delivery send; wait for the send.
+    # The far call runs on its own thread and queues the reply on the sender's root when B answers.
     while time.monotonic() < give_up and not chat_root_send_queue.has_entries(SENDER_ROOT):
         time.sleep(0.05)
 delivered = []
 
 
 def _run_turn(args, request):
-    delivered.append({"dispatch_id": parse_delivery_requested_by(args.requested_by).dispatch_id, "message": args.message})
+    delivered.append({"dispatch_id": parse_delivery_requested_by(args.requested_by).dispatch_id,
+                      "message": args.message})
     return 0, {"ok": True}
 
 
 # One pass of the chat send queue, only the delivery's chat turn stubbed.
 chat_root_send_runner.LANE_RETRY_SECONDS = 0.0
 runner = QueuedSendRunner(RunnerPolicy(
-    root_is_idle=lambda root: True, run_turn=_run_turn, no_turn_in_flight=lambda root: True,
-    lanes={DISPATCH_ORIGIN_KEY: DispatchDeliveryLane(DrainPolicy(
-        sender_persona=lambda root: SENDER if root == SENDER_ROOT else None))},
+    root_is_idle=lambda root: True, run_turn=_run_turn,
 ))
 runner.dispatch_once()
 while runner.busy_roots():
@@ -248,7 +194,6 @@ while runner.busy_roots():
 runner.shutdown(wait=True)
 print(json.dumps({
     "handle": handle,
-    "row": row,
     "delivered": [{"dispatch_id": call["dispatch_id"], "message": call["message"]} for call in delivered],
 }, default=str))
 """
@@ -385,57 +330,18 @@ def test_a_chat_turn_crosses_an_operator_approved_install_edge(two_installs):
     assert verifier not in json.dumps(answer)
 
     # ── 6. An agent request through the tool: sent at once, B's answer its own message ──
-    # Killing mutation: ``Send.remote`` refuses every paired target again (the retired
-    # ``remote_requires_detached``) -> no handle, nothing delivered, red.
+    # Killing mutation: ``Send.remote`` refuses every paired target again -> no handle, nothing delivered, red.
     code, output = a.python(_SEND_SOURCE, b_machine)
     assert code == 0, output
     sent = _last_json(output)
     handle = sent["handle"]
     assert (handle["ok"], handle["dispatched"]) == (True, True), handle
     assert "reply" not in handle
-    row = sent["row"]
-    assert row["remote_install_id"] == b.ready["install"]["install_id"]
     # B answered out of its own roster, on its own serve: `dev` is not there.
-    assert row["state"] == "error", row
-    assert "unknown persona dev" in row["result"]["error"], row
     (delivered,) = sent["delivered"]
     assert delivered["dispatch_id"] == handle["dispatch_id"]
-    assert row["result"]["error"] in delivered["message"]
+    assert "unknown persona dev" in delivered["message"], delivered
     assert verifier not in output
-
-
-@_REAL_CHILD_SPAWN
-@pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_an_install_that_stops_answering_converges_to_peer_unreachable(two_installs):
-    """R8's transport class, against a genuinely dead listener rather than a
-    stubbed dial: B's serve is stopped and its recorded endpoint stays in A's
-    row, which is exactly the condition an install that was switched off
-    produces."""
-
-    a, b = two_installs
-
-    _c, minted, output = a.cli("gateway", "peers", "pair")
-    code, _joined, output = b.cli(
-        "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
-    )
-    assert code == 0, output
-    b_machine = _bound_machine(a, b)
-
-    b.stop()
-
-    code, output = a.python(_UNREACHABLE_SOURCE, b_machine)
-    assert code == 0, output
-    answer = _last_json(output)
-    row = answer["row"]
-
-    # NOT a dropped delivery: the sender is owed this fact, and it is armed for
-    # delivery like any other completion.
-    assert row["state"] == "error"
-    assert row["delivery_state"] == "pending"
-    assert row["result"]["remote"]["reason"] == "peer_unreachable"
-    assert row["result"]["remote"]["attempts"] == answer["cap"]
-    assert row["result"]["remote"]["install_id"] == b.ready["install"]["install_id"]
-    assert "peer_unreachable" in row["result"]["error"]
 
 
 @_REAL_CHILD_SPAWN

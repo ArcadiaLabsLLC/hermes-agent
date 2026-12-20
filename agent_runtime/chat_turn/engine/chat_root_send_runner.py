@@ -7,7 +7,7 @@ a dispatcher thread in every serve hands the HEAD entry of each root whose
 chat-root lease is free to a bounded worker pool — one turn at a time per root,
 roots independent of each other — which runs it as a real mission-chat turn
 through the door
-(``mission_chat_door.run_mission_chat_turn``, the dispatch drain's forge path),
+(``mission_chat_door.run_mission_chat_turn``),
 records the turn's settle in ``chat_turn_settles`` — the serve's pusher sends it as
 ``turn_settled`` — and deletes the entry. When the serve supplies a stream
 (:attr:`RunnerPolicy.stream`), the turn runs STREAMED, so its frames reach the
@@ -16,21 +16,13 @@ launcher the way a directly sent turn's do.
 Every run says who asked for it (coordinator ruling, row
 ``RT-PKG-A-CHAT-TURNS-ADMIT-RUN-AND-SETTLE-LIVE-IN-THE-CHAT-TURN-FEATURE``): a streamed turn runs under
 the request its stream names (:attr:`TurnStream.request`, built by the serve from the frames it binds
-for the turn); an unstreamed one, and a lane entry's, under :meth:`TurnRequest.unserved`.
+for the turn); an unstreamed one under :meth:`TurnRequest.unserved`.
 
 A run that loses the lease to a newer turn comes back "queued" (the enqueue
 converges on its own entry) and stays the head. An entry left ``running`` by a
 serve that died is run again at the next boot: the turn journal dedupes the
 ``client_message_id`` (a replay of a committed reply, or ``chat_turn_may_have_run``), so
 it is never a second turn.
-
-An entry whose origin names an :class:`EntryLane` (:data:`ORIGIN_LANES`: a finished
-dispatch's delivery, ``chat_root_send_queue.DISPATCH_ORIGIN_KEY``) is another
-feature's send riding the same queue: the lane builds its turn and settles it, the
-turn runs unstreamed with no ``turn_settled`` push and no ``on_settle``, and its root
-must also show no turn in flight in the turn journal — a dead turn with a free lease
-is not stacked on. A failed lane turn goes to the back of its root's queue and waits
-:data:`LANE_RETRY_SECONDS` before its next start; the lane's own cap ends it.
 """
 
 from __future__ import annotations
@@ -39,20 +31,14 @@ import contextlib
 import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, Callable, ContextManager, Mapping, Protocol
-
-from hermes_time import now
+from typing import Any, Callable, ContextManager, Protocol
 
 import agent_runtime.chat_turn.engine.chat_root_send_queue as queue
 from agent_runtime.chat_turn.engine.chat_turn_settles import TurnOutcome, outcome_from_payload, record_settle
-from agent_runtime.running_work import DispatchDeliveryLane
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
-from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_records
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES
 from agent_runtime.chat_turn.engine.send_runner_wake import WAKE, wake_queued_send_runner
 from agent_runtime.chat_turn.engine.turn_request import TurnRequest
 from agent_runtime.chats import chat_root_is_busy
@@ -70,23 +56,9 @@ SETTLE_REQUEST_PREFIX = "queued:"
 MAX_CONCURRENT_ROOTS = 4
 #: The owner the busy check names while it probes a root for the runner.
 QUEUED_SEND_PROBE_OWNER = "queued-send-probe"
-#: How long a lane entry whose turn failed waits before its next start.
-LANE_RETRY_SECONDS = 5.0
 
 def _root_is_idle(root_session_id: str) -> bool:
     return not chat_root_is_busy(root_session_id, probe_owner=QUEUED_SEND_PROBE_OWNER)
-
-
-def _no_turn_in_flight(root_session_id: str) -> bool:
-    """The turn journal shows no turn in flight on this root. A turn whose executor died leaves
-    the lease free while its record stays in flight; an unreadable journal proves nothing (False)."""
-
-    try:
-        records = mission_chat_turn_records(session_id=root_session_id)
-    except Exception:
-        logger.debug("turn journal of root %s unreadable", root_session_id, exc_info=True)
-        return False
-    return not any(str((record or {}).get("state") or "") in INFLIGHT_TURN_STATES for record in records or [])
 
 
 def _run_turn(args: Any, request: TurnRequest) -> tuple[int, dict | None]:
@@ -109,30 +81,6 @@ def queued_request_id(client_message_id: str) -> str:
     return f"{SETTLE_REQUEST_PREFIX}{client_message_id}"
 
 
-class EntryLane(Protocol):
-    """Another feature's send riding the queue: it builds the turn and owns the settle."""
-
-    def turn_args(self, entry: queue.QueuedSend) -> dict[str, Any] | None:
-        """The turn's arguments as the entry starts, or None: the entry is spent and removed unrun."""
-
-    def settled(self, entry: queue.QueuedSend, exit_code: int, payload: dict | None) -> bool:
-        """The turn ended (``payload`` None when it raised); True removes the entry, False retries it."""
-
-    def lost_race(self, entry: queue.QueuedSend) -> None:
-        """The turn answered "queued": another turn took the root first, so the start did not count."""
-
-
-#: Origin key -> the lane that runs entries naming it (:data:`chat_root_send_queue.ORIGIN_ARG`).
-ORIGIN_LANES: Mapping[str, EntryLane] = {queue.DISPATCH_ORIGIN_KEY: DispatchDeliveryLane()}
-
-
-def entry_lane(entry: queue.QueuedSend, lanes: Mapping[str, EntryLane]) -> EntryLane | None:
-    origin = entry.args.get(queue.ORIGIN_ARG)
-    if not isinstance(origin, dict):
-        return None
-    return next((lane for key, lane in lanes.items() if origin.get(key)), None)
-
-
 @dataclass(frozen=True)
 class RunnerPolicy:
     """The runner's seams, injected: is the root free, run one turn, and — when
@@ -146,19 +94,12 @@ class RunnerPolicy:
     #: ``(entry, exit_code, payload)``. The serve's Work executor reads its runs' endings here
     #: (``agent_runtime/work/boards/work_store/persona_turn.py::PersonaTurnExecutor.settled``).
     on_settle: Callable[[queue.QueuedSend, int, dict | None], None] | None = None
-    #: The lanes by origin key, and the journal half of a lane entry's idle check.
-    lanes: Mapping[str, EntryLane] = field(default_factory=lambda: ORIGIN_LANES)
-    no_turn_in_flight: Callable[[str], bool] = _no_turn_in_flight
 
 
 DEFAULT_RUNNER_POLICY = RunnerPolicy()
 
 
 def _run_entry(entry: queue.QueuedSend, policy: RunnerPolicy) -> None:
-    lane = entry_lane(entry, policy.lanes)
-    if lane is not None:
-        _run_lane_entry(entry, lane, policy)
-        return
     root, cmid = entry.root_session_id, entry.client_message_id
     queue.mark(root, cmid, state=queue.STATE_RUNNING)
     try:
@@ -185,57 +126,6 @@ def _run_entry(entry: queue.QueuedSend, policy: RunnerPolicy) -> None:
     _settle(entry, int(exit_code), outcome_from_payload(payload))
     _tell_settled(policy, entry, int(exit_code), payload)
     queue.remove(root, cmid)
-
-
-def _run_lane_entry(entry: queue.QueuedSend, lane: EntryLane, policy: RunnerPolicy) -> None:
-    root, cmid = entry.root_session_id, entry.client_message_id
-    try:
-        stated = lane.turn_args(entry)
-    except Exception:
-        logger.warning("queued %s send %s could not start", type(lane).__name__, cmid, exc_info=True)
-        _retry_later(entry)
-        return
-    if stated is None:
-        queue.remove(root, cmid)
-        return
-    queue.mark(root, cmid, state=queue.STATE_RUNNING)
-    args = SimpleNamespace(**{**stated, queue.ORIGIN_ARG: entry.args.get(queue.ORIGIN_ARG)})
-    args.session_id, args.client_message_id, args.new_session, args.stream, args.json = root, cmid, False, False, True
-    setattr(args, queue.QUEUED_RUN_ARG, True)
-    try:
-        exit_code, payload = policy.run_turn(args, TurnRequest.unserved())
-    except Exception:
-        logger.warning("queued %s turn %s raised", type(lane).__name__, cmid, exc_info=True)
-        exit_code, payload = 2, None
-    if (payload or {}).get("queued") is True:
-        lane.lost_race(entry)
-        queue.mark(root, cmid, state=queue.STATE_QUEUED)
-        return
-    if lane.settled(entry, int(exit_code), payload):
-        queue.remove(root, cmid)
-        return
-    _retry_later(entry)
-
-
-def _retry_later(entry: queue.QueuedSend) -> None:
-    """To the back of the root's queue, so the sends behind it are not held while it waits to retry."""
-
-    root, cmid = entry.root_session_id, entry.client_message_id
-    queue.remove(root, cmid)
-    queue.enqueue(root, cmid, entry.args)
-    queue.mark(root, cmid, state=queue.STATE_QUEUED, attempts=entry.attempts + 1)
-
-
-def _lane_entry_due(entry: queue.QueuedSend) -> bool:
-    """A lane entry whose last turn failed starts again only :data:`LANE_RETRY_SECONDS` after it."""
-
-    if entry.attempts <= 0:
-        return True
-    try:
-        failed_at = datetime.fromisoformat(entry.updated_at.replace("Z", "+00:00"))
-    except ValueError:
-        return True
-    return now().astimezone(UTC) >= failed_at + timedelta(seconds=LANE_RETRY_SECONDS)
 
 
 def _tell_settled(policy: RunnerPolicy, entry: queue.QueuedSend, exit_code: int, payload: dict | None) -> None:
@@ -329,7 +219,7 @@ class QueuedSendRunner:
             try:
                 with self._home():
                     entry = queue.head(root)
-                    idle = entry is not None and self._ready(entry)
+                    idle = entry is not None and self.policy.root_is_idle(entry.root_session_id)
             except Exception:
                 logger.warning("queued send on root %s could not be probed", root, exc_info=True)
                 continue
@@ -347,13 +237,6 @@ class QueuedSendRunner:
             )
             tally["dispatched"] += 1
         return tally
-
-    def _ready(self, entry: queue.QueuedSend) -> bool:
-        root = entry.root_session_id
-        if entry_lane(entry, self.policy.lanes) is None:
-            return self.policy.root_is_idle(root)
-        # MUTATION: drop the journal check and test_a_dead_turn_with_a_free_lease_is_not_stacked_on reddens.
-        return _lane_entry_due(entry) and self.policy.root_is_idle(root) and self.policy.no_turn_in_flight(root)
 
     def busy_roots(self) -> set[str]:
         with self._lock:

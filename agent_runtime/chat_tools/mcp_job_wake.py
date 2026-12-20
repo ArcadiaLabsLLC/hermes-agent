@@ -330,10 +330,8 @@ def _wake_event(server_name: str, job_id: str, logger_name: str, data: dict, rou
 def wake_identity(server_name: str, job_id: str) -> str:
     """The wake's per-event identity: a 32-char digest of both names.
 
-    Born when ``dispatch_delivery.accounting._event_key`` cut ids at 40 chars and a readable
-    ``mcp_job:<server>:<job>`` made two wakes of one server on one day the same replay. That
-    key now digests any longer id itself; this stays so the keys of wakes already queued
-    do not move."""
+    Born when a readable ``mcp_job:<server>:<job>`` key made two wakes of one server on one day
+    the same replay; this stays so the keys of wakes already queued do not move."""
     digest = hashlib.sha256(json.dumps([server_name, job_id]).encode("utf-8")).hexdigest()[:24]
     return f"mcp_job:{digest}"
 

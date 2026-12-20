@@ -1,59 +1,47 @@
-"""Drive a finished dispatch's delivery the way production does: through the chat send queue.
+"""Send a request the way a sending turn does and read its reply the way the sender's chat gets it.
 
-``record_completion`` queues the send; ``run_deliveries`` runs the queue's runner once per pass with
-only the turn stubbed (``run_turn``), and ``origin_of`` reads the delivery marker off a turn's args.
+A request is a queued send on the target's chat root; the serve's own ``on_settle`` queues ONE reply on the
+sender's root. :func:`a_lane_that_takes_the_answer_back` runs the queued request in the call, so a test reads what
+the target's turn was given as soon as the send returns; :func:`delivered` takes the replies off the sender's root.
 """
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
-from agent_runtime.chat_turn import chat_root_send_runner
-from agent_runtime.chat_turn import DISPATCH_ORIGIN_KEY
-from agent_runtime.chat_turn import RunnerPolicy
-from agent_runtime.running_work import DispatchDeliveryLane, DrainPolicy, parse_delivery_requested_by
-from tests._downstream._seams import run_queued_sends_once
-
-
-class Turns:
-    """A ``run_turn`` stub: records each turn's args and answers ``answer`` (an Exception is raised)."""
-
-    def __init__(self, answer=(0, {"ok": True})):
-        self.args: list[SimpleNamespace] = []
-        self.answer = answer
-
-    def __call__(self, args, request):
-        self.args.append(args)
-        if isinstance(self.answer, Exception):
-            raise self.answer
-        return self.answer
+from agent_runtime.chat_turn.engine import chat_root_send_queue as send_queue
+from agent_runtime.running_work.dispatch.agent_chat_dispatch import local
+from agent_runtime.running_work.dispatch.relay_policy import parse_delivery_requested_by
+from tests.agent_runtime.dispatch_turn_stub import (
+    replies_on,
+    request_policy,
+    run_queue,
+    the_sender_is,
+)
 
 
-def run_deliveries(monkeypatch, run_turn, *, sender_persona, idle=True, passes=1, no_turn_in_flight=lambda root: True):
-    """Run the send queue *passes* times with the dispatch lane installed; the chat is idle unless told."""
+def a_lane_that_takes_the_answer_back(monkeypatch, sender_root: str, sender: tuple[str, str]):
+    """A send's admission holds for one test (*sender_root* is owned by *sender*), and its queued request runs to
+    its end in the call; the sender's reply stays queued on its root. A generator: ``yield from`` it in a fixture."""
 
-    if monkeypatch is None:  # a child interpreter's script: no pytest fixture to undo it
-        chat_root_send_runner.LANE_RETRY_SECONDS = 0.0
-    else:
-        monkeypatch.setattr(chat_root_send_runner, "LANE_RETRY_SECONDS", 0.0)
-    policy = RunnerPolicy(
-        root_is_idle=lambda root: idle, run_turn=run_turn, no_turn_in_flight=no_turn_in_flight,
-        lanes={DISPATCH_ORIGIN_KEY: DispatchDeliveryLane(DrainPolicy(sender_persona=sender_persona))},
-    )
-    for _ in range(passes):
-        run_queued_sends_once(policy)
+    the_sender_is(monkeypatch, sender_root, sender)
+    queue_request = local.queue_request
 
+    def queued_and_run(**kwargs):
+        entry = queue_request(**kwargs)
+        run_queue(request_policy(idle=lambda root: root != sender_root))
+        return entry
 
-def origin_of(args):
-    """The typed delivery marker (dispatch id, notify flag, outcome state, target thread) a turn carries."""
-
-    return parse_delivery_requested_by(args.requested_by)
+    monkeypatch.setattr(local, "queue_request", queued_and_run)
+    yield
 
 
-def delivered(monkeypatch, sender_persona, *, answer=(0, {"ok": True})) -> list[dict]:
-    """One queue pass; the deliveries it ran, as ``{dispatch_id, root_session_id, message}``."""
+def delivered(sender_root: str) -> list[dict]:
+    """The replies queued on *sender_root*, taken off it: ``{dispatch_id, root_session_id, message, state, target_session_id}``."""
 
-    turns = Turns(answer)
-    run_deliveries(monkeypatch, turns, sender_persona=sender_persona)
-    return [{"dispatch_id": origin_of(turn).dispatch_id, "root_session_id": turn.session_id, "message": turn.message}
-            for turn in turns.args]
+    taken = []
+    for entry in replies_on(sender_root):
+        origin = parse_delivery_requested_by(entry.args.get("requested_by"))
+        taken.append({"dispatch_id": origin.dispatch_id, "root_session_id": entry.root_session_id,
+                      "message": entry.args["message"], "state": origin.state,
+                      "target_session_id": origin.target_session_id})
+        send_queue.remove(entry.root_session_id, entry.client_message_id)
+    return taken

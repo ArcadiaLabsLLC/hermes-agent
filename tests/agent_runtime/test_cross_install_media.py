@@ -1,25 +1,18 @@
 """Stage P4 (ruling R-P3) — cross-install media, everything but the wire.
 
-The wire itself is proven once, against two real serve children, by
-``test_gateway_peer_cross_install_media_e2e``. What is under test HERE is the
-four seams that acceptance cannot isolate:
+What is under test here is three seams:
 
 1. **The mint on B.** A reply's ``MEDIA:`` lines become handles on the install
    that holds the bytes — and only for a PEER-executed turn, because a local
    turn's path already resolves and hashing it would spend I/O to write a field
    with no reader.
-2. **The carry.** The map rides the dispatch completion durably, and the
-   EventLog payload carries a COUNT rather than the map, because that lane's cap
-   is 4096 bytes.
-3. **The fold on A.** A stored map becomes REMOTE scope rows — with every field
+2. **The fold on A.** A stored map becomes REMOTE scope rows — with every field
    re-derived rather than trusted, because the map was written by another
    install and a trusted ``media_type`` is a hole in the image allowlist.
-4. **The proxy.** One dial, bytes verified against the handle, cached by content
+3. **The proxy.** One dial, bytes verified against the handle, cached by content
    address; a second fetch dials nothing; a peer that answers the wrong bytes
    gets nothing cached and no channel.
 
-The seam these four join at is the one the acceptance covers. These are the
-halves.
 """
 
 from __future__ import annotations
@@ -30,35 +23,16 @@ import types
 
 import pytest
 
-from agent_runtime.running_work import dispatch_store
-
 from agent_runtime.devices import media_cache, media_proxy
 from agent_runtime.chat_media import artifacts, digests, grammar, mint
 from agent_runtime.devices.media_handles import remote
 from agent_runtime.devices.media_handles.scope import build_media_scope, resolve_handle
 from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
-from agent_runtime.running_work import (
-    STATE_COMPLETED,
-    get_dispatch,
-    record_completion,
-    record_dispatch,
-    remote_media_completions,
-)
-from agent_runtime.running_work import agent_chat_dispatch
-from agent_runtime.vocabulary import install_peer_dialler
+from agent_runtime.running_work.dispatch.agent_chat_dispatch import remote as dispatch_remote
 
 PROOF_BYTES = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 5
 PROOF_HANDLE = "sha256:" + hashlib.sha256(PROOF_BYTES).hexdigest()
 GUESSED_HANDLE = "sha256:" + "0" * 64
-
-
-@pytest.fixture
-def store_home(tmp_path, monkeypatch):
-    home = tmp_path / "bg-home"
-    home.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
-    return home
 
 
 @pytest.fixture
@@ -214,200 +188,7 @@ def test_a_mint_that_explodes_costs_the_turn_nothing(monkeypatch, shot):
     assert payload == {"reply": "x"}
 
 
-# ── 2. the carry ─────────────────────────────────────────────────────────────
-
-
-def _completed_remote_row(store_home, *, media, dispatch_id="dispatch-m1"):
-    record_dispatch(
-        dispatch_id=dispatch_id,
-        sender_session_id="persona_chat_personainst_neko_aaaaaaaaaaaa",
-        target_persona="@workstation/dev",
-        ask="go",
-        remote_install_id="install-b",
-    )
-    record_completion(
-        dispatch_id,
-        state=STATE_COMPLETED,
-        reply="here it is",
-        media=media,
-        remote={"install_id": "install-b", "attempts": 1},
-    )
-    return dispatch_id
-
-
-def test_the_map_lands_on_the_row_and_the_store_hands_it_back(store_home, shot):
-    entry = {
-        "reference": str(shot),
-        "handle": PROOF_HANDLE,
-        "media_type": "image/png",
-        "size_bytes": len(PROOF_BYTES),
-    }
-
-    dispatch_id = _completed_remote_row(store_home, media=[entry])
-
-    assert get_dispatch(dispatch_id)["result"]["media"] == [entry]
-    assert remote_media_completions() == [
-        {
-            "dispatch_id": dispatch_id,
-            "peer_install_id": "install-b",
-            "sender_session_id": "persona_chat_personainst_neko_aaaaaaaaaaaa",
-            "media": [entry],
-        }
-    ]
-
-
-def test_a_local_completion_is_byte_identical_to_before_this_stage(store_home):
-    record_dispatch(
-        dispatch_id="dispatch-local",
-        sender_session_id="persona_chat_personainst_neko_aaaaaaaaaaaa",
-        target_persona="dev",
-        ask="go",
-    )
-    record_completion("dispatch-local", state=STATE_COMPLETED, reply="done")
-
-    assert "media" not in get_dispatch("dispatch-local")["result"]
-    assert remote_media_completions() == []
-
-
-def test_the_completion_event_carries_a_count_and_never_the_map(
-    store_home, monkeypatch, shot
-):
-    """The 4096-byte payload cap, honoured by construction. Sixteen absolute
-    Windows paths plus 71-character handles is kilobytes; a store write whose
-    event was refused for size is a write no watermark-gated consumer sees."""
-
-    captured: dict = {}
-    original = dispatch_store._emit
-
-    def _capture(kind, **payload):
-        captured[kind] = payload
-        return original(kind, **payload)
-
-    monkeypatch.setattr(dispatch_store.writes, "_emit", _capture)
-    entries = [
-        {
-            "reference": f"X:\\Eternia\\artifacts\\{'p' * 180}-{index}.png",
-            "handle": "sha256:" + f"{index:064x}",
-            "media_type": "image/png",
-            "size_bytes": 1024,
-        }
-        for index in range(mint.MAX_REPLY_ARTIFACTS)
-    ]
-
-    _completed_remote_row(store_home, media=entries)
-
-    event = captured["dispatch.completed"]
-    assert event["media_count"] == mint.MAX_REPLY_ARTIFACTS
-    assert "media" not in event
-    assert len(json.dumps(event).encode("utf-8")) < 4096
-
-
-def test_a_local_completions_event_is_unchanged(store_home, monkeypatch):
-    captured: dict = {}
-    monkeypatch.setattr(
-        dispatch_store.writes, "_emit", lambda kind, **payload: captured.setdefault(kind, payload)
-    )
-    record_dispatch(
-        dispatch_id="dispatch-local2",
-        sender_session_id="persona_chat_personainst_neko_aaaaaaaaaaaa",
-        target_persona="dev",
-        ask="go",
-    )
-    record_completion("dispatch-local2", state=STATE_COMPLETED, reply="done")
-
-    assert captured["dispatch.completed"]["media_count"] is None
-
-
-def test_the_store_bounds_a_map_the_far_install_chose(store_home):
-    """A bound only the SENDER applies is a bound. Sixty rows from a peer become
-    the receiver's own limit, and a malformed row is dropped rather than stored
-    as a picture that will never resolve."""
-
-    hostile = [{"reference": f"X:\\a\\{i}.png", "handle": "sha256:" + f"{i:064x}"} for i in range(60)]
-    hostile += [{"reference": "", "handle": "x"}, "not a row", {"handle": "only"}]
-
-    dispatch_id = _completed_remote_row(store_home, media=hostile)
-
-    stored = get_dispatch(dispatch_id)["result"]["media"]
-    assert len(stored) == dispatch_store.MEDIA_MAP_LIMIT
-    assert all(row["reference"] and row["handle"] for row in stored)
-
-
-def test_the_remote_leg_puts_the_far_installs_map_on_the_row(store_home, monkeypatch, shot):
-    """The join the supervisor owns: B's payload key → A's durable row.
-
-    Asserted at ``_run_remote_dispatch`` rather than at ``record_completion``
-    because the seam that can be forgotten is the ARGUMENT, and a test of the
-    store alone would stay green through a supervisor that never passed it.
-    """
-
-    entry = {
-        "reference": str(shot),
-        "handle": PROOF_HANDLE,
-        "media_type": "image/png",
-        "size_bytes": len(PROOF_BYTES),
-    }
-    payload = {
-        "capability_id": "mission.chat.message",
-        "ok": True,
-        "reply": f"MEDIA:{shot}",
-        "session_id": "sess-1",
-        "media": [entry],
-    }
-    record_dispatch(
-        dispatch_id="dispatch-leg",
-        sender_session_id="persona_chat_personainst_neko_aaaaaaaaaaaa",
-        target_persona="@workstation/dev",
-        ask="go",
-        remote_install_id="install-b",
-    )
-
-    class _Connection:
-        def __init__(self, frames):
-            self._frames = list(frames)
-
-        def send(self, _message):
-            pass
-
-        def read_frame(self):
-            return self._frames.pop(0) if self._frames else None
-
-        def set_timeout(self, _seconds):
-            pass
-
-        def close(self):
-            pass
-
-    frames = [
-        {
-            "jsonrpc": "2.0",
-            "id": "peer-exec-dispatch-leg",
-            "result": {"accepted": True, "request_id": "chat-1"},
-        }
-    ]
-    frames += [
-        {"id": "chat-1", "event": agent_chat_dispatch.SERVE_STDOUT_EVENT, "line": line}
-        for line in json.dumps(payload, indent=2).split("\n")
-    ]
-    frames.append({"id": "chat-1", "event": "exit", "code": 0})
-    install_peer_dialler(lambda *_a, **_k: (_Connection(frames), {"event": "hello_ok"}))
-
-    agent_chat_dispatch._run_remote_dispatch(
-        "dispatch-leg",
-        {
-            "client_message_id": "agent-dispatch-dispatch-leg",
-            "remote_install_id": "install-b",
-            "remote_display_name": "workstation",
-            "remote_target": "dev",
-            "message": "go",
-            "max_seconds": 60.0,
-        },
-    )
-
-    assert get_dispatch("dispatch-leg")["result"]["media"] == [entry]
-
-
-# ── 3. the fold on A ─────────────────────────────────────────────────────────
+# ── 2. the fold on A ─────────────────────────────────────────────────────────
 
 
 def _completion(**entry):
@@ -560,34 +341,7 @@ def test_a_guessed_digest_is_unknown_on_a_scope_that_has_remote_rows(tmp_path):
     assert refusal.reason == grammar.REASON_UNKNOWN_HANDLE
 
 
-def test_a_store_that_will_not_open_costs_the_local_pictures_nothing(
-    tmp_path, monkeypatch, shot
-):
-    """The failure DIRECTION. A remote source that raises must degrade this
-    install to the scope it had before Stage P4, never to no scope at all."""
-
-    mirror = tmp_path / "mirrors"
-    mirror.mkdir()
-    (mirror / "s.jsonl").write_bytes(
-        json.dumps({"text": f"MEDIA:{shot}"}).encode("utf-8") + b"\n"
-    )
-
-    def boom(**_kwargs):
-        raise sqlite_error()
-
-    def sqlite_error():
-        return RuntimeError("the store is locked")
-
-    monkeypatch.setattr(dispatch_store.db, "remote_media_completions", boom)
-    from agent_runtime.rpc_methods.media import _remote_completions
-
-    scope = build_media_scope(root=mirror, remote_completions=_remote_completions())
-
-    assert PROOF_HANDLE in scope.artifacts
-    assert scope.remote == {}
-
-
-# ── 4. the proxy ─────────────────────────────────────────────────────────────
+# ── 3. the proxy ─────────────────────────────────────────────────────────────
 
 
 class _PeerConnection:
@@ -702,7 +456,7 @@ def test_the_unreachable_word_is_the_one_the_dispatch_lane_already_uses():
     have to learn that ``peer_unreachable`` and some second spelling mean the
     same machine being off."""
 
-    assert media_proxy.REASON_PEER_UNREACHABLE == dispatch_store.REMOTE_UNREACHABLE_REASON
+    assert media_proxy.REASON_PEER_UNREACHABLE == dispatch_remote.REMOTE_UNREACHABLE_REASON
 
 
 def test_a_peer_that_refuses_is_not_a_transport_failure(cache_root):

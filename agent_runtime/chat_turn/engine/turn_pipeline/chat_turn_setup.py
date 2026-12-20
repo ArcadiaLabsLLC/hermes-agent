@@ -23,9 +23,8 @@ __all__ = [
 
 
 class _DeliveryDrain:
-    """Whether this process's delivery drain runs (``dispatch_delivery.drain.delivery_drain_is_live``), bound at
-    the process start (``install_harness_globals``) so the turn pipeline names no dispatch module above it.
-    Unbound, no drain runs here."""
+    """Whether this process's queued-send runner is alive, bound at the serve owner start
+    (``serve_process.background_workers``). Unbound, nothing here runs a queued turn."""
 
     def __init__(self) -> None:
         self.reset()
@@ -39,7 +38,7 @@ register_process_state(__name__, _DRAIN.reset, holds=("_DRAIN",))
 
 
 def bind_delivery_drain(is_live: Callable[[], bool]) -> None:
-    """Bind the reader of whether this process's delivery drain runs."""
+    """Bind the reader of whether this process's queued-send runner is alive."""
 
     _DRAIN.is_live = is_live
 
@@ -56,15 +55,15 @@ def _bind_mission_chat_delivery_capability() -> bool:
     unkeepable — the tool registered a watcher, the turn ended, and the result
     went nowhere.
 
-    Now the answer is bound to ONE fact: ``delivery_drain_is_live()``, bound in by the process start
-    (:func:`bind_delivery_drain`).
+    Now the answer is bound to ONE fact: the queued-send runner is alive, bound in at the serve
+    owner start (:func:`bind_delivery_drain`).
 
-    * **a turn in a process with a LIVE DRAIN ⇒ True.** The drain is the
-      consumer the promise names — it walks the durable dispatch store and
-      forges completions back into the sender's thread — and it runs in exactly
-      one place, the serve loop. So its liveness already distinguishes a
-      serve-hosted turn from everything else; no second serve detector needed.
-    * **cold one-shot CLI turn ⇒ False.** No drain was ever started there. The
+    * **a turn in a process with a LIVE RUNNER ⇒ True.** The runner is the
+      consumer the promise names — it runs the reply turn a settled request
+      queues on the sender's root — and it runs in exactly one place, the serve
+      owner. So its liveness already distinguishes a serve-hosted turn from
+      everything else; no second serve detector needed.
+    * **cold one-shot CLI turn ⇒ False.** No runner was ever started there. The
       process exits when the turn does: ``terminal``'s notifications live only
       in this process's in-memory queue and die with it, so that promise is
       simply false. ``delegate_task``'s completions ARE durable and a later
@@ -79,7 +78,7 @@ def _bind_mission_chat_delivery_capability() -> bool:
     exists only when ``agent_runtime.persona_chat.hot_sessions_enabled`` is set,
     and that flag is an unrelated resident-agent CACHE policy which defaults to
     False and is off in production. The conjunct therefore answered False on
-    every default-config serve — with the drain alive and perfectly able to
+    every default-config serve — with the consumer alive and perfectly able to
     deliver — and ``agent_chat_send(wait=false)`` refused on the exact lane it
     was built for, from the day it shipped (2026-08-09 live incident; see
     ``test_a_serve_with_hot_sessions_disabled_still_delivers``). A capability
@@ -87,7 +86,7 @@ def _bind_mission_chat_delivery_capability() -> bool:
     different feature.
     """
 
-    from agent_runtime.running_work import declare_async_delivery_channel
+    from agent_runtime.upstream_doors import declare_async_delivery_channel
     from gateway.session_context import declare_stateless_channel
 
     can_deliver = _DRAIN.is_live is not None and bool(_DRAIN.is_live())

@@ -20,7 +20,7 @@ from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import chat_live_log
 
-from agent_runtime.chat_media import artifacts, digests, grammar
+from agent_runtime.chat_media import digests, grammar
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import (
     CALLER_COMPUTER,
@@ -374,36 +374,6 @@ def _peer_call(params: dict, rid: str = "p1") -> dict:
     )
 
 
-def _far_completions(monkeypatch, handle: str, size: int) -> None:
-    """Stand a stored cross-install map in front of the scope derivation.
-
-    Patched at ``dispatch_store.db``'s function rather than at the scope's
-    parameter, so what is exercised is the wiring ``build_media_scope`` actually
-    uses in production — the seam a test that passed ``remote_completions=``
-    directly would step around.
-    """
-
-    monkeypatch.setattr(
-        "agent_runtime.running_work.dispatch.dispatch_store.db.remote_media_completions",
-        lambda **_k: [
-            {
-                "dispatch_id": "d1",
-                "peer_install_id": "install-b",
-                # The chat the reply was forged into, the seeded mirror's (its account's to read).
-                "sender_session_id": "persona_chat_test",
-                "media": [
-                    {
-                        "reference": "X:\\Eternia\\artifacts\\on-b.png",
-                        "handle": handle,
-                        "media_type": "image/png",
-                        "size_bytes": size,
-                    }
-                ],
-            }
-        ],
-    )
-
-
 def test_the_peer_keyhole_serves_a_local_artifact_to_a_paired_install(seeded, tmp_path):
     from contextlib import closing
     from persistence.conversation.sessions import NewSession
@@ -439,151 +409,12 @@ def test_the_peer_keyhole_takes_a_handle_and_never_a_path(seeded):
     assert reply["error"]["data"] == {"reason": grammar.REASON_HANDLE_INVALID}
 
 
-def test_the_peer_keyhole_resolves_no_remote_row_so_the_lane_cannot_chain(
-    seeded, monkeypatch
-):
-    """THE acyclicity pin. A handle this install holds only as a REMOTE row —
-    one it learned from a third install — is ``unknown_handle`` to a peer, not
-    a second proxy hop. So there is no A to B to C fan-out to bound, and no way
-    for two paired installs to bounce a fetch between them."""
-
-    far = "sha256:" + "b" * 64
-    _far_completions(monkeypatch, far, 64)
-
-    # This install DOES hold it in scope for its own console client — the row
-    # resolves and the fetch gets as far as the proxy…
-    local_view = _call(GET, {"handle": far})
-    assert local_view["error"]["data"]["reason"] != grammar.REASON_UNKNOWN_HANDLE
-
-    # …and a peer asking for the same handle is told nobody HERE has those bytes.
-    reply = _peer_call({"handle": far}, rid="p3")
-
-    assert reply["error"]["data"] == {"reason": grammar.REASON_UNKNOWN_HANDLE}
-
-
-def test_the_index_names_a_remote_row_without_claiming_a_local_path(
-    seeded, monkeypatch
-):
-    far = "sha256:" + "c" * 64
-    _far_completions(monkeypatch, far, 64)
-
-    rows = _call(INDEX)["result"]
-
-    remote = [row for row in rows["artifacts"] if row["remote"]]
-    assert remote == [
-        {
-            "handle": far,
-            "reference": "X:\\Eternia\\artifacts\\on-b.png",
-            "media_type": "image/png",
-            "size_bytes": 64,
-            "fetchable": True,
-            "kind": "image",
-            "remote": True,
-            "peer_install_id": "install-b",
-            # No file here to save to: a remote row is never writable, and says so.
-            "writable": False,
-        }
-    ]
-    # The local artifact is still there and still says it is local.
-    assert any(row["remote"] is False for row in rows["artifacts"])
-    assert rows["scanned"]["completions"] == 1
-
-
-def test_a_console_client_fetching_a_remote_handle_is_answered_by_the_proxy(
-    seeded, monkeypatch
-):
-    """The arm's whole point: the reply is shaped exactly like a local one, so a
-    client cannot tell a proxied artifact from a local one and has nothing it
-    would do differently if it could."""
-
-    from agent_runtime.devices import media_proxy
-
-    bytes_on_b = b"\x89PNG\r\n\x1a\n" + b"over-there" * 7
-    far = "sha256:" + hashlib.sha256(bytes_on_b).hexdigest()
-    _far_completions(monkeypatch, far, len(bytes_on_b))
-    monkeypatch.setattr(
-        media_proxy, "fetch_remote_artifact", lambda artifact, **_k: bytes_on_b
-    )
-
-    reply = _call(GET, {"handle": far}, caller=_device(TIER_CONSOLE))["result"]
-
-    assert base64.b64decode(reply["data"]) == bytes_on_b
-    assert reply["handle"] == far
-    assert reply["media_type"] == "image/png"
-    assert set(reply) == {
-        "contract",
-        "handle",
-        "media_type",
-        "size_bytes",
-        "encoding",
-        "data",
-    }
-
-
-def test_a_proxy_refusal_reaches_the_client_as_the_lanes_own_typed_frame(
-    seeded, monkeypatch
-):
-    from agent_runtime.devices import media_proxy
-
-    far = "sha256:" + "d" * 64
-    _far_completions(monkeypatch, far, 64)
-    monkeypatch.setattr(
-        media_proxy,
-        "fetch_remote_artifact",
-        lambda artifact, **_k: artifacts.MediaRefusal(
-            media_proxy.REASON_PEER_UNREACHABLE, {"peer_install_id": "install-b"}
-        ),
-    )
-
-    reply = _call(GET, {"handle": far})
-
-    assert reply["error"]["data"] == {
-        "reason": media_proxy.REASON_PEER_UNREACHABLE,
-        "peer_install_id": "install-b",
-    }
-
-
 def test_the_keyhole_joined_the_manifest_without_moving_the_integer():
     manifest = serve_rpc.manifest()
 
     assert PEER_GET in manifest["methods"]
     assert manifest["tiers"][PEER_GET] == TIER_CONSOLE
     assert manifest["contract"] == 1
-
-
-# ── the proxy dial is not the reader's to wait on ────────────────────────────
-#
-# Stage P4 shipped the arm INLINE and filed the gap: a remote handle whose peer
-# is switched off parks the reader for the proxy's own timeouts, and every other
-# request that client has in flight waits behind a machine that is not even on.
-# What is pinned below is the property, not the mechanism — a second request on
-# the SAME reader is answered while the dial is still parked — so the seam under
-# it can be re-shaped without rewriting the test that says why it exists.
-
-
-def _read_reply(connection, rid: str, *, limit: int = 200, skipped=None) -> dict:
-    """The next frame carrying THIS rid, skipping whatever else arrives.
-
-    Which is the client behaviour the deferral assumes and JSON-RPC 2.0 §6
-    already requires: a response may arrive in any order and is correlated by
-    id. ``media_proxy._ask`` and ``test_serve_gateway_lane._rpc`` both already
-    read this way.
-
-    ``skipped`` collects what was passed over, so the caller can assert about
-    what the wire did NOT carry — which is the only way to catch a sentinel
-    leaking onto it: a frame with no ``id`` is invisible to every correlating
-    client and would be a silent contract breach rather than a failure.
-    """
-
-    for _ in range(limit):
-        frame = connection.read_frame()
-        if frame is None:
-            raise AssertionError(f"connection closed before a reply to {rid!r}")
-        if frame.get("id") == rid:
-            return frame
-        if skipped is not None:
-            skipped.append(frame)
-    raise AssertionError(f"no reply to {rid!r} within {limit} frames")
 
 
 def test_a_deferred_handler_fault_is_the_typed_frame_it_would_be_inline(seeded):
@@ -601,68 +432,6 @@ def test_a_deferred_handler_fault_is_the_typed_frame_it_would_be_inline(seeded):
     assert frame["error"]["data"] == {"reason": "handler_failed", "method": GET}
     # And a body that returns normally is passed through untouched.
     assert serve_rpc.deferred_reply("m9", GET, lambda: {"ok": 1})() == {"ok": 1}
-
-
-def test_a_peer_that_never_answers_no_longer_delays_the_next_request(
-    seeded, monkeypatch
-):
-    """THE row. One connection, one reader, two requests: the first is a remote
-    handle whose dial is parked forever, the second is an ordinary read. The
-    read is answered while the dial is still parked, and the media reply lands
-    afterwards on its own id — unchanged in shape, only in arrival order."""
-
-    import threading
-
-    from agent_runtime.devices import media_proxy
-    from tests.agent_runtime.test_serve_socket_lane import (
-        WAIT,
-        client,
-        running_serve,
-    )
-
-    far = "sha256:" + "e" * 64
-    _far_completions(monkeypatch, far, 64)
-
-    parked = threading.Event()
-    release = threading.Event()
-
-    def _never_answers(peer_install_id: str):
-        parked.set()
-        release.wait(WAIT)
-        raise ConnectionError("the peer is switched off")
-
-    monkeypatch.setattr(media_proxy, "_dial_peer", _never_answers)
-
-    with running_serve() as handle:
-        with client(handle) as (connection, _hello):
-            connection.send(
-                {"jsonrpc": "2.0", "id": "m-far", "method": GET,
-                 "params": {"handle": far}}
-            )
-            assert parked.wait(WAIT), "the proxy never dialled"
-
-            connection.send(
-                {"jsonrpc": "2.0", "id": "m-index", "method": INDEX, "params": {}}
-            )
-            skipped: list[dict] = []
-            answered = _read_reply(connection, "m-index", skipped=skipped)
-            assert "result" in answered, answered
-            # And the dial is STILL parked — the read did not overtake a reply
-            # that had already been produced.
-            assert not release.is_set()
-
-            release.set()
-            media = _read_reply(connection, "m-far", skipped=skipped)
-
-    # Nothing stood in for the deferred reply on the wire. The sentinel is an
-    # instruction to the dispatcher, not a frame; a client that received it
-    # would file an id-less object it can never correlate or discard.
-    assert serve_rpc.DEFERRED not in skipped
-
-    assert media["error"]["data"] == {
-        "reason": media_proxy.REASON_PEER_UNREACHABLE,
-        "peer_install_id": "install-b",
-    }
 
 
 # ── a computer driving this phone (RT-FU-A-COMPUTER-USING-A-PHONES-AGENTS-IS-HANDED-THE-PICTURES-IN-THE-CHATS-IT-MAY-READ)
@@ -698,14 +467,12 @@ def _unattributed_files(tmp_path, *names):
 
 
 @pytest.fixture
-def every_kind(seeded, tmp_path, monkeypatch):
+def every_kind(seeded, tmp_path):
     _unattributed_files(tmp_path, "SOUL.md")
-    far = "sha256:" + "d" * 64
-    _far_completions(monkeypatch, far, 64)
     _shot, payload = seeded
     rows = _call(INDEX)["result"]["artifacts"]
-    by_kind = {("remote" if row["remote"] else row["kind"]): row["handle"] for row in rows}
-    assert set(by_kind) == {"image", "diff", "context_file", "remote"}, rows
+    by_kind = {row["kind"]: row["handle"] for row in rows}
+    assert set(by_kind) == {"image", "diff", "context_file"}, rows
     return by_kind, payload
 
 
@@ -715,7 +482,7 @@ def test_a_retired_level_computer_is_refused_the_index_and_every_fetch(every_kin
 
     index = _call(INDEX, caller=_computer(retired))
     assert index["error"]["data"]["reason"] == REASON_SCOPE_DENIED, index
-    for kind in ("image", "diff", "context_file", "remote"):
+    for kind in ("image", "diff", "context_file"):
         refused = _call(GET, {"handle": by_kind[kind]}, caller=_computer(retired))
         assert refused["error"]["data"]["reason"] == REASON_SCOPE_DENIED, (kind, refused)
 
@@ -724,7 +491,7 @@ def test_an_account_computer_cannot_read_unattributed_agent_files(every_kind):
     by_kind, _payload = every_kind
 
     rows = _call(INDEX, caller=_computer("account"))["result"]["artifacts"]
-    assert {row["handle"] for row in rows} == {by_kind["image"], by_kind["remote"]}
+    assert {row["handle"] for row in rows} == {by_kind["image"]}
     diff = _call(GET, {"handle": by_kind["diff"]}, caller=_computer("account"))
     assert diff["error"]["data"]["reason"] == "unknown_handle", diff
 
@@ -740,16 +507,15 @@ def test_an_account_computer_cannot_read_unattributed_agent_files(every_kind):
 
 
 @pytest.fixture
-def context_files(seeded, tmp_path, monkeypatch):
-    """The chat picture, a diff, SOUL.md, AGENTS.md, the skills snapshot and one remote row."""
+def context_files(seeded, tmp_path):
+    """The chat picture, a diff, SOUL.md, AGENTS.md and the skills snapshot."""
 
     _unattributed_files(tmp_path, "SOUL.md", "AGENTS.md", ".skills_prompt_snapshot.json")
-    _far_completions(monkeypatch, "sha256:" + "e" * 64, 64)
     return seeded
 
 
 def _writable_by_name(artifacts: list[dict]) -> dict[str, bool]:
-    return {("remote" if row["remote"] else Path(row["reference"]).name): row["writable"] for row in artifacts}
+    return {Path(row["reference"]).name: row["writable"] for row in artifacts}
 
 
 def test_the_operators_index_marks_soul_and_agents_writable_and_nothing_else(context_files):
@@ -763,7 +529,6 @@ def test_the_operators_index_marks_soul_and_agents_writable_and_nothing_else(con
         ".skills_prompt_snapshot.json": False,
         diff: False,
         "stagec_proof.png": False,
-        "remote": False,
     }
 
 

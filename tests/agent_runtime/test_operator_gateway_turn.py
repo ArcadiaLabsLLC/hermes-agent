@@ -230,78 +230,6 @@ def test_the_gateways_factory_builds_only_operator_sessions_through_the_operator
     assert built == ["sid-b"]
 
 
-# ── the completion drain: the engine's poller for an open chat, this lane's wake for a closed one ──
-
-from tests.agent_runtime.test_dispatch_delivery import SENDER_ROOT, resolvable_sender, store_home
-
-
-def _completion():
-    return {"type": "completion", "session_id": SENDER_ROOT, "session_key": SENDER_ROOT,
-            "command": "sleep 1", "exit_code": 0, "output": "done"}
-
-
-class _Forge:
-    def __init__(self):
-        self.calls = []
-
-    def __call__(self, **kwargs):
-        self.calls.append(kwargs)
-        return True, {"ok": True}
-
-
-def _empty_queue():
-    from terminal_backends.process_registry import process_registry
-
-    while not process_registry.completion_queue.empty():
-        process_registry.completion_queue.get_nowait()
-    return process_registry
-
-
-def test_a_completion_for_a_chat_with_an_open_engine_session_is_left_to_the_engine(store_home, resolvable_sender, monkeypatch):
-    # Red when ``_chat_root_of_completion`` stops asking ``_engine_session_open`` (the lane would then
-    # forge a second delivery of a completion the open session's own poller delivers).
-    from copy import copy
-    from queue import Queue
-
-    from agent_runtime.running_work import DrainPolicy
-    from agent_runtime.running_work import BackgroundDrain
-    from terminal_backends.process_registry import process_registry
-
-    # Other sessions in this suite have live notification pollers on the global queue.
-    registry = copy(process_registry)
-    registry.completion_queue = Queue()
-    actor = operator_gateway_session._SessionActor("sid-open", SENDER_ROOT, operator_gateway_records._StorePeer(None), SENDER_ROOT)
-    monkeypatch.setitem(operator_gateway_session._actors, (actor.home, SENDER_ROOT), actor)
-    registry.completion_queue.put(_completion())
-    forge = _Forge()
-
-    tally = BackgroundDrain(registry, forge, DrainPolicy(
-        sender_persona=resolvable_sender, sender_is_idle=lambda root: True)).run()
-
-    assert forge.calls == [] and tally["delivered"] == 0
-    assert registry.completion_queue.get_nowait() == _completion()
-
-
-def test_a_completion_parked_for_a_closed_chat_wakes_it_through_this_lane(store_home, resolvable_sender):
-    # Red when ``BackgroundDrain.run`` stops claiming parked completions (``self._parked()``): the
-    # engine's poller parks a completion whose chat has no open session, and nothing else opens it.
-    from agent_runtime.running_work import dispatch_delivery
-    from agent_runtime.running_work import DrainPolicy
-    from tui_gateway import notification_park
-
-    _empty_queue()
-    notification_park.clear()
-    assert notification_park.park(_completion())
-    forge = _Forge()
-
-    tally = dispatch_delivery.drain_background_completions(
-        policy=DrainPolicy(sender_persona=resolvable_sender, sender_is_idle=lambda root: True), forge=forge)
-
-    assert tally["delivered"] == 1
-    assert [call["root_session_id"] for call in forge.calls] == [SENDER_ROOT]
-    assert notification_park.parked() == []
-
-
 def test_importing_the_engine_in_process_leaves_the_serves_stdout_alone(monkeypatch):
     # Red when ``_import_gateway_keeping_stdout`` stops putting stdout back: the gateway's import swaps
     # ``sys.stdout`` for stderr (its stdio guard), and every reply line the serve prints afterwards
@@ -500,8 +428,6 @@ def _operator_door(monkeypatch, sid, root, result_of_turn):
     operator_gateway_door._install_door(agent, sid, peer)
     agent._operator_gateway_actor = operator_gateway_session._SessionActor(sid, agent.session_id, peer, root)
     monkeypatch.setattr(operator_gateway_door, "_is_goal_continuation", lambda actor, a, text: False)
-    from agent_runtime.running_work import forge
-
     delivered = []
 
     def forge_delivery_turn(**kwargs):
@@ -509,8 +435,8 @@ def _operator_door(monkeypatch, sid, root, result_of_turn):
         operator_gateway_door._inline_turn.get().outcome = (result_of_turn(), agent, {})
         return True, {"ok": True}
 
-    monkeypatch.setattr(forge, "sender_persona", lambda root_id: ("neko", "inst-1"))
-    monkeypatch.setattr(forge, "forge_delivery_turn", forge_delivery_turn)
+    monkeypatch.setattr(operator_gateway_door._DELIVERY, "owner_of", lambda root_id: ("neko", "inst-1"))
+    monkeypatch.setattr(operator_gateway_door._DELIVERY, "forge", forge_delivery_turn)
     return agent, delivered
 
 

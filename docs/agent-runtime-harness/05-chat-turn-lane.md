@@ -241,8 +241,8 @@ folded into these seams and deleted, owner 2026-11-21 "Yes, fold and delete").
 - **One completion drain per chat.** A completion for a chat whose engine session is open
   is the engine's notification poller's, delivered as an operator turn of the chat run
   inline on its agent. A completion for a chat with no open session (retired, or never
-  reopened since boot) is the operator lane's (`dispatch_delivery.completions`), taken
-  from the queue or from the poller's park, and forged as the turn that reopens it.
+  reopened since boot) is the gateway's delivery binding's (`forge_delivery_turn`), which forges
+  the turn that reopens it.
 - **The busy-root send queue stands** (`chat_root_send_queue` / `chat_root_send_runner`):
   it is the durable admission ahead of the engine, which has no durable queue of its own.
 
@@ -405,26 +405,23 @@ profile catalogs or change workspace, exact-instance, session or relay guards.
 **Every agent request is sent at once, and its turn is a native turn of the target's serve** (owner
 rulings 2026-11-21, row `RT-AGENT-DISPATCH-RUNS-AS-A-NATIVE-TURN-IN-THE-SAME-HERMES`, and 2026-12-04:
 "it should just send it right away no wait needed, remove the wait feature for now"). `agent_chat_send`
-has no `wait`: every send records its dispatch row and hands the turn to the dispatch supervisor
-(`agent_runtime/running_work/dispatch/agent_chat_dispatch`), and the sender's tool call returns the handle at once. A target here
-runs through the mission-chat door on a thread of the serve (`native.run_turn`), as the delivery
-forge does; a target on a paired machine runs on that serve's own chat-turn lane
-(`remote._run_remote_dispatch` → `peer.agent_chat.execute`). The answer arrives later as its own
-message in the sender's thread (`agent_runtime/running_work/dispatch/dispatch_delivery`); the sender's chat never hosts the
-target's turn. It never spawns a second Hermes. So a local agent request's turn shares the serve's
+with `wait:false` queues an entry on the target's real chat root in the chat-root send queue (cmid
+`agent-dispatch-<id>`, origin `agent_request`; `agent_runtime/running_work/dispatch/agent_chat_dispatch/local.py`),
+and the sender's tool call returns the handle at once. The queued-send runner runs it like any
+queued send. When it settles, the serve's `on_settle` (`queued_turns._work_settled` →
+`local.reply_to_sender`) queues one reply turn (cmid `dispatch-delivery-<id>`) on the sender's root
+carrying the reply block (`delivery_turn.format_dispatch_delivery`). A target on a paired machine is one
+`peer.agent_chat.execute` call on a thread (`remote.py`); its answer is the reply, with no retry. The
+sender's chat never hosts the target's turn. It never spawns a second Hermes. So a local agent request's turn shares the serve's
 memory, its approvals land in the serve's own per-session queue on the target's chat root (no
 relay), its model resolves as any chat's, a background job it starts stays in the serve's process
-registry after the turn ends, and Stop reaches it through `live_turns`. Crash and hang isolation is
-cooperative, as for upstream's `delegate_task` children: the turn lands itself at its own budget; the
-supervisor interrupts it on a Stop or at budget plus `KILL_GRACE_SECONDS`, and settles the request
-without it (its thread left to return on its own) when it has not ended `ABANDON_GRACE_SECONDS`
-later. A fault that takes the interpreter down takes the serve, as for any turn.
+registry after the turn ends, and Stop reaches it through `live_turns`. The turn lands itself at its
+own budget, as every turn does; a target busy with another turn keeps the request queued until it is idle. A fault that takes the interpreter down takes the serve,
+as for any turn.
 
 A lane that cannot take the answer back refuses the send `async_delivery_unavailable` before any
-work: no sender chat session, no running delivery drain (a cold one-shot CLI turn, which ends with
-its turn), or a sender session that is not an agent's chat thread. The turn's budget is the dispatch
-budget (`resolve_mission_chat_dispatch_max_seconds`); its clock starts when it starts, and the row
-records `started_at` so the wait behind the concurrency cap is a visible `queued_seconds`. The chain
+work: no sender chat session, or a sender session that is not an agent's chat thread. The turn's budget is the dispatch
+budget (`resolve_mission_chat_dispatch_max_seconds`); its clock starts when it starts. The chain
 still travels, so depth and cycle are decided at the handler's chokepoint. The turn resolves on the
 HEAD home (`get_hermes_head_home()`, the launcher's `profiles/base` pin), bound context-locally on
 its thread, because that config is where the configured personas live; on the sender's profile home
@@ -436,24 +433,16 @@ the chain). `runtime.operator.conversation.stop` on a turn that is `stop_request
 that turn's `running` dispatches through `running_work.cancel_work` and answers
 `dependent_dispatches`; a turn that finished on its own keeps its children, and a job the
 operator started has no parent and is never reached. A dispatch cancels to the typed
-`cancelled` state: not yet started → settled at once and the worker runs nothing; running →
-the supervisor carries the Stop to the turn's interrupt seam (`live_turns`, re-sent each poll
-until the turn has registered), reported `stopping` until the supervisor settles it; already
-replied when the Stop lands → the reply is kept.
+`cancelled` state: not running (not yet started, or waiting on a busy target) → settled at once
+and its queue entry removed, so nothing runs; running → the Stop goes to the turn's interrupt seam
+(`live_turns`), reported `stopping` until the turn ends and the lane settles it; already replied
+when the Stop lands → the reply is kept.
 
-**A cancel is a request to the supervisor** (D1.07, owner rulings 2026-10-10). A process that
-does not supervise a dispatch never kills by pid. On the same machine it writes the row's
-durable `cancel_requested` (`dispatch_store.request_dispatch_cancel`): a row whose turn never
-started is settled `cancelled` at once; a running one answers `cancel_requested`, and the
-supervising serve's cancel watch (`agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py`, one thread per
-process while anything is supervised, a 2 s poll) turns the mark into its own cancel. The
-supervisor also reads the mark before the turn starts and at each poll after, so a cancel racing
-the start is never dropped. A dispatch whose turn runs on a PAIRED install is
-asked of that install with `peer.agent_chat.cancel` ([03](03-transport-and-wire.md)) from
-whichever process holds the Stop, and answers its typed outcome (`stopping`,
-`already_finished`, `not_running`, `peer_unreachable`, `peer_refused`); a turn stopped there
-keeps the partial output it wrote. `not_owned_here` names only the case a process cannot route
-at all: the dispatch lane is not resident in it.
+**A cancel never kills by pid** (D1.07, owner rulings 2026-10-10). A waiting request is removed
+and its sender told `cancelled`; a running one is interrupted (`stopping`) and its settle replies; a
+finished one answers `already_finished`. A request whose turn runs on a PAIRED install asks that
+install once with `peer.agent_chat.cancel` ([03](03-transport-and-wire.md)); a turn stopped there
+keeps the partial output it wrote.
 
 **One id, minted launcher-side, echoed byte-equal.** The launcher mints `agent-chat-send-<uuid4>` as
 the intent's `idempotencyKey` (`mission_agent_chat_panel.dart`), sends it as the RPC's
@@ -1367,16 +1356,9 @@ Everything above holds when the target is on another install, with exactly two
 differences and both are stated on the refusal that enforces them.
 
 **`session_id` crosses, and so does a clarify answer, to the machine that asked.**
-A session id is a name the far install minted and handed back on the dispatch
-completion, and it means the same thing on both machines. A clarify token is a
-ticket the FAR install minted when its agent asked a question in a turn this
-install sent; the remote leg keeps that `clarify_request` on the dispatch row, so
-the delivery hands the asker the token (plan
-`planned/agent-request-runs-on-its-targets-own-serve-2026-12-04.md` D6,
-RT-FU-A-CLARIFY-ANSWER-REACHES-AN-AGENT-ON-A-PAIRED-MACHINE). `agent_chat_send`
-sends it on `peer.agent_chat.execute` only to the address whose reply carried it
-(`dispatch_store.dispatch_that_asked`), else it refuses `clarify_token_other_target`
-before any dial. The far serve takes it only when its ticket's question was asked
+A session id is a name the far install minted and handed back on the reply, and it
+means the same thing on both machines. A clarify token is a ticket the FAR install
+minted when its agent asked a question in a turn this install sent. The far serve takes it only when its ticket's question was asked
 in a turn that same peer sent — the ticket records the turn's `requested_by`
 (`peer:<install id>`), and the caller's install id comes off the authenticated
 edge, never a param (`chat_turn.peer_clarify_token`). The token is a 48-bit lookup

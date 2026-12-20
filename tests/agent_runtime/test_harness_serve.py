@@ -440,74 +440,6 @@ def test_cancel_of_running_or_unknown_request_is_denied():
     assert exits["r1"]["code"] == 0 and "cancelled" not in exits["r1"]
 
 
-# --------------------------------------------------------------------------
-# detached-dispatch delivery drain (WP-H2)
-# --------------------------------------------------------------------------
-
-
-def test_the_delivery_drain_runs_for_the_life_of_the_serve_process(monkeypatch):
-    """Serve is the ONLY lane that can keep `wait: false`'s promise.
-
-    A detached dispatch's answer is delivered by a drain that has to outlive the
-    turn that dispatched it, so it belongs to the one long-lived process that
-    hosts persona turns. Started after `ready` (a cold boot is never delayed by
-    a delivery) and stopped before `shutdown` (it must not forge a turn into a
-    process on its way down).
-    """
-
-    from agent_runtime.running_work import dispatch_delivery
-
-    started = {}
-
-    def fake_start(*, stop_event, **kwargs):
-        started["stop_event"] = stop_event
-        started["ready_seen"] = True
-        return threading.Thread(target=lambda: None)
-
-    monkeypatch.setattr(dispatch_delivery.drain, "start_delivery_drain", fake_start)
-
-    frames = _run([SHUTDOWN], dispatch=lambda argv: 0)
-
-    assert started["ready_seen"] is True
-    # Stopped by the same event the liveness pump uses, before the shutdown frame.
-    assert started["stop_event"].is_set()
-    assert frames[-1]["event"] == "shutdown"
-
-
-def test_a_drain_that_cannot_start_does_not_take_the_runtime_down(monkeypatch):
-    """Completions stay durable; the next boot picks them up."""
-
-    from agent_runtime.running_work import dispatch_delivery
-
-    def boom(**kwargs):
-        raise RuntimeError("no drain today")
-
-    monkeypatch.setattr(dispatch_delivery.drain, "start_delivery_drain", boom)
-
-    frames = _run([SHUTDOWN], dispatch=lambda argv: 0)
-
-    assert frames[1]["event"] == "ready"
-    assert frames[-1]["event"] == "shutdown"
-
-
-def test_boot_reports_the_dispatches_it_settled(monkeypatch):
-    """A dispatch whose process died is reclassified BEFORE the drain starts.
-
-    Otherwise the sender waits forever on an answer nothing is left to produce.
-    """
-
-    from agent_runtime.running_work import dispatch_store
-
-    monkeypatch.setattr(
-        dispatch_store.delivery, "restore_undelivered_dispatches", lambda: {"restored": 2}
-    )
-
-    frames = _run([SHUTDOWN], dispatch=lambda argv: 0)
-
-    assert frames[1]["event"] == "ready"
-    assert frames[1]["dispatches_restored"] == 2
-
-
 def test_boot_reports_the_long_calls_it_found_lost(monkeypatch):
     """A long tool call whose writer died is re-owned as ``lost`` BEFORE the drain starts
     (RT-LONG-CALL-WAKE-LOST-ON-RESTART); the frame counts it, absent when none."""
@@ -697,7 +629,6 @@ def test_ready_frame_attributes_every_boot_phase():
         "store_root_ms",
         "default_scope_ms",
         "orphaned_turn_sweep_ms",
-        "dispatch_restore_ms",
         "long_call_sweep_ms",
     ):
         assert phase in stamps, phase
@@ -710,20 +641,18 @@ def test_a_slow_boot_phase_shows_up_in_its_own_stamp(monkeypatch):
     """The stamps measure the phase they name — pinned by making one phase
     genuinely slow and reading it back off the frame."""
 
-    from agent_runtime.running_work import dispatch_store
+    from agent_runtime.serve_process import boot_sweeps
 
-    def slow_restore():
+    def slow_sweep():
         time.sleep(0.25)
-        return {"restored": 0}
+        return []
 
-    monkeypatch.setattr(
-        dispatch_store.delivery, "restore_undelivered_dispatches", slow_restore
-    )
+    monkeypatch.setattr(boot_sweeps, "_sweep_lost_long_calls", slow_sweep)
 
     frames = _run([SHUTDOWN], dispatch=lambda argv: 0)
 
     stamps = frames[1]["boot_timeline"]
-    assert stamps["dispatch_restore_ms"] >= 200
+    assert stamps["long_call_sweep_ms"] >= 200
     assert stamps["orphaned_turn_sweep_ms"] < 200
 
 

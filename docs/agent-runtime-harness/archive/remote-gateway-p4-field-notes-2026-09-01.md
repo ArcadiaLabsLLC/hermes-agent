@@ -138,7 +138,7 @@ deliberately, which is what makes the shape change visible.
    depend on. The e2e writes onto A's store exactly the row
    `_run_remote_dispatch` writes; that supervisor's own write of it is pinned
    separately, on the real payload shape, by
-   `test_cross_install_media.py::test_the_remote_leg_puts_the_far_installs_map_on_the_row`.
+   (deleted 2026-12-20 with the dispatch store) `test_cross_install_media.py::test_the_remote_leg_puts_the_far_installs_map_on_the_row`.
    The join between those two halves is the seam this stage did not prove
    end-to-end, and O2 step 4 is where it closes.
 3. ~~**The proxy dials INLINE on the serve reader loop**, because

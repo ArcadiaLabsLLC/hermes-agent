@@ -263,7 +263,7 @@ def _runtime_chat_message(
     A TRANSLATION SHIM, exactly like ``_runtime_agent_create`` — with the shim
     landing one step lower. Mission chat's service is an argparse handler, not a
     ``perform_*`` function, and its one existing second door
-    (``dispatch_delivery.deliver_via_mission_chat``) reaches it by building a
+    (``delivery_turn.forge_delivery_turn``) reaches it by building a
     namespace. This door builds ARGV, which the worker dispatches through the
     same argparse tree a local send uses, so a remote turn and a local turn are
     the same execution rather than two implementations that agree today.

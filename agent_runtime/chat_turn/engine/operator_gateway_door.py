@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 
 class _GatewayDelivery:
     """How a completion the gateway claimed for an operator chat is delivered: the dispatch feature's root-owner
-    proof (``dispatch_delivery.forge.sender_persona``) and its forge (``forge_delivery_turn``), bound at the process
+    proof (``delivery_turn.sender_persona``) and its forge (``forge_delivery_turn``), bound at the process
     start (``install_harness_globals``) so the agent run names no feature above it. Unbound, nothing is delivered:
     the turn runs empty, as for a chat no persona owns."""
 
@@ -206,7 +206,7 @@ def _gateway_turn(agent: Any, sid: str, args: tuple, kwargs: dict) -> Any:
     """A turn the gateway started by itself on an operator chat: its goal continuation (upstream's judge ran on
     the turn before) or a completion its notification poller claimed for the chat (the one completion drain).
     Either is delivered as an operator turn of the chat, through the mission-chat door like any delivery
-    (``dispatch_delivery.forge``), and run right here, on this session's agent (:func:`inline_turn`).
+    (``delivery_turn.forge_delivery_turn``), and run right here, on this session's agent (:func:`inline_turn`).
     """
 
     text = args[0] if args else kwargs.get("user_message")

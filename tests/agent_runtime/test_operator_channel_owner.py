@@ -122,29 +122,3 @@ def test_the_signed_in_desktop_carries_only_its_accounts_chat(agent):
     assert detail["session_id"] == target["session_id"] and detail["trace"]["entries"]
     desktop = {scope: artifact_reader({"client_scope": scope}, _context(None)) for scope in (OWNER, OTHER)}
     assert [desktop[scope].admits(target["session_id"]) for scope in (OWNER, OTHER)] == [True, False]
-
-
-def test_a_delivery_is_pushed_only_to_an_account_that_reads_its_chat(agent):
-    """MUTATION (``workspace_reads._delivery_emit``): drop the chat owner arm and the other account hears a delivery
-    into a chat that is not its own.
-    MUTATION (``workspace_reads._delivery_emit``): pass every delivery to the operator's connection and the desktop
-    signed in as the other account hears it."""
-
-    from agent_runtime.running_work import DISPATCH_DELIVERY_SUBSCRIPTIONS, DISPATCH_DELIVERY_WATCH_KEY
-
-    target = agent(OWNER)
-    readers = {"owner": (OWNER, {}), "other": (OTHER, {}), "console": (None, {}),
-               "desktop as other": (None, {"client_scope": OTHER})}
-    heard = {key: [] for key in readers}
-    for key, (account, signed_in) in readers.items():
-        assert _result(account, "runtime.operator.channel.deliveries.subscribe", emit=heard[key].append,
-                       **signed_in)["subscribed"]
-    try:
-        DISPATCH_DELIVERY_SUBSCRIPTIONS.publish(DISPATCH_DELIVERY_WATCH_KEY, {
-            "session_id": target["session_id"], "persona_instance_id": target["persona_instance_id"],
-            "dispatch_id": "d1"})
-    finally:
-        for account, signed_in in readers.values():
-            _result(account, "runtime.operator.channel.deliveries.subscribe", watch=False, **signed_in)
-    assert {key: [f["params"]["dispatch_id"] for f in sink] for key, sink in heard.items()} == {
-        "owner": ["d1"], "other": [], "console": ["d1"], "desktop as other": []}

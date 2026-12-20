@@ -145,7 +145,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DELEGATION_HANDOFF_GUIDANCE": "agent_runtime.chat_turn.engine.prompt_guidance",
     "DELEGATION_HANDOFF_WORK_CLAUSE": "agent_runtime.chat_turn.engine.prompt_guidance",
     "diff_counts": "agent_runtime.chat_turn.record.patch_diff_artifacts",
-    "DISPATCH_ORIGIN_KEY": "agent_runtime.chat_turn.engine.chat_root_send_queue",
     "drain_iteration_budget": "agent_runtime.chat_turn.record.turn_token_budget",
     "due_settles": "agent_runtime.chat_turn.engine.chat_turn_settles",
     "enable_selective_load": "agent_runtime.chat_turn.warmup.plugin_uses",

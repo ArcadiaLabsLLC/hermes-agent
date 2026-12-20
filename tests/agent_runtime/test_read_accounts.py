@@ -215,8 +215,7 @@ def test_a_stranger_hears_no_notice_of_another_accounts_workspace(world):
     assert kinds(STRANGER) == [("workspaces", WORKSPACE), ("agents", None)]
 
 
-def test_a_stranger_cannot_watch_another_accounts_agents_or_deliveries(world):
-    from agent_runtime.running_work import DISPATCH_DELIVERY_SUBSCRIPTIONS, DISPATCH_DELIVERY_WATCH_KEY
+def test_a_stranger_cannot_watch_another_accounts_agents(world):
     from agent_runtime.serve.socket.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
 
     heard = {MEMBER: [], STRANGER: []}
@@ -225,24 +224,6 @@ def test_a_stranger_cannot_watch_another_accounts_agents_or_deliveries(world):
     assert not PERSONA_INSTANCE_SUBSCRIPTIONS.watches(STRANGER, TEAM)
     assert result(MEMBER, "runtime.persona.instance.subscribe", emit=heard[MEMBER].append, workspace_id=TEAM)
     PERSONA_INSTANCE_SUBSCRIPTIONS.unwatch(MEMBER, TEAM)
-    # The delivery's chat is stored and untagged, so the chats' owner rule opens it to both: the workspace decides.
-    from contextlib import closing
-
-    from hermes_constants import get_hermes_home
-    from persistence.conversation.sessions import NewSession
-    from tests._downstream.state_db_scope import open_test_store
-
-    with closing(open_test_store(db_path=get_hermes_home() / "state.db")) as db:
-        db.sessions.create(NewSession(session_id="sess_team", source="mission_chat"))
-    for account, sink in heard.items():
-        assert result(account, "runtime.operator.channel.deliveries.subscribe", emit=sink.append)["subscribed"]
-    try:
-        DISPATCH_DELIVERY_SUBSCRIPTIONS.publish(DISPATCH_DELIVERY_WATCH_KEY, {
-            "session_id": "sess_team", "persona_instance_id": world["team"], "dispatch_id": "d1"})
-    finally:
-        for account in heard:
-            call(account, "runtime.operator.channel.deliveries.subscribe", watch=False)
-    assert [f["params"]["dispatch_id"] for f in heard[MEMBER]] == ["d1"] and heard[STRANGER] == []
 
 
 def test_every_read_says_whose_facts_it_answers():

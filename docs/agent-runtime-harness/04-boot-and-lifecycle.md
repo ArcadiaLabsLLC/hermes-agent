@@ -447,10 +447,9 @@ queues the steers a dead turn had accepted as their root's next turn
 (`leftover_steer.requeue_dead_turn_steers`, `05-chat-turn-lane.md`); a boot with no steer ledger imports
 nothing of the chat lane for it.
 
-**Detached dispatches** (`dispatch_restore_ms`, `serve.py`). Same moment, same reason:
-a row still marked `running` whose owning process is provably gone can never finish, and the
-sender is owed that answer. Identity-verified — a recycled PID is not the old owner — and
-fail-open. Both counts ride the ready frame when nonzero.
+Detached dispatches need no boot sweep: a dispatch's turn rides the chat send queue, and an entry a
+dead serve left running is settled `unknown` by the queued-send runner's first pass
+(`agent_runtime/serve_process/queued_turns.py`).
 
 ## Stage 6 — `ready`, and the one prewarm thread
 
@@ -491,7 +490,7 @@ lands on `agent.log` (`serve.py`):
 harness serve boot timeline: interpreter_ms=1426 interpreter_boot_ms=114 main_import_ms=328
 dispatch_ms=983 bytecode_sweep_ms=0 harness_parser_ms=514 chat_registry_ms=47
 head_publish_ms=0 root_anchor_ms=0 store_root_ms=0 service_foundations_ms=125
-orphaned_turn_sweep_ms=31 dispatch_restore_ms=0 elapsed_ms=204 total_ms=1630
+orphaned_turn_sweep_ms=31 elapsed_ms=204 total_ms=1630
 ```
 
 (Live serve, 2026-08-22 15:46:27.) `elapsed_ms` excludes the interpreter; `total_ms` counts

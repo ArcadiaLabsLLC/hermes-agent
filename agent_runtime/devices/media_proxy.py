@@ -113,7 +113,7 @@ PEER_DIAL_TIMEOUT_SECONDS = 5.0
 PEER_READ_TIMEOUT_SECONDS = 30.0
 
 #: Every attempt to reach the paired install failed. Spelled to equal
-#: ``dispatch_store.REMOTE_UNREACHABLE_REASON`` and FENCED against it by test,
+#: ``agent_chat_dispatch.remote.REMOTE_UNREACHABLE_REASON`` and FENCED against it by test,
 #: because the operator reads one word for one condition on two lanes.
 REASON_PEER_UNREACHABLE = "peer_unreachable"
 

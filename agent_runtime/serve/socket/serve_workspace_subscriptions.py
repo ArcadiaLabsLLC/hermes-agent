@@ -22,11 +22,6 @@ The feeds:
 * :data:`LENS_SUBSCRIPTIONS` — ``runtime.lens.changed`` (row
   RT-PKG-ETERNIA-HEARS-WHEN-THE-LENS-CHANGES-WITHOUT-THE-FRAME), published by :func:`publish_lens_change`, the Lens store's change listener. The Lens is
   one store, so every subscription watches the one key :data:`LENS_WATCH_KEY`.
-* ``DISPATCH_DELIVERY_SUBSCRIPTIONS`` — ``runtime.operator.channel.deliveries.changed`` (row
-  RT-PKG-ETERNIA-HEARS-WHEN-AN-OPERATOR-CHANNELS-DELIVERIES-CHANGE-WITHOUT-THE-FRAME): lives in running
-  work (``dispatch_delivery.forge``, beside ``announce_delivery``, its one publisher), read here through
-  the ``agent_runtime.running_work`` door. Every agent's channel is watched at once, under
-  ``DISPATCH_DELIVERY_WATCH_KEY``.
 * ``CHAT_APPROVAL_SUBSCRIPTIONS`` — ``runtime.operator.conversation.approvals.changed``, keyed by chat
   root: lives in running work (``running.approval_presence``, beside ``_publish_change``, its one
   publisher), read here through the ``agent_runtime.running_work`` door.
@@ -54,7 +49,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from agent_runtime.chats import ConversationOwnerError, owner_admits
-from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS, DISPATCH_DELIVERY_SUBSCRIPTIONS
+from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
 from agent_runtime.vocabulary import WorkspaceSubscriptions
 
 __layer__ = "lanes"
@@ -95,7 +90,7 @@ LENS_SUBSCRIPTIONS = WorkspaceSubscriptions(LENS_CHANGED_METHOD)
 LIST_SUBSCRIPTIONS = WorkspaceSubscriptions(LISTS_CHANGED_METHOD)
 OFFICE_SUBSCRIPTIONS = WorkspaceSubscriptions(OFFICE_PATCH_METHOD)
 _ALL = (DISCUSSION_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS, CHAT_APPROVAL_SUBSCRIPTIONS, LENS_SUBSCRIPTIONS,
-        DISPATCH_DELIVERY_SUBSCRIPTIONS, LIST_SUBSCRIPTIONS, OFFICE_SUBSCRIPTIONS)
+        LIST_SUBSCRIPTIONS, OFFICE_SUBSCRIPTIONS)
 
 
 def release_all(key: Any) -> None:

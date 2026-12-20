@@ -78,7 +78,6 @@ from agent_runtime.store.config.knobs import (
     mission_chat_clarify_token_binding,
     mission_chat_compaction_threshold_tokens,
     mission_chat_default_max_seconds,
-    mission_chat_dispatch_max_concurrent,
     mission_chat_dispatch_max_seconds,
     mission_chat_dispatch_session_policy,
     mission_chat_lean_operative_rules,

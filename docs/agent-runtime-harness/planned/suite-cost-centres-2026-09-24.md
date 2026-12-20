@@ -119,7 +119,7 @@ the floor was the start-up above.
 
 | s | test |
 |---|---|
-| 29.1 | `test_gateway_peer_cross_install_chat_e2e.py::test_an_install_that_stops_answering_converges_to_peer_unreachable` |
+| 29.1 | `test_gateway_peer_cross_install_chat_e2e.py::test_an_install_that_stops_answering_converges_to_peer_unreachable` (deleted 2026-12-20 with the dispatch store) |
 | 27.5 | `test_discussion_runtime.py::test_twelve_same_profile_instances_run_distinct_sessions_and_end_retains_history` |
 | 27.4 | `test_stream_stale_first_routing.py::test_the_pin_covers_every_production_call_site_there_is` (deleted with the snapshot frame in `441d1294c5`) |
 | 27.0 | `test_gateway_peer_two_roots_e2e.py::test_two_isolated_installs_pair_through_both_verbs_and_ping_across_the_edge` |
@@ -128,7 +128,7 @@ the floor was the start-up above.
 | 18.8 | `test_s49_operator_control_removal.py::test_no_production_module_still_imports_it` (deleted 2026-09-24) |
 | 18.7 | `test_gateway_peer_two_roots_e2e.py::test_introduce_on_b_join_on_a_and_the_device_half_redeems` |
 | 18.6 | `test_s50_launcher_process_hygiene_removal.py::test_no_production_module_still_imports_it` (deleted 2026-09-24) |
-| 18.1 | `test_gateway_peer_cross_install_media_e2e.py::test_a_device_on_A_opens_a_picture_that_exists_only_on_B` |
+| 18.1 | `test_gateway_peer_cross_install_media_e2e.py::test_a_device_on_A_opens_a_picture_that_exists_only_on_B` (deleted 2026-12-20 with the dispatch store) |
 | 18.0 | `test_s29_snapshot_dead_local_removal.py::test_the_reachability_roots_are_back_to_the_real_external_surface` (deleted 2026-09-24) |
 | 17.8 | `test_gateway_peer_cross_install_chat_e2e.py::test_a_chat_turn_crosses_an_operator_approved_install_edge` |
 | 17.3 | `test_gateway_peer_two_roots_e2e.py::test_a_peer_code_scoped_to_one_install_is_refused_to_any_other_on_the_wire` |

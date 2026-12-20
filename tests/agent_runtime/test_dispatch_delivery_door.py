@@ -1,6 +1,6 @@
 """The delivery forge runs its turn through the mission-chat door (ruling Q10).
 
-``dispatch_delivery.forge_delivery_turn`` used to import the CLI's private
+``delivery_turn.forge_delivery_turn`` used to import the CLI's private
 handler; it now calls ``agent_runtime.chat_turn.engine.mission_chat_door.run_mission_chat_turn``
 (lane B1's door, which runs the chat-turn pipeline's handler itself). These pin
 the forge's side of it: the handler the door runs is the one that runs, the forge
@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.running_work import dispatch_delivery
+from agent_runtime.running_work.dispatch import delivery_turn
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 
 def _forge():
-    return dispatch_delivery.forge_delivery_turn(
+    return delivery_turn.forge_delivery_turn(
         root_session_id="persona_chat_personainst_neko_aaaaaaaaaaaa",
         persona_id="neko_supervisor",
         persona_instance_id="personainst_neko",

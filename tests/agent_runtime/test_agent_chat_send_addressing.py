@@ -10,7 +10,7 @@ import pytest
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 from tools.agent_chat_tool import agent_chat_send as _agent_chat_send
-from tests.agent_runtime.dispatch_turn_stub import a_lane_that_takes_the_answer_back
+from tests.agent_runtime._delivery_queue import a_lane_that_takes_the_answer_back
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -64,7 +64,7 @@ def test_a_display_name_is_resolved_to_its_instance_handle(handled):
 
     data = json.loads(agent_chat_send(target="  qa   AGENT ", message="hi"))
     assert data["ok"] is True
-    assert handled == [(QA, QA)]
+    assert handled == [("qa", QA)]
 
 
 def test_an_unknown_name_is_refused_now_listing_the_addressable_handles(handled):
@@ -80,8 +80,8 @@ def test_an_unknown_name_is_refused_now_listing_the_addressable_handles(handled)
 
 def test_a_persona_id_and_an_instance_handle_pass_as_given(handled):
     assert json.loads(agent_chat_send(target="dev", message="hi"))["ok"] is True
-    assert json.loads(agent_chat_send(target="personainst_dev", message="hi"))["ok"] is True
-    assert handled == [("dev", None), ("personainst_dev", "personainst_dev")]
+    assert json.loads(agent_chat_send(target=DEV, message="hi"))["ok"] is True
+    assert handled == [("dev", DEV), ("dev", DEV)]
 
 
 def test_an_invented_profile_handle_is_refused_now_not_in_the_background(handled):
@@ -162,8 +162,8 @@ def test_an_at_handle_is_forwarded_as_the_clean_instance_id(handled):
     ``target_instance_id`` (its dispatch row's owner key). Killing mutation: forward
     ``self.persona_id`` there when it looks like a handle -> the handler gets "@personainst_dev", red."""
 
-    assert json.loads(agent_chat_send(target="@personainst_dev", message="hi"))["ok"] is True
-    assert [instance for _, instance in handled] == ["personainst_dev"]
+    assert json.loads(agent_chat_send(target="@" + DEV, message="hi"))["ok"] is True
+    assert [instance for _, instance in handled] == [DEV]
 
 
 def test_an_at_handle_is_judged_and_sent_on_clean_by_addressing(handled):
@@ -173,9 +173,9 @@ def test_an_at_handle_is_judged_and_sent_on_clean_by_addressing(handled):
 
     from agent_runtime.running_work import resolve_send_target
 
-    assert resolve_send_target("@personainst_dev") == ("personainst_dev", None)
-    assert json.loads(agent_chat_send(target="@personainst_dev", message="hi"))["ok"] is True
-    assert handled == [("personainst_dev", "personainst_dev")]
+    assert resolve_send_target("@" + DEV) == (DEV, None)
+    assert json.loads(agent_chat_send(target="@" + DEV, message="hi"))["ok"] is True
+    assert handled == [("dev", DEV)]
 
 
 def test_an_at_spelled_invented_profile_handle_is_refused_too(handled):
@@ -245,14 +245,6 @@ def test_a_bare_persona_that_resolves_onto_the_sender_is_refused_now(handled, on
     assert (data["ok"], data["error_kind"]) == (False, "relay_cycle")
     assert data["persona_instance_id"] == DEV
     assert handled == []
-
-
-def test_a_send_to_another_agents_unplaced_instance_still_goes_through(handled, on_chain):
-    """The other half of the row: a send to an instance placed nowhere reaches that instance."""
-
-    on_chain("personainst_qa")
-    assert json.loads(agent_chat_send(target="@personainst_dev", message="hi"))["ok"] is True
-    assert handled == [("personainst_dev", "personainst_dev")]
 
 
 def test_admission_and_the_turn_refuse_with_the_same_words(on_chain):

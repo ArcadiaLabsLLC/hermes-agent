@@ -489,7 +489,7 @@ def _wake_runner() -> None:
 
 
 def _turn_args(instance: Any, root: str, cmid: str, message: str, requested_by: str) -> SimpleNamespace:
-    """The namespace ``dispatch_delivery.forge.forge_delivery_turn`` builds, carrying ``message``, on the lane
+    """The namespace ``delivery_turn.forge_delivery_turn`` builds, carrying ``message``, on the lane
     default wall budget for an unattended turn."""
 
     from agent_runtime.store import mission_chat_default_max_seconds

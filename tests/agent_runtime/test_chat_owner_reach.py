@@ -258,28 +258,3 @@ def test_a_device_lists_and_fetches_its_own_accounts_and_untagged_chats_pictures
     device_a = _device(monkeypatch, ACCOUNT_A)
     handle = _pictures(device_a)[shot]
     assert _call("runtime.media.get", {"handle": handle}, device_a)["result"]["handle"] == handle
-
-
-def test_a_paired_installs_picture_in_another_accounts_chat_is_withheld(tmp_path, monkeypatch, pictured):
-    """A picture on another install, forged into A's chat by a dispatch (its ``sender_session_id``).
-    Kill-mutation: fold every completion in ``build_media_scope`` (drop the ``chat_admits`` filter) ->
-    account B lists and fetches it, red."""
-    import hashlib
-
-    from agent_runtime.devices import media_proxy
-
-    pictured(ACCOUNT_A)
-    session = "persona_chat_personainst_builder_123456abcdef"  # A's chat, as ``fixture`` names it
-    far_bytes = b"\x89PNG\r\n\x1a\n" + b"far" * 30
-    far = "sha256:" + hashlib.sha256(far_bytes).hexdigest()
-    monkeypatch.setattr("agent_runtime.running_work.dispatch.dispatch_store.db.remote_media_completions", lambda **_k: [
-        {"dispatch_id": "d1", "peer_install_id": "install-b", "sender_session_id": session,
-         "media": [{"reference": "/far/away/on-b.png", "handle": far, "media_type": "image/png",
-                    "size_bytes": len(far_bytes)}]}])
-    monkeypatch.setattr(media_proxy, "fetch_remote_artifact", lambda artifact, **_k: far_bytes)
-    device_b = _device(monkeypatch, ACCOUNT_B)
-    assert "/far/away/on-b.png" not in _pictures(device_b)
-    assert _refused(_call("runtime.media.get", {"handle": far}, device_b))
-    device_a = _device(monkeypatch, ACCOUNT_A)
-    assert _pictures(device_a)["/far/away/on-b.png"] == far
-    assert _call("runtime.media.get", {"handle": far}, device_a)["result"]["handle"] == far

@@ -22,11 +22,10 @@ loop. The entry point is `_cmd_mission_chat_message` — defined at
 (lanes H1/H3, 2026-09-24) wired to argparse at
 `hermes_cli/harness_parts/parser/persona.py::add_mission_chat`.
 
-Turn ingress has one path. Asynchronous agent-to-agent delivery
-(`agent_chat_send`) does not inject a message: a serve-hosted drain
-forges a real turn through **the same handler an operator message goes through**
-(`agent_runtime/running_work/dispatch/dispatch_delivery/forge.py::forge_delivery_turn`), which is what
-keeps transcript, live log, turn journal and projection consistent for free.
+Turn ingress has one path. An asynchronous agent request (`agent_chat_send`) does not inject a
+message: it is an ordinary queued send on the target's chat root, and its reply is one queued turn
+on the sender's root (`agent_runtime/running_work/dispatch/delivery_turn.py::format_dispatch_delivery`), so
+transcript, live log, turn journal and projection stay consistent for free.
 Two narrower append seams do exist and are deliberate, turn-less writes — the
 bounded child-summary mirror (`agent_runtime/agents/subagents/return_summary.py:52-62`, posted by
 `return_summary_to_parent_session`) and the explicit-append seam

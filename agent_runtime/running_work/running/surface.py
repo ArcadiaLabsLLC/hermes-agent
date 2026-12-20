@@ -207,8 +207,6 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
       cancel.py         lanes   cancel_work: the interrupt seam each kind's cancel goes to
       stop_restart.py   lanes   target_work_row (the replay guard), stop_running
       promote.py        lanes   promote_to_background
-      settled_dispatches.py lanes  the settled agent requests since a revision, lean
-                                (``runtime.work.dispatches.settled``)
 
     entry point                                  opens
     build_running_work (snapshot, work list)     surface -> lanes_process -> lanes_delegation

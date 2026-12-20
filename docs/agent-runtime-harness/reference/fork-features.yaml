@@ -132,7 +132,7 @@ order:
 #   upstream-doors vocabulary install-roots build-identity runtime-config store secret-files observability
 #   chat-media realm-kit realm-git realm-membership office project-files workspace-access workspaces flow-charts
 #   mcp skills skill-review chats chat-wire local-llm local-inference providers chat-turn live-turn
-#   dispatch-records agents subagents board builds chat-tools long-tool-calls characters chat-heads
+#   agents subagents board builds chat-tools long-tool-calls characters chat-heads
 #   workspace-checkpoints chat-history chat-live-log chat-settings chat-mint chat-goals chat-lists devices console
 #   speech turn-context operator-turn turn-engine dispatch dispatch-delivery running-work
 #   agent-lifecycle chat-start chat-views chat-verbs chat-undo discussions launcher-supervision lens work
@@ -1669,41 +1669,12 @@ features:
           - runtime.work.running.*
           - runtime.work.background.*
           - runtime.work.cancel
-          - runtime.work.dispatches.*
         commands:
           - harness work *
           - harness worktree *
         paths:
           - agent_runtime/running_work/__init__.py
           - agent_runtime/running_work/running/
-      # Final feature dispatch-records (L2): home agent_runtime/dispatch_records/, door
-      # agent_runtime/dispatch_records/__init__.py with its door classes; slot: below agents (TARGET_MAP). Its files
-      # have not moved yet.
-      - id: running-work.dispatch-records
-        name: Relay records
-        does: >-
-          Keeps the record of each message relayed between agents' chats, with the relay, session and target rules it
-          is checked against.
-        paths:
-          - agent_runtime/running_work/dispatch/delivery_capability.py
-          - agent_runtime/running_work/dispatch/dispatch_delivery/vocabulary.py
-          - agent_runtime/running_work/dispatch/dispatch_session_policy.py
-          - agent_runtime/running_work/dispatch/dispatch_store/
-          - agent_runtime/running_work/dispatch/relay_policy.py
-          - agent_runtime/running_work/dispatch/target_policy.py
-      # Final feature dispatch-delivery (L2): home agent_runtime/dispatch_delivery/, door
-      # agent_runtime/dispatch_delivery/__init__.py with its door classes; slot: dispatch's slot, above it
-      # (MIDSIZE_UPPER; owner: the queued-send runner stays here for the move). Its files have not moved yet.
-      - id: running-work.dispatch-delivery
-        name: Delivering finished work
-        does: Delivers finished work back into the chat that is waiting for it.
-        paths:
-          - agent_runtime/running_work/dispatch/delivery_feed.py
-          - agent_runtime/running_work/dispatch/dispatch_delivery/__init__.py
-          - agent_runtime/running_work/dispatch/dispatch_delivery/accounting.py
-          - agent_runtime/running_work/dispatch/dispatch_delivery/completions.py
-          - agent_runtime/running_work/dispatch/dispatch_delivery/drain.py
-          - agent_runtime/running_work/dispatch/dispatch_delivery/forge.py
 
   - id: work
     name: Todo boards and course authoring

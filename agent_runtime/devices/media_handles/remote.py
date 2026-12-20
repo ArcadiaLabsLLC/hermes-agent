@@ -25,8 +25,7 @@ def remote_artifacts_from_completions(
     """Stored cross-install completions → the remote half of a scope.
 
     ``completions`` is an iterable of ``{peer_install_id, media: [...]}`` rows —
-    :func:`agent_runtime.running_work.dispatch.dispatch_store.remote_media_completions`'s shape, taken
-    as an argument so this stays a pure function of its input and the store stays
+    taken as an argument so this stays a pure function of its input and the store stays
     injectable in a test.
 
     **Every row is re-validated here, and that is not belt-and-braces.** The

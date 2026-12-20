@@ -277,12 +277,6 @@ def mission_chat_dispatch_max_seconds(cfg: AgentRuntimeConfig | None = None) -> 
     return _root_knob(cfg, "dispatch_max_seconds", float)
 
 
-def mission_chat_dispatch_max_concurrent(cfg: AgentRuntimeConfig | None = None) -> int:
-    """How many detached dispatches may run at once (executor width)."""
-
-    return _root_knob(cfg, "dispatch_max_concurrent", int)
-
-
 def resolve_mission_chat_dispatch_max_seconds(
     requested: float | None, cfg: AgentRuntimeConfig | None = None
 ) -> float:

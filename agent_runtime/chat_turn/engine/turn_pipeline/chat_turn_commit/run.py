@@ -149,7 +149,7 @@ class _RunPhases:
             None if self.wall_budget is None else self.wall_budget.deadline_epoch
         )
         # The turn's own id rides beside the chain so a dispatch this turn makes
-        # is owned by it (``dispatch_store`` ``parent_turn_id``) and Stop on this
+        # is owned by it (``parent_turn_id``) and Stop on this
         # turn can reach that work.
         _relay_parent_token = relay_policy.RELAY_PARENT_TURN.set(
             str(self.client_message_id or "")

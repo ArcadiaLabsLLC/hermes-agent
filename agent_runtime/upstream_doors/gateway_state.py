@@ -10,16 +10,14 @@ from __future__ import annotations
 __layer__ = "models"
 __all__ = [
     "cron_pools_present",
+    "declare_async_delivery_channel",
     "pid_exists",
     "scan_bundled_platform_names",
-    "session_async_delivery_unset",
-    "session_async_delivery_var",
 ]
 
 
 def pid_exists(pid: int) -> bool:
-    """``gateway.status._pid_exists`` — the serve registry (``liveness``), the dispatch store's
-    boot sweep (``dispatch_store.delivery``) and ``running_work.ownership``'s
+    """``gateway.status._pid_exists`` — the serve registry (``liveness``) and ``running_work.ownership``'s
     PID identity read it here.
 
     A launch without the dependency environment (a worktree's launcher under a borrowed
@@ -35,19 +33,13 @@ def pid_exists(pid: int) -> bool:
     return _pid_exists(pid)
 
 
-def session_async_delivery_var():
-    """``gateway.session_context._SESSION_ASYNC_DELIVERY`` (the ContextVar itself) —
-    read by ``delivery_capability``."""
+def declare_async_delivery_channel() -> None:
+    """Set ``gateway.session_context._SESSION_ASYNC_DELIVERY`` True: this session CAN receive an async
+    background completion. The partner of upstream's ``declare_stateless_channel``; the turn pipeline
+    calls it only while this process's queued-send runner is alive."""
     from gateway.session_context import _SESSION_ASYNC_DELIVERY
 
-    return _SESSION_ASYNC_DELIVERY
-
-
-def session_async_delivery_unset():
-    """``gateway.session_context._UNSET`` (the sentinel) — read by ``delivery_capability``."""
-    from gateway.session_context import _UNSET
-
-    return _UNSET
+    _SESSION_ASYNC_DELIVERY.set(True)
 
 
 def cron_pools_present(scheduler: object) -> bool:

@@ -71,7 +71,7 @@ PEER_READ_DIAL_TIMEOUT_SECONDS = 5.0
 PEER_READ_REPLY_TIMEOUT_SECONDS = 10.0
 
 #: The transport failure word, shared with the dispatch lane's own
-#: (``dispatch_store.REMOTE_UNREACHABLE_REASON``) so a caller branching on it
+#: (``agent_chat_dispatch.remote.REMOTE_UNREACHABLE_REASON``) so a caller branching on it
 #: does not need to know which lane answered.
 PEER_UNREACHABLE_REASON = "peer_unreachable"
 

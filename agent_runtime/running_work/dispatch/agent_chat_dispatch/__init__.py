@@ -1,62 +1,39 @@
 """Execution for every ``agent_chat_send`` — the target's turn runs natively in this Hermes.
 
 Every agent request is sent at once (owner 2026-12-04: "it should just send it
-right away no wait needed, remove the wait feature for now"): the target's turn
-runs on its own thread (on a paired machine, on that serve's own lane), the
-sender's tool call returns a handle immediately, and :mod:`agent_runtime.running_work.dispatch.dispatch_delivery` forges the answer back
-into the sender's thread later, when the sender is idle.
+right away no wait needed, remove the wait feature for now"): the sender's tool call
+returns a handle immediately, and :mod:`agent_runtime.running_work.dispatch.delivery_turn`
+forges the answer back into the sender's thread later, when the sender is idle.
 
 ONE HERMES, ONE PATH (owner ruling 2026-11-21, row
-``RT-AGENT-DISPATCH-RUNS-AS-A-NATIVE-TURN-IN-THE-SAME-HERMES``): "it should be a
-native first class function within the same hermes, for starters duplicating
-the memory for a new hermes is silly". Until then each dispatch spawned a child
-Hermes (``hermes harness mission-chat message --in-process``) and read its
-answer off stdout; the child carried its own approval queue (relayed back
-through files), its own model reads, its own background-job registry (ended with
-its process group) and the code on disk rather than the code the serve runs.
-The turn now enters the mission-chat door on a thread of the serve, as the
-delivery forge does, so it shares all four with every other
-turn. The reasons the child was kept (the module history: the whole-run
-``_WORKDIR_LOCK``, retired by run-serialization S5; the POSIX ``HOME`` gate,
-which now waits only between profiles with different ``home/`` directories, as
-any two turns do; the child's pid as the thing a sweep or kill could act on)
-are answered in ``native.py``: a native turn is stopped through its agent's own
-interrupt, and a turn that ignores it is left to its thread while its request
-settles. A nested send from a dispatched turn is admitted like any serve-hosted
-turn's.
+``RT-AGENT-DISPATCH-RUNS-AS-A-NATIVE-TURN-IN-THE-SAME-HERMES``): the turn enters the
+mission-chat door in the serve, sharing its approvals, model reads and background-job
+registry with every other turn. A nested send from a dispatched turn is admitted like
+any serve-hosted turn's.
 
-WHAT THE SUPERVISOR OWNS
-------------------------
-The turn is an ordinary mission-chat turn and knows nothing about dispatches.
-Bookkeeping stays here: the supervisor stamps this process as the row's owner
-when the turn starts, carries a Stop to the turn, enforces the wall budget with
-an interrupt after grace, and writes the terminal completion the delivery drain
-reads.
+WHERE THE TURN RUNS
+-------------------
+A request is an ordinary queued send on the target's chat root (row
+``RT-SM-A-DISPATCH-RUNS-ITS-TARGET-TURN-ON-THE-NORMAL-SEND-RUNNER``): the queued-send runner holds it,
+runs it and survives a restart; when it settles, ``local.reply_to_sender`` queues one reply on the
+sender's root. There is no request record.
 
 THE PACKAGE MAP (rule 16)
 -------------------------
 Policy:
 
-- ``outcome``: what a turn's payload becomes on its dispatch row: the one completion mapping, the lane's error
-  rewrite, the peer frame payload reader.
+- ``outcome``: the reply's refusal rewrites and the peer frame payload reader.
 
 Lanes:
 
-- ``native``: runs one dispatched turn natively on a serve thread: its arguments, its interrupt, the
-  supervise-and-abandon loop.
-- ``remote``: the cross-install leg: sends the dispatch to a paired install and reads its answer frames.
-- ``local``: the supervisor pool and the local leg: starts a detached dispatch, guards it to a terminal completion,
-  and summarizes dispatches for the caller.
-- ``cancel_watch``: turns a durable cancel request another process left on a dispatch into this supervising
-  process's cancel.
+- ``remote``: the cross-install leg: one call to a paired install, its answer sent back as the reply.
+- ``local``: the request: its ids, its target root, the queued send, the reply, its cancel, and the
+  summary for the caller.
 
-Entry points: ``agent_chat_send`` (``tools/agent_chat_tool``) ->
-``local.dispatch_detached_turn`` -> ``local._run_dispatch_guarded`` ->
-``native.run_turn``; a cross-install dispatch -> ``local`` (the fork on
-``remote_install_id``) -> ``remote`` -> ``outcome.parse_reply_payload``; the
-orphan sweep's question (``agent_runtime.running_work.dispatch.dispatch_store``) ->
-``dispatch_store.supervision``, which ``local``'s supervisors mark and forget;
-``agent_chat_dispatches`` -> ``local.summarize_for_caller``. W0-G6 does not walk
+Entry points: ``agent_chat_send`` (``tools/agent_chat_tool``) -> ``local.queue_request`` -> the send
+queue -> the serve's settle hook -> ``local.reply_to_sender``; a cross-install request ->
+``remote.start_far_request`` -> ``outcome.parse_reply_payload``; ``agent_chat_dispatches`` ->
+``local.summarize_for_caller``. W0-G6 does not walk
 ``tools/`` (a fork-only tree in an upstream directory), so the layers below are
 declared for the day it does.
 """
@@ -66,14 +43,17 @@ from __future__ import annotations
 __all__ = [
     "KILL_GRACE_SECONDS",
     "PEER_DIAL_TIMEOUT_SECONDS",
-    "PEER_RETRY_BACKOFF_SECONDS",
     "build_peer_execute_params",
-    "dispatch_detached_turn",
+    "cancel_turn_requests",
+    "dispatch_id_of_turn_request",
+    "dispatch_turn_request_id",
+    "in_flight_requests",
     "parse_reply_payload",
+    "queue_request",
+    "reply_to_sender",
     "request_cancel",
-    "request_remote_cancel",
+    "request_of",
     "summarize_for_caller",
-    "supervised_dispatch_ids",
 ]
 
 from agent_runtime.running_work.dispatch.agent_chat_dispatch.outcome import (  # __all__ + the test-pinned privates
@@ -81,27 +61,23 @@ from agent_runtime.running_work.dispatch.agent_chat_dispatch.outcome import (  #
     SERVE_STDOUT_EVENT,
     _detached_error_text,
     parse_reply_payload,
-    payload_completion,
 )
 from agent_runtime.running_work.dispatch.agent_chat_dispatch.remote import (
-    RemoteDispatch,
     PEER_DIAL_TIMEOUT_SECONDS,
-    PEER_RETRY_BACKOFF_SECONDS,
     _remote_reply_payload,
-    _run_remote_dispatch,
     build_peer_execute_params,
     request_remote_cancel,
 )
 from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import (
-    _forget_supervised,
-    _get_executor,
-    _mark_supervised,
-    _run_dispatch,
-    _run_dispatch_guarded,
-    dispatch_detached_turn,
+    cancel_turn_requests,
+    dispatch_id_of_turn_request,
+    dispatch_turn_request_id,
+    in_flight_requests,
+    queue_request,
+    reply_to_sender,
     request_cancel,
+    request_of,
     summarize_for_caller,
-    supervised_dispatch_ids,
 )
 
 __layer__ = "lanes"

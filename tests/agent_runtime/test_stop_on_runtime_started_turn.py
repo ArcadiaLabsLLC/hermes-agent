@@ -82,7 +82,7 @@ def chat(placed_agent) -> _Chat:
 
 
 def _forged_completion(chat: _Chat, cmid: str) -> Running:
-    """The background-completion drain's own forge (``BackgroundDrain.forge_turn``), on its own thread."""
+    """A gateway-claimed completion's forge (``forge_delivery_turn``), on its own thread."""
 
     return Running(lambda: forge_delivery_turn(
         root_session_id=chat.root, persona_id=PERSONA, persona_instance_id=chat.instance,

@@ -276,11 +276,6 @@
    "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_surface_update"
   },
   {
-   "depth": 1,
-   "lines": 139,
-   "unit": "agent_runtime/running_work/dispatch/agent_chat/detached.py|_dispatch_detached"
-  },
-  {
    "depth": 2,
    "lines": 129,
    "unit": "agent_runtime/running_work/dispatch/agent_chat/threads.py|agent_chat_log_path"
@@ -297,13 +292,8 @@
   },
   {
    "depth": 2,
-   "lines": 126,
-   "unit": "agent_runtime/running_work/dispatch/dispatch_delivery/forge.py|format_dispatch_delivery"
-  },
-  {
-   "depth": 2,
-   "lines": 109,
-   "unit": "agent_runtime/running_work/dispatch/dispatch_store/writes.py|record_completion"
+   "lines": 125,
+   "unit": "agent_runtime/running_work/dispatch/delivery_turn.py|format_dispatch_delivery"
   },
   {
    "depth": 1,
@@ -361,11 +351,6 @@
    "unit": "hermes_cli/harness_parts/parser/machine.py|_add_gateway_pairing_verbs"
   },
   {
-   "depth": 1,
-   "lines": 108,
-   "unit": "hermes_cli/harness_parts/persona/chat_tickets_commands.py|_cmd_mission_chat_dispatch_redeliver"
-  },
-  {
    "depth": 3,
    "lines": 123,
    "unit": "hermes_cli/harness_parts/persona/lifecycle_commands.py|_cmd_persona_instance_create"
@@ -374,11 +359,6 @@
    "depth": 2,
    "lines": 120,
    "unit": "hermes_cli/harness_parts/serve_commands.py|_cmd_serve"
-  },
-  {
-   "depth": 1,
-   "lines": 104,
-   "unit": "hermes_cli/harness_parts/status/read.py|_build_status_in_runtime_scope"
   },
   {
    "depth": 2,

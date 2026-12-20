@@ -25,7 +25,7 @@ One service, two doors — and the door is LOWER than usual
 function the CLI calls. Mission-chat has no such function: its service IS
 ``persona_commands._cmd_mission_chat_message``, a handler that takes an
 argparse namespace, and the one existing second door onto it
-(``dispatch_delivery.deliver_via_mission_chat``) reaches it by BUILDING a
+(``delivery_turn.forge_delivery_turn``) reaches it by BUILDING a
 namespace. So this door lowers one step further and builds ARGV, which
 ``serve.py``'s worker then dispatches through the same argparse tree a local
 send goes through.

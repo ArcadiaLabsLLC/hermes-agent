@@ -179,27 +179,13 @@ def _cancel_chat_turn(work_id: str, kind: str, stable: str, row: dict[str, Any],
 
 
 def cancel_turn_dispatches(session_id: str, turn_id: str, *, reason: str = "operator_stop") -> list[dict]:
-    """Cancel every ``running`` dispatch the turn ``(session_id, turn_id)`` made: what each Stop door hands
-    ``chat_turn.stop_turn``.
+    """Cancel every request the turn ``(session_id, turn_id)`` sent that is still in flight: what each Stop door
+    hands ``chat_turn.stop_turn``. Each answers for itself: ``stopping`` (its turn gets its own Stop),
+    ``cancelled`` (it waited; the entry goes) or ``already_finished``."""
 
-    Routed through :func:`cancel_work` so a dispatch is stopped by the same identity-guarded seam the operator's
-    cancel button uses, and each row answers for itself: ``stopping`` (a child is being killed; the supervisor
-    settles it), ``cancelled`` (never started), ``already_finished`` (its result is kept) or a typed refusal when
-    this process does not supervise it.
-    """
+    from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import cancel_turn_requests
 
-    from agent_runtime.running_work.dispatch.dispatch_store.db import running_dispatches_owned_by_turn
-
-    answers = []
-    for row in running_dispatches_owned_by_turn(session_id, turn_id):
-        dispatch_id = str(row.get("dispatch_id") or "")
-        verdict = cancel_work(f"{KIND_DISPATCH}:{dispatch_id}", reason=reason)
-        answers.append({
-            "dispatch_id": dispatch_id,
-            "target_persona": row.get("target_persona") or "",
-            "outcome": verdict.get("outcome") or verdict.get("code") or "unknown",
-        })
-    return answers
+    return cancel_turn_requests(session_id, turn_id, reason=reason)
 
 
 def _cancel_tool_call_arm(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
@@ -252,13 +238,9 @@ def _cancel_tool_call(work_id: str, row: dict[str, Any], *, reason: str) -> dict
 
 
 def _cancel_dispatch(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
-    """A dispatch: ``agent_chat_dispatch.request_cancel`` in the process that supervises it.
+    """A dispatch: ``agent_chat_dispatch.request_cancel``, which stops its turn or settles it unstarted.
 
-    The lane owns the child's handle and the identity-guarded kill; this only
-    routes. A dispatch another serve on this machine supervises answers
-    ``cancel_requested`` — the durable mark that serve's cancel watch acts on
-    (D1.07), reported as a request and never as a kill. ``not_owned_here``
-    remains for a process where the lane cannot be loaded at all.
+    This only routes. ``not_owned_here`` remains for a process where the lane cannot be loaded at all.
 
     A Stop is an operator's act, not a projection read, so the lane is loaded when this
     process never dispatched anything: a serve restarted since a request's supervisor
@@ -288,7 +270,7 @@ def _cancel_dispatch(work_id: str, kind: str, stable: str, row: dict[str, Any], 
     if "state" in answer:
         result["state"] = answer.get("state")
     if detail:
-        result["detail"] = detail.format(poll_seconds=answer.get("poll_seconds"))
+        result["detail"] = detail
     return result
 
 
@@ -298,10 +280,7 @@ def _cancel_dispatch(work_id: str, kind: str, stable: str, row: dict[str, Any], 
 _DISPATCH_CANCEL_ANSWERED = {
     "stopping": "",
     "cancelled": "",
-    "cancel_requested": "another process supervises it; that process stops it within {poll_seconds}s",
     "already_finished": "already finished; its result is kept",
-    # Its process had already ended and nothing here supervised it: settled now.
-    "settled": "its process had already ended; it is cleared, and its sender is told the outcome is unknown",
     # A paired install had not started it; the row's mark stops this install sending it.
     "not_running": "the paired install had not started it; it will not be sent",
 }

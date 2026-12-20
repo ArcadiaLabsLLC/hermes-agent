@@ -104,25 +104,6 @@ def _build_status_in_runtime_scope(agent_store: AgentStore | None = None, event_
     data["persona_instances"] = [
         persona_instance_summary(instance, roster=ensure_persisted_personas) for instance in instances
     ]
-    # ADDITIVE, and accounting only: "what did the serve delivery drain last do,
-    # and which gate bounced a completion". Imported lazily and wrapped, because
-    # status must never fail — nor refuse to build — because a telemetry surface
-    # was unavailable. The answer comes from this process's live drain when it
-    # has one, otherwise from the durable mirror the serve process writes (the
-    # launcher's visibility probe runs `harness status --json` as a FRESHLY
-    # SPAWNED process, where no in-memory drain state exists), otherwise
-    # "absent".
-    #
-    # `harness status` is NOT the snapshot/stream contract, so
-    # SNAPSHOT_CONTRACT_VERSION does not move for this key; the launcher's two
-    # status consumers read `runtime_health` / `agents` by name and ignore
-    # every other key.
-    try:
-        from agent_runtime.running_work import delivery_drain_status
-
-        data["delivery_drain"] = delivery_drain_status()
-    except Exception:
-        data["delivery_drain"] = {"live": False, "source": "absent"}
     data["persona_chat_history"] = persona_chat_history_summary(
         persona_instances=instances,
         session_db=session_db,

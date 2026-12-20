@@ -21,7 +21,6 @@
 - ``row_context.py``: who asked for a piece of running work, the workspace it runs in, and its plan's steps.
 - ``rows.py``: the row and source shape every lane emits.
 - ``scoped.py``: what is running now in one scope (a chat's, an agent's or a workspace's).
-- ``settled_dispatches.py``: an account's settled agent requests (dispatches) since a revision.
 - ``stop_restart.py``: the operator's Stop of a running row, with the replay guard that aims it.
 - ``surface.py``: the running-now projection and its row lookup (the collector table, ``build_running_work``,
   the list, row lookup and the work-id split).

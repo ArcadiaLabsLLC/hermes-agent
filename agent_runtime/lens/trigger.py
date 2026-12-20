@@ -64,7 +64,7 @@ receipt's ``budget`` block and counts toward the day.
 
 The turn goes through the one mission-chat door
 (:func:`agent_runtime.chat_turn.engine.mission_chat_door.run_mission_chat_turn`), as a dispatch
-delivery's does (``dispatch_delivery/forge.py::forge_delivery_turn``): a NEW chat
+delivery's does (``delivery_turn.forge_delivery_turn``): a NEW chat
 titled ``<monitor> · <rule> · #<n>``, under the manifest's ``persona_id``, with
 Lens provenance (``lens/provenance.py``) and the Episode's idempotency key.
 

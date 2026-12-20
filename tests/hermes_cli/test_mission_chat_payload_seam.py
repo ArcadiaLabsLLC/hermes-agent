@@ -129,9 +129,7 @@ def test_a_serve_hosted_turn_with_a_live_drain_can_take_a_late_completion(
 
     from gateway.session_context import async_delivery_supported
 
-    monkeypatch.setattr(
-        "agent_runtime.running_work.dispatch.dispatch_delivery.drain.delivery_drain_is_live", lambda: True
-    )
+    monkeypatch.setattr(chat_turn_setup._DRAIN, "is_live", lambda: True)
 
     assert chat_turn_setup._bind_mission_chat_delivery_capability() is True
     assert async_delivery_supported() is True
@@ -156,9 +154,7 @@ def test_a_serve_with_hot_sessions_disabled_still_delivers(
 
     monkeypatch.setattr(chat_delete, "persona_chat_runtime_registry", lambda: None)
     monkeypatch.setattr(commit_run, "persona_chat_runtime_registry", lambda: None)
-    monkeypatch.setattr(
-        "agent_runtime.running_work.dispatch.dispatch_delivery.drain.delivery_drain_is_live", lambda: True
-    )
+    monkeypatch.setattr(chat_turn_setup._DRAIN, "is_live", lambda: True)
 
     assert chat_turn_setup._bind_mission_chat_delivery_capability() is True
     assert async_delivery_supported() is True
@@ -175,9 +171,7 @@ def test_a_serve_whose_drain_never_started_promises_nothing(monkeypatch, unbound
 
     from gateway.session_context import async_delivery_supported
 
-    monkeypatch.setattr(
-        "agent_runtime.running_work.dispatch.dispatch_delivery.drain.delivery_drain_is_live", lambda: False
-    )
+    monkeypatch.setattr(chat_turn_setup._DRAIN, "is_live", lambda: False)
 
     assert chat_turn_setup._bind_mission_chat_delivery_capability() is False
     assert async_delivery_supported() is False
@@ -195,9 +189,7 @@ def test_a_cold_cli_turn_refuses_the_promise(monkeypatch, unbound_capability):
 
     from gateway.session_context import async_delivery_supported
 
-    monkeypatch.setattr(
-        "agent_runtime.running_work.dispatch.dispatch_delivery.drain.delivery_drain_is_live", lambda: False
-    )
+    monkeypatch.setattr(chat_turn_setup._DRAIN, "is_live", lambda: False)
 
     assert chat_turn_setup._bind_mission_chat_delivery_capability() is False
     assert async_delivery_supported() is False

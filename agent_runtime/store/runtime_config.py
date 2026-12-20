@@ -162,8 +162,6 @@ class MissionChatConfig:
             # default_max_seconds on purpose: a detached dispatch exists to host
             # work that outlives a conversational window.
             dispatch_max_seconds: 1800
-            # How many detached dispatches execute at once. Overflow queues.
-            dispatch_max_concurrent: 3
             # Compact a chat root once its assembled context passes this many
             # tokens. A CAP, never a floor: a model whose own ratio-based
             # threshold is already lower keeps it. 0 disables the lane cap.
@@ -195,13 +193,6 @@ class MissionChatConfig:
     #: below it the checkpoint reserve leaves no working window, above it one
     #: dispatch outlives the mission clock.
     dispatch_max_seconds: float = 1800.0
-    #: How many detached dispatches may execute at once, mirroring
-    #: ``delegation.max_concurrent_children``. The cap is what keeps a head agent
-    #: that fires ten dispatches in one turn from putting ten model turns on the
-    #: provider at once; the overflow QUEUES on the executor rather than being
-    #: refused, because a dispatch is already asynchronous and a caller told
-    #: "dispatched" must not silently lose the work.
-    dispatch_max_concurrent: int = 3
     #: Token threshold at which a mission-chat ROOT compacts, expressed as an
     #: absolute CAP on the compressor's own ratio-based threshold.
     #:

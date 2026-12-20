@@ -1,10 +1,10 @@
 """The workers a serve runs beside its request lanes, started after ``ready`` and joined at its end.
 
-The liveness pump and the settle pusher run on every serve. The owner workers (dispatch delivery,
-the realm re-key ticker, the Work engine, the busy-root send queue, the Lens poller, forge and
-ingress) run only on the serve that owns its store root: a second delivery drain over one store is
-two processes forging into one thread (2026-09-26: pid 22388, a non-owner stdio child, ran 5,401
-passes beside the owner). Every worker stops on ``liveness_stop``, before ``shutdown``, so none can
+The liveness pump and the settle pusher run on every serve. The owner workers (the realm re-key ticker,
+the Work engine, the busy-root send queue, the Lens poller, forge and ingress) run only on the serve that
+owns its store root: a second runner over one store is two processes starting turns into one thread
+(2026-09-26: pid 22388, a non-owner stdio child, ran 5,401 passes beside the owner's delivery drain).
+Every worker stops on ``liveness_stop``, before ``shutdown``, so none can
 forge a turn into a process on its way down. A worker that cannot start leaves its lane waiting for
 the next serve and the serve runs on (:func:`~agent_runtime.serve_process.boot_steps.start_or_warn`).
 """
@@ -64,10 +64,10 @@ class BackgroundWorkers:
         # Resumes any pending settle a previous serve left on disk; stops with the liveness pump.
         self._start_settle_pusher()
         if self._another_serve_owns_this_root():
-            # Its completions are durable and the owner's drain delivers them. A lock that could not
-            # be TAKEN for another reason (``error:*``) proves no owner exists, so that serve drains.
+            # Its queued sends are durable and the owner's runner runs them. A lock that could not
+            # be TAKEN for another reason (``error:*``) proves no owner exists, so that serve runs them.
             self._service_log({
-                "event": "dispatch_delivery_drain_skipped",
+                "event": "owner_workers_skipped",
                 "boot_id": self.boot_id,
                 "reason": "not_socket_owner",
                 "owner_pid": self.socket_block.get("pid"),
@@ -86,12 +86,6 @@ class BackgroundWorkers:
 
         stop, home = self.liveness_stop, self.serve_request_home
 
-        def _delivery_drain() -> Any:
-            from agent_runtime.running_work import start_delivery_drain
-
-            # Durable delegation completions are restored by upstream's ProcessRegistry constructor.
-            self.delivery_drain_thread = start_delivery_drain(stop_event=stop)
-
         def _rekey_ticker() -> None:
             from agent_runtime.realms import start_rekey_ticker
 
@@ -108,13 +102,18 @@ class BackgroundWorkers:
 
             return start_queued_send_runner(stop_event=stop, home=home, policy=queued_turn_runner_policy(self))
 
-        start_or_warn(_delivery_drain, "dispatch delivery drain did not start; "
-                                       "agent_chat_send will be refused for this serve")
         start_or_warn(_rekey_ticker, "realm re-key ticker did not start; an owed re-key waits for the next serve start")
         start_or_warn(_work_engine, "work engine did not start; a claim is refused door_unbound until the next serve")
         self.queued_send_runner = start_or_warn(
             _queued_send_runner,
             "queued-send runner did not start; sends queued behind a busy root wait for the next serve")
+        runner = self.queued_send_runner
+        if runner is not None:
+            from agent_runtime.chat_turn import bind_delivery_drain
+
+            # A turn here may promise a later delivery (a request's reply, a background completion) only
+            # while this serve's runner, which runs it, is alive.
+            bind_delivery_drain(lambda: bool(runner.thread is not None and runner.thread.is_alive()))
         _start_lens_workers(stop)
 
     def _stop_background_workers(self, timeout: float = _WORKER_JOIN_SECONDS) -> None:
@@ -132,7 +131,7 @@ class BackgroundWorkers:
         # The re-key ticker and the schedule ticker sleep on ``liveness_stop`` itself, so they end at once; they are
         # joined like the rest (RT-SM-THE-LOOP-DEFECTS-THE-DAEMON-SWEEP-SAW-ARE-SETTLED, defect 3).
         threads = [getattr(self, name, None) for name in (
-            "settle_pusher_thread", "delivery_drain_thread",
+            "settle_pusher_thread",
             "default_model_reconcile_thread", "rekey_ticker_thread", "scheduler_thread")]
         runner = getattr(self, "queued_send_runner", None)
         if runner is not None:

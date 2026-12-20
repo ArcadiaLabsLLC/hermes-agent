@@ -69,7 +69,7 @@ No widening.
 ## 6. Positive controls (ruling Q6)
 
 1. `rearm_delivery` has **no test** (`git grep -c rearm -- tests/` → 0 on this store's tests). Land, in the MOVE: a dropped row re-arms to `pending` with `delivery_attempts == 0` and `delivery_error IS NULL` (`REARM_REARMED`); a delivered row answers `REARM_ALREADY_DELIVERED` and is untouched; a pending row answers `REARM_NOT_DROPPED`. Only then the table of §2.
-2. The `_emit` seam: revert one `setattr` retarget → `test_dispatch_store.py`'s captured-events case reds (proves the patch site moved). Same for `_MAX_RETAINED_TERMINAL` (6 sites → `dispatch_store.writes`); `_backlog_report_state` needs no retarget (the dict is mutated in place through the re-export).
+2. The `_emit` seam: revert one `setattr` retarget → (deleted 2026-12-20 with the dispatch store) `test_dispatch_store.py`'s captured-events case reds (proves the patch site moved). Same for `_MAX_RETAINED_TERMINAL` (6 sites → `dispatch_store.writes`); `_backlog_report_state` needs no retarget (the dict is mutated in place through the re-export).
 3. `_supervised_here` skip in the sweep: assert a `running` row whose id is in `supervised_dispatch_ids()` is NOT reclassified even with a dead PID (the race the docstring at 1251 records) — `git grep -n supervised -- tests/agent_runtime/test_dispatch_store.py`; land if absent.
 
 ## 7. Commits and the MOVE hash proof (one MOVE, one CHANGE — program §3.1d)
