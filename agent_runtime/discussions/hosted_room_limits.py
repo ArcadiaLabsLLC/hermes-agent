@@ -29,10 +29,8 @@ from gateway import hosted_rooms
 from gateway import hosted_rooms_common as common
 from .hosted_room_message_intent import response_from_payload
 from agent_runtime.upstream_doors import (
-    discussion_bounded_int,
     discussion_bounded_task_delta,
     discussion_build_prompt,
-    discussion_identifier,
     discussion_make_task_plan,
     discussion_terminal_event_kinds,
     discussion_thread_messages,
@@ -80,7 +78,8 @@ class DiscussionLimits:
         if not isinstance(self.guidance, str) or len(self.guidance.encode("utf-8")) > 1000:
             raise _discussion.DiscussionValidationError("invalid Discussion guidance")
         if self.conclusion_member_id is not None:
-            discussion_identifier(self.conclusion_member_id, label="conclusion_member_id")
+            common.identifier(self.conclusion_member_id, label="conclusion_member_id",
+                              error=_discussion.DiscussionValidationError, max_chars=driver.MAX_IDENTIFIER_CHARS)
 
 
 def _policy() -> ModuleType:
@@ -147,7 +146,8 @@ def task_round_index(identity: driver.TaskIdentity, *, limits: DiscussionLimits 
     if match is None:
         raise _discussion.DiscussionReconstructionError("turn_id is not a Discussion coordinate")
     # Lowering the scheduling budget must not invalidate already-published higher rounds (v0.23.1).
-    return discussion_bounded_int(int(match.group("round")), message="round_index must be a non-negative integer")
+    return common.bounded_int(int(match.group("round")), error=_discussion.DiscussionValidationError,
+                              message="round_index must be a non-negative integer")
 
 
 # Last, so a first import of this module has defined every name the upstream seam line imports.
