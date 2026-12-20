@@ -6,13 +6,10 @@ Each checks its exact params, calls the door and shapes the answer; a refusal an
 ``skill_stays_local`` with the share check's code in ``error.data.detail``, ``skill_name_taken``,
 ``publish_right_required`` with the realm's publish refusal code in ``error.data.detail``)."""
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.serve import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
+from agent_runtime.serve import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, err, ok, reason_code
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
-
-_CODES = {"invalid_request": ERR_INVALID_PARAMS, "workspace_not_found": ERR_NOT_FOUND,
-          "realm_not_found": ERR_NOT_FOUND, "skill_not_found": ERR_NOT_FOUND}
 
 
 def _skill_call(rid, params, keys: frozenset[str], call, *, optional: frozenset[str] = frozenset()):
@@ -28,7 +25,7 @@ def _skill_call(rid, params, keys: frozenset[str], call, *, optional: frozenset[
                    {"reason": "membership_unavailable", "id": str(exc)})
     except SkillGrantRefused as exc:
         data = {"reason": exc.reason.value, **({"detail": exc.detail} if exc.detail else {})}
-        return err(rid, _CODES.get(exc.reason.value, ERR_CONFLICT), exc.message, data)
+        return err(rid, reason_code(exc.reason.value), exc.message, data)
 
 
 def _workspace_row(answer) -> dict:

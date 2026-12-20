@@ -13,12 +13,11 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.serve import (
-    ERR_HANDLER_FAILED,
-    ERR_INVALID_PARAMS,
     RpcContext,
     defer_or_inline,
-    err,
+    failed_frame,
     ok,
+    refused_frame,
 )
 from agent_runtime.serve import method
 
@@ -27,7 +26,6 @@ __layer__ = "lanes"
 __all__ = ["_runtime_text_summarize"]
 
 _METHOD = "runtime.text.summarize"
-_CODES = {"invalid_params": ERR_INVALID_PARAMS}
 
 
 def _summary_frame(rid: Any, params: Any) -> dict:
@@ -36,11 +34,9 @@ def _summary_frame(rid: Any, params: Any) -> dict:
     try:
         return ok(rid, summarize(params))
     except SummaryRefused as refusal:
-        return err(rid, _CODES.get(refusal.code, ERR_HANDLER_FAILED), f"{_METHOD} refused: {refusal.reason}",
-                   {"reason": refusal.reason})
+        return refused_frame(rid, _METHOD, refusal)
     except Exception as exc:  # the class name only: provider text never rides the wire
-        return err(rid, ERR_HANDLER_FAILED, f"{_METHOD} failed",
-                   {"reason": "handler_failed", "method": _METHOD, "error_class": type(exc).__name__})
+        return failed_frame(rid, _METHOD, exc)
 
 
 @method(_METHOD, tier=TIER_CONSOLE)

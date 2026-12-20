@@ -21,14 +21,13 @@ from agent_runtime.speech import SpeechRefused
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 
 from agent_runtime.serve import (
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
     RpcContext,
     defer_or_inline,
     err,
+    failed_frame,
     ok,
+    refused_frame,
 )
 from agent_runtime.serve import method
 
@@ -51,24 +50,11 @@ __all__ = [
 #: The longest a deferred final / synthesis reply waits for its worker.
 FINAL_TIMEOUT_SECONDS = 120.0
 
-_FAMILY_CODES = {"invalid_params": ERR_INVALID_PARAMS, "conflict": ERR_CONFLICT, "not_found": ERR_NOT_FOUND}
-
-
 def _service(context: RpcContext | None):
     """This serve's speech service; a ``service_unavailable`` refusal with no serve behind the call."""
     if context is None or context.speech is None:
         raise SpeechRefused("service_unavailable", "conflict", "no serve owns a speech service here")
     return context.speech()
-
-
-def _refused(rid: Any, method_name: str, refusal) -> dict:
-    code = _FAMILY_CODES.get(refusal.code, ERR_HANDLER_FAILED)
-    return err(rid, code, f"{method_name} refused: {refusal.reason}", {"reason": refusal.reason, **refusal.data})
-
-
-def _failed(rid: Any, method_name: str, exc: BaseException) -> dict:
-    return err(rid, ERR_HANDLER_FAILED, f"{method_name} failed",
-               {"reason": "handler_failed", "method": method_name, "error_class": type(exc).__name__})
 
 
 def _params(params: Any) -> dict:
@@ -82,9 +68,9 @@ def _speech_answer(rid: Any, method_name: str, work: Callable[[], Any]) -> dict:
             result = result.result(timeout=FINAL_TIMEOUT_SECONDS)
         return ok(rid, result)
     except SpeechRefused as refusal:
-        return _refused(rid, method_name, refusal)
+        return refused_frame(rid, method_name, refusal)
     except Exception as exc:  # class name only
-        return _failed(rid, method_name, exc)
+        return failed_frame(rid, method_name, exc)
 
 
 def _deferred(rid: Any, method_name: str, context: RpcContext, start: Callable[[], Future]) -> dict:
@@ -93,7 +79,7 @@ def _deferred(rid: Any, method_name: str, context: RpcContext, start: Callable[[
     try:
         future = start()
     except SpeechRefused as refusal:
-        return _refused(rid, method_name, refusal)
+        return refused_frame(rid, method_name, refusal)
     return defer_or_inline(rid, method_name, context, lambda: _speech_answer(rid, method_name, lambda: future))
 
 
@@ -119,7 +105,7 @@ def _runtime_speech_call_settings(rid: Any, params: dict, context: RpcContext | 
     try:
         return ok(rid, call_settings())
     except Exception as exc:  # class name only
-        return _failed(rid, "runtime.speech.call_settings", exc)
+        return failed_frame(rid, "runtime.speech.call_settings", exc)
 
 
 @method("runtime.speech.load", tier=TIER_CONSOLE)

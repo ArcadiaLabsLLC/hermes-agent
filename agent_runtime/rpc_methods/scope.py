@@ -9,7 +9,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok
+from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok, reason_code
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
@@ -154,9 +154,6 @@ def _scope_use(rid: Any, params: dict, key: str, activate: Any) -> dict:
     return ok(rid, result)
 
 
-_SET_DEFAULT_CODES = {"invalid_request": ERR_INVALID_PARAMS, "realm_not_found": ERR_NOT_FOUND}
-
-
 @method("runtime.realm.set_default", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_realm_set_default(
     rid: Any, params: dict, context: RpcContext | None = None
@@ -179,12 +176,8 @@ def _runtime_realm_set_default(
     try:
         row = default_realm_row(params["realm_id"])
     except DefaultRealmRefused as exc:
-        code = _SET_DEFAULT_CODES.get(exc.reason.value, ERR_CONFLICT)
-        return err(rid, code, "The default realm was not changed.", {"reason": exc.reason.value})
+        return err(rid, reason_code(exc.reason.value), "The default realm was not changed.", {"reason": exc.reason.value})
     return ok(rid, dict(to_jsonable(row)))
-
-
-_REALM_MANAGE_CODES = {"invalid_request": ERR_INVALID_PARAMS, "realm_not_found": ERR_NOT_FOUND}
 
 
 def _realm_manage(rid: Any, params: dict, verb: Any, context: RpcContext | None) -> dict:
@@ -198,8 +191,7 @@ def _realm_manage(rid: Any, params: dict, verb: Any, context: RpcContext | None)
     try:
         row, changed = verb(params["realm_id"])
     except RealmManageRefused as exc:
-        code = _REALM_MANAGE_CODES.get(exc.reason.value, ERR_CONFLICT)
-        return err(rid, code, "The realm was not changed.", {"reason": exc.reason.value, **exc.details})
+        return err(rid, reason_code(exc.reason.value), "The realm was not changed.", {"reason": exc.reason.value, **exc.details})
     from agent_runtime.rpc_methods.realm import operator_realm_row
 
     return ok(rid, dict(to_jsonable({**operator_realm_row(row, context), "changed": changed})))

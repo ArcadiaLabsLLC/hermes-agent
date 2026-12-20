@@ -2,7 +2,7 @@
 assign, the realm move, unarchive, and rename / archive / delete (RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-
 THE-RUNNING-HERMES: the argv verbs' typed twins, one implementation each in ``agent_runtime.workspace_admin.workspace_manage``)."""
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
+from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, err, ok, reason_code
 from agent_runtime.serve import method
 from agent_runtime.workspace_admin import create_workspace, WorkspaceCreationRefused, WorkspaceCreationReason
 
@@ -48,10 +48,6 @@ def runtime_workspace_create(rid, params, context=None):
     return ok(rid, {**row, "warnings": warnings})
 
 
-_ASSIGN_CODES = {"invalid_request": ERR_INVALID_PARAMS, "workspace_not_found": ERR_NOT_FOUND,
-                 "realm_not_found": ERR_NOT_FOUND}
-
-
 @method("runtime.workspace.assign_realm", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_workspace_assign_realm(rid, params, context=None):
     """Home a realm-less workspace in a realm (RT-WORKSPACE-REALM-ASSIGN-VERB): ``{workspace_id, realm_id}``
@@ -66,12 +62,8 @@ def runtime_workspace_assign_realm(rid, params, context=None):
         data = {"reason": exc.reason.value}
         if exc.owner_realm_id is not None:
             data["owner_realm_id"] = exc.owner_realm_id
-        return err(rid, _ASSIGN_CODES.get(exc.reason.value, ERR_CONFLICT), "The realm assignment was refused.", data)
+        return err(rid, reason_code(exc.reason.value), "The realm assignment was refused.", data)
     return ok(rid, {**row, "assigned": assigned})
-
-
-_MANAGE_CODES = {"invalid_request": ERR_INVALID_PARAMS, "workspace_not_found": ERR_NOT_FOUND,
-                 "realm_not_found": ERR_NOT_FOUND}
 
 
 def _manage(rid, keys, params, call, optional=frozenset()):
@@ -89,8 +81,7 @@ def _manage(rid, keys, params, call, optional=frozenset()):
     try:
         row, flags = call()
     except WorkspaceManageRefused as exc:
-        code = _MANAGE_CODES.get(exc.reason.value, ERR_CONFLICT)
-        return err(rid, code, "The workspace was not changed.", {"reason": exc.reason.value, **exc.details})
+        return err(rid, reason_code(exc.reason.value), "The workspace was not changed.", {"reason": exc.reason.value, **exc.details})
     except RealmSyncError as exc:
         return err(rid, ERR_CONFLICT, "The workspace was not changed.",
                    {"reason": exc.code, "retryable": bool(exc.retryable)})

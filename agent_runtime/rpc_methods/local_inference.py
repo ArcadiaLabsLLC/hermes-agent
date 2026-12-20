@@ -13,14 +13,11 @@ from typing import Any, Callable
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.serve import (
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
-    ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
     RpcContext,
     defer_or_inline,
-    err,
+    failed_frame,
     ok,
+    refused_frame,
 )
 from agent_runtime.serve import method
 
@@ -28,20 +25,15 @@ __layer__ = "lanes"
 
 __all__ = ["_runtime_embed_texts", "_runtime_vision_tag"]
 
-_REFUSAL_CODES = {"invalid_params": ERR_INVALID_PARAMS, "not_found": ERR_NOT_FOUND, "conflict": ERR_CONFLICT}
-
-
 def _inference_frame(rid: Any, method_name: str, run: Callable[[Any], dict], params: Any) -> dict:
     from agent_runtime.providers import LocalInferenceRefused
 
     try:
         return ok(rid, run(params))
     except LocalInferenceRefused as refusal:
-        return err(rid, _REFUSAL_CODES.get(refusal.code, ERR_HANDLER_FAILED),
-                   f"{method_name} refused: {refusal.reason}", {"reason": refusal.reason, **refusal.data})
+        return refused_frame(rid, method_name, refusal)
     except Exception as exc:  # the class name only
-        return err(rid, ERR_HANDLER_FAILED, f"{method_name} failed",
-                   {"reason": "handler_failed", "method": method_name, "error_class": type(exc).__name__})
+        return failed_frame(rid, method_name, exc)
 
 
 def _service():

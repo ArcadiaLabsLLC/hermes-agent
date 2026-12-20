@@ -30,7 +30,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import read_text
-from agent_runtime.serve import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext, defer_read, err, ok
+from agent_runtime.serve import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext, defer_read, err, failed_frame, ok
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
@@ -81,9 +81,7 @@ def running_work_scoped(rid: Any, params: dict, context: RpcContext | None = Non
         except UnknownWorkKind as exc:
             return _invalid(rid, "kind", supported=exc.supported)
         except Exception as exc:  # class name only, never the message
-            return err(rid, ERR_HANDLER_FAILED, f"{RUNNING_WORK_SCOPED_METHOD} failed",
-                       {"reason": "handler_failed", "method": RUNNING_WORK_SCOPED_METHOD,
-                        "error_class": type(exc).__name__})
+            return failed_frame(rid, RUNNING_WORK_SCOPED_METHOD, exc)
 
     return defer_read(rid, RUNNING_WORK_SCOPED_METHOD, context, answer)
 
