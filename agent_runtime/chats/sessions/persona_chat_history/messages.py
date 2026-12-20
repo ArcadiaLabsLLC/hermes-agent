@@ -25,6 +25,7 @@ from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions import chat_session_policy
 from agent_runtime.chats.sessions import chat_session_scope
 from agent_runtime.upstream_doors import session_record_row
+from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.workspaces import AccessReader
 from agent_runtime.chats.sessions.conversation_owner import (
@@ -88,7 +89,7 @@ def existing_chat_session(*, session_id: str, client_scope: str | None = None) -
     with chat_session_db.chat_session_db_read_scope(scope) as db:
         if db is None:
             raise ChatSessionReadRefused({"ok": False, "error_kind": "session_db_unavailable"})
-        row = session_record_row(db, session_id)
+        row = owner_row(db, session_id)
         if row is None:
             raise ChatSessionReadRefused({"ok": False, "error_kind": "session_not_found"})
         try:
@@ -140,7 +141,7 @@ def verified_turn_account(session_db: Any, session_id: str, args: Any) -> tuple[
     if not session_id or session_db is None or (sender is None and monitor is None):
         return None
     try:
-        row = session_record_row(session_db, session_id)
+        row = owner_row(session_db, session_id)
         require_session_owner(row, sender)
         owner = recorded_client_scope(row)
         if sender is not None:
@@ -194,7 +195,7 @@ def chat_owner_refusal(session_id: str, client_scope: str | None, *, session_db:
             if db is None:
                 return {**refused, "error_kind": ChatReadStatus.SCOPE_UNRESOLVED,
                         "error": "This conversation's owner could not be checked."}
-        row = session_record_row(db, session_id)
+        row = owner_row(db, session_id)
         if row is not None:
             # MUTATION: return None here and test_chat_history_owner's other-account read answers 200.
             require_session_owner(row, client_scope)

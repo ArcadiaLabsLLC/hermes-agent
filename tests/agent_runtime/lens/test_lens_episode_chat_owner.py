@@ -193,49 +193,37 @@ def test_scoped_automated_turn_cannot_write_operator_tool_results(placed_agent):
         assert chats.verified_turn_account(stored.db, episode, forge) == (SCOPE,)
 
 
-@pytest.mark.parametrize("owner", [None, SCOPE])
-def test_boot_repairs_only_corroborated_legacy_episode_chats(placed_agent, owner):
+def test_an_old_owner_less_episode_chat_is_operator_only_and_an_ordinary_untagged_chat_stays_open(placed_agent):
+    """A chat a Lens Episode opened before chats had owners carries only the marker on its first user row;
+    the owner check holds it, and its compression child, to the operator, with no boot stamp (owner
+    2026-12-20). An ordinary untagged chat stays open to a scoped account (owner 2026-12-12)."""
     from contextlib import closing
 
-    from agent_runtime.lens import LensStore, migrate_episode_chat_owners
     from agent_runtime.running_work import build_lens_episode_marker
-    from tests.agent_runtime.lens.test_lens_exit_door import _receipt
 
-    _created(owner=owner)
-    assert "result" in _seal({"monitor_id": "status"})
-
-    def legacy(key):
-        # The old non-selecting mint, carrying a borrowed chat owner and no monitor stamp.
-        params = {"persona_id": PERSONA, **placed_agent, "idempotency_key": key, "new_session": True,
-                  "client_scope": OTHER, "lens_monitor_id": "injected"}
+    def untagged(key):
+        params = {"persona_id": PERSONA, **placed_agent, "idempotency_key": key, "new_session": True}
         outcome = chats.perform_persona_instance_open_chat(
             params, select_session=False, authority=minted("runtime.persona.instance.open_chat"))
         assert outcome.refusal is None
         return outcome.result["session_id"]
 
-    retained = legacy("lens-episode-ep_1:chat")
-    ordinary = legacy("ordinary")
-    expired = legacy("folded")
-    store = LensStore()
-    assert store.save_receipt({**_receipt("ep_1"), "session_id": retained})
-    assert store.save_receipt({**_receipt("stale"), "session_id": ordinary})
+    episode, ordinary = untagged("old-episode"), untagged("ordinary")
     with closing(chats.default_persona_session_db()) as db:
-        db.messages.append(expired, NewMessage(
-            role="user", content="expired", finish_reason=build_lens_episode_marker("expired")
-        ))
-        assert "lens_monitor_id" not in str(session_record_row(db, retained)["model_config"])
-        db.sessions.create(NewSession(
-            session_id="old-compression-tip", source="tool_compression_tip", parent_session_id=retained
-        ))
-        db.sessions.end(retained, "compression")
-    assert migrate_episode_chat_owners() == 2
-    assert migrate_episode_chat_owners() == 0
-    assert chats.episode_chat_matches(retained, "status", owner)
-    assert chats.chat_owner_refusal(ordinary, OTHER) is None
-    assert chats.chat_owner_refusal(ordinary, SCOPE) is not None
-    for sid in (retained, "old-compression-tip", expired):
-        assert chats.chat_owner_refusal(sid, OTHER) is not None
-        assert (chats.chat_owner_refusal(sid, SCOPE) is None) is (sid != expired and owner == SCOPE)
+        db.messages.append(episode, NewMessage(
+            role="user", content="cpu high", finish_reason=build_lens_episode_marker("ep_old")))
+        db.messages.append(ordinary, NewMessage(role="user", content="hello"))
+        db.sessions.create(NewSession(session_id="old-compression-tip", source="tool_compression_tip",
+                                      parent_session_id=episode, model_config={"mission_chat_root_id": episode}))
+        assert "client_scope" not in str(session_record_row(db, episode)["model_config"])
+    for scope in (SCOPE, OTHER):
+        assert chats.chat_owner_refusal(ordinary, scope) is None
+        for sid in (episode, "old-compression-tip"):
+            assert chats.chat_owner_refusal(sid, scope) is not None, (sid, scope)
+    assert chats.chat_owner_refusal(episode, None) is None  # the operator keeps it
+    rows = read_history(client_scope=SCOPE, all_accounts=True)["result"]["conversations"]
+    assert {row["session_id"]: row["openable"] for row in rows if row["session_id"] in (episode, ordinary)} == {
+        episode: False, ordinary: True}
 
 
 def test_a_malformed_scope_is_refused_and_nothing_is_sealed():

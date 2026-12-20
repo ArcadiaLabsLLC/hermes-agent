@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from typing import Any
 
-from agent_runtime.upstream_doors import session_record_row
+from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import read_install_identity
 from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
@@ -93,5 +93,5 @@ def operator_session_writer(params):
     if db is None:
         raise OperatorConversationRefused("session_db_unavailable")
     with closing(db):
-        require_session_owner(session_record_row(db, params["session_id"]), params.get("client_scope"))
+        require_session_owner(owner_row(db, params["session_id"]), params.get("client_scope"))
         yield db

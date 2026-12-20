@@ -77,6 +77,8 @@ Who may read a chat:
   a rewind archived.
 - ``conversation_access.py``: checks a console caller may read a peer chat through the native transcript
   reader.
+- ``episode_marks.py``: reads a chat row for the owner check, flagging an owner-less chat an old Lens Episode
+  opened, so the check holds it operator-only.
 - ``chat_owners.py``: picks which of a set of chats an account may read, by each chat's recorded owner.
 - ``instance_history.py``: answers account-scoped pages of an instance's past conversations from native
   history.

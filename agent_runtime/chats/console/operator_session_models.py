@@ -1,7 +1,7 @@
 """Model controls on the existing instance and chat-session stores."""
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row
+from agent_runtime.chats.sessions.episode_marks import owner_row
 
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
@@ -389,7 +389,7 @@ def _write_model(params: dict, selection: tuple[str, str, str] | None, *, save_d
     if db is None:
         raise OperatorConversationRefused("session_db_unavailable")
     with closing(db):
-        require_session_owner(session_record_row(db, params["session_id"]), params.get("client_scope"))
+        require_session_owner(owner_row(db, params["session_id"]), params.get("client_scope"))
         if save_default:
             PersonaInstanceStore().update_profile(instance.id, provider=provider,
                 model=model, api_mode=api_mode, requested_by="operator")

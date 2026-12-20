@@ -8,6 +8,7 @@ from typing import Any
 from agent_runtime.chats.sessions import chat_heads
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.upstream_doors import session_chain_search_where, session_db_read_all
+from agent_runtime.chats.sessions.episode_marks import mark_lens_episodes
 from agent_runtime.chats.sessions.conversation_owner import (
     ConversationOwnerError, current_chat_principal, request_client_scope, require_session_owner,
 )
@@ -340,6 +341,8 @@ def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, lega
                "JOIN sessions child ON child.parent_session_id=c.cur_id "
                "WHERE parent.end_reason='compression') ")
         args = [PERSONA_CHAT_SESSION_SOURCE, *args, *found]
-    return [dict(row) for row in session_db_read_all(
+    rows = [dict(row) for row in session_db_read_all(
         db, cte + "SELECT * FROM sessions s " + where
         + " ORDER BY started_at DESC,id DESC LIMIT ?", [*args, limit + 1])]
+    mark_lens_episodes(db, rows)  # an old owner-less Lens Episode reads operator-only (_openable)
+    return rows

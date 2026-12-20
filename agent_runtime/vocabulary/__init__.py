@@ -50,6 +50,7 @@ The event log's words
 - ``event_model``: One event's record and the one cap on its payload, with the ruler that measures it.
 - ``event_record``: One event-log line's record shape.
 - ``journal_cursor``: An event-log cursor as text: ``<journal id>:<logical offset>``, written and read back.
+- ``message_markers``: The marker words a fork-written message row carries in its ``finish_reason``.
 
 Process helpers
 - ``clock``: Monotonic-clock helpers the fork shares: one owner each (program rule 15).
@@ -231,6 +232,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "journal_cursor": "agent_runtime.vocabulary.journal_cursor",
     "KANBAN_CLAIM_TTL_SECONDS": "agent_runtime.vocabulary.process_env_defaults",
     "Kind": "agent_runtime.vocabulary.address",
+    "LENS_EPISODE_FINISH_REASON_PREFIX": "agent_runtime.vocabulary.message_markers",
     "lazy_door": "agent_runtime.vocabulary.lazy_doors",
     "list_flag_or_absent": "agent_runtime.vocabulary.flag_binding",
     "list_flag_or_empty": "agent_runtime.vocabulary.flag_binding",

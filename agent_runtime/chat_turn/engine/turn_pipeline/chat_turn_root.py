@@ -6,7 +6,6 @@ dispatching chat's owner scope the mint takes, live here; ``chat_turn_anchor`` h
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row
 
 import time
 from dataclasses import replace
@@ -19,7 +18,7 @@ from agent_runtime.running_work import (
 from agent_runtime.agents import RetiredPersonaInstanceError, resolve_default_chat_session_id_for_instance
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats import mint_chat_root
-from agent_runtime.chats import ConversationOwnerError, session_client_scope
+from agent_runtime.chats import ConversationOwnerError, stored_chat_audience
 from agent_runtime.chats import PersonaChatMintError
 from agent_runtime.chats import (
     PersonaChatPersistenceError,
@@ -209,16 +208,16 @@ def _dispatching_chat_owner(session_db, requested_by_session) -> str | None:
     if not requested_by_session:
         return None
     try:
-        row = session_record_row(session_db, requested_by_session)
-        if row is None:
+        found, owner = stored_chat_audience(session_db, requested_by_session)
+        if not found:
             from agent_runtime.chats import chat_session_db_read_scope
 
             scope = resolve_conversation_chat_scope(session_id=requested_by_session)
             with chat_session_db_read_scope(scope) as sender_db:
                 if sender_db is None:
                     return None
-                row = session_record_row(sender_db, requested_by_session)
-        return session_client_scope(row) if row is not None else None
+                found, owner = stored_chat_audience(sender_db, requested_by_session)
+        return owner if found else None
     except Exception:
         return None
 

@@ -40,6 +40,7 @@ from agent_runtime.chats.sessions.persona_chat_durability import (
 from agent_runtime.chats.sessions.persona_chat_mints import PersonaChatMintError
 from agent_runtime.chats.sessions.persona_chat_session import persona_chat_session_owner
 from agent_runtime.upstream_doors import session_record_row
+from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.vocabulary import is_profile_persona, safe_assignment_text, safe_assignment_token
 
 __layer__ = "lanes"
@@ -269,7 +270,7 @@ def _owner_move(ask: OpenChatAsk, session_db, persona_id: str, target_instance_i
     from agent_runtime.chat_turn import ChatErrorKind
 
     try:
-        require_session_owner(session_record_row(session_db, ask.session_id), ask.client_scope)
+        require_session_owner(owner_row(session_db, ask.session_id), ask.client_scope)
     except ConversationOwnerError as exc:
         return _open_chat_error(error_kind=exc.reason,
                                 error="This conversation belongs to another account.", persona_id=persona_id)

@@ -20,6 +20,7 @@ from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.conversation_owner import owner_admits, session_client_scope
+from agent_runtime.chats.sessions.episode_marks import mark_lens_episodes
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import (
     _get_session_row,
     _history_row,
@@ -411,6 +412,12 @@ class HistorySummary:
         profile's non-Mission-Control sessions, which are not this projection's.
         """
 
+        first = len(self.candidates)
+        self._collect_candidates(db, head)
+        # An old owner-less Lens Episode reads operator-only in the scoped filter below.
+        mark_lens_episodes(db, [raw for raw, _instance, _sid in self.candidates[first:]])
+
+    def _collect_candidates(self, db: Any, head: Any) -> None:
         for raw in self._session_pool(db) or []:
             if not isinstance(raw, dict):
                 continue

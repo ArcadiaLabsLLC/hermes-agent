@@ -43,6 +43,7 @@ private spellings, so its four pre-existing call sites are unchanged.
 from __future__ import annotations
 
 from agent_runtime.upstream_doors import session_record_row
+from agent_runtime.chats.sessions.episode_marks import owner_row
 from persistence.conversation.sessions import NewSession
 
 import logging
@@ -53,7 +54,7 @@ from agent_runtime.agents import chat_session_owner_instance_id, normalize_perso
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.conversation_owner import (
-    ConversationOwnerError, client_scope as validate_client_scope, recorded_client_scope, require_episode_owner,
+    client_scope as validate_client_scope, require_episode_owner,
     require_peer_owner, require_session_owner, session_client_scope,
 )
 from agent_runtime.upstream_doors import session_store
@@ -258,7 +259,7 @@ def ensure_persona_chat_session(
                                        independent=independent, lens_monitor_id=lens_monitor_id,
                                        peer_install_id=peer_install_id)
     try:
-        existing = session_record_row(session_db, session_id)
+        existing = owner_row(session_db, session_id)
         if peer_install_id is not None and existing is not None:
             require_peer_owner(existing, peer_install_id)
         if client_scope is not None and existing is not None:
@@ -277,7 +278,7 @@ def ensure_persona_chat_session(
         elif peer_install_id is not None:
             require_peer_owner(session_record_row(session_db, session_id), peer_install_id)
         elif client_scope is not None:
-            require_session_owner(session_record_row(session_db, session_id), client_scope)
+            require_session_owner(owner_row(session_db, session_id), client_scope)
     except Exception as exc:
         return persona_chat_persistence_failed(
             "session_create", exc, required=required
@@ -329,104 +330,6 @@ def _acquired_persona_session_db(session_id: str, *, persona_id: str | None = No
         yield session_db
 
 
-def restore_episode_ownership(receipts: dict[str, tuple[str, str, str, str | None]]) -> int:
-    """Repair pre-ownership episodes across the same heads the chat directory reads.
-
-    Visit only existing stores. Open a writer only where an independently
-    identified historical episode needs a stamp. Never trust a stale receipt's
-    session id alone or infer an account from the selected persona.
-    """
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats.sessions import chat_heads, chat_session_db, chat_session_scope
-
-    scan = PersonaInstanceStore().scan_all()
-    if scan.unreadable:
-        raise ConversationOwnerError("instance_roster_unreadable")
-    process = chat_session_scope.resolve_process_chat_scope()
-    with chat_session_db.chat_session_db_read_scope(process) as db:
-        with chat_heads.holder_read_heads(scan.instances, retired=chat_heads.RetiredHolders(), process_db=db) as heads:
-            stores = {head.scope.db_path: head for head in heads.values()}
-            stores[process.db_path] = chat_heads.HeadRead(process, db)
-            return sum(_restore_head_episodes(head, receipts) for head in stores.values())
-
-
-def _restore_head_episodes(head, receipts) -> int:
-    """One chat store's historical episodes stamped with their owner; how many. A store that exists but cannot be
-    read refuses; a store that does not exist has none."""
-    from contextlib import closing
-
-    from agent_runtime.chats.sessions import chat_session_db
-
-    if head.db is None:
-        if head.scope.db_path.is_file():
-            raise ConversationOwnerError("conversation_owner_unreadable")
-        return 0
-    updates = _historical_episodes(head.db, receipts)
-    if not updates:
-        return 0
-    writer = chat_session_db.open_chat_session_db(head.scope, access=chat_session_db.SessionDbAccess.WRITE)
-    if writer is None:
-        raise ConversationOwnerError("conversation_owner_unreadable")
-    with closing(writer):
-        _stamp_episodes(writer, updates)
-    return len(updates)
-
-
-def _historical_episodes(db, receipts):
-    from agent_runtime.chats.sessions.persona_chat_mints import independent_mint_matches
-    from agent_runtime.running_work import parse_lens_episode_marker
-    from agent_runtime.upstream_doors import session_db_read_all
-
-    # Only unmarked independent roots need a first-message lookup. Never
-    # project the message body. A rolled-up episode has a native marker but
-    # no longer has an account witness, so only the operator can admit it.
-    rows = session_db_read_all(db, """
-        SELECT s.id, s.model_config,
-               (SELECT finish_reason FROM messages WHERE session_id=s.id AND role='user' ORDER BY id LIMIT 1)
-        FROM sessions s WHERE s.source=? AND json_valid(s.model_config)
-          AND json_type(s.model_config,'$.lens_monitor_id') IS NULL
-          AND json_type(s.model_config,'$.peer_install_id') IS NULL
-          AND json_extract(s.model_config,'$.independent_conversation')=1
-          AND json_extract(s.model_config,'$.mission_chat_root_id')=s.id
-        """, (PERSONA_CHAT_SESSION_SOURCE,))
-    updates = []
-    for session_id, metadata, first in rows:
-        marker = parse_lens_episode_marker(first)
-        receipt = receipts.get(session_id)
-        if receipt:
-            episode, key, monitor, owner = receipt
-            original = recorded_client_scope({"model_config": metadata})
-            if independent_mint_matches(session_id, key, original) or (marker and marker.episode_id == episode):
-                updates.append((session_id, metadata, monitor, owner))
-                continue
-        if marker:
-            updates.append((session_id, metadata, "", None))
-    return updates
-
-
-def _stamp_episodes(db, updates):
-    from agent_runtime.upstream_doors import session_db_execute_write
-
-    def stamp(conn):
-        for root, metadata, monitor, owner in updates:
-            # Preserve unrelated metadata. Compare the same root metadata
-            # witnessed by the reader and repair its compression chain atomically.
-            row = conn.execute("SELECT model_config FROM sessions WHERE id=?", (root,)).fetchone()
-            if not row or row[0] != metadata:
-                raise ConversationOwnerError("conversation_owner_changed")
-            conn.execute("""
-                WITH RECURSIVE chain(id) AS (
-                  SELECT ? UNION SELECT child.id FROM chain JOIN sessions parent ON parent.id=chain.id
-                  JOIN sessions child ON child.parent_session_id=chain.id WHERE parent.end_reason='compression'
-                )
-                UPDATE sessions SET model_config=json_set(
-                    CASE WHEN json_type(model_config)='object' THEN model_config ELSE '{}' END,
-                    '$.lens_monitor_id', ?, '$.client_scope', ?) WHERE id IN (SELECT id FROM chain)
-                """, (root, monitor, owner))
-
-    session_db_execute_write(db, stamp)
-
-
 def ensure_durable_persona_chat_root(
     session_id: str,
     *,
@@ -467,5 +370,4 @@ __all__ = [
     "persona_chat_ownership",
     "persona_chat_persistence_failed",
     "persona_session_db_for",
-    "restore_episode_ownership",
 ]

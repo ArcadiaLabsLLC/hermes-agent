@@ -30,7 +30,7 @@ from agent_runtime.chats.sessions.persona_chat_durability import (
     persona_session_db_for,
 )
 from agent_runtime.chats.sessions.persona_chat_session import persona_chat_bound_owner, persona_chat_session_owner
-from agent_runtime.upstream_doors import session_record_row
+from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.vocabulary import PersonaInstance, from_jsonable, safe_assignment_text, safe_assignment_token
 
 __layer__ = "lanes"
@@ -127,7 +127,7 @@ def delete_chat(ask: DeleteChatAsk) -> VerbAnswer:
     owner_instance_id = persona_chat_session_owner(session_db, session_id) or persona_chat_bound_owner(session_id)
     owner_instance, owner_retired = _resolve_delete_owner(owner_instance_id)
     try:
-        session_row = session_record_row(session_db, session_id)
+        session_row = owner_row(session_db, session_id)
     except Exception:
         session_row = None
     if owner_instance is None and session_row is None:
