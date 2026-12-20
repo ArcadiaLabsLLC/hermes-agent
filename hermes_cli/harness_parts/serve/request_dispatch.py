@@ -252,17 +252,16 @@ class RequestDispatch:
             request.relayed_session = message["turn_session"]
         self._submit_request(request, sink)
 
-    @staticmethod
-    def _argv_requester(message: dict[str, Any], connection: Any) -> Any:
+    def _argv_requester(self, message: dict[str, Any], connection: Any) -> Any:
         """Who an argv frame runs as: the turn requester its ``turn_authority`` names, else its connection's caller;
         ``None`` for a token no running turn holds."""
 
-        from agent_runtime.serve import caller_for_connection, requester_for_token
+        from agent_runtime.serve import caller_for_connection
 
         if "turn_authority" in message:
             # MUTATION: fall back to the connection's caller here and test_a_session_token_no_turn_holds_is_refused
             # sees the verb run as the machine owner.
-            return requester_for_token(message.get("turn_authority"))
+            return self.turn_requesters.requester_for_token(message.get("turn_authority"))
         return caller_for_connection(connection)
 
     def _refuse_while_draining(self, rid: str, sink: Any) -> None:

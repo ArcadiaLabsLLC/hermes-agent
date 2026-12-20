@@ -6,7 +6,9 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_turn import TURN_AUTHORITY_ENV, apply_run_context_child_env
-from agent_runtime.serve import cli_requester_scope, requester_for_token, turn_requester_scope
+from types import SimpleNamespace
+
+from agent_runtime.serve import TurnRequesters, cli_requester_scope
 from agent_runtime.vocabulary import CALLER_PEER, LOCAL_CONSOLE, RpcCaller
 from hermes_cli.harness_parts.cli_authority import cli_authority
 from hermes_cli.harness_parts.serve.request_dispatch import RequestDispatch
@@ -24,31 +26,49 @@ def operator_shell(monkeypatch):
         yield monkeypatch
 
 
+def _serve() -> SimpleNamespace:
+    """What ``RequestDispatch`` reads of its serve session: that serve's own turn tokens."""
+    return SimpleNamespace(turn_requesters=TurnRequesters())
+
+
 def test_a_turns_shell_carries_its_own_token_only():
     """Mutation: skip the env write in ``apply_run_context_child_env``."""
 
     env = {TURN_AUTHORITY_ENV: "stale"}
     apply_run_context_child_env(env)
     assert TURN_AUTHORITY_ENV not in env
-    with turn_requester_scope(_PEER) as token:
+    requesters = TurnRequesters()
+    with requesters.scope(_PEER) as token:
         apply_run_context_child_env(env)
-        assert env[TURN_AUTHORITY_ENV] == token and requester_for_token(token) == _PEER
+        assert env[TURN_AUTHORITY_ENV] == token and requesters.requester_for_token(token) == _PEER
 
 
 def test_a_token_from_an_ended_turn_is_refused():
-    """Mutation: keep the token past the turn in ``turn_requester_scope``."""
+    """Mutation: keep the token past the turn in ``TurnRequesters.scope``."""
 
-    with turn_requester_scope(_PEER) as token:
-        assert RequestDispatch._argv_requester({"turn_authority": token}, None) == _PEER
-    assert RequestDispatch._argv_requester({"turn_authority": token}, None) is None
+    serve = _serve()
+    with serve.turn_requesters.scope(_PEER) as token:
+        assert RequestDispatch._argv_requester(serve, {"turn_authority": token}, None) == _PEER
+    assert RequestDispatch._argv_requester(serve, {"turn_authority": token}, None) is None
+
+
+def test_a_token_one_serve_minted_is_refused_by_another_serve_in_the_process():
+    """Two serves in one process hold their own turn tokens. Mutation: make ``TurnRequesters._by_token`` one dict
+    shared by every instance (a class attribute)."""
+
+    first, second = _serve(), _serve()
+    with first.turn_requesters.scope(_PEER) as token:
+        assert RequestDispatch._argv_requester(first, {"turn_authority": token}, None) == _PEER
+        assert RequestDispatch._argv_requester(second, {"turn_authority": token}, None) is None
 
 
 def test_a_session_token_no_turn_holds_is_refused():
     """A guessed or copied token runs nothing, never as the machine owner. Mutation: fall back to the connection's
     caller in ``_argv_requester``."""
 
-    assert RequestDispatch._argv_requester({"turn_authority": "guessed"}, None) is None
-    assert RequestDispatch._argv_requester({}, None).kind == "stdio_owner"
+    serve = _serve()
+    assert RequestDispatch._argv_requester(serve, {"turn_authority": "guessed"}, None) is None
+    assert RequestDispatch._argv_requester(serve, {}, None).kind == "stdio_owner"
 
 
 def test_a_session_without_a_valid_token_is_refused(operator_shell):

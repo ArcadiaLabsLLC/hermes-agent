@@ -20,6 +20,7 @@ from agent_runtime.chat_turn import turn_activity
 from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
 from hermes_cli.harness_parts.serve.lanes import ArgvLanes, submit_accepted
 from hermes_cli.harness_parts.serve.request_pool import RequestPool, TurnClaims
+from agent_runtime.serve import TurnRequesters
 
 
 def _messages(caplog, prefix: str) -> list[str]:
@@ -44,6 +45,7 @@ def _session(dispatch, pool):
     session = SimpleNamespace(
         inflight_lock=threading.RLock(), inflight={}, inflight_futures={}, drain_state=None,
         pool=pool, turn_claims=TurnClaims(),
+        turn_requesters=TurnRequesters(),
         frames=SimpleNamespace(emit=frames.append), dispatch=dispatch,
         serve_request_home=None, read_cache=None,
         stdout_proxy=SimpleNamespace(

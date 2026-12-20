@@ -93,11 +93,12 @@ def _run_with_turn_secrets(run: Any, turn_request_id: str, request: _ArgvRequest
 
 
 @contextmanager
-def _requester_scopes(request: _ArgvRequest) -> Iterator[None]:
+def _requester_scopes(request: _ArgvRequest, session: Any) -> Iterator[None]:
     """Run *request* as its requester: a relayed ``harness`` verb mints for it (``cli_authority``), and a chat turn
-    holds a token for it that its commands carry (``serve.authorization.turn_tokens``)."""
+    holds a token for it in its serve *session*'s ``turn_requesters`` that its commands carry
+    (``serve.authorization.turn_tokens``)."""
 
-    from agent_runtime.serve import cli_requester_scope, turn_requester_scope
+    from agent_runtime.serve import cli_requester_scope
 
     requester = request.requester
     if requester is None:
@@ -107,7 +108,7 @@ def _requester_scopes(request: _ArgvRequest) -> Iterator[None]:
         if not request.is_chat_turn:
             yield
             return
-        with turn_requester_scope(requester):
+        with session.turn_requesters.scope(requester):
             yield
 
 
@@ -428,7 +429,7 @@ class ArgvLanes:
                 self.serve_request_home, head_home=getattr(self, "serve_head_home", None)
             ), request_cancel_scope(
                 request.cancel_event
-            ), operator_interrupt_scope(request) as stopped, _requester_scopes(request):
+            ), operator_interrupt_scope(request) as stopped, _requester_scopes(request, self):
                 if stopped:
                     state.code = 130
                     return
