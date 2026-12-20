@@ -50,6 +50,8 @@ Verb families (one module each):
 - ``roots_commands``: ``harness roots``: lists, sets and unsets the machine's runtime roots.
 - ``runtime_commands``: the runtime read verbs: status, health, config, observe, contracts dump, worktree reap,
   instance chat bindings and reconcile, chat history and tool I/O.
+- ``serve_verbs``: ``harness serve``, ``serve connect`` and ``serve recover``: starts the serve with the whole
+  command tree, connects to a live one, recovers one.
 - ``skills_commands``: ``harness skills``: the skill catalog, publishable list, external links, inventory and
   delete.
 - ``skills_pending_commands``: ``harness skills pending list``, ``approve`` and ``reject``: the argv twin of

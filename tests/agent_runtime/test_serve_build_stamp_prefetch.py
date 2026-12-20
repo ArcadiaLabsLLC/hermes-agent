@@ -79,7 +79,7 @@ def test_prefetch_is_a_no_op_once_the_stamp_is_cached(monkeypatch):
 
 
 def _drive_serve_verb(monkeypatch, *, ndjson: bool) -> list[str]:
-    from hermes_cli.harness_parts.parser import machine as parser_machine
+    from hermes_cli.harness_parts import serve_verbs
     from hermes_cli.harness_parts.serve import commands as serve_commands
 
     order: list[str] = []
@@ -90,7 +90,7 @@ def _drive_serve_verb(monkeypatch, *, ndjson: bool) -> list[str]:
         lambda: (os.open(os.devnull, os.O_RDONLY), os.open(os.devnull, os.O_WRONLY)),
     )
     monkeypatch.setattr(serve_commands, "serve_loop", lambda reader, writer, **kw: order.append("serve") or 0)
-    parser_machine._cmd_serve_trampoline(SimpleNamespace(ndjson=ndjson, pool_size=1, no_socket=True))
+    serve_verbs._cmd_serve_trampoline(SimpleNamespace(ndjson=ndjson, pool_size=1, no_socket=True))
     return order
 
 

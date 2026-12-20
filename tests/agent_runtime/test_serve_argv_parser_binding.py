@@ -1,7 +1,7 @@
 """The serve argv lane is HANDED the harness parser by its entry, never an import or a process binding.
 
 No harness part may import the entry, ``hermes_cli.harness_parts.entry`` (W0-G6), so the lane's parser
-builder comes from the harness itself: ``hermes_cli.harness_parts.parser.machine._cmd_serve_trampoline`` hands
+builder comes from the harness itself: ``hermes_cli.harness_parts.serve_verbs._cmd_serve_trampoline`` hands
 ``build_parser`` to ``serve.commands._cmd_serve``, which hands it to its serve. This file pins that
 production wiring.
 """
@@ -26,7 +26,7 @@ def test_the_harness_serve_verb_hands_its_own_parser_to_its_serve(monkeypatch):
     """Positive control on the production seam: ``hermes harness serve`` hands its tree in."""
 
     from hermes_cli.harness_parts import parser as harness_parser
-    from hermes_cli.harness_parts.parser import machine as parser_machine
+    from hermes_cli.harness_parts import serve_verbs
 
     seen: dict = {}
 
@@ -41,7 +41,7 @@ def test_the_harness_serve_verb_hands_its_own_parser_to_its_serve(monkeypatch):
     )
     monkeypatch.setattr(serve_commands, "serve_loop", _fake_serve_loop)
 
-    code = parser_machine._cmd_serve_trampoline(SimpleNamespace(ndjson=True, pool_size=1, no_socket=True))
+    code = serve_verbs._cmd_serve_trampoline(SimpleNamespace(ndjson=True, pool_size=1, no_socket=True))
 
     assert code == 0
     assert seen["builder"] is harness_parser.build_parser
