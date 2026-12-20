@@ -56,6 +56,7 @@ from agent_runtime.work.boards.work_store.board import RowTargets, board_rows, p
 from agent_runtime.work.boards.work_store.executor import (
     CAUSE_OUT_OF_TIME, Assignment, Brief, Executor, GoalMode, Outcome, RowEnding, Run, RunStatus, StopReason, Verdict,
 )
+from agent_runtime.work.boards.work_store.queue_notes import brief_text
 from agent_runtime.work.boards.work_store.grammar import Op, Row, RowRef, Status, asks_owner, render_status, segment_text
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.scheduler import RunTask
@@ -173,28 +174,8 @@ _RESULT_DETAIL: dict[Verdict, Callable[[RowEnding], str]] = {
 # ── the defaults the serve runs with ───────────────────────────────────────
 
 
-def _default_sync(workspace_id: str) -> Any:
-    from agent_runtime.work.boards.sync import synced
-
-    return synced(workspace_id)
-
-
-def _default_workspaces() -> list[str]:
-    """Every workspace whose boards the tick syncs; none where the installed profile switches Work off.
-
-    The phone ships ``agent_runtime.work.boards.service`` (kept code imports it unguarded) but switches it off: a board
-    sync asks the git program (``work_store/writer.py::checkout_token``), which a phone does not have, and
-    the tick failed every 15 s on the emulator (RT-PHONE-A-PHONE-CALL-REACHES-ONLY-MODULES-ITS-BUNDLE-SHIPS).
-    With no workspace the tick still settles and reaps its run records."""
-    from agent_runtime.install_roots import runs_here
-
-    # MUTATION: drop this check and test_phone_bundle_turn_closure's work-engine tick case reddens
-    # (a git spawn and "work engine could not read workspace").
-    if not runs_here("agent_runtime.work.boards.service"):
-        return []
-    from agent_runtime.work.boards.service import workspace_ids
-
-    return workspace_ids()
+def _no_boards(workspace_id: str) -> Any:
+    raise WorkRefused(Reason.SLOT_UNBOUND, f"no board sync was handed to this engine ({workspace_id})")
 
 
 def default_cap(workspace_id: str) -> int:
@@ -206,12 +187,6 @@ def default_cap(workspace_id: str) -> int:
         return int(WorkspaceStore().get(workspace_id).max_concurrent_lanes or DEFAULT_CAP)
     except Exception:
         return DEFAULT_CAP
-
-
-def _brief_text(row: Row, writer: Any) -> str:
-    from agent_runtime.work.boards.wire import brief_text
-
-    return brief_text(row, getattr(writer, "worktree", None))
 
 
 def _token(value: str) -> str:
@@ -268,11 +243,14 @@ class WorkEngine:
         # but handed to their lane's ONE turn, never one engine run per row.
         self._held = held or (lambda _workspace_id, _view: set())
         self._after_tick = after_tick
-        self._sync = sync or _default_sync
-        self._workspaces = workspaces or _default_workspaces
+        # The boards come from the wiring (``boards.serve_hooks.engine_hooks``): an engine handed no board sync
+        # lists no workspace and runs no board row — a phone, whose profile switches the boards off, keeps
+        # the engine for its chat goals (RT-PHONE-A-PHONE-CALL-REACHES-ONLY-MODULES-ITS-BUNDLE-SHIPS).
+        self._sync = sync or _no_boards
+        self._workspaces = workspaces or list
         self._cap_for = cap_for or default_cap
         self._now = now or (lambda: datetime.now(UTC))
-        self._brief_of = brief_of or _brief_text
+        self._brief_of = brief_of or (lambda row, writer: brief_text(row, getattr(writer, "worktree", None)))
         self._lock = threading.RLock()
         self._unreported: set[str] = set()
         self._refused: dict[RowRef, str] = {}

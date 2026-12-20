@@ -44,6 +44,7 @@ __all__ = [
     "Board",
     "RowTargets",
     "archive_notes",
+    "workspace_ids",
     "binding_path",
     "board_rows",
     "brain_dir_of",
@@ -306,3 +307,11 @@ def has_brain_here(board: Board) -> bool:
 
     return bool(board.bound_here and board.read_root and board.brain_dir and (board.read_root / board.brain_dir).is_dir())
 
+
+def workspace_ids():
+    """Every workspace that owns Work here: each office workspace and the default one, sorted."""
+
+    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
+    from agent_runtime.office import OfficeStore
+
+    return sorted({*OfficeStore().list_workspaces(), DEFAULT_WORKSPACE_ID})

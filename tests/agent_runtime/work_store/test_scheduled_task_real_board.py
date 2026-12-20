@@ -32,7 +32,7 @@ from agent_runtime.work import (
 )
 from agent_runtime.work import RowRef, Status, parse_note
 from agent_runtime.work import KEY, RunAssignment, RunTask, Trigger
-from agent_runtime.work import ServeTickScheduler, fire_request_id
+from agent_runtime.work import ServeTickScheduler, engine_hooks, fire_request_id, scheduler_hooks
 from agent_runtime.work import REQUEST_ID
 
 from work_store_support import bind_here, declare_slots, slot_decl
@@ -105,11 +105,11 @@ def served(tmp_path: Path, workspace: str) -> SimpleNamespace:
     bind_here(workspace, hermes=clone)
     assert [b.slot for b in workspace_boards(workspace)] == ["hermes"]
     executor = _Executor()
-    engine = WorkEngine(executor=executor, workspaces=lambda: [workspace], cap_for=lambda ws: 4,
-                        now=lambda: AT)
+    engine = WorkEngine(executor=executor, sync=engine_hooks()["sync"], workspaces=lambda: [workspace],
+                        cap_for=lambda ws: 4, now=lambda: AT)
     executor.on_settle(engine.on_settle)
     scheduler = ServeTickScheduler(executor=executor, machine=lambda: "machine-a", clock=lambda: AT,
-                                   start_task=engine.adopt_task, start_assignment=engine.adopt)
+                                   start_task=engine.adopt_task, start_assignment=engine.adopt, **scheduler_hooks())
     return SimpleNamespace(ws=workspace, seed=seed, executor=executor, engine=engine, scheduler=scheduler)
 
 

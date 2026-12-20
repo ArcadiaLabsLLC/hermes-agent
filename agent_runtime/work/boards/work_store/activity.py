@@ -20,7 +20,7 @@ board has no tasks: both counts are 0.
 
 Chat recency (RT-WORKSPACE-LAST-ACTIVITY-COUNTS-CHATS) is a second small file with its own one writer,
 ``<work>/<workspace>/chat_activity.json``: the chat turn's commit stamps it at turn end
-(:func:`record_chat_turn`, called from ``workspace_chat_export.export_after_turn``) for the workspace the
+(:func:`record_chat_turn`, called from ``workspace_chat_turn_end.export_after_turn``) for the workspace the
 turn's persona instance is placed in and every workspace the session is shared into. A turn of an instance
 placed in no workspace stamps nothing. It appends no event: like a moved task time, it rides the next build.
 

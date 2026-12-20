@@ -6,12 +6,14 @@ from pathlib import Path
 from typing import Any
 from agent_runtime.work.boards.work_store.board import Board
 from agent_runtime.work.boards.work_store.grammar import Row, RowRef, find, parse_note
+from agent_runtime.work.boards.work_store.queue_notes import brief_text
 from agent_runtime.work.boards.work_store.writer import Writer
-from agent_runtime.work.boards.model import fingerprint, text
+from agent_runtime.work.boards.model import text
+from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.work_store.reasons import WorkRefused
 
 __layer__ = "stores"
-__all__ = ["BODY_LIMIT", "status_word", "brief_text", "note_meta", "project", "board_wire"]
+__all__ = ["BODY_LIMIT", "status_word", "note_meta", "project", "board_wire"]
 
 
 def _now() -> datetime:
@@ -23,15 +25,6 @@ BODY_LIMIT = 50000
 
 def status_word(row: Row) -> str | None:
     return "TAKEN" if row.taken is not None else (row.status.value if row.status else None)
-
-
-def brief_text(row: Row, worktree: Path | None) -> str:
-    """The text of the brief note the row's `brief:` pointer names, read from `worktree` ("" when none)."""
-
-    segment = next((s for s in row.segments[1:] if s.startswith("brief:")), None)
-    pointer = next((p for p in row.pointers if segment and f"`{p}`" in segment), None)
-    path = worktree / pointer if worktree and pointer else None
-    return path.read_bytes().decode("utf-8") if path and path.is_file() else ""
 
 
 def note_meta(path: Path) -> dict[str, Any]:

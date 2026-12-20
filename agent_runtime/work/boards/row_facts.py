@@ -5,7 +5,8 @@ from collections import defaultdict
 from datetime import datetime
 
 from agent_runtime.work.boards.batch.manifest import _held_by, fold, read_texts
-from agent_runtime.work.boards.model import binding, fingerprint, text
+from agent_runtime.work.boards.model import binding, text
+from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.row_policy import Authority, ref_wire
 from agent_runtime.work.boards.work_store import board as storage
 from agent_runtime.work.boards.work_store.grammar import parse_note

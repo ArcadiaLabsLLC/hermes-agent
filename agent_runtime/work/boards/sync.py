@@ -188,3 +188,16 @@ def _create_target(workspace_id: str, slot: Any) -> tuple[Synced, Board]:
         if candidate.key in view.writers:
             return view, next(b for b in view.boards if b.key == candidate.key)
     raise WorkRefused(Reason.NO_BRAIN, "the workspace has no board with a brain on this machine")
+
+
+def bind_task(action: Any) -> Any:
+    """Pin a scheduled task's note (``action``, a ``RunTask``) once, at its arm (never on a tick or an idempotent join): the board ``slot``
+    names, synced, resolves the task ID to its row. The scheduler is handed this
+    (``serve_hooks.scheduler_hooks``)."""
+
+    view = synced(action.workspace_id, slot=action.slot)
+    board = _view_board(view, action.slot)
+    row = boards_store.RowTargets(boards_store.board_rows(board)).resolve(action.slot, action.task_id)
+    if row is None:
+        raise WorkRefused(Reason.ROW_GONE, f"{action.slot}/{action.task_id}")
+    return replace(action, note=row.ref.note)

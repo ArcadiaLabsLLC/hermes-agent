@@ -5,6 +5,10 @@ from __future__ import annotations
 import os
 from pathlib import Path, PurePath, PurePosixPath
 from stat import FILE_ATTRIBUTE_REPARSE_POINT
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from agent_runtime.work.boards.work_store.grammar import Row
 
 __layer__ = "policy"
 
@@ -56,3 +60,12 @@ def note_paths(directory: Path) -> list[Path]:
         elif entry.is_file() and is_note_name(entry.name):
             found.append(entry)
     return sorted(found, key=lambda path: path.relative_to(directory).as_posix())
+
+
+def brief_text(row: "Row", worktree: Path | None) -> str:
+    """The text of the brief note the row's `brief:` pointer names, read from `worktree` ("" when none)."""
+
+    segment = next((s for s in row.segments[1:] if s.startswith("brief:")), None)
+    pointer = next((p for p in row.pointers if segment and f"`{p}`" in segment), None)
+    path = worktree / pointer if worktree and pointer else None
+    return path.read_bytes().decode("utf-8") if path and path.is_file() else ""

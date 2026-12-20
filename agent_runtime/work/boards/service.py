@@ -21,7 +21,9 @@ from agent_runtime.chat_turn import MAX_PASSES
 from agent_runtime.vocabulary import NotFound
 
 from agent_runtime.work.boards.model import BOARD_KINDS, KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, WorkScope, text
+from agent_runtime.work.boards.work_store.board import workspace_ids
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work.boards.work_store.worktrees import git_shipped
 from agent_runtime.work.boards.work_store.writer import OPERATOR
 
 __layer__ = "lanes"
@@ -79,24 +81,9 @@ def work_request(operation, params, authority):
     return _scoped_work_request(operation, params, caller, install)
 
 
-def git_shipped():
-    """Whether the git program's runner runs here: the phone ships ``agent_runtime.vocabulary.git_cmd`` pinned but its
-    profile switches it off (``module_presence.runs_here``)."""
-    from agent_runtime.install_roots import runs_here
-
-    return runs_here("agent_runtime.vocabulary.git_cmd")
-
-
 def _require_git():
     if not git_shipped():
         raise WorkRefused(Reason.GIT_UNAVAILABLE, "git is switched off in this bundle")
-
-
-def workspace_ids():
-    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
-    from agent_runtime.office import OfficeStore
-
-    return sorted({*OfficeStore().list_workspaces(), DEFAULT_WORKSPACE_ID})
 
 
 def personal_scope(install):
@@ -202,7 +189,7 @@ def _scoped_work_request(operation, params, caller, install):
         if context is None:
             raise WorkRefused(Reason.INVALID)
         return {"version": VERSION, "install_id": install, **context.wire()}
-    from agent_runtime.work.boards.model import fingerprint
+    from agent_runtime.work.boards.work_store.models import fingerprint
     from agent_runtime.work.boards.run_targets import current_runs
 
     principal = fingerprint([install, _actor(caller), params.get("client_scope"), params.get("conversation")])

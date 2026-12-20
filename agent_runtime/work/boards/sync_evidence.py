@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from agent_runtime.work.boards.model import fingerprint
+from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.row_policy import offer
 from agent_runtime.work.boards.work_store.board import notes
 from agent_runtime.work.boards.work_store.checkout_remote import checkout_evidence
