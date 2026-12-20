@@ -49,7 +49,8 @@ A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 - ``until_done``: a claim's kept ``goal_mode``, and what "done" is judged against (the task's text and tests).
 - ``goal_turns``: an until-done Work run arming its chat's standing goal and judging each finished turn as done,
   blocked or stopped.
-- ``engine``: the serve's Work engine — run records, the tick, the write-back table.
+- ``engine``: row turns — a claimed row's turn starts (``start_row_turn``, ``fire_row``) and the live runs read
+  from the chat queues; no records, no tick, no write-back.
 """
 
 __layer__ = "models"

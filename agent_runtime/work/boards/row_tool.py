@@ -2,7 +2,7 @@
 
 Owner ruling 2026-12-20 (``RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS``, "lets make
 it a tool then so it can work on mobile"): a claim only starts a normal agent turn, and the agent marks its row
-itself; the Work engine writes nothing back. The tool closes (``done``), releases (``release``, with an optional
+itself; nothing else writes it back. The tool closes (``done``), releases (``release``, with an optional
 status) or sets the status (``set_status``) of a row claimed by the CALLING agent only — the calling agent is the
 persona instance of the live turn (``current_persona_turn_agent``), never a tool argument — through the board
 store's own write path (``store.done`` / ``release`` / ``set_status``: the writer, its request ids and receipts).

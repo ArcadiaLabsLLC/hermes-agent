@@ -3217,18 +3217,18 @@ and the slots that fire stood in for (up to 1000) are its `missed`, which that f
 `when_idle` fires after `settle_ticks` consecutive idle ticks or gives up after 15 minutes.
 A new or replaced `run_task` pins the repo-relative queue `note`. When omitted, `ServeTickScheduler.arm`
 reads the specified workspace and slot and requires a unique live ID. Joining a key never changes its pin.
-At execution `WorkEngine._locate` checks the entire slot again through `board.RowTargets` before matching
+At execution `engine.fire_row` checks the entire slot again through `board.RowTargets` before matching
 the note. A duplicate ID (even within one note), a different note or an assignment ambiguous across
 workspaces refuses `row_changed`. A stored task without a note refuses `schedule_invalid` and needs
 re-arming. The writer checks uniqueness again on every claim attempt after sync. These refusals start
 no run and leave `fires` unchanged. A final refused fire for these reasons stays paused so its
 `last_result` remains readable.
-A `run_assignment` fire is the Work engine's (`WorkEngine.adopt`): its one row is claimed
-`persona:<instance_id>`, recorded and started, so its settle is written back like any engine run; a fire
-on a row another claimant holds is refused `already_taken`, a multi-row assignment `schedule_invalid`.
-A `run_task` fire is the engine's too (`WorkEngine.adopt_task`), under the request id `<key>:<fire stamp>` (a separator the board writer accepts; `@` was refused, RT-SCHEDULE-TASK-RUN-NEVER-STARTS):
+A `run_assignment` fire calls `engine.fire_row`: its one row is claimed `persona:<instance_id> on <machine>`
+and its turn started (`engine.start_row_turn`, the same start a claim makes); the agent marks the row itself
+with its row tool. A fire on a row another claimant holds is refused `already_taken`, a multi-row assignment
+`schedule_invalid`. A `run_task` fire calls `engine.fire_row` too, under the request id `<key>:<fire stamp>` (a separator the board writer accepts; `@` was refused, RT-SCHEDULE-TASK-RUN-NEVER-STARTS):
 the assignment is built at EACH fire from the row as it then reads (title, body, pointers, lent skills) for
-the agent and goal mode the action names; a run of an `every` / `cron` schedule that ends DONE RELEASES the
+the agent and goal mode the action names; a run of an `every` / `cron` schedule that the agent marks done RELEASES the
 row instead of archiving it, so the task is open and unclaimed for the next fire; a fire that finds the row
 gone removes the schedule (`schedule.abandoned`, `reason: row_gone`), a fire while the task's last run is
 live is SKIPPED when `skip_while_running` (advances `next_fire`, counts nothing, `last_result.verdict:

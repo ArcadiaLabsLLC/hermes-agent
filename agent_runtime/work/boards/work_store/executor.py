@@ -54,7 +54,7 @@ REFUSALS: frozenset[Reason] = frozenset({
 #: so the row reads the same whichever Stop was pressed (RT-TWO-STOPS-ONE-RUNNING-TASK).
 OPERATOR_STOP_REASON = "operator stop"
 
-#: The origin key naming the workspace a claimed row's turn works in (``engine.WorkEngine.start`` writes it): the
+#: The origin key naming the workspace a claimed row's turn works in (``engine.start_row_turn`` writes it): the
 #: engine's lane cap counts runs by it, and a settle that carries it reports to no listener.
 WORKSPACE_ORIGIN_KEY = "work_workspace"
 

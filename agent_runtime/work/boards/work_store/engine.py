@@ -1,18 +1,14 @@
-"""The Work engine: a claim on this machine starts its agent's turn at once; nothing ticks, nothing is recorded.
+"""Row turns: a claim on this machine starts its agent's turn at once; nothing ticks, nothing is recorded.
 
-Owner rulings 2026-12-20 (``RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS``,
-``RT-SM-THE-WORK-TICKS-RIDERS-GET-A-HOME-OR-GO-WITH-THE-TICK``): board work keeps no run state. A row claimed
-``**TAKEN <date> persona:<instance_id> on <machine>**`` (:meth:`WorkEngine.claimant`) is the whole run state: it is
-running while the claimant's chat holds a queued or running Work turn, or a goal binding, naming the row
-(:func:`live_runs`, read from the chat's send queue and goal bindings). A claim (``runtime.work.claim``, a drop on
-the active column) or a schedule fire (:meth:`WorkEngine.adopt`, :meth:`WorkEngine.adopt_task`) only starts a
-normal agent turn, at that moment; the agent marks its own row with its row tool (``boards.row_tool``), so the
-engine writes no ending back. A row the agent never marks stays claimed until someone looks.
-
-:meth:`WorkEngine.refusal` is asked BEFORE a claim is written: the executor's refusal, or ``cap_reached`` when the
-workspace's live runs fill its lane cap, so a refused start leaves the row untouched. A claim for an agent that
-lives on another machine is refused here (``persona_unavailable``); it reaches that machine through remote
-dispatch (owner ruling, DAEMONS question 5).
+Owner rulings 2026-12-20 (``RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS``, "fold it,
+keep cap"): board work keeps no run state and has no engine object. A row claimed
+``**TAKEN <date> persona:<instance_id> on <machine>**`` (:func:`claimant`) is the whole run state: it is running
+while the claimant's chat holds a queued or running Work turn, or a goal binding, naming the row (:func:`live_runs`).
+A claim or a schedule fire (:func:`fire_row`) calls :func:`start_row_turn`, which checks the start may go
+(:func:`start_refusal`: the agent is available and on this machine, and the workspace's lane cap, read from the chat
+queues), renders the row's brief and queues it on the agent's chat. The agent marks its own row with its row tool
+(``boards.row_tool``); nothing writes an ending back. A row the agent never marks stays claimed. A claim for an agent
+on another machine is refused (``persona_unavailable``).
 
 Receipts: ``work.run_start``.
 """
@@ -36,7 +32,6 @@ from agent_runtime.work.boards.work_store.executor import WORKSPACE_ORIGIN_KEY, 
 from agent_runtime.work.boards.work_store.grammar import Op, Row, RowRef, asks_owner
 from agent_runtime.work.boards.work_store.queue_notes import brief_text
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work.boards.work_store.scheduler import RunTask
 
 __layer__ = "lanes"
 __all__ = [
@@ -44,9 +39,13 @@ __all__ = [
     "REPEATS_ORIGIN_KEY",
     "WORKSPACE_ORIGIN_KEY",
     "LiveRun",
-    "WorkEngine",
+    "claimant",
+    "default_cap",
+    "fire_row",
     "home_scope",
     "live_runs",
+    "start_refusal",
+    "start_row_turn",
 ]
 
 DEFAULT_CAP = 4
@@ -119,154 +118,112 @@ def _live_run_of(ref: RowRef) -> LiveRun | None:
     return next((run for run in live_runs() if ref in run.rows), None)
 
 
-class WorkEngine:
-    """Claims in, chat turns out. Holds no state of its own: every answer is read from the row and the chat."""
+def claimant(persona_instance_id: str) -> str:
+    """The ``who`` an agent's claim writes: ``persona:<id> on <machine>``, as a session lane's names its place."""
 
-    def __init__(
-        self,
-        *,
-        executor: Executor,
-        sync: Callable[[str], Any] | None = None,
-        workspaces: Callable[[], list[str]] | None = None,
-        cap_for: Callable[[str], int] | None = None,
-        brief_of: Callable[[Row, Any], str] | None = None,
-        machine: Callable[[], str] | None = None,
-    ) -> None:
-        self.executor = executor
-        # The boards come from the wiring (``boards.serve_hooks.engine_hooks``): an engine handed no board sync
-        # finds no row for a schedule fire — a phone, whose profile switches the boards off.
-        self._sync = sync or _no_boards
-        self._workspaces = workspaces or list
-        self._cap_for = cap_for or default_cap
-        self._brief_of = brief_of or (lambda row, writer: brief_text(row, getattr(writer, "worktree", None)))
-        self._machine = machine or _this_machine
+    return f"persona:{persona_instance_id} on {_this_machine()}"
 
-    # ── the claim's half ─────────────────────────────────────────────────
 
-    def claimant(self, persona_instance_id: str) -> str:
-        """The ``who`` an agent's claim writes: ``persona:<id> on <machine>``, as a session lane's names its place."""
+def start_refusal(executor: Executor, workspace_id: str, persona_instance_id: str) -> Reason | None:
+    """What a start would meet, asked before a claim is written: the agent unavailable or on another machine
+    (``executor.can_start``), else ``cap_reached`` when the workspace's rows with a queued or running turn fill
+    its lane cap (counted from the chat queues now; nothing is stored)."""
 
-        return f"persona:{persona_instance_id} on {self._machine()}"
+    refusal = executor.can_start(Assignment((), persona_instance_id, Brief(title="", objective=""), "probe"))
+    # MUTATION: drop the cap arm and test_engine's "the lane cap holds" reddens.
+    if refusal is None and sum(run.workspace_id == workspace_id for run in live_runs()) >= default_cap(workspace_id):
+        return Reason.CAP_REACHED
+    return refusal
 
-    def refusal(self, workspace_id: str, persona_instance_id: str) -> Reason | None:
-        """What a start would meet, asked before the claim is written: the executor's refusal, then the cap."""
 
-        probe = Assignment((), persona_instance_id, Brief(title="", objective=""), "probe")
-        refusal = self.executor.can_start(probe)
-        # MUTATION: drop the cap arm and test_work_claim_starts_the_turn's "the lane cap holds" reddens.
-        if refusal is None and self.running(workspace_id) >= self._cap_for(workspace_id):
-            return Reason.CAP_REACHED
-        return refusal
+def start_row_turn(executor: Executor, workspace_id: str, row: Row, writer: Any, *, persona: str,
+                   claim_request: str = "", goal_mode: GoalMode = GoalMode.NONE,
+                   origin: Mapping[str, Any] | None = None) -> Run:
+    """Start a claimed row's turn: check it may start, render the row's brief, queue it on the agent's chat.
 
-    def running(self, workspace_id: str) -> int:
-        return sum(1 for run in live_runs() if run.workspace_id == workspace_id)
+    Claims (``store.claim``, a drop on the active column) and schedule fires (:func:`fire_row`) both call it.
+    The run's request id is the claim's (or a fresh one) under the workspace's token, so a replayed claim
+    converges on the one queued turn.
+    """
 
-    def start(self, workspace_id: str, row: Row, writer: Any, *, claim_request: str = "",
-              goal_mode: GoalMode = GoalMode.NONE, origin: Mapping[str, Any] | None = None,
-              persona: str | None = None) -> Run:
-        """Start the claimed row's turn on its agent's chat root (``executor.start_from``).
+    refusal = start_refusal(executor, workspace_id, persona)
+    if refusal is not None:
+        raise WorkRefused(refusal, persona)
+    tail = _token(claim_request) if claim_request else os.urandom(4).hex()
+    request_id = f"{_token(workspace_id)}:{_token(row.ref.slot)}:{row.ref.id}:{tail}"
+    body = brief_text(row, getattr(writer, "worktree", None))
+    keeps_going = goal_mode is GoalMode.UNTIL_DONE
+    # An until-done run is judged against the task's text and the tests its body names (owner ruling 2026-11-12).
+    brief = Brief(title=row.title,
+                  objective=until_done.objective(row.title, body) if keeps_going else body or row.title,
+                  inputs=(row.raw, *(f"`{pointer}`" for pointer in row.pointers)), constraints=(_CONSTRAINT,),
+                  tests=until_done.gate_commands(body) if keeps_going else ())
+    assignment = Assignment((row.ref,), persona, brief, request_id, goal_mode=goal_mode, skills=row.skills)
+    run = executor.start_from(assignment, {**dict(origin or {}), WORKSPACE_ORIGIN_KEY: workspace_id})
+    receipts.emit("work.run_start", ref=asdict(row.ref), request_id=request_id, workspace_id=workspace_id,
+                  persona_instance_id=persona, run_id=run.run_id)
+    return run
 
-        The run's request id is the claim's (or a fresh one), under the workspace's token, so a replayed claim
-        converges on the one queued turn.
-        """
 
-        tail = _token(claim_request) if claim_request else os.urandom(4).hex()
-        request_id = f"{_token(workspace_id)}:{_token(row.ref.slot)}:{row.ref.id}:{tail}"
-        assignment = self._assignment(row, writer, request_id, persona=persona, goal_mode=goal_mode)
-        run = self.executor.start_from(assignment, {**dict(origin or {}), WORKSPACE_ORIGIN_KEY: workspace_id})
-        receipts.emit("work.run_start", ref=asdict(row.ref), request_id=request_id, workspace_id=workspace_id,
-                      persona_instance_id=assignment.persona_instance_id, run_id=run.run_id)
-        return run
+def fire_row(executor: Executor, ref: RowRef, persona: str, request_id: str, goal_mode: GoalMode,
+             origin: Mapping[str, Any], *, workspace_id: str | None = None, repeats: bool = False,
+             sync: Callable[[str], Any] | None = None, workspaces: Callable[[], list[str]] | None = None) -> Run:
+    """A schedule fire: the row is claimed for ``persona`` (unless it already holds it), then
+    :func:`start_row_turn`. Refusals: ``row_gone``, ``already_taken`` (another claimant, or a live run of the
+    row), ``task_not_ready`` (``data.waits_on_owner``) for a repeating schedule's row that asks the owner a
+    question, and the start's own, asked before the claim is written. A repeating run is marked in its origin, so
+    the row tool's ``done`` releases the row for the next fire. ``sync``/``workspaces`` are the serve's boards
+    (``boards.serve_hooks.engine_hooks``); a phone has none, and a fire there finds no row."""
 
-    # ── a schedule fire ──────────────────────────────────────────────────
+    workspace_id, row, writer = _locate(ref, sync or _no_boards, workspaces or list, workspace_id=workspace_id)
+    # MUTATION: drop this arm and test_engine's "a repeating schedule waits for the owner's answer" reddens.
+    if repeats and asks_owner(row.status, row.status_body):
+        raise WorkRefused(Reason.TASK_NOT_READY, "the task is waiting on your answer", data={"waits_on_owner": True})
+    who = claimant(persona)
+    if row.taken is not None and row.taken.who != who:
+        raise WorkRefused(Reason.ALREADY_TAKEN, row.taken.who)
+    live = _live_run_of(row.ref)
+    if live is not None:
+        raise WorkRefused(Reason.ALREADY_TAKEN, f"run {live.request_id}", data={"live_run": live.run_id})
+    refusal = start_refusal(executor, workspace_id, persona)
+    if refusal is not None:
+        raise WorkRefused(refusal, persona)
+    if row.taken is None:
+        from agent_runtime.work.boards.work_store.writer import RowOp
 
-    def adopt(self, assignment: Assignment, origin: Mapping[str, Any]) -> Run:
-        """A scheduled ``RunAssignment`` fire: the row is claimed for the assignee (unless it already holds it) and
-        its turn started. Refusals: ``schedule_invalid`` (not one row), ``row_gone``, ``already_taken`` (another
-        claimant, or a live run of the row), and the executor's own."""
+        writer.apply(RowOp(row.ref, Op.CLAIM, who, f"{request_id}:claim", {}))
+    return start_row_turn(executor, workspace_id, row, writer, persona=persona, claim_request=request_id,
+                          goal_mode=goal_mode, origin={**dict(origin), REPEATS_ORIGIN_KEY: repeats})
 
-        if len(assignment.rows) != 1 or not assignment.rows[0].note:
-            raise WorkRefused(Reason.SCHEDULE_INVALID, "a scheduled assignment needs one row with its queue note")
-        workspace_id, row, writer = self._locate(assignment.rows[0])
-        return self._adopt_row(workspace_id, row, writer, assignment.persona_instance_id, assignment.request_id,
-                               assignment.goal_mode, origin)
 
-    def adopt_task(self, action: RunTask, request_id: str, origin: Mapping[str, Any], *, repeats: bool = False) -> Run:
-        """A scheduled ``RunTask`` fire: :meth:`adopt`, with the brief built from the row as it reads now. A run of a
-        repeating schedule is marked so its ``done`` releases the row for the next fire, and is not started while
-        the row asks the owner a question (``task_not_ready`` with ``data.waits_on_owner``)."""
+def _locate(ref: RowRef, sync: Callable[[str], Any], workspaces: Callable[[], list[str]], *,
+            workspace_id: str | None = None) -> tuple[str, Row, Any]:
+    """Resolve before claiming. A scheduled assignment names no workspace, so prove uniqueness across them."""
 
-        if not action.note:
-            raise WorkRefused(Reason.SCHEDULE_INVALID, "unbound task note; re-arm the schedule")
-        target = RowRef(action.slot, action.note, action.task_id)
-        workspace_id, row, writer = self._locate(target, workspace_id=action.workspace_id)
-        # MUTATION: drop this arm and test_engine's "a repeating schedule waits for the owner's answer" reddens.
-        if repeats and asks_owner(row.status, row.status_body):
-            raise WorkRefused(Reason.TASK_NOT_READY, "the task is waiting on your answer", data={"waits_on_owner": True})
-        return self._adopt_row(workspace_id, row, writer, action.persona_instance_id, request_id,
-                               GoalMode(action.goal_mode), {**dict(origin), REPEATS_ORIGIN_KEY: bool(repeats)})
-
-    def _adopt_row(self, workspace_id: str, row: Row, writer: Any, persona: str, request_id: str,
-                   goal_mode: GoalMode, origin: Mapping[str, Any]) -> Run:
-        who = self.claimant(persona)
-        if row.taken is not None and row.taken.who != who:
-            raise WorkRefused(Reason.ALREADY_TAKEN, row.taken.who)
-        live = _live_run_of(row.ref)
-        if live is not None:
-            raise WorkRefused(Reason.ALREADY_TAKEN, f"run {live.request_id}", data={"live_run": live.run_id})
-        refusal = self.refusal(workspace_id, persona)
-        if refusal is not None:
-            raise WorkRefused(refusal, persona)
-        if row.taken is None:
-            from agent_runtime.work.boards.work_store.writer import RowOp
-
-            writer.apply(RowOp(row.ref, Op.CLAIM, who, f"{request_id}:claim", {}))
-        return self.start(workspace_id, row, writer, claim_request=request_id, goal_mode=goal_mode,
-                          origin=origin, persona=persona)
-
-    def _locate(self, ref: RowRef, *, workspace_id: str | None = None) -> tuple[str, Row, Any]:
-        """Resolve before claiming. An assignment has no workspace, so prove uniqueness across them."""
-        match = None
-        for found in ([workspace_id] if workspace_id is not None else self._workspaces()):
-            view = self._sync(found)
-            unread = view.refused.get(ref.slot)
-            if unread is not None:
-                # An unreadable board cannot establish absence (row_gone removes the schedule).
-                raise unread
-            board = pick(view.boards, ref.slot)
-            writer = view.writers.get(board.key) if board is not None else None
-            if board is None or writer is None or board.read_root is None:
-                continue
-            row = RowTargets(board_rows(board)).resolve(ref.slot, ref.id, note=ref.note)
-            if row is None:
-                continue
-            if match is not None:
-                raise WorkRefused(Reason.ROW_CHANGED, f"ambiguous task {ref.slot}/{ref.id} across workspaces")
-            match = found, row, writer
-        if match is None:
-            raise WorkRefused(Reason.ROW_GONE, f"{ref.slot}/{ref.id}")
-        return match
-
-    def _assignment(self, row: Row, writer: Any, request_id: str, *, persona: str | None = None,
-                    goal_mode: GoalMode = GoalMode.NONE) -> Assignment:
-        """The row's assignment: for its claimant, or for ``persona`` (a scheduled task's agent).
-
-        An ``UNTIL_DONE`` run is judged against the task's text and its tests (owner ruling 2026-11-12): the
-        objective is the title and the body, and the test commands the body names are the goal's gates.
-        """
-
-        body = self._brief_of(row, writer)
-        keeps_going = goal_mode is GoalMode.UNTIL_DONE
-        brief = Brief(title=row.title,
-                      objective=until_done.objective(row.title, body) if keeps_going else body or row.title,
-                      inputs=(row.raw, *(f"`{pointer}`" for pointer in row.pointers)), constraints=(_CONSTRAINT,),
-                      tests=until_done.gate_commands(body) if keeps_going else ())
-        return Assignment((row.ref,), persona or row.taken.persona_instance_id, brief, request_id,
-                          goal_mode=goal_mode, skills=row.skills)
+    match = None
+    for found in ([workspace_id] if workspace_id is not None else workspaces()):
+        view = sync(found)
+        unread = view.refused.get(ref.slot)
+        if unread is not None:
+            # An unreadable board cannot establish absence (row_gone removes the schedule).
+            raise unread
+        board = pick(view.boards, ref.slot)
+        writer = view.writers.get(board.key) if board is not None else None
+        if board is None or writer is None or board.read_root is None:
+            continue
+        row = RowTargets(board_rows(board)).resolve(ref.slot, ref.id, note=ref.note)
+        if row is None:
+            continue
+        if match is not None:
+            raise WorkRefused(Reason.ROW_CHANGED, f"ambiguous task {ref.slot}/{ref.id} across workspaces")
+        match = found, row, writer
+    if match is None:
+        raise WorkRefused(Reason.ROW_GONE, f"{ref.slot}/{ref.id}")
+    return match
 
 
 def _no_boards(workspace_id: str) -> Any:
-    raise WorkRefused(Reason.SLOT_UNBOUND, f"no board sync was handed to this engine ({workspace_id})")
+    raise WorkRefused(Reason.SLOT_UNBOUND, f"no board sync was handed to this fire ({workspace_id})")
 
 
 def _this_machine() -> str:

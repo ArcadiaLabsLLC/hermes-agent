@@ -61,9 +61,9 @@ def conversation_targets(params, authority):
     return _scoped_work_request("targets", params, caller, install)
 
 
-def work_request(operation, params, authority, *, engine=None):
+def work_request(operation, params, authority, *, executor=None):
     """``runtime.work.<operation>``: *authority* is the serve's ``AuthorizedCaller``, asked here again first.
-    ``engine`` is the serve's Work engine (a claim starts its turn through it); None with no serve behind the call."""
+    ``executor`` is the serve's Work executor (a claim starts its turn on it); None with no serve behind the call."""
     from agent_runtime.work.boards.model import WORK_METHODS
     if operation not in WORK_METHODS:
         raise WorkRefused(Reason.INVALID)
@@ -79,7 +79,7 @@ def work_request(operation, params, authority, *, engine=None):
         return _work_capabilities(install, observe=params.get("observe") is True)
     if operation != "context":
         _require_git()
-    return _scoped_work_request(operation, params, caller, install, engine=engine)
+    return _scoped_work_request(operation, params, caller, install, executor=executor)
 
 
 def _require_git():
@@ -178,7 +178,7 @@ def _actor(caller):
     return f"device:{caller.device_id or caller.computer_id or caller.kind}"
 
 
-def _scoped_work_request(operation, params, caller, install, *, engine=None):
+def _scoped_work_request(operation, params, caller, install, *, executor=None):
     if any(key.startswith("_") for key in params):
         raise WorkRefused(Reason.INVALID)
     if text(params.get("install_id")) != install:
@@ -194,7 +194,7 @@ def _scoped_work_request(operation, params, caller, install, *, engine=None):
     from agent_runtime.work.boards.run_targets import current_runs
 
     principal = fingerprint([install, _actor(caller), params.get("client_scope"), params.get("conversation")])
-    params = {**params, "_principal": principal, "_actor": _actor(caller), "_runs": current_runs, "_engine": engine}
+    params = {**params, "_principal": principal, "_actor": _actor(caller), "_runs": current_runs, "_executor": executor}
     kind = params.get("kind")
     view = _KIND_VIEWS.get((kind, operation))
     if view is not None:

@@ -13,9 +13,8 @@ A record carries ``missed`` too: the slots its last fire stood in for (a catch-u
 which :func:`record_wire` puts in that fire's ``last_result``.
 
 ``last_result`` — how the schedule's last fire ended — is its OWN file, ``store/schedules/results/<key>.json``,
-because two writers own it: the scheduler (a ``skipped`` or ``refused`` fire) and the Work engine (the fire's
-run settling, minutes later, on another thread). Each write replaces the whole value, so neither can lose
-the other's edit of the record, and the engine never takes the scheduler's lock. :func:`record_wire` is the
+written by the scheduler for a ``skipped`` or ``refused`` fire (a started run's ending is its row and its chat,
+owner ruling 2026-12-20). Each write replaces the whole value. :func:`record_wire` is the
 record with its ``last_result`` — the wire the verbs answer.
 
 An unreadable file is skipped (and logged), never fired; ``save`` writes tmp + rename.

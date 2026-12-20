@@ -7,7 +7,7 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``boards/``: the workspace todo boards over the console RPC lane (scope and refusals, the board and writer
   adapters, authorization; the Task and batch RPC methods over them are the serve's ``rpc_methods/work_tasks.py`` and
   ``rpc_methods/batch.py``), the boards themselves (``boards/work_store/``: rows, claims, the
-  writer, schedules, the Work engine) and the batch dispatcher that runs ready rows (``boards/batch/``).
+  writer, schedules, row turns) and the batch dispatcher that runs ready rows (``boards/batch/``).
 - ``course/``: an agent authoring a git course: the course's checkout, commits on an authoring branch and its pull
   request, and the persona tools over them (registered by ``tools/course_tool.py``).
 
@@ -265,7 +265,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "work_workspace_dir": "agent_runtime.work.locations",
     "work_worktree_dir": "agent_runtime.work.locations",
     "work_worktrees_dir": "agent_runtime.work.locations",
-    "WorkEngine": "agent_runtime.work.boards.work_store.engine",
+    "fire_row": "agent_runtime.work.boards.work_store.engine",
     "live_runs": "agent_runtime.work.boards.work_store.engine",
     "WORK_ROW_SCHEMA": "agent_runtime.work.boards.row_tool",
     "WORK_ROW_TOOL": "agent_runtime.work.boards.row_tool",

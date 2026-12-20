@@ -12,11 +12,11 @@ from agent_runtime.serve import defer_or_refuse, err, ok
 __layer__ = "lanes"
 
 
-def _work_reply(rid, operation, params, authority, engine=None):
+def _work_reply(rid, operation, params, authority, executor=None):
     try:
         if operation == "targets":
             return ok(rid, conversation_targets(params, authority))
-        return ok(rid, work_request(operation, params, authority, engine=engine))
+        return ok(rid, work_request(operation, params, authority, executor=executor))
     except WorkRefused as refusal:
         return err(rid, 4090, "This task request could not be accepted.",
                    {"reason": refusal.reason, "detail": refusal.detail, **refusal.data})
@@ -30,7 +30,7 @@ def _work_method(operation, name):
     def handle(rid, params, context):
         return defer_or_refuse(rid, name, context,
                                lambda: _work_reply(rid, operation, params, context.authority,
-                                                   engine=context.work_engine() if context.work_engine else None))
+                                                   executor=context.work_executor() if context.work_executor else None))
     return handle
 
 

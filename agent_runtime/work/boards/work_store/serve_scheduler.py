@@ -14,13 +14,13 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
 * **A fire is a queued turn.** ``PersonaPrompt`` and ``RunAssignment`` enqueue on the instance's chat root
   through ``PersonaTurnExecutor.queue_prompt`` / ``start_from`` (``chat_root_send_queue``), so a busy root holds the fire until idle and
   never steers (RT-D3 by construction); the entry's origin names the schedule, which is what the
-  ``running_work`` ``scheduled_turn`` lane reads. A ``RunAssignment`` goes through the Work engine's door
-  the serve binds (``WorkEngine.adopt``: claim, start; ``door_unbound`` until it does); the agent marks the
+  ``running_work`` ``scheduled_turn`` lane reads. A ``RunAssignment`` goes through the row door the serve
+  binds (``engine.fire_row``: claim, start the row's turn; ``door_unbound`` until it does); the agent marks the
   row itself. ``StartBatch`` goes through the batch door the
   dispatcher binds (``door_unbound`` until it does) and is armed only when the workspace's
   ``batch_automation`` is ``start``. An Action is never a script (RT-D1).
 * **A ``RunTask``** (``RT-SCHEDULE-RUN-TASK-REPEATS``) names a board task, an agent and a goal mode and
-  no brief: each fire goes through ``WorkEngine.adopt_task`` under the request id ``<key>:<fire stamp>``,
+  no brief: each fire goes through the same ``engine.fire_row`` under the request id ``<key>:<fire stamp>``,
   which builds the assignment from the row as it reads THEN; a run of an ``every`` / ``cron`` schedule
   is marked repeating, so the row tool's ``done`` leaves the row open and unclaimed, and a fire that finds the row gone removes the
   schedule (``schedule.abandoned``, ``reason: row_gone``).
@@ -37,7 +37,7 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
   live advances ``next_fire``, counts nothing and records a ``skipped`` ``last_result`` (``schedule.skipped``).
   A repeating ``RunTask`` whose row asks the owner a question is skipped the same way until it is answered.
 * **``last_result``** (``schedule_store.write_result``): written here for a ``skipped`` or ``refused`` fire. A
-  started run's ending is the row and the chat (the Work engine keeps no record of it, owner ruling 2026-12-20).
+  started run's ending is the row and the chat (nothing keeps a record of it, owner ruling 2026-12-20).
 * **The cap.** At most ``max_parallel`` scheduled turns in flight — the root config's
   ``agent_runtime.scheduler.max_parallel``, read each tick (default 4, ``0`` unlimited); a due fire
   over the cap stays due, logs ``schedule.queued`` once, and its ``schedule.fire`` carries ``waited_s``
@@ -65,6 +65,8 @@ from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store import schedule_clock, schedule_store
 from agent_runtime.work.boards.work_store.brain_skeleton import this_machine
+from agent_runtime.work.boards.work_store.executor import GoalMode
+from agent_runtime.work.boards.work_store.grammar import RowRef
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.schedule_store import ScheduleRecord
 from agent_runtime.work.boards.work_store.scheduler import KEY, Action, Armed, Fire, PersonaPrompt, RunAssignment, RunTask, StartBatch, Trigger, TriggerKind
@@ -146,7 +148,7 @@ def fire_request_id(base: str, when: datetime) -> str:
     """The request id ONE fire runs under: ``<base>:<fire stamp>`` (``RT-SCHEDULE-TASK-RUN-NEVER-STARTS``).
 
     ``base`` is the schedule's key (a ``RunTask``) or the armed request id (a repeating ``RunAssignment``).
-    The engine claims the row and writes the ending back under ids derived from this one, and the board
+    The fire claims the row and queues its turn under ids derived from this one, and the board
     writer refuses an id outside ``writer.REQUEST_ID`` — so the separator is one of that pattern's own
     characters. It was ``@`` until 2026-11-12, which the writer refuses: every fire of a scheduled task
     ended ``invalid_request`` and no run started. Pinned against the real writer by
@@ -179,8 +181,7 @@ class ServeTickScheduler:
         *,
         executor: Any = None,
         start_batch: Callable[[StartBatch], dict[str, Any]] | None = None,
-        start_assignment: Callable[[Any, dict[str, Any]], Any] | None = None,
-        start_task: Callable[..., Any] | None = None,
+        start_row: Callable[..., Any] | None = None,
         can_dispatch: Callable[[], bool] = lambda: True,
         root_idle: Callable[[str], bool] = _root_idle,
         in_flight: Callable[[], int] = _in_flight,
@@ -192,8 +193,7 @@ class ServeTickScheduler:
     ) -> None:
         self._executor = executor
         self._start_batch = start_batch
-        self._start_assignment = start_assignment
-        self._start_task = start_task
+        self._start_row = start_row
         self._can_dispatch = can_dispatch
         self._root_idle = root_idle
         self._in_flight = in_flight
@@ -400,7 +400,7 @@ class ServeTickScheduler:
         nxt = None if record.trigger.kind in _ONE_SHOT else _NEXT_FIRE[record.trigger.kind](record.trigger, now)
         live_run = refused.data.get("live_run") if refused is not None else None
         # A repeating task whose last run asked the owner a question is skipped until it is answered,
-        # whatever ``skip_while_running`` says (the engine refuses it ``waits_on_owner``).
+        # whatever ``skip_while_running`` says (``engine.fire_row`` refuses it ``waits_on_owner``).
         waits = refused is not None and bool(refused.data.get("waits_on_owner"))
         skipped = waits or (bool(live_run) and record.skip_while_running)
         # MUTATION: count every fire (``fires + 1`` unconditionally) and test_serve_tick_scheduler's "a refused
@@ -451,16 +451,29 @@ class ServeTickScheduler:
                                          origin={"owner": None, "gateway": False, **origin})
         return {"run_id": run.run_id}
 
+    def _row_door(self) -> Callable[..., Any]:
+        if self._start_row is None:
+            raise WorkRefused(Reason.DOOR_UNBOUND, "no Work executor is bound to this serve")
+        return self._start_row
+
     def _fire_assignment(self, _record: ScheduleRecord, action: RunAssignment, fire_id: str, origin: dict[str, Any]) -> dict[str, Any]:
-        if self._start_assignment is None:
-            raise WorkRefused(Reason.DOOR_UNBOUND, "no Work engine is bound to this serve")
-        return {"run_id": self._start_assignment(action.assignment, origin).run_id}
+        a = action.assignment
+        if len(a.rows) != 1 or not a.rows[0].note:
+            raise WorkRefused(Reason.SCHEDULE_INVALID, "a scheduled assignment needs one row with its queue note")
+        return {"run_id": self._row_door()(a.rows[0], a.persona_instance_id, a.request_id, a.goal_mode, origin).run_id}
 
     def _fire_task(self, record: ScheduleRecord, action: RunTask, fire_id: str, origin: dict[str, Any]) -> dict[str, Any]:
-        if self._start_task is None:
-            raise WorkRefused(Reason.DOOR_UNBOUND, "no Work engine is bound to this serve")
+        """The row as it reads at THIS fire. A run of a repeating schedule is marked so the row tool's ``done``
+        releases the row for the next fire, and is not started while the row asks the owner a question
+        (``task_not_ready`` with ``data.waits_on_owner``)."""
+
+        start_row = self._row_door()
+        if not action.note:
+            raise WorkRefused(Reason.SCHEDULE_INVALID, "unbound task note; re-arm the schedule")
+        repeats = record.trigger.kind in _REPEATING
         request_id = fire_request_id(record.key, record.next_fire or record.armed_at)
-        run = self._start_task(action, request_id, origin, repeats=record.trigger.kind in _REPEATING)
+        run = start_row(RowRef(action.slot, action.note, action.task_id), action.persona_instance_id, request_id,
+                        GoalMode(action.goal_mode), origin, workspace_id=action.workspace_id, repeats=repeats)
         return {"run_id": run.run_id, "request_id": request_id}
 
     def _fire_batch(self, _record: ScheduleRecord, action: StartBatch, fire_id: str, origin: dict[str, Any]) -> dict[str, Any]:

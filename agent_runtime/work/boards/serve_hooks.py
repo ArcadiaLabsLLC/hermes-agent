@@ -1,4 +1,4 @@
-"""What the serve hands the Work engine and the scheduler from the boards above their store: the board sync,
+"""What the serve hands a schedule fire (``engine.fire_row``) and the scheduler from the boards above their store: the board sync,
 the workspaces whose boards a tick runs, a scheduled task's board pin and the workspace's batch automation.
 
 ``work_store``'s engine and scheduler import none of these (they ship on a phone, whose profile switches the
@@ -14,7 +14,7 @@ __all__ = ["engine_hooks", "scheduler_hooks"]
 
 
 def engine_hooks() -> dict[str, Any]:
-    """``WorkEngine``'s ``sync`` and ``workspaces``; none where the installed profile switches Work off (a
+    """``engine.fire_row``'s ``sync`` and ``workspaces``; none where the installed profile switches Work off (a
     board sync asks the git program, which a phone does not have; the tick failed every 15 s on the emulator,
     RT-PHONE-A-PHONE-CALL-REACHES-ONLY-MODULES-ITS-BUNDLE-SHIPS)."""
 

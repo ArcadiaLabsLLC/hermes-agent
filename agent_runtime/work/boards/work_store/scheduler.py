@@ -147,8 +147,8 @@ class PersonaPrompt:
 class RunTask:
     """Run a board task with the agent the operator picked (``RT-SCHEDULE-RUN-TASK-REPEATS``).
 
-    Unlike a :class:`RunAssignment` the action carries no brief: the Work engine builds the assignment at
-    EACH fire from the row as it then reads (``WorkEngine.adopt_task``), so an edit of the task between
+    Unlike a :class:`RunAssignment` the action carries no brief: the row's brief is rendered at
+    EACH fire from the row as it then reads (``engine.fire_row``), so an edit of the task between
     fires is what the next run works. Arm binds an omitted note to the unique live row.
     A fire must never infer a missing note.
     """

@@ -22,7 +22,7 @@ from agent_runtime.work.boards.model import text
 from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.assignee import _assignee_token, _instance_exists, _writer_who, resolve_assignee
-from agent_runtime.work.boards.row_mutations import _engine, _refuse_a_start, drop, intent, reviewed, start_claimed
+from agent_runtime.work.boards.row_mutations import _executor, _refuse_a_start, drop, intent, reviewed, start_claimed
 from agent_runtime.work.boards.listing import _group_slug, archived_ending, parent_task
 from agent_runtime.work.boards.sync import _create_target, _view_board, observed, record_activity, synced, worktree_brain, writer_for
 from agent_runtime.work.boards.wire import BODY_LIMIT, _now, _task, board_wire, project
@@ -232,8 +232,8 @@ def lend_skills(scope, params, actor, *, context=None, rejected=None):
 def claim(scope, params, actor, *, context=None):
     """``runtime.work.claim``: the row is claimed ``persona:<id> on <machine>`` and its agent's turn starts at once.
 
-    The serve's Work engine (``params["_engine"]``, the serve's door; ``door_unbound`` with none) is asked before the
-    claim is written, so a refused start (the executor's refusal, ``cap_reached``) leaves the row untouched
+    The start (``engine.start_refusal`` on the serve's executor, ``params["_executor"]``; ``door_unbound`` with none)
+    is asked before the claim is written, so a refused start (agent unavailable, ``cap_reached``) leaves the row untouched
     (RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS). A start that fails after the
     write releases the row again.
     """
@@ -243,16 +243,18 @@ def claim(scope, params, actor, *, context=None):
     if instance is None:
         raise WorkRefused(Reason.INVALID, "a claim names who: persona:<instance_id>")
     _instance_exists(instance)
-    engine = _engine(params)
+    executor = _executor(params)
     parent: dict[str, Any] = {}
     goal_mode = until_done.goal_mode_of(params.get("goal_mode"))
 
     def gate(row: Row) -> None:
         parent.update(parent_task(scope.workspace_id, row) or {})
-        _refuse_a_start(engine, scope.workspace_id, instance)
+        _refuse_a_start(executor, scope.workspace_id, instance)
 
-    writer, receipt = _row_write(scope, params, Op.CLAIM, engine.claimant(instance), {}, context=context, gate=gate)
-    start_claimed(engine, scope.workspace_id, writer, [receipt.ref], persona=instance, goal_mode=goal_mode,
+    from agent_runtime.work.boards.work_store.engine import claimant
+
+    writer, receipt = _row_write(scope, params, Op.CLAIM, claimant(instance), {}, context=context, gate=gate)
+    start_claimed(executor, scope.workspace_id, writer, [receipt.ref], persona=instance, goal_mode=goal_mode,
                   claim_request=text(params.get("request_id")) or receipt.commit or "")
     return {"task": _task(writer, receipt.ref, context), "receipt": receipt.wire(), "parent_task": parent or None,
             "goal_mode": goal_mode}
