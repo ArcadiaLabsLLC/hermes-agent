@@ -35,6 +35,11 @@ Plan: ``docs/agent-runtime-harness/archive/god-file-program-2026-09-24.md`` rule
   file that is not its ``door`` (or, for plugin-doors, a published plugin door) is counted per
   ``importer feature|target feature`` under ``door_only``, exact and shrink-only.
 
+* No new import between two features of one layer closes or widens a feature cycle (owner 2026-12-20;
+  ``scripts/god_file_sideways_cycles.py``, row ``RT-PKG-A-NEW-SIDEWAYS-IMPORT-THAT-CLOSES-A-FEATURE-CYCLE-IS-CAUGHT``):
+  every same-layer edge inside a group of the map's ``strong_components`` is counted per
+  ``importer feature|target feature`` under ``sideways_cycles``, exact and shrink-only.
+
 Baseline: ``tests/fixtures/import_layers_grandfathered.json``.
 """
 
@@ -545,3 +550,66 @@ def test_the_door_only_arm_counts_an_inner_reach_and_not_a_door():
     assert reaches == {"chats|agents": [("rt/chats/open.py", 5), ("rt/chats/open.py", 10)]}
     assert domain.compare(domain.counts(reaches), {}) == (["chats|agents"], [], [])
     assert domain.compare(domain.counts(reaches), {"chats|agents": 2}) == ([], [], [])
+
+
+@pytest.fixture(scope="module")
+def sideways_sites() -> dict[str, list[tuple[str, int]]]:
+    return probe.sideways_census()
+
+
+def test_no_new_sideways_edge_closes_or_widens_a_feature_cycle(sideways_sites):
+    drift = probe.sideways_drift(domain.counts(sideways_sites), probe.sideways_fixture())
+    reached = _fork_written(sideways_sites, drift.new + drift.grew)
+    assert not reached, (
+        "new imports between two features of one layer that close or widen a cycle between them — move the code "
+        "down, hand the value in or return a result; never add a row:\n" + drift.render()
+    )
+
+
+def test_a_broken_sideways_cycle_edge_leaves_the_baseline(sideways_sites):
+    drift = probe.sideways_drift(domain.counts(sideways_sites), probe.sideways_fixture())
+    assert not drift.stale, (
+        "lower these rows in the same commit (`python scripts/god_file_probe.py --write-fixtures`):\n"
+        + drift.render()
+    )
+
+
+def test_the_sideways_arm_counts_a_same_layer_cycle_and_a_new_one_fails():
+    """Positive control: two state features importing one another (module level and function body) are a cycle and
+    both edges count, a ``TYPE_CHECKING`` import closes none, a one-way same-layer edge is no cycle, an upward edge
+    inside a cycle is the domain arm's, not this one's, and a planted mutual edge is NEW against the baseline."""
+    import ast
+
+    from scripts import god_file_sideways_cycles as sideways
+
+    homes = {
+        "rt/roots.py": domain.Home("install-roots", "L1"),
+        "rt/store.py": domain.Home("store", "L1"),
+        "rt/config.py": domain.Home("config", "L1"),
+        "rt/vocab.py": domain.Home("vocabulary", "L0"),
+        "rt/chat.py": domain.Home("chats", "L2"),
+    }
+    sources = {
+        "rt/roots.py": "from rt import vocab\ndef read():\n    from rt import store\n",
+        "rt/store.py": (
+            "from typing import TYPE_CHECKING\nfrom rt import roots, config, chat\n"
+            "if TYPE_CHECKING:\n    from rt import vocab\n"
+        ),
+        "rt/config.py": "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from rt import store\n",
+        "rt/chat.py": "from rt import store\n",
+        "rt/vocab.py": "",
+    }
+    layers = {home.feature: home.layer for home in homes.values()}
+
+    def sites_of(sources):
+        trees = {path: ast.parse(sources.get(path, "")) for path in homes}
+        return sideways.census(domain.feature_edges(homes, trees.get, probe.module_name, probe._resolve_from), layers)
+
+    sites = sites_of(sources)
+    assert sites == {"install-roots|store": [("rt/roots.py", 3)], "store|install-roots": [("rt/store.py", 2)]}
+    assert domain.compare(domain.counts(sites), {}) == (["install-roots|store", "store|install-roots"], [], [])
+    planted = sites_of({**sources, "rt/config.py": "from rt import store\n"})
+    assert domain.compare(domain.counts(planted), domain.counts(sites)) == (["config|store", "store|config"], [], [])
+    broken = sites_of({**sources, "rt/roots.py": "from rt import vocab\n"})
+    assert domain.compare(domain.counts(broken), domain.counts(sites)) == (
+        [], [], ["install-roots|store: 1 -> 0", "store|install-roots: 1 -> 0"])

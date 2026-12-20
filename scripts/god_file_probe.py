@@ -23,7 +23,9 @@ Every arm below is a pure function of that population, and each gate under
   duplicates W0-G3  byte-identical bodies (alpha-renamed) and private helper
                     NAME collisions across modules
   layers     W0-G6  undeclared ``__layer__`` modules, parts importing the harness entry,
-                    ``_private`` upstream imports, upward runtime imports (``god_file_domain_layers``)
+                    ``_private`` upstream imports, upward runtime imports (``god_file_domain_layers``),
+                    reaches past a door (``god_file_door_only``), same-layer cycle edges
+                    (``god_file_sideways_cycles``)
 
 Grandfathered fixtures only SHRINK: a site not in its fixture is NEW (red), a
 listed site whose number rose GREW (red), a listed site that no longer violates
@@ -57,6 +59,7 @@ try:  # imported as ``scripts.god_file_probe`` (the gates)
     from scripts import god_file_domain_layers as _domain
     from scripts import god_file_door_only as _door_only
     from scripts import god_file_scope as _scope
+    from scripts import god_file_sideways_cycles as _sideways
     from scripts import god_file_door_operations as _operations
     from scripts import god_file_update_door as _update_door
 except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
@@ -65,6 +68,7 @@ except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
     import god_file_domain_layers as _domain
     import god_file_door_only as _door_only
     import god_file_scope as _scope
+    import god_file_sideways_cycles as _sideways
     import god_file_door_operations as _operations
     import god_file_update_door as _update_door
 
@@ -718,16 +722,36 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
     }
 
 
-def domain_census(root: Path = ROOT) -> dict[str, list[tuple[str, int]]]:
-    """W0-G6's domain-layer arm: ``{"importer feature|target feature": [(path, line)]}``, each file's layer
-    its feature's on the fork feature map (``god_file_domain_layers``)."""
+def _feature_edges(root: Path) -> tuple[dict[tuple[str, str], list[tuple[str, int]]], dict[str, str]]:
+    """``(edges, layers)``: every import between two features' files and each feature's layer on the fork feature
+    map, the one walk the domain and sideways-cycle arms read (``god_file_domain_layers.feature_edges``)."""
     try:  # the map imports this probe's domain module, so it is read here, not at import
         from scripts import fork_feature_map as _map
     except ImportError:
         import fork_feature_map as _map
     homes = _map.feature_homes(root)
     edges = _domain.feature_edges(homes, lambda f: _tree(root, f), module_name, _resolve_from)
-    return _domain.census(edges, {home.feature: home.layer for home in homes.values()})
+    return edges, {home.feature: home.layer for home in homes.values()}
+
+
+def domain_census(root: Path = ROOT) -> dict[str, list[tuple[str, int]]]:
+    """W0-G6's domain-layer arm: ``{"importer feature|target feature": [(path, line)]}``, each file's layer
+    its feature's on the fork feature map (``god_file_domain_layers``)."""
+    return _domain.census(*_feature_edges(root))
+
+
+def sideways_census(root: Path = ROOT) -> dict[str, list[tuple[str, int]]]:
+    """W0-G6's sideways-cycle arm: ``{"importer feature|target feature": [(path, line)]}`` for every same-layer edge
+    inside a feature cycle (``god_file_sideways_cycles``)."""
+    return _sideways.census(*_feature_edges(root))
+
+
+def sideways_fixture(path: Path = LAYER_FIXTURE) -> dict[str, int]:
+    return dict(_read(path).get(_sideways.FIXTURE_KEY, {}))
+
+
+def sideways_drift(live: dict[str, int], fixture: dict[str, int]) -> Drift:
+    return Drift("W0-G6 sideways_cycles", *_domain.compare(live, fixture))
 
 
 def door_only_census(root: Path = ROOT) -> dict[str, list[tuple[str, int]]]:
@@ -941,6 +965,7 @@ def all_drift(root: Path = ROOT) -> list[Drift]:
         out.append(compare_sets(f"W0-G6 {key}", set(layers[key]), fixture_layers.get(key, set())))
     out.append(domain_drift(_domain.counts(domain_census(root)), domain_fixture()))
     out.append(door_only_drift(_domain.counts(door_only_census(root)), door_only_fixture()))
+    out.append(sideways_drift(_domain.counts(sideways_census(root)), sideways_fixture()))
     return out
 
 
@@ -974,6 +999,7 @@ def write_fixtures(root: Path = ROOT, *, bootstrap: bool = False) -> int:
     _write(LAYER_FIXTURE, {
         "layers": list(LAYERS), **layer_census(root), _domain.FIXTURE_KEY: _domain.counts(domain_census(root)),
         _door_only.FIXTURE_KEY: _domain.counts(door_only_census(root)),
+        _sideways.FIXTURE_KEY: _domain.counts(sideways_census(root)),
     })
     print("fixtures written")
     return 0
