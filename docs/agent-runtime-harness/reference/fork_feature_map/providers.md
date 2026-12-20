@@ -72,7 +72,7 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, observability, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, harness-cli, phone, rpc-methods, running-work, serve, serve-process, speech.

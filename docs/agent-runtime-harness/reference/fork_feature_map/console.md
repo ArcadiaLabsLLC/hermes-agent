@@ -8,7 +8,7 @@ The Mission Control runtime strip, draft suggestions and one-shot text summaries
 
 - **hud** (The runtime strip): The situational HUD Mission Control shows and the capability and ambient blocks a turn carries.
 - **drafts** (Drafts and summaries): The optional next-message draft in the Agent Console and one-shot text summaries, both through the user's own model.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 15 / 2,607; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 15 / 2,606; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.client.capabilities`: hermes-connection.route, hermes-connection.serve-session
@@ -51,4 +51,4 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/console/hud/capability.py` | resolves and renders this lane's capability account: tools the chat-lane cost policy dropped and commands the terminal envelope will refuse. | hud | 345 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/console/hud/capability_account.py` | builds one persona's capability account from its permission posture, chat-lane drops and envelope view. | hud | 101 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/console/hud/fields.py` | declares which delivery lane (hashed body or volatile tail) each HUD key rides, and hashes the stable fields into the HUD revision. | hud | 155 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
-| `agent_runtime/console/hud/hud.py` | resolves the situational HUD (scope, mission, lane, steering, roster) from loaded facts and renders it as the hashed prompt block. | hud | 479 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
+| `agent_runtime/console/hud/hud.py` | resolves the situational HUD (scope, mission, lane, steering, roster) from loaded facts and renders it as the hashed prompt block. | hud | 478 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
