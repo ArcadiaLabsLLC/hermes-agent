@@ -1,7 +1,7 @@
 """Who is on a paired install: asked over the peer call on this install's behalf, cached, then answered.
 
-``runtime.gateway.peers.roster`` is the caller. ``peer.roster.list`` is a PEER method, so only this install (a peer of
-the far one) can ask it; Eternia holds a device credential and asks its own install instead. The answer lands in the
+``runtime.gateway.peers.roster`` (``gateway_peers``) is the caller. ``peer.roster.list`` is a PEER method, so only
+this install (a peer of the far one) can ask it; Eternia holds a device credential and asks its own install instead. The answer lands in the
 peer cache BEFORE it is returned, so the ``changed`` notification the cache write emits and the reply describe the
 same roster.
 """

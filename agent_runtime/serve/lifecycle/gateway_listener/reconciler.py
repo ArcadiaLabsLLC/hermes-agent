@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from functools import partial
 from threading import Lock, RLock, Timer
 
 from agent_runtime.devices import (
     GatewayListenRefused, GatewayListenReason, set_gateway_access, set_gateway_listen,
     read_gateway_boot_setting, verified_gateway_tls, with_capabilities,
 )
-from agent_runtime.peer_calls import authenticate_hello
 from agent_runtime.serve.socket.serve_socket.server import ServeSocketServer
 from agent_runtime.vocabulary import TRANSPORT_GATEWAY
 
@@ -30,8 +28,11 @@ class GatewayListener:
     one interval, from verified commit through withdrawal.
     """
 
-    def __init__(self, root, *, boot_id, install, publish, **transport):
+    def __init__(self, root, *, boot_id, install, publish, authenticator, **transport):
+        # ``authenticator(message, nonce, binding)``: the gateway hello's credential check, handed in by the serve's
+        # entry (the calls between your devices own it, and the serve never imports them).
         self._root = root
+        self._authenticator = authenticator
         self._identity = {"install_id": install.get("install_id"), "boot_id": boot_id}
         self._name = install.get("display_name")
         self._transport = transport
@@ -195,7 +196,7 @@ class GatewayListener:
         server = ServeSocketServer(
             self._root, boot_id=self._identity["boot_id"], **self._transport,
             host=desired["listen"], port=desired["port"] or 0, ssl_context=context,
-            token_provider=lambda: None, authenticator=partial(authenticate_hello, self._root),
+            token_provider=lambda: None, authenticator=self._authenticator,
             transport_name=TRANSPORT_GATEWAY, admission_open=False, on_accept_exit=self._exited,
         )
         return server, pin

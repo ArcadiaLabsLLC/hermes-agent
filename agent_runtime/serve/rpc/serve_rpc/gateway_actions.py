@@ -7,7 +7,7 @@ on the ``devices`` door, the same body the harness CLI prints, and shapes the an
 * ``runtime.gateway.id`` — ``harness gateway id`` (``read_install_identity`` + ``gateway_install_row``);
 * ``runtime.gateway.introduce`` — ``harness gateway introduce`` (``gateway_introduce``);
 * ``runtime.gateway.peers.join`` — ``harness gateway peers join`` (``gateway_peers_join``, dialling through
-  ``peer_calls.peer_join_hello``);
+  ``serve.peer_join_hello``);
 * ``runtime.gateway.peers.revoke`` — ``harness gateway peers revoke`` (``gateway_peers_revoke``);
 * ``runtime.gateway.devices.list`` — ``harness gateway devices list`` (``gateway_devices_list``).
 
@@ -152,7 +152,7 @@ def _runtime_gateway_peers_join(rid: Any, params: dict, context: RpcContext | No
 
     def verb():
         from agent_runtime.devices import gateway_peers_join
-        from agent_runtime.peer_calls import peer_join_hello
+        from agent_runtime.serve.socket.serve_socket.join_hello import peer_join_hello
 
         return gateway_peers_join(dial_hello=peer_join_hello, **flags)
 

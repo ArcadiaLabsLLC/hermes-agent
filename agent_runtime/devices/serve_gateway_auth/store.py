@@ -6,7 +6,7 @@ Part of the :mod:`agent_runtime.devices.serve_gateway_auth` layout; the package 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL, DEVICE_KIND_DEVICE, DEVICE_KINDS, TIER_CONSOLE
 from agent_runtime.messaging import clean_bound_instances
@@ -37,6 +37,15 @@ def decode_client_scope(value: Any) -> str | None:
     try:
         return client_scope(value)
     except ConversationOwnerError:
+        return None
+
+
+def phone_account(source: Callable[[], str | None] | None) -> str | None:
+    """The phone's signed-in chat account, read from *source*, which only the embedded host holds; never a wire value."""
+    try:
+        return decode_client_scope(source()) if source is not None else None
+    except Exception:
+        # The native account bridge can disappear on sign-out or shutdown.
         return None
 
 

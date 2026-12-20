@@ -46,6 +46,10 @@ The grant (row ``MC-PHONE-DRIVEN-A-PHONE-LETS-A-PAIRED-COMPUTER-USE-ITS-AGENTS``
   ``MC-ACCOUNT-ONLY-YOUR-COMPUTER-USES-YOUR-PHONES-AGENTS-WITHOUT-PRESSING-ACCEPT``). ``accept``
   hands the token to Eternia ONCE and writes down the non-secret accept.
 
+Every verb reaches the calls between your devices only through the reverse lanes the serve's entry hands it
+(``RpcContext.reverse_lanes``, ``agent_runtime.peer_calls.ReverseLanes``): with none it answers
+``reverse_lanes_unbound`` (row ``RT-PKG-THE-SERVE-REACHES-THE-CALLS-BETWEEN-YOUR-DEVICES-ONLY-THROUGH-WHAT-ITS-ENTRY-HANDS-IT``).
+
 **Security.** Every verb but ``offer``, ``held`` and ``withdraw`` is in ``LOCAL_CONSOLE_METHODS``: only
 this install's owner grants, dials, accepts or reads, and no device, peer or computer reaches
 them. ``offer``, ``held`` and ``withdraw`` are read-tier verbs that answer only a paired device caller, as
@@ -57,7 +61,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_CHANNEL, TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import CALLER_DEVICE, COMPUTER_GRANTS, DEVICE_KIND_CHANNEL, TIER_CONSOLE, TIER_READ
 from agent_runtime.serve.rpc.serve_rpc.param_readers import read_text
 from agent_runtime.serve.rpc.serve_rpc.params import ParamRefused
 from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_CONFLICT, RpcContext, defer_or_inline, err, ok
@@ -119,14 +123,6 @@ def _computer_params(params: Any) -> dict:
     return texts
 
 
-def _lane_store_root(context: RpcContext | None, lanes: Any) -> Any:
-    if lanes is not None:
-        return lanes.store_root
-    from agent_runtime.install_roots import roots
-
-    return roots.store_root()
-
-
 @method("runtime.gateway.reverse.dial", tier=TIER_CONSOLE)
 def _runtime_gateway_reverse_dial(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     try:
@@ -167,7 +163,7 @@ def _runtime_gateway_reverse_lanes(rid: Any, params: dict, context: RpcContext |
 
 def _issuing_account(context: RpcContext | None):
     """Pin the host account before deferral. Never grant to a different user on the worker."""
-    from agent_runtime.peer_calls import phone_account
+    from agent_runtime.devices import phone_account
 
     source = getattr(context, "phone_account_scope", None)
     expected = phone_account(source)
@@ -184,11 +180,10 @@ def _grant_params(params: Any) -> tuple[dict, str]:
     """``grant``'s and ``reoffer``'s params: the way to the computer, its ``level`` and ``machine_id``."""
 
     from agent_runtime.devices import clean_machine_id
-    from agent_runtime.peer_calls import GRANT_LEVELS
 
     texts = _computer_params(params)
-    if (params or {}).get("level") not in GRANT_LEVELS:
-        raise _refuse("level", f"level must be one of {', '.join(GRANT_LEVELS)}")
+    if (params or {}).get("level") not in COMPUTER_GRANTS:
+        raise _refuse("level", f"level must be one of {', '.join(COMPUTER_GRANTS)}")
     # The computer's machine id, from this phone's account record: the grant is bound to it.
     machine_id = clean_machine_id((params or {}).get("machine_id"))
     if machine_id is None:
@@ -201,7 +196,6 @@ def _runtime_gateway_reverse_grant(rid: Any, params: dict, context: RpcContext |
     """The phone's switch, on: grant one paired computer at ``level`` (``account``) and offer it its credential."""
 
     from agent_runtime.devices import read_install_identity
-    from agent_runtime.peer_calls import grant_and_offer
 
     try:
         texts, machine_id = _grant_params(params)
@@ -209,7 +203,9 @@ def _runtime_gateway_reverse_grant(rid: Any, params: dict, context: RpcContext |
     except ParamRefused as refused:
         return refused.frame(rid)
     lanes = _lanes(context)
-    root = _lane_store_root(context, lanes)
+    if lanes is None:
+        return _unbound(rid)
+    root = lanes.store_root
     account = _issuing_account(context)
     if account is None:
         return err(rid, ERR_CONFLICT, "The phone account is unavailable.", {"reason": "device_account_unbound"})
@@ -218,12 +214,8 @@ def _runtime_gateway_reverse_grant(rid: Any, params: dict, context: RpcContext |
         return err(rid, ERR_CONFLICT, "This phone has no install identity yet.", {"reason": "no_install_id"})
 
     def run() -> dict:
-        answer = grant_and_offer(root, level=level, phone_install_id=phone_install_id,
-                                 computer_machine_id=machine_id,
-                                 phone_account_scope=account, **texts)
-        if answer.get("ok") and lanes is not None:
-            way = dict(texts)
-            lanes.remember_way(way.pop("computer_install_id"), machine_id=machine_id, **way)
+        answer = lanes.grant(level=level, phone_install_id=phone_install_id, computer_machine_id=machine_id,
+                             phone_account_scope=account, **texts)
         if not answer.get("ok"):
             reason = str(answer.get("reason") or "refused")
             return err(rid, ERR_CONFLICT, "The computer did not take this phone's offer.", {"reason": reason})
@@ -238,14 +230,15 @@ def _runtime_gateway_reverse_reoffer(rid: Any, params: dict, context: RpcContext
     """Offer one paired computer this phone's grant again, only when it no longer holds it (``offer.reoffer``)."""
 
     from agent_runtime.devices import read_install_identity
-    from agent_runtime.peer_calls import reoffer
 
     try:
         texts, machine_id = _grant_params(params)
     except ParamRefused as refused:
         return refused.frame(rid)
     lanes = _lanes(context)
-    root = _lane_store_root(context, lanes)
+    if lanes is None:
+        return _unbound(rid)
+    root = lanes.store_root
     account = _issuing_account(context)
     if account is None:
         return err(rid, ERR_CONFLICT, "The phone account is unavailable.", {"reason": "device_account_unbound"})
@@ -254,14 +247,11 @@ def _runtime_gateway_reverse_reoffer(rid: Any, params: dict, context: RpcContext
         return err(rid, ERR_CONFLICT, "This phone has no install identity yet.", {"reason": "no_install_id"})
 
     def run() -> dict:
-        answer = reoffer(root, phone_install_id=phone_install_id, computer_machine_id=machine_id,
-                         phone_account_scope=account, **texts)
+        answer = lanes.reoffer(phone_install_id=phone_install_id, computer_machine_id=machine_id,
+                               phone_account_scope=account, **texts)
         if not answer.get("ok"):
             reason = str(answer.get("reason") or "refused")
             return err(rid, ERR_CONFLICT, "The computer did not take this phone's offer.", {"reason": reason})
-        if lanes is not None:
-            way = dict(texts)
-            lanes.remember_way(way.pop("computer_install_id"), machine_id=machine_id, **way)
         return ok(rid, {"computer_id": answer["computer_id"], "level": answer["level"], "state": answer["state"]})
 
     # It dials the computer: the worker lane, never the reader's thread.
@@ -273,20 +263,15 @@ def _runtime_gateway_reverse_revoke(rid: Any, params: dict, context: RpcContext 
     """The phone's switch, off (or the phone unpaired that computer): its grant goes, its lane closes,
     and the computer is told to forget its accept (``withdraw``) when this serve knows the way to it."""
 
-    from agent_runtime.peer_calls import revoke_install_grants
-    from agent_runtime.peer_calls import withdraw_accept
-
     try:
         install = read_text(params if isinstance(params, dict) else {}, "computer_install_id", refuse=_refuse,
                             required=True, limit=_TEXT_LIMIT, empty_ok=False)
     except ParamRefused as refused:
         return refused.frame(rid)
     lanes = _lanes(context)
-    revoked = revoke_install_grants(_lane_store_root(context, lanes), install)
-    way = None
-    if lanes is not None:
-        lanes.hangup(install)
-        way = lanes.take_way(install)
+    if lanes is None:
+        return _unbound(rid)
+    revoked, way = lanes.revoke(install)
     if way is None:
         # No grant or dial named this computer in this serve's life: nothing to tell it with (the
         # offline edge the row's review triaged out; its owner's Decline or an unpair drops the line).
@@ -294,7 +279,7 @@ def _runtime_gateway_reverse_revoke(rid: Any, params: dict, context: RpcContext 
 
     def run() -> dict:
         # MUTATION: skip this call and test_reverse_grant's switch-off test reads the accept still there.
-        answer = withdraw_accept(**way.params(), computer_ids=revoked)
+        answer = lanes.withdraw(way, revoked)
         result: dict[str, Any] = {"revoked": len(revoked), "withdrawn": bool(answer.get("ok"))}
         if not answer.get("ok"):
             result["withdraw_reason"] = str(answer.get("reason") or "computer_refused")
@@ -343,9 +328,8 @@ def _runtime_gateway_reverse_held(rid: Any, params: dict, context: RpcContext | 
 
     Hermes row ``RT-FU-YOUR-PHONE-OFFERS-AGAIN-TO-A-COMPUTER-THAT-NO-LONGER-HOLDS-ITS-GRANT``. Keyed only by the
     device the transport authenticated, never a param; the accept is read through ``list_accepts``, so an
-    unpaired or retired row is never named; the offer only while it is live (``OFFER_TTL_SECONDS``)."""
-
-    from agent_runtime.peer_calls import list_accepts
+    unpaired or retired row is never named (``ReverseLanes.accept_of``); the offer only while it is live
+    (``OFFER_TTL_SECONDS``)."""
 
     device_id = _offering_device(context)
     # MUTATION: accept any caller here and test_reverse_grant's held-callers test answers the stdio owner.
@@ -357,7 +341,7 @@ def _runtime_gateway_reverse_held(rid: Any, params: dict, context: RpcContext | 
         return _unbound(rid)
     offer = lanes.offers.peek(device_id)
     # MUTATION: read the first accept, not this device's, and the held-callers test answers B of A's accept.
-    accept = next((a for a in list_accepts(lanes.store_root) if a.device_id == device_id), None)
+    accept = lanes.accept_of(device_id)
     return ok(rid, {"accepted": accept.computer_id if accept is not None else None,
                     "offered": offer.computer_id if offer is not None else None})
 
@@ -385,8 +369,6 @@ def _runtime_gateway_reverse_withdraw(rid: Any, params: dict, context: RpcContex
     ``RT-FU-YOUR-PHONE-OFFERS-AGAIN-TO-A-COMPUTER-THAT-NO-LONGER-HOLDS-ITS-GRANT``): a withdraw that lands
     after a newer offer, or after the new accept, leaves them. Naming none drops nothing (no fallback)."""
 
-    from agent_runtime.peer_calls import forget_accept
-
     device_id = _offering_device(context)
     # MUTATION: accept any caller here and the owner-withdraw test forgets an accept nobody withdrew.
     if device_id is None:
@@ -402,7 +384,7 @@ def _runtime_gateway_reverse_withdraw(rid: Any, params: dict, context: RpcContex
     # MUTATION: drop by device alone (``offers.drop`` / no ``naming``) and test_reverse_grant's older-id
     # withdraw test finds the newer offer and the current accept gone.
     dropped = lanes.offers.drop_naming(device_id, named)
-    forgot = forget_accept(lanes.store_root, device_id, naming=named)
+    forgot = lanes.forget_accept(device_id, naming=named)
     if dropped or forgot:
         lanes.emit_event({"event": "reverse_accept_withdrawn", "device_id": device_id})
     return ok(rid, {"withdrawn": forgot, "declined": dropped})
@@ -418,7 +400,6 @@ def _runtime_gateway_reverse_accept(rid: Any, params: dict, context: RpcContext 
     """This computer's Eternia takes a phone's offer, with no press for a phone on its own account (owner
     2026-11-23: "No, drop Accept"): the token, once, for Eternia's credential store."""
 
-    from agent_runtime.peer_calls import record_accept
     from agent_runtime.devices import lookup_device
 
     try:
@@ -434,15 +415,13 @@ def _runtime_gateway_reverse_accept(rid: Any, params: dict, context: RpcContext 
         return err(rid, ERR_CONFLICT, "That phone has no offer waiting here.", {"reason": "no_offer"})
     if not record.machine_id:
         return err(rid, ERR_CONFLICT, "That phone has no offer waiting here.", {"reason": "no_offer"})
-    accept = record_accept(lanes.store_root, offer, machine_id=record.machine_id)
+    accept = lanes.record_accept(offer, machine_id=record.machine_id)
     return ok(rid, {**accept.describe(), "token": offer.token})
 
 
 @method("runtime.gateway.reverse.decline", tier=TIER_CONSOLE)
 def _runtime_gateway_reverse_decline(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """This computer's owner declines a phone's offer, or forgets one it accepted."""
-
-    from agent_runtime.peer_calls import forget_accept
 
     try:
         device_id = _device_param(params)
@@ -452,7 +431,7 @@ def _runtime_gateway_reverse_decline(rid: Any, params: dict, context: RpcContext
     if lanes is None:
         return _unbound(rid)
     dropped = lanes.offers.drop(device_id)
-    forgot = forget_accept(lanes.store_root, device_id)
+    forgot = lanes.forget_accept(device_id)
     return ok(rid, {"declined": dropped, "forgot": forgot})
 
 
@@ -476,7 +455,6 @@ def _runtime_gateway_call_dial(rid: Any, params: dict, context: RpcContext | Non
     """
 
     from agent_runtime.devices import clean_machine_id
-    from agent_runtime.peer_calls import CallWay
 
     params = params if isinstance(params, dict) else {}
     try:
@@ -498,8 +476,8 @@ def _runtime_gateway_call_dial(rid: Any, params: dict, context: RpcContext | Non
     lanes = _lanes(context)
     if lanes is None:
         return _unbound(rid)
-    answer = lanes.calls.dial(CallWay(port=port, machine_id=machine_id, device_id=credential_id,
-                                      credential=_CALL_CREDENTIALS[named[0]], **texts))
+    answer = lanes.dial_call(port=port, machine_id=machine_id, device_id=credential_id,
+                             credential=_CALL_CREDENTIALS[named[0]], **texts)
     if not answer.get("ok"):
         return err(rid, ERR_CONFLICT, "This engine is shutting down.", {"reason": str(answer.get("reason"))})
     return ok(rid, {"far_install": answer["far_install"]})

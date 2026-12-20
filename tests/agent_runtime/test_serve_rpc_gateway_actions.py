@@ -165,7 +165,7 @@ def test_devices_list_answers_the_verbs_own_envelope(root, capsys):
 
 def test_join_hands_the_verb_its_flags(monkeypatch):
     from agent_runtime.devices.gateway_verbs import join
-    from agent_runtime.peer_calls import peer_join_hello
+    from agent_runtime.serve import peer_join_hello
     from agent_runtime.vocabulary import object_envelope
 
     seen = []

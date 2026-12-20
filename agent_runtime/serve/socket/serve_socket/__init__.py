@@ -30,6 +30,7 @@ Modules, lowest layer first (no module imports one above it — W0-G6):
 - ``admit``: admits authenticated connections, dispatches their frames, counts them and drops or drains them.
 - ``server``: binds the serve's socket and hands each accepted connection to the admitter.
 - ``client``: connects to a serve as a client: TLS wrap, any of the four hello kinds, framed send and read.
+- ``join_hello``: one ``peers join`` candidate's join hello, the dial ``devices.gateway_peers_join`` is handed.
 - ``cli_route``: relays one ``harness …`` command line to the live serve, with the one rule for when it may run
   locally instead.
 

@@ -14,7 +14,7 @@ from agent_runtime.devices.serve_gateway_auth.proof import grant_dial_proof, rev
 from agent_runtime.peer_calls.pair_call.calls import LaneBinding, call_lane_authenticator
 from agent_runtime.peer_calls.pair_call.listener import grant_listener_authenticator
 from agent_runtime.peer_calls.reverse_lane import grants, offer
-from agent_runtime.peer_calls.reverse_lane.lanes import lane_authenticator
+from agent_runtime.peer_calls.reverse_lane.lanes import ReverseLanes, lane_authenticator
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc.protocol import defer_or_inline
 
@@ -29,17 +29,15 @@ def call(context, method, **params):
 
 class Phone:
     def __init__(self, root):
-        self.root = self.store_root = root
+        self.root = root
         self.account = A
         self.spawned = []
         self.machine = hello_fields()["machine_id"]
-        self.owner = RpcContext(reverse_lanes=lambda: self, phone_account_scope=self.signed_in)
+        self.lanes = ReverseLanes(root, phone_account_scope=self.signed_in)
+        self.owner = RpcContext(reverse_lanes=lambda: self.lanes, phone_account_scope=self.signed_in)
         self.way = dict(host="localhost", port=8443, computer_install_id="desktop", device_id="dev-phone",
                         token="test-token", cert_fingerprint="f" * 64, level="account", machine_id=self.machine)
         ensure_install_identity(root)
-
-    def remember_way(self, *args, **kwargs):
-        pass
 
     def signed_in(self):
         return self.account
@@ -73,7 +71,9 @@ class Phone:
 
 @pytest.fixture
 def phone(tmp_path):
-    return Phone(tmp_path)
+    phone = Phone(tmp_path)
+    yield phone
+    phone.lanes.close()
 
 
 def test_only_the_host_can_issue_and_reoffer(phone, monkeypatch):

@@ -320,7 +320,10 @@ class SocketBoot:
         return owner.server if owner else None
 
     def _boot_gateway_lane(self) -> None:
+        from functools import partial
+
         from agent_runtime.devices import with_capabilities
+        from agent_runtime.peer_calls import authenticate_hello
         from agent_runtime.serve import GatewayListener
         from hermes_cli.harness_parts.serve import gateway_listener
         from hermes_cli.harness_parts.serve.reverse_lanes import reverse_handoff
@@ -338,5 +341,6 @@ class SocketBoot:
             dispatch_line=self._handle_socket_line, hello_payload=self._hello_ok_frame,
             on_disconnect=self._on_connection_closed, log=self._service_log,
             frame_contract=SERVE_SCHEMA_VERSION, handoff=reverse_handoff(self),
+            authenticator=partial(authenticate_hello, self.store_root_path),
         )
         self.gateway_listener.boot(gateway_listener.gateway_listen_config)
