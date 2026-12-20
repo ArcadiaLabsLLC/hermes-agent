@@ -1,5 +1,7 @@
 # Independent review of `docs/agent-runtime-harness/planned/end-state-target-map-2026-12-20.md` (hermes-agent, read-only)
 
+> Superseded where they differ by the queue rows of `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` and the feature map (`docs/agent-runtime-harness/reference/fork-features.yaml`): work-runs, chat-actions and local-models are no longer features, tests are trimmed inside the landing that touches them, the 15k ceiling is dropped, and the whole deletes of `plan-sweep-2026-12-20.md` remove features before they move (note added 2026-12-20 by lane w1220zp-hmqueuefix).
+
 Lane w1220u-hmmapreview, 2026-12-20. Checked against `origin/main` `5d7153ef10` (five commits after the map's
 `f90a9e5885`; the only production change is `hermes_cli/harness_parts/serve_verbs.py`, +55 lines, which does not
 touch the map's numbers). Nothing committed. The map's own pickles and simulator were reused; new scripts are

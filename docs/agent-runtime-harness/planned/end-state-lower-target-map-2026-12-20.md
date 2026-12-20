@@ -1,5 +1,7 @@
 # Target map, lower features: their end state by job, and how they join end-state-target-map-2026-12-20's extraction (hermes-agent, read-only)
 
+> Superseded where they differ by the queue rows of `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` and the feature map (`docs/agent-runtime-harness/reference/fork-features.yaml`): work-runs, chat-actions and local-models are no longer features, tests are trimmed inside the landing that touches them, the 15k ceiling is dropped, and the whole deletes of `plan-sweep-2026-12-20.md` remove features before they move (note added 2026-12-20 by lane w1220zp-hmqueuefix).
+
 Lane w1220v-hmtargetmap2, 2026-12-20. Measured on `origin/main` `5d7153ef10`. Nothing committed. Built on
 `docs/agent-runtime-harness/planned/end-state-target-map-2026-12-20.md` (its final features, order, cuts and appendix are the base) and checked beside
 `docs/agent-runtime-harness/planned/end-state-target-map-review-2026-12-20.md`. Rule references: `docs/agent-runtime-harness/reference/fork-extraction-runbook.md`

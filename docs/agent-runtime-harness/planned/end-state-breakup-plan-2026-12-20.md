@@ -1,5 +1,7 @@
 # Breakup plan: the big fork features (hermes-agent, read-only scope)
 
+> Superseded where they differ by the queue rows of `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` and the feature map (`docs/agent-runtime-harness/reference/fork-features.yaml`): work-runs, chat-actions and local-models are no longer features, tests are trimmed inside the landing that touches them, the 15k ceiling is dropped, and the whole deletes of `plan-sweep-2026-12-20.md` remove features before they move (note added 2026-12-20 by lane w1220zp-hmqueuefix).
+
 Measured 2026-12-20 on `origin/main` `b10779d7cc` (after hmcuts serve_rpc `0bbc6c8bad`, hmrealms2 slots `85b3768c5d`,
 hmdevices slices 1-2 `5837759e6c`, hmreds `c2fd132ebb`), in a detached worktree. Reads first:
 `docs/agent-runtime-harness/planned/fork-extraction-review-2026-12-20.md` and `docs/agent-runtime-harness/reference/fork-extraction-runbook.md`.
