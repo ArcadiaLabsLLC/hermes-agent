@@ -55,6 +55,12 @@
 # into one listed after it runs against the order: W0-G6's `against_order` arm counts it (shrink-only)
 # and the map cuts it. Seeded 2026-12-20 from the L2 knot's cheapest order (the fewest import sites
 # against it); moving a feature here to make an import legal is a ruling, not a fix.
+# A split's parts keep their parent's slot (owner 2026-12-20; row
+# RT-PKG-A-FEATURE-SPLIT-KEEPS-ITS-PARTS-IN-THEIR-PARENTS-ORDER-SLOT; runbook "No tangle between features or
+# inside one"): (a) the parts sit together where the parent sat, in the internal order with the fewest
+# against-order sites, and their re-keyed rows add up to no more than the parent's against_order plus
+# inner_cycles, with no fresh ruling; (b) a part leaving the slot is approved by name in the split's plan,
+# which lists the edges it legalises and refuses.
 
 scope:
   - agent_runtime/

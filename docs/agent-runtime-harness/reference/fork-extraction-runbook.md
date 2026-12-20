@@ -96,6 +96,13 @@ read by heading; this file does not restate them:
   the same commit, never raises one, and never reorders the list to make an import legal (that is a ruling). The
   map's cuts are the edges against the order. A feature that keeps growing inner cycles is split into modules with
   clean doors.
+  <a id="a-splits-parts-keep-their-parents-slot"></a>**A split's parts keep their parent's slot** (owner 2026-12-20
+  accepted the recommendation; row `RT-PKG-A-FEATURE-SPLIT-KEEPS-ITS-PARTS-IN-THEIR-PARENTS-ORDER-SLOT`). (a) When a
+  feature splits into features, its parts sit together in the `order:` list where the parent sat, among themselves in
+  the order with the fewest against-order import sites, and their re-keyed W0-G6 rows add up to no more than the
+  parent's `against_order` plus `inner_cycles`; a split that does this needs no fresh ruling. (b) A part that leaves the
+  parent's slot is approved by name in that split's plan, which lists the edges the move makes legal and the ones it
+  refuses; without that approval the part stays in the slot.
 - **Gates.** Each slice runs `scripts/prepush.sh` green before it is handed to `main`, and the map's
   `python scripts/fork_feature_map.py --check` stays green (redraw with `--write` after any sort or move).
 - **Tests under the cap.** Hermes tests run through `scripts/run_tests.sh` under
