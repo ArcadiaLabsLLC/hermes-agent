@@ -8,7 +8,7 @@ The realm nouns every feature reads: the synced-family table, what may travel, w
 
 - **realm-git** (Git for a realm's clone): Runs the named git steps on a realm's clone, with the git program or the phone's pure-Python git.
 - **realm-membership** (A realm's membership credential): Holds the realm membership credential that each backend ask for a realm carries.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 32 / 5,989; not sorted yet 1 / 36.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 32 / 5,969; not sorted yet 1 / 36.
 
 ## Dependencies
 
@@ -16,8 +16,8 @@ Extraction: done; wave 5 of the [extraction order](../fork-feature-map.md#extrac
 
 - Waits on: install-roots, store, vocabulary.
 - Waited on by: agents, board, harness-cli, lens, office, project-files, realm-families, realm-sync, realms, rpc-methods, skills, work, workspace-admin, workspaces.
-- Uses (links): vocabulary (22), install-roots (11), store (9).
-- Used by (links): realm-sync (169), realms (119), realm-families (104), workspaces (19), lens (17), office (15), rpc-methods (13), agents (7), harness-cli (6), work (6), board (4), skills (4), workspace-admin (4), project-files (1).
+- Uses (links): vocabulary (21), install-roots (11), store (9).
+- Used by (links): realm-sync (169), realms (119), realm-families (103), workspaces (19), lens (17), office (15), rpc-methods (13), agents (7), harness-cli (6), work (6), board (4), skills (4), workspace-admin (4), project-files (1).
 
 ### Upward edges it owns
 
@@ -29,7 +29,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/realm_kit/__init__.py` |  |  | 279 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, board, harness-cli, lens, office, project-files, realm-families, realm-sync, realms, rpc-methods, skills, work, workspace-admin, workspaces |  |
+| `agent_runtime/realm_kit/__init__.py` |  |  | 278 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, board, harness-cli, lens, office, project-files, realm-families, realm-sync, realms, rpc-methods, skills, work, workspace-admin, workspaces |  |
 | `agent_runtime/realm_kit/agent_selection.py` | which agent definitions a realm publishes: its required and selected agents, published where the local catalog has them and missing where it does not. |  | 36 | not sorted yet |  |  |  |  |
 | `agent_runtime/realm_kit/document_family.py` | the whole-document synced family (levels, maps): one class merging one stored document per entity three ways. |  | 594 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_kit/families.py` | the one synced-family vocabulary and the table mapping each path to its family, kind, destination and applier. |  | 392 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
@@ -52,7 +52,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/realm_kit/merge_theirs.py` | a pure-Python three-way text merge where the remote side wins overlapping hunks, for the phone's git. | realm-git | 173 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_kit/models.py` | realm sync's error type, the artifact record, the membership boundary, secret and state path sets and the LF pin. |  | 197 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_kit/path_diff.py` | one changed path's diff (``HEAD`` blob against the working file), shared by both git backends. | realm-git | 95 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
-| `agent_runtime/realm_kit/persona_instance_contract.py` | which persona-instance fields travel, are re-derived or stay local, the projection constants, the refusal codes and the typed pull accounting. |  | 345 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
+| `agent_runtime/realm_kit/persona_instance_contract.py` | which persona-instance fields travel, are re-derived or stay local, the projection constants, the refusal codes and the typed pull accounting. |  | 326 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_kit/realm_clone.py` | where a realm's synced clone is on this machine and its skills folder, as other features read it. | realm-git | 73 | good | move whole | w1220za-hmcutc3, the lower features stop reaching up: the realm reads lower features make (where a realm's clone is, the sync sidecar and board baseline, the re-key journal) split down into realm-kit; an instance's slot assignment, a write on the agents' own store, splits into agents; a workspace's slot show (which reads its shared chats) splits into workspace-admin; and the two new features' doors; each one job, read in full |  |  |
 | `agent_runtime/realm_kit/realm_held.py` | who archived each key of a resurrection-guard ledger, this machine or the realm. |  | 87 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | board, office |  |
 | `agent_runtime/realm_kit/realm_locations.py` | where realm sync keeps its files under that root: each family's baselines and conflict sidecars, the sync and publishing clones, the level and map stores, the re-key journal, the adoption binding and the parked agents. |  | 274 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |

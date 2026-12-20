@@ -46,7 +46,7 @@ Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIV
 - Waits on: install-roots, realm-kit, store, vocabulary.
 - Waited on by: agents, doctor, harness-cli, realm-families, realm-sync, realms, rpc-methods, work, workspace-admin.
 - Uses (links): vocabulary (59), realm-kit (15), store (15), install-roots (2).
-- Used by (links): rpc-methods (24), agents (19), realm-sync (13), harness-cli (6), realm-families (6), realms (6), workspace-admin (3), doctor (1), work (1).
+- Used by (links): rpc-methods (24), agents (15), realm-sync (13), harness-cli (6), realm-families (6), realms (6), workspace-admin (3), doctor (1), work (1).
 
 ### Upward edges it owns
 

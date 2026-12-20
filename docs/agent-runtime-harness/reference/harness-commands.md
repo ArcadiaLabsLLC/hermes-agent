@@ -136,14 +136,11 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness persona set-model](#hermes-harness-persona-set-model)
 - [hermes harness persona set-skills](#hermes-harness-persona-set-skills)
 - [hermes harness persona set-context](#hermes-harness-persona-set-context)
-- [hermes harness persona sort-shipped](#hermes-harness-persona-sort-shipped)
-- [hermes harness persona seat-unseated](#hermes-harness-persona-seat-unseated)
 - [hermes harness persona instance](#hermes-harness-persona-instance)
 - [hermes harness persona instance create](#hermes-harness-persona-instance-create)
 - [hermes harness persona instance open-chat](#hermes-harness-persona-instance-open-chat)
 - [hermes harness persona instance retire](#hermes-harness-persona-instance-retire) — aliases: `delete`
 - [hermes harness persona instance steer](#hermes-harness-persona-instance-steer)
-- [hermes harness persona instance repair-steering](#hermes-harness-persona-instance-repair-steering)
 - [hermes harness persona instance return-summary](#hermes-harness-persona-instance-return-summary)
 - [hermes harness persona instance update-profile](#hermes-harness-persona-instance-update-profile)
 - [hermes harness persona instance set-model](#hermes-harness-persona-instance-set-model)
@@ -174,7 +171,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness worktree](#hermes-harness-worktree)
 - [hermes harness worktree reap](#hermes-harness-worktree-reap)
 - [hermes harness persona-instance](#hermes-harness-persona-instance)
-- [hermes harness persona-instance reconcile](#hermes-harness-persona-instance-reconcile)
 - [hermes harness persona-instance chat-bindings](#hermes-harness-persona-instance-chat-bindings)
 - [hermes harness persona-instance detail](#hermes-harness-persona-instance-detail)
 - [hermes harness query](#hermes-harness-query)
@@ -2451,10 +2447,10 @@ options:
 
 ```text
 usage: hermes harness persona [-h]
-                              {list,show,tool-diff,permission,chat,set-model,set-skills,set-context,sort-shipped,seat-unseated,instance,slots} ...
+                              {list,show,tool-diff,permission,chat,set-model,set-skills,set-context,instance,slots} ...
 
 positional arguments:
-  {list,show,tool-diff,permission,chat,set-model,set-skills,set-context,sort-shipped,seat-unseated,instance,slots}
+  {list,show,tool-diff,permission,chat,set-model,set-skills,set-context,instance,slots}
     list                List durable persona instances
     show                Show one durable persona instance
     tool-diff           Show resolved model tools and blocked tools for one persona
@@ -2468,11 +2464,6 @@ positional arguments:
                         instances inherit it)
     set-context         Turn a persona's core context files and profile memory on or off (profile-
                         default lane; the reply states each switch's cost)
-    sort-shipped        Once per install: turn records held under a shipped agent's id into
-                        references, keeping a changed one as a named copy; a seat whose office desk
-                        or chats still name another agent than its record follows its record
-    seat-unseated       Seat every agent instance added to a workspace that its office level does
-                        not show (an instance an argv --add-instance added before seating landed)
     instance            Create, open, steer, retire, and maintain persona instances (chat is the
                         only messaging lane)
     slots               A persona instance's assigned repo slots and its primary slot
@@ -2707,38 +2698,14 @@ options:
   --json
 ```
 
-## hermes harness persona sort-shipped
-
-```text
-usage: hermes harness persona sort-shipped [-h] [--dry-run] [--name ID=NAME] [--json]
-
-options:
-  -h, --help      show this help message and exit
-  --dry-run       Print the plan and write nothing
-  --name ID=NAME  The copy's name for a changed record (default '<shipped name> Beta'; a taken name
-                  refuses that record)
-  --json
-```
-
-## hermes harness persona seat-unseated
-
-```text
-usage: hermes harness persona seat-unseated [-h] [--dry-run] [--json]
-
-options:
-  -h, --help  show this help message and exit
-  --dry-run   List the instances it would seat and write nothing
-  --json
-```
-
 ## hermes harness persona instance
 
 ```text
 usage: hermes harness persona instance [-h]
-                                       {create,open-chat,retire,delete,steer,repair-steering,return-summary,update-profile,set-model} ...
+                                       {create,open-chat,retire,delete,steer,return-summary,update-profile,set-model} ...
 
 positional arguments:
-  {create,open-chat,retire,delete,steer,repair-steering,return-summary,update-profile,set-model}
+  {create,open-chat,retire,delete,steer,return-summary,update-profile,set-model}
     create              Create an Agent Profile (operator chat channel; requires --display-name),
                         place one more instance of an agent (--add-instance, runtime.agent.place) or
                         make a new agent (--independent-agent, runtime.agent.create)
@@ -2747,8 +2714,6 @@ positional arguments:
                         (chat history preserved)
     steer               Re-route a persona instance's living-graph wiring (Stage 77 steering edge;
                         supports multi-parent fan-in)
-    repair-steering     Strip non-instance principals (e.g. the operator) out of a persona
-                        instance's steering fields; --dry-run previews without writing or emitting
     return-summary      Post a bounded child summary back into a parent chat session
     update-profile      Update runtime persona-instance profile overrides without editing the
                         backing Hermes profile
@@ -2892,24 +2857,6 @@ options:
                         Coordinator persona id when --requested-by is coordinator; coordinator:<id>
                         carries it inline
   --json
-```
-
-## hermes harness persona instance repair-steering
-
-```text
-usage: hermes harness persona instance repair-steering [-h] [--all] [--json] [--no-color]
-                                                       [--dry-run]
-                                                       [persona_instance_id]
-
-positional arguments:
-  persona_instance_id  Target one row; omit and pass --all to scan every row
-
-options:
-  -h, --help           show this help message and exit
-  --all                Scan and repair every persona-instance row
-  --json               Alias for -o json
-  --no-color
-  --dry-run
 ```
 
 ## hermes harness persona instance return-summary
@@ -3517,33 +3464,19 @@ options:
 ## hermes harness persona-instance
 
 ```text
-usage: hermes harness persona-instance [-h] {reconcile,chat-bindings,detail} ...
+usage: hermes harness persona-instance [-h] {chat-bindings,detail} ...
 
 positional arguments:
-  {reconcile,chat-bindings,detail}
-    reconcile           Prunes orphan rows; repairs missing steering parents and chat-session
-                        bindings whose session SessionDB no longer has
+  {chat-bindings,detail}
     chat-bindings       READ-ONLY: name every persona instance whose bound chat session SessionDB no
                         longer holds — the producer of the snapshot's `session_not_in_db` parity
-                        drop. Never writes; `persona-instance reconcile` is the repair
+                        drop. Never writes
     detail              Serve the tool-detail payloads (tool_resolution / turn_tool_context /
                         permission_state / blocked_tools) evicted from the steady-state frame behind
                         the visibility_ref pointer
 
 options:
   -h, --help            show this help message and exit
-```
-
-## hermes harness persona-instance reconcile
-
-```text
-usage: hermes harness persona-instance reconcile [-h] [--dry-run] [--json]
-
-options:
-  -h, --help  show this help message and exit
-  --dry-run   Report actions without mutating the store. To ONLY ask which chat bindings are stale,
-              prefer `persona-instance chat-bindings`, which has no write mode at all
-  --json
 ```
 
 ## hermes harness persona-instance chat-bindings

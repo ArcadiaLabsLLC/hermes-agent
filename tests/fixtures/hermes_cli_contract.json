@@ -7316,13 +7316,11 @@
         "instance",
         "list",
         "permission",
-        "seat-unseated",
         "set-context",
         "set-model",
         "set-skills",
         "show",
         "slots",
-        "sort-shipped",
         "tool-diff"
       ]
     },
@@ -7579,7 +7577,6 @@
         "create",
         "delete",
         "open-chat",
-        "repair-steering",
         "retire",
         "return-summary",
         "set-model",
@@ -7921,76 +7918,6 @@
         "open-chat"
       ],
       "positionals": [],
-      "subcommands": []
-    },
-    "harness persona instance repair-steering": {
-      "exclusive_groups": [],
-      "options": {
-        "--all": {
-          "action": "store_true",
-          "canonical": "--all",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--dry-run": {
-          "action": "store_true",
-          "canonical": "--dry-run",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--no-color": {
-          "action": "store_true",
-          "canonical": "--no-color",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "persona",
-        "instance",
-        "repair-steering"
-      ],
-      "positionals": [
-        {
-          "action": "store",
-          "choices": null,
-          "name": "persona_instance_id",
-          "nargs": "?",
-          "required": false,
-          "type": null
-        }
-      ],
       "subcommands": []
     },
     "harness persona instance retire": {
@@ -8636,50 +8563,6 @@
       ],
       "subcommands": []
     },
-    "harness persona seat-unseated": {
-      "exclusive_groups": [],
-      "options": {
-        "--dry-run": {
-          "action": "store_true",
-          "canonical": "--dry-run",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "persona",
-        "seat-unseated"
-      ],
-      "positionals": [],
-      "subcommands": []
-    },
     "harness persona set-context": {
       "exclusive_groups": [],
       "options": {
@@ -9217,58 +9100,6 @@
       ],
       "subcommands": []
     },
-    "harness persona sort-shipped": {
-      "exclusive_groups": [],
-      "options": {
-        "--dry-run": {
-          "action": "store_true",
-          "canonical": "--dry-run",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--name": {
-          "action": "append",
-          "canonical": "--name",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "persona",
-        "sort-shipped"
-      ],
-      "positionals": [],
-      "subcommands": []
-    },
     "harness persona tool-diff": {
       "exclusive_groups": [],
       "options": {
@@ -9389,8 +9220,7 @@
       "positionals": [],
       "subcommands": [
         "chat-bindings",
-        "detail",
-        "reconcile"
+        "detail"
       ]
     },
     "harness persona-instance chat-bindings": {
@@ -9472,50 +9302,6 @@
           "type": null
         }
       ],
-      "subcommands": []
-    },
-    "harness persona-instance reconcile": {
-      "exclusive_groups": [],
-      "options": {
-        "--dry-run": {
-          "action": "store_true",
-          "canonical": "--dry-run",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "persona-instance",
-        "reconcile"
-      ],
-      "positionals": [],
       "subcommands": []
     },
     "harness pets": {

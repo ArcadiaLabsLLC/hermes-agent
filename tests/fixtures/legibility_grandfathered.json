@@ -46,11 +46,6 @@
    "unit": "agent_runtime/agents/profiles/persona_profiles.py|declared_lane_toolsets"
   },
   {
-   "depth": 3,
-   "lines": 124,
-   "unit": "agent_runtime/agents/profiles/profile_context.py|persona_profile_context"
-  },
-  {
    "depth": 1,
    "lines": 121,
    "unit": "agent_runtime/chat_tools/terminal_envelope/decision.py|envelope_decision"
