@@ -122,7 +122,7 @@
   },
   {
    "depth": 1,
-   "lines": 104,
+   "lines": 101,
    "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/stream.py|_StreamPhases._write_ahead"
   },
   {
@@ -347,7 +347,7 @@
   },
   {
    "depth": 4,
-   "lines": 143,
+   "lines": 133,
    "unit": "agent_runtime/serve_process/drain_ops.py|DrainOps._request_drain"
   },
   {
