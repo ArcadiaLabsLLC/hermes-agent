@@ -191,7 +191,7 @@ def test_a_busy_root_holds_the_message_and_says_so_once(rig):
 
 def test_an_unbound_chat_gets_the_roster_and_persona_binds_it(rig, monkeypatch):
     """``/persona`` must reach the bridge: upstream's slash commands live in the runner, which is absent."""
-    monkeypatch.setattr("agent_runtime.messaging.platforms.verbs._instance_known", lambda instance_id: instance_id in {"inst-alice", "inst-bob"})
+    monkeypatch.setattr("agent_runtime.messaging.platforms.bindings._instance_known", lambda instance_id: instance_id in {"inst-alice", "inst-bob"})
     rig.push("hello?")
     [roster] = rig.sent
     assert "not bound" in roster["text"] and "Bob (inst-bob)" in roster["text"]

@@ -13,7 +13,8 @@ from agent_runtime.devices.hello_address import hello_fields
 from agent_runtime.devices.serve_gateway_auth.proof import grant_dial_proof, reverse_lane_proof
 from agent_runtime.peer_calls.pair_call.calls import LaneBinding, call_lane_authenticator
 from agent_runtime.peer_calls.pair_call.listener import grant_listener_authenticator
-from agent_runtime.peer_calls.reverse_lane import grants, offer
+from agent_runtime.peer_calls import grants
+from agent_runtime.peer_calls.reverse_lane import offer
 from agent_runtime.peer_calls.reverse_lane.lanes import ReverseLanes, lane_authenticator
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc.protocol import defer_or_inline

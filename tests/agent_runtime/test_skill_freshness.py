@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.mcp.admission.vocabulary import MCP_OPERATING_SKILL_STALE
+from agent_runtime.mcp.vocabulary import MCP_OPERATING_SKILL_STALE
 from agent_runtime.install_roots import get_shared_skills_dir
 from agent_runtime.mcp import render_stale_manual_clause
 from agent_runtime.skills import skill_version, stale_skill

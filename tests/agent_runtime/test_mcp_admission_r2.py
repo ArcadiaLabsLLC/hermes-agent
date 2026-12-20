@@ -39,7 +39,7 @@ import pytest
 
 from tests._downstream._seams import READ_ONLY_ALLOWLIST_PROFILE
 from agent_runtime.mcp import LANE_MISSION_CHAT, MCP_SDK_UNAVAILABLE, render_mcp_admission_line, resolve_mcp_admission, scope_toolsets_to_admission
-from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_DISABLED, MCP_ADMISSION_LANE_BUSY, MCP_ADMISSION_TEARDOWN_FAILED, MCP_ADMISSION_TIMEOUT, MCP_NOT_REGISTERED_ON_LANE, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS
+from agent_runtime.mcp.vocabulary import MCP_ADMISSION_DISABLED, MCP_ADMISSION_LANE_BUSY, MCP_ADMISSION_TEARDOWN_FAILED, MCP_ADMISSION_TIMEOUT, MCP_NOT_REGISTERED_ON_LANE, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome
 from agent_runtime.mcp.admission.release import teardown_mcp_admission
 from tests.agent_runtime.persona_samples import sample_personas

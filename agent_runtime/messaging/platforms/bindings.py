@@ -16,6 +16,7 @@ import json
 import logging
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, fields
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -121,3 +122,27 @@ class BindingStore:
         except (OSError, KeyError, TypeError, ValueError, MessagingRefused):
             logger.warning("messaging binding %s is unreadable; it routes nothing until re-set", path.name)
             return None
+
+
+def _instance_known(instance_id: str) -> bool:
+    try:
+        from agent_runtime.agents import PersonaInstanceStore
+
+        return PersonaInstanceStore().get(instance_id) is not None
+    except Exception:
+        return False
+
+
+def bind_chat(params: Mapping[str, Any], by: str, *, emit: Any) -> dict[str, Any]:
+    """``binding.set``: bind one chat (and thread) to a known agent instance, record who did, announce it. The serve's
+    method (through ``verbs``) and the bridge's ``/persona`` both write here; each hands in the event emitter it
+    already holds."""
+    platform = platform_of(params.get("platform"))
+    chat_id, thread_id = chat_key(params.get("chat_id"), params.get("thread_id"))
+    instance_id = field_text(params.get("persona_instance_id"), "persona_instance_id")
+    if not _instance_known(instance_id):
+        raise MessagingRefused(Reason.UNKNOWN_INSTANCE, "persona_instance_id")
+    binding = BindingStore().set(Binding(platform, chat_id, thread_id, instance_id, by, datetime.now(UTC).isoformat(timespec="seconds")))
+    emit("messaging.binding.set", platform=platform.value, chat_id=chat_id, thread_id=thread_id,
+         persona_instance_id=instance_id, by=by)
+    return {"binding": binding.wire()}

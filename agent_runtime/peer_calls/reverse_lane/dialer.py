@@ -30,8 +30,8 @@ from ..pair_call.dialer import CallDialer
 from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import ServeCertificatePinMismatch, ServeHelloProtocolError
 from agent_runtime.serve import REJECT_BAD_PROOF
-from . import grants as _grants
-from .lanes import _close_quietly as _close
+import agent_runtime.peer_calls.grants as _grants
+from ..pair_call.call import _close_quietly as _close
 
 __layer__ = "lanes"
 

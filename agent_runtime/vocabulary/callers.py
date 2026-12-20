@@ -113,7 +113,7 @@ CALLER_UNKNOWN = "unknown"
 #: as one paired computer reaches another's: the owner's ruling, said here so it is seen.
 COMPUTER_GRANT_ACCOUNT = "account"
 #: Every level a grant row may hold: the account level alone. A row still holding a retired ``look`` or
-#: ``chat`` word reads as no grant (its computer's hello is refused). ``reverse_lane.grants`` reads it here.
+#: ``chat`` word reads as no grant (its computer's hello is refused). ``peer_calls.grants`` reads it here.
 COMPUTER_GRANTS: tuple[str, ...] = (COMPUTER_GRANT_ACCOUNT,)
 
 #: **What a paired device row IS** (``RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL``, plan

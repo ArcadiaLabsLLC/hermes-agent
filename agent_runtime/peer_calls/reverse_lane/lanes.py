@@ -38,7 +38,7 @@ from agent_runtime.serve import (
     REJECT_REVERSE_LANE_REFUSED,
 )
 from . import accepts as _accepts
-from . import grants as _grants
+import agent_runtime.peer_calls.grants as _grants
 from . import offer as _offer
 
 __layer__ = "lanes"

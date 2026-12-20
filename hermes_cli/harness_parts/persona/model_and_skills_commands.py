@@ -60,7 +60,7 @@ def _emit_model_command(args, *, instance: bool) -> int:
 
 
 def _cmd_persona_instance_set_model(args) -> int:
-    from .instance_commands import instance_budget_refusal
+    from .chat_coordinator import instance_budget_refusal
 
     refusal = instance_budget_refusal(args, "persona.instance.set_model")
     if refusal is not None:

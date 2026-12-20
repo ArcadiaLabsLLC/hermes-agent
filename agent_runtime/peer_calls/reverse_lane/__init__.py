@@ -6,8 +6,6 @@ Plan: Eternia ``docs/embedded_hermes/planned/PHONE_DRIVEN_BY_A_COMPUTER_2026-11-
 
 Modules, lowest layer first:
 
-- ``grants``: stores the phone's grants: which paired computer may drive this phone's engine, at what level, with
-  which verifier, bound to which pairing.
 - ``accepts``: stores the computer's side: the offers it holds in memory and the phones its owner accepted
   (no secret kept).
 - ``lanes``: parks a phone's dialed-in lane on the computer and splices it to a caller, and the hello hook that

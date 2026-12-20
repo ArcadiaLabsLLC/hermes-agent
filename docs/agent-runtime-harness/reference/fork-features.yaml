@@ -1209,6 +1209,7 @@ features:
       - agent_runtime/mcp/admission/
       - agent_runtime/mcp/environment.py
       - agent_runtime/mcp/lane.py
+      - agent_runtime/mcp/vocabulary.py
       - agent_runtime/mcp/server_templates.py
       - agent_runtime/mcp/guardrail_names.py
     rows: []

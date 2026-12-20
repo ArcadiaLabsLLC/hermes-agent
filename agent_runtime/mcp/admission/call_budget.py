@@ -9,7 +9,7 @@ from typing import Any, Callable, Iterable, Mapping
 
 from agent_runtime.mcp.admission.outcomes import McpAdmissionDenial, McpCallBudget
 from agent_runtime.mcp.admission.resident import RESIDENT_SCOPES, SLOT_ATTR, BudgetSlot, ResidentScope
-from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, MCP_TOOLSET_PREFIX, logger
+from agent_runtime.mcp.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, MCP_TOOLSET_PREFIX, logger
 
 __layer__ = "lanes"
 

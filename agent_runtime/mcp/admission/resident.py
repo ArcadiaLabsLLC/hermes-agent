@@ -20,7 +20,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Iterator, Mapping
 
-from agent_runtime.mcp.admission.vocabulary import MCP_TOOLSET_PREFIX, logger
+from agent_runtime.mcp.vocabulary import MCP_TOOLSET_PREFIX, logger
 
 __layer__ = "stores"
 

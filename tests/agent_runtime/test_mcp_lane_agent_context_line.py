@@ -29,7 +29,7 @@ import pytest
 from agent_runtime.mcp import render_mcp_admission_line
 from agent_runtime.mcp import HARNESS_LANE, mcp_lane_requirement_failures, mission_chat_mcp_lane_line
 from agent_runtime.mcp.lane import ENTRY_POINT_LANE_ENV, MCP_CONTEXT_LINE_PREFIX, MCP_CONTEXT_LINE_TAIL
-from agent_runtime.mcp.admission.vocabulary import MCP_NOT_REGISTERED_ON_LANE
+from agent_runtime.mcp.vocabulary import MCP_NOT_REGISTERED_ON_LANE
 from agent_runtime.mcp.lane import render_mcp_lane_line
 from tests.agent_runtime.persona_samples import sample_personas
 from tests._downstream.split_package_source import patch_where_bound
@@ -130,7 +130,7 @@ def test_the_flag_off_and_flag_on_lines_are_ONE_voice():
     renderer — if either side is reworded, this fails."""
 
     from agent_runtime.mcp import LANE_MISSION_CHAT
-    from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_TIMEOUT
+    from agent_runtime.mcp.vocabulary import MCP_ADMISSION_TIMEOUT
     from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial
 
     admission_line = render_mcp_admission_line(

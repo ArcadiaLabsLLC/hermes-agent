@@ -53,7 +53,7 @@ def is_remote_user(caller: Any) -> bool:
     of either kind (a screen or the owner's own bot channel) or a paired ``peer``?
 
     Console kinds are this machine's owner; a ``computer`` caller is on a PHONE, whose access is its
-    grants (``reverse_lane.grants``); an unplaced caller is refused every verb already."""
+    grants (``peer_calls.grants``); an unplaced caller is refused every verb already."""
 
     from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_PEER
 

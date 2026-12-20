@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from types import MappingProxyType
 from typing import Any, Callable, Final, Mapping
-from agent_runtime.vocabulary import NotFound, emit_json
+from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.agents import return_summary_to_parent_session
@@ -19,6 +19,7 @@ from .chat_coordinator import (
     _coordinator_actor_id,
     _coordinator_confirm_payload,
     _coordinator_scope,
+    instance_budget_refusal,
 )
 from agent_runtime.agents import persona_by_id
 from .lifecycle_commands import _agent_retire_outcome
@@ -30,7 +31,6 @@ __all__ = [
     "_cmd_persona_instance_return_summary",
     "_cmd_persona_instance_steer",
     "_cmd_persona_instance_update_profile",
-    "instance_budget_refusal",
 ]
 
 
@@ -258,23 +258,6 @@ def _cmd_persona_instance_return_summary(args) -> int:
         return 2
     print(emit_json(data) if args.json else f"returned {data['persona_instance_id']} -> {data['parent_session_id']}")
     return 0
-
-
-def instance_budget_refusal(args, action: str) -> dict | None:
-    """Preserve the original coordinator budget check before asking for edit admission."""
-    coordinator_id = _coordinator_actor_id(args)
-    if not coordinator_id:
-        return None
-    instance_id = args.persona_instance_id
-    if not instance_id or safe_assignment_token(instance_id) != instance_id:
-        return {"ok": False, "error": "An exact instance ID is required."}
-    try:
-        target = PersonaInstanceStore().get(instance_id)
-    except (NotFound, FileNotFoundError):
-        return {"ok": False, "error": f"persona instance not found: {instance_id}"}
-    auth = review_coordinator_budget(action, _coordinator_scope(coordinator_id), target,
-                                     actor=coordinator_id, coordinator_id=coordinator_id)
-    return None if auth.ok else _coordinator_confirm_payload(action, coordinator_id, auth)
 
 
 def _cmd_persona_instance_update_profile(args) -> int:

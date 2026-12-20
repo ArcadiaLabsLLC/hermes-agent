@@ -39,7 +39,7 @@ import pytest
 
 from agent_runtime.chat_turn import turn_budget
 from agent_runtime.mcp import LANE_MISSION_CHAT
-from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED
+from agent_runtime.mcp.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpCallBudget
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, RunBudgetExceeded, WallBudgetCheckpoint
 from agent_runtime.chat_turn import UNIT_CALLS, UNIT_SECONDS, UNIT_TOKENS, RunBudgetEnforcement, RunBudgetKind, RunBudgetLedger, RunBudgetTripReason

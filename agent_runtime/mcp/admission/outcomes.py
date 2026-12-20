@@ -8,7 +8,7 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping
 
-from agent_runtime.mcp.admission.vocabulary import MCP_OPERATING_SKILL_STALE, MCP_DENIAL_CODES, machine_root_issue_codes, MCP_ADMISSION_BUDGET_EXHAUSTED, _DEFAULT_CONNECT_TIMEOUT_SECONDS, _DEFAULT_MAX_TOOL_CALLS_PER_RUN
+from agent_runtime.mcp.vocabulary import MCP_OPERATING_SKILL_STALE, MCP_DENIAL_CODES, machine_root_issue_codes, MCP_ADMISSION_BUDGET_EXHAUSTED, _DEFAULT_CONNECT_TIMEOUT_SECONDS, _DEFAULT_MAX_TOOL_CALLS_PER_RUN
 
 __layer__ = "models"
 

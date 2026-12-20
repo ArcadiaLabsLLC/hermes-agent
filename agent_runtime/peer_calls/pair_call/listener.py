@@ -8,7 +8,7 @@ sign-out and on an account change (``runtime.gateway.call.unlisten``). Eternia d
 the door.
 
 **Who gets in.** ONE hello: a computer holding a grant this phone minted for it
-(``agent_runtime.peer_calls.reverse_lane.grants``), naming ``pair_call``. Checked in address order — the grant's machine id
+(``agent_runtime.peer_calls.grants``), naming ``pair_call``. Checked in address order — the grant's machine id
 first, then this namespace (``hello_address``) — and only then the grant's proof, bound to this listener's port
 (``serve_gateway_auth.proof.grant_dial_proof``). No pairing code, peer code, peer credential, device credential,
 reverse lane, attach or unauthenticated op is served here: every other hello is the one ``bad_proof`` refusal,
@@ -56,7 +56,7 @@ def grant_listener_authenticator(
         # and test_phone_listener's pairing-code test is admitted.
         if any(message.get(name) for name in _FOREIGN) or not isinstance(message.get("pair_call"), dict):
             return refused()
-        from ..reverse_lane import grants as _grants
+        import agent_runtime.peer_calls.grants as _grants
 
         computer_id = message.get("device_id")
         grant = _grants.lookup_grant(root, computer_id)

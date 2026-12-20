@@ -4,7 +4,7 @@ Row ``MC-PHONE-DRIVEN-A-PHONE-LETS-A-PAIRED-COMPUTER-USE-ITS-AGENTS`` (Eternia),
 reverse grant" as built (§15): the phone's Eternia asks its own engine to grant
 (``runtime.gateway.reverse.grant``, local console only) and passes, in process, the phone's
 own credential on that computer, as it does for a dial. The engine mints the computer's
-credential (:func:`.grants.grant_computer`), opens its pinned TLS connection to the computer's
+credential (:func:`agent_runtime.peer_calls.grants.grant_computer`), opens its pinned TLS connection to the computer's
 gateway as the phone's device, and offers the credential ONCE
 (``runtime.gateway.reverse.offer``). The minted token never reaches the phone's Eternia, a
 log or a disk: it exists here, on that one connection, and in the computer's held offer.
@@ -31,7 +31,7 @@ from typing import Any
 from agent_runtime.devices import answer_address_refusal
 from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import ServeCertificatePinMismatch, ServeHelloProtocolError
-from . import grants as _grants
+import agent_runtime.peer_calls.grants as _grants
 
 __layer__ = "lanes"
 

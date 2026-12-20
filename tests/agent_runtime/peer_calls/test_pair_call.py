@@ -53,7 +53,7 @@ from agent_runtime.peer_calls.pair_call.calls import CallWay, call_lane_authenti
 from agent_runtime.peer_calls.pair_call.envelope import MISMATCH_INSTALL, MISMATCH_MACHINE, MISMATCH_NAMESPACE, wrap
 from agent_runtime.peer_calls.reverse_lane.lanes import ReverseLanes, handoff
 from agent_runtime.devices.serve_gateway_auth import DeviceCredential, PairingCode, mint_pairing_code, redeem_pairing_code
-from agent_runtime.peer_calls.reverse_lane import grants
+from agent_runtime.peer_calls import grants
 from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import ConnectionAdmitter
 from agent_runtime.serve import ServeSocketServer

@@ -112,7 +112,7 @@ def call_lane_authenticator(
     def authenticate(message: dict[str, Any], nonce: str, binding: Any) -> HelloAuthOutcome:
         if not isinstance(binding, LaneBinding) or any(message.get(name) for name in _FOREIGN):
             return refused()
-        from ..reverse_lane import grants as _grants
+        import agent_runtime.peer_calls.grants as _grants
 
         device_id = message.get("device_id")
         grant = _grants.lookup_grant(root, device_id)
@@ -302,7 +302,7 @@ class PairCalls:
         """A granted computer on this phone's listener (:mod:`.listener`): the call, if the offer names the
         install the grant was made for. A refusal, or None."""
 
-        from ..reverse_lane import grants as _grants
+        import agent_runtime.peer_calls.grants as _grants
 
         grant = _grants.lookup_grant(self._store_root, connection.computer_id)
         # MUTATION: drop the install test and test_phone_listener's other-install test is accepted.

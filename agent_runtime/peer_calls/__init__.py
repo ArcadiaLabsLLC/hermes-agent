@@ -6,6 +6,8 @@ imports this door: its RPC methods reach these calls through the reverse lanes i
 (``RpcContext.reverse_lanes``), and the gateway listener gets the hello's credential check the same way. Its modules:
 
 - ``serve_gateway_credentials``: the gateway hello's credential kinds, as a table.
+- ``grants``: stores the phone's grants: which paired computer may drive this phone's engine, at what level, with
+  which verifier, bound to which pairing; the call and the reverse lane both read them.
 - ``pair_call/``: the one call two of your devices keep between their engines.
 - ``reverse_lane/``: a computer driving a phone's engine over a lane the phone dials.
 - ``dial``: one outbound handshake to a paired install (``dial_peer``), the dialler the process entry installs.
@@ -24,7 +26,7 @@ __layer__ = "models"
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
     "CallWay": "agent_runtime.peer_calls.pair_call.calls",
-    "GRANT_LEVELS": "agent_runtime.peer_calls.reverse_lane.grants",
+    "GRANT_LEVELS": "agent_runtime.peer_calls.grants",
     "ReverseLanes": "agent_runtime.peer_calls.reverse_lane.lanes",
     "dial_peer": "agent_runtime.peer_calls.dial",
     "admitted_device": "agent_runtime.peer_calls.serve_gateway_credentials",
@@ -37,7 +39,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "list_accepts": "agent_runtime.peer_calls.reverse_lane.accepts",
     "record_accept": "agent_runtime.peer_calls.reverse_lane.accepts",
     "reoffer": "agent_runtime.peer_calls.reverse_lane.offer",
-    "revoke_install_grants": "agent_runtime.peer_calls.reverse_lane.grants",
+    "revoke_install_grants": "agent_runtime.peer_calls.grants",
     "withdraw_accept": "agent_runtime.peer_calls.reverse_lane.offer",
 }
 

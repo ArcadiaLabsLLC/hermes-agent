@@ -20,7 +20,7 @@ import json
 import pytest
 
 from agent_runtime.mcp import LANE_MISSION_CHAT, admit_mcp_servers, release_mcp_admission
-from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS
+from agent_runtime.mcp.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS
 from agent_runtime.mcp.admission.outcomes import McpAdmission
 from agent_runtime.mcp.admission.release import teardown_mcp_admission
 

@@ -119,9 +119,6 @@ docstring and map and re-exports the importers' and the tests' names.
 
 Models:
 
-- ``vocabulary``: names every admission word: the denial codes, the mission-chat lane, the ``mcp-`` toolset
-  prefix, warm/cold transport, the parked-wake bound, the read-only tool tables, the operating skills and the two
-  defaults.
 - ``outcomes``: holds the typed admission results (denial, admission, admission and teardown outcomes, the per-run
   call budget) and renders the one line that tells the agent what it did not get.
 
@@ -167,16 +164,12 @@ map (``stores``): that is what keeps it at ``policy``, below
 
 from __future__ import annotations
 
-# Defined in .vocabulary (mcp_lane re-imports it from there); re-exported.
-from agent_runtime.mcp.admission.vocabulary import MCP_NOT_REGISTERED_ON_LANE
-
-from agent_runtime.mcp.admission import call_budget, outcomes, registration, release, resident, resolve, transport, vocabulary
+from agent_runtime.mcp.admission import call_budget, outcomes, registration, release, resident, resolve, transport
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpCallBudget, McpTeardownOutcome, render_mcp_admission_line, render_stale_manual_clause
 from agent_runtime.mcp.admission.registration import Admission, _ADMISSION_LOCK, admit_mcp_servers
 from agent_runtime.mcp.admission.release import drop_resident_scopes, release_mcp_admission, teardown_mcp_admission
 from agent_runtime.mcp.admission.resolve import Resolution, admission_config, admission_enabled, admission_requirement_failures, admitted_operating_skill_ids, resolve_mcp_admission, scope_toolsets_to_admission
 from agent_runtime.mcp.admission.transport import _current_mcp_servers, _default_registrar, _is_parked, _live_mcp_sessions, _wake_parked_servers, classify_admission_transport, mcp_sdk_available
-from agent_runtime.mcp.admission.vocabulary import LANE_MISSION_CHAT, MCP_ADMISSION_BUDGET_EXHAUSTED, MCP_ADMISSION_DISABLED, MCP_ADMISSION_LANE_BUSY, MCP_ADMISSION_TEARDOWN_FAILED, MCP_ADMISSION_TIMEOUT, MCP_CLIENT_DISABLED, MCP_DENIAL_CODES, MCP_OPERATING_SKILLS, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_SDK_UNAVAILABLE, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, TRANSPORT_COLD, TRANSPORT_WARM, _PARKED_WAKE_TIMEOUT_SECONDS, machine_root_issue_codes
 
 __layer__ = "lanes"
 

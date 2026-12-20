@@ -8,14 +8,14 @@ import threading
 import time
 from typing import Any, Callable, Mapping
 
-from agent_runtime.mcp.admission.vocabulary import MCP_NOT_REGISTERED_ON_LANE
+from agent_runtime.mcp.vocabulary import MCP_NOT_REGISTERED_ON_LANE
 from agent_runtime.vocabulary import positive_float
 
 from agent_runtime.mcp.admission.call_budget import bind_call_budget
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpCallBudget
 from agent_runtime.mcp.admission.resident import RESIDENT_SCOPES
 from agent_runtime.mcp.admission.transport import _default_registrar, classify_admission_transport, mcp_sdk_available
-from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_LANE_BUSY, MCP_CLIENT_DISABLED, MCP_ADMISSION_TIMEOUT, MCP_SDK_UNAVAILABLE, logger
+from agent_runtime.mcp.vocabulary import MCP_ADMISSION_LANE_BUSY, MCP_CLIENT_DISABLED, MCP_ADMISSION_TIMEOUT, MCP_SDK_UNAVAILABLE, logger
 
 __layer__ = "lanes"
 

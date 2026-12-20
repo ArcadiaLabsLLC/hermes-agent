@@ -13,7 +13,7 @@ from agent_runtime.chats import with_chat_session_writer_owner
 
 import uuid
 from dataclasses import asdict
-from agent_runtime.vocabulary import CLI_CONSOLE
+
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
@@ -27,6 +27,7 @@ from .chat_coordinator import (
     _coordinator_confirm_payload,
     _coordinator_spawn_scope,
     _maybe_stamp_spawned_by,
+    terminal_request_actor,
 )
 from agent_runtime.chat_turn import emit_persona_verb_payload, retired_persona_instance_payload
 from agent_runtime.agents import persona_by_id
@@ -74,21 +75,6 @@ def _cli_authority(action: str) -> tuple[object | None, dict | None]:
             ),
         },
     }
-
-
-def terminal_request_actor(requested_by: object = None) -> str:
-    """Who asked at a CLI removal door: the agent whose terminal runs it, else the named, else you.
-
-    An agent's terminal tool exports its turn's ``HERMES_SESSION_ID`` (``terminal_backends.local.
-    _inject_session_context_env``), so the session decides — through ``request_actor``, the one
-    owner of "who asked" — and an agent's own ``--requested-by`` never overrides it (review
-    w1118a.61 D7). The operator's shell carries no agent session and records ``operator``.
-    """
-
-    from agent_runtime.agents import request_actor
-    from gateway.session_context import get_session_env
-
-    return request_actor(requested_by, caller=CLI_CONSOLE, session=get_session_env("HERMES_SESSION_ID"))
 
 
 def _agent_retire_outcome(args):

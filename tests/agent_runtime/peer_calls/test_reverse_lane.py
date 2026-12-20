@@ -40,7 +40,7 @@ from agent_runtime.serve.authorization import callers as _callers, method_tables
 from agent_runtime import vocabulary
 from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
 from agent_runtime.devices.hello_address import hello_fields, install_address
-from agent_runtime.peer_calls.reverse_lane import grants
+from agent_runtime.peer_calls import grants
 from agent_runtime.peer_calls.reverse_lane.lanes import ReverseLanes, handoff
 from agent_runtime.devices.serve_gateway_auth import (
     DeviceCredential,

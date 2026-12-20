@@ -477,7 +477,7 @@ groups:
       - "agent_runtime/devices/serve_gateway_auth/proof.py: the five hmac.new copies (prefixes and contracts kept)"
       - "agent_runtime/devices/gateway_peers/trust_store.py: peer_proof's hmac body, verify_peer_proof's compare, peer_secret_verifier"
       - "agent_runtime/devices/serve_gateway_auth/devices.py: the hand-copied presented-proof compare"
-      - "agent_runtime/peer_calls/reverse_lane/grants.py: the hand-copied presented-proof compare"
+      - "agent_runtime/peer_calls/grants.py: the hand-copied presented-proof compare"
       - "agent_runtime/peer_calls/pair_call/calls.py: the hand-copied presented-proof compare"
     rec: Every prefix and contract stays; the derivation and the non-ASCII-safe compare live once so the next fix lands once.
   - id: refusing-param-readers

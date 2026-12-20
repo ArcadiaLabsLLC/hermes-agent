@@ -16,9 +16,12 @@ from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import list_flag_or_empty
+from agent_runtime.vocabulary import CLI_CONSOLE, NotFound
 
 __layer__ = "lanes"
 __all__ = [
+    "instance_budget_refusal",
+    "terminal_request_actor",
     "_cmd_mission_chat_queue_skill",
     "_cmd_mission_chat_steer",
     "_coordinator_actor_id",
@@ -42,8 +45,6 @@ def _coordinator_actor_id(args) -> str | None:
     """
 
     from agent_runtime.agents import OPERATOR_ACTOR
-
-    from .lifecycle_commands import terminal_request_actor
 
     # MUTATION: drop this session read and test_an_agents_terminal_add_instance_past_its_budget_is_refused reddens.
     asker = terminal_request_actor()
@@ -226,3 +227,35 @@ def _cmd_mission_chat_queue_skill(args) -> int:
         return 2
     print(emit_json(data) if args.json else f"queued {', '.join(data['skills'])} for next turn")
     return 0
+
+
+def terminal_request_actor(requested_by: object = None) -> str:
+    """Who asked at a CLI removal door: the agent whose terminal runs it, else the named, else you.
+
+    An agent's terminal tool exports its turn's ``HERMES_SESSION_ID`` (``terminal_backends.local.
+    _inject_session_context_env``), so the session decides — through ``request_actor``, the one
+    owner of "who asked" — and an agent's own ``--requested-by`` never overrides it (review
+    w1118a.61 D7). The operator's shell carries no agent session and records ``operator``.
+    """
+
+    from agent_runtime.agents import request_actor
+    from gateway.session_context import get_session_env
+
+    return request_actor(requested_by, caller=CLI_CONSOLE, session=get_session_env("HERMES_SESSION_ID"))
+
+
+def instance_budget_refusal(args, action: str) -> dict | None:
+    """Preserve the original coordinator budget check before asking for edit admission."""
+    coordinator_id = _coordinator_actor_id(args)
+    if not coordinator_id:
+        return None
+    instance_id = args.persona_instance_id
+    if not instance_id or safe_assignment_token(instance_id) != instance_id:
+        return {"ok": False, "error": "An exact instance ID is required."}
+    try:
+        target = PersonaInstanceStore().get(instance_id)
+    except (NotFound, FileNotFoundError):
+        return {"ok": False, "error": f"persona instance not found: {instance_id}"}
+    auth = review_coordinator_budget(action, _coordinator_scope(coordinator_id), target,
+                                     actor=coordinator_id, coordinator_id=coordinator_id)
+    return None if auth.ok else _coordinator_confirm_payload(action, coordinator_id, auth)

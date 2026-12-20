@@ -9,7 +9,7 @@ from typing import Any, Iterable, Mapping, Sequence
 from agent_runtime.vocabulary import positive_float, positive_int
 
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial
-from agent_runtime.mcp.admission.vocabulary import LANE_MISSION_CHAT, MCP_ADMISSION_DISABLED, MCP_OPERATING_SKILLS, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, _DEFAULT_CONNECT_TIMEOUT_SECONDS, _DEFAULT_MAX_TOOL_CALLS_PER_RUN, MCP_TOOLSET_PREFIX, logger
+from agent_runtime.mcp.vocabulary import LANE_MISSION_CHAT, MCP_ADMISSION_DISABLED, MCP_OPERATING_SKILLS, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, _DEFAULT_CONNECT_TIMEOUT_SECONDS, _DEFAULT_MAX_TOOL_CALLS_PER_RUN, MCP_TOOLSET_PREFIX, logger
 
 __layer__ = "stores"
 
@@ -314,7 +314,7 @@ def _apply_permission_mode(
                     "so nothing is admitted rather than admitting a surface it cannot subtract."
                 ),
                 fix_hint=(
-                    f"Add '{server}' to agent_runtime.mcp.admission.READ_ONLY_INCLUDED_TOOLS "
+                    f"Add '{server}' to agent_runtime.mcp.vocabulary.READ_ONLY_INCLUDED_TOOLS "
                     "with a written security note, or run this persona in profile_default."
                 ),
             ),

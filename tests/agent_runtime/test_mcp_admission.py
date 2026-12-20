@@ -40,7 +40,7 @@ import pytest
 
 from agent_runtime.mcp import LANE_MISSION_CHAT, admission_requirement_failures, admitted_operating_skill_ids, admit_mcp_servers, resolve_mcp_admission, scope_toolsets_to_admission
 from agent_runtime.mcp.admission.outcomes import McpAdmissionOutcome
-from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_DISABLED, MCP_ADMISSION_LANE_BUSY, MCP_ADMISSION_TIMEOUT, MCP_NOT_REGISTERED_ON_LANE, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_OPERATING_SKILLS, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS
+from agent_runtime.mcp.vocabulary import MCP_ADMISSION_DISABLED, MCP_ADMISSION_LANE_BUSY, MCP_ADMISSION_TIMEOUT, MCP_NOT_REGISTERED_ON_LANE, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_OPERATING_SKILLS, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS
 from agent_runtime.install_roots import ISSUE_PLATFORM_UNSUPPORTED
 from tests.agent_runtime.persona_samples import sample_persona, sample_personas
 from tests._downstream.split_package_source import patch_where_bound
@@ -1431,7 +1431,7 @@ def test_mcp_client_off_is_its_own_denial_asked_before_any_client_import(
 
     import sys
 
-    from agent_runtime.mcp.admission.vocabulary import MCP_CLIENT_DISABLED
+    from agent_runtime.mcp.vocabulary import MCP_CLIENT_DISABLED
 
     monkeypatch.setattr("agent_runtime.mcp.environment.mcp_client_enabled", lambda: False)
     monkeypatch.setitem(sys.modules, "tools.mcp.connection", None)

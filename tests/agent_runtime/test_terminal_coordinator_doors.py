@@ -199,7 +199,7 @@ def test_steer_and_update_profile_review_the_terminals_agent_against_the_stores_
     from agent_runtime.agents import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
-    from hermes_cli.harness_parts.persona import instance_commands
+    from hermes_cli.harness_parts.persona import chat_coordinator, instance_commands
 
     lead = _lead(dev_persona, AutonomyLevel.PROPOSE_ONLY)
     seat = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "seat"})
@@ -214,6 +214,7 @@ def test_steer_and_update_profile_review_the_terminals_agent_against_the_stores_
         return CoordinatorBudgetReview(ok=False, needs_operator_confirm=True, reason="spy", scope=scope)
 
     monkeypatch.setattr(instance_commands, "review_coordinator_budget", review)
+    monkeypatch.setattr(chat_coordinator, "review_coordinator_budget", review)  # update-profile's budget check
     args = argparse.Namespace(
         persona_instance_id=target, requested_by="operator", coordinator_id=None, coordinator_max_spawns=99,
         coordinator_may_kill_others=True, parent_instance_id=lead["persona_instance_id"], add_parent=None,

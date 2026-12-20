@@ -38,7 +38,7 @@ from agent_runtime.devices import gateway_dir
 from agent_runtime.store import read_json_object as _read_json
 from agent_runtime.store import store_lock as _file_lock
 from agent_runtime.store import write_secure_json as _write_secure
-from .grants import GRANT_LEVELS
+from agent_runtime.peer_calls.grants import GRANT_LEVELS
 
 __layer__ = "stores"
 

@@ -30,7 +30,7 @@ import pytest
 
 from agent_runtime.store import _mission_chat_config
 from agent_runtime.mcp import LANE_MISSION_CHAT, TRANSPORT_COLD, admit_mcp_servers
-from agent_runtime.mcp.admission.vocabulary import TRANSPORT_WARM
+from agent_runtime.mcp.vocabulary import TRANSPORT_WARM
 from agent_runtime.mcp.admission.outcomes import McpAdmission
 from agent_runtime.mcp.admission.transport import classify_admission_transport
 from agent_runtime.mcp.admission.release import teardown_mcp_admission

@@ -37,7 +37,7 @@ def _serve_dispatch(session_id: str, seen: dict):
 
     def dispatch(argv: list[str]) -> int:
         from agent.agent_init import _publish_session_id
-        from hermes_cli.harness_parts.persona.lifecycle_commands import terminal_request_actor
+        from hermes_cli.harness_parts.persona.chat_coordinator import terminal_request_actor
         import os
 
         from terminal_backends.local import _inject_session_context_env

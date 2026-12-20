@@ -22,7 +22,7 @@ from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.store import PLUGIN_ID, harness_setting
 from agent_runtime.work import emit
 from agent_runtime.messaging.platforms import credentials, serve_lane
-from agent_runtime.messaging.platforms.bindings import Binding, BindingStore, chat_key, field_text
+from agent_runtime.messaging.platforms.bindings import BindingStore, bind_chat, chat_key, field_text
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason, platform_of
 from agent_runtime.messaging.platforms.operators import Operator, OperatorStore
 from agent_runtime.messaging.platforms.refused import RefusedSenders
@@ -41,14 +41,6 @@ __all__ = [
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
-
-def _instance_known(instance_id: str) -> bool:
-    try:
-        from agent_runtime.agents import PersonaInstanceStore
-
-        return PersonaInstanceStore().get(instance_id) is not None
-    except Exception:
-        return False
 
 
 def _optional_platform(params: Mapping[str, Any]) -> Platform | None:
@@ -132,17 +124,6 @@ def _platform_switch(enabled: bool) -> Callable[[Mapping[str, Any], str], dict[s
     return switch
 
 
-def _binding_set(params: Mapping[str, Any], by: str) -> dict[str, Any]:
-    platform = platform_of(params.get("platform"))
-    chat_id, thread_id = chat_key(params.get("chat_id"), params.get("thread_id"))
-    instance_id = field_text(params.get("persona_instance_id"), "persona_instance_id")
-    if not _instance_known(instance_id):
-        raise MessagingRefused(Reason.UNKNOWN_INSTANCE, "persona_instance_id")
-    binding = BindingStore().set(Binding(platform, chat_id, thread_id, instance_id, by, _now()))
-    emit("messaging.binding.set", platform=platform.value, chat_id=chat_id, thread_id=thread_id,
-         persona_instance_id=instance_id, by=by)
-    return {"binding": binding.wire()}
-
 
 def _binding_clear(params: Mapping[str, Any], by: str) -> dict[str, Any]:
     platform = platform_of(params.get("platform"))
@@ -207,7 +188,7 @@ def _credential_clear(params: Mapping[str, Any], by: str) -> dict[str, Any]:
 #: verb -> (tier, service function). The one routing table: the serve's methods, their tiers and the bridge read it.
 MESSAGING_VERBS: dict[str, tuple[str, Callable[[Mapping[str, Any], str], dict[str, Any]]]] = {
     "status": (TIER_READ, messaging_status),
-    "binding.set": (TIER_CONSOLE, _binding_set),
+    "binding.set": (TIER_CONSOLE, lambda params, by: bind_chat(params, by, emit=emit)),
     "binding.clear": (TIER_CONSOLE, _binding_clear),
     "binding.list": (TIER_CONSOLE, _binding_list),
     "operator.allow": (TIER_CONSOLE, _operator_allow),

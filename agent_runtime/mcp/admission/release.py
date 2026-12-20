@@ -10,7 +10,7 @@ from typing import Any, Iterable, Sequence
 from agent_runtime.mcp.admission.outcomes import McpAdmissionDenial, McpTeardownOutcome
 from agent_runtime.mcp.admission.registration import _ADMISSION_LOCK
 from agent_runtime.mcp.admission.resident import RESIDENT_SCOPES, deregister_server_tools
-from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_TEARDOWN_FAILED, logger
+from agent_runtime.mcp.vocabulary import MCP_ADMISSION_TEARDOWN_FAILED, logger
 
 __layer__ = "lanes"
 

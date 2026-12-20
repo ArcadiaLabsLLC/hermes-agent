@@ -343,7 +343,7 @@ sorts:
       - agent_runtime/mcp/admission/release.py
       - agent_runtime/mcp/admission/resolve.py
       - agent_runtime/mcp/admission/transport.py
-      - agent_runtime/mcp/admission/vocabulary.py
+      - agent_runtime/mcp/vocabulary.py
       - agent_runtime/mcp/environment.py
       - agent_runtime/mcp/lane.py
     kind: good
@@ -2104,7 +2104,7 @@ sorts:
       - agent_runtime/peer_calls/reverse_lane/__init__.py
       - agent_runtime/peer_calls/reverse_lane/accepts.py
       - agent_runtime/peer_calls/reverse_lane/dialer.py
-      - agent_runtime/peer_calls/reverse_lane/grants.py
+      - agent_runtime/peer_calls/grants.py
       - agent_runtime/peer_calls/reverse_lane/lanes.py
       - agent_runtime/peer_calls/reverse_lane/offer.py
       - agent_runtime/devices/serve_gateway_auth/__init__.py

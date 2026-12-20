@@ -25,7 +25,7 @@ from agent_runtime.devices.hello_address import (
     hello_fields,
     install_address,
 )
-from agent_runtime.peer_calls.reverse_lane import grants
+from agent_runtime.peer_calls import grants
 from agent_runtime.devices.serve_gateway_auth import device_proof, device_store_path
 from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import HelloAuthOutcome

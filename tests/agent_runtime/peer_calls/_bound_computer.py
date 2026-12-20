@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 from agent_runtime.install_roots import roots
-from agent_runtime.peer_calls.reverse_lane import grants
+from agent_runtime.peer_calls import grants
 from agent_runtime.serve import RpcContext
 from agent_runtime.vocabulary import CALLER_COMPUTER
 

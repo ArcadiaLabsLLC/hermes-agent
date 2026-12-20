@@ -278,7 +278,7 @@ def _cmd_office_actor_remove(args) -> int:
     runs differ in exactly one invisible byte otherwise.
     """
 
-    from hermes_cli.harness_parts.persona.lifecycle_commands import terminal_request_actor
+    from hermes_cli.harness_parts.persona.chat_coordinator import terminal_request_actor
 
     store = _office_store()
     workspace = _office_workspace_for(args)
