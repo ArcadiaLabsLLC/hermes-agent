@@ -1,10 +1,20 @@
 """``hermes harness serve --ndjson`` — persistent stdio bridge (schema v1).
 
-One warm process replaces the per-call CLI spawns the Launcher Mission
-Control bridge pays ~3s import tax on today. Requests dispatch into the
-EXISTING harness argparse tree and ``_cmd_*`` handlers, unchanged — argv
-arrives verbatim as the bridge already builds it, so intent→argv mapping,
-the capability registry, and the per-call CLI fallback stay byte-identical.
+One warm process answers what would otherwise be one ``hermes harness <verb>``
+process per call. Two paths reach the same ``_cmd_*`` handlers today, and both
+are kept (owner 2026-12-20):
+
+- the serve's argv lane (``argv_lane.ArgvLane``): an ``argv`` request is parsed
+  with the harness tree the serve's entry handed in (the desktop trampoline the
+  whole ``hermes harness`` tree, the phone's embedded serve its two chat-turn
+  verbs) and runs in the warm process, alongside the serve's RPC methods;
+- the per-call CLI path: ``hermes harness <verb>`` run as its own process, from a
+  shell, a script or an agent's terminal, with that process's own parser.
+
+The two share the handlers, not a promise of identical bytes: a serve reply is
+framed (``line``/``stderr``/``exit`` frames, the poll cache's additive keys) and
+runs as the caller the serve resolved for its connection or turn, where the
+per-call path prints to its own stdout and exits.
 
 Design doc: ``docs/agent-runtime-harness/archive/2026-08-22-pre-consolidation/harness-serve-design.md``
 (settled 2026-07-08). Explicit non-goals: no network listener, not the
