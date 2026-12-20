@@ -20,21 +20,22 @@ __layer__ = "stores"
 
 __all__ = ["cached_provider_readiness", "provider_issue", "runtime_dependency_issue"]
 
-#: The UNPATCHED ``hermes_cli.runtime_provider.resolve_runtime_provider``, captured on first use.
 #: The provider stack loads lazily (PEP 562 below): a store-only import of this module — the
 #: persona package at plugin load, under a cold ``harness gateway peers list`` — must not pay for it.
-_RUNTIME_PROVIDER_RESOLVER = None
-
-
 def __getattr__(name: str):
     if name != "resolve_runtime_provider":
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    global _RUNTIME_PROVIDER_RESOLVER
     from hermes_cli.runtime_provider import resolve_runtime_provider
 
-    _RUNTIME_PROVIDER_RESOLVER = resolve_runtime_provider
     globals()[name] = resolve_runtime_provider
     return resolve_runtime_provider
+
+
+def _is_upstream_resolver(resolver) -> bool:
+    """True for upstream's own ``hermes_cli.runtime_provider.resolve_runtime_provider``, False for a test's
+    stand-in, read from the function itself rather than a copy captured on first use."""
+    return (getattr(resolver, "__module__", None) == "hermes_cli.runtime_provider"
+            and getattr(resolver, "__qualname__", None) == "resolve_runtime_provider")
 
 
 def _runtime_provider_resolver():
@@ -193,7 +194,7 @@ def cached_provider_readiness(persona) -> dict[str, str | None]:
 
 
 def _compute_provider_issue(resolver, provider, model) -> ReadinessIssue | None:
-    if resolver is _RUNTIME_PROVIDER_RESOLVER:
+    if _is_upstream_resolver(resolver):
         if provider == "openai-codex":
             return _codex_provider_issue()
         # Readiness is a READ: the resolved runtime dict is discarded below —

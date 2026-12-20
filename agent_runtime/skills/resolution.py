@@ -3,7 +3,9 @@ collision rather than a winner picked, and which assigned skills a turn must pre
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -114,20 +116,29 @@ def _resolve_names(
     return result
 
 
-#: The running agent's pointer lookup, registered by ``pointers`` (which owns the scope and the folders, and
-#: imports this module): a name the bound pointers name resolves in its pointer's folder alone.
-_POINTER_LOOKUP: list[Callable[[str], "SkillResolution | None"]] = []
+#: The running turn's pointer lookup, bound by ``pointers.skill_pointer_scope`` (which owns the scope and the
+#: folders, and imports this module) for that scope alone: a name the bound pointers name resolves in its
+#: pointer's folder alone. A context value, so one turn's pointers never answer for another caller.
+_POINTER_LOOKUP: ContextVar[Callable[[str], "SkillResolution | None"] | None] = ContextVar(
+    "skill_pointer_lookup", default=None)
 
 
-def register_pointer_lookup(lookup: Callable[[str], "SkillResolution | None"]) -> None:
-    """Install the pointer scope's lookup; ``None`` from it means the name is not pointed and resolves as before."""
-    _POINTER_LOOKUP[:] = [lookup]
+@contextmanager
+def pointer_lookup_scope(lookup: Callable[[str], "SkillResolution | None"]) -> Iterator[None]:
+    """Bind the pointer scope's lookup inside the block; ``None`` from it means the name is not pointed and
+    resolves as before."""
+    token = _POINTER_LOOKUP.set(lookup)
+    try:
+        yield
+    finally:
+        _POINTER_LOOKUP.reset(token)
 
 
 def _pointed(name: str) -> SkillResolution | None:
     # MUTATION: return None here and
     # test_a_local_and_a_realm_skill_with_one_name_each_resolve_for_the_agent_pointing_at_it reddens.
-    return _POINTER_LOOKUP[0](name) if _POINTER_LOOKUP else None
+    lookup = _POINTER_LOOKUP.get()
+    return lookup(name) if lookup is not None else None
 
 
 def resolve_skill(
@@ -199,6 +210,6 @@ def _skill_resolution_status(
 
 
 __all__ = [
-    "SkillResolution", "SkillResolutionCandidate", "register_pointer_lookup",
+    "SkillResolution", "SkillResolutionCandidate", "pointer_lookup_scope",
     "resolve_skill", "resolve_skill_unscoped", "resolve_skills", "skill_search_roots",
 ]

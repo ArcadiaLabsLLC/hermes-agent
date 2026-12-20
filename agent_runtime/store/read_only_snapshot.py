@@ -41,7 +41,6 @@ IMMUTABLE_PARAM = "&immutable=1"
 READER_MODULE = "persistence.sqlite._holder"
 
 _install_lock = threading.Lock()
-_installed = False
 
 
 def needs_immutable_open(db_path) -> bool:
@@ -109,14 +108,14 @@ _FINDER = _ReaderFinder()
 
 
 def install() -> None:
-    """Rebind the store reader's ``read_only_db_uri``, now or when its module loads. Idempotent."""
-    global _installed
+    """Rebind the store reader's ``read_only_db_uri`` now if its module is loaded, and on every later load of it
+    (a reload or a fresh import after it left ``sys.modules``). Idempotent: the rebind skips a wrapped builder,
+    and the finder sits on ``sys.meta_path`` once; that list is the only record of the install."""
     with _install_lock:
-        if _installed:
-            return
-        _installed = True
         module = sys.modules.get(READER_MODULE)
         if module is not None:
             _rebind(module)
-        else:
+        # MUTATION: return early here when the module is already loaded and
+        # test_a_reloaded_reader_keeps_the_immutable_snapshot_rebind reddens.
+        if _FINDER not in sys.meta_path:
             sys.meta_path.insert(0, _FINDER)
