@@ -78,18 +78,15 @@ def accept_chat_turn(request: _ArgvRequest) -> Any:
 
 
 def _run_with_turn_secrets(run: Any, turn_request_id: str, request: _ArgvRequest) -> Any:
-    """``run(request)`` with the turn's secrets bound as CURRENT, and dropped however it ends
+    """``run(request)`` with the turn's secrets (kept on *request*) bound as CURRENT for the run only
     (RT-COURSE-TURN-SECRETS; ``agent_runtime.chat_turn.engine.turn_secrets``)."""
 
     from agent_runtime.chat_turn import turn_secrets
 
     from agent_runtime.chats import chat_principal_scope
 
-    with turn_secrets.bound(turn_request_id), chat_principal_scope(request.principal):
-        try:
-            return run(request)
-        finally:
-            turn_secrets.drop(turn_request_id)
+    with turn_secrets.bound(turn_request_id, request.secrets), chat_principal_scope(request.principal):
+        return run(request)
 
 
 @contextmanager
@@ -615,6 +612,9 @@ class ArgvLanes:
         from agent_runtime.chats import current_chat_principal
 
         chat_request.principal = current_chat_principal()
+        from agent_runtime.chat_turn import turn_secrets
+
+        chat_request.secrets = turn_secrets.handed_secrets()
         from agent_runtime.serve import caller_for_connection
 
         chat_request.requester = caller_for_connection(connection)

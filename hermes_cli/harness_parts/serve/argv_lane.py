@@ -45,6 +45,7 @@ class _ArgvRequest:
         "relayed_session",
         "requester",
         "rid",
+        "secrets",
         "sink",
         "started_monotonic",
         "submitted_monotonic",
@@ -62,6 +63,8 @@ class _ArgvRequest:
         from_gateway: bool = False,
     ):
         self.principal = None
+        #: The turn's secrets the method lane handed over (``chat_turn.turn_secrets``), bound for its run only.
+        self.secrets: dict[str, Any] = {}
         #: The ``RpcCaller`` this request runs as (``serve.authorization.turn_tokens``): the connection's, or the
         #: turn requester a relayed verb's token names. ``None`` runs as before (a direct dispatch in a test).
         self.requester = None

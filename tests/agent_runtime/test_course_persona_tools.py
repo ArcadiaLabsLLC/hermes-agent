@@ -43,13 +43,9 @@ def _turn(secrets: dict | None):
     from agent_runtime.vocabulary import bind_persona_turn_agent
 
     agent = SimpleNamespace()
-    turn_secrets.put(TURN, secrets or {})
-    try:
-        with turn_secrets.bound(TURN), live_turn(turn_id=TURN, session_id="s1", persona_instance_id="inst_ada",
-                                                 agent=agent), bind_persona_turn_agent(agent):
-            yield
-    finally:
-        turn_secrets.drop(TURN)
+    with turn_secrets.bound(TURN, secrets), live_turn(turn_id=TURN, session_id="s1", persona_instance_id="inst_ada",
+                                                      agent=agent), bind_persona_turn_agent(agent):
+        yield
 
 
 def _call(handler, args) -> dict:
@@ -71,7 +67,7 @@ def test_every_tool_refuses_course_credential_missing_without_a_turn_credential(
     # Positive control: the same checkout in a turn holding the credential runs.
     with _turn({"course_credential": _credential(_url(remote))}):
         assert _call(course_tool.handle_course_checkout, {"course_public_id": COURSE})["outcome"] == "added_fetched"
-    # And once the turn's secrets are dropped, the same bound turn reads none.
+    # And the same turn bound without its secrets reads none.
     with turn_secrets.bound(TURN):
         assert _call(course_tool.handle_course_checkout, {"course_public_id": COURSE})["error"] == (
             course_tool.REASON_CREDENTIAL_MISSING)
@@ -113,13 +109,9 @@ def test_a_pull_request_rides_the_turns_credential_and_persona(monkeypatch, pers
 
 
 def test_a_call_outside_a_persona_turn_refuses_persona_unknown(remote):
-    turn_secrets.put(TURN, {"course_credential": _credential(_url(remote))})
-    try:
-        with turn_secrets.bound(TURN):
-            answer = _call(course_tool.handle_course_commit, {"course_public_id": COURSE, "branch": "intro",
-                                                              "message": "m", "files": {"a.md": "a"}})
-    finally:
-        turn_secrets.drop(TURN)
+    with turn_secrets.bound(TURN, {"course_credential": _credential(_url(remote))}):
+        answer = _call(course_tool.handle_course_commit, {"course_public_id": COURSE, "branch": "intro",
+                                                          "message": "m", "files": {"a.md": "a"}})
     assert answer["error"] == course_tool.REASON_PERSONA_UNKNOWN
 
 

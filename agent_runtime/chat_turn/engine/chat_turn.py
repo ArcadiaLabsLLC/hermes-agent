@@ -648,14 +648,12 @@ def _perform_chat_turn(
                 principal.require_live()
             reservation.mark_accepted(ack, request_id=request_id,
                                       peer_root=principal.peer_session_id if principal else None)
-            # RT-COURSE-TURN-SECRETS: held for the turn; the serve's turn wrapper binds and
-            # drops them (``_spawn_chat_turn``). A refused or failed spawn drops them here.
-            turn_secrets.put(request.turn_request_id, request.secrets)
+            # RT-COURSE-TURN-SECRETS: handed to the spawn, which keeps them on the turn request it builds; the
+            # serve's turn wrapper binds them for the run (``_spawn_chat_turn``). A refused spawn kept nothing.
             try:
-                with chat_principal_scope(principal):
+                with turn_secrets.handed(request.secrets), chat_principal_scope(principal):
                     spawn(request_id, spawn_argv, request.turn_request_id)
             except BaseException as exc:
-                turn_secrets.drop(request.turn_request_id)
                 if not isinstance(exc, ChatTurnSpawnRefused):
                     raise
                 # The receipt is REMOVED, not left behind. A refusal is not an

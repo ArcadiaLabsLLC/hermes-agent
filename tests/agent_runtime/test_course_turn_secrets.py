@@ -4,7 +4,8 @@ Plan ``docs/agent-runtime-harness/archive/course-turn-credential-2026-10-25.md``
 
 Killing mutations (recorded in the landing commit): fold the credential into argv
 (``argv += ["--course-credential", ...]``) -> the receipt-bytes test reds; skip the
-``turn_secrets.drop`` in the serve's turn wrapper -> the after-turn ``get`` test reds.
+context reset in ``turn_secrets.bound`` -> the after-turn ``get`` test reds; keep the secrets in one table
+keyed by ``turn_request_id`` -> the two-serves test reds.
 """
 
 from __future__ import annotations
@@ -55,7 +56,7 @@ def test_the_receipt_never_holds_the_credential_and_a_replay_without_it_is_the_s
 
     def spawn(request_id, argv, turn_request_id):
         spawned.append((request_id, list(argv), turn_request_id))
-        with turn_secrets.bound(turn_request_id):
+        with turn_secrets.bound(turn_request_id, turn_secrets.handed_secrets()):
             held.append(turn_secrets.get("course_credential"))
 
     first = perform_chat_turn_from_params(_params(course_credential=_credential()), verb=CHAT_MESSAGE_METHOD, spawn=spawn)
@@ -70,11 +71,9 @@ def test_the_receipt_never_holds_the_credential_and_a_replay_without_it_is_the_s
 
     replay = perform_chat_turn_from_params(_params(), verb=CHAT_MESSAGE_METHOD, spawn=spawn)
     assert replay.refusal is None and replay.result["idempotent_replay"] is True
-    turn_secrets.drop("turn-course-1")
 
 
-def test_the_serve_wrapper_binds_the_turn_and_drops_its_secrets_however_it_ends():
-    turn_secrets.put("turn-course-2", {"course_credential": "held"})
+def test_the_serve_wrapper_binds_the_turns_secrets_for_its_run_only():
     seen: list = []
 
     def run(_request):
@@ -83,18 +82,47 @@ def test_the_serve_wrapper_binds_the_turn_and_drops_its_secrets_however_it_ends(
 
     from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
 
+    request = _ArgvRequest("r", ["harness", "mission-chat", "message"])
+    request.secrets = {"course_credential": "held"}
     with pytest.raises(RuntimeError):
-        _run_with_turn_secrets(run, "turn-course-2", _ArgvRequest("r", ["harness", "mission-chat", "message"]))
+        _run_with_turn_secrets(run, "turn-course-2", request)
     assert seen == ["held"]
-    with turn_secrets.bound("turn-course-2"):
-        assert turn_secrets.get("course_credential") is None, "a finished turn leaves nothing behind"
+    assert turn_secrets.get("course_credential") is None, "a finished turn leaves nothing behind"
+
+
+def test_two_serves_turns_sharing_a_turn_request_id_each_read_their_own_secret():
+    """Two serves in one process (or two clients reusing an id) run turns with one ``turn_request_id`` at once;
+    each turn reads the credential its own request carried."""
+
+    import threading
+
+    from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
+
+    first_bound, second_ran = threading.Event(), threading.Event()
+    seen: dict[str, object] = {}
+
+    def run_first(_request):
+        first_bound.set()
+        second_ran.wait(10)
+        seen["first"] = turn_secrets.get("course_credential")
+
+    def run_second(_request):
+        seen["second"] = turn_secrets.get("course_credential")
+        second_ran.set()
+
+    first, second = (_ArgvRequest(rid, ["harness", "mission-chat", "message"]) for rid in ("r1", "r2"))
+    first.secrets, second.secrets = {"course_credential": "first's"}, {"course_credential": "second's"}
+    worker = threading.Thread(target=_run_with_turn_secrets, args=(run_first, "turn-shared", first))
+    worker.start()
+    assert first_bound.wait(10)
+    _run_with_turn_secrets(run_second, "turn-shared", second)
+    worker.join(10)
+    assert seen == {"first": "first's", "second": "second's"}
 
 
 def test_an_unbound_context_reads_nothing():
-    """Positive control for ``get``: the same held secret, read with no turn bound."""
+    """Positive control for ``get``: the same secret, read with no turn bound."""
 
-    turn_secrets.put("turn-course-3", {"course_credential": "held"})
     assert turn_secrets.get("course_credential") is None
-    with turn_secrets.bound("turn-course-3"):
+    with turn_secrets.bound("turn-course-3", {"course_credential": "held"}):
         assert turn_secrets.get("course_credential") == "held"
-    turn_secrets.drop("turn-course-3")
