@@ -71,9 +71,8 @@ from tests._downstream.named_files_collect import (  # collect hooks (suite spee
     pytest_ignore_collect_named_files,
 )
 from tests._downstream.version_info_scope import _version_info_scope  # autouse (q-chain)
-from tests._downstream.git_audit import (  # hook re-exports (opt-in, design sweep D3.16)
+from tests._downstream.git_audit import (  # hook re-export (opt-in, design sweep D3.16)
     pytest_configure_git_audit,
-    pytest_runtest_protocol_git_audit,
 )
 from tests._downstream.doctor_live_home import (  # hook re-export (FH-FOOTPRINT-FORK-TEST-HUNKS-OUT)
     pytest_runtest_setup_doctor_live_home,
@@ -248,24 +247,36 @@ def _release_test_tmp_run_dir(run_dir: str | None, exitstatus: int | None) -> bo
     return not os.path.exists(run_dir)
 
 
-_SESSION_EXIT: dict[str, int] = {}
+class _TmpRunRelease:
+    """The at-exit release of this process's run-dir, holding the status its session ended with."""
+
+    def __init__(self, run_dir: str) -> None:
+        self.run_dir = run_dir
+        self.status: int | None = None
+
+    def pytest_sessionfinish(self, exitstatus):  # pytest hook
+        self.status = int(exitstatus)
+
+    def release(self) -> bool:
+        return _release_test_tmp_run_dir(self.run_dir, self.status)
 
 
-def pytest_sessionfinish(session, exitstatus):  # pytest hook
-    """Record the exit status for the at-exit release below."""
-    _SESSION_EXIT["status"] = int(exitstatus)
+def pytest_addoption(parser, pluginmanager):  # pytest hook
+    """Arm the run-dir release as this plugin registers (a historic hook: it runs at once).
 
-
-if _TEST_TMP_RUN_DIR is not None:
+    The release is a plugin of the session's own manager, so the status it reads is that
+    session's. It runs at EXIT, not at sessionfinish: ``tempfile.tempdir`` points into the
+    run-dir, and pytest's own teardown after sessionfinish may still ask for a temp file.
+    Armed at registration, so atexit's LIFO order runs it after every handler registered
+    later in the session.
+    """
+    if _TEST_TMP_RUN_DIR is None:
+        return
     import atexit
 
-    # At EXIT, not at sessionfinish: ``tempfile.tempdir`` points into the
-    # run-dir, and pytest's own teardown after sessionfinish may still ask for
-    # a temp file. Registered at import, so atexit's LIFO order runs it after
-    # every handler registered later in the session.
-    atexit.register(
-        lambda: _release_test_tmp_run_dir(_TEST_TMP_RUN_DIR, _SESSION_EXIT.get("status"))
-    )
+    release = _TmpRunRelease(_TEST_TMP_RUN_DIR)
+    pluginmanager.register(release, "hermes_test_tmp_release")
+    atexit.register(release.release)
 
 
 # HERMES_* vars the FORK blanks before every test, in addition to upstream's

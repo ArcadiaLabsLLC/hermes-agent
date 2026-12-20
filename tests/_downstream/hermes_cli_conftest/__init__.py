@@ -53,7 +53,7 @@ from tests._downstream.hermes_cli_conftest.fences import (
 )
 from tests._downstream.hermes_cli_conftest.isolation import (
     _backup_native_home_follows_test_home,
-    _APP_BASELINE,
+    _web_server_app_baseline,
     _web_server_app_is_pristine,
     _sys_modules_identity_is_restored,
     _kanban_live_worker_registry_is_per_test,

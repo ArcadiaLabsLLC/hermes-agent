@@ -20,11 +20,8 @@ pytestmark = pytest.mark.gate
 
 def test_a_registry_write_is_refused_in_a_test_process(monkeypatch):
     monkeypatch.delenv("HERMES_E2E_WINDOWS_INSTALL", raising=False)
-    before = len(registry_write_fence.REFUSED)
-    with pytest.raises(PermissionError, match="test fence"):
+    with pytest.raises(PermissionError, match="test fence: winreg.SetValue refused in .*test_a_registry_write_is_refused"):
         sys.audit("winreg.SetValue", 0, "Path", 1, "x")
-    assert registry_write_fence.REFUSED[before:] == [
-        (registry_write_fence.REFUSED[before][0], "winreg.SetValue")]
 
 
 def test_a_registry_read_is_not_refused(monkeypatch):

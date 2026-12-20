@@ -55,14 +55,16 @@ def _kanban_live_worker_registry_is_per_test():
     if isinstance(registry, dict):
         registry.clear()
 
-#: Pristine ``web_server.app`` state — ``app.state`` and the router's merged
-#: lifespan — as they stood the first time a test in this directory saw the
-#: module. Every later test is reset to this.
-_APP_BASELINE: dict = {}
+@pytest.fixture(scope="session")
+def _web_server_app_baseline() -> dict:
+    """Pristine ``web_server.app`` state — ``app.state`` and the router's merged
+    lifespan — as they stood the first time a test in this directory saw the
+    module, held for this session. Every later test is reset to this."""
+    return {}
 
 
 @pytest.fixture(autouse=True)
-def _web_server_app_is_pristine():
+def _web_server_app_is_pristine(_web_server_app_baseline):
     """``hermes_cli.web_server.app`` is ONE object for the whole session.
 
     ``app`` is a module-level FastAPI instance, so ``app.state`` is a single
@@ -123,14 +125,15 @@ def _web_server_app_is_pristine():
     # shape, do nothing rather than guess — the reds come back honestly.
     if state is None or not hasattr(state, "_state"):
         return
-    if not _APP_BASELINE:
-        _APP_BASELINE["state"] = dict(state._state)
-        _APP_BASELINE["lifespan"] = getattr(router, "lifespan_context", None)
+    baseline = _web_server_app_baseline
+    if not baseline:
+        baseline["state"] = dict(state._state)
+        baseline["lifespan"] = getattr(router, "lifespan_context", None)
         return
     state._state.clear()
-    state._state.update(_APP_BASELINE["state"])
-    if router is not None and _APP_BASELINE["lifespan"] is not None:
-        router.lifespan_context = _APP_BASELINE["lifespan"]
+    state._state.update(baseline["state"])
+    if router is not None and baseline["lifespan"] is not None:
+        router.lifespan_context = baseline["lifespan"]
 
 @pytest.fixture(autouse=True)
 def _sys_modules_identity_is_restored():
