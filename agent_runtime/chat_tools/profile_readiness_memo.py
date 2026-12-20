@@ -39,23 +39,17 @@ def _readiness_key(persona: AgentPersona) -> tuple[Any, ...]:
         text("hermes_profile"),
         names("skills"),
         names("required_mcp_servers"),
-        text("provider"),
-        text("model"),
-        text("api_mode"),
     )
 
 
 def _readiness_persona(key: tuple[Any, ...]) -> AgentPersona:
     """The persona the resolver reads: only the readiness inputs, so two personas with one key share an answer."""
 
-    persona_id, hermes_profile, skills, required_mcp_servers, provider, model, api_mode = key
+    persona_id, hermes_profile, skills, required_mcp_servers = key
     return AgentPersona(
         id=persona_id,
         display_name=persona_id,
         role=persona_id,
-        provider=provider or None,
-        model=model or None,
-        api_mode=api_mode,
         hermes_profile=hermes_profile or None,
         skills=list(skills),
         required_mcp_servers=list(required_mcp_servers),

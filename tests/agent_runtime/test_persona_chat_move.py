@@ -58,8 +58,7 @@ def _save_persona(persona_id: str, name: str) -> None:
     from agent_runtime.agents import AgentStore
 
     AgentStore().save(
-        AgentPersona(id=persona_id, display_name=name, role=persona_id, model=None,
-                     provider=None, api_mode=None)
+        AgentPersona(id=persona_id, display_name=name, role=persona_id)
     )
 
 

@@ -63,9 +63,6 @@ def _seed_persona(persona_id: str = "dev"):
         id=persona_id,
         display_name="Launcher Dev Agent",
         role="dev",
-        model=None,
-        provider=None,
-        api_mode="codex_responses",
         hermes_profile="gpt-launcher",
     )
     AgentStore().save(persona)

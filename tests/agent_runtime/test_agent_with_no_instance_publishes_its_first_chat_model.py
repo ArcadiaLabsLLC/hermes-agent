@@ -20,9 +20,8 @@ PROFILE_MODEL, PROFILE_PROVIDER = "profile-model-7", "profile-provider"
 def two_profiles(tmp_path, monkeypatch):
     """The serve on ``profiles/base`` whose config names no default model; profile ``neko`` names its own.
 
-    The turn's cascade ranks the process config's default above the profile's (``_chat_effective_model_payload``
-    reads the profile config only when no default is set), so the profile tier shows only when the serve's
-    config is silent — the fresh-install case the Eternia guess got wrong."""
+    The agent's model is its profile's (owner 2026-12-20): the turn's cascade ranks the profile's model above the
+    serve config's default."""
 
     from agent_runtime.agents import profile_context
 
@@ -44,8 +43,7 @@ def two_profiles(tmp_path, monkeypatch):
 def _persona(**fields):
     from agent_runtime.vocabulary import AgentPersona
 
-    return AgentPersona(**{"id": "neko", "display_name": "Neko", "role": "lead", "model": None, "provider": None,
-                           "api_mode": None, "hermes_profile": "neko", **fields})
+    return AgentPersona(**{"id": "neko", "display_name": "Neko", "role": "lead", "hermes_profile": "neko", **fields})
 
 
 def _resolver_answer(persona) -> dict:
@@ -70,16 +68,20 @@ def test_an_agent_with_no_model_of_its_own_publishes_its_profiles_model(two_prof
     row = _agent_summary(persona)
 
     assert (row["effective_model"], row["effective_provider"]) == (PROFILE_MODEL, PROFILE_PROVIDER)
-    assert (row["default_model"], row["default_provider"]) == (None, None)  # the persona's own fields, unchanged
+    # The row's persona-era keys now carry the model the profile holds.
+    assert (row["default_model"], row["default_provider"]) == (PROFILE_MODEL, PROFILE_PROVIDER)
 
 
-def test_positive_control_an_agent_with_its_own_model_publishes_it(two_profiles):
-    """One variable changed: the persona names a model, which outranks its profile's, as a turn ranks it."""
+def test_the_serves_own_default_does_not_outrank_the_agents_profile_model(two_profiles):
+    """One variable changed: the serve's config names a default too; the profile's model still wins, as a turn
+    ranks it (the model is held once, by the agent's profile)."""
 
     from agent_runtime.agents import _agent_summary
 
-    persona = _persona(model="own-model-1", provider="own-provider")
+    (two_profiles.base / "config.yaml").write_text("model:\n  default: serve-default\n  provider: serve-provider\n",
+                                                   encoding="utf-8")
+    persona = _persona()
     row = _agent_summary(persona)
 
-    assert (row["effective_model"], row["effective_provider"]) == ("own-model-1", "own-provider")
+    assert (row["effective_model"], row["effective_provider"]) == (PROFILE_MODEL, PROFILE_PROVIDER)
     assert row["effective_model"] == _resolver_answer(persona)["effective_model"]

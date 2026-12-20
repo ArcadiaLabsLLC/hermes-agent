@@ -88,9 +88,6 @@ def persona_factory():
             id=persona_id,
             display_name=f"{persona_id.upper()} Agent",
             role="qa",
-            model=None,
-            provider=None,
-            api_mode=None,
         )
         AgentStore().save(persona)
         return persona

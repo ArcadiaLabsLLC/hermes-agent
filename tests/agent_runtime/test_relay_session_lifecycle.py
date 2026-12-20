@@ -880,7 +880,7 @@ def test_mission_chat_reply_puts_the_marker_on_the_run_request(monkeypatch):
     runtime = persona_runtime.GPTPersonaRuntime()
     runtime._runner = _StubRunner()
     monkeypatch.setattr(
-        persona_runtime, "assert_provider_health_for_persona", lambda _persona: None
+        persona_runtime, "assert_provider_health_for_model", lambda _persona: None
     )
     monkeypatch.setattr(
         persona_runtime,

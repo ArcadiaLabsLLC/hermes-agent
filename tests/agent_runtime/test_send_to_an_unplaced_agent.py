@@ -193,8 +193,8 @@ def _discovered_profile_agent(name: str) -> str:
     persona_id = f"profile_{name}"
     create_profile(name, no_alias=True, no_skills=True)
     AgentStore().save(AgentPersona(
-        id=persona_id, display_name=name.title(), role=PROFILE_ROLE_SENTINEL, model=None, provider=None,
-        api_mode=None, autonomy=AutonomyLevel.PROPOSE_ONLY.value, hermes_profile=name,
+        id=persona_id, display_name=name.title(), role=PROFILE_ROLE_SENTINEL,
+        autonomy=AutonomyLevel.PROPOSE_ONLY.value, hermes_profile=name,
         include_profile_memory=True, readiness={"auto_discovered_profile": True},
     ))
     return persona_id

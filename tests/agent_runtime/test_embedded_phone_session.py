@@ -287,7 +287,7 @@ def _store_the_phone_agent() -> None:
     from agent_runtime.agents import AgentStore
     from agent_runtime.vocabulary import AgentPersona
 
-    AgentStore().save(AgentPersona("profile_default", "Default", "profile", None, None, None, hermes_profile="default"))
+    AgentStore().save(AgentPersona("profile_default", "Default", "profile", hermes_profile="default"))
 
 
 def phone_turn(app: Path, wheel: str = "phone") -> dict:

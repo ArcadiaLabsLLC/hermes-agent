@@ -32,12 +32,17 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 
-def profile_card_fields(agent, readiness):
-    """The template facts shown on both the profile and a placed agent's card."""
+def profile_card_fields(agent, readiness, choice=None):
+    """The template facts shown on both the profile and a placed agent's card; ``default_model`` is the model
+    the agent's profile holds (``choice``, read here when not given)."""
+    if choice is None:
+        from agent_runtime.agents.profiles.profile_model import persona_profile_model
+
+        choice = persona_profile_model(agent)
     return {
         "profile_readiness": readiness["readiness"],
         "readiness_summary": readiness["summary"],
-        "default_model": safe_model_label(getattr(agent, "model", None)),
+        "default_model": safe_model_label(choice.model),
     }
 
 
@@ -55,12 +60,16 @@ def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None,
     # test_readiness_demand's "a not-checked agent resolves no tools" reddens.
     checked = readiness["readiness"] != READINESS_NOT_CHECKED
     tool_resolution = resolve_tool_visibility(agent, profile_readiness=readiness) if checked else None
+    from agent_runtime.agents.profiles.profile_model import persona_profile_model
+
+    # The model the agent's profile holds (owner 2026-12-20); the keys keep their persona-era names.
+    choice = persona_profile_model(agent)
     summary = {
         "persona_id": agent.id,
         "display_name": agent.display_name,
         "role": agent.role,
         "hermes_profile": agent.hermes_profile,
-        **profile_card_fields(agent, readiness),
+        **profile_card_fields(agent, readiness, choice),
         "skills": [skill_pointer_row(pointer) for pointer in skill_pointers(agent.skills)],
         "missing_skills": readiness.get("missing_skills", []),
         "required_mcp_servers": list(agent.required_mcp_servers),
@@ -77,9 +86,9 @@ def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None,
         # became truthful with no launcher change, because this row stopped
         # projecting a per-persona list no admission path reads.
         "toolsets": effective_toolsets(agent),
-        "model_configured": bool(agent.model),
-        "provider_configured": bool(agent.provider),
-        "default_provider": safe_model_label(getattr(agent, "provider", None)),
+        "model_configured": bool(choice.model),
+        "provider_configured": bool(choice.provider),
+        "default_provider": safe_model_label(choice.provider),
         **_first_chat_model(agent),
         "autonomy": agent.autonomy,
         "core_context_files": "enabled" if getattr(agent, "include_core_context_files", False) else "isolated",
@@ -133,8 +142,7 @@ def _first_chat_model(agent) -> dict[str, str | None]:
     """``effective_model`` / ``effective_provider``: what an agent's FIRST chat runs on, before any instance.
 
     Asked of the one resolver every turn folds (``persona_chat_session.next_turn_model_selection``, no chat,
-    no instance), so the persona's own model, its profile config's default and the runtime default rank as
-    a turn ranks them and Eternia never works the tiers out itself for an agent with no instance yet
+    no instance), so its profile config's model and the runtime default rank as a turn ranks them and Eternia never works the tiers out itself for an agent with no instance yet
     (RT-AN-AGENT-WITH-NO-INSTANCE-YET-PUBLISHES-THE-MODEL-ITS-FIRST-CHAT-RUNS-ON). Both config reads are the
     loader's mtime-cached parse, so a build pays one parse per profile. A resolver failure publishes
     ``None`` (no answer), never a guess.

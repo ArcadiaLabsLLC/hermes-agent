@@ -115,9 +115,12 @@ def _local_llama_issue(model) -> ReadinessIssue | None:
 
 
 def provider_issue(persona) -> ReadinessIssue | None:
-    """The persona's provider verdict: the local engine's catalog, nothing to check, or the memoised probe."""
-    provider = getattr(persona, "provider", None)
-    model = getattr(persona, "model", None)
+    """The persona's provider verdict over the model its profile holds: the local engine's catalog, nothing to
+    check, or the memoised probe."""
+    from agent_runtime.agents.profiles.profile_model import persona_profile_model
+
+    choice = persona_profile_model(persona)
+    provider, model = choice.provider, choice.model
     if _reads_local_llama(provider):
         return _local_llama_issue(model)
     if not provider and not model:
@@ -164,7 +167,10 @@ def cached_provider_readiness(persona) -> dict[str, str | None]:
     """
     import time
 
-    provider, model = getattr(persona, "provider", None), getattr(persona, "model", None)
+    from agent_runtime.agents.profiles.profile_model import persona_profile_model
+
+    choice = persona_profile_model(persona)
+    provider, model = choice.provider, choice.model
     entry = _provider_issue_memo.get(_provider_issue_key(provider, model)) if provider or model else None
     if entry is None or time.monotonic() - entry.at >= _PROVIDER_ISSUE_TTL_SECONDS:
         return {"provider": "unknown", "reason": None}
@@ -234,10 +240,12 @@ def _codex_provider_issue() -> ReadinessIssue | None:
 
 
 def runtime_dependency_issue(persona) -> ReadinessIssue | None:
-    """The persona's runtime-package verdict: the turn preflight's own answer (``providers.health``)."""
-    from agent_runtime.providers import missing_packages_for_persona
+    """The persona's runtime-package verdict over its profile's model: the turn preflight's own answer
+    (``providers.health``)."""
+    from agent_runtime.providers import missing_packages_for_model
+    from agent_runtime.agents.profiles.profile_model import persona_profile_model
 
-    missing = missing_packages_for_persona(persona)
+    missing = missing_packages_for_model(persona_profile_model(persona))
     if not missing:
         return None
     return ReadinessIssue(READINESS_RUNTIME_DEPENDENCY_MISSING, f"Missing runtime packages: {', '.join(missing)}")

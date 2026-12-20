@@ -335,16 +335,18 @@ def _chat_effective_model_payload(
 ) -> dict[str, object]:
     """Effective-model cascade for one chat turn.
 
-    Tiers (highest wins): chat-session override > instance override >
-    persona default > agent_runtime config default. Reasoning effort cascades the
-    same way: the chat's own effort > the instance's > the profile's. ``default_*`` stays the
-    persona/config tier so the instance tier is reported honestly instead of
+    Tiers (highest wins): chat-session override > instance override > the agent's
+    profile ``config.yaml`` model (owner 2026-12-20: held once, by the profile) >
+    agent_runtime config default. Reasoning effort cascades the same way: the chat's
+    own effort > the instance's > the profile's. ``default_*`` stays the
+    profile/config tier so the instance tier is reported honestly instead of
     being folded in silently; ``agent_*`` is what future turns/runs of THIS
     agent use when no chat override is active.
     """
-    default_provider = getattr(persona, "provider", None) or getattr(config, "default_provider", None)
-    default_model = getattr(persona, "model", None) or getattr(config, "default_model", None)
-    from agent_runtime.agents import resolve_persona_profile, persona_profile_context
+    default_provider = getattr(config, "default_provider", None)
+    default_model = getattr(config, "default_model", None)
+    profile_api_mode = None
+    from agent_runtime.agents import resolve_persona_profile, persona_profile_context, persona_profile_model
     # An instance whose persona left the roster still gets a summary; it has no
     # profile to scope into, so only the instance and config tiers apply.
     binding = resolve_persona_profile(persona) if persona is not None else None
@@ -352,12 +354,11 @@ def _chat_effective_model_payload(
     effort = chat_effort or getattr(instance, "reasoning_effort", None)
     reasoning = None
     if binding is not None and binding.readiness == "ready":
+        profile_choice = persona_profile_model(persona)
+        default_model = profile_choice.model or default_model
+        default_provider = profile_choice.provider or default_provider
+        profile_api_mode = profile_choice.api_mode
         with persona_profile_context(binding):
-            if not default_model or not default_provider:
-                from agent_runtime.store import load_agent_runtime_config
-                profile_config = load_agent_runtime_config()
-                default_model = default_model or profile_config.default_model
-                default_provider = default_provider or profile_config.default_provider
             effective_model = ((override or {}).get("model") or getattr(instance, "model", None)
                                or default_model)
             reasoning = reasoning_config_for(effort, effective_model)
@@ -376,7 +377,7 @@ def _chat_effective_model_payload(
     # The agent tier's api_mode belongs to the agent tier's provider: a chat override onto
     # another provider derives its own (RT-CONV-MODEL-SELECT-STALE-API-MODE). The run
     # (``persona_runtime``), the prewarm and the runtime signature read this one answer.
-    tier_api_mode = getattr(instance, "api_mode", None) or getattr(persona, "api_mode", None)
+    tier_api_mode = getattr(instance, "api_mode", None) or profile_api_mode
     effective_api_mode = turn_api_mode(agent_provider, tier_api_mode, provider, model)
     capabilities = ReasoningCapabilities(provider, model)
     if binding is not None and binding.readiness == "ready":

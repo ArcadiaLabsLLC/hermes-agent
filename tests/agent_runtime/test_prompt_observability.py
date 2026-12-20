@@ -728,9 +728,6 @@ def test_persona_section_reconciles_identity_rules_and_soul_no_overlap():
         id="neko_supervisor",
         display_name="Neko Mission Lead",
         role="alice_supervisor",
-        model="",
-        provider="",
-        api_mode="",
     )
     identity = prompts.mission_chat_identity_prompt(persona)
     rules = prompts.mission_chat_operative_rules()

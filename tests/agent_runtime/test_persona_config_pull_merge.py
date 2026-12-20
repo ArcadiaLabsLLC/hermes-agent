@@ -87,15 +87,12 @@ def _resolved(**body) -> dict:
     Since 2026-09-28 the pull's local side is what a publish would ship
     (``local_persona_bodies``: the resolved record plus the config-only keys),
     not the raw config override. A config-declared persona resolves defaults
-    (``role``, ``autonomy``, the model triple, the bools), so a fixture whose
+    (``role``, ``autonomy``, the bools), so a fixture whose
     local copy must EQUAL a baseline carries them explicitly — which is also
     what every real publisher's body looks like."""
 
     return {
         "role": "developer",
-        "model": "realm-model",
-        "provider": "realm-provider",
-        "api_mode": "chat_completions",
         "autonomy": "propose_only",  # the resolved default (`review` is its alias)
         "include_core_context_files": False,
         "include_profile_memory": False,

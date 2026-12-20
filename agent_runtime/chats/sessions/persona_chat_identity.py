@@ -23,7 +23,6 @@ def _as_plain(value: Any) -> Any:
 
 # Construction inputs only: timestamps and activity do not change an actor.
 PERSONA_IDENTITY_FIELDS: tuple[str, ...] = (
-    "api_mode",
     "autonomy",
     "display_name",
     "hermes_profile",
@@ -34,9 +33,6 @@ PERSONA_IDENTITY_FIELDS: tuple[str, ...] = (
     "max_api_calls",
     "max_total_tokens",
     "max_wall_seconds",
-    "model",
-    "model_override_issued_at",
-    "provider",
     "repo_scope",
     "repo_scope_label",
     "required_mcp_servers",

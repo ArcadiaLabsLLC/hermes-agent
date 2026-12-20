@@ -297,9 +297,6 @@ def named_target(store_home):
             id="neko_supervisor_agent",
             display_name="Neko Mission Lead",
             role="supervisor",
-            model=None,
-            provider=None,
-            api_mode=None,
         )
     )
 

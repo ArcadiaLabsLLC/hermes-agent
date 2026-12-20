@@ -11,25 +11,19 @@ from types import SimpleNamespace
 
 Task = SimpleNamespace
 from agent_runtime.agents import GPTPersonaRuntime
-from agent_runtime.providers.health import provider_health_for_personas
+from agent_runtime.providers import ModelChoice
+from agent_runtime.providers.health import provider_health_for_models
 from hermes_cli.harness_parts.status.read import build_status
 from agent_runtime.vocabulary import RunState
 from hermes_time import now
 
 
-def _persona() -> AgentPersona:
-    return AgentPersona(
-        id="dev",
-        display_name="Dev",
-        role="dev",
-        provider="openai-codex",
-        model="gpt-5.5",
-        api_mode="codex_responses",
-    )
+def _choice() -> ModelChoice:
+    return ModelChoice(provider="openai-codex", model="gpt-5.5", api_mode="codex_responses")
 
 
 def test_provider_health_reports_runtime_profile_and_interpreter(isolate_agent_runtime_root):
-    health = provider_health_for_personas([_persona()])
+    health = provider_health_for_models([_choice()])
 
     assert "interpreter" in health
     assert health["runtime_root"] == str(isolate_agent_runtime_root)

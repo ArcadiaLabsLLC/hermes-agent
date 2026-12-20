@@ -12,9 +12,9 @@ member's status read ``persona_definition qa changed`` and still did after an id
 the teammate's body into the member's ``config.yaml`` (no store row there), and resolving a
 config-declared persona fills each setting the body omits with THIS machine's default
 (``persona_records._persona_from_overrides``); the projection then shipped that default as if the persona
-carried it, so the body the drift hashed was not the body the pull recorded. The fix: a config-declared
-persona's projection carries only what its config states for those default-filled settings
-(``persona_config_projection.project_persona_definitions``). Killing mutations are named per test.
+carried it, so the body the drift hashed was not the body the pull recorded. Since owner 2026-12-20 an
+agent's model is its profile's and never realm-shared: no body carries a model, provider or API mode
+(``persona_config_projection.PERSONA_DEF_ALLOWED_KEYS``). Killing mutations are named per test.
 """
 from __future__ import annotations
 
@@ -60,8 +60,7 @@ def _shared_agent_without_settings(team: _Team, *, bob_default_model: str | None
     """Alice places an agent from a persona that chose no model, provider or API mode, and publishes."""
     shared = team.found("alice", "Team Realm", "srv_team")
     workspace = WorkspaceStore().create(name="Roadmap", realm_id=shared.id)
-    AgentStore().save(AgentPersona(id="qa", display_name="QA Agent", role="qa", model=None, provider=None,
-                                   api_mode=None))
+    AgentStore().save(AgentPersona(id="qa", display_name="QA Agent", role="qa"))
     OfficeStore().ensure_surface(workspace.id, created_by="seed")
     made = perform_agent_create({"persona_id": "qa", "workspace_id": workspace.id, "realm_id": shared.id,
                                  "position": [1.0, 1.0], "idempotency_key": "seat",
@@ -79,8 +78,8 @@ def _shared_agent_without_settings(team: _Team, *, bob_default_model: str | None
 def test_a_pulled_agent_whose_teammate_chose_no_api_mode_reads_unchanged(team):
     """Join, then an idle pull: nothing reads changed on the member.
 
-    Mutation: in ``project_persona_definitions`` drop the config-declared skip (project the resolved
-    record's every field again) -> ``(True, [('persona_definition', <agent>, 'changed')])`` straight after
+    Mutation: stamp this machine's default model onto a config-declared persona again and publish ``model``
+    (``PERSONA_DEF_ALLOWED_KEYS``) -> ``(True, [('persona_definition', <agent>, 'changed')])`` straight after
     the join, red."""
     shared = _shared_agent_without_settings(team)
     assert _unpublished(shared.id) == (False, [])
@@ -97,15 +96,3 @@ def test_a_members_own_default_model_is_not_read_as_a_change_to_the_pulled_agent
     assert _unpublished(shared.id) == (False, [])
     pull_realm_sync(shared.id)
     assert _unpublished(shared.id) == (False, [])
-
-
-def test_a_member_who_sets_the_api_mode_himself_reads_changed(team):
-    """The honest half: a mode Bob writes on the pulled persona himself is his change.
-
-    Mutation: in ``project_persona_definitions`` let the config override contribute no key the record
-    left out (``continue`` before ``body[name] = override_body[name]``) -> Bob's own edit is invisible,
-    red."""
-    shared = _shared_agent_without_settings(team)
-    persona_id = _pulled_persona_id()
-    atomic_roundtrip_yaml_update(get_config_path(), f"agent_runtime.personas.{persona_id}.api_mode", "chat_completions")
-    assert _unpublished(shared.id) == (True, [("persona_definition", persona_id, "changed")])

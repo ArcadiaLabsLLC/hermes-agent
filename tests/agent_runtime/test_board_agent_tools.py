@@ -56,9 +56,6 @@ def _chat_persona(role: str = "dev"):
         id=f"persona_{role}",
         display_name=role,
         role=role,
-        model=None,
-        provider=None,
-        api_mode="chat",
     )
 
 

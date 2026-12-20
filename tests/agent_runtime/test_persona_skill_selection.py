@@ -51,8 +51,7 @@ def test_persona_selection_search_and_assignment_refresh_reach_the_model():
             from agent_runtime.chats import PersonaChatRuntimeRegistry
             from agent_runtime.vocabulary import AgentPersona
 
-            persona = AgentPersona(id="dev", role="dev", display_name="Me", provider="custom",
-                                   model="fake-model", api_mode="chat_completions",
+            persona = AgentPersona(id="dev", role="dev", display_name="Me",
                                    skills=["local/skill-00", "local/skill-01", "local/skill-02"])
             runtime = GPTPersonaRuntime()
             history = []
@@ -63,7 +62,8 @@ def test_persona_selection_search_and_assignment_refresh_reach_the_model():
                     result = runtime.mission_chat_reply(
                         persona, f"Turn {i}", session_id="chosen", permission_session_id="chosen",
                         conversation_history=history, turn_id=f"chosen-{i}", persona_instance_id="personainst_me",
-                        runtime_registry=registry, runtime_signature="stable",
+                        runtime_registry=registry, runtime_signature="stable", provider_override="custom",
+                        model_override="fake-model", api_mode_override="chat_completions",
                     )
                     assert result.profile_timing.get("resident_actor_reused") == int(i > 0), result.profile_timing
                     history = result.messages

@@ -1,6 +1,7 @@
 import os
 
 from agent_runtime.vocabulary import AgentPersona
+from tests.agent_runtime.persona_samples import hold_model
 from agent_runtime.agents import profile_readiness_for_persona
 from types import SimpleNamespace
 
@@ -14,9 +15,6 @@ def test_profile_readiness_reports_missing_profile_without_secret_paths():
         id="qa",
         display_name="QA",
         role="qa",
-        model=None,
-        provider=None,
-        api_mode=None,
         hermes_profile="definitely-missing-stage9-profile",
         skills=["definitely-missing-stage9-skill"],
     )
@@ -76,11 +74,9 @@ def test_profile_readiness_reports_provider_auth_attention(monkeypatch):
         id="dev",
         display_name="Dev",
         role="dev",
-        model="gpt-5.1-codex-max",
-        provider="openai-codex",
-        api_mode="codex_responses",
     )
 
+    hold_model(None, model="gpt-5.1-codex-max", provider="openai-codex", api_mode="codex_responses")
     readiness = profile_readiness_for_persona(persona)
     assert readiness["readiness"] == "auth_attention"
     assert "missing provider credential" in readiness["summary"]
@@ -105,11 +101,9 @@ def test_profile_readiness_reports_runtime_dependency_missing_before_auth(monkey
         id="dev",
         display_name="Dev",
         role="dev",
-        model="gpt-5.1-codex-max",
-        provider="openai-codex",
-        api_mode="codex_responses",
     )
 
+    hold_model(None, model="gpt-5.1-codex-max", provider="openai-codex", api_mode="codex_responses")
     readiness = profile_readiness_for_persona(persona)
     assert readiness["readiness"] == "runtime_dependency_missing"
     assert readiness["summary"] == "Missing runtime packages: openai"
@@ -126,17 +120,11 @@ def test_profile_readiness_requires_explicit_mcp_declaration_for_visual_scope(mo
         id="qa",
         display_name="QA",
         role="qa",
-        model=None,
-        provider=None,
-        api_mode=None,
     )
     declared = AgentPersona(
         id="visual_reviewer",
         display_name="Visual Reviewer",
         role="custom_reviewer",
-        model=None,
-        provider=None,
-        api_mode=None,
         required_mcp_servers=["launcher_qa"],
     )
     plain_task = Task(id="task_plain", title="Plain", description="Plain", state=TaskState.CREATED, created_at=now(), updated_at=now(), requested_by="test")
@@ -199,13 +187,15 @@ def test_provider_issue_memo_is_scoped_per_profile_home(monkeypatch):
             raise provider_readiness.AuthError("no credential for bob")
 
     monkeypatch.setattr(provider_readiness, "resolve_runtime_provider", _resolver)
+    from agent_runtime.agents.profiles import profile_model
+    from agent_runtime.providers import ModelChoice
+
+    # The fake homes hold no config.yaml: the persona's profile model is answered here.
+    monkeypatch.setattr(profile_model, "persona_profile_model", lambda _persona: ModelChoice("openai", "gpt-5"))
     persona = AgentPersona(
         id="dev",
         display_name="Dev",
         role="dev",
-        model="gpt-5",
-        provider="openai",
-        api_mode=None,
         hermes_profile=None,
         skills=[],
     )
@@ -248,13 +238,15 @@ def test_provider_issue_memo_is_scoped_per_contextvar_override(monkeypatch):
             raise provider_readiness.AuthError("no credential for bob")
 
     monkeypatch.setattr(provider_readiness, "resolve_runtime_provider", _resolver)
+    from agent_runtime.agents.profiles import profile_model
+    from agent_runtime.providers import ModelChoice
+
+    # The fake homes hold no config.yaml: the persona's profile model is answered here.
+    monkeypatch.setattr(profile_model, "persona_profile_model", lambda _persona: ModelChoice("openai", "gpt-5"))
     persona = AgentPersona(
         id="dev",
         display_name="Dev",
         role="dev",
-        model="gpt-5",
-        provider="openai",
-        api_mode=None,
         hermes_profile=None,
         skills=[],
     )

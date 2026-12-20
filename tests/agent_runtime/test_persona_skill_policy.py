@@ -21,9 +21,6 @@ def _persona(**overrides) -> AgentPersona:
         "id": "dev",
         "display_name": "Dev",
         "role": "dev",
-        "model": None,
-        "provider": None,
-        "api_mode": "codex_responses",
         "skills": ["local/aaa-feature-delivery", "local/test-driven-development"],
     }
     data.update(overrides)

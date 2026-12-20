@@ -8,7 +8,6 @@ from agent_runtime.chat_tools import ChatLaneBundle, resolve_chat_lane_bundle as
 from agent_runtime.providers import persona_cache_scope_id
 from agent_runtime.skills import agent_skill_pointers
 from agent_runtime.mcp import LANE_MISSION_CHAT
-from agent_runtime.providers import turn_api_mode
 from agent_runtime.chat_tools import launcher_invocation
 from agent_runtime.chat_turn import attended_turn
 from agent_runtime.agents.identity.account_name import fill_user
@@ -18,7 +17,7 @@ from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE, miss
 from agent_runtime.chat_turn import MissionChatWorkdir, chat_folder_path_for, mission_chat_workdir_for_persona
 from agent_runtime.chat_turn import TURN_WORKDIR_KEY
 from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
-from agent_runtime.providers import assert_provider_health_for_persona
+from agent_runtime.providers import assert_provider_health_for_model
 from agent_runtime.chat_tools import TerminalEnvelopeScope, terminal_envelope_scope_for_persona
 from agent_runtime.chat_turn import AgentRunRequest, AgentRunResult, ProfileAgentRunner
 from agent_runtime.agents.identity.progress import ChatProgressSink
@@ -78,20 +77,20 @@ class GPTPersonaRuntime:
         )
 
     def _turn_provider_model(
-        self, persona: AgentPersona, provider_override: str | None, model_override: str | None,
+        self, provider_override: str | None, model_override: str | None, api_mode: str | None,
     ) -> tuple[str, str]:
         """The turn's provider and model, refused before the runner when no model resolves or the
         provider is unhealthy."""
 
         runtime_provider, runtime_model = turn_provider_model(
-            persona, provider_override, model_override, self._default_provider, self._default_model,
+            provider_override, model_override, self._default_provider, self._default_model,
         )
         if not runtime_model:
             # An empty model id reached anthropic and came back 404 (RT-NO-MODEL-CHAT-SENDS-AND-404S).
             from agent_runtime.providers import ChatModelUnsetError
 
             raise ChatModelUnsetError(provider=runtime_provider)
-        _assert_turn_provider_health(persona, runtime_provider, runtime_model)
+        _assert_turn_provider_health(runtime_provider, runtime_model, api_mode)
         return runtime_provider, runtime_model
 
     def mission_chat_reply(self, persona: AgentPersona, message: str, **turn_fields) -> AgentRunResult:
@@ -131,7 +130,7 @@ class GPTPersonaRuntime:
         binding = resolve_persona_profile(persona)
         if binding.readiness == "missing_profile":
             raise ValueError(binding.summary)
-        provider, model = self._turn_provider_model(persona, turn.provider_override, turn.model_override)
+        provider, model = self._turn_provider_model(turn.provider_override, turn.model_override, turn.api_mode_override)
         # Non-blocking clarify bridge for this lane: a clarify call records the
         # question and ends the turn instead of blocking on a human queue the
         # spawn does not have. Read back after the run and threaded to the
@@ -176,12 +175,12 @@ class GPTPersonaRuntime:
     def _model_fields(self, turn: MissionChatTurn, lane: MissionChatLane) -> dict:
         """The request's profile, provider, model, API mode and reasoning effort."""
 
-        persona = turn.persona
         return {
             "profile": lane.binding.hermes_profile,
             "provider": lane.provider,
             "model": lane.model,
-            "api_mode": turn_api_mode(persona.provider or self._default_provider, persona.api_mode, lane.provider, lane.model),
+            # The turn's one folded answer (``next_turn_model_selection``'s ``effective_api_mode``).
+            "api_mode": turn.api_mode_override,
             "reasoning_effort": turn.reasoning_effort,
         }
 
@@ -356,14 +355,15 @@ PERSONA_CHAT_SCRATCH_SOURCE = "tool"
 
 
 def turn_provider_model(
-    persona: AgentPersona, provider_override: str | None, model_override: str | None,
+    provider_override: str | None, model_override: str | None,
     default_provider: str | None, default_model: str | None,
 ) -> tuple[str, str]:
-    """The provider and model a mission-chat turn runs on: override, then persona, then default.
+    """The provider and model a mission-chat turn runs on: the turn's folded selection, then the runtime default.
 
-    One precedence for the run and for the pasted-image vision admission that must ask about the same model."""
-    provider = provider_override or persona.provider or default_provider
-    model = model_override or persona.model or default_model or ""
+    One precedence for the run and for the pasted-image vision admission that must ask about the same model.
+    A persona holds no model (its profile does, folded into the selection)."""
+    provider = provider_override or default_provider
+    model = model_override or default_model or ""
     return provider, model
 
 
@@ -396,17 +396,11 @@ def mission_chat_envelope_scope(
     )
 
 
-def _assert_turn_provider_health(persona: AgentPersona, provider: str, model: str) -> None:
+def _assert_turn_provider_health(provider: str, model: str, api_mode: str | None) -> None:
     """Provider health for the provider/model this turn will actually run on."""
-    health_persona = AgentPersona(
-        **{
-            field: getattr(persona, field)
-            for field in getattr(persona, "__dataclass_fields__", {})
-        }
-    )
-    health_persona.provider = provider
-    health_persona.model = model
-    assert_provider_health_for_persona(health_persona)
+    from agent_runtime.providers import ModelChoice
+
+    assert_provider_health_for_model(ModelChoice(provider=provider, model=model, api_mode=api_mode))
 
 
 def mission_chat_surface_message(

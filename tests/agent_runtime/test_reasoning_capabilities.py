@@ -31,7 +31,10 @@ def test_arbitrary_future_model_catalog_drives_transport_and_read_model(monkeypa
     assert cached_control_capabilities("openai-codex", "future-model-900k") == cached_control_capabilities(
         "openai-codex", "future-model")
 
-    persona = replace(_persona(model="future-model"), hermes_profile=None)
+    from tests.agent_runtime.persona_samples import hold_model
+
+    persona = replace(_persona(), hermes_profile=None)
+    hold_model(None, model="future-model", provider="openai-codex")  # the agent's model is its profile's
     store = PersonaInstanceStore()
     first, second = _two_instances(store, persona)
     summary = persona_instance_summary(store.get(first.id), persona)

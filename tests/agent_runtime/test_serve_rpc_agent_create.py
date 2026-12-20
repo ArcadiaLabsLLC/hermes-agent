@@ -122,9 +122,6 @@ def qa_persona():
         id="qa",
         display_name="QA Agent",
         role="qa",
-        model=None,
-        provider=None,
-        api_mode=None,
     )
     AgentStore().save(persona)
     return persona
@@ -141,9 +138,6 @@ def dev_persona():
         id="dev",
         display_name="Dev Agent",
         role="dev",
-        model=None,
-        provider=None,
-        api_mode=None,
     )
     AgentStore().save(persona)
     return persona
@@ -1653,9 +1647,6 @@ def _persona_with_profile(persona_id: str, profile: str | None):
         id=persona_id,
         display_name=persona_id.replace("_", " ").title(),
         role="dev",
-        model=None,
-        provider=None,
-        api_mode=None,
         hermes_profile=profile,
     )
     AgentStore().save(persona)

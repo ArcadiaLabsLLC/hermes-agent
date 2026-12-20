@@ -79,8 +79,8 @@ def _seed_persona() -> None:
     from agent_runtime.agents import AgentStore
 
     AgentStore().save(AgentPersona(
-        id="dev", display_name="Dev Persona", role="dev", model=guard.MODEL, provider="openai-codex",
-        api_mode="codex_responses", skills=list(PERSONA_SKILLS),
+        id="dev", display_name="Dev Persona", role="dev",
+        skills=list(PERSONA_SKILLS),
     ))
 
 

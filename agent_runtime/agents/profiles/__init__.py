@@ -7,6 +7,7 @@
 - ``persona_profiles.py``: persona and profile resolution that reads: the bound profile's toolset declaration and the profile to persona promotion.
 - ``profile_avatar.py``: profile artwork assets: bounded reads and one compare-and-replace writer.
 - ``profile_context.py``: the active profile and the persona profile context a call runs under.
+- ``profile_model.py``: an agent's model, held once by its profile's ``config.yaml``: read, the cascade without a chat override, and the write.
 - ``profile_persona_discovery.py``: idempotent, local-only promotion of named Hermes profiles to personas.
 - ``profile_readiness.py``: whether a profile is ready to run: the readiness walk and its verdict row.
 - ``readiness_words.py``: the readiness codes a readiness row carries and the issue that pairs one with its line.

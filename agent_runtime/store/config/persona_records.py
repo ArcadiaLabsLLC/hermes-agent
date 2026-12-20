@@ -46,7 +46,7 @@ def _expand_machine_root_tokens(value, *, field: str):
 #: from (``based_on``). Every body a realm pull
 #: writes for a config-declared agent carries ``role`` and ``display_name`` (its projection
 #: is built from a record, which always has both). An entry with none of these is a SETTING
-#: for that id (``chat_lane_restore_toolsets``, model, budgets, autonomy, repo
+#: for that id (``chat_lane_restore_toolsets``, budgets, autonomy, repo
 #: scope…): it overlays the stored record or the declaring entry of the id and declares
 #: nothing alone (RT-AN-AGENT-SETTING-IN-CONFIG-FOR-NO-AGENT-LISTS-A-PHANTOM-AGENT, seen
 #: 2026-11-19: a lone ``chat_lane_restore_toolsets`` under ``profile_base`` listed
@@ -101,14 +101,13 @@ def _records_from_config(cfg: AgentRuntimeConfig):
         # (``persona_profiles.legacy_persona_toolsets_issues``), never a raise out of this read.
         if persona_id not in personas:
             role = str(overrides.get("role") or PROFILE_ROLE_SENTINEL)
-            personas[persona_id] = _persona_from_overrides(persona_id, role, overrides, cfg)
+            personas[persona_id] = _persona_from_overrides(persona_id, role, overrides)
         p = personas[persona_id]
         if "role" in overrides:
             p.role = str(overrides.get("role") or p.role)
         p.display_name = str(overrides.get("display_name", p.display_name))
-        p.provider = overrides.get("provider", p.provider)
-        p.model = overrides.get("model", p.model)
-        p.api_mode = overrides.get("api_mode", p.api_mode)
+        # No ``model`` / ``provider`` / ``api_mode`` here: an agent's model is held once, by its
+        # Hermes profile's config.yaml (owner 2026-12-20); a config key for it is not read.
         p.character_assignment = overrides.get("character_assignment", p.character_assignment)
         based_on = overrides.get("based_on")
         p.based_on = dict(based_on) if isinstance(based_on, dict) else p.based_on
@@ -159,22 +158,12 @@ def _autonomy(persona_id: str, value: Any, current: Any) -> Any:
         return current
 
 
-#: The settings a config-declared persona that omits them takes from THIS machine's
-#: ``default_model`` / ``default_provider`` / ``default_api_mode`` (below). They are
-#: the machine's, not the persona's: a realm projection of such a persona carries
-#: only what its config states for them (``persona_config_projection.project_persona_definitions``).
-MACHINE_DEFAULT_FIELDS = ("model", "provider", "api_mode")
-
-
-def _persona_from_overrides(persona_id: str, role: str, overrides: dict[str, Any], cfg: AgentRuntimeConfig):
+def _persona_from_overrides(persona_id: str, role: str, overrides: dict[str, Any]):
     from agent_runtime.vocabulary import AgentPersona
 
     return AgentPersona(
         id=persona_id,
         display_name=str(overrides.get("display_name") or persona_id.replace("_", " ").title()),
         role=role,
-        model=overrides.get("model") or cfg.default_model,
-        provider=overrides.get("provider") or cfg.default_provider,
-        api_mode=overrides.get("api_mode") or cfg.default_api_mode,
         include_core_context_files=bool(overrides.get("include_core_context_files", False)),
     )

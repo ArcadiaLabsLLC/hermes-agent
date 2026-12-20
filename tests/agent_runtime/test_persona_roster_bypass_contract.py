@@ -127,9 +127,6 @@ def test_any_non_none_persona_short_circuits_the_roster_check(monkeypatch):
         id="not_in_any_roster",
         display_name="Fabricated",
         role="qa",
-        model=None,
-        provider=None,
-        api_mode=None,
     )
 
     # The bare id is refused, and the SAME id carrying an object is not.

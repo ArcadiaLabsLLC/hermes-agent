@@ -970,9 +970,6 @@ def test_mission_chat_reply_honors_include_profile_memory(tmp_path, monkeypatch)
             id="neko_supervisor",
             display_name="Neko Mission Lead",
             role="alice_supervisor",
-            model="gpt-5.5",
-            provider="openai-codex",
-            api_mode="codex_responses",
             hermes_profile=None,
             include_profile_memory=include_memory,
         )
@@ -1016,9 +1013,6 @@ def test_profile_role_sentinel_resolves_to_supervisor_capabilities():
         id="profile_alice",
         display_name="Alice Agent",
         role="profile",
-        model="gpt-5.5",
-        provider="openai-codex",
-        api_mode="codex_responses",
         hermes_profile="alice",
     )
 
@@ -1044,9 +1038,6 @@ def test_mission_chat_reply_runs_for_profile_persona(tmp_path, monkeypatch):
         id="profile_alice",
         display_name="Alice Agent",
         role="profile",
-        model="gpt-5.5",
-        provider="openai-codex",
-        api_mode="codex_responses",
         # None -> binding "inherits active profile" so the test does not depend on a
         # profile on disk; the role="profile" sentinel still drives toolset resolution.
         hermes_profile=None,
@@ -1108,9 +1099,6 @@ def test_mission_chat_reply_has_no_api_call_cap_and_keeps_iteration_failsafe(
         id="profile_alice",
         display_name="Alice Agent",
         role="profile",
-        model="gpt-5.5",
-        provider="openai-codex",
-        api_mode="codex_responses",
         hermes_profile=None,
     )
     captured = {}
@@ -1157,9 +1145,6 @@ def test_mission_chat_reply_honors_core_context_file_opt_in(tmp_path, monkeypatc
             id="profile_alice",
             display_name="Alice Agent",
             role="profile",
-            model="gpt-5.5",
-            provider="openai-codex",
-            api_mode="codex_responses",
             hermes_profile=None,
             include_core_context_files=include_core,
         )

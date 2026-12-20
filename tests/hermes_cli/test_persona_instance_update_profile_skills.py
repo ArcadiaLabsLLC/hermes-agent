@@ -59,9 +59,6 @@ def instance_with_two_overrides():
             id="qa",
             display_name="QA Agent",
             role="qa",
-            model=None,
-            provider=None,
-            api_mode=None,
             skills=["local/harness-qa-verdict"],
         )
     )

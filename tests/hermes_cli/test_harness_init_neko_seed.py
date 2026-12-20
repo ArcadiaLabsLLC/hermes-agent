@@ -42,7 +42,6 @@ def test_a_fresh_root_gets_neko_mission_lead_with_her_profile_and_soul(capsys):
     neko = AgentStore().get("neko_supervisor")
     assert neko.display_name == "Neko Mission Lead"
     assert neko.hermes_profile == "neko"
-    assert (neko.model, neko.provider, neko.api_mode) == (None, None, None)
     assert neko.skills == ["local/harness-runtime-model"]  # a pointer to where the skill lives (b6b7506a97)
     assert neko.role == "alice_supervisor"
     home = get_profile_dir("neko")
@@ -70,8 +69,8 @@ def _discovered_neko() -> AgentPersona:
     from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
 
     return AgentStore().save(AgentPersona(
-        id="profile_neko", display_name="Neko", role=PROFILE_ROLE_SENTINEL, model=None, provider=None,
-        api_mode=None, autonomy=AutonomyLevel.PROPOSE_ONLY.value, hermes_profile="neko",
+        id="profile_neko", display_name="Neko", role=PROFILE_ROLE_SENTINEL,
+        autonomy=AutonomyLevel.PROPOSE_ONLY.value, hermes_profile="neko",
         include_profile_memory=True, readiness={"auto_discovered_profile": True},
     ))
 
@@ -79,7 +78,7 @@ def _discovered_neko() -> AgentPersona:
 def test_a_root_that_already_has_agents_gets_neko_and_base_beside_them(capsys):
     """RT-FU-AN-INSTALL-THAT-ALREADY-HAS-AGENTS-GETS-NEKO-MISSION-LEAD-TOO: an install made before Neko
     shipped gets her at its next init, as a fresh one does; its own agent is untouched."""
-    someone = AgentStore().save(AgentPersona("someone", "Someone", "agent", None, None, None))
+    someone = AgentStore().save(AgentPersona("someone", "Someone", "agent"))
 
     data = _init(capsys)
 
@@ -95,7 +94,7 @@ def test_a_root_that_already_has_agents_gets_neko_and_base_beside_them(capsys):
 
 
 def test_a_users_own_neko_profile_on_a_root_with_agents_keeps_neko_out(capsys):
-    AgentStore().save(AgentPersona("someone", "Someone", "agent", None, None, None))
+    AgentStore().save(AgentPersona("someone", "Someone", "agent"))
     home = get_profile_dir("neko")
     home.mkdir(parents=True)
     (home / "SOUL.md").write_text("the user's own neko", encoding="utf-8")
@@ -112,7 +111,7 @@ def test_a_users_own_neko_profile_on_a_root_with_agents_keeps_neko_out(capsys):
 def test_a_discovery_over_the_seeds_own_profile_folds_into_neko(capsys):
     """A run interrupted between staging Neko's profile and saving her leaves the seed's marker; discovery's
     record over that profile is folded into Neko (place_shipped), not listed beside her."""
-    AgentStore().save(AgentPersona("someone", "Someone", "agent", None, None, None))
+    AgentStore().save(AgentPersona("someone", "Someone", "agent"))
     fresh_install_seed._stage_neko_profile(get_profile_dir("neko"))
     _discovered_neko()
 

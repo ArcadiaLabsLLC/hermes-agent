@@ -65,9 +65,6 @@ def _seed_persona(persona_id: str = "qa", *, skills: list[str] | None = None):
         id=persona_id,
         display_name=f"{persona_id.upper()} Agent",
         role="qa",
-        model=None,
-        provider=None,
-        api_mode=None,
         hermes_profile=persona_id,
         skills=list(skills if skills is not None else ["seeded-skill"]),
     )
@@ -345,16 +342,25 @@ def test_a_stale_issued_at_is_superseded_not_applied(capsys):
     assert _row_on_disk()["skills"] == ["local/fresh"]
 
 
-def test_the_skills_clock_is_independent_of_the_model_clock(capsys):
-    """``skills_override_issued_at`` is its OWN field on purpose.
+def test_the_skills_clock_is_independent_of_the_model_clock(capsys, monkeypatch):
+    """``skills_override_issued_at`` is its OWN clock on purpose.
 
     A shared clock would let a model write from one surface supersede a skills
     write from another — two verbs that touch disjoint fields silently racing
-    each other. Proven both directions in one test: a skills write leaves the
-    model clock alone, and a model write stamped LATER does not supersede a
-    subsequent skills write stamped EARLIER.
+    each other. A model write stamped LATER (held by the profile's config.yaml
+    since owner 2026-12-20, its clock beside it) does not supersede a subsequent
+    skills write stamped EARLIER, and the skills write leaves the model alone.
     """
 
+    from hermes_cli.model_switch import ModelSwitchResult
+    from hermes_cli.profiles import create_profile, get_profile_dir, profile_exists
+    from agent_runtime.vocabulary import yaml_io
+
+    monkeypatch.setattr("hermes_cli.model_switch.switch_model", lambda **kwargs: ModelSwitchResult(
+        success=True, new_model=kwargs["raw_input"], target_provider=kwargs["current_provider"] or "openai-codex",
+        api_mode="codex_responses", is_global=True))
+    if not profile_exists("qa"):
+        create_profile("qa")
     _seed_persona(skills=["local/seeded-skill"])
     early = datetime.now(UTC) - timedelta(seconds=60)
     late = datetime.now(UTC)
@@ -370,9 +376,9 @@ def test_the_skills_clock_is_independent_of_the_model_clock(capsys):
 
     assert code == 0
     assert data["status"] == "applied", "a model write must not supersede a skills write"
-    row = _row_on_disk()
-    assert row["skills"] == ["local/alpha"]
-    assert row["model"] == "model-late", "the skills write must not disturb the model lane"
+    assert _row_on_disk()["skills"] == ["local/alpha"]
+    profile = yaml_io.load((get_profile_dir("qa") / "config.yaml").read_text(encoding="utf-8"))
+    assert profile["model"]["default"] == "model-late", "the skills write must not disturb the model"
 
 
 # --- S2: the inheritance proof, end to end -----------------------------------

@@ -26,7 +26,6 @@ from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary, persona_instance_tool_detail
 from agent_runtime.chats import persona_chat_history_summary
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.agents import AgentStore
 from agent_runtime.chat_tools.tool_permissions import default_permission_mode
 from agent_runtime.upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
@@ -49,8 +48,17 @@ from tests.agent_runtime.persona_assignments_helpers import (
     _TranscriptDB,
 )
 from tests.chat_turn_request import unserved_turn
+from tests.agent_runtime.persona_samples import hold_model
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
+
+
+def _profile_model(profile: str) -> str | None:
+    from hermes_cli.profiles import get_profile_dir
+    from agent_runtime.vocabulary import yaml_io
+
+    config = yaml_io.load((get_profile_dir(profile) / "config.yaml").read_text(encoding="utf-8")) or {}
+    return (config.get("model") or {}).get("default")
 
 
 def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
@@ -58,12 +66,9 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
 ):
 
     cfg = _assignment_config()
-    cfg.personas["dev"] = {
-        "model": "gpt-default",
-        "provider": "openai-codex",
-        "api_mode": "codex_responses",
-        "hermes_profile": "profile-dev",
-    }
+    cfg.personas["dev"] = {"hermes_profile": "profile-dev"}
+    # The agent's model is its profile's (owner 2026-12-20).
+    hold_model("profile-dev", model="gpt-default", provider="openai-codex", api_mode="codex_responses")
     monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
     db = _TranscriptDB()
@@ -81,8 +86,6 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
             captured["runtime_kwargs"] = kwargs
 
         def mission_chat_reply(self, persona_arg, message, **kwargs):
-            captured["persona_model"] = persona_arg.model
-            captured["persona_provider"] = persona_arg.provider
             captured["reply_kwargs"] = kwargs
             return SimpleNamespace(
                 final_response="override accepted",
@@ -132,11 +135,7 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
     assert payload["model_selection"]["model_is_default"] is False
     assert captured["reply_kwargs"]["provider_override"] == "openrouter"
     assert captured["reply_kwargs"]["model_override"] == "anthropic/claude-sonnet-4"
-    assert captured["persona_provider"] == "openai-codex"
-    assert captured["persona_model"] == "gpt-default"
-    stored_persona = AgentStore().get("dev")
-    assert stored_persona.provider == "openai-codex"
-    assert stored_persona.model == "gpt-default"
+    assert _profile_model("profile-dev") == "gpt-default"
 
     config_row = stored_config(db, "persona_chat_personainst_dev_agent_1")
     override = config_row["mission_control_chat_model_override"]
@@ -193,12 +192,9 @@ def test_a_draft_chats_first_send_pins_its_model_to_the_new_session_only(
     from argparse import Namespace
 
     cfg = _assignment_config()
-    cfg.personas["dev"] = {
-        "model": "gpt-default",
-        "provider": "openai-codex",
-        "api_mode": "codex_responses",
-        "hermes_profile": "profile-dev",
-    }
+    cfg.personas["dev"] = {"hermes_profile": "profile-dev"}
+    # The agent's model is its profile's (owner 2026-12-20).
+    hold_model("profile-dev", model="gpt-default", provider="openai-codex", api_mode="codex_responses")
     db = _TranscriptDB()
     for module in (chat_turn_anchor, lifecycle_commands):
         monkeypatch.setattr(module, "load_agent_runtime_config", lambda: cfg)
@@ -246,7 +242,7 @@ def test_a_draft_chats_first_send_pins_its_model_to_the_new_session_only(
     pinned = stored_config(db, draft_session)
     assert pinned["mission_control_chat_model_override"]["model"] == "anthropic/claude-sonnet-4"
     assert "mission_control_chat_model_override" not in stored_config(db, first_thread)
-    assert AgentStore().get("dev").model != "anthropic/claude-sonnet-4"
+    assert _profile_model("profile-dev") == "gpt-default"
 
 
 def test_mission_chat_model_override_rejects_bad_values_before_turn_is_written(
@@ -1499,9 +1495,6 @@ def test_profile_prompt_observability_uses_profile_skills_and_chat_title(
             id="profile_alice",
             display_name="Alice Agent",
             role="profile",
-            model="gpt-test",
-            provider="openai-codex",
-            api_mode="codex_responses",
             hermes_profile="alice",
             skills=[],
         ),
@@ -1553,9 +1546,6 @@ def test_prompt_observability_reports_used_skill_from_skill_view_trace(
             id="profile_alice",
             display_name="Alice Agent",
             role="profile",
-            model="gpt-test",
-            provider="openai-codex",
-            api_mode="codex_responses",
             hermes_profile="alice",
             skills=[],
         ),
@@ -1634,9 +1624,6 @@ def test_prompt_observability_refreshes_stale_derived_fields(
             id="profile_alice",
             display_name="Alice Agent",
             role="profile",
-            model="gpt-test",
-            provider="openai-codex",
-            api_mode="codex_responses",
             hermes_profile="alice",
             skills=[],
         ),
@@ -1660,8 +1647,8 @@ def test_prompt_observability_refreshes_stale_derived_fields(
 def _alice_persona() -> AgentPersona:
     """The stored ``profile_alice`` persona a profile-backed instance is shown as (its profile is its persona's)."""
 
-    return AgentPersona(id="profile_alice", display_name="Alice Agent", role="profile", model=None, provider=None,
-                        api_mode=None, hermes_profile="alice", skills=[])
+    return AgentPersona(id="profile_alice", display_name="Alice Agent", role="profile",
+                        hermes_profile="alice", skills=[])
 
 
 def test_snapshot_prompt_observability_builds_profile_instance_context(
@@ -1741,9 +1728,6 @@ def test_snapshot_prompt_observability_builds_profile_instance_context(
             id="profile_alice",
             display_name="Alice Agent",
             role="profile",
-            model="gpt-test",
-            provider="openai-codex",
-            api_mode="codex_responses",
             hermes_profile="alice",
             skills=["harness-runtime-model"],
         ),

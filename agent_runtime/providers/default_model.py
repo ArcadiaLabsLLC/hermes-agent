@@ -1,9 +1,10 @@
-"""``runtime.default_model.set`` / ``.get`` — the serve profile's ``model.default`` / ``model.provider``, written by upstream.
+"""``runtime.default_model.set`` / ``.get`` — the serve profile's ``model.default`` / ``model.provider``, written by upstream;
+and an agent's model, the same block in its own profile's ``config.yaml`` (:func:`set_agent_profile_model`).
 
 The runtime default the harness resolves (``load_agent_runtime_config``) follows
 the top-level ``model:`` block of the SERVE profile's ``config.yaml``, unless an
 ``agent_runtime.default_*`` pin shadows it. Until this existed, no serve op could
-move it: the launcher could set a persona default and an instance override, and
+move it: the launcher could set an agent's model and an instance override, and
 the bottom tier of the cascade was reachable only from a terminal — which edits
 whichever profile the CLI's sticky ``active_profile`` names, not necessarily the
 one serve runs (the envelope now reports both; ``snapshot/envelope.py``).
@@ -36,6 +37,7 @@ The read, :func:`read_runtime_default_model`, answers the resolved default
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 from hermes_time import now
@@ -47,12 +49,14 @@ from agent_runtime.vocabulary import Event
 __layer__ = "stores"
 
 __all__ = [
+    "AGENT_MODEL_ISSUED_AT_SETTING",
     "DEFAULT_MODEL_REFUSAL_REASONS",
     "DefaultModelRefused",
     "read_runtime_default_model",
     "reconcile_default_model_at_start",
     "runtime_default_summary",
     "seed_default_model_after_signin",
+    "set_agent_profile_model",
     "set_runtime_default_model",
 ]
 
@@ -115,7 +119,7 @@ def _serve_profile() -> str:
 
 
 def runtime_default_summary(cfg) -> dict:
-    """The runtime default an agent with no persona default or instance override follows, resolved and
+    """The runtime default an agent whose profile names no model and with no instance override follows, resolved and
     provenance-stamped: the body of ``runtime.default_model.get`` (:func:`read_runtime_default_model`).
     Pinned by ``tests/agent_runtime/test_runtime_default_model.py``."""
 
@@ -140,26 +144,12 @@ def read_runtime_default_model() -> dict:
     return {"ok": True, "profile": _serve_profile(), **runtime_default_summary(load_agent_runtime_config())}
 
 
-def set_runtime_default_model(
-    *,
-    provider: Any,
-    model: Any,
-    requested_by: str | None = None,
-    event_log: EventLog | None = None,
-) -> dict:
-    """Validate, write and announce the serve profile's runtime default pair."""
+def _writable_config() -> dict:
+    """The current home's ``config.yaml``, refused when this install's config is managed, failed to read, or
+    carries an ``agent_runtime.default_*`` pin that would keep a ``model:`` write from taking effect."""
 
-    provider_id = _clean_id(provider, "provider_required")
-    model_id = _clean_id(model, "model_required")
-
-    from hermes_cli.config import (
-        get_compatible_custom_providers,
-        is_managed,
-        load_config,
-        save_config,
-    )
+    from hermes_cli.config import is_managed, load_config
     from hermes_cli.config_read_errors import FailedConfigRead
-    from hermes_cli.model_switch import apply_model_selection, switch_model
 
     if is_managed():
         raise DefaultModelRefused("config_managed", "this install's configuration is managed")
@@ -176,6 +166,15 @@ def set_runtime_default_model(
             "an agent_runtime default pin overrides model.default; remove it first",
             pins=pins,
         )
+    return cfg
+
+
+def _switched(cfg: dict, provider_id: str, model_id: str):
+    """Upstream's verdict on the pick (``switch_model``, ``is_global=True``); ``model_rejected`` when it says no.
+    An empty ``provider_id`` lets upstream route the model from the current provider, as ``/model <m>`` does."""
+
+    from hermes_cli.config import get_compatible_custom_providers
+    from hermes_cli.model_switch import switch_model
 
     model_cfg = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
     result = switch_model(
@@ -190,17 +189,41 @@ def set_runtime_default_model(
     )
     if not result.success:
         raise DefaultModelRefused("model_rejected", str(result.error_message or "model switch rejected")[:500])
+    return result
 
+
+def _save(cfg: dict) -> None:
+    from hermes_cli.config import save_config
+
+    try:
+        save_config(cfg)
+    except Exception as exc:  # class name only
+        raise DefaultModelRefused("config_write_failed", error_class=type(exc).__name__) from None
+
+
+def set_runtime_default_model(
+    *,
+    provider: Any,
+    model: Any,
+    requested_by: str | None = None,
+    event_log: EventLog | None = None,
+) -> dict:
+    """Validate, write and announce the serve profile's runtime default pair."""
+
+    provider_id = _clean_id(provider, "provider_required")
+    model_id = _clean_id(model, "model_required")
+
+    from hermes_cli.model_switch import apply_model_selection
+
+    cfg = _writable_config()
+    result = _switched(cfg, provider_id, model_id)
     before_provider, before_model = _current_pair(cfg)
     after_provider, after_model = result.target_provider, result.new_model
     profile = _serve_profile()
     changed = (before_provider, before_model) != (after_provider, after_model)
     if changed:
         cfg["model"] = apply_model_selection(cfg.get("model"), result)
-        try:
-            save_config(cfg)
-        except Exception as exc:  # class name only
-            raise DefaultModelRefused("config_write_failed", error_class=type(exc).__name__) from None
+        _save(cfg)
         try:
             # The serve process's boot record may still say "nothing configured";
             # every upstream main-model write path re-inventories it here.
@@ -231,6 +254,84 @@ def set_runtime_default_model(
         "previous": {"provider": before_provider, "model": before_model},
         "warning": str(result.warning_message or "") or None,
     }
+
+
+#: The harness setting beside an agent profile's ``model:`` block that orders that agent's model writes:
+#: ``plugins.entries.eternia-harness.settings.agent_model_issued_at`` (ISO-8601), declared in the plugin manifest.
+AGENT_MODEL_ISSUED_AT_SETTING = "agent_model_issued_at"
+
+#: The ``model:`` keys "use the default" clears: the pick, and the endpoint and wire protocol that belong to it.
+_CLEARED_MODEL_KEYS = ("default", "provider", "api_mode", "base_url")
+
+
+def _stored_issued_at(cfg: dict) -> datetime | None:
+    from agent_runtime.store import harness_setting
+
+    raw = harness_setting(AGENT_MODEL_ISSUED_AT_SETTING, config=cfg)
+    try:
+        return _as_utc(datetime.fromisoformat(str(raw).strip())) if raw else None
+    except ValueError:
+        return None
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
+
+
+def _profile_block(cfg: dict) -> dict:
+    model_cfg = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
+    provider, model = _current_pair(cfg)
+    return {"provider": provider, "model": model, "api_mode": str(model_cfg.get("api_mode") or "") or None}
+
+
+def set_agent_profile_model(
+    *,
+    provider: str | None,
+    model: str | None,
+    use_default: bool = False,
+    issued_at: datetime | None = None,
+) -> dict:
+    """An agent's model: the ``model:`` block of the CURRENT home's ``config.yaml`` (the agent's profile home,
+    which the caller enters), written as :func:`set_runtime_default_model` writes the serve profile's.
+
+    Owner 2026-12-20: an agent's model is held once, by its Hermes profile. The same upstream pipeline decides
+    (``switch_model``, ``apply_model_selection``, ``save_config``) and the same closed refusals apply. A pick
+    names a model, a provider or both: an omitted model keeps the profile's current one (``model_required``
+    when it has none). ``use_default`` clears the block's pick (:data:`_CLEARED_MODEL_KEYS`), so the agent
+    follows the runtime default again.
+
+    The write keeps its own clock, :data:`AGENT_MODEL_ISSUED_AT_SETTING`, beside the model: a write issued no
+    later than the last applied one answers ``status: "superseded"`` and writes nothing; an applied write that
+    moved the block stamps ``issued_at`` (now when none was given). No event: the serve's runtime default did
+    not move. Answers ``{ok, status, changed, provider, model, api_mode, warning}`` read off the block after it.
+    """
+
+    cfg = _writable_config()
+    stamped = _stored_issued_at(cfg)
+    if issued_at is not None and stamped is not None and _as_utc(issued_at) <= stamped:
+        return {"ok": True, "status": "superseded", "changed": False, **_profile_block(cfg), "warning": None}
+    before = _profile_block(cfg)
+    warning = None
+    if use_default:
+        block = dict(cfg.get("model")) if isinstance(cfg.get("model"), dict) else {}
+        for key in _CLEARED_MODEL_KEYS:
+            block.pop(key, None)
+        after_cfg_model: Any = block
+    else:
+        from hermes_cli.model_switch import apply_model_selection
+
+        model_id = _clean_id(model or before["model"], "model_required")
+        result = _switched(cfg, str(provider or "").strip(), model_id)
+        after_cfg_model = apply_model_selection(cfg.get("model"), result)
+        warning = str(result.warning_message or "") or None
+    changed = (cfg.get("model") or {}) != after_cfg_model
+    if changed:
+        cfg["model"] = after_cfg_model
+        from agent_runtime.store import set_harness_setting
+
+        set_harness_setting(cfg, AGENT_MODEL_ISSUED_AT_SETTING, _as_utc(issued_at or now()).isoformat())
+        _save(cfg)
+    return {"ok": True, "status": "applied", "changed": changed, **_profile_block(cfg), "warning": warning}
 
 
 def _recommended_default(provider_id: str) -> str:

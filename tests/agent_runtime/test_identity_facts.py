@@ -26,8 +26,9 @@ def _assert_stale(reply, current):
 
 
 def test_card_matches_the_profile_even_with_a_seat_model(installed):
-    installed.model = "anthropic/claude-test"
-    AgentStore().save(installed)
+    from tests.agent_runtime.persona_samples import hold_model
+
+    hold_model(installed.hermes_profile, model="anthropic/claude-test")  # the agent's model is its profile's
     seat = _placed()
     PersonaInstanceStore().update_profile(seat.id, model="seat-model")
     detail = _detail(seat)

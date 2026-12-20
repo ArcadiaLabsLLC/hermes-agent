@@ -677,9 +677,6 @@ def _seed_rebind_fixture(tmp_path, monkeypatch):
             id="widget",
             display_name="Widget Agent",
             role="dev",
-            model=None,
-            provider=None,
-            api_mode="codex_responses",
             hermes_profile="alpha",
         )
     )

@@ -98,9 +98,7 @@ def refuse_an_unshipped_transport(agent: Any) -> None:
 
     if get_transport(mode) is not None:
         return
-    from types import SimpleNamespace
-
-    from agent_runtime.providers import ProviderDependencyError
+    from agent_runtime.providers import ModelChoice, ProviderDependencyError
 
     provider = str(getattr(agent, "provider", "") or "")
     summary = (f"This build of the agent engine cannot send {mode} requests (no transport for it is "
@@ -108,7 +106,7 @@ def refuse_an_unshipped_transport(agent: Any) -> None:
                f"another provider, or update Eternia.")
     raise ProviderDependencyError(
         f"Harness provider dependency preflight failed before token spend: no transport for {mode}",
-        persona=SimpleNamespace(provider=provider or None, model=getattr(agent, "model", None)),
+        choice=ModelChoice(provider=provider or None, model=getattr(agent, "model", None), api_mode=mode),
         issues=[{"kind": "runtime_dependency_missing", "package": f"agent.transports ({mode})", "summary": summary}],
     )
 

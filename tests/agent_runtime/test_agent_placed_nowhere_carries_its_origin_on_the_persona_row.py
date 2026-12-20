@@ -46,7 +46,7 @@ def test_a_named_copy_placed_nowhere_carries_what_it_is_based_on():
 
 
 def test_an_agent_of_the_users_own_carries_neither_mark():
-    row = _agent_summary(AgentPersona("mine", "Mine", "helper", None, None, None))
+    row = _agent_summary(AgentPersona("mine", "Mine", "helper"))
 
     assert "origin" not in row and "based_on" not in row
 
@@ -60,7 +60,7 @@ def test_a_persona_list_row_says_where_the_profile_came_from(monkeypatch, isolat
 
     shipped = reference_record(catalog.shipped_agent(NEKO))
     copy = replace(shipped, id="my_neko", display_name="My Neko", origin=None, based_on={"id": NEKO, "name": "Neko"})
-    mine = AgentPersona("mine", "Mine", "helper", None, None, None)
+    mine = AgentPersona("mine", "Mine", "helper")
     agents = {agent.id: agent for agent in (shipped, copy, mine)}
     monkeypatch.setattr(listing, "runtime_personas_by_id", lambda: agents)
     monkeypatch.setattr(listing, "persona_readiness", lambda agents, **_: (

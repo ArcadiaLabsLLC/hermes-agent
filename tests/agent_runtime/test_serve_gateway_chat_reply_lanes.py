@@ -201,13 +201,14 @@ def placed_agent(isolate_agent_runtime_root, head_home):
             id=PERSONA,
             display_name="QA Agent",
             role="qa",
-            # A model the turn resolves: a model-less turn is refused before the runner since
-            # b05af3ebef (RT-NO-MODEL-CHAT-SENDS-AND-404S), and this file measures the reply lanes.
-            model="scripted-model",
-            provider="scripted",
-            api_mode=None,
         )
     )
+    # A model the turn resolves: a model-less turn is refused before the runner since
+    # b05af3ebef (RT-NO-MODEL-CHAT-SENDS-AND-404S), and this file measures the reply lanes. The agent
+    # binds no profile, so its model is the active home's ``model:`` block (owner 2026-12-20).
+    from tests.agent_runtime.persona_samples import hold_model
+
+    hold_model(None, model="scripted-model", provider="scripted")
     seed_workspace_record(WORKSPACE)
     OfficeStore().ensure_surface(WORKSPACE, created_by="seed")
     reply = serve_rpc.handle_request(

@@ -13,9 +13,6 @@ def persona(role):
         id=role.value,
         display_name=role.value,
         role=role.value,
-        model=None,
-        provider=None,
-        api_mode=None,
     )
 
 
@@ -58,7 +55,6 @@ def test_explicit_persona_samples_are_valid():
     dev = next(p for p in personas if p.id == "dev")
     assert dev.autonomy == AutonomyLevel.PROPOSE_ONLY.value
     assert dev.include_profile_memory is False
-    assert all(p.api_mode is not None for p in personas)
     assert {p.autonomy for p in personas} <= {level.value for level in AutonomyLevel}
     assert effective_toolsets(dev)
     backend_dev = next(p for p in personas if p.id == "backend_dev")

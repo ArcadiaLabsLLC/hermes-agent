@@ -115,9 +115,6 @@ def _legacy_row(store_root, persona_id: str = "neko_supervisor") -> object:
             id=persona_id,
             display_name="Neko Mission Lead",
             role="pm",
-            model=None,
-            provider=None,
-            api_mode=None,
             hermes_profile="base",
         )
     )

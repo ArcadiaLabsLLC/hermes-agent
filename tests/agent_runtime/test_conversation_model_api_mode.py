@@ -8,7 +8,6 @@ body is a challenge page is typed and named by its path (``agent_runtime/provide
 from __future__ import annotations
 
 import importlib.util
-from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -55,15 +54,23 @@ class _CapturingRunner:
 def test_the_turn_request_runs_a_chat_override_on_the_selected_providers_api_mode(tmp_path, monkeypatch):
     from agent_runtime.agents import GPTPersonaRuntime
 
+    from agent_runtime.chats.sessions.persona_chat_session import _chat_effective_model_payload
+
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     neko = {persona.id: persona for persona in sample_personas()}["neko_supervisor"]
-    neko = replace(neko, provider="anthropic", model="claude-opus-5-5", api_mode="anthropic_messages")
+    instance = SimpleNamespace(provider="anthropic", model="claude-opus-5-5",
+                               api_mode="anthropic_messages", reasoning_effort=None)
+    selection = _chat_effective_model_payload(
+        persona=None, config=SimpleNamespace(default_provider=None, default_model=None),
+        override={"provider": "openai-codex", "model": "gpt-6-sol"}, instance=instance)
     runner = _CapturingRunner()
 
+    # The run takes the turn's one folded answer, as ``chat_turn_commit.run`` hands it over.
     GPTPersonaRuntime(default_provider="anthropic", default_model="claude-opus-5-5",
                       agent_runner=runner).mission_chat_reply(
         neko, "hello", permission_session_id="session_mission_chat",
-        provider_override="openai-codex", model_override="gpt-6-sol")
+        provider_override=selection["effective_provider"], model_override=selection["effective_model"],
+        api_mode_override=selection["effective_api_mode"])
 
     assert (runner.request.provider, runner.request.api_mode) == ("openai-codex", "codex_responses")
 

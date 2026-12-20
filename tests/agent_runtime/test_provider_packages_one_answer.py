@@ -3,7 +3,7 @@
 RT-PHONE-AGENT-READINESS-ASKS-FOR-PROVIDER-LIBRARIES-THE-PHONE-DOES-NOT-USE: read 2026-11-19 from a
 bundled-phone android_x86_64 bundle under ``python -I -S`` with the phone profile's config — the turn
 preflight passed an openai-mode persona while its readiness read "Missing runtime packages: openai".
-Readiness now reads the preflight's own answer (``providers.health.missing_packages_for_persona``).
+Readiness now reads the preflight's own answer (``providers.health.missing_packages_for_model``).
 
 Killing mutation: skip ``packages_this_build_needs`` in ``providers.health._packages_this_build_needs_for``
 → the first case reddens.
@@ -20,7 +20,17 @@ from agent_runtime.providers import health as provider_health
 
 
 def _persona(provider: str, api_mode: str):
+    """A persona whose profile holds this model: the namespace doubles as its model choice."""
     return SimpleNamespace(provider=provider, api_mode=api_mode, model="m")
+
+
+@pytest.fixture(autouse=True)
+def _profile_model(monkeypatch):
+    from agent_runtime.agents.profiles import profile_model
+    from agent_runtime.providers import ModelChoice
+
+    monkeypatch.setattr(profile_model, "persona_profile_model",
+                        lambda persona: ModelChoice(persona.provider, persona.model, persona.api_mode))
 
 
 @pytest.fixture()
@@ -54,7 +64,7 @@ def test_readiness_and_the_turn_preflight_give_one_answer(monkeypatch, nothing_i
         for persona in (_persona("openai-api", "codex_responses"), _persona("anthropic", "anthropic_messages"),
                         _persona("bedrock", "bedrock_converse")):
             ready = provider_readiness.runtime_dependency_issue(persona) is None
-            assert ready == provider_health.provider_health_for_personas([persona])["ok"], (enabled, persona)
+            assert ready == provider_health.provider_health_for_models([persona])["ok"], (enabled, persona)
 
 
 def test_sdks_on_readiness_still_names_the_sdk(monkeypatch, nothing_installed):

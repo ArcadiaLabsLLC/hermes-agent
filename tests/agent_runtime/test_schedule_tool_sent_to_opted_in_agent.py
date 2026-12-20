@@ -43,8 +43,8 @@ def sent_tools(bundled_persona_profiles):
         home.mkdir(parents=True, exist_ok=True)
         (home / "config.yaml").write_text(textwrap.dedent(body), encoding="utf-8")
         clear_parse_cache()
-        persona = AgentPersona(id="dev", display_name="Dev", role="dev", model=None, provider=None,
-                               api_mode="codex_responses", hermes_profile="gpt-launcher")
+        persona = AgentPersona(id="dev", display_name="Dev", role="dev",
+                               hermes_profile="gpt-launcher")
         declaration = declared_lane_toolsets(persona)
         assert declaration.source == TOOLSET_SOURCE_PROFILE_CONFIG, declaration.row()
         discover_plugins()

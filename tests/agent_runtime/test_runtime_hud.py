@@ -221,9 +221,6 @@ def _chat_persona():
         id="neko_supervisor",
         display_name="Neko Mission Lead",
         role="profile",
-        model="gpt-5.5",
-        provider="openai-codex",
-        api_mode="codex_responses",
         hermes_profile=None,
     )
 

@@ -29,7 +29,7 @@ def _discover(monkeypatch, *, names, templates=None):
 
 
 def _persona(persona_id, profile=None):
-    return AgentPersona(persona_id, persona_id, "custom", None, None, None, hermes_profile=profile)
+    return AgentPersona(persona_id, persona_id, "custom", hermes_profile=profile)
 
 
 def test_new_named_profile_is_persisted_once_without_creating_instance(monkeypatch):

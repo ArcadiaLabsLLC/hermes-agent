@@ -17,9 +17,6 @@ def _persona() -> AgentPersona:
         id="dev",
         display_name="Dev",
         role="dev",
-        model=None,
-        provider=None,
-        api_mode=None,
     )
 
 
@@ -367,9 +364,6 @@ def _qa_persona_saved():
         id="qa",
         display_name="QA Agent",
         role="qa",
-        model=None,
-        provider=None,
-        api_mode=None,
     )
     AgentStore().save(persona)
     return persona

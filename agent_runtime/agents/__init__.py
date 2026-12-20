@@ -12,7 +12,8 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``identity/``: who each agent is: the templates, the instances and their aliases, which agent is working, who
   asked for a change, the agent record's store, the persona roster read and the persona patch.
 - ``profiles/``: each agent's Hermes profile and what it allows: the persona binding, profile resolution and
-  context, artwork, readiness, discovery, the safe settings summary and the file handles named to a driving device.
+  context, the agent's model its profile holds, artwork, readiness, discovery, the safe settings summary and the
+  file handles named to a driving device.
 - ``subagents/``: the child agents a running agent starts and the skills lent to them: the wire model, the native
   registry boundary, host observation, operator resolution, the bounded transcript projection, the shared history
   read service and the profile's delegation defaults.
@@ -139,6 +140,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "agent_retire": "agent_runtime.agents.create.agent_retire",
     "agent_template_rows": "agent_runtime.agents.create.agent_create.display_name",
     "agent_settings_summary": "agent_runtime.agents.profiles.agent_settings_summary:agent_settings_summary",
+    "ProfileModelRefused": "agent_runtime.agents.profiles.profile_model",
+    "agent_model_choice": "agent_runtime.agents.profiles.profile_model",
+    "persona_profile_model": "agent_runtime.agents.profiles.profile_model",
+    "set_persona_profile_model": "agent_runtime.agents.profiles.profile_model",
     "agent_written_files": "agent_runtime.agents.profiles.agent_file_handles",
     "AgentCreateOutcome": "agent_runtime.agents.create.agent_create.outcome",
     "AgentCreateReservationError": "agent_runtime.agents.create.agent_create_reservations",

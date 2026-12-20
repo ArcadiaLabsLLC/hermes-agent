@@ -119,8 +119,9 @@ def _admit(monkeypatch, refs, *, vision):
     turn = SimpleNamespace(
         args=SimpleNamespace(images=refs), normalized_persona="alice", session_id="root-1",
         instance=SimpleNamespace(id="personainst_alice"),
-        persona=SimpleNamespace(provider="openrouter", model="text-model"),
-        model_selection={}, cfg=SimpleNamespace(default_provider="", default_model=""),
+        persona=SimpleNamespace(),
+        model_selection={"effective_provider": "openrouter", "effective_model": "text-model"},
+        cfg=SimpleNamespace(default_provider="", default_model=""),
     )
     code = admit._AdmitPhases._admit_images(turn)
     return code, emitted, turn

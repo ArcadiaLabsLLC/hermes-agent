@@ -43,10 +43,10 @@ def inspect(operation, params, caller=None):
 
 def test_settings_read_the_existing_override_without_mutation_or_cross_owner_access(placed_agent):
     params = target(placed_agent["persona_instance_id"])
-    personas = AgentStore()
-    persona = personas.get(PERSONA)
-    persona.model, persona.provider = "agent-model", "openai"
-    personas.save(persona)
+    from tests.agent_runtime.persona_samples import hold_model
+
+    # The agent's model is its profile's (owner 2026-12-20).
+    hold_model(AgentStore().get(PERSONA).hermes_profile, model="agent-model", provider="openai")
     instances = PersonaInstanceStore()
     instance = instances.get(params["persona_instance_id"])
     instances.update(replace(instance, model="instance-model"))

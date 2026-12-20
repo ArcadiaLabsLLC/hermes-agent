@@ -91,8 +91,7 @@ def mission_chat_runtime_signature_components(
         ),
         "provider": model_selection.get("effective_provider"),
         "model": model_selection.get("effective_model"),
-        "api_mode": model_selection.get("effective_api_mode")
-        or getattr(persona, "api_mode", None),
+        "api_mode": model_selection.get("effective_api_mode"),
         "reasoning_effort": model_selection.get("effective_reasoning_effort"),
         "profile": getattr(persona, "hermes_profile", None),
         # STAYS, and may not be dropped: the actor is CONSTRUCTED from these two

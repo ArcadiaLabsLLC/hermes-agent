@@ -91,7 +91,7 @@ def test_each_identity_key_declares_an_agent_alone(key, value):
 
 def test_the_setting_still_reaches_a_stored_agent_of_that_id(namespace):
     AgentStore().save(AgentPersona(
-        id=UNUSED, display_name="Stored Helper", role="custom_helper", model=None, provider=None, api_mode=None,
+        id=UNUSED, display_name="Stored Helper", role="custom_helper",
     ))
     namespace({UNUSED: {"chat_lane_restore_toolsets": ["file", "terminal"]}})
 
@@ -107,7 +107,7 @@ def test_a_config_skills_entry_no_longer_changes_an_agents_skills(namespace):
     ``persona_records._records_from_config`` and the declared agent lists ``local/b``, red.
     """
     AgentStore().save(AgentPersona(
-        id=UNUSED, display_name="Stored Helper", role="custom_helper", model=None, provider=None, api_mode=None,
+        id=UNUSED, display_name="Stored Helper", role="custom_helper",
         skills=["local/a"],
     ))
     namespace({

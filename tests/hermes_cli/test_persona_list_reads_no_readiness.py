@@ -84,19 +84,21 @@ def roster_home(tmp_path, monkeypatch):
     from agent_runtime.agents import AgentStore
 
     home = tmp_path / "hermes-home"
+    # Gadget's model is its profile's (owner 2026-12-20): beta holds it.
+    models = {"alpha": "model: {}\n",
+              "beta": "model:\n  default: gpt-5.4\n  provider: openai-codex\n"}
     for profile in ("alpha", "beta"):
         (home / "profiles" / profile).mkdir(parents=True, exist_ok=True)
-        (home / "profiles" / profile / "config.yaml").write_text("model: {}\n", encoding="utf-8")
+        (home / "profiles" / profile / "config.yaml").write_text(models[profile], encoding="utf-8")
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     personas = [
-        AgentPersona(id="widget", display_name="Widget Agent", role="dev", model=None, provider=None,
-                     api_mode="codex_responses", hermes_profile="alpha"),
-        AgentPersona(id="gadget", display_name="Gadget Agent", role="qa", model="gpt-5.4", provider="openai-codex",
-                     api_mode="codex_responses",
+        AgentPersona(id="widget", display_name="Widget Agent", role="dev",
+                     hermes_profile="alpha"),
+        AgentPersona(id="gadget", display_name="Gadget Agent", role="qa",
                      hermes_profile="beta"),
-        AgentPersona(id="sprocket", display_name="Sprocket", role="dev", model=None, provider=None,
-                     api_mode="codex_responses", hermes_profile="alpha",
+        AgentPersona(id="sprocket", display_name="Sprocket", role="dev",
+                     hermes_profile="alpha",
                      skills=["local/plan"]),
     ]
     store = AgentStore()

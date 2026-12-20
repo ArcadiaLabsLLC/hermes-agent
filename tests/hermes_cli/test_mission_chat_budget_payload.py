@@ -121,9 +121,6 @@ def _seed(monkeypatch, provider):
             id="dev",
             display_name="dev worker",
             role="dev",
-            model="gpt-test",
-            provider="openai-codex",
-            api_mode="codex_responses",
             hermes_profile="profile-dev",
         )
     )

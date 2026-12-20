@@ -31,9 +31,6 @@ class TestDeleteProfile:
                 id="coder_persona",
                 display_name="Coder",
                 role="dev",
-                model=None,
-                provider=None,
-                api_mode=None,
                 hermes_profile="coder",
             )
         )
@@ -59,8 +56,7 @@ class TestDeleteProfile:
         for pid, profile in (("coder_persona", "coder"), ("keeper_persona", "keeper")):
             store.save(
                 AgentPersona(
-                    id=pid, display_name=pid, role="dev", model=None, provider=None,
-                    api_mode=None,
+                    id=pid, display_name=pid, role="dev",
                     hermes_profile=profile,
                 )
             )

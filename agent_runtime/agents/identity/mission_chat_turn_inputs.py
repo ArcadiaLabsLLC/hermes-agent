@@ -33,6 +33,8 @@ class MissionChatTurn:
     persona_instance_id: str | None = None
     provider_override: str | None = None
     model_override: str | None = None
+    #: The turn's folded api_mode (the selection's ``effective_api_mode``); None derives it.
+    api_mode_override: str | None = None
     reasoning_effort: str | None = None
     surface_prompt: str | None = ""
     #: This message cut off the agent's previous spoken reply (``runtime.chat.message`` ``interrupted``).

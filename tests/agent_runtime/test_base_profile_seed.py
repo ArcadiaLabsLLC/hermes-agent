@@ -30,7 +30,7 @@ def test_config_personas_are_data_owned_and_keep_unknown_roles():
 
 
 def test_ensure_merges_config_and_persisted_rows_without_writing_defaults():
-    stored = AgentPersona("stored", "Stored", "another-role", None, None, None, "")
+    stored = AgentPersona("stored", "Stored", "another-role")
     AgentStore().save(stored)
     resolved = {item.id: item for item in ensure_persisted_personas(_config())}
     assert set(resolved) == {"base", "reviewer-one", "stored"}
@@ -38,7 +38,7 @@ def test_ensure_merges_config_and_persisted_rows_without_writing_defaults():
 
 
 def test_persisted_row_wins_over_config_row_with_the_same_id():
-    stored = AgentPersona("base", "Operator Override", "operator-role", None, None, None, "")
+    stored = AgentPersona("base", "Operator Override", "operator-role")
     AgentStore().save(stored)
     personas = {persona.id: persona for persona in ensure_persisted_personas(_config())}
     assert personas["base"].display_name == "Operator Override"

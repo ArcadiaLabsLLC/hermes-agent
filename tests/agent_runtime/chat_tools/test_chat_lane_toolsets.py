@@ -191,9 +191,6 @@ def _persona_with_dev_toolkit():
         id="neko_supervisor",
         display_name="Neko",
         role="alice_supervisor",
-        model=None,
-        provider=None,
-        api_mode="codex_responses",
     )
 
 

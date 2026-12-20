@@ -262,7 +262,7 @@ class _AdmitPhases:
             return 2
         self.model_selection = model_selection
         # Resolve the effective instance once. Prompt receipts and execution must
-        # observe the same model and skill assignment authority.
+        # observe the same skill assignment authority (the model is the selection's).
         self.persona = apply_instance_model_overrides(self.persona, instance)
         try:
             message = normalize_operator_message(getattr(args, "message", None))
@@ -319,7 +319,7 @@ class _AdmitPhases:
                                            "next_expected": "re-send the images with the message"})
             return 2
         provider, model = turn_provider_model(
-            self.persona, provider_override=self.model_selection.get("effective_provider"),
+            provider_override=self.model_selection.get("effective_provider"),
             model_override=self.model_selection.get("effective_model"),
             default_provider=self.cfg.default_provider, default_model=self.cfg.default_model)
         if not vision_supported(provider, model):

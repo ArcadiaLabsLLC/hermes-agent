@@ -46,9 +46,6 @@ def _persona(profile: str):
         id=f"p_{profile}".replace("-", "_"),
         display_name=profile,
         role="worker",
-        model="m",
-        provider="openrouter",
-        api_mode="chat_completions",
         hermes_profile=profile,
     )
 

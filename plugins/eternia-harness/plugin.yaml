@@ -40,6 +40,10 @@ config_schema:
     type: str
     default: ""
     description: Runtime-owned revision fence for suggestion policy changes
+  agent_model_issued_at:
+    # Written beside an agent profile's model: block by runtime.persona.set_model (agent_runtime/providers/default_model.py).
+    type: str
+    description: When this agent profile's model was last set (ISO-8601); an older model write is refused as superseded
   remote_gateway_listen:
     # No `type`: a host string turns the LAN listener on; false or absent is off.
     description: Interface the remote gateway listens on (host string, e.g. 0.0.0.0); false or absent = off

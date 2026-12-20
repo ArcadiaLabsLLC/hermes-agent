@@ -184,11 +184,11 @@ def _add_persona_chat_and_model_verbs(persona_subs) -> None:
     persona_chat_tool_io.add_argument("--json", action="store_true")
     persona_chat_tool_io.set_defaults(func=runtime_commands._cmd_persona_chat_tool_io)
 
-    persona_set_model = persona_subs.add_parser("set-model", help="Persist a persona's default provider/model (profile-default lane; future instances inherit it)")
+    persona_set_model = persona_subs.add_parser("set-model", help="Set an agent's provider/model in its Hermes profile's config.yaml (instances without their own override follow it)")
     persona_set_model.add_argument("persona_id", help="Persona id or profile_<name>")
     persona_set_model.add_argument("--provider", default=None, help="Provider lane (canonical name or alias; api_mode is derived from it)")
     persona_set_model.add_argument("--model", default=None, help="Model id for the provider lane")
-    persona_set_model.add_argument("--use-default", action="store_true", help="Clear the persona's model/provider/api_mode so the runtime default cascade applies")
+    persona_set_model.add_argument("--use-default", action="store_true", help="Clear the profile's model pick so the runtime default applies")
     persona_set_model.add_argument("--issued-at", default=None, help="ISO-8601 issue timestamp; stale writes are superseded instead of applied")
     persona_set_model.add_argument("--requested-by", default="operator")
     persona_set_model.add_argument("--json", action="store_true")

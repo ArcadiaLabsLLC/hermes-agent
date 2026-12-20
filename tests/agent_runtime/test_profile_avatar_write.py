@@ -34,7 +34,7 @@ def home(tmp_path, monkeypatch):
     from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import AgentPersona
     ensure_install_identity(roots.store_root())
-    AgentStore().save(AgentPersona("portrait_persona", "Original", "dev", None, None, None, hermes_profile="alice"))
+    AgentStore().save(AgentPersona("portrait_persona", "Original", "dev", hermes_profile="alice"))
     return home
 
 

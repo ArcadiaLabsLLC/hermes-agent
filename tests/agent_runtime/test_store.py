@@ -32,9 +32,6 @@ def test_agent_store_save_get_and_list():
         id="pm",
         display_name="PM",
         role="pm",
-        model=None,
-        provider=None,
-        api_mode=None,
     )
     store = AgentStore()
 

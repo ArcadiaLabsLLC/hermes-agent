@@ -220,9 +220,6 @@ def _live_shape_record(**overrides) -> AgentPersona:
         id="neko_supervisor",
         display_name="Neko Mission Lead",
         role="pm",
-        model="claude-opus-4",
-        provider="anthropic",
-        api_mode="chat_completions",
         autonomy="propose_only",
         hermes_profile="base",
         skills=["harness-mission-lead", "harness-continuity"],
@@ -270,8 +267,6 @@ def test_one_key_override_does_not_amputate_the_resolved_record():
     assert body["display_name"] == "Neko Mission Lead"
     assert body["role"] == "pm"
     assert body["hermes_profile"] == "base"
-    assert body["model"] == "claude-opus-4"
-    assert body["provider"] == "anthropic"
     assert body["skills"] == ["harness-mission-lead", "harness-continuity"]
     assert "toolsets" not in body  # the persona-level list was deleted 2026-10-08
     assert body["iteration_budget"] == 40
@@ -309,12 +304,11 @@ def test_the_record_wins_a_disagreement_and_the_shadowed_config_key_is_named():
     )
     body = projection.personas["neko_supervisor"]
 
-    assert body["model"] == "claude-opus-4"
     assert body["display_name"] == "Neko Mission Lead"
-    assert projection.config_shadowed_keys == [
-        "personas.neko_supervisor.display_name",
-        "personas.neko_supervisor.model",
-    ]
+    assert projection.config_shadowed_keys == ["personas.neko_supervisor.display_name"]
+    # A model is not realm-shared (owner 2026-12-20): the config key is dropped, and says so.
+    assert "model" not in body
+    assert "personas.neko_supervisor.model" in projection.dropped_keys
     # ``synthesized`` now means "config.yaml contributed no key to this body".
     assert projection.synthesized == ["neko_supervisor"]
     assert projection.config_contributed_keys == []
@@ -551,7 +545,7 @@ def test_publish_ships_the_whole_resolved_definition_under_a_one_key_override(tm
     assert body["hermes_profile"] == "base"
     assert body["skills"] == ["harness-mission-lead", "harness-continuity"]
     assert body["chat_lane_restore_toolsets"] == ["browser", "vision"]
-    assert len(body) >= 15, sorted(body)
+    assert len(body) >= 12, sorted(body)  # no model triple since owner 2026-12-20
     assert "repo_scope" not in body  # ``repo_scope_label`` travels; the path does not
     assert "readiness" not in body
     for leaked in ("X:\\", "X:/"):

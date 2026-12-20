@@ -78,7 +78,7 @@ def adopt_persona_def(
 
     - **A persona with a store record**: the record-backed shared keys go through
       ``AgentStore.save`` — the same single write path ``harness persona
-      set-model`` / ``set-skills`` use — because the record is what resolution
+      set-skills`` uses — because the record is what resolution
       reads and a config key would be shadowed by it. A shared key the remote
       body omits is cleared to the value the projection reads as absent
       (``None`` / ``[]``); a non-nullable field (``display_name``, ``role``,

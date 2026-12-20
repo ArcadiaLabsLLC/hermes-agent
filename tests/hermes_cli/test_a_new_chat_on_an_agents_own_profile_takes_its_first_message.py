@@ -52,10 +52,10 @@ def heads(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HEAD_HOME", str(base))
     monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "neko")
     monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: {"neko": neko}[name])
-    AgentStore().save(AgentPersona(
-        id="neko", display_name="Neko", role="lead", model="gpt-test", provider="openai-codex",
-        api_mode="codex_responses", hermes_profile="neko",
-    ))
+    AgentStore().save(AgentPersona(id="neko", display_name="Neko", role="lead", hermes_profile="neko"))
+    # Neko's model is her profile's (owner 2026-12-20).
+    (neko / "config.yaml").write_text(
+        "model:\n  default: gpt-test\n  provider: openai-codex\n  api_mode: codex_responses\n", encoding="utf-8")
 
     class _Provider:
         def __init__(self, *args, **kwargs):

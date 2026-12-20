@@ -49,11 +49,11 @@ class _RealRuntime(GPTPersonaRuntime):
 def _save_dev(model):
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.agents import AgentStore
+    from tests.agent_runtime.persona_samples import hold_model
 
-    AgentStore().save(AgentPersona(
-        id="dev", display_name="dev worker", role="dev", model=model, provider="anthropic",
-        api_mode="anthropic_messages",
-    ))
+    AgentStore().save(AgentPersona(id="dev", display_name="dev worker", role="dev"))
+    # The agent binds no profile: its model is the active home's ``model:`` block (owner 2026-12-20).
+    hold_model(None, model=model, provider="anthropic", api_mode="anthropic_messages")
 
 
 def _send(monkeypatch, capsys, model, client_message_id="no_model_turn"):

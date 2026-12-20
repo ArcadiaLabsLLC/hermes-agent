@@ -215,13 +215,12 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     # pruned to exactly the personas above. Replaces the per-profile raw
     # ``config.yaml`` artifact that used to leak the base seed and every
     # machine-shaped MCP/env/path value on it.
-    from agent_runtime.realms.sync.persona_config_projection import project_persona_definitions, stored_persona_ids
+    from agent_runtime.realms.sync.persona_config_projection import project_persona_definitions
 
     projection = project_persona_definitions(
         published_persona_ids,
         raw_config=_raw_active_config(),
         records=personas,
-        stored_ids=stored_persona_ids(),
     )
     if projection.personas:
         artifacts.append(_persona_config_artifact(projection))

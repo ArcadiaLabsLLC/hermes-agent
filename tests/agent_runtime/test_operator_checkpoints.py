@@ -13,8 +13,7 @@ def test_rpc_checkpoint_round_trip_is_workspace_pinned(tmp_path, monkeypatch):
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.agents import AgentStore
-    AgentStore().save(AgentPersona(id="builder", display_name="Builder", role="builder",
-        model=None, provider=None, api_mode=None))
+    AgentStore().save(AgentPersona(id="builder", display_name="Builder", role="builder"))
     work = tmp_path / "work"
     work.mkdir()
     (work / "package.json").write_text("{}")

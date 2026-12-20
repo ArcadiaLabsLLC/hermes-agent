@@ -43,11 +43,11 @@ def owner_shaped_root():
     _profile("neko", "You are Neko, the owner's own long-tuned SOUL.")
     store = AgentStore()
     store.save(AgentPersona(
-        "base", "Base Agent", "profile", None, None, "codex_responses", hermes_profile="base",
+        "base", "Base Agent", "profile", hermes_profile="base",
         skills=["local/harness-runtime-model", "local/harness-charsheet-authoring"], include_profile_memory=True,
     ))
     store.save(AgentPersona(
-        NEKO, "Neko Mission Lead", "alice_supervisor", "gpt-5.6-luna", "openai-codex", "codex_responses",
+        NEKO, "Neko Mission Lead", "alice_supervisor",
         hermes_profile="neko", skills=list(OWNER_SKILLS), include_profile_memory=True,
     ))
     instances = PersonaInstanceStore()
@@ -105,7 +105,7 @@ def test_the_changed_neko_is_kept_as_beta_and_the_shipped_neko_takes_her_id(owne
     beta = store.get(receipt[NEKO]["copy_id"])
     assert beta.display_name == "Neko Mission Lead Beta"
     assert beta.based_on == {"id": NEKO, "name": "Neko Mission Lead"}
-    assert (beta.skills, beta.model) == (OWNER_SKILLS, "gpt-5.6-luna")
+    assert beta.skills == OWNER_SKILLS
     assert mission_chat_soul_overlay(beta) == "You are Neko, the owner's own long-tuned SOUL."
     beta_home = get_profile_dir(beta.hermes_profile)
     assert (beta_home / "memories" / "MEMORY.md").read_text(encoding="utf-8") == "neko remembers the owner."
@@ -130,7 +130,7 @@ def test_an_unchanged_base_becomes_a_reference_and_keeps_its_settings_and_channe
     _sort(capsys)
 
     base = AgentStore().get("base")
-    assert base.origin == "eternia" and base.api_mode == "codex_responses"
+    assert base.origin == "eternia"
     assert PersonaInstanceStore().get(owner_shaped_root["base_seat"].id) == owner_shaped_root["base_seat"]
 
 
@@ -146,7 +146,7 @@ def test_a_second_run_changes_nothing(owner_shaped_root, capsys):
 
 
 def test_a_taken_copy_name_refuses_that_record_and_writes_nothing_for_it(owner_shaped_root, capsys):
-    AgentStore().save(AgentPersona("someone", "Neko Mission Lead Beta", "agent", None, None, None))
+    AgentStore().save(AgentPersona("someone", "Neko Mission Lead Beta", "agent"))
     neko_before = agent_path(NEKO).read_bytes()
 
     code, out = _sort(capsys)

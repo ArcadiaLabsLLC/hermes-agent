@@ -86,9 +86,6 @@ def qa_persona():
         id="qa",
         display_name="QA Agent",
         role="qa",
-        model=None,
-        provider=None,
-        api_mode=None,
     )
     AgentStore().save(persona)
     return persona
@@ -203,9 +200,6 @@ def test_a_caller_supplied_persona_cannot_override_the_authoritative_roster(qa_p
         id="only_in_the_callers_hand",
         display_name="Synthesised Agent",
         role="profile",
-        model=None,
-        provider=None,
-        api_mode=None,
     )
 
     outcome = perform_agent_create(

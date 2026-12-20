@@ -143,10 +143,16 @@ def _persona() -> AgentPersona:
         id="alice-supervisor",
         display_name="Neko Mission Lead",
         role="alice_supervisor",
-        model=MODEL,
-        provider=PROVIDER,
-        api_mode=None,
     )
+
+
+@pytest.fixture(autouse=True)
+def _profile_model(monkeypatch):
+    """The agent's model is its profile's (owner 2026-12-20); answered here so the probe keeps its subject."""
+    from agent_runtime.agents.profiles import profile_model
+    from agent_runtime.providers import ModelChoice
+
+    monkeypatch.setattr(profile_model, "persona_profile_model", lambda _persona: ModelChoice(PROVIDER, MODEL))
 
 
 def _digest(path: Path) -> str:

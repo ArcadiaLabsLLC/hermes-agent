@@ -152,9 +152,6 @@ def test_publish_and_pull_agree_on_every_destination(homes, tmp_path, monkeypatc
             id="dev",
             role="dev",
             display_name="Dev",
-            model="",
-            provider="",
-            api_mode="",
             include_profile_memory=True,
             include_core_context_files=True,
         )
@@ -403,9 +400,6 @@ def test_publish_tail_is_the_destination_so_a_prompt_round_trips(homes, tmp_path
         id="neko",
         role="supervisor",
         display_name="Neko",
-        model="",
-        provider="",
-        api_mode="",
     )
 
     artifacts, withheld = _persona_artifacts(persona)

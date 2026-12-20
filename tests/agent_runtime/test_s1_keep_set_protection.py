@@ -40,9 +40,6 @@ def test_promotion_clones_the_role_template_and_binds_the_profile():
         id="qa",
         display_name="QA Agent",
         role="qa",
-        model="m",
-        provider="p",
-        api_mode="chat",
     )
     store = AgentStore()
     store.save(template)
@@ -68,9 +65,7 @@ def test_promotion_unknown_role_does_not_clone_an_unrelated_stored_persona():
             id="qa",
             display_name="QA Agent",
             role="qa",
-            model="qa-model",
-            provider="qa-provider",
-            api_mode="chat",
+            repo_scope_label="qa-scope",
         )
     )
 
@@ -80,7 +75,7 @@ def test_promotion_unknown_role_does_not_clone_an_unrelated_stored_persona():
 
     assert persona.role == "builder"
     assert persona.hermes_profile == "fresh-builder"
-    assert persona.model != "qa-model"
+    assert persona.repo_scope_label != "qa-scope"
 
 
 # ── items 3-5: the Stage C Python capture lane (retired in S14) ───────────

@@ -47,15 +47,15 @@ def _member_config(personas: dict | None = None) -> None:
     )
 
 
-def _store_dev(model: str = "sol") -> AgentPersona:
+def _store_dev(label: str = "sol") -> AgentPersona:
+    """The member's stored ``dev``; ``label`` is its shared, record-backed ``repo_scope_label`` (a model is not
+    realm-shared, owner 2026-12-20)."""
     return AgentStore().save(
         AgentPersona(
             id="dev",
             display_name="Dev",
             role="developer",
-            model=model,
-            provider="openai",
-            api_mode="chat_completions",
+            repo_scope_label=label,
         )
     )
 
@@ -120,23 +120,23 @@ def _record_publish(realm_id: str) -> None:
 # ── 1. pull adopts into the record ──────────────────────────────────────────
 
 
-def test_a_pulled_model_lands_in_the_store_record_not_a_shadowed_config_key(tmp_path):
+def test_a_pulled_definition_key_lands_in_the_store_record_not_a_shadowed_config_key(tmp_path):
     _member_config()
     _store_dev("sol")
     synced = _local_body()
     write_persona_config_baseline("r", {"dev": persona_def_hash(synced)})
-    remote = {**synced, "model": "gpt-5.6-luna", "chat_lane_restore_toolsets": ["web"]}
+    remote = {**synced, "repo_scope_label": "realm-label", "chat_lane_restore_toolsets": ["web"]}
     subtree = tmp_path / "sub"
     _publish_to_subtree(subtree, {"dev": remote})
 
     summary = apply_persona_config_pull("r", subtree)
 
     assert summary.adopted == ["dev"]
-    assert AgentStore().get("dev").model == "gpt-5.6-luna"
+    assert AgentStore().get("dev").repo_scope_label == "realm-label"
     # A key the record cannot carry still goes to config — its only home.
     personas = (yaml_io.load(get_config_path().read_text(encoding="utf-8")) or {})["agent_runtime"]["personas"]
     assert personas["dev"]["chat_lane_restore_toolsets"] == ["web"]
-    assert "model" not in personas["dev"]
+    assert "repo_scope_label" not in personas["dev"]
     assert _local_body() == remote
     assert read_persona_config_baseline("r")["dev"] == persona_def_hash(remote)
 
@@ -153,7 +153,7 @@ def test_a_local_store_edit_is_a_local_change_to_the_pull(tmp_path):
     summary = apply_persona_config_pull("r", subtree)
 
     assert summary.kept_local == ["dev"]
-    assert AgentStore().get("dev").model == "my-edit"
+    assert AgentStore().get("dev").repo_scope_label == "my-edit"
 
 
 # ── 2. a local edit is drift, and an unchanged record is not ────────────────
@@ -209,7 +209,7 @@ def test_revert_restores_the_record_from_the_last_pulled_body(tmp_path):
     result = revert_realm_sync(realm_id, item_specs=["persona_definition::dev"])
 
     assert [row["outcome"] for row in result["items"]] == ["reverted_to_upstream"]
-    assert AgentStore().get("dev").model == "sol"
+    assert AgentStore().get("dev").repo_scope_label == "sol"
     assert _persona_rows(realm_id) == []
 
 
@@ -224,7 +224,7 @@ def test_revert_never_deletes_a_persona_the_realm_does_not_have(tmp_path):
     result = revert_realm_sync(realm_id, item_specs=["persona_definition::dev"])
 
     assert [row["outcome"] for row in result["items"]] == ["refused_no_upstream"]
-    assert AgentStore().get("dev").model == "sol"
+    assert AgentStore().get("dev").repo_scope_label == "sol"
 
 
 # ── 4. publish clears the drift ─────────────────────────────────────────────

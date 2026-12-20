@@ -14,9 +14,6 @@ def _explicit_pm():
         id="pm",
         display_name="PM",
         role=AgentRole.PM.value,
-        model=None,
-        provider=None,
-        api_mode="codex_responses",
     )
 
 

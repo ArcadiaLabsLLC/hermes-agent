@@ -202,6 +202,7 @@ class _RunPhases:
                 ),
                 provider_override=model_selection.get("effective_provider"),
                 model_override=model_selection.get("effective_model"),
+                api_mode_override=model_selection.get("effective_api_mode"),
                 # This chat's effort, else the instance's (None = inherit the
                 # runtime default). Applied to the model call by the transport;
                 # unsupported/absent values fall back to the default.

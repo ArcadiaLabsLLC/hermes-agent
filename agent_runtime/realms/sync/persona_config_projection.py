@@ -68,7 +68,7 @@ from agent_runtime.vocabulary import canonical_json_sha256, yaml_io
 
 from agent_runtime.agents import shipped_agent
 from agent_runtime.agents import reference_body
-from agent_runtime.store import LEGACY_PERSONA_TOOLSETS_KEY, MACHINE_DEFAULT_FIELDS
+from agent_runtime.store import LEGACY_PERSONA_TOOLSETS_KEY
 
 __layer__ = "stores"
 
@@ -88,7 +88,6 @@ __all__ = [
     "persona_def_hash",
     "plain",
     "project_persona_definitions",
-    "stored_persona_ids",
 ]
 
 # --- projection contract ---------------------------------------------------
@@ -112,8 +111,10 @@ PROJECTION_RELATIVE_PATH = "store/personas.yaml"
 #:   here (``X:/Unreal Engine/...``). ``repo_scope_label`` carries the portable
 #:   half of that intent and IS published.
 #: - ``readiness`` — runtime/derived state, not authored definition.
-#: - ``model_override_issued_at`` — a local write-ordering guard (supersede
-#:   clock); travelling it would let a stale realm snapshot win a local race.
+#: - ``model`` / ``provider`` / ``api_mode`` — an agent's model is its Hermes
+#:   profile's, and it depends on each machine's provider logins (owner
+#:   2026-12-20): a shared agent runs on the member machine's default until it
+#:   is picked there. Neither published nor adopted (ingest re-projects here).
 #: - anything unknown — new keys are opt-in, never opt-out. Unknown keys are
 #:   ACCOUNTED (``PersonaConfigProjection.dropped_keys``), never silently eaten.
 #: Keys a write-back never carries forward from the member's own config: ruling R2
@@ -123,7 +124,6 @@ RETIRED_PERSONA_CONFIG_KEYS: frozenset[str] = frozenset({LEGACY_PERSONA_TOOLSETS
 
 PERSONA_DEF_ALLOWED_KEYS: frozenset[str] = frozenset(
     {
-        "api_mode",
         # A copy names the agent it was made from (``agent_duplicate``); it
         # travels with the copy so a member sees "Based on" too.
         "based_on",
@@ -138,8 +138,6 @@ PERSONA_DEF_ALLOWED_KEYS: frozenset[str] = frozenset(
         "max_api_calls",
         "max_total_tokens",
         "max_wall_seconds",
-        "model",
-        "provider",
         "repo_scope_label",
         "required_mcp_servers",
         "role",
@@ -356,9 +354,8 @@ def _record_to_def(persona_id: str, record: Any, dropped: list[str]) -> dict[str
     the raw override map was mistaken for a complete definition.
 
     Every attribute the allowlist excludes is appended to ``dropped``, so
-    ``repo_scope`` (an absolute checkout path that exists only on this machine),
-    ``readiness`` (derived runtime state) and ``model_override_issued_at`` (a
-    local write-ordering clock) are reported rather than silently absent.
+    ``repo_scope`` (an absolute checkout path that exists only on this machine)
+    and ``readiness`` (derived runtime state) are reported rather than silently absent.
     """
 
     body: dict[str, Any] = {}
@@ -395,7 +392,7 @@ def local_persona_bodies(
     if records is None:
         records = resolved_persona_records(config_path)
     return project_persona_definitions(
-        persona_ids, raw_config=raw, records=records, stored_ids=stored_persona_ids()
+        persona_ids, raw_config=raw, records=records
     ).personas
 
 
@@ -404,7 +401,6 @@ def project_persona_definitions(
     *,
     raw_config: dict[str, Any] | None = None,
     records: dict[str, Any] | None = None,
-    stored_ids: set[str] | None = None,
 ) -> PersonaConfigProjection:
     """Build the portable projection for exactly ``persona_ids``.
 
@@ -420,17 +416,8 @@ def project_persona_definitions(
     leak definitions for personas this realm is not publishing
     (``resolve_realm_sync_artifacts`` already computes that set).
 
-    A CONFIG-DECLARED persona (in ``config.yaml``, no store row: what a pull
-    writes on a member) carries a machine-default setting
-    (``persona_records.MACHINE_DEFAULT_FIELDS``) only where its config states it.
-    Its record fills an omitted one with THIS machine's default, which no one
-    chose for the persona: projected, a teammate's agent that chose no API mode
-    read as changed on every member right after the pull, because the body
-    hashed here was not the body the pull recorded
-    (RT-REALM-PULLED-PERSONA-WITHOUT-API-MODE-READS-CHANGED). ``stored_ids`` is
-    the store's persona ids (:func:`stored_persona_ids`), passed by the two callers
-    that resolve against this machine's store — the publish and
-    :func:`local_persona_bodies`; ``None`` treats every record as stored.
+    No body carries a model: an agent's model is its profile's, not realm-shared
+    (owner 2026-12-20; :data:`PERSONA_DEF_ALLOWED_KEYS`).
     """
 
     overrides = raw_persona_overrides(raw_config if raw_config is not None else load_raw_config())
@@ -461,14 +448,6 @@ def project_persona_definitions(
             missing.append(persona_id)
             continue
         body = _record_to_def(persona_id, record, dropped) if record is not None else {}
-        if record is not None and isinstance(raw_override, dict) and stored_ids is not None:
-            if persona_id not in stored_ids:
-                # The record's value is this machine's default unless the config
-                # states one, and a stated one comes back from the override below.
-                # MUTATION: drop this skip and
-                # test_realm_pulled_persona_machine_defaults reddens.
-                for name in MACHINE_DEFAULT_FIELDS:
-                    body.pop(name, None)
         override_body = (
             allowlist_persona_def(persona_id, raw_override, dropped) if raw_override is not None else {}
         )
@@ -510,11 +489,3 @@ def project_persona_definitions(
         missing=sorted(set(missing)),
         shipped=shipped,
     )
-
-
-def stored_persona_ids() -> set[str]:
-    """The persona ids with a store row on this machine (the rest are config-declared)."""
-
-    from agent_runtime.agents import AgentStore
-
-    return {persona.id for persona in AgentStore().list_all()}

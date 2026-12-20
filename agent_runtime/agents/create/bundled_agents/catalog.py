@@ -6,8 +6,8 @@ Lead ship; shipped agents always update and nobody pins a version; a local chang
 to one is allowed and is reset by the next update.
 
 A shipped agent's DEFINITION is the fields in :data:`DEFINITION_FIELDS` plus its
-SOUL text. Everything else on a persona record — model, provider, reasoning mode,
-budgets, repo scope, character — is an install SETTING the record keeps.
+SOUL text. Everything else on a persona record — budgets, repo scope, character — is an
+install SETTING the record keeps; the agent's model is its profile's (owner 2026-12-20).
 """
 
 from __future__ import annotations

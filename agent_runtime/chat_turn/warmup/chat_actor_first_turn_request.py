@@ -51,7 +51,7 @@ def prepare_first_turn_request(root: str, instance: Any, resolvers: Any) -> tupl
 
 
 def _persona_as_the_turn_folds_it(root: str, instance: Any) -> tuple[Any, Any, Any, Any]:
-    """The config, the persona with its instance's model overrides folded in, the stamped instance and the
+    """The config, the persona with its instance's skill overrides folded in, the stamped instance and the
     profile binding; refused when the chat has no root, the persona is gone or its profile is missing."""
 
     from agent_runtime.agents import persona_by_id, resolve_persona_profile
@@ -67,8 +67,8 @@ def _persona_as_the_turn_folds_it(root: str, instance: Any) -> tuple[Any, Any, A
     if persona is None:
         raise PrewarmRefused(OUTCOME_SKIPPED_PERSONA_UNRESOLVED)
     instance = _instance_as_the_send_path_stamps_it(persona, instance, root)
-    # The send path folds the instance model-override tier into the persona
-    # BEFORE it resolves anything else (persona_commands: `persona =
+    # The send path folds the instance's skill overrides into the persona
+    # BEFORE it resolves anything else (admit: `persona =
     # apply_instance_model_overrides(persona, instance)`), and the folded
     # persona is what reaches both the signature and the runtime. Folding it
     # anywhere but here would key the actor on a persona nobody runs.
@@ -94,15 +94,18 @@ def _next_reply_model(session_db: Any, root: str, persona: Any, cfg: Any, instan
     turn on it would refuse before it ran: warming an actor it cannot use is work for nobody."""
 
     from agent_runtime.chats import chat_session_model_config, next_turn_model_selection
-    from agent_runtime.providers import assert_provider_health_for_persona
+    from agent_runtime.providers import assert_provider_health_for_model
 
     selection = next_turn_model_selection(
         session_db=session_db, session_id=root, persona=persona, config=cfg, instance=instance,
     )
-    provider = selection.get("effective_provider") or getattr(persona, "provider", None)
-    model = selection.get("effective_model") or getattr(persona, "model", None) or ""
+    provider = selection.get("effective_provider")
+    model = selection.get("effective_model") or ""
     try:
-        _assert_provider_health(assert_provider_health_for_persona, persona, provider, model)
+        from agent_runtime.providers import ModelChoice
+
+        assert_provider_health_for_model(
+            ModelChoice(provider=provider, model=model, api_mode=selection.get("effective_api_mode")))
     except Exception:
         raise PrewarmRefused(OUTCOME_SKIPPED_PROFILE_UNREADY)
     return _NextReplyModel(chat_session_model_config(session_db, root), selection, provider, model)
@@ -206,27 +209,6 @@ def _prewarm_request(
         # ``_prepare_resident_persona_chat_agent`` on the first real turn, which
         # is the seam that exists for exactly this.
     )
-
-
-def _assert_provider_health(assert_fn: Any, persona: Any, provider: Any, model: Any) -> None:
-    """``assert_provider_health_for_persona`` against the EFFECTIVE model tier.
-
-    Mirrors ``mission_chat_reply``: the health check runs on a copy carrying the
-    provider/model this run would actually use, never on the roster row's
-    declared pair.
-    """
-
-    from agent_runtime.vocabulary import AgentPersona
-
-    health_persona = AgentPersona(
-        **{
-            field: getattr(persona, field)
-            for field in getattr(persona, "__dataclass_fields__", {})
-        }
-    )
-    health_persona.provider = provider
-    health_persona.model = model
-    assert_fn(health_persona)
 
 
 def _instance_as_the_send_path_stamps_it(persona: Any, instance: Any, root: str) -> Any:

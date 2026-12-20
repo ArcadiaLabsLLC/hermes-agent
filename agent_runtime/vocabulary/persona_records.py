@@ -142,9 +142,10 @@ class AgentPersona:
     id: str
     display_name: str
     role: str
-    model: str | None
-    provider: str | None
-    api_mode: str | None
+    # ``model`` / ``provider`` / ``api_mode`` / ``model_override_issued_at`` were deleted
+    # 2026-12-20: an agent's model is held once, by its Hermes profile (``<profile
+    # home>/config.yaml`` ``model.{default, provider, api_mode}``, owner ruling 2026-12-20).
+    # Rows that still carry the keys load without them (``serde`` drops unknown keys).
     # ``toolsets`` was deleted 2026-10-08 (tool-visibility split, slice 1): the
     # persona-level list admitted nothing since S0a A1 — the bound profile's
     # ``toolsets:`` is the one declaration (``persona_profiles.declared_lane_toolsets``).
@@ -166,15 +167,9 @@ class AgentPersona:
     max_api_calls: int | None = None
     max_total_tokens: int | None = None
     readiness: dict[str, Any] = field(default_factory=dict)
-    # issued_at of the last applied model-default write; stale writes are
-    # superseded (same guard as PersonaInstance.model_override_issued_at).
-    model_override_issued_at: datetime | None = None
     # issued_at of the last applied template SKILLS write (`harness persona
-    # set-skills`). Its OWN clock, deliberately not shared with the model one:
-    # the two verbs write disjoint fields, so a skills write must never
-    # supersede — or be superseded by — a model write that happened to be
-    # stamped later. Defaults to ``None`` so rows written before this field
-    # existed load unchanged.
+    # set-skills`). The agent's model write keeps its own clock beside the model,
+    # in the profile's config.yaml (``providers.default_model``).
     skills_override_issued_at: datetime | None = None
     schema_version: int = 1
     # Existing persona authority owns the inherited character default.
@@ -243,8 +238,8 @@ class PersonaInstance:
     returned_to: str | None = None
     current_chat_goal: str | None = None
     skill_overrides: list[str] | None = None
-    # Instance-level model override tier: None = inherit the backing persona
-    # live (cascade: chat-session override > instance > persona > cfg default).
+    # Instance-level model override tier: None = inherit the agent's profile
+    # live (cascade: chat-session override > instance > profile config > root default).
     model: str | None = None
     provider: str | None = None
     api_mode: str | None = None
@@ -356,39 +351,19 @@ class PersonaInstance:
 def apply_instance_model_overrides(
     persona: AgentPersona, instance: PersonaInstance | None
 ) -> AgentPersona:
-    """Overlay an instance's runtime overrides onto its backing persona.
+    """Overlay an instance's skill overrides onto its backing persona.
 
     Pure: returns a copy, never mutates. ``None`` on the instance means inherit
-    the persona value live. Both the chat lane and the run/tick lane must
-    resolve model/provider/api_mode through this single overlay so two
-    instances of one persona can run different models or assigned skill sets
-    without drift between prompt observability and execution.
+    the persona's skills live. The instance's MODEL tier is not folded here: a
+    persona holds no model (its profile does), and every turn reads the
+    instance's model, provider and api_mode off the instance itself
+    (``chats.next_turn_model_selection``).
     """
 
-    if instance is None:
+    instance_skills = getattr(instance, "skill_overrides", None) if instance is not None else None
+    if instance_skills is None:
         return persona
-    instance_model = getattr(instance, "model", None)
-    instance_provider = getattr(instance, "provider", None)
-    instance_api_mode = getattr(instance, "api_mode", None)
-    instance_skills = getattr(instance, "skill_overrides", None)
-    if (
-        instance_model is None
-        and instance_provider is None
-        and instance_api_mode is None
-        and instance_skills is None
-    ):
-        return persona
-    return replace(
-        persona,
-        model=instance_model if instance_model is not None else persona.model,
-        provider=instance_provider if instance_provider is not None else persona.provider,
-        api_mode=instance_api_mode if instance_api_mode is not None else persona.api_mode,
-        skills=(
-            list(instance_skills)
-            if instance_skills is not None
-            else list(persona.skills)
-        ),
-    )
+    return replace(persona, skills=list(instance_skills))
 
 
 @dataclass(slots=True)

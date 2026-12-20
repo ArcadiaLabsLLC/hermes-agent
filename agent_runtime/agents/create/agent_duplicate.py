@@ -202,7 +202,6 @@ def duplicate_agent(persona_id: str, name: str, *, instance_id: str | None = Non
             bundled_version=None,
             based_on={"id": source.id, "name": source.display_name},
             readiness={},
-            model_override_issued_at=None,
             skills_override_issued_at=None,
             character_assignment=None,
         ))

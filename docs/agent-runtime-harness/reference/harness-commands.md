@@ -2464,8 +2464,8 @@ positional arguments:
                         The runtime default is the standing posture — this is the temporary
                         narrowing lane, not an escalation ritual.
     chat                Manage durable persona chat sessions
-    set-model           Persist a persona's default provider/model (profile-default lane; future
-                        instances inherit it)
+    set-model           Set an agent's provider/model in its Hermes profile's config.yaml (instances
+                        without their own override follow it)
     set-skills          Persist a persona's default skill set (profile-default lane; future
                         instances inherit it)
     set-context         Turn a persona's core context files and profile memory on or off (profile-
@@ -2658,8 +2658,7 @@ options:
   -h, --help            show this help message and exit
   --provider PROVIDER   Provider lane (canonical name or alias; api_mode is derived from it)
   --model MODEL         Model id for the provider lane
-  --use-default         Clear the persona's model/provider/api_mode so the runtime default cascade
-                        applies
+  --use-default         Clear the profile's model pick so the runtime default applies
   --issued-at ISSUED_AT
                         ISO-8601 issue timestamp; stale writes are superseded instead of applied
   --requested-by REQUESTED_BY

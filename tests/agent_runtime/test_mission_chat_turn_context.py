@@ -457,9 +457,6 @@ def _live_records():
         id="dev",
         display_name="Launcher Dev",
         role="dev",
-        model=None,
-        provider=None,
-        api_mode="codex_responses",
         hermes_profile="dev",
     )
     instance = PersonaInstance(
@@ -547,7 +544,6 @@ def test_the_reuse_key_still_moves_for_a_real_instance_edit():
         ("skills", ["harness-qa-verdict"]),
         ("hermes_profile", "qa"),
         ("required_mcp_servers", ["launcher_qa"]),
-        ("model", "gpt-5.6-luna"),
         ("include_profile_memory", True),
     ):
         edited_persona, _instance_copy = _live_records()
@@ -1165,9 +1161,6 @@ def _readiness_walk_gate(monkeypatch, walked_home):
         id="qa",
         display_name="QA",
         role="qa",
-        model=None,
-        provider=None,
-        api_mode=None,
         hermes_profile="qa",
         skills=[],
     )

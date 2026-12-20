@@ -40,9 +40,6 @@ def _persona(persona_id: str, profile: str | None = None):
         id=persona_id,
         display_name=persona_id.replace("_", " ").title(),
         role="qa",
-        model=None,
-        provider=None,
-        api_mode=None,
         hermes_profile=profile,
     )
 

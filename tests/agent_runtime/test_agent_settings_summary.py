@@ -68,8 +68,8 @@ def agent(bundled_persona_profiles):
 
     (get_profile_dir("gpt-launcher") / "config.yaml").write_text(textwrap.dedent(_CONFIG), encoding="utf-8")
     clear_parse_cache()
-    AgentStore().save(AgentPersona(id="dev", display_name="Dev", role="dev", model="claude-sonnet-x",
-                                   provider="anthropic", api_mode=None, hermes_profile="gpt-launcher"))
+    AgentStore().save(AgentPersona(id="dev", display_name="Dev", role="dev",
+                                   hermes_profile="gpt-launcher"))
     return "dev"
 
 
@@ -89,7 +89,8 @@ def test_the_settings_block_is_exactly_model_provider_and_toolsets(agent):
 
     assert SAFE_SETTINGS_FIELDS == ("model", "provider", "toolsets")
     assert list(settings) == list(SAFE_SETTINGS_FIELDS)
-    assert settings == {"model": "claude-sonnet-x", "provider": "anthropic", "toolsets": ["web", "file"]}
+    # The agent's model is its profile's (owner 2026-12-20): the block's pick, never its endpoint or key.
+    assert settings == {"model": "profile-model", "provider": "custom", "toolsets": ["web", "file"]}
 
 
 def test_no_secret_from_the_config_file_reaches_any_reply(agent):

@@ -53,8 +53,8 @@ def heads(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HEAD_HOME", str(base))
     monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "neko")
     monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: {"neko": neko}[name])
-    persona = AgentPersona(id="neko", display_name="Neko", role="lead", model=None, provider=None,
-                           api_mode=None, hermes_profile="neko")
+    persona = AgentPersona(id="neko", display_name="Neko", role="lead",
+                           hermes_profile="neko")
     monkeypatch.setattr(roster, "ensure_persisted_personas", lambda *a, **k: [persona])
     return SimpleNamespace(base=base, neko=neko, persona=persona)
 

@@ -311,7 +311,7 @@ def promote_profile_to_persona(
     A profile is only a *template* — it carries no persona record — so promotion
     persists that record and points ``hermes_profile`` at the profile. When a
     matching persisted persona exists its settings are cloned; otherwise the
-    supplied role remains data and runtime defaults provide the chat settings.
+    supplied role remains data. Either way the agent's model is the profile's own.
 
     Stores are imported lazily: ``agent_runtime.store.config`` imports this module, so a
     top-level import would close a cycle.
@@ -324,7 +324,6 @@ def promote_profile_to_persona(
     explicit_single_template = (
         next(iter(personas.values())) if personas is not None and len(personas) == 1 else None
     )
-    cfg = None
     if not known:
         try:
             for persona in store.list_all():
@@ -334,8 +333,7 @@ def promote_profile_to_persona(
         from agent_runtime.store import load_agent_runtime_config
         from agent_runtime.agents.identity.roster import ensure_persisted_personas
 
-        cfg = load_agent_runtime_config()
-        for persona in ensure_persisted_personas(cfg):
+        for persona in ensure_persisted_personas(load_agent_runtime_config()):
             known.setdefault(persona.id, persona)
     template = next(
         (
@@ -357,18 +355,12 @@ def promote_profile_to_persona(
             readiness={},
         )
     else:
-        if cfg is None:
-            from agent_runtime.store import load_agent_runtime_config
-
-            cfg = load_agent_runtime_config()
         role = str(slot_role or "").strip() or PROFILE_ROLE_SENTINEL
+        # No model: the minted persona runs on its bound profile's own ``model:`` block.
         persona = AgentPersona(
             id=new_id,
             display_name=f"{profile_name} ({role})",
             role=role,
-            model=cfg.default_model,
-            provider=cfg.default_provider,
-            api_mode=cfg.default_api_mode,
             # No ``toolsets=``: the minted persona's capability is its bound
             # profile's own ``toolsets:`` (``declared_lane_toolsets``).
             autonomy=AutonomyLevel.PROPOSE_ONLY.value,

@@ -77,9 +77,6 @@ def _persona(persona_id: str = "dev", *, role: str = "dev") -> AgentPersona:
         id=persona_id,
         display_name=persona_id,
         role=role,
-        model=None,
-        provider=None,
-        api_mode="codex_responses",
     )
 
 

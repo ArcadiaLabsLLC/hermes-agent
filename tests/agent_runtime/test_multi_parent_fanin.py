@@ -27,9 +27,6 @@ def _persona(persona_id: str = "dev") -> AgentPersona:
         id=persona_id,
         display_name=f"{persona_id} worker",
         role="dev",
-        model="gpt-test",
-        provider="openai-codex",
-        api_mode="codex_responses",
         hermes_profile=f"profile-{persona_id}",
     )
 

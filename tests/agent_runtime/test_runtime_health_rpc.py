@@ -30,7 +30,7 @@ def test_the_method_and_the_argv_verb_reach_one_implementation(monkeypatch, caps
         seen.append(list(personas))
         return dict(block)
 
-    monkeypatch.setattr(provider_health, "provider_health_for_personas", health)
+    monkeypatch.setattr(provider_health, "provider_health_for_models", health)
     assert _rpc()["result"] == block
     assert _argv_json(capsys) == block
     assert len(seen) == 2 and seen[0] == seen[1]

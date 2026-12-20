@@ -1,6 +1,7 @@
 """Exact-target persistence for agent settings after identity admission.
 
-The model clock and persona skill clock are independent. An omitted list never
+An agent's model is its profile's (``profiles.profile_model``); an instance's model override is its record's.
+The model clocks and the persona skill clock are independent. An omitted list never
 clears skills. The CLI and RPC hand this owner the same typed values.
 """
 from __future__ import annotations
@@ -16,7 +17,7 @@ from agent_runtime.agents.identity.persona_assignments.profile import _as_utc, s
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_summary
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
-from agent_runtime.agents.locations import agent_path, persona_instance_path
+from agent_runtime.agents.locations import persona_instance_path
 from agent_runtime.chats import log_model_selection, safe_chat_model_override_value
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.providers import model_api_mode
@@ -192,8 +193,12 @@ def _instance_model(params: dict, cfg) -> dict:
         data = {"ok": False, "error_code": "invalid_value", "error": safe_assignment_text(str(exc), limit=320), "persona_instance_id": persona_instance_id}
         return data
     persona = persona_by_id(cfg, updated.persona_id)
-    default_provider = getattr(persona, "provider", None) or getattr(cfg, "default_provider", None)
-    default_model = getattr(persona, "model", None) or getattr(cfg, "default_model", None)
+    from agent_runtime.agents.profiles.profile_model import agent_model_choice
+
+    # The tier below the instance: the agent's profile model, else the runtime default.
+    below = agent_model_choice(persona, None, cfg) if persona is not None else None
+    default_provider = below.provider if below is not None else getattr(cfg, "default_provider", None)
+    default_model = below.model if below is not None else getattr(cfg, "default_model", None)
     data = {
         "ok": True,
         "status": status,
@@ -229,6 +234,8 @@ def _instance_model(params: dict, cfg) -> dict:
 
 
 def _persona_model(params: dict, cfg) -> dict:
+    """``persona set-model``: the agent's model, written into its profile's ``config.yaml`` (owner 2026-12-20),
+    through the providers door the runtime default uses; its stale-write clock is stored beside the model."""
     raw_id = params["persona_id"]
     try:
         persona = persona_by_id(cfg, raw_id)
@@ -243,9 +250,8 @@ def _persona_model(params: dict, cfg) -> dict:
         data = _set_model_error_payload(exc, persona_id=str(getattr(persona, "id", "") or raw_id), scope="agent_default")
         return data
     if request["reasoning_effort"] is not None:
-        # Reasoning effort is a per-agent-instance override for now (AgentPersona
-        # carries no reasoning field). Reject at the profile-default scope rather
-        # than silently dropping it.
+        # Reasoning effort is a per-agent-instance override for now. Reject at the
+        # profile-default scope rather than silently dropping it.
         data = _set_model_error_payload(
             _SettingError(
                 "unsupported_scope",
@@ -255,36 +261,31 @@ def _persona_model(params: dict, cfg) -> dict:
             scope="agent_default",
         )
         return data
-    store = AgentStore()
     persona_id = raw_id
-    target, refusal = exact_persona_settings_target(store, persona_id, what="agent defaults")
+    target, refusal = exact_persona_settings_target(AgentStore(), persona_id, what="agent defaults")
     if target is None:
         return refusal
-    status = "applied"
-    issued_at = request["issued_at"]
-    if issued_at is not None and getattr(target, "model_override_issued_at", None) is not None:
-        if _as_utc(issued_at) <= _as_utc(target.model_override_issued_at):
-            status = "superseded"
-    changed = False
-    if status == "applied":
-        if request["use_default"]:
-            if target.model is not None or target.provider is not None or target.api_mode is not None:
-                target.model = None
-                target.provider = None
-                target.api_mode = None
-                changed = True
-        else:
-            derived = {"api_mode": request["api_mode"] or model_api_mode(target.provider, request["model"], None)}
-            for field_name in ("provider", "model", "api_mode"):
-                value = derived.get(field_name, request[field_name])
-                if value is not None and getattr(target, field_name) != value:
-                    setattr(target, field_name, value)
-                    changed = True
-        if changed:
-            target.model_override_issued_at = issued_at or datetime.now(UTC)
-            store.save(target)
+    from agent_runtime.agents.profiles.profile_model import ProfileModelRefused, set_persona_profile_model
+    from agent_runtime.providers import DefaultModelRefused
+
+    try:
+        written = set_persona_profile_model(
+            target, provider=request["provider"], model=request["model"],
+            use_default=request["use_default"], issued_at=request["issued_at"],
+        )
+    except ProfileModelRefused as exc:
+        return _set_model_error_payload(_SettingError(exc.reason, str(exc)), persona_id=persona_id, scope="agent_default")
+    except DefaultModelRefused as exc:
+        return _set_model_error_payload(
+            _SettingError(exc.reason, exc.message or f"model write refused: {exc.reason}", extra=dict(exc.data)),
+            persona_id=persona_id, scope="agent_default",
+        )
+    status, changed = written["status"], written["changed"]
     default_provider = getattr(cfg, "default_provider", None)
     default_model = getattr(cfg, "default_model", None)
+    warnings = list(request["warnings"])
+    if written.get("warning"):
+        warnings.append({"code": "model_switch_warning", "message": safe_assignment_text(written["warning"], limit=320)})
     data = {
         "ok": True,
         "status": status,
@@ -294,16 +295,16 @@ def _persona_model(params: dict, cfg) -> dict:
         "cleared": bool(request["use_default"]) and status == "applied",
         "persona_id": persona_id,
         "applied_to_persona_id": str(target.id),
-        "provider": target.provider,
-        "model": target.model,
-        "api_mode": target.api_mode,
+        "provider": written["provider"],
+        "model": written["model"],
+        "api_mode": written["api_mode"],
         "default_provider": default_provider,
         "default_model": default_model,
-        "effective_provider": target.provider or default_provider,
-        "effective_model": target.model or default_model,
-        "model_catalog_checked": False,
-        "persistence": "agent_store",
-        "warnings": request["warnings"],
+        "effective_provider": written["provider"] or default_provider,
+        "effective_model": written["model"] or default_model,
+        "model_catalog_checked": not request["use_default"],
+        "persistence": "profile_config",
+        "warnings": warnings,
         "next_expected": (
             "a newer model write already applied for this persona; refresh the Harness snapshot for current truth"
             if status == "superseded"
@@ -313,7 +314,7 @@ def _persona_model(params: dict, cfg) -> dict:
     log_model_selection(verb="persona.set_model", target=str(target.id), scope="agent_default",
                         chosen="default" if request["use_default"] else
                         f"provider={request['provider'] or '-'},model={request['model'] or '-'}",
-                        outcome=status if changed or status != "applied" else "unchanged", saved="agent_store")
+                        outcome=status if changed or status != "applied" else "unchanged", saved="profile_config")
     return data
 
 
@@ -360,17 +361,18 @@ def write_model_settings(params: dict, *, instance: bool, cfg=None) -> dict:
         if params.get(name) is not None and not isinstance(params[name], str):
             raise ValueError(name)
     config = cfg if cfg is not None else load_agent_runtime_config()
-    # Model edits have no reset risk, but they still persist a whole row. Never
-    # let a racing model save undo an independently authorized identity edit.
-    kind = "instance" if instance else "persona"
-    path = persona_instance_path(target) if instance else agent_path(target)
+    if not instance:
+        # The agent's model is its profile's config.yaml, not its record: no record row is written.
+        return _persona_model(params, config)
+    # An instance model edit persists the whole instance row. Never let a racing
+    # model save undo an independently authorized identity edit.
     try:
-        raw = read_json(path)
+        raw = read_json(persona_instance_path(target))
     except FileNotFoundError:
         raw = {}
     try:
-        with guard_preimage({(kind, target): fingerprint(raw)}):
-            return _instance_model(params, config) if instance else _persona_model(params, config)
+        with guard_preimage({("instance", target): fingerprint(raw)}):
+            return _instance_model(params, config)
     except AgentEditRefused as exc:
         return _refused(exc.reason, "The stored identity changed. Refresh before retrying.", **{key: target})
 

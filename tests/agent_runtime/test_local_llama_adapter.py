@@ -698,9 +698,12 @@ def test_either_provider_id_resolves_through_the_adapter(provider_id, monkeypatc
 
 @pytest.mark.parametrize("provider_id", [PROVIDER_ID])
 def test_either_provider_id_is_ready_on_the_local_catalog_not_a_credential(provider_id, monkeypatch):
-    from agent_runtime.agents.profiles import provider_readiness
+    from agent_runtime.agents.profiles import profile_model, provider_readiness
+    from agent_runtime.providers import ModelChoice
     monkeypatch.setattr(provider, "catalog_visibility",
                         lambda: {"models": [{"model_id": "preset-id", "selectable": True}]})
+    # The persona's profile holds the model (owner 2026-12-20): the namespace stands in for that choice.
+    monkeypatch.setattr(profile_model, "persona_profile_model", lambda p: ModelChoice(p.provider, p.model))
     persona = SimpleNamespace(provider=provider_id, model="preset-id")
     assert provider_readiness.provider_issue(persona) is None
     missing = SimpleNamespace(provider=provider_id, model="other-id")

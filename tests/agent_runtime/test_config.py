@@ -7,13 +7,6 @@ from agent_runtime.store import (
 )
 
 
-def test_config_merges_persona_overrides(tmp_path):
-    p=tmp_path/"config.yaml"; p.write_text("agent_runtime:\n  default_model: gpt-x\n  personas:\n    pm:\n      role: pm\n      model: gpt-y\n", encoding="utf-8")
-    cfg=load_agent_runtime_config(p)
-    pm=next(p for p in persona_records_from_config(cfg) if p.id=="pm")
-    assert pm.model == "gpt-y"
-
-
 def test_config_does_not_derive_a_system_prompt_from_an_arbitrary_role(tmp_path):
     path = tmp_path / "config.yaml"
     path.write_text(
@@ -435,44 +428,6 @@ def test_runtime_default_empty_override_treated_as_unset(tmp_path):
 
     assert cfg.default_model == "gpt-5.6-luna"
     assert cfg.default_model_source == "model.default"
-
-
-def test_unpinned_persona_follows_resolved_runtime_default(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "model:\n"
-        "  default: gpt-5.6-luna\n"
-        "  provider: openai-codex\n"
-        "agent_runtime:\n"
-        "  personas:\n"
-        "    dev:\n"
-        "      display_name: Dev\n",
-        encoding="utf-8",
-    )
-
-    dev = next(p for p in persona_records_from_config(load_agent_runtime_config(p)) if p.id == "dev")
-
-    assert dev.model == "gpt-5.6-luna"
-    assert dev.provider == "openai-codex"
-
-
-def test_explicit_persona_pin_survives_resolved_default(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "model:\n"
-        "  default: gpt-5.6-luna\n"
-        "agent_runtime:\n"
-        "  personas:\n"
-        "    pm:\n"
-        "      role: pm\n"
-        "      model: gpt-5.3-codex-spark\n",
-        encoding="utf-8",
-    )
-
-    pm = next(p for p in persona_records_from_config(load_agent_runtime_config(p)) if p.id == "pm")
-
-    # A deliberate pin (e.g. pm's spark) is never overwritten by the default.
-    assert pm.model == "gpt-5.3-codex-spark"
 
 
 def test_authority_report_flags_shadowing_override(tmp_path):

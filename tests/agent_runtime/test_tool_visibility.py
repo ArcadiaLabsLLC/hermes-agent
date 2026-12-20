@@ -175,9 +175,6 @@ def test_profile_chat_keeps_persona_safety_blocks():
         id="profile:alice",
         display_name="Alice",
         role="profile",
-        model=None,
-        provider=None,
-        api_mode="codex_responses",
     )
 
     visibility = resolve_tool_visibility(

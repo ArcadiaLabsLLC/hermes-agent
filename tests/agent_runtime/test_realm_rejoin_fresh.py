@@ -376,8 +376,7 @@ class _Personas(_Maps):
             persona = AgentStore().get(f"pc-{name}")
             persona.display_name = text
         else:
-            persona = AgentPersona(id=f"pc-{name}", display_name=text, role="qa", model=None, provider=None,
-                                   api_mode=None)
+            persona = AgentPersona(id=f"pc-{name}", display_name=text, role="qa")
             workspace.agent_ids = [*workspace.agent_ids, persona.id]  # a reference publishes the definition
             WorkspaceStore().save(workspace)
         AgentStore().save(persona)

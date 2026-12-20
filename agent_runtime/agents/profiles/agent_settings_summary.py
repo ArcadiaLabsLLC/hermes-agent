@@ -13,8 +13,8 @@ into the reply. The source is the agent's own resolution, never the runtime's
 ``store.config.report.effective_config_summary`` (that is the RUNTIME's config, redaction-based):
 
 * ``model`` / ``provider`` — what a chat turn with no per-chat override runs on:
-  :func:`agent_runtime.agents.identity.persona_runtime.turn_provider_model` over the seat's overrides
-  (:func:`agent_runtime.vocabulary.persona_records.apply_instance_model_overrides`) and the runtime default;
+  :func:`agent_runtime.agents.profiles.profile_model.agent_model_choice` (the seat's override, else the
+  agent's profile model, else the runtime default), the tiers the turn folds;
 * ``toolsets`` — the bound profile's ``toolsets:`` declaration as
   :func:`agent_runtime.agents.profiles.persona_profiles.declared_lane_toolsets` resolves it (the lane default when
   the profile declares none).
@@ -45,18 +45,14 @@ def agent_settings_summary(persona, instance=None) -> dict[str, Any]:
     Every key of :data:`SAFE_SETTINGS_FIELDS` is present; an unresolved value is ``None`` (model,
     provider) or ``[]`` (toolsets), never a guess."""
 
-    from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.agents.profiles.persona_profiles import declared_lane_toolsets
-    from agent_runtime.agents.identity.persona_runtime import turn_provider_model
+    from agent_runtime.agents.profiles.profile_model import agent_model_choice
 
-    seen = apply_instance_model_overrides(persona, instance)
-    cfg = load_agent_runtime_config()
-    provider, model = turn_provider_model(seen, None, None, cfg.default_provider, cfg.default_model)
+    choice = agent_model_choice(persona, instance)
     declaration = declared_lane_toolsets(persona)
     values = {
-        "model": _text(model),
-        "provider": _text(provider),
+        "model": _text(choice.model),
+        "provider": _text(choice.provider),
         "toolsets": [name for name in (_text(item) for item in declaration.declared) if name],
     }
     return {name: values[name] for name in SAFE_SETTINGS_FIELDS}

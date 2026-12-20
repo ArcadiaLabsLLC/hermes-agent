@@ -17,9 +17,9 @@ def test_dependency_preflight_maps_to_typed_terminal_refusal(monkeypatch):
     )
     for kind in kinds:
         issues = [{"kind": kind, "package": "anthropic", "summary": "hermes pm install --extra anthropic"}]
-        monkeypatch.setattr(provider_health, "provider_health_for_persona", lambda _: {"ok": False, "issues": issues})
+        monkeypatch.setattr(provider_health, "provider_health_for_model", lambda _: {"ok": False, "issues": issues})
         with pytest.raises(ImportError) as caught:
-            provider_health.assert_provider_health_for_persona(persona)
+            provider_health.assert_provider_health_for_model(persona)
         for submitted in (False, True):
             outcome = classify_turn_failure(caught.value, provider_submitted=submitted, request_started=False)
             assert outcome.error_kind == "chat_turn_provider_unavailable"

@@ -19,9 +19,6 @@ def test_all_stage_one_models_round_trip():
             id="pm",
             display_name="PM",
             role="pm",
-            model=None,
-            provider=None,
-            api_mode=None,
         ),
         AgentRun(
             id="run_1",

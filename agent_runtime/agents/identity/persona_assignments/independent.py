@@ -150,13 +150,34 @@ def _profile_source(source_id: str) -> tuple[AgentPersona | None, Path]:
     return source, get_profile_dir(profile) if profile else get_hermes_home()
 
 
-def _stage_profile(home: Path, source_home: Path, source: AgentPersona | None, owner: str) -> None:
+def _copy_model_config(source_home: Path, source_instance: PersonaInstance | None) -> dict[str, Any]:
+    """The copy profile's starting ``config.yaml``: its source profile's model block, under the source
+    instance's model override when it has one, so the copy runs on the model the instance ran on (an
+    agent's model is its profile's, owner 2026-12-20). An override onto another provider drops the
+    source's endpoint, which belongs to the source's provider."""
+
+    config = _carried_model_config(source_home)
+    override = {key: getattr(source_instance, name, None)
+                for key, name in (("default", "model"), ("provider", "provider"), ("api_mode", "api_mode"))}
+    override = {key: value for key, value in override.items() if isinstance(value, str) and value.strip()}
+    if not override:
+        return config
+    block = dict(config.get("model") or {})
+    if override.get("provider") and override["provider"] != block.get("provider"):
+        block, config = {}, {}
+    block.update(override)
+    return {**config, "model": block}
+
+
+def _stage_profile(
+    home: Path, source_home: Path, source: AgentPersona | None, owner: str, source_instance: PersonaInstance | None,
+) -> None:
     # The copy's prompt is its own profile's SOUL.md: the one its source's turn reads
     # (a shipped agent's is the build's, else the source profile's SOUL.md).
     shipped = shipped_soul_for_turn(source) if source else None
     soul = shipped if shipped is not None else _text_from(source_home / "SOUL.md", (source_home,))
     # The one profile creator (``agent_profile_create``), never a hand staging.
-    create_agent_profile(home.name, owner=owner, config=_carried_model_config(source_home), soul=soul)
+    create_agent_profile(home.name, owner=owner, config=_copy_model_config(source_home, source_instance), soul=soul)
 
 
 def _provision(
@@ -177,18 +198,20 @@ def _provision(
     if existing is not None and existing.hermes_profile != profile:
         raise ValueError("The destination persona already has a different profile.")
     source, source_home = _profile_source(source_id)
-    base = source or AgentPersona(source_id, display_name, "agent", None, None, None)
+    base = source or AgentPersona(source_id, display_name, "agent")
     base = apply_instance_model_overrides(base, source_instance)
     if existing is None:
-        for key in ("model", "provider", "api_mode", "skills"):
-            if payload_refusal({key: getattr(base, key)}) is not None:
+        carried = {"skills": base.skills, **{key: getattr(source_instance, key, None)
+                                            for key in ("model", "provider", "api_mode")}}
+        for key, value in carried.items():
+            if payload_refusal({key: value}) is not None:
                 raise ValueError(f"The source agent's {key} setting is not portable.")
     if home.exists() or home.is_symlink():
         marker = home / _OWNER_FILE
         if home.is_symlink() or marker.is_symlink() or not marker.is_file() or marker.read_text(encoding="utf-8") != owner:
             raise ValueError("The destination agent profile already has a different owner.")
     else:
-        _stage_profile(home, source_home, source, owner)
+        _stage_profile(home, source_home, source, owner, source_instance)
     if existing is not None:
         return
     store.save(replace(
@@ -201,7 +224,6 @@ def _provision(
         repo_scope=None,
         repo_scope_label=None,
         readiness={},
-        model_override_issued_at=None,
         skills_override_issued_at=None,
         character_assignment=None,
     ))

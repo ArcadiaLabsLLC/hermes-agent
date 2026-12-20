@@ -31,7 +31,7 @@ distribution name with no dots, because the launcher derives the reinstall
 target as ``package.split('.').first``.
 
 SCOPE. The metadata scan is deliberately name-scoped rather than whole-venv:
-these issues are fatal to a turn (``assert_provider_health_for_persona`` raises
+these issues are fatal to a turn (``assert_provider_health_for_model`` raises
 on any issue), so a false positive on an unrelated distribution would wedge
 Mission Control. Callers pass the distributions that actually carry the runtime
 — the provider SDKs plus the fragile compiled-extension core they depend on —

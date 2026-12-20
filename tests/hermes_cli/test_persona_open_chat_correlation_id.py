@@ -59,9 +59,6 @@ def qa_persona():
         id="qa",
         display_name="QA Agent",
         role="qa",
-        model=None,
-        provider=None,
-        api_mode=None,
     )
     AgentStore().save(persona)
     return persona

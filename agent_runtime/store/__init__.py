@@ -23,7 +23,8 @@ Models:
   sync baseline.
 - ``read_only_snapshot``: opens a WAL store read-only when this process cannot write its directory.
 - ``parse_cache``: the cross-process disk tier under the file memo (vocabulary's ``file_memo``), and its flush.
-- ``harness_settings``: the one reader of the harness's own config keys, under the plugin manifest.
+- ``harness_settings``: the one reader of the harness's own config keys, under the plugin manifest, and the
+  setter a whole-config save uses.
 
 Policy:
 
@@ -167,6 +168,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "harness_root_config_path": "agent_runtime.store.config.loader",
     "harness_setting": "agent_runtime.store.harness_settings",
     "harness_settings": "agent_runtime.store.harness_settings",
+    "set_harness_setting": "agent_runtime.store.harness_settings",
     "HostStoreError": "agent_runtime.store.host_store.binding",
     "incident_path": "agent_runtime.store.locations",
     "incidents_dir": "agent_runtime.store.locations",
@@ -181,7 +183,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "loader": "agent_runtime.store.config.loader",
     "lock_dir": "agent_runtime.store.locations",
     "locks": "agent_runtime.store.locks",
-    "MACHINE_DEFAULT_FIELDS": "agent_runtime.store.config.persona_records",
     "MCP_ADMISSION_MAX_TOOL_CALLS_CEILING": "agent_runtime.store.config.schema",
     "McpAdmissionConfig": "agent_runtime.store.runtime_config",
     "merge_persisted_personas": "agent_runtime.store.config.persona_records",

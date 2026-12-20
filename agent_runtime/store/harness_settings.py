@@ -1,4 +1,5 @@
-"""The harness's own config keys — ONE reader, under the plugin manifest.
+"""The harness's own config keys — ONE reader (and the in-memory setter a whole-config save uses), under the
+plugin manifest.
 
 The ruled home of every harness-owned config key is the plugin entry
 ``plugins.entries.eternia-harness.settings.<name>``, declared in
@@ -39,3 +40,16 @@ def harness_setting(name: str, default: Any = None, *, config: Mapping | None = 
     if isinstance(settings, Mapping) and name in settings:
         return settings[name]
     return default
+
+
+def set_harness_setting(config: dict, name: str, value: Any) -> None:
+    """Put ``value`` at ``plugins.entries.eternia-harness.settings.<name>`` of an in-memory ``config`` a caller
+    is about to save whole (a ``model:`` write that stamps its clock beside the model in one save)."""
+    settings = config
+    for segment in SETTINGS_PATH:
+        child = settings.get(segment)
+        if not isinstance(child, dict):
+            child = {}
+            settings[segment] = child
+        settings = child
+    settings[name] = value

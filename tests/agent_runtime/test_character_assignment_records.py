@@ -14,7 +14,7 @@ from agent_runtime.agents import AgentStore
 
 @pytest.fixture
 def character_records(isolate_agent_runtime_root):
-    persona = AgentPersona(id="profile_character_test", display_name="Character Test", role="dev", model=None, provider=None, api_mode=None)
+    persona = AgentPersona(id="profile_character_test", display_name="Character Test", role="dev")
     AgentStore().save(persona)
     store = PersonaInstanceStore()
     instance = PersonaInstance(id="personainst_character_agent_aabbccdd", persona_id=persona.id, role="dev", display_name="First", runtime_root="", state=WorkerSessionState.IDLE)
@@ -110,14 +110,14 @@ def test_config_persona_keeps_other_defaults_live(isolate_agent_runtime_root):
 
     config = get_config_path()
     atomic_roundtrip_yaml_update(config, "agent_runtime.personas.character_config", {
-        "display_name": "Config persona", "role": "dev", "model": "original-model",
+        "display_name": "Config persona", "role": "dev", "repo_scope_label": "original-label",
     })
     persona = next(p for p in ensure_persisted_personas() if p.id == "character_config")
     AgentStore().save(persona, character_change=CharacterAssignmentChange(0, "assigned", "amelia", "config-choice"))
     assert not agent_path(persona.id).exists()
-    atomic_roundtrip_yaml_update(config, "agent_runtime.personas.character_config.model", "new-model")
+    atomic_roundtrip_yaml_update(config, "agent_runtime.personas.character_config.repo_scope_label", "new-label")
     reloaded = next(p for p in ensure_persisted_personas() if p.id == persona.id)
-    assert reloaded.model == "new-model"
+    assert reloaded.repo_scope_label == "new-label"
     assert reloaded.character_assignment["asset_reference"] == "amelia"
     # A different editor can still hold an older copy of the config persona.
     # Its existing whole-record save must carry the latest assignment forward.

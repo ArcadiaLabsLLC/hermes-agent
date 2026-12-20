@@ -64,7 +64,7 @@ def test_refresh_with_a_second_persona_at_the_model(mode, monkeypatch, placed_ag
         return construct(turn)
 
     monkeypatch.setattr(OperatorTurn, "construct_agent", count_build)
-    AgentStore().save(AgentPersona(NEKO, "Neko Mission Lead Beta", "alice_supervisor", None, None, None))
+    AgentStore().save(AgentPersona(NEKO, "Neko Mission Lead Beta", "alice_supervisor"))
     neko = PersonaInstanceStore().add_instance(persona_id=NEKO, workspace_id=WORKSPACE,
                                               placement_id="neko_agent_07c76f93")
     other = placed_agent["persona_instance_id"]

@@ -54,8 +54,16 @@ def _seed_shared_auth(auth_home: Path, *, access: str = "inert-marker-singleton-
 def _persona(index: int) -> AgentPersona:
     return AgentPersona(
         id=f"persona-{index:02d}", display_name=f"Persona {index}", role="worker",
-        model="gpt-5.6-luna", provider=PROVIDER, api_mode=None,
     )
+
+
+@pytest.fixture(autouse=True)
+def _profile_model(monkeypatch):
+    """The agent's model is its profile's (owner 2026-12-20); answered here so the probe keeps its subject."""
+    from agent_runtime.agents.profiles import profile_model
+    from agent_runtime.providers import ModelChoice
+
+    monkeypatch.setattr(profile_model, "persona_profile_model", lambda _persona: ModelChoice(PROVIDER, "gpt-5.6-luna"))
 
 
 @pytest.fixture()

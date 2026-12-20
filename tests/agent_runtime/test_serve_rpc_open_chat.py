@@ -113,9 +113,6 @@ def qa_persona(isolate_agent_runtime_root):
         id=PERSONA,
         display_name="QA Agent",
         role="qa",
-        model=None,
-        provider=None,
-        api_mode=None,
     )
     AgentStore().save(persona)
     return persona

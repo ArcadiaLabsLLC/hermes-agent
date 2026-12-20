@@ -29,7 +29,7 @@ from agent_runtime.serve import handle_request
 def recovery_subject(isolate_agent_runtime_root):
     from agent_runtime.devices import ensure_install_identity
     ensure_install_identity(roots.store_root())
-    persona = AgentPersona(id="recovery_character", display_name="Recovery", role="dev", model=None, provider=None, api_mode=None)
+    persona = AgentPersona(id="recovery_character", display_name="Recovery", role="dev")
     AgentStore().save(persona)
     store = PersonaInstanceStore()
     instances = []

@@ -120,7 +120,7 @@ def test_a_profile_another_agent_uses_stays(qa_persona):
     # the shared profile is archived out from under the other agent.
     copy = _copy()
     profile = copy["persona"].hermes_profile
-    AgentStore().save(AgentPersona("helper", "Helper", "agent", None, None, None, hermes_profile=profile))
+    AgentStore().save(AgentPersona("helper", "Helper", "agent", hermes_profile=profile))
 
     reply = _delete(copy["persona"].id)["result"]
 

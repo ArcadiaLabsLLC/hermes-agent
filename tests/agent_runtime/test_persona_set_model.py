@@ -2,7 +2,9 @@
 
 Contract under test (cascade, highest wins):
 
-    chat-session override > instance override > persona default > cfg default
+    chat-session override > instance override > the agent's profile model > cfg default
+
+An agent's own model is held by its Hermes profile's config.yaml (owner 2026-12-20).
 
 The load-bearing requirement: two instances of ONE persona must be able to run
 different models persistently — switching instance B never moves instance A,
@@ -38,16 +40,46 @@ from agent_runtime.agents import PersonaInstanceStore, StaleModelOverrideWrite, 
 from agent_runtime.agents import AgentStore
 
 
-def _persona(persona_id: str = "dev", *, model: str | None = "gpt-test", provider: str | None = "openai-codex") -> AgentPersona:
+def _persona(persona_id: str = "dev", *, model: str | None = "gpt-test", provider: str | None = "openai-codex",
+             hermes_profile: str | None | object = ...) -> AgentPersona:
+    """A persona whose model (``model`` / ``provider``) is held where it lives: its profile's config.yaml
+    (``hermes_profile=None``: the active home's)."""
+    from tests.agent_runtime.persona_samples import hold_model
+
+    profile = f"profile-{persona_id}" if hermes_profile is ... else hermes_profile
+    if model is not None or provider is not None:
+        hold_model(profile, model=model, provider=provider)
     return AgentPersona(
         id=persona_id,
         display_name=f"{persona_id} worker",
         role="dev",
-        model=model,
-        provider=provider,
-        api_mode="codex_responses",
-        hermes_profile=f"profile-{persona_id}",
+        hermes_profile=profile,
     )
+
+
+def _profile_model(persona_id: str) -> str | None:
+    from agent_runtime.agents import persona_profile_model
+
+    return persona_profile_model(AgentStore().get(persona_id)).model
+
+
+@pytest.fixture
+def profile_writes(monkeypatch):
+    """``persona set-model`` writes the agent's profile through upstream's ``switch_model`` (faked: it can
+    reach a provider catalog); the sample personas' profiles exist."""
+    from hermes_cli.model_switch import ModelSwitchResult
+    from hermes_cli.profiles import create_profile, profile_exists
+
+    def fake_switch_model(**kwargs):
+        provider = kwargs["explicit_provider"] or kwargs["current_provider"] or "openai-codex"
+        return ModelSwitchResult(success=True, new_model=kwargs["raw_input"], target_provider=provider,
+                                 api_mode="anthropic_messages" if provider == "anthropic" else "codex_responses",
+                                 is_global=True)
+
+    monkeypatch.setattr("hermes_cli.model_switch.switch_model", fake_switch_model)
+    for name in ("base", "gpt-launcher"):
+        if not profile_exists(name):
+            create_profile(name)
 
 
 def _cfg() -> AgentRuntimeConfig:
@@ -137,42 +169,6 @@ def test_overlay_empty_override_returns_persona():
         state=WorkerSessionState.IDLE,
     )
     assert apply_instance_model_overrides(persona, blank) is persona
-
-
-@pytest.mark.parametrize(
-    ("model", "provider", "api_mode", "expected_model", "expected_provider", "expected_api_mode"),
-    [
-        ("claude-x", "anthropic", "anthropic_messages", "claude-x", "anthropic", "anthropic_messages"),
-        ("claude-x", None, None, "claude-x", "openai-codex", "codex_responses"),
-        (None, "anthropic", "anthropic_messages", "gpt-test", "anthropic", "anthropic_messages"),
-    ],
-)
-def test_overlay_partial_and_full(model, provider, api_mode, expected_model, expected_provider, expected_api_mode):
-    from agent_runtime.vocabulary import PersonaInstance
-    from agent_runtime.vocabulary import WorkerSessionState
-
-    persona = _persona()
-    instance = PersonaInstance(
-        id="personainst_x",
-        persona_id=persona.id,
-        role="dev",
-        display_name="x",
-        runtime_root="r",
-        state=WorkerSessionState.IDLE,
-        model=model,
-        provider=provider,
-        api_mode=api_mode,
-    )
-    overlaid = apply_instance_model_overrides(persona, instance)
-    assert overlaid is not persona
-    assert overlaid.model == expected_model
-    assert overlaid.provider == expected_provider
-    assert overlaid.api_mode == expected_api_mode
-    # identity/budget fields ride along untouched
-    assert overlaid.id == persona.id
-    assert overlaid.skills == persona.skills
-    # source persona never mutated
-    assert persona.model == "gpt-test"
 
 
 def test_overlay_instance_skill_assignment_matches_execution_persona():
@@ -277,18 +273,20 @@ def test_duplicate_instances_keep_their_model_when_sibling_or_default_changes():
     # Switch B only.
     store.update_profile(b.id, provider="anthropic", model="claude-x", api_mode="anthropic_messages")
 
+    from agent_runtime.agents import agent_model_choice
+    from tests.agent_runtime.persona_samples import hold_model
+
     a_after = store.get(a.id)
     b_after = store.get(b.id)
     assert a_after.model is None, "sibling instance must not gain an override"
-    assert apply_instance_model_overrides(persona, a_after).model == "gpt-test"
-    assert apply_instance_model_overrides(persona, b_after).model == "claude-x"
+    assert agent_model_choice(persona, a_after, _cfg()).model == "gpt-test"
+    assert agent_model_choice(persona, b_after, _cfg()).model == "claude-x"
 
-    # Change the persona default: A follows live, B keeps its override.
-    persona.model = "gpt-new-default"
-    agent_store.save(persona)
+    # Change the agent's profile model: A follows live, B keeps its override.
+    hold_model(persona.hermes_profile, model="gpt-new-default")
     stored_persona = agent_store.get(persona.id)
-    assert apply_instance_model_overrides(stored_persona, store.get(a.id)).model == "gpt-new-default"
-    assert apply_instance_model_overrides(stored_persona, store.get(b.id)).model == "claude-x"
+    assert agent_model_choice(stored_persona, store.get(a.id), _cfg()).model == "gpt-new-default"
+    assert agent_model_choice(stored_persona, store.get(b.id), _cfg()).model == "claude-x"
 
 
 # --- snapshot surface ---------------------------------------------------------
@@ -328,7 +326,7 @@ def test_chat_effective_model_payload_cascade_tiers():
     instance = store.get(b.id)
     cfg = _cfg()
 
-    # instance tier beats persona/default when no chat override
+    # instance tier beats the profile/default when no chat override
     selection = chat_session._chat_effective_model_payload(persona=persona, config=cfg, override=None, instance=instance)
     assert selection["effective_model"] == "claude-x"
     assert selection["effective_provider"] == "anthropic"
@@ -345,10 +343,10 @@ def test_chat_effective_model_payload_cascade_tiers():
     assert selection["effective_provider"] == "openrouter"
     assert selection["model_is_default"] is False
 
-    # no instance / no override falls through to persona then cfg
+    # no instance / no override falls through to the profile's model then cfg
     selection = chat_session._chat_effective_model_payload(persona=persona, config=cfg, override=None, instance=None)
     assert selection["effective_model"] == "gpt-test"
-    bare = _persona(model=None, provider=None)
+    bare = _persona("bare", model=None, provider=None)
     selection = chat_session._chat_effective_model_payload(persona=bare, config=cfg, override=None, instance=None)
     assert selection["effective_model"] == "cfg-default-model"
 
@@ -526,7 +524,7 @@ def test_cli_instance_set_model_stale_write_superseded(monkeypatch, capsys):
 # --- CLI: persona set-model (profile-default lane) ------------------------------
 
 
-def test_cli_persona_set_model_happy_path_emits_persona_updated(monkeypatch, capsys):
+def test_cli_persona_set_model_happy_path_emits_persona_updated(monkeypatch, capsys, profile_writes):
     _patched_harness(monkeypatch)
     ensure_persisted_personas(_cfg())
     before = len(_events("persona.updated"))
@@ -541,50 +539,26 @@ def test_cli_persona_set_model_happy_path_emits_persona_updated(monkeypatch, cap
     assert data["api_mode"], "api_mode must be derived from the provider profile"
     assert len(_events("persona.updated")) > before
 
-    stored = AgentStore().get("base")
-    assert stored.model == "claude-x"
-    assert stored.provider == "anthropic"
+    from agent_runtime.agents import persona_profile_model
+
+    held = persona_profile_model(AgentStore().get("base"))
+    assert (held.model, held.provider) == ("claude-x", "anthropic")
 
 
-def test_model_save_cannot_undo_concurrent_identity_edit(monkeypatch, capsys):
-    """KILLING MUTATION model-unchecked-save drops the preimage at the model door."""
-    from contextvars import Context
-
-    _patched_harness(monkeypatch)
-    store = AgentStore()
-    store.save(_persona("race"))
-    original_save = AgentStore.save
-
-    def interleave(self, persona):
-        competing = self.get(persona.id)
-        competing.display_name = "Authoritative rename"
-        # The independent writer commits after the model read and before its save.
-        Context().run(original_save, self, competing)
-        return original_save(self, persona)
-
-    monkeypatch.setattr(AgentStore, "save", interleave)
-    code = model_and_skills_commands._cmd_persona_set_model(_persona_args("race", model="claude-x"))
-    persisted = store.get("race")
-    assert persisted.display_name == "Authoritative rename"
-    assert persisted.model == "gpt-test"
-    assert code == 2
-    assert json.loads(capsys.readouterr().out)["error_code"] == "review_stale"
-
-
-def test_cli_persona_set_model_profile_id_cannot_redirect_to_store_persona(monkeypatch, capsys):
+def test_cli_persona_set_model_profile_id_cannot_redirect_to_store_persona(monkeypatch, capsys, profile_writes):
     """A profile id names no persona, so it cannot redirect a write to the persona owning that profile."""
     _patched_harness(monkeypatch)
     ensure_persisted_personas(_cfg())
-    before = AgentStore().get("base").model
+    before = _profile_model("base")
     assert before != "claude-x"
 
     code = model_and_skills_commands._cmd_persona_set_model(_persona_args("profile_base", model="claude-x"))
-    assert AgentStore().get("base").model == before
+    assert _profile_model("base") == before
     assert code == 2
     assert json.loads(capsys.readouterr().out)["error_code"] == "persona_not_found"
 
 
-def test_cli_persona_set_model_profile_without_backing_record_rejected(monkeypatch, capsys):
+def test_cli_persona_set_model_profile_without_backing_record_rejected(monkeypatch, capsys, profile_writes):
     _patched_harness(monkeypatch)
     ensure_persisted_personas(_cfg())
 
@@ -594,7 +568,7 @@ def test_cli_persona_set_model_profile_without_backing_record_rejected(monkeypat
     assert data["error_code"] == "persona_not_found"
 
 
-def test_cli_persona_set_model_dormant_catalog_persona_rejected(monkeypatch, capsys):
+def test_cli_persona_set_model_dormant_catalog_persona_rejected(monkeypatch, capsys, profile_writes):
     _patched_harness(monkeypatch)
     ensure_persisted_personas(_cfg())
 
@@ -605,7 +579,7 @@ def test_cli_persona_set_model_dormant_catalog_persona_rejected(monkeypatch, cap
     assert data["persona_id"] == "dev"
 
 
-def test_cli_persona_set_model_unknown_persona(monkeypatch, capsys):
+def test_cli_persona_set_model_unknown_persona(monkeypatch, capsys, profile_writes):
     _patched_harness(monkeypatch)
     code = model_and_skills_commands._cmd_persona_set_model(_persona_args("definitely_not_a_persona_xyz", model="x"))
     assert code == 2
@@ -613,7 +587,7 @@ def test_cli_persona_set_model_unknown_persona(monkeypatch, capsys):
     assert data["error_code"] == "persona_not_found"
 
 
-def test_cli_persona_set_model_stale_write_superseded(monkeypatch, capsys):
+def test_cli_persona_set_model_stale_write_superseded(monkeypatch, capsys, profile_writes):
     _patched_harness(monkeypatch)
     ensure_persisted_personas(_cfg())
     newer = datetime.now(UTC)
@@ -625,10 +599,10 @@ def test_cli_persona_set_model_stale_write_superseded(monkeypatch, capsys):
     assert code == 0
     data = json.loads(capsys.readouterr().out)
     assert data["status"] == "superseded"
-    assert AgentStore().get("base").model == "model-new"
+    assert _profile_model("base") == "model-new"
 
 
-def test_cli_persona_set_model_credentials_warning_is_nonblocking(monkeypatch, capsys):
+def test_cli_persona_set_model_credentials_warning_is_nonblocking(monkeypatch, capsys, profile_writes):
     _patched_harness(monkeypatch)
     ensure_persisted_personas(_cfg())
     from providers import get_provider_profile
@@ -694,8 +668,7 @@ def test_reasoning_effort_is_isolated_per_instance():
     "gpt-6.1-sol", "openai/gpt-6.1-sol-900k", " GPT-6-LUNA ",
 ])
 def test_persona_instance_summary_projects_reasoning_fields(model):
-    from dataclasses import replace
-    persona = replace(_persona(model=model), hermes_profile=None)
+    persona = _persona(model=model, hermes_profile=None)
     store = PersonaInstanceStore()
     a, b = _two_instances(store, persona)
     store.update_profile(b.id, reasoning_effort="high")
@@ -784,20 +757,6 @@ def test_cli_persona_set_model_rejects_reasoning_effort(monkeypatch, capsys):
     assert data["error_code"] == "unsupported_scope"
 
 
-def test_store_persisted_model_survives_config_persona_override(monkeypatch, capsys):
-    """config.yaml agent_runtime.personas.base.model must NOT clobber a
-    store-persisted verb write on reload (config.py merge: {**catalog, **stored})."""
-    _patched_harness(monkeypatch)
-    ensure_persisted_personas(_cfg())
-    assert model_and_skills_commands._cmd_persona_set_model(_persona_args("base", provider="anthropic", model="claude-x")) == 0
-    capsys.readouterr()
-
-    cfg_with_override = _cfg()
-    cfg_with_override.personas = {"base": {"model": "cfg-clobber-model", "role": "profile"}}
-    merged = {persona.id: persona for persona in ensure_persisted_personas(cfg_with_override)}
-    assert merged["base"].model == "claude-x", "store tier must win over config catalog tier"
-
-
 def test_cli_instance_set_model_stores_llamacpp(monkeypatch, capsys):
     # Lanes LLAMA-ALIAS / h9-bundle / h10b-fix: the provider is upstream's ``llamacpp``; the
     # retired id is no longer read (a row still naming it is refused as an unknown provider).
@@ -834,13 +793,14 @@ def test_selection_profile_fallback_and_effort_are_one_authority(tmp_path, monke
     from contextlib import nullcontext
     from agent_runtime.chats import persona_chat_session as selection
     from agent_runtime.agents import profile_context
-    from agent_runtime.store import config
+    from agent_runtime.agents.profiles import profile_model
+    from agent_runtime.providers import ModelChoice
     monkeypatch.setattr(profile_context, "resolve_persona_profile",
         lambda persona: SimpleNamespace(readiness="ready"))
     monkeypatch.setattr(profile_context, "persona_profile_context", lambda binding: nullcontext())
-    patch_where_bound(monkeypatch, config, "load_agent_runtime_config",
-        lambda *a, **k: SimpleNamespace(default_model="profile-model", default_provider="profile-provider"))
-    persona = SimpleNamespace(model=None, provider=None)
+    monkeypatch.setattr(profile_model, "persona_profile_model",
+        lambda persona: ModelChoice(provider="profile-provider", model="profile-model"))
+    persona = SimpleNamespace()
     cfg = SimpleNamespace(default_model=None, default_provider=None)
     instance = SimpleNamespace(model=None, provider=None, reasoning_effort="high")
     result = selection._chat_effective_model_payload(persona=persona, config=cfg,
@@ -887,7 +847,7 @@ def test_cli_instance_set_model_non_opencode_keeps_the_profile_api_mode(monkeypa
     assert json.loads(capsys.readouterr().out)["api_mode"] == get_provider_profile("anthropic").api_mode
 
 
-def test_model_selection_receipt_names_the_provider(monkeypatch, capsys, caplog):
+def test_model_selection_receipt_names_the_provider(monkeypatch, capsys, caplog, profile_writes):
     """A Claude pick on opencode-zen and one on anthropic must read differently in the log."""
     import logging
 

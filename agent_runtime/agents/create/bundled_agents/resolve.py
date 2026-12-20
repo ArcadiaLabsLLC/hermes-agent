@@ -166,7 +166,7 @@ def directory_fields(persona: AgentPersona | None, seats=()) -> dict[str, Any]:
 def reference_record(shipped: ShippedAgent, settings: AgentPersona | None = None) -> AgentPersona:
     """A fresh reference to ``shipped``; ``settings`` donates the install settings it keeps."""
 
-    base = settings or AgentPersona(shipped.id, shipped.name, str(shipped.definition["role"]), None, None, None)
+    base = settings or AgentPersona(shipped.id, shipped.name, str(shipped.definition["role"]))
     return replace(
         base,
         id=shipped.id,

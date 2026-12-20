@@ -1170,9 +1170,6 @@ def _task_bound_goal_instance(goal_id: str = "goal_alpha", persona_id: str = "de
         id=persona_id,
         role="dev",
         display_name="Dev Agent",
-        model="gpt-test",
-        provider="openai-codex",
-        api_mode="codex_responses",
         hermes_profile=None,
     )
     store = PersonaInstanceStore()

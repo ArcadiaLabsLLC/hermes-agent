@@ -109,9 +109,10 @@ Models and reasoning:
   turn.
 - ``cache_policy``: the one authority for a session's prompt-cache policy at the snapshot boundary.
 - ``default_model``: ``runtime.default_model.set`` and ``.get``: reads and writes the serve profile's default
-  model and provider, and seeds it after sign-in.
+  model and provider, and seeds it after sign-in; and writes an agent's model into its own profile's block.
 - ``effort``: reads the reasoning effort an assembled provider request carries, as the one word a receipt logs.
-- ``model_route``: the bounded provider and model identity one model execution ran on.
+- ``model_route``: the bounded provider and model identity one model execution ran on, and the model choice
+  one tier of the cascade names.
 - ``picker_policy``: where the model picker's choices for a provider come from (non-secret), including verified
   Codex model ids.
 - ``reasoning``: read-only reasoning facts per profile: whether a model reasons and which effort levels it
@@ -156,6 +157,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MODEL_ROUTE": "agent_runtime.providers.model_route",
     "MODEL_UNSET_REASON": "agent_runtime.providers.dependency_error",
     "ModelAdmission": "agent_runtime.providers.model_admission",
+    "ModelChoice": "agent_runtime.providers.model_route",
     "ModelRoute": "agent_runtime.providers.model_route",
     "NonInteractiveAuthError": "agent_runtime.providers.auth_noninteractive",
     "OAUTH_FLOW_OVERRIDES": "agent_runtime.providers.login_catalog",
@@ -181,7 +183,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "answer_for_agent": "agent_runtime.providers.agent_scope",
     "anthropic_card_status": "agent_runtime.providers.source_card",
     "api_key_refusal": "agent_runtime.providers.api_key_check",
-    "assert_provider_health_for_persona": "agent_runtime.providers.health",
+    "assert_provider_health_for_model": "agent_runtime.providers.health",
     "attach_provider_failure": "agent_runtime.providers.failure",
     "sign_in": "agent_runtime.providers.auth_noninteractive",
     "mark_qa_credential": "agent_runtime.providers.qa_credential_marks",
@@ -218,7 +220,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "local_llama_provider_profile": "agent_runtime.providers.local_llama.provider:provider_profile",
     "local_llama_turn_scope": "agent_runtime.providers.local_llama.provider:turn_scope",
     "memo_auth_reader": "agent_runtime.providers.pool_snapshot",
-    "missing_packages_for_persona": "agent_runtime.providers.health",
+    "missing_packages_for_model": "agent_runtime.providers.health",
     "missing_sdk": "agent_runtime.providers.sdk_free.client",
     "model_auth_refusal": "agent_runtime.providers.credential_source",
     "model_api_mode": "agent_runtime.providers.api_mode",
@@ -241,7 +243,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "provider_detail_code": "agent_runtime.providers.failure",
     "provider_disabled": "agent_runtime.providers.login_catalog",
     "provider_env_token_remove": "agent_runtime.providers.account",
-    "provider_health_for_personas": "agent_runtime.providers.health",
+    "provider_health_for_models": "agent_runtime.providers.health",
     "provider_list": "agent_runtime.providers.account",
     "provider_login_catalog": "agent_runtime.providers.login_catalog",
     "provider_probe_build_scope": "agent_runtime.providers.probes",
@@ -283,6 +285,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "sdk_import_failure": "agent_runtime.providers.sdk_free.client",
     "seed_default_model_after_signin": "agent_runtime.providers.default_model",
     "set_key": "agent_runtime.providers.auth_noninteractive",
+    "set_agent_profile_model": "agent_runtime.providers.default_model",
     "set_runtime_default_model": "agent_runtime.providers.default_model",
     "shutdown_local_llama": "agent_runtime.providers.local_llama.binding:shutdown",
     "snapshot_get": "agent_runtime.providers.pool_snapshot",

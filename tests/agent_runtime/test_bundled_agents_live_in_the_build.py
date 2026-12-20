@@ -101,7 +101,7 @@ def test_a_changed_shipped_soul_reaches_the_next_turn_with_no_store_write(fresh_
 
 def test_the_directory_carries_origin_agent_name_and_locally_changed(directory_root):
     AgentStore().save(AgentPersona(
-        "my_copy", "My Neko", "agent", None, None, None,
+        "my_copy", "My Neko", "agent",
         based_on={"id": NEKO, "name": "Neko Mission Lead"},
     ))
 
@@ -140,18 +140,18 @@ def test_a_local_edit_is_kept_and_flagged_until_the_next_update_resets_it(direct
 
 def test_settings_stay_the_installs_and_are_not_a_local_change(directory_root, monkeypatch, tmp_path):
     store = AgentStore()
-    store.save(replace(store.get(NEKO), model="gpt-5.6-luna", provider="openai-codex"))
+    store.save(replace(store.get(NEKO), iteration_budget=40, max_wall_seconds=900.0))
 
     _ship_update(monkeypatch, tmp_path, soul="Neko, updated.")
     assert sync_shipped_agents() == [NEKO]
 
     neko = store.get(NEKO)
-    assert (neko.model, neko.provider) == ("gpt-5.6-luna", "openai-codex")
+    assert (neko.iteration_budget, neko.max_wall_seconds) == (40, 900.0)
     assert _directory()[NEKO]["locally_changed"] is False
 
 
 def test_a_users_own_record_under_a_shipped_id_is_left_alone(monkeypatch, tmp_path):
-    mine = AgentPersona(NEKO, "My Neko", "alice_supervisor", None, None, None, skills=["local/mine"])
+    mine = AgentPersona(NEKO, "My Neko", "alice_supervisor", skills=["local/mine"])
     AgentStore().save(mine)
 
     _ship_update(monkeypatch, tmp_path, soul="Neko, updated.")

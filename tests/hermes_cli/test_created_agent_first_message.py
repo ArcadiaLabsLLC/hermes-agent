@@ -76,9 +76,6 @@ def qa_persona(isolate_agent_runtime_root):
         id="qa",
         display_name="QA Agent",
         role="qa",
-        model="gpt-test",
-        provider="openai-codex",
-        api_mode="codex_responses",
     )
     AgentStore().save(persona)
     return persona

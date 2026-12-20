@@ -54,7 +54,7 @@ def base(tmp_path: Path) -> Path:
              "bundled_version": "0000000000000000", "model": "claude-opus-5-5", "provider": "anthropic"}
     _write(store / "agents" / f"{NEKO}.json", stale)
     _write(store / "agents" / "base.json", to_jsonable(reference_record(shipped_agent("base"))))
-    _write(store / "agents" / "dev.json", to_jsonable(AgentPersona("dev", "Dev", "developer", "sol", "openai", None)))
+    _write(store / "agents" / "dev.json", to_jsonable(AgentPersona("dev", "Dev", "developer")))
     seat = PersonaInstance(id=HIRED, persona_id=NEKO, role=NEKO, display_name="Neko Mission Lead",
                            runtime_root=str(store), workspace_id="ws_a", mode="chat", state=WorkerSessionState.IDLE)
     _write(store / "persona_instances" / f"{HIRED}.json", to_jsonable(seat))
@@ -91,7 +91,8 @@ def test_the_seed_writes_the_build_s_reference_and_the_seat_still_resolves(base:
     definition = shipped_agent(NEKO).definition
     assert written["origin"] == "eternia" and written["bundled_version"] == shipped_agent(NEKO).version
     assert written["display_name"] == definition["display_name"] and written["skills"] == definition["skills"]
-    assert (written["model"], written["provider"]) == ("claude-opus-5-5", "anthropic")  # the source's settings
+    # A stale row's model keys load without them: an agent's model is its profile's (owner 2026-12-20).
+    assert "model" not in written and "provider" not in written
     manifest = json.loads((item.root / "namespace.json").read_text(encoding="utf-8"))
     assert manifest["shipped"] == ["base", NEKO] == [row["id"] for row in out["shipped"]]
 

@@ -13,8 +13,8 @@ from agent_runtime.chats import operator_channel_summary
 from agent_runtime.agents import PersonaInstanceStore, active_persona_instance_agent_summaries, persona_instance_summary
 from agent_runtime.chats import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, persona_chat_history_summary, persona_chat_trace_summary
 from agent_runtime.agents import is_runtime_persona
-from agent_runtime.agents import profile_readiness_for_persona
-from agent_runtime.providers import provider_health_for_personas
+from agent_runtime.agents import persona_profile_model, profile_readiness_for_persona
+from agent_runtime.providers import provider_health_for_models
 from agent_runtime.store import effective_config_summary
 from agent_runtime.store import ACTIVE_RUN_STATES, IncidentStore, RunStore
 from agent_runtime.agents import AgentStore
@@ -79,7 +79,7 @@ def _build_status_in_runtime_scope(run_store: RunStore | None = None, incident_s
         "dirty": dirty_state["dirty"],
         "dirty_summary": dirty_state["summary"],
         "dirty_state": dirty_state,
-        "runtime_health": provider_health_for_personas(agents),
+        "runtime_health": provider_health_for_models([persona_profile_model(agent) for agent in agents]),
         "runtime_config": effective_config_summary(cfg),
         # S56 (contract 47) removed six wire rows from this frame, each of which
         # could only ever report one value once its producer was gone:

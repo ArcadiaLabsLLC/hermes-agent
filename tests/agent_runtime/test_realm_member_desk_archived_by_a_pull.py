@@ -72,8 +72,7 @@ def _shared_agent(team: _Team):
     workspace = WorkspaceStore().create(name="Roadmap", realm_id=shared.id)
     # ``api_mode`` stated: a pulled persona that omits it resolves the member's own default and reads as
     # changed after any pull (a separate defect, RT-REALM-PULLED-PERSONA-WITHOUT-API-MODE-READS-CHANGED).
-    AgentStore().save(AgentPersona(id="qa", display_name="QA Agent", role="qa", model=None, provider=None,
-                                   api_mode="codex_responses"))
+    AgentStore().save(AgentPersona(id="qa", display_name="QA Agent", role="qa"))
     OfficeStore().ensure_surface(workspace.id, created_by="seed")
     made = perform_agent_create({"persona_id": "qa", "workspace_id": workspace.id, "realm_id": shared.id,
                                  "position": [1.0, 1.0], "idempotency_key": "seat", "display_name": "Seat Agent",

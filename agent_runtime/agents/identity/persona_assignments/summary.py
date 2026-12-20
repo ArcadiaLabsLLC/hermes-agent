@@ -217,9 +217,8 @@ def persona_instance_summary(
             [skill_pointer_row(pointer) for pointer in skill_pointers(instance.skill_overrides)]
             if instance.skill_overrides is not None else None
         ),
-        # Instance model-override tier (None = inherit persona live). The
-        # effective_* pair is the agent-level value (override or persona
-        # default); the config-default tier below persona resolves at runtime.
+        # Instance model-override tier (None = inherit the agent's profile model
+        # live). The effective_* pair is the next turn's folded answer.
         "model": instance.model,
         "provider": instance.provider,
         "api_mode": instance.api_mode,

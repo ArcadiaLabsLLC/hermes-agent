@@ -28,9 +28,10 @@ from tests.waiting import wait_until
 @pytest.fixture
 def chat(request):
     placement = request.getfixturevalue("placed_agent")
-    persona = AgentStore().get(PERSONA)
-    persona.provider, persona.model = "openai", "gpt-6.1-sol"
-    AgentStore().save(persona)
+    from tests.agent_runtime.persona_samples import hold_model
+
+    # The agent's model is its profile's (owner 2026-12-20).
+    hold_model(AgentStore().get(PERSONA).hermes_profile, model="gpt-6.1-sol", provider="openai")
     return target(placement["persona_instance_id"])
 
 

@@ -848,6 +848,11 @@ sorts:
     why: "Rebuilt from persona_instance_push.py: the agents feature reads one agent's working state; the serve owns the push and the marks of what it pushed, so agents no longer imports the serve."
     by: w1127m-hmdoors-agents-4 slice 7c
   - paths:
+      - agent_runtime/agents/profiles/profile_model.py
+    kind: good
+    why: "Owner 2026-12-20: an agent's model is held once, by its profile's config.yaml; this module reads it, folds the no-chat-override cascade, and writes it through the providers door the runtime default uses."
+    by: w1219ba-hmpersona slice 2c-3
+  - paths:
       - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
       - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
     kind: good

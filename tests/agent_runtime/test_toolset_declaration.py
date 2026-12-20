@@ -47,9 +47,6 @@ def _persona(profile: str | None = "gpt-launcher") -> AgentPersona:
         id="dev",
         display_name="Launcher Dev Agent",
         role="dev",
-        model=None,
-        provider=None,
-        api_mode="codex_responses",
         hermes_profile=profile,
     )
 
@@ -293,8 +290,7 @@ def test_the_declaration_read_never_imports_model_tools(tmp_path):
         "import sys\n"
         "from agent_runtime.vocabulary import AgentPersona\n"
         "from agent_runtime.agents.profiles.persona_profiles import declared_lane_toolsets\n"
-        "persona = AgentPersona(id='dev', display_name='dev', role='dev', model=None,\n"
-        "    provider=None, api_mode='codex_responses',\n"
+        "persona = AgentPersona(id='dev', display_name='dev', role='dev',\n"
         "    hermes_profile='gpt-launcher')\n"
         "declaration = declared_lane_toolsets(persona)\n"
         "assert len(declaration.toolsets) == 17, declaration\n"

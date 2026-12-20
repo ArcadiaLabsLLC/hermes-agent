@@ -40,7 +40,7 @@ def heads(tmp_path, monkeypatch):
     monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "alice")
     monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: {"alice": alice}[name])
     from agent_runtime.vocabulary import AgentPersona
-    persona = AgentPersona(id="qa", display_name="QA", role="qa", model=None, provider=None, api_mode=None, hermes_profile="alice")
+    persona = AgentPersona(id="qa", display_name="QA", role="qa", hermes_profile="alice")
     monkeypatch.setattr(roster, "ensure_persisted_personas", lambda *a, **k: [persona])
     return SimpleNamespace(base=base, alice=alice, persona=persona)
 

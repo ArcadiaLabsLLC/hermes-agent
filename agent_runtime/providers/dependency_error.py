@@ -1,7 +1,7 @@
 """The typed pre-token dependency refusal, below every layer that raises or reads it."""
 from __future__ import annotations
 
-from agent_runtime.vocabulary import AgentPersona
+from agent_runtime.providers.model_route import ModelChoice
 
 __layer__ = "models"
 
@@ -9,11 +9,11 @@ __layer__ = "models"
 class ProviderDependencyError(ImportError):
     """A pre-token dependency refusal with structured operator remediation."""
 
-    def __init__(self, message: str, *, persona: AgentPersona, issues: list[dict[str, str]]):
+    def __init__(self, message: str, *, choice: ModelChoice, issues: list[dict[str, str]]):
         super().__init__(message)
         self.reason = issues[0]["kind"]
-        self.provider = getattr(persona, "provider", None)
-        self.model = getattr(persona, "model", None)
+        self.provider = choice.provider
+        self.model = choice.model
         self.missing_packages = tuple(dict.fromkeys(issue["package"] for issue in issues))
         self.repair_hint = "\n".join(issue["summary"] for issue in issues)
 
@@ -23,7 +23,7 @@ MODEL_UNSET_REASON = "model_unset"
 
 
 class ChatModelUnsetError(RuntimeError):
-    """No tier of a chat turn's cascade (chat override, instance, persona, profile ``model.default``)
+    """No tier of a chat turn's cascade (chat override, instance, profile ``model.default``, root default)
     names a model, so the request is refused before any provider is asked.
 
     RT-NO-MODEL-CHAT-SENDS-AND-404S: a Base chat whose profile set only a provider credential sent an

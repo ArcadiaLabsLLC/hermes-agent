@@ -69,10 +69,10 @@ def owner_shaped_root():
     _profile("base", "")
     _profile("neko", "You are Neko, the owner's own long-tuned SOUL.")
     store = AgentStore()
-    store.save(AgentPersona("base", "Base Agent", "profile", None, None, "codex_responses", hermes_profile="base",
+    store.save(AgentPersona("base", "Base Agent", "profile", hermes_profile="base",
                             skills=["harness-runtime-model", "harness-charsheet-authoring"]))
-    store.save(AgentPersona(NEKO, "Neko Mission Lead", "alice_supervisor", "gpt-5.6-luna", "openai-codex",
-                            "codex_responses", hermes_profile="neko", skills=["systematic-debugging"]))
+    store.save(AgentPersona(NEKO, "Neko Mission Lead", "alice_supervisor",
+                            hermes_profile="neko", skills=["systematic-debugging"]))
     instances = PersonaInstanceStore()
     personal = mint_hidden_copy(store=instances, persona=store.get(NEKO))
     seats = {ws: instances.add_instance(persona_id=NEKO, placement_id=f"neko_{ws}_agent_1", workspace_id=ws)
@@ -204,7 +204,7 @@ def test_a_seat_moved_to_an_agent_with_no_based_on_still_takes_its_chats(owner_s
     # The fold into a shipped reference re-points seats at an agent that records no based_on.
     from agent_runtime.agents import _repoint
 
-    other = AgentStore().save(AgentPersona("other", "Other Agent", "agent", None, None, None))
+    other = AgentStore().save(AgentPersona("other", "Other Agent", "agent"))
     seat = owner_shaped_root["seats"]["ws_default"]
     _repoint(seat.id, other)
 

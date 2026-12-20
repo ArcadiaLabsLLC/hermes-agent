@@ -114,8 +114,7 @@ def _seed_persona() -> None:
     # the send path's ``ensure_for_personas`` re-stamps it, and the prewarm must sign the row
     # turn 1 signs (it was discarded on ``instance_revision`` before the prewarm made that stamp).
     AgentStore().save(AgentPersona(
-        id="dev", display_name="Dev Persona", role="dev", model=MODEL, provider="openai-codex",
-        api_mode="codex_responses", 
+        id="dev", display_name="Dev Persona", role="dev",
     ))
 
 

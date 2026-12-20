@@ -49,7 +49,7 @@ def _root_and_profile(monkeypatch, *, root: str, profile: str):
 def _neko() -> AgentPersona:
     return AgentPersona(
         id="neko_supervisor", display_name="Neko", role="supervisor",
-        model=None, provider=None, api_mode=None, hermes_profile="launcher-qa",
+        hermes_profile="launcher-qa",
     )
 
 

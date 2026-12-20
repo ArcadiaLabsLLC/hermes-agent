@@ -38,4 +38,6 @@ def test_unpinned_catalog_persona_resolves_to_top_level_default(tmp_path, monkey
 
     # The persona-turn cascade bottoms out at cfg.default_model — with no pin it
     # follows the user's top-level default, which is the whole point of the fix.
-    assert neko.model == "gpt-5.6-luna"
+    from agent_runtime.agents import agent_model_choice
+
+    assert agent_model_choice(neko, None, cfg).model == "gpt-5.6-luna"

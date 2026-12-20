@@ -56,12 +56,20 @@ def test_native_read_twins_use_public_owners_and_honest_misses(monkeypatch):
     assert method_tier("runtime.skills.catalog") == "read"
 
 
-def test_persona_model_and_permission_preview_share_cli_owners(qa_persona, capsys):
-    from agent_runtime.agents import AgentStore
+def test_persona_model_and_permission_preview_share_cli_owners(qa_persona, capsys, monkeypatch):
+    from dataclasses import replace
+    from agent_runtime.agents import AgentStore, persona_profile_model
     from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
+    from hermes_cli.model_switch import ModelSwitchResult
+    from hermes_cli.profiles import create_profile
+    monkeypatch.setattr("hermes_cli.model_switch.switch_model", lambda **kwargs: ModelSwitchResult(
+        success=True, new_model=kwargs["raw_input"], target_provider=kwargs["current_provider"] or "openai-codex",
+        api_mode="codex_responses", is_global=True))
+    create_profile("qa")  # the agent's model is held by its profile (owner 2026-12-20)
+    AgentStore().save(replace(qa_persona, hermes_profile="qa"))
     result = rpc.persona_model("model", {"persona_id":qa_persona.id, "model":"inherited"})
     assert "result" in result, result
-    assert AgentStore().get(qa_persona.id).model == "inherited"
+    assert persona_profile_model(AgentStore().get(qa_persona.id)).model == "inherited"
     preview = rpc.permission_preview("preview", {"persona_id":qa_persona.id,
         "session_id":"preview-only", "mode":"read_only"})
     assert "tool_visibility" in preview["result"], preview
