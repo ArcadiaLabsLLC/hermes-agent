@@ -47,7 +47,7 @@ def _workspace(tmp_path, files_by_slot, *, context_files=None):
 
 
 def _instance(workspace: str, instance_id: str = "personainst_picks") -> str:
-    PersonaInstanceStore()._write(PersonaInstance(
+    PersonaInstanceStore().write(PersonaInstance(
         id=instance_id, persona_id="dev", role="dev", display_name=instance_id,
         runtime_root=str(install_roots_paths.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace, updated_at=now(),
     ))

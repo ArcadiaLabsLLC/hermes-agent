@@ -166,12 +166,8 @@ class _AdmitPhases:
                 persona_id=normalized_persona,
                 persona_instance_id=self.persona_instance_id or None,
                 session_id=session_id,
-                # persona DEFAULT name, NOT authoritative: names a first-ever chat
-                # holder but must never rename an existing instance — else the send
-                # path clobbers a deliberate placement name ("QA Agent (2)"), folding
-                # a sibling onto the primary's console channel. Explicit rename lives
-                # in persona.instance.update_profile.
-                default_display_name=self.display_name,
+                # Names only a seat this bind makes; a held seat keeps its name (a rename is a reviewed edit).
+                display_name=self.display_name,
             )
         except RetiredPersonaInstanceError as exc:
             # A placement retired between this turn's thread being established and

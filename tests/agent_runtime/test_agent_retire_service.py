@@ -883,9 +883,9 @@ def test_the_conflict_vocabulary_is_the_stores_own_raise_sites():
     import textwrap
 
     from agent_runtime.agents import CONFLICT_REASONS
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments.retire import retire
 
-    tree = ast.parse(textwrap.dedent(inspect.getsource(PersonaInstanceStore.retire)))
+    tree = ast.parse(textwrap.dedent(inspect.getsource(retire)))
     raised = {
         node.exc.args[0].value
         for node in ast.walk(tree)

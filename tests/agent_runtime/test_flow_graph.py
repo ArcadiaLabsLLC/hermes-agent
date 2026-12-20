@@ -23,6 +23,7 @@ import pytest
 from agent_runtime.board import FlowGraphDocError, FlowGraphStore, bound_agent_ids, ignored_non_owner_edges, ingest_flow_graph, owner_instance_id_of, owner_scoped_children, parse_flow_graph_doc, reconcile_flow_graph_steering
 from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.persona_instance_mint import mint_instance
+from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 
 
 def _doc(nodes, edges, graph_id="runtime:personainst_lead"):
@@ -167,7 +168,7 @@ def test_reconcile_is_idempotent_second_pass_writes_nothing(isolate_agent_runtim
 
 def test_reconcile_drawn_standalone_clears_owner_but_keeps_goal(isolate_agent_runtime_root):
     store, lead, dev, _ = _three_instances()
-    store.set_parents(dev.id, [lead.id], goal_id="goal_live")
+    set_parents(store, dev.id, [lead.id], goal_id="goal_live")
     assert store.get(dev.id).goal_id == "goal_live"
 
     # lead redraws dev standalone (dev still a node, no owner edge). The owner
@@ -365,7 +366,7 @@ def test_ingest_removed_node_strips_only_owner_edge(isolate_agent_runtime_root):
         ),
         store=store,
     )
-    store.set_parents(qa.id, [lead.id, foreign.id], goal_id="goal_live")
+    set_parents(store, qa.id, [lead.id, foreign.id], goal_id="goal_live")
 
     # lead deletes qa's node entirely. Departure strips ONLY the owner (lead);
     # the foreign parent AND the goal survive.

@@ -31,7 +31,7 @@ def native(tmp_path, monkeypatch):
     install = ensure_install_identity(roots.store_root()).install_id
     instance = "personainst_builder"
     session = f"persona_chat_{instance}_123456abcdef"
-    PersonaInstanceStore()._write(PersonaInstance(id=instance, persona_id="builder", role="builder",
+    PersonaInstanceStore().write(PersonaInstance(id=instance, persona_id="builder", role="builder",
         display_name="Persona", runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE, workspace_id="ws", default_chat_session_id=session))
     scope = "a" * 64

@@ -33,6 +33,8 @@ from tests.agent_runtime.persona_assignments_helpers import (
     _seed_run,
 )
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
+from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -118,7 +120,8 @@ def test_retire_releases_child_backlinks_without_clearing_child_context(
         placement_id="dev_child_agent_2",
         display_name="Dev child",
     )
-    child = store.set_parents(
+    child = set_parents(
+        store,
         child.id,
         [retiring.id, remaining.id],
         goal_id="goal_live",
@@ -148,7 +151,7 @@ def test_retire_last_parent_preserves_child_mission_context(
         placement_id="dev_only_child_agent_2",
         display_name="Dev child",
     )
-    child = store.set_parents(child.id, [retiring.id], goal_id="goal_live")
+    child = set_parents(store, child.id, [retiring.id], goal_id="goal_live")
 
     store.retire(retiring.id, reason="placement deleted")
 
@@ -541,7 +544,8 @@ def test_persona_chat_delete_takes_the_compression_lineage_with_a_real_session_d
     monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
-    instance = PersonaInstanceStore().create_operator_chat(
+    instance = create_operator_chat(
+        PersonaInstanceStore(),
         persona_id="profile_reviewer",
         display_name="Reviewer",
     )

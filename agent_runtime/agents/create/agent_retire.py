@@ -48,7 +48,7 @@ shape: same keys, ``already_retired`` still ``true``.
 
 What a replay could still not report was the FIRST call's failures — they lived
 only on the ack that was lost. Every retire now persists a receipt beside its
-tombstone (``PersonaInstanceStore._write_retire_receipt``, H-H5) and the replay
+tombstone (``retire_receipt._write_retire_receipt``, H-H5) and the replay
 carries it as ``first_attempt``, so "the desk did not archive and nobody can
 ever be told which one" stops being a reachable state.
 
@@ -191,7 +191,7 @@ def _sweep_live_placements(
     """Archive every LIVE actor still bound to an already-retired instance.
 
     The replay's self-heal (D2). Same chokepoint the fresh arm reaches through
-    ``PersonaInstanceStore._archive_office_placements``, and the same
+    ``retire_office._archive_office_placements``, and the same
     projection-fault posture: a fault in the office projection ITSELF is not one
     actor's fault, so it is reported with ``actor_key: None`` rather than a
     guess, and it never raises — the retirement is authoritative with or without
@@ -224,6 +224,7 @@ def _sweep_live_placements(
 
 
 def _already_retired_ack(
+    store: Any,
     instance_id: str,
     tombstone,
     *,
@@ -270,7 +271,7 @@ def _already_retired_ack(
 
     from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.office import OfficeStore
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments.retire_receipt import read_retire_receipt
     from agent_runtime.vocabulary import from_jsonable
 
     persona_id: str | None = None
@@ -329,7 +330,7 @@ def _already_retired_ack(
         "office_archive_failures": office_archive_failures,
         # What the FIRST call reported, recovered from the receipt it persisted
         # beside the tombstone (H-H5) — or ``None`` when there is none to read.
-        "first_attempt": PersonaInstanceStore().read_retire_receipt(instance_id),
+        "first_attempt": read_retire_receipt(store, instance_id),
         "already_retired": True,
     }
 
@@ -480,6 +481,7 @@ def _replay_or_refuse(store: Any, exc: Any, request: _RetireRequest) -> AgentRet
             return AgentRetireOutcome(
                 result=_with_correlation(
                     _already_retired_ack(
+                        store,
                         request.instance_id,
                         tombstone,
                         reason=request.reason,

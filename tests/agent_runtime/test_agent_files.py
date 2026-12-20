@@ -58,7 +58,7 @@ def _agent(tmp_path, assigned: dict[str, str], unassigned: dict[str, str] | None
                          "context": {"files": []}} for name in every], issued_at=T0, machine="m")
     for name, folder in every.items():
         bind(workspace, name, folder, issued_at=T0)
-    PersonaInstanceStore()._write(PersonaInstance(
+    PersonaInstanceStore().write(PersonaInstance(
         id=INSTANCE, persona_id="dev", role="dev", display_name="files",
         runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace,
         updated_at=now()))

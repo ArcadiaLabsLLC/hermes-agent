@@ -10,7 +10,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
-from agent_runtime.agents.identity.persona_assignments.retire_archive import new_retire_batch_dir
+from agent_runtime.agents.identity.persona_assignments.retire_archive import _archive_instance_row, new_retire_batch_dir
+from agent_runtime.agents.identity.persona_assignments.retire_office import _archive_office_placements
+from agent_runtime.agents.identity.persona_assignments.retire_receipt import _write_retire_receipt
 from agent_runtime.agents.identity.request_actor import removal_activity, request_actor
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token
 
@@ -75,7 +77,7 @@ def retire(
             persona_instance_id=safe_assignment_token(persona_instance_id) or str(persona_instance_id),
         ) from exc
 
-    if store._has_live_binding(instance):
+    if store.has_live_run(instance):
         raise PersonaInstanceRetireError(
             "instance_active",
             f"{instance.id} has a live run binding; never retire a working agent",
@@ -86,7 +88,7 @@ def retire(
         )
 
     archive_dir = new_retire_batch_dir()
-    archived_path = store._archive_instance_row(instance, archive_dir)
+    archived_path = _archive_instance_row(store, instance, archive_dir)
     if archived_path is None:
         raise PersonaInstanceRetireError(
             "not_found",
@@ -108,7 +110,7 @@ def retire(
         "requested_by": normalized_requested_by,
         "activity": activity,
     }
-    store._event("persona_instance.retired", instance, payload)
+    store.event("persona_instance.retired", instance, payload)
     # Prune-lane hook (mirrors close_for_task / the janitor): a retired
     # instance must not leave a phantom office desk. Best-effort; office
     # archival never fails the retire.
@@ -119,7 +121,8 @@ def retire(
     # the retire's office removes stamped nothing, so one grep over the two
     # logs could not join the halves of a single operator action — the
     # exact defect EG-2.3 built the token to retire.
-    office = store._archive_office_placements(
+    office = _archive_office_placements(
+        store,
         instance, correlation_id=correlation_id, requested_by=normalized_requested_by
     )
     result = {
@@ -140,5 +143,5 @@ def retire(
         "archived_actor_keys": list(office.get("archived_actor_keys") or []),
         "office_archive_failures": list(office.get("failures") or []),
     }
-    return {**result, **store._write_retire_receipt(archive_dir, result)}
+    return {**result, **_write_retire_receipt(store, archive_dir, result)}
 

@@ -2,8 +2,7 @@
 instance's parent set, release references to a departing parent, and the one
 commit path that validates the graph stays acyclic before it writes.
 
-Functions over a ``PersonaInstanceStore`` (composition — the class binds each
-one as a method).
+Functions taking the ``PersonaInstanceStore`` writer as their first argument.
 """
 
 from __future__ import annotations
@@ -67,7 +66,7 @@ def toggle_steering_owner(store: PersonaInstanceStore, child: str, owner: str, *
     """Compose just this blueprint's edge, preserving other parents and the child's goal."""
     row = {"persona_instance_id": child, "owner": owner}
     row.update({"removed_from_map": True} if departed else {"owner_steers": present})
-    with store.steering_lock():
+    with steering_lock(store):
         try:
             try:
                 instance = store.get(child)
@@ -82,7 +81,7 @@ def toggle_steering_owner(store: PersonaInstanceStore, child: str, owner: str, *
                 row["desired_parents"] = desired
             if desired == current:
                 return dict(row, ok=True, changed=False, steered_by=current)
-            updated = store.set_parents(child, desired) if desired else store.clear_parents(child)
+            updated = set_parents(store, child, desired) if desired else clear_parents(store, child)
             return dict(row, ok=True, changed=True, steered_by=list(updated.steered_by))
         except SteeringRefused as exc:
             return dict(row, ok=False, changed=False, reason=exc.reason, error=str(exc))
@@ -108,8 +107,8 @@ def set_parents(
     """
     normalized = dedupe_tokens(parent_instance_ids)
     if not normalized:
-        return store.detach_parents(persona_instance_id)
-    return store._apply_steer_edges(persona_instance_id, normalized, goal_id=goal_id)
+        return detach_parents(store, persona_instance_id)
+    return _apply_steer_edges(store, persona_instance_id, normalized, goal_id=goal_id)
 
 
 def add_parent(
@@ -127,7 +126,7 @@ def add_parent(
     desired = list(instance.steered_by)
     if normalized_parent not in desired:
         desired.append(normalized_parent)
-    return store._apply_steer_edges(persona_instance_id, desired, goal_id=goal_id, _instance=instance)
+    return _apply_steer_edges(store, persona_instance_id, desired, goal_id=goal_id, _instance=instance)
 
 
 def remove_parent(store: PersonaInstanceStore, persona_instance_id: str, parent_instance_id: str) -> PersonaInstance:
@@ -139,8 +138,8 @@ def remove_parent(store: PersonaInstanceStore, persona_instance_id: str, parent_
     instance = store.get(persona_instance_id)
     desired = [pid for pid in instance.steered_by if pid != normalized_parent]
     if not desired:
-        return store.detach_parents(persona_instance_id)
-    return store._apply_steer_edges(persona_instance_id, desired, goal_id=instance.goal_id, _instance=instance)
+        return detach_parents(store, persona_instance_id)
+    return _apply_steer_edges(store, persona_instance_id, desired, goal_id=instance.goal_id, _instance=instance)
 
 
 def detach_parents(store: PersonaInstanceStore, persona_instance_id: str) -> PersonaInstance:
@@ -152,7 +151,7 @@ def detach_parents(store: PersonaInstanceStore, persona_instance_id: str) -> Per
         "goal_id": None,
         "current_task_id": None,
     }
-    store._commit_steer(instance, updates, added=[], removed=removed, detached=True)
+    _commit_steer(store, instance, updates, added=[], removed=removed, detached=True)
     return store.get(instance.id)
 
 
@@ -168,7 +167,8 @@ def clear_parents(store: PersonaInstanceStore, persona_instance_id: str) -> Pers
 
     instance = store.get(persona_instance_id)
     removed = list(instance.steered_by)
-    store._commit_steer(
+    _commit_steer(
+        store,
         instance,
         {"steered_by": []},
         added=[],
@@ -212,7 +212,8 @@ def _release_parent_references(store: PersonaInstanceStore, parent_instance_id: 
             continue
         kept = [parent for parent in child.steered_by if parent != parent_instance_id]
         if kept:
-            store._apply_steer_edges(
+            _apply_steer_edges(
+                store,
                 child.id,
                 kept,
                 goal_id=child.goal_id,
@@ -221,7 +222,7 @@ def _release_parent_references(store: PersonaInstanceStore, parent_instance_id: 
         else:
             # Owner retirement changes graph topology, not the child's
             # mission membership. Preserve goal/task/mode context.
-            store.clear_parents(child.id)
+            clear_parents(store, child.id)
         released.append(child.id)
     return released
 
@@ -274,10 +275,10 @@ def _apply_steer_edges(
         if canonical_parent in seen:
             continue
         seen.add(canonical_parent)
-        store._validate_no_steering_cycle(instance.id, canonical_parent)
+        _validate_no_steering_cycle(store, instance.id, canonical_parent)
         normalized.append(canonical_parent)
     if not normalized:
-        return store.detach_parents(instance.id)
+        return detach_parents(store, instance.id)
     before = list(instance.steered_by)
     resolved_goal = safe_optional_token(goal_id) if goal_id is not None else instance.goal_id
     updates: dict[str, Any] = {
@@ -288,7 +289,7 @@ def _apply_steer_edges(
     }
     added = [pid for pid in normalized if pid not in before]
     removed = [pid for pid in before if pid not in normalized]
-    store._commit_steer(instance, updates, added=added, removed=removed, detached=False)
+    _commit_steer(store, instance, updates, added=added, removed=removed, detached=False)
     return store.get(instance.id)
 
 
@@ -309,8 +310,8 @@ def _commit_steer(
     if not changed:
         return
     instance.updated_at = now()
-    store._write(instance)
-    store._event(
+    store.write(instance)
+    store.event(
         "persona_instance.steered",
         instance,
         {

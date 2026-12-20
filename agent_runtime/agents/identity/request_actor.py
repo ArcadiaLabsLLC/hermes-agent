@@ -87,7 +87,8 @@ def request_actor(requested_by: Any = None, *, caller: Any = None, session: Any 
     no agent instance's chat (the operator's own shell, a CLI chat) leaves the rest of the order.
     """
 
-    from agent_runtime.agents.identity.persona_assignments import chat_session_owner_instance_id, safe_assignment_text
+    from agent_runtime.agents.identity.persona_assignments import chat_session_owner_instance_id
+    from agent_runtime.vocabulary import safe_assignment_text
 
     # MUTATION: drop this check and test_an_agents_terminal_retire_records_that_agent_not_you reddens.
     asking_instance = chat_session_owner_instance_id(session) if session else None

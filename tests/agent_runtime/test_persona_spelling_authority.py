@@ -33,6 +33,7 @@ from hermes_cli.harness_parts import init_commands
 from hermes_cli.harness_parts import workspace_commands
 from tests.chat_turn_request import unserved_turn
 from tests.agent_runtime.persona_samples import save_discovered_profile_persona
+from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -67,7 +68,8 @@ def test_personas_equal_folds_an_instance_id_in_a_persona_slot(
     new-chat-first-send record.
     """
 
-    instance = PersonaInstanceStore().create_operator_chat(
+    instance = create_operator_chat(
+        PersonaInstanceStore(),
         persona_id="profile_alice", display_name="Alice"
     )
     assert personas_equal(instance.id, "profile_alice") is True
@@ -150,7 +152,8 @@ def _owned_root(db, *, persona_id="profile_alice", display_name="Alice", persona
     ``persona_instance_id`` (a bind on its bare id is refused ``agent_not_placed``).
     """
 
-    instance = PersonaInstanceStore().create_operator_chat(
+    instance = create_operator_chat(
+        PersonaInstanceStore(),
         persona_id=persona_id, persona_instance_id=persona_instance_id, display_name=display_name
     )
     db.sessions.create(
@@ -776,7 +779,7 @@ def test_chat_delete_accepts_a_pin_to_the_personas_live_instance_for_a_retired_o
 
     db = _canonical_db()
     _chat_lane(monkeypatch, db)
-    live = PersonaInstanceStore().create_operator_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Dev")
+    live = create_operator_chat(PersonaInstanceStore(), persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Dev")
     retired = _retired_root(db)
 
     code = chat_commands._cmd_persona_chat_delete(
@@ -792,7 +795,7 @@ def test_chat_delete_refuses_a_retired_owners_chat_to_another_persona(
 ):
     db = _canonical_db()
     _chat_lane(monkeypatch, db)
-    bob = PersonaInstanceStore().create_operator_chat(persona_id="profile_bob", display_name="Bob")
+    bob = create_operator_chat(PersonaInstanceStore(), persona_id="profile_bob", display_name="Bob")
     retired = _retired_root(db)
 
     code = chat_commands._cmd_persona_chat_delete(

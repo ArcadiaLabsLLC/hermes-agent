@@ -1,12 +1,24 @@
-"""``PersonaInstanceStore`` — the persona-instance roster store (one JSON row per
-instance under ``persona_instances_dir()``), moved here whole.
+"""``PersonaInstanceStore`` — the persona-instance roster writer (one JSON row per
+instance under ``persona_instances_dir()``).
+
+It keeps the record verbs: read a row (``get``), scan the roster (``scan_all`` / ``list_all``), write
+a row (``update`` / ``patch_fields`` / ``write``, the one locked writer), announce a change
+(``event``), set a character, mint a placed instance (``add_instance``) and ask whether a live run
+holds an instance (``has_live_run``). Every lane verb (chat binding, steering, replicate, repair,
+profile writes, retire) is a function in its own module taking this writer as its first argument;
+inside this package the lanes call one another's functions.
+
+A lane verb keeps a one-line method here only where another part calls it on the writer and moving
+that caller to the function would widen a gated import edge (``tests/fixtures/import_layers_grandfathered.json``):
+``retire`` and ``add_instance`` (the ``create|identity`` inner cycle), ``toggle_steering_owner``
+(``board|agents``), and the chat-binding, replica, profile-write and retired-row verbs the chats,
+chat-turn, realms and discussions features call (their ``…|agents`` sideways cycles).
 """
 
 from __future__ import annotations
 
 import json
 import logging
-from pathlib import Path
 from typing import Any
 
 from hermes_time import now
@@ -20,17 +32,11 @@ from agent_runtime.vocabulary import PersonaInstancesUnreadable
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed, instance_may_have_changed
-from agent_runtime.agents.identity.persona_assignments import chat_binding as chat_binding_lane, profile_writes as profile_writes_lane, repair as repair_lane, replicate as replicate_lane, retire as retire_lane, retire_archive, retire_office, retire_receipt, retired_ids, steering as steering_lane
+from agent_runtime.agents.identity.persona_assignments import chat_binding, profile_writes, replicate, retire as retire_lane, retired_ids, steering
 from agent_runtime.agents.identity.persona_assignments.chat_binding import _durable_chat_root
 from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona, canonical_persona_instance_id, persona_chat_session_id_for, persona_instance_id_for_placement
-from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan
-from agent_runtime.vocabulary import (
-    from_jsonable,
-    safe_assignment_text,
-    safe_assignment_token,
-    safe_optional_token,
-    to_jsonable,
-)
+from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan, decode_stored_instance, read_instance_row
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token, to_jsonable
 
 __layer__ = "stores"
 
@@ -43,22 +49,6 @@ __all__ = [
 # of the store went at RT-FULL-PERSONAASSIGNMENTSTORE, 2026-10-25). The spec's one production consumer was
 # ``create_or_resume``, whose one caller was the retired free-floating queue
 # verb chain.
-
-
-def decode_stored_instance(raw: dict[str, Any]) -> PersonaInstance:
-    """THE decode of one stored row; ``get`` and ``scan_all`` both go through it."""
-    from agent_runtime.vocabulary import stored_instance_body
-
-    # A row written by an edition that stored the Project spelling (RT-WS-RECALL-RENAME-S2-FIELD).
-    return from_jsonable(PersonaInstance, stored_instance_body(raw))
-
-
-def read_instance_row(path: Path) -> PersonaInstance:
-    """Decode a live or archived file. A misfiled row cannot vouch for either identity."""
-    row = decode_stored_instance(json.loads(path.read_text(encoding="utf-8")))
-    if not row.id or not row.persona_id or path.name != persona_instance_path(row.id).name:
-        raise ValueError("Incomplete or mismatched instance identity")
-    return row
 
 
 #: What decides whether an agent is working (``summary._persona_instance_is_active_lane``): a write
@@ -97,7 +87,7 @@ _CLOCKED_LANES: tuple[tuple[str, tuple[str, ...], str], ...] = (
 
 
 def keep_newer_lanes(copy: PersonaInstance, stored: dict) -> None:
-    """THE stale-copy rule: run by ``_write`` under the record lock on the row it just read, for
+    """THE stale-copy rule: run by ``write`` under the record lock on the row it just read, for
     every write. A lane whose stored clock is set and newer than the copy's (or the copy has none)
     keeps the stored lane's fields and clock; an equal clock writes the copy's. One WARNING names
     the lanes kept. An empty or undecodable stored row is no baseline."""
@@ -210,10 +200,10 @@ class PersonaInstanceStore:
 
     def update(self, instance: PersonaInstance) -> PersonaInstance:
         """Write a whole row back. A clocked lane the copy holds older than the
-        stored row is kept from the stored row (``keep_newer_lanes``, inside ``_write``)."""
+        stored row is kept from the stored row (``keep_newer_lanes``, inside ``write``)."""
 
         instance.updated_at = now()
-        self._write(instance)
+        self.write(instance)
         return self.get(instance.id)
 
     def patch_fields(self, persona_instance_id: str, **fields: Any) -> PersonaInstance:
@@ -239,7 +229,6 @@ class PersonaInstanceStore:
         persona_id: str,
         placement_id: str,
         display_name: str | None = None,
-        default_display_name: str | None = None,
         session_id: str | None = None,
         workspace_id: str | None = None,
         realm_id: str | None = None,
@@ -279,18 +268,9 @@ class PersonaInstanceStore:
         normalized_session = safe_assignment_text(session_id, limit=200) if session_id is not None else None
         if normalized_session and self._session_owned_by_other_instance(normalized_session, instance_id):
             normalized_session = None
-        # Reproduce ``open_chat``'s naming rule HERE so the chat title this mint
-        # writes is the one the argv lane's post-hoc ensure would have written:
-        # explicit name wins, an existing instance keeps its own, and the
-        # persona default only lands on a row that has no name yet.
-        bound_display_name = (
-            safe_assignment_text(display_name, limit=120)
-            or (
-                safe_assignment_text(getattr(existing, "display_name", None), limit=120)
-                if existing is not None
-                else ""
-            )
-            or safe_assignment_text(default_display_name, limit=120)
+        # The asked name titles the chat; with none asked, an existing seat's own name does.
+        bound_display_name = safe_assignment_text(display_name, limit=120) or (
+            safe_assignment_text(getattr(existing, "display_name", None), limit=120) if existing is not None else ""
         )
         root = normalized_session or persona_chat_session_id_for(instance_id)
         # See ``create_operator_chat``: every refusal this bind can raise is
@@ -302,10 +282,7 @@ class PersonaInstanceStore:
                 session_id=root,
                 persona_instance_id=instance_id,
             )
-        # ``display_name`` is the operator's AUTHORITATIVE placement name and
-        # always wins; ``default_display_name`` is the persona's honest default,
-        # stamped only when the instance has no name yet — never enough to clobber
-        # an existing distinct placement name on a re-open (open_chat enforces).
+        # ``display_name`` names the seat only when this bind makes it (``open_chat``).
         return self.open_chat(
             persona_id=normalized_persona,
             persona_instance_id=instance_id,
@@ -316,7 +293,6 @@ class PersonaInstanceStore:
                 client_scope=client_scope,
             ),
             display_name=display_name,
-            default_display_name=default_display_name,
             workspace_id=workspace_id,
             realm_id=realm_id,
             correlation_id=correlation_id,
@@ -380,7 +356,8 @@ class PersonaInstanceStore:
     def list_all(self) -> list[PersonaInstance]:
         return self.scan_all().instances
 
-    def _has_live_binding(self, instance: PersonaInstance) -> bool:
+    def has_live_run(self, instance: PersonaInstance) -> bool:
+        """Whether a run this instance names is still active: the guard every retire, delete and repair asks."""
         # S56 removed the worker arm: the store it read is gone and no instance
         # can carry ``active_worker_session_id`` any more. The run arm is the
         # whole check.
@@ -396,7 +373,7 @@ class PersonaInstanceStore:
                 pass
         return False
 
-    def _write(self, instance: PersonaInstance, *, character_change: CharacterAssignmentChange | CharacterAssignmentReplication | None = None, repair_unreadable: bool = False, chat_default=None) -> PersonaInstance:
+    def write(self, instance: PersonaInstance, *, character_change: CharacterAssignmentChange | CharacterAssignmentReplication | None = None, repair_unreadable: bool = False, chat_default=None) -> PersonaInstance:
         if self.preparation_epoch is not None:
             self.preparation_epoch.invalidate()
         path = persona_instance_path(instance.id)
@@ -463,67 +440,64 @@ class PersonaInstanceStore:
 
     def set_character_assignment(self, instance_id: str, change: CharacterAssignmentChange) -> PersonaInstance:
         instance = self.get(instance_id)
-        return self._write(instance, character_change=change)
+        return self.write(instance, character_change=change)
 
-    def _event(self, event_type: str, instance: PersonaInstance, payload: dict[str, Any]) -> None:
+    def event(self, event_type: str, instance: PersonaInstance, payload: dict[str, Any]) -> None:
         self.event_log.append(Event(ts=now(), type=event_type, task_id=instance.current_task_id, run_id=instance.active_run_id, persona_id=instance.persona_id, payload={**payload, "persona_instance_id": instance.id}))
 
-    # ── lanes (composition): each binding makes a lane function a method, so
-    # ``store.<name>(...)`` — and a test patching the class attribute — resolves
-    # exactly as it did when the body lived here.
+    # ── verbs other parts call on the writer. Each body is its lane module's function; a method stays
+    # here only where moving its callers to the function would widen a gated import edge (the module
+    # docstring names them). Inside this package the lanes call one another's functions.
 
-    # replicate
-    replicate_instance = replicate_lane.replicate_instance
-    _replica_row = replicate_lane._replica_row
-    retire_replica = replicate_lane.retire_replica
-    park_replica = replicate_lane.park_replica
-    unpark_replica = replicate_lane.unpark_replica
-    apply_replicated_steering = replicate_lane.apply_replicated_steering
+    def open_chat(self, **request) -> PersonaInstance:
+        return chat_binding.open_chat(self, **request)
 
-    # steering
-    steering_lock = steering_lane.steering_lock
-    toggle_steering_owner = steering_lane.toggle_steering_owner
-    set_parents = steering_lane.set_parents
-    add_parent = steering_lane.add_parent
-    remove_parent = steering_lane.remove_parent
-    detach_parents = steering_lane.detach_parents
-    clear_parents = steering_lane.clear_parents
-    _release_parent_references = steering_lane._release_parent_references
-    _apply_steer_edges = steering_lane._apply_steer_edges
-    _commit_steer = steering_lane._commit_steer
-    _validate_no_steering_cycle = steering_lane._validate_no_steering_cycle
+    def assert_bindable(self, **request) -> str:
+        return chat_binding.assert_bindable(self, **request)
 
-    # repair
-    repair_non_instance_steering = repair_lane.repair_non_instance_steering
-    repair_missing_steering_references = repair_lane.repair_missing_steering_references
-    repair_missing_chat_session_bindings = repair_lane.repair_missing_chat_session_bindings
+    def clear_chat_session_binding(self, instance: PersonaInstance, **request) -> dict[str, Any] | None:
+        return chat_binding.clear_chat_session_binding(self, instance, **request)
 
-    # chat_binding
-    clear_chat_session_binding = chat_binding_lane.clear_chat_session_binding
-    assert_bindable = chat_binding_lane.assert_bindable
-    open_chat = chat_binding_lane.open_chat
-    rollback_chat_root_bind = chat_binding_lane.rollback_chat_root_bind
-    create_operator_chat = chat_binding_lane.create_operator_chat
+    def rollback_chat_root_bind(self, **request) -> bool:
+        return chat_binding.rollback_chat_root_bind(self, **request)
 
-    # profile_writes
-    save_chat_default = profile_writes_lane.save_chat_default
-    update_profile = profile_writes_lane.update_profile
+    def retired_instance_archive_path(self, persona_instance_id: str | None, *, persona_id: str | None = None):
+        return retired_ids.retired_instance_archive_path(self, persona_instance_id, persona_id=persona_id)
+
+    def retired_instance_row(self, persona_instance_id: str | None) -> PersonaInstance | None:
+        return retired_ids.retired_instance_row(self, persona_instance_id)
+
+    def update_profile(self, persona_instance_id: str, **fields) -> PersonaInstance:
+        return profile_writes.update_profile(self, persona_instance_id, **fields)
+
+    def save_chat_default(self, reviewed, selection, *, reset):
+        return profile_writes.save_chat_default(self, reviewed, selection, reset=reset)
 
     @staticmethod
-    def chat_model_reset(instance_id, session, choice):
-        """Only the exact saved session version inherits. A newer pick stands."""
-        path = persona_instance_path(instance_id)
-        try:
-            raw = json.loads(path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            return False
-        return raw.get("id") == instance_id and raw.get("chat_model_resets", {}).get(session) == choice
+    def chat_model_reset(instance_id, session, choice) -> bool:
+        return profile_writes.chat_model_reset_matches(instance_id, session, choice)
 
-    # retire
-    _archive_office_placements = retire_office._archive_office_placements
-    retire = retire_lane.retire
-    _write_retire_receipt = retire_receipt._write_retire_receipt
-    read_retire_receipt = retire_receipt.read_retire_receipt
-    _archive_instance_row = retire_archive._archive_instance_row
-    retired_instance_archive_path = retired_ids.retired_instance_archive_path
-    retired_instance_row = retired_ids.retired_instance_row
+    def replicate_instance(self, body: dict[str, Any], **request) -> PersonaInstance:
+        return replicate.replicate_instance(self, body, **request)
+
+    def retire_replica(self, persona_instance_id: str, **request) -> dict[str, Any]:
+        return replicate.retire_replica(self, persona_instance_id, **request)
+
+    def park_replica(self, persona_instance_id: str, parked_dir) -> PersonaInstance:
+        return replicate.park_replica(self, persona_instance_id, parked_dir)
+
+    def unpark_replica(self, parked_path) -> PersonaInstance:
+        return replicate.unpark_replica(self, parked_path)
+
+    def apply_replicated_steering(self, persona_instance_id: str, parents, **request):
+        return replicate.apply_replicated_steering(self, persona_instance_id, parents, **request)
+
+    def retire(self, persona_instance_id: str, *, reason: str = "placement removed",
+               requested_by: str | None = None, correlation_id: str | None = None) -> dict[str, Any]:
+        """``retire.retire`` on this writer (kept as a method: see the module docstring)."""
+        return retire_lane.retire(self, persona_instance_id, reason=reason, requested_by=requested_by,
+                                  correlation_id=correlation_id)
+
+    def toggle_steering_owner(self, child: str, owner: str, *, present: bool, departed: bool = False) -> dict[str, Any]:
+        """``steering.toggle_steering_owner`` on this writer (kept as a method: see the module docstring)."""
+        return steering.toggle_steering_owner(self, child, owner, present=present, departed=departed)

@@ -45,6 +45,7 @@ from agent_runtime.chats.live_log.chat_verbs import chat_delete
 from agent_runtime.chats import ensure_persona_chat_session
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 from tests._downstream.persona_source import package_source
+from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 
 @pytest.fixture(autouse=True)
@@ -92,7 +93,7 @@ def test_omitted_session_reuses_targets_existing_default_chat_session(
     store = PersonaInstanceStore()
     # The target already has a bound default chat session (e.g. an earlier
     # operator/clarify chat). An omitted-session relay must CONTINUE it.
-    existing = store.create_operator_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA")
+    existing = create_operator_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA")
 
     first = _session_for_test(store, persona_id="qa")
     second = _session_for_test(store, persona_id="qa")
@@ -141,7 +142,7 @@ def test_instance_shaped_target_canonicalizes_and_does_not_mint_a_variant(
     isolate_agent_runtime_root,
 ):
     store = PersonaInstanceStore()
-    existing = store.create_operator_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA")
+    existing = create_operator_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA")
 
     # A caller may hand an instance id (with actor-token drift) instead of a
     # persona id; it must resolve to the SAME canonical instance's session.
@@ -219,7 +220,7 @@ def test_mint_mode_forces_a_fresh_canonical_session_even_with_a_default(
     # fresh canonical session even when a default already exists — no parallel
     # pipeline, just skip the reuse read.
     store = PersonaInstanceStore()
-    existing = store.create_operator_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA")
+    existing = create_operator_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA")
 
     assert _session_for_test(store, persona_id="qa") == existing.default_chat_session_id
     fresh = _session_for_test(store, persona_id="qa", mint=True)
@@ -473,7 +474,7 @@ def test_relay_under_profile_override_persists_transcript_to_the_projection_home
 
     with persona_profile_context(_qa_profile_binding(profile_home)):
         session_id = _session_for_test(store, persona_id="qa")
-        store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, default_display_name="QA Agent")
+        store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, display_name="QA Agent")
         db = chat_delete.default_persona_session_db()
         # The write path resolved the head home even though the override is live.
         assert session_store_path(db) == head_home / "state.db"

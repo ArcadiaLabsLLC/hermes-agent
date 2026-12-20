@@ -40,6 +40,7 @@ from hermes_cli.harness_parts import runtime_commands
 from tests.agent_runtime.test_persona_assignments import _TranscriptDB, _assignment_config
 from tests.agent_runtime.persona_samples import save_discovered_profile_persona
 from agent_runtime.chat_turn import ensure_default_scope
+from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 METHODS = (
     "runtime.persona.chat.history",
@@ -317,7 +318,7 @@ def test_the_argv_twin_resolves_by_the_senders_id_alone(chat_db, capsys):
 
 
 def test_delete_runs_the_argv_handler_and_returns_its_row(chat_db, capsys):
-    instance = PersonaInstanceStore().create_operator_chat(persona_id="profile:reviewer", display_name="Reviewer")
+    instance = create_operator_chat(PersonaInstanceStore(), persona_id="profile:reviewer", display_name="Reviewer")
     chat_db.sessions.create(
         NewSession(session_id=instance.default_chat_session_id, source="agent_runtime_persona_chat")
     )
@@ -333,7 +334,7 @@ def test_delete_runs_the_argv_handler_and_returns_its_row(chat_db, capsys):
 
 
 def test_delete_refuses_a_root_owned_by_another_instance(chat_db):
-    owner = PersonaInstanceStore().create_operator_chat(persona_id="dev", display_name="Dev",
+    owner = create_operator_chat(PersonaInstanceStore(), persona_id="dev", display_name="Dev",
                                                          persona_instance_id="personainst_dev_agent_1")
     chat_db.sessions.create(
         NewSession(session_id=owner.default_chat_session_id, source="agent_runtime_persona_chat")
@@ -355,7 +356,7 @@ OWNER_SCOPE, OTHER_SCOPE = "a" * 64, "b" * 64
 
 def _scoped_chat(db, scope: str = OWNER_SCOPE):
     """A saved chat whose session row names ``scope`` as its account, as a scoped open writes it."""
-    instance = PersonaInstanceStore().create_operator_chat(persona_id="profile:reviewer", display_name="Reviewer")
+    instance = create_operator_chat(PersonaInstanceStore(), persona_id="profile:reviewer", display_name="Reviewer")
     db.sessions.create(
         NewSession(
             session_id=instance.default_chat_session_id,

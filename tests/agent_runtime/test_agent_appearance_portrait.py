@@ -37,7 +37,7 @@ def appearance(isolate_agent_runtime_root):
     for suffix in ("aabbccdd", "bbccddee"):
         instance = PersonaInstance(id=f"personainst_appearance_agent_{suffix}", persona_id=persona.id,
             role="dev", display_name="Same profile", runtime_root="", state=WorkerSessionState.IDLE)
-        PersonaInstanceStore()._write(instance)
+        PersonaInstanceStore().write(instance)
     subject = {"kind": "instance", "id": "personainst_appearance_agent_aabbccdd", "persona_id": persona.id}
     return subject, home
 

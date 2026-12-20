@@ -17,6 +17,7 @@ from agent_runtime.chats import persona_chat_session_messages
 from agent_runtime.board import board_card_row
 from tests.agent_runtime.persona_samples import sample_personas
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 
 FAKE_HF = "hf_" + "QaF" + "FAKE" * 4 + "0000"
 FAKE_GITLAB = "glpat-" + "FAKEfake" + "x" * 12
@@ -37,7 +38,7 @@ def _child_returns(summary: str, session_id: str) -> None:
     store = PersonaInstanceStore()
     parent = mint_hidden_copy(store=store, persona=_persona("neko_supervisor"))
     child = mint_hidden_copy(store=store, persona=_persona("dev"))
-    child = store.set_parents(child.id, [parent.id], goal_id="task_bare_key")
+    child = set_parents(store, child.id, [parent.id], goal_id="task_bare_key")
     return_summary_to_parent_session(child.id, parent_session_id=session_id, summary=summary)
 
 

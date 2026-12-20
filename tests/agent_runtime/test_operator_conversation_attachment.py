@@ -25,7 +25,7 @@ def fixture(home, monkeypatch, name, *, persona_id="builder"):
     instance = f"personainst_{persona_id}"
     session = f"persona_chat_{instance}_123456abcdef"
     store = PersonaInstanceStore()
-    store._write(PersonaInstance(id=instance, persona_id=persona_id, role="builder",
+    store.write(PersonaInstance(id=instance, persona_id=persona_id, role="builder",
         display_name=name, runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE, workspace_id="ws", default_chat_session_id=session))
     with closing(open_test_store(db_path=home / "state.db")) as db:

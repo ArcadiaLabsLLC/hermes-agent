@@ -31,7 +31,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def _instance(instance_id, workspace_id, name):
-    PersonaInstanceStore()._write(PersonaInstance(
+    PersonaInstanceStore().write(PersonaInstance(
         id=instance_id, persona_id="dev", role="dev", display_name=name,
         runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace_id, updated_at=now()))
 

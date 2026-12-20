@@ -214,7 +214,7 @@ def test_owner_toggle_locks_the_read_and_write(monkeypatch):
     from agent_runtime.store import lock_dir
 
     store, a, b, c = _three_instances()
-    get, write = store.get, store._write
+    get, write = store.get, store.write
     calls = []
 
     def observe(verb):
@@ -237,7 +237,7 @@ def test_owner_toggle_locks_the_read_and_write(monkeypatch):
         return write(instance)
 
     monkeypatch.setattr(store, "get", read)
-    monkeypatch.setattr(store, "_write", save)
+    monkeypatch.setattr(store, "write", save)
     assert store.toggle_steering_owner(c.id, a.id, present=True)["changed"]
     assert calls and calls[0] == "read" and "write" in calls
 

@@ -7,10 +7,9 @@ read "QA Agent" instead of "QA Agent (2)". The "(2)" is load-bearing (the
 launcher conversational fold keys on persona+displayName), so the clobber folded
 a sibling onto the primary's console channel.
 
-The fix routes the persona default through ``open_chat(default_display_name=...)``,
-which stamps only a first-ever holder and never renames. This AST guard pins that
-wiring so a refactor cannot silently restore the authoritative-``display_name``
-clobber on the send path.
+The fix: ``open_chat`` has one ``display_name``, and it names a seat only when that
+bind makes it (a held seat keeps its name; a rename is a reviewed edit). This AST
+guard pins that the send path hands its name through that one parameter.
 """
 
 import ast
@@ -50,12 +49,7 @@ def test_send_path_open_chat_passes_default_display_name_not_authoritative():
     assert calls, "the mission-chat send path no longer binds a chat session via open_chat"
     for call in calls:
         keywords = {kw.arg for kw in call.keywords}
-        assert "default_display_name" in keywords, (
-            "the send path must pass the persona default as default_display_name "
-            "(stamp-if-empty), never as the authoritative display_name — else it "
-            "renames an existing placement instance ('QA Agent (2)' -> 'QA Agent')"
-        )
-        assert "display_name" not in keywords, (
-            "the send path must NOT pass an authoritative display_name into "
-            "open_chat; that unconditionally clobbers the instance's name"
+        assert "display_name" in keywords, (
+            "the send path must hand the persona default to open_chat's display_name, "
+            "which names only a seat this bind makes and never renames a held one"
         )

@@ -2,17 +2,18 @@
 (``update_profile``) and the backing-profile rebind. Validation helpers live in
 ``profile`` (policy); this module is the write side.
 
-Functions over a ``PersonaInstanceStore`` (composition — the class binds each
-one as a method).
+Functions taking the ``PersonaInstanceStore`` writer as their first argument.
 """
 
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from hermes_time import now
 
+from agent_runtime.agents.locations import persona_instance_path
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents.identity.persona_assignments.errors import StaleModelOverrideWrite
 from agent_runtime.agents.identity.persona_assignments.profile import _as_utc, normalize_reasoning_effort_override, _safe_model_override_text, safe_skill_overrides
@@ -24,6 +25,8 @@ if TYPE_CHECKING:
 __layer__ = "stores"
 
 __all__ = [
+    "chat_model_reset_matches",
+    "save_chat_default",
     "update_profile",
 ]
 
@@ -268,6 +271,16 @@ def save_chat_default(store, reviewed, selection, *, reset):
     _commit_profile_update(store, updated, requested_by="operator", chat_default=(reviewed, reset))
 
 
+def chat_model_reset_matches(instance_id, session, choice) -> bool:
+    """Only the exact saved session version inherits. A newer pick stands."""
+    path = persona_instance_path(instance_id)
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return False
+    return raw.get("id") == instance_id and raw.get("chat_model_resets", {}).get(session) == choice
+
+
 def _commit_profile_update(
     store: PersonaInstanceStore,
     instance: PersonaInstance,
@@ -278,9 +291,9 @@ def _commit_profile_update(
     """Write the row and append ``persona_instance.profile_updated``."""
     instance.updated_at = now()
     if chat_default is None:
-        store._write(instance)
+        store.write(instance)
     else:
-        store._write(instance, chat_default=chat_default)
+        store.write(instance, chat_default=chat_default)
     payload: dict[str, Any] = {
         "display_name": instance.display_name,
         "current_chat_goal": instance.current_chat_goal,
@@ -299,4 +312,4 @@ def _commit_profile_update(
     }
     if requested_by:
         payload["requested_by"] = str(requested_by)[:80]
-    store._event("persona_instance.profile_updated", instance, payload)
+    store.event("persona_instance.profile_updated", instance, payload)

@@ -388,7 +388,7 @@ def _census_world() -> _CensusWorld | dict[str, Any]:
     # The joins are keyed on ``persona_instance_id`` through
     # :func:`_census_instance_key`, the store's own spelling borrowed rather than re-derived.
     from agent_runtime.office import OfficeStore
-    from agent_runtime.agents import PersonaInstanceStore, retired_persona_instance_ids
+    from agent_runtime.agents import PersonaInstanceStore, read_retire_receipt, retired_persona_instance_ids
 
     unreadable: list[str] = []
     try:
@@ -438,7 +438,7 @@ def _census_world() -> _CensusWorld | dict[str, Any]:
     def _retire_receipt_for(instance_id: str) -> dict[str, Any] | None:
         if instance_id not in receipts:
             receipts[instance_id] = (
-                PersonaInstanceStore().read_retire_receipt(instance_id)
+                read_retire_receipt(PersonaInstanceStore(), instance_id)
                 if instance_id in retired
                 else None
             )

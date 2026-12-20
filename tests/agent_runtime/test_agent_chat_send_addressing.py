@@ -127,7 +127,7 @@ def test_a_profile_channel_whose_agent_is_gone_shows_as_missing_its_agent(handle
     home.mkdir(parents=True, exist_ok=True)
     (home / "profile.yaml").write_text("{}\n", encoding="utf-8")
     ghost = "personainst_profile_ghost"
-    PersonaInstanceStore()._write(PersonaInstance(
+    PersonaInstanceStore().write(PersonaInstance(
         id=ghost, persona_id="profile_ghost", role="profile", display_name="Ghost",
         runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE))
 

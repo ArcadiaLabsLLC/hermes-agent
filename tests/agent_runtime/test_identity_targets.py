@@ -9,6 +9,7 @@ from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, qa_persona
+from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 
 
 def _call(**params):
@@ -55,7 +56,7 @@ def test_placement_requires_a_live_actor_and_never_borrows_a_sibling(installatio
 def test_child_requires_its_actual_steering_edge(installation):
     leads = [_seat(1), _seat(2)]
     seat = _seat(3)
-    PersonaInstanceStore().set_parents(seat, leads)
+    set_parents(PersonaInstanceStore(), seat, leads)
     target = {"kind": "child", "workspace_id": WORKSPACE, "persona_instance_id": seat, "parent_instance_id": leads[1]}
     row, wrong, stale = _resolve(installation, target, dict(target, parent_instance_id=seat),
                                   dict(target, flow_graph_id="not-a-chart"))

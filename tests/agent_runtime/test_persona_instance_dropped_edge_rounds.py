@@ -96,7 +96,7 @@ def test_a_real_edit_reverted_leaves_the_baseline_the_next_pull_agrees_with(tmp_
 
     instance = PersonaInstanceStore().get(INSTANCE_ID)
     instance.display_name = "Locally renamed"
-    PersonaInstanceStore()._write(instance)
+    PersonaInstanceStore().write(instance)
     assert [(item.item_key, item.kind) for item in _drift(realm_id, ws)] == [(INSTANCE_ID, DRIFT_KIND_CHANGED)]
 
     result = revert_realm_sync(realm_id, item_specs=[f"{SyncFamily.PERSONA_INSTANCE}:{ws}:{INSTANCE_ID}"])
@@ -139,7 +139,7 @@ def test_a_re_steer_on_top_of_a_dropped_edge_is_still_a_local_change(tmp_path):
 
     instance = PersonaInstanceStore().get(INSTANCE_ID)
     instance.steered_by = [other]
-    PersonaInstanceStore()._write(instance)
+    PersonaInstanceStore().write(instance)
     assert [(item.item_key, item.kind) for item in _drift(realm_id, ws)] == [(INSTANCE_ID, DRIFT_KIND_CHANGED)]
 
 

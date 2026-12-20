@@ -1,8 +1,7 @@
 """Roster repairs: steering edges that name a non-instance token or a missing
 instance, and chat bindings whose session no longer exists in the session DB.
 
-Functions over a ``PersonaInstanceStore`` (composition — the class binds each
-one as a method).
+Functions taking the ``PersonaInstanceStore`` writer as their first argument.
 """
 
 from __future__ import annotations
@@ -12,7 +11,9 @@ from contextlib import ExitStack
 from typing import TYPE_CHECKING, Any
 
 from agent_runtime.vocabulary import looks_like_persona_instance_id
+from agent_runtime.agents.identity.persona_assignments.chat_binding import clear_chat_session_binding
 from agent_runtime.agents.identity.persona_assignments.scan import _session_presence_probe, PersonaScanRefusal
+from agent_runtime.agents.identity.persona_assignments.steering import _commit_steer
 from agent_runtime.agents.identity.persona_assignments.vocabulary import _BINDING_REPAIR_REASON
 from agent_runtime.vocabulary import safe_assignment_text
 
@@ -71,7 +72,8 @@ def repair_non_instance_steering(
         repairs.append(record)
         if not apply:
             continue
-        store._commit_steer(
+        _commit_steer(
+            store,
             instance,
             updates,
             added=[],
@@ -140,7 +142,8 @@ def repair_missing_steering_references(
         )
         if not apply:
             continue
-        store._commit_steer(
+        _commit_steer(
+            store,
             instance,
             {"steered_by": kept},
             added=[],
@@ -210,7 +213,7 @@ def repair_missing_chat_session_bindings(
             missing = sorted(session_id for session_id in pointers if probe(session_id) == "absent")
             if not missing:
                 continue
-            if store._has_live_binding(instance):
+            if store.has_live_run(instance):
                 held.extend(
                     {
                         "persona_instance_id": instance.id,
@@ -233,7 +236,8 @@ def repair_missing_chat_session_bindings(
                         }
                     )
                     continue
-                record = store.clear_chat_session_binding(
+                record = clear_chat_session_binding(
+                    store,
                     instance,
                     session_id=session_id,
                     reason=_BINDING_REPAIR_REASON,

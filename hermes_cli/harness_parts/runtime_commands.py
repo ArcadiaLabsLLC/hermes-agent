@@ -87,11 +87,11 @@ def _cmd_persona_instance_chat_bindings(args) -> int:
     A zero for "I could not tell" is the silent drop this runtime keeps refusing.
     """
 
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore, repair_missing_chat_session_bindings
     from agent_runtime.chats import resolve_process_chat_scope
     from agent_runtime.install_roots import attach_root_observability
 
-    report = PersonaInstanceStore().repair_missing_chat_session_bindings(apply=False)
+    report = repair_missing_chat_session_bindings(PersonaInstanceStore(), apply=False)
     skipped = report.get("skipped")
     # ``repaired`` is the report-only arm's list of CANDIDATES — nothing was
     # repaired here and the word at this surface says so.

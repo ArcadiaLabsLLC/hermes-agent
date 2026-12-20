@@ -2396,7 +2396,7 @@ def _seed_persona_instance(instance_id=_FIXTURE_INSTANCE, persona_id=_FIXTURE_PE
     from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
     from agent_runtime.agents import PersonaInstanceStore
 
-    PersonaInstanceStore()._write(
+    PersonaInstanceStore().write(
         PersonaInstance(
             id=instance_id,
             persona_id=persona_id,

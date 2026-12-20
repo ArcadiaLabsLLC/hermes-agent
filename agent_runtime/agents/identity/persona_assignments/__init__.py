@@ -1,16 +1,16 @@
 """The persona-assignment package — the package map (program rule 16).
 
-Entry points (what calls in): ``PersonaInstanceStore`` (the roster store every
-persona lane reads and writes) and the identity helpers most of the tree takes —
+Entry points (what calls in): ``PersonaInstanceStore`` (the roster writer every
+persona lane reads and writes through) and the identity helpers most of the tree takes —
 ``canonical_persona_instance_id``, ``persona_instance_id_for``,
 ``persona_chat_session_id_for``, ``persona_instance_display_name``,
-``normalize_persona_id``, ``safe_assignment_token`` / ``safe_assignment_text``
-(those two now live in ``agent_runtime.vocabulary.serde``; re-exported here).
+``normalize_persona_id``. The vocabulary (``safe_assignment_text`` and the rest) is
+imported from ``agent_runtime.vocabulary``, never from here.
 
-The store is COMPOSED: ``store`` holds the row I/O and the class, and each lane
-module holds one verb family as functions over the store, bound onto the class
-as methods (``PersonaInstanceStore.open_chat is chat_binding.open_chat``), so a
-caller — or a test patching a class attribute — sees the class it always saw.
+``store`` holds the one writer and its record verbs; each lane module holds one verb
+family as functions taking the writer as their first argument. The writer keeps a
+method for a lane verb only where other parts call it on the writer (``store``'s
+docstring names them); inside this package the lanes call one another's functions.
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
@@ -33,8 +33,8 @@ Policy:
 Stores:
 
 - ``visibility``: scans the complete instance roster, archived identities included, for one sharing decision.
-- ``scan``: whole-roster scans that report what they could not read, the unreadable-row ledger and the
-  session-presence probe.
+- ``scan``: the decode of one stored row, whole-roster scans that report what they could not read, the
+  unreadable-row ledger and the session-presence probe.
 - ``retire_archive``: the ``*_retire`` batch layout and the move that puts a live instance row into a batch.
 - ``retired_ids``: which instance ids are retired, the tombstone check, and the row a retired instance had.
 - ``retire_receipt``: writes a retire's outcome beside its tombstone and reads it back for a replay.
@@ -52,8 +52,8 @@ Stores:
   operator chat instance.
 - ``profile_writes``: writes an instance's model, skills and effort overrides and its chat defaults, and rebinds its
   backing profile.
-- ``store``: ``PersonaInstanceStore``, the roster store: one JSON row per instance, minting, events and bindings,
-  with each verb family bound on.
+- ``store``: ``PersonaInstanceStore``, the roster writer: one JSON row per instance, its record verbs (read,
+  scan, the one locked write, events, character, minting a placed instance, the live-run check).
 - ``lookups``: identity answers that read the roster: a chat's owner persona, an instance's display name and default
   chat, and persona comparison.
 - ``identity_lookup``: resolves agent instance ids to their canonical ids through the alias map, as the frame's
@@ -70,19 +70,10 @@ The assignment state sets and ``ACTIVE_LANE_STATES`` live in
 Stores written: ``persona_instances_dir()`` (agents) (instance rows), the ``*_retire`` archive
 batches and their receipts, and the event log.
 
-Every name an importer takes from ``agent_runtime.agents.identity.persona_assignments`` is
-re-exported below, so no importer changes with the package.
+The names below are the package's own; the door re-exports nothing from another feature.
 """
 
 from __future__ import annotations
-
-from agent_runtime.vocabulary import looks_like_persona_instance_id, PERSONA_INSTANCE_ID_PREFIX
-
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token
-
-from agent_runtime.vocabulary import ACTIVE_ASSIGNMENT_STATES, TERMINAL_ASSIGNMENT_STATES
-
-from agent_runtime.chat_tools import resolve_tool_visibility
 
 from agent_runtime.agents.identity.persona_assignments.vocabulary import CHAT_BINDING_CLEARED_REASON_DELETED, PERSONA_ROWS_UNREADABLE
 
@@ -109,13 +100,10 @@ from agent_runtime.agents.identity.persona_assignments.lookups import chat_sessi
 __layer__ = "stores"
 
 __all__ = [
-    "ACTIVE_ASSIGNMENT_STATES",
     "CHAT_BINDING_CLEARED_REASON_DELETED",
-    "PERSONA_INSTANCE_ID_PREFIX",
     "PERSONA_INSTANCE_VISIBILITY_FIELDS",
     "PERSONA_ROWS_UNREADABLE",
     "RETIRE_RECEIPTS_DIRNAME",
-    "TERMINAL_ASSIGNMENT_STATES",
     "AgentNotPlacedError",
     "InstanceKind",
     "PersonaInstanceRetireError",
@@ -133,7 +121,6 @@ __all__ = [
     "chat_session_owner_instance_id",
     "chat_session_owner_persona",
     "is_machine_local_instance",
-    "looks_like_persona_instance_id",
     "normalize_persona_id",
     "normalize_persona_or_template_id",
     "persona_chat_session_id_for",
@@ -148,12 +135,8 @@ __all__ = [
     "placed_instance_for",
     "profile_visibility_persona",
     "resolve_default_chat_session_id_for_instance",
-    "resolve_tool_visibility",
     "retire_receipt_path",
     "retired_persona_instance_ids",
-    "safe_assignment_text",
-    "safe_assignment_token",
-    "safe_optional_token",
     "safe_skill_overrides",
     "sender_scope_workspace_id",
 ]

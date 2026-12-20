@@ -13,6 +13,7 @@ from hermes_time import now
 from agent_runtime.agents.locations import persona_instance_path, persona_instances_archive_dir
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed
+from agent_runtime.agents.identity.persona_assignments.steering import _release_parent_references
 
 if TYPE_CHECKING:
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
@@ -80,7 +81,7 @@ def _archive_instance_row(store: PersonaInstanceStore, instance: PersonaInstance
     source = persona_instance_path(instance.id)
     if not source.exists():
         return None
-    store._release_parent_references(instance.id)
+    _release_parent_references(store, instance.id)
     archive_dir.mkdir(parents=True, exist_ok=True)
     target = archive_dir / source.name
     if store.preparation_epoch is not None:

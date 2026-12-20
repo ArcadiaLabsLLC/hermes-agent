@@ -2,9 +2,8 @@
 unbindable one, clear a binding, roll back a chat-root bind, and open a titled
 operator chat.
 
-Functions over a ``PersonaInstanceStore`` (composition — the class binds each
-one as a method). Every write goes through ``store.update`` and every
-announcement through ``store._event``, as in the rest of the package.
+Functions taking the ``PersonaInstanceStore`` writer as their first argument. Every write goes through
+``store.update`` and every announcement through ``store.event``.
 
 The seat-name rule (coordinator ruling 2026-12-20; a seat rename is a reviewed
 edit, ``agents.identity.edits``): the name a bind asks for names the seat only
@@ -26,6 +25,7 @@ from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_se
 from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPlacedError, RetiredPersonaInstanceError
 from agent_runtime.agents.identity.persona_assignments.identity import display_name_for_profile, _normalize_instance_source_persona, canonical_persona_instance_id, chat_session_owner_instance_id, persona_chat_session_id_for, persona_instance_id_for
 from agent_runtime.agents.identity.persona_assignments.instance_kind import InstanceKind
+from agent_runtime.agents.identity.persona_assignments.retired_ids import retired_instance_archive_path
 
 if TYPE_CHECKING:
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
@@ -113,7 +113,7 @@ def clear_chat_session_binding(
         "mode_after": updated.mode,
         "reason": reason,
     }
-    store._event("persona_instance.chat_binding_cleared", updated, payload)
+    store.event("persona_instance.chat_binding_cleared", updated, payload)
     return {"persona_instance_id": updated.id, **payload}
 
 
@@ -148,7 +148,7 @@ def assert_bindable(
             f"it cannot be bound onto {instance_id!r} — open that instance's own "
             "chat lane instead of adopting a sibling's session"
         )
-    retired_archive = store.retired_instance_archive_path(instance_id)
+    retired_archive = retired_instance_archive_path(store, instance_id)
     if retired_archive is not None:
         raise RetiredPersonaInstanceError(instance_id, archive_path=retired_archive)
     return instance_id
@@ -174,7 +174,6 @@ def open_chat(
     session_id: str,
     persona_instance_id: str | None = None,
     display_name: str | None = None,
-    default_display_name: str | None = None,
     workspace_id: str | None = None,
     realm_id: str | None = None,
     correlation_id: str | None = None,
@@ -182,8 +181,8 @@ def open_chat(
     """Bind an instance to a durable chat session without running a turn.
 
     A state transition only: it never makes a task, worker, run or transcript.
-    Re-opening an old chat rebinds the instance to it. ``display_name`` (else
-    ``default_display_name``) names the seat only when this bind makes it; a held
+    Re-opening an old chat rebinds the instance to it. ``display_name`` names the
+    seat only when this bind makes it; a held
     seat keeps its name. A given ``workspace_id`` / ``realm_id`` is stamped on
     make and re-open; an omitted one never clears a pointer. ``correlation_id``
     (the opening gesture's token) rides ``persona_instance.chat_opened``.
@@ -195,7 +194,8 @@ def open_chat(
         raise ValueError("persona_id is required")
     if not normalized_session:
         raise ValueError("session_id is required")
-    instance_id = store.assert_bindable(
+    instance_id = assert_bindable(
+        store,
         persona_id=persona_id,
         session_id=normalized_session,
         persona_instance_id=persona_instance_id,
@@ -210,7 +210,7 @@ def open_chat(
     try:
         instance, created = store.get(instance_id), False
     except FileNotFoundError:
-        name = safe_assignment_text(display_name or default_display_name, limit=120)
+        name = safe_assignment_text(display_name, limit=120)
         instance, created = _new_seat(instance_id, normalized_persona, name=name), True
     before = _bind_fields(instance)
     if workspace_id is not None and (token := safe_assignment_token(workspace_id)):
@@ -319,9 +319,9 @@ def _commit_chat_opened(
         # Every placement announces the instance it made (owner RULED 2026-11-22); a profile's own channel is
         # not a placement.
         # MUTATION: drop this announce and test_a_bare_open_with_no_idle_instance_places_one_and_announces_it reddens.
-        store._event("persona_instance.created", updated, {})
+        store.event("persona_instance.created", updated, {})
     with timed_create_subphase("event_append_ms"):
-        store._event("persona_instance.chat_opened", updated, payload)
+        store.event("persona_instance.chat_opened", updated, payload)
     return updated
 
 
@@ -387,8 +387,9 @@ def create_operator_chat(
     normalized_persona = _normalize_instance_source_persona(persona_id)
     instance_id = _bind_target_id(normalized_persona, persona_instance_id)
     root = session_id or persona_chat_session_id_for(instance_id)
-    store.assert_bindable(persona_id=normalized_persona, session_id=root, persona_instance_id=instance_id)
-    return store.open_chat(
+    assert_bindable(store, persona_id=normalized_persona, session_id=root, persona_instance_id=instance_id)
+    return open_chat(
+        store,
         persona_id=normalized_persona,
         persona_instance_id=instance_id,
         session_id=_durable_chat_root(

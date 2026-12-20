@@ -32,6 +32,7 @@ from agent_runtime.realms import apply_persona_instance_pull, instance_baseline_
 from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 
 INSTANCE_ID = "personainst_dev_agent_9682caf4"
 
@@ -84,7 +85,7 @@ def _local(instance_id: str = INSTANCE_ID, **overrides) -> PersonaInstance:
     )
     base.update(overrides)
     instance = PersonaInstance(**base)
-    PersonaInstanceStore()._write(instance)
+    PersonaInstanceStore().write(instance)
     return instance
 
 
@@ -192,7 +193,7 @@ def test_unchanged_local_moved_remote_adopts_only_travelling_fields(tmp_path):
     local.current_chat_goal = "ship the thing"
     local.token_budget_used = 4242
     chat_root = local.default_chat_session_id
-    PersonaInstanceStore()._write(local)
+    PersonaInstanceStore().write(local)
 
     _write_remote(tmp_path, _body(display_name="Neko II", model="claude-x"))
     summary = apply_persona_instance_pull(realm_id, tmp_path)
@@ -240,7 +241,7 @@ def test_a_locally_edited_replica_is_held_and_never_clobbered(tmp_path):
 
     local = PersonaInstanceStore().get(INSTANCE_ID)
     local.display_name = "Locally renamed"
-    PersonaInstanceStore()._write(local)
+    PersonaInstanceStore().write(local)
 
     _write_remote(tmp_path, _body(display_name="Remotely renamed"))
     summary = apply_persona_instance_pull(realm_id, tmp_path)
@@ -304,7 +305,7 @@ def test_a_locally_edited_row_the_realm_did_not_move_stays_local(tmp_path):
 
     local = PersonaInstanceStore().get(INSTANCE_ID)
     local.display_name = "Locally renamed"
-    PersonaInstanceStore()._write(local)
+    PersonaInstanceStore().write(local)
 
     summary = apply_persona_instance_pull(realm_id, tmp_path)
     assert summary.kept_local == [INSTANCE_ID]
@@ -624,7 +625,7 @@ def test_an_operator_re_steer_is_left_alone_by_the_heal(tmp_path):
 
     # The operator wires the child to a parent of their own.
     local_parent = _local("personainst_own_agent_5")
-    PersonaInstanceStore().set_parents(CHILD, [local_parent.id])
+    set_parents(PersonaInstanceStore(), CHILD, [local_parent.id])
     assert _steered_by(CHILD) == [local_parent.id]
 
     _write_remote(tmp_path, child, _body(PARENT))
