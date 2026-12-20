@@ -310,8 +310,6 @@ if _UNTEXTED_SILENT_REASONS:  # pragma: no cover - import-time contract guard
     )
 
 
-_CHAT_INSTANCE_MODES = {"chat", "free_floating"}
-
 
 # ── "we did not read the transcript" is its own answer ──────────────────────
 #

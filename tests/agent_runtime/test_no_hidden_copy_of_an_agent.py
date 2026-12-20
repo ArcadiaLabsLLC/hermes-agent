@@ -63,6 +63,30 @@ def test_a_bind_on_an_agents_bare_name_is_refused():
     assert opened.id == channel and opened.adopted_from_global
 
 
+@pytest.mark.parametrize(("row", "kind", "chat"), [
+    ({"id": "personainst_dev_agent_1a2b3c4d", "persona_id": "dev", "mode": "chat"}, "placed", True),
+    ({"id": "personainst_profile_alice", "persona_id": "profile_alice", "mode": "chat"}, "profile_channel", True),
+    ({"id": "personainst_dev", "persona_id": "dev", "mode": "configured"}, "reserved_channel", False),
+    ({"id": "personainst_qa_agent_2", "persona_id": "qa", "mode": "free_floating"}, "placed", False),
+])
+def test_an_instance_kind_is_read_from_its_id_and_agent(row, kind, chat):
+    """A stored row's kind follows from its id and its agent; a retired ``free_floating`` row holds no chat.
+    Kill-mutation: answer RESERVED_CHANNEL before asking ``is_profile_persona`` in ``InstanceKind.of`` → the
+    profile row reads ``reserved_channel``, red."""
+    import json
+
+    from agent_runtime.agents import InstanceKind
+    from agent_runtime.vocabulary import holds_chat
+
+    stored = {**row, "role": row["persona_id"], "display_name": "Seat", "runtime_root": str(roots.store_root()),
+              "state": "idle", "default_chat_session_id": f"persona_chat_{row['id']}_0123456789ab"}
+    path = persona_instance_path(row["id"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(stored), encoding="utf-8")
+    read = PersonaInstanceStore().get(row["id"])
+    assert (InstanceKind.of(read.id, read.persona_id), holds_chat(read)) == (kind, chat)
+
+
 def test_a_cli_open_on_an_agents_bare_name_says_it_is_not_placed(monkeypatch, capsys):
     """The CLI open of a saved root on an agent's bare id goes through placement; with no Default workspace
     to place in it refuses in its own words (``agent_not_placed``, naming the place step), never "foreign

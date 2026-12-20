@@ -380,7 +380,7 @@ def refuse_persona_instance(instance_id: str, body: Any):
     pulling.
     """
 
-    from agent_runtime.agents import is_reserved_channel
+    from agent_runtime.agents import InstanceKind
     from agent_runtime.realms.sync.sync_admission import Refusal, refuse_entity
 
     if not valid_persona_instance_id(instance_id):
@@ -427,7 +427,7 @@ def refuse_persona_instance(instance_id: str, body: Any):
             REFUSAL_INVALID_INSTANCE_ID,
             f"body id {declared_id!r} disagrees with its published key",
         )
-    if is_reserved_channel(instance_id, persona_id):
+    if InstanceKind.of(instance_id, persona_id) is not InstanceKind.PLACED:
         return Refusal(
             instance_id,
             REFUSAL_CANONICAL_CHANNEL,

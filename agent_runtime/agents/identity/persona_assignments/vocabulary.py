@@ -1,6 +1,7 @@
-"""The persona-assignment vocabulary: the chat modes an instance holds only while
-a chat is open, and the typed reasons the lane spends. (The assignment state sets
-live beside the worker states they overlap, in ``agent_runtime.vocabulary.states``.)
+"""The persona-assignment vocabulary: the typed reasons the lane spends. (The
+assignment state sets live beside the worker states they overlap, in
+``agent_runtime.vocabulary.states``; an instance's mode words beside its record, in
+``agent_runtime.vocabulary.persona_records``.)
 
 Separate because every other module of the package reads these words and none
 of them may own them.
@@ -15,13 +16,8 @@ __all__ = [
     "CHAT_BINDING_CLEARED_REASON_MOVED",
     "PERSONA_ROWS_UNREADABLE",
     "_BINDING_REPAIR_REASON",
-    "_CHAT_MODES",
 ]
 
-
-# Modes that only exist because the instance is holding a chat open; once its
-# last chat pointer is cleared the row demotes back to a plain configured agent.
-_CHAT_MODES = frozenset({"chat", "free_floating"})
 
 # Typed reasons carried on ``persona_instance.chat_binding_cleared``.
 _BINDING_REPAIR_REASON = "session_missing_from_session_db"

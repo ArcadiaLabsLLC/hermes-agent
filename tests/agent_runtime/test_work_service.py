@@ -19,7 +19,7 @@ from agent_runtime.serve.rpc.serve_rpc import work_tasks as rpc
 from agent_runtime.work import service
 from agent_runtime.work import Reason, WorkRefused, WorkScope
 from agent_runtime.work import WORK_ID
-from tests.agent_runtime.persona_instance_mint import mint_free_floating, mint_placed_instance
+from tests.agent_runtime.persona_instance_mint import mint_instance, mint_placed_instance
 
 
 @pytest.fixture
@@ -77,7 +77,7 @@ def test_start_mints_a_work_id_and_replays_by_request_id(work):
 
 
 def test_claim_release_set_status_done_through_the_writer(work):
-    alice = mint_free_floating("alice")
+    alice = mint_instance("alice")
     task_id = start(work)["task"]["id"]
     where = {"slot": "brain", "task_id": task_id}
     claimed = call(work, "claim", request_id="c1", who=f"persona:{alice.id}", **where)["task"]
@@ -95,7 +95,7 @@ def test_move_drops_a_card_on_a_status_column(work):
     """RT-WORK-MOVE-ROW-COLUMN. Mutations: drop the RELEASE apply in ``store.move`` -> the TAKEN card stays
     TAKEN after a drop on DEFERRED, red; drop the revision check -> the stale drop writes, red; drop the
     ``unchanged`` early answer -> a same-column drop commits, red."""
-    alice = mint_free_floating("alice")
+    alice = mint_instance("alice")
     task = start(work)["task"]
     where = {"slot": "brain", "task_id": task["id"]}
     same = call(work, "move", request_id="m0", to="READY", **where)
@@ -195,7 +195,7 @@ def test_answer_rules_an_owner_decision_and_readies_the_row(work):
 def test_close_archives_a_row_with_the_owners_outcome(work):
     """RT-WORK-OWNER-CLOSE-VERB. Mutations: write ``DONE`` for ``CLOSED`` in ``store.close`` -> the outcome reads
     DONE here, red; drop the gate in ``store._guarded_write`` -> the stale-line close archives, red."""
-    alice = mint_free_floating("alice")
+    alice = mint_instance("alice")
     task = start(work)["task"]
     where = {"slot": "brain", "task_id": task["id"]}
     claimed = call(work, "claim", request_id="c1", who=f"persona:{alice.id}", **where)["task"]
@@ -304,7 +304,7 @@ def test_inspect_of_a_gone_row_carries_its_ending(work):
 
 
 def test_list_filters_slot_status_assignee(work):
-    alice = mint_free_floating("alice")
+    alice = mint_instance("alice")
     plain = start(work, "q1", title="Plain")["task"]["id"]
     assigned = start(work, "q2", title="Assigned", assignee=f"persona:{alice.persona_id}")["task"]["id"]
     listed = call(work, "list")
@@ -321,7 +321,7 @@ def test_refusals_are_typed_and_leak_nothing(work):
     with pytest.raises(WorkRefused) as unknown:
         call(work, "claim", request_id="c1", who="persona:pi_nobody", **where)
     assert unknown.value.reason is Reason.ASSIGNEE_UNKNOWN
-    alice = mint_free_floating("alice")
+    alice = mint_instance("alice")
     call(work, "claim", request_id="c2", who=f"persona:{alice.id}", **where)
     reply = rpc._work_reply("r", "claim", {**work.scope, "request_id": "c3", "who": f"persona:{alice.id}", **where},
                             minted("runtime.work.claim", caller=STDIO_OWNER))
@@ -558,7 +558,7 @@ def test_claim_refuses_a_subtask_whose_task_is_not_ready(work):
     """RT-QUEUE-TASKS-GRAMMAR (launcher plan QUEUE_TASKS_AND_SUBTASKS_2026-11-09 D3). KILLING MUTATIONS: drop the
     ``task.status is not Status.READY`` raise in ``store.parent_task`` -> the DEFERRED task's subtask is claimed,
     red; drop the ``gate`` call in ``_row_write`` -> the same, red."""
-    alice = mint_free_floating("alice")
+    alice = mint_instance("alice")
     sub = start(work, request_id="sub", group="pills.hermes")["task"]["id"]
     where = {"slot": "brain", "task_id": sub}
     lone = call(work, "claim", request_id="c0", who=f"persona:{alice.id}", **where)
@@ -593,7 +593,7 @@ def test_a_claim_keeps_the_goal_mode_it_asked_for_and_refuses_an_unknown_one(wor
     from agent_runtime.work import until_done
     from agent_runtime.work import RowRef
 
-    alice = mint_free_floating("alice")
+    alice = mint_instance("alice")
     task = start(work)["task"]
     where = {"slot": task["slot"], "task_id": task["id"]}
     who = f"persona:{alice.id}"
@@ -624,7 +624,7 @@ def test_the_mode_is_kept_before_the_claim_lands(work, monkeypatch):
     from agent_runtime.work import until_done
     from agent_runtime.work import Writer
 
-    alice = mint_free_floating("alice")
+    alice = mint_instance("alice")
     task = start(work)["task"]
     who = f"persona:{alice.id}"
     seen_by_the_engine: list[str] = []
@@ -650,7 +650,7 @@ def test_a_refused_claim_leaves_the_holders_mode_as_it_was(work):
     from agent_runtime.work import until_done
     from agent_runtime.work import RowRef
 
-    alice, bob = mint_free_floating("alice"), mint_free_floating("bob")
+    alice, bob = mint_instance("alice"), mint_instance("bob")
     task = start(work)["task"]
     where = {"slot": task["slot"], "task_id": task["id"]}
     claimed = call(work, "claim", request_id="c1", who=f"persona:{alice.id}", goal_mode="until_done", **where)
@@ -665,7 +665,7 @@ def test_an_instance_in_no_workspace_sees_only_the_personal_board(work):
     boards went with the hidden copies. Kill-mutation: let ``workspace is None`` see every owner again in
     ``service._agent_reach`` -> the workspace owner joins the view, red."""
 
-    loose = mint_free_floating("alice")  # an old hidden copy, standing in no workspace
+    loose = mint_instance("alice")  # a placed instance standing in no workspace
     start(work, "l1", title="On the desk", assignee=f"persona:{loose.id}")
     view = service.work_request("list", {**work.scope, "kind": "agent", "assignee": f"persona:{loose.id}"}, minted("runtime.work.list", caller=STDIO_OWNER))
     assert [owner["kind"] for owner in view["owners"]] == ["personal"]
@@ -710,7 +710,7 @@ def test_domain_notes_claim_and_close_on_one_board(work):
     rows = listed()
     assert {key: row["note"] for key, row in rows.items()} == {
         row_id: f"{DEFAULT_BRAIN_QUEUE_DIR}/{name}" for name, (row_id, _) in visible.items()}
-    who = "persona:" + mint_free_floating("reviewer").id
+    who = "persona:" + mint_instance("reviewer").id
     for index, domain in enumerate(("alpha", "beta")):
         key = domain.upper() + "-SLICE"
         where = {"slot": "brain", "task_id": key}

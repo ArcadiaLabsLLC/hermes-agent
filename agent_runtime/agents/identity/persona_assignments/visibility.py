@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from stat import S_ISDIR
 from types import MappingProxyType
 
-from agent_runtime.agents.identity.persona_assignments.identity import is_machine_local_instance, is_reserved_channel
+from agent_runtime.agents.identity.persona_assignments.instance_kind import InstanceKind, is_machine_local_instance
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore, read_instance_row
 from agent_runtime.agents.locations import persona_instances_archive_dir
 from agent_runtime.vocabulary import PersonaInstance, PersonaInstancesUnreadable
@@ -25,7 +25,7 @@ class InstanceVisibility:
 
     def is_local(self, instance_id: str, persona_id: str = "") -> bool:
         # A desk can outlive its row, but it still identifies its persona.
-        return instance_id in self.local_ids or is_reserved_channel(instance_id, persona_id)
+        return instance_id in self.local_ids or InstanceKind.of(instance_id, persona_id) is not InstanceKind.PLACED
 
 
 def _archived_local_ids() -> set[str]:

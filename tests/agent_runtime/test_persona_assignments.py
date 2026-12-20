@@ -34,7 +34,6 @@ from tests.agent_runtime.persona_assignments_helpers import (
     _seed_run,
     _TranscriptDB,
 )
-from tests.agent_runtime.persona_instance_mint import mint_free_floating
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
@@ -69,28 +68,6 @@ def test_disabled_and_mothballed_definitions_never_materialize_runtime_instances
     )
 
     assert {item.persona_id for item in instances} == {"dev", "custom_reviewer"}
-
-
-def test_free_floating_instance_mint_reuses_canonical_idle_placement(isolate_agent_runtime_root):
-    store = PersonaInstanceStore()
-    first = mint_free_floating("profile_reviewer", store=store)
-    second = mint_free_floating("profile_reviewer", store=store)
-
-    assert first.id == second.id == persona_instance_id_for("profile_reviewer")
-    assert first.persona_id == "profile_reviewer"
-    assert first.role == "profile"
-    assert first.mode == "free_floating"
-    assert first.state == WorkerSessionState.IDLE
-    assert first.current_task_id is None
-    # S56 removed PersonaInstance.active_worker_session_id outright.
-    assert not hasattr(first, "active_worker_session_id")
-
-    instances = _ensure_hidden_copies(store, [_persona("dev")])
-    by_id = {item.id: item for item in instances}
-
-    assert by_id[first.id].persona_id == "profile_reviewer"
-    assert by_id[first.id].mode == "free_floating"
-    assert by_id[first.id].state == WorkerSessionState.IDLE
 
 
 def test_create_operator_chat_from_same_template_gets_distinct_sessions(isolate_agent_runtime_root):

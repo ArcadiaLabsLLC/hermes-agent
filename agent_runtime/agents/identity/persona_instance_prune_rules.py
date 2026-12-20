@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.office import read_actor_dir
+from agent_runtime.vocabulary import PROFILE_PERSONA_PREFIX, is_profile_persona
 from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
 from agent_runtime.agents.identity.persona_assignments import canonical_persona_instance_id
 
@@ -110,8 +111,8 @@ def _row_is_backed(
     pid = (persona_id or "").strip()
     if pid and pid in backed_persona_ids:
         return True
-    if pid.startswith("profile_"):
-        name = pid[len("profile_"):].strip()
+    if is_profile_persona(pid):
+        name = pid.removeprefix(PROFILE_PERSONA_PREFIX).strip()
         if name and name in backed_profile_names:
             return True
     prof = (profile_id or "").strip()
@@ -365,7 +366,7 @@ def classify_orphan_persona_instances(
         profile_id = _row_text(row, "profile_id", "source_profile_id", "backing_profile") or None
 
         is_backed = _row_is_backed(persona_id, profile_id, backed_ids, backed_profiles)
-        if not is_backed and persona_id.startswith("profile_") and not profile_catalog_authoritative:
+        if not is_backed and is_profile_persona(persona_id) and not profile_catalog_authoritative:
             # Blind catalog: can't confirm the template is truly gone — never reap it.
             is_backed = True
         is_retired = not is_runtime_persona({"persona_id": persona_id, "role": role})

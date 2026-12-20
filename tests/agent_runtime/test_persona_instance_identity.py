@@ -99,7 +99,7 @@ def test_reconcile_repairs_missing_steering_foreign_keys_and_is_idempotent():
         "personainst_dev_agent_live",
         persona_id="dev",
         display_name="Dev",
-        mode="free_floating",
+        mode="chat",
         spawned_by=missing,
         steered_by=[missing],
     )
@@ -110,7 +110,7 @@ def test_reconcile_repairs_missing_steering_foreign_keys_and_is_idempotent():
     assert report["steering_repaired_count"] == 1
     assert report["steering_repairs"][0]["missing_parent_ids"] == [missing]
     assert repaired.steered_by == []
-    assert repaired.mode == "free_floating"
+    assert repaired.mode == "chat"
 
     again = reconcile_persona_instances(event_log=EventLog())
     assert again["steering_repaired_count"] == 0

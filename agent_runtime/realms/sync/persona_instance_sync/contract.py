@@ -33,7 +33,7 @@ PROJECTION_RELATIVE_PATH = "store/persona_instances.yaml"
 #: publish and REFUSED at the pull door (``unexpected_key``). Every entry earns
 #: its place, and the four that look like runtime state but are not:
 #:
-#: - ``mode`` is the instance's LANE (``configured`` / ``free_floating``), read
+#: - ``mode`` is the instance's LANE (``configured`` / ``chat``, ``InstanceMode``), read
 #:   by ``operator_channels`` / ``persona_chat_history`` /
 #:   ``persona_instance_identity``. Definitional, not live.
 #: - ``spawned_by`` is a PROVENANCE scalar, not a steering edge —

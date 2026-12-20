@@ -14,7 +14,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import PersonaInstanceStore
-from tests.agent_runtime.persona_instance_mint import mint_free_floating
+from tests.agent_runtime.persona_instance_mint import mint_instance
 from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona
 
 
@@ -29,7 +29,7 @@ def _rpc(method, **params):
 def test_update_profile_renames_and_sets_skills_on_the_instance(qa_persona):
     """Mutation: discard skills in the instance writer -> the overrides
     stay unset, red."""
-    instance = mint_free_floating(qa_persona)
+    instance = mint_instance(qa_persona)
     reply = _rpc("runtime.persona.instance.update_profile", persona_instance_id=instance.id,
                  display_name="Lead Renamed", skills=["local/harness-qa-verdict"])
     assert "result" in reply, reply
@@ -41,7 +41,7 @@ def test_update_profile_renames_and_sets_skills_on_the_instance(qa_persona):
 
 def test_update_profile_without_skills_leaves_them_alone(qa_persona):
     """Mutation: default ``skills`` to ``[]`` in the shim -> a rename clears the overrides, red."""
-    instance = mint_free_floating(qa_persona)
+    instance = mint_instance(qa_persona)
     _rpc("runtime.persona.instance.update_profile", persona_instance_id=instance.id, skills=["local/a-skill"])
     _rpc("runtime.persona.instance.update_profile", persona_instance_id=instance.id, display_name="Only a rename")
     assert PersonaInstanceStore().get(instance.id).skill_overrides == ["local/a-skill"]
@@ -49,7 +49,7 @@ def test_update_profile_without_skills_leaves_them_alone(qa_persona):
 
 def test_update_profile_refuses_an_orphan_seat():
     """An exact instance row cannot establish authority for a missing persona."""
-    instance = mint_free_floating("profile:lead")
+    instance = mint_instance("profile:lead")
     reply = _rpc("runtime.persona.instance.update_profile", persona_instance_id=instance.id,
                  display_name="Must never land")
     assert reply["error"]["data"]["reason"] == "persona_not_found"
@@ -114,8 +114,8 @@ def test_skills_sync_reports_every_package(monkeypatch):
 def test_flow_apply_stores_the_chart_and_reconciles_the_owner_edge():
     """Mutation: pass ``params`` instead of the graph text to ``ingest_flow_graph`` -> refused, red."""
     store = PersonaInstanceStore()
-    lead = mint_free_floating("profile:lead", store=store)
-    dev = mint_free_floating("profile:dev", store=store)
+    lead = mint_instance("profile:lead", store=store)
+    dev = mint_instance("profile:dev", store=store)
     graph = {"graph_id": lead.id, "nodes": [{"id": "n1", "agent": lead.id, "x": 0, "y": 0},
                                             {"id": "n2", "agent": dev.id, "x": 1, "y": 1}],
              "edges": [{"from": "n1", "to": "n2"}]}

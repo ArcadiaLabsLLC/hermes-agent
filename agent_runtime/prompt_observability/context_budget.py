@@ -11,7 +11,7 @@ from typing import Any
 from hermes_cli.profiles import get_profile_dir
 
 from agent_runtime.upstream_doors import compression_threshold_for_model
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import is_profile_persona, safe_assignment_text, safe_assignment_token
 
 __layer__ = "policy"
 __all__ = [
@@ -42,7 +42,7 @@ def _persona_instance_id(instance: Any) -> str | None:
 
 def _profile_prompt_skills_need_snapshot(item: dict[str, Any]) -> bool:
     persona_id = str(item.get("persona_id") or "").strip().lower()
-    if not persona_id.startswith("profile_"):
+    if not is_profile_persona(persona_id):
         return False
     skills = item.get("accessible_skills") or item.get("skills")
     if not isinstance(skills, list) or not skills:

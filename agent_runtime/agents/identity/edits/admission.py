@@ -10,7 +10,7 @@ from agent_runtime.agents.identity.edits.contracts import (
 from agent_runtime.agents.identity.edits.instructions import validate_instructions
 from agent_runtime.agents.identity.edits.profile import Subject
 from agent_runtime.agents.identity.edits.receipts import issue, principal, verified
-from agent_runtime.agents.identity.persona_assignments.identity import is_reserved_channel
+from agent_runtime.agents.identity.persona_assignments.instance_kind import InstanceKind
 from agent_runtime.agents.profiles.profile_avatar import portrait_png
 from agent_runtime.chats import request_client_scope
 from agent_runtime.store import WorkspaceStore
@@ -94,7 +94,7 @@ def _check_duplicate(params, subject):
         raise AgentEditRefused("agent_name_taken")
     if params.get("instance_id") != subject.target["persona_instance_id"]:
         raise AgentEditRefused("target_mismatch")
-    if subject.instance and is_reserved_channel(subject.instance.id, subject.persona.id):
+    if subject.instance and InstanceKind.of(subject.instance.id, subject.persona.id) is not InstanceKind.PLACED:
         raise AgentEditRefused("reserved_channel")
     return set()
 

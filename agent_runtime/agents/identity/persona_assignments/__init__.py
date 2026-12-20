@@ -16,7 +16,7 @@ Modules, lowest layer first (no module imports one above it — W0-G6):
 
 Models:
 
-- ``vocabulary``: the chat modes an instance holds only while a chat is open, and the typed reasons the lane spends.
+- ``vocabulary``: the typed reasons the lane spends.
 - ``errors``: the store's refusals: a stale model-override write, a refused retire, an agent not placed and a write
   against a retired instance.
 
@@ -25,6 +25,8 @@ Policy:
 - ``profile``: validates an instance's model, reasoning-effort and skill overrides before ``update_profile`` writes them.
 - ``identity``: derives persona and instance ids, the canonical chat-session ids and which instance owns a chat
   session, without reading the store.
+- ``instance_kind``: what kind of seat an instance is (placed, a profile's own channel, the retired hidden copy),
+  read from its id and its agent, and whether it is machine-local.
 - ``summary``: builds the wire summaries of instances and assignments the snapshot and status lanes ship, and the
   tool-visibility detail.
 
@@ -88,7 +90,9 @@ from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPla
 
 from agent_runtime.agents.identity.persona_assignments.profile import safe_skill_overrides
 
-from agent_runtime.agents.identity.persona_assignments.identity import canonical_chat_instance_id, canonical_persona_instance_id, chat_session_is_foreign_to_instance, chat_session_owner_instance_id, is_machine_local_instance, normalize_persona_id, persona_chat_session_id_for, persona_instance_id_for, persona_instance_id_for_placement, display_name_for_profile, _normalize_instance_source_persona
+from agent_runtime.agents.identity.persona_assignments.identity import canonical_chat_instance_id, canonical_persona_instance_id, chat_session_is_foreign_to_instance, chat_session_owner_instance_id, normalize_persona_id, persona_chat_session_id_for, persona_instance_id_for, persona_instance_id_for_placement, display_name_for_profile, _normalize_instance_source_persona
+
+from agent_runtime.agents.identity.persona_assignments.instance_kind import InstanceKind, is_machine_local_instance
 
 from agent_runtime.agents.identity.persona_assignments.summary import active_persona_instance_agent_summaries, persona_instance_summary, persona_instance_tool_detail, PERSONA_INSTANCE_VISIBILITY_FIELDS, persona_instance_visibility_ref, profile_visibility_persona
 
@@ -113,6 +117,7 @@ __all__ = [
     "RETIRE_RECEIPTS_DIRNAME",
     "TERMINAL_ASSIGNMENT_STATES",
     "AgentNotPlacedError",
+    "InstanceKind",
     "PersonaInstanceRetireError",
     "PersonaInstanceScan",
     "PersonaInstanceStore",

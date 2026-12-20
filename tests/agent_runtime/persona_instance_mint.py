@@ -1,27 +1,9 @@
-"""Test-only mint for ``mode="free_floating"`` persona instances.
+"""Test-only mints for persona-instance rows the suites point edges, claims and patches at.
 
-WHY THIS LIVES IN ``tests/``. ``PersonaInstanceStore.create_free_floating`` was
-production-callerless — the free-floating queue verb chain that used to call it
-was retired with the mission lane, and the only remaining callers were the
-flow-graph / checkpoint / state-patch suites that need a pair of cheap instance
-rows to point edges at. A production method whose sole callers are tests is a
-method nothing proves; the mint moved here and the store method was deleted
-(``docs/agent-runtime-harness/archive/duplicate-implementation-retirement.md``
-Stage 4; the tombstone row lives in ``test_tombstone_registry.py``).
-
-The fixture preserves the deleted method's contracts: same id
-derivation (``persona_instance_id_for``), same identity resolution for the
-canonical ``"profile_<x>"`` spelling, same idempotent adopt-or-create, same
-``persona_instance.created`` event with ``{"mode": "free_floating"}``, same
-"return the row read back off disk" contract.
-
-IT REACHES STORE INTERNALS ON PURPOSE. ``PersonaInstance`` rows in
-``mode="free_floating"`` have no public creation path — ``ensure_for_persona``
-mints ``mode=None`` rows and ``add_instance``/``create_operator_chat`` mint
-placements and operator chats. Reproducing the mode through a public API would
-change what the suites are pinning, so the helper keeps the private
-``_write``/``_event`` access the method had, in test code where it is honest
-about being a fixture rather than a runtime capability.
+They reach store internals on purpose (``_write``/``_event``): the public creation paths
+(``add_instance``, ``create_operator_chat``) carry placement and chat side effects these suites do not
+pin. ``mint_instance`` stands in for the retired ``free_floating`` mint (the mode is legacy and gone):
+a profile persona gets its own channel, any other agent a placed instance.
 """
 
 from __future__ import annotations
@@ -29,81 +11,51 @@ from __future__ import annotations
 from hermes_time import now
 
 from agent_runtime.install_roots import roots
-from agent_runtime.vocabulary import AgentPersona, PersonaInstance
+from agent_runtime.vocabulary import AgentPersona, PersonaInstance, PROFILE_PERSONA_PREFIX, is_profile_persona
 from agent_runtime.agents import PersonaInstanceStore, display_name_for_profile, persona_instance_id_for
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import WorkerSessionState
 
 
-def free_floating_identity(
-    persona_or_template: AgentPersona | str,
-) -> tuple[str, str, str]:
-    """(persona_id, role, display_name) for a persona or template.
-
-    Kept in tests after the production mint lost its last caller.
-    """
+def _identity(persona_or_template: AgentPersona | str) -> tuple[str, str, str]:
+    """(persona_id, role, display_name) for a persona or a raw persona id."""
 
     if isinstance(persona_or_template, AgentPersona):
-        return (
-            persona_or_template.id,
-            str(persona_or_template.role),
-            persona_or_template.display_name,
-        )
-    raw = str(persona_or_template or "").strip()
-    if raw.lower().startswith("profile_"):
-        profile = safe_assignment_token(raw[len("profile_"):])
-        persona_id = f"profile_{profile}" if profile else "profile_persona"
-        return (persona_id, "profile", display_name_for_profile(profile))
-    persona_id = safe_assignment_token(raw) or "persona"
-    return (persona_id, persona_id, persona_id)
+        return persona_or_template.id, str(persona_or_template.role), persona_or_template.display_name
+    persona_id = safe_assignment_token(str(persona_or_template or "").strip()) or "persona"
+    if is_profile_persona(persona_id):
+        return persona_id, "profile", display_name_for_profile(persona_id.removeprefix(PROFILE_PERSONA_PREFIX))
+    return persona_id, persona_id, persona_id
 
 
-def mint_free_floating(
+def mint_instance(
     persona_or_template: AgentPersona | str,
     *,
     store: PersonaInstanceStore | None = None,
 ) -> PersonaInstance:
-    """Create (or adopt) the canonical free-floating instance for a persona.
-
-    Idempotent: a second call for the same persona reuses the canonical
-    ``persona_instance_id_for(persona_id)`` row and only rewrites it when one of
-    the identity fields actually drifted — the property
-    ``test_persona_assignments.py`` pins.
-    """
+    """Get or create a live instance of an agent: a profile persona's own channel
+    ``personainst_profile_<name>``, any other agent its placed instance ``personainst_<agent>_agent_1``
+    (runtime-global, in no workspace)."""
 
     store = store or PersonaInstanceStore()
-    persona_id, role, display_name = free_floating_identity(persona_or_template)
-    instance_id = persona_instance_id_for(persona_id)
+    persona_id, role, display_name = _identity(persona_or_template)
+    channel = persona_instance_id_for(persona_id)
+    instance_id = channel if is_profile_persona(persona_id) else f"{channel}_agent_1"
     try:
-        instance = store.get(instance_id)
-    except Exception:
-        instance = PersonaInstance(
-            id=instance_id,
-            persona_id=persona_id,
-            role=role,
-            display_name=display_name,
-            runtime_root=str(roots.store_root()),
-            state=WorkerSessionState.IDLE,
-            mode="free_floating",
-            updated_at=now(),
-        )
-        store._write(instance)
-        store._event("persona_instance.created", instance, {"mode": "free_floating"})
         return store.get(instance_id)
-    changed = False
-    for attr, value in {
-        "persona_id": persona_id,
-        "role": role,
-        "display_name": display_name,
-        "runtime_root": str(roots.store_root()),
-        "mode": "free_floating",
-    }.items():
-        if getattr(instance, attr) != value:
-            setattr(instance, attr, value)
-            changed = True
-    if changed:
-        instance.updated_at = now()
-        store._write(instance)
+    except Exception:
+        pass
+    instance = PersonaInstance(
+        id=instance_id,
+        persona_id=persona_id,
+        role=role,
+        display_name=display_name,
+        runtime_root=str(roots.store_root()),
+        state=WorkerSessionState.IDLE,
+        updated_at=now(),
+    )
+    store._write(instance)
+    store._event("persona_instance.created", instance, {})
     return store.get(instance_id)
 
 

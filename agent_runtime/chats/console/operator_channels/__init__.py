@@ -124,7 +124,6 @@ from agent_runtime.chats.console.operator_channels.vocabulary import (
     TRACE_BLOCKER_STATUSES,
     TRACE_FINAL_STATUSES,
     TRACE_HANDOFF_STATUSES,
-    _CHAT_INSTANCE_MODES,
     _CONVERSATION_MESSAGE_CAP,
     _CONVERSATION_TRIMMABLE_KINDS,
     _SECRET_RE,

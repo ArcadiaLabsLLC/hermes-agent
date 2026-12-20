@@ -38,7 +38,7 @@ from agent_runtime.work import WorkEngine
 from agent_runtime.work import Outcome, RunStatus, Verdict
 from agent_runtime.work import RowRef
 from agent_runtime.workspaces import machine_id
-from tests.agent_runtime.persona_instance_mint import mint_free_floating
+from tests.agent_runtime.persona_instance_mint import mint_instance
 
 from batch_support import WS, FakeManifests, dispatcher, qrow
 from contract_fakes import FakeExecutor, FakeSource
@@ -124,7 +124,7 @@ def test_the_manifest_lives_in_the_default_brain_through_the_writer():
     assert caps["default_brain"][ws]["state"] == "missing"
     owner = next(row["owner"] for row in caps["owners"] if row["workspace_id"] == ws)
     service.work_request("create_brain", {"install_id": caps["install_id"], "owner": owner, "request_id": "setup"}, minted("runtime.work.create_brain", caller=STDIO_OWNER))
-    alice = mint_free_floating("alice")
+    alice = mint_instance("alice")
     for i, title in enumerate(("Review", "Ship")):
         service.work_request("start", {"install_id": caps["install_id"], "owner": owner, "request_id": f"r{i}",
                                   "title": title, "assignee": f"persona:{alice.id}"}, minted("runtime.work.start", caller=STDIO_OWNER))

@@ -3362,19 +3362,17 @@ TOMBSTONES: tuple[Tombstone, ...] = (
     # left was a production method whose ONLY callers were eight test files
     # needing a pair of cheap instance rows to point flow-graph edges and patch
     # batches at — the closed loop this registry's scope tuple excludes `tests`
-    # to expose. The mint moved verbatim to
-    # `tests/agent_runtime/persona_instance_mint.py::mint_free_floating`, so
-    # nothing was lost from the suites and nothing survives in production.
+    # to expose. The mint moved to `tests/agent_runtime/persona_instance_mint.py`
+    # (now `mint_instance`), so nothing survives in production.
     #
     # CLASS_ATTR, not ATTR: the row's subject is a METHOD on a live class, and
     # this file's own HB-3 note records what an ATTR row does with a dotted
     # spelling (asks `hasattr(module, "Class.attr")`, which is False for every
     # tree that ever existed — a row that passes vacuously).
     #
-    # `mode="free_floating"` itself is NOT tombstoned and must not be: it is
-    # still read by `persona_assignments._CHAT_MODES`, `operator_channels`,
-    # `persona_chat_history` and `persona_instance_identity`, and rows carrying
-    # it exist on disk. What is retired is the production MINT, not the mode.
+    # `mode="free_floating"` itself was retired as legacy later (w1219ba-hmpersona):
+    # nothing reads it, and a stored row carrying it reads as not holding a chat
+    # (`agent_runtime.vocabulary.holds_chat`).
     *rows(
         "s73",
         "HEAD",

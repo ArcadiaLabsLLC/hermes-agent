@@ -192,10 +192,10 @@ def test_scan_coverage_and_departure_fail_closed(monkeypatch):
 
 
 def test_third_chart_and_typed_edges():
-    from tests.agent_runtime.persona_instance_mint import mint_free_floating
+    from tests.agent_runtime.persona_instance_mint import mint_instance
 
     store, a, b, c = _three_instances()
-    d = mint_free_floating("profile:four", store=store)
+    d = mint_instance("profile:four", store=store)
     for lead in (a, b, d):
         assert _save(_chart(lead.id, c.id))["failed_count"] == 0
     assert store.get(c.id).steered_by == [a.id, b.id, d.id]

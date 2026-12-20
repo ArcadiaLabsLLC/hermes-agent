@@ -34,8 +34,6 @@ _CONVERSATION_TRIMMABLE_KINDS = {"thinking_summary", "turn", "tool_call", "agent
 _TOOL_OK_STATUSES = {"passed", "ok", "completed", "success", "succeeded", "done"}
 _TOOL_FAILED_STATUSES = {"failed", "error", "blocked", "crashed", "timeout"}
 
-_CHAT_INSTANCE_MODES = {"chat", "free_floating"}
-
 # ── the task trace's status words, by what a progress row renders as ────────
 #
 # The TRACE status vocabulary is the task trace's own; it is declared nowhere

@@ -15,11 +15,11 @@ from hermes_time import now
 
 from agent_runtime.install_roots import roots
 from agent_runtime.agents.create.agent_create_phases import timed_create_subphase
-from agent_runtime.vocabulary import PersonaInstance
+from agent_runtime.vocabulary import InstanceMode, PersonaInstance, PROFILE_PERSONA_PREFIX, holds_chat
 from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_is_held_elsewhere
 from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPlacedError, RetiredPersonaInstanceError
-from agent_runtime.agents.identity.persona_assignments.identity import display_name_for_profile, _normalize_instance_source_persona, canonical_persona_instance_id, chat_session_owner_instance_id, is_reserved_channel, persona_chat_session_id_for, persona_instance_id_for
-from agent_runtime.agents.identity.persona_assignments.vocabulary import _CHAT_MODES
+from agent_runtime.agents.identity.persona_assignments.identity import display_name_for_profile, _normalize_instance_source_persona, canonical_persona_instance_id, chat_session_owner_instance_id, persona_chat_session_id_for, persona_instance_id_for
+from agent_runtime.agents.identity.persona_assignments.instance_kind import InstanceKind
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import WorkerSessionState
 
@@ -141,11 +141,8 @@ def clear_chat_session_binding(
     if not cleared:
         return None
     mode_before = instance.mode
-    if (
-        not instance.default_chat_session_id
-        and (instance.mode or "").lower() in _CHAT_MODES
-    ):
-        instance.mode = "configured"
+    if not instance.default_chat_session_id and holds_chat(instance):
+        instance.mode = InstanceMode.CONFIGURED.value
     updated = store.update(instance)
     payload = {
         "persona_id": updated.persona_id,
@@ -301,7 +298,7 @@ def open_chat(
     # Never bound before this bind: no chat pointer and no recorded head (plan
     # §7.2 decision 8 (a)) — the one bind that may stamp ``per_profile``.
     first_bind = not instance.default_chat_session_id and not instance.chat_head_home
-    instance.mode = "chat"
+    instance.mode = InstanceMode.CHAT.value
     instance.default_chat_session_id = normalized_session
     previous_chat_head = _stamp_chat_head(instance, first_bind=first_bind)
     after = _tracked_fields(store, instance)
@@ -347,24 +344,24 @@ def _load_or_mint_chat_instance(
     # doors (RT-FU-A-CHAT-OPENED-ON-AN-AGENTS-BARE-NAME-NO-LONGER-MAKES-A-HELD-ROW): the bind it replaced made
     # a held row nobody could address, and placing from here would make ``persona_assignments`` import
     # ``agent_create``. A profile's own channel keeps its id (documented edge); that row is made as before.
-    reserved = is_reserved_channel(instance_id, normalized_persona)
+    kind = InstanceKind.of(instance_id, normalized_persona)
     # MUTATION: drop this refusal and test_a_bind_on_an_agents_bare_name_is_refused reddens.
-    if reserved and not normalized_persona.startswith("profile_"):
+    if kind is InstanceKind.RESERVED_CHANNEL:
         raise AgentNotPlacedError(normalized_persona, instance_id)
     ts = now()
-    role = "profile" if normalized_persona.startswith("profile_") else normalized_persona
+    role = "profile" if kind is InstanceKind.PROFILE_CHANNEL else normalized_persona
     instance = PersonaInstance(
         id=instance_id,
         persona_id=normalized_persona,
         role=role,
-        display_name=display_name or display_name_for_profile(normalized_persona.removeprefix("profile_")),
+        display_name=display_name or display_name_for_profile(normalized_persona.removeprefix(PROFILE_PERSONA_PREFIX)),
         runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         updated_at=ts,
         # A profile's own channel stays machine-local from birth, as before: the stamp keeps it off realm
         # publish, drift, the peer roster and ``peer.thread.read``.
         # MUTATION: drop the stamp and test_a_bind_on_an_agents_bare_name_is_refused reddens.
-        adopted_from_global=ts.date().isoformat() if reserved else None,
+        adopted_from_global=ts.date().isoformat() if kind is InstanceKind.PROFILE_CHANNEL else None,
     )
     return instance, True
 
@@ -477,7 +474,7 @@ def _commit_chat_opened(
         event_payload["previous_chat_head_home"] = previous_chat_head
     with timed_create_subphase("instance_write_ms"):
         updated = store.update(instance)
-    if created and not str(updated.persona_id).startswith("profile_"):
+    if created and InstanceKind.of(updated.id, updated.persona_id) is InstanceKind.PLACED:
         # Every placement announces the instance it made (owner RULED 2026-11-22, row
         # RT-FU-A-CHAT-OPENED-ON-AN-AGENTS-BARE-NAME-NO-LONGER-MAKES-A-HELD-ROW): "this machine authored
         # an agent". A profile's own channel is not a placement and never announced one; a realm pull has
@@ -577,7 +574,7 @@ def rollback_chat_root_bind(
     # which is exactly what already happens to a concurrent pointer write
     # that kept our root, so this is the method's existing posture applied to
     # the field the bind set, not a new risk introduced beside it.
-    live.mode = getattr(previous, "mode", None) or "configured"
+    live.mode = getattr(previous, "mode", None) or InstanceMode.CONFIGURED.value
     try:
         store.update(live)
     except Exception:

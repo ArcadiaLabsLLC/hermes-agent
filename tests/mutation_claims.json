@@ -1965,7 +1965,7 @@
       "path": "agent_runtime/realms/sync/persona_instance_sync/projection.py",
       "symbol": "refuse_persona_instance",
       "operator": "drop-the-canonical-channel-refusal",
-      "find": "    if is_reserved_channel(instance_id, persona_id):\n",
+      "find": "    if InstanceKind.of(instance_id, persona_id) is not InstanceKind.PLACED:\n",
       "replace": "    if False:\n",
       "test": [
         "{python}",
@@ -5211,7 +5211,7 @@
     },
     {
       "id": "held-local-placed-stamp",
-      "path": "agent_runtime/agents/identity/persona_assignments/identity.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/instance_kind.py",
       "symbol": "is_machine_local_instance",
       "operator": "placed-stamp",
       "find": "bool(getattr(instance, \"adopted_from_global\", None))",
@@ -5226,7 +5226,7 @@
     },
     {
       "id": "held-local-unplaced-stamp",
-      "path": "agent_runtime/agents/identity/persona_assignments/identity.py",
+      "path": "agent_runtime/agents/identity/persona_assignments/instance_kind.py",
       "symbol": "is_machine_local_instance",
       "operator": "unplaced-stamp",
       "find": "bool(getattr(instance, \"adopted_from_global\", None))",
@@ -5241,11 +5241,11 @@
     },
     {
       "id": "held-local-reserved-scope",
-      "path": "agent_runtime/agents/identity/persona_assignments/identity.py",
-      "symbol": "is_reserved_channel",
+      "path": "agent_runtime/agents/identity/persona_assignments/instance_kind.py",
+      "symbol": "InstanceKind.of",
       "operator": "reserved-scope",
-      "find": "return bool(persona_id) and instance_id ==",
-      "replace": "return False and instance_id ==",
+      "find": "if not persona_id or instance_id != persona_instance_id_for(persona_id):",
+      "replace": "if True or instance_id != persona_instance_id_for(persona_id):",
       "test": [
         "{python}",
         "-m",

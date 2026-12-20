@@ -28,7 +28,7 @@ Words
   input/result blocks and changed paths, its shapes, and the producer, boundary and read-side caps.
 - ``model_choice``: Which model an agent runs on (``ModelChoice``, ``MODEL_SELECTION_KEYS``): the plain value one tier of the model cascade
   names (its profile, an instance override, the turn's folded answer).
-- ``persona_records``: The agent records: a persona, an instance of it (with its id shape and model overrides) and
+- ``persona_records``: The agent records: a persona, an instance of it (with its id shape, mode and model overrides) and
   an assignment.
 - ``place_records``: The workspace and realm records, with a realm's skill tombstones, workspace lifts and publish
   modes.
@@ -223,6 +223,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "LockUnavailable": "agent_runtime.vocabulary.file_locks",
     "looks_like_deliberate_placement": "agent_runtime.vocabulary.persona_records",
     "looks_like_persona_instance_id": "agent_runtime.vocabulary.persona_records",
+    "holds_chat": "agent_runtime.vocabulary.persona_records",
+    "InstanceMode": "agent_runtime.vocabulary.persona_records",
+    "is_profile_persona": "agent_runtime.vocabulary.persona_records",
+    "PROFILE_PERSONA_PREFIX": "agent_runtime.vocabulary.persona_records",
     "mask_known_key_shapes": "agent_runtime.vocabulary.redaction",
     "mask_local_paths": "agent_runtime.vocabulary.redaction",
     "mask_secret_lines": "agent_runtime.vocabulary.redaction",

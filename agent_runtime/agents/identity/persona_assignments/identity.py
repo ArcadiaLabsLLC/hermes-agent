@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, PersonaInstance
+from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, PersonaInstance, is_profile_persona
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 __layer__ = "policy"
@@ -29,8 +29,6 @@ __all__ = [
     "chat_session_is_foreign_to_instance",
     "chat_session_owner_instance_id",
     "display_name_for_profile",
-    "is_machine_local_instance",
-    "is_reserved_channel",
     "normalize_persona_id",
     "persona_chat_session_id_for",
     "persona_instance_id_for",
@@ -56,18 +54,6 @@ def persona_instance_id_for(persona_id: str) -> str:
 
 def persona_instance_id_for_placement(placement_id: str) -> str:
     return f"{PERSONA_INSTANCE_ID_PREFIX}{safe_assignment_token(placement_id) or 'persona'}"
-
-
-def is_reserved_channel(instance_id: str, persona_id: str) -> bool:
-    """A persona's own channel can never be a shared placement, even with stale scope."""
-    return bool(persona_id) and instance_id == persona_instance_id_for(persona_id)
-
-
-def is_machine_local_instance(instance: Any) -> bool:
-    """A local stamp survives placement. A reserved channel needs no stamp to be private."""
-    return bool(getattr(instance, "adopted_from_global", None)) or is_reserved_channel(
-        getattr(instance, "id", ""), getattr(instance, "persona_id", "")
-    )
 
 
 def canonical_persona_instance_id(raw_id: Any, *, persona_id: str | None = None) -> str | None:
@@ -177,7 +163,7 @@ def canonical_chat_instance_id(persona_id: str, persona_instance_id: str | None 
             return resolved
     # MUTATION: answer persona_instance_id_for for every persona and
     # test_a_bare_agent_names_no_hidden_copy reddens.
-    if str(persona_id or "").startswith("profile_"):
+    if is_profile_persona(persona_id):
         return persona_instance_id_for(persona_id)
     return None
 

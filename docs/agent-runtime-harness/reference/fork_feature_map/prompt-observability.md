@@ -25,7 +25,7 @@ Extraction: done; wave 17 of the [extraction order](../fork-feature-map.md#extra
 
 - Waits on: agents, chat-turn, chats, console, install-roots, realms, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: harness-cli, serve.
-- Uses (links): vocabulary (28), skills (25), agents (10), chat-turn (8), upstream-doors (6), chats (5), install-roots (3), store (3), console (2), realms (2), workspaces (1).
+- Uses (links): vocabulary (29), skills (25), agents (10), chat-turn (8), upstream-doors (6), chats (5), install-roots (3), store (3), console (2), realms (2), workspaces (1).
 - Used by (links): serve (15), harness-cli (7).
 
 ### Upward edges it owns

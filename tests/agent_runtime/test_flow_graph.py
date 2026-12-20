@@ -22,7 +22,7 @@ import pytest
 
 from agent_runtime.board import FlowGraphDocError, FlowGraphStore, bound_agent_ids, ignored_non_owner_edges, ingest_flow_graph, owner_instance_id_of, owner_scoped_children, parse_flow_graph_doc, reconcile_flow_graph_steering
 from agent_runtime.agents import PersonaInstanceStore
-from tests.agent_runtime.persona_instance_mint import mint_free_floating
+from tests.agent_runtime.persona_instance_mint import mint_instance
 
 
 def _doc(nodes, edges, graph_id="runtime:personainst_lead"):
@@ -113,9 +113,9 @@ def test_owner_scoped_children_flags_only_owner_edges():
 
 def _three_instances():
     store = PersonaInstanceStore()
-    lead = mint_free_floating("profile:lead", store=store)
-    dev = mint_free_floating("profile:dev", store=store)
-    qa = mint_free_floating("profile:qa", store=store)
+    lead = mint_instance("profile:lead", store=store)
+    dev = mint_instance("profile:dev", store=store)
+    qa = mint_instance("profile:qa", store=store)
     return store, lead, dev, qa
 
 
@@ -207,9 +207,9 @@ def test_two_maps_compose_fan_in_on_one_child(isolate_agent_runtime_root):
     # maps compose into fan-in [A, B] instead of clobbering each other — the fix
     # for "two Neko instances show the SAME blueprint".
     store = PersonaInstanceStore()
-    a = mint_free_floating("profile:a", store=store)
-    b = mint_free_floating("profile:b", store=store)
-    c = mint_free_floating("profile:c", store=store)
+    a = mint_instance("profile:a", store=store)
+    b = mint_instance("profile:b", store=store)
+    c = mint_instance("profile:c", store=store)
 
     # A's map: A -> C.
     ingest_flow_graph(
@@ -354,7 +354,7 @@ def test_ingest_stores_doc_and_reports_owner(isolate_agent_runtime_root):
 def test_ingest_removed_node_strips_only_owner_edge(isolate_agent_runtime_root):
     store, lead, _dev, qa = _three_instances()
     # A foreign parent set outside the map + a goal on qa.
-    foreign = mint_free_floating("profile:foreign", store=store)
+    foreign = mint_instance("profile:foreign", store=store)
     ingest_flow_graph(
         json.dumps(
             {
