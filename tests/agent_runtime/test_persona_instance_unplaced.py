@@ -150,6 +150,8 @@ def test_the_placement_verb_really_does_refuse_this_id_shape(seeded_workspaces):
     """
 
     from agent_runtime.agents import perform_agent_create
+    from tests.serve_authority import authorized_verb
+    perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.create")
 
     outcome = perform_agent_create(
         {

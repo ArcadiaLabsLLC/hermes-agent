@@ -75,8 +75,11 @@ def _send(connection, rid: str, argv: list[str]) -> tuple[int, dict | None]:
 
 def test_a_press_after_a_chat_turn_acts_as_you(qa_persona, dev_persona, monkeypatch):
     # The live incident: a propose-only lead (zero budget) ran a turn; your presses come after it.
-    monkeypatch.delenv("HERMES_SESSION_ID", raising=False)  # restored after the turn's process-wide write
+    monkeypatch.setenv("HERMES_SESSION_ID", "")  # records "was unset", so teardown removes the turn's write
+    monkeypatch.delenv("HERMES_SESSION_ID")  # restored after the turn's process-wide write
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
     lead = _lead(dev_persona, AutonomyLevel.PROPOSE_ONLY)
     placed = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "yours"})
@@ -108,7 +111,8 @@ def test_a_later_turn_still_carries_its_chats_session_to_its_terminal(monkeypatc
     # and a press between the turns does not wipe it.
     # Mutation: bind "" for every request in ``_dispatch_guarded`` -> the second turn's terminal
     # carries "" and its agent would be judged as you.
-    monkeypatch.delenv("HERMES_SESSION_ID", raising=False)
+    monkeypatch.setenv("HERMES_SESSION_ID", "")  # records "was unset", so teardown removes the turn's write
+    monkeypatch.delenv("HERMES_SESSION_ID")
     seen: dict = {}
     with running_serve(dispatch=_serve_dispatch("persona_chat_dev_lead", seen), pool_size=1) as handle:
         with client(handle, name="launcher") as (connection, _hello):

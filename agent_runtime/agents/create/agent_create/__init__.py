@@ -103,7 +103,8 @@ Lanes:
   announces the roster; or answers for an unseated template.
 - ``resume``: decides what a reservation receipt already on disk means: replay, resume skills or placement, or refuse
   a rolled-back create.
-- ``perform``: ``perform_agent_create`` and ``perform_agent_place``, the one create sequence run as named steps.
+- ``perform``: ``perform_agent_create`` and ``perform_agent_place``, the one create sequence run as named steps,
+  and ``place_agent_seat``, the place sequence as a step of something already decided (no call check).
 - ``staff``: staffs a workspace with N instances of an agent, reusing idle seated instances before placing new ones.
 
 Entry points and the modules an agent opens: ``perform_agent_create`` (both
@@ -140,6 +141,6 @@ from agent_runtime.agents.create.agent_create.phases import _inherited_skills_ac
 from agent_runtime.agents.create.agent_create.placement_faults import PLACEMENT_FAULTS, refuse_placement
 from agent_runtime.agents.create.agent_create.mint import MINT_FAULTS, mint_new_agent
 from agent_runtime.agents.create.agent_create.resume import RESUME_ACTIONS
-from agent_runtime.agents.create.agent_create.perform import AgentCreate, AgentPlace, perform_agent_create, perform_agent_place
+from agent_runtime.agents.create.agent_create.perform import AgentCreate, AgentPlace, perform_agent_create, perform_agent_place, place_agent_seat
 
 __layer__ = "lanes"

@@ -619,7 +619,7 @@ def test_a_create_logs_its_office_write_naming_the_token(caplog, monkeypatch):
               "revision": 3, "correlation_id": TOKEN, "default_chat_session_id": None}
     replies = [AgentCreateOutcome(result=result),
                AgentCreateOutcome(result={**result, "idempotent_replay": True})]
-    monkeypatch.setattr(agent_create, "perform_agent_create", lambda params, caller=None: replies.pop(0))
+    monkeypatch.setattr(agent_create, "perform_agent_create", lambda params, authority=None: replies.pop(0))
     with caplog.at_level(logging.INFO, logger="agent_runtime.serve.rpc.serve_rpc"):
         agent_rpc._runtime_agent_create(1, {"correlation_id": TOKEN}, None)
         agent_rpc._runtime_agent_create(2, {"correlation_id": TOKEN}, None)

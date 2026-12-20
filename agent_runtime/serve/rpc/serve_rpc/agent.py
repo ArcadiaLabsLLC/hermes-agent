@@ -168,15 +168,12 @@ def _runtime_agent_create(
 
     from agent_runtime.agents import perform_agent_create
 
-    # ``context.caller`` travels INTO the service (Stage A6): the front-door
-    # gate above has already refused a caller without the console tier, and the
-    # service checks the same predicate again with the same caller. That is the
-    # point of a backstop — the guarantee stops being a property of this
-    # dispatcher and becomes a property of the verb. Passing the caller rather
-    # than a "the gate already ran" flag is what keeps it non-bypassable: a flag
-    # is something a caller could eventually set.
+    # ``context.authority`` travels INTO the service (Stage A6, option A): the
+    # front-door gate minted it on its allow, and the service asks the same
+    # policy again through it. A token only the serve's mint can build, rather
+    # than a "the gate already ran" flag, keeps it non-bypassable.
     outcome = perform_agent_create(
-        params, caller=context.caller if context is not None else None
+        params, authority=context.authority if context is not None else None
     )
     return _placed_reply(rid, outcome, context, op="runtime.agent.create")
 
@@ -198,7 +195,7 @@ def _runtime_agent_place(
     from agent_runtime.agents import perform_agent_place
 
     outcome = perform_agent_place(
-        params, caller=context.caller if context is not None else None
+        params, authority=context.authority if context is not None else None
     )
     return _placed_reply(rid, outcome, context, op="runtime.agent.place")
 
@@ -330,7 +327,7 @@ def _runtime_agent_retire(
 
     # Stage A6's backstop, exactly as ``_runtime_agent_create`` threads it.
     outcome = perform_agent_retire(
-        params, caller=context.caller if context is not None else None
+        params, authority=context.authority if context is not None else None
     )
     if outcome.refusal is not None:
         refusal = outcome.refusal

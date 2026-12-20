@@ -318,6 +318,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "parse_states": "agent_runtime.agents.characters.charsheet.spec",
     "perform_agent_create": "agent_runtime.agents.create.agent_create.perform",
     "perform_agent_place": "agent_runtime.agents.create.agent_create.perform",
+    "place_agent_seat": "agent_runtime.agents.create.agent_create.perform",
     "perform_agent_retire": "agent_runtime.agents.create.agent_retire",
     "persona_assignments": "agent_runtime.agents.identity.persona_assignments",
     "PERSONA_BLOCKED_TOOLS": "agent_runtime.agents.identity.personas",

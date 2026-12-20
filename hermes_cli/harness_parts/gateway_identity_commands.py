@@ -32,7 +32,7 @@ __all__ = [
 # to prevent.
 #
 # **No authorization gate, and that is a decision rather than an omission.**
-# The A4 mirror (`lifecycle_commands._console_denial`) exists so the CLI and
+# The A4 mirror (`lifecycle_commands._cli_authority`) exists so the CLI and
 # `serve_rpc.handle_request` cannot answer differently about ONE service
 # function — `perform_agent_retire` has two doors (`persona instance retire`
 # and `runtime.agent.retire`). Stage 0b adds no RPC method, so there is one door and nothing to

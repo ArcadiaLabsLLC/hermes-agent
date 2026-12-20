@@ -87,6 +87,8 @@ def _agent_create(capsys, *, idempotency_key: str, placement_id: str | None = No
     ``runtime.agent.create`` door with the JSON-RPC envelope peeled off."""
 
     from agent_runtime.agents import perform_agent_create
+    from tests.serve_authority import authorized_verb
+    perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.create")
 
     params = {
         "persona_id": "qa",

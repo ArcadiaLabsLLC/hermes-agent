@@ -160,7 +160,7 @@ def reuse_or_place(
     Row ``RT-A-SEND-TO-AN-AGENT-WITH-NO-INSTANCE-IN-REACH-IS-PLACED-OR-REFUSED`` (plan
     ``agent-template-vs-canonical-instance-2026-11-21`` §4): the ONE "reuse idle, else place" rule
     Eternia's New chat asks for, in the local Default workspace only — :func:`idle_instances`, then
-    :func:`perform_agent_place` (the in-process body of ``runtime.agent.place``), never the hidden copy
+    :func:`place_agent_seat` (the in-process body of ``runtime.agent.place``, a step and not a call), never the hidden copy
     ``personainst_<persona>``. ``place=False`` is the read-only probe: an idle instance or ``(None, None)``
     ("the turn places one"). Only an operator door calls this; an agent's send never places.
     """
@@ -193,9 +193,9 @@ def reuse_idle_or_place(
     idle = [instance for instance in idle_instances(persona_id, workspace_id) if instance.id not in exclude]
     if idle:
         return idle[0].id, False
-    from agent_runtime.agents.create.agent_create.perform import perform_agent_place
+    from agent_runtime.agents.create.agent_create.perform import place_agent_seat
 
-    outcome = perform_agent_place(
+    outcome = place_agent_seat(
         {"persona_id": persona_id, "workspace_id": workspace_id, "idempotency_key": place_key,
          **({"client_scope": client_scope} if client_scope else {})},
         requested_by=requested_by,
@@ -406,11 +406,11 @@ def _staff(persona: Any, workspace_id: str, *, count: int, requested_by: str, se
 
 
 def _place(persona_id: str, workspace_id: str, *, requested_by: str) -> Any:
-    from agent_runtime.agents.create.agent_create.perform import perform_agent_place
+    from agent_runtime.agents.create.agent_create.perform import place_agent_seat
 
     # No name, no placement id, no position: the runtime numbers the seat, mints the placement and
     # picks the desk. The key is fresh per seat — each loop turn is one more instance by design.
-    return perform_agent_place(
+    return place_agent_seat(
         {"persona_id": persona_id, "workspace_id": workspace_id, "idempotency_key": f"staff-{uuid.uuid4().hex}"},
         requested_by=requested_by,
     )

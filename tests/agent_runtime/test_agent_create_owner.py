@@ -12,6 +12,8 @@ import pytest
 
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import perform_agent_place
+from tests.serve_authority import authorized_verb
+perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 from agent_runtime.chats import validate_conversation_access
 from agent_runtime.chats import ConversationOwnerError, session_client_scope
 from agent_runtime.devices.gateway_identity import ensure_install_identity

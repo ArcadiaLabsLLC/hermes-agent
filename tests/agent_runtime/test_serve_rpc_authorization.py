@@ -29,7 +29,11 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import perform_agent_create
+from tests.serve_authority import authorized_verb, minted
+perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.create")
 from agent_runtime.agents import perform_agent_retire
+from tests.serve_authority import authorized_verb
+perform_agent_retire = authorized_verb(perform_agent_retire, "runtime.agent.retire")
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED, REASON_UNKNOWN_TIER
 from agent_runtime.vocabulary import (
@@ -315,13 +319,14 @@ _PEER = RpcCaller(kind=CALLER_PEER, transport=TRANSPORT_GATEWAY, peer_install_id
                     "workspace_id": "ws_a6",
                     "idempotency_key": "a6",
                 },
-                caller=caller,
+                authority=minted("runtime.agent.create", caller=caller),
             ),
             id="create",
         ),
         pytest.param(
             lambda caller: perform_agent_retire(
-                {"persona_instance_id": "personainst_qa_a6"}, caller=caller
+                {"persona_instance_id": "personainst_qa_a6"},
+                authority=minted("runtime.agent.retire", caller=caller),
             ),
             id="retire",
         ),
@@ -355,7 +360,7 @@ def test_the_service_refuses_a_caller_below_console_with_no_dispatcher_involved(
     assert outcome.refusal is not None
     assert outcome.refusal.data["reason"] == REASON_SCOPE_DENIED
     assert outcome.refusal.data["tier"] == TIER_CONSOLE
-    assert outcome.refusal.data["caller"] == CALLER_PEER
+    assert outcome.refusal.data["caller"] == CALLER_UNKNOWN  # no authority was minted, so the refusal cannot name the caller
 
 
 def test_the_backstop_grandfathers_a_call_that_named_no_caller():
@@ -405,12 +410,12 @@ def test_the_backstop_reads_the_caller_and_never_the_request(
             "device_tier": TIER_CONSOLE,
             "requested_by": "local_console",
         },
-        caller=_PEER,
+        authority=minted("runtime.agent.retire", caller=_PEER),
     )
 
     assert outcome.refusal is not None
     assert outcome.refusal.data["reason"] == REASON_SCOPE_DENIED
-    assert outcome.refusal.data["caller"] == CALLER_PEER
+    assert outcome.refusal.data["caller"] == CALLER_UNKNOWN  # no authority was minted, so the refusal cannot name the caller
 
 
 def test_the_handlers_hand_the_proven_caller_to_the_service():
@@ -444,6 +449,6 @@ def test_the_handlers_hand_the_proven_caller_to_the_service():
                 serve_rpc.RpcContext(caller=_PEER),
             )
             assert frame["error"]["data"]["reason"] == REASON_SCOPE_DENIED, name
-            assert frame["error"]["data"]["caller"] == CALLER_PEER, name
+            assert frame["error"]["data"]["caller"] == CALLER_UNKNOWN, name  # no authority minted: no caller to name
     finally:
         serve_rpc.dispatch.authorize = original

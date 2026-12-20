@@ -178,6 +178,8 @@ def test_the_wire_ack_is_the_services_dict_key_for_key(qa_persona, seeded_worksp
     """
 
     from agent_runtime.agents import perform_agent_retire
+    from tests.serve_authority import authorized_verb
+    perform_agent_retire = authorized_verb(perform_agent_retire, "runtime.agent.retire")
 
     placed = _place()
     reply = _call({"persona_instance_id": placed["persona_instance_id"]})

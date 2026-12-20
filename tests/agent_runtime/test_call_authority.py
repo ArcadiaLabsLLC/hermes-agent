@@ -101,3 +101,34 @@ def test_no_feature_defines_or_builds_an_authority():
         if path not in allowed and pattern.search(path.read_text(encoding="utf-8", errors="replace"))
     ]
     assert offenders == []
+
+
+@pytest.mark.parametrize("authority", [None, CLI_CONSOLE, _LOOK_ALIKE])
+def test_a_guarded_agent_verb_refuses_a_call_with_no_serve_authority(authority):
+    """Case 2 for the agent verbs: create, place and retire refuse before reading anything. Mutations: answer None in
+    ``refuse_unauthorized``; skip ``perform_agent_retire``'s check."""
+
+    from agent_runtime.agents import perform_agent_create, perform_agent_place, perform_agent_retire
+
+    for verb in (perform_agent_create, perform_agent_place, perform_agent_retire):
+        outcome = verb({"persona_id": "persona_x", "persona_instance_id": "personainst_x_1"}, authority=authority)
+        assert outcome.refusal is not None and outcome.refusal.data["reason"] == "scope_denied", verb.__name__
+
+
+def test_only_runtime_steps_place_a_seat_without_a_call_check():
+    """The plan's "Runtime steps that are not calls": the modules that may run the place body with no call check.
+    One added is a visible line here with its reason."""
+
+    steps = {
+        "agent_runtime/agents/create/agent_create/perform.py",  # where the body lives
+        "agent_runtime/agents/create/agent_create/staff.py",  # staffing, from open_chat and agent_add_instance
+        "agent_runtime/chat_turn/engine/first_send_start.py",  # the first send's seat
+        "agent_runtime/agents/identity/edits/copy.py",  # an edit's copy places its new seat
+    }
+    callers = {
+        str(path.relative_to(_REPO))
+        for root in ("agent_runtime", "hermes_cli", "plugins", "gateway", "tools")
+        for path in (_REPO / root).rglob("*.py")
+        if "place_agent_seat(" in path.read_text(encoding="utf-8", errors="replace")
+    }
+    assert callers == steps

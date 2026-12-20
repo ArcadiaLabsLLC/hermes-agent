@@ -35,44 +35,35 @@ __layer__ = "lanes"
 __all__ = [
     "_agent_retire_outcome",
     "_cmd_persona_instance_create",
-    "_console_denial",
+    "_cli_authority",
 ]
 
 
-def _console_denial(action: str) -> dict | None:
-    """The CLI's half of the front-door gate. ``None`` when the call may run.
+def _cli_authority(action: str) -> tuple[object | None, dict | None]:
+    """The CLI's half of the front-door gate and its mint: ``(authority, None)`` when the call may run, else
+    ``(None, refusal)``.
 
-    The MIRROR of ``serve_rpc.handle_request``'s check (chokepoint plan, Ruling
-    A option (b)), evaluated by the same predicate against the same tier
-    vocabulary, so the CLI and RPC doors onto ``perform_agent_retire`` cannot
-    answer differently.
+    The MIRROR of ``serve_rpc.handle_request``'s check (chokepoint plan, Ruling A option (b)), evaluated by the
+    same ``authorize`` against the same tier vocabulary, so the CLI and RPC doors onto the agent verbs cannot answer
+    differently. Since option A (``call-authorization-option-a.md``) the same call mints the ``AuthorizedCaller``
+    the service requires, so the decision and the authority cannot drift apart.
 
-    The identity is a CONSTANT — ``CLI_CONSOLE`` — and takes nothing off the
-    invocation. That is the whole point: an argv-derived identity is what
-    ``coordinator_permissions`` already is, and rebuilding it here would put a
-    self-declaration at the one door the machine owner types into. The operator
-    at their own shell IS the console; there is nothing to prove and nothing to
-    read.
+    The identity is a CONSTANT — ``CLI_CONSOLE`` — and takes nothing off the invocation: an argv-derived identity
+    would put a self-declaration at the one door the machine owner types into. The argv lane refuses every gateway
+    connection before it runs a verb, so no remote frame reaches this mint (an agent's own shell does; row
+    ``RT-PKG-A-HARNESS-COMMAND-AN-AGENT-RUNS-FROM-ITS-SHELL-IS-NOT-THE-MACHINE-OWNER``).
 
-    So today this returns ``None`` unconditionally, and that is honest rather
-    than vestigial: it is the grandfather clause §2 of the plan names, spelled as
-    a call so it is greppable, so the retire door provably carries it, and so the
-    day a non-console CLI identity exists (a sudo-less service account, a
-    delegated shell) the refusal is a predicate edit and not a new concept.
-
-    The refusal it WOULD render is shaped as the retire service's own refusal
-    kwargs, so the CLI envelope prints it through the arm it already has for a
-    refused retire.
+    The refusal is shaped as the services' own refusal kwargs, so the CLI envelope prints it through the arm it
+    already has for a refused verb.
     """
 
-    from agent_runtime.chat_tools import authorize_call
-    from agent_runtime.vocabulary import CLI_CONSOLE, TIER_CONSOLE
-    from agent_runtime.serve import ERR_HANDLER_FAILED
+    from agent_runtime.serve import ERR_HANDLER_FAILED, authorize
+    from agent_runtime.vocabulary import TIER_CONSOLE
 
-    decision = authorize_call(TIER_CONSOLE, CLI_CONSOLE)
+    decision = authorize(TIER_CONSOLE, CLI_CONSOLE, method=action)
     if decision.ok:
-        return None
-    return {
+        return decision.authority, None
+    return None, {
         "code": ERR_HANDLER_FAILED,
         "message": f"{action} requires the {decision.tier} tier",
         "data": {
@@ -134,7 +125,9 @@ def _agent_retire_outcome(args):
     from agent_runtime.agents import AgentRetireOutcome, AgentRetireRefusal
     from agent_runtime.agents import perform_agent_retire
 
-    denial = _console_denial("runtime.agent.retire")
+    # MUTATION: pass None instead of the minted authority and test_the_delete_spelling_actually_retires_an_agent
+    # sees the operator's own retire refused.
+    authority, denial = _cli_authority("runtime.agent.retire")
     if denial is not None:
         return AgentRetireOutcome(refusal=AgentRetireRefusal(**denial))
 
@@ -145,10 +138,9 @@ def _agent_retire_outcome(args):
             "requested_by": terminal_request_actor(getattr(args, "requested_by", None)),
             "correlation_id": getattr(args, "correlation_id", None),
         },
-        # Stage A6's backstop gets this door's identity too — the SAME constant
-        # the gate above evaluated, minted in this one function so the two
-        # retire doors cannot drift apart a second time.
-        caller=CLI_CONSOLE,
+        # Stage A6's backstop takes the authority the gate above minted, in this one function, so the two retire
+        # doors cannot drift apart a second time.
+        authority=authority,
     )
 
 
@@ -358,12 +350,17 @@ def _place_or_make_through_agent_create(args, *, persona_id: str, persona, indep
         }.items() if value is not None
     }
     asker = coordinator_id or "operator"
+    authority, denial = _cli_authority("runtime.agent.create" if independent else "runtime.agent.place")
+    if denial is not None:
+        emit_persona_verb_payload(args, {**denial["data"], "ok": False, "error_kind": denial["data"]["reason"],
+                                         "error": denial["message"]}, plain=denial["message"])
+        return 2
     if independent:
         source = safe_assignment_token(getattr(args, "source_instance_id", None))
         outcome = perform_agent_create({**params, **({"source_instance_id": source} if source else {})},
-                                       persona=persona)
+                                       persona=persona, authority=authority)
     else:
-        outcome = perform_agent_place(params, persona=persona, requested_by=asker)
+        outcome = perform_agent_place(params, persona=persona, requested_by=asker, authority=authority)
     if outcome.refusal is not None:
         refusal = outcome.refusal
         data = {**refusal.data, "ok": False, "error_kind": refusal.reason, "error": refusal.message}

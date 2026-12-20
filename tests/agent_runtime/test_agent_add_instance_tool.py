@@ -32,6 +32,8 @@ def lead(qa_persona, dev_persona):
     """A seated ``dev`` instance whose agent may spawn (autonomous), and its chat session."""
 
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from agent_runtime.agents import AgentStore
 
     dev_persona.autonomy = AutonomyLevel.AUTONOMOUS
@@ -78,6 +80,8 @@ def test_an_idle_instance_is_reused_before_a_new_one_is_placed(lead, monkeypatch
     # Mutation: skip ``idle_instances`` in ``staff_agent_instances`` -> a second seat is placed
     # and the store holds two qa seats.
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from agent_runtime.agents.create.agent_create import staff
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
@@ -95,6 +99,8 @@ def test_a_busy_instance_is_never_reused(lead, monkeypatch):
     # Mutation: drop the busy test in ``idle_instances`` -> the busy seat is handed back as
     # reused and no second seat is placed.
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from agent_runtime.agents.create.agent_create import staff
 
     first = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "seat-1"})
@@ -144,6 +150,8 @@ def test_a_shipped_leads_refusal_names_the_setting_and_what_was_left(lead, dev_p
     # Mutation: answer the old fixed sentence from ``staff_agent_instances`` -> no ``settings`` or
     # ``still_wanted`` and the message names neither setting; the asserts red.
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from agent_runtime.agents.create.agent_create import staff
     from agent_runtime.agents import AgentStore
 

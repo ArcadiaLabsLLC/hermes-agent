@@ -386,6 +386,8 @@ def _create(workspace_id: str, placement_id: str):
     """
 
     from agent_runtime.agents import perform_agent_create
+    from tests.serve_authority import authorized_verb
+    perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.create")
 
     outcome = perform_agent_create(
         {
@@ -1359,6 +1361,8 @@ def test_the_census_names_a_retire_that_left_its_desk_standing(
     """
 
     from agent_runtime.agents import perform_agent_retire
+    from tests.serve_authority import authorized_verb
+    perform_agent_retire = authorized_verb(perform_agent_retire, "runtime.agent.retire")
     from agent_runtime.office import OfficeStore
 
     workspace = "ws_census_retire_incomplete"

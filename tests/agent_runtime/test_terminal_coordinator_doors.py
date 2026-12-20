@@ -55,6 +55,8 @@ def _lead(dev_persona, autonomy: AutonomyLevel) -> dict:
     """A seated ``dev`` instance with ``autonomy``: the agent whose terminal runs the verbs."""
 
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from agent_runtime.agents import AgentStore
 
     dev_persona.autonomy = autonomy
@@ -143,6 +145,8 @@ def test_an_agents_terminal_retire_grants_itself_no_kill_rights(qa_persona, dev_
     # (``scope.may_kill_others = getattr(args, "coordinator_may_kill_others")``) -> the seat is
     # retired and the asserts red.
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from hermes_cli.harness_parts.persona import instance_commands
 
     lead = _lead(dev_persona, AutonomyLevel.AUTONOMOUS)
@@ -168,6 +172,8 @@ def test_an_agents_terminal_retire_of_a_seat_you_placed_asks_you(qa_persona, dev
     # itself ``--requested-by coordinator``. Mutation: drop the session read in
     # ``_coordinator_actor_id`` -> the operator-placed seat is retired (exit 0) and this reds.
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
     lead = _lead(dev_persona, AutonomyLevel.AUTONOMOUS)
     yours = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "yours"})
@@ -189,6 +195,8 @@ def test_steer_and_update_profile_review_the_terminals_agent_against_the_stores_
     # Mutation: drop the session read in ``_coordinator_actor_id`` -> the review is never asked (the
     # agent named itself the operator) and ``seen`` stays empty.
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from hermes_cli.harness_parts.persona import instance_commands
 
     lead = _lead(dev_persona, AutonomyLevel.PROPOSE_ONLY)
@@ -249,6 +257,8 @@ def test_an_agents_terminal_office_remove_of_a_seat_you_placed_asks_you(local_on
     # Mutation: return None at the top of ``chat_coordinator._coordinator_removal_refusal`` (the one
     # removal review, review w1118a.64 D8) -> the desk is archived (exit 0) and every assert reds.
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
     lead = _lead(dev_persona, AutonomyLevel.PROPOSE_ONLY)
     yours = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "yours"})
@@ -272,6 +282,8 @@ def test_an_agents_terminal_office_remove_of_anothers_seat_is_a_kill(qa_persona,
     # Mutation: drop ``OFFICE_ACTOR_REMOVE_ACTION`` from ``coordinator_permissions.KILL_ACTIONS`` -> the
     # review answers ``non_restructure_action``, the desk is archived and the asserts red.
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
     lead = _lead(dev_persona, AutonomyLevel.AUTONOMOUS)
     other = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "other"},
@@ -292,6 +304,8 @@ def test_the_operators_shell_office_remove_is_not_asked(qa_persona, dev_persona,
     # Mutation: in ``chat_coordinator._coordinator_removal_refusal`` replace the ``if not coordinator_id``
     # return with ``coordinator_id = coordinator_id or "neko"`` (the shell judged as an agent) -> refused, red.
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
     _seed_workspace()
     yours = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "yours"})
@@ -340,6 +354,8 @@ def _place_local_seat(tmp_path) -> tuple[str, str, str]:
     """``(realm_id, desk, instance)``: an operator-placed qa seat the realm's pulled copy lacks."""
 
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
     realm_id = _realm_over_workspace(tmp_path)
     yours = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "yours"})

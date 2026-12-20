@@ -1,5 +1,5 @@
 """Apply a reviewed change to a full named duplicate without moving the source seat."""
-from agent_runtime.agents.create.agent_create.perform import perform_agent_place
+from agent_runtime.agents.create.agent_create.perform import place_agent_seat
 from agent_runtime.agents.create.agent_duplicate import duplicate_agent
 from agent_runtime.agents.identity.edits.contracts import ART, AgentEditRefused, Edit, fingerprint
 from agent_runtime.agents.identity.edits.profile import Subject, exact_instance
@@ -20,7 +20,7 @@ def copy_target(source, plan, receipt, caller, scope):
                       idempotency_key="edit-" + fingerprint([made.id, receipt.digest]))
         if scope is not None:
             params["client_scope"] = scope
-        outcome = perform_agent_place(params, caller=caller)
+        outcome = place_agent_seat(params, caller=caller)
         if outcome.refusal:
             raise AgentEditRefused(outcome.refusal.reason, outcome.refusal.code, phase="place",
                                    target=subject.target, rolled_back=False)

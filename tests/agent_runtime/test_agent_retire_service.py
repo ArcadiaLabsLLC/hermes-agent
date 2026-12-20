@@ -27,6 +27,8 @@ import pytest
 
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.agents import perform_agent_retire
+from tests.serve_authority import authorized_verb
+perform_agent_retire = authorized_verb(perform_agent_retire, "runtime.agent.retire")
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
@@ -64,6 +66,8 @@ def _place(placement_id: str = "qa_retire_1_agent_2", persona_id: str = "qa") ->
     """A REAL placement through the real create door. Returns its ack."""
 
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
     outcome = perform_agent_place(
         {

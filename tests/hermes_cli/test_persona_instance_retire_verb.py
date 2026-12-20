@@ -85,6 +85,8 @@ def _dispatch(argv: list[str]) -> int:
 
 def _place(capsys, placement_id: str = "qa_verb_retire_1_agent_2") -> dict:
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
     outcome = perform_agent_place(
         {
@@ -230,12 +232,12 @@ def test_the_retire_door_carries_the_console_identity(
 
     monkeypatch.setattr(
         lifecycle_commands,
-        "_console_denial",
-        lambda action: {
+        "_cli_authority",
+        lambda action: (None, {
             "code": -32000,
             "message": f"{action} requires the console tier",
             "data": {"reason": "scope_denied", "tier": "console", "caller": "unknown"},
-        },
+        }),
     )
 
     code, data = _retire(capsys, placed["persona_instance_id"])

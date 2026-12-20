@@ -32,7 +32,7 @@ def perform_agent_create(
     *,
     updated_by: str = "operator",
     persona: Any | None = None,
-    caller: Any | None = None,
+    authority: Any,
 ) -> AgentCreateOutcome:
     """ONE call places an agent: roster row, chat root and placement together.
 
@@ -86,14 +86,10 @@ def perform_agent_create(
     :func:`normalize_agent_create` so the argv lane's naming behaviour is
     preserved byte-for-byte; the RPC lane has no such object and passes ``None``.
 
-    ``caller`` is the authorization BACKSTOP (Stage A6, plan H-H13) — the
-    ``RpcCaller`` the transport minted, which ``params`` can never become. The
-    scope-aware gate is and stays the RPC front door (Ruling A picked (b), and
-    this does not move it); this is the assertion that a decision was made, so
-    the verb cannot be reached by a caller the policy refuses even from a lane
-    that forgot to ask. Omitted, the call is the local console — every existing
-    caller is an operator at this install's own shell — and that grandfather is
-    a VALUE, not an absent check (:func:`call_authorization.service_backstop`).
+    ``authority`` is the authorization BACKSTOP (Stage A6, plan H-H13; option A,
+    ``call-authorization-option-a.md``): the serve's ``AuthorizedCaller``, minted by the serve's dispatch or the
+    CLI entry and asked again here, so the verb cannot be reached by a caller the policy refuses even from a lane
+    that forgot to ask. It is required: no authority, no create.
 
     Why one call and not two
     ------------------------
@@ -142,7 +138,7 @@ def perform_agent_create(
     the skills phase alone.
     """
 
-    return AgentCreate(params, updated_by=updated_by, persona=persona, caller=caller).run()
+    return AgentCreate(params, updated_by=updated_by, persona=persona, authority=authority).run()
 
 
 def perform_agent_place(
@@ -150,7 +146,7 @@ def perform_agent_place(
     *,
     updated_by: str = "operator",
     persona: Any | None = None,
-    caller: Any | None = None,
+    authority: Any,
     requested_by: str = "operator",
 ) -> AgentCreateOutcome:
     """``runtime.agent.place``: put an EXISTING agent on a desk — one more instance of it.
@@ -174,7 +170,28 @@ def perform_agent_place(
     """
 
     return AgentPlace(
-        params, updated_by=updated_by, persona=persona, caller=caller, requested_by=requested_by
+        params, updated_by=updated_by, persona=persona, authority=authority, requested_by=requested_by
+    ).run()
+
+
+def place_agent_seat(
+    params: dict[str, Any],
+    *,
+    updated_by: str = "operator",
+    persona: Any | None = None,
+    requested_by: str = "operator",
+    caller: Any | None = None,
+) -> AgentCreateOutcome:
+    """The place sequence as a STEP of something already decided, not a call: the first send's seat, staffing
+    (from ``open_chat`` and the ``agent_add_instance`` tool) and an edit's copy (plan
+    ``call-authorization-option-a.md``, "Runtime steps that are not calls"). Everything :func:`perform_agent_place`
+    does except the call check; its callers are pinned by ``test_call_authority``. ``caller`` is the asking
+    caller's identity for the placement's scope checks (an edit's copy has one), never an authority.
+    """
+
+    return AgentPlace(
+        params, updated_by=updated_by, persona=persona, authority=None, requested_by=requested_by, call=False,
+        caller=caller,
     ).run()
 
 
@@ -198,18 +215,22 @@ class AgentCreate:
     SEAT_OPTIONAL: bool = True
 
     def __init__(
-        self, params: dict[str, Any], *, updated_by: str, persona: Any, caller: Any, requested_by: str = "operator",
+        self, params: dict[str, Any], *, updated_by: str, persona: Any, authority: Any, requested_by: str = "operator",
+        call: bool = True, caller: Any | None = None,
     ) -> None:
         self.params = params
         self.updated_by = updated_by
         self.persona = persona
-        self.caller = caller
+        self.authority = authority
+        #: Whether this run is a CALL (its authority is checked first) or a step (:func:`place_agent_seat`).
+        self.call = call
+        self.caller = getattr(authority, "caller", None) if call else caller
         self.requested_by = requested_by
 
     def run(self) -> AgentCreateOutcome:
         """authorize -> parse -> workspace -> reserve -> resume or mint -> finish."""
 
-        refusal = refuse_unauthorized(self.caller, method=self.METHOD)
+        refusal = refuse_unauthorized(self.authority, method=self.METHOD) if self.call else None
         if refusal is not None:
             return refusal
         started = time.monotonic()

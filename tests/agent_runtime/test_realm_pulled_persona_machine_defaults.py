@@ -23,6 +23,8 @@ import pytest
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import perform_agent_create
+from tests.serve_authority import authorized_verb
+perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.create")
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync

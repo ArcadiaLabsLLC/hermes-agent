@@ -15,6 +15,8 @@ from pathlib import Path
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import perform_agent_retire
+from tests.serve_authority import authorized_verb, minted
+perform_agent_retire = authorized_verb(perform_agent_retire, "runtime.agent.retire")
 from agent_runtime.vocabulary import LOCAL_CONSOLE, RpcCaller
 from agent_runtime.serve import RpcContext
 from tests.agent_runtime.test_agent_copy_delete import _copy, _delete
@@ -86,7 +88,9 @@ def test_a_removal_nobody_named_records_unknown(qa_persona, seeded_workspace):
     # Mutation: return ``requested_by`` unchanged from ``request_actor`` -> the receipt reads null.
     placed = _place()
 
-    ack = perform_agent_retire({"persona_instance_id": placed["persona_instance_id"]})
+    # A console device that proves no id: the one authorized caller that names nobody.
+    nameless = minted("runtime.agent.retire", caller=RpcCaller(kind="device", transport="gateway", device_tier="console"))
+    ack = perform_agent_retire({"persona_instance_id": placed["persona_instance_id"]}, authority=nameless)
 
     assert _receipt(ack.result)["requested_by"] == "unknown"
     assert _payloads("persona_instance.retired")[0]["activity"].startswith("Someone removed QA Agent")
@@ -153,6 +157,8 @@ def test_an_agents_terminal_retire_records_that_agent_not_you(qa_persona, seeded
     # Mutation: drop the session check in ``request_actor`` -> the agent's own ``--requested-by
     # operator`` wins, the receipt reads "operator" and the first assert reds.
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from agent_runtime.vocabulary import AutonomyLevel
     from agent_runtime.agents import AgentStore
 
@@ -191,6 +197,8 @@ def test_an_agents_terminal_office_remove_records_that_agent(qa_persona, seeded_
     # The desk is one the lead spawned and its agent may remove its own (autonomous): since row
     # RT-FU-AN-AGENTS-TERMINAL-OFFICE-REMOVE-SKIPS-THE-COORDINATOR-REVIEW a seat you placed asks you.
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from agent_runtime.vocabulary import AutonomyLevel
     from agent_runtime.agents import AgentStore
 

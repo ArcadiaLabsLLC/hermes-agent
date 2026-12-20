@@ -168,7 +168,7 @@
  ],
  "sideways_cycles": {
   "agents|board": 8,
-  "agents|chat-tools": 32,
+  "agents|chat-tools": 30,
   "agents|chat-turn": 35,
   "agents|chats": 59,
   "agents|devices": 11,

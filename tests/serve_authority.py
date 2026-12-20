@@ -23,3 +23,16 @@ def authorized_context(context: Any, method: str) -> Any:
     from agent_runtime.serve import authorize, method_tier
 
     return replace(context, authority=authorize(method_tier(method), context.caller, method=method).authority)
+
+
+def authorized_verb(verb: Any, method: str) -> Any:
+    """*verb* (``perform_agent_create`` / ``_place`` / ``_retire``) called as the local operator unless the test passes
+    its own ``authority=``."""
+
+    def call(*args: Any, **kwargs: Any) -> Any:
+        if "authority" not in kwargs:
+            kwargs["authority"] = minted(method)
+        return verb(*args, **kwargs)
+
+    call.__name__ = getattr(verb, "__name__", "verb")
+    return call

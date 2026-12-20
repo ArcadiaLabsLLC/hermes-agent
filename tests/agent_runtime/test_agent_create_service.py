@@ -20,6 +20,8 @@ import pytest
 # real implementation and the service a dead copy.
 from agent_runtime.agents import persona_instances_dir, persona_instance_path, agent_create_reservation_path
 from agent_runtime.agents import perform_agent_create
+from tests.serve_authority import authorized_verb
+perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.create")
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests._downstream.split_package_source import patch_where_bound
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -1867,6 +1869,8 @@ def test_extra_seats_are_numbered_with_a_dot_across_every_workspace(qa_persona):
     of the second's key and a re-place of its placement id mint no number."""
 
     from agent_runtime.agents import perform_agent_place
+    from tests.serve_authority import authorized_verb
+    perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
     _seed_workspace()
     _seed_workspace("ws-qa-other")

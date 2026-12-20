@@ -20,8 +20,9 @@ __layer__ = "lanes"
 _RESERVATION_CONFLICTS = frozenset({"idempotency_conflict", "create_lock_unavailable"})
 
 
-def refuse_unauthorized(caller: Any, *, method: str) -> AgentCreateOutcome | None:
-    """The authorization backstop (Stage A6, plan H-H13), FIRST of all.
+def refuse_unauthorized(authority: Any, *, method: str) -> AgentCreateOutcome | None:
+    """The authorization backstop (Stage A6, plan H-H13), FIRST of all: *authority* is the serve's
+    ``AuthorizedCaller`` (minted by the serve's dispatch or the CLI entry), asked again for *method*.
 
     Before ``normalize_agent_create``: nothing is read, nothing is constructed,
     no reservation lock is taken, so ``rolled_back: True`` is its literal
@@ -29,9 +30,11 @@ def refuse_unauthorized(caller: Any, *, method: str) -> AgentCreateOutcome | Non
     be undone").
     """
 
-    from agent_runtime.chat_tools import service_backstop
+    from agent_runtime.vocabulary import TIER_CONSOLE, authority_refusal
 
-    denied = service_backstop(caller, method=method)
+    # MUTATION: answer None here and test_a_guarded_agent_verb_refuses_a_call_with_no_serve_authority sees a create
+    # with no authority place an agent.
+    denied = authority_refusal(authority, method=method, tier=TIER_CONSOLE)
     if denied is None:
         return None
     return refused(

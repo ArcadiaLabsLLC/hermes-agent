@@ -8,6 +8,8 @@ import pytest
 
 from agent_runtime.agents import agent_create_reservation_path
 from agent_runtime.agents import perform_agent_create
+from tests.serve_authority import authorized_verb
+perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.create")
 from agent_runtime.agents import STATE_DONE, STATE_PLACED, AgentCreateReservationError, reserve_agent_create
 from tests.agent_runtime.office_seed import seed_workspace_record
 

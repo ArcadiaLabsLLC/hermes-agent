@@ -351,9 +351,9 @@ def _start_mint(frozen: dict[str, Any], instance_id: str) -> str:
 def _place(frozen: dict[str, Any]) -> tuple[str, str]:
     """One more seat in the send's workspace, idempotent on ``start-place:<turn digest>``."""
 
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agents import place_agent_seat
 
-    outcome = perform_agent_place({
+    outcome = place_agent_seat({
         "persona_id": frozen["persona_id"], "workspace_id": frozen["workspace_id"],
         "idempotency_key": frozen["place_key"],
         **({"client_scope": frozen["client_scope"]} if frozen["client_scope"] else {}),

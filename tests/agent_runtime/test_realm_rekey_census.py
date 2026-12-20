@@ -25,6 +25,8 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.realms.rekey import realm_rekey
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.agents import perform_agent_place
+from tests.serve_authority import authorized_verb
+perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 from agent_runtime.board import default_board_id
 from agent_runtime.board import BoardStore
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
@@ -95,6 +97,14 @@ def _left_realm(tmp_path):
     neighbour = WorkspaceStore().create(name="Neighbour", realm_id=other.id, workspace_id="ws_shared_2")
     boards.add_card(workspace_id=neighbour.id, title="Neighbour card")
     return realm, first, second, extra, _git(bare, "rev-parse", "main")
+
+
+@pytest.fixture(autouse=True)
+def _no_other_serves_idle_trigger(monkeypatch):
+    """An earlier test's serve leaves its re-key idle listener in the process; the turn this test ends would run the
+    owed re-key behind the test's back."""
+
+    monkeypatch.setattr(turn_activity._ACTIVITY, "idle_listeners", set())
 
 
 LEAD, HELPER = "personainst_qa_agent_1", "personainst_qa_agent_0a1b2c3d"

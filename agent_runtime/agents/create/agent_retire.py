@@ -335,7 +335,7 @@ def _already_retired_ack(
 
 
 def perform_agent_retire(
-    params: dict[str, Any], *, caller: Any | None = None
+    params: dict[str, Any], *, authority: Any
 ) -> AgentRetireOutcome:
     """ONE call retires an agent: the roster row AND every actor bound to it.
 
@@ -384,16 +384,13 @@ def perform_agent_retire(
     any peer-tier allowlist. An agent on one install never retires an agent on
     another; a remote OPERATOR (device tier) does.
 
-    ``caller`` is the BACKSTOP for that scope (Stage A6, plan H-H13): the
-    ``RpcCaller`` the transport minted, checked here as well as at the RPC front
-    door, so the console tier is a property of this FUNCTION and not only of the
-    dispatcher that usually calls it. It is not the gate and does not move it
-    (Ruling A picked (b)); it is the assertion that a decision was made. Omitted
-    means the local console, which is what every existing caller is
-    (:func:`call_authorization.service_backstop`).
+    ``authority`` is the BACKSTOP for that scope (Stage A6, plan H-H13; option A,
+    ``call-authorization-option-a.md``): the serve's ``AuthorizedCaller``, minted by the serve's dispatch or the
+    CLI entry and asked again here, so the console tier is a property of this FUNCTION and not only of the
+    dispatcher that usually calls it. Required: no authority, no retire.
     """
 
-    from agent_runtime.chat_tools import service_backstop
+    from agent_runtime.vocabulary import TIER_CONSOLE, authority_refusal
     from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
@@ -401,7 +398,9 @@ def perform_agent_retire(
     # writes nothing, which is the only honest place for a scope refusal to sit:
     # a caller who may not retire must not learn from the error code whether the
     # id they named exists.
-    denied = service_backstop(caller, method="runtime.agent.retire")
+    # MUTATION: skip this check and test_a_guarded_agent_verb_refuses_a_call_with_no_serve_authority sees a retire
+    # with no authority remove an agent.
+    denied = authority_refusal(authority, method="runtime.agent.retire", tier=TIER_CONSOLE)
     if denied is not None:
         return _refused(
             ERR_HANDLER_FAILED,
@@ -409,7 +408,7 @@ def perform_agent_retire(
             denied.refusal_data(),
         )
 
-    request = _read_request(params or {}, caller=caller)
+    request = _read_request(params or {}, caller=authority.caller)
     if request is None:
         return _refused(
             ERR_INVALID_PARAMS,
