@@ -73,7 +73,6 @@ The file and MCP tools' helpers
 - ``long_tool_calls``: moves a serve turn's tool call to the background past its threshold, and its rows.
 - ``fork_completion_events``: the fork's background-completion events, formatted and settled in one table.
 - ``mcp_job_wake``: an MCP server's finished job wakes the turn that started it, and its running rows.
-- ``mcp_progress_relay``: an MCP call's progress notifications, joined to the thread that dispatched it.
 
 The surface is exported lazily (PEP 562): upstream's ``terminal_backends`` and ``tools`` modules import this door
 while ``agent_runtime`` modules import them, so eager submodule imports here would close an import cycle.
@@ -181,7 +180,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "long_tool_calls": "agent_runtime.chat_tools.long_tool_calls",
     "mark_direct_hits": "agent_runtime.chat_tools.bridge_rebinds",
     "mcp_job_wake": "agent_runtime.chat_tools.mcp_job_wake",
-    "mcp_progress_relay": "agent_runtime.chat_tools.mcp_progress_relay",
     "memoize_find_bash": "agent_runtime.chat_tools.bash_resolution_memo",
     "METHOD_PREFIX": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "mutating_app_function_tools": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
