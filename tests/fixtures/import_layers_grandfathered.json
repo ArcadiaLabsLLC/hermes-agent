@@ -156,8 +156,6 @@
   "agent_runtime/chats/sessions|persona_chat_session.py|persona_chat_continuity/": 4,
   "agent_runtime/chats/workspace_shared|workspace_chat_export.py|workspace_chat_fold.py": 1,
   "agent_runtime/chats/workspace_shared|workspace_chat_fold.py|workspace_chat_export.py": 4,
-  "agent_runtime/install_roots|namespace_admin.py|namespace_seed/": 1,
-  "agent_runtime/install_roots|namespace_seed/|namespace_admin.py": 5,
   "agent_runtime/lens|artifacts.py|store.py": 1,
   "agent_runtime/lens|budget.py|store.py": 1,
   "agent_runtime/lens|budget.py|store_admission.py": 1,

@@ -8,15 +8,14 @@ itself in the SOURCE root: ``<source root>/SEEDED_INTO.json`` names each namespa
 and what was copied. Nothing is moved or deleted: the marker only tells a reader the live data is elsewhere.
 
 One entry per target namespace, merged by id, so writing it twice is a no-op (idempotent). A namespace
-seeded before this marker existed gets its entry from ``hermes namespace list`` (:func:`backfill`), which
-already reads every manifest's ``seeded_from``.
+seeded before this marker existed has no entry: its base root is not marked (no legacy backfill).
 """
 
 from __future__ import annotations
 
 import json
 import os
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -58,21 +57,3 @@ def record_seed(source_root: Path, *, namespace: str, namespaces_dir: Path, seed
     tmp.write_text(json.dumps(out, indent=2, sort_keys=True), encoding="utf-8")
     os.replace(tmp, target)
     return True
-
-
-def backfill(source_root: Path, namespaces_dir: Path, rows: Iterable[Mapping[str, Any]]) -> list[str]:
-    """Record every listed namespace whose manifest says ``seeded_from: base``; the ids newly recorded."""
-
-    added = []
-    for row in rows:
-        manifest = row.get("manifest") or {}
-        if manifest.get("seeded_from") != "base":
-            continue
-        try:
-            changed = record_seed(source_root, namespace=str(row["id"]), namespaces_dir=namespaces_dir,
-                                  seeded_at=str(manifest.get("seeded_at") or ""), copied=manifest.get("seeded") or ())
-        except OSError:
-            continue  # a read-only base root reports, it never fails the listing
-        if changed:
-            added.append(str(row["id"]))
-    return added

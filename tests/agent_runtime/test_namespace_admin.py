@@ -385,18 +385,6 @@ def test_a_seed_from_base_marks_the_base_root_as_seeded_into_the_namespace(base:
     marker = superseded.read_marker(base)
     assert [row["namespace"] for row in marker["seeded_into"]] == [ACCT]
     assert "agent-runtime" in marker["seeded_into"][0]["copied_top_level"]
-    assert admin.list_namespaces(env, serve=SERVE)["base_root_marked_seeded_into"] == []  # already recorded: a no-op
-
-
-def test_list_backfills_the_marker_for_a_seed_that_predates_it(base: Path):
-    from agent_runtime.install_roots import superseded
-
-    env = _env(base)
-    seeding.seed(ACCT, "base", env, serve=SERVE, readers=READERS)
-    superseded.marker_path(base).unlink()
-    assert admin.list_namespaces(env, serve=SERVE)["base_root_marked_seeded_into"] == [ACCT]
-    assert admin.list_namespaces(env, serve=SERVE)["base_root_marked_seeded_into"] == []
-    assert [row["namespace"] for row in superseded.read_marker(base)["seeded_into"]] == [ACCT]
 
 
 # --- move (row RT-PKG-HERMES-MOVES-AN-ACCOUNT-FOLDER-ITSELF) ---------------------------------------
