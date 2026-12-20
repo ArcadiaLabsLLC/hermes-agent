@@ -4,7 +4,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 
 from agent_runtime.chat_turn.engine.chat_observation_policy import chat_observation_guidance
-from agent_runtime.chat_turn.engine.chat_turn import CHAT_MESSAGE_METHOD
+from agent_runtime.chat_turn.engine.chat_verb_names import CHAT_MESSAGE_METHOD
 from agent_runtime.chat_turn.engine.chat_turn_reservations import ChatTurnReservationError, STATE_SETTLED, read_chat_turn_receipt, reserve_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record, mission_chat_turn_records
@@ -127,7 +127,7 @@ def stop_operator_execution(session_id: str, turn_id: str) -> dict:
     ``execution_not_admitted``, as before.
     """
 
-    from agent_runtime.chat_turn.engine.turn_stop import stop_turn
+    from agent_runtime.chat_turn.engine.turn_stop import cancel_turn_dispatches, stop_turn
 
     key = str(turn_id or "").strip()
     admitted = read_chat_turn_receipt(key) is not None
@@ -148,30 +148,3 @@ def stop_operator_execution(session_id: str, turn_id: str) -> dict:
         block.pop("outcome", None)
         status.update(block)
     return status
-
-
-def cancel_turn_dispatches(session_id: str, turn_id: str, *,
-                           reason: str = "operator_stop") -> list[dict]:
-    """Cancel every ``running`` dispatch the turn ``(session_id, turn_id)`` made.
-
-    Routed through ``running_work.cancel_work`` so a dispatch is stopped by the
-    same identity-guarded seam the operator's cancel button uses, and each row
-    answers for itself: ``stopping`` (a child is being killed; the supervisor
-    settles it), ``cancelled`` (never started), ``already_finished`` (its result
-    is kept) or a typed refusal when this process does not supervise it.
-    """
-
-    from agent_runtime.running_work import running_dispatches_owned_by_turn
-    from agent_runtime.running_work import cancel_work
-    from agent_runtime.running_work import KIND_DISPATCH
-
-    answers = []
-    for row in running_dispatches_owned_by_turn(session_id, turn_id):
-        dispatch_id = str(row.get("dispatch_id") or "")
-        verdict = cancel_work(f"{KIND_DISPATCH}:{dispatch_id}", reason=reason)
-        answers.append({
-            "dispatch_id": dispatch_id,
-            "target_persona": row.get("target_persona") or "",
-            "outcome": verdict.get("outcome") or verdict.get("code") or "unknown",
-        })
-    return answers

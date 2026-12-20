@@ -1,6 +1,6 @@
 """Binds the CLI's handlers that the runtime's mission-chat door runs (ruling Q10).
 
-``agent_runtime.chat_turn.engine.mission_chat_door`` holds the slots; this is the CLI side filling
+``agent_runtime.chat_turn.engine.mission_chat_slots`` holds the slots; this is the CLI side filling
 them with what stays in the CLI: ``persona instance create``. The turn itself and its target resolver
 live in the chat-turn feature, and opening and deleting a chat in the chats feature; the door and its
 callers run them without a binding.

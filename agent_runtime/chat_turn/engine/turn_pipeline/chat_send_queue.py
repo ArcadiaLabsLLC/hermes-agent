@@ -139,7 +139,7 @@ def _live_serve_on_this_store() -> bool:
 
 def _wake_queued_send_runner() -> None:
     try:
-        from agent_runtime.chat_turn.engine.chat_root_send_runner import wake_queued_send_runner
+        from agent_runtime.chat_turn.engine.send_runner_wake import wake_queued_send_runner
 
         wake_queued_send_runner()
     except Exception:  # a wake is an optimisation; the runner also ticks

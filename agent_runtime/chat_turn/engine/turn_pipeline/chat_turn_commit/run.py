@@ -60,7 +60,7 @@ def turn_resolvers_of(commit) -> Any:
 
     resolvers = getattr(commit, "turn_resolvers", None)
     if resolvers is None:
-        from agent_runtime.chat_turn.engine.mission_chat_door import bound_turn_resolvers
+        from agent_runtime.chat_turn.engine.mission_chat_slots import bound_turn_resolvers
 
         resolvers = commit.turn_resolvers = bound_turn_resolvers()
     return resolvers

@@ -53,6 +53,7 @@ from agent_runtime.running_work import DispatchDeliveryLane
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_records
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES
+from agent_runtime.chat_turn.engine.send_runner_wake import WAKE, wake_queued_send_runner
 from agent_runtime.chat_turn.engine.turn_request import TurnRequest
 from agent_runtime.chats import chat_root_is_busy
 
@@ -74,15 +75,6 @@ MAX_CONCURRENT_ROOTS = 4
 QUEUED_SEND_PROBE_OWNER = "queued-send-probe"
 #: How long a lane entry whose turn failed waits before its next start.
 LANE_RETRY_SECONDS = 5.0
-
-_wake = threading.Event()
-
-
-def wake_queued_send_runner() -> None:
-    """Ask the runner for a pass now (a send was queued, or a root was freed)."""
-
-    _wake.set()
-
 
 def _root_is_idle(root_session_id: str) -> bool:
     return not chat_root_is_busy(root_session_id, probe_owner=QUEUED_SEND_PROBE_OWNER)
@@ -431,12 +423,12 @@ def start_queued_send_runner(
     def _loop() -> None:
         try:
             while not stop_event.is_set():
-                _wake.clear()  # before the pass, so a wake during it is not lost
+                WAKE.clear()  # before the pass, so a wake during it is not lost
                 try:
                     runner.dispatch_once()
                 except Exception:  # pragma: no cover - the dispatcher must never die
                     logger.warning("queued-send pass failed", exc_info=True)
-                _wake.wait(tick_seconds)
+                WAKE.wait(tick_seconds)
         finally:
             runner.shutdown(wait=False)
 

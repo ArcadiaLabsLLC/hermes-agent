@@ -1150,10 +1150,10 @@ def _mission_chat_door_bound(_reset_snapshot_catalog_memos):
     The turn itself needs no binding: the door runs the pipeline's handler,
     looked up at call time, so a test's stub on
     ``chat_turn_message._cmd_mission_chat_message`` reaches it."""
-    from agent_runtime.chat_turn import mission_chat_door
+    from agent_runtime.chat_turn import mission_chat_slots
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
 
-    door = mission_chat_door._DOOR
+    door = mission_chat_slots._DOOR
     previous = dict(door.verbs), door.resolvers
     bind_mission_chat_door()
     yield

@@ -75,44 +75,14 @@ from agent_runtime.chat_turn.engine.mission_chat_outcome import retry_fields
 from agent_runtime.chat_turn.engine.chat_turn_reservations import STATE_ACCEPTED, STATE_ALLOCATING, ChatTurnReservationError, forget_chat_turn as _forget, reserve_chat_turn
 
 from agent_runtime.chat_turn.engine.chat_observation_policy import chat_observation_guidance
+from agent_runtime.chat_turn.engine.chat_verb_names import (
+    CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, PEER_CHAT_EXECUTE_METHOD, ChatTurnInvalid,
+)
 from agent_runtime.chat_turn.engine.operator_message import MAX_MESSAGE_LENGTH
 
 __layer__ = "lanes"
 
 logger = logging.getLogger(__name__)
-
-#: The two method names, spelled once so the manifest test, the serve wiring and
-#: the handlers cannot drift.
-CHAT_MESSAGE_METHOD = "runtime.chat.message"
-CHAT_STEER_METHOD = "runtime.chat.steer"
-#: Gateway Stage 7. The THIRD chat verb, and the only one whose provenance the
-#: server derives from the connection rather than reading off params — see
-#: :func:`lower_peer_chat`.
-PEER_CHAT_EXECUTE_METHOD = "peer.agent_chat.execute"
-#: D1.07. The peer verb that asks the install RUNNING a dispatch's turn to stop
-#: it. Not a chat-turn verb (it ends in no :func:`perform_chat_turn`), so it is
-#: not in :data:`CHAT_TURN_METHODS`.
-PEER_CHAT_CANCEL_METHOD = "peer.agent_chat.cancel"
-#: THE chat-turn vocabulary: every method whose handler ends in
-#: :func:`perform_chat_turn`. Minted with the peer verb at gateway Stage 7 and
-#: readerless until 2026-09-01, when it was given the reader the three constants
-#: above already claim to serve ("spelled once so the manifest test, the serve
-#: wiring and the handlers cannot drift").
-#:
-#: That claim was only half true. The manifest and tier assertions were written
-#: PER VERB and in two different files — ``test_serve_rpc_chat_turn`` names the
-#: first two, ``test_peer_chat_execute`` names the third — so a fourth chat verb
-#: would have joined the lane with no manifest assertion at all and nothing
-#: would have said so. ``test_serve_rpc_chat_turn`` now enumerates FROM this
-#: tuple, against a live ``serve_rpc.manifest()``, so the day a verb is added
-#: here it is advertised and tiered or the suite reds.
-#:
-#: Add a verb HERE when you add its ``@method`` registration, not after.
-CHAT_TURN_METHODS: tuple[str, ...] = (
-    CHAT_MESSAGE_METHOD,
-    CHAT_STEER_METHOD,
-    PEER_CHAT_EXECUTE_METHOD,
-)
 
 #: Mirrors the ``client_message_id`` normaliser's cap in the chat handler.
 MAX_TURN_REQUEST_ID_LENGTH = 200
@@ -144,15 +114,6 @@ INTENT_HINT_DEFAULT = "chat"
 #: ``--requested-by`` of the operator's own send through :func:`lower_chat_message` — and of a too-late
 #: steer's own turn at a one-shot Work run, which is that send (``chat_turn_commit/leftover_steer.py``).
 OPERATOR_REQUESTED_BY = "gateway_device"
-
-class ChatTurnInvalid(Exception):
-    """A refusable request. ``reason`` is what the client branches on."""
-
-    def __init__(self, reason: str, message: str):
-        super().__init__(message)
-        self.reason = reason
-        self.message = message
-
 
 class ChatTurnSpawnRefused(Exception):
     """The transport will not start a turn right now. Raised BY the seam.

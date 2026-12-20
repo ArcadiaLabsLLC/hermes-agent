@@ -24,9 +24,11 @@ budgets it, and pushes when it settles. Its modules:
 - ``chat_observation_policy``: Hermes-owned guidance for observing admitted work and retrying a busy root.
 - ``chat_root_send_queue``: Operator sends accepted while their chat root was busy, run in arrival order.
 - ``chat_root_send_runner``: The serve's queued-send runner: run each idle root's waiting send, record its settle.
+- ``send_runner_wake``: The queued-send runner's wake, rung when a send is queued or a root is freed.
 - ``chat_sends``: The three chat sends (message, steer, peer chat) as checked, typed values the turn takes instead of
   raw params.
 - ``chat_text``: Redacts a reply's full text before it is spoken or saved as a persona chat message.
+- ``chat_verb_names``: The chat-turn verbs' method names and the refusal a chat-turn request raises, spelled once.
 - ``chat_turn``: The chat-turn SERVICE behind ``runtime.chat.message`` / ``runtime.chat.steer``.
 - ``chat_turn_presence``: A chat turn publishes its own START and END on the stream lane.
 - ``chat_turn_redo``: Redo a delivered reply on another model, once, without moving the chat's model (RT-CHAT-TURN-
@@ -47,6 +49,8 @@ budgets it, and pushes when it settles. Its modules:
   folded into one digest.
 - ``mission_chat_clarify``: Non-blocking ``clarify`` bridge for the Mission Control operator/relay lane.
 - ``mission_chat_door``: The runtime's door onto the CLI's mission-chat turn (program ruling Q10).
+- ``mission_chat_slots``: The handlers the CLI binds onto the mission-chat door (the instance-create verb, the turn's
+  context resolvers), one table per process.
 - ``mission_chat_finalization``: A mission-chat turn's bookkeeping after its reply: deferred past the chat-root
   lease, and warned on, never silent.
 - ``mission_chat_outcome``: Mission-chat turn OUTCOME vocabulary — ``execution_state`` / ``error_kind``.

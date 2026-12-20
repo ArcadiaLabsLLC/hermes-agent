@@ -36,7 +36,7 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from typing import Any, Iterator
 
-from agent_runtime.chat_turn.engine.chat_turn import ChatTurnInvalid
+from agent_runtime.chat_turn.engine.chat_verb_names import ChatTurnInvalid
 from agent_runtime.chat_turn.engine.chat_turn_reservations import (
     STATE_ALLOCATING,
     STATE_SETTLED,

@@ -18,6 +18,13 @@ sorts:
     why: "w1220j-hmcuts, chat-tools one way: the runtime-wide default permission mode and its config faults moved out of tool_permissions (which reads tool_visibility) so the visibility preview reads the default without importing tool_permissions back; one job"
     by: lane w1220j-hmcuts
   - paths:
+      - agent_runtime/chat_turn/engine/mission_chat_slots.py
+      - agent_runtime/chat_turn/engine/send_runner_wake.py
+      - agent_runtime/chat_turn/engine/chat_verb_names.py
+    kind: good
+    why: "w1220j-hmcuts, two chat-turn engine circles cut: the CLI's binding table (verbs, turn resolvers) split out of mission_chat_door below the pipeline, the queued-send runner's wake split out of the runner below the send queue, and the chat verbs' method names with ChatTurnInvalid moved out of chat_turn below the first send's start and the operator execution; cancel_turn_dispatches moved into turn_stop"
+    by: lane w1220j-hmcuts
+  - paths:
       - agent_runtime/chat_turn/engine/persona_prewarm_hook.py
     kind: good
     why: "w1220j-hmcuts, chat-turn engine and warmup one way: the persona prewarm a send asks for (first message readies the agent, a first send reports its prewarm) is a hook the serve installs at start-up, so the engine stops importing warmup"

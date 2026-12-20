@@ -127,9 +127,34 @@ def _waiting(session: str, live_id: str) -> bool:
 
 
 def _cancel_dispatches(session: str, live_id: str, reason: str) -> list[dict]:
-    from agent_runtime.chat_turn.engine.operator_execution import cancel_turn_dispatches
-
     return cancel_turn_dispatches(session, live_id, reason=reason)
+
+
+def cancel_turn_dispatches(session_id: str, turn_id: str, *,
+                           reason: str = "operator_stop") -> list[dict]:
+    """Cancel every ``running`` dispatch the turn ``(session_id, turn_id)`` made.
+
+    Routed through ``running_work.cancel_work`` so a dispatch is stopped by the
+    same identity-guarded seam the operator's cancel button uses, and each row
+    answers for itself: ``stopping`` (a child is being killed; the supervisor
+    settles it), ``cancelled`` (never started), ``already_finished`` (its result
+    is kept) or a typed refusal when this process does not supervise it.
+    """
+
+    from agent_runtime.running_work import running_dispatches_owned_by_turn
+    from agent_runtime.running_work import cancel_work
+    from agent_runtime.running_work import KIND_DISPATCH
+
+    answers = []
+    for row in running_dispatches_owned_by_turn(session_id, turn_id):
+        dispatch_id = str(row.get("dispatch_id") or "")
+        verdict = cancel_work(f"{KIND_DISPATCH}:{dispatch_id}", reason=reason)
+        answers.append({
+            "dispatch_id": dispatch_id,
+            "target_persona": row.get("target_persona") or "",
+            "outcome": verdict.get("outcome") or verdict.get("code") or "unknown",
+        })
+    return answers
 
 
 # ── how a stopped turn closes its transcript (upstream's failed-turn closer,
