@@ -271,30 +271,6 @@ def _record(held: dict[str, Any], **fields: Any) -> dict[str, Any]:
     return {k: v for k, v in {**held, **fields}.items() if k != "recipe"}
 
 
-def declare(workspace_id: str, slots: Any, *, issued_at: str, machine: str) -> dict[str, Any]:
-    """REPLACE the declared set: names missing from ``slots`` are tombstoned, never deleted.
-
-    A slot that stays keeps its ``revision``; a tombstoned name that is declared again comes back. An ``issued_at`` older than the document's last
-    declare is refused ``stale_revision`` — a retried request cannot undo a newer edit.
-    The second write site is :func:`declare_one_slot` (one name, nothing tombstoned).
-    """
-
-    document = _fresh_document(workspace_id, issued_at)
-    declared, tombstoned = apply_declared_set(document, slots, issued_at=issued_at, machine=machine)
-    unshared = enforce_share_rule(document)  # a slot made local or removed unshares its categories
-    document["workspace_id"] = workspace_id
-    write_document(workspace_id, document)
-    from agent_runtime.workspaces.slots.persona_slots import drop_removed_slots
-    from agent_runtime.work import drop_worktrees
-
-    # A removed slot leaves every assignment in the same write (build plan §3.3), and Hermes's worktrees of it.
-    dropped_from = drop_removed_slots(workspace_id, frozenset(tombstoned))
-    for name in tombstoned:
-        drop_worktrees(workspace_id, name)
-    return {"document": document, "declared": sorted(declared), "tombstoned": sorted(tombstoned),
-            "categories_unshared": unshared, "assignments_dropped": dropped_from}
-
-
 def _fresh_document(workspace_id: str, issued_at: str) -> dict[str, Any]:
     """The document a declare writes into, or ``stale_revision`` when ``issued_at`` is older than its last write."""
 
@@ -350,7 +326,7 @@ def _declared_record(held: dict[str, Any], body: dict[str, Any], *, issued_at: s
 def declare_one_slot(workspace_id: str, entry: Any, *, issued_at: str, machine: str) -> dict[str, Any]:
     """Declare ONE slot and leave every other slot as it is — nothing is tombstoned.
 
-    The second write site beside :func:`declare` (whose call REPLACES the set): the default brain's
+    The second write site beside ``workspace_slot_declare.declare`` (whose call REPLACES the set): the default brain's
     promotion (p10-work §2.5, ``work_store.brain_promotion._declare_brain_slot``) adds slot ``brain``
     without knowing the rest of the set. Same normalization, same ``stale_revision`` check, same
     revision bump when the slot's decision changed; the document's ``issued_at`` is stamped.
@@ -418,15 +394,6 @@ def require_workspace(workspace_id: Any) -> str:
     return workspace_id
 
 
-def declare_as_publisher(workspace_id: str, slots: Any, *, issued_at: str, credential: Any = None) -> dict[str, Any]:
-    """``slots.declare``: :func:`require_publish_right`, then :func:`declare` stamped with this machine's id."""
-
-    from agent_runtime.workspaces.slots.workspace_slot_machine import machine_id
-
-    require_publish_right(workspace_id, credential)
-    return declare(workspace_id, slots, issued_at=issued_at, machine=machine_id())
-
-
 def require_publish_right(workspace_id: str, credential: Any = None) -> None:
     """``slots.declare`` — whoever may PUBLISH the realm (call 8a).
 
@@ -462,8 +429,6 @@ __all__ = [
     "DEFAULT_CONTEXT_FILES",
     "ResolvedSlot",
     "SlotRefused",
-    "declare",
-    "declare_as_publisher",
     "declare_one_slot",
     "live_slots",
     "load_document",

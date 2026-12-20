@@ -1,10 +1,10 @@
 """This machine's fill of each slot: the local folder a declared slot is bound to here.
 
 The fill is per workspace and private (``slot_folders[workspace][slot]`` in the machine-roots registry,
-written only by :func:`_write_fill`); bind and unbind check the declaration first and re-report. It
-answers ``slots.show`` (this machine's path, fill shape and default context files per slot), the
-census detection watches (every slot the active realm declares and the ones bound here), the
-deepest bound slot a path sits under, and the snapshot's last-known slot state (probe-free).
+written only by :func:`write_fill`; the bind and unbind verbs that check the declaration first and
+re-report are ``workspace_slot_here``). It answers the census detection watches (every slot the active
+realm declares and the ones bound here), the deepest bound slot a path sits under, and the snapshot's
+last-known slot state (probe-free).
 """
 
 from __future__ import annotations
@@ -15,11 +15,9 @@ from typing import Any
 
 from agent_runtime.install_roots import load_machine_roots, write_machine_roots
 from agent_runtime.workspaces.announcements import SLOT_BOUND, SLOT_UNBOUND
-from agent_runtime.workspaces.slots.workspace_slot_machine import binding_machines
 from agent_runtime.workspaces.slots.workspace_slots import (
     REASON_INVALID_PATH,
     REASON_PATH_NOT_FOUND,
-    REASON_SLOT_NOT_DECLARED,
     SlotRefused,
     live_slots,
     load_document,
@@ -27,8 +25,8 @@ from agent_runtime.workspaces.slots.workspace_slots import (
 )
 
 __layer__ = "stores"
-__all__ = ["BoundSlot", "SlotCensus", "authorized_roots_bound_here", "bind", "bound_path", "show", "slot_census",
-           "slot_for_path", "snapshot_slots", "unbind"]
+__all__ = ["BoundSlot", "SlotCensus", "authorized_roots_bound_here", "bind_target", "bound_path", "slot_census",
+           "slot_for_path", "snapshot_slots", "write_fill"]
 
 
 @dataclass(frozen=True)
@@ -48,7 +46,7 @@ def bound_path(slot: str, *, workspace_id: str | None = None) -> Path | None:
     return load_machine_roots().workspace_root(workspace_id, slot)
 
 
-def _write_fill(slot: str, path: str | None, *, workspace_id: str) -> None:
+def write_fill(slot: str, path: str | None, *, workspace_id: str) -> None:
     """THE slot fill write: ``slot_folders[ws][slot]``. It never writes a config root (plan
     machine-roots-two-halves §2.2): ``${roots.<slot>}`` reads the slot folder itself."""
 
@@ -68,91 +66,13 @@ def _write_fill(slot: str, path: str | None, *, workspace_id: str) -> None:
     announce_store_change(SLOT_UNBOUND if path is None else SLOT_BOUND, {"workspace_id": str(workspace_id)})
 
 
-def _bind_target(path: str) -> Path:
+def bind_target(path: str) -> Path:
     target = Path(str(path or "")).expanduser()
     if not target.is_absolute():
         raise SlotRefused(REASON_INVALID_PATH, "a slot binds an ABSOLUTE local path")
     if not target.is_dir():
         raise SlotRefused(REASON_PATH_NOT_FOUND, f"{target} is not a directory on this machine")
     return target
-
-
-def bind(workspace_id: str, slot: str, path: str, *, issued_at: str) -> dict[str, Any]:
-    """Bind ``slot`` on THIS machine for ``workspace_id`` through the single write site (:func:`_write_fill`).
-
-    A checkout whose remote does not match the declaration still binds (call 8c): the
-    report carries ``checkout: remote_mismatch`` as a typed warning.
-    """
-
-    if slot not in live_slots(load_document(workspace_id)):
-        raise SlotRefused(REASON_SLOT_NOT_DECLARED, f"{workspace_id} declares no slot {slot!r}")
-    target = _bind_target(path)
-    _write_fill(slot, str(target), workspace_id=workspace_id)
-    from agent_runtime.workspaces.slots.workspace_slots_probe import report
-
-    row = report(workspace_id, fresh_binds=frozenset({slot}))["slots"].get(slot, {})
-    warnings = ["remote_mismatch"] if row.get("checkout") == "remote_mismatch" else []
-    return {"slot": slot, "bound_here": True, "path": str(target), "report": row, "warnings": warnings, "issued_at": issued_at}
-
-
-def unbind(workspace_id: str, slot: str) -> dict[str, Any]:
-    """Clear this machine's folder link without deleting the checkout or the slot."""
-    if slot not in live_slots(load_document(workspace_id)):
-        raise SlotRefused(REASON_SLOT_NOT_DECLARED, f"{workspace_id} declares no slot {slot!r}")
-    _write_fill(slot, None, workspace_id=workspace_id)
-    from agent_runtime.workspaces.slots.workspace_slots_probe import report
-
-    report(workspace_id)
-    return {"slot": slot, "bound_here": False}
-
-
-def show(workspace_id: str, *, load: Any) -> dict[str, Any]:
-    """The document plus THIS machine's fill per slot — never another machine's path.
-
-    ``shared_chats`` is the sessions this machine shares into the workspace's chats folder.
-    ``here.<slot>.fill`` is the fill's non-secret shape (``workspace_slot_env.fill_shape``):
-    env key names, tool paths, PATH head, ``.env``, venv — never an env value; null when unset.
-
-    ``bound_here`` is true only when the bound folder exists. ``path`` is the bound root
-    whenever this machine binds the slot, and ``folder_missing`` says the root is bound but
-    its folder is gone — distinct from never set up here (``path`` null). ``default_context_files`` (bound
-    rows only) is what loads for an instance with no pick (``persona_slots.default_context_files``). ``default_clone_path`` is where
-    Clone lands by default (``workspace_slot_clone_home``), null when the slot is ready here or has no URL.
-    ``load`` is the turn's context-file loader (``persona_slots.ContextLoader``).
-    """
-
-    import time
-
-    from agent_runtime.running_work import UNKNOWN_SLOT_UNBOUND_HERE, UnknownsIndex
-    from agent_runtime.workspaces.slots.workspace_slot_env import fill_shape
-
-    from agent_runtime.workspaces.slots.persona_slots import default_context_files
-
-    document = load_document(workspace_id)
-    here = {}
-    for name, record in live_slots(document).items():
-        path = bound_path(name, workspace_id=workspace_id)
-        bound_here = bool(path and path.is_dir())
-        row = {"bound_here": bound_here, "path": str(path) if path else None,
-               "folder_missing": bool(path) and not bound_here, "unknowns": [],
-               "fill": fill_shape(workspace_id, name)}
-        if bound_here:
-            # What loads with no pick, by the turn loader's own rule (the sheet's switch reads it).
-            row["default_context_files"] = default_context_files(record, path, load)
-        else:
-            index = UnknownsIndex()
-            machines = binding_machines(document, name)
-            index.add(UNKNOWN_SLOT_UNBOUND_HERE,
-                      f"{name}: bound on " + (", ".join(machines) if machines else "no reporting machine"), time.time())
-            row["unknowns"] = index.wire()
-        here[name] = row
-    from agent_runtime.workspaces.slots.workspace_slot_clone_home import default_clone_paths
-
-    for name, default in default_clone_paths(workspace_id, document, here).items():
-        here[name]["default_clone_path"] = default
-    from agent_runtime.chats import ChatHome, shared_sessions_of
-
-    return {"document": document, "here": here, "shared_chats": shared_sessions_of(ChatHome.workspace(workspace_id))}
 
 
 @dataclass(frozen=True)

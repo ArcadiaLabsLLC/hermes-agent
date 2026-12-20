@@ -3,7 +3,7 @@
 Killing mutations, each watched red:
 * a door entry naming a module that no longer defines the name (``"bound_path"`` mapped back to
   ``workspace_slots``) -> ``test_every_door_name_resolves`` red;
-* ``workspace_slot_fills.show`` ignoring the loader it is passed (``default_context_files(record, path,
+* ``workspace_slot_here.show`` ignoring the loader it is passed (``default_context_files(record, path,
   lambda *a, **k: None)``) -> ``test_show_reads_default_context_files_through_the_callers_loader`` red.
 """
 

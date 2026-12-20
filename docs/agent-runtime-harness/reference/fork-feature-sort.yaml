@@ -1680,6 +1680,8 @@ sorts:
   - paths:
       - agent_runtime/workspaces/slots/workspace_slots.py
       - agent_runtime/workspaces/slots/workspace_slot_fills.py
+      - agent_runtime/workspaces/slots/workspace_slot_declare.py
+      - agent_runtime/workspaces/slots/workspace_slot_here.py
       - agent_runtime/workspaces/slots/workspace_slot_machine.py
     kind: good
     why: "Rebuilt from the 809-line workspace_slots.py: the one-way machine-roots migration and the install-id report rekey are deleted (no legacy paths); the slot document, this machine's fill and the machine key its report is filed under are one module each."
