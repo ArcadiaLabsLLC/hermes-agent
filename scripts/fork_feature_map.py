@@ -61,7 +61,8 @@ from scripts.fork_feature_commands import claim_commands, registered_commands
 from scripts.fork_feature_callers import CALLERS, ETERNIA_EXPORT, Callers, load_callers, stale_callers
 from scripts.fork_feature_homes import door_list_problems, extraction_state, fixed_home_problems, load_fixed_homes, specificity
 from scripts.fork_feature_jobs import read_jobs
-from scripts.fork_feature_deps import Deps, cut_cycles, strong_components, waves_of
+from scripts.fork_feature_deps import Deps, order_problems, strong_components, waves_of
+from scripts.god_file_feature_order import against
 from scripts.god_file_domain_layers import Home, run_imports
 from scripts.god_file_scope import module_name, resolve_from
 
@@ -183,6 +184,7 @@ def load_source(text: str) -> tuple[dict, list[Feature], list[str]]:
                 problems.append(f"{unit}: the id is used twice")
             seen.add(unit)
         features.append(feature)
+    problems += order_problems(data.get("order"), {f.id: f.layer for f in features})
     return data, features, problems
 
 
@@ -587,13 +589,13 @@ def open_rows(root: Path) -> tuple[set[str], set[str]]:
 
 
 def build_deps(features: list[Feature], owner: dict[str, Owner], parsed: dict[str, ast.Module],
-               root: Path, live: set[str], closed: frozenset[str] = frozenset()) -> Deps:
+               root: Path, live: set[str], closed: frozenset[str] = frozenset(), order: Iterable[str] = ()) -> Deps:
     layers = {f.id: f.layer for f in features if f.layer in domain.LAYERS}
     homes = with_doors({p: Home(o.feature, layers[o.feature]) for p, o in owner.items() if o.feature in layers},
                        features, root)
     edges = domain.feature_edges(homes, parsed.get, module_name, resolve_from)
     nodes = sorted(layers)
-    cuts = cut_cycles(nodes, edges, layers)
+    cuts = against(edges, list(order))
     waves = waves_of(nodes, [p for p in edges if p not in cuts])
     files: dict[str, list[str]] = defaultdict(list)
     for p, o in owner.items():
@@ -647,7 +649,8 @@ def draw(root: Path = ROOT) -> Map:
     live, closed = open_rows(root)
     problems += [f"{f.id}: extraction row {f.extraction} is in no queue note" for f in features
                  if f.extraction and f.extraction not in live | closed]
-    deps = build_deps(features, owner, graph.parsed, root, live, frozenset(closed))
+    deps = build_deps(features, owner, graph.parsed, root, live, frozenset(closed),
+                      [str(x) for x in data.get("order") or []])
     return Map(features, files, owner, verdict, graph, tree, calls, problems, areas, area_of, same_jobs, callers,
                sorted(registered), deps, commands, jobs)
 

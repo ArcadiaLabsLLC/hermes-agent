@@ -59,9 +59,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, board, install-roots, lens, office, store, vocabulary, workspaces.
+- Waits on: agents, board, chat-turn, chats, devices, install-roots, lens, office, running-work, skills, store, vocabulary, work, workspaces.
 - Waited on by: harness-cli, prompt-observability, serve.
 - Uses (links): vocabulary (137), store (108), agents (64), install-roots (43), workspaces (43), board (32), office (25), lens (20), work (10), chat-turn (7), skills (7), devices (4), running-work (2), chats (1).
 - Used by (links): serve (44), harness-cli (35), workspaces (27), office (20), lens (19), agents (9), skills (9), work (6), board (4), prompt-observability (2).

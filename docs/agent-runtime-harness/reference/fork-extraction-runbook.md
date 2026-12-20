@@ -83,6 +83,19 @@ read by heading; this file does not restate them:
   reads its layers from `fork-features.yaml`, only lets that count fall (owner 2026-12-11: "have it do a
   feature dependency map too we need it for the extraction"; row
   `RT-PKG-ONE-DRAWING-SHOWS-WHICH-FORK-FEATURE-LEANS-ON-WHICH-AND-IN-WHAT-ORDER-TO-EXTRACT-THEM`).
+- <a id="no-tangle-between-features-or-inside-one"></a>**No tangle between features or inside one** (owner
+  2026-12-20: "make sure the tangle can't grow back; even within the modules there should be no tangle"; rows
+  `RT-PKG-THE-FEATURES-HAVE-ONE-WRITTEN-ORDER-AND-NO-NEW-IMPORT-RUNS-AGAINST-IT` and
+  `RT-PKG-A-NEW-IMPORT-CYCLE-BETWEEN-A-FEATURES-OWN-MODULES-IS-CAUGHT`). The features have one written order,
+  lowest first, the `order:` list in [`fork-features.yaml`](fork-features.yaml): every feature once, never down a
+  layer. No new import runs against it (a feature importing one listed after it), and no new import cycle forms
+  between one feature's own modules, at any package depth: a package's modules are its direct `.py` files and its
+  direct sub-packages, and an import of the package's own door counts as an import of the module owning the name.
+  Function-body imports count, `TYPE_CHECKING` ones do not. W0-G6 counts both (`against_order`, `inner_cycles` in
+  `tests/fixtures/import_layers_grandfathered.json`), exact and shrink-only: a slice that breaks one lowers its row in
+  the same commit, never raises one, and never reorders the list to make an import legal (that is a ruling). The
+  map's cuts are the edges against the order. A feature that keeps growing inner cycles is split into modules with
+  clean doors.
 - **Gates.** Each slice runs `scripts/prepush.sh` green before it is handed to `main`, and the map's
   `python scripts/fork_feature_map.py --check` stays green (redraw with `--write` after any sort or move).
 - **Tests under the cap.** Hermes tests run through `scripts/run_tests.sh` under

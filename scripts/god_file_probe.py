@@ -25,7 +25,9 @@ Every arm below is a pure function of that population, and each gate under
   layers     W0-G6  undeclared ``__layer__`` modules, parts importing the harness entry,
                     ``_private`` upstream imports, upward runtime imports (``god_file_domain_layers``),
                     reaches past a door (``god_file_door_only``), same-layer cycle edges
-                    (``god_file_sideways_cycles``)
+                    (``god_file_sideways_cycles``), edges against the written feature
+                    order (``god_file_feature_order``), import cycles between one
+                    feature's own modules at any package depth (``god_file_inner_cycles``)
 
 Grandfathered fixtures only SHRINK: a site not in its fixture is NEW (red), a
 listed site whose number rose GREW (red), a listed site that no longer violates

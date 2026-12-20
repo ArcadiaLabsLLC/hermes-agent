@@ -13,7 +13,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 14 / 3,
 Extraction: done (`RT-PKG-YOUR-MCP-SERVERS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, store, upstream-doors, vocabulary.
-- Waited on by: agents, chat-tools, harness-cli.
+- Waited on by: agents, chat-tools, chat-turn, harness-cli.
 - Uses (links): install-roots (9), upstream-doors (9), agents (6), vocabulary (6), store (2), chat-tools (1).
 - Used by (links): chat-tools (25), agents (7), chat-turn (6), harness-cli (1).
 

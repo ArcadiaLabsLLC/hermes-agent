@@ -115,10 +115,10 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: board, chat-tools, install-roots, mcp, observability, providers, skills, store, upstream-doors, vocabulary.
-- Waited on by: chat-turn, chats, discussions, doctor, harness-cli, messaging, plugin-doors, prompt-observability, realms, running-work, serve.
+- Waits on: board, chat-tools, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary, workspaces.
+- Waited on by: chat-turn, chats, console, devices, discussions, doctor, harness-cli, lens, messaging, plugin-doors, prompt-observability, realms, running-work, serve, work.
 - Uses (links): vocabulary (235), store (86), chats (59), install-roots (47), chat-turn (35), upstream-doors (29), chat-tools (26), skills (24), office (19), providers (16), devices (11), realms (9), board (8), mcp (7), workspaces (7), observability (3), discussions (1).
 - Used by (links): chats (117), serve (70), chat-turn (65), harness-cli (65), realms (64), running-work (34), chat-tools (24), prompt-observability (10), devices (8), work (8), discussions (6), mcp (6), providers (6), console (5), office (5), doctor (4), messaging (4), workspaces (4), board (2), lens (2), skills (2), plugin-doors (1).
 

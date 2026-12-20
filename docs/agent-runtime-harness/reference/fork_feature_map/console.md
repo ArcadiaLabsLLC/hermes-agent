@@ -20,10 +20,10 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-tools, install-roots, store, upstream-doors, vocabulary.
-- Waited on by: harness-cli, prompt-observability, serve.
+- Waits on: agents, board, chat-tools, chats, devices, install-roots, store, upstream-doors, vocabulary, workspaces.
+- Waited on by: chat-turn, harness-cli, prompt-observability, running-work, serve.
 - Uses (links): vocabulary (11), chat-tools (8), agents (5), store (5), workspaces (3), board (2), chats (2), devices (2), install-roots (2), upstream-doors (1).
 - Used by (links): chat-turn (6), serve (6), chats (2), harness-cli (2), prompt-observability (2), chat-tools (1), running-work (1).
 

@@ -40,6 +40,17 @@ Plan: ``docs/agent-runtime-harness/archive/god-file-program-2026-09-24.md`` rule
   every same-layer edge inside a group of the map's ``strong_components`` is counted per
   ``importer feature|target feature`` under ``sideways_cycles``, exact and shrink-only.
 
+* No new import runs against the features' written order (owner 2026-12-20, "make sure the tangle can't grow back";
+  ``scripts/god_file_feature_order.py``, row ``RT-PKG-THE-FEATURES-HAVE-ONE-WRITTEN-ORDER-AND-NO-NEW-IMPORT-RUNS-AGAINST-IT``):
+  an edge from a feature into one the ``order:`` list ranks above it is counted per
+  ``importer feature|target feature`` under ``against_order``, exact and shrink-only. ``sideways_cycles`` stays: it
+  also counts the cycle edges that run down the order, which this arm does not.
+
+* No new import cycle between one feature's own modules, at any package depth (owner 2026-12-20, "even within the
+  modules there should be no tangle"; ``scripts/god_file_inner_cycles.py``, row
+  ``RT-PKG-A-NEW-IMPORT-CYCLE-BETWEEN-A-FEATURES-OWN-MODULES-IS-CAUGHT``): every edge inside a strongly connected group
+  of a package's modules is counted per ``package|module a|module b`` under ``inner_cycles``, exact and shrink-only.
+
 Baseline: ``tests/fixtures/import_layers_grandfathered.json``.
 """
 
@@ -621,3 +632,121 @@ def test_the_sideways_arm_counts_a_same_layer_cycle_and_a_new_one_fails():
     broken = sites_of({**sources, "rt/roots.py": "from rt import vocab\n"})
     assert domain.compare(domain.counts(broken), domain.counts(sites)) == (
         [], [], ["install-roots|store: 1 -> 0", "store|install-roots: 1 -> 0"])
+
+
+@pytest.fixture(scope="module")
+def order_sites(arm_sites) -> dict[str, list[tuple[str, int]]]:
+    return arm_sites["against_order"]
+
+
+def test_no_new_import_runs_against_the_written_feature_order(order_sites):
+    drift = probe.feature_arm_drift("against_order", order_sites)
+    reached = _fork_written(order_sites, drift.new + drift.grew)
+    assert not reached, (
+        "new imports from a feature into one the written order (`order:` in fork-features.yaml) ranks above it — "
+        "move the code down, hand the value in or publish an event; never add a row or reorder to fit:\n"
+        + drift.render()
+    )
+
+
+def test_a_removed_against_order_import_leaves_the_baseline(order_sites):
+    drift = probe.feature_arm_drift("against_order", order_sites)
+    assert not drift.stale, (
+        "lower these rows in the same commit (`python scripts/god_file_probe.py --write-fixtures`):\n"
+        + drift.render()
+    )
+
+
+def test_the_order_arm_counts_an_edge_up_the_order_and_a_new_one_fails():
+    """Positive control: with the order store < config < chats, an import up the order counts (same layer or upward,
+    module level or function body), one down it does not, a ``TYPE_CHECKING`` import is none, a planted edge up the
+    order is NEW and a removed one STALE. Killing mutations: drop the rank comparison, or flip it to ``<``, in
+    ``god_file_feature_order.against``."""
+    import ast
+
+    from scripts import god_file_feature_order as order_arm
+
+    homes = {"rt/store.py": domain.Home("store", "L1"), "rt/config.py": domain.Home("config", "L1"),
+             "rt/chat.py": domain.Home("chats", "L2")}
+    sources = {
+        "rt/store.py": "def read():\n    from rt import config\n",
+        "rt/config.py": (
+            "from typing import TYPE_CHECKING\nfrom rt import store\nif TYPE_CHECKING:\n    from rt import chat\n"
+        ),
+        "rt/chat.py": "from rt import store, config\n",
+    }
+    order = ["store", "config", "chats"]
+
+    def sites_of(sources):
+        trees = {path: ast.parse(sources.get(path, "")) for path in homes}
+        edges = domain.feature_edges(homes, trees.get, probe.module_name, probe._resolve_from)
+        return order_arm.census(edges, order)
+
+    sites = sites_of(sources)
+    assert sites == {"store|config": [("rt/store.py", 2)]}
+    planted = sites_of({**sources, "rt/config.py": "from rt import store\ndef late():\n    from rt import chat\n"})
+    assert domain.compare(domain.counts(planted), domain.counts(sites)) == (["config|chats"], [], [])
+    broken = sites_of({**sources, "rt/store.py": ""})
+    assert domain.compare(domain.counts(broken), domain.counts(sites)) == ([], [], ["store|config: 1 -> 0"])
+
+
+@pytest.fixture(scope="module")
+def inner_sites(arm_sites) -> dict[str, list[tuple[str, int]]]:
+    return arm_sites["inner_cycles"]
+
+
+def test_no_new_import_cycle_between_a_features_own_modules(inner_sites):
+    drift = probe.feature_arm_drift("inner_cycles", inner_sites)
+    reached = _fork_written(inner_sites, drift.new + drift.grew)
+    assert not reached, (
+        "new imports that close or widen a cycle between one feature's own modules — make the inner graph one way "
+        "(move the shared piece down into its own module behind a clean door); never add a row:\n" + drift.render()
+    )
+
+
+def test_a_broken_inner_cycle_edge_leaves_the_baseline(inner_sites):
+    drift = probe.feature_arm_drift("inner_cycles", inner_sites)
+    assert not drift.stale, (
+        "lower these rows in the same commit (`python scripts/god_file_probe.py --write-fixtures`):\n"
+        + drift.render()
+    )
+
+
+def test_the_inner_arm_counts_a_cycle_through_its_own_door():
+    """Positive control: inside one package, a late import of a name through the package's own lazy door resolves to
+    the module owning it and closes a cycle with that module's import back; a sub-package is one module behind its
+    door; a one-way edge, a ``TYPE_CHECKING`` import and an edge to another feature's file count none; a planted
+    mutual import is NEW and a removed one STALE. Killing mutations: skip the door resolution, or count an edge with
+    one end in a group, in ``god_file_inner_cycles``."""
+    import ast
+
+    from scripts import god_file_inner_cycles as inner
+
+    sources = {
+        "pkg/__init__.py": "from .a import a_fn\n_LAZY_EXPORTS = {\n    'b_fn': 'pkg.b',\n}\n",
+        "pkg/a.py": "from pkg import e\ndef a_fn():\n    from pkg import b_fn\n",
+        "pkg/b.py": "from pkg.a import a_fn\ndef b_fn():\n    pass\n",
+        "pkg/c.py": "from pkg import a_fn\nfrom pkg import d\ndef f():\n    from pkg.sub import x\n",
+        "pkg/d.py": "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from pkg import c\n",
+        "pkg/e.py": "from pkg import a\n",
+        "pkg/sub/__init__.py": "",
+        "pkg/sub/x.py": "from pkg import c\n",
+    }
+    homes = {path: domain.Home("other" if path == "pkg/e.py" else "feat", "L2") for path in sources}
+    lazy = {"pkg": {"b_fn": "pkg.b"}}
+
+    def sites_of(sources):
+        trees = {path: ast.parse(sources[path]) for path in homes}
+        scopes = inner.packages(homes, sources.__contains__)
+        return inner.census(homes, scopes, trees.get, probe.module_name, probe._resolve_from, lazy)
+
+    sites = sites_of(sources)
+    assert sites == {
+        "pkg|a.py|b.py": [("pkg/a.py", 3)], "pkg|b.py|a.py": [("pkg/b.py", 1)],
+        "pkg|c.py|sub/": [("pkg/c.py", 4)], "pkg|sub/|c.py": [("pkg/sub/x.py", 1)],
+    }
+    planted = sites_of({**sources, "pkg/d.py": "from pkg import c\n"})
+    assert domain.compare(domain.counts(planted), domain.counts(sites)) == (["pkg|c.py|d.py", "pkg|d.py|c.py"], [], [])
+    broken = sites_of({**sources, "pkg/b.py": "def b_fn():\n    pass\n"})
+    assert domain.compare(domain.counts(broken), domain.counts(sites)) == (
+        [], [], ["pkg|a.py|b.py: 1 -> 0", "pkg|b.py|a.py: 1 -> 0"])

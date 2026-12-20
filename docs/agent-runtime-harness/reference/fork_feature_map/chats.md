@@ -102,10 +102,10 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-tools, install-roots, observability, providers, store, upstream-doors, vocabulary.
-- Waited on by: chat-turn, discussions, harness-cli, messaging, prompt-observability, serve, work.
+- Waits on: agents, chat-tools, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, workspaces.
+- Waited on by: chat-turn, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, running-work, serve, work.
 - Uses (links): vocabulary (174), chat-turn (126), agents (117), upstream-doors (107), install-roots (39), store (29), chat-tools (25), workspaces (23), running-work (20), providers (19), work (12), skills (9), devices (6), console (2), observability (1).
 - Used by (links): chat-turn (160), serve (138), agents (59), harness-cli (38), discussions (25), devices (12), work (12), running-work (11), prompt-observability (5), chat-tools (4), lens (4), workspaces (4), messaging (3), console (2), realms (1).
 

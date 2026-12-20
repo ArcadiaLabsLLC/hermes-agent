@@ -49,6 +49,12 @@
 #                    path naming no file of the feature, or one naming a file sorted dead
 # A part leaves out layer, home, door and truth when they are its feature's. Two levels at
 # most: features, and the parts they are built from.
+#
+# order: every feature once, lowest first, never down a layer (row
+# RT-PKG-THE-FEATURES-HAVE-ONE-WRITTEN-ORDER-AND-NO-NEW-IMPORT-RUNS-AGAINST-IT). An import from a feature
+# into one listed after it runs against the order: W0-G6's `against_order` arm counts it (shrink-only)
+# and the map cuts it. Seeded 2026-12-20 from the L2 knot's cheapest order (the fewest import sites
+# against it); moving a feature here to make an import legal is a ruling, not a fix.
 
 scope:
   - agent_runtime/
@@ -61,6 +67,42 @@ scope:
   - terminal_backends/
   - crates/
   - tool/
+
+order:
+  - upstream-doors
+  - vocabulary
+  - install-roots
+  - store
+  - observability
+  - office
+  - workspaces
+  - board
+  - mcp
+  - skills
+  - chat-tools
+  - providers
+  - agents
+  - chats
+  - devices
+  - console
+  - speech
+  - chat-turn
+  - running-work
+  - discussions
+  - launcher-supervision
+  - lens
+  - work
+  - messaging
+  - phone
+  - realms
+  - doctor
+  - prompt-observability
+  - serve
+  - peer-calls
+  - install-and-update
+  - plugin-doors
+  - harness-cli
+  - test-quality
 
 features:
   - id: vocabulary

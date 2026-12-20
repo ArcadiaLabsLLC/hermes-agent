@@ -41,7 +41,7 @@ or registry entry names something real).
 | --- | --- | --- |
 | `tests/tooling/test_downstream_size_ceiling.py` | ratchet | every fork production file ≤ 800 code lines, or grandfathered and shrinking |
 | `tests/tooling/test_function_legibility_floor.py` | ratchet | no fork function over 150 lines or nested deeper than 4, beyond a shrinking list |
-| `tests/tooling/test_fork_import_layers.py` | fence | the fork's import graph points down its layers (models → policy → stores → lanes → wiring) |
+| `tests/tooling/test_fork_import_layers.py` | fence | the fork's import graph points down its layers (models → policy → stores → lanes → wiring); shrink-only: no new feature edge up a layer, past a door, inside a same-layer cycle or against the written feature order (`order:` in `reference/fork-features.yaml`), and no new import cycle between one feature's own modules at any package depth (late imports counted; fork extraction runbook, "No tangle between features or inside one") |
 | `tests/agent_runtime/test_upstream_doors_door.py` | contract | release merges resolve upstream dependencies and check how each new door calls them, including during session-chain sampling |
 | `tests/tooling/test_fork_feature_map.py` | fence | the fork feature map's inputs hold: every fork file has exactly one feature, every call one owner, every sort verdict its why (`scripts/fork_feature_map.py --check`; map `reference/fork-feature-map.md`) |
 | `tests/agent_runtime/test_host_tools_resolution.py` | ratchet | no fork product module looks up git, node, uv or python itself (any `which` binding, a bare `["git", …]` argv): it asks `agent_runtime/vocabulary/host_tools.py`; shrink-only baseline (FH-ONE-HOST-TOOL-RESOLVER) |

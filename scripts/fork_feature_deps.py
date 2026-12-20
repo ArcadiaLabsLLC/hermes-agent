@@ -2,7 +2,8 @@
 
 Split out of ``scripts/fork_feature_map.py`` so the map stays under its W0-G1 size ceiling (row
 ``RT-PKG-ONE-DRAWING-SHOWS-WHICH-FORK-FEATURE-LEANS-ON-WHICH-AND-IN-WHAT-ORDER-TO-EXTRACT-THEM``). The map's
-``build_deps`` builds a :class:`Deps` from W0-G6's domain edges through :func:`cut_cycles` and
+``build_deps`` builds a :class:`Deps` from W0-G6's domain edges and the source's written ``order:`` (its cuts are
+the edges against that order, ``god_file_feature_order.against``, the edges W0-G6's order arm counts) and
 :func:`waves_of`; its index and feature pages draw it with :func:`render_dependencies`,
 :func:`render_order` and :func:`render_feature_deps`. Nothing here reads the tree.
 """
@@ -11,6 +12,7 @@ from __future__ import annotations
 
 import sys
 from collections import defaultdict
+from itertools import pairwise
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Iterable
@@ -54,7 +56,7 @@ def strong_components(nodes: Iterable[str], edges: Iterable[tuple[str, str]]) ->
                 group.append(w)
                 if w == v:
                     break
-            # MUTATION: keep groups of 3+ only and test_a_cycle_is_listed_cut_and_the_waves_share_no_edge reddens.
+            # MUTATION: keep groups of 3+ only and test_the_inner_arm_counts_a_cycle_through_its_own_door reddens.
             if len(group) > 1:
                 out.append(sorted(group))
 
@@ -71,7 +73,7 @@ class Deps:
     edges: dict[tuple[str, str], list[domain.Site]]  # (importer, target) -> import sites
     layers: dict[str, str]
     cycles: list[list[str]]  # features that reach one another
-    cuts: list[tuple[str, str]]  # the edges to cut first, so the rest has an order
+    cuts: list[tuple[str, str]]  # the edges against the written order: cut them and the rest follows it
     waves: list[list[str]]  # lowest first; no edge inside a wave
     state: dict[str, str]
 
@@ -98,61 +100,22 @@ class Deps:
         return next((i for i, c in enumerate(self.cycles, 1) if feature in c), None)
 
 
-#: The largest knot ``cut_cycles`` orders exactly (2^n orders tried by subset); a larger one is cut greedily.
-EXACT_CUT = 16
-
-
-def _cheapest_order(group: list[str], weight: dict[tuple[str, str], int]) -> list[tuple[str, str]]:
-    """The edges of ``group`` whose cut costs the fewest import sites so the rest has an order (an exact
-    minimum feedback arc set, by subset: a feature placed next cuts its edges to features not yet placed)."""
-    n = len(group)
-    w = [[weight.get((a, b), 0) for b in group] for a in group]
-    full = (1 << n) - 1
-    # out[v][mask]: the sites of v's edges into ``mask`` (what placing v now cuts when ``mask`` is unplaced).
-    out = [[0] * (1 << n) for _ in range(n)]
-    for v in range(n):
-        for mask in range(1, 1 << n):
-            low = (mask & -mask).bit_length() - 1
-            out[v][mask] = out[v][mask & (mask - 1)] + w[v][low]
-    cost = [None] * (1 << n)
-    came: list[int] = [-1] * (1 << n)
-    cost[0] = 0
-    for mask in range(1 << n):
-        if cost[mask] is None:
-            continue
-        for v in range(n):
-            if mask >> v & 1:
-                continue
-            nxt = mask | 1 << v
-            total = cost[mask] + out[v][full ^ nxt]
-            if cost[nxt] is None or total < cost[nxt]:
-                cost[nxt], came[nxt] = total, v
-    order, mask = [], full
-    while mask:
-        order.append(came[mask])
-        mask ^= 1 << came[mask]
-    order.reverse()
-    place = {group[v]: i for i, v in enumerate(order)}
-    return sorted((a, b) for (a, b) in weight if a in place and b in place and place[b] > place[a])
-
-
-def cut_cycles(nodes: list[str], edges: dict[tuple[str, str], list], layers: dict[str, str]) -> list[tuple[str, str]]:
-    """The edges to cut so the features have an order: every upward edge inside a cycle (it is a defect the
-    gate already counts), then, in each knot left, the cut costing the fewest import sites."""
-    knots = strong_components(nodes, edges)
-    inside = lambda p, groups: any(p[0] in g and p[1] in g for g in groups)  # noqa: E731
-    cuts = {p for p in edges if inside(p, knots) and domain.is_upward(p[0], p[1], layers)}
-    kept = {p: len(v) for p, v in edges.items() if p not in cuts}
-    for group in strong_components(nodes, kept):
-        if len(group) <= EXACT_CUT:
-            cuts.update(_cheapest_order(group, {p: n for p, n in kept.items() if p[0] in group and p[1] in group}))
-            continue
-        left = {p: n for p, n in kept.items() if p[0] in group and p[1] in group}
-        while knot := strong_components(group, left):
-            pick = min((p for p in left if inside(p, knot)), key=lambda p: (left[p], p))
-            cuts.add(pick)
-            del left[pick]
-    return sorted(cuts)
+def order_problems(order: object, layers: dict[str, str]) -> list[str]:
+    """Every problem with the source's ``order:`` list (``layers``: feature -> layer): each feature listed once, no
+    unknown name, and the order never goes down a layer (row
+    ``RT-PKG-THE-FEATURES-HAVE-ONE-WRITTEN-ORDER-AND-NO-NEW-IMPORT-RUNS-AGAINST-IT``)."""
+    if not isinstance(order, list):
+        return ["order: a list of every feature, lowest first"]
+    names = [str(x) for x in order]
+    problems = [f"order: {x} is listed {names.count(x)} times" for x in sorted(set(names)) if names.count(x) > 1]
+    problems += [f"order: {x} is not a feature" for x in sorted(set(names) - set(layers))]
+    problems += [f"order: feature {x} is not listed" for x in sorted(set(layers) - set(names))]
+    ranked = [x for x in names if layers.get(x) in domain.LAYERS]
+    # MUTATION: drop this check and test_fork_feature_map's test_the_written_order_lists_each_feature_once_and_never_
+    # goes_down_a_layer reddens (an order going down a layer loads clean).
+    problems += [f"order: {b} ({layers[b]}) comes after {a} ({layers[a]}), down a layer"
+                 for a, b in pairwise(ranked) if domain.LAYERS.index(layers[b]) < domain.LAYERS.index(layers[a])]
+    return problems
 
 
 def waves_of(nodes: list[str], edges: Iterable[tuple[str, str]]) -> list[list[str]]:
@@ -256,10 +219,14 @@ def render_dependencies(m: Map) -> list[str]:
     for i, group in enumerate(d.cycles, 1):
         cut = [p for p in d.cuts if p[0] in group and p[1] in group]
         plain = [p for p in cut if not d.upward(p)]
-        out.append(f"{i}. {len(group)} features reach one another: {', '.join(group)}. Cut first: its "
-                   f"{len(cut) - len(plain)} upward edges, then "
+        out.append(f"{i}. {len(group)} features reach one another: {', '.join(group)}. Against the written order "
+                   f"(cut first): its {len(cut) - len(plain)} upward edges, then "
                    + (", ".join(f"{a} → {b} ({len(d.edges[(a, b)])})" for a, b in plain) or "nothing more")
-                   + " (the cut costing the fewest links).")
+                   + " (W0-G6's `against_order` counts each; the order is `order:` in `fork-features.yaml`).")
+    loose = [p for p in d.cuts if not any(p[0] in g and p[1] in g for g in d.cycles)]
+    if loose:
+        out += ["", "Against the written order outside a cycle: "
+                + ", ".join(f"{a} → {b} ({len(d.edges[(a, b)])})" for a, b in loose) + "."]
     out += ["", "### Every edge", "",
             "| from | layer | to | layer | links | upward |", "|---|---|---|---|---:|---|"]
     out += [f"| {a} | {d.layers[a]} | {b} | {d.layers[b]} | {len(v)} | {'**up**' if d.upward((a, b)) else ''} |"

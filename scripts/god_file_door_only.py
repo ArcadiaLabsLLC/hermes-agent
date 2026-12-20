@@ -54,6 +54,23 @@ def published_names(door_modules: Iterable[str]) -> dict[str, frozenset[str]]:
     return out
 
 
+def lazy_tables(door_modules: Iterable[str]) -> dict[str, dict[str, str]]:
+    """Each door module's ``_LAZY_EXPORTS`` table (``name -> "module[:attr]"``), read at runtime as
+    :func:`published_names` reads ``__all__``; a door without one, or that cannot be imported here, has none."""
+
+    import importlib
+
+    out: dict[str, dict[str, str]] = {}
+    for dotted in door_modules:
+        try:
+            table = getattr(importlib.import_module(dotted), "_LAZY_EXPORTS", None)
+        except Exception:  # as published_names: nothing the walk can trust
+            table = None
+        if isinstance(table, dict):
+            out[dotted] = {str(k): str(v) for k, v in table.items()}
+    return out
+
+
 def _through_a_door(dotted: str, published: Mapping[str, frozenset[str]]) -> bool:
     parent, _, name = dotted.rpartition(".")
     return name in published.get(parent, ())

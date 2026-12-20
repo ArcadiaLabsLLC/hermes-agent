@@ -17,6 +17,7 @@ from scripts import fork_feature_deps as fdeps
 from scripts import fork_feature_homes as fhomes
 from scripts import fork_feature_map as fmap
 from scripts import fork_feature_render as frender
+from scripts import god_file_feature_order as forder
 
 pytestmark = pytest.mark.gate
 
@@ -183,15 +184,21 @@ def test_check_flags_a_stale_eternia_callers_copy(tmp_path, monkeypatch, capsys)
     assert "stale against the Eternia checkout" in capsys.readouterr().out
 
 
-def test_a_cycle_is_listed_cut_and_the_waves_share_no_edge():
-    """Two same-layer features importing each other form a cycle: the lighter edge is cut, the upward edge
-    into it is cut first, and the waves order the rest lowest first."""
+def test_the_written_order_lists_each_feature_once_and_never_goes_down_a_layer():
+    """The source's ``order:`` lists every feature once and never goes down a layer; the map cuts exactly the edges
+    against it (W0-G6's ``against_order``), so the waves order the rest. Killing mutation: drop the down-a-layer check
+    in ``fork_feature_deps.order_problems``."""
     layers = {"a": "L1", "b": "L1", "c": "L2", "d": "L0"}
+    assert fdeps.order_problems(["d", "b", "a", "c"], layers) == []
+    assert fdeps.order_problems(["d", "c", "a", "a", "x"], layers) == [
+        "order: a is listed 2 times", "order: x is not a feature", "order: feature b is not listed",
+        "order: a (L1) comes after c (L2), down a layer"]
+    assert fdeps.order_problems(None, layers) == ["order: a list of every feature, lowest first"]
+
     edges = {("a", "b"): [("a.py", 1)] * 3, ("b", "a"): [("b.py", 1)], ("c", "a"): [("c.py", 1)],
              ("a", "c"): [("a.py", 2)], ("b", "d"): [("b.py", 2)]}
-
     assert fdeps.strong_components(sorted(layers), edges) == [["a", "b", "c"]]
-    cuts = fdeps.cut_cycles(sorted(layers), edges, layers)
+    cuts = forder.against(edges, ["d", "b", "a", "c"])
     assert cuts == [("a", "c"), ("b", "a")]
     assert fdeps.waves_of(sorted(layers), [p for p in edges if p not in cuts]) == [["d"], ["b"], ["a"], ["c"]]
 
