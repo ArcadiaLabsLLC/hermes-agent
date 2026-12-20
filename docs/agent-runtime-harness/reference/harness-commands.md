@@ -141,8 +141,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness mission-chat steer](#hermes-harness-mission-chat-steer)
 - [hermes harness mission-chat turn-resolve](#hermes-harness-mission-chat-turn-resolve)
 - [hermes harness mission-chat audit](#hermes-harness-mission-chat-audit)
-- [hermes harness mission-chat dispatch](#hermes-harness-mission-chat-dispatch)
-- [hermes harness mission-chat dispatch redeliver](#hermes-harness-mission-chat-dispatch-redeliver)
 - [hermes harness status](#hermes-harness-status)
 - [hermes harness providers](#hermes-harness-providers)
 - [hermes harness usage](#hermes-harness-usage)
@@ -2709,17 +2707,16 @@ options:
 ## hermes harness mission-chat
 
 ```text
-usage: hermes harness mission-chat [-h] {message,queue-skill,steer,turn-resolve,audit,dispatch} ...
+usage: hermes harness mission-chat [-h] {message,queue-skill,steer,turn-resolve,audit} ...
 
 positional arguments:
-  {message,queue-skill,steer,turn-resolve,audit,dispatch}
+  {message,queue-skill,steer,turn-resolve,audit}
     message             Send one Mission Control chat turn through the normal Hermes profile context
     queue-skill         Load a skill on the next Mission Control chat turn
     steer               Steer an active streamed Mission Control chat turn
     turn-resolve        Dismiss an interrupted turn's notice (its state and facts are kept)
     audit               Audit a persona instance's or chat's turns: tool calls, files, worktrees,
                         commits, model and tokens
-    dispatch            Operate the agent-to-agent dispatch delivery queue
 
 options:
   -h, --help            show this help message and exit
@@ -2922,33 +2919,6 @@ options:
                         A chat's root or active session id
   --turn-id TURN_ID
   --limit LIMIT         Turns, newest first (clamped 1..200)
-  --json
-```
-
-## hermes harness mission-chat dispatch
-
-```text
-usage: hermes harness mission-chat dispatch [-h] {redeliver} ...
-
-positional arguments:
-  {redeliver}
-    redeliver  Re-arm a DROPPED dispatch reply for another delivery pass (dropped -> pending,
-               attempts 0, previous drop reason cleared)
-
-options:
-  -h, --help   show this help message and exit
-```
-
-## hermes harness mission-chat dispatch redeliver
-
-```text
-usage: hermes harness mission-chat dispatch redeliver [-h] [--json] dispatch_id
-
-positional arguments:
-  dispatch_id  The dispatch handle, e.g. dispatch-2540634d5cf3
-
-options:
-  -h, --help   show this help message and exit
   --json
 ```
 
