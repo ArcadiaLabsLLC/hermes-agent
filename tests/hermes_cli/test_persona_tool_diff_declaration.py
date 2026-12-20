@@ -124,7 +124,8 @@ def test_the_text_mode_names_the_source(
     # 41 -> 44: RT-COURSE-PERSONA-TOOLS (``0c4361389d``) added the ``course`` toolset's
     # three tools to ``harness_core``; the ratchet reads DECLARED_TOOL_COUNT = 44.
     # 35 -> 36: ``agent_add_instance`` joined ``agent_chat`` (2ae02cbf29); the ratchet reads 36.
-    assert "(36 callable by name)" in out
+    # 36 -> 37: ``work_row``, the agent's row tool, joined ``board`` (RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS).
+    assert "(37 callable by name)" in out
     assert "toolsets: harness_core (" in out
     assert "persona-level toolsets list ignored" not in out
 
