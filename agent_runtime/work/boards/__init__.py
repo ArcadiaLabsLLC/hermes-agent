@@ -17,6 +17,7 @@ batch dispatcher that runs ready rows.
 - ``row_mutations``: re-checks a reviewed row has not changed, then prepares the exact writer steps for an edit or a
   card dropped into another column; a claim's turn is started on the serve's Work executor (``engine.start_row_turn``).
 - ``row_tool``: ``work_row``, the agent's tool to mark its own claimed row (done, release, set status) from its turn.
+- ``calling_turn``: the persona instance whose live turn is calling a Work tool (the row tool, the course tool).
 - ``wire``: a row's and a board's wire shape, with the row's status word and note facts.
 - ``assignee``: resolves who a row names and who writes it (the operator or a paired device), and checks a named
   agent instance exists.

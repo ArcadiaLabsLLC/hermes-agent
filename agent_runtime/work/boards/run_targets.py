@@ -1,13 +1,13 @@
 """Join exact Work attempts to the existing running-work projection once per requested scope.
 
-A Work attempt is read where the chat holds it (``engine.live_runs``: the send queue's Work entries and the goal
+A Work attempt is read where the chat holds it (``persona_turn.live_runs``: the send queue's Work entries and the goal
 bindings), never from a record of the engine's own."""
 from __future__ import annotations
 
 from collections import defaultdict
 
 from agent_runtime.work.boards.row_policy import offer, ref_wire
-from agent_runtime.work.boards.work_store.engine import live_runs
+from agent_runtime.work.boards.work_store.persona_turn import live_runs
 from agent_runtime.work.boards.work_store.reasons import Reason
 
 __layer__ = "lanes"

@@ -256,7 +256,7 @@ def test_a_scheduled_task_whose_row_is_gone_removes_its_schedule(board):
 
 def test_a_scheduled_task_whose_board_cannot_be_read_keeps_its_schedule(board):
     """A sync refusal is that fire's refusal, never "the row is gone".
-    Killing mutation: ``_locate`` ignores ``view.refused`` → the fire reads ``row_gone`` and abandons, red."""
+    Killing mutation: ``_find_row`` ignores ``view.refused`` → the fire reads ``row_gone`` and abandons, red."""
 
     from agent_runtime.work import schedule_store
 

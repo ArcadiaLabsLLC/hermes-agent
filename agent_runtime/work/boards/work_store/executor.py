@@ -38,6 +38,7 @@ __all__ = [
     "RunStatus",
     "StopReason",
     "Verdict",
+    "REPEATS_ORIGIN_KEY",
     "WORKSPACE_ORIGIN_KEY",
 ]
 
@@ -57,6 +58,8 @@ OPERATOR_STOP_REASON = "operator stop"
 #: The origin key naming the workspace a claimed row's turn works in (``engine.start_row_turn`` writes it): the
 #: engine's lane cap counts runs by it, and a settle that carries it reports to no listener.
 WORKSPACE_ORIGIN_KEY = "work_workspace"
+#: The origin key marking a run of a repeating schedule: the row tool's ``done`` releases its row for the next fire.
+REPEATS_ORIGIN_KEY = "repeats"
 
 
 class ExecutorKind(StrEnum):

@@ -290,8 +290,8 @@
   "running-work|devices": 21,
   "running-work|providers": 2,
   "speech|providers": 4,
-  "work|agents": 8,
-  "work|chat-turn": 25,
+  "work|agents": 7,
+  "work|chat-turn": 23,
   "work|chats": 12,
   "work|running-work": 1
  },

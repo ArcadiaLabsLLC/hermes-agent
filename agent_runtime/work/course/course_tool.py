@@ -118,20 +118,12 @@ def _turn_credential(course_public_id: Any) -> Any:
 def _course_turn_persona() -> tuple[str, str | None]:
     """``(persona_id, display_name)`` of the persona whose live turn is calling, read from the turn binding."""
 
-    from agent_runtime.chat_turn import persona_instance_of
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.vocabulary import current_persona_turn_agent
+    from agent_runtime.work.boards.calling_turn import calling_instance
 
-    agent = current_persona_turn_agent()
-    instance_id = persona_instance_of(agent) if agent is not None else None
-    if instance_id:
-        try:
-            instance = PersonaInstanceStore().get(instance_id)
-        except Exception:  # an unreadable instance is "no persona", refused below
-            instance = None
-        persona_id = str(getattr(instance, "persona_id", "") or "")
-        if persona_id:
-            return persona_id, getattr(instance, "display_name", None)
+    instance = calling_instance()
+    persona_id = str(getattr(instance, "persona_id", "") or "")
+    if persona_id:
+        return persona_id, getattr(instance, "display_name", None)
     raise _ToolRefused(REASON_PERSONA_UNKNOWN, "course authoring runs only inside a persona's turn")
 
 

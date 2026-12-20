@@ -20,7 +20,9 @@ from tests.agent_runtime.test_work_service import call, start, work  # noqa: F40
 @pytest.fixture
 def as_agent(monkeypatch):
     def bind(instance_id: str, turn: str = "chat-1:turn-1") -> None:
-        monkeypatch.setattr(row_tool, "_calling_instance", lambda: instance_id)
+        from agent_runtime.agents import PersonaInstanceStore
+
+        monkeypatch.setattr(row_tool, "_calling_instance", lambda: PersonaInstanceStore().get(instance_id))
         monkeypatch.setattr(row_tool, "_turn_key", lambda: turn)
     return bind
 
@@ -81,13 +83,13 @@ def test_done_on_a_repeating_schedules_run_releases_the_row_for_the_next_fire(wo
     """A run started by an every/cron fire is marked repeating on its origin. Killing mutation: ``mark_own_row``
     ignores ``_repeating_run`` → ``done`` archives the row, red."""
 
-    from agent_runtime.work.boards.work_store import engine as engine_mod
+    from agent_runtime.work.boards.work_store import persona_turn as turns
 
     alice = mint_instance("alice")
     task_id = start(work)["task"]["id"]
     call(work, "claim", request_id="c1", who=f"persona:{alice.id}", slot="brain", task_id=task_id)
-    monkeypatch.setattr(engine_mod, "live_runs", lambda: [engine_mod.LiveRun(
-        work.ws, "nightly:1", (engine_mod.RowRef("brain", "n.md", task_id),), "root", "work-nightly:1", repeats=True)])
+    monkeypatch.setattr(turns, "live_runs", lambda: [turns.LiveRun(
+        work.ws, "nightly:1", (turns.RowRef("brain", "n.md", task_id),), "root", "work-nightly:1", repeats=True)])
     as_agent(alice.id)
     released = _tool(work, op="done", task_id=task_id, result="swept")
     assert released["task"]["taken"] is None and released["task"]["status"] == "READY"

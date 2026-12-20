@@ -36,6 +36,7 @@ import logging
 import os
 import re
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from enum import StrEnum
 from types import SimpleNamespace
 from typing import Any, NamedTuple
@@ -49,7 +50,7 @@ from agent_runtime.chat_turn import RUN_WORKDIR_ARG
 from agent_runtime.work.boards.work_store import goal_turns
 from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store.executor import (
-    OPERATOR_STOP_REASON, WORKSPACE_ORIGIN_KEY, Assignment, Brief, ExecutorKind, GoalMode, Outcome, RowEnding, Run, RunStatus, StopReason,
+    OPERATOR_STOP_REASON, REPEATS_ORIGIN_KEY, WORKSPACE_ORIGIN_KEY, Assignment, Brief, ExecutorKind, GoalMode, Outcome, RowEnding, Run, RunStatus, StopReason,
     Verdict,
 )
 from agent_runtime.work.boards.work_store.grammar import RowRef
@@ -57,8 +58,8 @@ from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "lanes"
 logger = logging.getLogger(__name__)
-__all__ = ["BRIEF_MAX_LINES", "ORIGIN_KIND_KEY", "REPORT_CLOSING", "REPORT_INFO", "ROW_TOOL_CLOSING", "OriginKind", "OriginListener",
-           "PersonaTurnExecutor", "Queued", "origin_kind", "parse_work_report", "render_brief", "instance_runs_here"]
+__all__ = ["BRIEF_MAX_LINES", "ORIGIN_KIND_KEY", "REPORT_CLOSING", "REPORT_INFO", "ROW_TOOL_CLOSING", "LiveRun", "OriginKind", "OriginListener",
+           "PersonaTurnExecutor", "live_runs", "Queued", "origin_kind", "parse_work_report", "render_brief", "instance_runs_here"]
 
 REPORT_INFO = "work_report"
 BRIEF_MAX_LINES = 40
@@ -524,6 +525,49 @@ def outcome_of(exit_code: int, payload: dict | None, rows: tuple[RowRef, ...]) -
         detail = f"the turn ended {refusal}" if refusal else f"no readable {REPORT_INFO} block (exit {exit_code})"
         ending = RowEnding(Verdict.FAILED, reason=detail)
     return Outcome(ending.verdict, {ref: ending for ref in rows}, report=reply[-_REPORT_TAIL:])
+
+
+@dataclass(frozen=True)
+class LiveRun:
+    """One claimed row's run as the chat holds it: a queued or running Work turn, or an until-done goal binding."""
+
+    workspace_id: str
+    request_id: str
+    rows: tuple[RowRef, ...]
+    root_session_id: str
+    client_message_id: str
+    repeats: bool = False
+
+    @property
+    def run_id(self) -> str:
+        return f"{self.root_session_id}/{self.client_message_id}"
+
+
+def _rows(raw: Any) -> tuple[RowRef, ...]:
+    return tuple(ref for ref in map(RowRef.of, raw or []) if ref is not None)
+
+
+def live_runs() -> list[LiveRun]:
+    """Every claimed row's run alive on this machine, read where it lives: the send queue's Work entries, then the goal
+    bindings of until-done runs (a run between passes has no entry). A batch lane's turns name no workspace here
+    and are not row runs."""
+
+    found: dict[str, LiveRun] = {}
+    for entry in send_queue.entries_from(WORKSPACE_ORIGIN_KEY):
+        origin = entry.args.get(send_queue.ORIGIN_ARG) or {}
+        request = str(origin.get("work") or "")
+        if request:
+            found.setdefault(request, LiveRun(str(origin[WORKSPACE_ORIGIN_KEY]), request, _rows(origin.get("rows")),
+                                              entry.root_session_id, entry.client_message_id,
+                                              bool(origin.get(REPEATS_ORIGIN_KEY))))
+    for bound in chat_goal.bindings():
+        origin = dict(bound.turn_args or {}).get(send_queue.ORIGIN_ARG) or {}
+        if isinstance(origin, Mapping) and origin.get(WORKSPACE_ORIGIN_KEY) and bound.request_id not in found:
+            found[bound.request_id] = LiveRun(str(origin[WORKSPACE_ORIGIN_KEY]), bound.request_id,
+                                              tuple(RowRef(*row) for row in bound.rows), bound.root_session_id,
+                                              bound.cmid or f"work-{bound.request_id}",
+                                              bool(origin.get(REPEATS_ORIGIN_KEY)))
+    return list(found.values())
 
 
 def _persona_workdir(instance: Any) -> str | None:

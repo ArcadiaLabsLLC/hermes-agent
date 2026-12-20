@@ -3,7 +3,7 @@
 Owner rulings 2026-12-20 (``RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS``, "fold it,
 keep cap"): board work keeps no run state and has no engine object. A row claimed
 ``**TAKEN <date> persona:<instance_id> on <machine>**`` (:func:`claimant`) is the whole run state: it is running
-while the claimant's chat holds a queued or running Work turn, or a goal binding, naming the row (:func:`live_runs`).
+while the claimant's chat holds a queued or running Work turn, or a goal binding, naming the row (``persona_turn.live_runs``).
 A claim or a schedule fire (:func:`fire_row`) calls :func:`start_row_turn`, which checks the start may go
 (:func:`start_refusal`: the agent is available and on this machine, and the workspace's lane cap, read from the chat
 queues), renders the row's brief and queues it on the agent's chat. The agent marks its own row with its row tool
@@ -19,38 +19,33 @@ import contextlib
 import os
 import re
 from collections.abc import Callable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.chat_turn import chat_goal
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store import until_done
 from agent_runtime.work.boards.work_store.board import RowTargets, board_rows, pick
-from agent_runtime.work.boards.work_store.executor import WORKSPACE_ORIGIN_KEY, Assignment, Brief, Executor, GoalMode, Run
+from agent_runtime.work.boards.work_store.executor import (
+    REPEATS_ORIGIN_KEY, WORKSPACE_ORIGIN_KEY, Assignment, Brief, Executor, GoalMode, Run,
+)
 from agent_runtime.work.boards.work_store.grammar import Op, Row, RowRef, asks_owner
+from agent_runtime.work.boards.work_store.persona_turn import LiveRun, live_runs
 from agent_runtime.work.boards.work_store.queue_notes import brief_text
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "lanes"
 __all__ = [
     "DEFAULT_CAP",
-    "REPEATS_ORIGIN_KEY",
-    "WORKSPACE_ORIGIN_KEY",
-    "LiveRun",
     "claimant",
     "default_cap",
     "fire_row",
     "home_scope",
-    "live_runs",
     "start_refusal",
     "start_row_turn",
 ]
 
 DEFAULT_CAP = 4
-#: The origin key marking a run of a repeating schedule: the row tool's ``done`` releases its row for the next fire.
-REPEATS_ORIGIN_KEY = "repeats"
 _TOKEN = re.compile(r"[^A-Za-z0-9_.-]")
 _CONSTRAINT = ("Work only this row. When you finish, or cannot go on, mark it yourself with the `work_row` tool "
                "(done, release, or set_status).")
@@ -69,49 +64,6 @@ def default_cap(workspace_id: str) -> int:
         return int(WorkspaceStore().get(workspace_id).max_concurrent_lanes or DEFAULT_CAP)
     except Exception:
         return DEFAULT_CAP
-
-
-@dataclass(frozen=True)
-class LiveRun:
-    """One engine run as the chat holds it: a queued or running Work turn, or an until-done goal binding."""
-
-    workspace_id: str
-    request_id: str
-    rows: tuple[RowRef, ...]
-    root_session_id: str
-    client_message_id: str
-    repeats: bool = False
-
-    @property
-    def run_id(self) -> str:
-        return f"{self.root_session_id}/{self.client_message_id}"
-
-
-def _rows(raw: Any) -> tuple[RowRef, ...]:
-    return tuple(ref for ref in map(RowRef.of, raw or []) if ref is not None)
-
-
-def live_runs() -> list[LiveRun]:
-    """Every engine run alive on this machine, read where it lives: the send queue's Work entries, then the goal
-    bindings of until-done runs (a run between passes has no entry). A batch lane's turns name no workspace here
-    and are not engine runs."""
-
-    found: dict[str, LiveRun] = {}
-    for entry in send_queue.entries_from(WORKSPACE_ORIGIN_KEY):
-        origin = entry.args.get(send_queue.ORIGIN_ARG) or {}
-        request = str(origin.get("work") or "")
-        if request:
-            found.setdefault(request, LiveRun(str(origin[WORKSPACE_ORIGIN_KEY]), request, _rows(origin.get("rows")),
-                                              entry.root_session_id, entry.client_message_id,
-                                              bool(origin.get(REPEATS_ORIGIN_KEY))))
-    for bound in chat_goal.bindings():
-        origin = dict(bound.turn_args or {}).get(send_queue.ORIGIN_ARG) or {}
-        if isinstance(origin, Mapping) and origin.get(WORKSPACE_ORIGIN_KEY) and bound.request_id not in found:
-            found[bound.request_id] = LiveRun(str(origin[WORKSPACE_ORIGIN_KEY]), bound.request_id,
-                                              tuple(RowRef(*row) for row in bound.rows), bound.root_session_id,
-                                              bound.cmid or f"work-{bound.request_id}",
-                                              bool(origin.get(REPEATS_ORIGIN_KEY)))
-    return list(found.values())
 
 
 def _live_run_of(ref: RowRef) -> LiveRun | None:
@@ -175,7 +127,7 @@ def fire_row(executor: Executor, ref: RowRef, persona: str, request_id: str, goa
     the row tool's ``done`` releases the row for the next fire. ``sync``/``workspaces`` are the serve's boards
     (``boards.serve_hooks.engine_hooks``); a phone has none, and a fire there finds no row."""
 
-    workspace_id, row, writer = _locate(ref, sync or _no_boards, workspaces or list, workspace_id=workspace_id)
+    workspace_id, row, writer = _find_row(ref, sync or _no_boards, workspaces or list, workspace_id=workspace_id)
     # MUTATION: drop this arm and test_engine's "a repeating schedule waits for the owner's answer" reddens.
     if repeats and asks_owner(row.status, row.status_body):
         raise WorkRefused(Reason.TASK_NOT_READY, "the task is waiting on your answer", data={"waits_on_owner": True})
@@ -196,7 +148,7 @@ def fire_row(executor: Executor, ref: RowRef, persona: str, request_id: str, goa
                           goal_mode=goal_mode, origin={**dict(origin), REPEATS_ORIGIN_KEY: repeats})
 
 
-def _locate(ref: RowRef, sync: Callable[[str], Any], workspaces: Callable[[], list[str]], *,
+def _find_row(ref: RowRef, sync: Callable[[str], Any], workspaces: Callable[[], list[str]], *,
             workspace_id: str | None = None) -> tuple[str, Row, Any]:
     """Resolve before claiming. A scheduled assignment names no workspace, so prove uniqueness across them."""
 

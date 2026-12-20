@@ -10,7 +10,7 @@ A row that is not claimed by the caller (another agent's, a lane's, or nobody's)
 
 The request id is derived from the turn (``work_row:<chat>:<turn>:<op>:<task>``), so a replay of the same call in
 the same turn writes once. ``done`` on a run of a repeating schedule releases the row instead of archiving it, so
-the next fire finds the task open (the run's origin says so: ``engine.REPEATS_ORIGIN_KEY``).
+the next fire finds the task open (the run's origin says so: ``executor.REPEATS_ORIGIN_KEY``).
 """
 
 from __future__ import annotations
@@ -72,17 +72,15 @@ def handle_work_row(args: dict[str, Any] | None, **_kwargs: Any) -> str:
         return json.dumps({"error": refused.reason.value, "detail": refused.detail})
 
 
-def _calling_instance() -> str:
-    """The persona instance whose live turn is calling, read from the turn binding (never from an argument)."""
+def _calling_instance() -> Any:
+    """The persona instance whose live turn is calling (``boards.calling_turn``; never from an argument)."""
 
-    from agent_runtime.chat_turn import persona_instance_of
-    from agent_runtime.vocabulary import current_persona_turn_agent
+    from agent_runtime.work.boards.calling_turn import calling_instance
 
-    agent = current_persona_turn_agent()
-    instance_id = persona_instance_of(agent) if agent is not None else None
-    if not instance_id:
+    instance = calling_instance()
+    if instance is None or not getattr(instance, "id", None):
         raise WorkRefused(Reason.DENIED, "the row tool runs only inside an agent's turn")
-    return str(instance_id)
+    return instance
 
 
 def _turn_key() -> str:
@@ -92,7 +90,7 @@ def _turn_key() -> str:
     return f"{origin.get('chat_session_id') or '-'}:{origin.get('turn_id') or '-'}"
 
 
-def _status(args: dict[str, Any], *, required: bool) -> str | None:
+def _status_line(args: dict[str, Any], *, required: bool) -> str | None:
     word = _given(args, "status").upper()
     if not word:
         if required:
@@ -109,7 +107,7 @@ def _status(args: dict[str, Any], *, required: bool) -> str | None:
 
 
 def _repeating_run(task_id: str) -> bool:
-    from agent_runtime.work.boards.work_store.engine import live_runs
+    from agent_runtime.work.boards.work_store.persona_turn import live_runs
 
     return any(run.repeats and any(ref.id == task_id for ref in run.rows) for run in live_runs())
 
@@ -117,7 +115,6 @@ def _repeating_run(task_id: str) -> bool:
 def mark_own_row(args: dict[str, Any]) -> dict:
     """Mark a row the calling agent holds."""
 
-    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.install_roots import read_install_identity, store_root
     from agent_runtime.work.boards import store
     from agent_runtime.work.boards.work_store.brain_skeleton import this_machine
@@ -126,8 +123,8 @@ def mark_own_row(args: dict[str, Any]) -> dict:
     task_id = _given(args, "task_id")
     if op not in _OPS or not task_id:
         raise WorkRefused(Reason.INVALID, f"op is one of {', '.join(_OPS)}, and task_id names the row")
-    instance_id = _calling_instance()
-    instance = PersonaInstanceStore().get(instance_id)
+    instance = _calling_instance()
+    instance_id = str(instance.id)
     workspace_id = _given(args, "workspace_id") or str(getattr(instance, "workspace_id", "") or "")
     if not workspace_id:
         raise WorkRefused(Reason.INVALID, "workspace_id names the row's workspace")
@@ -143,11 +140,16 @@ def mark_own_row(args: dict[str, Any]) -> dict:
         if row.taken is None or row.taken.who != who:
             raise WorkRefused(Reason.NOT_CLAIMANT, row.taken.who if row.taken else "the row is not claimed")
 
-    if op == "done" and _repeating_run(task_id):
-        return store.release(scope, params, who, gate=own)
-    if op == "done":
+    def done() -> dict:
+        if _repeating_run(task_id):
+            return store.release(scope, params, who, gate=own)
         return store.done(scope, {**params, "result": _given(args, "result", maximum=4000) or "done"}, who, gate=own)
-    if op == "release":
-        status = _status(args, required=False)
+
+    def release() -> dict:
+        status = _status_line(args, required=False)
         return store.release(scope, {**params, **({"status": status} if status else {})}, who, gate=own)
-    return store.set_status(scope, {**params, "status": _status(args, required=True)}, who, gate=own)
+
+    def set_status() -> dict:
+        return store.set_status(scope, {**params, "status": _status_line(args, required=True)}, who, gate=own)
+
+    return {"done": done, "release": release, "set_status": set_status}[op]()

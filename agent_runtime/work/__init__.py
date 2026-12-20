@@ -266,7 +266,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "work_worktree_dir": "agent_runtime.work.locations",
     "work_worktrees_dir": "agent_runtime.work.locations",
     "fire_row": "agent_runtime.work.boards.work_store.engine",
-    "live_runs": "agent_runtime.work.boards.work_store.engine",
+    "live_runs": "agent_runtime.work.boards.work_store.persona_turn",
     "WORK_ROW_SCHEMA": "agent_runtime.work.boards.row_tool",
     "WORK_ROW_TOOL": "agent_runtime.work.boards.row_tool",
     "handle_work_row": "agent_runtime.work.boards.row_tool",
