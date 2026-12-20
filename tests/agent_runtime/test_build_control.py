@@ -126,7 +126,7 @@ def test_a_detected_build_stops_only_while_its_slot_is_bound(monkeypatch, identi
 @pytest.fixture
 def slot(tmp_path):
     from agent_runtime.workspaces import set_slot_fill
-    from agent_runtime.workspaces import declare
+    from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
     workspace = WorkspaceStore().create(name="Builds").id
     checkout = tmp_path / "launcher"

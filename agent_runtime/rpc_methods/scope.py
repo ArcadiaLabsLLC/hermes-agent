@@ -98,7 +98,7 @@ def _runtime_workspace_use(
     magnitude under the chat turn that made the worker pool necessary.
     """
 
-    from agent_runtime.workspaces import activate_workspace
+    from agent_runtime.workspace_admin import activate_workspace
 
     return _scope_use(rid, params, "workspace_id", activate_workspace)
 
@@ -120,7 +120,7 @@ def _runtime_realm_use(
     call can emit two events, and a client that folds them must expect both.
     """
 
-    from agent_runtime.workspaces import activate_realm
+    from agent_runtime.workspace_admin import activate_realm
 
     return _scope_use(rid, params, "realm_id", activate_realm)
 
@@ -168,10 +168,10 @@ def _runtime_realm_set_default(
     ``default_realm_id`` (the resolved default after the write) and ``changed`` (false when the
     pointer already named it). Refusals ride ``error.data.reason``: ``invalid_request`` (-32602),
     ``realm_not_found`` (4001), ``realm_archived`` (4090). One implementation with the argv verb,
-    ``agent_runtime.realms.membership.default_realm.set_default_realm``. It moves no active pointer.
+    ``agent_runtime.workspace_admin.default_realm.set_default_realm``. It moves no active pointer.
     """
 
-    from agent_runtime.realms import DefaultRealmRefused, default_realm_row
+    from agent_runtime.workspace_admin import DefaultRealmRefused, default_realm_row
     from agent_runtime.vocabulary import to_jsonable
 
     if not isinstance(params, dict) or set(params) != {"realm_id"}:
@@ -190,7 +190,7 @@ _REALM_MANAGE_CODES = {"invalid_request": ERR_INVALID_PARAMS, "realm_not_found":
 def _realm_manage(rid: Any, params: dict, verb: Any, context: RpcContext | None) -> dict:
     """One realms manage verb (``archive_realm`` / ``unarchive_realm``): exactly ``realm_id``; the full realm row
     plus ``changed``, or the typed refusal on ``error.data`` (``reason`` and the refusal's details)."""
-    from agent_runtime.realms import RealmManageRefused
+    from agent_runtime.workspace_admin import RealmManageRefused
     from agent_runtime.vocabulary import to_jsonable
 
     if not isinstance(params, dict) or set(params) != {"realm_id"}:
@@ -213,12 +213,12 @@ def _runtime_realm_create(
     CALL-ON-THE-RUNNING-HERMES).
 
     Params: exactly ``name``. Result: the realm row (``scope_activation.realm_row``), as the argv verb prints
-    it; the rules are ``agent_runtime.realms.membership.realm_manage.create_realm``'s. It moves no active
+    it; the rules are ``agent_runtime.workspace_admin.realm_manage.create_realm``'s. It moves no active
     pointer and binds no server. Refusal: ``invalid_request`` (-32602) for a missing or
     blank name. Not replay-fenced, like the argv verb: a client sends it once (``neverAfterDispatch``).
     """
 
-    from agent_runtime.realms import RealmManageRefused, create_realm
+    from agent_runtime.workspace_admin import RealmManageRefused, create_realm
     from agent_runtime.vocabulary import to_jsonable
 
     if not isinstance(params, dict) or set(params) != {"name"}:
@@ -241,10 +241,10 @@ def _runtime_realm_archive(
     (-32602), ``realm_not_found`` (4001), and at 4090 ``realm_server_bound`` (+ ``server_id`` — the
     realm comes from a server; leave the server to remove it), ``realm_is_active``,
     ``realm_is_default``, ``realm_not_empty`` (+ ``workspace_ids``, the workspaces not archived). The
-    rules are ``agent_runtime.realms.membership.realm_manage.archive_realm``'s. It moves no pointer.
+    rules are ``agent_runtime.workspace_admin.realm_manage.archive_realm``'s. It moves no pointer.
     """
 
-    from agent_runtime.realms import archive_realm
+    from agent_runtime.workspace_admin import archive_realm
 
     return _realm_manage(rid, params, archive_realm, context)
 
@@ -260,6 +260,6 @@ def _runtime_realm_unarchive(
     (4001). Its archived workspaces stay archived until each is restored.
     """
 
-    from agent_runtime.realms import unarchive_realm
+    from agent_runtime.workspace_admin import unarchive_realm
 
     return _realm_manage(rid, params, unarchive_realm, context)

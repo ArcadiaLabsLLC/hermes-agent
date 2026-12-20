@@ -1504,7 +1504,7 @@ BOTH = ["CLAUDE.md", "AGENTS.md"]
 def _slot_workspace(tmp_path, files_by_slot, *, context_files=None):
     from agent_runtime.install_roots import write_machine_roots
     from agent_runtime.store import WorkspaceStore
-    from agent_runtime.workspaces import declare
+    from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
     workspace = WorkspaceStore().create(name="Full stack").id
     roots = {}

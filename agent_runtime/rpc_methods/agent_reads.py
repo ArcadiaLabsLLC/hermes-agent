@@ -49,7 +49,7 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
 
     def read() -> dict | None:
         from agent_runtime.agents import enrich_agent_read, read_persona_instance_list
-        from agent_runtime.workspaces import realm_exists
+        from agent_runtime.workspace_admin import realm_exists
 
         # MUTATION: skip this check and test_an_unknown_realm_scope_is_not_found reddens (an empty list).
         if realm_id is not None and not realm_exists(realm_id):

@@ -27,7 +27,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from typing import Any
 
-from agent_runtime.work import Reason
+from agent_runtime.work.boards.work_store.reasons import Reason
 
 __layer__ = "stores"
 __all__ = [

@@ -155,7 +155,7 @@ def read_persona_instance_steering(workspace_id: str, *, check: Any = None) -> d
     out and a chart it may not read is null, as ``runtime.flow.get`` answers them; a parent whose membership
     could not be checked makes the answer incomplete (``membership_unavailable``)."""
 
-    from agent_runtime.board import flow_chart_edge_origins
+    from agent_runtime.flow_charts import flow_chart_edge_origins
 
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
@@ -216,7 +216,7 @@ class _SteeringFence:
     def chart(self, graph_id: str | None) -> str | None:
         if self._open or graph_id is None:
             return graph_id
-        from agent_runtime.board import flow_chart_access
+        from agent_runtime.flow_charts import flow_chart_access
         from agent_runtime.workspaces import Access
 
         answer = flow_chart_access(graph_id, self.check.reader, store=self._store)

@@ -189,7 +189,7 @@ def no_test_reaches_a_git_host(monkeypatch):
     chain holds no credential, so the door answers "not connected" unless a test fakes the chain itself."""
 
     import hermes_cli.git_credentials as credentials
-    from agent_runtime.workspaces import reset_connected_cache
+    from agent_runtime.work.boards.work_store.git_host_account import reset_connected_cache
 
     monkeypatch.setattr(credentials, "iter_git_basic_auth", lambda url: iter(()))
     reset_connected_cache()

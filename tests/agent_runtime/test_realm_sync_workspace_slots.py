@@ -15,7 +15,8 @@ from agent_runtime.workspaces import workspace_slots_path
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_kit import _destination_for_sync_path, _kind_for_sync_path
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspaces import SlotRefused, declare, load_document, machine_id, write_document
+from agent_runtime.workspaces import SlotRefused, load_document, machine_id, write_document
+from agent_runtime.workspace_admin.workspace_slot_declare import declare
 from agent_runtime.realms import apply_workspace_slots_pull, merge_documents, publish_artifacts
 
 OLD = "2026-10-04T10:00:00+00:00"

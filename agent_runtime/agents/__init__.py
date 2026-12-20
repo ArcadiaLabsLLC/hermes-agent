@@ -413,7 +413,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "Refusal": "agent_runtime.agents.subagents.model",
     "REFUSED": "agent_runtime.agents.create.agent_create.seat",
     "REGISTRY_HYGIENE_BLOCKED_TOOLS": "agent_runtime.agents.identity.personas",
-    "repoint_agent_skill": "agent_runtime.agents.identity.skill_repoint",
     "request_actor": "agent_runtime.agents.identity.request_actor:request_actor",
     "require_known_persona": "agent_runtime.agents.create.agent_create.roster",
     "reserve_agent_create": "agent_runtime.agents.create.agent_create_reservations",
@@ -512,6 +511,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "set_instance_recall": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
     "set_instance_slots": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
     "show_instance_slots": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
+    "AgentNotFound": "agent_runtime.agents.identity.agent_tree",
+    "_admissible": "agent_runtime.agents.identity.agent_tree",
+    "agent_tree": "agent_runtime.agents.identity.agent_tree",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

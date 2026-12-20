@@ -145,7 +145,7 @@ QUEUE_NOTE_PATH = "Work_Brain/20 — Active Initiatives/work-queue.md"
 
 class FakeHost:
     def __init__(self, root, monkeypatch) -> None:
-        from agent_runtime.workspaces import git_host_account
+        from agent_runtime.work.boards.work_store import git_host_account
 
         self.root, self.created, self.connected = root, [], True
         # Names that exist but the free-name read does not see (a repository made between the offer and the press).
@@ -165,7 +165,7 @@ class FakeHost:
         return self.bare(name).exists() and name not in self.unseen
 
     def account(self, timeout=10.0):
-        from agent_runtime.workspaces import GitHubAccount
+        from agent_runtime.work.boards.work_store.git_host_account import GitHubAccount
 
         return GitHubAccount("octo", "test") if self.connected else None
 
@@ -176,7 +176,7 @@ class FakeHost:
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.bare(name))], check=True)
 
     def create(self, account, name):
-        from agent_runtime.workspaces import GitHostRefused
+        from agent_runtime.work.boards.work_store.git_host_account import GitHostRefused
 
         if self.bare(name).exists():
             raise GitHostRefused(Reason.REMOTE_EXISTS, f"{HOST}{name}.git")
@@ -348,7 +348,7 @@ def test_second_machine_adopts_the_declared_remote_instead_of_creating_a_brain(w
 
 
 def _private_repos(host, monkeypatch) -> None:
-    from agent_runtime.workspaces import git_host_account
+    from agent_runtime.work.boards.work_store import git_host_account
 
     monkeypatch.setattr(git_host_account, "private_repo_url",
                         lambda account, name: f"{HOST}{name}.git" if host.bare(name).exists() else None)

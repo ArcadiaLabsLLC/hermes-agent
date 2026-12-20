@@ -36,7 +36,6 @@ Resolution and freshness
 
 Realms and workspaces
 - ``workspace``: a workspace's own skills.
-- ``share``: a realm's folder skills, and sharing a local skill into a realm (its folder moves, every pointer follows).
 - ``refusals``: the refusal a skill write or a realm-folder read raises and its reasons.
 - ``publishability``: whether a skill may leave this machine for a realm (the one share check) and each resolvable
   package's row saying so.
@@ -112,7 +111,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "publishability": "agent_runtime.skills.publishability",
     "queue_after_request_sent": "agent_runtime.skills.root_freshness",
     "queue_skills_for_next_turn": "agent_runtime.skills.queued",
-    "realm_folder_skills": "agent_runtime.skills.share",
     "REASON_EXTERNAL_DIR_ONLY": "agent_runtime.skills.publishability",
     "REASON_PROFILE_LOCAL_ONLY": "agent_runtime.skills.publishability",
     "REASON_SHARED_ROOT": "agent_runtime.skills.publishability",
@@ -120,7 +118,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "record_review_skill_change": "agent_runtime.skills.review_changes:on_post_tool_call",
     "reject_staged": "agent_runtime.skills.review_pending",
     "remove_workspace_skill": "agent_runtime.skills.workspace",
-    "repointed_skill_list": "agent_runtime.skills.share",
     "REPLACED_ARCHIVE_DIR_NAME": "agent_runtime.skills.install",
     "required_preload_skill_ids": "agent_runtime.skills.pointers",
     "resolution": "agent_runtime.skills.resolution",
@@ -134,8 +131,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "review_prompts": "agent_runtime.skills.review_prompts",
     "review_shared_skill_write": "agent_runtime.skills.review_gate",
     "root_freshness": "agent_runtime.skills.root_freshness",
-    "skill_share_plan": "agent_runtime.skills.share",
-    "share_skill_into_realm": "agent_runtime.skills.share",
     "shared_skill_names": "agent_runtime.skills.external_links",
     "skill_frontmatter_runtime_compatibility": "agent_runtime.skills.policy",
     "SKILL_HASH_MATCHES": "agent_runtime.skills.install",
@@ -169,7 +164,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SkillPendingRefusal": "agent_runtime.skills.review_words",
     "SkillPreparationEpoch": "agent_runtime.skills.frontmatter",
     "SkillResolutionCandidate": "agent_runtime.skills.resolution",
-    "SkillShared": "agent_runtime.skills.share",
     "stale_skill": "agent_runtime.skills.freshness",
     "stale_skills": "agent_runtime.skills.freshness",
     "sync_harness_skills": "agent_runtime.skills.install",
@@ -177,6 +171,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "TurnRootRegistries": "agent_runtime.skills.root_freshness",
     "workspace_skills": "agent_runtime.skills.workspace",
     "WorkspaceSkills": "agent_runtime.skills.workspace",
+    "share_refusal": "agent_runtime.skills.publishability",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

@@ -30,13 +30,13 @@ __layer__ = "stores"
 import os
 from dataclasses import dataclass
 
-from agent_runtime.workspaces.project_files.paths import parse_path
-from agent_runtime.workspaces.project_files.reader import read as _read_root
-from agent_runtime.workspaces.project_files.patterns import Deadline, LinePattern, NameGlob
-from agent_runtime.workspaces.project_files.reader import grep_matches, search_header, tree_entries
-from agent_runtime.workspaces.project_files.replies import page
-from agent_runtime.workspaces.project_files.rules import DEFAULT_DEPTH, MAX_DEPTH, MAX_ENTRIES, MAX_MATCHES, ProjectFileRefusal
-from agent_runtime.workspaces.access import Intent, workspace_permitted
+from agent_runtime.project_files import parse_path
+from agent_runtime.project_files import read as _read_root
+from agent_runtime.project_files import Deadline, LinePattern, NameGlob
+from agent_runtime.project_files import grep_matches, search_header, tree_entries
+from agent_runtime.project_files import page
+from agent_runtime.project_files import DEFAULT_DEPTH, MAX_DEPTH, MAX_ENTRIES, MAX_MATCHES, ProjectFileRefusal
+from agent_runtime.workspaces import Intent, workspace_permitted
 
 class AgentNotFound(LookupError):
     """No persona instance by that id on this engine."""
@@ -94,7 +94,10 @@ def context_project_roots(instance_id: str, reader, *, write: bool) -> tuple[str
 def agent_roots(instance_id: str, *, reader, write: bool = False) -> dict[str, AgentRoot]:
     """The agent's roots by name: its assigned slots bound to a folder here, admissible ones only."""
 
-    from agent_runtime.agents import SlotAssignmentRefused, show_instance_slots
+    from agent_runtime.agents.identity.persona_assignments.slot_assignment import (
+        SlotAssignmentRefused,
+        show_instance_slots,
+    )
 
     try:
         shown = show_instance_slots(instance_id)

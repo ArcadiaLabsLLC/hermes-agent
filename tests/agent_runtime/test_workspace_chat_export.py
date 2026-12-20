@@ -17,7 +17,8 @@ from agent_runtime.chats import workspace_chat_export as export
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import set_category
 from agent_runtime.prompt_observability import load_workspace_agents_context
-from agent_runtime.workspaces import SlotRefused, bind, declare
+from agent_runtime.workspaces import SlotRefused, bind
+from agent_runtime.workspace_admin.workspace_slot_declare import declare
 from agent_runtime.workspace_admin import show
 
 T0 = "2026-10-29T10:00:00+00:00"

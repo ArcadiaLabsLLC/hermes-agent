@@ -39,7 +39,7 @@ def _refuse_flow_graph(body):
     not have written — nor refuse what a pull would have admitted.
     """
 
-    from agent_runtime.board import FlowGraphDocError, parse_flow_graph_doc
+    from agent_runtime.flow_charts import FlowGraphDocError, parse_flow_graph_doc
     from agent_runtime.realms.sync.flow_graph_sync import REFUSAL_INVALID_REMOTE_DOCUMENT
     from agent_runtime.realm_kit import Refusal
 
@@ -56,7 +56,7 @@ def _adopt_flow_graph(item: StoreDriftItem, entity, *, office_store, board_store
     # ``parse_flow_graph_doc`` on the way in and never written raw.
     # ``requested_by`` says which lane moved it, the way ``REVERT_ACTOR_REF``
     # does for the stores that take an ``updated_by``.
-    from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
+    from agent_runtime.flow_charts import FlowGraphStore, parse_flow_graph_doc
 
     FlowGraphStore().set_doc(parse_flow_graph_doc(entity), requested_by=REVERT_ACTOR_REF)
 
@@ -208,7 +208,7 @@ def _archive_flow_graph(item: StoreDriftItem, *, office_store, board_store) -> N
     # hand. ``record_tombstone=False`` is structural here rather than a
     # parameter: a graph carries no realm-visible ledger at all, so there is
     # nowhere for this lane to mint one.
-    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.flow_charts import FlowGraphStore
 
     store = FlowGraphStore()
     store.archive(item.item_key, store.stale_dir())
@@ -326,7 +326,7 @@ def _hash_persona_definition(item: StoreDriftItem, *, office_store, board_store)
 
 
 def _hash_flow_graph(item: StoreDriftItem, *, office_store, board_store) -> str:
-    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.flow_charts import FlowGraphStore
     from agent_runtime.realms.sync.flow_graph_sync import flow_graph_def_hash, project_flow_graph
 
     return flow_graph_def_hash(

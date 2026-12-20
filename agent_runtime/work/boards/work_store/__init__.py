@@ -23,6 +23,7 @@ A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 - ``brain_skeleton``: the local brain on disk (skeleton, commit identity pairs, binding).
 - ``brain_naming``: the brain repository's name.
 - ``brain_promotion``: promotion to a remote, when asked.
+- ``git_host_account``: the GitHub door the default brain's promotion uses: the connected account and its repos.
 - ``brain_remote``: what the remote looks like from here.
 - ``brain_paths``: the brain-path list Eternia reads (one file naming every brain here), rewritten on every brain
   or workspace write.

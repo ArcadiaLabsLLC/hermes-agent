@@ -6,9 +6,9 @@ and repoints its pointers). The skills feature moves the folder and repoints the
 
 from __future__ import annotations
 
-from agent_runtime.agents.identity.agent_store import AgentStore
-from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.skills import repointed_skill_list
+from agent_runtime.agents import AgentStore
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.realms.membership.skill_share import repointed_skill_list
 from agent_runtime.vocabulary import SkillPointer
 
 __layer__ = "stores"

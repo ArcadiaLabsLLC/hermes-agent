@@ -3,7 +3,8 @@
 The door of the fork feature ``realms``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders and module:
 
-- ``membership/``: which realms you belong to, the default realm, leaving one, archiving one.
+- ``membership/``: which realms you belong to, leaving one, and sharing agents and skills into one (creating, archiving
+  and the default realm are workspace-admin's).
 - ``publishing/``: puts a realm's ready-made folder on the web (``realm_publishing/``).
 - ``rekey/``: gives a realm that turned local its own new keys, agents and commit.
 - ``revert/``: puts unpublished changes back to the realm's version, per item or to a commit.
@@ -33,16 +34,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "apply_persona_instance_pull": "agent_runtime.realms.sync.persona_instance_sync.pull",
     "apply_profile_artifact_pull": "agent_runtime.realms.sync.profile_artifact_sync",
     "apply_workspace_slots_pull": "agent_runtime.realms.sync.workspace_slots_sync",
-    "archive_realm": "agent_runtime.realms.membership.realm_manage",
     "build_realm_publish_states": "agent_runtime.realms.sync.realm_sync.sidecar",
     "classify_revert": "agent_runtime.realms.revert.realm_revert_families",
     "classify_version_restore": "agent_runtime.realms.revert.realm_revert_version",
     "clear_realm_backup_remote": "agent_runtime.realms.sync.realm_sync.remote",
     "cleared_travel_value": "agent_runtime.realms.sync.persona_instance_sync.contract",
-    "create_realm": "agent_runtime.realms.membership.realm_manage",
-    "default_realm_id": "agent_runtime.realms.membership.default_realm",
-    "default_realm_row": "agent_runtime.realms.membership.default_realm",
-    "DefaultRealmRefused": "agent_runtime.realms.membership.default_realm",
     "DRIFT_KIND_ADDED": "agent_runtime.realms.sync.realm_sync.drift_items",
     "DRIFT_KIND_CHANGED": "agent_runtime.realms.sync.realm_sync.drift_items",
     "DRIFT_KIND_REMOVED": "agent_runtime.realms.sync.realm_sync.drift_items",
@@ -113,7 +109,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_persona_instance_baseline": "agent_runtime.realms.sync.persona_instance_sync.sidecars",
     "read_projection_document": "agent_runtime.realms.sync.persona_instance_sync.projection",
     "read_remote_profile_files": "agent_runtime.realms.sync.profile_artifact_sync",
-    "realm_actions": "agent_runtime.realms.membership.realm_manage",
     "realm_adopt": "agent_runtime.realms.membership.realm_verbs",
     "realm_agents_show": "agent_runtime.realms.membership.realm_verbs",
     "realm_mark_revoked": "agent_runtime.realms.membership.realm_verbs",
@@ -126,7 +121,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "realm_sync_revert": "agent_runtime.realms.membership.realm_verbs",
     "realm_sync_status": "agent_runtime.realms.membership.realm_verbs",
     "realm_verbs": "agent_runtime.realms.membership.realm_verbs",
-    "RealmManageRefused": "agent_runtime.realms.membership.realm_manage",
     "RealmSelectionInvalid": "agent_runtime.realms.membership.realm_verbs",
     "record_adopted_head": "agent_runtime.realms.sync.realm_sync.adoption",
     "RecordHoldResolveError": "agent_runtime.realms.sync.realm_sync.record_merge",
@@ -169,7 +163,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "sync_artifacts_for_workspace_agent": "agent_runtime.realms.sync.realm_sync.artifacts",
     "SYNC_UNKNOWABLE": "agent_runtime.realms.sync.office_sync",
     "team_workspace_ids": "agent_runtime.realms.sync.realm_sync.ledgers",
-    "unarchive_realm": "agent_runtime.realms.membership.realm_manage",
     "update_board_baseline_after_sync": "agent_runtime.realms.sync.board_sync",
     "update_flow_graph_baseline_after_publish": "agent_runtime.realms.sync.flow_graph_sync",
     "update_office_baseline_after_sync": "agent_runtime.realms.sync.office_sync",

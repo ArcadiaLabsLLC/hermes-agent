@@ -15,7 +15,7 @@ from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service, store
 from agent_runtime.work import board
 from agent_runtime.work import parse_note
-from agent_runtime.workspaces import declare
+from agent_runtime.workspace_admin.workspace_slot_declare import declare
 from tests.agent_runtime.persona_instance_mint import mint_instance
 from tests.agent_runtime.test_work_service import call, rows_of, start, work
 

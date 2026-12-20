@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.board import FlowGraphStore
+from agent_runtime.flow_charts import FlowGraphStore
 from tests.agent_runtime.test_flow_chart_and_steering_reads import _chart
 from tests.agent_runtime.test_flow_graph import _three_instances
 from tests.agent_runtime.test_flow_graph_sync_pull import GRAPH_ID, OWNER, _baseline, _body, _publish

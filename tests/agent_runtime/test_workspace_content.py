@@ -21,7 +21,8 @@ from agent_runtime.serve import LOCAL_CONSOLE_METHODS
 from agent_runtime.chats import ChatHome, share_workspace_chat
 from agent_runtime.chats import shared_store_reader
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspaces import bind, declare, load_document
+from agent_runtime.workspaces import bind, load_document
+from agent_runtime.workspace_admin.workspace_slot_declare import declare
 from agent_runtime.realms import apply_workspace_slots_pull, merge_documents
 
 OLD = "2026-11-04T10:00:00+00:00"

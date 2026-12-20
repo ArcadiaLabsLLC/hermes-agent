@@ -281,7 +281,7 @@ def _flow_graph_projection(instance_ids: list[str], visibility: InstanceVisibili
     canvas is additive to a publish, so its absence must never fail one.
     """
 
-    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.flow_charts import FlowGraphStore
     from agent_runtime.realms.sync.flow_graph_sync import graph_id_for_owner, project_flow_graphs
 
     wanted = [str(item) for item in (instance_ids or [])]

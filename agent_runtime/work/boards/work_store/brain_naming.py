@@ -64,7 +64,7 @@ def free_brain_repo_name(workspace_id: str, account: Any, *, fresh: bool = False
     an adoption: an existing repository may be another machine's brain. The personal board's name is FIXED
     (``PERSONAL_REPO_NAME``) and never probed. ``fresh`` (the press) skips the memo."""
 
-    from agent_runtime.workspaces import CONNECTED_TTL_S, repo_exists
+    from agent_runtime.work.boards.work_store.git_host_account import CONNECTED_TTL_S, repo_exists
 
     base = brain_repo_name(workspace_id)
     if workspace_id == PERSONAL_BOARD_ID:

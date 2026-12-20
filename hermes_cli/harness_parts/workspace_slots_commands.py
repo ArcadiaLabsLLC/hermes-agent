@@ -59,7 +59,7 @@ def _cmd_workspace_slots_show(args) -> int:
 
 
 def _cmd_workspace_slots_declare(args) -> int:
-    from agent_runtime.workspaces import declare_as_publisher
+    from agent_runtime.workspace_admin import declare_as_publisher
 
     def action():
         slots = json.loads(Path(str(args.slots_file)).read_text(encoding="utf-8-sig"))

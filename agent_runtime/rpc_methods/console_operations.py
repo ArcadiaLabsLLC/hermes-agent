@@ -291,7 +291,7 @@ def harness_skills_sync(rid, params, context=None):
 def flow_notice(facts, params, context):
     """Recheck the read grant at delivery, including changes since subscription."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.board import read_flow_chart
+    from agent_runtime.flow_charts import read_flow_chart
     from agent_runtime.serve import authorize_call
     from agent_runtime.serve import caller_client_scope
     from agent_runtime.chats import ConversationOwnerError
@@ -315,7 +315,7 @@ def _flow_apply(params, *, context):
     import json
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.board import FlowGraphDocError, ingest_flow_graph
+    from agent_runtime.flow_charts import FlowGraphDocError, ingest_flow_graph
 
     _exact(params, frozenset({"graph", "expected_revision", "request_id", "client_scope"}))
     expected = params.get("expected_revision")
@@ -349,7 +349,7 @@ def flow_apply(rid, params, context=None):
 
 def _flow_get(params, *, context):
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.board import read_flow_chart
+    from agent_runtime.flow_charts import read_flow_chart
 
     _exact(params, frozenset({"graph_id", "client_scope"}))
     return read_flow_chart(_console_text(params, "graph_id", required=True), store=PersonaInstanceStore(),
@@ -365,7 +365,7 @@ def flow_get(rid, params, context=None):
 
 def _flow_list(params, *, context):
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.board import read_flow_chart_list
+    from agent_runtime.flow_charts import read_flow_chart_list
 
     from agent_runtime.workspaces import WorkspaceAccessUnknown
 

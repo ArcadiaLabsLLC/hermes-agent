@@ -20,7 +20,7 @@ from agent_runtime.serve import caller_for_connection
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import CALLER_DEVICE, STDIO_OWNER, TIER_CONSOLE, TRANSPORT_GATEWAY, RpcCaller
 from agent_runtime.vocabulary import CLIENT_REQUESTS
-from agent_runtime.workspaces import REFUSAL_CODES
+from agent_runtime.project_files.rules import REFUSAL_CODES
 from agent_runtime.peer_calls import grants
 from agent_runtime.serve import handle_request
 from tests.agent_runtime.peer_calls._bound_computer import caller_context

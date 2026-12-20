@@ -28,7 +28,7 @@ __all__ = [
 
 def _cmd_flow_set(args) -> int:
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.board import FlowGraphDocError, ingest_flow_graph
+    from agent_runtime.flow_charts import FlowGraphDocError, ingest_flow_graph
 
     inline = getattr(args, "graph", None)
     file_path = getattr(args, "graph_file", None)
@@ -72,7 +72,7 @@ def _cmd_flow_set(args) -> int:
 
 
 def _cmd_flow_show(args) -> int:
-    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.flow_charts import FlowGraphStore
 
     stored = FlowGraphStore().get(args.graph_id)
     if stored is None:
@@ -85,7 +85,7 @@ def _cmd_flow_show(args) -> int:
 
 
 def _cmd_flow_list(args) -> int:
-    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.flow_charts import FlowGraphStore
 
     ids = FlowGraphStore().list_ids()
     data = {"ok": True, "graph_ids": ids, "count": len(ids)}

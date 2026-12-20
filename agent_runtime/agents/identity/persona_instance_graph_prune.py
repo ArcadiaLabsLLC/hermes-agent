@@ -14,7 +14,14 @@ from typing import Any
 
 from hermes_time import now
 
-from agent_runtime.board import GRAPH_HELD_REASON_OWNER_ALIASED, FlowGraphStore, bound_agent_ids_of_stored, classify_graph_owner_liveness, flow_inventory_failure, reconcile_departed_agents
+from agent_runtime.flow_charts import (
+    GRAPH_HELD_REASON_OWNER_ALIASED,
+    FlowGraphStore,
+    bound_agent_ids_of_stored,
+    classify_graph_owner_liveness,
+    flow_inventory_failure,
+    reconcile_departed_agents,
+)
 from agent_runtime.vocabulary import Event
 from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
 

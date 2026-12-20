@@ -23,8 +23,8 @@ from agent_runtime.realms import resolve_realm_sync_artifacts
 from agent_runtime.realms.sync.realm_sync.pull_accounting import _apply_workspace_tombstones
 from agent_runtime.vocabulary import TaskState
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.workspaces import remove_workspace
-from agent_runtime.workspaces import copy_workspace_content, normalize_copy_scopes
+from agent_runtime.workspace_admin import remove_workspace
+from agent_runtime.workspace_admin.workspace_template import copy_workspace_content, normalize_copy_scopes
 
 
 def _seed_office_actor(workspace_id: str, persona_id: str = "dev") -> None:

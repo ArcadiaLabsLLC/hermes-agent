@@ -1843,7 +1843,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "desired_parents_by_agent",
-        scope=("agent_runtime.board.flow_graph",),
+        scope=("agent_runtime.flow_charts.flow_graph",),
     ),
     *rows(
         "s54",

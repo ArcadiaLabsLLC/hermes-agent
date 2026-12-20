@@ -19,11 +19,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.skills.frontmatter import cached_skill_frontmatter
-from agent_runtime.skills.pointers import resolve_skill_pointer, skill_pointer_folder
-from agent_runtime.skills.publishability import share_refusal
-from agent_runtime.skills.refusals import SkillGrantReason, SkillGrantRefused
-from agent_runtime.skills.scan import iter_skill_packages
+from agent_runtime.skills import cached_skill_frontmatter
+from agent_runtime.skills import resolve_skill_pointer, skill_pointer_folder
+from agent_runtime.skills import share_refusal
+from agent_runtime.skills import SkillGrantReason, SkillGrantRefused
+from agent_runtime.skills import iter_skill_packages
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.vocabulary import NotFound, Realm, SkillPointer, SkillPointerError, skill_pointer_row
 
@@ -67,7 +67,7 @@ def realm_folder_skills(realm_id: str) -> list[dict[str, Any]]:
     ``changed`` (the realm's clone holds an uncommitted change to it, which the next publish commits). An unknown
     realm is ``realm_not_found``; a realm this machine holds no clone of has no folder skills."""
     # Realm sync's door, read at call time: realm sync imports this feature, so never at import.
-    from agent_runtime.realms import skill_store_drift_items
+    from agent_runtime.realms.sync.realm_sync.drift import skill_store_drift_items
     from agent_runtime.realm_kit import is_skill_folder_junk, realm_has_clone, realm_skills_dir
 
     realm = _realm_or_refused(realm_id)

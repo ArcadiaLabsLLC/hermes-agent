@@ -142,7 +142,7 @@ def _context_file(frame: dict, row: dict, reader, project_roots) -> AgentFile | 
 
 def agent_written_files(*, limit: int, reader, context_frames: Sequence[Any] = ()) -> list[AgentFile]:
     """Enumerate admitted references, never deduplicating on their bytes."""
-    from agent_runtime.workspaces import agent_tree
+    from agent_runtime.agents.identity import agent_tree
 
     # One membership check per instance and action in this enumeration only.
     @cache

@@ -31,7 +31,13 @@ from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.vocabulary import event_catalog
 from agent_runtime.store import ALLOWED_EVENT_TYPES, EventLog
-from agent_runtime.board import GRAPH_HELD_REASON_OWNER_ALIASED, GRAPH_HELD_REASON_OWNER_LIVE, GRAPH_PRUNE_REASON_OWNER_NOT_LIVE, FlowGraphStore, classify_graph_owner_liveness, parse_flow_graph_doc
+from agent_runtime.flow_charts import (
+    GRAPH_HELD_REASON_OWNER_ALIASED,
+    FlowGraphStore,
+    classify_graph_owner_liveness,
+    parse_flow_graph_doc,
+)
+from agent_runtime.flow_charts.flow_graph import GRAPH_HELD_REASON_OWNER_LIVE, GRAPH_PRUNE_REASON_OWNER_NOT_LIVE
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import reconcile_persona_instances

@@ -26,7 +26,7 @@ from pathlib import Path
 
 from agent_runtime.realms.sync import flow_graph_sync
 from agent_runtime.realms.sync import persona_instance_sync
-from agent_runtime.board import FlowGraphStore, classify_graph_owner_liveness, parse_flow_graph_doc
+from agent_runtime.flow_charts import FlowGraphStore, classify_graph_owner_liveness, parse_flow_graph_doc
 from agent_runtime.realms import pull_realm_sync
 from agent_runtime.store import RealmStore
 

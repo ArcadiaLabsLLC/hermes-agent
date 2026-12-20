@@ -12,7 +12,7 @@ from agent_runtime.agents import (
     persona_instance_path,
     scan_instance_visibility,
 )
-from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
+from agent_runtime.flow_charts import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import (
     flow_graph_baseline_key,

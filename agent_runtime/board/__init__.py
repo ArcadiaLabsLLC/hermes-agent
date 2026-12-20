@@ -1,4 +1,4 @@
-"""The Mission Board's cards, their order and the board tool agents use, and the agent flow charts you draw, read back whole.
+"""The Mission Board's cards, their order, and the board tool agents use (the flow charts you draw are flow-charts').
 
 The door of the fork feature ``board``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its modules, by part:
@@ -16,10 +16,6 @@ The Mission Board
 - ``locations``: where the board store keeps its files: each board's definition, cards, archive, conflicts,
   idempotency receipts and the realm's held archive ledger.
 - ``tools/board_tool.py``: the agent chat tools that add, list and move Mission Board cards on the resolved board.
-
-Flow charts
-- ``flow_graph``: operator flow-graph documents, the authored agent map, ingested whole.
-- ``flow_graph_reads``: the saved flow charts as Eternia reads them back.
 
 Hard invariants (``docs/mission_control/BOARD_DESIGN``): cards are planning
 state and never carry or mutate mission records; archive-never-delete (archived
@@ -83,39 +79,18 @@ _LAZY_EXPORTS: dict[str, str] = {
     "boards_summary": "agent_runtime.board.summary",
     "BoardScan": "agent_runtime.board.models",
     "BoardStore": "agent_runtime.board.store",
-    "bound_agent_ids": "agent_runtime.board.flow_graph",
-    "bound_agent_ids_of_stored": "agent_runtime.board.flow_graph",
     "card_path_active": "agent_runtime.board.files",
     "CARD_PRIORITIES": "agent_runtime.board.defaults",
     "CardOrdering": "agent_runtime.board.card_mechanics",
     "CardScan": "agent_runtime.board.models",
-    "flow_inventory_failure": "agent_runtime.board.flow_graph",
-    "classify_graph_owner_liveness": "agent_runtime.board.flow_graph",
     "default_board_id": "agent_runtime.board.defaults",
     "defaults": "agent_runtime.board.defaults",
-    "flow_chart_edge_origins": "agent_runtime.board.flow_graph_reads",
-    "flow_graph": "agent_runtime.board.flow_graph",
-    "FlowGraphDocError": "agent_runtime.board.flow_graph",
-    "FlowGraphStore": "agent_runtime.board.flow_graph",
-    "GRAPH_HELD_REASON_OWNER_ALIASED": "agent_runtime.board.flow_graph",
-    "GRAPH_HELD_REASON_OWNER_LIVE": "agent_runtime.board.flow_graph",
-    "GRAPH_PRUNE_REASON_OWNER_NOT_LIVE": "agent_runtime.board.flow_graph",
     "guard_card_conflict": "agent_runtime.board.files",
     "IdempotencyReceipts": "agent_runtime.board.card_mechanics",
-    "ignored_non_owner_edges": "agent_runtime.board.flow_graph",
-    "ingest_flow_graph": "agent_runtime.board.flow_graph",
     "locate_card": "agent_runtime.board.files",
     "order": "agent_runtime.board.order",
-    "owner_instance_id_of": "agent_runtime.board.flow_graph",
-    "owner_scoped_children": "agent_runtime.board.flow_graph",
-    "parse_flow_graph_doc": "agent_runtime.board.flow_graph",
     "read_board": "agent_runtime.board.summary",
     "read_board_list": "agent_runtime.board.summary",
-    "flow_chart_access": "agent_runtime.board.flow_graph_reads",
-    "read_flow_chart": "agent_runtime.board.flow_graph_reads",
-    "read_flow_chart_list": "agent_runtime.board.flow_graph_reads",
-    "reconcile_departed_agents": "agent_runtime.board.flow_graph",
-    "reconcile_flow_graph_steering": "agent_runtime.board.flow_graph",
     "resolve_conflict": "agent_runtime.board.adopt",
     "scan_active_cards": "agent_runtime.board.files",
     "scan_archived_cards": "agent_runtime.board.files",

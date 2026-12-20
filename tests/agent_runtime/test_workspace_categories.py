@@ -15,7 +15,8 @@ from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import declared_boards, preferred
 from agent_runtime.workspaces import set_category, set_guidance
-from agent_runtime.workspaces import bind, declare
+from agent_runtime.workspaces import bind
+from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
 T0 = "2026-10-29T10:00:00+00:00"
 T1 = "2026-10-29T11:00:00+00:00"

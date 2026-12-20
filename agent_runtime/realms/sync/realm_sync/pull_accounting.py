@@ -101,7 +101,7 @@ def _apply_workspace_tombstones(realm_id: str) -> dict[str, list]:
         return summary
     from agent_runtime.vocabulary import WorkspaceDeleteBlocked
     from agent_runtime.store import WorkspaceStore as _WorkspaceStore
-    from agent_runtime.workspaces import remove_workspace
+    from agent_runtime.workspace_admin import remove_workspace
 
     store = _WorkspaceStore()
     for workspace_id in ledger:

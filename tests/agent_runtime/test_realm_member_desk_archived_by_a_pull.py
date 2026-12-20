@@ -30,7 +30,7 @@ perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.crea
 from agent_runtime.agents import perform_agent_retire
 from tests.serve_authority import authorized_verb
 perform_agent_retire = authorized_verb(perform_agent_retire, "runtime.agent.retire")
-from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
+from agent_runtime.flow_charts import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore

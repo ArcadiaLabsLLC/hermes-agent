@@ -173,7 +173,7 @@ def _upstream_moved_rows(realm, workspaces, current: Upstream, version: Upstream
     X. The store matches the newer one for these, so the baseline walk cannot
     see them — and they are exactly what "go back to X" has to move."""
 
-    from agent_runtime.board import owner_instance_id_of
+    from agent_runtime.flow_charts import owner_instance_id_of
     from agent_runtime.realms.sync.flow_graph_sync import read_remote_flow_graphs
     from agent_runtime.realms.sync.persona_config_pull import read_remote_persona_defs
     from agent_runtime.realms.sync.persona_instance_sync import read_remote_persona_instances

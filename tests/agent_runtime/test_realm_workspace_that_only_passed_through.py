@@ -23,7 +23,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.store import realm_path
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.workspaces import remove_workspace
+from agent_runtime.workspace_admin import remove_workspace
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _shared_workspace, _Team
 
 

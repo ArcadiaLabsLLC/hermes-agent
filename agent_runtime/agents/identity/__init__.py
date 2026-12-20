@@ -32,8 +32,8 @@
 - ``agent_store.py``: reads an agent record, laying a shipped agent's definition over it, and is its one writer.
 - ``roster.py``: reads the persona roster: the persisted persona store merged over the config records, and each
   persona's skill sources.
-- ``skill_repoint.py``: when a skill moves, repoints every persona skill list and instance skill override that held
-  the old pointer.
+- ``agent_tree.py``: an agent's files as one confined tree: its assigned slots bound here as roots, with ``tree``,
+  ``read`` and ``grep`` over them for remote readers (``runtime.agent.files.*``), on the project-files reader.
 - ``docs/``: the design notes for the persona-instance orphan prune and for retired-id reuse.
 
 Outside code imports ``agent_runtime.agents``, never this folder.

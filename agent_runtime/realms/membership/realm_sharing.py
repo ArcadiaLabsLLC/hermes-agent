@@ -1,8 +1,9 @@
 """Authorize and review the full install-wide consequences of sharing a skill."""
 from __future__ import annotations
 
-from agent_runtime.agents import AgentStore, PersonaInstanceStore, agent_path, persona_instance_path, repoint_agent_skill
-from agent_runtime.skills import realm_folder_skills, share_skill_into_realm, skill_share_plan
+from agent_runtime.agents import AgentStore, PersonaInstanceStore, agent_path, persona_instance_path
+from agent_runtime.realms.membership.skill_repoint import repoint_agent_skill
+from agent_runtime.realms.membership.skill_share import realm_folder_skills, share_skill_into_realm, skill_share_plan
 from agent_runtime.store import WorkspaceStore, workspace_path
 from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer, skill_pointer_row
 from agent_runtime.realm_kit import compare, digest, seal, tips, tree_digest

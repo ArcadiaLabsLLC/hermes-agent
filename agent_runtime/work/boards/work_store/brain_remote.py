@@ -44,7 +44,7 @@ def remote_state(workspace_id: str, *, include_offer: bool = True) -> dict[str, 
     promotes it. Passive Work inventory reads set include_offer=False and only read the recorded state.
     """
 
-    from agent_runtime.workspaces import connected_github
+    from agent_runtime.work.boards.work_store.git_host_account import connected_github
 
     record = read_binding(workspace_id)
     if record is None:

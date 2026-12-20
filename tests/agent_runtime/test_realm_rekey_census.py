@@ -29,7 +29,7 @@ from tests.serve_authority import authorized_verb
 perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 from agent_runtime.board import default_board_id
 from agent_runtime.board import BoardStore
-from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
+from agent_runtime.flow_charts import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
@@ -560,8 +560,8 @@ def test_the_realm_row_and_one_event_say_which_ids_changed_and_when(tmp_path):
     a journal that is not ``done`` -> set while the re-key is only owed, red; match the journal on ``realm_old``
     -> the new realm's row is null, red; drop the ``realm.rekeyed`` event, or its row in the event contract registry -> the event list, red; show it on a
     server-bound realm -> the bound row, red; leave ``rekeyed_from`` out of the full row's keys -> KeyError, red."""
-    from agent_runtime.workspaces import realm_row
-    from agent_runtime.workspaces import realm_summary
+    from agent_runtime.workspace_admin import realm_row
+    from agent_runtime.workspace_admin.workspace_rows import realm_summary
 
     realm, _first, _second, _extra, _ = _left_realm(tmp_path)
     owed = owe_rekey(realm.id, reason="membership_left")

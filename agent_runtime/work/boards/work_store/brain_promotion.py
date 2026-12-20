@@ -91,7 +91,11 @@ def _refuse_promotion(workspace_id: str, reason: Reason, detail: str, *, issued_
 def promote_default_brain(workspace_id: str, *, issued_at: str) -> dict[str, Any]:
     """Give the live default brain a private GitHub remote and declare it as slot ``brain`` (module docstring)."""
 
-    from agent_runtime.workspaces import GitHostRefused, connected_github, create_private_repo
+    from agent_runtime.work.boards.work_store.git_host_account import (
+        GitHostRefused,
+        connected_github,
+        create_private_repo,
+    )
     from agent_runtime.workspaces import AdoptRefused, adopt_remote
 
     record = read_binding(workspace_id)
@@ -157,7 +161,7 @@ def _adopt_personal_remote(record: dict[str, Any], account: Any, issued_at: str)
     from utils import rmtree_readonly
 
     from agent_runtime.vocabulary import run_git
-    from agent_runtime.workspaces import private_repo_url
+    from agent_runtime.work.boards.work_store.git_host_account import private_repo_url
     from agent_runtime.workspaces import AdoptRefused, adopt_remote
 
     url = private_repo_url(account, PERSONAL_REPO_NAME)

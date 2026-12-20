@@ -18,7 +18,7 @@ import json
 import re
 import uuid
 
-from agent_runtime.realms import RealmManageRefused
+from agent_runtime.workspace_admin import RealmManageRefused
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.vocabulary import (
     STAGE42_SCHEMA_VERSION,
@@ -32,7 +32,7 @@ from agent_runtime.vocabulary import (
     WorkspaceDeleteBlocked,
     WorkspaceUnresolved,
 )
-from agent_runtime.workspaces import WorkspaceManageRefused
+from agent_runtime.workspace_admin import WorkspaceManageRefused
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"

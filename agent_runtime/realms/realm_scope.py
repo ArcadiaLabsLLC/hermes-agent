@@ -109,7 +109,7 @@ def checked_scope(params, caller):
 
 
 def realm_detail(params):
-    from agent_runtime.workspaces import read_realm
+    from agent_runtime.workspace_admin import read_realm
     from agent_runtime.store import realm_write_lock
 
     with realm_write_lock():

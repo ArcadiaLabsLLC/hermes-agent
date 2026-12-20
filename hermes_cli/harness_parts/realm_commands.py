@@ -16,7 +16,11 @@ from agent_runtime.vocabulary import NotFound
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.realms import realm_verbs
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.workspaces import activate_realm, realm_row as _scope_realm_row, reconcile_active_workspace_to_realm as _scope_reconcile_active_workspace_to_realm
+from agent_runtime.workspace_admin import (
+    activate_realm,
+    realm_row as _scope_realm_row,
+    reconcile_active_workspace_to_realm as _scope_reconcile_active_workspace_to_realm,
+)
 from agent_runtime.store import RealmStore
 from hermes_cli.harness_parts.errors import require_yes, emit_harness_error
 from agent_runtime.vocabulary import list_envelope, object_envelope, sort_rows
@@ -52,7 +56,7 @@ __all__ = [
 ]
 
 
-#: MOVED to `agent_runtime.workspaces.manage.scope_activation` with `_workspace_row`, for the same
+#: MOVED to `agent_runtime.workspace_admin.scope_activation` with `_workspace_row`, for the same
 #: reason and in the same landing — see the note there.
 _realm_row = _scope_realm_row
 
@@ -93,7 +97,7 @@ def _cmd_realm_bind_server(args) -> int:
 
 def _cmd_realm_use(args) -> int:
     # Same shared decision as `_cmd_workspace_use`, reconcile included — see
-    # `agent_runtime.workspaces.manage.scope_activation.activate_realm` for why the workspace
+    # `agent_runtime.workspace_admin.scope_activation.activate_realm` for why the workspace
     # reconcile lives inside the shared function rather than at each door.
     row = activate_realm(args.realm_id, issued_at=getattr(args, "issued_at", None))
     emit_envelope(object_envelope("realm", row), args=args, default_output="json")
@@ -102,7 +106,7 @@ def _cmd_realm_use(args) -> int:
 
 def _cmd_realm_default(args) -> int:
     """``harness realm default <id>``: the account's default realm (``runtime.realm.set_default``'s twin)."""
-    from agent_runtime.realms import DefaultRealmRefused, default_realm_row
+    from agent_runtime.workspace_admin import DefaultRealmRefused, default_realm_row
 
     try:
         row = default_realm_row(args.realm_id)
@@ -114,7 +118,7 @@ def _cmd_realm_default(args) -> int:
 
 def _cmd_realm_archive(args) -> int:
     """``harness realm archive <id>``: put an empty realm away (``runtime.realm.archive``'s twin)."""
-    from agent_runtime.realms import RealmManageRefused, archive_realm
+    from agent_runtime.workspace_admin import RealmManageRefused, archive_realm
 
     try:
         row, changed = archive_realm(args.realm_id)
@@ -127,7 +131,7 @@ def _cmd_realm_archive(args) -> int:
 
 def _cmd_realm_unarchive(args) -> int:
     """``harness realm unarchive <id>``: archive's reverse (``runtime.realm.unarchive``'s twin)."""
-    from agent_runtime.realms import RealmManageRefused, unarchive_realm
+    from agent_runtime.workspace_admin import RealmManageRefused, unarchive_realm
 
     try:
         row, changed = unarchive_realm(args.realm_id)
@@ -138,7 +142,7 @@ def _cmd_realm_unarchive(args) -> int:
     return 0
 
 
-#: MOVED to `agent_runtime.workspaces.manage.scope_activation` (plan WS4): `activate_realm` calls
+#: MOVED to `agent_runtime.workspace_admin.scope_activation` (plan WS4): `activate_realm` calls
 #: it, so the reconcile happens on BOTH doors by construction rather than
 #: because each door remembered. `_cmd_workspace_delete` still calls it
 #: directly — a delete of the active workspace reconciles for the same reason a

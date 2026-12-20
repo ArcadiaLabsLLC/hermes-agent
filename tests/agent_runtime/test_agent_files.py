@@ -37,7 +37,8 @@ from agent_runtime.agents import set_instance_slots
 from agent_runtime.serve import RpcContext
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspaces import bind, declare
+from agent_runtime.workspaces import bind
+from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
 T0 = "2026-11-21T10:00:00+00:00"
 T1 = "2026-11-21T11:00:00+00:00"
@@ -212,7 +213,8 @@ def test_a_search_past_its_deadline_is_refused_never_answered_in_part(two_roots,
 
     MUTATION (``patterns.Deadline.check``): never raise, and the grep is answered."""
 
-    from agent_runtime.workspaces import agent_tree, patterns
+    from agent_runtime.agents import agent_tree
+    from agent_runtime.project_files import patterns
 
     asks: list[str] = []
 
@@ -304,7 +306,7 @@ def _device(tier: str) -> vocabulary.RpcCaller:
 
 
 def _swap_after_walk(monkeypatch, swap) -> None:
-    from agent_runtime.workspaces import reader
+    from agent_runtime.project_files import reader
 
     walk = reader._walk_project_folder
 
@@ -345,7 +347,7 @@ def test_without_o_nofollow_a_swapped_link_is_still_never_read(swap_root, monkey
     """Windows has no O_NOFOLLOW: ``lstat`` refuses the link. MUTATION (``reader.read_regular_file``):
     skip the fallback's lstat refusal and its inode pin, and the link is followed, red."""
 
-    from agent_runtime.workspaces import reader
+    from agent_runtime.project_files import reader
 
     monkeypatch.setattr(reader, "_NOFOLLOW", 0)
     _swap_after_walk(monkeypatch, lambda: _replace_with_link(swap_root / "app" / "a.txt", swap_root / "outside.txt"))
@@ -356,7 +358,7 @@ def test_without_o_nofollow_a_link_swapped_in_after_lstat_is_never_read(swap_roo
     """The window between ``lstat`` and the open: the opened file must be the one ``lstat`` saw.
     MUTATION (``reader.read_regular_file``): drop the (st_dev, st_ino) pin, and the link is followed, red."""
 
-    from agent_runtime.workspaces import reader
+    from agent_runtime.project_files import reader
 
     monkeypatch.setattr(reader, "_NOFOLLOW", 0)
     real_open = os.open

@@ -117,7 +117,8 @@ def _tool_call():
     """A phone agent's read_file, through the entry every tool call takes (upstream tools.calls)."""
     from agent_runtime.phone import file_tools as phone_file_tools
     from agent_runtime.store import WorkspaceStore
-    from agent_runtime.workspaces import bind, declare
+    from agent_runtime.workspaces import bind
+    from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
     workspace = WorkspaceStore().create(name="Phone").id
     declare(workspace, [{"name": "notes", "repo": {"clone_url": None, "local": True}}], issued_at=T0, machine="m")
@@ -151,7 +152,8 @@ def _work_engine_tick():
 
     from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
     from agent_runtime.work import WorkEngine
-    from agent_runtime.workspaces import bind, declare
+    from agent_runtime.workspaces import bind
+    from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
     # The emulator's workspace: the default one, a project folder bound in it (a board with no brain yet,
     # whose sync asks the checkout's git common dir).

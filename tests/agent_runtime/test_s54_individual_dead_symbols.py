@@ -129,7 +129,7 @@ REMOVED = {
         "_safe_event_task_filename",
         "_line_is_compacted_event",
     ),
-    "agent_runtime.board.flow_graph": ("desired_parents_by_agent",),
+    "agent_runtime.flow_charts.flow_graph": ("desired_parents_by_agent",),
     "agent_runtime.observability.incidents": (
         "classify_exception",
         "IncidentClassification",

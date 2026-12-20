@@ -144,7 +144,8 @@ def test_a_brain_already_in_flight_is_skipped(tmp_path, monkeypatch):
 def test_the_measured_count_reaches_the_written_list(tmp_path):
     """End to end on the isolated home: a workspace slot behind its upstream lists ``behind: 2``."""
     from agent_runtime.store import WorkspaceStore
-    from agent_runtime.workspaces import bind, declare
+    from agent_runtime.workspaces import bind
+    from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
     brain = _behind_by_two(tmp_path, "app")
     WorkspaceStore().create(name="R", workspace_id="ws-r")
@@ -166,7 +167,8 @@ def test_a_phone_never_asks_the_git_program_for_a_project_brain(tmp_path, monkey
     from agent_runtime.vocabulary import git_cmd
     from agent_runtime.install_roots import installed_profile
     from agent_runtime.store import WorkspaceStore
-    from agent_runtime.workspaces import bind, declare
+    from agent_runtime.workspaces import bind
+    from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
     brain = _behind_by_two(tmp_path, "app")
     WorkspaceStore().create(name="R", workspace_id="ws-r")
@@ -278,7 +280,7 @@ class _FakeGitHub:
     HOST = "https://github.example/octo/"
 
     def __init__(self, root: Path, monkeypatch) -> None:
-        from agent_runtime.workspaces import git_host_account
+        from agent_runtime.work.boards.work_store import git_host_account
 
         self.root, self.created, self.refuse = root, [], None
         root.mkdir()
@@ -290,7 +292,7 @@ class _FakeGitHub:
         monkeypatch.setattr(git_host_account, "create_private_repo", self.create)
 
     def create(self, account, name):
-        from agent_runtime.workspaces import GitHostRefused
+        from agent_runtime.work.boards.work_store.git_host_account import GitHostRefused
 
         if self.refuse is not None:
             raise GitHostRefused(self.refuse, name)
@@ -392,7 +394,7 @@ def test_a_project_checkouts_offer_names_repo_branch_and_account_before_any_pres
     """Each state the press would meet, read without pressing: nothing is created. Mutations (2026-11-12): drop
     ``branch`` from the offer -> ``offered`` / ``no_account`` red; answer every ``remote_exists`` as ``present``
     -> ``remote`` red."""
-    from agent_runtime.workspaces import git_host_account
+    from agent_runtime.work.boards.work_store import git_host_account
     from agent_runtime.work import checkout_remote_state
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)
@@ -446,13 +448,13 @@ class _ExistingAwareHub(_FakeGitHub):
     repository's URL when it exists (every fake repository is private)."""
 
     def __init__(self, root: Path, monkeypatch) -> None:
-        from agent_runtime.workspaces import git_host_account
+        from agent_runtime.work.boards.work_store import git_host_account
 
         super().__init__(root, monkeypatch)
         monkeypatch.setattr(git_host_account, "private_repo_url", self.private_url)
 
     def create(self, account, name):
-        from agent_runtime.workspaces import GitHostRefused
+        from agent_runtime.work.boards.work_store.git_host_account import GitHostRefused
 
         if (self.root / f"{name}.git").exists():
             raise GitHostRefused(Reason.REMOTE_EXISTS, f"{self.HOST}{name}.git")
@@ -485,7 +487,7 @@ def test_a_failed_push_leaves_the_folder_offered(tmp_path, monkeypatch):
     """Seen live 2026-11-14: ``origin`` was added before the push, so a push that died left a remote and the
     offer never came back. Mutation: ``git remote add origin`` before ``_push_first`` in
     ``make_checkout_remote`` -> the checkout keeps a remote and reads ``remote``, red."""
-    from agent_runtime.workspaces import git_host_account
+    from agent_runtime.work.boards.work_store import git_host_account
     from agent_runtime.work import checkout_remote_state, make_checkout_remote
 
     hub = _ExistingAwareHub(tmp_path / "host", monkeypatch)
@@ -503,7 +505,7 @@ def test_a_failed_push_leaves_the_folder_offered(tmp_path, monkeypatch):
 def test_a_second_press_pushes_into_the_empty_private_repo_the_first_made(tmp_path, monkeypatch):
     """The retry: the repository the failed press made is still there and empty. Mutation: drop the
     ``_reusable_repo`` arm (re-raise ``remote_exists``) -> the second press is refused, red."""
-    from agent_runtime.workspaces import git_host_account
+    from agent_runtime.work.boards.work_store import git_host_account
     from agent_runtime.work import make_checkout_remote
 
     hub = _ExistingAwareHub(tmp_path / "host", monkeypatch)
@@ -524,7 +526,7 @@ def test_a_retry_that_cannot_push_says_it_reused_the_repository(tmp_path, monkey
     """Seen live 2026-11-14: a retry that pushed into the empty repository an earlier press made refused with
     "made ... but could not push" — it made nothing. Mutation: drop the ``reused`` arm in ``_push_first``
     (always "made") -> red."""
-    from agent_runtime.workspaces import git_host_account
+    from agent_runtime.work.boards.work_store import git_host_account
     from agent_runtime.work import make_checkout_remote
 
     hub = _ExistingAwareHub(tmp_path / "host", monkeypatch)
@@ -545,7 +547,7 @@ def test_a_retry_that_cannot_push_says_it_reused_the_repository(tmp_path, monkey
 def test_an_existing_repository_that_holds_commits_is_never_reused(tmp_path, monkeypatch):
     """Only an EMPTY repository is pushed into. Mutation: drop the ``str(listed.stdout).strip()`` test in
     ``_reusable_repo`` -> the press pushes into someone's repository, red."""
-    from agent_runtime.workspaces import git_host_account
+    from agent_runtime.work.boards.work_store import git_host_account
     from agent_runtime.work import make_checkout_remote
 
     hub = _ExistingAwareHub(tmp_path / "host", monkeypatch)
@@ -565,7 +567,7 @@ def test_an_existing_repository_that_holds_commits_is_never_reused(tmp_path, mon
 def test_the_first_push_gets_the_long_budget(tmp_path, monkeypatch):
     """A ~1 GiB checkout's push ran past 300 s. Mutation: drop ``timeout=PUSH_TIMEOUT_S`` in ``_push_first``
     (the 30 s fetch budget) -> red; and a push that does not finish says so."""
-    from agent_runtime.workspaces import git_host_account
+    from agent_runtime.work.boards.work_store import git_host_account
     from agent_runtime.work import PUSH_TIMEOUT_S, make_checkout_remote
 
     hub = _ExistingAwareHub(tmp_path / "host", monkeypatch)
@@ -702,7 +704,7 @@ def test_a_refused_set_up_leaves_the_folder_with_no_git(tmp_path, monkeypatch, c
     written ``.gitignore`` removed) and refuses ``commit_failed``, nothing made on the host. Mutations: drop the
     cleanup in ``_set_up_git``'s ``except`` -> ``commit_fails`` leaves ``.git``, red; move ``_set_up_git`` above
     the account check -> ``no_account`` leaves ``.git``, red."""
-    from agent_runtime.workspaces import git_host_account
+    from agent_runtime.work.boards.work_store import git_host_account
     from agent_runtime.work import checkout_remote as brain_remote
 
     hub = _FakeGitHub(tmp_path / "host", monkeypatch)

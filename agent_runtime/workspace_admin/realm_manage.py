@@ -20,10 +20,10 @@ from collections.abc import Callable, Iterable
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.realms.membership.default_realm import default_realm_id
+from agent_runtime.workspace_admin.default_realm import default_realm_id
 from agent_runtime.store import RealmStore, WorkspaceStore, workspace_realm_assign_lock
 from agent_runtime.vocabulary import NotFound, Realm, Workspace
-from agent_runtime.workspaces import realm_row
+from agent_runtime.workspace_admin.scope_activation import realm_row
 
 __layer__ = "lanes"
 __all__ = ["RealmManageReason", "RealmManageRefused", "archive_realm", "create_realm", "realm_actions", "unarchive_realm"]

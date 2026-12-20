@@ -120,7 +120,7 @@ def workspace_row(workspace, *, full: bool = False) -> dict:
     """
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.workspaces.manage.workspace_rows import workspace_summary
+    from agent_runtime.workspace_admin.workspace_rows import workspace_summary
 
     summary = workspace_summary(workspace, persona_instances=PersonaInstanceStore().list_all())
     row = {
@@ -156,7 +156,7 @@ def realm_row(realm, *, full: bool = False) -> dict:
     scalars): ``sync_manifest_ref`` and ``created_at``.
     """
 
-    from agent_runtime.workspaces.manage.workspace_rows import realm_summary
+    from agent_runtime.workspace_admin.workspace_rows import realm_summary
 
     summary = realm_summary(realm, workspaces=WorkspaceStore().list_all(include_archived=True))
     row = {

@@ -72,8 +72,9 @@ def test_observed_capabilities_on_a_fresh_workspace_say_missing_and_create_nothi
 
 def test_a_multiplexed_passive_work_read_lists_both_boards(tmp_path, monkeypatch):
     from agent import secret_scope
-    from agent_runtime.workspaces import reset_connected_cache
-    from agent_runtime.workspaces import bind, declare
+    from agent_runtime.work.boards.work_store.git_host_account import reset_connected_cache
+    from agent_runtime.workspaces import bind
+    from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
     ws = _workspace()
     issued = "2026-12-11T10:00:00+00:00"

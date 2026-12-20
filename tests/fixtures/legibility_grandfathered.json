@@ -358,7 +358,7 @@
   {
    "depth": 2,
    "lines": 111,
-   "unit": "agent_runtime/workspaces/manage/workspace_manage.py|remove_workspace"
+   "unit": "agent_runtime/workspace_admin/workspace_manage.py|remove_workspace"
   },
   {
    "depth": 3,

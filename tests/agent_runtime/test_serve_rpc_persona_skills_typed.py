@@ -122,7 +122,7 @@ def test_flow_apply_stores_the_chart_and_reconciles_the_owner_edge():
     reply = _rpc("runtime.flow.apply", expected_revision=None, graph=graph)
     assert "result" in reply, reply
     assert reply["result"]["graph_id"] == lead.id
-    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.flow_charts import FlowGraphStore
 
     assert FlowGraphStore().get(lead.id) is not None
     # The same document as JSON text answers the same graph.

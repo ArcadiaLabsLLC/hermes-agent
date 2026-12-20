@@ -23,7 +23,8 @@ from agent_runtime.vocabulary import git_cmd
 from agent_runtime.work import listing as work_listing
 from agent_runtime.work import store as work_store
 from agent_runtime.work import sync as work_sync
-from agent_runtime.workspaces import bind, declare
+from agent_runtime.workspaces import bind
+from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
 T0 = "2026-11-10T10:00:00+00:00"
 BRAIN = "Launcher_Brain/20 — Active Initiatives"

@@ -107,7 +107,7 @@ def _slots_show(params):
 @_guarded
 def _slots_declare(params):
     from agent_runtime.realm_kit import RealmSyncCredential
-    from agent_runtime.workspaces import declare_as_publisher
+    from agent_runtime.workspace_admin import declare_as_publisher
 
     workspace_id = _workspace(params)
     raw = params.get("credential")

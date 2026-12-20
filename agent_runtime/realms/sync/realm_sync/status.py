@@ -480,7 +480,7 @@ def _flow_graph_status_row(
         if baseline.get(flow_graph_baseline_key(graph_id)) != body_hash
     )
     conflicts = realm_sync_root() / roots.safe_path_token(realm_id) / "flow_graph_conflicts"
-    from agent_runtime.board import owner_instance_id_of
+    from agent_runtime.flow_charts import owner_instance_id_of
 
     held = sorted(path.stem for path in conflicts.glob("*.json")
                   if not visibility.is_local(owner_instance_id_of(path.stem))) if conflicts.is_dir() else []

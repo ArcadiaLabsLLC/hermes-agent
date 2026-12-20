@@ -11,8 +11,8 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.agents import drop_removed_slots
-from agent_runtime.workspaces.slots.workspace_slot_machine import machine_id
-from agent_runtime.workspaces.slots.workspace_slots import (
+from agent_runtime.workspaces import machine_id
+from agent_runtime.workspaces import (
     _fresh_document,
     apply_declared_set,
     enforce_share_rule,

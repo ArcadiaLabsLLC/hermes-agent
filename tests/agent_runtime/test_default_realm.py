@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 from agent_runtime.store import realm_path
 from agent_runtime.serve import serve_rpc
-from agent_runtime.realms import default_realm_id
+from agent_runtime.workspace_admin.default_realm import default_realm_id
 from agent_runtime.chat_turn import DEFAULT_REALM_ID, ensure_default_scope
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.workspaces import conversations_workspace
+from agent_runtime.workspace_admin import conversations_workspace
 
 
 def _rpc(method, **params):

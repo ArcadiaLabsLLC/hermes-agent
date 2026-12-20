@@ -214,7 +214,7 @@ def _flow_graph_store_drift_items(
     function — so this is a naming property, no longer a reachability one.)
     """
 
-    from agent_runtime.board import owner_instance_id_of
+    from agent_runtime.flow_charts import owner_instance_id_of
     from agent_runtime.realms.sync.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline
 
     visibility = visibility or _drift_visibility()

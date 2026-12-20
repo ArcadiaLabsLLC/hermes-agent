@@ -83,13 +83,15 @@ order:
   - chat-media
   - realm-kit
   - office
+  - project-files
   - workspaces
-  - board
+  - flow-charts
   - mcp
   - skills
   - chat-tools
   - providers
   - agents
+  - board
   - chats
   - devices
   - console
@@ -100,6 +102,7 @@ order:
   - launcher-supervision
   - lens
   - work
+  - workspace-admin
   - messaging
   - phone
   - realms
@@ -391,7 +394,6 @@ features:
           - agent_runtime/agents/identity/persona_assignments/
           - agent_runtime/agents/identity/personas.py
           - agent_runtime/agents/identity/roster.py
-          - agent_runtime/agents/identity/skill_repoint.py
           - agent_runtime/agents/identity/persona_instance_identity.py
           - agent_runtime/agents/identity/persona_instance_prune_rules.py
           - agent_runtime/agents/identity/persona_instance_graph_prune.py
@@ -413,6 +415,7 @@ features:
           - agent_runtime/agents/identity/seat_follow.py
           - agent_runtime/agents/identity/roster_reach.py
           - agent_runtime/agents/identity/harness_query/
+          - agent_runtime/agents/identity/agent_tree.py
       - id: agents.profiles
         name: Agent profiles
         does: >-
@@ -778,27 +781,24 @@ features:
   - id: workspaces
     name: Workspaces
     does: >-
-      Creates and manages workspaces: their realm, categories and guidance, the repositories
-      each one binds (slots) and how this machine fills them, project folders, and who may read or change them.
+      A workspace's records: its categories and guidance, the repositories it declares (slots) and how this
+      machine fills them, who may read or change it and its realm, and the context an agent's turns load from
+      its slots.
     layer: L2
     home: agent_runtime/workspaces/
     door: agent_runtime/workspaces/__init__.py
     truth: hermes
     extraction: RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
-    fixed_homes:
-      # A cargo cdylib crate built by scripts/native/build_project_files_match.py; its wheels are
-      # pinned by path in install_roots/bundle_profiles/phone_wheels.lock.json and fork-gates.yml.
-      - {path: crates/project_files_match/, reason: native crate}
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-THE-WORKSPACE-LIST-CARRIES-WHEN-EACH-WORKSPACE-WAS-LAST-USED-AND-EACH-REALMS-DEFAULT
       - RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME
     parts:
       - id: workspaces.manage
-        name: Making and managing workspaces
+        name: A workspace's content and access
         does: >-
-          Creates, unarchives, moves, scopes and templates workspaces, with their categories, guidance and the
-          workspace and realm lists.
+          A workspace's categories and guidance, the dispatch roster it scopes, and who may read or change a
+          workspace or a realm.
         calls:
           - runtime.workspace.*
         commands:
@@ -807,7 +807,6 @@ features:
           - agent_runtime/workspaces/__init__.py
           - agent_runtime/workspaces/access.py
           - agent_runtime/workspaces/manage/
-          - agent_runtime/workspaces/access.py
       - id: workspaces.slots
         name: Repository slots
         does: >-
@@ -817,22 +816,84 @@ features:
           - runtime.workspace.slot.*
           - runtime.workspace.slots.*
           - runtime.workspace.recipe.*
-          - runtime.persona.instance.slots.*
         commands:
           - harness workspace slots *
-          - harness persona slots *
         paths:
           - agent_runtime/workspaces/announcements.py
           - agent_runtime/workspaces/locations.py
           - agent_runtime/workspaces/slots/
-      - id: workspaces.project-files
-        name: Project folders
-        does: >-
-          Reads, searches and writes a project folder under Eternia's file rule spec, with git status and diff
-          and an agent's roots served as one tree.
-        paths:
-          - agent_runtime/workspaces/project_files/
-          - crates/
+
+  - id: project-files
+    name: Project folders
+    does: >-
+      Reads, searches and writes a project folder under Eternia's file rule spec: the tree, search, read and the
+      one checked write, with git status and diff.
+    layer: L2
+    home: agent_runtime/project_files/
+    door: agent_runtime/project_files/__init__.py
+    truth: machine
+    extraction: RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES
+    fixed_homes:
+      # A cargo cdylib crate built by scripts/native/build_project_files_match.py; its wheels are
+      # pinned by path in install_roots/bundle_profiles/phone_wheels.lock.json and fork-gates.yml.
+      - {path: crates/project_files_match/, reason: native crate}
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES]
+    paths:
+      - agent_runtime/project_files/
+      - crates/
+
+  - id: workspace-admin
+    name: Your realms and workspaces as a list you manage
+    does: >-
+      Your realms and workspaces as a list you manage: the lists and their rows, create, activate, rename,
+      archive, move, delete and template a workspace, create, archive and pick the default realm, declare a
+      workspace's slots and show them with its shared chats.
+    layer: L2
+    home: agent_runtime/workspace_admin/
+    door: agent_runtime/workspace_admin/__init__.py
+    truth: hermes
+    extraction: RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES]
+    calls:
+      - runtime.workspace.archive
+      - runtime.workspace.assign_realm
+      - runtime.workspace.create
+      - runtime.workspace.delete
+      - runtime.workspace.get
+      - runtime.workspace.list
+      - runtime.workspace.move_realm
+      - runtime.workspace.rename
+      - runtime.workspace.slots.declare
+      - runtime.workspace.slots.show
+      - runtime.workspace.unarchive
+      - runtime.workspace.use
+      - runtime.realm.archive
+      - runtime.realm.create
+      - runtime.realm.list
+      - runtime.realm.set_default
+      - runtime.realm.unarchive
+      - runtime.realm.use
+    commands:
+      - harness workspace archive
+      - harness workspace create
+      - harness workspace delete
+      - harness workspace list
+      - harness workspace move-realm
+      - harness workspace rename
+      - harness workspace show
+      - harness workspace slots declare
+      - harness workspace slots show
+      - harness workspace unarchive
+      - harness workspace use
+      - harness realm archive
+      - harness realm create
+      - harness realm default
+      - harness realm list
+      - harness realm show
+      - harness realm unarchive
+      - harness realm use
+    paths:
+      - agent_runtime/workspace_admin/
 
   - id: chat-media
     name: Chat media handles
@@ -852,9 +913,10 @@ features:
   - id: realm-kit
     name: Realm sync's building blocks
     does: >-
-      The pieces realm sync is built from and other features read: the git it runs (the git program or the
-      phone's pure-Python git), the synced-family table, the whole-document store, review stamps, a realm's
-      revoked mark, and the realm membership credential with its backend asks.
+      The realm nouns every feature reads: the git realm sync runs (the git program or the phone's pure-Python
+      git), the synced-family table, where realm sync keeps its files, what may travel, the whole-document
+      store, review stamps, a realm's revoked mark, where its clone is, the sync state and re-key journal it
+      leaves on this machine, and the realm membership credential with its backend asks.
     layer: L2
     home: agent_runtime/realm_kit/
     door: agent_runtime/realm_kit/__init__.py
@@ -868,8 +930,9 @@ features:
   - id: realms
     name: Realms and sync
     does: >-
-      Keeps a realm's shared copy in step across your machines: membership, pulling and
-      merging each kind of thing, reverting, re-keying a realm that went local, and publishing.
+      Keeps a realm's shared copy in step across your machines: adopting, leaving and sharing (skills
+      included), pulling and merging each kind of thing, reverting, re-keying a realm that went local, and
+      publishing.
     layer: L2
     home: agent_runtime/realms/
     door: agent_runtime/realms/__init__.py
@@ -880,8 +943,8 @@ features:
       - id: realms.membership
         name: Realm membership
         does: >-
-          Which realms you belong to, the default realm, leaving and archiving one, which agents and skills a
-          realm shares, and the checked entry every realm request goes through.
+          Adopting the realms the backend grants you, leaving one, which agents and skills a realm shares, and
+          the checked entry every realm request goes through.
         calls:
           - runtime.realm.*
         commands:
@@ -917,11 +980,27 @@ features:
         paths:
           - agent_runtime/realms/publishing/
 
-  - id: board
-    name: The Mission Board and flow charts
+  - id: flow-charts
+    name: Flow charts
     does: >-
-      The Mission Board's cards, their order and the board tool agents use, and the agent
-      flow charts you draw, read back whole.
+      The agent flow charts you draw: the stored documents and their reads.
+    layer: L2
+    home: agent_runtime/flow_charts/
+    door: agent_runtime/flow_charts/__init__.py
+    truth: hermes
+    extraction: RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES]
+    calls:
+      - runtime.flow.*
+    commands:
+      - harness flow *
+    paths:
+      - agent_runtime/flow_charts/
+
+  - id: board
+    name: The Mission Board
+    does: >-
+      The Mission Board's cards, their order, and the board tool agents use.
     layer: L2
     home: agent_runtime/board/
     door: agent_runtime/board/__init__.py
@@ -954,16 +1033,6 @@ features:
           - agent_runtime/board/store.py
           - agent_runtime/board/summary.py
           - tools/board_tool.py
-      - id: board.flow
-        name: Flow charts
-        does: The agent flow charts you draw, read back whole.
-        calls:
-          - runtime.flow.*
-        commands:
-          - harness flow *
-        paths:
-          - agent_runtime/board/flow_graph.py
-          - agent_runtime/board/flow_graph_reads.py
 
   - id: office
     name: The office floor, levels, maps and prefabs

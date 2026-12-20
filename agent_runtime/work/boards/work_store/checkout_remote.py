@@ -359,7 +359,7 @@ def checkout_remote_state(path: Path) -> dict[str, Any]:
     checks as :func:`make_checkout_remote`, in its order (one helper); no network beyond ``connected_github``.
     """
 
-    from agent_runtime.workspaces import connected_github
+    from agent_runtime.work.boards.work_store.git_host_account import connected_github
     from agent_runtime.work.boards.work_store.brain_remote import REMOTE_OFFERED
     from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
@@ -398,7 +398,11 @@ def make_checkout_remote(path: Path) -> dict[str, Any]:
     ``adopt_remote`` then adds ``origin`` and sets the upstream (the remote already holds the branch).
     """
 
-    from agent_runtime.workspaces import GitHostRefused, connected_github, create_private_repo
+    from agent_runtime.work.boards.work_store.git_host_account import (
+        GitHostRefused,
+        connected_github,
+        create_private_repo,
+    )
     from agent_runtime.workspaces import AdoptRefused, adopt_remote
     from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
@@ -453,7 +457,7 @@ def _reusable_repo(account: Any, name: str, repo: Path) -> str | None:
     """The clone URL of ``account``'s repository ``name`` when it is PRIVATE and holds no ref — the one an earlier
     press made and could not push into — else None."""
 
-    from agent_runtime.workspaces import private_repo_url
+    from agent_runtime.work.boards.work_store.git_host_account import private_repo_url
 
     url = private_repo_url(account, name)
     if url is None:

@@ -413,7 +413,7 @@ def _github_repo(git_url: str) -> tuple[str, str]:
 
 
 def _github_request() -> Request:
-    from agent_runtime.workspaces import github_request
+    from agent_runtime.work.boards.work_store.git_host_account import github_request
 
     return github_request
 

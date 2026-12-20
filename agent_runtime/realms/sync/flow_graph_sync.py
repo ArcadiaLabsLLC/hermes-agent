@@ -48,7 +48,7 @@ from agent_runtime.realm_kit import flow_graph_baseline_path, flow_graph_conflic
 from agent_runtime.vocabulary import PullAction, canonical_json_sha256, yaml_io
 
 from agent_runtime.store import realm_write_lock
-from agent_runtime.board import owner_instance_id_of
+from agent_runtime.flow_charts import owner_instance_id_of
 
 __layer__ = "stores"
 
@@ -500,7 +500,7 @@ def apply_flow_graph_pull(
     COMING-BACK). ``None`` keeps every baseline entry, as before.
     """
 
-    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.flow_charts import FlowGraphStore
     from agent_runtime.vocabulary import classify_three_way_pull
 
     summary = FlowGraphPullSummary()
@@ -671,7 +671,7 @@ def _canvas_hold(row: _CanvasRow) -> None:
 
 
 def _canvas_adopt(row: _CanvasRow) -> None:
-    from agent_runtime.board import FlowGraphDocError, parse_flow_graph_doc
+    from agent_runtime.flow_charts import FlowGraphDocError, parse_flow_graph_doc
 
     try:
         doc = parse_flow_graph_doc(row.remote_body)

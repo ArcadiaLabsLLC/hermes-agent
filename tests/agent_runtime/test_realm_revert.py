@@ -625,7 +625,7 @@ def _desk_with_instance(tmp_path):
 
 
 def _store_canvas(x: int = 10) -> None:
-    from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
+    from agent_runtime.flow_charts import FlowGraphStore, parse_flow_graph_doc
 
     FlowGraphStore().set_doc(
         parse_flow_graph_doc(
@@ -656,7 +656,7 @@ def _publish_canvas(realm_id: str, subtree):
 
 
 def _canvas_x():
-    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.flow_charts import FlowGraphStore
 
     stored = FlowGraphStore().get(CANVAS_GRAPH_ID)
     return stored["doc"]["nodes"][0]["x"]
@@ -737,7 +737,7 @@ def test_a_reaped_canvas_is_restored_from_the_published_drawing(tmp_path):
     local absence as a realm-wide removal.
     """
 
-    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.flow_charts import FlowGraphStore
 
     realm_id, _, subtree = _desk_with_instance(tmp_path)
     _store_canvas(x=10)
@@ -765,7 +765,7 @@ def test_reverting_a_local_only_canvas_archives_it_and_never_deletes_it(tmp_path
     where owner-liveness reaping puts them too.
     """
 
-    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.flow_charts import FlowGraphStore
 
     realm_id, _, subtree = _desk_with_instance(tmp_path)
     # The realm has published nothing for this family: no projection artifact at
@@ -789,7 +789,7 @@ def test_an_unreadable_canvas_projection_is_refused_not_read_as_absence(tmp_path
     """Absence drives the archive arm, so a parse failure must never fold into
     it — the same rule every other family in this lane holds."""
 
-    from agent_runtime.board import FlowGraphStore
+    from agent_runtime.flow_charts import FlowGraphStore
 
     realm_id, _, subtree = _desk_with_instance(tmp_path)
     _store_canvas(x=7)

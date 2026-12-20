@@ -1647,7 +1647,7 @@
     },
     {
       "id": "dcw-h1-a-template-clone-drops-unreadable-actors-in-silence",
-      "path": "agent_runtime/workspaces/manage/workspace_template.py",
+      "path": "agent_runtime/workspace_admin/workspace_template.py",
       "symbol": "_copy_office",
       "operator": "drop-the-unreadable-warning-arm",
       "find": "    if scan.unreadable:\n        warnings.append(\n            {\n                \"code\": \"office_actors_unreadable\",\n                \"workspace_id\": source_workspace_id,\n                \"unreadable\": scan.unreadable,\n                \"message\": (\n                    f\"{scan.unreadable} office actor file(s) in source workspace \"\n                    f\"'{source_workspace_id}' would not decode and were not copied\"\n                ),\n            }\n        )\n",
@@ -1662,7 +1662,7 @@
     },
     {
       "id": "dcw-h1-every-template-clone-reports-an-unreadable-actor",
-      "path": "agent_runtime/workspaces/manage/workspace_template.py",
+      "path": "agent_runtime/workspace_admin/workspace_template.py",
       "symbol": "_copy_office",
       "operator": "append-the-row-unconditionally",
       "find": "    if scan.unreadable:\n",
@@ -2382,7 +2382,7 @@
     },
     {
       "id": "ws4-a-declined-activation-is-a-result-not-a-refusal",
-      "path": "agent_runtime/workspaces/manage/scope_activation.py",
+      "path": "agent_runtime/workspace_admin/scope_activation.py",
       "symbol": "activate_workspace",
       "operator": "collapse-the-declined-arm",
       "find": "    if not outcome.get(\"applied\", True):\n        return activation_outcome_row(store, workspace_row, outcome, \"workspace_id\")\n    active_id = outcome.get(\"workspace_id\")",
@@ -2398,7 +2398,7 @@
     },
     {
       "id": "ws4-a-realm-switch-reconciles-the-workspace",
-      "path": "agent_runtime/workspaces/manage/scope_activation.py",
+      "path": "agent_runtime/workspace_admin/scope_activation.py",
       "symbol": "activate_realm",
       "operator": "drop-the-reconcile",
       "find": "    item = store.get(realm_id)\n    reconciled = reconcile_active_workspace_to_realm(item, issued_at=issued_at)\n    if reconciled.get(\"reason\") == \"superseded\":",
@@ -2640,7 +2640,7 @@
     },
     {
       "id": "iws-straddle-the-realm-heal-fires-on-a-refused-reconcile",
-      "path": "agent_runtime/workspaces/manage/scope_activation.py",
+      "path": "agent_runtime/workspace_admin/scope_activation.py",
       "symbol": "activate_realm",
       "operator": "never-heal",
       "find": "    if reconciled.get(\"reason\") == \"superseded\":",
@@ -2655,7 +2655,7 @@
     },
     {
       "id": "iws-straddle-the-heal-uses-the-winning-workspaces-basis",
-      "path": "agent_runtime/workspaces/manage/scope_activation.py",
+      "path": "agent_runtime/workspace_admin/scope_activation.py",
       "symbol": "_heal_realm_pointer_to_winning_workspace",
       "operator": "drop-the-winning-basis",
       "find": "        realms.set_active(winning_realm_id, issued_at=workspaces.active_intent_issued_at())",
@@ -2670,7 +2670,7 @@
     },
     {
       "id": "iws-straddle-the-kept-arm-still-returns-early",
-      "path": "agent_runtime/workspaces/manage/scope_activation.py",
+      "path": "agent_runtime/workspace_admin/scope_activation.py",
       "symbol": "reconcile_active_workspace_to_realm",
       "operator": "fall-through-the-kept-arm",
       "find": "            return {\"workspace_id\": active_id, \"applied\": False, \"reason\": RECONCILE_KEPT}",
@@ -2685,7 +2685,7 @@
     },
     {
       "id": "iws-straddle-a-workspace-selection-pulls-the-realm-pointer",
-      "path": "agent_runtime/workspaces/manage/scope_activation.py",
+      "path": "agent_runtime/workspace_admin/scope_activation.py",
       "symbol": "activate_workspace",
       "operator": "drop-the-follow",
       "find": "    _follow_realm_of_selected_workspace(workspace, issued_at=issued_at)",
@@ -2700,7 +2700,7 @@
     },
     {
       "id": "iws-straddle-the-follow-arm-skips-an-already-parked-realm",
-      "path": "agent_runtime/workspaces/manage/scope_activation.py",
+      "path": "agent_runtime/workspace_admin/scope_activation.py",
       "symbol": "_follow_realm_of_selected_workspace",
       "operator": "drop-the-already-parked-guard",
       "find": "    if realms.active_id() == realm_id:\n        return",
@@ -5961,7 +5961,7 @@
     },
     {
       "id": "flow-r18-unlock-save",
-      "path": "agent_runtime/board/flow_graph.py",
+      "path": "agent_runtime/flow_charts/flow_graph.py",
       "symbol": "ingest_flow_graph",
       "operator": "unlock-save",
       "find": "with graph_store.locked(doc.graph_id):",
@@ -5976,7 +5976,7 @@
     },
     {
       "id": "flow-r18-accept-stale",
-      "path": "agent_runtime/board/flow_graph.py",
+      "path": "agent_runtime/flow_charts/flow_graph.py",
       "symbol": "ingest_flow_graph",
       "operator": "accept-stale",
       "find": "if expected_revision is not _CLI_WRITE and expected_revision != current:",
@@ -6066,7 +6066,7 @@
     },
     {
       "id": "flow-r18-lose-notice",
-      "path": "agent_runtime/board/flow_graph.py",
+      "path": "agent_runtime/flow_charts/flow_graph.py",
       "symbol": "ingest_flow_graph",
       "operator": "lose-notice",
       "find": "graph_store.announce(stored)",
@@ -6081,7 +6081,7 @@
     },
     {
       "id": "flow-r18-notify-refusal",
-      "path": "agent_runtime/board/flow_graph.py",
+      "path": "agent_runtime/flow_charts/flow_graph.py",
       "symbol": "ingest_flow_graph",
       "operator": "notify-refusal",
       "find": "return {\"ok\": False, \"reason\": \"stale_revision\", \"current_revision\": current}",
@@ -6096,7 +6096,7 @@
     },
     {
       "id": "flow-r18-repeat-write",
-      "path": "agent_runtime/board/flow_graph.py",
+      "path": "agent_runtime/flow_charts/flow_graph.py",
       "symbol": "ingest_flow_graph",
       "operator": "repeat-write",
       "find": "if receipt and (result := receipt.replay(reader)) is not None:\n            return result",
@@ -6111,7 +6111,7 @@
     },
     {
       "id": "flow-r18-ignore-changed-intent",
-      "path": "agent_runtime/board/flow_graph.py",
+      "path": "agent_runtime/flow_charts/flow_graph.py",
       "symbol": "_ApplyReceipt.replay",
       "operator": "ignore-changed-intent",
       "find": "if receipt[\"digest\"] != self.digest:",
@@ -6141,7 +6141,7 @@
     },
     {
       "id": "flow-r18-depart-on-partial",
-      "path": "agent_runtime/board/flow_graph.py",
+      "path": "agent_runtime/flow_charts/flow_graph.py",
       "symbol": "ingest_flow_graph",
       "operator": "depart-on-partial",
       "find": "if departed and (reason := flow_inventory_failure(store)):",
@@ -6156,7 +6156,7 @@
     },
     {
       "id": "flow-r18-drop-ignored-code",
-      "path": "agent_runtime/board/flow_graph.py",
+      "path": "agent_runtime/flow_charts/flow_graph.py",
       "symbol": "ignored_non_owner_edges",
       "operator": "drop-ignored-code",
       "find": "\"reason\": \"unbound_source\" if parent_agent is None else \"non_owner_blueprint\",",
@@ -7210,7 +7210,7 @@
     },
     {
       "id": "acctreads-workspace-list-certifies-unknown",
-      "path": "agent_runtime/workspaces/manage/workspace_lists.py",
+      "path": "agent_runtime/workspace_admin/workspace_lists.py",
       "symbol": "read_workspace_list",
       "operator": "complete-despite-unknown",
       "find": " and not (readable is not None and readable.unknown),",
@@ -7435,7 +7435,7 @@
     },
     {
       "id": "acctreads-every-realm",
-      "path": "agent_runtime/workspaces/manage/workspace_lists.py",
+      "path": "agent_runtime/workspace_admin/workspace_lists.py",
       "symbol": "read_realm_list",
       "operator": "drop-readable-filter",
       "find": "    shown = [item for item in realms if readable is None or readable.admits(item.id)]",
@@ -7450,7 +7450,7 @@
     },
     {
       "id": "acctreads-every-workspace",
-      "path": "agent_runtime/workspaces/manage/workspace_lists.py",
+      "path": "agent_runtime/workspace_admin/workspace_lists.py",
       "symbol": "read_workspace_list",
       "operator": "drop-readable-filter",
       "find": "                  and (readable is None or readable.admits(item.id))]",
@@ -7540,7 +7540,7 @@
     },
     {
       "id": "flow-r18-leak-list",
-      "path": "agent_runtime/board/flow_graph_reads.py",
+      "path": "agent_runtime/flow_charts/flow_graph_reads.py",
       "symbol": "read_flow_chart_list",
       "operator": "leak-list",
       "find": "        if answer is not Access.ALLOWED:\n            continue\n        rows.append(",
@@ -7555,7 +7555,7 @@
     },
     {
       "id": "flow-r18-leak-get",
-      "path": "agent_runtime/board/flow_graph_reads.py",
+      "path": "agent_runtime/flow_charts/flow_graph_reads.py",
       "symbol": "read_flow_chart",
       "operator": "leak-get",
       "find": "    if (refused := chart_refusal(flow_chart_access(graph_id, reader, stored=stored))) is not None:",
@@ -7570,7 +7570,7 @@
     },
     {
       "id": "flow-r18-skip-write-grant",
-      "path": "agent_runtime/board/flow_graph.py",
+      "path": "agent_runtime/flow_charts/flow_graph.py",
       "symbol": "ingest_flow_graph",
       "operator": "skip-write-grant",
       "find": "        if (refused := chart_refusal(chart_access(reader, agents, write=True))) is not None:",

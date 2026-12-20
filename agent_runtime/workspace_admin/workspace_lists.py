@@ -16,13 +16,14 @@ from typing import Any
 
 from agent_runtime import work
 from agent_runtime.agents import offered_persona_instances
-from agent_runtime.realms import default_realm_id, realm_actions
+from agent_runtime.workspace_admin.default_realm import default_realm_id
+from agent_runtime.workspace_admin.realm_manage import realm_actions
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.vocabulary import Realm, Workspace, to_jsonable
-from agent_runtime.workspaces.manage.workspace_manage import move_into_action, workspace_actions
-from agent_runtime.workspaces.manage.workspace_rows import realm_summary, workspace_card, workspace_summary
-from agent_runtime.workspaces.manage.workspace_scope import placements_by_workspace
-from agent_runtime.workspaces.slots.workspace_slot_machine import known_machine_id
+from agent_runtime.workspace_admin.workspace_manage import move_into_action, workspace_actions
+from agent_runtime.workspace_admin.workspace_rows import realm_summary, workspace_card, workspace_summary
+from agent_runtime.workspaces import placements_by_workspace
+from agent_runtime.workspaces import known_machine_id
 
 __layer__ = "lanes"
 

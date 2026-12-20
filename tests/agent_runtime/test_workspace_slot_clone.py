@@ -390,7 +390,7 @@ def test_the_runs_file_never_travels_with_the_realm():
 def test_a_local_slot_is_never_cloned(workspace, registry, tmp_path):
     """A ``repo.local`` slot has no remote (work-on-markdown §4): clone refuses ``slot_local_only``."""
 
-    from agent_runtime.workspaces import declare
+    from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
     declare(workspace, [{"name": "brain", "repo": {"clone_url": None, "default_branch": "main", "local": True}}],
             issued_at=LATER, machine="m1")

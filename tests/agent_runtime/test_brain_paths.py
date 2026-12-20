@@ -20,10 +20,11 @@ from agent_runtime.workspaces import BRAIN_PATH_INPUTS
 from agent_runtime.store import workspace_path
 from agent_runtime.work import brain_paths
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspaces import remove_workspace
+from agent_runtime.workspace_admin import remove_workspace
 from agent_runtime.work import PERSONAL_BOARD_ID
 from agent_runtime.work import ensure_default_brain
-from agent_runtime.workspaces import bind, declare
+from agent_runtime.workspaces import bind
+from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "brain_paths_v2.json"
 T0 = "2026-11-02T22:00:00+00:00"

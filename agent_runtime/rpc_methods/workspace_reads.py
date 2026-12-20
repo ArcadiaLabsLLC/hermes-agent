@@ -77,7 +77,7 @@ def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None =
         return bad_limit(rid)
 
     def read() -> dict | None:
-        from agent_runtime.workspaces import read_workspace_list
+        from agent_runtime.workspace_admin import read_workspace_list
 
         check = access_check(params, context)
         if realm_id is not None:
@@ -95,7 +95,7 @@ def _runtime_workspace_get(rid: Any, params: dict, context: RpcContext | None = 
     """One workspace's detail and actions."""
 
     def read(workspace_id: str) -> dict | None:
-        from agent_runtime.workspaces import read_workspace
+        from agent_runtime.workspace_admin import read_workspace
 
         fence(rid, access_check(params, context).workspace(workspace_id), "workspace_id", workspace_id)
         return read_workspace(workspace_id)
@@ -117,7 +117,7 @@ def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = Non
         return bad_limit(rid)
 
     def read() -> dict:
-        from agent_runtime.workspaces import read_realm_list
+        from agent_runtime.workspace_admin import read_realm_list
 
         return read_realm_list(limit=limit, check=access_check(params, context))
 
