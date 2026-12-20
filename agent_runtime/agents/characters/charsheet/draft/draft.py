@@ -11,6 +11,7 @@ from datetime import datetime, timezone, UTC
 from pathlib import Path
 
 from agent_runtime.agents.characters.charsheet._support import safe_segment, slugify, utc_now, write_json_atomic
+from agent_runtime.agents.characters.charsheet.fake_draftsman import DraftsmanSeam
 from agent_runtime.agents.characters.charsheet.draft_lock import LOCK_FILENAME, character_run_slot, draft_generation_lock
 from agent_runtime.agents.characters.charsheet.revisions import ImageRevisionStore
 from agent_runtime.agents.characters.charsheet.spec import CHAR8, SheetSpec
@@ -39,6 +40,8 @@ class CharacterDraft:
     def __init__(self, directory: Path, data: dict) -> None:
         self.directory = Path(directory)
         self._data = data
+        #: Which draftsman this draft's generations go through; lives as long as the draft.
+        self.draftsman_seam = DraftsmanSeam()
         self._directions = DirectionStage(self)
         self._rows = RowStage(self)
         self._thumbs = Thumbs(self)

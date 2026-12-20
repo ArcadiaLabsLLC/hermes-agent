@@ -139,8 +139,10 @@ def _generate_image(
     return Path(images[0])
 
 
-def _draftsman():
-    """WHICH door a generation goes through, resolved at CALL time.
+def _draftsman(seam):
+    """WHICH door a generation goes through, resolved at CALL time through *seam*
+    (the :class:`~agent_runtime.agents.characters.charsheet.fake_draftsman.DraftsmanSeam`
+    its owner built).
 
     The real one — unless the declared, default-off seam is armed
     (``HERMES_CHARSHEET_DRAFTSMAN=fake``; see
@@ -154,7 +156,5 @@ def _draftsman():
     untouched and still answers for everything that runs in-process. This
     function only adds the arm a SPAWNED process can reach.
     """
-    from agent_runtime.agents.characters.charsheet.fake_draftsman import draftsman_from_env
-
-    fake = draftsman_from_env()
+    fake = seam.resolve()
     return _generate_image if fake is None else fake

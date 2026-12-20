@@ -53,14 +53,18 @@ the OS whether the holder is alive.
 holds this lock across its four steps and then calls the very methods that take
 it, so the same thread must be able to re-enter. A DIFFERENT thread in the same
 process is a second writer — that is the serve pool case — and takes the file
-path like any other process. So the in-process registry keys on
-``threading.get_ident()`` and only ever short-circuits for the holder itself;
-everything else contends on the file.
+path like any other process. So the holds live in a context-scoped value
+(:data:`_HELD`) that records ``threading.get_ident()`` beside each path and only
+ever short-circuits for the holder itself; everything else contends on the file.
+The thread ident is kept because a context can be copied into a child thread
+(free-threaded builds inherit it): the child sees the parent's hold but is a
+different writer, so it contends too.
 """
 
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import json
 import logging
 import os
@@ -87,11 +91,13 @@ LOCK_FILENAME = "generation.lock"
 #: docstring for why this is a ceiling and not a liveness probe.
 STALE_HOLDER_SECONDS = 45.0 * 60.0
 
-#: Path string → ``[owning thread ident, depth]``. Guarded by
-#: :data:`_REGISTRY_LOCK`. Only the OWNING thread ever reads its own entry; a
-#: different thread falls through to the file and contends there.
-_REGISTRY: dict[str, list[int]] = {}
-_REGISTRY_LOCK = threading.Lock()
+#: The ``(thread ident, path string)`` holds of the current context. Set by the
+#: outermost acquisition and reset when it ends, so a hold lives exactly as long
+#: as its ``with`` block; a nested acquisition finds its own pair here and
+#: re-enters, anything else falls through to the file and contends there.
+_HELD: contextvars.ContextVar[frozenset[tuple[int, str]]] = contextvars.ContextVar(
+    "charsheet_draft_locks_held", default=frozenset()
+)
 
 
 def _utc_now() -> str:
@@ -233,23 +239,11 @@ def draft_generation_lock(
     ident = threading.get_ident()
     ceiling = STALE_HOLDER_SECONDS if stale_after_seconds is None else float(stale_after_seconds)
 
-    with _REGISTRY_LOCK:
-        entry = _REGISTRY.get(key)
-        if entry is not None and entry[0] == ident:
-            entry[1] += 1
-            reentered = True
-        else:
-            reentered = False
-    if reentered:
+    held = _HELD.get()
+    if (ident, key) in held:
         # ``auto`` calling ``run_rows``: the outermost acquisition owns the file
-        # and this one owns nothing, so the exit below must not unlink it.
-        try:
-            yield {"reentered": True, "draft": draft_id, "verb": verb}
-        finally:
-            with _REGISTRY_LOCK:
-                held = _REGISTRY.get(key)
-                if held is not None:
-                    held[1] -= 1
+        # and this one owns nothing, so the exit must not unlink it.
+        yield {"reentered": True, "draft": draft_id, "verb": verb}
         return
 
     record = {
@@ -289,8 +283,7 @@ def draft_generation_lock(
                 safe_details=holder,
             )
 
-    with _REGISTRY_LOCK:
-        _REGISTRY[key] = [ident, 1]
+    token = _HELD.set(held | {(ident, key)})
     try:
         yield dict(record)
     finally:
@@ -301,7 +294,6 @@ def draft_generation_lock(
         # line at depth > 0, and a branch that cannot be false is a claim about
         # the runtime that is not true. The mutation gate is what said so — the
         # guard's mutant survived, because no test could tell the two apart.
-        with _REGISTRY_LOCK:
-            _REGISTRY.pop(key, None)
+        _HELD.reset(token)
         with contextlib.suppress(OSError):
             path.unlink()

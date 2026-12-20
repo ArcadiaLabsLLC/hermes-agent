@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.agents import fake_draftsman, pipeline
+from agent_runtime.agents.characters.charsheet.fake_draftsman import DraftsmanSeam
 from agent_runtime.agents.characters.charsheet import prompts
 from agent_runtime.agents import DRAFTSMAN_ENV, DraftsmanCannotRead, FakeDraftsman, active_draftsman_name, slots_for, square_image
 from agent_runtime.agents import EIGHT_WAY, FOUR_WAY, SheetSpec, StateSpec, row_key
@@ -30,17 +31,14 @@ CONCEPT = "an arrow knight"
 
 @pytest.fixture(autouse=True)
 def _cold_seam(monkeypatch):
-    """Every test starts from an unarmed seam and a process that has said nothing.
-
-    The module memoizes two things on purpose — the fake instance (so one
-    process draws through one draftsman) and the refusal line (so an ignored
-    value is reported once, not once per generation). Both are process state,
-    and a test that inherited either would be reading the previous test's.
-    """
+    """Every test starts from an unarmed environment; each builds its own seam."""
     monkeypatch.delenv(DRAFTSMAN_ENV, raising=False)
-    monkeypatch.setattr(fake_draftsman, "_INSTANCE", None)
-    monkeypatch.setattr(fake_draftsman, "_REPORTED", set())
     yield
+
+
+@pytest.fixture
+def seam():
+    return DraftsmanSeam()
 
 
 def turnaround_prompt(directions=EIGHT_WAY.authored) -> str:
@@ -54,51 +52,63 @@ def row_prompt(state="walk", direction="e", frames=3) -> str:
 # ────────────────────────────── which door ──────────────────────────────
 
 
-def test_with_the_seam_unset_the_resolution_is_the_real_provider_door():
+def test_with_the_seam_unset_the_resolution_is_the_real_provider_door(seam):
     """The default, and the only assertion in this file that matters most:
     an unarmed runtime resolves ``_generate_image`` itself."""
 
-    assert pipeline._draftsman() is pipeline._generate_image
+    assert pipeline._draftsman(seam) is pipeline._generate_image
     assert active_draftsman_name() == ""
 
 
-def test_with_the_seam_armed_the_resolution_is_the_fake(monkeypatch):
+def test_with_the_seam_armed_the_resolution_is_the_fake(monkeypatch, seam):
     monkeypatch.setenv(DRAFTSMAN_ENV, "fake")
 
-    door = pipeline._draftsman()
+    door = pipeline._draftsman(seam)
 
     assert isinstance(door, FakeDraftsman)
     assert door is not pipeline._generate_image
     assert active_draftsman_name() == "fake"
 
 
-def test_the_environment_is_read_at_call_time_not_at_import(monkeypatch):
+def test_the_environment_is_read_at_call_time_not_at_import(monkeypatch, seam):
     """A serve started without the variable and a child started with it are two
     processes reading two environments. Import-time resolution would freeze
     whichever booted first, and the child e2e turns on this exact property."""
 
-    assert pipeline._draftsman() is pipeline._generate_image
+    assert pipeline._draftsman(seam) is pipeline._generate_image
     monkeypatch.setenv(DRAFTSMAN_ENV, "fake")
-    assert isinstance(pipeline._draftsman(), FakeDraftsman)
+    assert isinstance(pipeline._draftsman(seam), FakeDraftsman)
     monkeypatch.delenv(DRAFTSMAN_ENV)
-    assert pipeline._draftsman() is pipeline._generate_image
+    assert pipeline._draftsman(seam) is pipeline._generate_image
 
 
-def test_one_process_draws_through_one_draftsman(monkeypatch):
+def test_one_owner_draws_through_one_draftsman(monkeypatch, seam):
     monkeypatch.setenv(DRAFTSMAN_ENV, "fake")
 
-    assert pipeline._draftsman() is pipeline._draftsman()
+    assert pipeline._draftsman(seam) is pipeline._draftsman(seam)
+
+
+
+def test_each_owner_draws_into_its_own_home(monkeypatch, tmp_path):
+    """A second owner under another ``HERMES_HOME`` gets its own fake and scratch,
+    never the first owner's (the old process singleton froze the first home)."""
+    monkeypatch.setenv(DRAFTSMAN_ENV, "fake")
+    firsts = []
+    for home in ("one", "two"):
+        monkeypatch.setenv("HERMES_HOME", str(tmp_path / home))
+        firsts.append(pipeline._draftsman(DraftsmanSeam()))
+    assert [door.out_dir.parent.parent.name for door in firsts] == ["one", "two"]
 
 
 @pytest.mark.parametrize("value", ["FAKE", "fake ", "1", "true", "pillow", "real"])
-def test_any_other_value_is_ignored_and_the_real_door_stands(monkeypatch, capsys, value):
+def test_any_other_value_is_ignored_and_the_real_door_stands(monkeypatch, capsys, value, seam):
     """Only the exact word is honoured. ``"fake "`` is in the list on purpose:
     the value is stripped before the comparison, so it IS honoured — every other
     spelling here, including the capitalised one, is not."""
 
     monkeypatch.setenv(DRAFTSMAN_ENV, value)
 
-    door = pipeline._draftsman()
+    door = pipeline._draftsman(seam)
 
     if value.strip() == "fake":
         assert isinstance(door, FakeDraftsman)
@@ -110,14 +120,14 @@ def test_any_other_value_is_ignored_and_the_real_door_stands(monkeypatch, capsys
         assert value in line and "only supported value is 'fake'" in line
 
 
-def test_an_ignored_value_is_reported_once_per_process(monkeypatch, capsys):
+def test_an_ignored_value_is_reported_once_per_owner(monkeypatch, capsys, seam):
     """One line, not one per generation: a rows batch resolves the door once per
     strip and a stderr line per attempt would bury the run's real output."""
 
     monkeypatch.setenv(DRAFTSMAN_ENV, "pillow")
 
     for _ in range(4):
-        assert pipeline._draftsman() is pipeline._generate_image
+        assert pipeline._draftsman(seam) is pipeline._generate_image
 
     assert capsys.readouterr().err.count("only supported value") == 1
 

@@ -28,15 +28,14 @@ This module is that missing arm, and it is deliberately three small things:
 * **the refusal**, which is what keeps it off in the field:
   :data:`DRAFTSMAN_ENV` is honoured ONLY when it is set to exactly
   :data:`FAKE_DRAFTSMAN`. Any other value is ignored — the real door stands —
-  with one stderr line per distinct value per process. There is no CLI flag and
+  with one stderr line per distinct value per :class:`DraftsmanSeam` owner. There is no CLI flag and
   no config key on purpose: a seam that can only be armed by an environment
   variable is armed by the process that SPAWNS the runtime, which is exactly
   the reach the e2e needed and nothing more.
 
-Nothing here is imported by the pipeline unless the variable is set (the import
-is inside :func:`agent_runtime.agents.characters.charsheet.pipeline._draftsman`), so a runtime that never
-arms the seam never pays for Pillow on this path and never resolves anything but
-the real door.
+Pillow is imported only when the fake draws, so a runtime that never arms the
+seam never pays for it on this path and never resolves anything but the real
+door (:func:`agent_runtime.agents.characters.charsheet.pipeline._draftsman`).
 
 The seam is also VISIBLE: every ``characters`` verb's ``--json`` result carries
 ``"draftsman": "fake"`` while it is armed (``hermes_cli/harness.py``'s
@@ -302,29 +301,6 @@ class FakeDraftsman:
 # ──────────────────────────────── the seam ────────────────────────────────
 
 
-#: Unsupported values this process has already reported. A set rather than a
-#: memoizing decorator so a test can clear it without depending on how the
-#: once-ness is implemented.
-_REPORTED: set[str] = set()
-
-
-def _refuse(value: str) -> None:
-    """One stderr line per distinct unsupported value, per process.
-
-    Once, not once per generation: a rows batch resolves the door for every
-    strip and every attempt, and a line per resolution would bury the run's own
-    output under a warning the operator has already read.
-    """
-    if value in _REPORTED:
-        return
-    _REPORTED.add(value)
-    print(
-        f"hermes: ignoring {DRAFTSMAN_ENV}={value!r} — the only supported value is "
-        f"{FAKE_DRAFTSMAN!r}; the real provider door stands",
-        file=sys.stderr,
-    )
-
-
 def active_draftsman_name(env=None) -> str:
     """``"fake"`` while the seam is armed, ``""`` for the real door.
 
@@ -332,21 +308,14 @@ def active_draftsman_name(env=None) -> str:
     without the variable and a child started with it must each behave as their
     own environment says, and a module-level constant would freeze whichever
     was first. Silent — the refusal line belongs to the resolution
-    (:func:`draftsman_from_env`), so a read-only verb does not re-report it.
+    (:meth:`DraftsmanSeam.resolve`), so a read-only verb does not re-report it.
     """
     value = (os.environ if env is None else env).get(DRAFTSMAN_ENV, "")
     return FAKE_DRAFTSMAN if str(value).strip() == FAKE_DRAFTSMAN else ""
 
 
-#: One draftsman per process, and one scratch directory for it. Both are lazy:
-#: an unarmed runtime creates neither.
-_OUT_DIR: Path | None = None
-_INSTANCE: FakeDraftsman | None = None
-_INSTANCE_LOCK = threading.Lock()
-
-
-def _out_dir() -> Path:
-    """Where the fake writes the images it hands back.
+def _scratch_dir() -> Path:
+    """A fresh directory for one fake's images.
 
     Under the sandbox's own ``HERMES_HOME`` when there is one, so a sandboxed
     child leaves nothing outside the root its operator gave it; the pipeline
@@ -355,34 +324,60 @@ def _out_dir() -> Path:
     module only draws, and the one caller that can arm it is a test or a
     deliberately sandboxed spawn.
     """
-    global _OUT_DIR
-    if _OUT_DIR is None:
-        try:
-            from hermes_constants import get_hermes_home
+    try:
+        from hermes_constants import get_hermes_home
 
-            root = Path(get_hermes_home()) / "tmp"
-            root.mkdir(parents=True, exist_ok=True)
-            _OUT_DIR = Path(tempfile.mkdtemp(prefix="fake-draftsman-", dir=str(root)))
-        except Exception:  # a scratch directory must never fail a run
-            _OUT_DIR = Path(tempfile.mkdtemp(prefix="hermes-fake-draftsman-"))
-    return _OUT_DIR
+        root = Path(get_hermes_home()) / "tmp"
+        root.mkdir(parents=True, exist_ok=True)
+        return Path(tempfile.mkdtemp(prefix="fake-draftsman-", dir=str(root)))
+    except Exception:  # a scratch directory must never fail a run
+        return Path(tempfile.mkdtemp(prefix="hermes-fake-draftsman-"))
 
 
-def draftsman_from_env(env=None):
-    """The fake while the seam is armed, else ``None`` (and one refusal line).
+class DraftsmanSeam:
+    """Which draftsman one owner's generations go through, and what it has said.
 
-    ``None`` means "the caller keeps its real door" — this function never
-    returns the real one, so the pipeline's own resolution stays readable at
-    the site that owns it.
+    Built by the owner of the work — a
+    :class:`~agent_runtime.agents.characters.charsheet.draft.draft.CharacterDraft`
+    (one per verb run), or a bare pipeline call that was handed none — and
+    living exactly as long as it. It holds the fake it built (so one owner draws
+    through one draftsman, into one scratch directory, and its call counter keeps
+    a re-roll a different file) and the unsupported values it has already
+    reported (so a rows batch says so once, not once per strip and attempt). Both
+    are lazy: an unarmed owner creates neither a fake nor a directory.
     """
-    raw = str((os.environ if env is None else env).get(DRAFTSMAN_ENV, "")).strip()
-    if not raw:
-        return None
-    if raw != FAKE_DRAFTSMAN:
-        _refuse(raw)
-        return None
-    global _INSTANCE
-    with _INSTANCE_LOCK:
-        if _INSTANCE is None:
-            _INSTANCE = FakeDraftsman(_out_dir())
-        return _INSTANCE
+
+    def __init__(self) -> None:
+        self._fake: FakeDraftsman | None = None
+        self._reported: set[str] = set()
+        self._lock = threading.Lock()
+
+    def _refuse(self, value: str) -> None:
+        """One stderr line per distinct unsupported value, per owner."""
+        with self._lock:
+            if value in self._reported:
+                return
+            self._reported.add(value)
+        print(
+            f"hermes: ignoring {DRAFTSMAN_ENV}={value!r} — the only supported value is "
+            f"{FAKE_DRAFTSMAN!r}; the real provider door stands",
+            file=sys.stderr,
+        )
+
+    def resolve(self, env=None):
+        """The fake while the seam is armed, else ``None`` (and one refusal line).
+
+        Reads the environment on EVERY call. ``None`` means "the caller keeps its
+        real door" — this never returns the real one, so the pipeline's own
+        resolution stays readable at the site that owns it.
+        """
+        raw = str((os.environ if env is None else env).get(DRAFTSMAN_ENV, "")).strip()
+        if not raw:
+            return None
+        if raw != FAKE_DRAFTSMAN:
+            self._refuse(raw)
+            return None
+        with self._lock:
+            if self._fake is None:
+                self._fake = FakeDraftsman(_scratch_dir())
+            return self._fake

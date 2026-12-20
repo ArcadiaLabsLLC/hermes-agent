@@ -3922,8 +3922,8 @@
       "path": "agent_runtime/agents/characters/charsheet/pipeline/provider.py",
       "symbol": "_draftsman",
       "operator": "ignore-the-declared-seam",
-      "find": "    fake = draftsman_from_env()\n    return _generate_image if fake is None else fake",
-      "replace": "    draftsman_from_env()\n    return _generate_image",
+      "find": "    fake = seam.resolve()\n    return _generate_image if fake is None else fake",
+      "replace": "    seam.resolve()\n    return _generate_image",
       "test": [
         "{python}",
         "-m",
@@ -3938,8 +3938,8 @@
       "path": "agent_runtime/agents/characters/charsheet/pipeline/provider.py",
       "symbol": "_draftsman",
       "operator": "resolve-at-import-time",
-      "find": "def _draftsman():",
-      "replace": "@__import__('functools').lru_cache(maxsize=None)\ndef _draftsman():",
+      "find": "def _draftsman(seam):",
+      "replace": "@__import__('functools').lru_cache(maxsize=None)\ndef _draftsman(seam):",
       "test": [
         "{python}",
         "-m",
@@ -3951,10 +3951,10 @@
     {
       "id": "ph-any-value-arms-the-fake",
       "path": "agent_runtime/agents/characters/charsheet/fake_draftsman.py",
-      "symbol": "draftsman_from_env",
+      "symbol": "DraftsmanSeam.resolve",
       "operator": "drop-the-exact-word-refusal",
-      "find": "    if raw != FAKE_DRAFTSMAN:\n        _refuse(raw)\n        return None",
-      "replace": "    if False:\n        _refuse(raw)\n        return None",
+      "find": "        if raw != FAKE_DRAFTSMAN:\n            self._refuse(raw)\n            return None",
+      "replace": "        if False:\n            self._refuse(raw)\n            return None",
       "test": [
         "{python}",
         "-m",
@@ -3966,16 +3966,16 @@
     {
       "id": "ph-refusal-line-per-generation",
       "path": "agent_runtime/agents/characters/charsheet/fake_draftsman.py",
-      "symbol": "_refuse",
+      "symbol": "DraftsmanSeam._refuse",
       "operator": "report-every-time",
-      "find": "    if value in _REPORTED:\n        return\n    _REPORTED.add(value)",
-      "replace": "    _REPORTED.add(value)",
+      "find": "            if value in self._reported:\n                return\n            self._reported.add(value)",
+      "replace": "            self._reported.add(value)",
       "test": [
         "{python}",
         "-m",
         "pytest",
         "-q",
-        "tests/agent/test_charsheet_fake_draftsman.py::test_an_ignored_value_is_reported_once_per_process"
+        "tests/agent/test_charsheet_fake_draftsman.py::test_an_ignored_value_is_reported_once_per_owner"
       ]
     },
     {
