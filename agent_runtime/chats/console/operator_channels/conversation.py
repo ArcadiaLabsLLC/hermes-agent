@@ -14,7 +14,11 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats.sessions.transcript_order import order_transcript_rows
 
 from agent_runtime.chats.console.operator_channels.history_messages import AGENT, _conversation_history_message
-from agent_runtime.chats.console.operator_channels.trace_messages import _conversation_tool_call_messages, _conversation_trace_message
+from agent_runtime.chats.console.operator_channels.trace_messages import (
+    SUBAGENT_PROMPT_KIND,
+    _conversation_tool_call_messages,
+    _conversation_trace_message,
+)
 from agent_runtime.chats.console.operator_channels.turn_interleave import seat_tool_calls_by_elements
 from agent_runtime.chats.console.operator_channels.vocabulary import (
     TOOL_CALL_RUNNING,
@@ -356,7 +360,7 @@ def _drop_repeated_subagent_prompt(message: dict[str, Any], state: DedupeState) 
     assignment_id = (
         safe_assignment_text(refs.get("assignment_id"), limit=160) if isinstance(refs, dict) else None
     )
-    if not assignment_id or message.get("display_title") != "Subagent prompt":
+    if not assignment_id or message.get("kind") != SUBAGENT_PROMPT_KIND:
         return False
     if assignment_id in state.seen_assignments:
         return True

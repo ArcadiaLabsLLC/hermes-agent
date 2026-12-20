@@ -2581,10 +2581,11 @@ sorts:
     by: same-job sweep (w1127m-hmdedupe1); re-sorted by w1127m-hmdoors-mcp
   - paths:
       - agent_runtime/chats/console/operator_channels/trace_messages.py
-    kind: needs rewrite
-    why: Sends display titles and sentences for each turn step that Eternia should word; it sends a typed step kind
-      and status instead (fork-same-jobs.yaml chat-trace-wording).
-    by: same-job sweep (w1127m-hmdedupe1)
+    kind: good
+    why: Rebuilt 2026-12-20 (RT-PKG-A-CHATS-TURN-STEPS-ARE-WORDED-BY-ETERNIA-FROM-A-TYPED-STEP-KIND); each turn step row
+      sends its typed kind and status (a subagent prompt its own kind and assignment fields), no title or sentence of
+      Hermes's making; Eternia words them (fork-same-jobs.yaml chat-trace-wording).
+    by: lane w1220d-hmrewrite
 
   - paths:
       - hermes_cli/fork_install/base_profile_config.py
