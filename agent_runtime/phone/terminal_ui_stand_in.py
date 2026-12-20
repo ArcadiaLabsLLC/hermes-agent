@@ -102,6 +102,7 @@ _NAMES: dict[str, dict[str, object]] = {
     "prompt_toolkit.data_structures": {"Point": "class"},
     "prompt_toolkit.document": {"Document": "class"},
     "prompt_toolkit.filters": {"Condition": "class"},
+    "prompt_toolkit.history": {"FileHistory": "class"},
     "prompt_toolkit.formatted_text": {"ANSI": "class", "fragment_list_width": "function",
                                       "to_formatted_text": "function", "to_plain_text": "function"},
     "prompt_toolkit.key_binding": {"KeyBindings": "class"},

@@ -50,11 +50,16 @@ pytestmark = pytest.mark.timeout(280)
 #: 353 -> 344: the walk honors profile switches at the actual import sites. Work RPCs, the
 #: batch dispatcher, managed llama setup and desktop serve replacement leave the phone plan.
 #: 21 -> 17: the current fork's spawn sites have shrunk since the last ceiling update.
+#: Upstream v1.0.7 merge (RT-PKG-THE-PHONE-BUNDLE-GATE-IS-UNDER-ITS-SHRINK-ONLY-CEILING-AGAIN-AFTER-V1-0-7, never raised):
+#: 344 -> 343 and 17 -> 13: the phone ships the small upstream modules kept code now imports at module level,
+#: switches off the new desktop surfaces it reaches lazily, and answers the new spawn sites with stand-ins. Killing
+#: mutation: drop the ``hermes_cli.version_info._git`` stand-in -> subprocess_call 14 > 13, red. ``browser`` and
+#: ``pinned`` are still over (10/9, 6/2): their seams are the loop's placeholders, waiting on the runtime's split.
 CEILING = {
     "browser": 9,
-    "lazy_unshipped": 344,
+    "lazy_unshipped": 343,
     "pinned": 2,
-    "subprocess_call": 17,
+    "subprocess_call": 13,
 }
 
 

@@ -334,9 +334,7 @@ packaging:
     - terminal_backends.fd_wait
     - terminal_backends.file_sync
     - agent_runtime.chat_tools.foreground_watch
-    - terminal_backends.hosted_scope
     - terminal_backends.local
-    - terminal_backends.local_env_policy
     - terminal_backends.local_pythonpath
     - terminal_backends.local_secret_handoff
     - terminal_backends.macos_open
@@ -539,7 +537,6 @@ packaging:
     - hermes_cli.service_manager
     - hermes_cli.source_build
     - hermes_cli.update_cmd_git
-    - hermes_cli.update_cmd_stash
     - hermes_cli.update_lock
     - hermes_cli.update_owning_install
     - hermes_cli.update_stage
@@ -650,7 +647,6 @@ packaging:
     - hermes_cli.profiles_service_cleanup
     - hermes_cli.mcp_picker
     - hermes_cli.curses_ui
-    - hermes_cli.plugin_catalog
     - hermes_cli.plugins_cmd_catalog
     # Process-starting integrations: Codex app-server (raw-HTTP Codex stays), Iron proxy daemon,
     # compute-host bridge, env probe, delegation forensics. Kept: the secret sources command /
@@ -691,12 +687,12 @@ packaging:
     - agent_runtime.store.file_io_windows
     - agent_runtime.devices.gateway_endpoints.route_command
     # Doors with fork carry (phone-gate plan 2026-09-30, bucket D4): the launch relaunch lives in
-    # the fork's launch_relaunch, which imports venv_sync. The install facade leaves it off on
-    # mobile even if closure ships it as a dependency. Phone bootstrap only recovers. PDF attach (pdftoppm)
+    # the fork's launch_relaunch, which imports venv_sync. The install facade leaves the relaunch off on
+    # mobile. venv_sync itself ships since upstream v1.0.7: hermes_bootstrap's unbootable-launch arm imports
+    # it at module level, and it starts nothing on import. Phone bootstrap only recovers. PDF attach (pdftoppm)
     # stays in upstream's tui_gateway.methods_prompt; the phone unregisters `pdf.attach` after
     # registration (agent_runtime.phone.spawn_stand_ins.PHONE_DROPPED_METHODS).
     - hermes_cli.fork_install.launch_relaunch
-    - hermes_cli.venv_sync
     # Owner decisions D3/D4/D5 (2026-09-30, phone-gate plan §5). D3: the secrets vault — the local
     # Fernet store and the external password managers; the host's secure store binding is the phone's
     # vault and the vault.* RPCs answer unavailable. D4: DuckDuckGo search runs its query in a worker
@@ -705,6 +701,17 @@ packaging:
     - agent.vault_store
     - agent.vault_backends
     - plugins.web.ddgs
+    # Upstream v1.0.7 desktop surfaces a phone runs none of, each imported lazily or under a guard by
+    # the code the phone keeps: the web dashboard's plugin remount (fastapi), the TUI connection
+    # capability check (pydantic), the cloud agents' pool claim over HTTP (pydantic, the web server's
+    # profile list) and the kanban board store's boards half (kanban is off above). Shipped instead,
+    # upstream's own modules a kept module imports at module level and that start nothing:
+    # terminal_backends.hosted_scope / local_env_policy (file tools, code env), hermes_cli.update_cmd_stash
+    # (update_cmd_commit) and hermes_cli.plugin_catalog (the plugin update commands).
+    - hermes_cli.web_server_plugin_remount
+    - tui_gateway.connection_capabilities
+    - gateway.pool_claim.http
+    - hermes_cli.kanban_db_boards
     # Dev and QA tooling.
     - agent_runtime.doctor.doctor_extensions
     # Namespace seed: Developer Edition only (owner 2026-10-19); the CLI refuses it on a bundled

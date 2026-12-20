@@ -258,6 +258,30 @@ SPAWN_STAND_INS: tuple[StandIn, ...] = (
     StandIn("hermes_cli.update_cmd_force_stop", "_kill_scope"),
     *_stand("hermes_cli.gateway_migrate_backends_host", "_launchctl", "SystemHost.set_linger",
             "SystemHost._respawn_manual", "SystemHost.spawn_detached"),
+    # Upstream v1.0.7's new spawn sites in modules the phone keeps (RT-PKG-THE-PHONE-BUNDLE-GATE-IS-UNDER-ITS-
+    # SHRINK-ONLY-CEILING-AGAIN-AFTER-V1-0-7): media and video probes (ffmpeg), the browser launcher, the
+    # gateway's service, restart and ssh machinery, the container probe, owned-process spawns, and the git
+    # and python probes. A function that lets the spawn's OSError out fails as iOS's subprocess does; one
+    # that catches it answers what its own except arm returns.
+    *_stand("agent.media_input", "_run"),
+    *_stand("agent.transports.video_read", "_run"),
+    *_stand("browser.launcher", "_spawn"),
+    StandIn("browser.launcher", "userns_sandbox_blocked", returns=False),
+    StandIn("gateway.restart_launch", "spawn_windows_restart_watcher", returns=False),
+    *_stand("gateway.status_taskkill", "taskkill_tree"),
+    *_stand("hermes_cli.gateway_connections_ssh_transport", "run_ssh"),
+    StandIn("hermes_cli.gateway_migrate_backends_windows", "task_writable", returns=None),
+    *_stand("hermes_cli.gateway_setup_service", "_launchd_login_enabled"),
+    StandIn("hermes_cli.gateway_launchd_runtime", "_launchctl", returns=None),
+    *_stand("hermes_cli.gateway_runtime_service", "_run"),
+    *_stand("hermes_cli.main_container", "_probe_container"),
+    *_stand("hermes_cli.process_identity", "_spawn_owned_windows", "spawn_owned"),
+    StandIn("hermes_cli.process_identity", "_spawn_supervisor", returns=None),
+    StandIn("hermes_cli.source_releases", "_probe", returns=None),
+    StandIn("hermes_cli.update_cmd_commit", "_run_python", returns=None),
+    StandIn("hermes_cli.version_info", "_git", returns=None),
+    StandIn("hermes_cli.worktree_space", "_checkout_bytes", returns=0),
+    StandIn("hermes_cli.plugins_install_scan", "_reviewed_at_head", returns=()),
 )
 
 
