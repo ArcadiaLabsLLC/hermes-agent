@@ -262,6 +262,31 @@
   },
   {
    "depth": 1,
+   "lines": 113,
+   "unit": "agent_runtime/rpc_methods/level.py|_runtime_level_set"
+  },
+  {
+   "depth": 1,
+   "lines": 106,
+   "unit": "agent_runtime/rpc_methods/office_actor_writes.py|_runtime_office_remove"
+  },
+  {
+   "depth": 1,
+   "lines": 105,
+   "unit": "agent_runtime/rpc_methods/office_actor_writes.py|_runtime_office_upsert"
+  },
+  {
+   "depth": 2,
+   "lines": 143,
+   "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_resolve_conflict"
+  },
+  {
+   "depth": 1,
+   "lines": 106,
+   "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_surface_update"
+  },
+  {
+   "depth": 1,
    "lines": 139,
    "unit": "agent_runtime/running_work/dispatch/agent_chat/detached.py|_dispatch_detached"
   },
@@ -302,33 +327,8 @@
   },
   {
    "depth": 1,
-   "lines": 113,
-   "unit": "agent_runtime/rpc_methods/level.py|_runtime_level_set"
-  },
-  {
-   "depth": 1,
    "lines": 126,
    "unit": "agent_runtime/serve/rpc/serve_rpc/method_manifest.py|manifest"
-  },
-  {
-   "depth": 1,
-   "lines": 106,
-   "unit": "agent_runtime/rpc_methods/office_actor_writes.py|_runtime_office_remove"
-  },
-  {
-   "depth": 1,
-   "lines": 105,
-   "unit": "agent_runtime/rpc_methods/office_actor_writes.py|_runtime_office_upsert"
-  },
-  {
-   "depth": 2,
-   "lines": 143,
-   "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_resolve_conflict"
-  },
-  {
-   "depth": 1,
-   "lines": 106,
-   "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_surface_update"
   },
   {
    "depth": 4,
@@ -339,6 +339,21 @@
    "depth": 4,
    "lines": 108,
    "unit": "agent_runtime/serve/socket/serve_socket/server.py|ServeSocketServer._accept_loop"
+  },
+  {
+   "depth": 3,
+   "lines": 108,
+   "unit": "agent_runtime/serve_process/drain.py|DrainLane._drain_monitor"
+  },
+  {
+   "depth": 4,
+   "lines": 143,
+   "unit": "agent_runtime/serve_process/drain_ops.py|DrainOps._request_drain"
+  },
+  {
+   "depth": 3,
+   "lines": 117,
+   "unit": "agent_runtime/serve_process/lanes.py|ArgvLanes._dispatch_guarded"
   },
   {
    "depth": 2,
@@ -379,21 +394,6 @@
    "depth": 2,
    "lines": 120,
    "unit": "hermes_cli/harness_parts/serve_commands.py|_cmd_serve"
-  },
-  {
-   "depth": 3,
-   "lines": 108,
-   "unit": "agent_runtime/serve_process/drain.py|DrainLane._drain_monitor"
-  },
-  {
-   "depth": 4,
-   "lines": 143,
-   "unit": "agent_runtime/serve_process/drain_ops.py|DrainOps._request_drain"
-  },
-  {
-   "depth": 3,
-   "lines": 117,
-   "unit": "agent_runtime/serve_process/lanes.py|ArgvLanes._dispatch_guarded"
   },
   {
    "depth": 1,
