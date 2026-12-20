@@ -171,7 +171,8 @@ def test_an_agents_terminal_retire_records_that_agent_not_you(qa_persona, seeded
         {"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "lead-spawned"},
         requested_by=lead["persona_instance_id"],
     ).result
-    monkeypatch.setenv("HERMES_SESSION_ID", lead["default_chat_session_id"])
+    from tests.serve_authority import as_a_relayed_agent_verb
+    as_a_relayed_agent_verb(monkeypatch, lead["default_chat_session_id"])
 
     ack = _cli(["harness", "persona", "instance", "retire", placed["persona_instance_id"],
                 "--requested-by", "operator"], capsys)["persona_instance_retired"]

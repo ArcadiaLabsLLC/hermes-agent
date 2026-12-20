@@ -68,9 +68,11 @@ def _lead(dev_persona, autonomy: AutonomyLevel) -> dict:
 
 
 def _in_terminal_of(lead: dict, monkeypatch) -> None:
-    """What the terminal tool exports to its child: the agent turn's chat session."""
+    """A verb from the agent's terminal as the serve runs it once the shell relays it: the agent turn's chat session
+    in scope, run for the operator who started the turn."""
 
-    monkeypatch.setenv("HERMES_SESSION_ID", lead["default_chat_session_id"])
+    from tests.serve_authority import as_a_relayed_agent_verb
+    as_a_relayed_agent_verb(monkeypatch, lead["default_chat_session_id"])
 
 
 def _qa_seats() -> list:

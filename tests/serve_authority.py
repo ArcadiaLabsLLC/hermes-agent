@@ -36,3 +36,17 @@ def authorized_verb(verb: Any, method: str) -> Any:
 
     call.__name__ = getattr(verb, "__name__", "verb")
     return call
+
+
+def as_a_relayed_agent_verb(monkeypatch: Any, session_id: str, requester: Any = None) -> None:
+    """The rest of this test runs as the serve runs a verb an agent's shell relayed: the argv lane's requester bound
+    (*requester*, default the local operator who started the turn) and the agent's chat session in scope."""
+
+    from contextvars import ContextVar
+
+    from agent_runtime.serve.authorization import turn_tokens
+    from agent_runtime.vocabulary import LOCAL_CONSOLE
+
+    monkeypatch.setattr(turn_tokens, "_CLI_REQUESTER",
+                        ContextVar("hermes_cli_requester_test", default=requester or LOCAL_CONSOLE))
+    monkeypatch.setenv("HERMES_SESSION_ID", session_id)

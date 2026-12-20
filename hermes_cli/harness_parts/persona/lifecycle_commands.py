@@ -350,11 +350,8 @@ def _place_or_make_through_agent_create(args, *, persona_id: str, persona, indep
         }.items() if value is not None
     }
     asker = coordinator_id or "operator"
-    authority, denial = _cli_authority("runtime.agent.create" if independent else "runtime.agent.place")
-    if denial is not None:
-        emit_persona_verb_payload(args, {**denial["data"], "ok": False, "error_kind": denial["data"]["reason"],
-                                         "error": denial["message"]}, plain=denial["message"])
-        return 2
+    # A refused caller gets no authority, and the service answers its own typed refusal below.
+    authority, _denial = _cli_authority("runtime.agent.create" if independent else "runtime.agent.place")
     if independent:
         source = safe_assignment_token(getattr(args, "source_instance_id", None))
         outcome = perform_agent_create({**params, **({"source_instance_id": source} if source else {})},

@@ -14,6 +14,8 @@ from __future__ import annotations
 import logging
 import time
 from functools import partial
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from agent_runtime.chat_tools import (
@@ -88,6 +90,25 @@ def _run_with_turn_secrets(run: Any, turn_request_id: str, request: _ArgvRequest
             return run(request)
         finally:
             turn_secrets.drop(turn_request_id)
+
+
+@contextmanager
+def _requester_scopes(request: _ArgvRequest) -> Iterator[None]:
+    """Run *request* as its requester: a relayed ``harness`` verb mints for it (``cli_authority``), and a chat turn
+    holds a token for it that its commands carry (``serve.authorization.turn_tokens``)."""
+
+    from agent_runtime.serve import cli_requester_scope, turn_requester_scope
+
+    requester = request.requester
+    if requester is None:
+        yield
+        return
+    with cli_requester_scope(requester):
+        if not request.is_chat_turn:
+            yield
+            return
+        with turn_requester_scope(requester):
+            yield
 
 
 def _argv_label(argv: Any) -> str:
@@ -402,11 +423,12 @@ class ArgvLanes:
             # worker never carries one request's session into the next.
             # MUTATION: bind None for every request and
             # test_a_press_after_a_chat_turn_acts_as_you reddens.
-            with scoped_current_session_id(None if request.is_chat_turn else ""), process_home_scope(
+            relayed = request.relayed_session or ""
+            with scoped_current_session_id(None if request.is_chat_turn else relayed), process_home_scope(
                 self.serve_request_home, head_home=getattr(self, "serve_head_home", None)
             ), request_cancel_scope(
                 request.cancel_event
-            ), operator_interrupt_scope(request) as stopped:
+            ), operator_interrupt_scope(request) as stopped, _requester_scopes(request):
                 if stopped:
                     state.code = 130
                     return
@@ -592,6 +614,9 @@ class ArgvLanes:
         from agent_runtime.chats import current_chat_principal
 
         chat_request.principal = current_chat_principal()
+        from agent_runtime.serve import caller_for_connection
+
+        chat_request.requester = caller_for_connection(connection)
         principal = chat_request.principal
         if principal is not None and (principal.peer_install_id or principal.computer_grant_current):
             chat_request.sink = _AuthorizedTurnSink(sink, principal, turn_request_id)

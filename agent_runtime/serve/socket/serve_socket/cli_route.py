@@ -103,6 +103,8 @@ def relay_argv(
     on_sent: Callable[[str], Any] | None = None,
     self_pid: Callable[[], int] | None = None,
     refuse_self_dial: bool = True,
+    turn_authority: str | None = None,
+    turn_session: str | None = None,
 ) -> RelayOutcome:
     """Send *argv* to this root's live serve and read its reply to the end.
 
@@ -151,7 +153,13 @@ def relay_argv(
         if read_lap_seconds is not None:
             connection.set_timeout(read_lap_seconds)
         try:
-            connection.send({"id": rid, "argv": [str(item) for item in argv]})
+            # ``turn_authority``: an agent turn's token, so the serve runs the verb as that turn's requester.
+            frame = {"id": rid, "argv": [str(item) for item in argv]}
+            if turn_authority is not None:
+                frame["turn_authority"] = turn_authority
+                # Who asked, for the record only (``requested_by``), as the turn's shell names it; never authority.
+                frame["turn_session"] = turn_session or ""
+            connection.send(frame)
         except Exception as exc:  # health: allow BLE001 -- a send failure of any kind is the REFUSED outcome (it may have landed), logged with its traceback
             logger.debug("cli route: send to the serve failed", exc_info=True)
             return RelayOutcome(RelayKind.REFUSED, f"transport_failed:{type(exc).__name__}",

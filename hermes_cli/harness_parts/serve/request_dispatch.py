@@ -234,15 +234,36 @@ class RequestDispatch:
                 }
             )
             return
-        self._submit_request(
-            _ArgvRequest(
-                rid.strip(),
-                [str(item) for item in argv],
-                owner=self._owner_of(connection),
-                sink=None if connection is None else sink,
-            ),
-            sink,
+        request = _ArgvRequest(
+            rid.strip(),
+            [str(item) for item in argv],
+            owner=self._owner_of(connection),
+            sink=None if connection is None else sink,
         )
+        requester = self._argv_requester(message, connection)
+        if requester is None:
+            # A turn's shell relays with its turn's token; a token no running turn holds (an ended turn, a guess,
+            # another shell's copy gone stale) runs nothing, never as the machine owner.
+            sink.emit({"id": rid, "event": "error", "error": "turn_authority_invalid",
+                       "detail": "this command came from an agent's turn that has ended or is unknown; nothing ran"})
+            return
+        request.requester = requester
+        if "turn_authority" in message and isinstance(message.get("turn_session"), str):
+            request.relayed_session = message["turn_session"]
+        self._submit_request(request, sink)
+
+    @staticmethod
+    def _argv_requester(message: dict[str, Any], connection: Any) -> Any:
+        """Who an argv frame runs as: the turn requester its ``turn_authority`` names, else its connection's caller;
+        ``None`` for a token no running turn holds."""
+
+        from agent_runtime.serve import caller_for_connection, requester_for_token
+
+        if "turn_authority" in message:
+            # MUTATION: fall back to the connection's caller here and test_a_session_token_no_turn_holds_is_refused
+            # sees the verb run as the machine owner.
+            return requester_for_token(message.get("turn_authority"))
+        return caller_for_connection(connection)
 
     def _refuse_while_draining(self, rid: str, sink: Any) -> None:
         # Refused, and ACCOUNTED: the count lands on the terminal

@@ -42,6 +42,8 @@ class _ArgvRequest:
         "owner",
         "principal",
         "progress_monotonic",
+        "relayed_session",
+        "requester",
         "rid",
         "sink",
         "started_monotonic",
@@ -60,6 +62,11 @@ class _ArgvRequest:
         from_gateway: bool = False,
     ):
         self.principal = None
+        #: The ``RpcCaller`` this request runs as (``serve.authorization.turn_tokens``): the connection's, or the
+        #: turn requester a relayed verb's token names. ``None`` runs as before (a direct dispatch in a test).
+        self.requester = None
+        #: The session a relayed verb's turn shell named, bound for the record (``requested_by``) only.
+        self.relayed_session = None
         self.rid = rid
         self.argv = argv
         tail = argv[1:] if argv and argv[0] == "harness" else argv

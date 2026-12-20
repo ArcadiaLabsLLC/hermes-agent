@@ -30,7 +30,9 @@ __layer__ = "models"
 
 __all__ = [
     "RUNTIME_ROOT_ENV",
+    "TURN_AUTHORITY_ENV",
     "apply_run_context_child_env",
+    "turn_authority_scope",
     "bound_runtime_root",
     "run_runtime_root_scope",
     "runtime_root_signal",
@@ -38,6 +40,12 @@ __all__ = [
 
 RUNTIME_ROOT_ENV = "HERMES_AGENT_RUNTIME_ROOT"
 AUTH_HOME_ENV = "HERMES_AUTH_HOME"
+#: The serve's random per-turn token for the requester of the turn this shell runs in (row
+#: ``RT-PKG-A-HARNESS-COMMAND-AN-AGENT-RUNS-FROM-ITS-SHELL-IS-NOT-THE-MACHINE-OWNER``). Under the ``HERMES_SESSION_``
+#: prefix so a shared shell snapshot never keeps it (``environment_session_env``'s exclusion).
+TURN_AUTHORITY_ENV = "HERMES_SESSION_TURN_AUTHORITY"
+
+_TURN_AUTHORITY: ContextVar[str] = ContextVar("hermes_turn_authority", default="")
 
 _RUN_RUNTIME_ROOT: ContextVar[str] = ContextVar("hermes_run_runtime_root", default="")
 
@@ -82,6 +90,18 @@ def run_runtime_root_scope(root: Path | str | None) -> Iterator[None]:
         _RUN_RUNTIME_ROOT.reset(token)
 
 
+@contextmanager
+def turn_authority_scope(token: str) -> Iterator[None]:
+    """Bind the turn's opaque authority token for its tool threads (``contextvars`` copy onto them); the serve
+    holds what it maps to. Never written to ``os.environ`` or a file."""
+
+    reset = _TURN_AUTHORITY.set(token or "")
+    try:
+        yield
+    finally:
+        _TURN_AUTHORITY.reset(reset)
+
+
 def apply_run_context_child_env(env: MutableMapping[str, str]) -> None:
     """Write this context's runtime root and auth home into a child env, in place.
 
@@ -97,3 +117,11 @@ def apply_run_context_child_env(env: MutableMapping[str, str]) -> None:
     auth_home = get_hermes_auth_home_override()
     if auth_home:
         env[AUTH_HOME_ENV] = auth_home
+    # A command run in a turn carries that turn's token and nothing else's; outside a turn none at all, so a
+    # token from the serve's own environment can never reach a child.
+    # MUTATION: skip this and test_a_turns_shell_carries_its_own_token_only sees no token in the turn's command.
+    token = _TURN_AUTHORITY.get()
+    if token:
+        env[TURN_AUTHORITY_ENV] = token
+    else:
+        env.pop(TURN_AUTHORITY_ENV, None)

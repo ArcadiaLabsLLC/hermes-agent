@@ -1,0 +1,103 @@
+"""A harness verb from an agent's shell acts as whoever started the turn (row
+RT-PKG-A-HARNESS-COMMAND-AN-AGENT-RUNS-FROM-ITS-SHELL-IS-NOT-THE-MACHINE-OWNER)."""
+
+from __future__ import annotations
+
+import pytest
+
+from agent_runtime.chat_turn import TURN_AUTHORITY_ENV, apply_run_context_child_env
+from agent_runtime.serve import cli_requester_scope, requester_for_token, turn_requester_scope
+from agent_runtime.vocabulary import CALLER_PEER, LOCAL_CONSOLE, RpcCaller
+from hermes_cli.harness_parts.cli_authority import cli_authority
+from hermes_cli.harness_parts.serve.request_dispatch import RequestDispatch
+
+_PEER = RpcCaller(kind=CALLER_PEER, transport="gateway", peer_install_id="other")
+
+
+@pytest.fixture
+def operator_shell(monkeypatch):
+    monkeypatch.delenv(TURN_AUTHORITY_ENV, raising=False)
+    monkeypatch.delenv("HERMES_SESSION_ID", raising=False)
+    from gateway.session_context import scoped_current_session_id
+
+    with scoped_current_session_id(""):
+        yield monkeypatch
+
+
+def test_a_turns_shell_carries_its_own_token_only():
+    """Mutation: skip the env write in ``apply_run_context_child_env``."""
+
+    env = {TURN_AUTHORITY_ENV: "stale"}
+    apply_run_context_child_env(env)
+    assert TURN_AUTHORITY_ENV not in env
+    with turn_requester_scope(_PEER) as token:
+        apply_run_context_child_env(env)
+        assert env[TURN_AUTHORITY_ENV] == token and requester_for_token(token) == _PEER
+
+
+def test_a_token_from_an_ended_turn_is_refused():
+    """Mutation: keep the token past the turn in ``turn_requester_scope``."""
+
+    with turn_requester_scope(_PEER) as token:
+        assert RequestDispatch._argv_requester({"turn_authority": token}, None) == _PEER
+    assert RequestDispatch._argv_requester({"turn_authority": token}, None) is None
+
+
+def test_a_session_token_no_turn_holds_is_refused():
+    """A guessed or copied token runs nothing, never as the machine owner. Mutation: fall back to the connection's
+    caller in ``_argv_requester``."""
+
+    assert RequestDispatch._argv_requester({"turn_authority": "guessed"}, None) is None
+    assert RequestDispatch._argv_requester({}, None).kind == "stdio_owner"
+
+
+def test_a_session_without_a_valid_token_is_refused(operator_shell):
+    """Mutation: answer CLI_CONSOLE for a shell with a session and no token in ``cli_authority``."""
+
+    operator_shell.setenv("HERMES_SESSION_ID", "persona_chat_someone_1")
+    from gateway.session_context import scoped_current_session_id
+
+    with scoped_current_session_id("persona_chat_someone_1"):
+        decision = cli_authority("runtime.agent.retire")
+    assert not decision.ok and decision.authority is None
+
+
+def test_the_operators_own_shell_runs_as_the_machine_owner(operator_shell):
+    decision = cli_authority("runtime.agent.retire")
+    assert decision.ok and decision.authority.caller.transport == "cli"
+
+
+def test_a_remote_started_turns_create_and_retire_are_refused():
+    """Inside the serve's argv lane a relayed verb mints for the turn's requester. Mutation: mint CLI_CONSOLE in
+    ``cli_authority`` regardless of the bound requester."""
+
+    from hermes_cli.harness_parts.persona.lifecycle_commands import _cli_authority
+
+    with cli_requester_scope(_PEER):
+        for method in ("runtime.agent.create", "runtime.agent.retire", "runtime.agent.place"):
+            authority, denial = _cli_authority(method)
+            assert authority is None and denial["data"]["reason"] == "scope_denied", method
+    with cli_requester_scope(LOCAL_CONSOLE):
+        assert _cli_authority("runtime.agent.retire")[1] is None
+
+
+def test_an_agents_shell_hands_the_verb_to_the_serve_with_its_token(operator_shell):
+    """The relay carries the token and exits with the serve's code; an unreachable serve refuses."""
+
+    from agent_runtime.serve.socket.serve_socket.cli_route import RelayKind, RelayOutcome
+
+    sent = {}
+
+    def relay(argv, **kw):
+        sent.update(argv=argv, token=kw.get("turn_authority"))
+        return RelayOutcome(RelayKind.SERVED, code=3)
+
+    operator_shell.setenv(TURN_AUTHORITY_ENV, "tok")
+    operator_shell.setattr("agent_runtime.serve.socket.serve_socket.cli_route.relay_argv", relay)
+    operator_shell.setattr("sys.argv", ["hermes", "harness", "persona", "instance", "retire", "x"])
+    with pytest.raises(SystemExit) as exited:
+        cli_authority("runtime.agent.retire")
+    assert exited.value.code == 3 and sent == {"argv": ["harness", "persona", "instance", "retire", "x"], "token": "tok"}
+    operator_shell.setattr("agent_runtime.serve.socket.serve_socket.cli_route.relay_argv",
+                           lambda argv, **kw: RelayOutcome(RelayKind.UNREACHED, "no_auth_token"))
+    assert not cli_authority("runtime.agent.retire").ok
