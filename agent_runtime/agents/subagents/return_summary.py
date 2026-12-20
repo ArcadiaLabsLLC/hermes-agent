@@ -15,7 +15,6 @@ from hermes_time import now
 
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.subagents.child_events import SUMMARY_LIMIT, bounded_refs
-from agent_runtime.chats import mirrored_persona_chat_append
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, safe_assignment_text
 
@@ -63,21 +62,9 @@ def return_summary_to_parent_session(
         session_store(session_db).sessions.create(
             NewSession(session_id=safe_session, source="agent_runtime_persona_chat")
         )
-        # Wrapped in the live-log seam like every other explicit persona-chat
-        # append: "the child finished, here is the distilled result" is exactly the
-        # row a head agent grepping the parent thread's log is looking for, and this
-        # lane writing straight to SessionDB is how it went missing from the mirror
-        # in the first place.
-        with mirrored_persona_chat_append(
-            session_db=session_db,
-            session_id=safe_session,
-            role="assistant",
-            text=message,
-            client_message_id=client_message_id,
-        ):
-            message_id = session_db.messages.append(
-                safe_session, NewMessage(role="assistant", content=message, platform_message_id=client_message_id)
-            )
+        message_id = session_db.messages.append(
+            safe_session, NewMessage(role="assistant", content=message, platform_message_id=client_message_id)
+        )
 
     store = PersonaInstanceStore(event_log=event_log)
     instance = store.get(safe_instance)

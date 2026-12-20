@@ -12,8 +12,7 @@ modules:
 - ``history/``: undo, redo and checkpoints: previews and applies history changes, undo and redo, and restores file
   checkpoints.
 - ``workspace_shared/``: shares a chat into its workspace and recalls across the workspace's shared chats.
-- ``live_log/``: a live, greppable mirror of each chat (``chat_live_log/``), and the verbs Eternia runs on a chat open
-  (``chat_verbs/``).
+- ``live_log/``: the verbs Eternia runs on a chat open (``chat_verbs/``).
 - ``locations``: names where the chats feature keeps its files under the store root: chat mint receipts, each
   workspace's shared chat store, its export cursors and fold offsets, and the chat lease folder.
 
@@ -55,7 +54,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "cancel_unapplied_history": "agent_runtime.chats.history.operator_history_recovery",
     "canonical_chat_persona_id": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
     "CANONICAL_SESSION_PERSISTENCE_ATTR": "agent_runtime.chats.sessions.chat_session_policy",
-    "capture_chat_live_log_root": "agent_runtime.chats.live_log.chat_live_log.files",
     "ChannelChatInstanceMissing": "agent_runtime.chats.sessions.persona_open_chat",
     "channel_identity": "agent_runtime.chats.console.operator_channels.instances",
     "chat_dispatch_deliveries": "agent_runtime.chats.sessions.persona_chat_history.deliveries",
@@ -66,9 +64,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CHAT_LIST_MOVES": "agent_runtime.chats.sessions.chat_list_moves",
     "chat_list_rows": "agent_runtime.chats.sessions.persona_chat_history.chat_list",
     "chat_list_session_db": "agent_runtime.chats.sessions.persona_chat_history.chat_list",
-    "chat_live_log": "agent_runtime.chats.live_log.chat_live_log",
-    "chat_live_log_path": "agent_runtime.chats.live_log.chat_live_log.files",
-    "chat_live_log_stats": "agent_runtime.chats.live_log.chat_live_log.backfill",
     "CHAT_MOVED_EVENT": "agent_runtime.chats.sessions.persona_chat_move",
     "ArtifactReader": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "chat_owner_refusal": "agent_runtime.chats.sessions.persona_chat_history.messages",
@@ -144,7 +139,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "drop_chats": "agent_runtime.chats.workspace_shared.workspace_chat_fold",
     "register_chats_unshared_listener": "agent_runtime.chats.workspace_shared.workspace_chat_fold",
     "encode_frame": "agent_runtime.chats.sessions.conversations.native_peer",
-    "ensure_chat_live_log": "agent_runtime.chats.live_log.chat_live_log.writes",
     "ensure_durable_persona_chat_root": "agent_runtime.chats.sessions.persona_chat_durability",
     "ensure_persona_chat_session": "agent_runtime.chats.sessions.persona_chat_durability",
     "ensure_ready_chat": "agent_runtime.chats.sessions.home_next_chat",
@@ -204,7 +198,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MISSION_PARAMS": "agent_runtime.chats.sessions.mission_list",
     "list_instance_conversations": "agent_runtime.chats.sessions.instance_history",
     "list_operator_checkpoints": "agent_runtime.chats.history.operator_checkpoints",
-    "LIVE_LOG_TEXT_LIMIT": "agent_runtime.chats.live_log.chat_live_log.lines",
     "log_model_selection": "agent_runtime.chats.sessions.persona_chat_session",
     "MAX_FILE_BYTES": "agent_runtime.chats.sessions.conversations.prompt",
     "MAX_FILE_COUNT": "agent_runtime.chats.sessions.conversations.prompt",
@@ -214,7 +207,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "media_type_allowed": "agent_runtime.chats.sessions.conversations.prompt",
     "MessageRole": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
     "mint_chat_root": "agent_runtime.chats.sessions.persona_chat_root_mint",
-    "mirrored_persona_chat_append": "agent_runtime.chats.live_log.chat_live_log.writes",
     "model_key": "agent_runtime.chats.sessions.session_model_catalog",
     "move_chat": "agent_runtime.chats.sessions.persona_chat_move",
     "native_history_revision": "agent_runtime.chats.sessions.persona_chat_continuity.wire",
@@ -288,6 +280,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_chat_session": "agent_runtime.chats.sessions.persona_chat_session",
     "RetryAdmission": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "persona_chat_session_messages": "agent_runtime.chats.sessions.persona_chat_history.messages",
+    "persona_chat_session_search": "agent_runtime.chats.sessions.persona_chat_history.search",
     "persona_chat_session_owner": "agent_runtime.chats.sessions.persona_chat_session",
     "explicit_root_owner": "agent_runtime.chats.sessions.persona_chat_session",
     "PERSONA_CHAT_SESSION_SOURCE": "agent_runtime.chats.sessions.persona_chat_identity",
@@ -353,8 +346,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reasoning_config_for": "agent_runtime.chats.sessions.persona_chat_session",
     "reasoning_effort_label": "agent_runtime.chats.sessions.persona_chat_session",
     "recall_session_search": "agent_runtime.chats.workspace_shared.workspace_chat_recall",
-    "record_chat_message": "agent_runtime.chats.live_log.chat_live_log.writes",
-    "record_chat_tool": "agent_runtime.chats.live_log.chat_live_log.writes",
     "record_lend": "agent_runtime.chats.sessions.conversations.worker_skills",
     "record_wire_boundary_drift": "agent_runtime.chats.sessions.persona_chat_continuity.wire",
     "recorded_chat_head_home": "agent_runtime.chats.sessions.chat_head_records",
@@ -373,7 +364,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "require_session_owner": "agent_runtime.chats.sessions.conversation_owner",
     "reserve_persona_chat_mint": "agent_runtime.chats.sessions.persona_chat_mints",
     "reset_app_function_turn": "agent_runtime.chats.sessions.conversations.worker_app_functions",
-    "reset_chat_live_log_state": "agent_runtime.chats.live_log.chat_live_log.files",
     "reset_persona_chat_runtime_registry": "agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry",
     "resolve_chat_session_scope": "agent_runtime.chats.sessions.chat_session_scope",
     "resolve_chat_turn": "agent_runtime.chats.live_log.chat_verbs.turn_resolve",

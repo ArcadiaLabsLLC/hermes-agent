@@ -263,8 +263,6 @@ def _process_request(handle: MissionChatSteerHandle, path: Path) -> None:
              "turn": handle.client_message_id, "accepted_at": time.time()},
         )
         handle.processed_client_ids.add(client_message_id)
-        _mirror_steer_to_live_log(handle.session_id, message, client_message_id,
-                                position=position, notification=request.get("notification") is True)
         write_json_atomic(
             ack_path,
             {**_accepted(session_id=handle.session_id, client_message_id=client_message_id), **position},
@@ -281,37 +279,6 @@ def _process_request(handle: MissionChatSteerHandle, path: Path) -> None:
         )
     finally:
         unlink_quietly(path)
-
-
-def _mirror_steer_to_live_log(session_id: str, message: str, client_message_id: str,
-                            *, position: dict[str, Any], notification: bool) -> None:
-    """Put an accepted mid-turn steer into the session's live chat log.
-
-    ``handle.session_id`` is the ROOT chat session (``_agent_ready_for_steer``
-    binds the turn with it), so this lands in the same file the turn's order and
-    reply do. Without it a head agent tailing that file sees an agent visibly
-    change course with nothing in the stream explaining why — and would have to
-    wait for a rebuild to learn a steer had been sent at all.
-
-    Best effort: a steer is accepted the moment ``steer()`` returns, and a
-    mirror problem must never turn an accepted steer into a rejected one.
-    """
-
-    try:
-        from agent_runtime.chats import record_chat_message
-
-        record_chat_message(
-            session_id=session_id,
-            role="system" if notification else "operator",
-            text=message,
-            client_message_id=client_message_id,
-            steered=not notification,
-            turn_id=position.get("turn_id"),
-            turn_seq=position.get("turn_seq"),
-        )
-    except Exception:
-        return
-    return
 
 
 def accepted_steer_origin(*, runtime_root: Path, session_id: str, client_message_id: str) -> dict[str, Any] | None:

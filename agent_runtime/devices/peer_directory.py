@@ -256,6 +256,8 @@ def read_chat_lane_tail(
     session_id: Any = None,
     limit: Any = 20,
     requested_by_session: Any = None,
+    query: Any = None,
+    before: Any = None,
     peer: bool = False,
     peer_install_id: str | None = None,
     resolve_target: Callable[..., tuple[Any, str | None]],
@@ -268,6 +270,10 @@ def read_chat_lane_tail(
     module reads no running-work code (lane w1220k-hmdevices).
 
     ``peer.thread.read`` refuses machine-local and unclassifiable targets.
+
+    On this machine ``before`` pages back (the history read's cursor, ``next_before``) and ``query``
+    searches the whole thread instead (``hits``, each with its ``open_before`` page); the peer door
+    reads the tail only.
 
     Lifted out of ``agent_chat_open`` rather than reimplemented beside it, which
     is the whole reason it is a function: the lane guard
@@ -289,6 +295,7 @@ def read_chat_lane_tail(
     from agent_runtime.chats import (
         MAX_PERSONA_CHAT_MESSAGE_TAIL,
         persona_chat_session_messages,
+        persona_chat_session_search,
     )
     target, refusal = resolve_target(
         persona_id, requested_by_session=requested_by_session, verb="agent_chat_open"
@@ -360,8 +367,11 @@ def read_chat_lane_tail(
                 require_peer_owner(session_record_row(chat.db, target_session), peer_install_id)
         except Exception:
             return {"ok": False, "error_kind": "foreign_session", "error": "Thread unavailable."}
+    elif query:
+        data = persona_chat_session_search(session_id=target_session, query=str(query), limit=bounded,
+                                           before=before or None)
     else:
-        data = persona_chat_session_messages(session_id=target_session, limit=bounded)
+        data = persona_chat_session_messages(session_id=target_session, limit=bounded, before=before or None)
     if data.get("ok") is False:
         # Propagated, never flattened into the success envelope: ``count: 0``
         # over an UNREAD transcript is the single most misleading answer
@@ -396,6 +406,8 @@ def read_chat_lane_tail(
             }
             for message in (data.get("messages") or [])
         ],
+        **({"hits": data.get("hits") or [], "count": data.get("count", 0)} if query and not peer else {}),
+        **({} if peer else {"next_before": data.get("next_before")}),
     }
 
 

@@ -44,7 +44,6 @@ from agent_runtime.chat_turn.engine.persona_chat_events import (
 )
 from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
 from ..chat_history_writes import (
-    _mirror_persona_chat_message,
     _persona_chat_fault_injection,
     stored_turn_row_ids,
 )
@@ -127,7 +126,7 @@ class _SettlePhases:
         return budget_metadata
 
     def _commit_native(self) -> None:
-        """The reply is durable in SessionDB: journal it ``native_committed`` and mirror it. Marks ``native_committed``."""
+        """The reply is durable in SessionDB: journal it ``native_committed``. Marks ``native_committed``."""
 
         session_db = self.session_db
         session_id = self.session_id
@@ -221,18 +220,6 @@ class _SettlePhases:
             account = verified_turn_account(session_db, session_id, self.args)
             if self.origin == self._operator_origin(account):
                 self.output_origin = self.origin
-        # The reply is durable in SessionDB (the runtime persisted it natively) and
-        # in the turn journal — so mirror it now, at the one point on this lane that
-        # KNOWS a real recorded reply exists. Deduped on (role, client_message_id),
-        # which is what makes the recovery/replay walks above safe to re-enter.
-        _mirror_persona_chat_message(
-            session_db=session_db,
-            session_id=session_id,
-            role="assistant",
-            text=reply_text,
-            client_message_id=self.client_message_id,
-            turn_id=stream_emitter.turn_id,
-        )
 
     def _workdir_block(self) -> dict[str, Any]:
         """``{mission_chat_workdir: <receipt>}`` when the runner reported one (``persona_runtime``), else {}."""
