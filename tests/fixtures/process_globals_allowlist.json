@@ -15,7 +15,6 @@
   "agent_runtime/agents/profiles/provider_readiness.py|_provider_issue_memo": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/serve/rpc/serve_rpc/registry.py|_METHODS": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/serve/rpc/serve_rpc/registry.py|_METHOD_TIERS": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/agents/subagents/model.py|REQUIRED_PARAMS": "seeded 2026-10-16 from the census; reason owed",
   "hermes_cli/fork_install/boot_clock.py|BYTECODE_SWEEP_MS": "seeded 2026-10-16 from the census; reason owed",
   "hermes_cli/fork_install/boot_clock.py|HARNESS_PARSER_MS": "seeded 2026-10-16 from the census; reason owed",
   "hermes_cli/fork_install/boot_clock.py|MAIN_ENTERED": "seeded 2026-10-16 from the census; reason owed",

@@ -1,5 +1,7 @@
 """Subagent inspection protocol shared by native and operator conversations."""
+from collections.abc import Mapping
 from enum import StrEnum
+from types import MappingProxyType
 
 __layer__ = "models"
 
@@ -7,23 +9,23 @@ VERSION = 1
 TAIL_BYTES = 16384
 MUTATIONS = ("steer", "stop")
 COMMAND_PARAMS = ("expected_generation", "child_ref", "request_id")
-REQUIRED_PARAMS = {
-    "capabilities": (), "list": (), "tail": COMMAND_PARAMS[:2],
-    "steer": (*COMMAND_PARAMS, "text"), "stop": COMMAND_PARAMS, "receipt": COMMAND_PARAMS,
-}
 # Step 6: the pause is owned by the execution host process that runs delegate_task;
 # the worker (or compute host, or the serve itself for operator chats) answers it.
 SPAWNING_OPERATIONS = ("spawning", "spawning.set")
-REQUIRED_PARAMS.update({"spawning": (), "spawning.set": ("expected_generation", "host_ref", "paused")})
-LIVE_OPERATIONS = tuple(REQUIRED_PARAMS)
 # Profile defaults are profile state, served by the serve process, never a child host.
 SETTINGS_OPERATIONS = ("settings", "settings.set")
-REQUIRED_PARAMS.update({"settings": (), "settings.set": ("expected_generation", "expected_revision", "changes")})
 # A write whose outcome a lost reply cannot prove either way.
 WRITES = (*MUTATIONS, "settings.set", "spawning.set")
 HISTORY_OPERATIONS = ("history", "result", "tree")
-REQUIRED_PARAMS.update({"history": (), "result": ("expected_generation", "history_ref"),
-                        "tree": ("expected_generation", "history_ref")})
+REQUIRED_PARAMS: Mapping[str, tuple[str, ...]] = MappingProxyType({
+    "capabilities": (), "list": (), "tail": COMMAND_PARAMS[:2],
+    "steer": (*COMMAND_PARAMS, "text"), "stop": COMMAND_PARAMS, "receipt": COMMAND_PARAMS,
+    "spawning": (), "spawning.set": ("expected_generation", "host_ref", "paused"),
+    "settings": (), "settings.set": ("expected_generation", "expected_revision", "changes"),
+    "history": (), "result": ("expected_generation", "history_ref"), "tree": ("expected_generation", "history_ref"),
+})
+# What a child host answers: everything but the serve-owned settings and history.
+LIVE_OPERATIONS = tuple(op for op in REQUIRED_PARAMS if op not in (*SETTINGS_OPERATIONS, *HISTORY_OPERATIONS))
 OPERATIONS = tuple(REQUIRED_PARAMS)
 
 
