@@ -10,7 +10,6 @@ from __future__ import annotations
 import hashlib
 import json
 import time
-from contextlib import nullcontext
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
@@ -34,7 +33,7 @@ from .safe_views import (
     _safe_final_model_input,
     _safe_turn_usage,
 )
-from .skills_context import _chat_metadata, available_skills_context, used_skills_context
+from .skills_context import _chat_metadata, _skill_profile_context, available_skills_context, used_skills_context
 from .skills_resolver import (
     _SkillObservabilityResolver,
     _accessible_skills_context,
@@ -114,47 +113,6 @@ def _observability_timings(skill_block_started: float) -> dict[str, int]:
         # bit; without it the two are indistinguishable on the record.
         "observability_catalog_cached": 0 if _observability_catalog_walks() else 1,
     }
-
-
-def _skill_profile_context(persona: Any) -> Any:
-    """The skill block's profile binding: context-local, never the process env.
-
-    CONTEXT-LOCAL binding, deliberately — not the env-exporting
-    ``persona_profile_context``. Both of this builder's production lanes want
-    that, and for the same reason: neither holds ``WORKDIR_LOCK``, so the env
-    mirror was an unserialized process-global mutation that every OTHER thread
-    read as its own scope.
-
-      * the SNAPSHOT lane — ``snapshot_prompt_observability`` calls the builder
-        once per persona instance on the builder thread, and this is the section
-        that bills ``prompt_observability:4520`` of a cold build, so the
-        binding window is wide;
-      * the TURN lane — ``persona_commands._cmd_mission_chat_message`` calls
-        it at ``observability_built``, BEFORE ``profile_runner`` installs its
-        own locked binding. So a turn was rebinding the process for every
-        concurrent turn (``harness-serve_1`` / ``harness-serve_2``) and for the
-        snapshot builder, not only the other way around.
-
-    Sound because this block reaches no env-pinned reader. It spawns no
-    subprocess and drives no plugin. Its skill discovery resolves through
-    ``get_hermes_home()`` (ContextVar-first): ``skills_tool._skills_dir``,
-    ``skill_utils.get_skills_dir``, ``get_config_path``. The raw-``HERMES_HOME``
-    reader it does reach, ``get_default_hermes_root()`` (via
-    ``get_shared_skills_dir`` / ``RealmStore``'s runtime root), COLLAPSES — a
-    binding's ``profile_home`` is always ``<root>/profiles/<name>``, which maps
-    back to the same ``<root>`` the ambient home does; ``get_shared_skills_dir``
-    documents exactly that property. The realm rows are a sidecar file read
-    ("zero git calls in the snapshot", Decision 7). The per-persona hash check
-    takes an EXPLICIT ``hermes_home=`` and never the ambient one. Residue:
-    ``HOME`` is not redirected — see ``persona_profile_context``.
-    """
-
-    try:
-        from agent_runtime.agents import persona_profile_context, resolve_persona_profile
-
-        return persona_profile_context(resolve_persona_profile(persona))
-    except Exception:
-        return nullcontext()
 
 
 def _tokens(items: Iterable[Any] | None) -> list[str]:

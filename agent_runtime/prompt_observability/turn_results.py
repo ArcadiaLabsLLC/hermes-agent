@@ -13,7 +13,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from .context_budget import _context_budget
 from .context_files import _attach_skills_prompt_contribution
 from .safe_views import _safe_final_model_input, _safe_turn_usage
-from .skills_context import used_skills_context
+from .skills_context import _skill_profile_context, used_skills_context
 
 __layer__ = "lanes"
 __all__ = [
@@ -56,7 +56,7 @@ def attach_prompt_observability_turn_results(
     the turn read through its own profile (``launcher-generated-ui`` from the
     author profile, 2026-10-07) was recorded ``resolution_status: missing``
     against the ambient roots. The same profile context the pre-turn row's
-    skill block binds (``mission_chat._skill_profile_context``).
+    skill block binds (``skills_context._skill_profile_context``).
     """
 
     # T8: the rendered skills-index chars are only knowable once the agent is
@@ -69,8 +69,6 @@ def attach_prompt_observability_turn_results(
     if model_selection is not None:
         context["model_selection"] = _safe_model_selection(model_selection)
     context["turn_usage"] = _safe_turn_usage(turn_usage)
-    from .mission_chat import _skill_profile_context
-
     with _skill_profile_context(persona) if persona is not None else nullcontext():
         context["used_skills"] = used_skills_context(
             final_model_input=final_model_input,

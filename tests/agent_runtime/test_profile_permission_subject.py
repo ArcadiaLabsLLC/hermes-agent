@@ -7,9 +7,8 @@ import pytest
 
 from agent_runtime.serve.rpc.serve_rpc import console_operations as rpc
 from agent_runtime.serve import ERR_CONFLICT
-from agent_runtime.chat_tools.tool_permissions import (
-    READ_ONLY_BLOCKS, ChatToolPermissionStore,
-)
+from agent_runtime.chat_tools.tool_names import READ_ONLY_BLOCKS
+from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
 
 pytestmark = pytest.mark.timeout(45)
 

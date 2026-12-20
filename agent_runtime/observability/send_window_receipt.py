@@ -61,6 +61,16 @@ _STAMPS: dict[str, str] = {
 }
 
 
+def receipt_value(value: Any) -> str:
+    """One receipt field: ``na`` for unknown, one decimal for a float, else ``str``."""
+
+    if value is None:
+        return "na"
+    if isinstance(value, float):
+        return f"{value:.1f}"
+    return str(value)
+
+
 @dataclass
 class SendWindow:
     """One request's request-start -> first-parsed-event window."""
@@ -171,7 +181,7 @@ class SendWindow:
         }
 
     def line(self, *, request_id: Any = None, model: Any = None) -> str:
-        from agent_runtime.observability.stream_gap_receipt import receipt_value as fmt
+        fmt = receipt_value
 
 
         parts = [SEND_WINDOW_RECEIPT, f"request={request_id or 'na'}", f"model={model or 'na'}"]

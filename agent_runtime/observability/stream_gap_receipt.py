@@ -62,7 +62,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, NamedTuple
 
-from agent_runtime.observability.send_window_receipt import SendWindow
+from agent_runtime.observability.send_window_receipt import SendWindow, receipt_value
 
 __layer__ = "policy"
 
@@ -183,16 +183,6 @@ class _StallProbe:
             self.max_late_ms = max(self.max_late_ms, late_ms)
             if late_ms >= STALL_REPORT_FLOOR_MS:
                 self.late_over_floor_ms += late_ms
-
-
-def receipt_value(value: Any) -> str:
-    """One receipt field: ``na`` for unknown, one decimal for a float, else ``str``."""
-
-    if value is None:
-        return "na"
-    if isinstance(value, float):
-        return f"{value:.1f}"
-    return str(value)
 
 
 @dataclass

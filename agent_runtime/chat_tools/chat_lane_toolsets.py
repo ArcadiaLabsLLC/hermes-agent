@@ -200,7 +200,7 @@ class ChatLaneDrop:
         self, *, role: str = "", entry_point_lane: str = "", default_mode: str = ""
     ) -> dict[str, Any]:
         """``default_mode`` is the runtime default permission mode in force
-        (``tool_permissions.default_permission_mode()``, threaded by the caller —
+        (``permission_default.default_permission_mode()``, threaded by the caller —
         this policy module may not read config). The hint's sentence about the
         default is derived from it, so it is not wrong the day the default moves."""
         lane = str(entry_point_lane or "").strip() or "unknown"

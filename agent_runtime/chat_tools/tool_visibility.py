@@ -47,7 +47,7 @@ def _default_permission_mode_for_options() -> str:
     """
 
     try:
-        from agent_runtime.chat_tools.tool_permissions import default_permission_mode
+        from agent_runtime.chat_tools.permission_default import default_permission_mode
 
         return default_permission_mode()
     except Exception:  # pragma: no cover - defensive; never fail a preview

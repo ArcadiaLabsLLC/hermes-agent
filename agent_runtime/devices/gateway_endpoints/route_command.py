@@ -9,10 +9,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from .routes import _ROUTE_COMMAND_TIMEOUT_SECONDS
-
 __layer__ = "stores"
 __all__ = ["run_route_command"]
+
+#: How long ONE routing-table command (R-D8) may take before it is abandoned.
+#: The read runs inside ``gateway id``, which the launcher's sheet calls on a
+#: timer, so the failure worth defending against is not a wrong answer — the
+#: R-D2 probe still ranks behind it — but a wedged ``route.exe`` holding the
+#: sheet. Two seconds is far above the ~30 ms these commands actually cost.
+_ROUTE_COMMAND_TIMEOUT_SECONDS = 2.0
 
 
 def run_route_command(argv: list[str]) -> str | None:

@@ -110,7 +110,7 @@ def test_the_json_is_what_the_atlas_regenerates_from(emitter):
     }
     assert all(row["description"] for row in inventory["tools"])
     # The mutation boundary travels, so the Atlas can mark the dangerous ones.
-    # It is ``tool_permissions.READ_ONLY_BLOCKS`` verbatim — the one definition —
+    # It is ``tool_names.READ_ONLY_BLOCKS`` verbatim — the one definition —
     # which is why ``execute_code`` is NOT in it (that set is the read-only
     # block list, and the sandbox verb has never been on it).
     mutating = {row["name"] for row in inventory["tools"] if row["mutating"]}

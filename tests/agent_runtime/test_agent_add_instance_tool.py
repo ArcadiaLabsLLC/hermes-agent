@@ -212,7 +212,7 @@ def test_an_unknown_agent_or_a_bad_count_is_refused_before_any_write(lead):
 
 
 def test_a_read_only_chat_may_not_add_instances():
-    # Mutation: drop ``agent_add_instance`` from ``tool_permissions.READ_ONLY_BLOCKS`` -> a chat the
+    # Mutation: drop ``agent_add_instance`` from ``tool_names.READ_ONLY_BLOCKS`` -> a chat the
     # operator held read-only can still seat agents on the level.
     from agent_runtime.chat_tools.tool_permissions import PERMISSION_MODE_READ_ONLY, extra_blocked_tools_for_permission_mode
 

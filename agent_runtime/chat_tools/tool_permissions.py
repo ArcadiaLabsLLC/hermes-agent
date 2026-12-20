@@ -50,27 +50,13 @@ from agent_runtime.vocabulary import (
     is_profile_subject,
     PROFILE_SUBJECT_PREFIX,
 )
+from agent_runtime.chat_tools.permission_default import default_permission_mode
+from agent_runtime.chat_tools.tool_names import READ_ONLY_BLOCKS
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, permission_state_for_persona
 
 __layer__ = "stores"
 
 logger = logging.getLogger(__name__)
-
-#: The mutating-tool set. ONE definition: ``read_only`` blocks exactly the tools
-#: that cross the mutation boundary, so ``tool_visibility``'s mutation labelling
-#: reads this constant (via ``tool_names.read_only_blocks()``) instead of
-#: maintaining a second copy of the same names — they drifted apart in two
-#: files until 2026-08-09. The course tools joined 2026-10-27
-#: (RT-COURSE-TOOLS-NOT-MUTATING): ``course_commit`` pushes to a git remote,
-#: ``course_pull_request`` opens a PR, and ``course_checkout`` writes (and
-#: fast-forwards) a local working tree — a write ``write_file`` would be blocked for.
-#: ``agent_add_instance`` joined 2026-11-20 (RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE): it seats agents
-#: on the level — an office write — so a read-only chat may not staff a workspace.
-#: The tools that write a file: Lens can undo exactly these, and a turn holding one can mutate files.
-FILE_WRITE_TOOLS = frozenset({"apply_patch", "edit_file", "file.edit", "file.write", "patch", "write_file"})
-READ_ONLY_BLOCKS = FILE_WRITE_TOOLS | {
-    "agent_add_instance", "course_checkout", "course_commit", "course_pull_request", "terminal",
-}
 
 #: ``permission_source`` for an answer that came from the runtime default rather
 #: than from any stored record. Replaces the old ``persona_role_policy``
@@ -235,54 +221,6 @@ class ChatToolPermissionStore:
         except (FileNotFoundError, json.JSONDecodeError, OSError):
             return {}
         return data if isinstance(data, dict) else {}
-
-
-def default_permission_mode(cfg: Any | None = None) -> str:
-    """The runtime-wide default chat permission mode. THE single config reader.
-
-    Harness-wide operator policy, so it loads through
-    ``config.load_root_runtime_config`` for the same reason the terminal-envelope
-    grants and MCP admission do: a sticky-active profile's own ``config.yaml``
-    must not be able to widen (or narrow) the posture of the whole runtime.
-
-    Never raises. A config that will not load is a FAULT, and a fault resolves to
-    the bounded tier — the same asymmetry the parser applies to an unknown value
-    (``config._tool_permission_config``): the shipped default is the wide mode,
-    but nothing the runtime failed to read may hand out more capability than the
-    operator wrote.
-    """
-
-    try:
-        resolved = cfg
-        if resolved is None:
-            from agent_runtime.store import load_root_runtime_config
-
-            resolved = load_root_runtime_config()
-        block = getattr(resolved, "tool_permissions", None)
-        mode = normalize_permission_mode(getattr(block, "default_mode", "") if block else "")
-    except Exception:  # pragma: no cover - defensive; a config fault must narrow
-        logger.debug("tool-permission default config load failed; using bounded", exc_info=True)
-        return FALLBACK_DEFAULT_PERMISSION_MODE
-    if mode not in SUPPORTED_PERMISSION_MODES:
-        # The parser already clamps; this is the belt for a hand-built config
-        # object (tests, callers passing ``cfg=``) that never went through it.
-        return FALLBACK_DEFAULT_PERMISSION_MODE
-    return effective_permission_mode(mode)
-
-
-def default_permission_mode_issues(cfg: Any | None = None) -> tuple[dict[str, str], ...]:
-    """Typed config faults behind :func:`default_permission_mode`, if any."""
-
-    try:
-        resolved = cfg
-        if resolved is None:
-            from agent_runtime.store import load_root_runtime_config
-
-            resolved = load_root_runtime_config()
-        issues = getattr(getattr(resolved, "tool_permissions", None), "issues", ()) or ()
-    except Exception:  # pragma: no cover - defensive
-        return ()
-    return tuple(issue for issue in issues if isinstance(issue, dict))
 
 
 def _record_expresses_opinion(record: ChatToolPermission | None) -> bool:
@@ -458,14 +396,11 @@ __all__ = [
     "PERMISSION_MODE_READ_ONLY",
     "PERMISSION_MODE_UNBOUNDED",
     "PERMISSION_SOURCE_RUNTIME_DEFAULT",
-    "READ_ONLY_BLOCKS",
     "RESTRICTION_PERMISSION_MODES",
     "SHIPPED_DEFAULT_PERMISSION_MODE",
     "SUPPORTED_PERMISSION_MODES",
     "ChatToolPermission",
     "ChatToolPermissionStore",
-    "default_permission_mode",
-    "default_permission_mode_issues",
     "effective_permission_mode",
     "extra_blocked_tools_for_permission_mode",
     "normalize_permission_mode",

@@ -31,14 +31,6 @@ __layer__ = "stores"
 #: dependency on that resolver being up or on this machine having a route at all.
 _DEFAULT_ROUTE_PROBE = ("1.1.1.1", 53)
 
-#: How long ONE routing-table command (R-D8) may take before it is abandoned.
-#: The read runs inside ``gateway id``, which the launcher's sheet calls on a
-#: timer, so the failure worth defending against is not a wrong answer — the
-#: R-D2 probe still ranks behind it — but a wedged ``route.exe`` holding the
-#: sheet. Two seconds is far above the ~30 ms these commands actually cost.
-_ROUTE_COMMAND_TIMEOUT_SECONDS = 2.0
-
-
 def run_route_command(argv: list[str]) -> str | None:
     """One routing-table command's stdout, or ``None``. Never raises.
 
@@ -175,7 +167,7 @@ def default_route_address() -> str | None:
 
     Stdlib subprocess, one command per platform (two on macOS and on a Linux
     route without ``src``), each bounded by
-    :data:`_ROUTE_COMMAND_TIMEOUT_SECONDS`. ``None`` on any doubt whatsoever,
+    :data:`route_command._ROUTE_COMMAND_TIMEOUT_SECONDS`. ``None`` on any doubt whatsoever,
     which the caller reads as "rank by R-D2 alone" — this ruling only ever
     promotes an address ahead of the probe's, it never removes one, so a
     silent failure here costs the pre-D1b ordering and nothing more.

@@ -21,6 +21,23 @@ from agent_runtime.chat_tools.toolset_manifest import builtin_tool_names_for_too
 __layer__ = "stores"
 
 
+#: The mutating-tool set. ONE definition: ``read_only`` blocks exactly the tools
+#: that cross the mutation boundary, so ``tool_visibility``'s mutation labelling
+#: reads this constant (via ``tool_names.read_only_blocks()``) instead of
+#: maintaining a second copy of the same names — they drifted apart in two
+#: files until 2026-08-09. The course tools joined 2026-10-27
+#: (RT-COURSE-TOOLS-NOT-MUTATING): ``course_commit`` pushes to a git remote,
+#: ``course_pull_request`` opens a PR, and ``course_checkout`` writes (and
+#: fast-forwards) a local working tree — a write ``write_file`` would be blocked for.
+#: ``agent_add_instance`` joined 2026-11-20 (RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE): it seats agents
+#: on the level — an office write — so a read-only chat may not staff a workspace.
+#: The tools that write a file: Lens can undo exactly these, and a turn holding one can mutate files.
+FILE_WRITE_TOOLS = frozenset({"apply_patch", "edit_file", "file.edit", "file.write", "patch", "write_file"})
+READ_ONLY_BLOCKS = FILE_WRITE_TOOLS | {
+    "agent_add_instance", "course_checkout", "course_commit", "course_pull_request", "terminal",
+}
+
+
 def tool_names_for_toolsets(toolsets: list[str], *, blocked_tool_names: list[str]) -> list[str]:
     """The tools of ``toolsets`` minus ``blocked_tool_names``, sorted."""
 
@@ -92,17 +109,8 @@ def estimate_model_tool_tokens(tool_names: list[str]) -> int:
     return math.ceil(measured / CHARS_PER_TOKEN) + unmeasured
 
 
-@lru_cache(maxsize=1)
 def read_only_blocks() -> frozenset[str]:
-    """The tools that cross the mutation boundary, built-in half.
-
-    ONE definition, in ``tool_permissions.READ_ONLY_BLOCKS``. The import is
-    deferred because ``tool_permissions`` imports ``tool_visibility`` (which
-    imports this module) at load time; the constant is a frozenset of literals,
-    so caching the lookup costs one import and no staleness.
-    """
-
-    from agent_runtime.chat_tools.tool_permissions import READ_ONLY_BLOCKS
+    """The tools that cross the mutation boundary, built-in half: :data:`READ_ONLY_BLOCKS`."""
 
     return READ_ONLY_BLOCKS
 
@@ -119,8 +127,6 @@ def mutating_tools() -> frozenset[str]:
 
 
 def file_write_tools() -> frozenset[str]:
-    """The tools that write files (``tool_permissions.FILE_WRITE_TOOLS``), deferred like :func:`read_only_blocks`."""
-
-    from agent_runtime.chat_tools.tool_permissions import FILE_WRITE_TOOLS
+    """The tools that write files: :data:`FILE_WRITE_TOOLS`."""
 
     return FILE_WRITE_TOOLS

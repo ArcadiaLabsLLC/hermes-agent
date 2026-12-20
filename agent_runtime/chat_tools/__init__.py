@@ -56,6 +56,7 @@ The agent's terminal
 Tool permissions and approvals
 - ``tool_blocks``: a run's blocked tools, bound per session and enforced at construction, on the wire and at the call.
 - ``tool_permissions``: a chat's permission mode, the tools each mode blocks, and the per-chat store.
+- ``permission_default``: the runtime-wide default chat permission mode, the one reader of its root-config knob.
 - ``coordinator_permissions``: a coordinator persona's self-declared budget, advisory and never authorization.
 - ``permission_operations``: an operator's permission verbs: the tool-diff preview and setting a chat's mode.
 - ``approval_surface_policy``: the task-scoped approval policy of an interactive surface (Mission Chat's root).
@@ -132,7 +133,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "current_launcher_link": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "current_terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope",
     "declare_answerer": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
-    "default_permission_mode": "agent_runtime.chat_tools.tool_permissions",
+    "default_permission_mode": "agent_runtime.chat_tools.permission_default",
     "denotes_same_file": "agent_runtime.chat_tools.path_identity",
     "device_local_launcher_link": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "direct_describe_defs": "agent_runtime.chat_tools.tool_describe",
@@ -155,7 +156,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "explain_persona_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope_explain",
     "explain_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope.decision",
     "extra_blocked_tools_for_permission_mode": "agent_runtime.chat_tools.tool_permissions",
-    "FILE_WRITE_TOOLS": "agent_runtime.chat_tools.tool_permissions",
+    "FILE_WRITE_TOOLS": "agent_runtime.chat_tools.tool_names",
     "flutter_build_refusal": "agent_runtime.chat_tools.flutter_build_guard",
     "foreground_watch": "agent_runtime.chat_tools.foreground_watch",
     "forget_launcher_connection": "agent_runtime.chat_tools.app_functions.launcher_app_functions",

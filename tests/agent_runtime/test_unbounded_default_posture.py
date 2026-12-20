@@ -59,13 +59,9 @@ from agent_runtime.chat_tools.terminal_envelope import (
     record_envelope_decision,
     terminal_envelope_scope,
 )
-from agent_runtime.chat_tools.tool_permissions import (
-    READ_ONLY_BLOCKS,
-    ChatToolPermissionStore,
-    default_permission_mode,
-    default_permission_mode_issues,
-    permission_options_for_chat,
-)
+from agent_runtime.chat_tools.permission_default import default_permission_mode, default_permission_mode_issues
+from agent_runtime.chat_tools.tool_names import READ_ONLY_BLOCKS
+from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore, permission_options_for_chat
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
 

@@ -13,6 +13,11 @@
 
 sorts:
   - paths:
+      - agent_runtime/chat_tools/permission_default.py
+    kind: good
+    why: "w1220j-hmcuts, chat-tools one way: the runtime-wide default permission mode and its config faults moved out of tool_permissions (which reads tool_visibility) so the visibility preview reads the default without importing tool_permissions back; one job"
+    by: lane w1220j-hmcuts
+  - paths:
       - agent_runtime/providers/provider_refusal.py
     kind: good
     why: "w1220j-hmcuts, the providers graph one way: ProviderRefused, the one refusal every provider verb and read raises, moved out of account so credential_source, default_model, packs, dependencies and agent_scope stop importing account back; provider_source_set moved into credential_source and the serve-start default-model reconcile up into account"
