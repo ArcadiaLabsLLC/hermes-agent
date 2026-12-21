@@ -31,7 +31,7 @@ from agent_runtime.agents.create.agent_profile_create import create_agent_profil
 from agent_runtime.agents.create.bundled_agents import SHIPPED_AGENTS, shipped_soul_for_turn
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.store import agent_create_lock
-from agent_runtime.vocabulary import AgentPersona
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, AgentPersona, Refusal
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_assignments.independent import _carried_model_config
 from agent_runtime.agents.identity.seat_follow import follow_seat
@@ -55,8 +55,10 @@ _AGENT_FILES = (
 )
 
 
-class AgentDuplicateRefused(ValueError):
+class AgentDuplicateRefused(Refusal, ValueError):
     """A typed refusal; ``reason`` is the wire string."""
+
+    wire_codes = {"agent_name_required": ERR_INVALID_PARAMS}
 
     def __init__(self, reason: str, message: str, **data: object):
         super().__init__(message)

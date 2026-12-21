@@ -8,8 +8,6 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.serve import (
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     RpcContext,
     err,
@@ -137,8 +135,7 @@ def _runtime_level_set(
     a half-authored environment into a git repo, where the cost is permanent.
     """
 
-    from agent_runtime.realm_families import LevelDocumentError, LevelStore, level_document_row
-    from agent_runtime.realm_kit import DocumentShaMismatch
+    from agent_runtime.realm_families import LevelStore, level_document_row
 
     workspace_id, refusal = _level_workspace_id_or_error(rid, params)
     if refusal is not None:
@@ -165,36 +162,9 @@ def _runtime_level_set(
         return bad.frame(rid, workspace_id=workspace_id)
 
     raw = document.encode("utf-8")
-    try:
-        outcome = LevelStore().write(
-            workspace_id, raw, expect_sha256=expect_sha256, expect_provided=expect_provided
-        )
-    except LevelDocumentError as refused:
-        return err(
-            rid,
-            ERR_INVALID_PARAMS,
-            str(refused),
-            {"reason": refused.code, "workspace_id": workspace_id},
-        )
-    except DocumentShaMismatch as mismatch:
-        return err(
-            rid,
-            ERR_CONFLICT,
-            "the stored level is not the one this write was based on",
-            {
-                "reason": LEVEL_SHA256_MISMATCH_REASON,
-                "workspace_id": workspace_id,
-                "current_sha256": mismatch.current_sha256,
-            },
-        )
-    except OSError as failed:
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            str(failed),
-            {"reason": "runtime_unavailable", "workspace_id": workspace_id},
-        )
-
+    outcome = LevelStore().write(
+        workspace_id, raw, expect_sha256=expect_sha256, expect_provided=expect_provided
+    )
     row = level_document_row(workspace_id, raw, full=False)
     row["changed"] = bool(outcome["changed"])
     log_office_write(
@@ -233,7 +203,6 @@ def _runtime_level_clear(
     """
 
     from agent_runtime.realm_families import LevelStore
-    from agent_runtime.realm_kit import DocumentShaMismatch
 
     workspace_id, refusal = _level_workspace_id_or_error(rid, params)
     if refusal is not None:
@@ -250,29 +219,9 @@ def _runtime_level_clear(
     except ParamRefused as bad:
         return bad.frame(rid, workspace_id=workspace_id)
 
-    try:
-        outcome = LevelStore().clear(
-            workspace_id, expect_sha256=expect_sha256, expect_provided=expect_provided
-        )
-    except DocumentShaMismatch as mismatch:
-        return err(
-            rid,
-            ERR_CONFLICT,
-            "the stored level is not the one this clear was based on",
-            {
-                "reason": LEVEL_SHA256_MISMATCH_REASON,
-                "workspace_id": workspace_id,
-                "current_sha256": mismatch.current_sha256,
-            },
-        )
-    except OSError as failed:
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            str(failed),
-            {"reason": "runtime_unavailable", "workspace_id": workspace_id},
-        )
-
+    outcome = LevelStore().clear(
+        workspace_id, expect_sha256=expect_sha256, expect_provided=expect_provided
+    )
     cleared = bool(outcome["changed"])
     log_office_write(
         op="runtime.level.clear",

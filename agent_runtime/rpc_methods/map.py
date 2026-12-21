@@ -8,8 +8,6 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.serve import (
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     ERR_NOT_FOUND,
     RpcContext,
@@ -163,8 +161,7 @@ def _runtime_map_set(rid: Any, params: dict, context: RpcContext | None = None) 
     catalogue into a git repo, where the cost is permanent.
     """
 
-    from agent_runtime.realm_families import MapDocumentError, MapNameTaken, MapStore, map_document_row
-    from agent_runtime.realm_kit import DocumentShaMismatch
+    from agent_runtime.realm_families import MapStore, map_document_row
 
     map_id, refusal = _map_id_or_error(rid, params)
     if refusal is not None:
@@ -191,34 +188,9 @@ def _runtime_map_set(rid: Any, params: dict, context: RpcContext | None = None) 
         return bad.frame(rid, map_id=map_id)
 
     raw = document.encode("utf-8")
-    try:
-        outcome = MapStore().save(
-            map_id, raw, expect_sha256=expect_sha256, expect_provided=expect_provided
-        )
-    except MapNameTaken as taken:
-        return err(rid, ERR_INVALID_PARAMS, str(taken),
-                   {"reason": taken.code, "map_id": map_id, "held_by": taken.held_by})
-    except MapDocumentError as refused_doc:
-        return err(rid, ERR_INVALID_PARAMS, str(refused_doc), {"reason": refused_doc.code, "map_id": map_id})
-    except DocumentShaMismatch as mismatch:
-        return err(
-            rid,
-            ERR_CONFLICT,
-            "the stored map is not the one this write was based on",
-            {
-                "reason": MAP_SHA256_MISMATCH_REASON,
-                "map_id": map_id,
-                "current_sha256": mismatch.current_sha256,
-            },
-        )
-    except OSError as failed:
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            str(failed),
-            {"reason": "runtime_unavailable", "map_id": map_id},
-        )
-
+    outcome = MapStore().save(
+        map_id, raw, expect_sha256=expect_sha256, expect_provided=expect_provided
+    )
     row = map_document_row(map_id, raw, full=False)
     row["changed"] = bool(outcome["changed"])
     log_office_write(
@@ -257,7 +229,6 @@ def _runtime_map_clear(rid: Any, params: dict, context: RpcContext | None = None
     """
 
     from agent_runtime.realm_families import MapStore
-    from agent_runtime.realm_kit import DocumentShaMismatch
 
     map_id, refusal = _map_id_or_error(rid, params)
     if refusal is not None:
@@ -274,29 +245,9 @@ def _runtime_map_clear(rid: Any, params: dict, context: RpcContext | None = None
     except ParamRefused as bad:
         return bad.frame(rid, map_id=map_id)
 
-    try:
-        outcome = MapStore().clear(
-            map_id, expect_sha256=expect_sha256, expect_provided=expect_provided
-        )
-    except DocumentShaMismatch as mismatch:
-        return err(
-            rid,
-            ERR_CONFLICT,
-            "the stored map is not the one this clear was based on",
-            {
-                "reason": MAP_SHA256_MISMATCH_REASON,
-                "map_id": map_id,
-                "current_sha256": mismatch.current_sha256,
-            },
-        )
-    except OSError as failed:
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            str(failed),
-            {"reason": "runtime_unavailable", "map_id": map_id},
-        )
-
+    outcome = MapStore().clear(
+        map_id, expect_sha256=expect_sha256, expect_provided=expect_provided
+    )
     cleared = bool(outcome["changed"])
     log_office_write(
         op="runtime.map.clear",

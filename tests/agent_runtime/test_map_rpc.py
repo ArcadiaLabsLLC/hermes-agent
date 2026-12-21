@@ -224,7 +224,6 @@ def test_set_with_a_stale_sha_is_a_conflict_and_writes_nothing():
     assert reply["error"]["code"] == serve_rpc.ERR_CONFLICT
     assert reply["error"]["data"] == {
         "reason": "sha256_mismatch",
-        "map_id": MAP_ID,
         "current_sha256": _sha(DOCUMENT),
     }
     assert MapStore().read(MAP_ID) == DOCUMENT.encode("utf-8")

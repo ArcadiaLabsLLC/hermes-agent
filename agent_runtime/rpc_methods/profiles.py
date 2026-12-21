@@ -54,10 +54,7 @@ def _runtime_profiles_avatar(rid: Any, params: dict, context=None) -> dict:
     """Params: ``profile`` (required) — the profile token, e.g. ``base`` or ``alice``."""
 
     params = params if isinstance(params, dict) else {}
-    try:
-        profile = read_text(params, "profile", refuse=_param_refused, required=True)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    profile = read_text(params, "profile", refuse=_param_refused, required=True)
     return ok(rid, profile_avatar_for_token(profile, max_bytes=AVATAR_MAX_BYTES))
 
 

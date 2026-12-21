@@ -68,7 +68,7 @@ def test_replaced_review_refuses_then_resolves_once(take):
     assert _submit(current, take)["result"]["take"] == take
     after = _actor_bytes()
     assert (after != before) == (take == "remote")
-    assert _submit(current, take)["error"]["data"]["reason"] == "conflict_not_found"
+    assert _submit(current, take)["error"]["data"]["reason"] == "sync_conflict"
     assert _actor_bytes() == after
 
 

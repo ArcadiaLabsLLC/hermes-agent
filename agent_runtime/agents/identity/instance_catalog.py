@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from agent_runtime.install_roots import roots
+from agent_runtime.vocabulary import Refusal
 from agent_runtime.agents.create.bundled_agents import directory_fields, sync_shipped_agents
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
@@ -28,8 +29,14 @@ from agent_runtime.agents.profiles.profile_persona_discovery import reconcile_pr
 __layer__ = "stores"
 
 
-class InstanceCatalogUnavailable(ValueError):
+class InstanceCatalogUnavailable(Refusal, ValueError):
     """An incomplete roster must not masquerade as an empty directory."""
+
+    code = "unavailable"
+
+    @property
+    def reason(self) -> str:
+        return str(self)
 
 
 def prepare_instance_catalog(seated: Callable[[str], frozenset[str] | None] = lambda _install_id: None) -> dict:
