@@ -3,7 +3,6 @@
 The part of the fork feature ``devices`` that builds a media scope over chat media named by content. The handle
 grammar, the artifact nouns, the declarations, the digest memo and the mint sit below agents, chats and devices in
 the fork feature ``chat-media`` (``agent_runtime/chat_media/``). Its modules, by job:
-- ``log_scan``: the declarations in one chat live-log mirror file.
 - ``remote``: stored cross-install completions to the remote half of a scope.
 - ``scope``: deriving the scope, resolving a handle against it, reading the bytes.
 - ``save``: saving a person's edit to a context file back by the handle it was read at.
@@ -44,11 +43,9 @@ Where the scope comes from: DERIVED, never registered
 There is no handle registry. A registry is a second copy of a fact, and a second
 copy drifts — an artifact deleted, a log rotated, a message edited, and the
 registry still promises bytes nobody can produce. So the scope is DERIVED at
-read time from the store that already knows the artifacts: the chat live-log
-mirror (``agent_runtime/chats/live_log/chat_live_log/``,
-``<head-home>/chat_live_logs/<session>.jsonl``), which exists precisely because
-somebody needed a greppable projection of the transcripts. Re-derivation is the
-whole cache-invalidation story: the scope is rebuilt from the mirror, and the
+read time from the store that already knows the artifacts: the saved chats in
+the session store. Re-derivation is the
+whole cache-invalidation story: the scope is rebuilt from the chats, and the
 per-file digest memo is keyed on ``(path, size, mtime_ns)`` so a file that
 CHANGED gets a new handle rather than serving the old one's bytes.
 

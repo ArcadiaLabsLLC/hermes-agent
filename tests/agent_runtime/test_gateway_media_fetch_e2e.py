@@ -17,15 +17,14 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import json
 
 import pytest
 
-from agent_runtime.chats import chat_live_log
 from agent_runtime.install_roots import roots
 
 from agent_runtime.chat_media import digests, grammar
 from agent_runtime.serve import ServeSocketClient
+from tests._downstream.state_db_scope import seed_chat_message
 from tests.agent_runtime.test_serve_gateway_lane import (  # fixtures
     WAIT,
     _rpc,
@@ -43,23 +42,10 @@ PROOF_BYTES = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 97 + b"\xff\x00\xfe"
 
 @pytest.fixture
 def seeded_media(tmp_path, monkeypatch):
-    """One Stage-C-shaped proof artifact, declared in one chat mirror.
+    """One Stage-C-shaped proof artifact and one over the cap, declared in one saved chat."""
 
-    Seeded through ``capture_chat_live_log_root`` — the mirror's own resolution
-    — because the design claim under test is that the scope is DERIVED from the
-    store that already knows the artifacts. A test that wrote a handle into a
-    registry would be testing a registry this stage deliberately does not have.
-
-    The serve runs on a THREAD in this process, so this capture is the one the
-    handler reads: same process, same module-global, which is exactly the
-    coupling ``chat_live_log``'s docstring describes and not a shortcut.
-    """
-
-    chat_live_log.reset_chat_live_log_state()
     digests.MEMO.clear()
     head_home = roots.store_root().parent
-    chat_live_log.capture_chat_live_log_root(head_home=head_home)
-    # The mirror's chat resolves to this head's store, so the paired device's owner check can read it.
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head_home))
 
     artifacts = head_home / "stagec" / "screenshots"
@@ -70,23 +56,11 @@ def seeded_media(tmp_path, monkeypatch):
     oversize = artifacts / "w8_oversize.png"
     oversize.write_bytes(b"\x00" * (grammar.MAX_FETCH_BYTES + 11))
 
-    logs = head_home / chat_live_log.CHAT_LIVE_LOG_DIRNAME
-    logs.mkdir(parents=True, exist_ok=True)
-    (logs / "persona_chat_stage8.jsonl").write_text(
-        "\n".join(
-            json.dumps({"ts": "2026-08-28T00:00:00Z", "kind": "message", "role": "agent", "text": text})
-            for text in (
-                f"proof captured\n\nMEDIA:{shot}\n\nok=true\nbyte_count={len(PROOF_BYTES)}",
-                f"and the one nobody may pull\n\nMEDIA:{oversize}",
-            )
-        )
-        + "\n",
-        encoding="utf-8",
-    )
+    seed_chat_message("persona_chat_stage8", f"proof captured\n\nMEDIA:{shot}\n\nok=true\nbyte_count={len(PROOF_BYTES)}")
+    seed_chat_message("persona_chat_stage8", f"and the one nobody may pull\n\nMEDIA:{oversize}")
     try:
         yield shot, oversize
     finally:
-        chat_live_log.reset_chat_live_log_state()
         digests.MEMO.clear()
 
 

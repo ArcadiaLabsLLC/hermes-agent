@@ -28,7 +28,6 @@ import json
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chats import chat_live_log
 from agent_runtime.chat_turn import patch_diffs_dir
 from agent_runtime.prompt_observability import prompt_observability_dir
 
@@ -71,7 +70,6 @@ def _handle(data: bytes) -> str:
 def written(tmp_path):
     """A patch call's diff and one turn's context files, written where the runtime writes them."""
 
-    chat_live_log.reset_chat_live_log_state()
     digests.MEMO.clear()
     fields = record_patch_diff({"success": True, "diff": _DIFF})
     assert fields is not None
@@ -98,7 +96,6 @@ def written(tmp_path):
     try:
         yield fields["patch_artifact"], files
     finally:
-        chat_live_log.reset_chat_live_log_state()
         digests.MEMO.clear()
 
 

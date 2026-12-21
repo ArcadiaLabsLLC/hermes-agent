@@ -5,7 +5,6 @@ from functools import partial
 from types import SimpleNamespace
 import base64
 import hashlib
-import json
 import threading
 import subprocess
 import sys
@@ -17,7 +16,7 @@ from persistence.conversation.sessions import NewSession
 
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import read_chat_turn_receipt
-from agent_runtime.chats import chat_live_log, default_persona_session_db, require_peer_chat
+from agent_runtime.chats import default_persona_session_db, require_peer_chat
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_PEER, RpcCaller
@@ -170,29 +169,22 @@ def test_thread_is_private_to_its_creator(lane, owned):
 
 
 def test_media_is_private_to_its_creator(tmp_path, owned, lane):
-    chat_live_log.reset_chat_live_log_state()
-    chat_live_log.capture_chat_live_log_root(head_home=tmp_path)
-    try:
-        logs = tmp_path / chat_live_log.CHAT_LIVE_LOG_DIRNAME
-        logs.mkdir(parents=True, exist_ok=True)
-        picture = tmp_path / "photo.png"
-        data = b"\x89PNG\r\n\x1a\n" + b"private" * 30
-        picture.write_bytes(data)
-        (logs / (owned + ".jsonl")).write_text(json.dumps(
-            dict(kind="message", role="agent", text=f"photo\n\nMEDIA:{picture}")) + "\n")
-        params = {"handle": "sha256:" + hashlib.sha256(data).hexdigest()}
-        got = rpc(A, "peer.media.get", params)
-        assert "result" in got, got
-        assert base64.b64decode(got["result"]["data"]) == data
-        assert "error" in rpc(B, "peer.media.get", params)
-        # A new interpreter has only the persisted DB, receipts and log. It inherits
-        # the hermetic home and agent-runtime pins from the test fixtures.
-        subprocess.run([sys.executable, "-c",
-                        "from tests.agent_runtime.test_paired_chat_ownership import after_restart; "
-                        "import sys; after_restart(*sys.argv[1:])",
-                        str(tmp_path), lane.target, owned, params["handle"]], check=True, timeout=60)
-    finally:
-        chat_live_log.reset_chat_live_log_state()
+    picture = tmp_path / "photo.png"
+    data = b"\x89PNG\r\n\x1a\n" + b"private" * 30
+    picture.write_bytes(data)
+    with closing(default_persona_session_db()) as db:
+        db.messages.append(owned, NewMessage(role="assistant", content=f"photo\n\nMEDIA:{picture}"))
+    params = {"handle": "sha256:" + hashlib.sha256(data).hexdigest()}
+    got = rpc(A, "peer.media.get", params)
+    assert "result" in got, got
+    assert base64.b64decode(got["result"]["data"]) == data
+    assert "error" in rpc(B, "peer.media.get", params)
+    # A new interpreter has only the persisted DB and receipts. It inherits
+    # the hermetic home and agent-runtime pins from the test fixtures.
+    subprocess.run([sys.executable, "-c",
+                    "from tests.agent_runtime.test_paired_chat_ownership import after_restart; "
+                    "import sys; after_restart(*sys.argv[1:])",
+                    lane.target, owned, params["handle"]], check=True, timeout=60)
 
 
 def test_delivery_rechecks_the_owner_after_work(lane, owned):
@@ -204,10 +196,7 @@ def test_delivery_rechecks_the_owner_after_work(lane, owned):
     assert lane.frames == [{"event": "line", "line": "allowed"}]
 
 
-def after_restart(home, target, root, handle):
-    from pathlib import Path
-
-    chat_live_log.capture_chat_live_log_root(head_home=Path(home))
+def after_restart(target, root, handle):
     thread = dict(target=target, session_id=root)
     spawned = []
     for peer in (B, A):

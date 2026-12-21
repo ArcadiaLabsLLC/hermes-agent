@@ -10,12 +10,12 @@ test cannot isolate this.
 from __future__ import annotations
 
 import hashlib
-import json
 
 import pytest
 
-from agent_runtime.chat_media import artifacts, declarations, digests, grammar
+from agent_runtime.chat_media import artifacts, declarations, digests, grammar, mint
 from agent_runtime.devices.media_handles.scope import build_media_scope, read_artifact_bytes, resolve_handle
+from tests._downstream.state_db_scope import seed_chat_message
 
 
 # ── the fixtures ────────────────────────────────────────────────────────────
@@ -26,18 +26,6 @@ def _png(size: int = 64) -> bytes:
     lane decodes an image; the extension is what selects the media type."""
 
     return b"\x89PNG\r\n\x1a\n" + b"x" * max(0, size - 8)
-
-
-def _log(directory, name: str, texts: list[str]) -> None:
-    directory.mkdir(parents=True, exist_ok=True)
-    lines = [json.dumps({"ts": "2026-08-28T00:00:00Z", "kind": "log_opened"})]
-    for text in texts:
-        lines.append(
-            json.dumps(
-                {"ts": "2026-08-28T00:00:01Z", "kind": "message", "role": "agent", "text": text}
-            )
-        )
-    (directory / f"{name}.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 @pytest.fixture(autouse=True)
@@ -102,108 +90,18 @@ def test_declarations_come_back_in_order_and_deduplicated():
 # ── the derivation ──────────────────────────────────────────────────────────
 
 
-def test_a_declared_image_on_disk_becomes_a_handle_over_its_CONTENT(tmp_path):
-    shot = tmp_path / "shots" / "proof.png"
-    shot.parent.mkdir(parents=True)
-    shot.write_bytes(_png(1024))
-    logs = tmp_path / "chat_live_logs"
-    _log(logs, "session_a", [f"here it is\n\nMEDIA:{shot}"])
-
-    scope = build_media_scope(root=logs)
-
-    assert len(scope.artifacts) == 1
-    artifact = next(iter(scope.artifacts.values()))
-    assert artifact.handle == "sha256:" + hashlib.sha256(_png(1024)).hexdigest()
-    assert artifact.reference == str(shot)
-    assert artifact.media_type == "image/png"
-    assert artifact.size_bytes == 1024
-    assert artifact.fetchable is True
-    assert scope.logs_scanned == 1
-    assert scope.declarations_seen == 1
-    assert scope.truncated is False
-
-
-def test_the_handle_moves_when_the_bytes_move_which_is_the_cache_contract(tmp_path):
-    """Content addressing is only worth anything if a rewritten file cannot keep
-    its old name — that is what lets a client cache a handle forever."""
-
-    shot = tmp_path / "proof.png"
-    shot.write_bytes(_png(64))
-    logs = tmp_path / "chat_live_logs"
-    _log(logs, "s", [f"MEDIA:{shot}"])
-
-    first = next(iter(build_media_scope(root=logs).artifacts))
-    import os
-    import time
-
-    time.sleep(0.01)
-    shot.write_bytes(_png(128))
-    os.utime(shot, None)
-    second = next(iter(build_media_scope(root=logs).artifacts))
-
-    assert first != second
-
-
-def test_a_declared_file_this_disk_does_not_have_is_not_an_error_and_not_a_handle(
-    tmp_path,
-):
-    """This machine's charsheet lane sweeps its drafts directory, so 11 of the
-    17 real declarations in the live corpus point at files that are gone."""
-
-    logs = tmp_path / "chat_live_logs"
-    _log(logs, "s", [r"MEDIA:X:\gone\never-existed.png"])
-
-    scope = build_media_scope(root=logs)
-
-    assert scope.artifacts == {}
-    assert scope.declarations_seen == 1
-
-
-def test_a_scope_with_no_mirror_is_empty_rather_than_raising(tmp_path):
-    """The failure direction matters: a broken projection must mean "no
-    pictures", never "any bytes you like"."""
-
-    scope = build_media_scope(root=tmp_path / "not-here")
-
-    assert scope.artifacts == {}
-    assert scope.logs_scanned == 0
-
-
 def test_the_artifact_cap_truncates_and_SAYS_it_truncated(tmp_path):
-    logs = tmp_path / "chat_live_logs"
     texts = []
     for index in range(5):
         shot = tmp_path / f"shot{index}.png"
         shot.write_bytes(_png(32 + index))
         texts.append(f"MEDIA:{shot}")
-    _log(logs, "s", texts)
+    seed_chat_message("persona_chat_s", "\n".join(texts))
 
-    scope = build_media_scope(root=logs, max_artifacts=2)
+    scope = build_media_scope(max_artifacts=2)
 
     assert len(scope.artifacts) == 2
     assert scope.truncated is True
-
-
-def test_only_the_tail_of_a_rotating_mirror_is_read_and_a_split_line_is_dropped(
-    tmp_path,
-):
-    """A mirror rotates at 10 MB. A partial first line after the seek is not
-    decodable NDJSON, and a decoder that repaired it would invent a message."""
-
-    shot = tmp_path / "recent.png"
-    shot.write_bytes(_png(48))
-    logs = tmp_path / "chat_live_logs"
-    logs.mkdir()
-    old = json.dumps(
-        {"kind": "message", "role": "agent", "text": "MEDIA:X:\\old\\gone.png", "pad": "z" * 4000}
-    )
-    new = json.dumps({"kind": "message", "role": "agent", "text": f"MEDIA:{shot}"})
-    (logs / "s.jsonl").write_text(old + "\n" + new + "\n", encoding="utf-8")
-
-    scope = build_media_scope(root=logs, tail_bytes=len(new) + 8)
-
-    assert len(scope.artifacts) == 1
-    assert scope.declarations_seen == 1
 
 
 # ── the boundary ────────────────────────────────────────────────────────────
@@ -212,9 +110,8 @@ def test_only_the_tail_of_a_rotating_mirror_is_read_and_a_split_line_is_dropped(
 def _one_artifact_scope(tmp_path, *, size: int = 256):
     shot = tmp_path / "proof.png"
     shot.write_bytes(_png(size))
-    logs = tmp_path / "chat_live_logs"
-    _log(logs, "s", [f"MEDIA:{shot}"])
-    return build_media_scope(root=logs), shot
+    artifact = mint.artifact_for(str(shot))
+    return artifacts.MediaScope({artifact.handle: artifact}, 1, 1, False), shot
 
 
 def test_a_path_shaped_argument_is_refused_by_the_GRAMMAR_before_any_disk_touch(
@@ -259,29 +156,6 @@ def test_a_well_formed_handle_nobody_declared_is_unknown_and_says_nothing_more(
 
     assert isinstance(refusal, artifacts.MediaRefusal)
     assert refusal.refusal_data() == {"reason": grammar.REASON_UNKNOWN_HANDLE}
-
-
-def test_an_over_cap_artifact_is_indexed_refused_and_NAMES_the_cap(tmp_path):
-    big = tmp_path / "huge.png"
-    big.write_bytes(_png(grammar.MAX_FETCH_BYTES + 1))
-    logs = tmp_path / "chat_live_logs"
-    _log(logs, "s", [f"MEDIA:{big}"])
-
-    scope = build_media_scope(root=logs)
-    artifact = next(iter(scope.artifacts.values()))
-
-    assert artifact.fetchable is False
-    assert artifact.describe()["fetchable"] is False
-    assert artifact.describe()["size_bytes"] == grammar.MAX_FETCH_BYTES + 1
-
-    refusal = resolve_handle(artifact.handle, scope)
-
-    assert isinstance(refusal, artifacts.MediaRefusal)
-    assert refusal.refusal_data() == {
-        "reason": grammar.REASON_ARTIFACT_TOO_LARGE,
-        "cap_bytes": grammar.MAX_FETCH_BYTES,
-        "size_bytes": grammar.MAX_FETCH_BYTES + 1,
-    }
 
 
 def test_the_read_re_checks_both_the_size_and_the_digest(tmp_path):

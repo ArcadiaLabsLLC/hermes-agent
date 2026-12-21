@@ -22,18 +22,16 @@ from agent_runtime.chat_media import (
     RemoteMediaArtifact,
     artifact_for,
     handle_for_bytes,
+    media_declarations,
 )
-from agent_runtime.install_roots import roots
 
-from .log_scan import declarations_in_log
 from .remote import MAX_REMOTE_ARTIFACTS, remote_artifacts_from_completions
 
 __layer__ = "stores"
 
 __all__ = [
     "MAX_SCOPE_ARTIFACTS",
-    "MAX_SCOPE_LOGS",
-    "SCOPE_LOG_TAIL_BYTES",
+    "MAX_SCOPE_MESSAGES",
     "build_media_scope",
     "read_artifact_bytes",
     "read_peer_media",
@@ -41,22 +39,15 @@ __all__ = [
     "resolve_media_handle",
 ]
 
-#: Bounds on ONE scope derivation. The live corpus on this machine is 46 logs
-#: totalling 138,622 bytes, so none of these bite today; they exist because a
-#: mirror rotates at 10 MB (``chat_live_log.LIVE_LOG_ROTATE_BYTES``) and an
-#: unbounded scan on an RPC that answers inline on the reader loop is a way to
-#: stall every other client on the serve.
+#: Bounds on ONE scope derivation: an RPC that answers inline on the reader loop must not scan unbounded.
 MAX_SCOPE_ARTIFACTS = 512
-MAX_SCOPE_LOGS = 256
-SCOPE_LOG_TAIL_BYTES = 2 * 1024 * 1024
+MAX_SCOPE_MESSAGES = 2048
 
 
 def build_media_scope(
     *,
-    root: Path | None = None,
     max_artifacts: int = MAX_SCOPE_ARTIFACTS,
-    max_logs: int = MAX_SCOPE_LOGS,
-    tail_bytes: int = SCOPE_LOG_TAIL_BYTES,
+    max_messages: int = MAX_SCOPE_MESSAGES,
     remote_completions: Iterable[Any] = (),
     max_remote_artifacts: int = MAX_REMOTE_ARTIFACTS,
     agent_files: bool = False,
@@ -67,25 +58,14 @@ def build_media_scope(
 ) -> MediaScope:
     """Derive, right now, the set of artifacts a chat-reading caller may fetch.
 
-    ``root`` defaults to the live-log directory this process already captured
-    (``chat_live_log.capture_chat_live_log_root``) — the SAME resolution the
-    mirror writes through, deliberately, because a second ladder is how the
-    ``HERMES_HOME`` bleed that module's docstring warns about gets rebuilt one
-    door over.
-
-    Never raises. A mirror that cannot be read yields an EMPTY scope, and an
-    empty scope refuses every handle — the failure direction that turns a broken
-    projection into "no pictures" rather than into "any bytes you like".
-
-    Ordering is newest-log-first so that a truncating scan keeps what a client is
-    most likely rendering. Within a log the order is the file's own.
+    The local half is the media the saved chats declare, read from the session store
+    (``chat_media_messages``: the newest ``max_messages`` declaring messages, newest first).
+    Never raises: a store that cannot be read yields an EMPTY scope, and an empty scope refuses
+    every handle.
 
     ``remote_completions`` (Stage P4) is the SECOND source: stored cross-install
     dispatch completions carrying the ``reference → handle`` maps paired
-    installs minted, handed in by the caller (the serve reads running-work's
-    dispatch store for them; ``()`` is no remote half). A caller whose store
-    will not open hands in no rows, which degrades this install to exactly the
-    scope it had before Stage P4.
+    installs minted, handed in by the caller (``()`` is no remote half).
 
     ``agent_files`` (RT-FU-A-DEVICE-DRIVING-THIS-ENGINE-OPENS-THE-DIFFS-AND-CONTEXT-FILES-ITS-AGENT-WROTE)
     folds in the diffs and context files ``agent_file_handles`` enumerates, under their own kind
@@ -96,10 +76,9 @@ def build_media_scope(
     ``chat_admits`` (row ``RT-PKG-A-CHATS-PICTURES-AND-FILES-BY-HANDLE-CHECK-WHICH-ACCOUNT-ASKS``) is
     the asking account's owner rule over a chat's session id, built by the caller from
     ``persona_chat_history.messages.chat_owner_refusal`` (``None``: an unscoped caller, every chat). A
-    handle carries the account of the chats that declare it: each mirror is one chat's (its file stem
-    is the session token), so a picture only refused chats declare is ``withheld``, and one an
-    admitted chat also declares stays in scope. A paired install's picture is the chat its reply was
-    forged into (the completion's ``sender_session_id``). Sensitive artifacts use the stricter chat reader separately.
+    picture only refused chats declare is ``withheld``, and one an admitted chat also declares stays
+    in scope. A paired install's picture is the chat its reply was forged into (the completion's
+    ``sender_session_id``). Sensitive artifacts use the stricter chat reader separately.
     """
 
     remote_source = remote_completions
@@ -121,32 +100,25 @@ def build_media_scope(
     )
     completions_scanned = len(list(remote_source)) if isinstance(remote_source, list) else 0
 
-    directory = root if root is not None else _live_log_root()
-    try:
-        logs = [] if directory is None else [p for p in directory.glob("*.jsonl") if p.is_file()]
-    except OSError:
-        logs = []
-    logs.sort(key=roots.safe_mtime, reverse=True)
-    excluded = []
-    if chat_admits is not None:
-        allowed = {log for log in logs if chat_admits(log.stem)}
-        # Peers receive unknown_handle for foreign media. Do not even open those logs.
-        if track_withheld:
-            excluded = [log for log in logs if log not in allowed][:max_logs]
-        logs = [log for log in logs if log in allowed]
-    truncated = remote_truncated or len(logs) > max_logs
-    logs = logs[:max_logs]
-
+    messages, truncated = _declaring_messages(max_messages)
+    truncated = truncated or remote_truncated
     artifacts: dict[str, MediaArtifact] = {}
     by_reference: dict[str, str] = {}
     refused: dict[str, str] = {}  # reference -> handle ("" when not on this disk), refused chats only
     declarations = 0
-    scanned = 0
-    for log in logs + excluded:
-        # MUTATION: admit every log here and test_chat_owner_reach's other-account picture is listed, red.
-        admitted = log not in excluded
-        scanned += int(admitted)
-        for reference in declarations_in_log(log, tail_bytes=tail_bytes):
+    scanned: set[str] = set()
+    admits: dict[str, bool] = {}
+    for session_id, text in messages:
+        if session_id not in admits:
+            # MUTATION: admit every chat here and test_chat_owner_reach's other-account picture is listed, red.
+            admits[session_id] = chat_admits is None or chat_admits(session_id)
+        admitted = admits[session_id]
+        if not admitted and not track_withheld:
+            # Peers receive unknown_handle for foreign media.
+            continue
+        if admitted:
+            scanned.add(session_id)
+        for reference in media_declarations(text):
             declarations += int(admitted)
             if not admitted:
                 if reference not in refused and len(refused) < max_artifacts:
@@ -160,9 +132,7 @@ def build_media_scope(
                 continue
             artifact = artifact_for(reference)
             if artifact is None:
-                # Declared and not on this disk — the drafts directory this
-                # machine's charsheet lane sweeps is full of these. Not an
-                # error and not a handle.
+                # Declared and not on this disk: not an error and not a handle.
                 by_reference[reference] = ""
                 continue
             by_reference[reference] = artifact.handle
@@ -173,7 +143,7 @@ def build_media_scope(
         resources, cut = _fold_agent_files(max(0, max_artifacts - len(artifacts)), context_frames, reader)
         truncated = cut or truncated
     return MediaScope(
-        artifacts, scanned, declarations, truncated, remote_rows, completions_scanned,
+        artifacts, len(scanned), declarations, truncated, remote_rows, completions_scanned,
         frozenset(withheld - artifacts.keys() - remote_rows.keys()), resources,
     )
 
@@ -291,13 +261,13 @@ def read_peer_media(raw: Any, *, chat_admits: Callable[[str], bool]) -> tuple[Me
     return checked if isinstance(checked, MediaRefusal) else (resolved, data)
 
 
-def _live_log_root() -> Path | None:
+def _declaring_messages(limit: int) -> tuple[list[tuple[str, str]], bool]:
     try:
-        from agent_runtime.chats import capture_chat_live_log_root
+        from agent_runtime.chats import chat_media_messages
 
-        return capture_chat_live_log_root()
+        return chat_media_messages(limit=limit)
     except Exception:  # pragma: no cover - defensive; a scope must never raise
-        return None
+        return [], False
 
 
 def _fold_agent_files(room: int, context_frames: Sequence[Any], reader) -> tuple[dict[str, MediaArtifact], bool]:
