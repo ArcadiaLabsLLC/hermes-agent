@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 import sys
-import time
 
 import pytest
+
+from tests._downstream.load_wait import wait_for
 
 from hermes_cli.win_pty_bridge import WinPtyBridge
 from tests.hermes_cli.test_win_pty_bridge import _read_until  # noqa: F401
@@ -59,15 +60,14 @@ class TestWinPtyBridgeEnvDownstream:
             # longer than the PTY's 80-column width, and the terminal breaks it
             # with a real CRLF mid-path — see _unwrapped's docstring.
             needle_resolved = str(tmp_path.resolve()).lower().encode()
-            deadline = time.monotonic() + 5.0
             buf = bytearray()
-            while time.monotonic() < deadline:
+
+            def echoed_or_closed() -> bool:
                 chunk = bridge.read(timeout=0.2)
-                if chunk is None:
-                    break
-                buf.extend(chunk)
-                if needle_resolved in _unwrapped(bytes(buf)).lower():
-                    break
+                buf.extend(chunk or b"")
+                return chunk is None or needle_resolved in _unwrapped(bytes(buf)).lower()
+
+            wait_for(echoed_or_closed, 5.0, what="the child to echo its cwd")
             assert needle_resolved in _unwrapped(bytes(buf)).lower(), (
                 f"cwd {tmp_path!s} not echoed by child; got {bytes(buf)!r}"
             )

@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._downstream.load_wait import wait_for
+
 from tests.process_scan import children_matching
 
 from tui_gateway import server
@@ -101,9 +103,8 @@ def test_shutdown_mid_tool_kills_the_command_and_keeps_its_result(monkeypatch, t
                "_run_thread": run_thread, "history_lock": threading.RLock()}
     run_thread.start()
     try:
-        deadline = time.monotonic() + 20.0
-        while not ready.exists() and run_thread.is_alive() and time.monotonic() < deadline:
-            time.sleep(0.05)
+        wait_for(lambda: ready.exists() or not run_thread.is_alive(), 20.0, interval=0.05,
+                 what="the foreground command to become ready")
         assert ready.exists(), f"test setup: foreground command never became ready: {messages}"
         sleeper = psutil.Process(int(ready.read_text()))
         with server._sessions_lock:
@@ -147,12 +148,9 @@ def test_sigterm_grace_hard_exit_kills_a_sigterm_ignoring_command(monkeypatch):
     monkeypatch.setattr(entry.os, "_exit", exits.append)
     run_thread.start()
     try:
-        deadline = time.monotonic() + 20.0
-        while sleeper is None and time.monotonic() < deadline:
-            sleeper = next(iter(children_matching(
-                os.getpid(), lambda p: p.name() == "sleep" and "3522" in p.cmdline(), recursive=True)), None)
-            time.sleep(0.05)
-        assert sleeper is not None, "test setup: foreground sleep never started"
+        sleeper = wait_for(lambda: next(iter(children_matching(
+            os.getpid(), lambda p: p.name() == "sleep" and "3522" in p.cmdline(), recursive=True)), None),
+            20.0, interval=0.05, what="test setup: the foreground sleep to start")
         t0 = time.monotonic()
         entry._hard_exit()
         elapsed = time.monotonic() - t0

@@ -11,7 +11,6 @@
     "tests/agent_runtime/test_agent_chat_dispatch.py": 1,
     "tests/agent_runtime/test_agent_chat_tool.py": 1,
     "tests/agent_runtime/test_boot_timeline.py": 1,
-    "tests/agent_runtime/test_build_control.py": 1,
     "tests/agent_runtime/test_console_suggestions_native.py": 1,
     "tests/agent_runtime/test_discussion_retention.py": 1,
     "tests/agent_runtime/test_discussion_runtime.py": 1,
@@ -46,7 +45,6 @@
     "tests/agent_runtime/test_stopped_helper_result_copy.py": 1,
     "tests/agent_runtime/test_stopped_tool_call_stored_wires.py": 1,
     "tests/agent_runtime/test_turn_cost_guard_downstream.py": 1,
-    "tests/agent_runtime/test_turn_liveness_heartbeat.py": 1,
     "tests/agent_runtime/test_workspace_chat_fold.py": 1,
     "tests/hermes_cli/test_git_line_endings_downstream.py": 1,
     "tests/hermes_cli/test_harness_serve_drain_order.py": 1,
@@ -64,7 +62,6 @@
   "wall_asserts": {
     "tests/agent/test_charsheet_provider_deadline.py": 1,
     "tests/agent_runtime/test_boot_timeline.py": 1,
-    "tests/agent_runtime/test_build_detect.py": 1,
     "tests/agent_runtime/devices/test_gateway_announce.py": 1,
     "tests/agent_runtime/devices/test_gateway_peers_store.py": 1,
     "tests/agent_runtime/test_locks.py": 2,

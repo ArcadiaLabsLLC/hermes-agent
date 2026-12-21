@@ -3,7 +3,6 @@
 import shlex
 import subprocess
 import sys
-import time
 import os
 import pytest
 from pathlib import Path
@@ -161,6 +160,7 @@ class TestTakeCheckpointDownstream:
         assert mgr.list_checkpoints(str(work_dir)) == []
         assert not list((_store_path(checkpoint_base) / "indexes").iterdir())
 
+    @pytest.mark.timeout(60)  # the filter's child sleeps 120 s: a stage that waits for it fails here
     def test_cold_timeout_reaps_orphaned_clean_filter_and_recovers(self, mgr, work_dir, checkpoint_base):
         import psutil
 
@@ -179,9 +179,7 @@ class TestTakeCheckpointDownstream:
         assert _run_git(["config", "filter.delayed.clean", clean], store, str(work_dir))[0]
         (work_dir / ".gitattributes").write_text("main.py filter=delayed\n")
         mgr.capture_work_budget = lambda: 3
-        started = time.monotonic()
         assert not mgr.ensure_checkpoint(str(work_dir))
-        assert time.monotonic() - started < 30
         pid = int(marker.read_text())
         try:
             process = psutil.Process(pid)
