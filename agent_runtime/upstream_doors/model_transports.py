@@ -1,12 +1,10 @@
-"""Model transports and local models: the Codex cache keys and declared efforts, the reasoning caps disk cache, and a GGUF file's header.
+"""Model transports and local models: the Codex cache keys and declared efforts and the reasoning caps disk cache.
 
 Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-MODEL-TRANSPORTS-PUBLISH-CACHE-KEYS-REASONING-CAPS-AND-GGUF-HEADERS``
 """
 
 from __future__ import annotations
-
-from pathlib import Path
 
 __layer__ = "models"
 __all__ = [
@@ -15,7 +13,6 @@ __all__ = [
     "codex_content_cache_key",
     "codex_profile_declared_efforts",
     "codex_ranked_models",
-    "gguf_file_header",
     "reasoning_caps_disk_load",
     "reasoning_caps_disk_save",
     "reasoning_caps_disk_ttl",
@@ -69,18 +66,6 @@ def reasoning_caps_disk_ttl() -> float:
     from hermes_cli import models_reasoning_caps
 
     return models_reasoning_caps._REASONING_CAPS_DISK_TTL_SECONDS
-
-
-def gguf_file_header(path: Path):
-    """``hermes_cli.local_runtime.gguf._read_part`` — ONE file's own GGUF header.
-
-    Since v0.21.6 the public ``read_gguf_header`` reads a MODEL: a split member
-    answers with the first part's metadata and the parts' summed tensors, so it
-    cannot say what a given shard file holds. The local llama adapter's shard check
-    needs each file's own ``split.*`` keys. Door wanted: publish ``_read_part``."""
-    from hermes_cli.local_runtime.gguf import _read_part
-
-    return _read_part(Path(path))
 
 
 def codex_ranked_models(entries: object) -> list[str]:

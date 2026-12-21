@@ -187,7 +187,6 @@
   "agent_runtime/upstream_doors/model_transports.py|agent.transports.codex|_cache_scope_from_session_id",
   "agent_runtime/upstream_doors/model_transports.py|agent.transports.codex|_content_cache_key",
   "agent_runtime/upstream_doors/model_transports.py|agent.transports.codex|_profile_declared_efforts",
-  "agent_runtime/upstream_doors/model_transports.py|hermes_cli.local_runtime.gguf|_read_part",
   "agent_runtime/upstream_doors/pet_art.py|agent.pet.generate.atlas|_clear_transparent_rgb",
   "agent_runtime/upstream_doors/pet_art.py|agent.pet.generate.atlas|_erase_long_axis_lines",
   "agent_runtime/upstream_doors/pet_art.py|agent.pet.generate.atlas|_fit_to_cell",

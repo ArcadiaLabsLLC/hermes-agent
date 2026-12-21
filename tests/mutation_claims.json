@@ -3765,8 +3765,8 @@
       "path": "agent_runtime/providers/local_llama/engine.py",
       "symbol": "scan",
       "operator": "weaken-rescan",
-      "find": "        if os.path.normcase(str(path)) in existing:\n            continue",
-      "replace": "        if False:\n            continue",
+      "find": " or os.path.normcase(str(path)) in existing:\n            continue",
+      "replace": ":\n            continue",
       "test": [
         "{python}",
         "-m",
@@ -3776,18 +3776,18 @@
       ]
     },
     {
-      "id": "llama-h-shards-must-match",
+      "id": "llama-h-shards-complete",
       "path": "agent_runtime/providers/local_llama/engine.py",
       "symbol": "validate_model",
       "operator": "weaken-shards",
-      "find": "or any(k in part and part[k] != info.get(k) for k in (\"general.name\", \"general.architecture\"))):",
-      "replace": "):",
+      "find": " or len(split_parts(path) or ()) != count:",
+      "replace": ":",
       "test": [
         "{python}",
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_local_llama_adapter.py::test_a_split_model_needs_every_matching_shard"
+        "tests/agent_runtime/test_local_llama_adapter.py::test_a_split_model_needs_every_shard"
       ]
     },
     {

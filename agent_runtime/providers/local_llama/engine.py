@@ -23,7 +23,6 @@ from contextlib import suppress
 from copy import deepcopy
 import os
 from pathlib import Path
-import re
 import socket
 import stat
 import threading
@@ -35,9 +34,6 @@ from agent_runtime.providers.local_llama import model_alias
 from agent_runtime.providers.local_llama.config import GENERATION_DEFAULTS, LOAD_DEFAULTS, LocalLlamaError
 
 __layer__ = "stores"
-
-_SHARD = re.compile(r"(.+)-(\d{5})-of-(\d{5})\.gguf", re.IGNORECASE)
-
 
 def _fail(reason, message):
     return LocalLlamaError(reason, message, code=-32000)
@@ -209,27 +205,14 @@ def _header(path: Path):
 
 
 def validate_model(path: Path) -> dict:
+    """The model's header; a split is complete when upstream's ``split_parts`` finds every part beside the first."""
+    from hermes_cli.local_runtime.gguf import SPLIT_PART_RE, split_parts
     info = _header(path)
     count = info.get("split.count", 1)
     if count > 1:
-        match = _SHARD.fullmatch(path.name)
-        if not match or int(match[3]) != count or info.get("split.no") != 0 or int(match[2]) != 1:
+        match = SPLIT_PART_RE.search(path.name)
+        if not match or match[1] != "00001" or int(match[2]) != count or len(split_parts(path) or ()) != count:
             raise _fail("incomplete_model", "Select the first file of a complete GGUF shard set")
-        # Each shard is read as its OWN file: upstream's read_gguf_header answers for the
-        # whole model (first part's metadata) whichever member it is handed. gguf-split
-        # writes the model's metadata into the first part only, so a later part is held
-        # to its split.* keys and to whichever general.* keys it happens to carry.
-        from agent_runtime.upstream_doors import gguf_file_header
-
-        for index in range(count):
-            shard = path.with_name(f"{match[1]}-{index + 1:05d}-of-{count:05d}.gguf")
-            try:
-                part = gguf_file_header(shard).metadata
-            except Exception as exc:  # OSError or a malformed header alike
-                raise _fail("incomplete_model", "A GGUF shard is missing or unreadable") from exc
-            if (part.get("split.count") != count or part.get("split.no") != index
-                    or any(k in part and part[k] != info.get(k) for k in ("general.name", "general.architecture"))):
-                raise _fail("incomplete_model", "GGUF shards do not belong to the same model")
     return info
 
 
@@ -272,28 +255,15 @@ def scan(config: dict, *, max_candidates=10000, timeout=60):
         if cut:
             truncated = True
             break
-    groups, singles = {}, []
+    from hermes_cli.local_runtime.gguf import SPLIT_PART_RE
     for path in candidates:
+        match = SPLIT_PART_RE.search(path.name)
+        if (match and match[1] != "00001") or os.path.normcase(str(path)) in existing:
+            continue
         try:
-            info = _header(path)
+            info = validate_model(path)
         except LocalLlamaError as exc:
             errors.append({"path": str(path), "reason": exc.reason})
-            continue
-        count = info.get("split.count", 1)
-        match = _SHARD.fullmatch(path.name)
-        if count > 1 and match:
-            groups.setdefault((str(path.parent), match[1], info.get("general.name"), count), []).append((path, info))
-        elif count > 1:
-            errors.append({"path": str(path), "reason": "incomplete_model"})
-        else:
-            singles.append((path, info))
-    for key, group in groups.items():
-        if {info.get("split.no") for _, info in group} != set(range(key[-1])):
-            errors.append({"path": key[0], "reason": "incomplete_model"})
-        else:
-            singles.append(next(row for row in group if row[1].get("split.no") == 0))
-    for path, info in singles:
-        if os.path.normcase(str(path)) in existing:
             continue
         preset = {"model_id": str(uuid.uuid4()), "display_name": (info.get("general.name") or path.parent.name)[:120],
                   "gguf_path": str(path), "revision": 0, "load": deepcopy(LOAD_DEFAULTS),
