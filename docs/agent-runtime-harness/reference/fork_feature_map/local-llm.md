@@ -35,9 +35,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, runtime-config, secret-files, vocabulary.
-- Waited on by: agents, chat-turn, chats, local-inference, providers, rpc-methods, serve, serve-process, speech.
+- Waited on by: agents, chat-turn, chat-verbs, chats, local-inference, providers, rpc-methods, serve, serve-process, speech.
 - Uses (links): vocabulary (8), install-roots (5), secret-files (2), runtime-config (1).
-- Used by (links): chat-turn (5), chats (5), agents (4), speech (4), local-inference (3), providers (3), rpc-methods (2), serve-process (2), serve (1).
+- Used by (links): chat-turn (5), agents (4), chat-verbs (4), speech (4), local-inference (3), providers (3), rpc-methods (2), serve-process (2), chats (1), serve (1).
 
 ### Upward edges it owns
 
@@ -49,7 +49,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/local_llm/__init__.py` |  |  | 58 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). | agents, chat-turn, chats, local-inference, providers, rpc-methods, serve, serve-process, speech, upstream | agent/ (2) |
+| `agent_runtime/local_llm/__init__.py` |  |  | 58 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). | agents, chat-turn, chat-verbs, chats, local-inference, providers, rpc-methods, serve, serve-process, speech, upstream | agent/ (2) |
 | `agent_runtime/local_llm/binding.py` | binds the one local-llama manager per store root, built only by the serve that owns that root's socket. |  | 50 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/local_llm/config.py` | validates and stores the adapter's settings document (load knobs, generation parameters, model roots). |  | 237 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/local_llm/engine.py` | the adapter's only door into upstream's ``llama-server`` supervisor: writes presets, validates and scans models. |  | 277 | good | move whole | Re-read 2026-12-11 (w1127m-hmdoors-providers-3): not a copy. Upstream's presets.render_presets / generate_presets derive one INI per staged model from its context policy with no per-model override (the owner-ruled KEEP of the operator's load knobs, row 9), and bootstrap.staged_in globs models_dir() only, while scan walks the operator's extra model roots with link refusal, a deadline and shard grouping (GAP-PR-2). The process itself is upstream's LlamaServerSupervisor. Retires only when upstream grows per-model preset overrides and extra model roots. |  |  |

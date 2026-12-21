@@ -224,7 +224,7 @@ def test_real_catalog_is_read_without_minting_a_worker(placed_agent):
 def next_turn(params):
     """The model the next turn admits on: the admit phase's own resolver, no provider."""
     from agent_runtime.runtime_config import load_agent_runtime_config
-    from agent_runtime.chats import inspection_persona
+    from agent_runtime.chat_views import inspection_persona
 
     config = load_agent_runtime_config()
     instance = PersonaInstanceStore().get(params["persona_instance_id"])
@@ -288,7 +288,7 @@ def next_request_effort(params, model="gpt-5.6-luna"):
     """The effort the next request carries on the wire: the run's reasoning_config as the
     runner resolves it (in the persona's profile), through the codex transport's resolver."""
     from agent.transports.codex import _resolve_reasoning
-    from agent_runtime.chats.console.operator_session_models import _model_profile
+    from agent_runtime.chat_verbs.operator_session_models import _model_profile
     from agent_runtime.chat_turn import AgentRunRequest
     from agent_runtime.chat_turn import log_turn_effort, turn_reasoning_config
     from types import SimpleNamespace
@@ -344,7 +344,7 @@ def test_an_effort_change_moves_the_resident_actor_key():
 
 
 def test_selected_model_facts_never_walk_inventory(placed_agent, monkeypatch):
-    from agent_runtime.chats import operator_session_models as models
+    from agent_runtime.chat_verbs import operator_session_models as models
     from agent_runtime.rpc_methods.operator_inspection import model_facts
     def forbidden(*args, **kwargs):
         raise AssertionError("facts-only must not load picker inventory")

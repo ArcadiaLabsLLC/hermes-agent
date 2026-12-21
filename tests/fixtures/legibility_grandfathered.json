@@ -123,12 +123,12 @@
   {
    "depth": 3,
    "lines": 106,
-   "unit": "agent_runtime/chats/console/operator_channels/summary.py|operator_channel_summary"
+   "unit": "agent_runtime/chat_views/summary.py|operator_channel_summary"
   },
   {
    "depth": 3,
    "lines": 103,
-   "unit": "agent_runtime/chats/console/operator_channels/trace_messages.py|_conversation_tool_call_messages"
+   "unit": "agent_runtime/chat_views/trace_messages.py|_conversation_tool_call_messages"
   },
   {
    "depth": 3,

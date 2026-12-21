@@ -157,7 +157,7 @@ def _runtime_operator_channel_list(rid: Any, params: dict, context: RpcContext |
         return refused
 
     def read() -> dict:
-        from agent_runtime.chats import read_operator_channel_list
+        from agent_runtime.chat_views import read_operator_channel_list
         from agent_runtime.workspace_access import Access
 
         check = access_check(params, context)
@@ -185,7 +185,7 @@ def _runtime_operator_channel_get(rid: Any, params: dict, context: RpcContext | 
         return bad_param(rid, "channel_id")
 
     def read() -> dict | None:
-        from agent_runtime.chats import read_operator_channel
+        from agent_runtime.chat_views import read_operator_channel
 
         check = access_check(params, context)
         row = read_operator_channel(channel_id, client_scope=_chat_reader(check))

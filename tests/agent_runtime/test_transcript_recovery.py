@@ -5,10 +5,10 @@ from tests._downstream.state_db_scope import message_repository
 
 import pytest
 
-from agent_runtime.chats import turn_resolve
+from agent_runtime.chat_verbs import turn_resolve
 from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.chat_turn import mission_chat_turn_record
-from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
+from agent_runtime.chat_views.history_messages import _conversation_history_message
 from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
 
 
@@ -74,7 +74,7 @@ def test_dismiss_survives_reload_without_erasing_the_interruption(isolate_agent_
     history = _read([_prompt()])
     marker = next(row for row in history if row.get("kind") == "turn_interrupted")
     assert marker["resolution"] == "dismiss"
-    from agent_runtime.chats.console.operator_channels.conversation import _settle_terminal_tool_calls
+    from agent_runtime.chat_views.conversation import _settle_terminal_tool_calls
     tools = [{"kind": "tool_call", "status": "running", "turn_id": "prompt", "tool": {}}]
     _settle_terminal_tool_calls(tools, history={"messages": history})
     assert tools[0]["status"] == "interrupted"

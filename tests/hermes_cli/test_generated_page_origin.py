@@ -181,7 +181,7 @@ def test_scoped_status_and_attachment_after_lost_ack(tmp_path, monkeypatch):
         assert other_status["receipt_state"] == "not_recorded" and "origin" not in other_status
 
 def test_cold_join_uses_root_and_native_identity_not_order_or_words(tmp_path, monkeypatch):
-    from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
+    from agent_runtime.chat_views.history_messages import _conversation_history_message
 
     home = tmp_path / "cold"
     target = fixture(home, monkeypatch, "Page")

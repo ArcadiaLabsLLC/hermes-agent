@@ -25,7 +25,7 @@ from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, RpcCaller
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, create
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona  # noqa: F401
-from agent_runtime.chats import dismiss_clarify_question
+from agent_runtime.chat_verbs import dismiss_clarify_question
 from tests.agent_runtime.test_operator_conversation_attachment import ask
 
 pytestmark = pytest.mark.timeout(120)

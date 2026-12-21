@@ -14,7 +14,8 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
 from tests.agent_runtime.test_operator_conversation_attachment import ask
-from agent_runtime.chats import suggestion_context, validate_operator_conversation
+from agent_runtime.chats import suggestion_context
+from agent_runtime.chat_views import validate_operator_conversation
 from agent_runtime.console import ConsoleSuggestions
 from tests._downstream.state_db_scope import open_test_store
 from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id

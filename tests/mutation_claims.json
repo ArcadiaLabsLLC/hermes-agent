@@ -4221,7 +4221,7 @@
     },
     {
       "id": "hscope-rpc-refuses-a-null-scope",
-      "path": "agent_runtime/chats/live_log/chat_verbs/instance_create.py",
+      "path": "agent_runtime/chat_verbs/instance_create.py",
       "symbol": "create_persona_instance",
       "operator": "skip-scope-validation",
       "find": "owner = request_client_scope(params)",
@@ -5826,7 +5826,7 @@
     },
     {
       "id": "discussions-h17-unlisted-model",
-      "path": "agent_runtime/chats/console/operator_session_models.py",
+      "path": "agent_runtime/chat_verbs/operator_session_models.py",
       "symbol": "select_member_model",
       "operator": "unlisted-model",
       "find": "_selected_model(instance, params[\"model_id\"])",
@@ -5841,7 +5841,7 @@
     },
     {
       "id": "discussions-h17-effort-bypass",
-      "path": "agent_runtime/chats/console/operator_session_models.py",
+      "path": "agent_runtime/chat_verbs/operator_session_models.py",
       "symbol": "select_member_model",
       "operator": "effort-bypass",
       "find": "_member_effort(params, config, effort)",
@@ -5886,7 +5886,7 @@
     },
     {
       "id": "discussions-h17-unknown-effort",
-      "path": "agent_runtime/chats/console/operator_session_models.py",
+      "path": "agent_runtime/chat_verbs/operator_session_models.py",
       "symbol": "_validate_effort",
       "operator": "unknown-effort",
       "find": "elif strict:",
@@ -6036,7 +6036,7 @@
     },
     {
       "id": "chat21-require-server-id",
-      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "path": "agent_runtime/chat_verbs/turn_resolve.py",
       "symbol": "_resolve_exact_turn",
       "operator": "require-server-id",
       "find": "turn_id is not _OMITTED",
@@ -6052,7 +6052,7 @@
     },
     {
       "id": "chat21-ignore-wrong-turn",
-      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "path": "agent_runtime/chat_verbs/turn_resolve.py",
       "symbol": "_resolve_exact_turn",
       "operator": "ignore-wrong-turn",
       "find": "recorded_turn != turn_id",
@@ -6082,7 +6082,7 @@
     },
     {
       "id": "chat21-resolve-unknown",
-      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "path": "agent_runtime/chat_verbs/turn_resolve.py",
       "symbol": "_resolve_exact_turn",
       "operator": "resolve-unknown",
       "find": "if not recorded_turn or (",
@@ -6097,7 +6097,7 @@
     },
     {
       "id": "chat21-report-ineligible-success",
-      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "path": "agent_runtime/chat_verbs/turn_resolve.py",
       "symbol": "_resolve_exact_turn",
       "operator": "report-ineligible-success",
       "find": "if outcome is not MissionChatTurnPersistOutcome.PERSISTED:",
@@ -6112,7 +6112,7 @@
     },
     {
       "id": "chat21-trust-foreign-owner",
-      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "path": "agent_runtime/chat_verbs/turn_resolve.py",
       "symbol": "resolve_chat_turn",
       "operator": "trust-foreign-owner",
       "find": "instance = safe_assignment_token(persona_instance_id)",
@@ -6127,7 +6127,7 @@
     },
     {
       "id": "chat21-ignore-scope",
-      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "path": "agent_runtime/chat_verbs/turn_resolve.py",
       "symbol": "resolve_chat_turn",
       "operator": "ignore-scope",
       "find": "if (refused := _scope_refusal(session, client_scope)) is not None:",
@@ -6142,7 +6142,7 @@
     },
     {
       "id": "chat21-misreport-busy",
-      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "path": "agent_runtime/chat_verbs/turn_resolve.py",
       "symbol": "resolve_chat_turn",
       "operator": "misreport-busy",
       "find": "ChatErrorKind.CHAT_BUSY",
@@ -6835,7 +6835,7 @@
     },
     {
       "id": "acctwrites-channel-owner-rule-dropped",
-      "path": "agent_runtime/chats/console/operator_channels/listing.py",
+      "path": "agent_runtime/chat_views/listing.py",
       "symbol": "_as_read_by",
       "operator": "carry-every-chat",
       "find": "    if client_scope is None:\n        return instances\n    from agent_runtime.chats.sessions.chat_owners import readable_chat_ids\n",

@@ -38,9 +38,8 @@ def resolve(reference, client, caller, install):
 
 
 def _operator(reference, client, caller, install):
-    from agent_runtime.chats import (
-        OperatorConversationRefused, validate_operator_conversation,
-    )
+    from agent_runtime.chats import OperatorConversationRefused
+    from agent_runtime.chat_views import validate_operator_conversation
 
     try:
         if reference.get("client_scope", client) != client or reference.get("install_id", install) != install:

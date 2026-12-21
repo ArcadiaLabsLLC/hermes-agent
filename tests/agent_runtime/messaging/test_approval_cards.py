@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chats import operator_session_controls
+from agent_runtime.chat_verbs import operator_session_controls
 from agent_runtime.chats import session_controls
 from agent_runtime.install_roots import roots
 from agent_runtime.messaging import ApprovalCards, card_choices

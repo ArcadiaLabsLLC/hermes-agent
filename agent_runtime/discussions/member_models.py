@@ -31,7 +31,8 @@ def _member_model_binding(service, run, member):
 
 
 def member_models(service, params, actor, *, select=False, granted, reader):
-    from agent_runtime.chats import OperatorConversationRefused, operator_model_facts
+    from agent_runtime.chats import OperatorConversationRefused
+    from agent_runtime.chat_verbs import operator_model_facts
 
     rid, mid = params["run_id"], params["member_id"]
     run = service.runs.get(rid, params["workspace_id"])
@@ -67,7 +68,7 @@ def member_models(service, params, actor, *, select=False, granted, reader):
 
 
 def _select(service, params, signature, run, member, target, granted, reader):
-    from agent_runtime.chats import select_member_model
+    from agent_runtime.chat_verbs import select_member_model
 
     rid, key = run["run_id"], params["idempotency_key"]
     claimed = False

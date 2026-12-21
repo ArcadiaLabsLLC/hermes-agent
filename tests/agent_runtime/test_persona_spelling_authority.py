@@ -19,7 +19,7 @@ from hermes_cli.harness_parts.persona import (
     model_and_skills_commands,
     chat_commands,
 )
-from agent_runtime.chats.live_log.chat_verbs import chat_delete
+from agent_runtime.chat_verbs import chat_delete
 from agent_runtime.chats.sessions import open_chat
 from agent_runtime.chats.sessions.open_chat import OpenChatAsk
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
@@ -134,7 +134,7 @@ def _chat_lane(monkeypatch, db):
     monkeypatch.setattr(runtime_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
-    monkeypatch.setattr("agent_runtime.chats.live_log.chat_verbs.turn_resolve._default_persona_session_db", lambda: db)
+    monkeypatch.setattr("agent_runtime.chat_verbs.turn_resolve._default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
     for profile in ("alice", "bob"):

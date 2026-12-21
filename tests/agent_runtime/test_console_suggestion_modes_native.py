@@ -4,7 +4,7 @@ from pathlib import Path
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_console_suggestions_native import native
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chats import validate_operator_conversation
+from agent_runtime.chat_views import validate_operator_conversation
 from agent_runtime.console import ConsoleSuggestions
 from agent_runtime.console.drafts import settings as suggestion_settings
 from agent_runtime.install_roots import ensure_install_identity

@@ -132,7 +132,7 @@ def test_a_send_on_any_other_chat_promotes_nothing(placed_agent, prewarms):
 
 
 def test_a_model_pick_on_the_ready_chat_rewarms_it(placed_agent, prewarms, monkeypatch):
-    from agent_runtime.chats import operator_session_models
+    from agent_runtime.chat_verbs import operator_session_models
 
     session_id = _ensure(PERSONA, placed_agent["persona_instance_id"])["session_id"]
     prewarms.clear()

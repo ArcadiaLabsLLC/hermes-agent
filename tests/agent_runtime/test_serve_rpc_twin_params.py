@@ -70,8 +70,10 @@ def test_all_twenty_two_are_published_sorted():
 
 @pytest.mark.parametrize("name", sorted(CHAT_VERB_METHOD_PARAMS))
 def test_a_chat_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
-    from agent_runtime.chats import clarify_dismiss, queue_skill, turn_resolve
-    from agent_runtime.chats.live_log.chat_verbs import archive, chat_delete, door, history, rename, turn_audit
+    from agent_runtime.chats import queue_skill
+    from agent_runtime.chat_verbs import clarify_dismiss, turn_resolve
+    from agent_runtime.chat_verbs import archive, chat_delete, door, rename
+    from agent_runtime.chat_views import audit, history
 
     monkeypatch.setattr(door, "run_cli_chat_verb", _row)
     # The delete is the chats feature's own sequence (c0ca08e8ea), no longer the CLI verb door.
@@ -83,7 +85,7 @@ def test_a_chat_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
     monkeypatch.setattr(chats_door, "set_chat_standing_rule", _row)
     monkeypatch.setattr(turn_resolve, "resolve_chat_turn", _row)
     monkeypatch.setattr(queue_skill, "queue_skills_next_turn", _row)
-    monkeypatch.setattr(turn_audit, "turn_audit", _row)
+    monkeypatch.setattr(audit, "turn_audit", _row)
     monkeypatch.setattr(archive, "apply_persona_chat_archived", _row)
     monkeypatch.setattr(rename, "saved_chat", lambda *_args, **_kwargs: nullcontext(SimpleNamespace(db=None)))
     monkeypatch.setattr(rename, "_write_title", _row)

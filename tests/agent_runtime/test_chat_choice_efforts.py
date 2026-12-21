@@ -6,7 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chats import model_key, operator_session_models as models
+from agent_runtime.chats import model_key
+from agent_runtime.chat_verbs import operator_session_models as models
 from agent_runtime.providers import record_control_catalog
 from agent_runtime.serve import release_all
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher

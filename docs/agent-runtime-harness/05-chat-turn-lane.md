@@ -127,7 +127,7 @@ marker text does not promise one. Controls are in
 An agent's waiting question (an open clarify ticket) is settled by the next turn
 in its chat, or dismissed by the operator through `runtime.chat.clarify.dismiss`
 (`session_id`, `clarify_token`, optional `client_scope`;
-`agent_runtime/chats/live_log/chat_verbs/clarify_dismiss.py`). The ticket store records the
+`agent_runtime/chat_verbs/clarify_dismiss.py`). The ticket store records the
 ticket `dismissed` where it records `answered`, so `clarify_waiting` stops naming
 it, and leaves one note the chat's next turn reads on its volatile tail
 (`clarify_dismissed`, consumed by that read). An already-settled or unknown ticket
@@ -248,7 +248,7 @@ folded into these seams and deleted, owner 2026-11-21 "Yes, fold and delete").
 
 ## Existing operator conversations
 
-`agent_runtime/chats/console/operator_conversation.py` attaches another view to an exact
+`agent_runtime/chat_views/operator_conversation.py` attaches another view to an exact
 operator session, without minting history or changing its default pointer.
 Reads reuse SessionDB, `mission_chat_turns`, admission receipts and clarify
 tickets. Send, Stop and execution status validate ownership without loading transcript history.

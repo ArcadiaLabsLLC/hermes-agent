@@ -4,13 +4,19 @@ import json
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.vocabulary import Refusal
 from agent_runtime.chats import OperatorConversationRefused
-from agent_runtime.chats import (
-    inspect_operator_memory, inspect_operator_settings, inspect_operator_skills, inspect_operator_permissions,
-    operator_session_read,
+from agent_runtime.chats import operator_session_read
+from agent_runtime.chat_views import (
+    inspect_operator_memory,
+    inspect_operator_settings,
+    inspect_operator_skills,
+    inspect_operator_permissions,
 )
-from agent_runtime.chats import operator_model_facts, operator_selected_model_facts
-from agent_runtime.chats import (
-    operator_control_facts, operator_approval_facts, set_operator_control, respond_operator_approval,
+from agent_runtime.chat_verbs import operator_model_facts, operator_selected_model_facts
+from agent_runtime.chat_verbs import (
+    operator_control_facts,
+    operator_approval_facts,
+    set_operator_control,
+    respond_operator_approval,
 )
 from agent_runtime.skills import SkillInspectionError
 from agent_runtime.serve import RpcContext, defer_or_inline, defer_read, err, ok
@@ -76,7 +82,7 @@ def model_facts(rid, params: dict, context: RpcContext | None = None):
 
 @method("runtime.operator.conversation.model.select", tier=TIER_CONSOLE)
 def select_model(rid, params: dict, context: RpcContext | None = None):
-    from agent_runtime.chats import select_model_and_rewarm
+    from agent_runtime.chat_verbs import select_model_and_rewarm
     from agent_runtime.chat_tools import launcher_link_of
 
     link = launcher_link_of(context.launcher_request if context is not None else None)

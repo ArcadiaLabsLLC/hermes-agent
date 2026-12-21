@@ -107,6 +107,9 @@ order:
   - speech
   - chat-turn
   - running-work
+  - chat-views
+  - chat-verbs
+  - chat-undo
   - discussions
   - launcher-supervision
   - lens
@@ -730,6 +733,8 @@ features:
         does: >-
           Lists an agent's chats: newest first, the live ones, the bound instance, pages per account.
         paths:
+          - agent_runtime/chats/console/__init__.py
+          - agent_runtime/chats/console/operator_channels/__init__.py
           - agent_runtime/chats/console/operator_channels/instances.py
           - agent_runtime/chats/console/operator_channels/vocabulary.py
           - agent_runtime/chats/sessions/instance_history.py
@@ -766,68 +771,6 @@ features:
           - agent_runtime/chats/sessions/home_next_chat.py
           - agent_runtime/chats/sessions/open_chat.py
           - agent_runtime/chats/sessions/persona_open_chat.py
-      # Final feature chat-views (L2): home agent_runtime/chat_views/, door agent_runtime/chat_views/__init__.py
-      # with its door classes; slot: TARGET_MAP's slot (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chats.chat-views
-        name: What the operator sees of a chat
-        does: >-
-          Builds what the operator sees of a chat: channel rows, one conversation, session inspection, the mission
-          list, a history page, the turn audit.
-        calls:
-          - runtime.operator.*
-          - runtime.channel.*
-          - runtime.mission.list
-        paths:
-          - agent_runtime/chats/console/__init__.py
-          - agent_runtime/chats/console/operator_channels/__init__.py
-          - agent_runtime/chats/console/operator_channels/conversation.py
-          - agent_runtime/chats/console/operator_channels/history_messages.py
-          - agent_runtime/chats/console/operator_channels/listing.py
-          - agent_runtime/chats/console/operator_channels/summary.py
-          - agent_runtime/chats/console/operator_channels/trace_messages.py
-          - agent_runtime/chats/console/operator_channels/turn_interleave.py
-          - agent_runtime/chats/console/operator_conversation.py
-          - agent_runtime/chats/console/operator_session_inspection.py
-          - agent_runtime/chats/live_log/__init__.py
-          - agent_runtime/chats/live_log/chat_verbs/history.py
-          - agent_runtime/chats/live_log/chat_verbs/turn_audit.py
-          - agent_runtime/chats/sessions/mission_list.py
-      # Final feature chat-verbs (L2): home agent_runtime/chat_verbs/, door agent_runtime/chat_verbs/__init__.py
-      # with its door classes; slot: chat-views' slot, above it (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chats.chat-verbs
-        name: The operator's change to a chat
-        does: >-
-          Applies the operator's change to one saved chat: rename, archive, delete, create, dismiss a question,
-          resolve a turn, set its model.
-        paths:
-          - agent_runtime/chats/console/operator_session_controls.py
-          - agent_runtime/chats/console/operator_session_models.py
-          - agent_runtime/chats/live_log/chat_verbs/__init__.py
-          - agent_runtime/chats/live_log/chat_verbs/archive.py
-          - agent_runtime/chats/live_log/chat_verbs/chat_delete.py
-          - agent_runtime/chats/live_log/chat_verbs/clarify_dismiss.py
-          - agent_runtime/chats/live_log/chat_verbs/delete.py
-          - agent_runtime/chats/live_log/chat_verbs/door.py
-          - agent_runtime/chats/live_log/chat_verbs/instance_create.py
-          - agent_runtime/chats/live_log/chat_verbs/rename.py
-          - agent_runtime/chats/live_log/chat_verbs/saved_chat.py
-          - agent_runtime/chats/live_log/chat_verbs/turn_resolve.py
-      # Final feature chat-undo (L2): home agent_runtime/chat_undo/, door agent_runtime/chat_undo/__init__.py with
-      # its door classes; slot: chat-views' slot, highest (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chats.chat-undo
-        name: Undo on an operator chat
-        does: Undoes, redoes or rewinds an operator chat, restoring its file checkpoint.
-        paths:
-          - agent_runtime/chats/history/__init__.py
-          - agent_runtime/chats/history/history_cancellation.py
-          - agent_runtime/chats/history/history_controls.py
-          - agent_runtime/chats/history/operator_checkpoints.py
-          - agent_runtime/chats/history/operator_history.py
-          - agent_runtime/chats/history/operator_history_recovery.py
-          - agent_runtime/chats/history/operator_redo.py
-          - agent_runtime/chats/history/operator_turn_changes.py
-          - agent_runtime/chats/history/operator_undo.py
-          - agent_runtime/chats/history/undo_record.py
   - id: chat-turn
     name: What a chat turn was
     does: >-
@@ -1760,6 +1703,51 @@ features:
     # Files the design sends to another current feature; the map keeps them here until the landing
     # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
     #   agent_runtime/lens/provenance.py -> chat-turn
+
+  - id: chat-views
+    name: What the operator sees of a chat
+    does: >-
+      Builds what the operator sees of a chat: channel rows, one conversation, session inspection, the mission
+      list, a history page, the turn audit.
+    layer: L2
+    home: agent_runtime/chat_views/
+    door: agent_runtime/chat_views/__init__.py
+    truth: hermes
+    extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
+    calls:
+      - runtime.operator.*
+      - runtime.channel.*
+      - runtime.mission.list
+    paths:
+      - agent_runtime/chat_views/
+
+  - id: chat-verbs
+    name: The operator's change to a chat
+    does: >-
+      Applies the operator's change to one saved chat: rename, archive, delete, create, dismiss a question,
+      resolve a turn, set its model.
+    layer: L2
+    home: agent_runtime/chat_verbs/
+    door: agent_runtime/chat_verbs/__init__.py
+    truth: hermes
+    extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
+    paths:
+      - agent_runtime/chat_verbs/
+
+  - id: chat-undo
+    name: Undo on an operator chat
+    does: >-
+      Undoes, redoes or rewinds an operator chat, restoring its file checkpoint.
+    layer: L2
+    home: agent_runtime/chat_undo/
+    door: agent_runtime/chat_undo/__init__.py
+    truth: hermes
+    extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
+    paths:
+      - agent_runtime/chat_undo/
 
   - id: discussions
     name: Discussions

@@ -5,10 +5,8 @@ from agent_runtime.vocabulary import (
 )
 # fixtures built from it: ``operator_channel_summary`` no longer takes a
 # ``tasks`` argument, so nothing in this module can bind a task any more.
-from agent_runtime.chats import (
-    operator_channel_summary,
-)
-from agent_runtime.chats.console.operator_channels.history_messages import (
+from agent_runtime.chat_views import operator_channel_summary
+from agent_runtime.chat_views.history_messages import (
     _conversation_history_message,
 )
 from agent_runtime.chats import (
@@ -1926,7 +1924,7 @@ def test_a_progress_row_renders_its_trace_status_as_handoff_final_or_update():
     progress row per status class, and the kind each renders as, with no title of Hermes's making.
     """
 
-    from agent_runtime.chats.console.operator_channels.trace_messages import _conversation_trace_message
+    from agent_runtime.chat_views.trace_messages import _conversation_trace_message
 
     def kind_of(status: str) -> tuple[str, str]:
         message = _conversation_trace_message(

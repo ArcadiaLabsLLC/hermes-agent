@@ -20,9 +20,7 @@ from tests._downstream.state_db_scope import message_repository
 from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.chats import (
-    operator_channel_summary,
-)
+from agent_runtime.chat_views import operator_channel_summary
 from agent_runtime.chats.console.operator_channels.vocabulary import (
     _SETTLED_TOOL_CALL_STATUS,
 )

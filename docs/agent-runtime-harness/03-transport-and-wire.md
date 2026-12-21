@@ -214,7 +214,7 @@ The command receipt records `done` or `unknown`. A failure across the write
 boundary leaves the key reserved. Read the exact receipt and refresh facts.
 An uncertain change blocks additional edits while stop and end remain available.
 See `agent_runtime/discussions/member_models.py::member_models` and
-`agent_runtime/chats/console/operator_session_models.py::select_member_model`.
+`agent_runtime/chat_verbs/operator_session_models.py::select_member_model`.
 
 `runtime.discussion.run.list` reads one account, optionally narrowed by `workspace_id`.
 A scoped principal sees only its own rows. An unscoped machine operator can
@@ -1585,7 +1585,7 @@ including queued sends. Only the successor stores `retry_of`.
 #### Root chat missions at revision 15
 
 Contract 1 adds one console method, `runtime.mission.list`. The saved chat feature owns the
-projection in `agent_runtime/chats/sessions/mission_list.py`. A mission exists while its saved root
+projection in `agent_runtime/chat_views/mission_list.py`. A mission exists while its saved root
 holds a goal, including a done goal. Clearing it removes the mission. Its ID is the root session ID,
 its title is the goal text and its members are the exact instances linked by `goal_id`. Zero members
 is valid. The existing Identity instance edit checks the goal and its audience at preview and apply.

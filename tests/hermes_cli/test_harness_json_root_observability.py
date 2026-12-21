@@ -175,7 +175,7 @@ LEDGER.update(
         # ``hermes_profile`` at top level since inception — historically the
         # ONE verb that said which root it checked.
         "_cmd_verify": "packet already states runtime_root at top level",
-        # ``agent_runtime.chats.live_log.chat_verbs.turn_audit`` answers with its own
+        # ``agent_runtime.chat_views.audit`` answers with its own
         # ``namespace`` block (kind, id, store_root, machine install id), the
         # audit's statement of which store answered; a second ``resolution``
         # beside it would duplicate the answer on one wire (the S48 class).
@@ -362,7 +362,7 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
     from agent_runtime import realm_sync
     from agent_runtime.realms import realm_verbs
     from tests._downstream.split_package_source import patch_where_bound
-    from agent_runtime.chats import persona_chat_history_page, persona_chat_tool_io
+    from agent_runtime.chat_views import persona_chat_history_page, persona_chat_tool_io
 
     monkeypatch.setattr(
         "agent_runtime.chats.sessions.persona_chat_history.persona_chat_session_messages",

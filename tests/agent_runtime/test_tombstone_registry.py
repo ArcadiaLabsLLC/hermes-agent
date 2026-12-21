@@ -173,7 +173,7 @@ HARNESS_NAMESPACE = (
     "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_instruments",
     "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_setup",
     "hermes_cli.harness_parts.persona.chat_coordinator",
-    "agent_runtime.chats.live_log.chat_verbs.chat_delete",
+    "agent_runtime.chat_verbs.chat_delete",
     "agent_runtime.chat_turn.engine.chat_frame_emitter",
     "agent_runtime.chat_turn.engine.chat_frame_side_frames",
     "agent_runtime.chat_turn.engine.chat_frame_text",
@@ -2287,7 +2287,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         scope=(
             "hermes_cli/harness_parts/entry.py",
             "hermes_cli/harness_parts/errors.py",
-            "agent_runtime/chats/live_log/chat_verbs/chat_delete.py",
+            "agent_runtime/chat_verbs/chat_delete.py",
             "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/__init__.py",
             "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py",
         ),

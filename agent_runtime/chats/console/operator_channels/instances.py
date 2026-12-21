@@ -18,7 +18,7 @@ from agent_runtime.chats.console.operator_channels.vocabulary import (
 )
 
 if TYPE_CHECKING:  # the builder imports this module; annotation only
-    from agent_runtime.chats.console.operator_channels.summary import _OperatorChannelBuilder
+    from agent_runtime.chat_views.summary import _OperatorChannelBuilder
 
 __layer__ = "policy"
 

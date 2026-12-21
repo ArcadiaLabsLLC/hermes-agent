@@ -42,7 +42,7 @@ from agent_runtime.chats import (
 )
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding
-from agent_runtime.chats.live_log.chat_verbs import chat_delete
+from agent_runtime.chat_verbs import chat_delete
 from agent_runtime.chats import ensure_persona_chat_session
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 from tests._downstream.persona_source import package_source
@@ -613,7 +613,7 @@ def test_relay_incoming_row_carries_marker_and_projects_relayed_with_sender_name
     # kind=relayed_message + actor_persona_id/actor_instance_id/actor_display_name.
     from tests._downstream.state_db_scope import open_test_store
 
-    from agent_runtime.chats import operator_channel_summary
+    from agent_runtime.chat_views import operator_channel_summary
     from agent_runtime.chats import PERSONA_RELAYED_MESSAGE_KIND
 
     store = PersonaInstanceStore()
@@ -675,7 +675,7 @@ def test_operator_row_carries_no_marker_and_projects_as_operator(isolate_agent_r
     # today: actor_persona_id="operator", kind="operator_message", no name.
     from tests._downstream.state_db_scope import open_test_store
 
-    from agent_runtime.chats import operator_channel_summary
+    from agent_runtime.chat_views import operator_channel_summary
 
     store = PersonaInstanceStore()
     target_session = _session_for_test(store, persona_id="qa")
@@ -724,7 +724,7 @@ def test_unresolvable_sender_projects_as_agent_without_a_name(isolate_agent_runt
     # the honest unknown, never the operator.
     from tests._downstream.state_db_scope import open_test_store
 
-    from agent_runtime.chats import operator_channel_summary
+    from agent_runtime.chat_views import operator_channel_summary
     from agent_runtime.chats import PERSONA_RELAYED_MESSAGE_KIND
     from agent_runtime.running_work import build_relay_sender_marker
 
@@ -973,7 +973,7 @@ def test_the_staged_row_survives_the_native_projection_and_attributes(
     # read side attributes it to the SENDING agent.
     from tests._downstream.state_db_scope import open_test_store
 
-    from agent_runtime.chats import operator_channel_summary
+    from agent_runtime.chat_views import operator_channel_summary
     from agent_runtime.chats import safe_native_message
     from agent_runtime.chats import PERSONA_RELAYED_MESSAGE_KIND
     from agent_runtime.chat_turn import AgentRunRequest

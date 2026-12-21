@@ -32,7 +32,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from agent_runtime.chats import operator_session_controls
+from agent_runtime.chat_verbs import operator_session_controls
 from agent_runtime.chats import session_controls
 from agent_runtime.observability import emit
 from agent_runtime.messaging.platforms.bindings import BindingStore

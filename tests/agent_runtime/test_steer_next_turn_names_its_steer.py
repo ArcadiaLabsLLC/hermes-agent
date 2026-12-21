@@ -31,7 +31,7 @@ from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import submit_mission_chat_steer
-from agent_runtime.chats.console.operator_channels.conversation import _conversation_contract
+from agent_runtime.chat_views.conversation import _conversation_contract
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import leftover_steer
 from tests.agent_runtime import test_dead_turn_steer_boot_requeue as boot

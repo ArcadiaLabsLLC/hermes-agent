@@ -42,7 +42,7 @@ from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
     model_and_skills_commands,
 )
-from agent_runtime.chats.live_log.chat_verbs import chat_delete
+from agent_runtime.chat_verbs import chat_delete
 from agent_runtime.chats.sessions import open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_commit, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
@@ -135,7 +135,7 @@ def _seed(monkeypatch, provider):
     monkeypatch.setattr(model_and_skills_commands, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
     monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: _TranscriptDB())
-    monkeypatch.setattr("agent_runtime.chats.live_log.chat_verbs.turn_resolve._default_persona_session_db", lambda: _TranscriptDB())
+    monkeypatch.setattr("agent_runtime.chat_verbs.turn_resolve._default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", provider)
     return harness_tree

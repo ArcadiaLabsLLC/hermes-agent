@@ -29,7 +29,7 @@ from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
 )
-from agent_runtime.chats.live_log.chat_verbs import chat_delete
+from agent_runtime.chat_verbs import chat_delete
 from agent_runtime.chats.sessions import open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_root
 
@@ -61,7 +61,7 @@ def session_db(monkeypatch):
     monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
     # turn resolve moved below the CLI (5167db9ce9); its session-db seam moved with it.
-    from agent_runtime.chats import turn_resolve
+    from agent_runtime.chat_verbs import turn_resolve
 
     monkeypatch.setattr(turn_resolve, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)

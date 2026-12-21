@@ -106,7 +106,7 @@ def _send(capsys, instance_id: str, root: str) -> dict:
 def _model_read(instance, root: str) -> dict:
     from agent_runtime.install_roots import roots
     from agent_runtime.install_roots import ensure_install_identity
-    from agent_runtime.chats import inspect_operator_settings
+    from agent_runtime.chat_views import inspect_operator_settings
 
     return inspect_operator_settings({
         "install_id": ensure_install_identity(roots.store_root()).install_id,

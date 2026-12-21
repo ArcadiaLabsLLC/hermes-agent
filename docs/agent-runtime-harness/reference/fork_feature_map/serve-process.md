@@ -14,11 +14,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-SERVE-ENGINE-AND-THE-RPC-METHODS-ARE-THEIR-OWN-FEATURES`); wave 25 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-SERVE-ENGINE-AND-THE-RPC-METHODS-ARE-THEIR-OWN-FEATURES`); wave 26 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, build-identity, chat-tools, chat-turn, chats, command-start, console, devices, discussions, install-roots, launcher-supervision, lens, local-llm, long-tool-calls, messaging, peer-calls, phone, prompt-observability, providers, realm-rekey, rpc-methods, running-work, runtime-config, secret-files, serve, shared-chats, skills, speech, upstream-doors, vocabulary, work, work-schedules, workspaces.
+- Waits on: agents, build-identity, chat-tools, chat-turn, chat-views, chats, command-start, console, devices, discussions, install-roots, launcher-supervision, lens, local-llm, long-tool-calls, messaging, peer-calls, phone, prompt-observability, providers, realm-rekey, rpc-methods, running-work, runtime-config, secret-files, serve, shared-chats, skills, speech, upstream-doors, vocabulary, work, work-schedules, workspaces.
 - Waited on by: harness-cli.
-- Uses (links): serve (58), install-roots (37), chat-turn (33), chat-tools (20), vocabulary (13), chats (8), work (8), devices (7), phone (7), launcher-supervision (6), peer-calls (5), build-identity (4), lens (4), realm-rekey (4), agents (3), command-start (3), secret-files (3), local-llm (2), prompt-observability (2), running-work (2), runtime-config (2), shared-chats (2), skills (2), work-schedules (2), console (1), discussions (1), long-tool-calls (1), messaging (1), providers (1), rpc-methods (1), speech (1), upstream-doors (1), workspaces (1).
+- Uses (links): serve (58), install-roots (37), chat-turn (33), chat-tools (20), vocabulary (13), work (8), chats (7), devices (7), phone (7), launcher-supervision (6), peer-calls (5), build-identity (4), lens (4), realm-rekey (4), agents (3), command-start (3), secret-files (3), local-llm (2), prompt-observability (2), running-work (2), runtime-config (2), shared-chats (2), skills (2), work-schedules (2), chat-views (1), console (1), discussions (1), long-tool-calls (1), messaging (1), providers (1), rpc-methods (1), speech (1), upstream-doors (1), workspaces (1).
 - Used by (links): harness-cli (12).
 
 ### Upward edges it owns

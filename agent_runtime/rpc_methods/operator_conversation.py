@@ -2,7 +2,11 @@
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
 from agent_runtime.rpc_methods.chat_send_params import perform_chat_turn_from_params
-from agent_runtime.chats import read_operator_conversation, operator_conversation_status, validate_operator_conversation
+from agent_runtime.chat_views import (
+    read_operator_conversation,
+    operator_conversation_status,
+    validate_operator_conversation,
+)
 from agent_runtime.chat_turn import start_status, stop_operator_execution
 from agent_runtime.serve import RpcContext, defer_read, err, ok
 from agent_runtime.serve import method

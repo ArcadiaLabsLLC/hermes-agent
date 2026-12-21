@@ -230,7 +230,7 @@ groups:
     job: Title and word each step of an agent's turn in the chat.
     keeps: Eternia for the words, Hermes for a typed step kind and status
     goes:
-      - 'agent_runtime/chats/console/operator_channels/trace_messages.py: the display_title and display_text prose'
+      - 'agent_runtime/chat_views/trace_messages.py: the display_title and display_text prose'
       - 'EterniaLauncher/packages/agents/eternia_agent_chat/lib/src/policy/agent_console_conversation_trace_messages.dart: the runtime prefix list, _runtimeChatTitle and _runtimeChatText'
       - 'EterniaLauncher/packages/agents/eternia_agent_chat/lib/src/policy/agent_console_conversation_history_messages.dart: the "Fallback classification" block for lines from before typed turn elements (_runtimeUpdateWords, _lowLevelRawPrefixes, _runtimeChatTitleFor, _processLineRewording and siblings, about 125 lines)'
     rec: Hermes sends a typed kind; Eternia words it and stops guessing titles from Hermes' prose (both prefix lists go).
@@ -532,7 +532,7 @@ groups:
     job: Build the chat model-override record a chat pick writes.
     keeps: agent_runtime/chats/sessions/chat_model_override.py (requested_chat_model_override, with an effort argument)
     goes:
-      - "agent_runtime/chats/console/operator_session_models.py: _with_chat_effort's hand-built record"
+      - "agent_runtime/chat_verbs/operator_session_models.py: _with_chat_effort's hand-built record"
     rec: One builder.
   - id: first-turn-request-fields
     side: fork

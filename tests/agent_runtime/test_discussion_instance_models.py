@@ -191,7 +191,7 @@ def test_two_serves_atomic_default(native_room, fault):
 
 
 def test_retained_effort_requires_positive_target_evidence(native_room, monkeypatch):
-    from agent_runtime.chats.console import operator_session_models as picker
+    from agent_runtime.chat_verbs import operator_session_models as picker
     service, run, (member, _) = native_room
     first, second = (model_key(PROVIDER, name) for name in ("first", "second"))
     model_call(service, run, member, model_id=first)

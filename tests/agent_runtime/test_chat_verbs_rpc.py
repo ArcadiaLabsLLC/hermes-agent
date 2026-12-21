@@ -22,7 +22,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.serve import LOCAL_CONSOLE_METHODS
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chats import queue_skill as queue_skill_verb
-from agent_runtime.chats import turn_resolve as turn_resolve_verb
+from agent_runtime.chat_verbs import turn_resolve as turn_resolve_verb
 from agent_runtime.chat_turn import INSTANCE_CREATE_VERB, bind_chat_verb
 from agent_runtime.chat_turn import transition_mission_chat_turn
 from agent_runtime.chat_turn import mission_chat_turn_record
@@ -34,7 +34,7 @@ from hermes_cli.harness_parts.persona import (
     chat_tickets_commands,
     lifecycle_commands,
 )
-from agent_runtime.chats.live_log.chat_verbs import chat_delete
+from agent_runtime.chat_verbs import chat_delete
 from agent_runtime.chats.sessions import open_chat
 from hermes_cli.harness_parts import runtime_commands
 from tests.agent_runtime.test_persona_assignments import _TranscriptDB, _assignment_config
@@ -89,7 +89,7 @@ def test_history_method_and_argv_read_one_page_function(monkeypatch, capsys):
         calls.append(kwargs)
         return {"ok": True, "session_id": kwargs["session_id"], "messages": [], "count": 0}
 
-    monkeypatch.setattr("agent_runtime.chats.sessions.persona_chat_history.persona_chat_session_messages", page)
+    monkeypatch.setattr("agent_runtime.chats.sessions.persona_chat_history.messages.persona_chat_session_messages", page)
     result = _rpc("runtime.persona.chat.history", {"session_id": "s1", "limit": 500, "before": "c1"})["result"]
     args = SimpleNamespace(session_id="s1", limit=500, before="c1", json=True)
     assert runtime_commands._cmd_persona_chat_history(args) == 0
@@ -102,7 +102,7 @@ def test_history_refusals_are_typed(monkeypatch):
     bad = _rpc("runtime.persona.chat.history", {"session_id": "s1", "limit": True})
     assert bad["error"]["code"] == ERR_INVALID_PARAMS and bad["error"]["data"]["reason"] == "invalid_request"
     monkeypatch.setattr(
-        "agent_runtime.chats.sessions.persona_chat_history.persona_chat_session_messages",
+        "agent_runtime.chats.sessions.persona_chat_history.messages.persona_chat_session_messages",
         lambda **kw: {"ok": False, "error_kind": "session_db_unavailable", "error": "no db", "session_id": "s1"},
     )
     failed = _rpc("runtime.persona.chat.history", {"session_id": "s1"})["error"]

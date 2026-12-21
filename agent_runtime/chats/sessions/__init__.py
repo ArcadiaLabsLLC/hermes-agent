@@ -60,8 +60,6 @@ Opening, moving and listing chats:
   log, from whichever process made it.
 - ``chat_activity.py``: tells in-process listeners when a chat's turn starts or ends or a question is asked or
   answered, and which chats are running.
-- ``mission_list.py``: builds the live mission list for the mission deck, the attention list, exact navigation
-  and list change notices.
 - ``mission_goals.py``: reads the root goals from the same chat heads as saved chats and checks a requested
   goal is visible.
 

@@ -217,7 +217,7 @@ def _follow(offset: int) -> None:
         try:
             # Goal-manager writes and journal transitions can occur without a chat list event.
             # Use the existing follower's lifetime and coalesce changes between observations.
-            from agent_runtime.chats import mission_changes
+            from agent_runtime.chat_views import mission_changes
 
             previous, changes = mission_changes(previous)
             for owner, facts in changes:

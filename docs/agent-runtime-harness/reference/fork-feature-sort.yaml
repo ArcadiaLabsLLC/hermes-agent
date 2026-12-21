@@ -95,7 +95,7 @@ sorts:
   - paths:
       - agent_runtime/chats/sessions/operator_session_access.py
       - agent_runtime/chats/sessions/session_store_reads.py
-      - agent_runtime/chats/history/undo_record.py
+      - agent_runtime/chat_undo/undo_record.py
     kind: good
     why: "w1220j-hmcuts, the chats graph one way: the operator chat address check and its checked read and write handles, the native store reads (holder, resume tip, archived ids) and the undo record's nouns moved down out of console, history and undo so sessions and redo stop importing them back; one job each"
     by: lane w1220j-hmcuts
@@ -139,7 +139,7 @@ sorts:
     by: lane w1219aj-hmmods3
   - paths:
       - agent_runtime/chats/sessions/open_chat.py
-      - agent_runtime/chats/live_log/chat_verbs/chat_delete.py
+      - agent_runtime/chat_verbs/chat_delete.py
       - hermes_cli/harness_parts/persona/chat_commands.py
     kind: good
     why: "w1219aj-hmmods3: opening and deleting a chat are the chats feature's sequences (a typed ask in, the verb's code, row and plain line out), called by the CLI verbs, the methods and work without a mission-chat binding; the CLI verbs only read their flags and print"
@@ -156,7 +156,7 @@ sorts:
     by: lane w1218yn-hmmods2
   - paths:
       - agent_runtime/chats/sessions/mission_goals.py
-      - agent_runtime/chats/sessions/mission_list.py
+      - agent_runtime/chat_views/mission_list.py
     kind: good
     why: The saved chat owns its goal and audience. Mission reads join current holders and running work
       without a second goal store or a stored phase.
@@ -1062,7 +1062,7 @@ sorts:
     why: 'The reviewed checkpoint restore; it reaches upstream''s checkpoint store only through upstream_doors.checkpoints (FH-UP-THE-CHECKPOINT-STORE-PUBLISHES-ITS-GIT-RUNNER-PATHS-AND-LEDGER).'
     by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/history/operator_history.py
+      - agent_runtime/chat_undo/operator_history.py
     kind: good
     why: 'Operator chat history previews and applies; imports no transport (premise re-checked by w1127m-hmdoors-chats-2).'
     by: lane w1127m-hmdoors-chats-2
@@ -1072,7 +1072,7 @@ sorts:
     why: 'Opens or mints an agent chat and answers a typed refusal kind; the serve_rpc methods pick the code.'
     by: lane w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/console/operator_session_models.py
+      - agent_runtime/chat_verbs/operator_session_models.py
     kind: good
     why: 'A console chat''s model choices, and the requested chat model override rule the CLI imports from the door.'
     by: lane w1127m-hmdoors-chats-2
@@ -1132,11 +1132,6 @@ sorts:
     why: 'The history part''s package: a docstring naming its modules, no behaviour.'
     by: lane w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/live_log/__init__.py
-    kind: good
-    why: 'The live-log part''s package: a docstring naming its modules, no behaviour.'
-    by: lane w1127m-hmdoors-chats-2
-  - paths:
       - agent_runtime/chats/sessions/__init__.py
     kind: good
     why: 'The sessions part''s package: a docstring naming its modules, no behaviour.'
@@ -1167,40 +1162,40 @@ sorts:
       - agent_runtime/chats/sessions/chat_session_writer.py
       - agent_runtime/chat_turn/engine/operator_execution.py
       - agent_runtime/chats/console/operator_channels/__init__.py
-      - agent_runtime/chats/console/operator_channels/conversation.py
-      - agent_runtime/chats/console/operator_channels/history_messages.py
+      - agent_runtime/chat_views/conversation.py
+      - agent_runtime/chat_views/history_messages.py
       - agent_runtime/chats/console/operator_channels/instances.py
-      - agent_runtime/chats/console/operator_channels/listing.py
-      - agent_runtime/chats/console/operator_channels/summary.py
-      - agent_runtime/chats/console/operator_channels/trace_messages.py
-      - agent_runtime/chats/console/operator_channels/turn_interleave.py
+      - agent_runtime/chat_views/listing.py
+      - agent_runtime/chat_views/summary.py
+      - agent_runtime/chat_views/trace_messages.py
+      - agent_runtime/chat_views/turn_interleave.py
       - agent_runtime/chats/console/operator_channels/vocabulary.py
-      - agent_runtime/chats/console/operator_conversation.py
-      - agent_runtime/chats/console/operator_session_controls.py
-      - agent_runtime/chats/console/operator_session_inspection.py
+      - agent_runtime/chat_views/operator_conversation.py
+      - agent_runtime/chat_verbs/operator_session_controls.py
+      - agent_runtime/chat_views/operator_session_inspection.py
       - agent_runtime/chats/sessions/session_control_store.py
       - agent_runtime/chats/history/checkpoint_config.py
       - agent_runtime/chats/history/history_cancellation.py
       - agent_runtime/chats/history/history_controls.py
       - agent_runtime/chats/history/history_recovery.py
-      - agent_runtime/chats/history/operator_checkpoints.py
-      - agent_runtime/chats/history/operator_history_recovery.py
-      - agent_runtime/chats/history/operator_redo.py
-      - agent_runtime/chats/history/operator_turn_changes.py
-      - agent_runtime/chats/history/operator_undo.py
+      - agent_runtime/chat_undo/operator_checkpoints.py
+      - agent_runtime/chat_undo/operator_history_recovery.py
+      - agent_runtime/chat_undo/operator_redo.py
+      - agent_runtime/chat_undo/turn_changes.py
+      - agent_runtime/chat_undo/operator_undo.py
       - agent_runtime/chats/history/turn_checkpoints.py
-      - agent_runtime/chats/live_log/chat_verbs/__init__.py
-      - agent_runtime/chats/live_log/chat_verbs/archive.py
-      - agent_runtime/chats/live_log/chat_verbs/clarify_dismiss.py
-      - agent_runtime/chats/live_log/chat_verbs/delete.py
-      - agent_runtime/chats/live_log/chat_verbs/door.py
-      - agent_runtime/chats/live_log/chat_verbs/history.py
-      - agent_runtime/chats/live_log/chat_verbs/instance_create.py
+      - agent_runtime/chat_verbs/__init__.py
+      - agent_runtime/chat_verbs/archive.py
+      - agent_runtime/chat_verbs/clarify_dismiss.py
+      - agent_runtime/chat_verbs/delete.py
+      - agent_runtime/chat_verbs/door.py
+      - agent_runtime/chat_views/history.py
+      - agent_runtime/chat_verbs/instance_create.py
       - agent_runtime/chats/sessions/queue_skill.py
-      - agent_runtime/chats/live_log/chat_verbs/rename.py
-      - agent_runtime/chats/live_log/chat_verbs/saved_chat.py
-      - agent_runtime/chats/live_log/chat_verbs/turn_audit.py
-      - agent_runtime/chats/live_log/chat_verbs/turn_resolve.py
+      - agent_runtime/chat_verbs/rename.py
+      - agent_runtime/chat_verbs/saved_chat.py
+      - agent_runtime/chat_views/audit.py
+      - agent_runtime/chat_verbs/turn_resolve.py
       - agent_runtime/chats/sessions/conversations/__init__.py
       - agent_runtime/chats/sessions/conversations/model.py
       - agent_runtime/chats/sessions/conversations/native_peer.py
@@ -2597,7 +2592,7 @@ sorts:
       fork's drift check (fork-same-jobs.yaml mcp-templates).
     by: same-job sweep (w1127m-hmdedupe1); re-sorted by w1127m-hmdoors-mcp
   - paths:
-      - agent_runtime/chats/console/operator_channels/trace_messages.py
+      - agent_runtime/chat_views/trace_messages.py
     kind: good
     why: Rebuilt 2026-12-20 (RT-PKG-A-CHATS-TURN-STEPS-ARE-WORDED-BY-ETERNIA-FROM-A-TYPED-STEP-KIND); each turn step row
       sends its typed kind and status (a subagent prompt its own kind and assignment fields), no title or sentence of

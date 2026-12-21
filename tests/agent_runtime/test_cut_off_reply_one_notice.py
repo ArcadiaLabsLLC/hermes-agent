@@ -29,7 +29,7 @@ from agent_runtime.upstream_doors import transcript_rows
 import pytest
 
 from agent.turn_failure_copy import FAILED_TURN_DISPLAY_KIND, FAILED_TURN_NOTICE
-from agent_runtime.chats.console.operator_channels.conversation import _conversation_contract
+from agent_runtime.chat_views.conversation import _conversation_contract
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, operator_call, operator_params, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,

@@ -13,7 +13,7 @@ from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message
 from agent_runtime.rpc_methods.chat_send_params import read_chat_message
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.chat_turn import mission_chat_turn_record
-from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
+from agent_runtime.chat_views.history_messages import _conversation_history_message
 from tests.agent_runtime.test_retry_lineage_projection import SESSION, _operator, _reply, _rows
 
 SEND = {"turn_request_id": "t-1", "persona_id": "neko", "message": "hello"}

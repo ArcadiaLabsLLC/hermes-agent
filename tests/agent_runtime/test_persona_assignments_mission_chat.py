@@ -724,7 +724,7 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_dismissal(
 ):
 
     db = _TranscriptDB()
-    from agent_runtime.chats import turn_resolve as turn_resolve_verb
+    from agent_runtime.chat_verbs import turn_resolve as turn_resolve_verb
 
     monkeypatch.setattr(turn_resolve_verb, "_default_persona_session_db", lambda: db)
     owner = PersonaInstanceStore().open_chat(

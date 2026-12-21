@@ -21,7 +21,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chat_turn.engine.mission_chat_tail_roster import _compose_volatile_tail
 from agent_runtime.prompt_observability import chat_turn_resolvers
-from agent_runtime.chats.console.operator_session_models import _require_idle
+from agent_runtime.chat_verbs.operator_session_models import _require_idle
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.chat_turn.engine.clarify_waiting import waiting_clarify_ticket
 from tests.agent_runtime.test_operator_conversation_attachment import ask, call, fixture

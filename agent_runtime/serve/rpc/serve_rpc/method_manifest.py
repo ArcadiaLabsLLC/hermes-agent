@@ -81,8 +81,8 @@ def manifest() -> dict[str, Any]:
     """
 
     from agent_runtime.agents import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS, EDIT_METHOD_PARAMS
-    from agent_runtime.chats import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS, MISSION_PARAMS
-    from agent_runtime.chats import files_capability
+    from agent_runtime.chats import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS, files_capability
+    from agent_runtime.chat_views import MISSION_PARAMS
     from agent_runtime.chat_turn import images_limits
     from agent_runtime.vocabulary import PERMISSION_MODES
     from agent_runtime.chat_turn import operator_text_admission

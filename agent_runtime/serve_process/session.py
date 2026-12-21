@@ -357,7 +357,7 @@ class ServeSession(
             homes.request, homes.head, homes.suggestion)
 
     def _console_suggestions_service(self):
-        from agent_runtime.chats import validate_operator_conversation
+        from agent_runtime.chat_views import validate_operator_conversation
         from agent_runtime.console import ConsoleSuggestions
 
         with self.inflight_lock:

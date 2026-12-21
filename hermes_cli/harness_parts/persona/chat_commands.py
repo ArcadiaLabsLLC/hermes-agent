@@ -34,7 +34,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
 
 
 def _cmd_persona_chat_delete(args) -> int:
-    from agent_runtime.chats import DeleteChatAsk, delete_chat
+    from agent_runtime.chat_verbs import DeleteChatAsk, delete_chat
 
     return _print(args, delete_chat(DeleteChatAsk(
         session_id=getattr(args, "session_id", None),

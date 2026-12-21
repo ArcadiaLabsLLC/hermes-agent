@@ -101,7 +101,7 @@ def test_partial_redo_uses_existing_recovery_after_review_closes(tmp_path, monke
 
 
 def test_crash_after_chat_commit_is_reconciled_without_replaying_files(tmp_path, monkeypatch):
-    from agent_runtime.chats import operator_undo as undo
+    from agent_runtime.chat_undo import operator_undo as undo
     target, work, _, original, request = undone(tmp_path, monkeypatch)
     save = undo._save
     def crash(db, params, record):
@@ -119,7 +119,7 @@ def test_crash_after_chat_commit_is_reconciled_without_replaying_files(tmp_path,
 
 
 def test_expiry_refuses_and_maintenance_releases_only_completed_lease(tmp_path, monkeypatch):
-    from agent_runtime.chats import operator_redo as redo
+    from agent_runtime.chat_undo import operator_redo as redo
     from agent.checkpoints.maintenance import prune_checkpoints
     from agent.checkpoints.manager import _store_path, _run_git
     _target, work, _, _, request = undone(tmp_path, monkeypatch)
@@ -166,7 +166,7 @@ def test_redo_cancellation_fences_delayed_apply_and_rejects_changed_id_payload(t
 def test_failed_undo_does_not_replace_last_completed_undo(tmp_path, monkeypatch):
     target, _work, _manager, _, _ = undone(tmp_path, monkeypatch, mode="files")
     preview = call("redo.preview", target)["result"]
-    from agent_runtime.chats import operator_undo
+    from agent_runtime.chat_undo import operator_undo
     # A later command that rolls back before touching chat preserves the source.
     with monkeypatch.context() as patch:
         def fail_chat(*args):

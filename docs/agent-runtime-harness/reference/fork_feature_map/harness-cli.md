@@ -29,11 +29,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done; wave 26 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done; wave 27 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, build-identity, chat-tools, chat-turn, chats, command-start, devices, flow-charts, hermes-install, hermes-update, install-roots, mcp, messaging, observability, office, peer-calls, plugin-doors, prompt-observability, providers, realm-families, realm-kit, realm-membership, realm-rekey, realm-revert, realm-sync, realms, running-work, runtime-config, serve, serve-process, shared-chats, skill-review, skills, store, upstream-doors, vocabulary, work, workspace-admin, workspaces.
+- Waits on: agents, build-identity, chat-tools, chat-turn, chat-verbs, chat-views, chats, command-start, devices, flow-charts, hermes-install, hermes-update, install-roots, mcp, messaging, observability, office, peer-calls, plugin-doors, prompt-observability, providers, realm-families, realm-kit, realm-membership, realm-rekey, realm-revert, realm-sync, realms, running-work, runtime-config, serve, serve-process, shared-chats, skill-review, skills, store, upstream-doors, vocabulary, work, workspace-admin, workspaces.
 - Waited on by: nothing.
-- Uses (links): vocabulary (90), agents (76), install-roots (70), plugin-doors (67), devices (39), chats (27), serve (23), chat-turn (22), upstream-doors (19), observability (17), workspace-admin (15), providers (13), runtime-config (13), serve-process (12), workspaces (11), skills (8), store (8), chat-tools (7), realm-sync (7), running-work (7), build-identity (5), prompt-observability (5), realms (5), flow-charts (4), office (4), realm-families (4), skill-review (4), hermes-update (3), command-start (2), messaging (2), realm-membership (2), hermes-install (1), mcp (1), peer-calls (1), realm-kit (1), realm-rekey (1), realm-revert (1), shared-chats (1), work (1).
+- Uses (links): vocabulary (90), agents (76), install-roots (70), plugin-doors (67), devices (39), serve (23), chat-turn (22), chats (20), upstream-doors (19), observability (17), workspace-admin (15), providers (13), runtime-config (13), serve-process (12), workspaces (11), skills (8), store (8), chat-tools (7), realm-sync (7), running-work (7), build-identity (5), prompt-observability (5), realms (5), chat-views (4), flow-charts (4), office (4), realm-families (4), skill-review (4), chat-verbs (3), hermes-update (3), command-start (2), messaging (2), realm-membership (2), hermes-install (1), mcp (1), peer-calls (1), realm-kit (1), realm-rekey (1), realm-revert (1), shared-chats (1), work (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns

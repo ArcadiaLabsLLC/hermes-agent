@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import curation, persona_chat_frame_history
 from agent_runtime.chats import chat_dispatch_deliveries
 from agent_runtime.running_work import build_harness_delivery_marker
-from agent_runtime.chats import operator_channel_rows
+from agent_runtime.chat_views import operator_channel_rows
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
 
