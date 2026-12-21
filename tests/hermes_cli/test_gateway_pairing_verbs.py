@@ -177,14 +177,14 @@ def test_a_wildcard_bind_with_nothing_to_enumerate_refuses_rather_than_minting(
 
     from agent_runtime.devices.serve_gateway_auth import pairing_store_path
     from agent_runtime.devices import NO_DIAL_HOST_SENTENCE
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", list)
 
     code = _dispatch(["harness", "gateway", "pair", "--json"])
     out = capsys.readouterr()
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert NO_DIAL_HOST_SENTENCE in (out.out + out.err)
     assert not pairing_store_path(roots.store_root()).exists()
 
@@ -413,7 +413,7 @@ def test_a_running_serve_whose_pairing_door_failed_refuses_before_minting(
     import os
 
     from agent_runtime.devices.serve_gateway_auth import pairing_store_path
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     _failed_bind_sidecar(os.getpid())
 
@@ -421,7 +421,7 @@ def test_a_running_serve_whose_pairing_door_failed_refuses_before_minting(
     out = capsys.readouterr()
     text = out.out + out.err
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert "gateway_not_listening" in text
     assert "port 8765 did not open this boot (error:OSError)" in text
     assert not pairing_store_path(roots.store_root()).exists()
@@ -518,13 +518,13 @@ def test_the_device_half_reports_an_unwritable_store_as_its_own_reason(
         device_store_path,
         pairing_store_path,
     )
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     denied = StoreRefusal("permission_denied", "[WinError 5] Access is denied")
     monkeypatch.setattr(serve_gateway_auth, "mint_pairing_code", lambda *a, **k: denied)
     code, envelope = _run(capsys, "pair")
 
-    assert code == ERROR_EXIT_CODES["store_unwritable"] == 1
+    assert code == exit_code_for("store_unwritable") == 1
     assert envelope["error"]["code"] == "store_unwritable"
     assert envelope["error"]["reason"] == "store_unwritable"
     assert str(pairing_store_path(roots.store_root())) in envelope["error"]["message"]

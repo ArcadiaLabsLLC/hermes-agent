@@ -64,7 +64,12 @@ def _dispatch(argv: list[str]) -> int:
     root = argparse.ArgumentParser(prog="hermes")
     harness_tree.build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except Exception as exc:
+        from hermes_cli.harness_parts.errors import emit_harness_error
+
+        return emit_harness_error(exc, args=args)
 
 
 @pytest.fixture
@@ -169,7 +174,7 @@ def test_a_dry_run_needs_no_confirmation_and_changes_nothing(drifted_realm, caps
     assert not OfficeStore().actor_exists(ws, "dev")
 
 
-def test_a_missing_clone_exits_on_the_precondition_family(drifted_realm, capsys, tmp_path):
+def test_a_missing_clone_exits_on_the_conflict_family(drifted_realm, capsys, tmp_path):
     realm_id, _ws = drifted_realm
     realm = RealmStore().get(realm_id)
     realm.sync_manifest_ref = str(tmp_path / "nowhere")
@@ -179,4 +184,4 @@ def test_a_missing_clone_exits_on_the_precondition_family(drifted_realm, capsys,
 
     payload = json.loads(capsys.readouterr().out)
     assert payload["error"]["code"] == "sync_repo_missing"
-    assert code == 6  # precondition family: the next move is `realm sync pull`
+    assert code == 4  # the spelling's family: the next move is `realm sync pull`

@@ -101,7 +101,7 @@ def test_join_with_expect_fingerprint_refuses_a_mismatch_before_any_dial(
     """``tls_fingerprint_mismatch`` — R-IP17's word, as the error's own reason —
     and family 2, because the argument was wrong and retrying it cannot help."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     code = _dispatch(
         [
@@ -118,7 +118,7 @@ def test_join_with_expect_fingerprint_refuses_a_mismatch_before_any_dial(
     out = capsys.readouterr()
     text = out.out + out.err
 
-    assert code == ERROR_EXIT_CODES["invalid_payload"]
+    assert code == exit_code_for("invalid_payload")
     assert "tls_fingerprint_mismatch" in text
     # …and nothing was written. A row recorded on a payload we just refused
     # would be a credential pinned to a machine we declined to talk to.
@@ -134,7 +134,7 @@ def test_a_malformed_expect_fingerprint_is_refused_rather_than_compared(
     real fingerprint would answer ``mismatch`` for a reason that is not a
     mismatch, and an operator would go looking at the wrong machine."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     code = _dispatch(
         [
@@ -150,7 +150,7 @@ def test_a_malformed_expect_fingerprint_is_refused_rather_than_compared(
     )
     out = capsys.readouterr()
 
-    assert code == ERROR_EXIT_CODES["invalid_payload"]
+    assert code == exit_code_for("invalid_payload")
     assert "tls_fingerprint_invalid" in (out.out + out.err)
 
 
