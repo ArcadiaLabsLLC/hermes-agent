@@ -124,6 +124,7 @@ Modules (verb families and their shared helpers):
   skills.
 - ``events_after``: ``runtime.events.after``: Lens and agent-turn events after a durable cursor, for a webhook
   source catching up.
+- ``journal_cursor``: an event-log cursor as text, ``<journal id>:<logical offset>``, written and read back.
 - ``discussion``: ``runtime.discussion.*``: the discussions feature's calls and its change feed.
 - ``messaging``: ``runtime.messaging.*``: the messaging bridge's status, its subscription and the messaging verbs.
 - ``lazy_families``: registers the families that load on first ask, where the profile ships them (local LLM,

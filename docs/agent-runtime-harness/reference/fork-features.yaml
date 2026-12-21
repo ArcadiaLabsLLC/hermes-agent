@@ -236,7 +236,6 @@ features:
           # behind the store door (ruling b, same day): it lives under the store root, reads the root
           # config and takes the store's lock; its words stay here.
           - agent_runtime/vocabulary/event_*.py
-          - agent_runtime/vocabulary/journal_cursor.py
           - agent_runtime/vocabulary/message_markers.py
           - agent_runtime/vocabulary/event_model.py
       - id: vocabulary.process
@@ -261,7 +260,6 @@ features:
           # workspace_feeds.py moved down from the serve's serve_workspace_subscriptions (lane w1127m-hmdoors-work,
           # S5c): a stdlib-only per-workspace feed, so the feature that writes a change owns its feed.
           - agent_runtime/vocabulary/workspace_feeds.py
-          - agent_runtime/vocabulary/process_env_defaults.py
           - agent_runtime/vocabulary/windows_system_path.py
           # turn_binding.py moved down from chat-turn's persona_turn_binding (skills slice 4b): the turn's
           # bound agent is a ContextVar a dozen features read; skills' review read it from above.

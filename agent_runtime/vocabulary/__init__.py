@@ -51,8 +51,6 @@ The event log's words
 - ``event_contracts``: Which event types the log accepts and the summary fields each must carry, with the
   catalogue's hash.
 - ``event_model``: One event's record and the one cap on its payload, with the ruler that measures it.
-- ``event_record``: One event-log line's record shape.
-- ``journal_cursor``: An event-log cursor as text: ``<journal id>:<logical offset>``, written and read back.
 - ``message_markers``: The marker words a fork-written message row carries in its ``finish_reason``.
 
 Process helpers
@@ -67,7 +65,6 @@ Process helpers
   eagerly.
 - ``host_tools``: Which tool on this host: the fork's ONE answer for git, node and the platform-default root
   (FH-ONE-HOST-TOOL-RESOLVER, task one-tool-resolver-per-host).
-- ``process_env_defaults``: The harness's process-env defaults, applied where the fork composes a process.
 - ``process_start``: When a process started, read without ``psutil``: the identity a turn reservation records.
 - ``process_identity``: Whether a recorded process is still the same process: the one stale-owner verdict.
 - ``file_memo``: The process-wide memo for hot, idempotent file loads (a YAML file, a file's hash), keyed by the
@@ -118,7 +115,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AgentRuntimeError": "agent_runtime.vocabulary.errors",
     "allowed_event_types": "agent_runtime.vocabulary.event_contracts",
     "AlreadyExists": "agent_runtime.vocabulary.errors",
-    "apply_harness_process_env_defaults": "agent_runtime.vocabulary.process_env_defaults",
     "apply_instance_model_overrides": "agent_runtime.vocabulary.persona_records",
     "ArchiveUnreadable": "agent_runtime.vocabulary.errors",
     "ERR_CONFLICT": "agent_runtime.vocabulary.errors",
@@ -173,7 +169,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "current_persona_turn_agent": "agent_runtime.vocabulary.turn_binding",
     "current_turn_origin": "agent_runtime.vocabulary.turn_binding",
     "declared_globals": "agent_runtime.vocabulary.process_state",
-    "decode_event_record": "agent_runtime.vocabulary.event_record",
     "dedupe_tokens": "agent_runtime.vocabulary.serde",
     "DELIBERATE_PLACEMENT_SUFFIX": "agent_runtime.vocabulary.persona_records",
     "DEVICE_KIND_CHANNEL": "agent_runtime.vocabulary.callers",
@@ -192,7 +187,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "event_contracts": "agent_runtime.vocabulary.event_contracts",
     "event_model": "agent_runtime.vocabulary.event_model",
     "EVENT_PAYLOAD_LIMIT_BYTES": "agent_runtime.vocabulary.event_model",
-    "event_record": "agent_runtime.vocabulary.event_record",
     "EventPayloadTooLarge": "agent_runtime.vocabulary.errors",
     "extract_runtime_context_envelope": "agent_runtime.vocabulary.row_envelopes",
     "extract_skill_preload_envelope": "agent_runtime.vocabulary.row_envelopes",
@@ -200,7 +194,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "file_memo": "agent_runtime.vocabulary.file_memo",
     "file_locks": "agent_runtime.vocabulary.file_locks",
     "flag_given": "agent_runtime.vocabulary.flag_binding",
-    "format_cursor": "agent_runtime.vocabulary.journal_cursor",
     "from_jsonable": "agent_runtime.vocabulary.serde",
     "generated_tree_path": "agent_runtime.vocabulary.redaction",
     "GENERATED_TREE_ROOTS": "agent_runtime.vocabulary.redaction",
@@ -208,13 +201,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "git_command": "agent_runtime.vocabulary.host_tools",
     "GIT_DOOR": "agent_runtime.vocabulary.host_tools",
     "git_starts": "agent_runtime.vocabulary.host_tools",
-    "HARNESS_PROCESS_ENV_DEFAULTS": "agent_runtime.vocabulary.process_env_defaults",
     "HarnessLockReentered": "agent_runtime.vocabulary.file_locks",
     "HarnessLockUnavailable": "agent_runtime.vocabulary.file_locks",
     "has_secret_value": "agent_runtime.vocabulary.redaction",
     "has_text_secret_assignment": "agent_runtime.vocabulary.redaction",
     "HEX_DIGITS": "agent_runtime.vocabulary.serde",
-    "history_event": "agent_runtime.vocabulary.event_record",
     "hold_file_lock": "agent_runtime.vocabulary.file_locks",
     "host_tools": "agent_runtime.vocabulary.host_tools",
     "is_hex": "agent_runtime.vocabulary.serde",
@@ -223,7 +214,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_secret_field_name": "agent_runtime.vocabulary.redaction",
     "iso_stamp": "agent_runtime.vocabulary.clock",
     "iso_timestamp": "agent_runtime.vocabulary.clock",
-    "KANBAN_CLAIM_TTL_SECONDS": "agent_runtime.vocabulary.process_env_defaults",
     "Kind": "agent_runtime.vocabulary.address",
     "LENS_EPISODE_FINISH_REASON_PREFIX": "agent_runtime.vocabulary.message_markers",
     "lazy_door": "agent_runtime.vocabulary.lazy_doors",
@@ -265,7 +255,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ORIGIN_PUSH_URL": "agent_runtime.vocabulary.git_cmd",
     "parent_watch": "agent_runtime.vocabulary.parent_watch",
     "parse": "agent_runtime.vocabulary.address",
-    "parse_cursor": "agent_runtime.vocabulary.journal_cursor",
     "parse_iso": "agent_runtime.vocabulary.clock",
     "parse_iso_utc": "agent_runtime.vocabulary.clock",
     "parse_skill_pointer": "agent_runtime.vocabulary.skill_pointer",
@@ -290,7 +279,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "positive_int": "agent_runtime.vocabulary.serde",
     "ProbeIsolationViolation": "agent_runtime.vocabulary.errors",
     "process_alive": "agent_runtime.vocabulary.parent_watch",
-    "process_env_defaults": "agent_runtime.vocabulary.process_env_defaults",
     "process_start": "agent_runtime.vocabulary.process_start",
     "process_start_ticks": "agent_runtime.vocabulary.process_start",
     "process_started": "agent_runtime.vocabulary.process_start",
@@ -319,7 +307,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REASON_ARCHIVE_VS_EDIT": "agent_runtime.vocabulary.sync_merge",
     "REASON_ARCHIVED_LOCAL": "agent_runtime.vocabulary.sync_merge",
     "REASON_CONVERGED": "agent_runtime.vocabulary.sync_merge",
-    "recent_history": "agent_runtime.vocabulary.event_record",
     "redact_prompt_text": "agent_runtime.vocabulary.redaction",
     "redact_transport_text": "agent_runtime.vocabulary.redaction",
     "redact_url": "agent_runtime.vocabulary.redaction",

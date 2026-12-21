@@ -11,7 +11,8 @@ from collections.abc import Iterator
 
 import agent_runtime.store.event_rotation as event_rotation
 from agent_runtime.store.events import EventLog
-from agent_runtime.vocabulary import Event, decode_event_record, recent_history, register_process_state
+from agent_runtime.store.event_record import decode_event_record, recent_history
+from agent_runtime.vocabulary import Event, register_process_state
 
 __layer__ = "stores"
 

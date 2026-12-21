@@ -83,7 +83,7 @@ def project_payload(event_type: str, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def _cursor_param(params: dict) -> tuple[str, int] | None:
-    from agent_runtime.vocabulary import parse_cursor
+    from agent_runtime.rpc_methods.journal_cursor import parse_cursor
 
     raw = params.get("cursor")
     if raw is None:
@@ -118,7 +118,7 @@ def _limit_param(params: dict) -> int:
 def _runtime_events_after(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Params: ``cursor?``, ``types?``, ``limit?`` (default 200, max 500). Result: see the module."""
 
-    from agent_runtime.vocabulary import format_cursor
+    from agent_runtime.rpc_methods.journal_cursor import format_cursor
     from agent_runtime.store import read_after
     from agent_runtime.vocabulary import to_jsonable
 

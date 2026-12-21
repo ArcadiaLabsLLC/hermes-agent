@@ -47,6 +47,7 @@ Verb families (one module each):
   instance chat bindings and reconcile, chat history and tool I/O.
 - ``serve_verbs``: ``harness serve``, ``serve connect`` and ``serve recover``: starts the serve with the whole
   command tree, connects to a live one, recovers one.
+- ``process_env_defaults``: the harness's process-env defaults, applied where the fork composes a process.
 - ``serve_commands``: ``harness serve`` and ``serve connect``: runs the serve process (``agent_runtime.serve_process``)
   over the stdio pipe it claims, with the boot prewarms, and connects a terminal to a live serve.
 - ``serve_recover_command``: ``harness serve recover``: reconciles this runtime's service and optionally restarts or

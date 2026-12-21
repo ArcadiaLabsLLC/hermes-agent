@@ -722,7 +722,7 @@ sorts:
     why: "New 2026-12-20 (RT-PKG-AN-OLD-LENS-EPISODE-CHAT-FAILS-CLOSED-WITHOUT-A-BOOT-MIGRATION): the Lens Episode marker prefix moved down from running-work's relay_policy so chats' owner check reads it without an against-order import; one constant, standard library only."
     by: w1220l-hmreds
   - paths:
-      - agent_runtime/vocabulary/journal_cursor.py
+      - agent_runtime/rpc_methods/journal_cursor.py
     kind: good
     why: "An event-log cursor's text form (journal id and logical offset), written and read back in one 23-line leaf; split out when the event log moved up into the store, standard library only."
     by: w1127m-hmdoors-vocabulary-4
@@ -743,14 +743,14 @@ sorts:
       - agent_runtime/vocabulary/clock.py
       - agent_runtime/vocabulary/errors.py
       - agent_runtime/store/event_cursor.py
-      - agent_runtime/vocabulary/event_record.py
+      - agent_runtime/store/event_record.py
       - agent_runtime/store/event_rotation.py
       - agent_runtime/vocabulary/file_locks.py
       - agent_runtime/vocabulary/git_cmd.py
       - agent_runtime/vocabulary/host_tools.py
       - agent_runtime/vocabulary/operation_result.py
       - agent_runtime/vocabulary/permission_modes.py
-      - agent_runtime/vocabulary/process_env_defaults.py
+      - hermes_cli/harness_parts/process_env_defaults.py
       - agent_runtime/vocabulary/process_identity.py
       - agent_runtime/vocabulary/process_start.py
       - agent_runtime/vocabulary/process_state.py

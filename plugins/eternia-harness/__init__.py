@@ -413,7 +413,7 @@ def record_turn_outcome(**kwargs):
 # Process-env defaults (kanban claim TTL, lazy installs) are NOT written here: plugin code
 # writes no process env, because discovery runs at unpredictable points in any process.
 # The serve and the conversation-worker composer apply
-# ``agent_runtime.vocabulary.process_env_defaults`` instead (v0216 plan §2).
+# ``hermes_cli.harness_parts.process_env_defaults`` instead (v0216 plan §2).
 
 
 def register(ctx) -> None:

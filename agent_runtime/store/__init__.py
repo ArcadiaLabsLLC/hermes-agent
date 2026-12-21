@@ -35,6 +35,7 @@ Stores:
   configured deadline.
 - ``event_summary``: the operator summary each event carries: a redaction-safe ``summary`` (and a ``run.progress``
   event id) stamped on append.
+- ``event_record``: one event-log line's record shape, decoded and read back; replay callers see gaps.
 - ``events``: the plain event log: append and read back, its append lock, its rotation cap and its health.
 - ``cached_event_log``: ``CachedEventLog``, a build's reads served from one process-wide, incrementally refreshed
   view of the log's lines and its id-token index.

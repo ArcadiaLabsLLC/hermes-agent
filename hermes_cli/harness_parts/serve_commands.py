@@ -143,7 +143,7 @@ def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
     timeline = BootTimeline()
     # The serve composes the harness's process: its env defaults land here (inherited by
     # every child it spawns), never from plugin code (v0216 plan §2).
-    from agent_runtime.vocabulary import apply_harness_process_env_defaults
+    from hermes_cli.harness_parts.process_env_defaults import apply_harness_process_env_defaults
 
     apply_harness_process_env_defaults()
     # Every engine pack the environment names joins the import path here, not only through a

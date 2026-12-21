@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import load_profile
-from agent_runtime.vocabulary import apply_harness_process_env_defaults
+from hermes_cli.harness_parts.process_env_defaults import apply_harness_process_env_defaults
 from agent_runtime.install_roots import namespace_layout as ns
 
 LAZY = "HERMES_DISABLE_LAZY_INSTALLS"
