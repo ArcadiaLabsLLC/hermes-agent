@@ -482,9 +482,6 @@ def test_an_install_runs_upstreams_installer_and_stays_inactive_until_activated(
     plan = manager.setup.plan({"tag": release["tag"], "release_id": release["release_id"],
                                "variant_id": variant["variant_id"]})["plan"]
     assert plan["directory"] == str(tmp_path) and "destination_parent" not in plan
-    # A client that still sends one is accepted; the value is not read (a path that does not exist).
-    manager.setup.plan({"tag": release["tag"], "release_id": release["release_id"],
-                        "variant_id": variant["variant_id"], "destination_parent": str(tmp_path / "absent")})
     manager.config["executable_path"] = None
     manager.setup.submit("install", {"plan_id": plan["plan_id"], "acknowledged_warning_ids": []})
     manager.setup.worker.join(5)

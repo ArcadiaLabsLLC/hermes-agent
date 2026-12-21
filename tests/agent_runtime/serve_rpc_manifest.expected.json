@@ -1026,7 +1026,6 @@
       "plan_id"
     ],
     "runtime.local_llama.installation.plan": [
-      "destination_parent",
       "release_id",
       "tag",
       "variant_id"

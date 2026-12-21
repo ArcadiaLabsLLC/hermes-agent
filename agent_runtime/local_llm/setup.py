@@ -255,8 +255,7 @@ class SetupManager:
         if not self.capabilities()["features"]["install"]:
             fail("unsupported_platform", "Use an existing executable on this host")
         tag, release_id, variant_id = (params.get(k) for k in ("tag", "release_id", "variant_id"))
-        # PM installs into its own store, so no destination is read: ``destination_parent`` is
-        # still accepted from a client that sends it and ignored.
+        # PM installs into its own store, so no destination is read.
         variant = next((v for v in _variants(tag) if v["variant_id"] == variant_id), None) if release_id == tag else None
         if variant is None:
             fail("release_unavailable", "This release has no asset bundle for that variant")

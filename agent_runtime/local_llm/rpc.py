@@ -46,9 +46,7 @@ SETUP = {
     "host_paths.validate": (TIER_CONSOLE, {"path", "purpose"}, lambda m, p: m.setup.paths(p.get("path"), p.get("purpose"))),
     "hardware.get": (TIER_CONSOLE, set(), lambda m, p: m.setup.hardware()),
     "releases.list": (TIER_CONSOLE, set(), lambda m, p: m.setup.releases()),
-    # ``destination_parent``: accepted and ignored (PM installs into its store) until the
-    # launcher stops sending it; then it leaves this set.
-    "installation.plan": (TIER_CONSOLE, {"tag", "release_id", "variant_id", "destination_parent"},
+    "installation.plan": (TIER_CONSOLE, {"tag", "release_id", "variant_id"},
                           lambda m, p: m.setup.plan(p)),
     "installation.apply": (TIER_CONSOLE, {"plan_id", "acknowledged_warning_ids"},
                            _setup_submit("install")),
