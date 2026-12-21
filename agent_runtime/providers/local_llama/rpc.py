@@ -10,7 +10,7 @@ from __future__ import annotations
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 
 from agent_runtime.providers.local_llama.binding import get_manager
-from agent_runtime.providers.local_llama.config import OPERATION_GUARDS, LocalLlamaError, identifier
+from agent_runtime.providers.local_llama.config import LocalLlamaError
 from agent_runtime.providers.local_llama.manager import _OPERATION_FIELDS
 
 __layer__ = "lanes"
@@ -25,25 +25,22 @@ def _setup_submit(kind):
 
 
 def _cancel(manager, params):
-    identifier(params.get("request_id"), "request_id")
-    return manager.setup.cancel(params.get("operation_id"), params.get("request_id"))
+    return manager.setup.cancel(params.get("operation_id"))
 
 
 #: The router lifecycle: reads answer at once, every other verb is a queued manager operation
 #: (the manager checks its own fields).
 LIFECYCLE = {
-    "status": (TIER_READ, lambda m, p: m.status(operation_id=p.get("operation_id"), request_id=p.get("request_id"))),
+    "status": (TIER_READ, lambda m, p: m.status()),
     "config.get": (TIER_CONSOLE, lambda m, p: m.config_get()),
     "logs.get": (TIER_CONSOLE, lambda m, p: m.logs_get(cursor=p.get("cursor"), limit=p.get("limit", 100))),
     **{verb: (TIER_CONSOLE, _submit(verb)) for verb in ("config.set", "catalog.scan", "start", "stop", "load", "unload")},
 }
 
-GUARDS = set(OPERATION_GUARDS)
-
 #: Setup: the fields each verb accepts (anything else is refused) and its handler.
 SETUP = {
     "setup.capabilities": (TIER_READ, set(), lambda m, p: m.setup.capabilities()),
-    "setup.status": (TIER_CONSOLE, {"request_id", "operation_id"}, lambda m, p: m.setup.status(**p)),
+    "setup.status": (TIER_CONSOLE, set(), lambda m, p: m.setup.status()),
     "installations.detect": (TIER_CONSOLE, set(), lambda m, p: m.setup.detect()),
     "installations.validate": (TIER_CONSOLE, {"executable_path"}, lambda m, p: m.setup.validate(p.get("executable_path"))),
     "host_paths.validate": (TIER_CONSOLE, {"path", "purpose"}, lambda m, p: m.setup.paths(p.get("path"), p.get("purpose"))),
@@ -53,21 +50,21 @@ SETUP = {
     # launcher stops sending it; then it leaves this set.
     "installation.plan": (TIER_CONSOLE, {"tag", "release_id", "variant_id", "destination_parent"},
                           lambda m, p: m.setup.plan(p)),
-    "installation.apply": (TIER_CONSOLE, GUARDS | {"plan_id", "plan_revision", "acknowledged_warning_ids"},
+    "installation.apply": (TIER_CONSOLE, {"plan_id", "acknowledged_warning_ids"},
                            _setup_submit("install")),
-    "installations.activate": (TIER_CONSOLE, GUARDS | {"installation_id", "validation_token", "expect_inventory_revision"},
+    "installations.activate": (TIER_CONSOLE, {"installation_id", "validation_token"},
                                _setup_submit("activate")),
-    "operations.cancel": (TIER_CONSOLE, {"request_id", "operation_id"}, _cancel),
+    "operations.cancel": (TIER_CONSOLE, {"operation_id"}, _cancel),
 }
 
 #: The keys each ``runtime.local_llama.*`` verb takes, for the manifest's ``params`` block: the setup
 #: verbs and the queued operations refuse any other key, so they publish theirs (and the serve hands a
 #: paired device's account scope to none of them).
 METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.local_llama.status": ("operation_id", "request_id"),
+    "runtime.local_llama.status": (),
     "runtime.local_llama.config.get": (),
     "runtime.local_llama.logs.get": ("cursor", "limit"),
-    **{"runtime.local_llama." + verb: tuple(sorted(OPERATION_GUARDS + fields))
+    **{"runtime.local_llama." + verb: tuple(sorted(fields))
        for verb, fields in _OPERATION_FIELDS.items()},
     **{"runtime.local_llama." + suffix: tuple(sorted(fields)) for suffix, (_tier, fields, _handler) in SETUP.items()},
 }

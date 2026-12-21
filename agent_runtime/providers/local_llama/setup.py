@@ -14,7 +14,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 import hashlib
-import json
 import os
 from pathlib import Path
 import platform
@@ -34,7 +33,6 @@ from agent_runtime.providers.local_llama.config import LocalLlamaError, identifi
 
 __layer__ = "stores"
 
-ACTIVE = ("queued", "running", "cancelling")
 _ROUTER_FLAGS = ("--models-dir", "--models-preset", "--models-max", "--models-autoload")
 _INSTALL_HEADROOM_BYTES = 3 * 1024**3
 _BACKENDS = ("cpu", "cuda", "vulkan", "hip")
@@ -156,33 +154,16 @@ class SetupManager:
         self.directory = manager.directory / "setup"
         self.directory.mkdir(exist_ok=True)
         self.path = self.directory / "state.json"
-        self.data = read_json_object(self.path) or {"inventory": [], "receipts": {}, "inventory_revision": 0}
-        self.data.setdefault("cancellations", {})
+        self.data = {"inventory": read_json_object(self.path).get("inventory", [])}
         self.plans, self.validations = {}, {}
         self.cancel_event = threading.Event()
         self.worker, self.active = None, None
-        for receipt in self.data["receipts"].values():
-            op = receipt["operation"]
-            if op["state"] in ACTIVE:
-                # An upstream install publishes atomically through its verified manifest; a crash
-                # mid-install leaves nothing an inventory row points at.
-                op.update(state="interrupted", phase="finished", can_cancel=False, finished_at=iso_stamp(None),
-                          error={"reason": "interrupted", "message": "Hermes restarted; review the installation before retrying."},
-                          result={"cleanup": "not_needed", "retained_paths": []})
-        self._persist()
 
     def envelope(self, **fields):
         return {"schema": SETUP_SCHEMA, "install_id": self.manager.install_id,
-                "epoch": self.manager.epoch, **deepcopy(fields)}
+                **deepcopy(fields)}
 
     def _persist(self):
-        receipts = self.data["receipts"]
-        terminal = sorted((k for k, v in receipts.items() if v["operation"]["state"] not in ACTIVE),
-                          key=lambda k: receipts[k]["accepted_time"])
-        for key in terminal:
-            if len(receipts) <= 1000 and time.time() - receipts[key]["accepted_time"] < 7 * 86400:
-                break
-            del receipts[key]
         atomic_json_write(self.path, self.data)
 
     def inventory(self):
@@ -197,23 +178,12 @@ class SetupManager:
             "offline_import": False, "host_browser": False}, automatic_platforms=[_host_label()] if automatic else [],
             unsupported_reason=None if automatic else "No prebuilt llama.cpp runtime exists for this host; use an existing executable.")
 
-    def status(self, request_id=None, operation_id=None):
+    def status(self):
         with self.manager.lock:
-            if request_id and operation_id:
-                fail("invalid_parameter", "Choose one receipt lookup")
-            requested = None
-            if request_id:
-                requested = self.data["receipts"].get(identifier(request_id), {}).get("operation")
-            elif operation_id:
-                identifier(operation_id)
-                requested = next((r["operation"] for r in self.data["receipts"].values()
-                                  if r["operation"]["operation_id"] == operation_id), None)
             inventory = self.inventory()
             path = self.manager.config.get("executable_path")
             selected = next((r["installation_id"] for r in inventory if r["executable_path"] == path), None)
-            return self.envelope(inventory=inventory, inventory_revision=self.data["inventory_revision"],
-                active_installation_id=selected, active_operation=self.active, requested_operation=requested,
-                lookup_state=("found" if requested else "not_found") if request_id or operation_id else "not_requested")
+            return self.envelope(inventory=inventory, active_installation_id=selected, active_operation=self.active)
 
     def detect(self):
         with self.manager.lock:
@@ -298,27 +268,17 @@ class SetupManager:
             self.plans = {k: v for k, v in self.plans.items() if v["expires"] > time.time()}
             if len(self.plans) >= 100:
                 fail("operation_busy", "Too many pending installation plans")
-            plan = {"plan_id": str(uuid.uuid4()), "plan_revision": 1, "expires": time.time() + 900,
+            plan = {"plan_id": str(uuid.uuid4()), "expires": time.time() + 900,
                     "release_id": release_id, "tag": tag, "variant_id": variant_id,
                     "directory": str(target), "variant": variant,
                     "required_free_bytes": _INSTALL_HEADROOM_BYTES, "free_bytes": free,
-                    "config_revision": self.manager.config_revision,
-                    "inventory_revision": self.data["inventory_revision"],
                     "warning_ids": ["cuda_driver"] if variant["backend"] == "cuda" else []}
             self.plans[plan["plan_id"]] = plan
         return self.envelope(plan=deepcopy(plan))
 
     def submit(self, kind, params):
         m = self.manager
-        request_id = identifier(params.get("request_id"), "request_id")
-        fingerprint = hashlib.sha256(json.dumps({"kind": kind, "params": params}, sort_keys=True,
-                                                allow_nan=False).encode()).hexdigest()
         with m.lock:
-            previous = self.data["receipts"].get(request_id)
-            if previous:
-                if previous["fingerprint"] != fingerprint:
-                    fail("idempotency_conflict", "Request ID belongs to a different operation")
-                return self.envelope(operation=previous["operation"])
             if m.closed:
                 fail("manager_unavailable", "Hermes is stopping")
             if m.busy():
@@ -327,21 +287,13 @@ class SetupManager:
                 fail("active_turns", "Wait for the active local model response")
             if m.server != "off":
                 fail("server_must_be_off", "Turn off llama before installing or changing its version")
-            m.guard({key: params.get(key) for key in ("expect_epoch", "expect_revision", "expect_config_revision")})
             payload = self._payload(kind, params)
-            operation = {"operation_id": str(uuid.uuid4()), "request_id": request_id, "kind": kind,
+            operation = {"operation_id": str(uuid.uuid4()), "kind": kind,
                          "state": "queued", "phase": "queued", "sequence": 0,
                          "bytes_done": None, "bytes_total": None, "can_cancel": kind == "install",
                          "accepted_at": iso_stamp(None), "finished_at": None, "error": None, "result": None}
-            self.data["receipts"][request_id] = {"fingerprint": fingerprint, "operation": operation, "accepted_time": time.time()}
-            try:
-                self._persist()
-            except OSError:
-                del self.data["receipts"][request_id]
-                fail("storage_unavailable", "Cannot save installation receipt; nothing was started")
             self.active = operation
             self.cancel_event.clear()
-            m.revision += 1
             self.worker = threading.Thread(target=self._execute, args=(operation, payload), daemon=True, name="local-llama-setup")
             self.worker.start()
             return self.envelope(operation=operation)
@@ -351,10 +303,6 @@ class SetupManager:
             plan = self.plans.get(params.get("plan_id"))
             if plan is None or plan["expires"] <= time.time():
                 fail("plan_expired", "Review the installation again")
-            if (type(params.get("plan_revision")) is not int or params.get("plan_revision") != 1
-                    or plan["config_revision"] != self.manager.config_revision
-                    or plan["inventory_revision"] != self.data["inventory_revision"]):
-                fail("plan_changed", "Installation facts changed; review again")
             warnings = params.get("acknowledged_warning_ids")
             if not isinstance(warnings, list) or len(warnings) > 16 or not all(isinstance(w, str) for w in warnings):
                 fail("invalid_parameter", "Warning acknowledgements must be a list")
@@ -365,8 +313,6 @@ class SetupManager:
             token, installation_id = params.get("validation_token"), params.get("installation_id")
             if bool(token) == bool(installation_id):
                 fail("invalid_parameter", "Choose one validated installation")
-            if params.get("expect_inventory_revision") != self.data["inventory_revision"]:
-                fail("stale_revision", "Installation inventory changed")
             payload = deepcopy(self.validations.get(token) if token else
                                next((r for r in self.inventory() if r["installation_id"] == installation_id), None))
             if payload is None or payload.get("expires", float("inf")) < time.time():
@@ -374,26 +320,15 @@ class SetupManager:
             return payload
         fail("invalid_parameter", "Unsupported setup operation")
 
-    def cancel(self, operation_id, request_id):
+    def cancel(self, operation_id):
         identifier(operation_id)
-        identifier(request_id)
         with self.manager.lock:
-            previous = self.data["cancellations"].get(request_id)
-            if previous is not None and previous != operation_id:
-                fail("idempotency_conflict", "Cancellation request belongs to a different operation")
-            row = next((r["operation"] for r in self.data["receipts"].values() if r["operation"]["operation_id"] == operation_id), None)
-            if row is None:
-                fail("operation_not_found", "Installation receipt was not found")
-            self.data["cancellations"][request_id] = operation_id
-            if len(self.data["cancellations"]) > 1000:
-                del self.data["cancellations"][next(iter(self.data["cancellations"]))]
-            self._persist()
-            if row["state"] not in ACTIVE:
-                return self.envelope(operation=row)
+            row = self.active
+            if row is None or row["operation_id"] != operation_id:
+                fail("operation_not_found", "Installation operation was not found")
             if not row["can_cancel"]:
                 fail("cancel_not_available", "Installation is publishing; wait for the result")
             row["state"] = "cancelling"
-            self._persist()
             self.cancel_event.set()
             return self.envelope(operation=row)
 
@@ -404,7 +339,6 @@ class SetupManager:
             if phase != op["phase"]:
                 self.manager._log("setup " + op["kind"] + ": " + phase)
             op.update(phase=phase, bytes_done=done, bytes_total=total or None, sequence=op["sequence"] + 1)
-            self.manager.revision += 1
 
     def _install(self, op, payload):
         from hermes_cli.local_runtime.binaries import ensure_engine
@@ -417,8 +351,6 @@ class SetupManager:
         self._tick(op, "publishing")
         with self.manager.lock:
             op["can_cancel"] = False
-            self.data["inventory_revision"] += 1
-            self._persist()
         row = next((r for r in installed_runtimes() if Path(r["directory"]) == install_dir), None)
         return {"installation_id": row["installation_id"] if row else None, "activated": False}
 
@@ -437,7 +369,6 @@ class SetupManager:
                 installation_id = str(uuid.uuid4())
                 self.data["inventory"].append({k: v for k, v in fresh.items() if k != "capabilities"}
                                               | {"installation_id": installation_id, "tag": None, "variant_id": None})
-                self.data["inventory_revision"] += 1
         return {"installation_id": installation_id, "activated": True}
 
     def _execute(self, op, payload):
@@ -457,7 +388,6 @@ class SetupManager:
             op.update(state=state, phase="finished", can_cancel=False, finished_at=iso_stamp(None), result=result, error=error)
             self._persist()
             self.active = None
-            self.manager.revision += 1
             self.manager._log("setup " + op["kind"] + ": " + state + (" (" + error["reason"] + ")" if error else ""))
 
     def close(self):

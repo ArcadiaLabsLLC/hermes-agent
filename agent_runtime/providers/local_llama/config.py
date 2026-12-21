@@ -3,8 +3,7 @@
 Upstream ``local_runtime`` configures an engine (``tag``/``backend``/``port``); it has no
 per-model load knobs (row 9, owner-ruled KEEP), no per-model generation parameters (row 10),
 no bring-your-own executable (GAP-PR-1) and no extra model roots (GAP-PR-2). Those four live
-here, under the ``local_llama`` key of the Hermes root config, published crash-safely with a
-journal so a guarded ``config.set`` receipt never disagrees with the file (row 13).
+here, under the ``local_llama`` key of the Hermes root config.
 """
 from __future__ import annotations
 
@@ -18,9 +17,6 @@ from agent_runtime.vocabulary import yaml_io
 from agent_runtime.providers.local_llama import PROVIDER_ID
 
 __layer__ = "stores"
-
-#: The guard params every local llama operation takes beside its own.
-OPERATION_GUARDS = ("request_id", "expect_epoch", "expect_revision", "expect_config_revision")
 
 LOAD_DEFAULTS = {"context_size": 32768, "gpu_layers": "auto", "flash_attention": "auto",
                  "cache_type_k": "f16", "cache_type_v": "f16", "chat_template_path": None}
@@ -239,35 +235,3 @@ class ConfigStore:
         from utils import atomic_roundtrip_yaml_update
         with store_lock(self.path.with_suffix(".local_llama.lock")):
             atomic_roundtrip_yaml_update(self.path, "local_llama", config)
-
-
-def recover_journal(directory, store):
-    """Finish or roll back a ``config.set`` publication a crash interrupted."""
-    from agent_runtime.store import read_json_object
-    from utils import atomic_json_write
-    path = directory / "config-journal.json"
-    if not path.exists():
-        return
-    row = read_json_object(path)
-    current = store.read()
-    if current == row.get("after"):
-        revision = row["revision"]
-    elif current == row.get("before"):
-        revision = row["revision"] - 1
-    else:
-        raise LocalLlamaError("recovery_required", "Configuration changed during interrupted publication; preserve the journal for recovery", code=-32000)
-    atomic_json_write(directory / "state.json", {"config_revision": revision})
-    path.unlink()
-
-
-def publish_journal(directory, store, before, after, revision):
-    from utils import atomic_json_write
-    path = directory / "config-journal.json"
-    if path.exists():
-        raise LocalLlamaError("recovery_required", "Resolve interrupted configuration publication first", code=-32000)
-    if store.read() != before:
-        raise LocalLlamaError("stale_revision", "Configuration changed outside this runtime; restart Hermes before saving", code=4090)
-    atomic_json_write(path, {"before": before, "after": after, "revision": revision})
-    store.write(after)
-    atomic_json_write(directory / "state.json", {"config_revision": revision})
-    path.unlink()

@@ -1,6 +1,5 @@
 """Real TLS device -> owning serve -> the local llama adapter; no transport mocks."""
 import time
-import uuid
 
 from agent_runtime.providers.local_llama import binding as service
 from tests.agent_runtime.test_serve_gateway_lane import (
@@ -22,15 +21,10 @@ def test_console_device_can_configure_only_the_served_host(gateway_on):
             assert setup["install_id"] == state["install_id"]
             config = settings["config"]
             config["port"] = 8189
-            params = {"request_id": str(uuid.uuid4()), "expect_epoch": state["epoch"],
-                      "expect_revision": state["revision"], "expect_config_revision": state["config_revision"],
-                      "config": config}
-            first = _rpc(connection, "runtime.local_llama.config.set", params)["result"]
-            duplicate = _rpc(connection, "runtime.local_llama.config.set", params)["result"]
-            assert first["operation"]["operation_id"] == duplicate["operation"]["operation_id"]
+            _rpc(connection, "runtime.local_llama.config.set", {"config": config})
             deadline = time.monotonic() + 5
             while time.monotonic() < deadline:
-                result = _rpc(connection, "runtime.local_llama.status", {"request_id": params["request_id"]})["result"]
+                result = _rpc(connection, "runtime.local_llama.status")["result"]
                 if result["operation"]["state"] == "succeeded":
                     break
                 time.sleep(.01)

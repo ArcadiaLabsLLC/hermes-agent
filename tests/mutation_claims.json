@@ -3595,66 +3595,6 @@
       ]
     },
     {
-      "id": "llama-h-receipts-idempotent",
-      "path": "agent_runtime/providers/local_llama/manager.py",
-      "symbol": "LocalLlamaManager.submit",
-      "operator": "remove-guard",
-      "find": "if request_id in self.receipts:",
-      "replace": "if False:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_local_llama_adapter.py::test_duplicate_request_id_has_one_effect_and_a_changed_payload_is_refused"
-      ]
-    },
-    {
-      "id": "llama-h-epoch-guard",
-      "path": "agent_runtime/providers/local_llama/manager.py",
-      "symbol": "LocalLlamaManager.guard",
-      "operator": "remove-guard",
-      "find": "if normalized.get(\"expect_epoch\") != self.epoch:",
-      "replace": "if False:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_local_llama_adapter.py::test_a_new_epoch_refuses_the_old_one_and_replays_the_old_receipt"
-      ]
-    },
-    {
-      "id": "llama-h-revision-guard",
-      "path": "agent_runtime/providers/local_llama/manager.py",
-      "symbol": "LocalLlamaManager.guard",
-      "operator": "remove-guard",
-      "find": "if normalized[name] != actual:",
-      "replace": "if False:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_local_llama_adapter.py::test_a_stale_revision_and_a_busy_manager_are_refused"
-      ]
-    },
-    {
-      "id": "llama-h-interrupted-on-restart",
-      "path": "agent_runtime/providers/local_llama/manager.py",
-      "symbol": "LocalLlamaManager.__init__",
-      "operator": "remove-guard",
-      "find": "if row[\"operation\"][\"state\"] in _ACTIVE:",
-      "replace": "if False:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_local_llama_adapter.py::test_a_receipt_running_at_restart_reads_interrupted"
-      ]
-    },
-    {
       "id": "llama-h-lease-refuses-unload-stop",
       "path": "agent_runtime/providers/local_llama/manager.py",
       "symbol": "LocalLlamaManager._precheck",
@@ -3668,21 +3608,6 @@
         "-q",
         "tests/agent_runtime/test_local_llama_adapter.py::test_the_turn_lease_refuses_unload_and_stop_and_releases_on_failure",
         "tests/agent_runtime/test_local_llama_offers.py::test_lease_blocks_only_router_offers_and_busy_wins"
-      ]
-    },
-    {
-      "id": "llama-h-storage-failure-starts-nothing",
-      "path": "agent_runtime/providers/local_llama/manager.py",
-      "symbol": "LocalLlamaManager.submit",
-      "operator": "weaken-storage",
-      "find": "            except OSError as exc:\n                self.receipts.pop",
-      "replace": "            except ZeroDivisionError as exc:\n                self.receipts.pop",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_local_llama_adapter.py::test_a_storage_failure_starts_no_unrecorded_process"
       ]
     },
     {
@@ -3956,21 +3881,6 @@
       ]
     },
     {
-      "id": "llama-h-setup-epoch-guard",
-      "path": "agent_runtime/providers/local_llama/setup.py",
-      "symbol": "SetupManager.submit",
-      "operator": "delete-guard",
-      "find": "            m.guard({key: params.get(key) for key in (\"expect_epoch\", \"expect_revision\", \"expect_config_revision\")})\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_local_llama_adapter.py::test_setup_mutations_pass_the_same_epoch_guard"
-      ]
-    },
-    {
       "id": "llama-h-serve-binds-the-adapter",
       "path": "agent_runtime/serve_process/boot_sockets.py",
       "symbol": "SocketBoot._open_socket_lane",
@@ -4035,8 +3945,8 @@
       "path": "agent_runtime/providers/local_llama/manager.py",
       "symbol": "LocalLlamaManager.submit",
       "operator": "submit-bypass",
-      "find": "self._precheck(kind, params, guards=normalized)",
-      "replace": "self.guard(normalized)",
+      "find": "self._precheck(kind, params)",
+      "replace": "None",
       "test": [
         "{python}",
         "-m",
@@ -4118,21 +4028,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_local_llama_offers.py::test_saved_choices_and_load_capabilities_share_their_fields"
-      ]
-    },
-    {
-      "id": "llama-h-journal-finishes-publication",
-      "path": "agent_runtime/providers/local_llama/config.py",
-      "symbol": "recover_journal",
-      "operator": "weaken-journal",
-      "find": "        revision = row[\"revision\"]\n    elif",
-      "replace": "        revision = row[\"revision\"] - 1\n    elif",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_local_llama_adapter.py::test_an_interrupted_config_publication_is_finished_on_restart"
       ]
     },
     {

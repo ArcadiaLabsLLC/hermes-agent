@@ -1,7 +1,7 @@
 """The runtime.local_llama.* adapter: the guarantees the retired fork manager carried, pinned
 on the adapter that now serves them over upstream's hermes_cli/local_runtime engine.
 
-Real files, receipts and journals; the engine (upstream's supervisor) is replaced by a fake that
+Real files; the engine (upstream's supervisor) is replaced by a fake that
 records what the manager asked of it, except where a test drives the real preset writer.
 """
 from copy import deepcopy
@@ -97,16 +97,10 @@ def manager(tmp_path):
     m.close()
 
 
-def guards(m, **extra):
-    state = m.status()
-    return {"request_id": str(uuid.uuid4()), "expect_epoch": state["epoch"],
-            "expect_revision": state["revision"], "expect_config_revision": state["config_revision"], **extra}
-
-
-def settle(m, request):
+def settle(m):
     end = time.monotonic() + 5
     while time.monotonic() < end:
-        operation = m.status(request_id=request["request_id"])["operation"]
+        operation = m.status()["operation"]
         if operation["state"] not in ("queued", "running"):
             return operation
         time.sleep(.01)
@@ -143,70 +137,18 @@ def ready(m, tmp_path, **load):
     return model_id
 
 
-# ── receipts, guards, lease (rows 12, 13) ───────────────────────────────
+# ── lease (row 12) ──────────────────────────────────────────────────────
 
 
-def test_duplicate_request_id_has_one_effect_and_a_changed_payload_is_refused(manager):
+def test_a_busy_manager_refuses_a_second_operation(manager):
     manager.engine.block.clear()
-    request = guards(manager)
-    first = manager.submit("start", request)
-    second = manager.submit("start", request)
-    assert first["operation"]["operation_id"] == second["operation"]["operation_id"]
-    manager.engine.block.set()
-    assert settle(manager, request)["state"] == "succeeded"
-    assert manager.engine.started == 1
-    with pytest.raises(LocalLlamaError) as caught:
-        manager.submit("stop", request)
-    assert caught.value.reason == "idempotency_conflict"
-
-
-def test_a_new_epoch_refuses_the_old_one_and_replays_the_old_receipt(tmp_path):
-    first = LocalLlamaManager(tmp_path / "runtime", tmp_path / "config.yaml", "install-test", engine_factory=FakeEngine)
-    request = guards(first)
-    first.submit("stop", request)
-    old = settle(first, request)["operation_id"]
-    first.close()
-    replacement = LocalLlamaManager(tmp_path / "runtime", tmp_path / "config.yaml", "install-test", engine_factory=FakeEngine)
-    try:
-        assert replacement.submit("stop", request)["operation"]["operation_id"] == old
-        assert replacement.engine.stopped == 0
-        with pytest.raises(LocalLlamaError) as caught:
-            replacement.submit("stop", {**request, "request_id": str(uuid.uuid4())})
-        assert caught.value.reason == "stale_epoch"
-    finally:
-        replacement.close()
-
-
-def test_a_stale_revision_and_a_busy_manager_are_refused(manager):
-    manager.engine.block.clear()
-    request = guards(manager)
-    manager.submit("start", request)
-    # The start bumps the revision on its way into the engine; take the guards only once it is
-    # parked there, or the refusal is stale_revision and the busy arm is never proven.
+    manager.submit("start", {})
     assert manager.engine.entered.wait(5)
     with pytest.raises(LocalLlamaError) as caught:
-        manager.submit("stop", guards(manager))
+        manager.submit("stop", {})
     assert caught.value.reason == "operation_busy"
     manager.engine.block.set()
-    settle(manager, request)
-    with pytest.raises(LocalLlamaError) as caught:
-        manager.submit("stop", {**request, "request_id": str(uuid.uuid4())})
-    assert caught.value.reason == "stale_revision"
-
-
-def test_a_receipt_running_at_restart_reads_interrupted(tmp_path):
-    first = LocalLlamaManager(tmp_path / "runtime", tmp_path / "config.yaml", "install-test", engine_factory=FakeEngine)
-    first.config["executable_path"] = "test-executable"
-    first.engine.block.clear()
-    request = guards(first)
-    first.submit("start", request)
-    # A crash, not a close: the receipt file still says running.
-    replacement = LocalLlamaManager(tmp_path / "runtime", tmp_path / "config.yaml", "install-test", engine_factory=FakeEngine)
-    try:
-        assert replacement.status(request_id=request["request_id"])["operation"]["state"] == "interrupted"
-    finally:
-        replacement.close()
-        first.close()
+    settle(manager)
 
 
 def test_the_turn_lease_refuses_unload_and_stop_and_releases_on_failure(manager, tmp_path, monkeypatch):
@@ -219,30 +161,20 @@ def test_the_turn_lease_refuses_unload_and_stop_and_releases_on_failure(manager,
         with manager.lease(model_id, "turn-1", "agent-1"):
             for kind, extra in (("unload", {"model_id": model_id}), ("stop", {})):
                 with pytest.raises(LocalLlamaError) as caught:
-                    manager.submit(kind, guards(manager, **extra))
+                    manager.submit(kind, extra)
                 assert caught.value.reason == "active_turns"
             raise RuntimeError("turn failed")
     assert manager.status()["active_turns"] == []
     assert manager.engine.unloads == []
 
 
-def test_a_storage_failure_starts_no_unrecorded_process(manager, monkeypatch):
-    with monkeypatch.context() as patch:
-        patch.setattr(manager, "_persist", lambda: (_ for _ in ()).throw(OSError("disk unavailable")))
-        with pytest.raises(LocalLlamaError) as caught:
-            manager.submit("start", guards(manager))
-    assert caught.value.reason == "storage_unavailable"
-    assert manager.engine.started == 0 and manager.operation is None
-
-
 def test_shutdown_interrupts_the_pending_operation_and_refuses_new_ones(manager):
     manager.engine.block.clear()
-    request = guards(manager)
-    manager.submit("start", request)
+    manager.submit("start", {})
     manager.close()
-    assert manager.status(request_id=request["request_id"])["operation"]["state"] == "interrupted"
+    assert manager.status()["operation"]["state"] == "interrupted"
     with pytest.raises(LocalLlamaError) as caught:
-        manager.submit("start", guards(manager))
+        manager.submit("start", {})
     assert caught.value.reason == "manager_unavailable"
 
 
@@ -254,10 +186,9 @@ def test_a_failed_replacement_keeps_the_loaded_model(manager, tmp_path):
     new = str(uuid.uuid4())
     manager.config["presets"].append({"model_id": new, "display_name": "missing", "revision": 0,
         "gguf_path": str(tmp_path / "gone.gguf"), "load": deepcopy(LOAD_DEFAULTS), "generation": deepcopy(GENERATION_DEFAULTS)})
-    request = guards(manager, model_id=new, preset_revision=0, load=deepcopy(LOAD_DEFAULTS),
-                     generation=deepcopy(GENERATION_DEFAULTS), replace_model_id=old)
-    manager.submit("load", request)
-    assert settle(manager, request)["error"]["reason"] == "missing_file"
+    manager.submit("load", {"model_id": new, "preset_revision": 0, "load": deepcopy(LOAD_DEFAULTS),
+                            "generation": deepcopy(GENERATION_DEFAULTS), "replace_model_id": old})
+    assert settle(manager)["error"]["reason"] == "missing_file"
     assert manager.loaded == old and manager.server == "running"
     assert manager.engine.unloads == []
 
@@ -268,23 +199,20 @@ def test_a_load_is_admitted_through_the_one_model_budget_and_released_on_unload(
     from agent_runtime.providers import model_admission
     from agent_runtime.providers.model_admission import ModelAdmission
     model_id = ready(manager, tmp_path)
-    request = guards(manager, model_id=model_id, preset_revision=0, load=deepcopy(LOAD_DEFAULTS) | {"context_size": 8192},
-                     generation=deepcopy(GENERATION_DEFAULTS))
+    request = {"model_id": model_id, "preset_revision": 0, "load": deepcopy(LOAD_DEFAULTS) | {"context_size": 8192},
+               "generation": deepcopy(GENERATION_DEFAULTS)}
     tight = ModelAdmission({"vram": 10, "ram": 1 << 30})
     tight.reserve("speech:stt", kind="stt", resource="vram", bytes=10)
     model_admission._admission = tight
     manager.submit("load", request)
-    assert settle(manager, request)["error"]["reason"] == "admission_refused"
+    assert settle(manager)["error"]["reason"] == "admission_refused"
     assert manager.engine.loads == [] and manager.loaded is None
     model_admission._admission = fixed_admission
-    request = guards(manager, model_id=model_id, preset_revision=0, load=deepcopy(LOAD_DEFAULTS) | {"context_size": 8192},
-                     generation=deepcopy(GENERATION_DEFAULTS))
     manager.submit("load", request)
-    assert settle(manager, request)["state"] == "succeeded"
+    assert settle(manager)["state"] == "succeeded"
     assert fixed_admission.holds("llm:" + model_id)
-    request = guards(manager, model_id=model_id)
-    manager.submit("unload", request)
-    assert settle(manager, request)["state"] == "succeeded"
+    manager.submit("unload", {"model_id": model_id})
+    assert settle(manager)["state"] == "succeeded"
     assert not fixed_admission.holds("llm:" + model_id)
 
 
@@ -304,9 +232,8 @@ def test_load_applies_the_requested_knobs_to_the_router_preset(manager, tmp_path
     model_id = ready(manager, tmp_path)
     knobs = deepcopy(manager.config["presets"][0]["load"]) | {"gpu_layers": 12, "flash_attention": "on",
                                                               "cache_type_k": "q8_0", "cache_type_v": "q4_0"}
-    request = guards(manager, model_id=model_id, preset_revision=0, load=knobs, generation=deepcopy(GENERATION_DEFAULTS))
-    manager.submit("load", request)
-    assert settle(manager, request)["state"] == "succeeded"
+    manager.submit("load", {"model_id": model_id, "preset_revision": 0, "load": knobs, "generation": deepcopy(GENERATION_DEFAULTS)})
+    assert settle(manager)["state"] == "succeeded"
     ini = configparser.ConfigParser()
     # The router's preset carries a sectionless ``version`` line first.
     ini.read_string("[preamble]\n" + manager.engine.preset_path.read_text())
@@ -389,7 +316,7 @@ def test_the_local_provider_profile_needs_no_api_key():
     assert (profile.name, profile.api_mode, tuple(profile.env_vars or ())) == (PROVIDER_ID, "chat_completions", ())
 
 
-# ── the settings document (rows 9, 10, 13) ─────────────────────────────
+# ── the settings document (rows 9, 10) ─────────────────────────────
 
 
 def test_a_quantized_v_cache_needs_flash_attention_on():
@@ -398,24 +325,6 @@ def test_a_quantized_v_cache_needs_flash_attention_on():
     validate_parameters(load, deepcopy(GENERATION_DEFAULTS))
     with pytest.raises(LocalLlamaError, match="Flash Attention"):
         validate_parameters(load | {"flash_attention": "auto"}, deepcopy(GENERATION_DEFAULTS))
-
-
-def test_an_interrupted_config_publication_is_finished_on_restart(tmp_path):
-    from agent_runtime.providers.local_llama.config import ConfigStore
-    from utils import atomic_json_write
-    store = ConfigStore(tmp_path / "config.yaml")
-    after = default_config() | {"port": 8189}
-    store.write(after)
-    directory = tmp_path / "runtime" / "local_llama"
-    directory.mkdir(parents=True)
-    # The crash landed after the config write and before the revision publish.
-    atomic_json_write(directory / "config-journal.json", {"before": default_config(), "after": after, "revision": 7})
-    manager = LocalLlamaManager(tmp_path / "runtime", tmp_path / "config.yaml", "install-test", engine_factory=FakeEngine)
-    try:
-        assert (manager.config_revision, manager.config["port"]) == (7, 8189)
-        assert not (directory / "config-journal.json").exists()
-    finally:
-        manager.close()
 
 
 # ── log cursor (row 17) ─────────────────────────────────────────────────
@@ -552,8 +461,7 @@ def test_real_dispatch_serves_every_verb_with_typed_errors(dispatched):
     for name in list(rpc.LIFECYCLE) + list(rpc.SETUP):
         assert "runtime.local_llama." + name in manifest["methods"]
     assert call("status")["result"]["server"]["state"] == "off"
-    assert call("start")["error"]["code"] == -32602
-    assert call("status", {"request_id": str(uuid.uuid4())})["error"]["code"] == 4001
+    assert call("start", {"unknown": 1})["error"]["code"] == -32602
 
 
 def test_an_unknown_caller_or_a_peer_reaches_no_console_verb(dispatched, monkeypatch):
@@ -604,26 +512,21 @@ def test_an_install_runs_upstreams_installer_and_stays_inactive_until_activated(
     manager.setup.plan({"tag": release["tag"], "release_id": release["release_id"],
                         "variant_id": variant["variant_id"], "destination_parent": str(tmp_path / "absent")})
     manager.config["executable_path"] = None
-    request = guards(manager, plan_id=plan["plan_id"], plan_revision=1, acknowledged_warning_ids=[])
-    manager.setup.submit("install", request)
+    with manager.lock:  # the worker cannot finish (and clear ``active``) before the live operation is held
+        manager.setup.submit("install", {"plan_id": plan["plan_id"], "acknowledged_warning_ids": []})
+        operation = manager.setup.active
     manager.setup.worker.join(5)
-    status = manager.setup.status(request_id=request["request_id"])
-    assert status["requested_operation"]["state"] == "succeeded", status
+    assert operation["state"] == "succeeded", operation
+    status = manager.setup.status()
     assert release["tag"] == "b9999"
     assert installs == ["cpu"] and manager.config["executable_path"] is None
     row = next(r for r in status["inventory"] if r["tag"] == release["tag"])
-    activate = guards(manager, installation_id=row["installation_id"], expect_inventory_revision=status["inventory_revision"])
-    manager.setup.submit("activate", activate)
+    with manager.lock:
+        manager.setup.submit("activate", {"installation_id": row["installation_id"]})
+        activation = manager.setup.active
     manager.setup.worker.join(5)
-    assert manager.setup.status(request_id=activate["request_id"])["requested_operation"]["state"] == "succeeded"
+    assert activation["state"] == "succeeded", activation
     assert manager.config["executable_path"] == row["executable_path"]
-
-
-def test_setup_mutations_pass_the_same_epoch_guard(manager):
-    with pytest.raises(LocalLlamaError) as caught:
-        manager.setup.submit("activate", {**guards(manager), "expect_epoch": str(uuid.uuid4()),
-                                          "validation_token": "t", "expect_inventory_revision": 0})
-    assert caught.value.reason == "stale_epoch"
 
 
 # ── the provider is upstream's ``llamacpp``; the retired id is no longer read (h10b-fix) ──

@@ -1,7 +1,5 @@
-"""The guarded half of the contract: receipts, epoch/revision guards, the turn lease, the log cursor.
+"""The queued ``runtime.local_llama.*`` operations, the turn lease and the log cursor.
 
-Rows 12, 13 and 17 of the 2026-09-24 feature diff, owner-ruled KEEP: upstream's local runtime
-has no idempotent mutation receipts, no restart epoch, no whole-turn lease and only a log FILE.
 Everything that touches a process goes through :class:`engine.Engine` (upstream's supervisor).
 """
 from __future__ import annotations
@@ -9,21 +7,16 @@ from __future__ import annotations
 from collections import deque
 from contextlib import contextmanager
 from copy import deepcopy
-import hashlib
-import json
 from pathlib import Path
 import threading
-import time
 import uuid
 
 from agent_runtime.vocabulary import iso_stamp
-from agent_runtime.store import read_json_object
-from utils import atomic_json_write
 
 from agent_runtime.providers.local_llama import SCHEMA, model_alias
 from agent_runtime.providers.local_llama.config import (
-    CONFIG_FIELDS, OPERATION_GUARDS, ConfigStore, LocalLlamaError, identifier, integer,
-    publish_journal, recover_journal, supported_values, validate_config, validate_load,
+    CONFIG_FIELDS, ConfigStore, LocalLlamaError, identifier, integer,
+    supported_values, validate_config, validate_load,
 )
 from agent_runtime.providers.local_llama.engine import Engine, scan, validate_model
 
@@ -32,7 +25,7 @@ __layer__ = "stores"
 _LOG_TAIL_BYTES = 256 * 1024
 _ACTIVE = ("queued", "running")
 
-#: Every queued operation and the fields it takes beside the guards; its check and its run are
+#: Every queued operation and the fields it takes; its check and its run are
 #: the manager's ``_check_<kind>`` (optional) and ``_run_<kind>`` (``.`` read as ``_``).
 _OPERATION_FIELDS = {"config.set": ("config",), "catalog.scan": (), "start": (), "stop": (),
                      "load": ("model_id", "preset_revision", "load", "generation", "replace_model_id"),
@@ -73,12 +66,8 @@ class LocalLlamaManager:
         self.directory.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
         self.config_store = ConfigStore(config_path)
-        recover_journal(self.directory, self.config_store)
         self.config = self.config_store.read()
         self.install_id = install_id
-        self.epoch = str(uuid.uuid4())
-        self.revision = 0
-        self.config_revision = read_json_object(self.directory / "state.json").get("config_revision", 0)
         self.engine = engine_factory(self.directory)
         self.server, self.server_error = "off", None
         self.loaded = None
@@ -89,28 +78,12 @@ class LocalLlamaManager:
         self._log_offset = None
         self.closed = False
         self._refresh_unavailable()
-        self.receipts = read_json_object(self.directory / "operations.json")
-        for row in self.receipts.values():
-            if row["operation"]["state"] in _ACTIVE:
-                row["operation"].update(state="interrupted", finished_at=iso_stamp(None),
-                                        error=LocalLlamaError("interrupted", "Hermes restarted during this operation").as_error())
-        self._persist()
         from agent_runtime.providers.local_llama.setup import SetupManager
         self.setup = SetupManager(self)
 
     def _refresh_unavailable(self):
         self.unavailable = {p["model_id"]: "missing_file" for p in self.config["presets"]
                             if not Path(p["gguf_path"]).is_file()}
-
-    def _persist(self):
-        terminal = sorted((k for k, v in self.receipts.items() if v["operation"]["state"] not in _ACTIVE),
-                          key=lambda k: self.receipts[k]["accepted_at"])
-        for key in terminal:
-            if len(self.receipts) <= 1000 and time.time() - self.receipts[key]["accepted_at"] < 7 * 86400:
-                break
-            del self.receipts[key]
-        atomic_json_write(self.directory / "operations.json", self.receipts)
-        atomic_json_write(self.directory / "state.json", {"config_revision": self.config_revision})
 
     def _log(self, message, level="info"):
         self._log_sequence += 1
@@ -157,7 +130,7 @@ class LocalLlamaManager:
     def active_operation(self):
         if self.setup.active is not None:
             op = self.setup.active
-            return {"operation_id": op["operation_id"], "request_id": op["request_id"],
+            return {"operation_id": op["operation_id"],
                     "kind": "setup." + op["kind"], "state": "running", "progress": None,
                     "error": None, "accepted_at": op["accepted_at"]}
         return self.operation if self.operation and self.operation["state"] in _ACTIVE else None
@@ -182,23 +155,13 @@ class LocalLlamaManager:
             return {"offered": False, "reason": refusal.reason, "detail": str(refusal)}
         return {"offered": True, "reason": None, "detail": None}
 
-    def status(self, *, operation_id=None, request_id=None):
-        """Current admission even for a historical receipt.
+    def status(self):
+        """Current admission.
 
         Offer and constraint contracts pinned by tests/agent_runtime/test_local_llama_offers.py.
         """
         with self.lock:
-            if operation_id and request_id:
-                raise LocalLlamaError("invalid_parameter", "Choose one operation lookup")
             operation = self.active_operation() or self.operation
-            if request_id:
-                operation = self.receipts.get(identifier(request_id, "request_id"), {}).get("operation")
-            if operation_id:
-                identifier(operation_id, "operation_id")
-                operation = next((r["operation"] for r in self.receipts.values()
-                                  if r["operation"]["operation_id"] == operation_id), None)
-            if (operation_id or request_id) and operation is None:
-                raise LocalLlamaError("operation_not_found", "Operation receipt is no longer available", code=4001)
             rows = []
             for preset in self.config["presets"]:
                 state = self.model_states.get(preset["model_id"], {})
@@ -209,8 +172,7 @@ class LocalLlamaManager:
                              "selectable": preset["model_id"] not in self.unavailable,
                              "unavailable_reason": self.unavailable.get(preset["model_id"]),
                              "active_parameters": state.get("active_parameters"), "error": state.get("error")})
-            return deepcopy({"schema": SCHEMA, "install_id": self.install_id, "epoch": self.epoch,
-                             "revision": self.revision, "config_revision": self.config_revision,
+            return deepcopy({"schema": SCHEMA, "install_id": self.install_id,
                              "offers": {kind: self._offer(kind) for kind in ("start", "stop", "config.set")},
                              "configured": bool(self.config.get("executable_path")),
                              "capabilities": self.capabilities(), "server": self._server_view(),
@@ -219,7 +181,7 @@ class LocalLlamaManager:
 
     def config_get(self):
         with self.lock:
-            return {"schema": SCHEMA, "install_id": self.install_id, "config_revision": self.config_revision,
+            return {"schema": SCHEMA, "install_id": self.install_id,
                     "constraints": deepcopy(CONFIG_FIELDS),
                     "config": deepcopy(self.config), "capabilities": self.capabilities()}
 
@@ -238,20 +200,10 @@ class LocalLlamaManager:
                     "next_cursor": str(rows[-1]["sequence"]) if rows else cursor,
                     "truncated": len(candidates) > len(rows)}
 
-    def guard(self, normalized):
-        """The epoch/revision guard every mutation (and every setup mutation) passes."""
-        if normalized.get("expect_epoch") != self.epoch:
-            raise LocalLlamaError("stale_epoch", "Hermes restarted; refresh local llama state", code=4090)
-        for name, actual in (("expect_revision", self.revision), ("expect_config_revision", self.config_revision)):
-            integer(normalized.get(name), name)
-            if normalized[name] != actual:
-                raise LocalLlamaError("stale_revision", "Local llama state changed; refresh and retry", code=4090)
-
     def submit(self, kind, params):
         if kind not in _OPERATION_FIELDS:
             raise LocalLlamaError("unknown_operation", "Unknown local llama operation")
-        request_id = identifier(params.get("request_id"), "request_id")
-        keys = OPERATION_GUARDS + _OPERATION_FIELDS[kind]
+        keys = _OPERATION_FIELDS[kind]
         if set(params) - set(keys):
             raise LocalLlamaError("invalid_parameter", "Unknown local llama operation parameter")
         params = dict(params)
@@ -259,32 +211,12 @@ class LocalLlamaManager:
             if params.get(key) is not None:
                 params[key] = identifier(params[key], key)
         normalized = {k: params.get(k) for k in keys}
-        try:
-            canonical = json.dumps({"kind": kind, "params": normalized}, sort_keys=True, allow_nan=False)
-        except (ValueError, TypeError):
-            raise LocalLlamaError("invalid_parameter", "Parameters must contain finite JSON values") from None
-        fingerprint = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         with self.lock:
-            if request_id in self.receipts:
-                self._require_open()
-                receipt = self.receipts[request_id]
-                if receipt["fingerprint"] != fingerprint:
-                    raise LocalLlamaError("idempotency_conflict", "Request ID was already used for a different operation", code=4090)
-                return self._reply(receipt["operation"])
-            self._precheck(kind, params, guards=normalized)
-            op = {"operation_id": str(uuid.uuid4()), "request_id": request_id, "kind": kind, "state": "queued",
+            self._precheck(kind, params)
+            op = {"operation_id": str(uuid.uuid4()), "kind": kind, "state": "queued",
                   "model_id": normalized.get("model_id"), "progress": None, "error": None,
                   "started_at": None, "finished_at": None}
-            previous_operation, previous_revision = self.operation, self.revision
-            self.receipts[request_id] = {"fingerprint": fingerprint, "accepted_at": time.time(), "operation": op}
             self.operation = op
-            self.revision += 1
-            try:
-                self._persist()
-            except OSError as exc:
-                self.receipts.pop(request_id, None)
-                self.operation, self.revision = previous_operation, previous_revision
-                raise LocalLlamaError("storage_unavailable", "Cannot save the local llama operation receipt", code=-32000) from exc
             self._worker = threading.Thread(target=self._execute, args=(kind, deepcopy(normalized), op), daemon=True,
                                             name="local-llama-operation")
             self._worker.start()
@@ -294,20 +226,17 @@ class LocalLlamaManager:
         if self.closed:
             raise LocalLlamaError("manager_unavailable", "Local llama manager is stopping", code=-32000)
 
-    def _precheck(self, kind, params, *, guards=None, preset=None):
-        """Read-only admission under self.lock. Status already holds the current preset and revision.
+    def _precheck(self, kind, params, *, preset=None):
+        """Read-only admission under self.lock. Status already holds the current preset.
 
-        Never rescan the catalog for each status row or copy all leases into each preview.
-        Receipts are replayed before this fresh-request check; execution failures stay on the worker.
+        Never rescan the catalog for each status row; execution failures stay on the worker.
         """
         self._require_open()
-        if guards is not None:
-            self.guard(guards)
         if self.busy():
             raise LocalLlamaError("operation_busy", "A local llama operation is already running", code=4090)
         if self.leases and kind in _ROUTER_OPERATIONS:
-            details = {"active_turns": deepcopy(list(self.leases.values()))} if guards is not None else {}
-            raise LocalLlamaError("active_turns", "A local model turn is active", code=4090, **details)
+            raise LocalLlamaError("active_turns", "A local model turn is active", code=4090,
+                                  active_turns=deepcopy(list(self.leases.values())))
         if preset is None and "model_id" in _OPERATION_FIELDS[kind]:
             preset = self._model(identifier(params.get("model_id")))
         check = _step(self, "_check_", kind)
@@ -343,17 +272,14 @@ class LocalLlamaManager:
                 self.server, self.server_error = server, None
             if model is not None:
                 self.model_states[model] = {"state": state, "active_parameters": parameters, "error": None}
-            self.revision += 1
 
     def save(self, config):
         with self.lock:
             if self.closed:
                 raise LocalLlamaError("interrupted", "Hermes is stopping", code=-32000)
-            publish_journal(self.directory, self.config_store, self.config, config, self.config_revision + 1)
+            self.config_store.write(config)
             self.config = config
             self._refresh_unavailable()
-            self.config_revision += 1
-            self.revision += 1
 
     def _set_config(self, config):
         config = validate_config(config)
@@ -428,11 +354,6 @@ class LocalLlamaManager:
                 self._log(kind + " succeeded")
         except Exception as exc:
             self._fail(kind, params, op, exc)
-        finally:
-            with self.lock:
-                self.revision += 1
-                if not self.closed:
-                    self._persist()
 
     def _run_config_set(self, params, op):
         self._set_config(params["config"])
@@ -517,13 +438,11 @@ class LocalLlamaManager:
                 raise LocalLlamaError("operation_busy", "Local llama is changing state", code=4090)
             self._ready(model_id)
             self.leases[key] = {"turn_id": turn_id, "persona_instance_id": persona_instance_id, "model_id": model_id}
-            self.revision += 1
         try:
             yield self.runtime(model_id)
         finally:
             with self.lock:
                 self.leases.pop(key, None)
-                self.revision += 1
 
     def _ready(self, model_id):
         if self.closed or self.server != "running" or self.loaded != model_id:
@@ -555,7 +474,6 @@ class LocalLlamaManager:
             if self.operation and self.operation["state"] in _ACTIVE:
                 self.operation.update(state="interrupted", finished_at=iso_stamp(None),
                                       error=LocalLlamaError("interrupted", "Hermes service stopped").as_error())
-            self._persist()
         self.engine.close()
         if self.loaded:
             self._release_admission(self.loaded)

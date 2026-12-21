@@ -1034,19 +1034,10 @@
       "watch",
       "client_scope"
     ],
-    "runtime.local_llama.catalog.scan": [
-      "expect_config_revision",
-      "expect_epoch",
-      "expect_revision",
-      "request_id"
-    ],
+    "runtime.local_llama.catalog.scan": [],
     "runtime.local_llama.config.get": [],
     "runtime.local_llama.config.set": [
-      "config",
-      "expect_config_revision",
-      "expect_epoch",
-      "expect_revision",
-      "request_id"
+      "config"
     ],
     "runtime.local_llama.hardware.get": [],
     "runtime.local_llama.host_paths.validate": [
@@ -1055,12 +1046,7 @@
     ],
     "runtime.local_llama.installation.apply": [
       "acknowledged_warning_ids",
-      "expect_config_revision",
-      "expect_epoch",
-      "expect_revision",
-      "plan_id",
-      "plan_revision",
-      "request_id"
+      "plan_id"
     ],
     "runtime.local_llama.installation.plan": [
       "destination_parent",
@@ -1069,12 +1055,7 @@
       "variant_id"
     ],
     "runtime.local_llama.installations.activate": [
-      "expect_config_revision",
-      "expect_epoch",
-      "expect_inventory_revision",
-      "expect_revision",
       "installation_id",
-      "request_id",
       "validation_token"
     ],
     "runtime.local_llama.installations.detect": [],
@@ -1082,52 +1063,27 @@
       "executable_path"
     ],
     "runtime.local_llama.load": [
-      "expect_config_revision",
-      "expect_epoch",
-      "expect_revision",
       "generation",
       "load",
       "model_id",
       "preset_revision",
-      "replace_model_id",
-      "request_id"
+      "replace_model_id"
     ],
     "runtime.local_llama.logs.get": [
       "cursor",
       "limit"
     ],
     "runtime.local_llama.operations.cancel": [
-      "operation_id",
-      "request_id"
+      "operation_id"
     ],
     "runtime.local_llama.releases.list": [],
     "runtime.local_llama.setup.capabilities": [],
-    "runtime.local_llama.setup.status": [
-      "operation_id",
-      "request_id"
-    ],
-    "runtime.local_llama.start": [
-      "expect_config_revision",
-      "expect_epoch",
-      "expect_revision",
-      "request_id"
-    ],
-    "runtime.local_llama.status": [
-      "operation_id",
-      "request_id"
-    ],
-    "runtime.local_llama.stop": [
-      "expect_config_revision",
-      "expect_epoch",
-      "expect_revision",
-      "request_id"
-    ],
+    "runtime.local_llama.setup.status": [],
+    "runtime.local_llama.start": [],
+    "runtime.local_llama.status": [],
+    "runtime.local_llama.stop": [],
     "runtime.local_llama.unload": [
-      "expect_config_revision",
-      "expect_epoch",
-      "expect_revision",
-      "model_id",
-      "request_id"
+      "model_id"
     ],
     "runtime.media.context_file.write": [
       "correlation_id",
