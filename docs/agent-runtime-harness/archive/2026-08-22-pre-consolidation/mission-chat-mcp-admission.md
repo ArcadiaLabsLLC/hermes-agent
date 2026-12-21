@@ -738,7 +738,7 @@ wrapper. `ToolEntry.handler` and `registry.get_entry` are public, and
 `registry.dispatch` reads the handler per call, so no upstream edit is needed and
 no second dispatch path exists. It fails closed (a tool that cannot be metered is
 deregistered, not left unbounded) and
-`tests/agent_runtime/test_mcp_admission_budget.py` pins both halves of the
+`tests/agent_runtime/test_mcp_admission_budget.py` (deleted 2026-12-21 with the MCP call budget) pins both halves of the
 contract it leans on: `dispatch` reading `entry.handler`, and
 `_register_server_tools` registering MCP tools `is_async=False`.
 
