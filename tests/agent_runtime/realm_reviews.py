@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
+import agent_runtime.rpc_methods  # noqa: F401 — registers the verbs, as a serve does (a fresh interpreter has none)
 from agent_runtime.serve import serve_rpc
 
 
