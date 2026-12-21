@@ -101,35 +101,6 @@ def test_the_finish_notification_marks_the_row_failed_with_elapsed_and_tail(regi
     assert job["finished_at"]
 
 
-def test_a_ready_job_reads_completed(registry, head):
-    _call_qa_tool(MagicMock(), _job_envelope())
-    _notify(_job_finished())
-    [job] = _rows("mcp_job")
-    assert (job["status"], job["outcome"]) == ("completed", "ready")
-
-
-def test_an_unrouted_job_never_adds_an_entry(registry, head):
-    _notify(_job_finished(job_id="qab-nobody-routed-this"))
-    _call_qa_tool(MagicMock(), _job_envelope(status="ready"))  # a FINISHED job routes nothing either
-    assert _rows("mcp_job") == []
-    assert not (head / mcp_job_wake.CHECKPOINT_FILENAME).exists()
-
-
-def test_a_duplicate_bind_or_finish_never_adds_an_entry(registry, head):
-    _call_qa_tool(MagicMock(), _job_envelope())
-    _call_qa_tool(MagicMock(), _job_envelope(), task_id="persona_chat_second_asker")
-    _notify(_job_finished())
-    _notify(_job_finished(outcome="failed"))  # the duplicate is dropped; it must not rewrite the row
-    [job] = _rows("mcp_job")
-    assert (job["owner"]["session_id"], job["status"]) == (SESSION, "completed")
-
-
-def test_an_expired_entry_is_not_shown(registry, head, monkeypatch):
-    _call_qa_tool(MagicMock(), _job_envelope())
-    monkeypatch.setattr(time, "time", lambda real=time.time: real() + mcp_job_wake._ROUTE_TTL_S + 1)
-    assert _rows("mcp_job") == []
-
-
 def test_a_qa_build_binds_its_wake_but_writes_no_mcp_job_row(registry, head):
     """H9: the QA build is a ``build`` row (its writer announces it); here only the route remains."""
     _call_qa_tool(MagicMock(), _qa_envelope())

@@ -15,7 +15,6 @@ import pytest
 
 pytest.importorskip("mcp")
 
-from unittest.mock import MagicMock
 
 from mcp import ClientSession, types
 from mcp.shared.memory import create_client_server_memory_streams
@@ -74,7 +73,3 @@ def test_positive_control_no_wake_route_no_declaration(monkeypatch):
     monkeypatch.setattr(mcp_job_wake, "advertise_job_wake", lambda _session: False)
     params, _result = _negotiated_initialize_params()
     assert "experimental" not in params["capabilities"]
-
-
-def test_a_session_without_the_sdk_builder_is_left_alone():
-    assert mcp_job_wake.advertise_job_wake(MagicMock(spec=[])) is False

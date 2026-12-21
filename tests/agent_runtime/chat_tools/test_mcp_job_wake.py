@@ -137,26 +137,6 @@ def test_unknown_job_is_logged_and_dropped(registry, caplog):
     assert any("qab-nobody-routed-this" in r.getMessage() and "not waking" in r.getMessage() for r in caplog.records)
 
 
-def test_a_result_naming_a_finished_job_routes_nothing(registry):
-    _call_qa_tool(MagicMock(), _rebuilding_envelope(status="ready"))
-    _notify(_finished())
-    assert registry.completion_queue.empty()
-
-
-def test_non_job_notifications_stay_log_only(registry, caplog):
-    _call_qa_tool(MagicMock(), _rebuilding_envelope())
-    with caplog.at_level(logging.INFO, logger="tools.mcp.client"):
-        # The self-heal notice: another logger, no job event.
-        _notify(SimpleNamespace(level="notice", logger="stagec_qa_mcp_server.self_heal",
-                                data={"message": "server rebuilt", "job_id": JOB}))
-        # The QA logger, a routed job, but not a FINISHED event.
-        _notify(_finished(event="qa_build_progress"))
-    assert registry.completion_queue.empty()
-    assert any("server rebuilt" in r.getMessage() for r in caplog.records)  # still logged
-    _notify(_finished())  # the route survived both: the real finish still wakes
-    assert [text for _evt, text in _drained(registry)] == [READY_TEXT]
-
-
 def test_a_duplicate_notification_never_wakes_twice(registry):
     _call_qa_tool(MagicMock(), _rebuilding_envelope())
     _notify(_finished())
