@@ -1,4 +1,4 @@
-"""The serve's queued-send runner: run each idle root's waiting send, record its settle.
+"""The serve's queued-send runner: run each idle root's waiting send.
 
 Owner ruling 2026-10-10 (``docs/agent-runtime-harness/archive/busy-root-queue-2026-10-10.md``):
 an operator send to a busy chat root is queued (``chat_root_send_queue``) and runs
@@ -8,8 +8,8 @@ chat-root lease is free to a bounded worker pool — one turn at a time per root
 roots independent of each other — which runs it as a real mission-chat turn
 through the door
 (``mission_chat_door.run_mission_chat_turn``),
-records the turn's settle in ``chat_turn_settles`` — the serve's pusher sends it as
-``turn_settled`` — and deletes the entry. When the serve supplies a stream
+tells the serve's Work executor its settle (:attr:`RunnerPolicy.on_settle`) and deletes the entry; the turn's own END
+event (``persona_chat.turn_ended``) tells Eternia. When the serve supplies a stream
 (:attr:`RunnerPolicy.stream`), the turn runs STREAMED, so its frames reach the
 launcher the way a directly sent turn's do.
 
@@ -37,8 +37,6 @@ from types import SimpleNamespace
 from typing import Any, Callable, ContextManager, Protocol
 
 import agent_runtime.chat_turn.engine.chat_root_send_queue as queue
-from agent_runtime.chat_turn.engine.chat_turn_settles import TurnOutcome, outcome_from_payload, record_settle
-from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
 from agent_runtime.chat_turn.engine.send_runner_wake import WAKE, wake_queued_send_runner
 from agent_runtime.chat_turn.engine.turn_request import TurnRequest
 from agent_runtime.chats import chat_root_is_busy
@@ -49,8 +47,8 @@ logger = logging.getLogger(__name__)
 
 #: How often the runner looks for a freed root when nothing woke it.
 RUNNER_TICK_SECONDS = 1.0
-#: The settle's ``request_id`` prefix, and the stream's request id: the turn was
-#: not a serve request, so it is named after the message it runs.
+#: The stream's request id prefix: the turn was not a serve request, so it is
+#: named after the message it runs.
 SETTLE_REQUEST_PREFIX = "queued:"
 #: Roots whose queued turns may run at the same time. One turn per root always.
 MAX_CONCURRENT_ROOTS = 4
@@ -90,7 +88,7 @@ class RunnerPolicy:
     #: ``(args, request)`` -> ``(exit_code, payload)``: one turn, run as *request*.
     run_turn: Callable[[Any, TurnRequest], tuple[int, dict | None]] = _run_turn
     stream: Callable[[queue.QueuedSend], ContextManager[TurnStream]] | None = None
-    #: Told once per TERMINAL settle, after it is recorded (never for a "queued" answer):
+    #: Told once per TERMINAL settle (never for a "queued" answer):
     #: ``(entry, exit_code, payload)``. The serve's Work executor reads its runs' endings here
     #: (``agent_runtime/work/boards/work_store/persona_turn.py::PersonaTurnExecutor.settled``).
     on_settle: Callable[[queue.QueuedSend, int, dict | None], None] | None = None
@@ -108,13 +106,7 @@ def _run_entry(entry: queue.QueuedSend, policy: RunnerPolicy) -> None:
         # A turn that raises settles on this first raise: its failure is the agent loop's, and the journal
         # already answers ``chat_turn_may_have_run`` (RT-SM-A-QUEUED-TURN-THAT-RAISES-SETTLES-ON-THE-FIRST-RAISE).
         # MUTATION: re-queue the entry here and test_busy_root_send_queue's "settles on the first raise" reddens.
-        logger.warning("queued send %s raised", cmid, exc_info=True)
-        _settle(entry, 2, TurnOutcome(
-            session_id=root,
-            turn_id=cmid,
-            refusal_class=str(ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN),
-            summary=f"the queued turn raised: {type(exc).__name__}",
-        ))
+        logger.warning("queued send %s raised: %s", cmid, type(exc).__name__, exc_info=True)
         _tell_settled(policy, entry, 2, None)
         queue.remove(root, cmid)
         return
@@ -123,7 +115,6 @@ def _run_entry(entry: queue.QueuedSend, policy: RunnerPolicy) -> None:
         # converged on this entry, which stays the head for the next pass.
         queue.mark(root, cmid, state=queue.STATE_QUEUED)
         return
-    _settle(entry, int(exit_code), outcome_from_payload(payload))
     _tell_settled(policy, entry, int(exit_code), payload)
     queue.remove(root, cmid)
 
@@ -158,22 +149,11 @@ def _turn_args(entry: queue.QueuedSend, *, stream: bool) -> SimpleNamespace:
     # The root was resolved when the send was accepted; a queued turn never mints.
     args.new_session = False
     # Streamed exactly as a direct send is when the host gave it a stream; the
-    # terminal payload still comes back through the door's sink for the settle.
+    # terminal payload still comes back through the door's sink for the Work executor.
     args.stream = stream
     args.json = True
     setattr(args, queue.QUEUED_RUN_ARG, True)
     return args
-
-
-def _settle(entry: queue.QueuedSend, exit_code: int, outcome: TurnOutcome) -> None:
-    record_settle(
-        client_message_id=entry.client_message_id,
-        session_id=entry.root_session_id,
-        request_id=queued_request_id(entry.client_message_id),
-        exit_code=exit_code,
-        outcome=outcome,
-        root_chat_session_id=entry.root_session_id,
-    )
 
 
 class QueuedSendRunner:
@@ -291,8 +271,8 @@ def start_queued_send_runner(
     drain reads :meth:`QueuedSendRunner.inflight_request_ids` from it.
 
     *home* is the serve's request home, captured at boot and bound for every
-    read and every worker, so the queue and the settle outbox are read and
-    written where the serve's requests and its settle pusher look — never
+    read and every worker, so the queue is read and written where the serve's
+    requests look — never
     wherever a persona turn has mirrored ``HERMES_HOME`` to. *policy* carries
     the serve's stream, so queued turns stream on its control channel.
     """

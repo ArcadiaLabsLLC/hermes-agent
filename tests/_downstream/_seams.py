@@ -50,7 +50,6 @@ __all__ = [
 #: against the live module, so a stale one is a red.
 IN_MODULE_SEAMS = (
     "agent_runtime/chat_turn/engine/chat_root_send_runner.py::QueuedSendRunner.busy_roots",
-    "agent_runtime/chat_turn/engine/chat_turn_settles.py::read_settle",
     "agent_runtime/store/cached_event_log.py::_event_view_cache_clear",
     "agent_runtime/vocabulary/client_requests.py::ClientRequests.open_count",
     "agent_runtime/store/parse_cache.py::clear_parse_cache",

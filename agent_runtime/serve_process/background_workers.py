@@ -61,8 +61,6 @@ class BackgroundWorkers:
         install_persona_prewarm(request_persona_prewarm)
         self.liveness_stop = threading.Event()
         start_serve_thread(self._liveness_pump, name="harness-serve-liveness")
-        # Resumes any pending settle a previous serve left on disk; stops with the liveness pump.
-        self._start_settle_pusher()
         if self._another_serve_owns_this_root():
             # Its queued sends are durable and the owner's runner runs them. A lock that could not
             # be TAKEN for another reason (``error:*``) proves no owner exists, so that serve runs them.
@@ -119,19 +117,14 @@ class BackgroundWorkers:
     def _stop_background_workers(self, timeout: float = _WORKER_JOIN_SECONDS) -> None:
         """Set ``liveness_stop``, wake the workers that sleep on their own event, and join them, bounded.
 
-        The settle pusher sleeps on ``settle_wake`` and the queued-send dispatcher on the runner's wake, so
-        ``liveness_stop`` alone ended them only at their next tick, after the serve had already returned
-        (RT-MESSAGING-TESTS-LEAVE-SERVE-AND-SIGNAL-THREADS-RUNNING, review w1118a.52 D13). One deadline
+        The queued-send dispatcher sleeps on the runner's wake, so ``liveness_stop`` alone ended it only at its
+        next tick, after the serve had already returned (RT-MESSAGING-TESTS-LEAVE-SERVE-AND-SIGNAL-THREADS-RUNNING, review w1118a.52 D13). One deadline
         covers every join: a worker caught mid-pass finishes on its daemon thread."""
 
         self.liveness_stop.set()
-        wake = getattr(self, "settle_wake", None)
-        if wake is not None:
-            wake.set()
         # The schedule ticker sleeps on ``liveness_stop`` itself, so it ends at once; it is
         # joined like the rest (RT-SM-THE-LOOP-DEFECTS-THE-DAEMON-SWEEP-SAW-ARE-SETTLED, defect 3).
         threads = [getattr(self, name, None) for name in (
-            "settle_pusher_thread",
             "default_model_reconcile_thread", "scheduler_thread")]
         runner = getattr(self, "queued_send_runner", None)
         if runner is not None:

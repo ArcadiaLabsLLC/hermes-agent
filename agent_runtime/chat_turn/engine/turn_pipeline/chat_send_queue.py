@@ -104,7 +104,7 @@ def _enqueue_and_answer(args: Any, *, session_id: str, client_message_id: str) -
             "for this store, so it waits on disk and runs in arrival order when one boots"
             if waiting_for_runtime
             else "the message is queued behind the turn running on this chat root; it runs "
-            "next in arrival order and its turn_settled push carries the outcome"
+            "next in arrival order and its persona_chat.turn_ended event carries the outcome"
         ),
     }
     if not replay:

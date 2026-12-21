@@ -115,7 +115,6 @@ Modules (verb families and their shared helpers):
 - ``character_assignment``: reads, sets and restores an agent's character, its appearance and portrait, with
   revision checks.
 - ``pets``: ``runtime.pets.*``: a pet's portrait and sprite, the pet gallery and installing a pet.
-- ``settles``: ``runtime.settles.list/rearm``: lists the settle-push outbox and re-arms a stuck entry.
 - ``lens``: ``runtime.lens.*``: Eternia Lens: create, list, watch, episodes, proposals, receipts, budget, ingress
   and undo.
 - ``lens_recipes``: ``runtime.lens.recipe.*``: lists, shares, withdraws and adds a workspace's shared Lens
@@ -186,7 +185,6 @@ from agent_runtime.rpc_methods import (
     characters,
     pets,
     profiles,
-    settles,
     lens,
     lens_recipes,
     skills_pending,

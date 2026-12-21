@@ -1,7 +1,6 @@
 """PersonaTurnExecutor: a claimed row runs as one queued chat turn of the claiming instance (W3).
 
-Plan ``docs/agent-runtime-harness/archive/work-on-markdown-2026-10-18.md`` §6.3 / §8. The queue and the
-settle records are the real ones on this test's isolated home; the instance store, the root lookup and
+Plan ``docs/agent-runtime-harness/archive/work-on-markdown-2026-10-18.md`` §6.3 / §8. The queue is the real one on this test's isolated home; the instance store, the root lookup and
 the open-chat door are fakes.
 """
 
@@ -12,10 +11,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.chat_turn import chat_turn_settles
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import roots
-from agent_runtime.chat_turn import SettledTurnOutcome as TurnOutcome
 from agent_runtime.work import (
     Assignment, Brief, GoalMode, RunStatus, StopReason, Verdict,
 )
@@ -222,9 +219,6 @@ def test_stop_removes_a_queued_send_and_waits_on_a_running_turn(no_direct_turns)
     receipt = executor.stop(running.run_id, StopReason.OPERATOR)
     assert receipt["stopped"] is False and receipt["detail"] == "the turn ends on its own"
     assert send_queue.find(ROOT, running.client_message_id) is not None
-    chat_turn_settles.record_settle(client_message_id=running.client_message_id, session_id=ROOT,
-                                    request_id="queued:x", exit_code=0, outcome=TurnOutcome())
-    assert executor.status(running.run_id) is RunStatus.SETTLED
 
 
 def test_render_brief_is_under_forty_lines_and_names_the_row_and_pointers():

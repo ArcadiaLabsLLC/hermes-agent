@@ -8,8 +8,7 @@ reproduced as whole turns by lane w1112b-hm-turnfu before the fix.
 
 ``RT-LATE-STEER-TYPED-ON-A-PAIRED-DEVICE-IS-NOT-ANSWERED-THERE``: the steer's ledger record did not keep who
 sent it, so the late turn's origin was the FIRST message's sender (or nobody, at a Work turn) and a steer typed
-on a paired device was answered on the desktop only — the serve sends a queued turn's frames and its
-``turn_settled`` to a device only when the turn's origin names that device's connection.
+on a paired device was answered on the desktop only — the serve sends a queued turn's frames to a device only when the turn's origin names that device's connection.
 
 Owner ruling 2026-11-12: a too-late steer is "an ordinary chat message" — what was typed with it, from whoever
 typed it. Whole turns on ``held_model_turn``: the first message is held at the model, the steer goes through the
@@ -160,10 +159,10 @@ def test_a_late_steer_typed_on_a_paired_device_is_answered_there(monkeypatch, ch
     late = _late_steer(monkeypatch, model, instance, root, first_from=DESK, steer_from=PHONE, attached=False)
 
     assert late.args[send_queue.ORIGIN_ARG] == PHONE
-    # The serve's queued-turn stream: the phone's live connection gets the late turn's frames and settle.
+    # The serve's queued-turn stream: the phone's live connection gets the late turn's frames.
     phone_sink = object()
     session = SimpleNamespace(connection_sinks_lock=threading.Lock(), connection_sinks={PHONE["owner"]: phone_sink})
-    assert queued_turn_origin.queued_turn_peer(session, late, "rid-late") is phone_sink
+    assert queued_turn_origin.queued_turn_peer(session, late) is phone_sink
 
 
 def test_a_late_steer_typed_on_the_desktop_at_the_phones_message_is_not_sent_to_the_phone(monkeypatch, chat, model):
@@ -172,7 +171,7 @@ def test_a_late_steer_typed_on_the_desktop_at_the_phones_message_is_not_sent_to_
 
     assert late.args[send_queue.ORIGIN_ARG] == DESK
     session = SimpleNamespace(connection_sinks_lock=threading.Lock(), connection_sinks={PHONE["owner"]: object()})
-    assert queued_turn_origin.queued_turn_peer(session, late, "rid-late") is None
+    assert queued_turn_origin.queued_turn_peer(session, late) is None
 
 
 def test_a_late_steer_keeps_the_choices_made_for_the_chat():

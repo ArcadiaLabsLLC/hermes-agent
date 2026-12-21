@@ -94,7 +94,7 @@ EVENT_TURN_MODEL_ROUTE_CHANGED = "persona_chat.turn_model_route_changed"
 #: "the record is gone" is a different fact from "the state could not be read".
 STATE_ABSENT = "absent"
 
-#: The terminal payload's fields the END row carries, as the turn's settle reads them (``chat_turn_settles``).
+#: The terminal payload's fields the END row carries, read by ``chat_turn_settles.outcome_from_payload``.
 ENDING_FIELDS = ("refusal_class", "fix_hint", "summary", "provider_refusal", "person_row_id", "reply_row_id")
 #: The terminal payload of the turn whose presence is capturing in this context (:meth:`ChatTurnPresence.capture`).
 _TERMINAL: ContextVar[list[dict[str, Any]] | None] = ContextVar("chat_turn_presence_terminal", default=None)

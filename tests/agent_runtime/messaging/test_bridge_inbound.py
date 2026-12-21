@@ -1,7 +1,7 @@
 """p10-messaging M3: a platform message is a QUEUED turn of the bound instance; the settle carries the reply.
 
 The transport is a ``RecordingTransport`` (``recording_transport.py``, never a platform); the send
-queue, the settle records and the binding/operator stores are the real ones on this test's isolated home;
+queue, the binding/operator stores are the real ones on this test's isolated home;
 the instance store and the root lookup are fakes. Updates are driven by ``poll_once(bridge.inbound)``.
 """
 
@@ -15,7 +15,6 @@ import pytest
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import roots
-from agent_runtime.chat_turn import outcome_from_payload, record_settle
 from agent_runtime.messaging import bridge as bridge_module
 from agent_runtime.messaging import messaging_status, run_messaging_verb
 from agent_runtime.messaging import Binding, BindingStore
@@ -121,15 +120,6 @@ def test_redelivery_converges(rig, caplog):
     assert [e.client_message_id for e in send_queue.entries(ROOT)] == [f"msg-telegram-{update.update_id}"]
     assert [r["replay"] for r in _receipts(caplog, "messaging.queued")] == [False, True]
     assert rig.api.methods().count("sendChatAction") == 1
-    # After the runner ran it (settle recorded, entry removed) a re-delivery converges on the settle.
-    cmid = f"msg-telegram-{update.update_id}"
-    payload = {"ok": True, "session_id": ROOT, "reply": "done"}
-    record_settle(client_message_id=cmid, session_id=ROOT, request_id=f"queued:{cmid}", exit_code=0,
-                  outcome=outcome_from_payload(payload))
-    send_queue.remove(ROOT, cmid)
-    rig.bridge.inbound(update)
-    assert not send_queue.has_entries(ROOT)
-    assert [r["replay"] for r in _receipts(caplog, "messaging.queued")] == [False, True, True]
 
 
 def test_the_settle_carries_the_whole_reply_to_the_origin_chat_and_thread(rig):

@@ -132,7 +132,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_root_send_queue_lock": "agent_runtime.store.locks",
     "chat_root_config_lock": "agent_runtime.store.locks",
     "chat_turn_reservation_lock": "agent_runtime.store.locks",
-    "chat_turn_settle_lock": "agent_runtime.store.locks",
     "check_revision": "agent_runtime.store.conflicts",
     "clear_parse_cache": "agent_runtime.store.parse_cache",
     "config": "agent_runtime.store.config",

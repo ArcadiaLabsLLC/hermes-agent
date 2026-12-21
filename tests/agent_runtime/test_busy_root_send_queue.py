@@ -2,8 +2,7 @@
 
 Owner ruling 2026-10-10 (``docs/agent-runtime-harness/archive/busy-root-queue-2026-10-10.md``):
 the operator's message is persisted, answered "queued", run after the current turn
-in arrival order, and its settle is recorded when it RUNS — so first-settle-wins
-(``chat_turn_settles.record_settle``) stays correct. The lease, the handler and the
+in arrival order. The lease, the handler and the
 journal are the production ones (the ``test_chat_lease_finalization_tail`` rig);
 only the provider is stubbed.
 """
@@ -15,7 +14,6 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue
-from agent_runtime.chat_turn import chat_turn_settles
 from agent_runtime.chat_turn import RunnerPolicy
 from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
@@ -72,7 +70,7 @@ def _send(handler, cmid: str, capsys, *, message: str = "please answer") -> tupl
     return code, frames[-1]
 
 
-def test_a_busy_root_queues_the_send_then_runs_and_settles_it(
+def test_a_busy_root_queues_the_send_then_runs_it(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
     handler = _install_chat_lane(monkeypatch)
@@ -90,13 +88,6 @@ def test_a_busy_root_queues_the_send_then_runs_and_settles_it(
     assert answer["queue_position"] == 1
     assert answer["client_message_id"] == "cm-busy-1"
     assert answer["root_chat_session_id"] == ROOT
-    # The "queued" answer is not the turn's settle: recording it would make it the
-    # first settle and swallow the real one.
-    # The serve worker's ``finally`` records a settle from this very answer.
-    assert chat_turn_settles.record_settle(
-        client_message_id="cm-busy-1", session_id=ROOT, request_id="serve-rid",
-        exit_code=code, outcome=chat_turn_settles.outcome_from_payload(answer),
-    ) is None
     assert calls == []
 
     tally = run_queued_sends_once(_door(handler, ran))
@@ -104,12 +95,6 @@ def test_a_busy_root_queues_the_send_then_runs_and_settles_it(
     assert tally["dispatched"] == 1, tally
     assert ran == ["cm-busy-1"] and len(calls) == 1
     assert chat_root_send_queue.find(ROOT, "cm-busy-1") is None, "the entry outlived its turn"
-    settles = [s for s in chat_turn_settles.list_settles() if s.client_message_id == "cm-busy-1"]
-    assert len(settles) == 1, settles
-    assert settles[0].exit_code == 0 and settles[0].refusal_class is None
-    assert settles[0].session_id == ROOT
-    assert settles[0].request_id == "queued:cm-busy-1"
-    assert settles[0].state == chat_turn_settles.STATE_PENDING
 
 
 def test_a_queued_send_survives_a_restart_and_still_runs(
@@ -217,13 +202,7 @@ def _serve_session():
     import threading
 
     from agent_runtime.serve_process.frames import _LineFrameProxy
-    from agent_runtime.serve_process.settle_push import SettlePush
-
-    class _Session(SettlePush):
-        def _another_serve_owns_this_root(self) -> bool:
-            return False  # this fixture is the only serve over its store
-
-    session = _Session()
+    session = SimpleNamespace()
     session.service = False
     session.frames = _Frames()
     session.lane_lock = threading.Lock()
@@ -318,16 +297,13 @@ def _origin_session(monkeypatch, *, answerers: set[str], connections: list[_Conn
 
     from agent_runtime.serve_process import lanes, queued_turn_origin
     from agent_runtime.serve_process.frames import _SafeSink
-    from agent_runtime.serve_process.settle_push import SettlePush
-
     monkeypatch.setattr(lanes, "answers_launcher_requests", answerers.__contains__)
     monkeypatch.setattr(queued_turn_origin, "answers_launcher_requests", answerers.__contains__)
     monkeypatch.setattr(lanes, "latest_answerer",
                         lambda owners: next((o for o in reversed(list(owners)) if o in answerers), None))
 
-    class _Session(SettlePush, lanes.ArgvLanes):
-        def _another_serve_owns_this_root(self) -> bool:
-            return False  # this fixture is the only serve over its store
+    class _Session(lanes.ArgvLanes):
+        pass
 
     base = _serve_session()
     session = _Session()
@@ -418,7 +394,7 @@ def test_a_queued_send_gets_the_same_app_function_tools_as_a_direct_send(
 
 
 @pytest.mark.parametrize("gateway", [True, False])
-def test_a_queued_send_from_a_paired_device_receives_its_frames_and_settle(
+def test_a_queued_send_from_a_paired_device_receives_its_frames(
     gateway, monkeypatch, capsys, isolate_agent_runtime_root
 ):
     import dataclasses
@@ -432,8 +408,6 @@ def test_a_queued_send_from_a_paired_device_receives_its_frames_and_settle(
     device = _Connection("gw-3", GATEWAY_TRANSPORT if gateway else "socket")
     session = _origin_session(monkeypatch, answerers=set(), connections=[device])
     session.serve_request_home = None
-    session.boot_id = "boot-test"
-    session._service_log = lambda record: None
 
     _queue_from(handler, capsys, device, "cm-device")
     policy = dataclasses.replace(
@@ -442,10 +416,6 @@ def test_a_queued_send_from_a_paired_device_receives_its_frames_and_settle(
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(sys, "stdout", session.stdout_proxy)
         assert run_queued_sends_once(policy)["dispatched"] == 1
-    assert session._push_due_settles() == 1
-    monkeypatch.setattr(chat_turn_settles, "due_settles",
-                        lambda at=None: chat_turn_settles.list_settles(state="pending"))
-    session._push_due_settles()  # a retry of the unacked settle never re-sends to the device
 
     if not gateway:
         # A local socket client hears the turn on the control channel, as before.
@@ -454,12 +424,6 @@ def test_a_queued_send_from_a_paired_device_receives_its_frames_and_settle(
     lines = [f["line"] for f in device.frames if f.get("event") == "line"]
     assert "chat.final" in _frame_types(lines), "the paired device never heard its queued turn"
     assert {"id": "queued:cm-device", "event": "exit", "code": 0} in device.frames
-    settles = [f for f in device.frames if f.get("event") == "turn_settled"]
-    assert len(settles) == 1, "the paired device did not get its settle exactly once"
-    assert settles[0]["client_message_id"] == "cm-device"
-    assert settles[0]["request_id"] == "queued:cm-device"
-    # The launcher's control channel still has both.
-    assert any(f.get("event") == "turn_settled" for f in session.socket_server.frames)
 
 
 def test_a_blocked_turn_on_one_root_does_not_hold_a_queued_send_on_another(
@@ -637,22 +601,21 @@ def test_no_registered_serve_reads_as_no_runtime(isolate_agent_runtime_root):
 
 
 # --------------------------------------------------------------------------- #
-# The runner tells ``on_settle`` once, after the settle, never for "queued"     #
+# The runner tells ``on_settle`` once, never for "queued"                         #
 # --------------------------------------------------------------------------- #
 
 
 def test_on_settle_is_called_once_after_a_terminal_settle_and_not_for_queued(isolate_agent_runtime_root):
     """Work plan §6.3: the serve's Work executor reads its runs' endings from this hook, so it must
-    fire only for a TERMINAL settle, after the settle record is durable, and exactly once."""
+    fire only for a TERMINAL settle and exactly once."""
 
     root = "persona_chat_root_settle_hook"
     chat_root_send_queue.enqueue(root, "cm-hook", {})
     answers = iter([(0, {"queued": True}), (0, {"ok": True, "reply": "done"})])
-    told: list[tuple[str, int, dict | None, bool]] = []
+    told: list[tuple[str, int, dict | None]] = []
 
     def on_settle(entry, exit_code, payload):
-        settled = chat_turn_settles.read_settle(chat_turn_settles.settle_id_for(root, entry.client_message_id))
-        told.append((entry.client_message_id, exit_code, payload, settled is not None))
+        told.append((entry.client_message_id, exit_code, payload))
 
     policy = RunnerPolicy(root_is_idle=lambda _root: True, run_turn=lambda args, request: next(answers), on_settle=on_settle)
     run_queued_sends_once(policy)
@@ -660,7 +623,7 @@ def test_on_settle_is_called_once_after_a_terminal_settle_and_not_for_queued(iso
     assert chat_root_send_queue.find(root, "cm-hook") is not None
 
     run_queued_sends_once(policy)
-    assert told == [("cm-hook", 0, {"ok": True, "reply": "done"}, True)]
+    assert told == [("cm-hook", 0, {"ok": True, "reply": "done"})]
     assert chat_root_send_queue.find(root, "cm-hook") is None
 
     # A raising hook is the hook's problem: the runner still removes the entry.
@@ -672,9 +635,9 @@ def test_on_settle_is_called_once_after_a_terminal_settle_and_not_for_queued(iso
 
 
 def test_a_queued_turn_that_raises_settles_on_the_first_raise(isolate_agent_runtime_root):
-    """RT-SM-A-QUEUED-TURN-THAT-RAISES-SETTLES-ON-THE-FIRST-RAISE: a raising turn is run once, settles
-    ``chat_turn_may_have_run`` with its error, tells ``on_settle`` once and leaves the queue. Killing mutation
-    (run 2026-12-20): re-queue the entry in ``_run_entry``'s raise arm -> this test red (the entry stays, no settle)."""
+    """RT-SM-A-QUEUED-TURN-THAT-RAISES-SETTLES-ON-THE-FIRST-RAISE: a raising turn is run once, is told
+    to ``on_settle`` once as exit 2 and leaves the queue. Killing mutation
+    (run 2026-12-20): re-queue the entry in ``_run_entry``'s raise arm -> this test red (the entry stays, run twice)."""
 
     root = "persona_chat_root_raises"
     chat_root_send_queue.enqueue(root, "cm-raises", {})
@@ -692,25 +655,3 @@ def test_a_queued_turn_that_raises_settles_on_the_first_raise(isolate_agent_runt
     assert runs == ["cm-raises"], "a raising turn is run once, never again"
     assert told == [("cm-raises", 2)]
     assert chat_root_send_queue.find(root, "cm-raises") is None
-    settled = chat_turn_settles.read_settle(chat_turn_settles.settle_id_for(root, "cm-raises"))
-    assert settled.frame()["refusal_class"] == "chat_turn_may_have_run"
-    assert "RuntimeError" in settled.frame()["summary"]
-
-
-def test_a_queued_turn_refused_before_sending_settles_with_its_refusal_block(isolate_agent_runtime_root):
-    """RT-FU-A-TURN-SETTLE-CARRIES-THE-PROVIDERS-REFUSAL: the queued writer (``chat_root_send_runner``) reads the
-    same terminal payload, so its settle carries the block too. Killing mutation (run 2026-11-21): ``_outcome_from``
-    not reading the block -> this test red."""
-
-    from agent_runtime.chat_turn import ProviderRefusal
-
-    root = "persona_chat_root_refused"
-    block = ProviderRefusal(status_code=0, failure_reason="api_key_control_character",
-                            message="the key holds a control character").as_dict()
-    chat_root_send_queue.enqueue(root, "cm-refused", {})
-    policy = RunnerPolicy(root_is_idle=lambda _root: True, run_turn=lambda args, request: (1, {
-        "ok": False, "error_kind": "chat_turn_provider_unavailable", "provider_refusal": block}))
-    run_queued_sends_once(policy)
-    settled = chat_turn_settles.read_settle(chat_turn_settles.settle_id_for(root, "cm-refused"))
-    assert settled.provider_refusal == block
-    assert settled.frame()["provider_refusal"]["failure_reason"] == "api_key_control_character"

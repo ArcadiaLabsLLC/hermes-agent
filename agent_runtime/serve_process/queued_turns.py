@@ -41,7 +41,23 @@ class _ControlSink:
         self._peer = peer
 
     def emit(self, frame: dict[str, Any]) -> None:
-        self._session._deliver_control_frame(frame)
+        """The control channel: stdio when a launcher can be reading it (not detached, not ``--service``,
+        whose stdio is the launcher's ``DEVNULL``) and a broadcast to every socket connection. The gateway
+        door is excluded on purpose; the paired device that sent the send is told directly."""
+
+        session = self._session
+        if not session.service and not getattr(session.frames, "detached", False):
+            try:
+                session.frames.emit(frame)
+            except Exception:
+                pass
+        with session.lane_lock:
+            server = session.socket_server
+        if server is not None:
+            try:
+                server.broadcast(frame)
+            except Exception:
+                pass
         if self._peer is not None:
             self._peer.emit(frame)
 
@@ -76,7 +92,7 @@ def _queued_turn_stream(session: Any, entry: Any) -> Iterator[QueuedTurnStream]:
     from agent_runtime.serve_process.queued_turn_origin import queued_turn_link, queued_turn_peer, send_origin
 
     rid = queued_request_id(entry.client_message_id)
-    stream = QueuedTurnStream(session, rid, queued_turn_peer(session, entry, rid))
+    stream = QueuedTurnStream(session, rid, queued_turn_peer(session, entry))
     rid_token = _request_id.set(stream.rid)
     sink_token = _request_sink.set(stream.sink)
     link_token = bind_launcher_link(queued_turn_link(session, entry))

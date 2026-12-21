@@ -31,7 +31,6 @@ from agent_runtime.serve_process.handshake import HandshakeOps
 from agent_runtime.serve_process.launcher_supervision import LauncherSupervision
 from agent_runtime.serve_process.manifest import _is_gateway, refuse_gateway_denied_op
 from agent_runtime.serve_process.request_dispatch import RequestDispatch
-from agent_runtime.serve_process.settle_push import SettlePush
 from agent_runtime.vocabulary import serve_scope_bound
 
 __layer__ = "lanes"
@@ -150,7 +149,6 @@ OP_HANDLERS: Final[Mapping[str, Callable[..., str | None]]] = MappingProxyType(
         "ping": MessageHandling._op_ping,
         "play_sessions_ack": LauncherSupervision._op_play_sessions_ack,
         "play_sessions_pending": LauncherSupervision._op_play_sessions_pending,
-        "settle_ack": SettlePush._op_settle_ack,
         "shutdown": DrainOps._op_shutdown,
         "stacks": MessageHandling._op_stacks,
         "version": HandshakeOps._op_version,

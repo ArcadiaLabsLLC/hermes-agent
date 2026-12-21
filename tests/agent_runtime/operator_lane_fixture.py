@@ -7,10 +7,9 @@ from agent_runtime.serve import TurnRequesters
 from agent_runtime.serve_process.handle_message import MessageHandling
 from agent_runtime.serve_process.lanes import ArgvLanes
 from agent_runtime.serve_process.request_pool import TurnClaims
-from agent_runtime.serve_process.settle_push import SettlePush
 
 
-class OperatorLane(MessageHandling, ArgvLanes, SettlePush):
+class OperatorLane(MessageHandling, ArgvLanes):
     def __init__(self, home, dispatch):
         self.serve_request_home = home
         self.dispatch = dispatch
@@ -21,17 +20,10 @@ class OperatorLane(MessageHandling, ArgvLanes, SettlePush):
         self._console_suggestions_service = self._provider_signins_service = self._speech_service = None
         self.jobs, self.output = [], []
         self.frames = SimpleNamespace(emit=self.output.append)
-        # The serve's stdout proxy surface the lanes call (frames.py): the settle push
-        # (56fbb418de) captures a claimed turn's tail with begin_capture / end_capture.
-        self.stdout_proxy = self.stderr_proxy = SimpleNamespace(
-            flush_request=lambda _rid: None,
-            begin_capture=lambda _rid, **_kw: None,
-            end_capture=lambda _rid: [],
-        )
+        self.stdout_proxy = self.stderr_proxy = SimpleNamespace(flush_request=lambda _rid: None)
         self.pool = SimpleNamespace(submit=self.submit, submit_turn=self.submit)
         self.turn_claims = TurnClaims()
         self.turn_requesters = TurnRequesters()
-        # SettlePush (56fbb418de) records each claimed turn's settle; no pusher thread here.
         self.boot_id, self.service_log = "operator-lane-fixture", []
         self._service_log = self.service_log.append
 

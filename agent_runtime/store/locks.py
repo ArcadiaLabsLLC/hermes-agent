@@ -205,15 +205,6 @@ def chat_turn_reservation_lock(key_digest: str) -> Iterator[None]:
 
 
 @contextlib.contextmanager
-def chat_turn_settle_lock(settle_id: str) -> Iterator[None]:
-    """Serialize one settle record's read-modify-write (record, push, ack)."""
-    with _file_lock(
-        lock_dir() / "chat_turn_settles" / f"{roots.safe_path_token(settle_id)}.lock"
-    ):
-        yield
-
-
-@contextlib.contextmanager
 def chat_root_send_queue_lock(root_session_id: str) -> Iterator[None]:
     """Serialize one chat root's send queue (enqueue, position, run, remove).
 

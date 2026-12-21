@@ -8,7 +8,7 @@ own, yet must get what a direct run of the same send gets:
   sender's own Launcher connection when it is still attached and answers ``launcher.``
   requests, else the rule a gateway turn already uses (the stdio starter, else the most
   recent local socket connection that declared it answers), else none;
-- a paired-device sender hears back: the turn's frames and its ``turn_settled`` go to the
+- a paired-device sender hears back: the turn's frames go to the
   gateway connection that sent it (the control channel excludes the gateway door), while
   that connection is still attached.
 
@@ -20,7 +20,6 @@ a send that reached the door with no serve request (a one-shot CLI).
 from __future__ import annotations
 
 import logging
-import time
 from typing import Any
 
 from agent_runtime.chat_tools import (
@@ -35,33 +34,9 @@ from agent_runtime.serve_process.manifest import _is_gateway
 
 __layer__ = "lanes"
 
-__all__ = ["deliver_to_queued_peer", "queued_turn_link", "queued_turn_peer", "send_origin", "serve_turn_request"]
+__all__ = ["queued_turn_link", "queued_turn_peer", "send_origin", "serve_turn_request"]
 
 logger = logging.getLogger(__name__)
-
-#: Session attribute: queued request id -> (the paired-device sink still owed its settle,
-#: when it was remembered).
-_PEERS_ATTR = "_queued_turn_settle_peers"
-
-#: A remembered peer outlives neither its connection nor this bound: a turn that requeues,
-#: or whose settle is never pushed, must not keep a detached device's sink referenced.
-QUEUED_PEER_TTL_SECONDS = 3600.0
-
-
-def _attached(session: Any, sink: Any) -> bool:
-    lock, sinks = getattr(session, "connection_sinks_lock", None), getattr(session, "connection_sinks", None)
-    if lock is None or sinks is None:
-        return True  # no connection table to consult: the TTL alone bounds it
-    with lock:
-        return any(live is sink for live in sinks.values())
-
-
-def _prune_peers(session: Any, peers: dict[str, Any], *, now: float) -> None:
-    """Drop every remembered peer that detached or outlived :data:`QUEUED_PEER_TTL_SECONDS`."""
-
-    for rid, (sink, remembered_at) in list(peers.items()):
-        if now - remembered_at > QUEUED_PEER_TTL_SECONDS or not _attached(session, sink):
-            peers.pop(rid, None)
 
 def send_origin() -> dict[str, Any]:
     """The origin of the send running on this thread, from the serve request it arrived on."""
@@ -143,37 +118,8 @@ def queued_turn_link(session: Any, entry: Any) -> LauncherLink | None:
     return link
 
 
-def queued_turn_peer(session: Any, entry: Any, rid: str) -> Any:
-    """The paired-device sink this queued turn answers, remembered for its settle; else ``None``."""
+def queued_turn_peer(session: Any, entry: Any) -> Any:
+    """The paired-device sink this queued turn answers; else ``None``."""
 
     origin = _origin(entry)
-    if not origin.get("gateway"):
-        return None
-    sink = _live_sink(session, origin.get("owner"))
-    if sink is not None:
-        peers = getattr(session, _PEERS_ATTR, None)
-        if peers is None:
-            peers = {}
-            setattr(session, _PEERS_ATTR, peers)
-        now = time.monotonic()
-        _prune_peers(session, peers, now=now)
-        peers[rid] = (sink, now)
-    return sink
-
-
-def deliver_to_queued_peer(session: Any, frame: dict[str, Any]) -> int:
-    """A queued turn's ``turn_settled`` to the paired device that sent it: once, first push."""
-
-    peers = getattr(session, _PEERS_ATTR, None)
-    if not peers:
-        return 0
-    _prune_peers(session, peers, now=time.monotonic())
-    remembered = peers.pop(str(frame.get("request_id") or ""), None)
-    sink = remembered[0] if remembered else None
-    if sink is None:
-        return 0
-    try:
-        sink.emit(frame)
-    except Exception:
-        return 0
-    return 1
+    return _live_sink(session, origin.get("owner")) if origin.get("gateway") else None

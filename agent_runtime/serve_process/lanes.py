@@ -137,19 +137,12 @@ class _RunState:
 
     __slots__ = (
         "code",
-        "settle_capturing",
         "sink",
-        "turn_payload",
     )
 
     def __init__(self, sink: Any) -> None:
         self.sink = sink
         self.code = 1
-        #: A chat turn this worker OWNS (not a duplicate refused by the claim):
-        #: its stdout tail is mirrored so its settle can be recorded and pushed.
-        self.settle_capturing = False
-        #: The turn's terminal payload, handed over by the handler (``capture_turn_payload``).
-        self.turn_payload: list | None = None
 
 
 def _tag_worker_session(request: Any) -> None:
@@ -239,20 +232,8 @@ class ArgvLanes:
             link_token = self._bind_launcher_link(request, state.sink)
             if accepted is not None:
                 accepted.link_bound = time.monotonic()
-            if claim_key is not None:
-                from agent_runtime.chat_turn import RESULT_TAIL_LINES
-
-                self.stdout_proxy.begin_capture(request.rid, keep_last=RESULT_TAIL_LINES)
-                state.settle_capturing = True
             try:
-                if claim_key is not None:
-                    from agent_runtime.chat_turn import capture_turn_payload
-
-                    with capture_turn_payload() as payloads:
-                        state.turn_payload = payloads
-                        self._execute_request(request, state)
-                else:
-                    self._execute_request(request, state)
+                self._execute_request(request, state)
             finally:
                 self.turn_claims.release(claim_key, request.key)
                 if link_token is not None:
@@ -487,13 +468,6 @@ class ArgvLanes:
                 )
         self.stdout_proxy.flush_request(request.rid)
         self.stderr_proxy.flush_request(request.rid)
-        if state.settle_capturing:
-            # Settle push: durable BEFORE the exit frame and before the inflight
-            # pop, for the receipt's reason above. Never raises.
-            self._record_turn_settle(
-                request, self.stdout_proxy.end_capture(request.rid), state.code,
-                payload=(state.turn_payload or [None])[-1],
-            )
         _request_id.reset(token)
         _request_sink.reset(sink_token)
         with self.inflight_lock:

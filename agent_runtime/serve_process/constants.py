@@ -376,9 +376,6 @@ OPS_EVERY_TRANSPORT: Final[tuple[str, ...]] = (
     # at least once and deleted only by the ack. Local transports only.
     "play_sessions_ack",
     "play_sessions_pending",
-    # Settle push (2026-10-10): the launcher retires a pushed ``turn_settled``.
-    # Its MEMBERSHIP here is the launcher's gate for "this runtime pushes".
-    "settle_ack",
     "stacks",
     "version",
 )
@@ -433,7 +430,7 @@ GATEWAY_TRANSPORT = "gateway"
 #: (``RT-FU-A-PAIRED-DEVICE-CAN-READ-THIS-COMPUTERS-THREAD-STACKS-AND-ITS-CONNECTION-LIST``).
 OPS_GATEWAY_DENIED: tuple[str, ...] = (
     "connections", "drain", "drain_if_idle", "drain_for_restart", "launcher_beat", "play_sessions_ack", "play_sessions_pending",
-    "settle_ack", "stacks")
+    "stacks")
 
 
 

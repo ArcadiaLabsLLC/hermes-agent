@@ -43,7 +43,7 @@ from typing import Any, NamedTuple
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.install_roots import roots
-from agent_runtime.chat_turn import outcome_from_payload, read_settle, settle_id_for
+from agent_runtime.chat_turn import TERMINAL_TURN_STATES, mission_chat_turn_record, outcome_from_payload
 from agent_runtime.chat_turn import RUN_WORKDIR_ARG
 from agent_runtime.work.boards.work_store import goal_turns
 from agent_runtime.observability import receipts
@@ -173,6 +173,13 @@ def instance_runs_here(runtime_root: str) -> bool:
     """The instance lives in THIS runtime's store (an instance of another machine is not runnable here)."""
 
     return bool(str(runtime_root or "").strip()) and _norm(runtime_root) == _norm(roots.store_root())
+
+
+def _ended(root: str, cmid: str) -> bool:
+    """The turn ``cmid`` ran on ``root`` and ended, as its journal record says."""
+
+    record = mission_chat_turn_record(session_id=root, client_message_id=cmid)
+    return isinstance(record, dict) and record.get("state") in TERMINAL_TURN_STATES
 
 
 def _run_id(root: str, cmid: str) -> str:
@@ -338,7 +345,7 @@ class PersonaTurnExecutor:
         instance = self._instance(persona_instance_id)
         root = self._root(instance) or self._open(instance, request_id)
         cmid = f"{cmid_prefix}{request_id}"
-        if send_queue.find(root, cmid) is None and read_settle(settle_id_for(root, cmid)) is not None:
+        if send_queue.find(root, cmid) is None and _ended(root, cmid):
             return Queued(Run(_run_id(root, cmid), request_id, None, root, cmid, "", RunStatus.SETTLED), 0, True)
         turn = _turn_args(instance, root, cmid, message, requested_by)
         entry, position, replay = self._enqueue(root, cmid, send_queue.persistable_args(turn, origin=origin))
@@ -348,7 +355,7 @@ class PersonaTurnExecutor:
 
     def status(self, run_id: str) -> RunStatus:
         root, _sep, cmid = run_id.partition("/")
-        if read_settle(settle_id_for(root, cmid)) is not None:
+        if _ended(root, cmid):
             return RunStatus.SETTLED
         entry = send_queue.find(root, cmid)
         if entry is None:

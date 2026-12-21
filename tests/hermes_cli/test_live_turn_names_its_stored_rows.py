@@ -3,13 +3,13 @@
 The live frames carried the turn id and element ids, but not the id ``runtime.persona.chat.history`` gives the
 turn's stored rows (``curation_state.stored_row_id``: the row's ``message_uid``), so Eternia matched a live reply to
 its stored copy by words or time. Once the reply is durable the settle reads the turn's stored rows
-(``chat_history_writes.stored_turn_row_ids``) and ``turn.end``, ``chat.final`` and the ``turn_settled`` push
+(``chat_history_writes.stored_turn_row_ids``) and ``turn.end`` and ``chat.final``
 carry ``person_row_id`` and ``reply_row_id``.
 
 Driven through the real handler (``_cmd_mission_chat_message``, the serve's chat turn) with a provider that
 writes the native rows the runtime's flush writes; the history read is the function behind
 ``runtime.persona.chat.history``. Killing mutations: leave ``self.stored_row_ids`` unset in ``_commit_native``,
-or drop ``row_ids`` from ``turn.end``, or drop ``reply_row_id`` from ``record_settle``
+or drop ``row_ids`` from ``turn.end``
 -> ``test_a_turns_end_frames_name_the_rows_the_history_read_draws`` red.
 """
 
@@ -21,7 +21,6 @@ from persistence.conversation.messages import NewMessage
 import json
 from types import SimpleNamespace
 
-from agent_runtime.chat_turn import outcome_from_result_lines, record_settle
 from agent_runtime.chats import persona_chat_session_messages
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message, chat_turn_root
 
@@ -75,7 +74,7 @@ def _drive(monkeypatch, capsys, *, reply: bool = True):
 
 
 def test_a_turns_end_frames_name_the_rows_the_history_read_draws(monkeypatch, capsys, isolate_agent_runtime_root):
-    db, lines, frames = _drive(monkeypatch, capsys)
+    db, _, frames = _drive(monkeypatch, capsys)
     rows = persona_chat_session_messages(session_id=_SESSION_ID, session_db=db)["messages"]
     [person] = [row for row in rows if row["role"] == "operator"]
     [reply] = [row for row in rows if row["role"] == "agent"]
@@ -83,9 +82,6 @@ def test_a_turns_end_frames_name_the_rows_the_history_read_draws(monkeypatch, ca
 
     for frame in (frames["turn.end"], frames["chat.final"]):
         assert (frame["person_row_id"], frame["reply_row_id"]) == (person["id"], reply["id"])
-    settle = record_settle(client_message_id=TURN, session_id=_SESSION_ID, request_id="r1", exit_code=0,
-                           outcome=outcome_from_result_lines(lines)).frame()
-    assert (settle["person_row_id"], settle["reply_row_id"]) == (person["id"], reply["id"])
 
 
 def test_a_turn_that_stored_no_reply_names_only_the_person_row(monkeypatch, capsys, isolate_agent_runtime_root):

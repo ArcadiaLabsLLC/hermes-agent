@@ -7,7 +7,7 @@ store root and greeting blocks), ``boot_sockets`` (the socket lane, call door an
 ``ready_frame``, ``serve_homes`` (the captured homes and machine declarations),
 ``background_workers``, ``serve_ending`` (the reader loop and every ending), ``handle_message`` (the
 op table and the dispatcher), ``lanes`` (the pool), ``subscriptions`` (the socket lanes' plumbing),
-``drain``, ``settle_push`` and ``liveness``. ``serve_loop`` builds one and runs it; nothing else
+``drain`` and ``liveness``. ``serve_loop`` builds one and runs it; nothing else
 constructs one.
 
 ``serve_loop`` — the entry point every caller and test drives — lives here, at the end of the
@@ -66,7 +66,6 @@ from agent_runtime.serve_process.ready_frame import ready_frame, start_prewarms
 from agent_runtime.serve_process.request_pool import RequestPool, TurnClaims
 from agent_runtime.serve_process.serve_ending import ServeEnding
 from agent_runtime.serve_process.serve_homes import capture_serve_homes, install_skills, publish_root_anchor
-from agent_runtime.serve_process.settle_push import SettlePush
 from agent_runtime.serve_process.shell import ServeShell, default_shell
 from agent_runtime.serve_process.subscriptions import SubscriptionLanes
 from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id
@@ -81,7 +80,7 @@ __all__ = ["ServeSession", "serve_loop"]
 
 class ServeSession(
     SocketBoot, ServeEnding, BackgroundWorkers, MessageHandling, SubscriptionLanes, ArgvLanes, DrainLane,
-    SettlePush, LivenessPump, LauncherSupervision,
+    LivenessPump, LauncherSupervision,
 ):
     """Core dispatch loop over explicit streams. stdio is transport #1; the localhost socket is
     transport #2, and both feed THIS dispatcher.

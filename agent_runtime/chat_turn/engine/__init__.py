@@ -33,7 +33,7 @@ budgets it, and pushes when it settles. Its modules:
 - ``chat_turn_redo``: Redo a delivered reply on another model, once, without moving the chat's model (RT-CHAT-TURN-
   MODEL-AND-REDO).
 - ``chat_turn_reservations``: ACCEPT-side exactly-once for the REMOTE chat-turn methods (gateway Stage 3).
-- ``chat_turn_settles``: The settle-push outbox: every settled chat turn, until the launcher acks it.
+- ``chat_turn_settles``: A turn's outcome, read from its terminal payload: refusal class, ``fix_hint``, summary and row ids.
 - ``clarify_waiting``: Whether a chat's open question still waits for the operator (MC-A-QUESTION-THE-CHAT-MOVED-PAST-
   STILL-WAITS-FOR-YOUR-ANSWER).
 - ``default_scope``: The default workspace scope (``ensure_default_scope``): the fixed-id realm and workspace, made where missing, and the pointer park

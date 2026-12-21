@@ -11,7 +11,6 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn.engine.chat_turn import REFUSED_CONFLICT, ChatTurnRefusal
-from agent_runtime.chat_turn.engine.chat_turn_settles import SettleRecord
 from agent_runtime.rpc_methods.chat_refusals import chat_turn_refused
 from agent_runtime.chat_turn.engine import persona_chat_events
 
@@ -46,12 +45,3 @@ def test_an_acceptance_refusal_carries_its_retry_answer_on_the_wire():
 
     assert busy["error"]["data"] == {"reason": "chat_admission_busy", "retry": "again", "retryable": True}
     assert foreign["error"]["data"]["retry"] == "fix_first"
-
-
-def test_the_settle_frame_carries_its_retry_answer():
-    record = SettleRecord(settle_id="s", client_message_id="c", session_id=None, turn_id=None, request_id="q",
-                          exit_code=2, refusal_class="chat_turn_may_have_run", fix_hint=None, summary=None,
-                          settled_at="t")
-
-    assert (record.frame()["retry"], record.frame()["retryable"]) == ("new_send", False)
-    assert "retry" not in SettleRecord(**{**record.as_row(), "refusal_class": None, "exit_code": 0}).frame()

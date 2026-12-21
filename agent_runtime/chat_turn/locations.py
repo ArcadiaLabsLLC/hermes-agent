@@ -1,4 +1,4 @@
-"""Where a chat turn keeps its files under the store root: accept receipts, settle-push records, the busy-root send
+"""Where a chat turn keeps its files under the store root: accept receipts, the busy-root send
 queue, each chat's scratch folder, the steer inboxes and the patch diffs.
 """
 
@@ -17,24 +17,18 @@ __all__ = [
     "chat_turn_reservation_path",
     "chat_turn_reservations_dir",
     "CHAT_TURN_RESERVATIONS_DIRNAME",
-    "chat_turn_settle_path",
-    "chat_turn_settles_dir",
-    "CHAT_TURN_SETTLES_DIRNAME",
     "MISSION_CHAT_STEER_DIRNAME",
     "patch_diffs_archive_dir",
     "patch_diffs_dir",
 ]
 
 
-#: The chat lane's ACCEPT receipts and settle-push outbox, and Work's
+#: The chat lane's ACCEPT receipts and Work's
 #: machine-local tree. Named so the core cache's exclusion sets import them
-#: (RT-CORE-CACHE-INPUT-FAMILIES): the first two are rewritten on every turn and
-#: read by no projection section; under the third only git's own ``.git``
+#: (RT-CORE-CACHE-INPUT-FAMILIES): the first is rewritten on every turn and
+#: read by no projection section; under the second only git's own ``.git``
 #: bookkeeping is excluded.
 CHAT_TURN_RESERVATIONS_DIRNAME = "chat_turn_reservations"
-
-
-CHAT_TURN_SETTLES_DIRNAME = "chat_turn_settles"
 
 
 MISSION_CHAT_STEER_DIRNAME = "mission_chat_steer"
@@ -65,25 +59,12 @@ def chat_turn_reservation_path(key_digest: str) -> Path:
     return chat_turn_reservations_dir() / f"{install_roots.safe_path_token(key_digest)}.json"
 
 
-def chat_turn_settles_dir() -> Path:
-    """Settle-push records: one per settled chat turn, until the launcher acks it.
-
-    Not a turn-outcome authority (the journal is): a delivery outbox for the
-    serve's ``turn_settled`` push (``chat_turn_settles``).
-    """
-    return install_roots.store_root() / CHAT_TURN_SETTLES_DIRNAME
-
-
-def chat_turn_settle_path(settle_id: str) -> Path:
-    return chat_turn_settles_dir() / f"{install_roots.safe_path_token(settle_id)}.json"
-
-
 def chat_root_send_queue_dir() -> Path:
     """Operator sends accepted while their chat root was busy, waiting to run.
 
     One sub-directory per chat root, one JSON entry per ``client_message_id``
     (``chat_root_send_queue``). Not a turn-outcome authority (the journal is):
-    the entry is deleted once its turn has run and its settle is recorded.
+    the entry is deleted once its turn has run.
     """
     return install_roots.store_root() / "chat_root_send_queue"
 

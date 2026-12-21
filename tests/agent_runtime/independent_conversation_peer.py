@@ -116,15 +116,6 @@ class IndependentConversationPeer:
         assert "result" in reply, reply
         return reply["result"]
 
-    def wait_settled(self, turn_request_id: str, *, timeout: float = 60, throughout=None) -> dict:
-        """The settle lane's ``turn_settled`` for this turn: the serve's own end-of-turn signal.
-
-        ``throughout`` is checked each time the serve writes while the turn runs.
-        """
-        return self.writer.wait_frame(
-            lambda r: r.get("event") == "turn_settled" and r.get("client_message_id") == turn_request_id,
-            timeout=timeout, what=f"turn {turn_request_id!r} to settle", on_wake=throughout)
-
 
 @contextmanager
 def independent_conversation_peer(monkeypatch):

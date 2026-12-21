@@ -43,11 +43,11 @@ def _spy(code: int = 0, *, lines: tuple[str, ...] = ("one", "two")):
 def test_a_write_runs_in_the_live_serve_and_returns_its_code(not_the_serve):
     dispatch, calls = _spy(code=3)
     with running_serve(dispatch=dispatch):
-        outcome = relay_argv(["harness", "serve", "settles"], client="test-route")
+        outcome = relay_argv(["harness", "init"], client="test-route")
     assert outcome.kind is RelayKind.SERVED, outcome
     assert outcome.code == 3
     assert outcome.lines == ("one", "two")
-    assert calls == [["harness", "serve", "settles"]]
+    assert calls == [["harness", "init"]]
     assert outcome.runs_locally(FallbackPolicy.WRITE) is False
 
 
@@ -55,7 +55,7 @@ def test_lines_stream_to_a_sink_when_one_is_given(not_the_serve):
     dispatch, _ = _spy()
     out = io.StringIO()
     with running_serve(dispatch=dispatch):
-        outcome = relay_argv(["harness", "serve", "settles"], client="test-route",
+        outcome = relay_argv(["harness", "init"], client="test-route",
                              sink=lambda line: out.write(line + "\n"), read_lap_seconds=5.0)
     assert outcome.kind is RelayKind.SERVED
     assert outcome.lines == ()
@@ -65,7 +65,7 @@ def test_lines_stream_to_a_sink_when_one_is_given(not_the_serve):
 def test_with_no_live_serve_a_write_may_run_locally():
     """Positive control for the write rule's one local arm."""
 
-    outcome = relay_argv(["harness", "serve", "settles"], client="test-route")
+    outcome = relay_argv(["harness", "init"], client="test-route")
     assert outcome.kind is RelayKind.NO_SERVE
     assert outcome.reason == "no_live_serve_socket"
     assert outcome.runs_locally(FallbackPolicy.WRITE) is True
@@ -77,7 +77,7 @@ def test_a_live_serve_that_failed_mid_request_refuses_the_write(not_the_serve):
         raise SystemExit(2)  # the serve's parser refused the argv: an ``error`` frame
 
     with running_serve(dispatch=failing):
-        outcome = relay_argv(["harness", "serve", "settles"], client="test-route")
+        outcome = relay_argv(["harness", "init"], client="test-route")
     assert outcome.kind is RelayKind.REFUSED, outcome
     assert outcome.reason
     assert outcome.runs_locally(FallbackPolicy.WRITE) is False
@@ -92,7 +92,7 @@ def test_a_rejected_hello_is_unreached_and_a_write_still_refuses(not_the_serve, 
     monkeypatch.setattr("agent_runtime.serve.socket.serve_socket.client.ServeSocketClient.hello",
                         lambda self, **kwargs: {"event": "hello_rejected", "reason": "bad_proof"})
     with running_serve(dispatch=dispatch):
-        outcome = relay_argv(["harness", "serve", "settles"], client="test-route")
+        outcome = relay_argv(["harness", "init"], client="test-route")
     assert outcome.kind is RelayKind.UNREACHED, outcome
     assert calls == []
     assert outcome.runs_locally(FallbackPolicy.WRITE) is False
@@ -102,7 +102,7 @@ def test_a_rejected_hello_is_unreached_and_a_write_still_refuses(not_the_serve, 
 def test_this_process_being_the_serve_is_no_serve():
     dispatch, calls = _spy()
     with running_serve(dispatch=dispatch):
-        outcome = relay_argv(["harness", "serve", "settles"], client="test-route")
+        outcome = relay_argv(["harness", "init"], client="test-route")
     assert outcome.kind is RelayKind.NO_SERVE
     assert outcome.reason == "this_process_is_the_serve"
     assert calls == []

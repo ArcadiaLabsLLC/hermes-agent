@@ -39,7 +39,6 @@
     "tests/agent_runtime/test_serve_gateway_peer_lane.py": 1,
     "tests/agent_runtime/test_serve_request_silence.py": 3,
     "tests/agent_runtime/test_serve_service_mode.py": 2,
-    "tests/agent_runtime/test_serve_settle_push.py": 1,
     "tests/agent_runtime/test_serve_socket_child_e2e.py": 2,
     "tests/agent_runtime/test_serve_socket_lane.py": 10,
     "tests/agent_runtime/test_serve_stderr_log_child_e2e.py": 2,

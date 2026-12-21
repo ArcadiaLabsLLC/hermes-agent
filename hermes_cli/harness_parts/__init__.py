@@ -49,7 +49,6 @@ Verb families (one module each):
   command tree, connects to a live one, recovers one.
 - ``serve_commands``: ``harness serve`` and ``serve connect``: runs the serve process (``agent_runtime.serve_process``)
   over the stdio pipe it claims, with the boot prewarms, and connects a terminal to a live serve.
-- ``serve_settle_commands``: ``harness serve settles`` and ``settles rearm``: the argv fallback over the settle outbox.
 - ``serve_recover_command``: ``harness serve recover``: reconciles this runtime's service and optionally restarts or
   stops it.
 - ``skills_commands``: ``harness skills``: the skill catalog, publishable list, external links, inventory and

@@ -54,7 +54,6 @@ Lanes:
   message id.
 - ``lanes``: runs one argv request end to end on the pool, and lets the method lane put a chat turn or a
   deferred reply on it.
-- ``settle_push``: pushes every chat-turn settle to Eternia on the control channel until it acks, then retires it.
 - ``queued_turns``: streams a queued chat turn on the control channel like a sent one, and starts the serve's
   work engine, scheduler and tickers.
 - ``queued_turn_origin``: records who sent a queued chat send and where its turn answers when it runs.
@@ -90,8 +89,7 @@ Lanes:
 Stores written: ``<store_root>/serve_instances/`` (through ``instance_row``),
 the end-reason sidecar (through ``end_records``), the device and pairing
 stores (through ``serve_gateway_credentials`` -> ``serve_gateway_auth`` /
-``gateway_peers``), the settle-push outbox ``<store_root>/chat_turn_settles/``
-(through ``chat_turn_settles``). Never imported from here: anything in ``hermes_cli.harness_parts``.
+``gateway_peers``). Never imported from here: anything in ``hermes_cli.harness_parts``.
 
 Only the names harness-cli and Eternia's phone entry import are on the door; tests import the modules that own
 the rest.

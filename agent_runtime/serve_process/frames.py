@@ -4,7 +4,6 @@ the frame writer, the per-line stdout/stderr proxy, the safe sink and the deferr
 
 from __future__ import annotations
 
-import collections
 import contextvars
 import io
 import json
@@ -119,7 +118,6 @@ class _LineFrameProxy(io.TextIOBase):
         self._frames = frames
         self._event = event
         self._buffers: dict[tuple[int | None, str | None], str] = {}
-        self._captures: dict[tuple[int | None, str | None], list[str]] = {}
         self._lock = threading.Lock()
         #: RL-19. A file that every completed line is ALSO written to, set for
         #: the ``--service`` arm only. A frame is addressed to whoever is
@@ -175,9 +173,6 @@ class _LineFrameProxy(io.TextIOBase):
             buffered = self._buffers.get(slot, "") + str(text)
             *lines, remainder = buffered.split("\n")
             self._buffers[slot] = remainder
-            capture = self._captures.get(slot)
-            if capture is not None:
-                capture.extend(lines)
         self._mirror_lines(lines)
         sink = _request_sink.get() or self._frames
         for line in lines:
@@ -187,32 +182,12 @@ class _LineFrameProxy(io.TextIOBase):
     def flush(self) -> None:  # pragma: no cover - io protocol
         return None
 
-    def begin_capture(self, rid: str | None, *, keep_last: int | None = None) -> None:
-        """Start mirroring [rid]'s emitted lines for the poll response cache.
-
-        ``keep_last`` bounds the mirror to the trailing lines (the settle push
-        reads only a chat turn's last result line).
-        """
-        with self._lock:
-            self._captures[self._slot(rid)] = (
-                [] if keep_last is None else collections.deque(maxlen=keep_last)
-            )
-
-    def end_capture(self, rid: str | None) -> list[str]:
-        """Stop mirroring and return everything captured for [rid]."""
-        with self._lock:
-            return list(self._captures.pop(self._slot(rid), []))
-
     def flush_request(self, rid: str | None) -> None:
         """Emit a request's unterminated tail (handler printed without a
         trailing newline) and drop its buffer."""
         slot = self._slot(rid)
         with self._lock:
             remainder = self._buffers.pop(slot, "")
-            if remainder:
-                capture = self._captures.get(slot)
-                if capture is not None:
-                    capture.append(remainder)
         if remainder:
             self._mirror_lines([remainder])
             sink = _request_sink.get() or self._frames
