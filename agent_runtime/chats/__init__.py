@@ -360,6 +360,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "running_chat_turns": "agent_runtime.chats.sessions.chat_activity",
     "running_group_chat_seats": "agent_runtime.chats.sessions.staff",
     "runtime_notice": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
+    "steer_runtime_notice": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
     "RUNTIME_NOTICE_TOKEN_BUDGET": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
     "RUNTIME_NOTICE_TOOL_AVAILABILITY": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
     "RUNTIME_NOTICE_WALL_CHECKPOINT": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",

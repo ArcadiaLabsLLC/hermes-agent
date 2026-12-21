@@ -59,6 +59,7 @@ __all__ = [
     "canonical_chat_persona_id",
     "canonical_persona_chat_turn_id",
     "logical_persona_chat_client_message_id",
+    "steer_runtime_notice",
 ]
 
 
@@ -158,6 +159,20 @@ def runtime_notice(text: str, *, title: str, code: str):
     notice = TimelineNotification(text, title, PERSONA_RUNTIME_NOTICE_KIND, "diagnostic")
     notice.notice_code = code
     return notice
+
+
+def steer_runtime_notice(agent: Any, text: str, *, title: str, code: str) -> bool:
+    """Steer a harness notice into the turn ``agent`` runs. False when the agent takes no steer or the steer
+    failed: a notice never fails a turn."""
+
+    steer = getattr(agent, "steer", None)
+    if not callable(steer):
+        return False
+    try:
+        steer(runtime_notice(text, title=title, code=code))
+    except Exception:
+        return False
+    return True
 
 
 # ── terminal-turn marker vocabulary (ONE table, keyed on the turn state) ─────
