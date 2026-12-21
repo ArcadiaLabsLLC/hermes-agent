@@ -10,7 +10,7 @@ bring each moment within a cheap turn:
 - ``max_iterations`` — the tool-calling loop's iteration limit (default 90), so a 1-step limit
   makes the next tool-using turn end on the iteration-limit nudge.
 - ``silence_seconds`` — the runner waits this long before the first provider call, a model
-  silence the turn's ``turn.progress`` heartbeat beats through (the liveness fallback's case).
+  silence (the liveness fallback's case).
 
 They are honoured ONLY in a Launcher QA namespace (``HERMES_NAMESPACE=stagec-*``) that runs
 under a QA provider pool (``HERMES_QA_PROVIDER_POOL``, RT-QA-SHARED-PROVIDER-POOL): anywhere

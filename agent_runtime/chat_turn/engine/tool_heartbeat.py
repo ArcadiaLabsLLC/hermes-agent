@@ -24,7 +24,7 @@ never interleave with a delta or enter the request context twice.
 The OWNER bounds the beat's lifetime, not a caller remembering ``finish``: the
 thread holds its emitter only weakly, and the emitter's last reference going
 away stops the beat (a ``weakref.finalize`` wakes the thread at once). An
-emitter dropped without ``finish`` used to beat ``turn.progress`` into stdout
+emitter dropped without ``finish`` used to beat into stdout
 for the life of the process.
 """
 
@@ -96,7 +96,7 @@ def tool_progress_frame(turn_id: str, element: dict[str, Any], call: Any) -> dic
 
 
 class ToolHeartbeat:
-    """Beats turn liveness and live tool progress until the turn settles."""
+    """Beats live tool progress until the turn settles."""
 
     def __init__(self, emitter: Any, *, interval: float = TOOL_HEARTBEAT_SECONDS) -> None:
         self._turn_id = emitter.turn_id
@@ -133,12 +133,6 @@ class ToolHeartbeat:
         if emitter is None:
             self._stop.set()
             return 0
-        emitter._emit_chat_frame({
-            "type": "turn.progress", "protocol_version": 2,
-            "turn_id": emitter.turn_id,
-            "elapsed_ms": int(max(0.0, time.monotonic() - emitter._started_at) * 1000),
-            "next_heartbeat_after_ms": int(self._interval * 1000),
-        })
         live = [
             element for element in list(emitter.elements)
             if element.get("kind") == "tool" and element.get("state") == "started"
