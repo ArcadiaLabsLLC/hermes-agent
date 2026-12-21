@@ -108,7 +108,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_session_scope": "agent_runtime.chats.sessions.chat_session_scope",
     "chat_session_store_exists": "agent_runtime.chats.sessions.chat_session_db",
     "chat_session_writer_owner": "agent_runtime.chats.sessions.chat_session_writer",
-    "chat_standing_rule": "agent_runtime.chats.sessions.chat_standing_rule",
+    "chat_standing_rule": "agent_runtime.chats.sessions.chat_standing_rule:chat_standing_rule",
     "chat_turn_ended": "agent_runtime.chats.sessions.chat_activity",
     "chat_turn_running": "agent_runtime.chats.sessions.chat_activity",
     "chat_turn_started": "agent_runtime.chats.sessions.chat_activity",
