@@ -14,6 +14,8 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 
+from agent_runtime.vocabulary import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, Refusal
+
 __layer__ = "stores"
 
 CAPACITIES = (2, 4, 6, 8, 10, 12)
@@ -22,8 +24,45 @@ MAX_REVISION = 2**53 - 1  # Lossless in JSON clients as well as Python/SQLite.
 _ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}\Z")
 
 
-class DefinitionError(ValueError):
-    """Stable reason and safe field coordinates, without echoing supplied data."""
+_MISSING = {"workspace_not_found": "workspace_id", "run_not_found": "run_id",
+            "member_not_found": "member_id", "instance_not_found": "instance_id",
+            "task_not_found": "task_id", "attempt_not_found": "task_id"}
+_FIELDS = {**_MISSING, "workspace_archived": "workspace_id", "managed_model_default": "save_default", "stale_revision": "expect_revision", "idempotency_conflict": "idempotency_key",
+           "table_busy": "table_id", "no_loaded_preset": "table_id", "instance_busy": "participant",
+           "clarification_changed": "native_id", "stale_attempt": "native_id", "approval_expired": "request_id",
+           "invalid_approval_response": "result.choice", "model_unavailable": "model_id",
+           "invalid_reasoning_effort": "reasoning_effort", "reasoning_unsupported": "reasoning_effort",
+           "reasoning_capabilities_unavailable": "reasoning_effort", "invalid_limit": "limit"}
+_UNAVAILABLE = ("discussion_service_unavailable", "runtime_stopping", "storage_unavailable",
+                "authority_unavailable", "response_too_large", "operation_outcome_unknown",
+                "unsupported_schema", "unsupported_run_schema", "unsupported_attempt_schema",
+                "corrupt_definition", "roster_unreadable", "session_db_unavailable")
+
+
+class DiscussionRefusal(Refusal, ValueError):
+    """A discussion's typed refusal: ``reason`` and safe field coordinates, with no unreviewed value echoed."""
+
+    field: str | None = None
+    wire_codes = dict.fromkeys(_UNAVAILABLE, ERR_HANDLER_FAILED)
+
+    def wire_data(self) -> dict:
+        data = {"reason": self.reason}
+        if self.reason == "scope_denied":
+            return data
+        field = self.field or self.details.get("field") or _FIELDS.get(self.reason)
+        if field:
+            data["field"] = field
+        data.update({key: self.details[key] for key in ("current_revision", "required", "capacity") if key in self.details})
+        return data
+
+
+class DefinitionError(DiscussionRefusal):
+    """Stable reason and safe field coordinates, without echoing supplied data. A shape refusal is a bad argument."""
+
+    wire_codes = {**DiscussionRefusal.wire_codes, **dict.fromkeys(
+        ("absolute_database_path_required", "confirmation_required", "duplicate_participant",
+         "duplicate_seat_preference", "moderator_not_member", "moderator_required", "seat_owner_not_member",
+         "unsupported_answer"), ERR_INVALID_PARAMS)}
 
     def __init__(self, reason: str, field: str, **details: Any) -> None:
         self.reason, self.field, self.details = reason, field, details

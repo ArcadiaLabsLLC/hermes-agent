@@ -10,20 +10,23 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.vocabulary import iso_stamp
+from agent_runtime.vocabulary import Refusal, iso_stamp
 
 __layer__ = "lanes"
 
 __all__ = ["RosterRefused", "fetch_peer_roster"]
 
 
-class RosterRefused(Exception):
-    """The roster was not fetched: ``message`` for a person, ``data`` (``reason`` first) for a client."""
+class RosterRefused(Refusal):
+    """The roster was not fetched: ``message`` for a person, ``data`` (``reason`` first) for a client; ``-32000``."""
+
+    code = "unavailable"
 
     def __init__(self, message: str, data: dict[str, Any]) -> None:
         super().__init__(message)
         self.message = message
         self.data = data
+        self.reason = data["reason"]
 
 
 def fetch_peer_roster(install: str) -> dict[str, Any]:

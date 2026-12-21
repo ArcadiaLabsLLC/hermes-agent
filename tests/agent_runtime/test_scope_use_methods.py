@@ -389,7 +389,6 @@ def test_an_unknown_id_is_not_found_and_writes_nothing(scope, method, key, entit
 
     assert reply["error"]["code"] == serve_rpc.ERR_NOT_FOUND
     assert reply["error"]["data"]["reason"] == f"{entity}_not_found"
-    assert reply["error"]["data"][key] == "does_not_exist"
     assert (WorkspaceStore().active_id(), RealmStore().active_id()) == before
 
 

@@ -96,9 +96,9 @@ def test_token_never_on_the_wire(caplog):
     assert not [r for r in caplog.records if secret in r.getMessage()]
 
 
-def test_a_crash_answers_a_fixed_sentence(monkeypatch):
+def test_a_crash_answers_by_class_name_only(monkeypatch):
     def boom(*_a, **_k):
         raise RuntimeError(f"disk said {TOKEN}")
     monkeypatch.setattr(credentials, "set_token", boom)
     reply = _call("runtime.messaging.credential.set", {"platform": "telegram", "token": TOKEN})
-    assert reply["error"]["data"] == {"reason": "messaging_unavailable"} and TOKEN not in json.dumps(reply)
+    assert reply["error"]["data"]["reason"] == "handler_failed" and TOKEN not in json.dumps(reply)

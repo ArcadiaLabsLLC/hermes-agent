@@ -21,6 +21,15 @@ from agent_runtime.skills import SkillPendingError, SkillPendingRefusal, approve
 from agent_runtime.chats import ArtifactReader
 from agent_runtime.serve import RpcContext
 from agent_runtime.rpc_methods import skills_pending as rpc
+from agent_runtime.serve.rpc.serve_rpc.protocol import handler_failed
+
+
+def _framed(handler, rid, params, **kwargs):
+    """The handler as the serve boundary runs it: a typed refusal answers its own error frame."""
+    try:
+        return handler(rid, params, **kwargs)
+    except Exception as exc:
+        return handler_failed(rid, "test", exc)
 
 SKILL_MD = "---\nname: door-demo\ndescription: A staged demo skill.\n---\n\n# Door demo\n\nBody.\n"
 
@@ -86,11 +95,11 @@ def test_reject_drops_unapplied_and_unknowns_are_typed(namespace):
 
     assert reject_staged(admin=True, profile="neko", pending_id=record["id"])["rejected"] is True
     assert not neko.joinpath("skills").exists() or not list(neko.joinpath("skills").rglob("SKILL.md"))
-    gone = rpc._runtime_skills_pending_reject(2, {"profile": "neko", "id": record["id"]}, context=RpcContext())
+    gone = _framed(rpc._runtime_skills_pending_reject, 2, {"profile": "neko", "id": record["id"]}, context=RpcContext())
     assert gone["error"]["data"]["reason"] == "not_found"
-    nobody = rpc._runtime_skills_pending_list(3, {"profile": "ghost"}, context=RpcContext())
+    nobody = _framed(rpc._runtime_skills_pending_list, 3, {"profile": "ghost"}, context=RpcContext())
     assert nobody["error"]["data"]["reason"] == "unknown_profile"
-    bad = rpc._runtime_skills_pending_approve(4, {"profile": "neko", "id": "../x"}, context=RpcContext())
+    bad = _framed(rpc._runtime_skills_pending_approve, 4, {"profile": "neko", "id": "../x"}, context=RpcContext())
     assert bad["error"]["data"]["reason"] == "invalid_id"
 
 

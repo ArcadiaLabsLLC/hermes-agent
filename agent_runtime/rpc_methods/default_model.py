@@ -26,14 +26,11 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.serve import _text_param
 from agent_runtime.serve import (
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     RpcContext,
     defer_or_inline,
     defer_read,
     err,
-    failed_frame,
     ok,
 )
 from agent_runtime.serve import method
@@ -52,34 +49,10 @@ DEFAULT_MODEL_CONTRACT = 1
 METHOD_NAME = "runtime.default_model.set"
 READ_METHOD_NAME = "runtime.default_model.get"
 
-#: refusal reason -> JSON-RPC error code. Params and a pick upstream rejects are
-#: the caller's to fix; a managed, unreadable or shadowed config is a state
-#: conflict on this install; a failed save is the handler's.
-_REASON_CODES: dict[str, int] = {
-    "provider_required": ERR_INVALID_PARAMS,
-    "model_required": ERR_INVALID_PARAMS,
-    "model_rejected": ERR_INVALID_PARAMS,
-    "config_managed": ERR_CONFLICT,
-    "config_unreadable": ERR_CONFLICT,
-    "shadowed_by_runtime_override": ERR_CONFLICT,
-    "config_write_failed": ERR_HANDLER_FAILED,
-}
-
-
 def _default_model_answer(rid: Any, provider: str | None, model: str | None, requested_by: str | None) -> dict:
-    from agent_runtime.providers import DefaultModelRefused, set_runtime_default_model
+    from agent_runtime.providers import set_runtime_default_model
 
-    try:
-        result = set_runtime_default_model(provider=provider, model=model, requested_by=requested_by)
-    except DefaultModelRefused as refusal:
-        return err(
-            rid,
-            _REASON_CODES[refusal.reason],
-            refusal.message or f"{METHOD_NAME} refused: {refusal.reason}",
-            {"reason": refusal.reason, **refusal.data},
-        )
-    except Exception as exc:  # class name only, never the message
-        return failed_frame(rid, METHOD_NAME, exc)
+    result = set_runtime_default_model(provider=provider, model=model, requested_by=requested_by)
     return ok(rid, {"contract": DEFAULT_MODEL_CONTRACT, **result})
 
 
@@ -103,10 +76,6 @@ def _runtime_default_model_get(rid: Any, params: dict, context: RpcContext | Non
     def answer() -> dict:
         from agent_runtime.providers import read_runtime_default_model
 
-        try:
-            block = read_runtime_default_model()
-        except Exception as exc:  # class name only, never the message (a config path rides it)
-            return failed_frame(rid, READ_METHOD_NAME, exc)
-        return ok(rid, {"contract": DEFAULT_MODEL_CONTRACT, **block})
+        return ok(rid, {"contract": DEFAULT_MODEL_CONTRACT, **read_runtime_default_model()})
 
     return defer_read(rid, READ_METHOD_NAME, context, answer)

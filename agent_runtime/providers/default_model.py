@@ -44,7 +44,7 @@ from hermes_time import now
 
 from agent_runtime.store import EventLog
 from agent_runtime.providers.provider_refusal import ProviderRefused
-from agent_runtime.vocabulary import Event, MODEL_SELECTION_KEYS
+from agent_runtime.vocabulary import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, Event, MODEL_SELECTION_KEYS
 
 __layer__ = "stores"
 
@@ -80,7 +80,11 @@ _MAX_ID_CHARS = 200
 class DefaultModelRefused(ProviderRefused):
     """A refusal with a closed ``reason``; ``message`` is operator text, never a credential.
 
-    The constructor is ``ProviderRefused``'s (one owner for the reason/message/data shape)."""
+    The constructor is ``ProviderRefused``'s (one owner for the reason/message/data shape). Params and a pick
+    upstream rejects are the caller's to fix; a failed save is the handler's."""
+
+    wire_codes = {**dict.fromkeys(("provider_required", "model_required", "model_rejected"), ERR_INVALID_PARAMS),
+                  "config_write_failed": ERR_HANDLER_FAILED}
 
 
 def _clean_id(value: Any, reason: str) -> str:

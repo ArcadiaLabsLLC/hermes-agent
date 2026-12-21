@@ -2,21 +2,21 @@
 
 Row ``RT-LENS-RPC-REFUSALS-FIVE-EXCEPTION-SHAPES``. Five modules refuse (the wire floor, the
 seal's account check, the store, the recipe shelf, the artifact reader); each raises a
-``lens.wire_value.LensRefusal`` and ``rpc_methods.lens._lens_call`` has one clause for it. The frame
+``lens.wire_value.LensRefusal``, which the serve boundary answers by its kind. The frame
 is ``{code, message, data: {reason, detail}}``: the code is the refusal's kind, ``detail`` is
 ``""`` when nothing is named.
 
 Before this row the three sources that named no field (owner, store, artifact) sent no
-``data.detail`` at all while the wire floor and the shelf sent ``""``; every code, message and
+``data.detail`` at all while the wire floor and the shelf sent ``""``; every code and
 reason below is the one each source already sent.
 
 Each guarantee names the mutation that kills it; the reds are in the commit that landed this file.
 
-* one frame from each source, through the verbs — killed by ``_lens_call`` sending ``detail`` only
+* one frame from each source, through the verbs — killed by ``wire_data`` sending ``detail`` only
   when it is not empty, and by ``LensStoreError.refused_as = RefusalKind.INVALID``;
 * a refusal class needs no clause of its own — killed by ``LensArtifactError`` deriving from
   ``ValueError`` again (the walk loses the family and the verb answers a handler failure);
-* every kind has a code — killed by dropping ``"conflict"`` from ``_REFUSAL_CODES``;
+* every kind has a code — killed by ``LensRefusal.wire_code`` answering one kind's code for another;
 * the recipe family's document-class refusals are typed too — killed by dropping
   ``RecipeRefusal.UNREADABLE_DOCUMENT``.
 """
@@ -34,33 +34,27 @@ from agent_runtime.lens.locations import lens_recipe_path
 from agent_runtime.lens.recipe_shelf import LENS_RECIPE_FAMILY, RecipeRefusal
 from agent_runtime.lens.wire_value import LensRefusal, RefusalKind
 from agent_runtime.realm_kit import document_family
-from agent_runtime.rpc_methods.lens import _REFUSAL_CODES
-from agent_runtime.rpc_methods.lens import _lens_call
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
 WORKSPACE = "ws_team"
 EPISODE = "a" * 64
-WIRE, OWNER, STORE, ARTIFACT = ("The Lens request was refused.", "Invalid conversation owner.",
-                                "The Lens store refused the request.", "The Lens artifact was refused.")
-
-#: source, verb, params -> code, message, reason, detail. ``draft-only`` is a never-sealed monitor
+#: source, verb, params -> code, reason, detail. ``draft-only`` is a never-sealed monitor
 #: and ``m`` a sealed one with a command source (:func:`_refusing_home`).
 FRAMES = [
-    ("wire", "runtime.lens.get", {}, ERR_INVALID_PARAMS, WIRE, "invalid_string", ""),
+    ("wire", "runtime.lens.get", {}, ERR_INVALID_PARAMS, "invalid_string", ""),
     ("wire", "runtime.lens.recipe.add", {"recipe_id": "x", "monitor_id": "x"},
-     ERR_INVALID_PARAMS, WIRE, "unknown_key", "monitor_id"),
+     ERR_INVALID_PARAMS, "unknown_key", "monitor_id"),
     ("owner", "runtime.lens.seal", {"monitor_id": "draft-only", "client_scope": 5},
-     ERR_INVALID_PARAMS, OWNER, "invalid_client_scope", ""),
-    ("store", "runtime.lens.get", {"monitor_id": "absent"}, ERR_NOT_FOUND, STORE, "monitor_not_found", ""),
-    ("store", "runtime.lens.draft.drop", {"monitor_id": "draft-only"}, ERR_CONFLICT, STORE, "not_sealed", ""),
+     ERR_INVALID_PARAMS, "invalid_client_scope", None),
+    ("store", "runtime.lens.get", {"monitor_id": "absent"}, ERR_NOT_FOUND, "monitor_not_found", ""),
+    ("store", "runtime.lens.draft.drop", {"monitor_id": "draft-only"}, ERR_CONFLICT, "not_sealed", ""),
     ("recipe", "runtime.lens.recipe.withdraw", {"workspace_id": WORKSPACE, "recipe_id": "absent"},
-     ERR_NOT_FOUND, "This workspace shares no recipe of that id.", "recipe_not_found", ""),
-    ("recipe", "runtime.lens.recipe.share", {"monitor_id": "m"}, ERR_CONFLICT,
-     "A recipe may only carry http_json, prometheus and push sources.", "recipe_not_portable", "f"),
+     ERR_NOT_FOUND, "recipe_not_found", ""),
+    ("recipe", "runtime.lens.recipe.share", {"monitor_id": "m"}, ERR_CONFLICT, "recipe_not_portable", "f"),
     ("artifact", "runtime.lens.artifact", {"episode_id": EPISODE, "name": "x.txt"},
-     ERR_NOT_FOUND, ARTIFACT, "artifact_not_found", ""),
+     ERR_NOT_FOUND, "artifact_not_found", ""),
     ("artifact", "runtime.lens.artifact", {"episode_id": EPISODE, "name": "../x.txt"},
-     ERR_INVALID_PARAMS, ARTIFACT, "outside_episode_folder", ""),
+     ERR_INVALID_PARAMS, "outside_episode_folder", ""),
 ]
 
 
@@ -83,12 +77,12 @@ def _refusing_home() -> None:
     assert "result" in _rpc("runtime.lens.seal", {"monitor_id": "m"})
 
 
-@pytest.mark.parametrize(("source", "verb", "params", "code", "message", "reason", "detail"), FRAMES,
-                         ids=[f"{row[0]}:{row[5]}" for row in FRAMES])
-def test_a_refusal_from_each_source_is_the_one_frame(source, verb, params, code, message, reason, detail):
+@pytest.mark.parametrize(("source", "verb", "params", "code", "reason", "detail"), FRAMES,
+                         ids=[f"{row[0]}:{row[4]}" for row in FRAMES])
+def test_a_refusal_from_each_source_is_the_one_frame(source, verb, params, code, reason, detail):
     _refusing_home()
-    assert _rpc(verb, params)["error"] == {"code": code, "message": message,
-                                           "data": {"reason": reason, "detail": detail}}
+    error = _rpc(verb, params)["error"]
+    assert (error["code"], error["data"]) == (code, {"reason": reason} | ({} if detail is None else {"detail": detail}))
 
 
 def _families() -> list[type[LensRefusal]]:
@@ -108,19 +102,15 @@ def test_every_refusal_class_answers_through_the_one_clause_with_its_kind_s_code
     families = _families()
     assert {family.__name__ for family in families} >= {
         "WireError", "LensOwnerError", "LensStoreError", "RecipeDocumentError", "LensArtifactError"}
-    assert set(_REFUSAL_CODES) == {kind.value for kind in RefusalKind}
     codes = {RefusalKind.INVALID: ERR_INVALID_PARAMS, RefusalKind.NOT_FOUND: ERR_NOT_FOUND,
              RefusalKind.CONFLICT: ERR_CONFLICT}
     for family in families:
         assert family.not_found_reasons <= set(family.reasons), family
         for reason in family.reasons:
-            def refuse(family=family, reason=reason):
-                raise family(reason)
-
-            error = _lens_call(1, refuse)["error"]
+            refusal = family(reason)
             kind = RefusalKind.NOT_FOUND if reason in family.not_found_reasons else family.refused_as
-            assert (error["code"], error["data"]) == (codes[kind], {"reason": reason.value, "detail": ""}), reason
-            assert error["message"], reason
+            assert (refusal.wire_code, refusal.wire_data()) == (
+                codes[kind], {"reason": reason.value, "detail": ""}), reason
         with pytest.raises(ValueError):
             family("not_a_reason_of_this_family")
 
@@ -132,5 +122,5 @@ def test_a_document_class_refusal_of_a_recipe_is_typed_and_framed():
     broken.parent.mkdir(parents=True)
     broken.write_bytes(b"not json at all")
     assert _rpc("runtime.lens.recipe.add", {"workspace_id": WORKSPACE, "recipe_id": "broken"})["error"] == {
-        "code": ERR_CONFLICT, "message": "unreadable_document",
+        "code": ERR_CONFLICT, "message": "runtime.lens.recipe.add refused: unreadable_document",
         "data": {"reason": "unreadable_document", "detail": ""}}

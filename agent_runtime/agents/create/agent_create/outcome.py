@@ -12,6 +12,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Final
 
+from agent_runtime.vocabulary import Refusal
+
 __layer__ = "models"
 
 #: The store's own first default folder, reused rather than re-spelled.
@@ -79,7 +81,7 @@ class AgentCreateNameTaken(Exception):
         self.name = name
 
 
-class PersonaRosterUnavailable(RuntimeError):
+class PersonaRosterUnavailable(Refusal, RuntimeError):
     """The agent roster could not be READ. A runtime fault, not a bad id.
 
     The distinction exists because UC-H2 made the roster load-bearing. Before
@@ -97,6 +99,9 @@ class PersonaRosterUnavailable(RuntimeError):
     the standing rule that a missing answer is a LOUD error, never a quiet
     guess.
     """
+
+    code = "unavailable"
+    reason = "persona_roster_unavailable"
 
 
 #: The machine-readable branch point for "that persona names nothing".

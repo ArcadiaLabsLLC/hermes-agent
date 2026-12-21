@@ -19,7 +19,6 @@ from agent_runtime.serve import (
 from agent_runtime.serve import RpcRefusal
 from agent_runtime.serve import method
 from agent_runtime.serve import (
-    ParamRefused,
     _correlation_id_param,
 )
 from agent_runtime.rpc_methods.media import media_block, media_refused
@@ -358,10 +357,7 @@ def _peer_media_get(
             "proved none; a local client fetches artifacts with "
             "runtime.media.get",
         )
-    try:
-        correlation_id = _correlation_id_param(params)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    correlation_id = _correlation_id_param(params)
     raw = params.get("handle")
     if raw is None:
         return err(
@@ -477,10 +473,7 @@ def _peer_announce(rid: Any, params: dict, context: RpcContext | None = None) ->
             "would mean anything for",
         )
 
-    try:
-        correlation_id = _correlation_id_param(params)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    correlation_id = _correlation_id_param(params)
 
     for key in ("peer_install_id", "install_id"):
         named = params.get(key)
@@ -597,10 +590,7 @@ def _peer_roster_list(rid: Any, params: dict, context: RpcContext | None = None)
             "agent_chat_threads",
         )
 
-    try:
-        correlation_id = _correlation_id_param(params)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    correlation_id = _correlation_id_param(params)
 
     target = params.get("target")
     if target is not None and (not isinstance(target, str) or len(target) > 200):
@@ -663,10 +653,7 @@ def _peer_thread_read(rid: Any, params: dict, context: RpcContext | None = None)
             "a local client has agent_chat_open",
         )
 
-    try:
-        correlation_id = _correlation_id_param(params)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    correlation_id = _correlation_id_param(params)
 
     target = params.get("target")
     session_id = params.get("session_id")

@@ -28,8 +28,8 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.vocabulary import TIER_READ
-from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, err, ok
+from agent_runtime.vocabulary import TIER_READ, Refusal
+from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, ok
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
@@ -62,7 +62,9 @@ class EventsAfterParamRefusal(StrEnum):
     LIMIT_INVALID = "limit_invalid"
 
 
-class _Refused(Exception):
+class _Refused(Refusal):
+    code = ERR_INVALID_PARAMS
+
     def __init__(self, reason: EventsAfterParamRefusal, message: str) -> None:
         super().__init__(message)
         self.reason = reason
@@ -121,17 +123,10 @@ def _runtime_events_after(rid: Any, params: dict, context: RpcContext | None = N
     from agent_runtime.vocabulary import to_jsonable
 
     params = params or {}
-    try:
-        cursor, types, limit = _cursor_param(params), _types_param(params), _limit_param(params)
-    except _Refused as refused:
-        return err(rid, ERR_INVALID_PARAMS, str(refused), {"reason": refused.reason})
-    from agent_runtime.lens import LensRefusal
-    from agent_runtime.rpc_methods.lens import _caller_store, _REFUSAL_CODES
+    cursor, types, limit = _cursor_param(params), _types_param(params), _limit_param(params)
+    from agent_runtime.rpc_methods.lens import _caller_store
 
-    try:
-        store = _caller_store(params, context)
-    except LensRefusal as exc:
-        return err(rid, _REFUSAL_CODES[exc.kind.value], exc.summary, {"reason": exc.reason.value})
+    store = _caller_store(params, context)
 
     def visible(event):
         if event.type not in types:

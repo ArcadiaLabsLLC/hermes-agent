@@ -22,6 +22,8 @@ from typing import Any, Callable
 
 from agent_runtime.console.drafts.plugin_llm import hold_plugin_context, plugin_context
 
+from agent_runtime.vocabulary import Refusal
+
 __layer__ = "lanes"
 
 __all__ = [
@@ -48,7 +50,7 @@ _AT_LIMIT = 64
 _LOCALE = re.compile(r"^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8}){0,3}$")
 
 
-class SummaryRefused(Exception):
+class SummaryRefused(Refusal):
     """A request this module will not run. ``code`` is the error family, ``reason`` the branch."""
 
     def __init__(self, reason: str, code: str = "invalid_params", message: str = "") -> None:

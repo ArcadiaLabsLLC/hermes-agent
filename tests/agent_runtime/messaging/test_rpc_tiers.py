@@ -86,7 +86,7 @@ def test_status_reports_off_by_default(monkeypatch):
 
 def test_a_socketless_caller_can_read_but_cannot_subscribe():
     reply = _call("runtime.messaging.status.subscribe")
-    assert reply["error"]["data"] == {"reason": "no_push_channel"}
+    assert reply["error"]["data"]["reason"] == "no_push_channel"
     assert "subscribed" not in _call("runtime.messaging.status")["result"]
     assert _call("runtime.messaging.status.unsubscribe")["result"] == {"subscribed": False}
 
