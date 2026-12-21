@@ -18,7 +18,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import agents_dir, agent_path
 from agent_runtime.agents import sync_shipped_agents
-from agent_runtime.agents.create.bundled_agents import catalog
+from agent_runtime.agents import catalog
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import seed_fresh_install_persona
 from agent_runtime.install_roots import ensure_install_identity
