@@ -118,8 +118,7 @@ Modules (verb families and their shared helpers):
   and undo.
 - ``lens_recipes``: ``runtime.lens.recipe.*``: lists, shares, withdraws and adds a workspace's shared Lens
   recipes.
-- ``skills_pending``: ``runtime.skills.pending.*`` and ``.changes.list``: lists, approves and rejects staged skill
-  writes and lists applied ones.
+- ``skill_modes``: ``runtime.skills.mode.set``: sets one skill auto (an agent may change it) or manual (only you).
 - ``skill_grants``: lists, adds and removes a workspace's own skills, and lists and shares a realm's folder
   skills.
 - ``events_after``: ``runtime.events.after``: Lens and agent-turn events after a durable cursor, for a webhook
@@ -187,7 +186,7 @@ from agent_runtime.rpc_methods import (
     profiles,
     lens,
     lens_recipes,
-    skills_pending,
+    skill_modes,
     skill_grants,
     events_after,
     agent_reads,

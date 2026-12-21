@@ -409,12 +409,9 @@
     "runtime.schedule.pause",
     "runtime.schedule.resume",
     "runtime.skills.catalog",
-    "runtime.skills.changes.list",
     "runtime.skills.installed.get",
     "runtime.skills.installed.list",
-    "runtime.skills.pending.approve",
-    "runtime.skills.pending.list",
-    "runtime.skills.pending.reject",
+    "runtime.skills.mode.set",
     "runtime.speech.call_settings",
     "runtime.speech.load",
     "runtime.speech.recognize.begin",
@@ -1585,30 +1582,14 @@
       "realm_id",
       "workspace_id"
     ],
-    "runtime.skills.changes.list": [
-      "client_scope",
-      "chat_session_id",
-      "limit",
-      "profile",
-      "skill",
-      "turn_id"
-    ],
     "runtime.skills.installed.get": [
       "skill"
     ],
-    "runtime.skills.pending.approve": [
+    "runtime.skills.mode.set": [
       "client_scope",
-      "id",
-      "profile"
-    ],
-    "runtime.skills.pending.list": [
-      "client_scope",
-      "profile"
-    ],
-    "runtime.skills.pending.reject": [
-      "client_scope",
-      "id",
-      "profile"
+      "mode",
+      "profile",
+      "skill"
     ],
     "runtime.work.answer": [
       "answer",
@@ -2303,12 +2284,9 @@
     "runtime.schedule.pause": "console",
     "runtime.schedule.resume": "console",
     "runtime.skills.catalog": "read",
-    "runtime.skills.changes.list": "console",
     "runtime.skills.installed.get": "read",
     "runtime.skills.installed.list": "read",
-    "runtime.skills.pending.approve": "console",
-    "runtime.skills.pending.list": "console",
-    "runtime.skills.pending.reject": "console",
+    "runtime.skills.mode.set": "console",
     "runtime.speech.call_settings": "read",
     "runtime.speech.load": "console",
     "runtime.speech.recognize.begin": "console",

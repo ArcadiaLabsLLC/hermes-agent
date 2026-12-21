@@ -7029,51 +7029,6 @@
       ]
     },
     {
-      "id": "acctwrites-review-visible-to-the-connection",
-      "path": "agent_runtime/skill_review/review_changes.py",
-      "symbol": "review_visible",
-      "operator": "admit-the-operators-connection",
-      "find": "def review_visible(turn, reader) -> bool:\n    if reader.unbounded:\n",
-      "replace": "def review_visible(turn, reader) -> bool:\n    if reader.operator:\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_review_skill_changes.py::test_the_signed_in_desktop_reviews_only_its_accounts_chats"
-      ]
-    },
-    {
-      "id": "acctwrites-review-scan-for-the-connection",
-      "path": "agent_runtime/skill_review/review_changes.py",
-      "symbol": "list_changes",
-      "operator": "scan-for-the-operators-connection",
-      "find": "        if rows or waiting or reader.unbounded:\n",
-      "replace": "        if rows or waiting or reader.operator:\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_review_skill_changes.py::test_the_signed_in_desktop_reviews_only_its_accounts_chats"
-      ]
-    },
-    {
-      "id": "acctwrites-pending-scan-for-the-connection",
-      "path": "agent_runtime/skill_review/review_pending.py",
-      "symbol": "list_staged",
-      "operator": "scan-for-the-operators-connection",
-      "find": "        if visible or reader.unbounded:\n",
-      "replace": "        if visible or reader.operator:\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_review_skill_changes.py::test_the_signed_in_desktop_reviews_only_its_accounts_chats"
-      ]
-    },
-    {
       "id": "acctwrites-agent-section-for-the-connection",
       "path": "agent_runtime/prompt_observability/agent_section.py",
       "symbol": "prompt_observability_for_instance",

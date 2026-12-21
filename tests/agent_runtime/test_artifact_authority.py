@@ -22,21 +22,16 @@ from agent_runtime.prompt_observability.context_store import persist_context_row
 from agent_runtime.realm_membership import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
-from agent_runtime.skill_review import review_changes
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.upstream_doors import session_store
-from agent_runtime.vocabulary import CALLER_DEVICE, LOCAL_CONSOLE, RpcCaller, bind_persona_turn_agent
+from agent_runtime.vocabulary import CALLER_DEVICE, LOCAL_CONSOLE, RpcCaller
 from persistence.conversation.sessions import NewSession
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime import test_agent_files as project
 from tests.agent_runtime.test_operator_conversation_attachment import fixture
-from tests.agent_runtime.test_review_skill_changes import _agent, _patch_skill
-from tests.agent_runtime.test_review_skill_pending_door import _stage, SKILL_MD
 
 A, B = "a" * 64, "b" * 64
 INDEX, GET, WRITE = "runtime.media.index", "runtime.media.get", "runtime.media.context_file.write"
-PENDING = "runtime.skills.pending."
-CHANGES = "runtime.skills.changes.list"
 BODY = "--- a\n+++ b\n+private patch\n"
 
 
@@ -244,43 +239,6 @@ def test_equal_content_is_not_a_write_address(shared, membership):
     assert first.read_bytes() == b"hello" and last.read_bytes() == b"updated"
 
 
-def test_pending_review_needs_chat_and_administration(shared, tmp_path):
-    home = tmp_path / "home"
-    record = _stage(home, {"action": "create", "name": "door-demo", "content": SKILL_MD})
-    params = {"id": record["id"], "profile": "default"}
-    assert not call(A, PENDING + "list")["result"]["pending"]
-    assert not call(B, PENDING + "list")["result"]["pending"]
-    assert "error" in call(B, PENDING + "approve", **params, admin=True)
-    assert "error" in call(B, PENDING + "reject", **params, admin=True)
-    with bind_persona_turn_agent(_agent(chat_session_id=shared[0], turn_id="first")):
-        review_changes.record_staged(record["id"], ["door-demo"], "create")
-    [visible] = call(A, PENDING + "list")["result"]["pending"]
-    assert visible["id"] == record["id"]
-    assert call(B, PENDING + "list")["result"] == {"pending": [], "count": 0, "profiles_scanned": []}
-    assert not call(B, CHANGES)["result"]["staged"]
-    for account in (B, A):
-        for action in ("approve", "reject"):
-            assert "error" in call(account, PENDING + action, **params)
-            assert call(None, PENDING + "list")["result"]["pending"] == [visible]
-            assert not (home / "skills/door-demo/SKILL.md").exists()
-    assert call(None, PENDING + "reject", **params)["result"]["rejected"]
-
-
-def test_applied_review_is_filtered_before_limit(shared, tmp_path):
-    from tools import skill_ledger
-
-    for i, session in enumerate(shared[:2]):
-        _patch_skill(tmp_path / "home", "before", f"private-{i}")
-        entry = skill_ledger.list_entries()[0]
-        review_changes._append_change_row({"kind": "applied", "ledger_entries": [entry["id"]],
-                                          "turn": {"chat_session_id": session, "turn_id": str(i)}})
-    for i, account in enumerate((A, B)):
-        answer = call(account, CHANGES, skill="git", limit=1)["result"]
-        [change] = answer["changes"]
-        assert f"private-{i}" in change["diff"] and not answer["truncated"]
-        assert f"private-{1-i}" not in str(answer)
-
-
 def test_shared_root_never_grants_another_chats_evidence(shared, membership, tmp_path):
     root, rights = membership
     rights.add("publish")
@@ -390,12 +348,3 @@ def test_unattributed_and_unrelated_profile_files_are_never_remote(shared, tmp_p
     for row in rows(None):
         assert "error" in call(A, GET, **address(row))
         assert "error" in call(A, WRITE, **address(row), text="denied")
-
-
-def test_no_review_attribution_means_local_only(shared, tmp_path):
-    _patch_skill(tmp_path / "home", "old", "operator-only")
-    assert call(None, CHANGES, skill="git")["result"]["changes"]
-    for account in (A, B):
-        assert call(account, CHANGES, skill="git")["result"] == {
-            "changes": [], "staged": [], "profiles_scanned": [], "truncated": False,
-        }

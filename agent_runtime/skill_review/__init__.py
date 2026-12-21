@@ -1,15 +1,13 @@
-"""Skill changes waiting for approval: a background review's shared-skill write is held until the owner approves
-it, and each review change keeps the chat and turn it came from.
+"""Who may change a skill, and the background review's prompts: each skill is ``auto`` (an agent may update it) or
+``manual`` (only the person edits it).
 
 The door of the fork feature ``skill-review``: upstream code, the serve's RPC methods, the plugin and every other fork
 feature import only the names in ``__all__``; the modules here import one another, never this door. Its modules:
 
 - ``review_prompts.py``: the harness agents' background skill-review prompts.
-- ``review_gate.py``: the background review never writes a shared skill directly.
-- ``review_pending.py``: the owner's door onto staged skill writes across the namespace's profiles.
-- ``review_words.py``: the words the review modules share: the namespace's profile homes, the staged-write refusals,
-  the writes a ``skill_manage`` call makes.
-- ``review_changes.py``: which chat and turn a background-review skill change came from, and a skill's history.
+- ``skill_modes.py``: each skill's edit mode, the refusal of an agent's write to a manual skill, and the mode's writer.
+- ``review_words.py``: the words they share: the namespace's profile homes, the mode refusals, the writes a
+  ``skill_manage`` call makes.
 """
 
 from agent_runtime.vocabulary import lazy_door
@@ -17,15 +15,11 @@ from agent_runtime.vocabulary import lazy_door
 __layer__ = "stores"
 
 _LAZY_EXPORTS: dict[str, str] = {
-    "approve_staged": "agent_runtime.skill_review.review_pending",
+    "agent_skill_write_refusal": "agent_runtime.skill_review.skill_modes",
     "arm_review_prompts": "agent_runtime.skill_review.review_prompts",
     "fold_review_timing": "agent_runtime.skill_review.review_prompts:on_post_tool_call",
-    "list_changes": "agent_runtime.skill_review.review_changes",
-    "list_staged": "agent_runtime.skill_review.review_pending",
-    "record_review_skill_change": "agent_runtime.skill_review.review_changes:on_post_tool_call",
-    "reject_staged": "agent_runtime.skill_review.review_pending",
-    "review_shared_skill_write": "agent_runtime.skill_review.review_gate",
-    "SkillPendingError": "agent_runtime.skill_review.review_words",
+    "set_skill_mode": "agent_runtime.skill_review.skill_modes",
+    "SkillModeError": "agent_runtime.skill_review.review_words",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

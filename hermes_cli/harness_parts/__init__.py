@@ -54,8 +54,6 @@ Verb families (one module each):
   stops it.
 - ``skills_commands``: ``harness skills``: the skill catalog, publishable list, external links, inventory and
   delete.
-- ``skills_pending_commands``: ``harness skills pending list``, ``approve`` and ``reject``: the argv twin of
-  the pending-skill RPCs.
 - ``verify_commands``: ``harness verify``: runs status, snapshot and config as child commands, the focused
   runtime tests and git state into one verification packet.
 - ``work_commands``: ``harness work``: lists, peeks at and cancels the work running right now.

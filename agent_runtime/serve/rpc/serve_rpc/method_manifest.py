@@ -90,7 +90,7 @@ def manifest() -> dict[str, Any]:
                                      CREATE_CONVERSATION_METHOD, CREATE_CONVERSATION_METHOD_PARAMS)
     from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
     from agent_runtime.realms import REALM_PARAMS
-    from agent_runtime.serve.rpc.serve_rpc.twin_params import (COURSE_METHOD_PARAMS, PERSONA_TOOLSET_METHOD_PARAMS, SKILL_CHANGES_METHOD_PARAMS,
+    from agent_runtime.serve.rpc.serve_rpc.twin_params import (COURSE_METHOD_PARAMS, PERSONA_TOOLSET_METHOD_PARAMS, SKILL_MODE_METHOD_PARAMS,
                               TWIN_METHOD_PARAMS)
     from agent_runtime.agents import METHOD_PARAMS as SUBAGENT_METHOD_PARAMS
     from agent_runtime.install_roots import runs_here
@@ -128,7 +128,7 @@ def manifest() -> dict[str, Any]:
                 "runtime.realm.skills.share": ("credential", "dry_run", "expected_binding", "expected_share_revision", "install_id", "pointer", "realm_id", "workspace_id"),
                 **COURSE_METHOD_PARAMS,
                 **PERSONA_TOOLSET_METHOD_PARAMS,
-                **SKILL_CHANGES_METHOD_PARAMS,
+                **SKILL_MODE_METHOD_PARAMS,
                 **SUBAGENT_METHOD_PARAMS,
                 **WORK_READ_METHOD_PARAMS,
                 **EDIT_METHOD_PARAMS,

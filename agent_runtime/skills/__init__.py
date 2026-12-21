@@ -1,6 +1,6 @@
 """Skills for every agent: finding, installing, searching and keeping them fresh, resolving each agent's skill
 pointers, a workspace's skills, a realm's folder skills and sharing a local skill into a realm. The background
-review's skill changes held until you approve them are ``skill-review`` (``agent_runtime.skill_review``).
+review's prompts and each skill's auto or manual mode are ``skill-review`` (``agent_runtime.skill_review``).
 
 The door of the fork feature ``skills``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules, by part:

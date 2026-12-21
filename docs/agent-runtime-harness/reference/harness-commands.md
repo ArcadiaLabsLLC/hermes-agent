@@ -92,10 +92,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness skills catalog](#hermes-harness-skills-catalog)
 - [hermes harness skills publishable](#hermes-harness-skills-publishable)
 - [hermes harness skills delete](#hermes-harness-skills-delete)
-- [hermes harness skills pending](#hermes-harness-skills-pending)
-- [hermes harness skills pending list](#hermes-harness-skills-pending-list)
-- [hermes harness skills pending approve](#hermes-harness-skills-pending-approve)
-- [hermes harness skills pending reject](#hermes-harness-skills-pending-reject)
 - [hermes harness prompt-context](#hermes-harness-prompt-context)
 - [hermes harness prompt-context show](#hermes-harness-prompt-context-show)
 - [hermes harness office](#hermes-harness-office)
@@ -164,8 +160,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness serve](#hermes-harness-serve)
 - [hermes harness serve connect](#hermes-harness-serve-connect)
 - [hermes harness serve recover](#hermes-harness-serve-recover)
-- [hermes harness serve settles](#hermes-harness-serve-settles)
-- [hermes harness serve settles rearm](#hermes-harness-serve-settles-rearm)
 - [hermes harness work](#hermes-harness-work)
 - [hermes harness work list](#hermes-harness-work-list)
 - [hermes harness work peek](#hermes-harness-work-peek)
@@ -1726,10 +1720,10 @@ options:
 ## hermes harness skills
 
 ```text
-usage: hermes harness skills [-h] {inventory,link-external,catalog,publishable,delete,pending} ...
+usage: hermes harness skills [-h] {inventory,link-external,catalog,publishable,delete} ...
 
 positional arguments:
-  {inventory,link-external,catalog,publishable,delete,pending}
+  {inventory,link-external,catalog,publishable,delete}
     inventory           Typed snapshot of the shared skill catalog, per-persona grants, and per-
                         realm publish/drift state
     link-external       Link the shared skills root into external harnesses (~/.claude, ~/.codex)
@@ -1740,8 +1734,6 @@ positional arguments:
     delete              Delete a skill from this machine's shared skills folder (archives its
                         package); a realm skill is deleted by deleting its folder in the realm's
                         skills folder and publishing
-    pending             Staged skill writes (a background review's write to a SHARED skill) across
-                        every profile: list, approve, reject
 
 options:
   -h, --help            show this help message and exit
@@ -1816,61 +1808,6 @@ options:
   --no-color
   --fields FIELDS
   --dry-run
-```
-
-## hermes harness skills pending
-
-```text
-usage: hermes harness skills pending [-h] {list,approve,reject} ...
-
-positional arguments:
-  {list,approve,reject}
-    list                List every staged skill write with its profile, id, summary and diff
-    approve             Apply one staged write (upstream's replay under its profile's home); the
-                        record is dropped only when it applied
-    reject              Drop one staged write unapplied
-
-options:
-  -h, --help            show this help message and exit
-```
-
-## hermes harness skills pending list
-
-```text
-usage: hermes harness skills pending list [-h] [--profile PROFILE] [--json]
-
-options:
-  -h, --help         show this help message and exit
-  --profile PROFILE  Only this profile (default: every profile of the namespace)
-  --json
-```
-
-## hermes harness skills pending approve
-
-```text
-usage: hermes harness skills pending approve [-h] --profile PROFILE [--json] id
-
-positional arguments:
-  id                 The pending id `pending list` prints
-
-options:
-  -h, --help         show this help message and exit
-  --profile PROFILE  The profile the write is staged in
-  --json
-```
-
-## hermes harness skills pending reject
-
-```text
-usage: hermes harness skills pending reject [-h] --profile PROFILE [--json] id
-
-positional arguments:
-  id                 The pending id `pending list` prints
-
-options:
-  -h, --help         show this help message and exit
-  --profile PROFILE  The profile the write is staged in
-  --json
 ```
 
 ## hermes harness prompt-context
@@ -3158,12 +3095,11 @@ options:
 ## hermes harness agent list
 
 ```text
-usage: hermes harness agent list [-h] [--all-profiles] [-o {json,table,yaml,wide}] [--json] [-q]
-                                 [--no-color] [--fields FIELDS] [--sort SORT]
+usage: hermes harness agent list [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
+                                 [--fields FIELDS] [--sort SORT]
 
 options:
   -h, --help            show this help message and exit
-  --all-profiles
   -o, --output {json,table,yaml,wide}
   --json                Alias for -o json
   -q, --quiet
@@ -3211,30 +3147,28 @@ options:
 
 ```text
 usage: hermes harness serve [-h] [--ndjson] [--no-socket] [--service] [--parent-pid PID]
-                            {connect,recover,settles} ...
+                            {connect,recover} ...
 
 positional arguments:
-  {connect,recover,settles}
-    connect             Connect to this root's live serve socket, perform the hello handshake, and
-                        print the reply as JSON
-    recover             Reconcile and discover this runtime; optionally restart or stop it
-    settles             List the chat-turn settle outbox (pending / undelivered / acked); `rearm`
-                        re-sends an undelivered one
+  {connect,recover}
+    connect          Connect to this root's live serve socket, perform the hello handshake, and
+                     print the reply as JSON
+    recover          Reconcile and discover this runtime; optionally restart or stop it
 
 options:
-  -h, --help            show this help message and exit
-  --ndjson              NDJSON frame transport over stdio (the only v1 transport)
-  --no-socket           Run stdio-only: do not race for the per-root socket ownership lock and do
-                        not listen (the ready frame reports socket.outcome=disabled)
-  --service             Run as a durable service: stdin EOF means the starter DETACHED, not stop.
-                        The runtime keeps serving both socket lanes and ends only on `serve connect
-                        --drain`, SIGTERM, or a stdio `shutdown` sent before EOF. A starter that
-                        loses the per-root ownership lock exits 0 naming the winner instead of
-                        becoming a second executor. Incompatible with --no-socket (a drain would
-                        have no lane to arrive on).
-  --parent-pid PID      The process that owns this runtime (a bundled Launcher passes its own pid).
-                        When it exits — a crash included — the runtime drains itself and exits; the
-                        sidecar reads `parent_exited`. Omitted: nothing is watched.
+  -h, --help         show this help message and exit
+  --ndjson           NDJSON frame transport over stdio (the only v1 transport)
+  --no-socket        Run stdio-only: do not race for the per-root socket ownership lock and do not
+                     listen (the ready frame reports socket.outcome=disabled)
+  --service          Run as a durable service: stdin EOF means the starter DETACHED, not stop. The
+                     runtime keeps serving both socket lanes and ends only on `serve connect
+                     --drain`, SIGTERM, or a stdio `shutdown` sent before EOF. A starter that loses
+                     the per-root ownership lock exits 0 naming the winner instead of becoming a
+                     second executor. Incompatible with --no-socket (a drain would have no lane to
+                     arrive on).
+  --parent-pid PID   The process that owns this runtime (a bundled Launcher passes its own pid).
+                     When it exits — a crash included — the runtime drains itself and exits; the
+                     sidecar reads `parent_exited`. Omitted: nothing is watched.
 ```
 
 ## hermes harness serve connect
@@ -3275,38 +3209,6 @@ options:
                         Owner for an owner-bound replacement
   --timeout TIMEOUT     Recovery deadline in seconds
   --json                Emit a machine-readable result
-```
-
-## hermes harness serve settles
-
-```text
-usage: hermes harness serve settles [-h] [--state {pending,undelivered,acked}] [--json] {rearm} ...
-
-positional arguments:
-  {rearm}
-    rearm               Re-arm an undelivered settle: back to pending with a fresh retry budget,
-                        pushed on the serve's next tick
-
-options:
-  -h, --help            show this help message and exit
-  --state {pending,undelivered,acked}
-                        Only rows in this state (counts always cover every state)
-  --json
-```
-
-## hermes harness serve settles rearm
-
-```text
-usage: hermes harness serve settles rearm [-h] [--session-id SESSION_ID] [--json] ref
-
-positional arguments:
-  ref                   A settle_id, or the turn's client_message_id (with --session-id)
-
-options:
-  -h, --help            show this help message and exit
-  --session-id SESSION_ID
-                        The chat session of a client_message_id ref
-  --json
 ```
 
 ## hermes harness work

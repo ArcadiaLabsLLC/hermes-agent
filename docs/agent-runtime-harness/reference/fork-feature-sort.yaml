@@ -1567,10 +1567,8 @@ sorts:
       - agent_runtime/skills/external_links.py
       - agent_runtime/skills/queued.py
       - agent_runtime/skill_review/review_prompts.py
-      - agent_runtime/skill_review/review_changes.py
-      - agent_runtime/skill_review/review_gate.py
-      - agent_runtime/skill_review/review_pending.py
       - agent_runtime/skill_review/review_words.py
+      - agent_runtime/skill_review/skill_modes.py
       - agent_runtime/skills/activity.py
       - agent_runtime/skills/freshness.py
       - agent_runtime/skills/inspection.py
@@ -2251,7 +2249,7 @@ sorts:
       - agent_runtime/rpc_methods/running_work_scoped.py
       - agent_runtime/rpc_methods/schedule.py
       - agent_runtime/rpc_methods/scope.py
-      - agent_runtime/rpc_methods/skills_pending.py
+      - agent_runtime/rpc_methods/skill_modes.py
       - agent_runtime/rpc_methods/skill_grants.py
       - agent_runtime/rpc_methods/speech.py
       - agent_runtime/rpc_methods/text.py
@@ -2490,7 +2488,6 @@ sorts:
       - agent_runtime/serve_process/shell.py
       - agent_runtime/serve_process/subscriptions.py
       - hermes_cli/harness_parts/skills_commands.py
-      - hermes_cli/harness_parts/skills_pending_commands.py
       - hermes_cli/harness_parts/start_time_setup.py
       - hermes_cli/harness_parts/usage/__init__.py
       - hermes_cli/harness_parts/usage/commands.py

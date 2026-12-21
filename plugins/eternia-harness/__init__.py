@@ -272,8 +272,8 @@ def _generated_tree_write(tool_name, args):
 def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_call_id="", **_context):
     """``pre_tool_call`` hook: a blocked tool, a bundled install's write to the namespace root's or another
     profile's config (``agent_runtime.install_roots.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
-    did not allow (``agent_runtime.lens.act``), a background review's write to a SHARED skill
-    (staged for the owner, ``agent_runtime.skill_review.review_gate``), a host write to a generated-document
+    did not allow (``agent_runtime.lens.act``), an agent's write to a skill set to manual
+    (``agent_runtime.skill_review.skill_modes``), a host write to a generated-document
     path (``agent_runtime.chat_tools.generated_tree_teach``), then a ``flutter build`` that collides with the live
     Launcher (``agent_runtime.chat_tools.flutter_build_guard``); a paused profile's new ``delegate_task`` spawn
     (``agent_runtime.agents.subagents.spawning``) right after the block; last, a remote requester's turn that
@@ -281,7 +281,7 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     One callback for all eight.
     """
     from agent_runtime.plugin_doors.harness import (
-        flutter_build_refusal, gate_tool_call, review_shared_skill_write, spawn_pause_refusal,
+        agent_skill_write_refusal, flutter_build_refusal, gate_tool_call, spawn_pause_refusal,
     )
 
     blocked = refuse_blocked_tool(tool_name=tool_name, session_id=session_id)
@@ -298,9 +298,9 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     lens = gate_tool_call(tool_name, args, tool_call_id, task_id)
     if lens is not None:
         return {"action": "block", "message": lens}
-    staged = review_shared_skill_write(tool_name, args)
-    if staged is not None:
-        return staged
+    manual = agent_skill_write_refusal(tool_name, args)
+    if manual is not None:
+        return manual
     taught = _generated_tree_write(tool_name, args)
     if taught is not None:
         return taught
@@ -400,13 +400,11 @@ def record_usage_ledger_row(**kwargs):
 
 def record_turn_outcome(**kwargs):
     """``post_tool_call`` hook: a terminal call or file write folds into a bound persona turn's outcome,
-    every call's measured ``duration_ms`` into the turn's review timings (``agent_runtime.skill_review.review_prompts``),
-    and a background review's skill write is recorded with its chat and turn (``agent_runtime.skill_review.review_changes``)."""
-    from agent_runtime.plugin_doors.harness import finish_tool_call, fold_review_timing, fold_turn_outcome, record_review_skill_change
+    and every call's measured ``duration_ms`` into the turn's review timings (``agent_runtime.skill_review.review_prompts``)."""
+    from agent_runtime.plugin_doors.harness import finish_tool_call, fold_review_timing, fold_turn_outcome
 
     fold_turn_outcome(**kwargs)
     fold_review_timing(**kwargs)
-    record_review_skill_change(**kwargs)
     finish_tool_call(kwargs.get("tool_call_id"), kwargs.get("status"))  # a Lens act call's receipt: ran | failed
 
 
