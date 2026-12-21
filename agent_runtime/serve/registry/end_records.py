@@ -191,10 +191,8 @@ def list_serve_stderr_logs(store_root: Path | str) -> list[dict[str, Any]]:
     return rows
 
 
-def prune_serve_ended(
-    store_root: Path | str, *, keep: int = SERVE_ENDED_RETENTION
-) -> dict[str, Any]:
-    """Floor BOTH forensic families at the newest *keep* records each.
+def prune_serve_ended(store_root: Path | str) -> None:
+    """Floor BOTH forensic families at the newest ``SERVE_ENDED_RETENTION`` records each.
 
     Called once at serve boot beside the row prune, for the mirror-image reason: that one exists because a crash
     leaves its row behind, this one because nothing ever consumes a reason. Deleting the OLDEST is the only safe
@@ -204,33 +202,14 @@ def prune_serve_ended(
     row and opened its own log, the NEWEST of their families and never a candidate.
     """
 
-    limit = max(0, int(keep))
-    deleted: list[dict[str, Any]] = []
-    families: dict[str, dict[str, int]] = {}
-    for kind, rows in (
-        ("ended", list_serve_ended(store_root)),
-        ("stderr", list_serve_stderr_logs(store_root)),
-    ):
-        gone = 0
-        for row in rows[limit:]:
+    for rows in (list_serve_ended(store_root), list_serve_stderr_logs(store_root)):
+        for row in rows[SERVE_ENDED_RETENTION:]:
             try:
                 Path(str(row.get("path"))).unlink()
             except OSError:
                 # Including "still open by this very process" on Windows, where an open file cannot be
                 # unlinked: keeping it is the right answer to that error.
-                continue
-            gone += 1
-            deleted.append({"pid": row.get("pid"), "path": row.get("path"), "kind": kind})
-        families[kind] = {
-            "deleted_count": gone,
-            "kept_count": max(0, len(rows) - gone),
-        }
-    return {
-        "deleted": deleted,
-        "deleted_count": len(deleted),
-        "kept_count": sum(family["kept_count"] for family in families.values()),
-        "families": families,
-    }
+                pass
 
 
 def _read_first_line(path: Path) -> str:

@@ -134,8 +134,7 @@ def test_retention_keeps_the_newest_twenty_sidecars(tmp_path: Path) -> None:
     assert SERVE_ENDED_RETENTION == 20
     for index in range(25):
         _sidecar(tmp_path, 1000 + index, at=f"2026-09-05T00:00:{index:02d}.000Z")
-    report = prune_serve_ended(tmp_path)
-    assert report["deleted_count"] == 5
+    prune_serve_ended(tmp_path)
     survivors = {row["pid"] for row in list_serve_ended(tmp_path)}
     assert survivors == set(range(1005, 1025))
 
@@ -147,11 +146,11 @@ def test_retention_orders_by_at_then_filename_not_by_mtime(tmp_path: Path) -> No
     wrong two.
     """
 
-    for index in reversed(range(4)):
+    total = SERVE_ENDED_RETENTION + 2
+    for index in reversed(range(total)):
         _sidecar(tmp_path, 2000 + index, at=f"2026-09-05T00:00:{index:02d}.000Z")
-    report = prune_serve_ended(tmp_path, keep=2)
-    assert report["deleted_count"] == 2
-    assert {row["pid"] for row in list_serve_ended(tmp_path)} == {2002, 2003}
+    prune_serve_ended(tmp_path)
+    assert {row["pid"] for row in list_serve_ended(tmp_path)} == set(range(2002, 2000 + total))
 
 
 def test_retention_never_touches_a_registry_row(tmp_path: Path) -> None:
@@ -161,7 +160,7 @@ def test_retention_never_touches_a_registry_row(tmp_path: Path) -> None:
     register_serve_instance(tmp_path, pid=777, boot_id="live")
     for index in range(25):
         _sidecar(tmp_path, 3000 + index, at=f"2026-09-05T00:00:{index:02d}.000Z")
-    prune_serve_ended(tmp_path, keep=1)
+    prune_serve_ended(tmp_path)
     assert serve_instance_path(tmp_path, 777).exists()
 
 
@@ -172,11 +171,10 @@ def test_a_sidecar_with_an_unreadable_at_sorts_oldest_and_is_not_a_crash(
 
     serve_instances_dir(tmp_path).mkdir(parents=True, exist_ok=True)
     (serve_instances_dir(tmp_path) / f"10{SERVE_ENDED_SUFFIX}").write_bytes(b"{ nope")
-    _sidecar(tmp_path, 11, at="2026-09-05T00:00:01.000Z")
-    _sidecar(tmp_path, 12, at="2026-09-05T00:00:02.000Z")
-    report = prune_serve_ended(tmp_path, keep=2)
-    assert report["deleted_count"] == 1
-    assert {row["pid"] for row in list_serve_ended(tmp_path)} == {11, 12}
+    for index in range(SERVE_ENDED_RETENTION):
+        _sidecar(tmp_path, 11 + index, at=f"2026-09-05T00:00:{index:02d}.000Z")
+    prune_serve_ended(tmp_path)
+    assert {row["pid"] for row in list_serve_ended(tmp_path)} == set(range(11, 11 + SERVE_ENDED_RETENTION))
 
 
 # ── 2. one test per reader of serve_instances/ ──────────────────────────────

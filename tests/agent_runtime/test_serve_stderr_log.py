@@ -32,7 +32,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from agent_runtime.serve import SERVE_ENDED_RETENTION, SERVE_STDERR_HEADER_PREFIX, list_serve_stderr_logs, open_serve_stderr_log, prune_serve_ended, prune_stale_serve_instances, register_serve_instance, serve_instance_path, serve_stderr_log_path, write_serve_ended
+from agent_runtime.serve import SERVE_ENDED_RETENTION, SERVE_STDERR_HEADER_PREFIX, list_serve_ended, list_serve_stderr_logs, open_serve_stderr_log, prune_serve_ended, prune_stale_serve_instances, register_serve_instance, serve_instance_path, serve_stderr_log_path, write_serve_ended
 from agent_runtime.install_roots import SERVE_ENDED_SUFFIX, SERVE_STDERR_SUFFIX, list_serve_instances, serve_instances_dir
 
 
@@ -233,8 +233,7 @@ def test_retention_keeps_the_newest_twenty_logs(tmp_path: Path) -> None:
 
     for index in range(25):
         _log(tmp_path, 1000 + index, started=f"2026-09-06T00:00:{index:02d}.000Z")
-    report = prune_serve_ended(tmp_path)
-    assert report["families"]["stderr"]["deleted_count"] == 5
+    prune_serve_ended(tmp_path)
     survivors = {row["pid"] for row in list_serve_stderr_logs(tmp_path)}
     assert survivors == set(range(1005, 1025))
 
@@ -250,13 +249,9 @@ def test_retention_floors_the_two_families_separately(tmp_path: Path) -> None:
     for index in range(25):
         _sidecar(tmp_path, 2000 + index, at=f"2026-09-06T00:00:{index:02d}.000Z")
         _log(tmp_path, 2000 + index, started=f"2026-09-06T00:00:{index:02d}.000Z")
-    report = prune_serve_ended(tmp_path)
-    assert report["families"] == {
-        "ended": {"deleted_count": 5, "kept_count": 20},
-        "stderr": {"deleted_count": 5, "kept_count": 20},
-    }
-    assert report["deleted_count"] == 10
-    assert {row["kind"] for row in report["deleted"]} == {"ended", "stderr"}
+    prune_serve_ended(tmp_path)
+    assert len(list_serve_ended(tmp_path)) == 20
+    assert len(list_serve_stderr_logs(tmp_path)) == 20
 
 
 def test_retention_orders_logs_by_the_header_stamp_not_by_mtime(
@@ -267,13 +262,13 @@ def test_retention_orders_logs_by_the_header_stamp_not_by_mtime(
     Written newest-first on disk, then the oldest is written to again, so an
     mtime-ordered prune deletes the wrong two."""
 
-    for index in reversed(range(4)):
+    total = SERVE_ENDED_RETENTION + 2
+    for index in reversed(range(total)):
         _log(tmp_path, 3000 + index, started=f"2026-09-06T00:00:{index:02d}.000Z")
     with open(serve_stderr_log_path(tmp_path, 3000), "a", encoding="utf-8") as handle:
         handle.write("the oldest runtime is still talking\n")
-    report = prune_serve_ended(tmp_path, keep=2)
-    assert report["families"]["stderr"]["deleted_count"] == 2
-    assert {row["pid"] for row in list_serve_stderr_logs(tmp_path)} == {3002, 3003}
+    prune_serve_ended(tmp_path)
+    assert {row["pid"] for row in list_serve_stderr_logs(tmp_path)} == set(range(3002, 3000 + total))
 
 
 def test_retention_never_touches_a_registry_row_or_the_live_runtimes_own_log(
@@ -293,7 +288,7 @@ def test_retention_never_touches_a_registry_row_or_the_live_runtimes_own_log(
     live = open_serve_stderr_log(tmp_path, boot_id="live", pid=777, at="2026-09-06T23:59:59.000Z")
     assert live is not None
     try:
-        prune_serve_ended(tmp_path, keep=1)
+        prune_serve_ended(tmp_path)
     finally:
         live.close()
     assert serve_instance_path(tmp_path, 777).exists()
@@ -311,14 +306,12 @@ def test_a_log_with_no_readable_header_sorts_oldest_and_is_not_a_crash(
     (serve_instances_dir(tmp_path) / f"10{SERVE_STDERR_SUFFIX}").write_bytes(
         b"\xff\xfe not a header at all"
     )
-    _log(tmp_path, 11, started="2026-09-06T00:00:01.000Z")
-    _log(tmp_path, 12, started="2026-09-06T00:00:02.000Z")
+    for index in range(SERVE_ENDED_RETENTION):
+        _log(tmp_path, 11 + index, started=f"2026-09-06T00:00:{index:02d}.000Z")
     rows = list_serve_stderr_logs(tmp_path)
-    assert [row["pid"] for row in rows] == [12, 11, 10]
-    assert rows[-1]["started"] is None
-    report = prune_serve_ended(tmp_path, keep=2)
-    assert report["families"]["stderr"]["deleted_count"] == 1
-    assert {row["pid"] for row in list_serve_stderr_logs(tmp_path)} == {11, 12}
+    assert rows[-1]["pid"] == 10 and rows[-1]["started"] is None
+    prune_serve_ended(tmp_path)
+    assert {row["pid"] for row in list_serve_stderr_logs(tmp_path)} == set(range(11, 11 + SERVE_ENDED_RETENTION))
 
 
 # ── 4. the loop's stderr proxy tees into the file ───────────────────────────
