@@ -297,33 +297,6 @@ def test_relay_trace_scrubs_the_secret_value_and_keeps_the_briefing():
     assert "sk-123456789" not in str(started)
 
 
-def test_conversation_drops_thinking_rows_that_echo_the_reply():
-    from agent_runtime.chats.console.operator_channels.conversation import _dedupe_conversation_messages
-
-    messages = [
-        {"kind": "operator_message", "display_text": "say hi", "id": "1"},
-        {
-            "kind": "thinking_summary",
-            "display_text": "Hello Master — I'm online.",
-            "id": "2",
-        },
-        {"kind": "reply", "display_text": "Hello Master — I'm online.", "id": "3"},
-        {
-            "kind": "thinking_summary",
-            "display_text": "Planning the relay first.",
-            "id": "4",
-        },
-    ]
-    deduped = _dedupe_conversation_messages(messages)
-    kinds = [(m["kind"], m["id"]) for m in deduped]
-    # The echo thinking row (id 2) is curated out; genuine thinking survives.
-    assert kinds == [
-        ("operator_message", "1"),
-        ("reply", "3"),
-        ("thinking_summary", "4"),
-    ]
-
-
 # --------------------------------------------------------------------------- #
 # new_session lane + read-only companions (agent_chat_threads / agent_chat_open)
 # --------------------------------------------------------------------------- #

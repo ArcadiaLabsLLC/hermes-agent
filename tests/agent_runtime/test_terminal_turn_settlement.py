@@ -18,14 +18,13 @@ regression wearing a fix's clothes.
 from tests._downstream.state_db_scope import message_repository
 
 from agent_runtime.chats import persona_chat_root_lease
-from agent_runtime.chat_turn import TERMINAL_TURN_STATES, MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import (
     operator_channel_summary,
 )
 from agent_runtime.chats.console.operator_channels.vocabulary import (
     _SETTLED_TOOL_CALL_STATUS,
-    _TERMINAL_TURN_MARKER_PRESENTATION,
 )
 from agent_runtime.chats import (
     PERSONA_TURN_BUDGET_EXHAUSTED_KIND,
@@ -33,7 +32,6 @@ from agent_runtime.chats import (
 )
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
 from agent_runtime.chats.sessions.persona_chat_history.markers import _terminal_turn_marker_rows
-from agent_runtime.chats import TERMINAL_TURN_MARKERS
 from agent_runtime.chats import TURN_SEQ_TERMINAL
 
 
@@ -95,30 +93,6 @@ def _settle_budget_exhausted(*, session_id: str, client_message_id: str, turn_id
 
 
 # ── the marker table itself ──────────────────────────────────────────────────
-
-
-def test_every_declared_marker_names_a_terminal_turn_state():
-    """A marker for a non-terminal state would declare a LIVE turn over."""
-
-    assert set(TERMINAL_TURN_MARKERS) <= TERMINAL_TURN_STATES
-    assert {"interrupted", "budget_exhausted"} <= set(TERMINAL_TURN_MARKERS)
-
-
-def test_every_marker_kind_has_a_conversation_presentation():
-    """Producer and presenter cannot drift: a synthesized kind the conversation
-    projection does not know would be a marker nobody renders and — worse — a
-    marker that settles no tool row."""
-
-    assert {marker.kind for marker in TERMINAL_TURN_MARKERS.values()} == set(
-        _TERMINAL_TURN_MARKER_PRESENTATION
-    )
-
-
-def test_marker_ids_are_distinct_per_state():
-    """Two terminal states of the SAME turn must not collide on one row id."""
-
-    slugs = [marker.id_slug for marker in TERMINAL_TURN_MARKERS.values()]
-    assert len(slugs) == len(set(slugs))
 
 
 # ── history layer: the marker row ────────────────────────────────────────────

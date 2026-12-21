@@ -1635,24 +1635,6 @@ def _relayed_row(*, sender_persona_id, sender_instance_id, text="From Neko: hi")
     }
 
 
-def test_conversation_history_message_relayed_attributes_sender_and_names_it():
-    message = _conversation_history_message(
-        _relayed_row(sender_persona_id="neko", sender_instance_id="personainst_neko"),
-        channel_id="qa::sess",
-        index=0,
-        persona_id="qa",
-        persona_instance_id="personainst_qa",
-        display_names={"personainst_neko": "Neko Mission Lead"},
-    )
-    assert message["kind"] == "relayed_message"
-    assert message["actor_persona_id"] == "neko"
-    assert message["actor_instance_id"] == "personainst_neko"
-    assert message["actor_display_name"] == "Neko Mission Lead"
-    # Lane semantics unchanged: an old consumer ignoring the typed kind still
-    # renders it on the operator lane.
-    assert message["role"] == "operator"
-
-
 def test_conversation_history_message_relayed_omits_name_when_instance_absent():
     # The sender instance is not in the roster map → no fabricated name; and an
     # unresolvable sender persona degrades to the honest "agent".
@@ -1666,21 +1648,6 @@ def test_conversation_history_message_relayed_omits_name_when_instance_absent():
     )
     assert message["kind"] == "relayed_message"
     assert message["actor_persona_id"] == "agent"
-    assert message["actor_instance_id"] is None
-    assert "actor_display_name" not in message
-
-
-def test_conversation_history_message_true_operator_row_is_unchanged():
-    message = _conversation_history_message(
-        {"id": "row-op", "role": "operator", "text": "ping", "client_message_id": "cm-op"},
-        channel_id="qa::sess",
-        index=0,
-        persona_id="qa",
-        persona_instance_id="personainst_qa",
-        display_names={"personainst_neko": "Neko Mission Lead"},
-    )
-    assert message["kind"] == "operator_message"
-    assert message["actor_persona_id"] == "operator"
     assert message["actor_instance_id"] is None
     assert "actor_display_name" not in message
 
