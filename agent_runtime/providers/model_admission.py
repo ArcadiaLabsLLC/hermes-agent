@@ -144,10 +144,6 @@ class ModelAdmission:
                     "reservations": [r.view(now) for r in sorted(self._held.values(), key=lambda r: r.holder)],
                     "refusals": self.refusals, "evictions": self.evictions}
 
-    def holds(self, holder: str) -> bool:
-        with self._lock:
-            return holder in self._held
-
     # ── writes ───────────────────────────────────────────────────────────
 
     def reserve(self, holder: str, *, kind: str, resource: str, bytes: int,

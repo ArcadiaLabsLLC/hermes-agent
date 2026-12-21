@@ -381,10 +381,10 @@ def test_a_remote_lease_lapses_unless_renewed():
     clock["now"] = 9.0
     authority.reserve("remote:full", kind="llm", resource="ram", bytes=80, owner="remote", lease_seconds=10)
     clock["now"] = 18.0
-    assert authority.holds("remote:full")
+    assert any(r["holder"] == "remote:full" for r in authority.status()["reservations"])
     clock["now"] = 19.5
     authority.reserve("llm:b", kind="llm", resource="ram", bytes=90)
-    assert not authority.holds("remote:full")
+    assert not any(r["holder"] == "remote:full" for r in authority.status()["reservations"])
 
 
 def test_a_remote_holder_cannot_replace_a_local_reservation(authority):

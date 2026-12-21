@@ -210,10 +210,10 @@ def test_a_load_is_admitted_through_the_one_model_budget_and_released_on_unload(
     model_admission._admission = fixed_admission
     manager.submit("load", request)
     assert settle(manager)["state"] == "succeeded"
-    assert fixed_admission.holds("llm:" + model_id)
+    assert any(r["holder"] == "llm:" + model_id for r in fixed_admission.status()["reservations"])
     manager.submit("unload", {"model_id": model_id})
     assert settle(manager)["state"] == "succeeded"
-    assert not fixed_admission.holds("llm:" + model_id)
+    assert not any(r["holder"] == "llm:" + model_id for r in fixed_admission.status()["reservations"])
 
 
 def test_status_and_config_never_carry_host_paths_or_the_engine_credential(manager):

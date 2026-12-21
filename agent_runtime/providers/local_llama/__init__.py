@@ -23,9 +23,6 @@ No import-time process or filesystem I/O.
 __layer__ = "policy"
 
 PROVIDER_ID = "llamacpp"
-# The id this provider published before it took upstream's ``llamacpp`` is no longer read: a row
-# still naming it is an unknown provider, refused by the resolver (owner 2026-11-23, no legacy).
-PROVIDER_ID_ALIASES = frozenset({PROVIDER_ID})
 # "Hermes" alone names upstream (owner naming ruling 2026-09-29); this is the fork's.
 DISPLAY_NAME = "Eternia Harness local llama"
 # The ``requested_provider`` a managed local turn is built with. The two sub-64K floor
@@ -38,9 +35,8 @@ MODEL_ALIAS_PREFIX = "hermes-local-"
 
 
 def is_local_llama_provider(provider) -> bool:
-    """The one chokepoint for "is this persona on the managed local model": ``PROVIDER_ID``
-    (``llamacpp``) only."""
-    return provider in PROVIDER_ID_ALIASES
+    """The one chokepoint for "is this persona on the managed local model": ``PROVIDER_ID`` (``llamacpp``)."""
+    return provider == PROVIDER_ID
 
 
 def model_alias(model_id: str) -> str:
