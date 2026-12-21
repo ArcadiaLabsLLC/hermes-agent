@@ -341,6 +341,7 @@ def test_the_lane_cap_counts_the_workspaces_queued_work_turns(board):
     for n in range(4):
         assert engine.start_refusal(executor, WS, "inst-1") is None
         engine.start_row_turn(executor, WS, rows[f"RT-{n}"], writer, persona="inst-1", claim_request=f"c{n}")
+    assert engine.agent_runs(WS) == {"running": 4, "cap": 4}, "what runtime.work.list shows the board"
     assert engine.start_refusal(executor, WS, "inst-1") is Reason.CAP_REACHED
     assert engine.start_refusal(executor, "ws_other", "inst-1") is None, "another workspace's lanes are its own"
     with pytest.raises(WorkRefused) as refused:
