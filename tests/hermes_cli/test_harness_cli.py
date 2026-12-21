@@ -19,7 +19,6 @@ from agent_runtime.store import (
     RealmStore,
     WorkspaceStore,
 )
-from hermes_cli.harness_parts import agent_commands
 from hermes_cli.harness_parts import init_commands
 from hermes_cli.harness_parts import workspace_commands
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -208,7 +207,6 @@ def test_harness_init_human_branch_states_when_no_personas_are_provisioned(monke
     """
 
 
-    monkeypatch.setattr(agent_commands, "ensure_persisted_personas", lambda cfg: [])
     monkeypatch.setattr(init_commands, "ensure_persisted_personas", lambda cfg: [])
     monkeypatch.setattr(workspace_commands, "ensure_persisted_personas", lambda cfg: [])
     monkeypatch.setattr(agent_roster, "ensure_persisted_personas", lambda cfg: [])

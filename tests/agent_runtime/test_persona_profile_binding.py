@@ -376,40 +376,6 @@ def test_projected_delta_drops_an_artifact_the_new_profile_cannot_back(profiles)
 # --------------------------------------------------------------------------- #
 # 9. the surfaces
 # --------------------------------------------------------------------------- #
-def test_agent_list_row_reports_the_agents_own_binding_not_the_active_profile(profiles):
-    from hermes_cli.harness_parts.agent_commands import _agent_definition_row
-
-    persona = _persona(hermes_profile="beta")
-    index = {
-        "widget": resolve_effective_binding(
-            "widget",
-            config_profile="alpha",
-            store_profile="beta",
-            config_declared=True,
-            store_row_present=True,
-        )
-    }
-
-    row = _agent_definition_row(persona, source_profile="operator-active", bindings=index)
-
-    # The bug: `profile` used to be filled with active_profile_name(), so every
-    # row printed the operator's profile and never changed on a real rebind.
-    assert row["profile"] == "beta"
-    assert row["source_profile"] == "operator-active"
-    assert row["config_profile"] == "alpha"
-    assert row["store_profile"] == "beta"
-    assert row["binding_diverged"] is True
-
-
-def test_agent_list_row_without_a_binding_index_still_reports_the_binding(profiles):
-    from hermes_cli.harness_parts.agent_commands import _agent_definition_row
-
-    row = _agent_definition_row(_persona(hermes_profile="beta"), source_profile="operator-active")
-
-    assert row["profile"] == "beta"
-    assert "binding_diverged" not in row
-
-
 def test_binding_index_covers_store_only_personas(profiles):
     _seed(_persona())
 

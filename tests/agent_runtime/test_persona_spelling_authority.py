@@ -25,7 +25,6 @@ from agent_runtime.chats.sessions.open_chat import OpenChatAsk
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from hermes_cli.harness_parts import runtime_commands
-from hermes_cli.harness_parts import agent_commands
 from hermes_cli.harness_parts import init_commands
 from hermes_cli.harness_parts import workspace_commands
 from tests.chat_turn_request import unserved_turn
@@ -123,7 +122,6 @@ def _chat_lane(monkeypatch, db):
                 raw={},
             )
 
-    monkeypatch.setattr(agent_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(init_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(workspace_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", _assignment_config)

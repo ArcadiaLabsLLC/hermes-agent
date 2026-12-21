@@ -473,7 +473,6 @@ def add_agent(subs) -> None:
     agent = subs.add_parser("agent", help="Inspect and rebind harness agent definitions")
     agent_subs = agent.add_subparsers(dest="agent_command", required=True)
     agent_list = agent_subs.add_parser("list", help="List persisted/configured agent definitions")
-    agent_list.add_argument("--all-profiles", action="store_true")
     _add_stage42_global_args(agent_list, controls=frozenset({"sort"}))
     agent_list.set_defaults(func=agent_commands._cmd_agent_list)
 

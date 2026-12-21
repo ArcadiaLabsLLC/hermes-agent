@@ -6,127 +6,27 @@ which no other verb family reads together.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-from pathlib import Path
-
-from hermes_cli.profiles import list_profiles
-from agent_runtime.runtime_config import load_agent_runtime_config
-from agent_runtime.agents import ensure_persisted_personas
-from agent_runtime.install_roots import active_profile_name
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.vocabulary import list_envelope, object_envelope, sort_rows
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
-if TYPE_CHECKING:  # annotation-only
-    from agent_runtime.vocabulary import AgentPersona
-
 __layer__ = "lanes"
 __all__ = [
-    "_agent_definition_row",
     "_cmd_agent_list",
     "_cmd_agent_set_profile",
 ]
 
 
 def _cmd_agent_list(args) -> int:
-    from agent_runtime.agents import binding_index
+    """The rows ``runtime.persona.list`` answers (one feature-door read), as the roster the active runtime holds."""
 
-    rows: list[dict] = []
-    if getattr(args, "all_profiles", False):
-        for profile in list_profiles():
-            try:
-                cfg = load_agent_runtime_config(Path(profile.path) / "config.yaml")
-                personas = ensure_persisted_personas(cfg)
-                # Same asymmetry `ensure_persisted_personas(cfg)` already has:
-                # the config side comes from the ENUMERATED profile's
-                # config.yaml, the store side from the ACTIVE runtime root
-                # (there is one agent store per runtime root, not per profile).
-                # The binding columns therefore describe exactly the merge the
-                # row above came from.
-                bindings = binding_index(cfg)
-            except Exception:
-                continue
-            for persona in personas:
-                rows.append(
-                    _agent_definition_row(
-                        persona,
-                        source_profile=profile.name,
-                        bindings=bindings,
-                    )
-                )
-    else:
-        cfg = load_agent_runtime_config()
-        try:
-            bindings = binding_index(cfg)
-        except Exception:
-            bindings = {}
-        personas = ensure_persisted_personas(cfg)
-        for persona in personas:
-            rows.append(
-                _agent_definition_row(
-                    persona,
-                    source_profile=active_profile_name(),
-                    bindings=bindings,
-                )
-            )
-    deduped: dict[tuple[str, str | None], dict] = {}
-    for row in rows:
-        # Dedup on the ENUMERATED Hermes profile the definition was read from,
-        # not on `profile` — `profile` is now the agent's own binding, and two
-        # agents in different profile homes can legitimately share one binding.
-        deduped[(row["id"], row.get("source_profile"))] = row
-    # Roster rows are read per enumerated profile, but WHICH agent store they
-    # merged against is a property of the resolved runtime root — the envelope
-    # says so (`source_profile` alone cannot; see the 2026-08-12 incident).
-    envelope = attach_root_observability(
-        list_envelope("agent", sort_rows(list(deduped.values()), getattr(args, "sort", None)))
-    )
+    from agent_runtime.agents import read_persona_list_with_new_profiles
+    from agent_runtime.prompt_observability import _SkillObservabilityResolver
+
+    rows = read_persona_list_with_new_profiles(skill_resolver=_SkillObservabilityResolver(root_registries=None))["agents"]
+    envelope = attach_root_observability(list_envelope("agent", sort_rows(rows, getattr(args, "sort", None))))
     emit_envelope(envelope, args=args)
     return 0
-
-
-def _agent_definition_row(
-    persona: AgentPersona,
-    *,
-    source_profile: str | None,
-    bindings: dict | None = None,
-) -> dict:
-    """One `agent list` row.
-
-    ``profile`` is the agent's OWN ``hermes_profile`` binding — the thing the
-    column name promises. It used to be filled with ``active_profile_name()``,
-    so every row printed the operator's current profile (live evidence
-    2026-07-25: all five agents printed ``alice`` both before AND after a real
-    rebind — a first-class surface that structurally could not answer the
-    question it appeared to answer). The enumeration source keeps its own,
-    honestly-named ``source_profile`` column, and the config-vs-store
-    disagreement that ``ensure_persisted_personas`` silently resolves
-    store-wins is surfaced rather than hidden.
-
-    ``skills`` (2026-09-02) makes this verb answer the question
-    ``runtime.agent.create``'s ``persona_not_found`` refusal sends an operator here to ask: the
-    ``id`` column is the one name ``--persona`` takes.
-    """
-
-
-    binding = (bindings or {}).get(persona.id)
-    row = {
-        "id": persona.id,
-        "name": persona.display_name,
-        "role": str(persona.role),
-        "profile": persona.hermes_profile,
-        "skills": list(getattr(persona, "skills", []) or []),
-        "source_profile": source_profile,
-        "state": "available",
-        "updated_at": None,
-    }
-    if binding is not None:
-        row["config_profile"] = binding.config_profile
-        row["store_profile"] = binding.store_profile
-        row["binding_source"] = binding.source
-        row["binding_diverged"] = binding.diverged
-    return row
 
 
 def _cmd_agent_set_profile(args) -> int:
