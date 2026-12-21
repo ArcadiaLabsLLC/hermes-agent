@@ -220,7 +220,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_runtime_default_model": "agent_runtime.providers.default_model",
     "reasoning_catalog_read": "agent_runtime.providers.reasoning_control_catalog",
     "reasoning_capabilities": "agent_runtime.providers.reasoning",
-    "reconcile_default_model_at_start": "agent_runtime.providers.account",
     "record_control_catalog": "agent_runtime.providers.reasoning_control_catalog",
     "record_provider_refusal": "agent_runtime.providers.refusal_pool",
     "refresh_idle_connection": "agent_runtime.providers.idle_connection",

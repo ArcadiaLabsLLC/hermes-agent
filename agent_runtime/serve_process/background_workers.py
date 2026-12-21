@@ -76,7 +76,6 @@ class BackgroundWorkers:
             # Independent lifecycle: a failure in another delivery consumer does not disable room
             # execution, and the room reports accepting=False if its own worker could not start.
             start_or_warn(self.discussion_owner.start, "discussion worker did not start")
-        self._start_default_model_reconcile()
 
     def _start_owner_workers(self) -> None:
         """The workers only the store's owner runs, in order (the Work executor before the queued-send
@@ -124,8 +123,7 @@ class BackgroundWorkers:
         self.liveness_stop.set()
         # The schedule ticker sleeps on ``liveness_stop`` itself, so it ends at once; it is
         # joined like the rest (RT-SM-THE-LOOP-DEFECTS-THE-DAEMON-SWEEP-SAW-ARE-SETTLED, defect 3).
-        threads = [getattr(self, name, None) for name in (
-            "default_model_reconcile_thread", "scheduler_thread")]
+        threads = [getattr(self, "scheduler_thread", None)]
         runner = getattr(self, "queued_send_runner", None)
         if runner is not None:
             from agent_runtime.chat_turn import wake_queued_send_runner
@@ -148,25 +146,3 @@ class BackgroundWorkers:
         from agent_runtime.serve import LOCK_OUTCOME_HELD
 
         return self.socket_block.get("outcome") == LOCK_OUTCOME_HELD
-
-    def _start_default_model_reconcile(self) -> None:
-        """Run the injected ``default_model_reconcile`` once, on its own daemon thread after ``ready``.
-
-        Off the boot critical path because the recommendation it writes may read a provider catalog
-        over the network. Bound to this serve's own home (``process_home_scope``), never the ambient
-        one a persona prewarm can mirror. Not on a serve that found another live owner of the root:
-        the owner's reconcile writes the same profile. Never raises.
-        """
-
-        reconcile = getattr(self, "default_model_reconcile", None)
-        if reconcile is None or self._another_serve_owns_this_root():
-            return
-
-        def _reconcile() -> None:
-            from agent_runtime.install_roots import process_home_scope
-
-            with process_home_scope(self.serve_request_home, head_home=getattr(self, "serve_head_home", None)):
-                reconcile()
-
-        self.default_model_reconcile_thread = start_serve_thread(
-            start_or_warn, args=(_reconcile, "default model reconcile did not run"), name="harness-serve-default-model")

@@ -20,14 +20,9 @@ reported by class name only (the ``provider_visibility`` disclosure rule).
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from agent_runtime.store import EventLog
 
 from agent_runtime.providers.credentials import provider_config_home
 from agent_runtime.providers.provider_refusal import ProviderRefused
-import agent_runtime.providers.default_model as default_model
 
 __layer__ = "stores"
 
@@ -38,7 +33,6 @@ __all__ = [
     "provider_refresh",
     "provider_reset",
     "provider_signout",
-    "reconcile_default_model_at_start",
 ]
 
 
@@ -329,45 +323,3 @@ def models_dev_entries(catalog_ids: list[str]) -> dict:
 
     registry = fetch_models_dev() or {}
     return {cid: registry[cid] for cid in dict.fromkeys(catalog_ids) if isinstance(registry.get(cid), dict)}
-
-
-def _signed_in_providers() -> list[str]:
-    """The in-serve sign-in's providers (``provider_browser_login.sign_in_providers``) this profile is
-    signed in to, read as ``runtime.provider.signout`` reads it (``provider_account._signed_in``: a
-    borrowed CLI login never counts). Local reads only: the status builders never refresh a token."""
-
-    from agent_runtime.providers.browser_login import sign_in_providers
-
-    return [provider for provider in sign_in_providers() if _signed_in(provider)]
-
-
-def reconcile_default_model_at_start(*, requested_by: str = "serve.start",
-                                     event_log: EventLog | None = None) -> dict | None:
-    """At serve start: an install that names no default model but is already signed in gets the
-    default a sign-in would have seeded (RT-FU-A-PHONE-SIGNED-IN-BEFORE-AN-UPGRADE-GETS-A-DEFAULT-MODEL-TOO).
-
-    The upgrade edge :func:`seed_default_model_after_signin` cannot see: a phone signed in before that
-    seed existed never signs in again, so its agents showed "Choose model" forever. Same condition
-    (``_install_names_no_default``), same pick, same one writer — this only supplies the provider.
-
-    Which provider, conservatively: seeded only when EXACTLY ONE of the sign-in providers reads signed
-    in. Two or more is an operator choice this does not guess (the picker still offers them); none is
-    nothing to do. Saved API keys and ambient env keys are not candidates (an env key on a desktop is
-    not a choice the operator made in Eternia; a key saved in-serve was already seeded by
-    ``runtime.provider.key.set``). Never raises; returns the write's answer or None. Run off the boot
-    critical path (``BackgroundWorkers._start_default_model_reconcile``): the recommendation may read a
-    provider catalog over the network.
-    """
-
-    try:
-        if not default_model._install_names_no_default():
-            return None
-        signed_in = _signed_in_providers()
-        if len(signed_in) != 1:
-            return None
-        return default_model.seed_default_model_after_signin(signed_in[0], requested_by=requested_by, event_log=event_log)
-    except Exception as exc:  # health: allow BLE001 -- a serve start never fails over its default model
-        import logging
-
-        logging.getLogger(__name__).warning("default model not reconciled at serve start: %s", type(exc).__name__)
-        return None

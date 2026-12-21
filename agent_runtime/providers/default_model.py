@@ -388,9 +388,7 @@ def seed_default_model_after_signin(provider: Any, *, requested_by: str, event_l
     recommendation writes nothing. Never raises: the sign-in already succeeded. Returns the write's
     answer, or None when nothing was written.
     Edges, documented and not worked: a second provider signed in later leaves the first default in
-    place; a sign-out leaves the default naming a provider with no credential. An install signed in
-    BEFORE this seed existed (or whose config lost its default) is reconciled at serve start by
-    ``account.reconcile_default_model_at_start``.
+    place; a sign-out leaves the default naming a provider with no credential.
     """
 
     provider_id = str(provider or "").strip().lower() if isinstance(provider, str) else ""

@@ -102,8 +102,6 @@ class ServeSession(
       finished, and take the process down when in-flight work outlived the deadline (a plain return
       would hang on ``concurrent.futures``' atexit join of a stuck worker).
     * ``root_anchor`` and ``skill_install`` write machine-global config and skills (``serve_homes``);
-      ``default_model_reconcile`` writes ``config.yaml`` once after ``ready`` on its own thread
-      (``background_workers``).
     * ``provider_prewarm``, ``actor_prewarm`` and ``toolset_census`` ride one prewarm thread in that
       order (``ready_frame.start_prewarms``): the SDK import, queued agent constructions and plugin
       discovery a unit test must never pay.
@@ -129,7 +127,6 @@ class ServeSession(
         toolset_census: Callable[[], Any] | None = None,
         root_anchor: Callable[[], Any] | None = None,
         skill_install: Callable[[], str] | None = None,
-        default_model_reconcile: Callable[[], Any] | None = None,
         drain_deadline_seconds: float = DEFAULT_DRAIN_DEADLINE_SECONDS,
         drain_socket_minimum_deadline_seconds: float = (
             _DRAIN_SOCKET_MINIMUM_DEADLINE_SECONDS
@@ -180,7 +177,6 @@ class ServeSession(
         self.toolset_census = toolset_census
         self.root_anchor = root_anchor
         self.skill_install = skill_install
-        self.default_model_reconcile = default_model_reconcile
         self.drain_deadline_seconds = drain_deadline_seconds
         self.drain_socket_minimum_deadline_seconds = drain_socket_minimum_deadline_seconds
         self.drain_poll_interval_seconds = drain_poll_interval_seconds

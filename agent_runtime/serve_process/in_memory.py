@@ -274,13 +274,6 @@ def pin_contract_registry() -> bool:
     return True
 
 
-def _reconcile_default_model() -> Any:
-    """Imported at call time, after ``start`` mounted the phone's stand-ins (it runs after ``ready``)."""
-    from agent_runtime.providers import reconcile_default_model_at_start
-
-    return reconcile_default_model_at_start()
-
-
 def prepare_embedded_process() -> None:
     """What the embedded serve runs in its process before it serves, once the store is bound: the
     contract catalog, the stand-ins, the phone's native libraries and TLS anchors.
@@ -325,8 +318,6 @@ class EmbeddedServe:
 
     ``options`` are ``ServeSession``'s keyword arguments; the embedded shell
     refuses the daemon levers (socket, service, end-reason sidecar, parent pid).
-    ``default_model_reconcile`` is ON by default, as in ``_cmd_serve``: a phone signed in before
-    its default model was seeded gets one at start (RT-FU-A-PHONE-SIGNED-IN-BEFORE-AN-UPGRADE-GETS-A-DEFAULT-MODEL-TOO).
     """
 
     def __init__(self, on_frame: Callable[[str], None], *, harness: ServeHarness,
@@ -343,7 +334,6 @@ class EmbeddedServe:
         self._options = {
             "phone_account_scope": phone_account_scope,
             "shell": EmbeddedShell(),
-            "default_model_reconcile": _reconcile_default_model,
             # A chat turn runs as `harness mission-chat message` argv through the argv lane: the
             # phone's serve parses with the two turn verbs its host hands in, whatever else runs in this
             # process (RT-PHONE-TURN-NEEDS-THE-HARNESS-PARSER). MUTATION: drop this line and
