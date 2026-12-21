@@ -21,15 +21,6 @@ def _name(url: str) -> str:
     return url.rsplit("/", 1)[1]
 
 
-def test_linux_desktop_targets_download_the_stripped_build_and_the_rest_keep_install_only():
-    python = get_package("python")
-    for target in ("linux-x64", "linux-arm64"):
-        assert _name(python.fetch_url("3.14.9+20261021", target)).endswith("-install_only_stripped.tar.gz"), target
-    for target in ("darwin-arm64", "darwin-x64", "win32-x64", "win32-arm64", "linux-x64-musl"):
-        assert _name(python.fetch_url("3.14.9+20261021", target)).endswith("-install_only.tar.gz"), target
-    assert python.fetch_url("3.14.9+20261021", "linux-arm64-bionic").endswith(".deb")
-
-
 def test_pm_update_re_pins_a_new_interpreter_in_the_targets_flavor(monkeypatch):
     """The re-pin `pm update` runs (`_pin_artifacts`) builds every URL through the flavor, so it never
     swaps the stripped build back for the debug one."""

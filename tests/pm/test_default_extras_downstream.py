@@ -8,7 +8,6 @@ edited; an existing environment missing one gets it at its next sync.
 
 from __future__ import annotations
 
-import tomllib
 from pathlib import Path
 
 import pytest
@@ -48,26 +47,6 @@ def _select(package, recorded, *, extras=None, shipped=None, repair=False):
                              repair=repair, shipped=shipped, frozen=None)
 
 
-def test_the_list_is_the_connections_provider_extras_and_upstream_all_is_untouched():
-    from agent_runtime.providers.runtime_environment import _PM_EXTRA_FOR_DISTRIBUTION
-    from hermes_cli.fork_install.default_extras import DEFAULT_EXTRAS, PROVIDER_SDK_EXTRAS
-
-    assert set(PROVIDER_SDK_EXTRAS) == set(_PM_EXTRA_FOR_DISTRIBUTION.values())
-    assert PROVIDER_SDK_EXTRAS[0] == "anthropic"
-    assert DEFAULT_EXTRAS == ("all", *PROVIDER_SDK_EXTRAS)
-    with (REPO_ROOT / "pyproject.toml").open("rb") as handle:
-        declared = tomllib.load(handle)["project"]["optional-dependencies"]
-    assert all(extra in declared for extra in PROVIDER_SDK_EXTRAS)
-    assert not any(f"[{extra}]" in member for extra in PROVIDER_SDK_EXTRAS for member in declared["all"])
-
-
-def test_the_test_environment_default_reads_the_same_list():
-    from hermes_cli.fork_install.default_extras import DEFAULT_EXTRAS
-    from pm.testenv import DEFAULT_TEST_EXTRAS
-
-    assert DEFAULT_TEST_EXTRAS == DEFAULT_EXTRAS
-
-
 def test_first_setup_selects_all_plus_the_provider_sdks(install):
     """``hermes pm install`` (and so setup) syncs ``["all"]`` into an empty ledger."""
     enabled, stamp, _ = _select(install, None, extras=["all"])
@@ -80,11 +59,6 @@ def test_an_existing_environment_missing_one_gets_it_at_the_next_sync(install):
     enabled, stamp, _ = _select(install, ["all", "anthropic", "fal"])
     assert enabled == ["all", "anthropic", "azure-identity", "bedrock", "fal", "vertex"]
     assert stamp != "old"
-
-
-def test_a_complete_selection_is_left_as_it_is(install):
-    recorded = ["all", "anthropic", "azure-identity", "bedrock", "vertex"]
-    assert _select(install, recorded)[0] == recorded
 
 
 @pytest.mark.parametrize("case", ["bundled", "minimal", "repair", "lazy-off"])

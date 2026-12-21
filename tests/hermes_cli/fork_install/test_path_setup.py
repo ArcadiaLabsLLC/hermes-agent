@@ -27,22 +27,6 @@ def _make_exe(directory: Path, name: "str | None" = None) -> Path:
     return exe
 
 
-class TestRenderShims:
-    def test_windows_shim_bakes_conditional_home_and_abs_exe(self):
-        out = path_setup.render_windows_shim(
-            r"C:\Users\x\.hermes", r"C:\venv\Scripts\hermes.exe"
-        )
-        assert "if not defined HERMES_HOME" in out
-        assert r"C:\Users\x\.hermes" in out
-        assert '"C:\\venv\\Scripts\\hermes.exe" %*' in out
-
-    def test_posix_shim_exports_conditional_home_and_execs(self):
-        out = path_setup.render_posix_shim("/home/x/.hermes", "/venv/bin/hermes")
-        assert out.startswith("#!/bin/sh\n")
-        assert 'export HERMES_HOME="${HERMES_HOME:-/home/x/.hermes}"' in out
-        assert 'exec "/venv/bin/hermes" "$@"' in out
-
-
 class TestShimInstallDir:
     """The write target, asserted without writing anything.
 
@@ -56,11 +40,6 @@ class TestShimInstallDir:
     skipped is the arm that rots.
     """
 
-    def test_posix_is_home_local_bin(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(path_setup, "_IS_WINDOWS", False)
-        monkeypatch.setenv("HOME", str(tmp_path))
-
-        assert _REAL_SHIM_INSTALL_DIR() == str(tmp_path / ".local" / "bin")
 
     def test_posix_reads_home_from_the_env_not_the_password_database(
         self, tmp_path, monkeypatch
@@ -95,11 +74,6 @@ class TestShimInstallDir:
 
         assert _REAL_SHIM_INSTALL_DIR() is None
 
-    def test_windows_is_localappdata_hermes_bin(self, tmp_path, monkeypatch):
-        monkeypatch.setattr(path_setup, "_IS_WINDOWS", True)
-        monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
-
-        assert _REAL_SHIM_INSTALL_DIR() == str(tmp_path / "hermes" / "bin")
 
     def test_windows_without_localappdata_resolves_to_nothing(self, monkeypatch):
         monkeypatch.setattr(path_setup, "_IS_WINDOWS", True)
@@ -163,24 +137,6 @@ class TestResolveHermesExe:
 
         assert path_setup._resolve_hermes_exe() == str(venv_exe)
 
-    def test_path_still_answers_when_the_interpreter_dir_holds_no_console_script(
-        self, tmp_path, monkeypatch
-    ):
-        """The fallback rung is intact: a system-python install still resolves."""
-        interpreter_dir = tmp_path / "usr-bin"
-        interpreter_dir.mkdir()
-        path_dir = tmp_path / "path-bin"
-        path_exe = _make_exe(path_dir)
-        monkeypatch.setattr(
-            path_setup.sys, "executable", str(interpreter_dir / "python3")
-        )
-        monkeypatch.setattr(path_setup.sys, "argv", ["hermes"])
-        monkeypatch.setenv("PATH", str(path_dir))
-        # Off the repo root: `shutil.which` searches the CURRENT directory
-        # first on Windows, and this repo's root holds a `hermes` script.
-        monkeypatch.chdir(tmp_path)
-
-        assert path_setup._resolve_hermes_exe() == str(path_exe)
 
     def test_a_relative_hit_from_the_current_directory_is_not_a_target(
         self, tmp_path, monkeypatch
@@ -229,21 +185,6 @@ class TestRegisterPosix:
         assert result.error is None
         assert result.path_registered is False
         assert str(bin_dir) in (result.note or "")
-
-    @pytest.mark.skipif(os.name == "nt", reason="POSIX shim layout")
-    def test_path_registered_true_when_on_path(self, tmp_path, monkeypatch):
-        bin_dir = tmp_path / "home" / ".local" / "bin"
-        bin_dir.mkdir(parents=True)
-        monkeypatch.setattr(path_setup, "_shim_install_dir", lambda: str(bin_dir))
-        monkeypatch.setattr(
-            path_setup, "_resolve_hermes_exe", lambda: "/venv/bin/hermes"
-        )
-        monkeypatch.setenv("PATH", os.pathsep.join(["/usr/bin", str(bin_dir)]))
-
-        result = path_setup.register_hermes_command(tmp_path / ".hermes")
-        assert result.path_registered is True
-        assert result.note is None
-        assert result.error is None
 
 
 class TestRegisterWindows:

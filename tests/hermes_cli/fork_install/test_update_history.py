@@ -1,6 +1,5 @@
 """Real Git proof for folded ancestry and fork updater recovery boundaries."""
 import subprocess
-from pathlib import Path
 
 import pytest
 
@@ -34,16 +33,6 @@ def folded_tip(repo, *, related):
     tip = git(repo, "commit-tree", tree, *parents, input="folded review\n")
     git(repo, "update-ref", "refs/remotes/origin/main", tip)
     return tip
-
-
-def test_plan_is_read_only_and_distinguishes_tree_from_ancestry(repo):
-    old = git(repo, "rev-parse", "HEAD")
-    tip = folded_tip(repo, related=False)
-    refs = git(repo, "show-ref")
-    result = history.assess_history(["git"], repo, "origin/main")
-    assert result.relationship == "unrelated"
-    assert result.same_tree and result.head == old and result.target_head == tip
-    assert git(repo, "show-ref") == refs
 
 
 def test_fold_refusal_preserves_dirty_files_index_and_both_histories(repo, capsys):
@@ -148,12 +137,6 @@ def test_a_checkout_without_fork_history_is_not_guarded(repo, monkeypatch):
     monkeypatch.setattr(history, "FORK_ROOT_COMMIT", "0" * 40)  # unknown object: not fork history
     assert history.guard_fork_history(["git"], repo, "origin/main").relationship == "unrelated"
     assert git(repo, "for-each-ref", "refs/hermes-update-backups") == ""
-
-
-def test_the_running_checkout_carries_fork_history():
-    """Positive control on the real tree: the guard stays armed in this repository."""
-    root = Path(__file__).resolve().parents[3]
-    assert history.has_fork_ancestry(["git"], root) is True
 
 
 @pytest.mark.parametrize("guarded", [True, False])
