@@ -17,7 +17,6 @@ from scripts.bundles.plan import first_party_plan
 
 NAMESPACE_MODULES = {
     "hermes_cli.fork_install.namespace_bootstrap",  # the resolver main.py runs before any hermes import
-    "hermes_cli.fork_install.qa_provider_pool",  # the QA provider pool the resolver binds
     "agent_runtime.install_roots.namespace_layout",  # the id rules and layout the resolver applies
     "hermes_cli.namespace_cmd",  # `hermes namespace probe | list | reset | delete` (+ the dev-only refusals)
     "agent_runtime.install_roots.namespace",  # the store-root isolation gate

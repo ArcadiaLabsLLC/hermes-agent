@@ -22,7 +22,3 @@ def add_auth(subs) -> None:
     login.add_argument("--json", action="store_true", help="Emit NDJSON events (required)")
     login.add_argument("--profile", help="Target profile (default: current)")
     login.set_defaults(func=auth_commands._cmd_auth_login)
-    mark = actions.add_parser("mark", help="QA namespaces only: mark this provider's credential spent or refused")
-    mark.add_argument("provider", help="Provider id")
-    mark.add_argument("mark", choices=["spent", "refused", "clear"])
-    mark.set_defaults(func=auth_commands._cmd_auth_mark)

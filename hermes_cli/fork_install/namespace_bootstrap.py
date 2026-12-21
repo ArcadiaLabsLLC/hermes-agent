@@ -35,7 +35,6 @@ from pathlib import Path
 
 from agent_runtime.install_roots import (
     ACTIVE_RECORD_NAME,
-    AUTH_HOME_ENV,
     BASE_ID,
     DEPENDENCY_ENV,
     DIR_ENV,
@@ -55,8 +54,6 @@ from agent_runtime.install_roots import (
     same_path,
     validate_id,
 )
-
-from .qa_provider_pool import qa_provider_pool_home
 
 FLAG = "--namespace"
 #: Verbs that act on the INSTALL, never on data: no active-record redirect.
@@ -175,12 +172,6 @@ def env_updates(res: CliResolution, env: Mapping[str, str]) -> dict[str, str]:
         return {ENV: BASE_ID, SOURCE_ENV: res.source} if res.source in ("env", "argv") else {}
     item = res.layout
     out = {ENV: item.id, SOURCE_ENV: res.source}
-    # The QA pool REPLACES any inherited shared-auth home: a QA lane's credentials are the pool's.
-    # MUTATION: drop this assignment and test_qa_provider_pool's "a QA lane binds the pool's head home"
-    # reddens.
-    pool = qa_provider_pool_home(item, env)
-    if pool is not None:
-        out[AUTH_HOME_ENV] = str(pool)
     home = str(env.get("HERMES_HOME") or "").strip()
     if not home or same_path(Path(home).expanduser(), item.base_root):
         out["HERMES_HOME"] = str(item.home())

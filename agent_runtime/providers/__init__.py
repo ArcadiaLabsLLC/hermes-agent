@@ -28,7 +28,6 @@ Accounts and sign-in:
   key as its reason.
 - ``challenge``: recognizes a provider 403 that is a Cloudflare challenge page and refuses it, typed, naming the
   guarded path.
-- ``qa_credential_marks``: lets a QA copy mark its own provider credential spent or refused, and clear the mark.
 - ``visibility``: ``hermes harness providers``: which providers, keys and logins this operator can see and use.
 - ``credential_health``: one pooled credential's typed health and preview, and the tokens any profile under the
   namespace refused.
@@ -180,10 +179,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "assert_provider_health_for_model": "agent_runtime.providers.health",
     "attach_provider_failure": "agent_runtime.providers.failure",
     "sign_in": "agent_runtime.providers.auth_noninteractive",
-    "mark_qa_credential": "agent_runtime.providers.qa_credential_marks",
-    "QaMark": "agent_runtime.providers.qa_credential_marks",
-    "QaMarkNotTaken": "agent_runtime.providers.qa_credential_marks",
-    "QaMarkRefused": "agent_runtime.providers.qa_credential_marks",
     "authentication_owner_stamps": "agent_runtime.providers.credentials",
     "benched_entry_ids": "agent_runtime.providers.credential_source",
     "bind_local_llama": "agent_runtime.providers.local_llama.binding:bind",

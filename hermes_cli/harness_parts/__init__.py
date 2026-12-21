@@ -21,7 +21,7 @@ Verb families (one module each):
 
 - ``agent_commands``: ``harness agent list`` and ``set-profile``: lists the agent-definition rows and sets
   an agent's profile.
-- ``auth_commands``: ``harness auth set-key``, ``login`` and ``mark``: stores a provider key or sign-in through
+- ``auth_commands``: ``harness auth set-key`` and ``login``: stores a provider key or sign-in through
   the providers door and prints one JSON line.
 - ``flow_commands``: ``harness flow set``, ``show`` and ``list``: stores Eternia's agent-map document and
   re-steers the existing instances it names.

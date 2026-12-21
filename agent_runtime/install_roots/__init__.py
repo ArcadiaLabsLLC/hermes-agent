@@ -325,7 +325,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ORIGIN_ENV": "agent_runtime.install_roots.namespace_layout",
     "ORIGIN_LAUNCHER_PROFILE": "agent_runtime.install_roots.namespace_layout",
     "PINNED_PATH_ENVS": "agent_runtime.install_roots.namespace_layout",
-    "QA_POOL_DIR_ENV": "agent_runtime.install_roots.namespace_layout",
     "QA_POOL_ENV": "agent_runtime.install_roots.namespace_layout",
     "QA_PREFIX": "agent_runtime.install_roots.namespace_layout",
     "ROOT_BUDGET": "agent_runtime.install_roots.namespace_layout",

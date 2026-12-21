@@ -18,7 +18,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness auth](#hermes-harness-auth)
 - [hermes harness auth set-key](#hermes-harness-auth-set-key)
 - [hermes harness auth login](#hermes-harness-auth-login)
-- [hermes harness auth mark](#hermes-harness-auth-mark)
 - [hermes harness init](#hermes-harness-init)
 - [hermes harness update](#hermes-harness-update)
 - [hermes harness update check](#hermes-harness-update-check)
@@ -272,16 +271,15 @@ options:
 ## hermes harness auth
 
 ```text
-usage: hermes harness auth [-h] {set-key,login,mark} ...
+usage: hermes harness auth [-h] {set-key,login} ...
 
 positional arguments:
-  {set-key,login,mark}
-    set-key             Save an API key from stdin
-    login               Stream provider sign-in events
-    mark                QA namespaces only: mark this provider's credential spent or refused
+  {set-key,login}
+    set-key        Save an API key from stdin
+    login          Stream provider sign-in events
 
 options:
-  -h, --help            show this help message and exit
+  -h, --help       show this help message and exit
 ```
 
 ## hermes harness auth set-key
@@ -314,19 +312,6 @@ options:
   --flow {browser,device_code,paste_code}
   --json                Emit NDJSON events (required)
   --profile PROFILE     Target profile (default: current)
-```
-
-## hermes harness auth mark
-
-```text
-usage: hermes harness auth mark [-h] provider {spent,refused,clear}
-
-positional arguments:
-  provider              Provider id
-  {spent,refused,clear}
-
-options:
-  -h, --help            show this help message and exit
 ```
 
 ## hermes harness init
@@ -3348,7 +3333,7 @@ usage: hermes harness work list [-h] [--kind KIND] [-o {json,table,yaml,wide}] [
 options:
   -h, --help            show this help message and exit
   --kind KIND           Only rows of this kind (terminal, delegation, chat_turn, mcp_server,
-                        cron_job, dispatch)
+                        dispatch)
   -o, --output {json,table,yaml,wide}
   --json                Alias for -o json
   -q, --quiet

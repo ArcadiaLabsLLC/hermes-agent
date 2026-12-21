@@ -107,7 +107,6 @@ sorts:
     why: "w1219aj-hmmods3, owned on the map: the one account access rule every surface asks (behind the workspaces door), the agents identity part's map, and the skill-pointer follow when a skill moves; one job each, door imports only"
     by: lane w1219aj-hmmods3
   - paths:
-      - agent_runtime/providers/qa_credential_marks.py
       - hermes_cli/harness_parts/auth_commands.py
     kind: good
     why: "w1219aj-hmmods3: the QA mark is the providers feature's (mark_qa_credential, on its door); the `hermes harness auth set-key|login|mark` verbs moved out of providers into harness-cli's auth_commands, which reads stdin and the flags, calls set_key / sign_in / mark_qa_credential and prints"
@@ -2537,7 +2536,6 @@ sorts:
   # install-and-update
   - paths:
       - hermes_cli/fork_install/namespace_bootstrap.py
-      - hermes_cli/fork_install/qa_provider_pool.py
     kind: good
     why: "Rebuilt from one 697-line file (RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR, lane w1219ah-hmstores): namespace_bootstrap is the CLI pre-parse and qa_provider_pool the QA pool lookup; the id rules, layout, refusals and manifest writer moved down into install-roots (namespace_layout, namespace_manifest), which they read through its door."
     by: lane w1219ah-hmstores
@@ -2587,7 +2585,6 @@ sorts:
       - hermes_cli/fork_install/windows_console.py
       - hermes_cli/fork_install/windows_env.py
       - hermes_cli/fork_install/read_only_invocation.py
-      - hermes_cli/fork_install/borrowed_home.py
       - hermes_cli/fork_install/utf8_console.py
       - hermes_cli/fork_install/default_extras.py
       - hermes_cli/fork_install/dependency_borrow.py
@@ -2795,7 +2792,6 @@ sorts:
     by: lane w1219am-hmowners
   - paths:
       - agent_runtime/install_roots/this_address.py
-      - agent_runtime/providers/qa_credential_marks.py
       - agent_runtime/workspaces/access.py
       - agent_runtime/observability/agent_log_files.py
       - agent_runtime/prompt_observability/revision.py

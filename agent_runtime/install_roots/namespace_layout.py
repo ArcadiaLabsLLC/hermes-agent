@@ -57,12 +57,8 @@ DEPENDENCY_ENV = "HERMES_DEPENDENCY_ROOT"
 #: The QA provider pool (RT-QA-SHARED-PROVIDER-POOL, owner ruling 2026-11-06): the id of the QA
 #: namespace whose head home holds the provider sign-ins EVERY QA namespace in the same folder uses.
 QA_POOL_ENV = "HERMES_QA_PROVIDER_POOL"
-#: The folder the pool namespace lives in, when it is not this namespace's own (RT-QA-POOL-FOLLOWS-MOVED-NAMESPACE):
-#: a QA namespace the launcher MOVED out of its launch folder names the launch folder here. Absolute, QA-only,
-#: launcher-spawned, a folder holding no account namespace — the same admission as the pool id.
-QA_POOL_DIR_ENV = "HERMES_QA_PROVIDER_POOL_DIR"
 #: The shared-auth home a bound process reads and writes its provider credentials at
-#: (``agent_runtime.install_roots.profile_home.get_hermes_auth_home``); the QA pool binds it.
+#: (``agent_runtime.install_roots.profile_home.get_hermes_auth_home``).
 AUTH_HOME_ENV = "HERMES_AUTH_HOME"
 #: The Launcher's QA namespaces (``stagec-smoke``, ``stagec-*``) — the one prefix both the QA push fence
 #: (``agent_runtime.install_roots.namespace.qa_namespace``) and the QA provider pool read.
@@ -147,7 +143,6 @@ class Reason(StrEnum):
     DEV_ONLY = "namespace_dev_only"
     INVALID_ORIGIN = "namespace_invalid_origin"
     EPOCH_NEWER = "namespace_epoch_newer"
-    QA_POOL_REFUSED = "namespace_qa_pool_refused"
     DESTINATION_UNUSABLE = "namespace_destination_unusable"
     MOVE_FAILED = "namespace_move_failed"
 

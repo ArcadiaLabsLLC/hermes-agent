@@ -736,8 +736,6 @@ def activate_dependencies(project_root: Path) -> None:
         # Never consult VIRTUAL_ENV: it can describe the invoking shell's Python.
         environment = payload_venv(project_root)
         if environment is None:
-            environment = _fork_borrowed_home_environment(project_root)  # fork: ledger row pm/environments.py
-        if environment is None:
             return _require_own_dependencies(project_root)
         if (built := _foreign_python(environment)) is not None:
             return _skip_foreign_environment(project_root, environment, built)
@@ -900,15 +898,6 @@ def _fork_borrowing_checkout(original):  # HERMES_DEPENDENCY_CHECKOUT: the lende
 
 install_state_dir = _fork_borrowing_checkout(install_state_dir)
 
-
-def _fork_borrowed_home_environment(project_root):  # a borrowed home with no state: hermes_cli/fork_install/borrowed_home.py
-    try:
-        from hermes_cli.fork_install import borrowed_home_environment
-    except ModuleNotFoundError as exc:
-        if exc.name not in ("hermes_cli", "hermes_cli.fork_install", "hermes_cli.fork_install.borrowed_home"):
-            raise
-        return None  # a minted boot tree that copies this file alone
-    return borrowed_home_environment(project_root)
 
 def _fork_compose_activation_path(prefix):  # repeated boots keep one copy of the prefix: pm.package.compose_env
     try:

@@ -28,8 +28,6 @@ Modules:
   setup and ``pm install``.
 - ``dependency_borrow``: Lets a data root borrow another root's dependency environment read-only, and refuses syncs
   while borrowing.
-- ``borrowed_home``: Finds the owner's committed environment when a checkout's launcher runs under a borrowed home
-  with no install state of its own.
 - ``python_flavor``: Picks which python-build-standalone build the package manager pins and downloads per target.
 - ``worker_exit``: Lets a package-manager worker that already returned its result exit slowly without failing the
   request.
@@ -59,7 +57,6 @@ Modules:
   move of old plaintext sign-ins into it.
 - ``namespace_bootstrap``: ``HERMES_NAMESPACE`` / ``--namespace`` -> this CLI process's namespace, resolved
   before the app's modules import, by the id rules and layout of the install-roots door.
-- ``qa_provider_pool``: the head home every QA namespace in one QA folder signs its providers in at.
 
 The surface is served lazily (PEP 562) because ``hermes_bootstrap`` imports this package before
 the dependency environment is verified: an eager import would pull every module above into the
@@ -88,7 +85,6 @@ _EXPORTS: dict[str, str] = {
     "bind_desktop_host_store_or_exit": "desktop_secure_store",
     "borrowed_checkout": "dependency_borrow",
     "borrowed_dependency_root": "dependency_borrow",
-    "borrowed_home_environment": "borrowed_home",
     "checkout_launcher": "kept_launcher_refresh",
     "child_python_argv": "child_interpreter",
     "cli_command_key": "plugins_declared_cli",
