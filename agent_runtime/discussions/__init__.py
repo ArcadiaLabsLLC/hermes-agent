@@ -95,7 +95,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "response_guidance": "agent_runtime.discussions.hosted_room_message_intent",
     "room_state": "agent_runtime.discussions.room_state",
     "rpc": "agent_runtime.discussions.rpc",
-    "running_room_seats": "agent_runtime.discussions.run_store",
     "service": "agent_runtime.discussions.service",
     "task_round_index": "agent_runtime.discussions.hosted_room_limits",
     "validate_discussion_params": "agent_runtime.discussions.contract:validate_params",

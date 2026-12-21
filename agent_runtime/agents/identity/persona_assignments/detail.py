@@ -27,8 +27,9 @@ from agent_runtime.agents.identity.persona_templates.rows import profile_card_fi
 from agent_runtime.agents.identity.roster_reach import unreachable_reason
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_assignments.summary import (
-    instance_activity, instances_in_turn, persona_instance_summary, persona_instance_tool_detail,
+    instance_activity, persona_instance_summary, persona_instance_tool_detail,
 )
+from agent_runtime.store import instances_in_turn
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.chat_tools import resolve_tool_visibility

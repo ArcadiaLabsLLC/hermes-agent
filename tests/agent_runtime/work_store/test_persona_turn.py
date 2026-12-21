@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import roots
 from agent_runtime.work.boards.work_store.executor import Assignment
@@ -124,7 +125,7 @@ def test_can_start_refuses_missing_instance_other_root_and_drain(monkeypatch):
     with pytest.raises(WorkRefused) as refused:
         executor.start_from(_assignment(), {})
     assert refused.value.reason is Reason.DRAIN_BEGUN
-    assert not send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)
 
 
 def test_render_brief_is_under_forty_lines_and_names_the_row_and_pointers():

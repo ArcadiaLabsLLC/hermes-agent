@@ -2805,3 +2805,8 @@ sorts:
     kind: good
     why: "Rebuilt 2026-12-20 from rows.py and the serve's _office_projection (RT-PKG-THE-OFFICE-HAS-ONE-SURFACE-PROJECTION): project_office reads a surface once, makes the actor cut and counts it and the unreadable files; runtime.office.get and its subscribe baseline answer its wire(), the CLI re-keys it."
     by: lane w1220d-hmrewrite
+  - paths:
+      - agent_runtime/store/chat_facts.py
+    kind: good
+    why: "New 2026-12-21 (RT-PKG-THE-AGENTS-CUTS-WHOSE-HAND-IN-RUNS-UP-TO-THE-RPC-GET-ONE-CARRIER, owner ruling): the plain reads of what the chat stores record (turn journal, busy-root send queue, accept receipts, running rooms' seats), read directly below agents; the old copies in chat-turn and discussions were deleted, so agents and chats read them downward."
+    by: lane w1221p-hmlandingC

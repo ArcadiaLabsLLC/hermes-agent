@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import roots
 from agent_runtime.messaging import Binding, BindingStore
@@ -158,7 +159,7 @@ def test_a_stranger_passes_the_adapters_gate_and_is_refused_by_the_forks_operato
     rig.server.push_message("let me in", user_id=99, first_name="Stranger")
     refused = _wait(lambda: RefusedSenders().recent(TG), what="the refused sender to be recorded")
     assert [(r["user_id"], r["display"]) for r in refused] == [("99", "Stranger")]
-    assert not send_queue.has_entries(ROOT) and rig.server.sent == []
+    assert not send_queue_has_entries(ROOT) and rig.server.sent == []
 
 
 def test_a_long_reply_is_split_by_the_adapter_at_telegrams_limit(rig):

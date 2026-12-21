@@ -23,6 +23,7 @@ from typing import Any
 from agent_runtime.chat_turn.engine import chat_root_send_queue
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ExecutionState
 from agent_runtime.chat_turn.engine.persona_chat_events import mission_chat_emit
+from agent_runtime.store import send_queue_has_entries
 
 __layer__ = "lanes"
 __all__ = [
@@ -65,7 +66,7 @@ def _mission_chat_queue_gate(args: Any, *, session_id: str, client_message_id: s
 
     if getattr(args, chat_root_send_queue.QUEUED_RUN_ARG, False) or not _busy_root_queues(args):
         return None
-    if not session_id or not chat_root_send_queue.has_entries(session_id):
+    if not session_id or not send_queue_has_entries(session_id):
         return None
     existing = chat_root_send_queue.find(session_id, client_message_id)
     if existing is not None and existing.state == chat_root_send_queue.STATE_RUNNING:

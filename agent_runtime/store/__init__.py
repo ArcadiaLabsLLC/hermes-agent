@@ -36,6 +36,7 @@ Stores:
 - ``event_summary``: the operator summary each event carries: a redaction-safe ``summary`` (and a ``run.progress``
   event id) stamped on append.
 - ``event_record``: one event-log line's record shape, decoded and read back; replay callers see gaps.
+- ``chat_facts``: plain reads of what the chat stores record (the turn journal, the busy-root send queue, the accept receipts, the running rooms' seats) for code below the chat features.
 - ``events``: the plain event log: append and read back, its append lock, its rotation cap and its health.
 - ``cached_event_log``: ``CachedEventLog``, a build's reads served from one process-wide, incrementally refreshed
   view of the log's lines and its id-token index.
@@ -105,6 +106,17 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_root_send_queue_lock": "agent_runtime.store.locks",
     "chat_root_config_lock": "agent_runtime.store.locks",
     "chat_turn_reservation_lock": "agent_runtime.store.locks",
+    "CHAT_ROOT_SEND_QUEUE_DIRNAME": "agent_runtime.store.chat_facts",
+    "CHAT_TURN_RESERVATIONS_DIRNAME": "agent_runtime.store.chat_facts",
+    "RUNNING_ROOM_PHASE": "agent_runtime.store.chat_facts",
+    "TURN_JOURNAL_DIRNAME": "agent_runtime.store.chat_facts",
+    "instances_in_turn": "agent_runtime.store.chat_facts",
+    "last_turn_started_by_instance": "agent_runtime.store.chat_facts",
+    "read_turn_journal": "agent_runtime.store.chat_facts",
+    "running_room_seats": "agent_runtime.store.chat_facts",
+    "send_queue_has_entries": "agent_runtime.store.chat_facts",
+    "start_claimed_instances": "agent_runtime.store.chat_facts",
+    "turn_journal_files": "agent_runtime.store.chat_facts",
     "check_revision": "agent_runtime.store.conflicts",
     "clear_parse_cache": "agent_runtime.store.parse_cache",
     "default_realm_path": "agent_runtime.store.locations",

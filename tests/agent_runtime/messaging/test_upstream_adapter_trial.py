@@ -19,6 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import roots
 from agent_runtime.messaging import Binding, BindingStore
@@ -169,7 +170,7 @@ def test_a_stranger_reaches_the_bridge_and_is_refused_there(rig):
     ``set_authorization_check`` AND the bridge's ``is_allowed`` → the stranger is queued → red."""
     _bind()
     rig.push("let me in", user_id="99", user_name="Stranger")
-    assert not send_queue.has_entries(ROOT) and rig.sent == [] and rig.typed == []
+    assert not send_queue_has_entries(ROOT) and rig.sent == [] and rig.typed == []
     assert [(r["user_id"], r["display"], r["chat_id"]) for r in RefusedSenders().recent(TG)] == [
         ("99", "Stranger", CHAT)]
 
@@ -198,7 +199,7 @@ def test_an_unbound_chat_gets_the_roster_and_persona_binds_it(rig, monkeypatch):
     rig.push("hello?")
     [roster] = rig.sent
     assert "not bound" in roster["text"] and "Bob (inst-bob)" in roster["text"]
-    assert not send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)
     rig.push("/persona bob")
     assert BindingStore().get(TG, CHAT).persona_instance_id == "inst-bob"
     assert rig.sent[-1]["text"] == "This chat now talks to Bob."

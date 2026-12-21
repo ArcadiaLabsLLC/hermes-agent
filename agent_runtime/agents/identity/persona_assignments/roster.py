@@ -16,7 +16,8 @@ from typing import Any
 from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instances_by_identity, resolve_persona_instance_ids
-from agent_runtime.agents.identity.persona_assignments.summary import instances_in_turn, persona_instance_list_row
+from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_list_row
+from agent_runtime.store import instances_in_turn
 from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
 from agent_runtime.agents.identity.roster_reach import offered
 from agent_runtime.vocabulary import to_jsonable

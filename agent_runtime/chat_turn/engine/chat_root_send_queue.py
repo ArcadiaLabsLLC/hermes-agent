@@ -130,13 +130,6 @@ def position(root_session_id: str, client_message_id: str) -> int:
     return _position_of(root, cmid)
 
 
-def has_entries(root_session_id: str) -> bool:
-    """Whether any send is waiting for (or running on) this root."""
-
-    directory = _root_dir(str(root_session_id or "").strip())
-    return directory.is_dir() and any(directory.glob("*.json"))
-
-
 def entries(root_session_id: str) -> list[QueuedSend]:
     """Every entry waiting for (or running on) this root, in the order they run."""
 

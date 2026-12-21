@@ -7,6 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent_runtime import install_roots
+from agent_runtime.store import CHAT_ROOT_SEND_QUEUE_DIRNAME, CHAT_TURN_RESERVATIONS_DIRNAME
 
 __layer__ = "models"
 
@@ -16,19 +17,10 @@ __all__ = [
     "chat_root_send_queue_dir",
     "chat_turn_reservation_path",
     "chat_turn_reservations_dir",
-    "CHAT_TURN_RESERVATIONS_DIRNAME",
     "MISSION_CHAT_STEER_DIRNAME",
     "patch_diffs_archive_dir",
     "patch_diffs_dir",
 ]
-
-
-#: The chat lane's ACCEPT receipts and Work's
-#: machine-local tree. Named so the core cache's exclusion sets import them
-#: (RT-CORE-CACHE-INPUT-FAMILIES): the first is rewritten on every turn and
-#: read by no projection section; under the second only git's own ``.git``
-#: bookkeeping is excluded.
-CHAT_TURN_RESERVATIONS_DIRNAME = "chat_turn_reservations"
 
 
 MISSION_CHAT_STEER_DIRNAME = "mission_chat_steer"
@@ -66,7 +58,7 @@ def chat_root_send_queue_dir() -> Path:
     (``chat_root_send_queue``). Not a turn-outcome authority (the journal is):
     the entry is deleted once its turn has run.
     """
-    return install_roots.store_root() / "chat_root_send_queue"
+    return install_roots.store_root() / CHAT_ROOT_SEND_QUEUE_DIRNAME
 
 
 def chat_folder(instance_id: str, session_id: str, *, root: Path | None = None) -> Path:

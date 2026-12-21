@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.chat_turn import RunnerPolicy
 from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
@@ -112,7 +113,7 @@ def test_a_queued_send_survives_a_restart_and_still_runs(
     ran: list[str] = []
     assert run_queued_sends_once(_door(handler, ran))["dispatched"] == 1
     assert ran == ["cm-restart"] and len(calls) == 1
-    assert not chat_root_send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)
 
 
 def test_the_same_client_message_id_twice_while_queued_is_one_turn(
@@ -474,8 +475,8 @@ def test_a_blocked_turn_on_one_root_does_not_hold_a_queued_send_on_another(
         release_a.set()
         runner.shutdown(wait=True)
     assert [cmid for cmid in ran if cmid.startswith("cm-a")] == ["cm-a1", "cm-a2"]
-    assert not chat_root_send_queue.has_entries(root_a)
-    assert not chat_root_send_queue.has_entries(root_b)
+    assert not send_queue_has_entries(root_a)
+    assert not send_queue_has_entries(root_b)
 
 
 # --------------------------------------------------------------------------- #

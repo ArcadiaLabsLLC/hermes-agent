@@ -35,7 +35,6 @@ __all__ = [
     "PERSONA_INSTANCE_VISIBILITY_FIELDS",
     "profile_visibility_persona",
     "active_persona_instance_agent_summaries",
-    "instances_in_turn",
     "persona_instance_list_row",
     "persona_instance_summary",
     "persona_instance_tool_detail",
@@ -402,18 +401,10 @@ def active_persona_instance_agent_summaries(
     return rows
 
 
-def instances_in_turn() -> frozenset[str]:
-    """The agents with a chat turn in flight now: one turn-journal walk, whatever the number of agents."""
-
-    from agent_runtime.chat_turn import inflight_turn_rows
-
-    return frozenset(str(row.get("persona_instance_id") or "") for row in inflight_turn_rows()) - {""}
-
-
 def instance_activity(instance: PersonaInstance, in_turn: frozenset[str], *,
                       instance_id: str) -> dict[str, Any]:
     """Hermes' one verdict on whether an agent is working: a chat turn of it in flight (*in_turn*,
-    :func:`instances_in_turn`)."""
+    ``agent_runtime.store``'s ``instances_in_turn``)."""
 
     working = instance_id in in_turn or instance.id in in_turn
     return {"state": "idle", "working": working, "status": "running" if working else "idle"}

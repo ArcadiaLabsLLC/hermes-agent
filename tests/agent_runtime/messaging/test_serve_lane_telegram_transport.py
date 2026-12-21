@@ -19,6 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.install_roots import roots
 from agent_runtime.runtime_config import PLUGIN_ID
 from agent_runtime.messaging import credentials
@@ -303,7 +304,7 @@ def test_a_stranger_is_refused_at_the_adapter_and_listed_for_the_console_with_a_
     assert [(r["user_id"], r["display"], r["chat_id"]) for r in rows] == [("99", "Stranger", "99")]
     time.sleep(1.0)
     assert "getFile" not in live.server.methods() and live.server.sent == []
-    assert not send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)
     [receipt] = _receipts(caplog, "messaging.refused")
     assert receipt["reason"] == "unknown_operator" and receipt["user_id"] == "99"
     listed = run_messaging_verb("refused.recent", {"platform": "telegram"}, by="rpc:stdio_owner")["refused"]["telegram"]

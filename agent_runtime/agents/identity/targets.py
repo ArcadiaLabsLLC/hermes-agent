@@ -14,9 +14,8 @@ from agent_runtime.vocabulary import persona_instance_id_for_placement
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import MAX_RESOLVE_IDS, _aliases
 from agent_runtime.agents.identity.persona_assignments.roster import read_persona_instance_steering
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.identity.persona_assignments.summary import (
-    instances_in_turn, persona_instance_list_row,
-)
+from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_list_row
+from agent_runtime.store import instances_in_turn
 from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
 from agent_runtime.agents.identity.roster_reach import unreachable_reason
 from agent_runtime.install_roots import resolve_persona_profile

@@ -298,7 +298,7 @@ class PersonaInstanceStore:
     @staticmethod
     def turn_in_flight(instance: PersonaInstance) -> bool:
         """Whether a chat turn of this agent is in flight: the guard every retire, delete, park and repair asks."""
-        from agent_runtime.agents.identity.persona_assignments.summary import instances_in_turn
+        from agent_runtime.store import instances_in_turn
 
         return instance.id in instances_in_turn()
 

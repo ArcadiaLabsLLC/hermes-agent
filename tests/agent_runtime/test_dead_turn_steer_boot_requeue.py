@@ -15,6 +15,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import roots_owing_steers, submit_mission_chat_steer, take_accepted_steers
 from agent_runtime.chats import persona_chat_root_lease
@@ -60,7 +61,7 @@ def _a_turn_dies_holding_a_steer(monkeypatch, *, notification: bool = False):
     # A dead executor runs no settle: nothing reads its ledger.
     monkeypatch.setattr(TurnCommit, "_queue_leftover_steer", lambda self, **kwargs: None)
     assert handler._cmd_mission_chat_message(unserved_turn(_args("cm-dead"))) != 0
-    assert not chat_root_send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)
     return handler
 
 
@@ -90,7 +91,7 @@ def test_a_root_whose_turn_is_still_running_keeps_its_ledger(monkeypatch, isolat
     with persona_chat_root_lease(ROOT):
         assert requeue_dead_turn_steers() == []
 
-    assert not chat_root_send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)
     assert [item["session_id"] for item in roots_owing_steers(runtime_root=roots.store_root())] == [ROOT]
 
 
@@ -102,14 +103,14 @@ def test_the_boot_does_not_resend_what_the_transcript_holds_or_a_process_notice(
         lambda **kwargs: {"operator": {"role": "user"}} if kwargs["client_message_id"] == "cm-steer-orphan" else {},
     )
     assert requeue_dead_turn_steers() == []
-    assert not chat_root_send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)
 
 
 def test_a_dead_turns_process_notice_is_not_sent_as_operator_input(monkeypatch, isolate_agent_runtime_root):
     _a_turn_dies_holding_a_steer(monkeypatch, notification=True)
 
     assert requeue_dead_turn_steers() == []
-    assert not chat_root_send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)
 
 
 def test_serve_boot_runs_the_dead_turn_steer_sweep(monkeypatch, isolate_agent_runtime_root):

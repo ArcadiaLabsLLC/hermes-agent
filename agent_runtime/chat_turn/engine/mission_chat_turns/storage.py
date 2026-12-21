@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from agent_runtime.install_roots import roots
+from agent_runtime.store import TURN_JOURNAL_DIRNAME, read_turn_journal as _read_session_map, turn_journal_files as _iter_session_files
 from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, _record_state
@@ -35,7 +36,7 @@ __layer__ = "stores"
 # same-session concurrency keeps today's exclusive read-modify-write semantics.
 # The store aligns with the per-actor "the store IS the checkpoint" model
 # (operator ruling 2026-07-17: "one file per chat is a good method for storage").
-_STORE_DIR_NAME = "mission_chat_turns"
+_STORE_DIR_NAME = TURN_JOURNAL_DIRNAME
 _ARCHIVE_DIR_NAME = "mission_chat_turns_archive"
 _GC_LOCK_NAME = "mission_chat_turns.gc.lock"
 _SESSION_FILE_SUFFIX = ".json"
@@ -239,14 +240,6 @@ def _lock_path_for_session_file(path: Path) -> Path:
     return path.with_name(path.name[: -len(_SESSION_FILE_SUFFIX)] + _SESSION_LOCK_SUFFIX)
 
 
-def _iter_session_files() -> list[Path]:
-    store_dir = _store_dir()
-    try:
-        return sorted(p for p in store_dir.glob(f"*{_SESSION_FILE_SUFFIX}") if p.is_file())
-    except OSError:
-        return []
-
-
 def _read_session(session_key: str) -> dict[str, Any]:
     """Read one session journal."""
     return _read_session_map(_session_file_path(session_key))
@@ -267,21 +260,6 @@ def session_journal_bytes(session_key: str) -> bytes:
         return _session_file_path(session_key).read_bytes()
     except OSError:
         return b""
-
-
-def _read_session_map(path: Path, *, strict: bool = False) -> dict[str, Any]:
-    """Pure single-file read."""
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return {}
-    except (OSError, ValueError, RecursionError):
-        if strict:
-            raise
-        return {}
-    if strict and not isinstance(data, dict):
-        raise ValueError("invalid session journal")
-    return data if isinstance(data, dict) else {}
 
 
 def _write_session_file(path: Path, session: dict[str, Any]) -> None:

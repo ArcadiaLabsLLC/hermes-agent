@@ -18,6 +18,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer, take_accepted_steers
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
@@ -101,7 +102,7 @@ def test_a_turn_that_returns_does_not_resend_a_steer_it_absorbed(monkeypatch, is
     )
 
     assert handler._cmd_mission_chat_message(unserved_turn(_args("cm-fine"))) == 0
-    assert not chat_root_send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)
     assert take_accepted_steers(runtime_root=roots.store_root(), session_id=ROOT) == []
 
 

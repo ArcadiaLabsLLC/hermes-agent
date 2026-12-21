@@ -77,7 +77,7 @@ class _Staffing:
 def running_group_chat_seats(install_id: str) -> frozenset[str] | None:
     """Instances seated in a running discussion room (read from the head home's store); ``None`` with no store."""
 
-    from agent_runtime.discussions import running_room_seats
+    from agent_runtime.store import running_room_seats
 
     return running_room_seats(install_id)
 
@@ -90,10 +90,10 @@ def _chat_root_busy(root: str | None) -> bool:
 
     if not root:
         return False
-    from agent_runtime.chat_turn import has_entries
     from agent_runtime.chats import chat_root_is_busy
+    from agent_runtime.store import send_queue_has_entries
 
-    return has_entries(root) or chat_root_is_busy(root, probe_owner=_IDLE_PROBE_OWNER)
+    return send_queue_has_entries(root) or chat_root_is_busy(root, probe_owner=_IDLE_PROBE_OWNER)
 
 
 def _instance_busy(store: Any, instance: Any, seated: frozenset[str]) -> bool:
@@ -118,7 +118,7 @@ def idle_instances(
 
     The ONE reuse rule: newest ``last_used_at`` first, an instance never used last, the store's
     order breaking ties; a busy instance is never returned. Busy includes an instance a first send has
-    chosen and not finished with (``chat_turn.start_claimed_instances``), so two competing sends never
+    chosen and not finished with (``store.start_claimed_instances``), so two competing sends never
     both reuse one. The ``agent_add_instance`` tool, the first send's start
     (``runtime.chat.message`` ``start``) and a chat open whose holder is busy read it here; each holds
     the agent's staffing fence (``store.agent_staffing_lock``) from this read through the write.
@@ -126,7 +126,7 @@ def idle_instances(
 
     from agent_runtime.install_roots import roots
     from agent_runtime.install_roots import read_install_identity
-    from agent_runtime.chat_turn import last_turn_started_by_instance, start_claimed_instances
+    from agent_runtime.store import last_turn_started_by_instance, start_claimed_instances
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     store = PersonaInstanceStore()

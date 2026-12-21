@@ -15,6 +15,7 @@ import pytest
 
 from agent_runtime.upstream_doors import PendingSteer, join_pending_steer
 from agent_runtime.chat_turn import chat_root_send_queue
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.chat_turn import RunnerPolicy
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.leftover_steer import (
@@ -86,7 +87,7 @@ def test_a_turn_with_nothing_left_over_queues_nothing(monkeypatch, isolate_agent
     _provider(monkeypatch, {})
 
     assert handler._cmd_mission_chat_message(unserved_turn(_args("cm-quiet"))) == 0
-    assert not chat_root_send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)
 
 
 def test_the_next_turn_id_is_the_first_addressed_inputs_else_the_turns():

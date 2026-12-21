@@ -276,26 +276,6 @@ def _owner_fields() -> dict[str, Any]:
     return {"owner_pid": os.getpid(), "owner_started": owner_started, "updated_at": _timestamp()}
 
 
-def start_claimed_instances() -> frozenset[str]:
-    """The instances a first send has chosen and not yet finished with: a start receipt still
-    ``allocating``, or ``accepted`` and not settled. One scan of the receipts per call.
-
-    The shared staffing predicate (``agents.idle_instances``) reads these as busy, so two competing
-    sends never both reuse one instance in the gap before its worker takes the chat's lease. An
-    unreadable receipt claims nothing.
-    """
-    claimed: set[str] = set()
-    for path in chat_turn_reservations_dir().glob("*.json"):
-        try:
-            record = _read_turn_record(path, digest=path.stem)
-        except ChatTurnReservationError:
-            continue
-        instance = (record.start or {}).get("persona_instance_id") or (record.start or {}).get("reused_instance_id")
-        if instance and record.state in (STATE_ALLOCATING, STATE_ACCEPTED):
-            claimed.add(str(instance))
-    return frozenset(claimed)
-
-
 def _process_started(pid: int) -> float | None:
     """The owner identity an accept records: psutil's create time, or the platform's own read
     where the profile ships no psutil (the phone) — :mod:`.process_start`."""

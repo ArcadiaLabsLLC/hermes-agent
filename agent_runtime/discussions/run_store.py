@@ -17,46 +17,25 @@ import time
 from collections.abc import Callable, Mapping
 from contextlib import closing
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 from hermes_cli.sqlite_util import transaction
 
-from agent_runtime.install_roots import get_hermes_head_home
-
 from .definition_store import DefinitionStore
 from .definitions import DefinitionError, ParticipantRef, identifier, revision
 from .run_values import DiscussionError, encode, digest, member_id
-from .run_schema import open_runs, run_schema_ready
+from .run_schema import open_runs
 from .run_records import read_run_record, advance_run, expect_run_revision, add_member, claim_table_member
 from .run_admission import admit, table_admission, room_admission
 from .room_definition import RoomSpec, execution_spec
 from .member_schema import member_record
 from .room_owner import require_room_owner, scoped_room_key
+from agent_runtime.store import RUNNING_ROOM_PHASE
 
 __layer__ = "stores"
 
 MAX_CATALOG_MEMBERS = 128
 MAX_PENDING_COMMANDS = 64
-#: A run still holds its members until it ends or fails: ``owned`` and ``running_room_seats`` share it.
-_RUNNING = "phase NOT IN ('ended','failed')"
-_SEATED = ("SELECT DISTINCT m.instance_id FROM mc_discussion_members m JOIN mc_discussion_runs r ON r.run_id=m.run_id"
-           " WHERE r." + _RUNNING + " AND m.status!='removed' AND m.install_id=? AND m.instance_id IS NOT NULL")
-
-
-def running_room_seats(install_id: str, *, home: Path | None = None) -> frozenset[str] | None:
-    """Instances of *install_id* holding a seat in a running room (RT-AGENT-INSTANCE-SAYS-WHEN-IT-SITS-IN-A-RUNNING-GROUP-CHAT).
-
-    Read from the run tables in *home*'s ``state.db`` (the head home by default: where the serve keeps its
-    discussions), read-only, so asking never creates a store. ``None`` when that home holds no discussion store.
-    Running is ``owned``'s own phase rule; a seat is a member row not yet ``removed``."""
-    db = (home if home is not None else get_hermes_head_home()) / "state.db"
-    if not db.exists():
-        return None
-    with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True, timeout=5.0)) as conn:
-        if not run_schema_ready(conn):
-            return None
-        return frozenset(row[0] for row in conn.execute(_SEATED, (install_id,)))
 COMMANDS = frozenset({"send", "stop", "end", "invite", "remove", "answer", "retry", "abandon", "respond"})
 
 
@@ -196,7 +175,7 @@ class RunStore:
 
     def owned(self) -> list[dict[str, Any]]:
         with closing(self.connect()) as conn:
-            ids = conn.execute("SELECT run_id FROM mc_discussion_runs WHERE " + _RUNNING + " ORDER BY created_at").fetchall()
+            ids = conn.execute("SELECT run_id FROM mc_discussion_runs WHERE " + RUNNING_ROOM_PHASE + " ORDER BY created_at").fetchall()
             return [read_run_record(conn, row[0]) for row in ids]
 
     def begin(self, workspace_id: str, table_id: str, *, expect_revision: int, key: str, topic: str,

@@ -157,6 +157,7 @@ from agent_runtime.install_roots import here
 from agent_runtime.vocabulary import Kind
 from agent_runtime.upstream_doors import declare_async_delivery_channel
 from agent_runtime.chat_turn import chat_root_send_queue, chat_root_send_runner
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.chat_turn.engine.chat_root_send_runner import QueuedSendRunner, RunnerPolicy
 from tools.agent_chat_tool import agent_chat_send
 
@@ -172,7 +173,7 @@ handle = json.loads(agent_chat_send(
 if handle.get("dispatched"):
     give_up = time.monotonic() + 120
     # The far call runs on its own thread and queues the reply on the sender's root when B answers.
-    while time.monotonic() < give_up and not chat_root_send_queue.has_entries(SENDER_ROOT):
+    while time.monotonic() < give_up and not send_queue_has_entries(SENDER_ROOT):
         time.sleep(0.05)
 delivered = []
 

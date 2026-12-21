@@ -21,6 +21,7 @@ import pytest
 
 from agent_runtime.upstream_doors import PendingSteer
 from agent_runtime.chat_turn import chat_root_send_queue
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer, take_accepted_steers
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
@@ -144,4 +145,4 @@ def test_a_steer_the_returned_turn_absorbed_is_not_sent_again(monkeypatch, isola
     )
     _a_turn_returns_after_accepting(monkeypatch, [("cm-steer-absorbed", "also check the logs")])
 
-    assert not chat_root_send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)

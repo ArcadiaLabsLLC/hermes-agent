@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import roots
 from agent_runtime.messaging import bridge as bridge_module
@@ -84,7 +85,7 @@ def test_unknown_operator_is_dropped_with_receipt(rig, caplog):
     rig.api.push_message("let me in", user_id=99)
     _poll(rig)
     assert rig.api.sent == [] and "sendChatAction" not in rig.api.methods()
-    assert not send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)
     [refused] = _receipts(caplog, "messaging.refused")
     assert refused["reason"] == "unknown_operator" and refused["user_id"] == "99"
     assert "let me in" not in caplog.text  # receipts carry ids, never text
@@ -154,7 +155,7 @@ def test_an_unbound_chat_gets_the_roster_and_persona_binds_it(rig, monkeypatch, 
     _poll(rig)
     [roster] = rig.api.sent
     assert "not bound" in roster["text"] and "Bob (inst-bob)" in roster["text"]
-    assert not send_queue.has_entries(ROOT)
+    assert not send_queue_has_entries(ROOT)
     rig.api.push_message("/persona@hermes_test_bot bob")
     _poll(rig)
     binding = BindingStore().get(TG, "-1001")

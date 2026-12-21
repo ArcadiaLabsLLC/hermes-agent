@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import roots
 from agent_runtime.messaging import Binding, BindingStore
@@ -92,7 +93,7 @@ def test_with_the_open_gate_a_strangers_photo_is_downloaded_before_the_bridge_re
     rig.server.push_photo("look at this", user_id=99, first_name="Stranger")
     _wait(lambda: "getFile" in rig.server.methods(), what="the adapter to fetch the stranger's photo")
     _wait(lambda: "<download>" in rig.server.methods(), what="the download")
-    assert not send_queue.has_entries(ROOT)  # the bridge still refused the turn
+    assert not send_queue_has_entries(ROOT)  # the bridge still refused the turn
 
 
 def test_hardened_the_adapter_fetches_nothing_of_a_strangers_and_the_refusal_is_recorded(build):
@@ -104,7 +105,7 @@ def test_hardened_the_adapter_fetches_nothing_of_a_strangers_and_the_refusal_is_
     rig.server.push_message("and some text", user_id=99, first_name="Stranger")
     _settle(rig)
     assert "getFile" not in rig.server.methods() and "<download>" not in rig.server.methods()
-    assert not send_queue.has_entries(ROOT) and rig.server.sent == []
+    assert not send_queue_has_entries(ROOT) and rig.server.sent == []
     assert ("99", "99", "Stranger") in rig.refused
 
 

@@ -15,7 +15,8 @@ from typing import Any
 
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id
 from agent_runtime.agents.identity.persona_assignments.roster import offered_persona_instances
-from agent_runtime.agents.identity.persona_assignments.summary import instance_activity, instances_in_turn
+from agent_runtime.agents.identity.persona_assignments.summary import instance_activity
+from agent_runtime.store import instances_in_turn
 
 __layer__ = "lanes"
 

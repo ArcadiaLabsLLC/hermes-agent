@@ -61,6 +61,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.observability import receipts
+from agent_runtime.store import send_queue_has_entries
 from agent_runtime.work import (
     Action, Armed, Fire, GoalMode, KEY, PersonaPrompt, Reason, RowRef, RunAssignment, RunTask, ScheduleRecord,
     Trigger, TriggerKind, WorkRefused, schedule_clock, schedule_store, this_machine,
@@ -128,7 +129,7 @@ def _root_idle(root: str) -> bool:
     from agent_runtime.chat_turn import QUEUED_SEND_PROBE_OWNER
     from agent_runtime.chats import chat_root_is_busy
 
-    return not send_queue.has_entries(root) and not chat_root_is_busy(root, probe_owner=QUEUED_SEND_PROBE_OWNER)
+    return not send_queue_has_entries(root) and not chat_root_is_busy(root, probe_owner=QUEUED_SEND_PROBE_OWNER)
 
 
 def _in_flight() -> int:
