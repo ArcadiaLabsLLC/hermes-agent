@@ -13,7 +13,7 @@ from tests.agent_runtime.discussion_principal import call as execute
 from agent_runtime.discussions import DiscussionError
 from agent_runtime.discussions import DiscussionService
 from agent_runtime.install_roots import ensure_install_identity
-from agent_runtime.chat_turn import persist_mission_chat_turn
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import default_persona_session_db
 from agent_runtime.chats import chat_session_model_config
@@ -95,9 +95,8 @@ def test_native_member_model_refuses_foreign_owner_and_unsettled_turn(native_roo
         model_call(service, run, member, owner=OTHER, **choice)
     with pytest.raises(DiscussionError, match="member not found"):
         model_call(service, run, {"member_id": "missing"}, **choice)
-    persist_mission_chat_turn(session_id=member["session_id"], client_message_id="pending",
-                             turn_id="pending", state="executing", elements=[])
-    with pytest.raises(DiscussionError, match="conversation busy"):
+    # A running turn is its chat root's held lease.
+    with persona_chat_root_lease(member["session_id"]), pytest.raises(DiscussionError, match="conversation busy"):
         model_call(service, run, member, **choice)
     with closing(default_persona_session_db()) as db:
         assert chat_model_override_from_config(chat_session_model_config(db, member["session_id"])) is None

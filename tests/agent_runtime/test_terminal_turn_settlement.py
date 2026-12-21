@@ -19,6 +19,7 @@ from tests._downstream.state_db_scope import message_repository
 
 from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
+from agent_runtime.chat_turn import transition_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chat_views import operator_channel_summary
 from agent_runtime.chats.console.operator_channels.vocabulary import (
@@ -185,13 +186,13 @@ def test_budget_exhausted_turn_with_a_recorded_reply_synthesizes_nothing(
 def test_inflight_turn_synthesizes_no_marker(isolate_agent_runtime_root):
     """A running turn is not over. The table must never terminate it."""
 
-    persist_mission_chat_turn(
+    transition_mission_chat_turn(
         session_id="s-live",
         client_message_id="client_live",
         turn_id="turn_live",
         elements=[],
-        state="executing",
         write_ahead=True,
+        metadata={"root_chat_session_id": "s-live"},
     )
 
     with persona_chat_root_lease("s-live"):  # a live turn holds the root lease for its whole run

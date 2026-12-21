@@ -12,7 +12,8 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.install_roots import ensure_install_identity
-from agent_runtime.chat_turn import persist_mission_chat_turn
+from agent_runtime.chat_turn import transition_mission_chat_turn
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import resolve_conversation_chat_scope
 from agent_runtime.chats import default_persona_session_db, persona_session_db_for
@@ -148,9 +149,10 @@ def test_skills_use_the_named_profile_and_durable_session_evidence(placed_agent,
     assert history["loaded"] == [{"id": "alpha", "count": 1}, {"id": "composer-review", "count": 1}]
     assert history["historyComplete"] and history["preloadHistoryIncluded"]
     assert inspect("skills", {**targets[1], "operation": "history"})["result"]["loaded"] == []
-    persist_mission_chat_turn(session_id=params["session_id"], client_message_id="in-progress",
-        turn_id="in-progress", state="executing", elements=[])
-    assert not inspect("skills", {**params, "operation": "history"})["result"]["historyComplete"]
+    transition_mission_chat_turn(session_id=params["session_id"], client_message_id="in-progress",
+        turn_id="in-progress", write_ahead=True, elements=[], metadata={"root_chat_session_id": params["session_id"]})
+    with persona_chat_root_lease(params["session_id"]):  # a running turn is its root's held lease
+        assert not inspect("skills", {**params, "operation": "history"})["result"]["historyComplete"]
     assert inspect("skills", {**targets[1], "operation": "history"})["result"]["loaded"] == []
 
 
