@@ -63,7 +63,6 @@ _EMPTY_REMOTE = "couldn't find remote ref"
 _FALLBACK_BRANCH = "main"
 #: A persona id and a branch slug: one path segment each (``agent/<persona_id>/<slug>``).
 _SEGMENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
-_REJECTED_PUSH = ("[rejected]", "non-fast-forward", "fetch first")
 _AGENT_EMAIL_DOMAIN = "eternia.agents"
 
 
@@ -339,12 +338,13 @@ def _stage(git: _Git, worktree: Path, files: Mapping[str, str], deletes: Sequenc
 
 def _push(git: _Git, worktree: Path, branch: str) -> None:
     """``push -u origin <branch>`` — never forced; a rejected push is ``course_branch_diverged``."""
+    from agent_runtime.realm_git import _push_was_rejected
+
 
     done = git.authed(worktree, "push", "-u", "origin", branch)
     if done.returncode != 0:
         stderr = str(done.stderr or "")
-        rejected = any(marker in stderr for marker in _REJECTED_PUSH)
-        raise CourseRefused(CourseRefusal.BRANCH_DIVERGED if rejected else CourseRefusal.PUSH_FAILED,
+        raise CourseRefused(CourseRefusal.BRANCH_DIVERGED if _push_was_rejected(stderr) else CourseRefusal.PUSH_FAILED,
                             f"git push: {git.scrub(stderr)}")
 
 

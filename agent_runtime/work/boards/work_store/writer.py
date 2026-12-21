@@ -54,7 +54,6 @@ __all__ = ["OPERATOR", "REPLAY_BUDGET", "Receipt", "RowOp", "Writer"]
 
 REPLAY_BUDGET = 8
 REQUEST_ID = re.compile(r"^[A-Za-z0-9_.:-]{1,200}$")
-_NON_FAST_FORWARD = ("! [rejected]", "fetch first", "non-fast-forward", "[remote rejected] (cannot lock ref")
 
 
 @dataclass(frozen=True)
@@ -357,7 +356,8 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         done = self._git(["push", "-q", "origin", f"HEAD:{self.board.default_branch}"], repo=self.worktree)
         if done.returncode == 0:
             return True
-        if any(marker in str(done.stderr) for marker in _NON_FAST_FORWARD):
+        from agent_runtime.realm_git import _push_was_rejected
+        if _push_was_rejected(str(done.stderr)):
             return False
         raise WorkRefused(Reason.PUSH_REFUSED, _tail(done.stderr))
 

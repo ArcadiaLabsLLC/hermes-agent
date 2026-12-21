@@ -280,13 +280,19 @@ def test_a_diverged_pushed_branch_refuses_and_never_forces(remote, tmp_path):
     assert _git("log", "-1", "--format=%s", "agent/p_ada/intro", cwd=remote) == "rival"
 
 
-def test_a_rejected_push_is_course_branch_diverged(remote):
+@pytest.mark.parametrize("stderr", [
+    " ! [rejected] agent/p_ada/intro (non-fast-forward)\n",
+    " ! [remote rejected] agent/p_ada/intro -> agent/p_ada/intro (cannot lock ref 'refs/heads/agent/p_ada/intro')\n",
+])
+def test_a_rejected_push_is_course_branch_diverged(remote, stderr):
+    """A push the remote refused because it moved on reads as realm sync reads it (one tell list). Killing
+    mutation: course_authoring._push checks its own three tells again -> the cannot-lock-ref case is push_failed."""
     credential = _credential(_url(remote))
     course_authoring.checkout(credential)
 
     def rejecting(args, **kwargs):
         if list(args[:1]) == ["push"]:
-            return subprocess.CompletedProcess(args, 1, "", " ! [rejected] agent/p_ada/intro (non-fast-forward)\n")
+            return subprocess.CompletedProcess(args, 1, "", stderr)
         return run_git(args, **kwargs)
 
     with pytest.raises(CourseRefused) as caught:

@@ -7207,6 +7207,21 @@
         "-q",
         "tests/agent_runtime/test_discussion_realm_runs.py::test_a_member_demoted_to_pull_sets_no_agent_working_on_the_next_turn"
       ]
+    },
+    {
+      "id": "course-push-reads-its-own-tells",
+      "path": "agent_runtime/work/course/course_authoring.py",
+      "symbol": "_push",
+      "operator": "own-tell-list",
+      "find": "if _push_was_rejected(stderr) else",
+      "replace": "if any(m in stderr for m in (\"[rejected]\", \"non-fast-forward\", \"fetch first\")) else",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_course_authoring.py::test_a_rejected_push_is_course_branch_diverged"
+      ]
     }
   ]
 }
