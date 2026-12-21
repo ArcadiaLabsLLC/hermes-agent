@@ -56,7 +56,7 @@ def _pair_hello(handle, code: str) -> dict:
         connection.close()
 
 
-def test_a_code_that_bound_no_account_is_refused_at_its_redeeming_hello_and_its_row_revoked(gateway_on):
+def test_a_code_that_bound_no_account_is_refused_at_its_redeeming_hello_and_its_row_deleted(gateway_on):
     """Kill-mutation: drop the ``client_scope is None`` refusal in ``admitted_device`` -> hello_ok, red."""
     root = roots.store_root()
     unbound = _unbound_code(root, "old phone")
@@ -68,7 +68,7 @@ def test_a_code_that_bound_no_account_is_refused_at_its_redeeming_hello_and_its_
     assert "paired" not in refused
     assert admitted["event"] == "hello_ok", admitted
     rows = [lookup_device(root, row_id) for row_id in read_devices(root)]
-    assert {row.client_scope: row.revoked for row in rows} == {None: True, SCOPE: False}
+    assert {row.client_scope: row.revoked for row in rows} == {SCOPE: False}
 
 
 def test_a_device_that_bound_no_account_is_refused_on_a_pair_calls_lane():
