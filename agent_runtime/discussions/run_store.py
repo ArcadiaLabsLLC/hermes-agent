@@ -36,7 +36,7 @@ __layer__ = "stores"
 
 MAX_CATALOG_MEMBERS = 128
 MAX_PENDING_COMMANDS = 64
-COMMANDS = frozenset({"send", "stop", "end", "invite", "remove", "answer", "retry", "abandon", "respond"})
+COMMANDS = frozenset({"send", "stop", "end", "invite", "remove", "answer", "respond"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,7 +60,7 @@ _PHASE_FENCES: Mapping[str, _PhaseFence] = {
     "ended": _NOT_EDITABLE,
     "failed": _NOT_EDITABLE,
     "initializing": _PhaseFence(frozenset({"end"}), "run_not_editable", names_phase=True),
-    "ending": _PhaseFence(frozenset({"end", "abandon"}), "run_ending", names_phase=False),
+    "ending": _PhaseFence(frozenset({"end"}), "run_ending", names_phase=False),
 }
 _STAYS = _CommandMove(None, cancels_pending=False)
 #: Commands absent here leave the phase alone and cancel nothing.

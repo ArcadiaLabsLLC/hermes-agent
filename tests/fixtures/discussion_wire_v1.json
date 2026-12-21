@@ -98,22 +98,6 @@
           "client_scope"
         ]
       },
-      "runtime.discussion.run.abandon": {
-        "tier": "console",
-        "required": [
-          "workspace_id",
-          "run_id",
-          "expect_revision",
-          "idempotency_key",
-          "task_id",
-          "generation",
-          "native_id",
-          "confirm"
-        ],
-        "optional": [
-          "client_scope"
-        ]
-      },
       "runtime.discussion.run.active": {
         "tier": "read",
         "required": [
@@ -239,21 +223,6 @@
           "native_id",
           "request_id",
           "result"
-        ],
-        "optional": [
-          "client_scope"
-        ]
-      },
-      "runtime.discussion.run.retry": {
-        "tier": "console",
-        "required": [
-          "workspace_id",
-          "run_id",
-          "expect_revision",
-          "idempotency_key",
-          "task_id",
-          "generation",
-          "confirm"
         ],
         "optional": [
           "client_scope"
@@ -1129,8 +1098,7 @@
           "code": "finished",
           "label": "Finished",
           "pending": false
-        },
-        "recovery_actions": []
+        }
       },
       {
         "task_id": "dtask:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
@@ -1147,8 +1115,7 @@
           "code": "finished",
           "label": "Finished",
           "pending": false
-        },
-        "recovery_actions": []
+        }
       }
     ],
     "progress": {
@@ -1479,8 +1446,7 @@
           "code": "finished",
           "label": "Finished",
           "pending": false
-        },
-        "recovery_actions": []
+        }
       },
       {
         "task_id": "dtask:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
@@ -1497,8 +1463,7 @@
           "code": "finished",
           "label": "Finished",
           "pending": false
-        },
-        "recovery_actions": []
+        }
       }
     ],
     "progress": {
@@ -1792,8 +1757,7 @@
           "code": "finished",
           "label": "Finished",
           "pending": false
-        },
-        "recovery_actions": []
+        }
       },
       {
         "task_id": "dtask:29dfda667fe43ac2ab1324799cb077afe4eeae92cd8645d0",
@@ -1810,8 +1774,7 @@
           "code": "finished",
           "label": "Finished",
           "pending": false
-        },
-        "recovery_actions": []
+        }
       }
     ],
     "progress": {

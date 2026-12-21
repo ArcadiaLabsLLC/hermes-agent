@@ -94,10 +94,8 @@ def test_an_active_discussion_read_does_not_write_sqlite(controlled_room, monkey
     assert payload["run"]["phase"] == "open"
     assert payload["tasks"][0]["attempt_stage"] == "terminal"
     assert payload["progress"]["label"] and payload["members"][0]["display"]["code"]
-    if operation == "run.get":
-        assert payload["tasks"][0]["recovery_actions"] == []
-    else:
-        assert "log" not in payload and "recovery_actions" not in payload["tasks"][0]
+    if operation != "run.get":
+        assert "log" not in payload
     assert any("mc_discussion_attempt" in sql.lower() for sql in statements)
     assert before == after
     assert writes == []
@@ -166,41 +164,20 @@ def test_subscribed_discussion_hears_attempt_changes_at_an_unchanged_watermark(c
         driver.mark_attempt_indeterminate(service.store, attempt, lease, placement=service.state.placement, clock=time.time)
         service.runtime.wakeup()
         assert changes.get(timeout=5)["params"] == watermark
-        assert _read(service, "run.get", run_id)["tasks"][0]["recovery_actions"] == []
+        assert "recovery_actions" not in _read(service, "run.get", run_id)["tasks"][0]
 
         # The last worker disappeared and the OS has reused its PID. There is no
         # attempt write or callback to distinguish this case from a live process.
         observed = owner_stamp + 1
-        service.runtime.wakeup()
-        assert changes.get(timeout=5)["params"] == watermark
-        offers = _read(service, "run.get", run_id)["tasks"][0]["recovery_actions"]
-        assert [(offer["operation"], offer["label"]) for offer in offers] == [
-            ("retry", "Retry task"), ("abandon", "Leave unresolved")]
-        assert all(offer["generation"] == row["generation"] and offer["task_id"] == row["task_id"]
-                   and offer["confirm"] is True for offer in offers)
-        assert offers[-1]["native_id"] == row["native_id"]
-        service.announce((run_id,))
-        assert changes.empty()
-
-        def abandon(key, generation, native_id):
-            view = _read(service, "run.get", run_id)
-            params = {"client_scope": "a"*64, "workspace_id": "ws", "run_id": run_id, "expect_revision": view["run"]["revision"],
-                      "idempotency_key": key, "task_id": row["task_id"], "generation": generation,
-                      "native_id": native_id, "confirm": True}
-            return discussion_call(service, "run.abandon", params, actor_id="console")
-
-        for key, generation, native_id in (
-                ("old-generation", row["generation"] + 1, row["native_id"]),
-                ("old-native-id", row["generation"], "some-other-attempt")):
-            from agent_runtime.discussions import DiscussionError
-            with pytest.raises(DiscussionError, match="stale attempt"):
-                abandon(key, generation, native_id)
-            refused = _read(service, "run.get", run_id, idempotency_key=key)
-            assert refused["command_result"]["reason"] == "stale_attempt"
-            assert next(c["state"] for c in refused["commands"] if c["command_key"] == key) == "failed:stale_attempt"
-            assert refused["tasks"][0]["recovery_actions"] == offers
-        abandon("confirmed-abandon", row["generation"], row["native_id"])
+        # A turn whose serve died is a normal turn in a normal chat: the next message settles it and is taken.
+        # Mutation: drop ``settle_dead`` from ``RoomCommands.process`` -> the send waits on the dead turn.
+        view = _read(service, "run.get", run_id)
+        assert "recovery_actions" not in view["tasks"][0]
+        discussion_call(service, "run.send", {"client_scope": "a"*64, "workspace_id": "ws", "run_id": run_id,
+                        "expect_revision": view["run"]["revision"], "idempotency_key": "after-death",
+                        "message": "Carry on"}, actor_id="console")
         saved = service.attempts.get(run_id, row["task_id"], row["generation"])
+        assert saved["stage"] == "terminal"
         assert saved["receipt"]["error"] == "indeterminate_outcome_explicitly_abandoned"
     finally:
         DISCUSSION_SUBSCRIPTIONS.release(key)

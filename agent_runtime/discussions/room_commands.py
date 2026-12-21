@@ -22,7 +22,7 @@ class RoomCommands:
         self._handlers = {
             "stop": self._stop, "end": self._stop, "send": self._send,
             "invite": self._invite, "remove": self._remove,
-            "answer": self._answer, "respond": self._respond, "retry": self._retry, "abandon": self._abandon,
+            "answer": self._answer, "respond": self._respond,
         }
 
     def process(self, run):
@@ -32,7 +32,10 @@ class RoomCommands:
         self._processing.add(rid)
         try:
             pending = self.runs.pending(rid)
-            pending.sort(key=lambda c: (c["operation"] not in {"stop", "end", "abandon"}, c["created_at"]))
+            if pending:
+                self.state.executions.for_run(run).settle_dead(rid, driver.list_tasks(
+                    self.state.store, placement=self.state.placement, room_id=rid), self.runtime.request_reconciliation)
+            pending.sort(key=lambda c: (c["operation"] not in {"stop", "end"}, c["created_at"]))
             for cmd in pending:
                 self._apply(self.runs.get(rid), cmd)
         finally:
@@ -145,14 +148,3 @@ class RoomCommands:
             lambda _receipt: self.runtime.request_reconciliation(task["identity"]))
         self.runs.finish_command(run["run_id"], key)
 
-    def _retry(self, run, key, body, _op):
-        task, row, execution = self._attempt(run, body)
-        execution.retry(run, task, row)
-        self.runtime.retry_indeterminate(task["identity"], execution_generation=body["generation"])
-        self.runs.finish_command(run["run_id"], key)
-
-    def _abandon(self, run, key, body, _op):
-        task, row, execution = self._attempt(run, body)
-        execution.abandon(run, task, row, body)
-        self.runtime.request_reconciliation(task["identity"])
-        self.runs.finish_command(run["run_id"], key)

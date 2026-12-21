@@ -80,16 +80,6 @@ def test_a_decision_records_what_the_journal_proved(room):
     assert (_stored(room)["stage"], _stored(room)["receipt"]["status"]) == ("terminal", "settled")
 
 
-def test_retry_records_a_dead_workers_settled_turn_before_it_judges(room):
-    """``retry`` reads the STORED row (``room_commands._attempt``); it records the journal's answer first, so a
-    turn that settled before its worker died is recorded settled, never judged on a stale ``running`` row."""
-
-    from agent_runtime.discussions import DiscussionError
-    with pytest.raises(DiscussionError, match="recovery action unavailable"):
-        room.execution.retry({"phase": "open"}, {"status": "indeterminate"}, _stored(room))
-    assert (_stored(room)["stage"], _stored(room)["receipt"]["status"]) == ("terminal", "settled")
-
-
 def test_a_view_answers_while_a_receipt_commit_holds_the_write_lock(room):
     """A room worker's FULL commit stalled in its fsync holds the receipts file's write lock exactly like this."""
 
@@ -121,7 +111,7 @@ def test_task_rows_reads_each_turn_as_a_view(room, monkeypatch):
     state.limits = lambda run: None
     state.executions = SimpleNamespace(for_run=lambda run: room.execution)
 
-    rows = state.task_rows({"run_id": "run", "phase": "open"}, accepting=True)
+    rows = state.task_rows({"run_id": "run", "phase": "open"})
 
     assert [row["attempt_stage"] for row in rows] == ["terminal"]
     assert _stored(room)["stage"] == "running"

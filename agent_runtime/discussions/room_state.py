@@ -180,7 +180,7 @@ class RoomState:
         return task
 
     def view(self, workspace_id: str, run_id: str, *, since_seq: int = 0, limit: int = 100,
-             accepting: bool, command_key: str | None = None, client_scope: str | None = None,
+             command_key: str | None = None, client_scope: str | None = None,
              account_access: bool = True) -> dict[str, Any]:
         identifier(workspace_id, "workspace_id")
         revision(since_seq, "since_seq")
@@ -200,13 +200,13 @@ class RoomState:
             if event["kind"] == "room.activity" else event
             for event in page["events"]
         ]
-        return {**detail, **self.presentation(run, page["latest_seq"], accepting=accepting),
+        return {**detail, **self.presentation(run, page["latest_seq"]),
                 "log": {**page, "events": events},
                 "history_error": room_error}
 
-    def presentation(self, run, through_seq, *, accepting, summary=False):
+    def presentation(self, run, through_seq, *, summary=False):
         run_id = run["run_id"]
-        tasks = self.task_rows(run, accepting=accepting, actions=not summary, live_only=summary)
+        tasks = self.task_rows(run, live_only=summary)
         evidence = pins.discussion_display_evidence(
             self.store, placement=self.placement, room_id=run_id, through_seq=through_seq) if through_seq else {}
         settings = execution_spec(run).settings
@@ -216,7 +216,7 @@ class RoomState:
             tasks = [task for task in tasks if task["display"]["pending"]]
         return {"run": run, "members": members, "tasks": tasks, "progress": progress}
 
-    def task_rows(self, run, *, accepting, actions=True, live_only=False) -> list[dict[str, Any]]:
+    def task_rows(self, run, *, live_only=False) -> list[dict[str, Any]]:
         tasks = []
         run_id = run["run_id"]
         if live_only:
@@ -241,13 +241,6 @@ class RoomState:
                 "question": question,
                 "error": (row["receipt"] or {}).get("error") if row else None}
             shown["display"] = task_display(shown, run["phase"])
-            if actions:
-                offered = execution.recovery_actions(run, task, row, accepting=accepting)
-                shown["recovery_actions"] = [
-                    {"operation": operation, "label": "Retry task" if operation == "retry" else "Leave unresolved",
-                     "task_id": shown["task_id"], "generation": shown["generation"], "confirm": True,
-                     **({"native_id": shown["native_id"]} if operation == "abandon" else {})}
-                    for operation in offered]
             tasks.append(shown)
         return tasks
 

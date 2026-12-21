@@ -251,7 +251,7 @@ class NativeTurns:
         return same_process(pid, stamp if stamp >= 0 else None).gone
 
     def abandon(self, row: Mapping[str, Any]) -> None:
-        """Operator-approved retirement of an unknown outcome, never a success."""
+        """Settle an attempt whose process is gone as failed, never a success (``SessionExecution.settle_dead``)."""
         if not self.execution_absent(row):
             raise DiscussionError("execution_still_live")
         current = self.attempts.get(*self._key(row)[:3])

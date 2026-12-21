@@ -105,7 +105,6 @@
     "runtime.discussion.preset.list",
     "runtime.discussion.preset.save",
     "runtime.discussion.roster",
-    "runtime.discussion.run.abandon",
     "runtime.discussion.run.active",
     "runtime.discussion.run.answer",
     "runtime.discussion.run.end",
@@ -116,7 +115,6 @@
     "runtime.discussion.run.member_models",
     "runtime.discussion.run.remove",
     "runtime.discussion.run.respond",
-    "runtime.discussion.run.retry",
     "runtime.discussion.run.send",
     "runtime.discussion.run.start",
     "runtime.discussion.run.start_room",
@@ -783,17 +781,6 @@
       "purpose",
       "workspace_id"
     ],
-    "runtime.discussion.run.abandon": [
-      "client_scope",
-      "confirm",
-      "expect_revision",
-      "generation",
-      "idempotency_key",
-      "native_id",
-      "run_id",
-      "task_id",
-      "workspace_id"
-    ],
     "runtime.discussion.run.active": [
       "client_scope",
       "workspace_id"
@@ -871,16 +858,6 @@
       "native_id",
       "request_id",
       "result",
-      "run_id",
-      "task_id",
-      "workspace_id"
-    ],
-    "runtime.discussion.run.retry": [
-      "client_scope",
-      "confirm",
-      "expect_revision",
-      "generation",
-      "idempotency_key",
       "run_id",
       "task_id",
       "workspace_id"
@@ -1980,7 +1957,6 @@
     "runtime.discussion.preset.list": "read",
     "runtime.discussion.preset.save": "console",
     "runtime.discussion.roster": "read",
-    "runtime.discussion.run.abandon": "console",
     "runtime.discussion.run.active": "read",
     "runtime.discussion.run.answer": "console",
     "runtime.discussion.run.end": "console",
@@ -1991,7 +1967,6 @@
     "runtime.discussion.run.member_models": "console",
     "runtime.discussion.run.remove": "console",
     "runtime.discussion.run.respond": "console",
-    "runtime.discussion.run.retry": "console",
     "runtime.discussion.run.send": "console",
     "runtime.discussion.run.start": "console",
     "runtime.discussion.run.start_room": "console",

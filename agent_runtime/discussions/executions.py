@@ -41,28 +41,21 @@ class SessionExecution:
         """``row`` comes from ``row`` (recovered from a fresh read), so its re-check does not read it again."""
         return row is not None and (self.turns.is_live(row) or self.turns.recover(row, fresh=True)["stage"] != "terminal")
 
-    def recovery_actions(self, run, task, row, *, accepting, record=False):
-        """The exact recovery offers a native attempt can still take."""
-        if (row is None or task["status"] not in {"indeterminate", "deferred"}
-                or run["phase"] in {"initializing", "ended", "failed"}):
-            return ()
-        if not self.turns.execution_absent(row, record=record):
-            return ()
-        current = self.attempts.get(row["run_id"], row["task_id"], row["generation"]) if record else row
-        if current is None or current["stage"] == "terminal":
-            return ()
-        return ("retry", "abandon") if accepting and run["phase"] not in {"stopping", "ending"} else ("abandon",)
-
-    def retry(self, run, task, row):
-        if "retry" not in self.recovery_actions(run, task, row, accepting=True, record=True):
-            raise DiscussionError("recovery_action_unavailable")
-
-    def abandon(self, run, task, row, body):
-        if body["native_id"] != row["native_id"]:
-            raise DiscussionError("stale_attempt")
-        if "abandon" not in self.recovery_actions(run, task, row, accepting=False, record=True):
-            raise DiscussionError("recovery_action_unavailable")
-        self.turns.abandon(row)
+    def settle_dead(self, run_id, tasks, reconcile):
+        """A turn whose serve died is a normal turn in a normal chat (owner 2026-12-21): the room's next command
+        settles it failed, so a message, a stop or a removal is never held by it."""
+        attempts = self.attempt_rows(run_id)
+        for task in tasks:
+            if task["status"] not in {"indeterminate", "deferred"}:
+                continue
+            row = self.row(run_id, task, attempts)
+            if row is None or row["stage"] == "terminal" or not self.turns.execution_absent(row):
+                continue
+            try:
+                self.turns.abandon(row)
+            except DiscussionError:
+                continue  # another owner settled it first
+            reconcile(task["identity"])
 
 
 class InstanceExecution(SessionExecution):

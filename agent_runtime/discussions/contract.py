@@ -17,8 +17,6 @@ _COMMAND_FIELDS = {
     "respond": ("task_id", "generation", "native_id", "request_id", "result"),
     "send": ("message",), "stop": (), "end": (), "invite": ("participant",),
     "remove": ("member_id",), "answer": ("task_id", "generation", "native_id", "answer"),
-    "retry": ("task_id", "generation", "confirm"),
-    "abandon": ("task_id", "generation", "native_id", "confirm"),
 }
 # Each method owns an exact parameter shape; body keys are not accepted by a
 # catch-all action endpoint. Explicit fields also drive the compatibility fixture.

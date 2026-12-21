@@ -297,7 +297,7 @@ class DiscussionService:
         self.validate_scope(workspace_id)
         with self._lock:
             # Existing work must still accept answers and exact cancellation.
-            continuation = operation in {"answer", "respond", "stop", "end", "remove", "abandon"}
+            continuation = operation in {"answer", "respond", "stop", "end", "remove"}
             if self._closed or not self._started or (self._draining and not continuation):
                 raise DiscussionError("runtime_stopping")
             if operation == "send" and (response := response_from_payload(body)) is not None:
@@ -336,7 +336,7 @@ class DiscussionService:
                     continue
                 change = self._change(run)
                 try:
-                    attempts = (self.state.task_rows(run, accepting=self.accepting, live_only=True)
+                    attempts = (self.state.task_rows(run, live_only=True)
                                 if run["phase"] not in {"initializing", "ended", "failed"} else [])
                 except Exception:  # A projection failure cannot undo the committed mutation.
                     logger.warning("Discussion change could not be observed: %s", run_id, exc_info=True)
@@ -396,13 +396,13 @@ class DiscussionService:
     def view(self, workspace_id: str, run_id: str, *, since_seq: int = 0, limit: int = 100,
              command_key: str | None = None, client_scope: str | None = None,
              account_access: bool = True) -> dict[str, Any]:
-        return self.state.view(workspace_id, run_id, since_seq=since_seq, limit=limit, accepting=self.accepting,
+        return self.state.view(workspace_id, run_id, since_seq=since_seq, limit=limit,
                                command_key=command_key, client_scope=client_scope, account_access=account_access)
 
     def active(self, workspace_id: str, *, client_scope: str | None = None,
                include_owned: bool = True) -> list[dict[str, Any]]:
         """Bounded scene/status projection; no transcript duplication per polling client."""
-        return [self.state.presentation(run, self._change(run)["latest_seq"], accepting=self.accepting, summary=True)
+        return [self.state.presentation(run, self._change(run)["latest_seq"], summary=True)
                 for run in self._active_runs(workspace_id, client_scope, include_owned)]
 
     def _active_runs(self, workspace_id, client_scope, include_owned):

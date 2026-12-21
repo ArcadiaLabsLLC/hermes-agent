@@ -1,4 +1,4 @@
-"""Several agents talk through a topic, with Hermes publishing participant state, progress and available recovery actions.
+"""Several agents talk through a topic, with Hermes publishing participant state and progress.
 
 The door of the fork feature ``discussions``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules:
@@ -19,8 +19,8 @@ import only the names in ``__all__``; the modules here import one another, never
 - ``native``: Runs and recovers a member's instance-bound turn on the native Mission Control execution lane.
 - ``native_context``: Resolves the host-selected runtime and the Mission Control participants, read as the account
   that owns the discussion.
-- ``executions``: The execution adapter: runs native member turns on the room scheduler and offers each attempt's
-  recovery actions.
+- ``executions``: The execution adapter: runs native member turns on the room scheduler and settles a turn whose
+  serve died at the room's next command.
 - ``session_rpc``: Carries one room task to a member's native session over either execution adapter.
 - ``room_state``: Room policy and read projection over the hosted-room journal: roster, limits, publish, retention
   and the room view.
