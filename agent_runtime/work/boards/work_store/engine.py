@@ -38,6 +38,7 @@ __layer__ = "lanes"
 __all__ = [
     "DEFAULT_CAP",
     "claimant",
+    "agent_runs",
     "default_cap",
     "fire_row",
     "home_scope",
@@ -66,6 +67,12 @@ def default_cap(workspace_id: str) -> int:
         return DEFAULT_CAP
 
 
+def agent_runs(workspace_id: str) -> dict[str, int]:
+    """The workspace's rows with a queued or running turn and its lane cap, counted from the chat queues now."""
+
+    return {"running": sum(run.workspace_id == workspace_id for run in live_runs()), "cap": default_cap(workspace_id)}
+
+
 def _live_run_of(ref: RowRef) -> LiveRun | None:
     return next((run for run in live_runs() if ref in run.rows), None)
 
@@ -83,7 +90,7 @@ def start_refusal(executor: Executor, workspace_id: str, persona_instance_id: st
 
     refusal = executor.can_start(Assignment((), persona_instance_id, Brief(title="", objective=""), "probe"))
     # MUTATION: drop the cap arm and test_engine's "the lane cap holds" reddens.
-    if refusal is None and sum(run.workspace_id == workspace_id for run in live_runs()) >= default_cap(workspace_id):
+    if refusal is None and (runs := agent_runs(workspace_id))["running"] >= runs["cap"]:
         return Reason.CAP_REACHED
     return refusal
 

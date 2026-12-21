@@ -47,7 +47,15 @@ def _lend_skills(scope, params, actor, *, context=None):
 _WRITES = {"start": store.start, "edit": store.edit, "assign": store.assign, "claim": store.claim, "release": store.release,
            "set_status": store.set_status, "move": store.move, "answer": store.answer, "pull": store.pull, "done": store.done,
            "close": store.close, "create_brain": store.create_brain, "lend_skills": _lend_skills}
-_READS = {"list": listing.list_work, "inspect": listing.inspect}
+def _list_work(scope, params, *, context=None):
+    """``list`` with ``agent_runs``: the rows running against the workspace's lane cap ("4 of 4 running"), read now."""
+
+    from agent_runtime.work.boards.work_store.engine import agent_runs
+
+    return {**listing.list_work(scope, params, context=context), "agent_runs": agent_runs(scope.workspace_id)}
+
+
+_READS = {"list": _list_work, "inspect": listing.inspect}
 #: The operations that take ``observe: true`` — a read with no provisioning, promotion,
 #: worktree sync or row write (RT-WORK-OBSERVATION-READ); advertised as ``capabilities.observe``.
 OBSERVE_OPERATIONS = ("capabilities", "list", "inspect")
