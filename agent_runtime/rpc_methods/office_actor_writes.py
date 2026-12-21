@@ -75,8 +75,7 @@ def _runtime_office_upsert(
 
     workspace_id = _workspace_id_param(params)
     if workspace_id is None:
-        # The same reason string the read leg spends, on purpose: one client
-        # branch covers "the launcher forgot the workspace" on either lane.
+        # The read leg's reason, on purpose: one client branch for "no workspace" on either lane.
         return workspace_id_required(rid)
 
     actor_payload = params.get("actor")
@@ -117,9 +116,9 @@ def _runtime_office_upsert(
             expect_revision=expect_revision,
             correlation_id=correlation_id,
         )
+    except Refusal:
+        raise
     except ValueError as exc:
-        if isinstance(exc, Refusal):
-            raise
         return err(rid, ERR_INVALID_PARAMS, str(exc), {"reason": "actor_invalid"})
 
     # A content-equal placement wrote nothing (``office_store/noop.py``): the
@@ -229,9 +228,9 @@ def _runtime_office_remove(
             expect_revision=expect_revision,
             correlation_id=correlation_id,
         )
+    except Refusal:
+        raise
     except ValueError as exc:
-        if isinstance(exc, Refusal):
-            raise
         return err(rid, ERR_INVALID_PARAMS, str(exc), {"reason": "actor_invalid"})
 
     log_office_write(

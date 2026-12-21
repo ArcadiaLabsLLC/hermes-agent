@@ -81,8 +81,7 @@ def _runtime_office_surface_update(
         )
 
     expect_revision = params.get("expect_revision")
-    # ``bool`` is an ``int`` in Python and ``True`` would silently mean revision
-    # 1 — a wrong guard is worse than no guard, so the type check is explicit.
+    # ``bool`` is an ``int``: ``True`` would mean revision 1, so the type check is explicit.
     if expect_revision is not None and (
         isinstance(expect_revision, bool) or not isinstance(expect_revision, int)
     ):
@@ -120,9 +119,9 @@ def _runtime_office_surface_update(
             expect_revision=expect_revision,
             correlation_id=correlation_id,
         )
+    except Refusal:
+        raise
     except ValueError as exc:
-        if isinstance(exc, Refusal):
-            raise
         return err(rid, ERR_INVALID_PARAMS, str(exc), {"reason": "folders_invalid"})
 
     # A folder list equal to the live one once normalized wrote nothing
@@ -240,9 +239,9 @@ def _runtime_office_resolve_conflict(
             correlation_id=correlation_id,
             settle=OfficeTakeSettle,
         )
+    except Refusal:
+        raise
     except ValueError as exc:
-        if isinstance(exc, Refusal):
-            raise
         return err(rid, ERR_INVALID_PARAMS, str(exc), {"reason": "actor_invalid"})
 
     if actor is None:

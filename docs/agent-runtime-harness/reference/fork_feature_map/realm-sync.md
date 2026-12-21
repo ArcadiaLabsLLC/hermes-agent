@@ -24,8 +24,8 @@ Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-
 
 - Waits on: agents, chat-media, chats, flow-charts, install-roots, lens, office, realm-families, realm-kit, skills, store, vocabulary, work, workspace-admin, workspaces.
 - Waited on by: harness-cli, prompt-observability, realm-publishing, realm-revert, realms, rpc-methods.
-- Uses (links): realm-kit (168), realm-families (78), vocabulary (47), store (46), install-roots (15), agents (13), lens (13), office (13), workspaces (4), flow-charts (3), skills (2), workspace-admin (2), chat-media (1), chats (1), work (1).
-- Used by (links): realms (28), realm-revert (24), harness-cli (8), prompt-observability (2), realm-publishing (2), rpc-methods (2).
+- Uses (links): realm-kit (168), realm-families (78), vocabulary (48), store (46), install-roots (15), agents (13), lens (13), office (13), workspaces (4), flow-charts (3), skills (2), workspace-admin (2), chat-media (1), chats (1), work (1).
+- Used by (links): realms (28), realm-revert (24), harness-cli (7), prompt-observability (2), realm-publishing (2), rpc-methods (1).
 
 ### Upward edges it owns
 
