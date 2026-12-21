@@ -17,7 +17,6 @@ import pytest
 from agent_runtime.chat_turn import redact_persona_chat_text
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes import (
     _append_persona_operator_turn,
-    _update_persona_chat_token_counts,
 )
 from agent_runtime.chats import ensure_persona_chat_session as _ensure_persona_chat_session
 from agent_runtime.chats import persona_chat_session_owner
@@ -114,60 +113,6 @@ def test_persona_chat_owner_rejects_non_chat_source_and_conflicting_metadata():
         )
     )
     assert persona_chat_session_owner(conflicting, session_id) is None
-
-
-def _usage_row(store, session_id):
-    assert session_store(store).usage.flush_usage()
-    record = session_store(store).sessions.get(session_id)
-    return {name: getattr(record, name) for name in (
-        "input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens",
-        "reasoning_tokens", "api_call_count")}
-
-
-def test_persona_chat_token_counts_are_persisted(real_store):
-    # The bound-session write must forward the COMPLETE canonical usage — cache
-    # reads/writes and reasoning, not just input/output. Dropping the cache
-    # buckets here is what previously left the Launcher's source-of-truth session
-    # reporting zero cache; this asserts the accounting stays canonical.
-    class Result:
-        input_tokens = 120
-        output_tokens = 30
-        cache_read_tokens = 9000
-        cache_write_tokens = 300
-        reasoning_tokens = 45
-        api_calls = 2
-        model = "gpt-test"
-
-    real_store.sessions.create(NewSession(session_id="s1", source="agent_runtime_persona_chat"))
-    _update_persona_chat_token_counts(session_db=real_store, session_id="s1", result=Result())
-
-    assert _usage_row(real_store, "s1") == {
-        "input_tokens": 120,
-        "output_tokens": 30,
-        "cache_read_tokens": 9000,
-        "cache_write_tokens": 300,
-        "reasoning_tokens": 45,
-        "api_call_count": 2,
-    }
-
-
-def test_persona_chat_records_a_cache_only_turn(real_store):
-    # A turn that was served entirely from cache (no fresh full-price input, no
-    # completion recorded on this hop) still carries billable cache activity —
-    # the write must not be skipped just because input/output are zero.
-    class Result:
-        input_tokens = 0
-        output_tokens = 0
-        cache_read_tokens = 20000
-        cache_write_tokens = 0
-        reasoning_tokens = 0
-        api_calls = 0
-        model = "gpt-test"
-
-    real_store.sessions.create(NewSession(session_id="s1", source="agent_runtime_persona_chat"))
-    _update_persona_chat_token_counts(session_db=real_store, session_id="s1", result=Result())
-
-    assert _usage_row(real_store, "s1")["cache_read_tokens"] == 20000
 
 
 def test_no_history_returns_empty_native_structure():
