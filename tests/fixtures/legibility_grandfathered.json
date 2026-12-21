@@ -143,7 +143,7 @@
   {
    "depth": 1,
    "lines": 147,
-   "unit": "agent_runtime/chats/sessions/persona_chat_history/history_rows.py|_history_row"
+   "unit": "agent_runtime/chats/sessions/persona_chat_history/history_rows.py|chat_history_row"
   },
   {
    "depth": 4,
