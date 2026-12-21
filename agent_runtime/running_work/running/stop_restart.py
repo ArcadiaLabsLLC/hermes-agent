@@ -3,11 +3,11 @@ guard) and ``stop_running``."""
 
 from __future__ import annotations
 
-from datetime import datetime, UTC
 from typing import Any
 
 from agent_runtime.running_work.running.cancel import cancel_work
 from agent_runtime.running_work.running.surface import find_work_row
+from agent_runtime.vocabulary import parse_iso_utc
 
 __layer__ = "lanes"
 
@@ -17,30 +17,6 @@ __all__ = [
     "stop_running",
     "target_work_row",
 ]
-
-
-def _stamp_epoch(text: str):
-    """Epoch seconds for an ISO stamp; naive input is read as UTC.
-
-    Every `started_at` on this wire carries an offset — the projection
-    anchors the process registry's naive LOCAL stamps at its boundary
-    precisely so this comparison cannot be made against two different
-    frames of reference. Before that, a naive local stamp read as UTC
-    landed hours in the FUTURE in any UTC-plus timezone, so a
-    legitimate cancel issued seconds ago compared as "earlier than the
-    work started" and was refused `stale_revision`. The naive branch
-    stays as a defensive fallback for a caller-supplied `--issued-at`
-    written without an offset, where UTC is the documented reading.
-    """
-
-    raw = text[:-1] + "+00:00" if text.endswith("Z") else text
-    try:
-        parsed = datetime.fromisoformat(raw)
-    except ValueError:
-        return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=UTC)
-    return parsed.timestamp()
 
 
 def _cancel_is_superseded(issued_at: str, started_at: str) -> bool:
@@ -53,8 +29,8 @@ def _cancel_is_superseded(issued_at: str, started_at: str) -> bool:
 
     if not (issued_at and started_at):
         return False
-    issued_epoch, started_epoch = _stamp_epoch(issued_at), _stamp_epoch(started_at)
-    return issued_epoch is not None and started_epoch is not None and issued_epoch < started_epoch
+    issued, started = parse_iso_utc(issued_at), parse_iso_utc(started_at)
+    return issued is not None and started is not None and issued < started
 
 
 #: Why a Stop names no row it may act on (``refused``'s ``code``).

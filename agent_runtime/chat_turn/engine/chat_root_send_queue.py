@@ -19,17 +19,15 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import asdict, dataclass, replace
-from datetime import timezone, UTC
 from pathlib import Path
 from typing import Any, Mapping
 
-from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn.locations import chat_root_send_queue_dir
 from agent_runtime.store import chat_root_send_queue_lock
-from agent_runtime.vocabulary import read_versioned_receipt
+from agent_runtime.vocabulary import now_iso_micro, read_versioned_receipt
 
 __layer__ = "stores"
 
@@ -105,7 +103,7 @@ def enqueue(
         if existing is not None:
             return existing, _position_of(root, cmid), True
         entries = _entries(root)
-        stamp = _timestamp()
+        stamp = now_iso_micro()
         entry = QueuedSend(
             root_session_id=root,
             client_message_id=cmid,
@@ -212,7 +210,7 @@ def mark(root_session_id: str, client_message_id: str, *, state: str, attempts: 
             entry,
             state=state,
             attempts=entry.attempts if attempts is None else int(attempts),
-            updated_at=_timestamp(),
+            updated_at=now_iso_micro(),
         )
         _write(updated)
         return updated
@@ -318,7 +316,3 @@ def _write(entry: QueuedSend) -> None:
         indent=2,
         sort_keys=True,
     )
-
-
-def _timestamp() -> str:
-    return now().astimezone(UTC).isoformat().replace("+00:00", "Z")

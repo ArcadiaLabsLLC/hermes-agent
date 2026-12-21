@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone, UTC
 from typing import Any
 
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots, safe_path_token
+from agent_runtime.vocabulary import now_iso_micro
 
 __layer__ = "stores"
 
@@ -35,7 +35,7 @@ def persist_tool_turn_actual(
     payload = _read_history(path)
     entry = {
         "schema_version": 1,
-        "recorded_at": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        "recorded_at": now_iso_micro(),
         "persona_id": persona,
         "session_id": _safe_text(session_id),
         "task_id": safe_path_token(task_id, fallback=None),
