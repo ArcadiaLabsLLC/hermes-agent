@@ -1,0 +1,134 @@
+diff --git a/agent_runtime/chats/history/operator_checkpoints.py b/agent_runtime/chat_undo/operator_checkpoints.py
+similarity index 100%
+rename from agent_runtime/chats/history/operator_checkpoints.py
+rename to agent_runtime/chat_undo/operator_checkpoints.py
+diff --git a/agent_runtime/chats/history/operator_history.py b/agent_runtime/chat_undo/operator_history.py
+similarity index 100%
+rename from agent_runtime/chats/history/operator_history.py
+rename to agent_runtime/chat_undo/operator_history.py
+diff --git a/agent_runtime/chats/history/operator_history_recovery.py b/agent_runtime/chat_undo/operator_history_recovery.py
+similarity index 100%
+rename from agent_runtime/chats/history/operator_history_recovery.py
+rename to agent_runtime/chat_undo/operator_history_recovery.py
+diff --git a/agent_runtime/chats/history/operator_redo.py b/agent_runtime/chat_undo/operator_redo.py
+similarity index 100%
+rename from agent_runtime/chats/history/operator_redo.py
+rename to agent_runtime/chat_undo/operator_redo.py
+diff --git a/agent_runtime/chats/history/operator_turn_changes.py b/agent_runtime/chat_undo/operator_turn_changes.py
+similarity index 100%
+rename from agent_runtime/chats/history/operator_turn_changes.py
+rename to agent_runtime/chat_undo/operator_turn_changes.py
+diff --git a/agent_runtime/chats/history/operator_undo.py b/agent_runtime/chat_undo/operator_undo.py
+similarity index 100%
+rename from agent_runtime/chats/history/operator_undo.py
+rename to agent_runtime/chat_undo/operator_undo.py
+diff --git a/agent_runtime/chats/history/undo_record.py b/agent_runtime/chat_undo/undo_record.py
+similarity index 100%
+rename from agent_runtime/chats/history/undo_record.py
+rename to agent_runtime/chat_undo/undo_record.py
+diff --git a/agent_runtime/chats/live_log/chat_verbs/__init__.py b/agent_runtime/chat_verbs/__init__.py
+similarity index 100%
+rename from agent_runtime/chats/live_log/chat_verbs/__init__.py
+rename to agent_runtime/chat_verbs/__init__.py
+diff --git a/agent_runtime/chats/live_log/chat_verbs/archive.py b/agent_runtime/chat_verbs/archive.py
+similarity index 100%
+rename from agent_runtime/chats/live_log/chat_verbs/archive.py
+rename to agent_runtime/chat_verbs/archive.py
+diff --git a/agent_runtime/chats/live_log/chat_verbs/chat_delete.py b/agent_runtime/chat_verbs/chat_delete.py
+similarity index 100%
+rename from agent_runtime/chats/live_log/chat_verbs/chat_delete.py
+rename to agent_runtime/chat_verbs/chat_delete.py
+diff --git a/agent_runtime/chats/live_log/chat_verbs/clarify_dismiss.py b/agent_runtime/chat_verbs/clarify_dismiss.py
+similarity index 100%
+rename from agent_runtime/chats/live_log/chat_verbs/clarify_dismiss.py
+rename to agent_runtime/chat_verbs/clarify_dismiss.py
+diff --git a/agent_runtime/chats/live_log/chat_verbs/delete.py b/agent_runtime/chat_verbs/delete.py
+similarity index 100%
+rename from agent_runtime/chats/live_log/chat_verbs/delete.py
+rename to agent_runtime/chat_verbs/delete.py
+diff --git a/agent_runtime/chats/live_log/chat_verbs/door.py b/agent_runtime/chat_verbs/door.py
+similarity index 100%
+rename from agent_runtime/chats/live_log/chat_verbs/door.py
+rename to agent_runtime/chat_verbs/door.py
+diff --git a/agent_runtime/chats/live_log/chat_verbs/instance_create.py b/agent_runtime/chat_verbs/instance_create.py
+similarity index 100%
+rename from agent_runtime/chats/live_log/chat_verbs/instance_create.py
+rename to agent_runtime/chat_verbs/instance_create.py
+diff --git a/agent_runtime/chats/console/operator_session_controls.py b/agent_runtime/chat_verbs/operator_session_controls.py
+similarity index 100%
+rename from agent_runtime/chats/console/operator_session_controls.py
+rename to agent_runtime/chat_verbs/operator_session_controls.py
+diff --git a/agent_runtime/chats/console/operator_session_models.py b/agent_runtime/chat_verbs/operator_session_models.py
+similarity index 100%
+rename from agent_runtime/chats/console/operator_session_models.py
+rename to agent_runtime/chat_verbs/operator_session_models.py
+diff --git a/agent_runtime/chats/live_log/chat_verbs/rename.py b/agent_runtime/chat_verbs/rename.py
+similarity index 100%
+rename from agent_runtime/chats/live_log/chat_verbs/rename.py
+rename to agent_runtime/chat_verbs/rename.py
+diff --git a/agent_runtime/chats/live_log/chat_verbs/saved_chat.py b/agent_runtime/chat_verbs/saved_chat.py
+similarity index 100%
+rename from agent_runtime/chats/live_log/chat_verbs/saved_chat.py
+rename to agent_runtime/chat_verbs/saved_chat.py
+diff --git a/agent_runtime/chats/live_log/chat_verbs/turn_resolve.py b/agent_runtime/chat_verbs/turn_resolve.py
+similarity index 100%
+rename from agent_runtime/chats/live_log/chat_verbs/turn_resolve.py
+rename to agent_runtime/chat_verbs/turn_resolve.py
+diff --git a/agent_runtime/chats/console/operator_channels/conversation.py b/agent_runtime/chat_views/conversation.py
+similarity index 100%
+rename from agent_runtime/chats/console/operator_channels/conversation.py
+rename to agent_runtime/chat_views/conversation.py
+diff --git a/agent_runtime/chats/live_log/chat_verbs/history.py b/agent_runtime/chat_views/history.py
+similarity index 100%
+rename from agent_runtime/chats/live_log/chat_verbs/history.py
+rename to agent_runtime/chat_views/history.py
+diff --git a/agent_runtime/chats/console/operator_channels/history_messages.py b/agent_runtime/chat_views/history_messages.py
+similarity index 100%
+rename from agent_runtime/chats/console/operator_channels/history_messages.py
+rename to agent_runtime/chat_views/history_messages.py
+diff --git a/agent_runtime/chats/console/operator_channels/listing.py b/agent_runtime/chat_views/listing.py
+similarity index 100%
+rename from agent_runtime/chats/console/operator_channels/listing.py
+rename to agent_runtime/chat_views/listing.py
+diff --git a/agent_runtime/chats/sessions/mission_list.py b/agent_runtime/chat_views/mission_list.py
+similarity index 100%
+rename from agent_runtime/chats/sessions/mission_list.py
+rename to agent_runtime/chat_views/mission_list.py
+diff --git a/agent_runtime/chats/console/operator_conversation.py b/agent_runtime/chat_views/operator_conversation.py
+similarity index 100%
+rename from agent_runtime/chats/console/operator_conversation.py
+rename to agent_runtime/chat_views/operator_conversation.py
+diff --git a/agent_runtime/chats/console/operator_session_inspection.py b/agent_runtime/chat_views/operator_session_inspection.py
+similarity index 100%
+rename from agent_runtime/chats/console/operator_session_inspection.py
+rename to agent_runtime/chat_views/operator_session_inspection.py
+diff --git a/agent_runtime/chats/console/operator_channels/summary.py b/agent_runtime/chat_views/summary.py
+similarity index 100%
+rename from agent_runtime/chats/console/operator_channels/summary.py
+rename to agent_runtime/chat_views/summary.py
+diff --git a/agent_runtime/chats/console/operator_channels/trace_messages.py b/agent_runtime/chat_views/trace_messages.py
+similarity index 100%
+rename from agent_runtime/chats/console/operator_channels/trace_messages.py
+rename to agent_runtime/chat_views/trace_messages.py
+diff --git a/agent_runtime/chats/live_log/chat_verbs/turn_audit.py b/agent_runtime/chat_views/turn_audit.py
+similarity index 100%
+rename from agent_runtime/chats/live_log/chat_verbs/turn_audit.py
+rename to agent_runtime/chat_views/turn_audit.py
+diff --git a/agent_runtime/chats/console/operator_channels/turn_interleave.py b/agent_runtime/chat_views/turn_interleave.py
+similarity index 100%
+rename from agent_runtime/chats/console/operator_channels/turn_interleave.py
+rename to agent_runtime/chat_views/turn_interleave.py
+diff --git a/agent_runtime/chats/live_log/__init__.py b/agent_runtime/chats/live_log/__init__.py
+deleted file mode 100644
+index 48f06fbb486..00000000000
+--- a/agent_runtime/chats/live_log/__init__.py
++++ /dev/null
+@@ -1,8 +0,0 @@
+-"""The live-log part of the chats feature: the verbs Eternia runs on a chat open.
+-
+-- ``chat_verbs/``: the chat verbs Eternia drives on every chat open and first send (history, delete, archive, rename, instance create, turn resolve, queue skill, turn audit), one implementation for the argv and the method door.
+-
+-Outside code imports ``agent_runtime.chats``, never this folder.
+-"""
+-
+-__layer__ = "models"
