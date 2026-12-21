@@ -1,7 +1,7 @@
 """The realm re-key's journal, read side (``realm_rekey/<old realm id>.json``): who owns a re-key and how each of its
 agents was re-keyed.
 
-Apart from ``agent_runtime.realms.rekey.realm_rekey`` (which writes it). The journal's plain reads (its state, its
+Apart from ``agent_runtime.realm_rekey.realm_rekey`` (which writes it). The journal's plain reads (its state, its
 path, its body and :func:`rekeyed_from`) are realm-kit's ``rekey_journal``, so the workspace rows read them without
 importing the operation (RT-REKEY-ID-MAP-FOR-ETERNIA).
 """

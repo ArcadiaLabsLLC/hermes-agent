@@ -49,7 +49,7 @@ def _refuse_flow_graph(body):
 def _actions():
     """``realm_revert_decision.RevertAction``."""
 
-    from agent_runtime.realms.revert.realm_revert_decision import RevertAction
+    from agent_runtime.realm_revert.realm_revert_decision import RevertAction
 
     return RevertAction
 

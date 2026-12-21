@@ -28,16 +28,9 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.realm_families.persona_instance_sync.pull import apply_persona_instance_pull
 from agent_runtime.realm_families import instance_baseline_key, read_persona_instance_baseline
 from agent_runtime.realm_families.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
-from agent_runtime.realms import (
-    OUTCOME_ARCHIVED_LOCAL_ONLY,
-    OUTCOME_BASELINE_DROPPED,
-    OUTCOME_RESTORED,
-    OUTCOME_REVERTED,
-    REFUSED_UNKNOWN_ITEM,
-    FAMILIES,
-    classify_revert,
-    revert_realm_sync,
-)
+from agent_runtime.realm_revert import OUTCOME_ARCHIVED_LOCAL_ONLY, revert_realm_sync
+from agent_runtime.realm_revert.realm_revert_decision import OUTCOME_BASELINE_DROPPED, OUTCOME_RESTORED, OUTCOME_REVERTED, REFUSED_UNKNOWN_ITEM
+from agent_runtime.realm_revert.realm_revert_families import FAMILIES, classify_revert
 from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_sync.drift import _persona_instance_store_drift_items

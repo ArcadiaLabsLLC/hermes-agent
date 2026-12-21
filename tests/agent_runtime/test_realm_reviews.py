@@ -243,7 +243,7 @@ def test_identity_references_are_exact_and_missing_rows_are_preserved(tmp_path, 
 
 def test_adoption_identity_survives_team_time_and_changes_on_rejoin(tmp_path):
     from datetime import timedelta
-    from agent_runtime.realms.rekey.realm_rekey_journal import bind_rekey_owner
+    from agent_runtime.realm_rekey.realm_rekey_journal import bind_rekey_owner
     from agent_runtime.store import RealmStore
 
     realm, repo = _realm_with_remote(tmp_path)

@@ -38,14 +38,14 @@ from typing import Any
 
 from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import level_conflict_path
-from agent_runtime.realms.revert.realm_revert import (
+from agent_runtime.realm_revert.realm_revert import (
     admission_refusal,
     apply_revert,
     check_selection,
     require_pulled_subtree,
     select_items,
 )
-from agent_runtime.realms.revert.realm_revert_decision import (
+from agent_runtime.realm_revert.realm_revert_decision import (
     CONTAINER_FAMILIES,
     OUTCOME_RESTORED,
     OUTCOME_REVERTED,
@@ -56,7 +56,7 @@ from agent_runtime.realms.revert.realm_revert_decision import (
     RevertAction,
     RevertRow,
 )
-from agent_runtime.realms.revert.realm_revert_families import PROCESS_ORDER, Upstream
+from agent_runtime.realm_revert.realm_revert_families import PROCESS_ORDER, Upstream
 from agent_runtime.realm_sync import (
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,

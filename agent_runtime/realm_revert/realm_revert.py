@@ -53,7 +53,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.realms.revert.realm_revert_decision import (
+from agent_runtime.realm_revert.realm_revert_decision import (
     REFUSED_ADMISSION,
     REFUSED_STORE_ERROR,
     REFUSED_UNKNOWN_ITEM,
@@ -62,7 +62,7 @@ from agent_runtime.realms.revert.realm_revert_decision import (
     RevertAction,
     RevertRow,
 )
-from agent_runtime.realms.revert.realm_revert_families import (
+from agent_runtime.realm_revert.realm_revert_families import (
     FAMILY_ARMS,
     PROCESS_ORDER,
     Upstream,

@@ -1,13 +1,14 @@
-"""Your realms as things you act on: adopt, leave, share (skills included), requests, re-key, revert and publishing.
+"""Belonging to a realm: adopt one, leave it, share into it (skills included), send it reviewed requests.
 
 The door of the fork feature ``realms``: upstream code, the serve's RPC methods and every other fork feature import
-only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
+only the names in ``__all__``; the modules here import one another, never this door. Its part folder:
 
 - ``membership/``: which realms you belong to, leaving one, and sharing agents and skills into one (creating, archiving
   and the default realm are workspace-admin's).
-- ``publishing/``: puts a realm's ready-made folder on the web (``realm_publishing/``).
-- ``rekey/``: gives a realm that turned local its own new keys, agents and commit.
-- ``revert/``: puts unpublished changes back to the realm's version, per item or to a commit.
+
+Re-keying a realm that turned local (``agent_runtime.realm_rekey``), reverting to the realm's version
+(``agent_runtime.realm_revert``) and publishing a ready-made folder (``agent_runtime.realm_publishing``) are their
+own features, ordered below this one; the verbs here call their doors.
 
 Keeping a realm's clone in step is ``realm-sync`` (``agent_runtime.realm_sync``, the checked request scope included)
 and each synced family's projection, pull and baseline is ``realm-families`` (``agent_runtime.realm_families``),
@@ -25,25 +26,8 @@ __layer__ = "stores"
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "adopt_realms": "agent_runtime.realms.membership.realm_adopt",
-    "AgentRekey": "agent_runtime.realms.rekey.realm_rekey_journal",
-    "classify_revert": "agent_runtime.realms.revert.realm_revert_families",
-    "classify_version_restore": "agent_runtime.realms.revert.realm_revert_version",
-    "FAMILIES": "agent_runtime.realms.revert.realm_revert_families",
-    "leftover_ids": "agent_runtime.realms.rekey.realm_rekey",
     "local_review": "agent_runtime.realms.membership.requests",
     "make_realm_local": "agent_runtime.realms.membership.realm_leave",
-    "OUTCOME_ALREADY_AT_VERSION": "agent_runtime.realms.revert.realm_revert_version",
-    "OUTCOME_ARCHIVED_LOCAL_ONLY": "agent_runtime.realms.revert.realm_revert_decision",
-    "OUTCOME_BASELINE_DROPPED": "agent_runtime.realms.revert.realm_revert_decision",
-    "OUTCOME_KEPT_CREATED_AFTER": "agent_runtime.realms.revert.realm_revert_version",
-    "OUTCOME_RESTORED": "agent_runtime.realms.revert.realm_revert_decision",
-    "OUTCOME_REVERTED": "agent_runtime.realms.revert.realm_revert_decision",
-    "owe_rekey": "agent_runtime.realms.rekey.realm_rekey",
-    "OWED_HANDLERS": "agent_runtime.realms.rekey.realm_rekey",
-    "parse_item_spec": "agent_runtime.realms.revert.realm_revert_families",
-    "place_class": "agent_runtime.realms.rekey.realm_rekey",
-    "PlaceClass": "agent_runtime.realms.rekey.realm_rekey",
-    "publish_folder": "agent_runtime.realms.publishing.realm_publishing.push",
     "realm_adopt": "agent_runtime.realms.membership.realm_verbs",
     "realm_agents_show": "agent_runtime.realms.membership.realm_verbs",
     "realm_mark_revoked": "agent_runtime.realms.membership.realm_verbs",
@@ -56,24 +40,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "realm_sync_status": "agent_runtime.realms.membership.realm_verbs",
     "realm_verbs": "agent_runtime.realms.membership.realm_verbs",
     "RealmSelectionInvalid": "agent_runtime.realms.membership.realm_verbs",
-    "REFUSED_ADMISSION": "agent_runtime.realms.revert.realm_revert_decision",
-    "REFUSED_NO_UPSTREAM": "agent_runtime.realms.revert.realm_revert_decision",
-    "REFUSED_UNKNOWN_ITEM": "agent_runtime.realms.revert.realm_revert_decision",
-    "REFUSED_UNREADABLE_UPSTREAM": "agent_runtime.realms.revert.realm_revert_decision",
-    "rekey_realm": "agent_runtime.realms.rekey.realm_rekey",
-    "RekeyBusy": "agent_runtime.realms.rekey.realm_rekey_triggers",
-    "RekeyMap": "agent_runtime.realms.rekey.realm_rekey",
-    "RekeyOutcome": "agent_runtime.realms.rekey.realm_rekey_journal",
-    "RekeyOwner": "agent_runtime.realms.rekey.realm_rekey_journal",
-    "RekeyTrigger": "agent_runtime.realms.rekey.realm_rekey_triggers",
-    "resolve_agent_rekeys": "agent_runtime.realms.rekey.realm_rekey_journal",
-    "REVERT_ACTOR_REF": "agent_runtime.realms.revert.realm_revert_writes",
-    "revert_realm_sync": "agent_runtime.realms.revert.realm_revert",
-    "revert_realm_sync_to_version": "agent_runtime.realms.revert.realm_revert_version",
-    "RevertAction": "agent_runtime.realms.revert.realm_revert_decision",
-    "run_owed_rekeys": "agent_runtime.realms.rekey.realm_rekey_triggers",
-    "set_serve_liveness": "agent_runtime.realms.rekey.realm_rekey_triggers",
-    "listen_for_idle_rekeys": "agent_runtime.realms.rekey.realm_rekey_triggers",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

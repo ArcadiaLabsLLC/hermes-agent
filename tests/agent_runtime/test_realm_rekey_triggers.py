@@ -1,4 +1,4 @@
-"""When an owed realm re-key runs and what makes it wait (``agent_runtime.realms.rekey.realm_rekey_triggers``,
+"""When an owed realm re-key runs and what makes it wait (``agent_runtime.realm_rekey.realm_rekey_triggers``,
 RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START; plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §5).
 
 The realm is the census test's: real stores, a bare team repository, a real leave, a local-era sync. The busy
@@ -13,12 +13,13 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
-from agent_runtime.realms.rekey import realm_rekey_triggers as triggers
+from agent_runtime.realm_rekey import realm_rekey_triggers as triggers
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.chat_turn import workdir
 from agent_runtime.realm_kit import RekeyState, read_rekey_journal
-from agent_runtime.realms import owe_rekey
-from agent_runtime.realms import RekeyBusy, RekeyTrigger
+from agent_runtime.realm_rekey import owe_rekey
+from agent_runtime.realm_rekey.realm_rekey_triggers import RekeyBusy
+from agent_runtime.realm_rekey import RekeyTrigger
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
@@ -134,7 +135,7 @@ def test_a_lens_database_held_by_its_poller_holds_the_rekey_and_no_watch_keeps_t
     watch still on the old workspace id, red."""
     import sqlite3
 
-    from agent_runtime.realms.rekey import realm_rekey_outside
+    from agent_runtime.realm_rekey import realm_rekey_outside
     from agent_runtime.lens.store import LensStore
     from agent_runtime.lens.store_values import default_path
     from tests.agent_runtime.lens.test_lens_contracts import _manifest

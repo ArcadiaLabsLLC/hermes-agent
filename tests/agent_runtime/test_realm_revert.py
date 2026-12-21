@@ -24,21 +24,9 @@ from agent_runtime.office import office_archived_actor_path, office_surface_path
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_families import read_office_baseline
 from agent_runtime.realm_families.office_sync import update_office_baseline_after_sync
-from agent_runtime.realms import (
-    FAMILIES,
-    OUTCOME_ARCHIVED_LOCAL_ONLY,
-    OUTCOME_BASELINE_DROPPED,
-    OUTCOME_RESTORED,
-    OUTCOME_REVERTED,
-    REFUSED_ADMISSION,
-    REFUSED_NO_UPSTREAM,
-    REFUSED_UNKNOWN_ITEM,
-    REFUSED_UNREADABLE_UPSTREAM,
-    RevertAction,
-    classify_revert,
-    parse_item_spec,
-    revert_realm_sync,
-)
+from agent_runtime.realm_revert.realm_revert_families import FAMILIES, classify_revert, parse_item_spec
+from agent_runtime.realm_revert import OUTCOME_ARCHIVED_LOCAL_ONLY, revert_realm_sync
+from agent_runtime.realm_revert.realm_revert_decision import OUTCOME_BASELINE_DROPPED, OUTCOME_RESTORED, OUTCOME_REVERTED, REFUSED_ADMISSION, REFUSED_NO_UPSTREAM, REFUSED_UNKNOWN_ITEM, REFUSED_UNREADABLE_UPSTREAM, RevertAction
 from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
 from agent_runtime.realm_kit import RealmSyncError, SyncFamily
 from agent_runtime.realm_sync.artifacts import _workspaces_for_realm
@@ -574,7 +562,7 @@ def test_every_drift_family_the_walk_can_produce_has_a_revert_arm():
     revert arm (``realm_revert_families.FAMILY_ARMS``, the one dispatch table).
     """
 
-    from agent_runtime.realms.revert.realm_revert_families import FAMILY_ARMS, PROCESS_ORDER
+    from agent_runtime.realm_revert.realm_revert_families import FAMILY_ARMS, PROCESS_ORDER
     from agent_runtime.realm_sync.drift_items import _BASELINE_KEY_OF
     from agent_runtime.realm_kit import SyncFamily
 
@@ -595,7 +583,7 @@ def test_a_canvas_is_reverted_after_the_agents_its_nodes_bind():
     ``persona_instance``.
     """
 
-    from agent_runtime.realms.revert.realm_revert_families import PROCESS_ORDER
+    from agent_runtime.realm_revert.realm_revert_families import PROCESS_ORDER
 
     assert PROCESS_ORDER[SyncFamily.FLOW_GRAPH] > PROCESS_ORDER[SyncFamily.PERSONA_INSTANCE]
 

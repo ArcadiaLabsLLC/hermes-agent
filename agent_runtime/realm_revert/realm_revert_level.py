@@ -60,7 +60,7 @@ def apply_level(item: Any, entity: Any, action: Any, *, realm_id: str | None, **
     from utils import atomic_write_bytes
 
     from agent_runtime.realm_families import LevelStore
-    from agent_runtime.realms.revert.realm_revert_decision import RevertAction
+    from agent_runtime.realm_revert.realm_revert_decision import RevertAction
 
     store = LevelStore()
     token = item.item_key

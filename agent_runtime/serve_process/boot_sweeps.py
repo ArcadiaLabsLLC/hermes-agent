@@ -67,7 +67,7 @@ def _run_owed_rekeys() -> None:
     """A realm whose server the member left owes a re-key (RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START):
     nothing runs yet, so it runs now. Fail-open: the idle tick tries again."""
 
-    from agent_runtime.realms import RekeyTrigger, run_owed_rekeys
+    from agent_runtime.realm_rekey import RekeyTrigger, run_owed_rekeys
 
     try:
         run_owed_rekeys(RekeyTrigger.SERVE_START)
@@ -90,7 +90,7 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
     # Unguarded on purpose: a bundle's import walk skips a guarded import, and the phone must ship
     # the registry it asks.
     from agent_runtime.install_roots import roots
-    from agent_runtime.realms import set_serve_liveness
+    from agent_runtime.realm_rekey import set_serve_liveness
     from agent_runtime.install_roots import another_serve_is_live
 
     set_serve_liveness(lambda: another_serve_is_live(roots.store_root()))

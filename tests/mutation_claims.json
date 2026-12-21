@@ -1682,7 +1682,7 @@
     },
     {
       "id": "realm-revert-never-mints-an-office-tombstone",
-      "path": "agent_runtime/realms/revert/realm_revert_writes.py",
+      "path": "agent_runtime/realm_revert/realm_revert_writes.py",
       "symbol": "_apply_office_actor",
       "operator": "record-the-realm-visible-tombstone-anyway",
       "find": "updated_by=REVERT_ACTOR_REF, record_tombstone=False)",
@@ -2087,7 +2087,7 @@
     },
     {
       "id": "ir-h4-the-instance-family-is-not-addressable-by-revert",
-      "path": "agent_runtime/realms/revert/realm_revert_families.py",
+      "path": "agent_runtime/realm_revert/realm_revert_families.py",
       "symbol": "FAMILY_ARMS",
       "operator": "drop-the-family-from-the-revert-selector",
       "find": "    SyncFamily.PERSONA_INSTANCE: FamilyArm(\n        0, lambda up, _container, key: up._instance(key), \"instances\", _apply_persona_instance,\n        instance_baseline_after_revert, _refuse_persona_instance_door,\n    ),\n",
@@ -3490,7 +3490,7 @@
     },
     {
       "id": "w18hd-a-blank-container-still-addresses-a-removed-agent",
-      "path": "agent_runtime/realms/revert/realm_revert_families.py",
+      "path": "agent_runtime/realm_revert/realm_revert_families.py",
       "symbol": "parse_item_spec",
       "operator": "refuse-a-blank-container-again",
       "find": "    if len(parts) != 3 or not parts[0].strip() or not parts[2].strip():",
@@ -3505,7 +3505,7 @@
     },
     {
       "id": "w18hd-a-blank-container-is-not-a-wildcard",
-      "path": "agent_runtime/realms/revert/realm_revert.py",
+      "path": "agent_runtime/realm_revert/realm_revert.py",
       "symbol": "select_items",
       "operator": "let-a-blank-container-match-any-container",
       "find": "        item = by_spec.get(f\"{family}:{container}:{item_key}\")",
@@ -4716,7 +4716,7 @@
     },
     {
       "id": "realm-rekey-ignore-history",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_history",
       "operator": "ignore-history",
       "find": "return [latest, *(_cycle(path, source, current=False) for path in prior)]",
@@ -4731,7 +4731,7 @@
     },
     {
       "id": "realm-rekey-trust-running",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_cycle",
       "operator": "trust-running",
       "find": "state = RekeyState(raw[\"state\"])",
@@ -4746,7 +4746,7 @@
     },
     {
       "id": "realm-rekey-oldest-first",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_resolve_one",
       "operator": "oldest-first",
       "find": "max(matches, key=",
@@ -4761,7 +4761,7 @@
     },
     {
       "id": "realm-rekey-skip-archive",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_history",
       "operator": "skip-archive",
       "find": "return [latest, *(_cycle(path, source, current=False) for path in prior)]",
@@ -4776,7 +4776,7 @@
     },
     {
       "id": "realm-rekey-skip-live",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_resolve_one",
       "operator": "skip-live",
       "find": "return RekeyOutcome.ORIGINAL_LIVE, None",
@@ -4791,7 +4791,7 @@
     },
     {
       "id": "realm-rekey-redirect-before-pull",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_resolve_one",
       "operator": "redirect-before-pull",
       "find": "return RekeyOutcome.AMBIGUOUS, None\n    if (sum",
@@ -4806,7 +4806,7 @@
     },
     {
       "id": "realm-rekey-skip-ownership",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_admit",
       "operator": "skip-ownership",
       "find": "if reader is not None and owner != asdict(reader):",
@@ -4821,7 +4821,7 @@
     },
     {
       "id": "realm-rekey-ignore-workspace",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_Roster.check",
       "operator": "ignore-workspace",
       "find": "or self.workspaces.get(instance.workspace_id) != realm_id",
@@ -4836,7 +4836,7 @@
     },
     {
       "id": "realm-rekey-wrong-install",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_admit",
       "operator": "wrong-install",
       "find": "if reader is not None and owner != asdict(reader):",
@@ -4851,7 +4851,7 @@
     },
     {
       "id": "realm-rekey-skip-alias",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_rekey_roster",
       "operator": "skip-alias",
       "find": "resolve_persona_instance_ids(ids, instances=rows)",
@@ -4866,7 +4866,7 @@
     },
     {
       "id": "realm-rekey-accept-tie",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_resolve_one",
       "operator": "accept-tie",
       "find": "sum(c.at == cycle.at for c, _ in matches) != 1",
@@ -4911,7 +4911,7 @@
     },
     {
       "id": "realm-rekey-allow-unowned",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_admit",
       "operator": "allow-unowned",
       "find": "if reader is not None and owner != asdict(reader):",
@@ -4941,7 +4941,7 @@
     },
     {
       "id": "realm-rekey-wrong-source",
-      "path": "agent_runtime/realms/rekey/realm_rekey_journal.py",
+      "path": "agent_runtime/realm_rekey/realm_rekey_journal.py",
       "symbol": "_cycle",
       "operator": "wrong-source",
       "find": "mapping[\"realm_old\"] != source",

@@ -1,5 +1,5 @@
 """RT-REALM-PUBLISHING-PUSHES-A-FOLDER — a realm publishes a ready-made folder, as it is, to its publishing
-repository (``agent_runtime.realms.publishing.realm_publishing``; slice S3 of Eternia
+repository (``agent_runtime.realm_publishing``; slice S3 of Eternia
 ``docs/mission_control/planned/REALM_ARTIFACTS_REPOSITORY_2026-11-16.md``).
 
 The publishing repository is a local bare repository; the backend's permission answer is the stdlib transport
@@ -19,7 +19,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.realm_kit import realm_membership
 from agent_runtime.realm_kit import realm_publishing_clone_dir
 from agent_runtime.realm_kit import RealmSyncCredential
-from agent_runtime.realms import publish_folder
+from agent_runtime.realm_publishing import publish_folder
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.serve import ERR_CONFLICT
 
@@ -232,7 +232,7 @@ def test_the_dry_run_paths_are_exactly_what_is_pushed(tmp_path, remote, asks, mo
     making the walk answer a strict subset of the folder (as a skip added to the walk only would): the push
     must hold exactly that subset. Red if ``_replace_tree`` copies the folder (``shutil.copytree``) instead of
     the list."""
-    from agent_runtime.realms.publishing.realm_publishing import push as push_module
+    from agent_runtime.realm_publishing import push as push_module
 
     folder = _site(tmp_path / "out", {"index.html": "x", "b.html": "y", "c/d.css": "z"})
     real = push_module.site_paths

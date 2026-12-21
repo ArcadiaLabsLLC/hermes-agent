@@ -3,7 +3,7 @@
 Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §3, §4. A realm whose server the
 member left is to sit BESIDE the fresh copy a re-join pulls, so the local copy needs a realm id and workspace ids
 the team's copy does not publish. Nothing else in the tree renames a realm or a workspace. The leave
-owes it (``realm_leave.make_realm_local`` calls :func:`owe_rekey`); ``agent_runtime.realms.rekey.realm_rekey_triggers`` is
+owes it (``realm_leave.make_realm_local`` calls :func:`owe_rekey`); ``agent_runtime.realm_rekey.realm_rekey_triggers`` is
 the one caller of :func:`rekey_realm` — at the leave, when the serve is idle, at serve start, before a re-join.
 
 * :data:`STORE_PLACES` puts every top-level entry of the store root in one :class:`PlaceClass`. MOVES is the
@@ -18,14 +18,14 @@ the one caller of :func:`rekey_realm` — at the leave, when the serve is idle, 
   a prefix of another id is never hit.
 * :func:`leftover_ids` is the census: where an old id still shows under the store root, by place class.
 
-* The agents are ``agent_runtime.realms.rekey.realm_rekey_agents`` (the ``agents`` step, first): the team's agents park, the
+* The agents are ``agent_runtime.realm_rekey.realm_rekey_agents`` (the ``agents`` step, first): the team's agents park, the
   local copy gets new ones of the same personas, and the generic steps re-point desks, flow graphs, schedules
   and open Work claims at them.
 
-* Git is ``agent_runtime.realms.rekey.realm_rekey_git`` (the ``git`` step, after the rename): worktrees found again, and one
+* Git is ``agent_runtime.realm_rekey.realm_rekey_git`` (the ``git`` step, after the rename): worktrees found again, and one
   new commit in the workspace's own brain; history is never rewritten.
 
-* What is not JSON under the store root is ``agent_runtime.realms.rekey.realm_rekey_outside`` (the ``outside`` step): the
+* What is not JSON under the store root is ``agent_runtime.realm_rekey.realm_rekey_outside`` (the ``outside`` step): the
   machine's slot files, Lens watches, the local sync repository (the realm's skills folder moves with it).
 
 :data:`OWED_HANDLERS` is empty: every MOVES place has its step.
@@ -55,12 +55,12 @@ from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME, 
 from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realm_kit import RekeyState, read_rekey_journal, rekey_journal_path, rekeyed_from
-from agent_runtime.realms.rekey.realm_rekey_journal import clear_rekey_owner, rekey_owner
-from agent_runtime.realms.rekey.realm_rekey_text import rewrite_json, token_pattern
-from agent_runtime.realms.rekey.realm_rekey_git import LANE_WORKTREES_DIRNAME, step_git
-from agent_runtime.realms.rekey.realm_rekey_outside import step_outside
+from agent_runtime.realm_rekey.realm_rekey_journal import clear_rekey_owner, rekey_owner
+from agent_runtime.realm_rekey.realm_rekey_text import rewrite_json, token_pattern
+from agent_runtime.realm_rekey.realm_rekey_git import LANE_WORKTREES_DIRNAME, step_git
+from agent_runtime.realm_rekey.realm_rekey_outside import step_outside
 from agent_runtime.realm_kit import PARKED_DIRNAME, REKEY_JOURNAL_DIRNAME
-from agent_runtime.realms.rekey.realm_rekey_agents import agent_forms, agent_name_forms, agents_of, fresh_agent_id, step_agents
+from agent_runtime.realm_rekey.realm_rekey_agents import agent_forms, agent_name_forms, agents_of, fresh_agent_id, step_agents
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.store import emit_store_event
 

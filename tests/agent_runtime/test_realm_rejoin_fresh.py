@@ -20,10 +20,10 @@ from agent_runtime.realm_kit import realm_membership
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.realm_families.persona_instance_sync.sidecars import instance_conflict_path
-from agent_runtime.realms import OWED_HANDLERS
+from agent_runtime.realm_rekey.realm_rekey import OWED_HANDLERS
 from agent_runtime.realm_kit import RekeyState, read_rekey_journal, rekeyed_from
 from agent_runtime.realm_kit import parked_agents_dir
-from agent_runtime.realms import RekeyTrigger, run_owed_rekeys
+from agent_runtime.realm_rekey import RekeyTrigger, run_owed_rekeys
 from agent_runtime.realm_sync import pull_realm_sync
 from agent_runtime.realm_kit import RealmRevokedReason, read_realm_shared_from, write_realm_shared_from
 from agent_runtime.store import RealmStore, WorkspaceStore

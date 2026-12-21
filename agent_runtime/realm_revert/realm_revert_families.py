@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.revert.realm_revert_decision import (
+from agent_runtime.realm_revert.realm_revert_decision import (
     DELETED_BY_THE_TEAM_FAMILIES,
     NO_LOCAL_ARCHIVE_FAMILIES,
     OUTCOME_ARCHIVED_LOCAL_ONLY,
@@ -20,8 +20,8 @@ from agent_runtime.realms.revert.realm_revert_decision import (
     RevertDecision,
     SkillAtCommit,
 )
-from agent_runtime.realms.revert.realm_revert_level import apply_level, level_content_hash, read_level_upstream, refuse_level_door
-from agent_runtime.realms.revert.realm_revert_writes import (
+from agent_runtime.realm_revert.realm_revert_level import apply_level, level_content_hash, read_level_upstream, refuse_level_door
+from agent_runtime.realm_revert.realm_revert_writes import (
     _apply_flow_graph,
     _apply_office_actor,
     _apply_office_surface,

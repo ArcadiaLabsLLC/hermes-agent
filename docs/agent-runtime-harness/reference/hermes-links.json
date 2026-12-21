@@ -504,13 +504,40 @@
    ],
    "pushes": []
   },
+  "realm-rekey": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.realm_rekey",
+   "door": "agent_runtime/realm_rekey/__init__.py",
+   "calls": [
+    "runtime.realm.agent_rekeys.resolve"
+   ],
+   "commands": [],
+   "pushes": []
+  },
+  "realm-revert": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.realm_revert",
+   "door": "agent_runtime/realm_revert/__init__.py",
+   "calls": [],
+   "commands": [
+    "harness realm sync revert"
+   ],
+   "pushes": []
+  },
+  "realm-publishing": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.realm_publishing",
+   "door": "agent_runtime/realm_publishing/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "realms": {
    "package": "agent_runtime",
    "module": "agent_runtime.realms",
    "door": "agent_runtime/realms/__init__.py",
    "calls": [
     "runtime.realm.adopt",
-    "runtime.realm.agent_rekeys.resolve",
     "runtime.realm.agents.set",
     "runtime.realm.agents.show",
     "runtime.realm.get",
@@ -527,8 +554,7 @@
     "harness realm adopt",
     "harness realm agents set",
     "harness realm agents show",
-    "harness realm bind-server",
-    "harness realm sync revert"
+    "harness realm bind-server"
    ],
    "pushes": []
   },

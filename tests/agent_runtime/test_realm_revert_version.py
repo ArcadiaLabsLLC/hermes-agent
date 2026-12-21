@@ -22,13 +22,9 @@ from agent_runtime.install_roots import roots
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_families import read_office_baseline
 from agent_runtime.realm_families.office_sync import update_office_baseline_after_sync
-from agent_runtime.realms import (
-    OUTCOME_ALREADY_AT_VERSION,
-    OUTCOME_KEPT_CREATED_AFTER,
-    classify_version_restore,
-    revert_realm_sync_to_version,
-)
-from agent_runtime.realms import OUTCOME_RESTORED, OUTCOME_REVERTED, RevertAction
+from agent_runtime.realm_revert.realm_revert_version import OUTCOME_ALREADY_AT_VERSION, OUTCOME_KEPT_CREATED_AFTER, classify_version_restore
+from agent_runtime.realm_revert import revert_realm_sync_to_version
+from agent_runtime.realm_revert.realm_revert_decision import OUTCOME_RESTORED, OUTCOME_REVERTED, RevertAction
 from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED
 from agent_runtime.realm_kit import RealmSyncError, SyncFamily
 from agent_runtime.realm_sync.artifacts import _workspaces_for_realm

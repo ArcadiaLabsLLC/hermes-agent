@@ -1,4 +1,4 @@
-"""The owned re-key of a realm that turned local (``agent_runtime.realms.rekey.realm_rekey``,
+"""The owned re-key of a realm that turned local (``agent_runtime.realm_rekey.realm_rekey``,
 RT-REKEY-ONE-OWNED-OPERATION; plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md``).
 
 The realm is seeded through the real stores, published to a bare team repository, left through
@@ -21,7 +21,7 @@ from agent_runtime.realm_kit import realm_sync_clone_dir, level_path
 from agent_runtime.work import work_workspace_dir, default_brain_dir, work_worktrees_dir, work_worktree_dir
 from agent_runtime.office import office_dir
 from agent_runtime.serve import serve_rpc
-from agent_runtime.realms.rekey import realm_rekey
+from agent_runtime.realm_rekey import realm_rekey
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.agents import perform_agent_place
 from tests.serve_authority import authorized_verb
@@ -33,7 +33,8 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import default_persona_session_db
 from agent_runtime.realm_kit import parked_agents_dir
 from agent_runtime.realm_families.persona_instance_sync.pull import restore_parked_agents
-from agent_runtime.realms import PlaceClass, leftover_ids, owe_rekey, place_class, rekey_realm
+from agent_runtime.realm_rekey.realm_rekey import PlaceClass, leftover_ids, place_class, rekey_realm
+from agent_runtime.realm_rekey import owe_rekey
 from agent_runtime.realm_kit import RekeyState
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import read_realm_shared_from

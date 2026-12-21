@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.realms.rekey.realm_rekey_journal import RekeyOwner, require_rekey_access
+from agent_runtime.realm_rekey import RekeyOwner, require_rekey_access
 
 from agent_runtime.vocabulary import list_envelope, object_envelope, sort_rows
 from agent_runtime.install_roots import attach_root_observability
@@ -93,10 +93,10 @@ def realm_publishing_push(
     realm_id: str, folder: str, *, credential: Any = None, branch: str | None = None, dry_run: bool = False,
     confirmed_paths: list[str] | None = None,
 ) -> dict:
-    """Publish ``folder``, as it is, to the realm's publishing repository (``agent_runtime.realms.publishing.realm_publishing``).
+    """Publish ``folder``, as it is, to the realm's publishing repository (``agent_runtime.realm_publishing``).
     Not realm sync: it never touches the sync clone. The caller has already passed its ``yes`` gate;
     ``confirmed_paths`` is the dry run's ``paths`` the player confirmed (required unless ``dry_run``)."""
-    from agent_runtime.realms.publishing.realm_publishing import DEFAULT_BRANCH, publish_folder
+    from agent_runtime.realm_publishing import DEFAULT_BRANCH, publish_folder
 
     return attach_root_observability(
         publish_folder(realm_id, folder, credential=credential, branch=branch or DEFAULT_BRANCH, dry_run=dry_run,
@@ -113,8 +113,7 @@ def realm_sync_revert(
 ) -> dict:
     """Revert drifted local rows to the last pull, or ``to`` one published
     version (which writes no baseline). Local-only: no credential."""
-    from agent_runtime.realms.revert.realm_revert import revert_realm_sync
-    from agent_runtime.realms.revert.realm_revert_version import revert_realm_sync_to_version
+    from agent_runtime.realm_revert import revert_realm_sync, revert_realm_sync_to_version
 
     selection = {"item_specs": list(items or []), "revert_all": bool(revert_all), "dry_run": bool(dry_run)}
     if to is not None:
@@ -207,7 +206,7 @@ def realm_adopt(
         )
     # A re-join: a granted realm this install still holds as a local copy takes its own ids first (or the
     # adopt is refused ``realm_busy``, nothing adopted), so the adopt below creates the server's realm fresh.
-    from agent_runtime.realms.rekey.realm_rekey_triggers import make_way_for_rejoin
+    from agent_runtime.realm_rekey import make_way_for_rejoin
 
     adopted = adopt_realms(credential, server_id=server_id, dry_run=dry_run, make_way=make_way_for_rejoin, owner=owner)
     if not dry_run:
@@ -216,7 +215,7 @@ def realm_adopt(
         # A re-grant has just lifted the mark of every realm still held; a member-access mark that
         # is left predates RT-LEFT-SERVER-REALM-STAYS-LISTED and its realm becomes local now.
         if make_marked_realms_local():
-            from agent_runtime.realms.rekey.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
+            from agent_runtime.realm_rekey import RekeyTrigger, run_owed_rekeys
 
             run_owed_rekeys(RekeyTrigger.LEAVE)
     return attach_root_observability(list_envelope("realm", sort_rows([realm_row(item) for item in adopted], sort)))
@@ -279,7 +278,7 @@ def _leave(realm_id: str, reason: Any, server_name: str | None) -> dict:
     from agent_runtime.vocabulary import NotFound
     from agent_runtime.realms.membership.realm_leave import make_realm_local
     from agent_runtime.realm_kit import RekeyState, read_rekey_journal
-    from agent_runtime.realms.rekey.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
+    from agent_runtime.realm_rekey import RekeyTrigger, run_owed_rekeys
     from agent_runtime.realm_kit import read_realm_shared_from
 
     def local_copy() -> tuple[str | None, str]:

@@ -1,6 +1,6 @@
 """When an owed realm re-key runs, and what makes it wait (RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START).
 
-Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §5. ``agent_runtime.realms.rekey.realm_rekey``
+Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §5. ``agent_runtime.realm_rekey.realm_rekey``
 owns the operation and trusts its caller for idle; this module is that caller, the only one. A re-key renames
 folders a running turn has open and ids a running turn holds in memory, so it runs only when nothing is
 running, from three triggers:
@@ -175,8 +175,8 @@ def try_rekey(realm_id: str) -> RekeyAttempt:
     """Run, or finish, the owed re-key of ``realm_id`` (its id BEFORE the re-key) if nothing is running.
     A realm that owes none answers at once; a busy one answers why and is left as it was."""
     from agent_runtime.chat_turn import WORKDIR_LOCK
-    from agent_runtime.realms.rekey.realm_rekey import rekey_realm
-    from agent_runtime.realms.rekey.realm_rekey_agents import RekeyAgentBusy
+    from agent_runtime.realm_rekey.realm_rekey import rekey_realm
+    from agent_runtime.realm_rekey.realm_rekey_agents import RekeyAgentBusy
 
     with _ATTEMPT_GATE:
         journal = read_rekey_journal(realm_id)
@@ -236,7 +236,7 @@ def make_way_for_rejoin(realm_ids: list[str]) -> list[str]:
     fresh beside it. Refuses ``realm_busy`` — before anything is adopted — when one cannot run now. Returns
     the granted ids whose local copy was re-keyed in this call."""
     from agent_runtime.vocabulary import NotFound
-    from agent_runtime.realms.rekey.realm_rekey import owe_rekey, restore_team_catalogues
+    from agent_runtime.realm_rekey.realm_rekey import owe_rekey, restore_team_catalogues
     from agent_runtime.store import RealmStore
 
     moved = []

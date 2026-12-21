@@ -87,7 +87,7 @@ class BackgroundWorkers:
         stop, home = self.liveness_stop, self.serve_request_home
 
         def _rekey_on_idle() -> None:
-            from agent_runtime.realms import listen_for_idle_rekeys
+            from agent_runtime.realm_rekey import listen_for_idle_rekeys
 
             listen_for_idle_rekeys(home=home)
 

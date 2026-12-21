@@ -148,7 +148,7 @@ def _realm_sync_credential(args):
 
 def _cmd_realm_adopt(args) -> int:
     from agent_runtime.install_roots import roots
-    from agent_runtime.realms import set_serve_liveness
+    from agent_runtime.realm_rekey import set_serve_liveness
     from agent_runtime.install_roots import another_serve_is_live
 
     # A re-join may re-key a local copy first; this argv child leaves that to a serve live on the store.
@@ -291,7 +291,7 @@ def _realm_revert_coordinator_refusal(args, selection: dict) -> dict | None:
 
     from agent_runtime.chat_tools import OFFICE_ACTOR_REMOVE_ACTION
     from agent_runtime.office import OfficeStore
-    from agent_runtime.realms import OUTCOME_ARCHIVED_LOCAL_ONLY
+    from agent_runtime.realm_revert import OUTCOME_ARCHIVED_LOCAL_ONLY
     from agent_runtime.realm_kit import SyncFamily
     from hermes_cli.harness_parts.persona.chat_coordinator import _coordinator_removal_refusal
 

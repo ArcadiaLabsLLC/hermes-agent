@@ -14,11 +14,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-SERVE-ENGINE-AND-THE-RPC-METHODS-ARE-THEIR-OWN-FEATURES`); wave 20 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-SERVE-ENGINE-AND-THE-RPC-METHODS-ARE-THEIR-OWN-FEATURES`); wave 21 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-tools, chat-turn, chats, console, devices, discussions, install-and-update, install-roots, launcher-supervision, lens, messaging, peer-calls, phone, prompt-observability, providers, realms, rpc-methods, running-work, serve, skills, speech, store, upstream-doors, vocabulary, work.
+- Waits on: agents, chat-tools, chat-turn, chats, console, devices, discussions, install-and-update, install-roots, launcher-supervision, lens, messaging, peer-calls, phone, prompt-observability, providers, realm-rekey, rpc-methods, running-work, serve, skills, speech, store, upstream-doors, vocabulary, work.
 - Waited on by: harness-cli.
-- Uses (links): serve (58), chat-turn (45), install-roots (45), chat-tools (21), vocabulary (14), work (11), chats (10), devices (8), phone (7), launcher-supervision (6), peer-calls (5), store (5), lens (4), providers (4), realms (4), agents (3), install-and-update (3), prompt-observability (2), running-work (2), skills (2), console (1), discussions (1), messaging (1), rpc-methods (1), speech (1), upstream-doors (1).
+- Uses (links): serve (58), chat-turn (45), install-roots (45), chat-tools (21), vocabulary (14), work (11), chats (10), devices (8), phone (7), launcher-supervision (6), peer-calls (5), store (5), lens (4), providers (4), realm-rekey (4), agents (3), install-and-update (3), prompt-observability (2), running-work (2), skills (2), console (1), discussions (1), messaging (1), rpc-methods (1), speech (1), upstream-doors (1).
 - Used by (links): harness-cli (14).
 
 ### Upward edges it owns
