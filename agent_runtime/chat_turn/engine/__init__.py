@@ -156,7 +156,6 @@ budgets it, and pushes when it settles. Its modules:
 - ``user_row_marker``: Stage a turn's user message so the row the runtime writes for it carries the turn's marker.
 - ``voice_call_rules``: Hermes's voice-call rules for a client that owns its own microphone (RT-FU-ETERNIAS-AGENT-
   CALL-CAN-USE-HERMES-OWN-INTERRUPT-RULES).
-- ``volatile_tail``: The runtime-context envelope's VOLATILE TAIL, as a registered, budgeted value object.
 
 Outside code imports ``agent_runtime.chat_turn``, never this folder.
 """

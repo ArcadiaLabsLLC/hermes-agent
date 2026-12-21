@@ -1419,7 +1419,6 @@ sorts:
       - agent_runtime/chat_turn/record/turn_visibility.py
       - agent_runtime/chat_turn/record/usage_ledger.py
       - agent_runtime/chat_turn/engine/voice_call_rules.py
-      - agent_runtime/chat_turn/engine/volatile_tail.py
     kind: good
     why: Used by the running serve, no same-job copy found, no design signal beyond the files listed separately.
     by: sort sweep (w1127m-hmsort1)

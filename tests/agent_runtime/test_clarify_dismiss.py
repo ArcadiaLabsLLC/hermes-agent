@@ -50,7 +50,7 @@ def _dismiss(session_id, token, *, caller=LOCAL_CONSOLE):
 def _next_turn_tail(session_id) -> str:
     resolvers = replace(chat_turn_resolvers(), admission_line=lambda *_args, **_kwargs: "")
     return _compose_volatile_tail(persona=None, session_id=session_id, wall_budget=None, capability={},
-                                  resolvers=resolvers).content
+                                  resolvers=resolvers)
 
 
 def test_a_dismissed_question_stops_waiting_and_the_next_turn_is_told_once(tmp_path, monkeypatch):

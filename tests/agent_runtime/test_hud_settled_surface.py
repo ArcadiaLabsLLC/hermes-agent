@@ -50,13 +50,13 @@ def _resident(reg, *, root, signature, receipt):
 
 def test_the_turn_hud_reads_the_reused_actors_settled_receipt(registry):
     cold = _build()
-    assert _LINE not in cold.volatile_tail.content, "no settled receipt yet: no deferred line"
+    assert _LINE not in cold.volatile_tail, "no settled receipt yet: no deferred line"
     _resident(registry, root="chat-root-1", signature=cold.runtime_signature, receipt=_RECEIPT)
 
     warm = _build()
 
     assert warm.runtime_signature == cold.runtime_signature
-    assert _LINE in warm.volatile_tail.content, warm.volatile_tail.content
+    assert _LINE in warm.volatile_tail, warm.volatile_tail
     assert warm.capability["deferred"]["mcp_count"] == 2
     assert warm.situational_hud[CAPABILITY_HUD_KEY]["deferred"]["count"] == 1
 
@@ -85,7 +85,7 @@ def test_a_not_computed_receipt_and_no_registry_cost_the_line_never_the_turn(reg
     monkeypatch.setattr(runtime_registry._SLOT, "registry", _TornDown())
     assert settled_surface_receipt("chat-root-1", signature="sig") is None
     context = _build()
-    assert _LINE not in context.volatile_tail.content and context.volatile_tail.content
+    assert _LINE not in context.volatile_tail and context.volatile_tail
 
 
 def test_the_peek_never_waits_on_another_roots_actor_build(registry):

@@ -91,7 +91,6 @@ from agent_runtime.console import (
 )
 from agent_runtime.vocabulary import render_runtime_context_envelope, runtime_context_delivery
 from agent_runtime.chat_turn.engine.turn_budget import TurnWallBudget, resolve_turn_wall_budget
-from agent_runtime.chat_turn.engine.volatile_tail import VolatileTail
 from agent_runtime.agents import LaneWorkspace
 
 __layer__ = "lanes"
@@ -151,7 +150,7 @@ class MissionChatTurnContext:
     workspace_agents: Any
     workspace_agents_receipt: dict[str, Any] | None
     runtime_signature: str
-    volatile_tail: VolatileTail
+    volatile_tail: str
     #: One digest per :func:`mission_chat_runtime_signature` component, in the
     #: same composition the composite above was folded from. Carried so a
     #: rebuild can NAME the input that moved instead of only reporting that the
@@ -228,7 +227,7 @@ class MissionChatTurnContext:
             revision=self.situational_hud_revision,
             delivery=self.situational_hud_delivery,
             situational_hud_content=self.situational_hud_body(),
-            volatile_content=self.volatile_tail.content,
+            volatile_content=self.volatile_tail,
         )
 
 

@@ -860,7 +860,6 @@ features:
           - agent_runtime/chat_turn/engine/mission_chat_workspace_context.py
           - agent_runtime/chat_turn/engine/prompt_guidance.py
           - agent_runtime/chat_turn/engine/surface_prompt_note.py
-          - agent_runtime/chat_turn/engine/volatile_tail.py
       # Final feature operator-turn (L2): home agent_runtime/operator_turn/, door
       # agent_runtime/operator_turn/__init__.py with its door classes; slot: below turn-engine (TARGET_MAP_REVIEW,
       # accepted). Its files have not moved yet.

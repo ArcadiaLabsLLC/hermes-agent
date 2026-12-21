@@ -27,11 +27,10 @@ import pytest
 
 from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime.agents import LaneWorkspace
-from agent_runtime.chat_turn import TAIL_BUDGET_BYTES, TAIL_CAPABILITY, TAIL_CLARIFY_DISMISSED, TAIL_MCP_ADMISSION, TAIL_TURN_BUDGET, MissionChatTurnResolvers, build_mission_chat_turn_context
+from agent_runtime.chat_turn import MissionChatTurnResolvers, build_mission_chat_turn_context
 from agent_runtime.console import CAPABILITY_HUD_KEY, HUD_FIELDS, render_capability_block, render_situational_hud_block
 from agent_runtime.vocabulary import RUNTIME_CONTEXT_DELIVERY_SNAPSHOT, extract_runtime_context_envelope
 from agent_runtime.chat_turn import render_turn_budget_line
-from agent_runtime.chat_turn import STATUS_EMITTED, STATUS_EMPTY, STATUS_TRUNCATED
 from datetime import UTC
 
 
@@ -164,22 +163,6 @@ def _build(**overrides):
 # ── (1) the volatile tail: roster, order, budgets ───────────────────────────
 
 
-def test_the_tail_carries_the_four_registered_facts_in_roster_order():
-    """The roster IS the contract. Each of these must be true for THIS turn, so
-    each rides the always-emitted tail rather than the hashed body."""
-
-    context = _build()
-    assert [entry.name for entry in context.volatile_tail.entries] == [
-        TAIL_TURN_BUDGET,
-        TAIL_CAPABILITY,
-        TAIL_MCP_ADMISSION,
-        # Empty unless the operator dismissed this chat's question (test_clarify_dismiss).
-        TAIL_CLARIFY_DISMISSED,
-    ]
-    assert context.volatile_tail.complete
-    assert [entry.status for entry in context.volatile_tail.entries] == [STATUS_EMITTED] * 3 + [STATUS_EMPTY]
-
-
 def test_the_composed_tail_is_byte_identical_to_the_hand_joined_lines():
     """GOLDEN: this is a structure refactor, not a content change.
 
@@ -199,32 +182,7 @@ def test_the_composed_tail_is_byte_identical_to_the_hand_joined_lines():
         )
         if line
     )
-    assert context.volatile_tail.content == legacy
-
-
-def test_each_contributor_owns_its_own_budget_so_none_can_crowd_out_another():
-    """Per-contributor rather than one global cap, on purpose: a widened
-    capability policy must not be able to silence the countdown."""
-
-    assert set(TAIL_BUDGET_BYTES) == {TAIL_TURN_BUDGET, TAIL_CAPABILITY, TAIL_MCP_ADMISSION, TAIL_CLARIFY_DISMISSED}
-    assert all(value > 0 for value in TAIL_BUDGET_BYTES.values())
-
-    context = _build(
-        resolvers=_resolvers(
-            admission_line=lambda _persona, **_kw: "- MCP: " + ("server, " * 2000)
-        )
-    )
-    statuses = {entry.name: entry.status for entry in context.volatile_tail.entries}
-    assert statuses[TAIL_MCP_ADMISSION] == STATUS_TRUNCATED
-    # The over-budget contributor did not cost the others a byte.
-    assert statuses[TAIL_TURN_BUDGET] == STATUS_EMITTED
-    assert statuses[TAIL_CAPABILITY] == STATUS_EMITTED
-    assert render_turn_budget_line(context.wall_budget) in context.volatile_tail.content
-    # ...and the shortfall is visible in band AND as a typed row.
-    assert "TRUNCATED" in context.volatile_tail.content
-    assert [row["name"] for row in (item.row() for item in context.volatile_tail.shortfalls)] == [
-        TAIL_MCP_ADMISSION
-    ]
+    assert context.volatile_tail == legacy
 
 
 def test_a_lane_with_nothing_to_report_pays_no_line():
@@ -237,10 +195,7 @@ def test_a_lane_with_nothing_to_report_pays_no_line():
             admission_line=lambda _persona, **_kw: "",
         )
     )
-    assert context.volatile_tail.content == render_turn_budget_line(context.wall_budget)
-    statuses = {entry.name: entry.status for entry in context.volatile_tail.entries}
-    assert statuses[TAIL_CAPABILITY] == STATUS_EMPTY
-    assert statuses[TAIL_MCP_ADMISSION] == STATUS_EMPTY
+    assert context.volatile_tail == render_turn_budget_line(context.wall_budget)
 
 
 # ── (2) pinned semantics ────────────────────────────────────────────────────
@@ -257,14 +212,13 @@ def test_the_mcp_admission_line_stays_a_separate_voice_from_the_capability_block
     """
 
     context = _build()
-    names = [entry.name for entry in context.volatile_tail.entries]
-    assert TAIL_CAPABILITY in names and TAIL_MCP_ADMISSION in names
+    assert "Dropped on this lane" in context.volatile_tail and "- MCP: launcher_qa (not admitted)." in context.volatile_tail
 
     # A capability fault must not blank the MCP line, and vice versa.
     only_mcp = _build(resolvers=_resolvers(capability_block=lambda _p, **_k: {}))
-    assert "- MCP: launcher_qa (not admitted)." in only_mcp.volatile_tail.content
+    assert "- MCP: launcher_qa (not admitted)." in only_mcp.volatile_tail
     only_cap = _build(resolvers=_resolvers(admission_line=lambda _p, **_k: ""))
-    assert "Dropped on this lane" in only_cap.volatile_tail.content
+    assert "Dropped on this lane" in only_cap.volatile_tail
 
 
 def test_an_admission_line_fault_never_fails_the_turn():
@@ -274,8 +228,7 @@ def test_an_admission_line_fault_never_fails_the_turn():
         raise RuntimeError("admission resolution exploded")
 
     context = _build(resolvers=_resolvers(admission_line=_boom))
-    assert context.volatile_tail.entries[-1].status == STATUS_EMPTY
-    assert render_turn_budget_line(context.wall_budget) in context.volatile_tail.content
+    assert render_turn_budget_line(context.wall_budget) in context.volatile_tail
 
 
 def test_wall_budget_and_capability_ride_the_tail_and_the_hud_but_never_the_body():
@@ -298,8 +251,8 @@ def test_wall_budget_and_capability_ride_the_tail_and_the_hud_but_never_the_body
     assert "Dropped on this lane" not in body
     assert "Terminal envelope" not in body
 
-    assert "Wall budget" in context.volatile_tail.content
-    assert "Dropped on this lane" in context.volatile_tail.content
+    assert "Wall budget" in context.volatile_tail
+    assert "Dropped on this lane" in context.volatile_tail
 
 
 @pytest.mark.parametrize(
@@ -573,7 +526,7 @@ def test_a_relay_hop_inherits_the_shared_chain_deadline():
     assert context.wall_budget.shared is True
     assert context.wall_budget.deadline_epoch == deadline
     assert context.wall_budget.total_seconds <= 3600.0
-    assert "shared with every agent on this relay chain" in context.volatile_tail.content
+    assert "shared with every agent on this relay chain" in context.volatile_tail
     assert context.situational_hud["turn_budget"]["shared"] is True
 
 
@@ -585,12 +538,12 @@ def test_a_turn_with_no_stated_budget_and_no_chain_deadline_has_no_wall_clock():
 
     context = _build(max_seconds=None)
     assert context.wall_budget is None
-    assert "Wall budget" not in context.volatile_tail.content
+    assert "Wall budget" not in context.volatile_tail
     assert not context.situational_hud.get("turn_budget")
 
     hop = _build(max_seconds=None, relay_deadline_epoch=time.time() + 120.0, relay_chain=("neko", "dev"))
     assert hop.wall_budget is not None and hop.wall_budget.shared is True
-    assert "Wall budget" in hop.volatile_tail.content
+    assert "Wall budget" in hop.volatile_tail
 
 
 def _resolver_default_source(name: str) -> str:
