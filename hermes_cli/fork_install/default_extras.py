@@ -36,12 +36,6 @@ PROVIDER_SDK_EXTRAS: tuple[str, ...] = ("anthropic", "bedrock", "vertex", "azure
 DEFAULT_EXTRAS: tuple[str, ...] = ("all", *PROVIDER_SDK_EXTRAS)
 
 
-def _lazy_installs_disabled_by_environment() -> bool:
-    import os
-
-    return os.environ.get("HERMES_DISABLE_LAZY_INSTALLS", "").strip().lower() in ("1", "true", "yes")
-
-
 def provider_extras_for(package: Any, selection: list[str], *, shipped: list[str] | None,
                         repair: bool) -> list[str]:
     """The provider extras a sync of ``selection`` adds — empty when the selection is not widened.
@@ -50,7 +44,9 @@ def provider_extras_for(package: Any, selection: list[str], *, shipped: list[str
     ``uv sync`` with "Extra is not defined"."""
     if repair or shipped is not None or "all" not in selection:
         return []
-    if _lazy_installs_disabled_by_environment():
+    from utils import env_var_enabled
+
+    if env_var_enabled("HERMES_DISABLE_LAZY_INSTALLS"):
         return []
     from pm.extras import extra_supported
 
