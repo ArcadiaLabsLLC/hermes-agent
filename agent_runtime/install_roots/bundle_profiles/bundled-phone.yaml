@@ -112,6 +112,7 @@ packaging:
   roots:
     - agent_runtime.serve_process.in_memory   # the embedded entry: the serve loop over the in-memory pipe
     - hermes_cli.harness_parts.chat_turn_argv     # what the host's entry hands EmbeddedServe (serve_harness): the turn verbs, error envelope, door binding
+    - hermes_cli.harness_parts.init_commands      # init_harness_store: the entry runs `hermes harness init`'s steps at boot (a phone runs no CLI)
     - agent_runtime.rpc_methods                             # the runtime.* methods (they register with the serve's method lane)
     - run_agent                                   # the core agent loop (upstream's own)
     - model_tools

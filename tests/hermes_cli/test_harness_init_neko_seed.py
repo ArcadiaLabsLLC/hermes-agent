@@ -75,6 +75,18 @@ def _discovered_neko() -> AgentPersona:
     ))
 
 
+def test_the_phone_entrys_in_process_init_places_what_the_cli_does(capsys):
+    """A phone runs no CLI: its entry calls ``init_harness_store`` at boot. MUTATION: drop the seed from it and
+    the phone's roster is empty (every phone turn ``unknown persona``)."""
+    from hermes_cli.harness_parts.init_commands import init_harness_store
+
+    personas, scope = init_harness_store()
+
+    assert personas == ["base", "neko_supervisor"]
+    assert init_harness_store()[0] == personas == _init(capsys)["personas"]
+    assert _init(capsys)["default_workspace_id"] == scope.workspace.id
+
+
 def test_a_root_that_already_has_agents_gets_neko_and_base_beside_them(capsys):
     """RT-FU-AN-INSTALL-THAT-ALREADY-HAS-AGENTS-GETS-NEKO-MISSION-LEAD-TOO: an install made before Neko
     shipped gets her at its next init, as a fresh one does; its own agent is untouched."""
