@@ -95,6 +95,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "admit_direct_in_resolve": "agent_runtime.chat_tools.bridge_rebinds",
     "admit_direct_in_scope": "agent_runtime.chat_tools.bridge_rebinds",
     "AGENT_SURFACE_ATTR": "agent_runtime.chat_tools.tool_surface",
+    "AuthorityAnswerers": "agent_runtime.chat_tools.app_functions.authority_answerers",
     "always_loaded_app_function_tools": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "answers_launcher_requests": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "app_function_guidance_lines": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
