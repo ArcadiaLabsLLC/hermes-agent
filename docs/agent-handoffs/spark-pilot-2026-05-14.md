@@ -5,8 +5,8 @@
 
 ## Source commands / paths inspected
 - `hermes kanban --board eternia-launcher show t_88f1af42` (exit 0)
-- `read_file(path="/home/nekwo/.hermes/kanban/boards/eternia-launcher/logs/t_88f1af42.log", limit=260)` (exit 0)
-- Log path: `/home/nekwo/.hermes/kanban/boards/eternia-launcher/logs/t_88f1af42.log` (lines 1-126)
+- `read_file(path="/home/user/.hermes/kanban/boards/eternia-launcher/logs/t_88f1af42.log", limit=260)` (exit 0)
+- Log path: `/home/user/.hermes/kanban/boards/eternia-launcher/logs/t_88f1af42.log` (lines 1-126)
 
 ## Findings
 - **Verdict**: `NEEDS_FIX` is the reviewer outcome for `t_88f1af42` (card complete at 2026-05-14 10:35) with summary ending in “reviewer gate rejects the Stage C five-label direct-control/MCP matrix.” (`...log` lines 114-126)
