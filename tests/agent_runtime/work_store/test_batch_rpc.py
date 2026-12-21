@@ -1,6 +1,6 @@
 """``runtime.batch.status | land | approve``: a batch is a task (owner ruling 2026-12-21). Three console methods,
 deferred off the reader lane, scoped like Work, refusals typed; land merges a task's lane branches and approve
-gates and pushes them."""
+answers at once while its gate and push run as a one-shot."""
 
 from __future__ import annotations
 from tests.serve_authority import minted
@@ -93,7 +93,7 @@ def _git(repo, *args):
 def test_land_merges_a_tasks_lanes_and_approve_gates_and_pushes_them(tmp_path, monkeypatch):
     """A task's rows are its lanes; their branches land together. Killing mutations: ``land`` skips a lane
     branch (the landing lacks ``two.txt``, red); ``approve`` pushes without ``require_green`` (the red gate's
-    landing reaches origin, red)."""
+    landing reaches origin, red); ``approve`` runs the gate before it answers (no job is left to run, red)."""
 
     from agent_runtime.work.boards import sync
     from agent_runtime.work.boards.work_store import board
@@ -141,14 +141,20 @@ def test_land_merges_a_tasks_lanes_and_approve_gates_and_pushes_them(tmp_path, m
     assert landed["state"] == "AWAITING_APPROVAL" and landed["offers"]["approve"]["offered"]
     assert (worktree / "one.txt").exists() and (worktree / "two.txt").exists()
 
-    with pytest.raises(WorkRefused) as red:
-        landing.approve("ws", "TASK-A")
-    assert red.value.reason is Reason.GATE_NOT_GREEN
+    # approve answers at once, APPROVING; the gate and the push run after it, as a one-shot.
+    jobs = []
+    approving = landing.approve("ws", "TASK-A", spawn=jobs.append)
+    assert approving["state"] == "APPROVING" and not approving["offers"]["approve"]["offered"]
+    assert landing.status("ws", "TASK-A")["batches"][0]["state"] == "APPROVING"
+    jobs.pop()()
+    red = landing.status("ws", "TASK-A")["batches"][0]
+    assert red["state"] == "AWAITING_APPROVAL" and red["gate_receipts"][0]["exit_code"] == 1
     assert _git(origin, "rev-parse", "main") == _git(code, "rev-parse", "main")
-    assert landing.status("ws", "TASK-A")["batches"][0]["gate_receipts"][0]["exit_code"] == 1
 
     gates["code"] = ("true",)
-    done = landing.approve("ws", "TASK-A")
+    assert landing.approve("ws", "TASK-A", spawn=jobs.append)["state"] == "APPROVING"
+    jobs.pop()()
+    done = landing.status("ws", "TASK-A")["batches"][0]
     assert done["state"] == "LANDED" and done["landing_sha"] == _git(origin, "rev-parse", "main")
     assert done["gate_receipts"][0]["exit_code"] == 0
     assert _git(origin, "show", "main:two.txt") == "ROW-2"

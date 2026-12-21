@@ -8,16 +8,21 @@ its turn works in that branch's worktree beside the slot's clone. Nothing is sto
 
 * ``land`` merges the slot's default branch, then every lane branch ``--no-ff``, into the landing worktree; a
   conflict refuses ``push_contended`` (rebase that lane, land again), the merges before it kept.
-* ``approve`` proves each landing HEAD fast-forwards the default branch, runs the slot's gate there
-  (``gate.slot_gate``) and pushes every slot on green. Both hold the machine's one landing slot.
+* ``approve`` proves each landing HEAD fast-forwards the default branch and answers at once, ``APPROVING``: the gate
+  runs as a one-shot for that call (one daemon thread, as a long tool call runs) in each slot's landing worktree
+  (``gate.slot_gate``; a green receipt already naming that HEAD is reused), and every slot is pushed on green. The
+  run's mark is ``gating.json`` beside the receipt, and it holds the machine's one landing slot (``one_landing``)
+  until it ends; ``land`` holds it too.
 * ``status`` folds the task's rows, the merge state and the receipts into the batch wire Eternia reads.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
-from contextlib import contextmanager
+import logging
+import threading
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack, contextmanager
 from typing import Any
 
 from agent_runtime.work.boards.work_store.models import GateReceipt
@@ -28,9 +33,12 @@ from agent_runtime.work.boards.batch.lane_git import Clone, LaneGit, landing_bra
 __layer__ = "lanes"
 __all__ = ["approve", "land", "one_landing", "slot_gates", "status"]
 
-#: The last gate run of one slot's landing, beside its worktree.
-RECEIPT = "gate.json"
+logger = logging.getLogger(__name__)
+
+#: The last gate run of one slot's landing, beside its worktree; the mark of a gate run going on now.
+RECEIPT, GATING = "gate.json", "gating.json"
 STARTED, READY_TO_LAND, AWAITING_APPROVAL, LANDED = "STARTED", "READY_TO_LAND", "AWAITING_APPROVAL", "LANDED"
+APPROVING = "APPROVING"
 _OFFERED = {"land": (READY_TO_LAND, AWAITING_APPROVAL), "approve": (AWAITING_APPROVAL,)}
 
 
@@ -46,6 +54,17 @@ def one_landing(batch_id: str) -> Iterator[None]:
             yield
     except HarnessLockUnavailable as busy:
         raise WorkRefused(Reason.LANDING_IN_PROGRESS, f"{batch_id}: another landing holds this machine") from busy
+
+
+def _landing_busy() -> bool:
+    from agent_runtime.vocabulary import HarnessLockUnavailable
+    from agent_runtime.store import batch_landing_lock
+
+    try:
+        with batch_landing_lock():
+            return False
+    except HarnessLockUnavailable:
+        return True
 
 
 def slot_gates(workspace_id: str) -> dict[str, tuple[str, ...] | None]:
@@ -85,8 +104,11 @@ def _receipt(clone: Clone, slot: str, task_id: str) -> GateReceipt | None:
 def _batch(workspace_id: str, task_id: str, rows: dict[str, Any], gates: dict[str, Any], git: LaneGit) -> dict[str, Any]:
     slots = _lanes(workspace_id, task_id, git)
     pairs = [(clone, lane_branch(task_id, lane)) for _, clone, lanes in slots for lane in lanes]
+    gating = [landing_site(clone, slot, task_id).scratch / GATING for slot, clone, _ in slots]
     if any(lane in rows for _, _, lanes in slots for lane in lanes):
         state = STARTED
+    elif any(mark.is_file() for mark in gating) and _landing_busy():  # a mark no run holds was left by a dead serve
+        state = APPROVING
     elif all(git.is_ancestor(clone.path, branch, clone.tip) for clone, branch in pairs):
         state = LANDED
     elif all(git.is_ancestor(clone.path, branch, landing_branch(task_id)) for clone, branch in pairs):
@@ -151,20 +173,48 @@ def land(workspace_id: str, task_id: str, *, git: LaneGit | None = None) -> dict
     return status(workspace_id, task_id, git=git)["batches"][0]
 
 
-def approve(workspace_id: str, task_id: str, *, git: LaneGit | None = None,
-            runner: GateRunner | None = None) -> dict[str, Any]:
+def _spawn(job: Callable[[], None]) -> None:
+    threading.Thread(target=job, name="batch-approve", daemon=True).start()
+
+
+def approve(workspace_id: str, task_id: str, *, git: LaneGit | None = None, runner: GateRunner | None = None,
+            spawn: Callable[[Callable[[], None]], None] = _spawn) -> dict[str, Any]:
+    """Check the landing and start its gate and push as a one-shot; the batch, ``APPROVING``, at once."""
+
     git = git or LaneGit()
     runner = runner or GateRunner(git=git)
-    with one_landing(task_id):
+    hold = ExitStack()
+    hold.enter_context(one_landing(task_id))
+    try:
         _offered(workspace_id, task_id, "approve", git)
         gates = slot_gates(workspace_id)
         sites = [landing_site(clone, slot, task_id) for slot, clone, _ in _lanes(workspace_id, task_id, git)]
         heads = {site.slot: git.check_ff(site) for site in sites}
-        receipts = [runner.run(site, gates.get(site.slot) or ()) for site in sites]
-        for site, receipt in zip(sites, receipts, strict=True):
-            site.scratch.mkdir(parents=True, exist_ok=True)
-            (site.scratch / RECEIPT).write_text(json.dumps(receipt.wire()), encoding="utf-8")
-        require_green(receipts, heads, heads)
         for site in sites:
-            git.push_ff(site, heads[site.slot])
+            site.scratch.mkdir(parents=True, exist_ok=True)
+            (site.scratch / GATING).write_text(json.dumps({"sha": heads[site.slot]}), encoding="utf-8")
+    except BaseException:
+        hold.close()
+        raise
+
+    def gate_and_push() -> None:
+        with hold:
+            try:
+                receipts = []
+                for site in sites:
+                    kept = _receipt(site.clone, site.slot, task_id)
+                    receipt = kept if kept and kept.green and kept.sha == heads[site.slot] else \
+                        runner.run(site, gates.get(site.slot) or ())
+                    (site.scratch / RECEIPT).write_text(json.dumps(receipt.wire()), encoding="utf-8")
+                    receipts.append(receipt)
+                require_green(receipts, heads, heads)
+                for site in sites:
+                    git.push_ff(site, heads[site.slot])
+            except Exception:
+                logger.warning("batch %s was not approved", task_id, exc_info=True)
+            finally:
+                for site in sites:
+                    (site.scratch / GATING).unlink(missing_ok=True)
+
+    spawn(gate_and_push)
     return status(workspace_id, task_id, git=git)["batches"][0]

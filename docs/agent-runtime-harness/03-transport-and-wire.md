@@ -3066,14 +3066,16 @@ directory. Scope, tier, deferral and the 4090 refusal shape are Work's; replies 
 |---|---|---|---|
 | `runtime.batch.status` | `batch_id?` | `batches[] {id, state, disposition: null, lanes[], landing, landing_sha, gate_receipts[], offers {land, approve}}`; a lane is `{id: row id, kind: work, rows: [[slot, note, id]] while the row is on the board, worktrees, persona}`, `landing.gates {slot: [command…] \| null}` | `batch_missing` (no lane branch for that task) |
 | `runtime.batch.land` | `batch_id` | `batch` | `state_transition_invalid` (not `READY_TO_LAND` or `AWAITING_APPROVAL`), `landing_in_progress`, `push_contended` (a lane does not merge: rebase it, land again) |
-| `runtime.batch.approve` | `batch_id` | `batch` (`LANDED`, `landing_sha`) | `state_transition_invalid`, `landing_in_progress`, `push_contended` (the tip moved: land again), `gate_not_green` |
+| `runtime.batch.approve` | `batch_id` | `batch` (`APPROVING`, at once) | `state_transition_invalid`, `landing_in_progress`, `push_contended` (the tip moved: land again) |
 
-`state` is read: `STARTED` while any lane's row is on the board, `LANDED` once every lane branch is in the
+`state` is read: `STARTED` while any lane's row is on the board, `APPROVING` while an approve's gate runs, `LANDED` once every lane branch is in the
 default branch, `AWAITING_APPROVAL` once every lane branch is in `land/<task>`, else `READY_TO_LAND`. `land`
 merges the slot's tip, then every lane branch `--no-ff`, into the landing worktree. `approve` checks each slot
-(clean, the fetched tip an ancestor of the landing HEAD), runs the slot's gate there (`gate.py::GateRunner`, one
-receipt per slot `{slot, command, exit_code, summary, sha, seconds}`, `sha` the HEAD it ran on), and pushes every
-landing HEAD fast-forward only when every receipt is green for that HEAD; its reply comes after the gate run.
+(clean, the fetched tip an ancestor of the landing HEAD) and answers at once; the slot's gate then runs there as a
+one-shot for that call (`gate.py::GateRunner`, one receipt per slot `{slot, command, exit_code, summary, sha,
+seconds}`, `sha` the HEAD it ran on; a green receipt already naming that HEAD is reused), and every landing HEAD is
+pushed fast-forward only when every receipt is green for it. A red gate leaves the batch `AWAITING_APPROVAL` with
+its receipt; a pushed one reads `LANDED`.
 `land` and `approve` hold `locks.batch_landing_lock` (one landing per machine). Phone bundles omit the module.
 
 Which command runs per slot (row RT-BATCH-GATE-PER-SLOT-COMMAND, owner ruling 2026-10-19): the
