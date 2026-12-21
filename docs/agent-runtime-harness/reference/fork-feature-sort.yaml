@@ -782,21 +782,21 @@ sorts:
     why: "Rebuilt from one 806-line file: root_anchor decides what the anchor records and reports it, anchor_config adds the absent keys to the config text-level with its age-only lock, and the atomic text write is serde.write_text_atomic."
     by: lane w1127m-hmdoors-install-roots-2
   - paths:
-      - agent_runtime/install_roots/process_stamp.py
-      - agent_runtime/install_roots/checkout_probe.py
+      - agent_runtime/build_identity/process_stamp.py
+      - agent_runtime/build_identity/checkout_probe.py
     kind: good
     why: "Rebuilt: process_stamp is the stamp model and its one owned per-process memo (no module globals), checkout_probe reads the checkout (root, HEAD, dirty status, code tree, baked sha)."
     by: lane w1127m-hmdoors-install-roots-2
   - paths:
-      - agent_runtime/install_roots/build_status.py
+      - agent_runtime/build_identity/build_status.py
       - agent_runtime/rpc_methods/build_status.py
     kind: good
     why: "New (RT-PKG-ETERNIA-TELLS-WHEN-THE-RUNNING-AGENT-SERVICE-IS-OLDER-THAN-THE-INSTALLED-ONE): build_status compares the boot stamp against the checkout read now, behind the install-roots door; the RPC method only checks params and shapes the answer."
     by: lane w1127m-hmbuild2
   - paths:
-      - agent_runtime/install_roots/boot_code_identity.py
+      - agent_runtime/build_identity/boot_code_identity.py
       - agent_runtime/work/boards/work_store/brain_paths.py
-      - agent_runtime/install_roots/build_identity.py
+      - agent_runtime/build_identity/build_identity.py
       - agent_runtime/install_roots/bundle_profiles/__init__.py
       - agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml
       - agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml
@@ -816,7 +816,7 @@ sorts:
       - agent_runtime/install_roots/bundle_profiles/vulnerability-waivers.json
       - agent_runtime/install_roots/claude_code_release.py
       - agent_runtime/install_roots/docs/machine_roots_path_portability.md
-      - agent_runtime/install_roots/execution_id.py
+      - agent_runtime/build_identity/execution_id.py
       - agent_runtime/install_roots/home_env_freshness.py
       - agent_runtime/install_roots/distribution_switch.py
       - agent_runtime/install_roots/installed_profile.py
@@ -832,12 +832,13 @@ sorts:
       - agent_runtime/install_roots/profile_identity.py
       - agent_runtime/install_roots/persona_profile.py
       - agent_runtime/install_roots/root_observability.py
-      - agent_runtime/install_roots/run_provenance.py
+      - agent_runtime/build_identity/run_provenance.py
     kind: good
     why: "Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines."
     by: sort sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/install_roots/__init__.py
+      - agent_runtime/build_identity/__init__.py
     kind: good
     why: "The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour."
     by: lane w1127m-hmdoors-install-roots
@@ -2797,7 +2798,7 @@ sorts:
     why: "w1219am-hmowners: carries the CLI query to the live serve over the shared relay route with a typed read fallback and no second transport"
     by: lane w1219am-hmowners
   - paths:
-      - agent_runtime/install_roots/build_watch.py
+      - agent_runtime/build_identity/build_watch.py
     kind: good
     why: "Rebuilt 2026-12-20 (RT-PKG-EVERY-BUILD-WATCHER-HEARS-THE-INSTALLED-BUILD-MOVE): a BuildWatch object its owner holds and reads on its own poll; no thread, no module-global slot, so every owner hears every move. The list push's follower is its one owner."
     by: lane w1220d-hmrewrite

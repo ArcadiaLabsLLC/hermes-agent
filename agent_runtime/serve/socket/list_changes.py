@@ -43,7 +43,7 @@ build          (none)                                          the checkout's ``
 =============  ==============================================  =======================================
 
 A call's change is published here by the peer calls themselves (``peer_calls.pair_call.changes``), and a
-build's by the chat move follower's own watch on the checkout (``install_roots.BuildWatch``), made when the
+build's by the chat move follower's own watch on the checkout (``build_identity.BuildWatch``), made when the
 follower starts and read on its poll, so it lives exactly as long as someone subscribes (rows RT-PKG-ETERNIA-HEARS-WHEN-A-PAIRED-COMPUTERS-CALL-OPENS-OR-DROPS,
 RT-PKG-ETERNIA-HEARS-WHEN-THE-INSTALLED-HERMES-BUILD-CHANGES, RT-PKG-EVERY-BUILD-WATCHER-HEARS-THE-INSTALLED-BUILD-MOVE).
 
@@ -188,7 +188,7 @@ def follow_chat_moves() -> None:
 
 def _follow(offset: int) -> None:
     global _follower
-    from agent_runtime.install_roots import BuildWatch
+    from agent_runtime.build_identity import BuildWatch
     from agent_runtime.store import EventLog, event_rotation
 
     stop = threading.Event()

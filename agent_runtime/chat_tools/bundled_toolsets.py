@@ -172,7 +172,7 @@ def write_approval(home: Path, toolset: str, *, mode: Mode | str, reason: str = 
         raise ToolsetApprovalRefused(why, toolset)
     from utils import atomic_json_write
 
-    from agent_runtime.install_roots import build_stamp
+    from agent_runtime.build_identity import build_stamp
 
     rows = [row for row in read_approvals(home) if row.get("toolset") != toolset]
     if mode is Mode.GRANT:

@@ -369,7 +369,7 @@ know (`serve.py`):
    process (`cron.scheduler.get_running_job_ids()`, the set upstream's gateway drain reads) holds
    it as `cron_job`; a send-queue entry a scheduler fire or a platform message queued holds it as
    `scheduled_turn` / `messaging_turn` (`serve_idle._QUEUED_TURN_HOLDS`, one row per origin). All
-   of it is `agent_runtime/install_roots/build_identity.py`, and the two implementations — this one and the
+   of it is `agent_runtime/build_identity/build_identity.py`, and the two implementations — this one and the
    launcher's Dart — are held to one answer by a byte-equal fixture hashed on both sides:
    `tests/fixtures/build_identity/code_tree_parity_tree.txt` and
    `EterniaLauncher/test/fixtures/build_identity/code_tree_parity_tree.txt`. The keys are pinned

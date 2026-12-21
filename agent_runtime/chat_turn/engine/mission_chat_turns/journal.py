@@ -99,7 +99,7 @@ def _turn_stamps(session_key: str, message_key: str, turn_id: str | None,
     RT-TURN-EDITION-STAMP). Absent stays absent: a segment that cannot be named writes no address."""
 
     from agent_runtime.install_roots import turn_address
-    from agent_runtime.install_roots import ran_by
+    from agent_runtime.build_identity import ran_by
 
     meta = metadata if isinstance(metadata, dict) else {}
     address = turn_address(

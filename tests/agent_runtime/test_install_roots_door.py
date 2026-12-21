@@ -12,7 +12,7 @@ import re
 def test_the_execution_id_through_the_door_is_a_stable_digest():
     """MUTATION: make the door's ``__getattr__`` return the module for every name and this reddens."""
 
-    from agent_runtime.install_roots import execution_identity
+    from agent_runtime.build_identity import execution_identity
 
     first, second = execution_identity(), execution_identity()
 

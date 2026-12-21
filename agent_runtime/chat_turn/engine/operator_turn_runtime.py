@@ -58,7 +58,7 @@ def _warm_run_provenance(agent) -> None:
     the idle-box guard read turn 0 at 600-726 ms against warm turns of 177-217.
     """
 
-    from agent_runtime.install_roots import ran_by
+    from agent_runtime.build_identity import ran_by
 
     ran_by()
 

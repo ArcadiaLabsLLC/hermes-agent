@@ -46,16 +46,6 @@ Namespaces
   and shipped agents.
 
 Which build and edition this is
-- ``build_identity``: which code, not which commit, a checkout is.
-- ``process_stamp``: which code this process runs (``build_stamp``), as the runtime reports it.
-- ``checkout_probe``: reads the checkout behind the stamp: its root, HEAD, dirty state, code tree and baked sha.
-- ``build_status``: the running build against the installed one, read now: current, same code, behind, ahead or
-  differs, with the counts a stale-build notice words (``runtime.build.status``).
-- ``build_watch``: a watch its owner holds on the checkout's ``HEAD`` and the ref it names, telling it
-  when to re-read ``runtime.build.status`` (``runtime.lists.changed {kind: build}``).
-- ``boot_code_identity``: home maintenance keyed on the code, not the commit.
-- ``run_provenance``: which edition, commit and code tree ran a turn.
-- ``execution_id``: identifies the executing code apart from the profile and store identity.
 - ``installed_profile``: what the installed bundle profile switches off.
 - ``distribution_switch``: ``config_switch``, the one reader of the switches a distribution turns off.
 - ``contract_seam``: which gateway contract registry this process validates its wire against
@@ -96,14 +86,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "set_display_name": "agent_runtime.install_roots.install_identity",
     "active_profile_name": "agent_runtime.install_roots.profile_identity",
     "BATCH_DISPATCHER_MODULES": "agent_runtime.install_roots.module_presence",
-    "BuildStamp": "agent_runtime.install_roots.process_stamp",
-    "BuildStatus": "agent_runtime.install_roots.build_status",
-    "BuildWatch": "agent_runtime.install_roots.build_watch",
     "CANONICAL_SHARED_SKILL_IDS": "agent_runtime.install_roots.profile_home",
     "CAPABILITIES": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "cli_sticky_profile_name": "agent_runtime.install_roots.profile_identity",
-    "CODE_TREE_TIMEOUT_SECONDS": "agent_runtime.install_roots.build_identity",
-    "CodeTree": "agent_runtime.install_roots.build_identity",
     "DESKTOP_PROFILE": "agent_runtime.install_roots.installed_profile",
     "FEATURE": "agent_runtime.install_roots.bundle_profiles.model_downloads",
     "FORCED_TREE_DIR": "agent_runtime.install_roots.bundle_profiles.forced_tree",
@@ -124,8 +109,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MachineIdentityUnavailable": "agent_runtime.install_roots.machine_identity",
     "MachineRootError": "agent_runtime.install_roots.machine_roots",
     "MachineRoots": "agent_runtime.install_roots.machine_roots",
-    "NON_RUNTIME_PREFIXES": "agent_runtime.install_roots.build_identity",
-    "NON_RUNTIME_ROOT_SUFFIXES": "agent_runtime.install_roots.build_identity",
     "NamespaceIsolationViolation": "agent_runtime.install_roots.namespace",
     "NO_SEPARATE_SERVE": "agent_runtime.install_roots.namespace_admin",
     "PACKAGING_TARGETS": "agent_runtime.install_roots.bundle_profiles.manifest",
@@ -150,9 +133,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SERVE_INSTANCES_DIRNAME": "agent_runtime.install_roots.serve_files",
     "SOCKET_LOCK_FILENAME": "agent_runtime.install_roots.serve_files",
     "SOCKET_OWNER_FILENAME": "agent_runtime.install_roots.serve_files",
-    "SOURCE_BUILD_SHA_FILE": "agent_runtime.install_roots.process_stamp",
-    "SOURCE_GIT": "agent_runtime.install_roots.process_stamp",
-    "SOURCE_UNKNOWN": "agent_runtime.install_roots.process_stamp",
     "STORE_MARKER_DIRS": "agent_runtime.install_roots.runtime_resolution",
     "STORE_ROOT_KEY": "agent_runtime.install_roots.root_anchor",
     "anchor_config": "agent_runtime.install_roots.anchor_config",
@@ -164,18 +144,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "attach_characters_home": "agent_runtime.install_roots.root_observability",
     "attach_root_observability": "agent_runtime.install_roots.root_observability",
     "available_profile_template_summaries": "agent_runtime.install_roots.profile_home",
-    "baked_build_stamp": "agent_runtime.install_roots.process_stamp",
     "batch_dispatcher_runs_here": "agent_runtime.install_roots.module_presence",
-    "build_identity": "agent_runtime.install_roots.build_identity",
-    "build_stamp": "agent_runtime.install_roots.process_stamp",
-    "carry_install_identity": "agent_runtime.install_roots.boot_code_identity",
-    "checkout_bound_enabled": "agent_runtime.install_roots.checkout_probe",
     "claude_code_release": "agent_runtime.install_roots.claude_code_release",
-    "code_tree_digest": "agent_runtime.install_roots.build_identity",
-    "code_tree_for": "agent_runtime.install_roots.build_identity",
-    "code_tree_from_index": "agent_runtime.install_roots.build_identity",
-    "code_tree_rule": "agent_runtime.install_roots.build_identity",
-    "code_tree_unchanged": "agent_runtime.install_roots.build_identity",
     "catalog_forced_in_this_process": "agent_runtime.install_roots.contract_seam",
     "config_switch": "agent_runtime.install_roots.distribution_switch",
     "contract_catalog": "agent_runtime.install_roots.contract_catalog",
@@ -190,7 +160,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "current_claude_code_version": "agent_runtime.install_roots.claude_code_release",
     "ensure_machine_id": "agent_runtime.install_roots.machine_identity",
     "epoch_admitted": "agent_runtime.install_roots.namespace_manifest",
-    "execution_identity": "agent_runtime.install_roots.execution_id",
     "expand_config_paths": "agent_runtime.install_roots.root_tokens",
     "gate_model_download_routes": "agent_runtime.install_roots.bundle_profiles.model_downloads",
     "get_hermes_auth_home": "agent_runtime.install_roots.profile_home",
@@ -211,7 +180,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "installed_profile": "agent_runtime.install_roots.installed_profile",
     "instances": "agent_runtime.install_roots.namespace_seed.instances",
     "is_lifecycle_placeholder": "agent_runtime.install_roots.module_presence",
-    "is_runtime_path": "agent_runtime.install_roots.build_identity",
     "is_windows_reserved_component": "agent_runtime.install_roots.roots",
     "load_machine_roots": "agent_runtime.install_roots.machine_roots",
     "load_profile": "agent_runtime.install_roots.bundle_profiles.manifest",
@@ -230,8 +198,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "namespace_config_write_refusal": "agent_runtime.install_roots.namespace_config_guard",
     "namespace_roots": "agent_runtime.install_roots.namespace_config_guard",
     "namespace_seed": "agent_runtime.install_roots.namespace_seed",
-    "parse_ls_files_stage_z": "agent_runtime.install_roots.build_identity",
-    "parse_ls_tree_z": "agent_runtime.install_roots.build_identity",
     "parse_manifest": "agent_runtime.install_roots.bundle_profiles.manifest",
     "path_token_issues": "agent_runtime.install_roots.root_tokens",
     "OWNER_STATE_ABSENT": "agent_runtime.install_roots.serve_files",
@@ -265,7 +231,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_instance_address_field": "agent_runtime.install_roots.this_address",
     "phone_platform_hint": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "platform_supported": "agent_runtime.install_roots.root_platforms",
-    "prefetch_build_stamp": "agent_runtime.install_roots.process_stamp",
     "probe_isolation_required": "agent_runtime.install_roots.runtime_resolution",
     "process_checkpoint_path": "agent_runtime.install_roots.profile_home",
     "profile_home": "agent_runtime.install_roots.profile_home",
@@ -274,7 +239,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "publish_store_root_anchor": "agent_runtime.install_roots.root_anchor",
     "qa_blocked_push_url": "agent_runtime.install_roots.namespace",
     "qa_namespace": "agent_runtime.install_roots.namespace",
-    "ran_by": "agent_runtime.install_roots.run_provenance",
     "read_machine_id": "agent_runtime.install_roots.machine_identity",
     "readonly_config_scope": "agent_runtime.install_roots.config_read_scope",
     "readonly_section_scope": "agent_runtime.install_roots.config_read_scope",
@@ -287,9 +251,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_mcp_servers": "agent_runtime.install_roots.root_tokens",
     "resolve_runtime": "agent_runtime.install_roots.runtime_resolution",
     "root_anchor": "agent_runtime.install_roots.root_anchor",
-    "run_provenance": "agent_runtime.install_roots.run_provenance",
     "runs_here": "agent_runtime.install_roots.module_presence",
-    "running_build_status": "agent_runtime.install_roots.build_status",
     "runtime_profile_identity": "agent_runtime.install_roots.profile_identity",
     "runtime_resolution": "agent_runtime.install_roots.runtime_resolution",
     "runtime_resolution_scope": "agent_runtime.install_roots.runtime_resolution",
@@ -302,7 +264,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "this_address": "agent_runtime.install_roots.this_address",
     "turn_address": "agent_runtime.install_roots.this_address",
     "unlink_quietly": "agent_runtime.install_roots.roots",
-    "uv_lock_digest_for": "agent_runtime.install_roots.build_identity",
     "validate_manifest": "agent_runtime.install_roots.bundle_profiles.manifest",
     "write_machine_roots": "agent_runtime.install_roots.machine_roots",
     "namespace_manifest": "agent_runtime.install_roots.namespace_manifest",

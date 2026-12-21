@@ -38,7 +38,7 @@ Contract
   and one that costs three subprocesses to ask.
 * **RS-6: a commit is not a build.** The stamp also carries ``code_tree`` — a
   digest of the tracked files a runtime can load, defined in
-  ``agent_runtime/install_roots/build_identity.py`` — because the launcher's build-behind
+  ``agent_runtime/build_identity/build_identity.py`` — because the launcher's build-behind
   restart used to compare commits and therefore drained a healthy runtime for
   a DOCS-ONLY landing (2026-09-07 16:25:09Z; the replacement lost the socket
   lock and the session finished on the argv lane). The commit stays: it is
@@ -122,7 +122,7 @@ class BuildStamp:
     #: When the resolution ran (UTC ISO-8601, ``Z``).
     resolved_at: str
     #: **RS-6.** sha1 over the tracked files a runtime can load — see
-    #: ``agent_runtime/install_roots/build_identity.py``. None when nothing was measured,
+    #: ``agent_runtime/build_identity/build_identity.py``. None when nothing was measured,
     #: which includes every non-``git`` source: a baked sha is a commit with no
     #: tree behind it, and a digest invented for it would be a well-formed
     #: wrong answer of exactly the class this module refuses.

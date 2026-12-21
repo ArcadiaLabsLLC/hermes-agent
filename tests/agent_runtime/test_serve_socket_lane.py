@@ -846,7 +846,7 @@ def test_the_connections_row_carries_the_same_reached_address():
 
 
 def test_a_client_on_the_same_build_is_not_flagged_and_one_on_another_build_is():
-    from agent_runtime.install_roots import build_stamp
+    from agent_runtime.build_identity import build_stamp
 
     commit = build_stamp().commit
     if not commit:

@@ -420,7 +420,7 @@ def _handshake(connection: Any, report: dict[str, Any], token: str, client_build
 
 def _cmd_serve_connect(args) -> int:
     from agent_runtime.install_roots import roots
-    from agent_runtime.install_roots import build_stamp
+    from agent_runtime.build_identity import build_stamp
     from agent_runtime.serve import read_token
     from agent_runtime.serve import HELLO_CONTRACT_VERSION, ServeHelloProtocolError
     from agent_runtime.serve import ServeSocketClient

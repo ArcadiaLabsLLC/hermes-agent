@@ -347,7 +347,7 @@ class _SendPathImports:
 
         monkeypatch.setattr(TurnPhaseMarks, "mark", mark)
 
-        from agent_runtime.install_roots import process_stamp as build_stamp
+        from agent_runtime.build_identity import process_stamp as build_stamp
 
         self.stamp_resolves: dict[int, int] = {}
         real_resolve = build_stamp._measure_build_stamp

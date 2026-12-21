@@ -28,9 +28,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: install-roots, mcp, skills, store, upstream-doors, vocabulary.
+- Waits on: build-identity, install-roots, mcp, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, console, discussions, harness-cli, lens, rpc-methods, running-work, serve-process.
-- Uses (links): vocabulary (53), mcp (26), agents (21), install-roots (15), chat-turn (10), store (8), skills (7), upstream-doors (5), chats (4), console (1).
+- Uses (links): vocabulary (53), mcp (26), agents (21), install-roots (14), chat-turn (10), store (8), skills (7), upstream-doors (5), chats (4), build-identity (1), console (1).
 - Used by (links): agents (25), chats (25), chat-turn (24), serve-process (21), rpc-methods (16), harness-cli (14), console (8), lens (7), discussions (6), running-work (1).
 
 ### Upward edges it owns

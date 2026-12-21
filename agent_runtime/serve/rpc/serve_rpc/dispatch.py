@@ -10,7 +10,7 @@ from dataclasses import replace
 from typing import Any
 
 from agent_runtime.messaging import channel_target_refusal
-from agent_runtime.install_roots import execution_identity
+from agent_runtime.build_identity import execution_identity
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, CALLER_PEER
 
 from agent_runtime.serve.authorization.authority import authorize

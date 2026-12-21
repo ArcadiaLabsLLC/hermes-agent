@@ -12,9 +12,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 74 / 14
 
 Extraction: done (`RT-END-THE-SERVE-ENGINE-AND-THE-RPC-METHODS-ARE-THEIR-OWN-FEATURES`); wave 20 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-media, chat-tools, chat-turn, chats, console, devices, discussions, flow-charts, install-roots, lens, messaging, office, project-files, prompt-observability, providers, realm-families, realm-kit, realm-rekey, realm-sync, realms, running-work, serve, skills, speech, store, vocabulary, work, workspace-admin, workspaces.
+- Waits on: agents, build-identity, chat-media, chat-tools, chat-turn, chats, console, devices, discussions, flow-charts, install-roots, lens, messaging, office, project-files, prompt-observability, providers, realm-families, realm-kit, realm-rekey, realm-sync, realms, running-work, serve, skills, speech, store, vocabulary, work, workspace-admin, workspaces.
 - Waited on by: serve-process.
-- Uses (links): serve (541), vocabulary (135), chats (113), lens (84), agents (82), chat-turn (48), devices (37), workspaces (36), install-roots (27), providers (27), work (27), workspace-admin (27), office (24), chat-media (17), skills (17), chat-tools (16), realm-families (16), prompt-observability (15), realm-kit (13), running-work (12), discussions (10), messaging (8), store (8), project-files (7), console (6), flow-charts (5), realms (3), realm-rekey (2), realm-sync (2), speech (1).
+- Uses (links): serve (541), vocabulary (135), chats (113), lens (84), agents (82), chat-turn (48), devices (37), workspaces (36), providers (27), work (27), workspace-admin (27), install-roots (26), office (24), chat-media (17), skills (17), chat-tools (16), realm-families (16), prompt-observability (15), realm-kit (13), running-work (12), discussions (10), messaging (8), store (8), project-files (7), console (6), flow-charts (5), realms (3), realm-rekey (2), realm-sync (2), build-identity (1), speech (1).
 - Used by (links): serve-process (1).
 
 ### Upward edges it owns

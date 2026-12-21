@@ -74,7 +74,7 @@ _JOURNAL_TEXT_FIELDS = {
 }
 
 #: RT-TURN-EDITION-STAMP: ``{edition, commit, code_tree}`` of the process that ran the turn
-#: (``agent_runtime.install_roots.run_provenance``), stamped once at the write-ahead. Editions are not an address
+#: (``agent_runtime.build_identity.run_provenance``), stamped once at the write-ahead. Editions are not an address
 #: segment (naming map ruling 9), so they ride here, beside it.
 TURN_RAN_BY_KEY = "ran_by"
 _RAN_BY_EDITIONS = frozenset({"developer", "bundled"})

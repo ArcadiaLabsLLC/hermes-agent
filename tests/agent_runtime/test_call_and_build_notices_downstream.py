@@ -7,7 +7,7 @@ import subprocess
 import threading
 from types import SimpleNamespace
 
-from agent_runtime.install_roots import BuildWatch
+from agent_runtime.build_identity import BuildWatch
 from agent_runtime.peer_calls.pair_call.dialer import CallDialer
 from agent_runtime.peer_calls.pair_call.registry import CallRegistry
 from agent_runtime.serve.rpc.serve_rpc import RpcContext

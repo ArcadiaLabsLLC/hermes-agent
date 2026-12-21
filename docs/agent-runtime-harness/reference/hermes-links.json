@@ -15,7 +15,6 @@
    "module": "agent_runtime.install_roots",
    "door": "agent_runtime/install_roots/__init__.py",
    "calls": [
-    "runtime.build.status",
     "runtime.profile.identity.get"
    ],
    "commands": [
@@ -29,6 +28,16 @@
     "namespace reset",
     "namespace seed"
    ],
+   "pushes": []
+  },
+  "build-identity": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.build_identity",
+   "door": "agent_runtime/build_identity/__init__.py",
+   "calls": [
+    "runtime.build.status"
+   ],
+   "commands": [],
    "pushes": []
   },
   "store": {

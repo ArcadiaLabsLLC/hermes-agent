@@ -2,7 +2,7 @@
 
 Upstream's ``main_web_build._sweep_stale_bytecode_if_checkout_changed`` clears ``__pycache__`` when
 the checkout fingerprint moved. :func:`single_winner_sweep` wraps it so that a commit that moved no
-runtime file (``agent_runtime.install_roots.build_identity.code_tree_unchanged``) is restamped and
+runtime file (``agent_runtime.build_identity.build_identity.code_tree_unchanged``) is restamped and
 keeps its bytecode, and the sweep's duration goes to the boot clock on every path. Two processes
 sweeping one checkout at once each purge and recompile; that costs time, never correctness.
 """
@@ -72,11 +72,11 @@ def _sweep_once(
 def _code_tree_unchanged(root: Path, recorded: str, current: str) -> bool:
     """Whether the two ``git:<ref>:<sha>`` fingerprints name commits with one code tree.
 
-    ``agent_runtime.install_roots.build_identity`` is imported here, on the changed-checkout path only: the
+    ``agent_runtime.build_identity.build_identity`` is imported here, on the changed-checkout path only: the
     runtime package costs ~50 ms that an unchanged boot never pays. Any unanswerable side is False.
     """
 
-    from agent_runtime.install_roots import code_tree_unchanged
+    from agent_runtime.build_identity import code_tree_unchanged
 
     def sha(fingerprint: str) -> str:
         return fingerprint.rsplit(":", 1)[-1] if fingerprint.startswith("git:") else ""

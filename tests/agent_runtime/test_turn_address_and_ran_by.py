@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.vocabulary import address as addr
-from agent_runtime.install_roots import run_provenance
+from agent_runtime.build_identity import run_provenance
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, transition_mission_chat_turn
 from agent_runtime.chat_turn import safe_ran_by
 

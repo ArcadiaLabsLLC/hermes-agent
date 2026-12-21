@@ -4454,7 +4454,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "RT-PKG-THE-FOLDERED-MODULES-THE-PAUSED-ROWS-LAND-IN-DROP-THEIR-DEAD-CODE: no production caller reached it",
         "reset_ran_by_cache",
-        scope=("agent_runtime.install_roots.run_provenance",),
+        scope=("agent_runtime.build_identity.run_provenance",),
     ),
     *rows(
         "s-w1218yj-hmmods",

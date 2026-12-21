@@ -78,6 +78,7 @@ order:
   - upstream-doors
   - vocabulary
   - install-roots
+  - build-identity
   - store
   - observability
   - chat-media
@@ -338,25 +339,22 @@ features:
           - agent_runtime/install_roots/module_presence.py
           - agent_runtime/install_roots/bundle_profiles/
           - agent_runtime/install_roots/claude_code_release.py
-      # Final feature build-identity (L1): home agent_runtime/build_identity/, door
-      # agent_runtime/build_identity/__init__.py with its door classes; slot: install-roots' slot, above it
-      # (BIG_FEATURES). Its files have not moved yet.
-      - id: install-roots.build-identity
-        name: Which build is running
-        does: >-
-          Says which build of Hermes this process runs, from its code tree and build stamp, so a stale build is
-          noticed.
-        calls:
-          - runtime.build.status
-        paths:
-          - agent_runtime/install_roots/boot_code_identity.py
-          - agent_runtime/install_roots/build_identity.py
-          - agent_runtime/install_roots/build_status.py
-          - agent_runtime/install_roots/build_watch.py
-          - agent_runtime/install_roots/checkout_probe.py
-          - agent_runtime/install_roots/execution_id.py
-          - agent_runtime/install_roots/process_stamp.py
-          - agent_runtime/install_roots/run_provenance.py
+
+  - id: build-identity
+    name: Which build is running
+    does: >-
+      Says which build of Hermes this process runs, from its code tree and build stamp, so a stale build is
+      noticed.
+    layer: L1
+    home: agent_runtime/build_identity/
+    door: agent_runtime/build_identity/__init__.py
+    truth: machine
+    extraction: RT-END-BUILD-IDENTITY-SPLITS-OUT-OF-INSTALL-ROOTS
+    calls:
+      - runtime.build.status
+    paths:
+      - agent_runtime/build_identity/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: store
     name: The runtime's stores

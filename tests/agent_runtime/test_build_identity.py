@@ -1,4 +1,4 @@
-"""``agent_runtime.install_roots.build_identity`` — RS-6's code tree, and the rule that names it.
+"""``agent_runtime.build_identity.build_identity`` — RS-6's code tree, and the rule that names it.
 
 The property under test: **a landing that touched nothing the runtime executes
 must not change the digest.** RL-20's build-behind restart compares the runtime's
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import (
+from agent_runtime.build_identity.build_identity import (
     code_tree_digest,
 )
 

@@ -25,7 +25,7 @@ def _serve_early_start(args) -> None:
     """
 
     if getattr(args, "ndjson", False):
-        from agent_runtime.install_roots import prefetch_build_stamp
+        from agent_runtime.build_identity import prefetch_build_stamp
 
         prefetch_build_stamp()
 

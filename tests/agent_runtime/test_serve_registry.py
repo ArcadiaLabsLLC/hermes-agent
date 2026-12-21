@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import build_stamp
+from agent_runtime.build_identity import build_stamp
 from agent_runtime.serve import SERVE_REGISTRY_PRUNED_EVENT, prune_stale_serve_instances, register_serve_instance, serve_instance_path, unregister_serve_instance
 from agent_runtime.install_roots import CLASSIFICATION_LIVE, CLASSIFICATION_STALE_DEAD_PID, CLASSIFICATION_STALE_RECYCLED_PID, CLASSIFICATION_UNKNOWN, ProcessProbe, another_serve_is_live, list_serve_instances, serve_instances_dir
 

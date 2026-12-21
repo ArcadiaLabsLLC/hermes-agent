@@ -2,7 +2,7 @@
 
 Tier read, no params, answered on the read lane; read-only (no write, no event). Result:
 ``{contract, ok, state, stale, reason, compared_by, running, installed, commits_since, code_changes,
-checked_at}`` from its one owner :func:`agent_runtime.install_roots.running_build_status` (the
+checked_at}`` from its one owner :func:`agent_runtime.build_identity.running_build_status` (the
 ``install-roots`` feature's build part), which reads the checkout fresh on every call. Its own method,
 not a field on ``runtime.health``: that answer is the ``providers`` feature's interpreter and package
 health, and the build facts belong to ``install-roots``.
@@ -36,7 +36,7 @@ def _runtime_build_status(rid: Any, params: dict, context: RpcContext | None = N
                    {"reason": BUILD_STATUS_UNEXPECTED_PARAMS_REASON})
 
     def answer() -> dict:
-        from agent_runtime.install_roots import running_build_status
+        from agent_runtime.build_identity import running_build_status
 
         return ok(rid, {"contract": BUILD_STATUS_CONTRACT, "ok": True, **running_build_status().payload()})
 

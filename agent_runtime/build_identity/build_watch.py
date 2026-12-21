@@ -1,7 +1,7 @@
 """Hear when the installed build moves: a look at the checkout's ``HEAD`` and the ref it names.
 
 Row ``RT-PKG-ETERNIA-HEARS-WHEN-THE-INSTALLED-HERMES-BUILD-CHANGES`` (H11). ``runtime.build.status`` answers the
-fact (:func:`~agent_runtime.install_roots.build_status.running_build_status`); this only says WHEN to re-read
+fact (:func:`~agent_runtime.build_identity.build_status.running_build_status`); this only says WHEN to re-read
 it. An update, an edition switch or a ``git pull`` made by hand all run in another process and all end by
 moving ``HEAD`` or the branch ref it names, so a :class:`BuildWatch` reads those files where the change lands
 instead of asking each writer to publish.

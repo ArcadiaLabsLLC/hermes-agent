@@ -1,4 +1,4 @@
-"""``agent_runtime.install_roots.process_stamp`` — the runtime's answer to "which code am I?".
+"""``agent_runtime.build_identity.process_stamp`` — the runtime's answer to "which code am I?".
 
 The property under test throughout: an UNRESOLVABLE stamp must be typed and
 empty, never fabricated. A ``dirty: false`` invented because git was missing
@@ -13,16 +13,16 @@ import subprocess
 
 import pytest
 
-from agent_runtime.install_roots import checkout_probe
-from agent_runtime.install_roots import process_stamp as build_stamp_module
-from agent_runtime.install_roots import CodeTree, code_tree_rule
-from agent_runtime.install_roots import (
+from agent_runtime.build_identity import checkout_probe
+from agent_runtime.build_identity import process_stamp as build_stamp_module
+from agent_runtime.build_identity.build_identity import CodeTree, code_tree_rule
+from agent_runtime.build_identity.process_stamp import (
     SOURCE_BUILD_SHA_FILE,
     SOURCE_GIT,
     SOURCE_UNKNOWN,
     build_stamp,
 )
-from agent_runtime.install_roots.process_stamp import reset_build_stamp_cache
+from agent_runtime.build_identity.process_stamp import reset_build_stamp_cache
 
 
 @pytest.fixture(autouse=True)
@@ -386,7 +386,7 @@ def test_a_bundle_reports_its_baked_commit_and_nulls_what_it_does_not_stamp(
 
     import hashlib
 
-    from agent_runtime.install_roots import baked_build_stamp
+    from agent_runtime.build_identity import baked_build_stamp
 
     (tmp_path / ".hermes_build_sha").write_bytes(b"b" * 40 + b"\n")
     monkeypatch.setattr(checkout_probe, "fallback_repo_root", lambda: tmp_path)

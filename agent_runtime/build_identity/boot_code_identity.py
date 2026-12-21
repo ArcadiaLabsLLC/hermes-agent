@@ -9,7 +9,7 @@ restart. :func:`carry_install_identity` runs just before each
 ``maybe_run_boot_bootstrap`` call (``hermes_cli/main.py``, ``gateway/run.py``,
 one additive fork seam each, so ``boot_bootstrap.py`` itself stays upstream's
 bytes): when the recorded revision and
-the new one load the same code (``agent_runtime.install_roots.build_identity.code_tree_unchanged``)
+the new one load the same code (``agent_runtime.build_identity.build_identity.code_tree_unchanged``)
 and every recorded step succeeded, the record is re-stamped with the new
 revision and the steps are skipped. A failed step, a sealed tree (no
 ``.git``) or any unanswerable comparison keeps upstream's path.
