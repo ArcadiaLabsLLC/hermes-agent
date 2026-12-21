@@ -868,15 +868,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         scope=('agent_runtime',),
     ),
     *rows(
-        "s27",
-        "5a1267ef6",
-        Form.ATTR,
-        "migrated from the pre-registry removal contract; exact scoped "
-        "absence remains protected across upstream syncs",
-        'Proof',
-        scope=('agent_runtime.observability.health',),
-    ),
-    *rows(
         "s28",
         "5a1267ef6",
         Form.ATTR,
@@ -1048,35 +1039,12 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "bundle.worktree_reaped",
     ),
     *rows(
-        "s28",
-        "5a1267ef6",
-        Form.CODE,
-        "daemon/task intervention families lost every input; AST scanning replaces the vacuous raw-source gate",
-        "daemon_offline",
-        "daemon_error",
-        "daemon_stale",
-        "context_request_loop",
-        "context_request_unfulfilled",
-        "issue_discovery_triage_needed",
-        "start_daemon",
-        "mission_daemon",
-        scope=("agent_runtime.observability.health",),
-    ),
-    *rows(
         "s20",
         "5a1267ef6",
         Form.ATTR,
         "last-use imports retired from the surviving modules",
         "public_decision_type_value",
         scope=("agent_runtime.snapshot",),
-    ),
-    *rows(
-        "s20",
-        "5a1267ef6",
-        Form.ATTR,
-        "the issue-discovery read alias left observability with its producer lane",
-        "untriaged_issue_discoveries",
-        scope=("agent_runtime.observability.health",),
     ),
     *rows(
         "s20",
@@ -1105,16 +1073,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "_next_action",
         "_owner_for_action",
         scope=("hermes_cli.harness_parts.status.read",),
-    ),
-    *rows(
-        "s21",
-        "5a1267ef6",
-        Form.CODE,
-        "unreachable display-title arms; exact AST-rendered shapes replace quote-sensitive source scans",
-        "kind == 'proof'",
-        "kind == 'qa_verdict'",
-        "qa.verdict_recorded",
-        scope=("agent_runtime.observability.health",),
     ),
     *rows(
         "s27",
@@ -2576,8 +2534,8 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "3619e0f66",
         Form.CLASS_ATTR,
         "the only production AgentRunRequest caller never set the retired read/search guard controls",
-        "chat_turn.engine.profile_runner.AgentRunRequest.stop_on_repeated_read_search",
-        "chat_turn.engine.profile_runner.AgentRunRequest.tool_budget_limits",
+        "chat_turn.engine.profile_runner.models.AgentRunRequest.stop_on_repeated_read_search",
+        "chat_turn.engine.profile_runner.models.AgentRunRequest.tool_budget_limits",
         scope=_AR,
     ),
     *rows(
@@ -4541,6 +4499,16 @@ TOMBSTONES: tuple[Tombstone, ...] = (
             "hermes_cli.harness_parts.gateway_commands.peers",
             "hermes_cli.harness_parts.gateway_commands.refusals",
         ),
+    ),
+    *rows(
+        "s-w1222j",
+        "HEAD",
+        Form.MODULE,
+        "these modules were deleted whole; the older member rows scoped to them "
+        "can only stay non-vacuous under a module absence",
+        "agent_runtime.observability.health",
+        "agent_runtime.agents.profiles.profile_binding_index",
+        "agent_runtime.chat_turn.engine.volatile_tail",
     ),
 )
 
