@@ -16,7 +16,7 @@ import pytest
 
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path
-from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
+from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import canonical_chat_instance_id, persona_instance_id_for
 

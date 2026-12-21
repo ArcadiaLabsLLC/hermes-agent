@@ -1,6 +1,6 @@
 {
  "against_order": {
-  "agents|chat-turn": 35,
+  "agents|chat-turn": 33,
   "agents|chats": 56,
   "agents|discussions": 1,
   "chat-tools|agents": 21,
@@ -233,8 +233,8 @@
   "agent_runtime/upstream_doors/transcription.py|speech.transcription.local|_join_confident_segments"
  ],
  "sideways_cycles": {
-  "agents|chat-tools": 25,
-  "agents|chat-turn": 35,
+  "agents|chat-tools": 19,
+  "agents|chat-turn": 33,
   "agents|chats": 56,
   "agents|discussions": 1,
   "agents|providers": 12,

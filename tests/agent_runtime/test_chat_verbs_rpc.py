@@ -39,7 +39,7 @@ from agent_runtime.chats.sessions import open_chat
 from hermes_cli.harness_parts import runtime_commands
 from tests.agent_runtime.test_persona_assignments import _TranscriptDB, _assignment_config
 from tests.agent_runtime.persona_samples import save_discovered_profile_persona
-from agent_runtime.chat_turn import ensure_default_scope
+from agent_runtime.workspaces import ensure_default_scope
 from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 METHODS = (

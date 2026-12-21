@@ -19,7 +19,7 @@ from agent_runtime.chat_tools.toolset_census import (
     toolset_census,
     undeclared_registered_toolsets,
 )
-from agent_runtime.chat_tools.toolset_names import expand_toolset_names
+from agent_runtime.vocabulary.toolset_names import expand_toolset_names
 
 LENS = "eternia_lens"
 LENS_TOOL = "eternia_lens_capture_probe"
@@ -84,7 +84,7 @@ def test_a_plugin_toolset_no_profile_declares_is_named():
 def test_builtin_and_mcp_toolsets_are_never_census_rows(lens_plugin):
     census = toolset_census([_declaration("harness_core")])
 
-    from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_names
+    from agent_runtime.vocabulary.toolset_manifest import builtin_toolset_names
 
     assert not set(census.registered) & set(builtin_toolset_names())
     assert not [name for name in census.registered if name.startswith("mcp-")]

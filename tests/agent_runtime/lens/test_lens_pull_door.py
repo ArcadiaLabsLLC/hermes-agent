@@ -92,7 +92,7 @@ def test_a_profile_that_does_not_declare_lens_never_reaches_lens_read(bundled_pe
     import textwrap
 
     import tools.schemas
-    from agent_runtime.chat_tools.harness_toolset import HARNESS_CORE_INCLUDES
+    from agent_runtime.vocabulary.harness_toolset import HARNESS_CORE_INCLUDES
     from agent_runtime.lens.tool import LENS_TOOLSET
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.store import clear_parse_cache

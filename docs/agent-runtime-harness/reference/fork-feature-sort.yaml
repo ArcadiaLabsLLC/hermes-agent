@@ -582,7 +582,7 @@ sorts:
     why: "The per-process memo for hot file loads, moved down from the store's parse_cache so the install root's resolution reads its config without the store (RT-PKG-THE-INSTALL-ROOT-RESOLUTION-NO-LONGER-REACHES-INTO-THE-STORE); its two memos are declared process state, keyed by each file's own identity."
     by: lane w1220a-hmcycles
   - paths:
-      - agent_runtime/chat_turn/engine/default_scope.py
+      - agent_runtime/workspaces/manage/default_scope.py
     kind: good
     why: Rebuilt lean (193 lines) once the repair for older duplicate default realms was deleted; it only makes
       the fixed-id realm and workspace and parks the pointers.
@@ -1481,11 +1481,11 @@ sorts:
       - agent_runtime/chat_tools/chat_lane_skill_index.py
       - agent_runtime/chat_tools/chat_lane_tool_form.py
       - agent_runtime/chat_tools/chat_lane_toolsets.py
-      - agent_runtime/chat_tools/coordinator_permissions.py
+      - agent_runtime/agents/coordinator_permissions.py
       - agent_runtime/chat_tools/flutter_argv.py
       - agent_runtime/chat_tools/flutter_build_guard.py
       - agent_runtime/chat_tools/generated_tree_teach.py
-      - agent_runtime/chat_tools/harness_toolset.py
+      - agent_runtime/vocabulary/harness_toolset.py
       - agent_runtime/chat_tools/loop_tool_lifecycles.py
       - agent_runtime/chat_tools/terminal_block_class.py
       - agent_runtime/chat_tools/terminal_envelope/__init__.py
@@ -1501,7 +1501,7 @@ sorts:
       - agent_runtime/chat_tools/tool_permissions.py
       - agent_runtime/chat_tools/tool_surface.py
       - agent_runtime/chat_tools/toolset_census.py
-      - agent_runtime/chat_tools/toolset_names.py
+      - agent_runtime/vocabulary/toolset_names.py
       - agent_runtime/chat_tools/foreground_watch.py
       - agent_runtime/chat_tools/approval_read_only_code.py
       - agent_runtime/chat_tools/downstream_schema.py
@@ -1510,10 +1510,10 @@ sorts:
       - agent_runtime/chat_tools/registry_probe_accounting.py
       - agent_runtime/chat_tools/self_repo_guard_vars.py
       - agent_runtime/chat_tools/tool_defs_observability.py
-      - agent_runtime/chat_tools/toolset_manifest.json
-      - agent_runtime/chat_tools/toolset_manifest.py
+      - agent_runtime/vocabulary/toolset_manifest.json
+      - agent_runtime/vocabulary/toolset_manifest.py
     kind: good
-    why: "Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay)."
+    why: "Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/vocabulary/toolset_manifest.py, so they stay)."
     by: sort sweep (w1127m-hmsort1)
   # long-tool-calls
   - paths:

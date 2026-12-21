@@ -15,7 +15,7 @@ Extraction: done (`RT-PKG-THE-RUNTIMES-STORES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 - Waits on: install-roots, runtime-config, vocabulary.
 - Waited on by: agents, chat-turn, chats, console, devices, discussions, flow-charts, harness-cli, lens, office, prompt-observability, providers, realm-families, realm-kit, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, running-work, secret-files, serve, shared-chats, skill-review, skills, work, workspace-access, workspace-admin, workspaces.
 - Uses (links): vocabulary (46), install-roots (6), runtime-config (2).
-- Used by (links): agents (53), realm-sync (44), workspace-admin (23), realms (18), chats (17), workspaces (16), office (15), realm-families (15), chat-turn (13), work (13), realm-rekey (11), harness-cli (8), realm-kit (8), workspace-access (8), serve (7), devices (6), lens (6), rpc-methods (5), shared-chats (5), discussions (4), flow-charts (4), running-work (4), skills (4), console (3), prompt-observability (3), realm-revert (3), providers (1), secret-files (1), skill-review (1).
+- Used by (links): agents (53), realm-sync (44), workspace-admin (23), workspaces (19), realms (18), chats (17), office (15), realm-families (15), work (13), realm-rekey (11), chat-turn (10), harness-cli (8), realm-kit (8), workspace-access (8), serve (7), devices (6), lens (6), rpc-methods (5), shared-chats (5), discussions (4), flow-charts (4), running-work (4), skills (4), console (3), prompt-observability (3), realm-revert (3), providers (1), secret-files (1), skill-review (1).
 
 ### Upward edges it owns
 

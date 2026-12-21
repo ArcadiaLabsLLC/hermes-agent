@@ -159,6 +159,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "apply_declared_set": "agent_runtime.workspaces.slots.workspace_slots",
     "placements_by_workspace": "agent_runtime.workspaces.manage.workspace_scope",
     "snapshot_slots": "agent_runtime.workspaces.slots.workspace_slot_fills",
+    "DEFAULT_REALM_ID": "agent_runtime.workspaces.manage.default_scope",
+    "default_scope": "agent_runtime.workspaces.manage.default_scope",
+    "DEFAULT_WORKSPACE_ID": "agent_runtime.workspaces.manage.default_scope",
+    "ensure_default_scope": "agent_runtime.workspaces.manage.default_scope",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

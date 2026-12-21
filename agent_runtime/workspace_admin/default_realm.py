@@ -15,7 +15,7 @@ from collections.abc import Iterable
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.chat_turn import DEFAULT_REALM_ID
+from agent_runtime.workspaces import DEFAULT_REALM_ID
 from agent_runtime.vocabulary import NotFound, Refusal
 from agent_runtime.vocabulary import Realm
 from agent_runtime.store import RealmStore

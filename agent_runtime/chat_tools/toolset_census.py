@@ -10,7 +10,7 @@ declaration) and the serve boot's ``toolset_census`` log line (every loaded pers
 
 What counts as "registered" is deliberately the PLUGIN population: the registry after
 ``hermes_cli.plugins.discover_plugins()``, minus the builtin toolsets the committed
-manifest names (``agent_runtime.chat_tools.toolset_manifest``), minus ``mcp-*`` (admission's domain) and
+manifest names (``agent_runtime.vocabulary.toolset_manifest``), minus ``mcp-*`` (admission's domain) and
 minus upstream's include-only composites. The registry also holds builtin toolsets in
 any process that imported ``model_tools``; subtracting them keeps the answer the same
 in ``tool-diff`` (which never imports it) and in a warm serve (which has), and keeps
@@ -25,7 +25,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from agent_runtime.agents import ToolsetDeclaration
-from agent_runtime.chat_tools.toolset_names import MCP_TOOLSET_PREFIX
+from agent_runtime.vocabulary import MCP_TOOLSET_PREFIX
 
 __layer__ = "stores"
 
@@ -51,7 +51,7 @@ class ToolsetCensus:
 def _plugin_registered_toolsets() -> set[str]:
     from hermes_cli.plugins import discover_plugins
     from tools.registry import registry
-    from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_names
+    from agent_runtime.vocabulary import builtin_toolset_names
     from tools.toolsets import TOOLSETS
     from agent_runtime.chat_turn import held_toolsets
 

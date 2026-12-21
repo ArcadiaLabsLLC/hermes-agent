@@ -242,7 +242,7 @@ def _realm_revert_coordinator_refusal(args, selection: dict) -> dict | None:
     the ``runtime.realm.sync.revert`` RPC (Eternia's transport) does not pass through here.
     """
 
-    from agent_runtime.chat_tools import OFFICE_ACTOR_REMOVE_ACTION
+    from agent_runtime.agents import OFFICE_ACTOR_REMOVE_ACTION
     from agent_runtime.office import OfficeStore
     from agent_runtime.realm_revert import OUTCOME_ARCHIVED_LOCAL_ONLY
     from agent_runtime.realm_kit import SyncFamily

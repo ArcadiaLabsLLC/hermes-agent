@@ -1,6 +1,6 @@
 """Creation, actual execution and retry must preserve the cockpit selection."""
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
+from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
 from tests.agent_runtime.independent_conversation_peer import Provider, independent_conversation_peer
 from tests.waiting import wait_until
 

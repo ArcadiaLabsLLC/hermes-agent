@@ -17,14 +17,8 @@ Which tools ride a turn
 - ``profile_readiness_memo``: a persona's profile readiness, computed once per 15 s for every reader of a build.
 - ``tool_surface``: which schemas ride a turn, and for each that does not, the rule that moved it.
 - ``downstream_schema``: the one-line wire descriptions; the full documentation stays in the registry.
-- ``harness_toolset``: ``harness_core``, the one toolset an Eternia persona profile declares.
 - ``bundled_toolsets``: the bundled edition's toolset refusal, the per-agent opt-in record and the packager's
   check that a bundle profile disables only real toolsets.
-- ``toolset_names``: a declaration's toolset names, composites expanded, and every known toolset name.
-- ``toolset_manifest``: answers which toolset a builtin tool is in, and which tools a toolset holds, from the
-  committed manifest without importing tool code.
-- ``toolset_manifest.json``: the generated manifest of every builtin tool name and its toolset
-  (``scripts/dump_toolset_manifest.py``).
 - ``toolset_census``: toolsets a loaded plugin registered that no persona's declaration names.
 - ``loop_tool_lifecycles``: stand-ins for the loop's desktop tool lifecycles an install does not ship.
 - ``generated_tree_teach``: a generated-document path handed to a host file tool is taught, never routed.
@@ -57,7 +51,6 @@ Tool permissions and approvals
 - ``tool_blocks``: a run's blocked tools, bound per session and enforced at construction, on the wire and at the call.
 - ``tool_permissions``: a chat's permission mode, the tools each mode blocks, and the per-chat store.
 - ``permission_default``: the runtime-wide default chat permission mode, the one reader of its root-config knob.
-- ``coordinator_permissions``: a coordinator persona's self-declared budget, advisory and never authorization.
 - ``permission_operations``: an operator's permission verbs: the tool-diff preview and setting a chat's mode.
 - ``approval_surface_policy``: the task-scoped approval policy of an interactive surface (Mission Chat's root).
 - ``approval_read_only_code``: inline ``python -c`` / ``powershell -Command`` code that only reads or waits.
@@ -108,8 +101,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "blocked_tools_for": "agent_runtime.chat_tools.tool_blocks",
     "bound_tool_block": "agent_runtime.chat_tools.tool_blocks",
     "brief_request_tools": "agent_runtime.chat_tools.downstream_schema",
-    "builtin_tool_names_for_toolsets": "agent_runtime.chat_tools.toolset_manifest",
-    "builtin_toolset_names": "agent_runtime.chat_tools.toolset_manifest",
     "bundle_builds_this_thread": "agent_runtime.chat_tools.chat_lane_bundle",
     "bundled_profile": "agent_runtime.chat_tools.bundled_toolsets",
     "chat_container_scope": "agent_runtime.chat_tools.terminal_policy",
@@ -121,8 +112,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "COMPACT_ATTR": "agent_runtime.chat_tools.chat_lane_skill_index",
     "compact_skill_categories": "agent_runtime.chat_tools.chat_lane_skill_index",
     "compute_tool_surface": "agent_runtime.chat_tools.tool_surface",
-    "coordinator_scope_for_persona": "agent_runtime.chat_tools.coordinator_permissions:scope_for_persona",
-    "CoordinatorPermissionScope": "agent_runtime.chat_tools.coordinator_permissions",
     "current_invocation": "agent_runtime.chat_tools.app_functions.launcher_invocation",
     "current_launcher_link": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "current_terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope",
@@ -136,7 +125,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DROP_KIND_TOOL": "agent_runtime.chat_tools.chat_lane_toolsets",
     "DROP_KIND_TOOLSET": "agent_runtime.chat_tools.chat_lane_toolsets",
     "EARLY": "agent_runtime.chat_tools.loop_tool_lifecycles",
-    "ensure_harness_core": "agent_runtime.chat_tools.harness_toolset",
     "ensure_lifecycle_placeholders": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "ensure_plugin_tools_discovered": "agent_runtime.chat_tools.tool_defs_observability",
     "ensure_plugin_tools_registered": "agent_runtime.chat_tools.registry_population",
@@ -144,8 +132,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ENVELOPE_DECISION_LOG": "agent_runtime.chat_tools.terminal_envelope.records",
     "estimate_model_tool_tokens": "agent_runtime.chat_tools.tool_names",
     "expand_target": "agent_runtime.chat_tools.self_repo_guard_vars",
-    "expand_toolset_names": "agent_runtime.chat_tools.toolset_names",
-    "known_toolset_names": "agent_runtime.chat_tools.toolset_names",
     "refuse_unknown_profile_toolsets": "agent_runtime.chat_tools.bundled_toolsets",
     "explain_persona_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope_explain",
     "explain_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope.decision",
@@ -181,8 +167,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "not_computed": "agent_runtime.chat_tools.tool_surface",
     "not_shipped": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "offered_to_bound_link": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
-    "OFFICE_ACTOR_REMOVE_ACTION": "agent_runtime.chat_tools.coordinator_permissions",
-    "OPERATOR_ACTORS": "agent_runtime.chat_tools.coordinator_permissions",
     "ORIGIN_LOCAL": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "ORIGIN_PAIRED_DEVICE": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "parse_never_defer": "agent_runtime.chat_tools.never_defer",
@@ -212,7 +196,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reset_launcher_link": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "resolve_chat_lane_bundle": "agent_runtime.chat_tools.chat_lane_bundle:chat_lane_bundle",
     "resolve_tool_visibility": "agent_runtime.chat_tools.tool_visibility",
-    "review_coordinator_budget": "agent_runtime.chat_tools.coordinator_permissions",
     "RUN_TOOL_BLOCKS": "agent_runtime.chat_tools.tool_blocks",
     "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools.terminal_block_class",
     "scope_chat_lane_toolsets": "agent_runtime.chat_tools.chat_lane_toolsets",
@@ -236,7 +219,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "turn_defer_tools": "agent_runtime.chat_tools.chat_lane_defer",
     "turn_tool_context_for_persona": "agent_runtime.chat_tools.tool_visibility",
     "undeclared_registered_toolsets": "agent_runtime.chat_tools.toolset_census",
-    "unknown_toolset_names": "agent_runtime.chat_tools.toolset_names",
     "unresolved_message": "agent_runtime.chat_tools.self_repo_guard_vars",
     "unresolved_operation": "agent_runtime.chat_tools.self_repo_guard_vars",
     "windows_timeout_result": "agent_runtime.chat_tools.terminal_timeout",

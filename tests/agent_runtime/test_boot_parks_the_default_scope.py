@@ -12,7 +12,7 @@ owner test.
 
 from __future__ import annotations
 
-from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
+from agent_runtime.workspaces import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.test_serve_gateway_lane import _rpc, loopback_client, running_serve
 

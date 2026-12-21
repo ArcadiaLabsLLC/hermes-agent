@@ -11,7 +11,7 @@ from agent_runtime.vocabulary import emit_json
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.agents import return_summary_to_parent_session
-from agent_runtime.chat_tools import review_coordinator_budget
+from agent_runtime.agents import review_coordinator_budget
 from agent_runtime.agents import PersonaInstanceStore, add_parent, detach_parents, persona_instance_summary, remove_parent, set_parents
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token
 from agent_runtime.vocabulary import list_flag_or_absent, list_flag_or_empty

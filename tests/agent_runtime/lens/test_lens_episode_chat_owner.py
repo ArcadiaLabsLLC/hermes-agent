@@ -12,7 +12,7 @@ import pytest
 
 from tests.serve_authority import minted
 
-from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
+from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
 
 from agent_runtime import chats
 from agent_runtime.lens import trigger

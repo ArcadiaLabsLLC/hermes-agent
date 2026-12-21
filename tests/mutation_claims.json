@@ -65,8 +65,8 @@
       "path": "agent_runtime/chat_tools/registry_population.py",
       "symbol": "module scope/model_tools",
       "operator": "restore-eager-import",
-      "find": "from tools.registry import registry\n\nfrom agent_runtime.chat_tools.toolset_manifest import builtin_toolset_for_tool",
-      "replace": "from model_tools import get_toolset_for_tool as _eager_lookup\nfrom tools.registry import registry\n\nfrom agent_runtime.chat_tools.toolset_manifest import builtin_toolset_for_tool",
+      "find": "from tools.registry import registry\n\nfrom agent_runtime.vocabulary import builtin_toolset_for_tool",
+      "replace": "from model_tools import get_toolset_for_tool as _eager_lookup\nfrom tools.registry import registry\n\nfrom agent_runtime.vocabulary import builtin_toolset_for_tool",
       "test": [
         "{python}",
         "-m",

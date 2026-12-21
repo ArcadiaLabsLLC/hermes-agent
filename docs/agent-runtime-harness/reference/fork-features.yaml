@@ -226,6 +226,12 @@ features:
           # The typed-unknown index moved down from running work (coordinator ruling c2): a record shape written on
           # rows, registry records and sources' sub-health, read by the workspaces probe, workspace-admin and realms.
           - agent_runtime/vocabulary/build_unknowns.py
+          # The toolset words moved down from chat-tools (lane w1221j-hmlandingA): which toolsets exist, what each
+          # holds and the one toolset a persona declares, read from the committed manifest without tool code.
+          - agent_runtime/vocabulary/harness_toolset.py
+          - agent_runtime/vocabulary/toolset_names.py
+          - agent_runtime/vocabulary/toolset_manifest.py
+          - agent_runtime/vocabulary/toolset_manifest.json
       - id: vocabulary.events
         name: The event log's words
         does: >-
@@ -447,6 +453,7 @@ features:
           - agent_runtime/agents/__init__.py
           - agent_runtime/agents/locations.py
           - agent_runtime/agents/instance_write_spans.py
+          - agent_runtime/agents/coordinator_permissions.py
           - agent_runtime/agents/identity/__init__.py
           - agent_runtime/agents/identity/agent_store.py
           - agent_runtime/agents/identity/targets.py
@@ -1047,12 +1054,6 @@ features:
     truth: upstream
     extraction: RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
-    # Files the design sends to another current feature; the map keeps them here until the landing
-    # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
-    #   agent_runtime/chat_tools/coordinator_permissions.py -> agents
-    #   agent_runtime/chat_tools/harness_toolset.py -> vocabulary
-    #   agent_runtime/chat_tools/toolset_manifest.py -> vocabulary
-    #   agent_runtime/chat_tools/toolset_names.py -> vocabulary
     parts:
       - id: chat-tools.scope
         name: Which tools ride a turn
@@ -1069,11 +1070,8 @@ features:
           - agent_runtime/chat_tools/profile_readiness_memo.py
           - agent_runtime/chat_tools/toolset_*.py
           - agent_runtime/chat_tools/bundled_toolsets.py
-          - agent_runtime/chat_tools/harness_toolset.py
           - agent_runtime/chat_tools/loop_tool_lifecycles.py
           - agent_runtime/chat_tools/generated_tree_teach.py
-          - agent_runtime/chat_tools/toolset_manifest.py
-          - agent_runtime/chat_tools/toolset_manifest.json
           - agent_runtime/chat_tools/never_defer.py
           - agent_runtime/chat_tools/turn_defer.py
           - agent_runtime/chat_tools/tool_describe.py
@@ -1096,7 +1094,6 @@ features:
           - agent_runtime/chat_tools/permission_operations.py
           - agent_runtime/chat_tools/tool_blocks.py
           - agent_runtime/chat_tools/approval_surface_policy.py
-          - agent_runtime/chat_tools/coordinator_permissions.py
           - agent_runtime/chat_tools/approval_read_only_code.py
           - agent_runtime/chat_tools/self_repo_guard_vars.py
       - id: chat-tools.terminal

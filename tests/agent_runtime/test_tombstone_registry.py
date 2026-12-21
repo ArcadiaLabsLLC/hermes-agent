@@ -3969,7 +3969,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "builtin_modules",
-        scope=("agent_runtime.chat_tools.toolset_manifest",),
+        scope=("agent_runtime.vocabulary.toolset_manifest",),
     ),
     *rows(
         "s-h5-deadcode",

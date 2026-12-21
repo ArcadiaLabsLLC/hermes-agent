@@ -5,7 +5,7 @@ is registered through upstream's own public door, ``toolsets.create_custom_tools
 ``toolsets.py`` keeps upstream's bytes. Membership is by toolset, so a tool registered into one of
 these later joins without an edit here. :func:`ensure_harness_core` is idempotent and is called by
 everything that reads the name: the eternia-harness plugin's ``register`` (every process that
-resolves tools discovers plugins first), :mod:`agent_runtime.chat_tools.toolset_names` (the static name
+resolves tools discovers plugins first), :mod:`agent_runtime.vocabulary.toolset_names` (the static name
 expansion the serve's persona prewarm reads without importing ``model_tools``) and the bundle
 profile validator.
 """

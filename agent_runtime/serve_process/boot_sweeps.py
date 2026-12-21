@@ -23,7 +23,7 @@ def _default_scope_created() -> bool:
     """The Default realm and workspace for the namespace served (RT-SERVE-BOOT-DEFAULT-SCOPE):
     ``harness init`` runs once against the base root, so a namespace created later had none."""
 
-    from agent_runtime.chat_turn import ensure_default_scope
+    from agent_runtime.workspaces import ensure_default_scope
 
     scope = ensure_default_scope(boot=True)
     return bool(scope.created_realm or scope.created_workspace)

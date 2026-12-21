@@ -4,7 +4,7 @@ read through the serve in ``test_boot_parks_the_default_scope``."""
 
 import pytest
 
-from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID, ensure_default_scope
+from agent_runtime.workspaces import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.vocabulary import StoreCorrupt
 

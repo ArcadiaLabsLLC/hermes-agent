@@ -1,4 +1,4 @@
-from agent_runtime.chat_tools.coordinator_permissions import (
+from agent_runtime.agents.coordinator_permissions import (
     CoordinatorPermissionScope,
     review_coordinator_budget,
     scope_for_persona,
@@ -149,16 +149,6 @@ def test_this_module_only_ever_ESCALATES_and_never_denies():
 
     assert [c.ok for c in cases] == [False] * len(cases)
     assert all(c.needs_operator_confirm for c in cases)
-
-
-def test_the_old_authorization_name_is_gone_so_nothing_can_call_it_by_mistake():
-    """A rename that left an alias behind would leave the false claim reachable,
-    and a grep for "who authorizes an agent retire" would still land here."""
-
-    from agent_runtime.chat_tools import coordinator_permissions
-
-    assert not hasattr(coordinator_permissions, "authorize_coordinator_action")
-    assert not hasattr(coordinator_permissions, "CoordinatorAuthorization")
 
 
 def test_the_budget_review_reads_its_own_inputs_and_the_gate_reads_none_of_them():

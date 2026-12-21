@@ -38,8 +38,6 @@ budgets it, and pushes when it settles. Its modules:
 - ``chat_turn_settles``: A turn's outcome, read from its terminal payload: refusal class, ``fix_hint``, summary and row ids.
 - ``clarify_waiting``: Whether a chat's open question still waits for the operator (MC-A-QUESTION-THE-CHAT-MOVED-PAST-
   STILL-WAITS-FOR-YOUR-ANSWER).
-- ``default_scope``: The default workspace scope (``ensure_default_scope``): the fixed-id realm and workspace, made where missing, and the pointer park
-  (no module docstring).
 - ``first_send_start``: The first send's start: ``runtime.chat.message`` with ``start`` reuses or places ONE
   instance, once.
 - ``gateway/``: The turn engine's native-gateway modules, out of upstream's ``tui_gateway/``.

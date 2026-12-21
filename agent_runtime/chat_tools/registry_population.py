@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from tools.registry import registry
 
-from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_for_tool
+from agent_runtime.vocabulary import builtin_toolset_for_tool
 
 __layer__ = "stores"
 

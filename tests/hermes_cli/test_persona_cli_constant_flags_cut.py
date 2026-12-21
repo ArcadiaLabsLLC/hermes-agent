@@ -100,7 +100,7 @@ def test_persona_show_carries_ok_and_neither_constant(persona_home, capsys):
     """An agent's bare id answers its placed instance, never the hidden copy
     (``placed_instance_for``, RT-FU-THE-LAST-READERS-THAT-GUESS-AN-AGENTS-HIDDEN-COPY-NAME-ASK-FOR-ITS-PLACED-INSTANCE)."""
 
-    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
+    from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
 
     placed = mint_placed_instance("widget", workspace_id=DEFAULT_WORKSPACE_ID)
     out = _reply(["harness", "persona", "show", "widget", "--json"], capsys)

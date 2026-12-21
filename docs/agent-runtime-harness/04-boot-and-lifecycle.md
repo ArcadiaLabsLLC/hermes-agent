@@ -425,7 +425,7 @@ would be inherited by every subprocess a handler spawns, which is a different qu
 ## Stage 5 — the hygiene sweeps
 
 **Default scope** (`default_scope_ms`, `agent_runtime/serve_process/boot_sweeps.py` →
-`agent_runtime/chat_turn/engine/default_scope.py::ensure_default_scope`). The Default realm and workspace
+`agent_runtime/workspaces/manage/default_scope.py::ensure_default_scope`). The Default realm and workspace
 (`realm_default` / `ws_default`) for the namespace being served. `harness init` runs once against
 the base root, so a namespace created later had none until this phase; it is idempotent and
 fail-open, it parks only empty active pointers (`boot=True`: an empty realm pointer takes the

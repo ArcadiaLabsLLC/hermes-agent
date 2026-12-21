@@ -150,7 +150,7 @@ def _work_engine_fire():
     """A scheduled fire at the serve's row door, with its default board sync: the phone's profile hands it none."""
     from types import SimpleNamespace
 
-    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
+    from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
     from agent_runtime.work import RowRef, Reason, WorkRefused, engine_hooks, fire_row
     from agent_runtime.work.boards.work_store.executor import GoalMode
     from agent_runtime.workspaces import bind

@@ -139,7 +139,8 @@ def test_a_shared_child_keeps_only_public_references_in_the_published_git_tree(t
 
 @pytest.mark.usefixtures("persisted_persona_samples")
 def test_private_channels_remain_local_on_the_peer_doors():
-    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope, resolve_mission_chat_persona_id
+    from agent_runtime.chat_turn import resolve_mission_chat_persona_id
+    from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
     from agent_runtime.devices import peer_roster_projection, read_chat_lane_tail
 
     ensure_default_scope(boot=True)

@@ -22,6 +22,7 @@ Its top-level modules:
 
 - ``agent_create_phases``: sub-phase spans for one ``runtime.agent.create``, as a log receipt; it listens on the
   instance writer's spans and the create part times its own writes with it.
+- ``coordinator_permissions``: a coordinator persona's self-declared budget, advisory and never authorization.
 - ``instance_write_spans``: the timing spans the instance writer announces, heard only by a listener above it (a
   leaf below both the identity part and the create receipt).
 - ``locations``: where the feature keeps its files under the store root: agent records, instance records and their
@@ -467,6 +468,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AgentNotFound": "agent_runtime.agents.files.agent_tree",
     "_admissible": "agent_runtime.agents.files.agent_tree",
     "agent_tree": "agent_runtime.agents.files.agent_tree",
+    "CoordinatorPermissionScope": "agent_runtime.agents.coordinator_permissions",
+    "OFFICE_ACTOR_REMOVE_ACTION": "agent_runtime.agents.coordinator_permissions",
+    "review_coordinator_budget": "agent_runtime.agents.coordinator_permissions",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

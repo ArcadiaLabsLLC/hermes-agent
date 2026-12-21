@@ -283,9 +283,7 @@
     "harness mission-chat steer",
     "harness mission-chat turn-resolve"
    ],
-   "pushes": [
-    "runtime.lists.changed"
-   ]
+   "pushes": []
   },
   "chat-tools": {
    "package": "agent_runtime",
@@ -469,7 +467,9 @@
     "harness workspace slots env-set",
     "harness workspace slots report"
    ],
-   "pushes": []
+   "pushes": [
+    "runtime.lists.changed"
+   ]
   },
   "project-files": {
    "package": "agent_runtime",

@@ -16,7 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.agents import persona_instances_dir
-from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
+from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import persona_instance_id_for
 

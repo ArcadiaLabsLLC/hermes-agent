@@ -253,7 +253,7 @@ def _registered_toolset(name: str) -> str | None:
     """The toolset a tool REGISTERS into (manifest for builtins, the live registry otherwise)."""
 
     from tools.registry import registry
-    from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_for_tool
+    from agent_runtime.vocabulary import builtin_toolset_for_tool
 
     toolset = builtin_toolset_for_tool(name)
     if toolset is None:
@@ -292,7 +292,7 @@ def requested_tool_names(
     """
 
     from tools import toolsets
-    from agent_runtime.chat_tools.harness_toolset import ensure_harness_core
+    from agent_runtime.vocabulary import ensure_harness_core
 
     ensure_harness_core()
     names: set[str] = set()

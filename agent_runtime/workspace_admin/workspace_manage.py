@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
+from agent_runtime.workspaces import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
 from agent_runtime.store import workspace_path
 from agent_runtime.office import office_dir
 from agent_runtime.vocabulary import NotFound, Realm, Refusal, Workspace, WorkspaceDeleteBlocked

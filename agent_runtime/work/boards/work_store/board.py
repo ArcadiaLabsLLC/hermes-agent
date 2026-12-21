@@ -311,7 +311,7 @@ def has_brain_here(board: Board) -> bool:
 def workspace_ids():
     """Every workspace that owns Work here: each office workspace and the default one, sorted."""
 
-    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
+    from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
     from agent_runtime.office import OfficeStore
 
     return sorted({*OfficeStore().list_workspaces(), DEFAULT_WORKSPACE_ID})

@@ -26,7 +26,7 @@ import pytest
 from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chats import resolve_conversation_chat_scope
-from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
+from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.store import EventLog
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import persona_instance_id_for

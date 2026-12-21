@@ -2,7 +2,7 @@
 
 WHAT THIS BUYS
 --------------
-``agent_runtime/chat_tools/toolset_manifest.json`` is a generated in-tree artifact (see
+``agent_runtime/vocabulary/toolset_manifest.json`` is a generated in-tree artifact (see
 ``scripts/dump_toolset_manifest.py``) holding every builtin tool name and the
 toolset it registers into. Reading it answers the two questions almost every
 name-only caller actually asks —

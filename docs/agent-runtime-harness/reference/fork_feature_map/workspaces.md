@@ -9,7 +9,7 @@ A workspace's repository slots: the slot document, this machine's fill, setting 
 - **manage** (Categories and guidance): A workspace's categories and its guidance.
 - **slots** (Repository slots): The repositories a workspace declares, how this machine clones and sets them up, and which agent works in which.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 22 / 4,271; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 23 / 4,469; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.workspace.artifacts.list`: hermes-connection.projects, hermes-connection.rpc-clients, workspaces.sharing
@@ -39,9 +39,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, realm-git, realm-kit, realm-membership, store, vocabulary.
-- Waited on by: agents, chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realm-families, realm-rekey, rpc-methods, running-work, shared-chats, work, workspace-admin.
-- Uses (links): vocabulary (22), store (16), install-roots (15), realm-git (4), realm-kit (4), realm-membership (1).
-- Used by (links): work (32), realm-families (31), workspace-admin (19), shared-chats (18), rpc-methods (17), agents (10), harness-cli (10), chat-turn (9), chats (4), console (3), discussions (3), running-work (3), devices (2), realm-rekey (2), messaging (1), phone (1), prompt-observability (1).
+- Waited on by: agents, chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realm-families, realm-rekey, rpc-methods, running-work, serve-process, shared-chats, work, workspace-admin.
+- Uses (links): vocabulary (26), store (19), install-roots (15), realm-git (4), realm-kit (4), realm-membership (1).
+- Used by (links): work (33), realm-families (31), workspace-admin (22), shared-chats (18), rpc-methods (17), agents (12), harness-cli (11), chat-turn (9), chats (4), console (3), discussions (3), running-work (3), devices (2), realm-rekey (2), messaging (1), phone (1), prompt-observability (1), serve-process (1).
 
 ### Upward edges it owns
 
@@ -53,10 +53,11 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/workspaces/__init__.py` |  | manage | 170 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realm-families, realm-rekey, rpc-methods, running-work, shared-chats, upstream, work, workspace-admin | terminal_backends/ (1) |
+| `agent_runtime/workspaces/__init__.py` |  | manage | 174 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realm-families, realm-rekey, rpc-methods, running-work, serve-process, shared-chats, upstream, work, workspace-admin | terminal_backends/ (1) |
 | `agent_runtime/workspaces/announcements.py` | the workspace writes that keep no event of their own (slot writes, a workspace's files removed, its chats unshared), announced to the store listeners. | slots | 24 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `agent_runtime/workspaces/locations.py` | Names where the workspaces feature keeps its files under the store root: each workspace's slot document and the worktrees cut from a slot. | slots | 39 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
-| `agent_runtime/workspaces/manage/__init__.py` |  | manage | 9 | good | move whole | Part folder docstrings naming each module's job; no imports, no behaviour. |  |  |
+| `agent_runtime/workspaces/manage/__init__.py` |  | manage | 10 | good | move whole | Part folder docstrings naming each module's job; no imports, no behaviour. |  |  |
+| `agent_runtime/workspaces/manage/default_scope.py` | The default workspace scope (``ensure_default_scope``): the fixed-id realm and workspace, made where missing, and the pointer park | manage | 193 | good | move whole | Rebuilt lean (193 lines) once the repair for older duplicate default realms was deleted; it only makes the fixed-id realm and workspace and parks the pointers. |  |  |
 | `agent_runtime/workspaces/manage/workspace_categories.py` | a workspace's content: its five categories, its guidance and the share rule. | manage | 308 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |
 | `agent_runtime/workspaces/manage/workspace_scope.py` | which persona instances a lane working inside a workspace is advertised to and resolves. | manage | 201 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |
 | `agent_runtime/workspaces/slots/__init__.py` |  | slots | 23 | good | move whole | Part folder docstrings naming each module's job; no imports, no behaviour. |  |  |

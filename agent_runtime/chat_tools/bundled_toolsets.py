@@ -221,7 +221,7 @@ def refuse_unknown_profile_toolsets(manifest) -> None:
     ``manifest`` is an install-roots ``ProfileManifest``; raises its ``ProfileManifestError``."""
     from agent_runtime.install_roots import ProfileManifestError
 
-    from agent_runtime.chat_tools.toolset_names import known_toolset_names
+    from agent_runtime.vocabulary import known_toolset_names
 
     unknown = sorted(set(manifest.disabled_toolsets) - known_toolset_names())
     if unknown:
