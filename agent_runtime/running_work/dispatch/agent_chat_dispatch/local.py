@@ -255,23 +255,22 @@ def cancel_turn_requests(sender_root: str, parent_turn_id: str, *, reason: str) 
 def interrupt_dispatch_turn(client_message_id: str) -> bool:
     """Stop a request's turn running in this process through its agent's own seam; False when none runs.
 
-    The turn is found by its request id in the turn journal's in-flight rows, then interrupted in
+    The turn is found by its request id in the turn journal, then interrupted in
     ``live_turns`` — the seam the conversation's Stop uses.
     """
 
-    from agent_runtime.chat_turn import inflight_turn_rows, interrupt_turn
+    from agent_runtime.chat_turn import interrupt_turn, turn_record_by_client_message_id
     from agent_runtime.vocabulary import safe_assignment_token
 
     message = str(client_message_id or "")
     try:
-        rows = [row for row in inflight_turn_rows() if row.get("client_message_id") == message]
+        record = turn_record_by_client_message_id(message)
     except Exception:
         logger.debug("request turn %s: journal not read for its stop", message, exc_info=True)
-        rows = []
-    for row in rows:
-        turn_id = str(row.get("turn_id") or "")
-        if turn_id and interrupt_turn(turn_id, reason="dispatch_cancel"):
-            return True
+        record = None
+    turn_id = str((record or {}).get("turn_id") or "")
+    if turn_id and interrupt_turn(turn_id, reason="dispatch_cancel"):
+        return True
     fallback = safe_assignment_token(message)
     return bool(fallback) and interrupt_turn(fallback, reason="dispatch_cancel")
 

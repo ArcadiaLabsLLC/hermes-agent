@@ -11,7 +11,8 @@ from __future__ import annotations
 
 import contextlib
 
-from agent_runtime.chat_turn import profile_runner as pr
+from agent_runtime.chat_turn.engine.profile_runner import runner, status, workdir
+from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
 
 
 class _FakeAgent:
@@ -36,8 +37,8 @@ def _make_runner(monkeypatch, captured: dict):
         hermes_profile = "p"
         summary = ""
 
-    monkeypatch.setattr(pr.status, "_binding_for_profile", lambda profile: _Binding())
-    monkeypatch.setattr(pr.runner, "_binding_for_profile", lambda profile: _Binding())
+    monkeypatch.setattr(status, "_binding_for_profile", lambda profile: _Binding())
+    monkeypatch.setattr(runner, "_binding_for_profile", lambda profile: _Binding())
     from agent_runtime.chat_turn import operator_turn_scopes
     from agent_runtime.chat_turn import operator_turn_runtime
 
@@ -45,16 +46,16 @@ def _make_runner(monkeypatch, captured: dict):
     monkeypatch.setattr(operator_turn_scopes, "persona_profile_context", lambda *a, **k: contextlib.nullcontext())
     # The engine's agent build binds the persona's profile again around the construction.
     monkeypatch.setattr("agent_runtime.agents.profiles.profile_context.persona_profile_context", lambda *a, **k: contextlib.nullcontext())
-    monkeypatch.setattr(pr.workdir, "_agent_workdir", lambda *a, **k: contextlib.nullcontext())
+    monkeypatch.setattr(workdir, "_agent_workdir", lambda *a, **k: contextlib.nullcontext())
     monkeypatch.setattr(operator_turn_scopes, "_agent_workdir", lambda *a, **k: contextlib.nullcontext())
-    return pr.ProfileAgentRunner(agent_factory=fake_factory)
+    return runner.ProfileAgentRunner(agent_factory=fake_factory)
 
 
 def test_reasoning_effort_becomes_reasoning_config(monkeypatch):
     captured: dict = {}
     runner = _make_runner(monkeypatch, captured)
     runner.run(
-        pr.AgentRunRequest(root_chat_session_id="chat-run-53", 
+        AgentRunRequest(root_chat_session_id="chat-run-53", 
             profile="p",
             provider="openai-codex",
             model="gpt-5.6-luna",
@@ -69,7 +70,7 @@ def test_reasoning_none_disables_thinking(monkeypatch):
     captured: dict = {}
     runner = _make_runner(monkeypatch, captured)
     runner.run(
-        pr.AgentRunRequest(root_chat_session_id="chat-run-68", 
+        AgentRunRequest(root_chat_session_id="chat-run-68", 
             profile="p",
             provider="openai-codex",
             model="gpt-5.6-luna",
@@ -84,7 +85,7 @@ def test_unset_reasoning_leaves_config_untouched(monkeypatch):
     captured: dict = {}
     runner = _make_runner(monkeypatch, captured)
     runner.run(
-        pr.AgentRunRequest(root_chat_session_id="chat-run-83", 
+        AgentRunRequest(root_chat_session_id="chat-run-83", 
             profile="p",
             provider="openai-codex",
             model="gpt-5.6-luna",

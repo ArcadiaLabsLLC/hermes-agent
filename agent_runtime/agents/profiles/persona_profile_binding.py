@@ -7,8 +7,7 @@ runs with. :func:`rebind_persona_profile` is the only mutator of that binding (t
 ``AgentStore.save`` left behind (live incident, 2026-07-25):
 
 1. **Silent config/store divergence**: the store record wins wholesale, so editing
-   ``config.yaml`` alone is inert; ``profile_binding_index`` states the rule and
-   shows the disagreement.
+   ``config.yaml`` alone is inert.
 2. **No accounting**: the rebind emits one typed :data:`REBIND_EVENT_TYPE`.
 
 An instance holds no profile of its own: every placement reads its persona's

@@ -75,14 +75,14 @@ def test_the_admitted_counter_is_its_OWN_authority_and_not_the_runners():
     because they are different facts about different spans — collapsing them
     here would delete the distinction the whole stage turns on."""
 
-    from agent_runtime.chat_turn import profile_runner
+    from agent_runtime.chat_turn.engine.profile_runner import workdir
     from agent_runtime.chat_turn import turn_activity
 
     with turn_activity.admitted_turn():
         assert turn_activity.chat_turns_admitted() == 1
-        assert profile_runner.agent_runs_in_flight() == 0
-    with profile_runner._counted_agent_run():
-        assert profile_runner.agent_runs_in_flight() == 1
+        assert workdir.agent_runs_in_flight() == 0
+    with workdir._counted_agent_run():
+        assert workdir.agent_runs_in_flight() == 1
         assert turn_activity.chat_turns_admitted() == 0
 
 
@@ -143,9 +143,9 @@ def test_a_prewarm_that_stood_DOWN_recorded_no_construction(monkeypatch):
     # reaches the yield (the earlier patch named a helper that no longer exists, so
     # this test passed on ``registry_off`` without exercising the stand-down).
     patch_where_bound(monkeypatch, persona_chat_continuity, "persona_chat_runtime_registry", lambda: object())
-    from agent_runtime.chat_turn import profile_runner
+    from agent_runtime.chat_turn.engine.profile_runner import workdir
 
-    patch_where_bound(monkeypatch, profile_runner, "agent_runs_in_flight", lambda: 1)
+    patch_where_bound(monkeypatch, workdir, "agent_runs_in_flight", lambda: 1)
     chat_actor_construction_spans.reset_construction_spans_for_tests()
     try:
         outcome = prewarm.prewarm_chat_actor("chat-root-that-yields", resolvers=chat_turn_resolvers())

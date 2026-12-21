@@ -624,7 +624,7 @@ def test_each_allowlisted_type_is_witnessed_on_the_dynamic_dispatch_path():
     resolver above always was; this witness now matches it.
     """
 
-    from agent_runtime.chat_turn import profile_runner
+    from agent_runtime.chat_turn.engine import profile_runner
     from agent_runtime.agents.identity import progress
     from tests._downstream.split_package_source import package_tree
 

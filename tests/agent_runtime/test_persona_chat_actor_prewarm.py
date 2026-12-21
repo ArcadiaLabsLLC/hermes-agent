@@ -38,7 +38,7 @@ from agent_runtime.chat_turn.engine import chat_actor_construction_spans
 from agent_runtime.chat_turn.warmup import chat_actor_boot_pass, chat_actor_first_turn_request
 from agent_runtime import runtime_config as runtime_config
 from agent_runtime.chats import persona_chat_continuity
-from agent_runtime.chat_turn import profile_runner
+from agent_runtime.chat_turn.engine.profile_runner import workdir
 from agent_runtime.agents import persona_assignments
 from agent_runtime.chat_turn import OUTCOME_ALREADY_RESIDENT, OUTCOME_REGISTRY_OFF, OUTCOME_SKIPPED_NO_CHAT_ROOT, OUTCOME_SKIPPED_TURN_ACTIVE, OUTCOME_WARMED, prewarm_chat_actor, prewarm_chat_actors_on_boot, request_chat_actor_prewarm
 from agent_runtime.chat_turn.warmup.chat_actor_boot_pass import _boot_candidates
@@ -923,7 +923,7 @@ def test_admitted_same_root_skips_before_prepare(stub_runtime, monkeypatch):
     # The running-only control: Stage 5's behaviour is preserved unchanged, and
     # the admitted counter is back to zero so it cannot be what refused.
     assert turn_activity.chat_turns_admitted() == 0
-    patch_where_bound(monkeypatch, profile_runner, "agent_runs_in_flight", lambda: 1)
+    patch_where_bound(monkeypatch, workdir, "agent_runs_in_flight", lambda: 1)
     assert prewarm_chat_actor("chat_root_admitted", resolvers=chat_turn_resolvers()) == OUTCOME_SKIPPED_TURN_ACTIVE
 
 

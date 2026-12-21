@@ -12,12 +12,10 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.install_roots import roots
-from agent_runtime import runtime_config as runtime_config
-from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.agents import BINDING_SOURCE_CONFIG, BINDING_SOURCE_STORE, BINDING_SOURCE_UNBOUND, BUSY_LIVE_BINDING, REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, binding_index, rebind_persona_profile, resolve_effective_binding
+from agent_runtime.agents import BUSY_LIVE_BINDING, REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, rebind_persona_profile
 from agent_runtime.realm_sync import resolve_realm_sync_artifacts
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore
@@ -81,74 +79,6 @@ def _store_bytes() -> dict[str, bytes]:
     if not root.exists():
         return {}
     return {str(path.relative_to(root)): path.read_bytes() for path in sorted(root.rglob("*")) if path.is_file()}
-
-
-# --------------------------------------------------------------------------- #
-# 1. (config says X, store says Y) -> effective binding  [pure table]
-# --------------------------------------------------------------------------- #
-@pytest.mark.parametrize(
-    "config_profile,store_profile,config_declared,store_row_present,expected_effective,expected_source,expected_diverged",
-    [
-        # The live incident: config.yaml said `neko`, the store said `base`, and
-        # ensure_persisted_personas resolved {**catalog, **stored} store-wins.
-        ("neko", "base", True, True, "base", BINDING_SOURCE_STORE, True),
-        # Agreement is the healthy case.
-        ("neko", "neko", True, True, "neko", BINDING_SOURCE_STORE, False),
-        # A stored record wins WHOLESALE, not per field: an empty stored binding
-        # still beats a config that names one (persona inherits the active profile).
-        ("neko", None, True, True, None, BINDING_SOURCE_STORE, True),
-        # No stored row at all -> the config catalog is the binding, no divergence.
-        ("neko", "base", True, False, "neko", BINDING_SOURCE_CONFIG, False),
-        # Store-only persona: config has no opinion, so this is not a disagreement.
-        (None, "base", False, True, "base", BINDING_SOURCE_STORE, False),
-        # Neither side binds anything.
-        (None, None, False, False, None, BINDING_SOURCE_UNBOUND, False),
-        # Whitespace is not a binding.
-        ("  ", "  ", True, True, None, BINDING_SOURCE_STORE, False),
-    ],
-)
-def test_effective_binding_table(
-    config_profile,
-    store_profile,
-    config_declared,
-    store_row_present,
-    expected_effective,
-    expected_source,
-    expected_diverged,
-):
-    binding = resolve_effective_binding(
-        "widget",
-        config_profile=config_profile,
-        store_profile=store_profile,
-        config_declared=config_declared,
-        store_row_present=store_row_present,
-    )
-
-    assert binding.effective_profile == expected_effective
-    assert binding.source == expected_source
-    assert binding.diverged is expected_diverged
-
-
-def test_binding_index_reports_the_config_store_disagreement(profiles, monkeypatch):
-    _seed(_persona(hermes_profile="beta"))
-
-    class _Cfg:
-        personas: dict = {}
-
-    def _catalog(_cfg=None):
-        return [_persona(hermes_profile="alpha")]
-
-    patch_where_bound(monkeypatch, runtime_config, "persona_records_from_config", _catalog)
-    patch_where_bound(monkeypatch, runtime_config, "load_agent_runtime_config", lambda *a, **k: _Cfg())
-
-    diverged = [binding for binding in binding_index().values() if binding.diverged]
-
-    assert [item.persona_id for item in diverged] == ["widget"]
-    row = diverged[0].as_row()
-    assert row["config_profile"] == "alpha"
-    assert row["store_profile"] == "beta"
-    assert row["effective_profile"] == "beta"
-    assert row["binding_source"] == BINDING_SOURCE_STORE
 
 
 # --------------------------------------------------------------------------- #
@@ -371,19 +301,6 @@ def test_projected_delta_drops_an_artifact_the_new_profile_cannot_back(profiles)
     # Beta cannot back the memory file, so ONLY the SOUL reappears.
     assert row["appears"] == ["store/profile_files/beta/SOUL.md"]
     assert "store/profile_files/beta/memories/MEMORY.md" not in row["appears"]
-
-
-# --------------------------------------------------------------------------- #
-# 9. the surfaces
-# --------------------------------------------------------------------------- #
-def test_binding_index_covers_store_only_personas(profiles):
-    _seed(_persona())
-
-    index = binding_index()
-
-    assert "widget" in index
-    assert index["widget"].store_row_present is True
-    assert index["widget"].effective_profile == "alpha"
 
 
 def test_a_no_op_rebind_writes_nothing_and_emits_nothing(profiles):

@@ -559,11 +559,11 @@ def test_a_cloud_provider_takes_no_lease(monkeypatch):
 
 @pytest.mark.parametrize("provider_id", [PROVIDER_ID])
 def test_either_provider_id_resolves_through_the_adapter(provider_id, monkeypatch):
-    from agent_runtime.chat_turn import profile_runner
+    from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
     monkeypatch.setattr(operator_turn_runtime, "resolve_runtime_provider", lambda **kw: pytest.fail("reached the cloud resolver"))
     calls = []
     monkeypatch.setattr("agent_runtime.local_llm.resolve_local_llama", lambda model, *, root=None: calls.append(model) or runtime_row())
-    request = profile_runner.AgentRunRequest(root_chat_session_id="chat-run-662", profile=None, provider=provider_id, model="preset-id")
+    request = AgentRunRequest(root_chat_session_id="chat-run-662", profile=None, provider=provider_id, model="preset-id")
     assert operator_turn_runtime._resolve_request_runtime(request)["model"] == "hermes-local-example"
     assert calls == ["preset-id"]
 

@@ -1242,13 +1242,13 @@ def test_a_run_without_admission_gets_no_mcp_toolset(fake_registered_launcher_qa
 
 
 def test_an_admitted_run_carries_its_toolset_and_blocks(qa_profile, monkeypatch):
-    from agent_runtime.chat_turn import profile_runner
+    from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner
 
     admission = resolve_mcp_admission(
         _persona("qa"), permission_mode="read_only", cfg=_cfg(enabled=True)
     )
     monkeypatch.setattr(
-        profile_runner.ProfileAgentRunner,
+        ProfileAgentRunner,
         "_admit_mcp_servers",
         lambda self, request, timing, **_kwargs: McpAdmissionOutcome(
             attempted=True, admitted=tuple(request.mcp_admission.server_names)
@@ -1266,13 +1266,13 @@ def test_an_admitted_run_carries_its_toolset_and_blocks(qa_profile, monkeypatch)
 def test_a_failed_admission_does_not_leave_the_toolset_on_the_run(qa_profile, monkeypatch):
     # The registration timed out / never landed: the run must not advertise a
     # toolset that resolves to nothing.
-    from agent_runtime.chat_turn import profile_runner
+    from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner
 
     admission = resolve_mcp_admission(
         _persona("qa"), cfg=_cfg(enabled=True)
     )
     monkeypatch.setattr(
-        profile_runner.ProfileAgentRunner,
+        ProfileAgentRunner,
         "_admit_mcp_servers",
         lambda self, request, timing, **_kwargs: McpAdmissionOutcome(attempted=True),
     )
@@ -1284,13 +1284,13 @@ def test_a_failed_admission_does_not_leave_the_toolset_on_the_run(qa_profile, mo
 
 def test_registry_hygiene_still_applies_alongside_admission(qa_profile, monkeypatch):
     from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
-    from agent_runtime.chat_turn import profile_runner
+    from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner
 
     admission = resolve_mcp_admission(
         _persona("qa"), permission_mode="read_only", cfg=_cfg(enabled=True)
     )
     monkeypatch.setattr(
-        profile_runner.ProfileAgentRunner,
+        ProfileAgentRunner,
         "_admit_mcp_servers",
         lambda self, request, timing, **_kwargs: McpAdmissionOutcome(
             attempted=True, admitted=tuple(request.mcp_admission.server_names)

@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import ast
 
-from agent_runtime.chat_turn import profile_runner
+from agent_runtime.chat_turn.engine import profile_runner
 from tests._downstream.split_package_source import package_tree
 
 def _module_tree() -> ast.Module:

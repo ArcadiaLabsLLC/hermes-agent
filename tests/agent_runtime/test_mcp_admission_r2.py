@@ -1016,7 +1016,7 @@ def torn_down(monkeypatch):
 
 def _stub_admission(monkeypatch, outcome: McpAdmissionOutcome) -> list:
     """Stub the admission; the list it returns grows by one per admission the run made."""
-    from agent_runtime.chat_turn import profile_runner
+    from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner
 
     admitted: list = []
 
@@ -1024,7 +1024,7 @@ def _stub_admission(monkeypatch, outcome: McpAdmissionOutcome) -> list:
         admitted.append(outcome.admitted)
         return outcome
 
-    monkeypatch.setattr(profile_runner.ProfileAgentRunner, "_admit_mcp_servers", _admit)
+    monkeypatch.setattr(ProfileAgentRunner, "_admit_mcp_servers", _admit)
     return admitted
 
 

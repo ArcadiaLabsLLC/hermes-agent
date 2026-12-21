@@ -6,13 +6,13 @@ from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from typing import Iterator
 
-from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.chats.locations import persona_chat_mint_receipt_path
 from agent_runtime.chats.sessions.conversation_owner import client_scope as validate_client_scope
 from agent_runtime.vocabulary import read_versioned_receipt
 from agent_runtime.vocabulary import HarnessLockUnavailable
+from agent_runtime.vocabulary import now_iso_micro
 from agent_runtime.store import persona_chat_instance_lock, persona_chat_mint_lock
 
 __layer__ = "stores"
@@ -57,7 +57,7 @@ class PersonaChatMintTransaction:
     def mark_bound(self) -> PersonaChatMintReceipt:
         if self.receipt.bound:
             return self.receipt
-        timestamp = _timestamp()
+        timestamp = now_iso_micro()
         self.receipt = replace(self.receipt, state="bound", updated_at=timestamp)
         _write_receipt(self.receipt)
         return self.receipt
@@ -102,7 +102,7 @@ def reserve_persona_chat_mint(
                     )
                     receipt = replace(receipt, idempotent_replay=True)
                 else:
-                    timestamp = _timestamp()
+                    timestamp = now_iso_micro()
                     receipt = PersonaChatMintReceipt(
                         key_digest=digest,
                         persona_id=persona_id,
@@ -238,8 +238,3 @@ def _write_receipt(receipt: PersonaChatMintReceipt) -> None:
         indent=2,
         sort_keys=True,
     )
-
-
-def _timestamp() -> str:
-    value = now()
-    return value.isoformat().replace("+00:00", "Z")

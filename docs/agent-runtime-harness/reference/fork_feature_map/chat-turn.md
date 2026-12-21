@@ -17,7 +17,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **dispatch-delivery** (Delivering finished work): Delivers finished work back into the chat that is waiting for it.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,670; not sorted yet 1 / 70.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,615; not sorted yet 1 / 70.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -44,7 +44,7 @@ Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); w
 
 - Waits on: agents, build-identity, chat-media, chat-tools, chats, console, install-roots, local-llm, mcp, observability, providers, runtime-config, skills, speech, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-undo, chat-verbs, chat-views, course, discussions, harness-cli, lens, messaging, prompt-observability, realm-rekey, rpc-methods, running-work, serve, serve-process, work, work-schedules.
-- Uses (links): vocabulary (192), chats (148), agents (61), install-roots (34), providers (33), chat-tools (25), running-work (18), skills (17), store (16), upstream-doors (15), observability (14), runtime-config (9), console (6), local-llm (5), mcp (5), workspaces (5), chat-media (4), build-identity (2), lens (1), speech (1).
+- Uses (links): vocabulary (192), chats (148), agents (60), install-roots (34), providers (33), chat-tools (25), running-work (18), skills (17), store (16), upstream-doors (15), observability (14), runtime-config (9), console (6), local-llm (5), mcp (5), workspaces (5), chat-media (4), build-identity (2), lens (1), speech (1).
 - Used by (links): chats (65), running-work (42), rpc-methods (40), serve-process (30), agents (22), chat-views (22), harness-cli (21), chat-verbs (19), serve (12), chat-undo (9), chat-tools (8), lens (8), prompt-observability (8), realm-rekey (6), work (6), discussions (3), messaging (2), work-schedules (2), course (1), providers (1).
 
 ### Upward edges it owns
@@ -143,7 +143,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/persona_turn_binding.py` | The bound persona turn's wire-tool receipt: what its first dispatched request carried. | operator-turn | 63 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/preparation_reads.py` | An explicit request-preparation snapshot of the persona instances; authority always uses fresh readers. | turn-engine | 84 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/prewarmed_system_prompt.py` | The system prompt a chat-actor prewarm builds, and the first turn that adopts it. | operator-turn | 243 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/engine/profile_runner/__init__.py` |  | operator-turn | 108 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/engine/profile_runner/__init__.py` |  | operator-turn | 53 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/budget.py` | Enforces a run's budgets: the wall-clock checkpoint, the tool-call guard, result budgets and the budget-pressure warning. | operator-turn | 290 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/chat_compaction_receipt.py` | Decides when this chat root compacts, returns its receipt, and reads back what the live compressor will actually compact at. | operator-turn | 147 | good | move whole | The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d). |  |  |
 | `agent_runtime/chat_turn/engine/profile_runner/dispatch_payloads.py` | Builds an agent-chat dispatch's payload fields: the target label and the scrubbed order. | operator-turn | 68 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

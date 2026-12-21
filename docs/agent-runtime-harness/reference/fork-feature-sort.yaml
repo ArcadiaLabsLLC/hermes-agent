@@ -2613,7 +2613,6 @@ sorts:
       - agent_runtime/agents/profiles/persona_profile_binding.py
       - agent_runtime/agents/identity/persona_instance_prune_rules.py
       - agent_runtime/agents/profiles/instance_busy.py
-      - agent_runtime/agents/profiles/profile_binding_index.py
       - agent_runtime/agents/profiles/profile_rebind_report.py
       - agent_runtime/agents/identity/progress.py
       - agent_runtime/agents/identity/progress_payload.py
