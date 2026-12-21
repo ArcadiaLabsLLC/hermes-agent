@@ -45,7 +45,7 @@ def _principal_request(operation, raw, principal):
 
 def execute(service: DiscussionService, operation: str, raw: Any, *, actor_id: str,
             principal=None, recheck=None) -> dict[str, Any]:
-    from agent_runtime.workspaces import AccessReader
+    from agent_runtime.workspace_access import AccessReader
     params = _principal_request(operation, raw, principal)
     reader = AccessReader(principal.client_scope, principal.operator)
 

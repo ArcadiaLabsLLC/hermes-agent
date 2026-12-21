@@ -27,7 +27,7 @@ from agent_runtime.chats.sessions import chat_session_scope
 from agent_runtime.upstream_doors import session_record_row
 from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.vocabulary import safe_assignment_text
-from agent_runtime.workspaces import AccessReader
+from agent_runtime.workspace_access import AccessReader
 from agent_runtime.chats.sessions.conversation_owner import (
     ConversationOwnerError, recorded_client_scope, require_episode_owner, require_session_owner,
 )

@@ -158,7 +158,7 @@ def _runtime_operator_channel_list(rid: Any, params: dict, context: RpcContext |
 
     def read() -> dict:
         from agent_runtime.chats import read_operator_channel_list
-        from agent_runtime.workspaces import Access
+        from agent_runtime.workspace_access import Access
 
         check = access_check(params, context)
         channels = read_operator_channel_list(client_scope=_chat_reader(check))

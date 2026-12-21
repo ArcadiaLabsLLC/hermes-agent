@@ -26,7 +26,7 @@ from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.workspaces import AccessReader, OPERATOR
+from agent_runtime.workspace_access import AccessReader, OPERATOR
 from agent_runtime.agents import agent_tree
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from tests.agent_runtime.test_agent_files import INSTANCE, _agent, _folder

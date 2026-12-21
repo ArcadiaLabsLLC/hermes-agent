@@ -139,7 +139,7 @@ def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = No
         from agent_runtime.agents import read_persona_template
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
-        from agent_runtime.workspaces import Access, WorkspaceAccessUnknown
+        from agent_runtime.workspace_access import Access, WorkspaceAccessUnknown
 
         try:
             return readable_placements(read_persona_template(
@@ -192,7 +192,7 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
 
     def read() -> dict:
         from agent_runtime.agents import offered_persona_instances, resolve_persona_instance_ids
-        from agent_runtime.workspaces import Access
+        from agent_runtime.workspace_access import Access
 
         canonical = resolve_persona_instance_ids(ids, instances=offered_persona_instances())
         check = access_check(params, context)

@@ -22,7 +22,7 @@ def owner_reader(owner):
     """The workspace rule's reader for a discussion's records: the account that owns them, never the operator. A
     discussion sits in a workspace (read intent; run intent to place or run it) and is its owner's, not the
     workspace's own content."""
-    from agent_runtime.workspaces import AccessReader
+    from agent_runtime.workspace_access import AccessReader
     return AccessReader(owner, False)
 
 
@@ -55,7 +55,7 @@ class NativeContext:
 
     def authorized_workspaces(self, reader, *, intent=None, workspace_id=None):
         """The workspaces *reader* may read, or run in (*intent* ``Intent.RUN``), by THE rule (``workspaces.access``)."""
-        from agent_runtime.workspaces import Intent, WorkspaceAccessUnknown, account_workspaces
+        from agent_runtime.workspace_access import Intent, WorkspaceAccessUnknown, account_workspaces
         with self.scope():
             try:
                 rows = account_workspaces(reader, intent=intent or Intent.READ, workspace_id=workspace_id)
@@ -68,7 +68,7 @@ class NativeContext:
 
     def agent_writable(self, reader, workspace_id):
         """Whether *reader* may change an agent placed in *workspace_id* (``None``: nowhere): THE rule, write intent."""
-        from agent_runtime.workspaces import Access, AccessCheck, Intent
+        from agent_runtime.workspace_access import Access, AccessCheck, Intent
         with self.scope():
             answer = AccessCheck(reader, intent=Intent.WRITE).placed(workspace_id)
         if answer is Access.UNKNOWN:

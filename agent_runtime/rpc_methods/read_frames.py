@@ -349,7 +349,7 @@ def fence(rid: Any, answer, key: str, value: Any, *, readable_missing: bool = Fa
     """Raise the read's refusal unless the rule allows it (``account_fence.refusal``). ``readable_missing``: a
     missing agent is left to the read's own missing answer (the operator's ``not_found`` is unchanged)."""
 
-    from agent_runtime.workspaces import Access
+    from agent_runtime.workspace_access import Access
 
     if readable_missing and answer is Access.MISSING:
         return

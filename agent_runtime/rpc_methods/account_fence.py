@@ -3,7 +3,7 @@
 Row ``RT-PKG-A-READ-ABOUT-A-WORKSPACE-ANSWERS-ONLY-WHAT-THE-ASKING-ACCOUNT-MAY-SEE`` (owner ruling 2026-12-18). A read
 that answers a fact placed in a workspace (the workspace itself, its realm, its agents, office, skills, an
 agent's steering or operator channel) answers it only where THE workspace access rule
-(``agent_runtime/workspaces/access.py::AccessCheck``) allows the asking reader: the dispatcher's checked account
+(``agent_runtime/workspace_access/access.py::AccessCheck``) allows the asking reader: the dispatcher's checked account
 (``chat_prompt_context.artifact_reader``; a paired device's is the one its pairing bound, whether or not it named one)
 or this install's own unscoped operator. A workspace the reader may not read answers exactly as a missing one does
 (``not_found``), and a membership the rule could not check answers ``membership_unavailable`` (a single read) or
@@ -150,7 +150,7 @@ def access_check(params: dict, context: RpcContext | None):
     """The rule's check for this request's reader (no context: this install's own code, the operator)."""
 
     from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
-    from agent_runtime.workspaces import OPERATOR, AccessCheck
+    from agent_runtime.workspace_access import OPERATOR, AccessCheck
 
     return AccessCheck(OPERATOR if context is None else artifact_reader(params, context))
 
@@ -159,7 +159,7 @@ def refusal(rid: Any, answer, key: str, value: Any, missing: Callable[[], dict] 
     """The frame a read answers for a rule answer that is not ALLOWED (``None`` when it is): ``membership_unavailable``
     for UNKNOWN, else exactly the method's own answer for a missing id (*missing*; default ``not_found``)."""
 
-    from agent_runtime.workspaces import Access
+    from agent_runtime.workspace_access import Access
 
     if answer is Access.ALLOWED:
         return None
@@ -203,7 +203,7 @@ def readable_placements(result: Any, check) -> Any:
     reader may read; a list answer adds ``complete``, false when a placement's membership could not be checked
     (a template with one raises ``WorkspaceAccessUnknown``)."""
 
-    from agent_runtime.workspaces import Access, WorkspaceAccessUnknown
+    from agent_runtime.workspace_access import Access, WorkspaceAccessUnknown
 
     if not isinstance(result, dict) or check.reader.unbounded:
         return result
@@ -253,7 +253,7 @@ def list_notice_readable(facts: dict, params: dict, context: RpcContext) -> bool
 
 
 def _hears_workspace(check, facts: dict) -> bool:
-    from agent_runtime.workspaces import Access
+    from agent_runtime.workspace_access import Access
 
     answer = check.workspace(facts.get("workspace_id") or None)
     if answer is Access.MISSING:
@@ -264,7 +264,7 @@ def _hears_workspace(check, facts: dict) -> bool:
 
 
 def _hears_realm(check, facts: dict) -> bool:
-    from agent_runtime.workspaces import Access
+    from agent_runtime.workspace_access import Access
 
     return check.realm(facts.get("realm_id") or "") is Access.ALLOWED
 
@@ -273,7 +273,7 @@ def _hears_agent(check, facts: dict) -> bool:
     """An agent's notice names the workspaces it sits in; one placed in none is heard as its reads are
     (``AccessCheck.placed``)."""
 
-    from agent_runtime.workspaces import Access
+    from agent_runtime.workspace_access import Access
 
     placed = [item for item in facts.get("workspace_ids") or () if isinstance(item, str) and item] or [None]
     return any(check.placed(item) is Access.ALLOWED for item in placed)

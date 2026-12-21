@@ -175,7 +175,7 @@ class _SteeringFence:
     def parent(self, agent_id: str) -> bool:
         if self._open:
             return True
-        from agent_runtime.workspaces import Access
+        from agent_runtime.workspace_access import Access
 
         answer = self.check.instance(self._seats.get(agent_id))
         self.unknown |= answer is Access.UNKNOWN
@@ -185,7 +185,7 @@ class _SteeringFence:
         if self._open or graph_id is None:
             return graph_id
         from agent_runtime.flow_charts import flow_chart_access
-        from agent_runtime.workspaces import Access
+        from agent_runtime.workspace_access import Access
 
         answer = flow_chart_access(graph_id, self.check.reader, store=self._store)
         self.unknown |= answer is Access.UNKNOWN

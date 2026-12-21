@@ -286,7 +286,7 @@ def test_the_computer_reads_the_phone_agents_files_as_one_tree(phone, computer, 
 
     project = _folder(tmp_path, "notes", {"todo.md": "buy milk\n", "sub/plan.md": "phone plan\n"})
     workspace = _agent(tmp_path, {"notes": project})
-    from agent_runtime.workspaces import Intent
+    from agent_runtime.workspace_access import Intent
     from agent_runtime.agents import agent_tree
 
     # Stand in only for the workspace access rule's answer. The real transport,

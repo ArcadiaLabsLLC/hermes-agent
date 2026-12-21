@@ -1,4 +1,4 @@
-"""THE workspace access rule (``agent_runtime/workspaces/access.py``), owner ruling 2026-12-18.
+"""THE workspace access rule (``agent_runtime/workspace_access/access.py``), owner ruling 2026-12-18.
 
 Only the realm stores and the backend's membership answer are stood in for; every decision is the rule's.
 """
@@ -6,8 +6,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.workspaces import (
-    Access, AccessCheck, AccessReader, Intent, OPERATOR, WorkspaceAccessUnknown, account_workspaces,
+from agent_runtime.workspace_access import (
+    Access,
+    AccessCheck,
+    AccessReader,
+    Intent,
+    OPERATOR,
+    WorkspaceAccessUnknown,
+    account_workspaces,
 )
 
 MEMBER, STRANGER, PUSHER = "a" * 64, "b" * 64, "c" * 64

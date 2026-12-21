@@ -463,7 +463,7 @@ def chart_access(reader, ids: Iterable[str], *, store: PersonaInstanceStore, wri
     is ``DENIED``). A write over an agent in a workspace no account owns, or placed nowhere, is the operator's
     alone (revision 24). No reader is this install's own code (the CLI), the operator. ``store`` is the agents'
     instance store the caller hands in."""
-    from agent_runtime.workspaces import OPERATOR, Access, AccessCheck, Intent
+    from agent_runtime.workspace_access import OPERATOR, Access, AccessCheck, Intent
 
     check = AccessCheck(reader or OPERATOR, intent=Intent.WRITE if write else Intent.READ)
     seats = []
@@ -491,7 +491,7 @@ def chart_access(reader, ids: Iterable[str], *, store: PersonaInstanceStore, wri
 
 def chart_refusal(answer) -> dict | None:
     """The refusal a chart call answers for a rule answer that is not ALLOWED (``None`` when it is)."""
-    from agent_runtime.workspaces import Access
+    from agent_runtime.workspace_access import Access
 
     reasons = {Access.ARCHIVED: "workspace_archived", Access.UNKNOWN: "membership_unavailable"}
     return None if answer is Access.ALLOWED else {"ok": False, "reason": reasons.get(answer, "scope_denied")}

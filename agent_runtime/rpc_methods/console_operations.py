@@ -135,7 +135,7 @@ def _agent_refused(p, context):
     ``membership_unavailable`` refusal; ``None`` when it may read it or no agent has that id (a persona id
     answers its install-wide template)."""
     from agent_runtime.rpc_methods.account_fence import InstancePlaces, access_check
-    from agent_runtime.workspaces import Access
+    from agent_runtime.workspace_access import Access
 
     places = InstancePlaces(access_check(p, context))
     seat = places.seat(p["instance_id"])
@@ -369,7 +369,7 @@ def _flow_list(params, *, context):
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.flow_charts import read_flow_chart_list
 
-    from agent_runtime.workspaces import WorkspaceAccessUnknown
+    from agent_runtime.workspace_access import WorkspaceAccessUnknown
 
     _exact(params, frozenset({"instance_id", "client_scope"}))
     try:

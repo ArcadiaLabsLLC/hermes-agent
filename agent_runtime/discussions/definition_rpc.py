@@ -15,7 +15,7 @@ def workspace_access(context, workspace, reader, *, write):
     24); in a server realm it needs the member's ``publish`` (revision 25, owner: "in a shared realm read only means
     read only"), and an archived workspace refuses it. A write to the workspace's own content asks the rule with
     write intent (``agent_writable``)."""
-    from agent_runtime.workspaces import Intent
+    from agent_runtime.workspace_access import Intent
 
     # MUTATION: ask ``Intent.WRITE`` here and test_discussion_instance_models' account never starts a room locally.
     # MUTATION: ask ``Intent.READ`` here and test_discussion_realm_runs' pull-only member starts a room.

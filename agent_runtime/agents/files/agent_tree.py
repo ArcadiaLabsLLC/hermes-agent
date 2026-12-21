@@ -37,7 +37,7 @@ from agent_runtime.project_files import grep_matches, search_header, tree_entrie
 from agent_runtime.project_files import page
 from agent_runtime.project_files import DEFAULT_DEPTH, MAX_DEPTH, MAX_ENTRIES, MAX_MATCHES, ProjectFileRefusal
 from agent_runtime.vocabulary import Refusal
-from agent_runtime.workspaces import Intent, workspace_permitted
+from agent_runtime.workspace_access import Intent, workspace_permitted
 
 class AgentNotFound(Refusal, LookupError):
     """No persona instance by that id on this engine."""
