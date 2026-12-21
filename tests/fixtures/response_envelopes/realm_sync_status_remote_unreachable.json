@@ -69,12 +69,6 @@
     "state": "ahead",
     "store_adopted": true,
     "store_drift": {
-      "boards": {
-        "boards_changed": 0,
-        "cards_added": 0,
-        "cards_changed": 0,
-        "cards_removed": 0
-      },
       "flow_graphs": {
         "canvases_added": 0,
         "canvases_changed": 0,
