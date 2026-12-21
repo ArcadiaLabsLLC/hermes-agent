@@ -135,7 +135,7 @@ def test_portrait_write_preserves_real_persona_and_instance_records(home, isolat
     instance = PersonaInstance(id="personainst_portrait_agent_aabbccdd", persona_id=persona.id,
                                role="dev", display_name="My agent", runtime_root="",
                                current_chat_goal="Keep this goal", skill_overrides=["review"])
-    instances._write(instance)
+    instances.write(instance)
     inherited = instances.get(instance.id)
     assert inherited.character_assignment["mode"] == "inherit"
     assert call(portrait())["result"]["ok"] is True

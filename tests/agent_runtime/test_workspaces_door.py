@@ -3,7 +3,7 @@
 Killing mutations, each watched red:
 * a door entry naming a module that no longer defines the name (``"bound_path"`` mapped back to
   ``workspace_slots``) -> ``test_every_door_name_resolves`` red;
-* ``workspace_slot_here.show`` ignoring the loader it is passed (``default_context_files(record, path,
+* ``workspace_slot_show.show`` ignoring the loader it is passed (``default_context_files(record, path,
   lambda *a, **k: None)``) -> ``test_show_reads_default_context_files_through_the_callers_loader`` red.
 """
 
@@ -14,6 +14,8 @@ import types
 import agent_runtime.workspaces as door
 from agent_runtime.install_roots import write_machine_roots
 from agent_runtime.store import WorkspaceStore
+from agent_runtime.workspace_admin.workspace_slot_declare import declare
+from agent_runtime.workspace_admin.workspace_slot_show import show
 
 
 def test_every_door_name_resolves():
@@ -38,7 +40,7 @@ def test_show_reads_default_context_files_through_the_callers_loader(tmp_path):
     checkout.mkdir()
     (checkout / "AGENTS.md").write_text("agents rules", encoding="utf-8")
     (checkout / "CLAUDE.md").write_text("claude rules", encoding="utf-8")
-    door.declare(workspace, [{"name": "launcher", "repo": {"clone_url": "https://x/launcher.git"}}],
+    declare(workspace, [{"name": "launcher", "repo": {"clone_url": "https://x/launcher.git"}}],
                  issued_at="2026-10-04T12:00:00+00:00", machine="mach_test")
     write_machine_roots({}, workspace_roots={workspace: {"launcher": str(checkout)}}, dry_run=False)
     read = []
@@ -48,6 +50,6 @@ def test_show_reads_default_context_files_through_the_callers_loader(tmp_path):
         content = "claude rules" if path.endswith("CLAUDE.md") else None  # AGENTS.md reads as empty
         return types.SimpleNamespace(content=content, receipt={})
 
-    row = door.show(workspace, load=loader)["here"]["launcher"]
+    row = show(workspace, load=loader)["here"]["launcher"]
     assert row["default_context_files"] == ["CLAUDE.md"]
     assert read and all(path.startswith(str(checkout)) for path in read)

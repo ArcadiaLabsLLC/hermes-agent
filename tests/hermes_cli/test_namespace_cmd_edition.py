@@ -69,7 +69,7 @@ def test_a_build_without_the_seed_modules_refuses_typed(base: Path, capsys, monk
     monkeypatch.setitem(sys.modules, "agent_runtime.install_roots.namespace_seed", None)
     from agent_runtime import install_roots
 
-    monkeypatch.delattr(install_roots, "namespace_seed", raising=False)
+    monkeypatch.delitem(vars(install_roots), "namespace_seed", raising=False)  # delattr would import it through the lazy door
     code, out = _run(capsys, "seed", QA, "--from", "base")
     assert (code, out["reason"]) == (2, "namespace_dev_only")
 
@@ -92,7 +92,7 @@ def test_a_seed_missing_a_package_names_the_package_not_the_build(base: Path, ca
     from agent_runtime import install_roots
 
     monkeypatch.delitem(sys.modules, "agent_runtime.install_roots.namespace_seed", raising=False)
-    monkeypatch.delattr(install_roots, "namespace_seed", raising=False)
+    monkeypatch.delitem(vars(install_roots), "namespace_seed", raising=False)  # delattr would import it through the lazy door
     monkeypatch.setattr(sys, "meta_path", [_MissingPackage("agent_runtime.install_roots.namespace_seed", "ruamel"), *sys.meta_path])
     code, out = _run(capsys, "seed", QA, "--from", "base")
     assert (code, out["reason"]) == (2, "namespace_dev_only")

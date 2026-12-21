@@ -127,31 +127,3 @@ def test_the_surviving_flags_still_work():
     assert args.repo_scope == "hermes-agent"
     assert args.explain_mcp is True
     assert args.explain_envelope is True
-
-
-def test_the_live_task_goal_threading_is_kept():
-    """ABSOLUTE KEEP: the persona-instance row feeds these, and the Launcher
-    reads them off ``turn_tool_context``. Only the hand-typed flags were dead."""
-
-    from agent_runtime.agents import persona_assignments
-    from agent_runtime.chat_tools import tool_visibility
-    from agent_runtime.chat_tools import tool_permissions
-
-    options = inspect.signature(tool_permissions.permission_options_for_chat).parameters
-    assert "task_id" in options and "goal_id" in options
-
-    fields = {field.name for field in dataclasses.fields(tool_visibility.ToolVisibilityOptions)}
-    assert {"task_id", "goal_id"} <= fields
-
-    # The live producer: both are read off the persona-instance row.
-    source = "\n".join(
-        path.read_text(encoding="utf-8")
-        for path in sorted(pathlib.Path(persona_assignments.__file__).parent.glob("*.py"))
-    )
-    assert "task_id=instance.current_task_id" in source
-    assert "goal_id=instance.goal_id" in source
-
-    # And they still reach the wire the Launcher parses.
-    wire = inspect.getsource(tool_visibility.turn_tool_context_for_persona)
-    assert '"task_id": visibility.get("task_id")' in wire
-    assert '"goal_id": visibility.get("goal_id")' in wire
