@@ -203,7 +203,7 @@ def test_introduce_refuses_a_wildcard_bind_that_enumerates_no_address(
         LISTENER_OFF_SENTENCE,
         NO_DIAL_HOST_SENTENCE,
     )
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     for _home in (serve_gateway_listener, endpoint_candidates):
         monkeypatch.setattr(
@@ -217,7 +217,7 @@ def test_introduce_refuses_a_wildcard_bind_that_enumerates_no_address(
     out = capsys.readouterr()
     text = out.out + out.err
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert NO_DIAL_HOST_SENTENCE in text
     assert LISTENER_OFF_SENTENCE not in text
     assert not pairing_store_path(roots.store_root()).exists()
@@ -232,7 +232,7 @@ def test_introduce_stamps_the_correlation_on_the_envelope_and_refuses_an_unfit_t
     second spelling — and an unfit token is REFUSED rather than repaired,
     because a sanitized id would print a value neither side used."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     code, payload = _introduce(capsys, "--for-install", "install-a", "--correlation", "g-abc.1")
     assert code == 0
@@ -252,7 +252,7 @@ def test_introduce_stamps_the_correlation_on_the_envelope_and_refuses_an_unfit_t
         ]
     )
     out = capsys.readouterr()
-    assert code == ERROR_EXIT_CODES["invalid_payload"]
+    assert code == exit_code_for("invalid_payload")
     assert "correlation" in (out.out + out.err)
 
 
@@ -261,12 +261,12 @@ def test_introduce_requires_at_least_one_for_flag(capsys):
     exactly what ``gateway pair`` and ``peers pair`` already mint, so this verb
     would be a third spelling of them."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     code = _dispatch(["harness", "gateway", "introduce", "--json"])
     out = capsys.readouterr()
 
-    assert code == ERROR_EXIT_CODES["invalid_payload"]
+    assert code == exit_code_for("invalid_payload")
     assert "--for-install" in (out.out + out.err)
 
 
@@ -305,7 +305,7 @@ def test_introduce_refuses_when_the_listener_is_off_with_peers_pairs_sentence(
 
     from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
     from agent_runtime.devices import LISTENER_OFF_SENTENCE
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     for _home in (serve_gateway_listener, endpoint_candidates):
         monkeypatch.setattr(_home, "gateway_listen_config", lambda: (None, 0))
@@ -315,7 +315,7 @@ def test_introduce_refuses_when_the_listener_is_off_with_peers_pairs_sentence(
     )
     out = capsys.readouterr()
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert LISTENER_OFF_SENTENCE in (out.out + out.err)
     # Nothing was minted: a refusal that had already written a pending entry
     # would burn one of the three the operator is allowed.
@@ -336,7 +336,7 @@ def test_introduce_refuses_before_minting_when_the_running_serves_pairing_door_f
     from agent_runtime.vocabulary import write_json_atomic
     from agent_runtime.devices.serve_gateway_auth import pairing_store_path
     from agent_runtime.serve import socket_owner_path
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     write_json_atomic(
         socket_owner_path(roots.store_root()),
@@ -351,7 +351,7 @@ def test_introduce_refuses_before_minting_when_the_running_serves_pairing_door_f
     out = capsys.readouterr()
     text = out.out + out.err
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert "gateway_not_listening" in text
     assert "port 8765 did not open this boot" in text
     assert not pairing_store_path(roots.store_root()).exists()
@@ -381,7 +381,7 @@ def test_introduce_when_the_second_mint_hits_the_pending_cap_reports_the_half_th
     failed. So the exit is the refusal's own family and the operator learns
     WHICH."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     for _ in range(3):
         _dispatch(["harness", "gateway", "peers", "pair", "--json"])
@@ -401,7 +401,7 @@ def test_introduce_when_the_second_mint_hits_the_pending_cap_reports_the_half_th
     )
     out = capsys.readouterr()
 
-    assert code == ERROR_EXIT_CODES["pairing_codes_pending"]
+    assert code == exit_code_for("pairing_codes_pending")
     assert "outstanding" in (out.out + out.err)
 
 
@@ -442,7 +442,7 @@ def test_a_fourth_requester_still_trips_the_cap_because_supersede_is_not_a_hole(
     stranger cannot mint past it by asking twice, and a second requester finds
     the map exactly as full as the first left it."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     for _ in range(3):
         code, payload = _introduce(
@@ -466,7 +466,7 @@ def test_a_fourth_requester_still_trips_the_cap_because_supersede_is_not_a_hole(
     )
     out = capsys.readouterr()
 
-    assert code == ERROR_EXIT_CODES["pairing_codes_pending"]
+    assert code == exit_code_for("pairing_codes_pending")
     assert "outstanding" in (out.out + out.err)
 
 
@@ -1230,7 +1230,7 @@ def test_a_grant_payload_over_the_ceiling_is_refused_rather_than_posted(
     lowered to 16 bytes to reach it for real."""
 
     from agent_runtime.devices.gateway_verbs import introduce
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     monkeypatch.setattr(introduce, "GRANT_PAYLOAD_MAX_BYTES", 16)
 
@@ -1239,7 +1239,7 @@ def test_a_grant_payload_over_the_ceiling_is_refused_rather_than_posted(
     )
     envelope = json.loads(capsys.readouterr().out)
 
-    assert code == ERROR_EXIT_CODES["invalid_payload"]
+    assert code == exit_code_for("invalid_payload")
     assert envelope["error"]["reason"] == "grant_payload_too_large"
 
 

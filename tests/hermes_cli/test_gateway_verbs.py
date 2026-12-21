@@ -222,7 +222,7 @@ def test_an_undecodable_record_refuses_and_is_never_re_minted(capsys, verb):
     argv = ["rename", "workshop"] if verb == "rename" else ["id"]
     code, data = _run(capsys, *argv)
 
-    assert code == 1
+    assert code == 7
     assert data["error"]["code"] == "store_corrupt"
     # The typed reason travels verbatim: the same word the `install` block puts
     # on a greeting frame, so an operator comparing the two reads one spelling.

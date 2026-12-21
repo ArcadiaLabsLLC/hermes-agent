@@ -12,10 +12,8 @@ import uuid
 from hermes_time import now
 from agent_runtime.vocabulary import list_flag_or_empty
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.vocabulary import NotFound
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.realms import realm_verbs
-from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.workspace_admin import (
     activate_realm,
     realm_row as _scope_realm_row,
@@ -102,24 +100,18 @@ def _cmd_realm_use(args) -> int:
 
 def _cmd_realm_default(args) -> int:
     """``harness realm default <id>``: the account's default realm (``runtime.realm.set_default``'s twin)."""
-    from agent_runtime.workspace_admin import DefaultRealmRefused, default_realm_row
+    from agent_runtime.workspace_admin import default_realm_row
 
-    try:
-        row = default_realm_row(args.realm_id)
-    except DefaultRealmRefused as exc:
-        return emit_harness_error(exc, args=args, code=exc.reason.value)
+    row = default_realm_row(args.realm_id)
     emit_envelope(attach_root_observability(object_envelope("realm", row)), args=args, default_output="json")
     return 0
 
 
 def _cmd_realm_archive(args) -> int:
     """``harness realm archive <id>``: put an empty realm away (``runtime.realm.archive``'s twin)."""
-    from agent_runtime.workspace_admin import RealmManageRefused, archive_realm
+    from agent_runtime.workspace_admin import archive_realm
 
-    try:
-        row, changed = archive_realm(args.realm_id)
-    except RealmManageRefused as exc:
-        return emit_harness_error(exc, args=args, code=exc.reason.value)
+    row, changed = archive_realm(args.realm_id)
     envelope = attach_root_observability(object_envelope("realm", {**row, "changed": changed}))
     emit_envelope(envelope, args=args, default_output="json")
     return 0
@@ -127,12 +119,9 @@ def _cmd_realm_archive(args) -> int:
 
 def _cmd_realm_unarchive(args) -> int:
     """``harness realm unarchive <id>``: archive's reverse (``runtime.realm.unarchive``'s twin)."""
-    from agent_runtime.workspace_admin import RealmManageRefused, unarchive_realm
+    from agent_runtime.workspace_admin import unarchive_realm
 
-    try:
-        row, changed = unarchive_realm(args.realm_id)
-    except RealmManageRefused as exc:
-        return emit_harness_error(exc, args=args, code=exc.reason.value)
+    row, changed = unarchive_realm(args.realm_id)
     envelope = attach_root_observability(object_envelope("realm", {**row, "changed": changed}))
     emit_envelope(envelope, args=args, default_output="json")
     return 0
@@ -153,29 +142,18 @@ def _cmd_realm_adopt(args) -> int:
 
     # A re-join may re-key a local copy first; this argv child leaves that to a serve live on the store.
     set_serve_liveness(lambda: another_serve_is_live(roots.store_root()))
-    try:
-        data = realm_verbs.realm_adopt(
-            _realm_sync_credential(args),
-            server_id=getattr(args, "server", None),
-            dry_run=bool(getattr(args, "dry_run", False)),
-            sort=getattr(args, "sort", None),
-        )
-    except RealmSyncError as exc:
-        return emit_harness_error(exc, args=args)
+    data = realm_verbs.realm_adopt(
+        _realm_sync_credential(args),
+        server_id=getattr(args, "server", None),
+        dry_run=bool(getattr(args, "dry_run", False)),
+        sort=getattr(args, "sort", None),
+    )
     emit_envelope(data, args=args, default_output="json")
     return 0
 
 
 def _cmd_realm_sync_status(args) -> int:
-    try:
-        data = realm_verbs.realm_sync_status(args.realm_id, credential=_realm_sync_credential(args))
-    except NotFound as exc:
-        # An unknown realm id is an ARGUMENT error, not a crash — and the store's
-        # message is the realm JSON's ABSOLUTE PATH, which the error contract
-        # forbids on an operator-visible surface.
-        return emit_harness_error(exc, args=args, code="not_found")
-    except RealmSyncError as exc:
-        return emit_harness_error(exc, args=args)
+    data = realm_verbs.realm_sync_status(args.realm_id, credential=_realm_sync_credential(args))
     emit_envelope(data, args=args, default_output="json")
     return 0
 
@@ -194,12 +172,7 @@ def _cmd_realm_sync_remote_clear(args) -> int:
 
 
 def _emit_realm_remote(args, verb) -> int:
-    try:
-        data = verb()
-    except NotFound as exc:
-        return emit_harness_error(exc, args=args, code="not_found")
-    except RealmSyncError as exc:
-        return emit_harness_error(exc, args=args)
+    data = verb()
     emit_envelope(attach_root_observability(data), args=args, default_output="json")
     return 0
 
@@ -208,12 +181,7 @@ def _cmd_realm_sync_history(args) -> int:
     """H1: the realm's published versions from the local clone — read-only, no fetch, no credential."""
     from agent_runtime.realm_sync import realm_sync_history
 
-    try:
-        data = realm_sync_history(args.realm_id, limit=getattr(args, "limit", 50), cursor=args.cursor)
-    except NotFound as exc:
-        return emit_harness_error(exc, args=args, code="not_found")
-    except RealmSyncError as exc:
-        return emit_harness_error(exc, args=args)
+    data = realm_sync_history(args.realm_id, limit=getattr(args, "limit", 50), cursor=args.cursor)
     # An empty history from the wrong root reads as "never published" — the
     # envelope says which root answered.
     emit_envelope(attach_root_observability(data), args=args, default_output="json")
@@ -221,12 +189,9 @@ def _cmd_realm_sync_history(args) -> int:
 
 
 def _cmd_realm_sync_pull(args) -> int:
-    try:
-        data = realm_verbs.realm_sync_pull(
-            args.realm_id, credential=_realm_sync_credential(args), dry_run=bool(getattr(args, "dry_run", False))
-        )
-    except RealmSyncError as exc:
-        return emit_harness_error(exc, args=args)
+    data = realm_verbs.realm_sync_pull(
+        args.realm_id, credential=_realm_sync_credential(args), dry_run=bool(getattr(args, "dry_run", False))
+    )
     emit_envelope(data, args=args, default_output="json")
     return 0
 
@@ -234,12 +199,9 @@ def _cmd_realm_sync_pull(args) -> int:
 def _cmd_realm_sync_publish(args) -> int:
     if not require_yes(args):
         return 8
-    try:
-        data = realm_verbs.realm_sync_publish(
-            args.realm_id, credential=_realm_sync_credential(args), dry_run=bool(getattr(args, "dry_run", False))
-        )
-    except RealmSyncError as exc:
-        return emit_harness_error(exc, args=args)
+    data = realm_verbs.realm_sync_publish(
+        args.realm_id, credential=_realm_sync_credential(args), dry_run=bool(getattr(args, "dry_run", False))
+    )
     emit_envelope(data, args=args, default_output="json")
     return 0
 
@@ -247,10 +209,7 @@ def _cmd_realm_sync_publish(args) -> int:
 def _cmd_realm_sync_held(args) -> int:
     from agent_runtime.realms import local_review
 
-    try:
-        result = local_review("held", args.realm_id, workspace_id=args.workspace_id)
-    except RealmSyncError as exc:
-        return emit_harness_error(exc, args=args)
+    result = local_review("held", args.realm_id, workspace_id=args.workspace_id)
     emit_envelope(result, args=args, default_output="json")
     return 0
 
@@ -262,18 +221,12 @@ def _cmd_realm_sync_resolve(args) -> int:
     ``--yes``-gated, and ``--dry-run`` writes nothing.
     """
 
-    from agent_runtime.realm_families import ProfileArtifactResolveError
-    from agent_runtime.realm_sync import RecordHoldResolveError
-
     if not require_yes(args):
         return 8
-    try:
-        from agent_runtime.realms import local_review
-        envelope = local_review("sync.resolve", args.realm_id, workspace_id=args.workspace_id, family=args.family,
-                                key=args.key, take=args.take, dry_run=args.dry_run, yes=args.yes,
-                                expected_hold_revision=args.expected_hold_revision)
-    except (RealmSyncError, ProfileArtifactResolveError, RecordHoldResolveError) as exc:
-        return emit_harness_error(exc, args=args, code=exc.code)
+    from agent_runtime.realms import local_review
+    envelope = local_review("sync.resolve", args.realm_id, workspace_id=args.workspace_id, family=args.family,
+                            key=args.key, take=args.take, dry_run=args.dry_run, yes=args.yes,
+                            expected_hold_revision=args.expected_hold_revision)
     emit_envelope(attach_root_observability(envelope), args=args, default_output="json")
     return 0
 
@@ -333,16 +286,13 @@ def _cmd_realm_sync_revert(args) -> int:
         "revert_all": bool(getattr(args, "revert_all", False)),
         "to": getattr(args, "to", None),
     }
-    try:
-        refused = _realm_revert_coordinator_refusal(args, selection)
-        if refused is not None:
-            print(emit_json(refused) if getattr(args, "json", False) else refused["status"])
-            return 2
-        envelope = realm_verbs.realm_sync_revert(
-            args.realm_id, dry_run=bool(getattr(args, "dry_run", False)), **selection
-        )
-    except RealmSyncError as exc:
-        return emit_harness_error(exc, args=args)
+    refused = _realm_revert_coordinator_refusal(args, selection)
+    if refused is not None:
+        print(emit_json(refused) if getattr(args, "json", False) else refused["status"])
+        return 2
+    envelope = realm_verbs.realm_sync_revert(
+        args.realm_id, dry_run=bool(getattr(args, "dry_run", False)), **selection
+    )
     emit_envelope(envelope, args=args, default_output="json")
     return 0
 
@@ -351,11 +301,8 @@ def _cmd_realm_agents_show(args) -> int:
     from agent_runtime.realms import local_review
     from hermes_cli.harness_parts.cli_authority import cli_authority
 
-    try:
-        result = local_review("agents.show", args.realm_id, credential=_realm_sync_credential(args),
-                              authority=cli_authority("runtime.realm.agents.show").authority)
-    except RealmSyncError as exc:
-        return emit_harness_error(exc, args=args)
+    result = local_review("agents.show", args.realm_id, credential=_realm_sync_credential(args),
+                          authority=cli_authority("runtime.realm.agents.show").authority)
     emit_envelope(attach_root_observability(result), args=args, default_output="json")
     return 0
 
@@ -373,8 +320,6 @@ def _cmd_realm_agents_set(args) -> int:
                                 authority=cli_authority("runtime.realm.agents.set").authority,
                                 expected_selection_revision=args.expected_selection_revision,
                                 dry_run=args.dry_run, **options)
-    except RealmSyncError as exc:
-        return emit_harness_error(exc, args=args, code=exc.code)
     except ValueError as exc:
         return emit_harness_error(exc, args=args, code="invalid_request")
     emit_envelope(attach_root_observability(envelope), args=args, default_output="json")

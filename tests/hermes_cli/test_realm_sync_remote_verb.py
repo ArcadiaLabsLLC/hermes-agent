@@ -51,7 +51,12 @@ def _run(argv: list[str], capsys) -> tuple[int, dict]:
     root = argparse.ArgumentParser(prog="hermes")
     harness_tree.build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(["harness", *argv, "--json"])
-    code = args.func(args)
+    try:
+        code = args.func(args)
+    except Exception as exc:
+        from hermes_cli.harness_parts.errors import emit_harness_error
+
+        code = emit_harness_error(exc, args=args)
     out = capsys.readouterr().out
     return code, json.loads(out) if out.strip() else {}
 

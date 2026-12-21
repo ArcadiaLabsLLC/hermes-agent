@@ -43,12 +43,12 @@ def test_a_payload_prints_its_kind_envelope_and_exits_zero(capsys):
         (workspace_slots_commands._emit_workspace_slot_verb, SlotEnvRefused("slot_unknown", "no slot 'x'")),
     ],
 )
-def test_each_listed_refusal_is_invalid_payload_with_reason_and_detail(capsys, runner, exc):
+def test_each_listed_refusal_spends_its_reason_and_exits_by_its_wire_code(capsys, runner, exc):
     code = runner(ARGS, "k", _raise(exc))
 
-    assert code != 0
+    assert code == 4
     envelope = _envelope(capsys)
-    assert envelope["error"]["code"] == "invalid_payload"
+    assert envelope["error"]["code"] == "slot_unknown"
     assert envelope["error"]["message"] == "slot_unknown: no slot 'x'"
 
 

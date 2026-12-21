@@ -487,7 +487,7 @@ def test_server_bound_realm_cli_denies_without_credential(isolate_agent_runtime_
     proc = _run_harness("realm", "sync", "status", realm.id, "--json")
     payload = json.loads(proc.stdout)
 
-    assert proc.returncode == 5
+    assert proc.returncode == 4
     assert payload["kind"] == "error"
     assert payload["error"]["code"] == "sync_auth_failed"
 
@@ -517,7 +517,7 @@ def test_cli_missing_credential_file_fails_closed(isolate_agent_runtime_root, tm
     proc = _run_harness("realm", "sync", "status", realm.id, "--credential-file", str(tmp_path / "missing-credential.json"), "--json")
     payload = json.loads(proc.stdout)
 
-    assert proc.returncode == 5
+    assert proc.returncode == 4
     assert payload["error"]["code"] == "sync_auth_failed"
 
 
@@ -549,7 +549,7 @@ def test_cli_env_credential_fallback(isolate_agent_runtime_root, tmp_path, monke
 
     proc = _run_harness("realm", "sync", "status", realm.id, "--json")
     payload = json.loads(proc.stdout)
-    assert proc.returncode == 5
+    assert proc.returncode == 4
     assert payload["error"]["code"] == "sync_auth_failed"
 
 

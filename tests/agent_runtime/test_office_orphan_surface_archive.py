@@ -98,7 +98,12 @@ def _run_verb(*argv: str) -> int:
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))
     args = parser.parse_args(["harness", *argv])
-    return args.func(args)
+    try:
+        return args.func(args)
+    except Exception as exc:
+        from hermes_cli.harness_parts.errors import emit_harness_error
+
+        return emit_harness_error(exc, args=args)
 
 
 def _log_end() -> int:

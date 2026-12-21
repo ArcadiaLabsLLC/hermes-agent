@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum, auto
 
-from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES, error_envelope, require_yes
+from hermes_cli.harness_parts.errors import exit_code_for, error_envelope, require_yes
 from agent_runtime.vocabulary import object_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
@@ -58,21 +58,13 @@ def _work_target_details(row: dict) -> dict:
 def _cmd_work_list(args) -> int:
     # One builder with ``runtime.work.running.list`` (RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-THE-
     # RUNNING-HERMES): the projection, the filter, the accounting and the health blocks.
-    from agent_runtime.running_work import UnknownWorkKind, running_work_listing
+    from agent_runtime.running_work import running_work_listing
 
-    try:
-        envelope = running_work_listing(
-            kind=str(getattr(args, "kind", None) or ""),
-            limit=getattr(args, "limit", None),
-            sort=getattr(args, "sort", None),
-        )
-    except UnknownWorkKind as exc:
-        emit_envelope(
-            error_envelope("invalid_request", str(exc), safe_details={"supported": exc.supported}),
-            args=args,
-            default_output="json",
-        )
-        return ERROR_EXIT_CODES["invalid_request"]
+    envelope = running_work_listing(
+        kind=str(getattr(args, "kind", None) or ""),
+        limit=getattr(args, "limit", None),
+        sort=getattr(args, "sort", None),
+    )
     emit_envelope(envelope, args=args, default_output="json")
     return 0
 
@@ -82,18 +74,17 @@ def _cmd_work_peek(args) -> int:
 
     payload = peek_work(str(getattr(args, "work_id", "") or ""))
     if not payload.get("found"):
+        code = "invalid_request" if payload.get("error") == "malformed_work_id" else "not_found"
         emit_envelope(
             error_envelope(
-                "invalid_request" if payload.get("error") == "malformed_work_id" else "not_found",
+                code,
                 payload.get("error") or "no running work with that id",
                 safe_details={"work_id": payload.get("work_id")},
             ),
             args=args,
             default_output="json",
         )
-        return ERROR_EXIT_CODES[
-            "invalid_request" if payload.get("error") == "malformed_work_id" else "not_found"
-        ]
+        return exit_code_for(code)
     emit_envelope(
         object_envelope("work_peek", payload), args=args, default_output="json"
     )
@@ -143,7 +134,7 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
     if refused == TARGET_NOT_FOUND:
         return WorkCancelOutcome(
             WorkCancelVerdict.NOT_FOUND,
-            ERROR_EXIT_CODES["not_found"],
+            exit_code_for("not_found"),
             error_envelope(
                 "not_found",
                 "no running work with that id",
@@ -155,7 +146,7 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
     if refused:
         return WorkCancelOutcome(
             WorkCancelVerdict.SUPERSEDED,
-            ERROR_EXIT_CODES["stale_revision"],
+            exit_code_for("stale_revision"),
             error_envelope(
                 "stale_revision",
                 "cancel was issued before this work started; superseded",
@@ -178,7 +169,7 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
     ):
         return WorkCancelOutcome(
             WorkCancelVerdict.CONFIRMATION_REQUIRED,
-            ERROR_EXIT_CODES["confirmation_required"],
+            exit_code_for("confirmation_required"),
             None,
         )
 
@@ -198,7 +189,7 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
         code = str(result.get("code") or "internal_error")
         return WorkCancelOutcome(
             WorkCancelVerdict.REFUSED,
-            ERROR_EXIT_CODES.get(code, 1),
+            exit_code_for(code),
             error_envelope(
                 code,
                 str(result.get("detail") or f"cancel refused: {code}"),
