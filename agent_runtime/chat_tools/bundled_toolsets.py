@@ -80,14 +80,6 @@ def bundled_profile():
     return _profile(profile_name())
 
 
-def installed_switched_off(module: str) -> bool:
-    """True when the INSTALLED bundle profile switches ``module`` (or a package holding it) off.
-
-    The one owner is ``installed_profile.installed_switched_off`` (``models``, so host and model gates ask
-    it too); a feature gate asks ``module_presence.runs_here``."""
-    return installed_profile.installed_switched_off(module)
-
-
 def _toolset_ships(toolset: str) -> bool:
     """True when the live registry holds a tool of ``toolset``: an unshipped module registers none."""
     from tools.registry import discover_builtin_tools, registry

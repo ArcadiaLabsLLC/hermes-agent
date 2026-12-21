@@ -86,7 +86,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_cmd_characters_reroll_row": "agent_runtime.agents.characters.verbs.steps",
     "_cmd_characters_rows": "agent_runtime.agents.characters.verbs.steps",
     "_cmd_characters_turnaround": "agent_runtime.agents.characters.verbs.steps",
-    "CHARACTER_VERBS": "agent_runtime.agents.characters.verbs.operation",
     "characters_operation_result": "agent_runtime.agents.characters.verbs.operation",
     "_cmd_pets_gallery": "agent_runtime.agents.characters.pets",
     "_cmd_pets_install": "agent_runtime.agents.characters.pets",

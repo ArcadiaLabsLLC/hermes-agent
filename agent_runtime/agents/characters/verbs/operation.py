@@ -15,7 +15,7 @@ from typing import Any
 from agent_runtime.vocabulary import emit_json
 
 __layer__ = "lanes"
-__all__ = ["CHARACTER_VERBS", "characters_operation_result"]
+__all__ = ["characters_operation_result"]
 
 
 def _handlers() -> dict[str, Any]:
@@ -33,11 +33,6 @@ def _handlers() -> dict[str, Any]:
         "reopen": commands._cmd_characters_reopen,
         "add_state": commands._cmd_characters_add_state,
     }
-
-
-#: verb -> the argv namespace it reads, built from the method's params (lists joined the way the flag takes them).
-CHARACTER_VERBS = ("base", "turnaround", "reroll_direction", "approve_direction", "rows", "reroll_row",
-                   "compose", "auto", "reopen", "add_state")
 
 
 def _joined(params: dict, key: str) -> str:
