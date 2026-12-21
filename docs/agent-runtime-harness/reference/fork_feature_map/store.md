@@ -17,7 +17,7 @@ Extraction: done (`RT-PKG-THE-RUNTIMES-STORES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 - Waits on: install-roots, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, flow-charts, harness-cli, install-and-update, lens, mcp, messaging, office, peer-calls, prompt-observability, providers, realm-families, realm-kit, realm-sync, realms, rpc-methods, running-work, serve, serve-process, skills, work, workspace-admin, workspaces.
 - Uses (links): vocabulary (72), install-roots (12), upstream-doors (1).
-- Used by (links): agents (81), realm-sync (46), realms (32), chats (29), workspaces (24), chat-turn (23), workspace-admin (23), harness-cli (21), devices (19), realm-families (16), office (15), running-work (14), work (14), providers (11), lens (10), chat-tools (8), realm-kit (8), rpc-methods (8), serve (7), peer-calls (6), console (5), discussions (5), install-and-update (5), serve-process (5), skills (5), flow-charts (4), messaging (4), prompt-observability (3), mcp (2).
+- Used by (links): agents (81), realm-sync (46), realms (32), chats (29), workspaces (24), workspace-admin (23), chat-turn (22), harness-cli (21), devices (19), realm-families (16), office (15), running-work (14), work (14), providers (11), lens (10), chat-tools (8), realm-kit (8), rpc-methods (8), serve (7), peer-calls (6), console (5), discussions (5), install-and-update (5), serve-process (5), skills (5), flow-charts (4), messaging (4), prompt-observability (3), mcp (2).
 
 ### Upward edges it owns
 

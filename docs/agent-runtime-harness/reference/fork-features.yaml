@@ -894,7 +894,6 @@ features:
           Keeps a chat's standing goal going: sets it, judges each turn against it, continues until it is met.
         paths:
           - agent_runtime/chat_turn/engine/chat_goal.py
-          - agent_runtime/chat_turn/engine/chat_goal_loop.py
           - agent_runtime/chat_turn/engine/operator_gateway_goal.py
       # Final feature chat-lists (L2): home agent_runtime/chat_lists/, door agent_runtime/chat_lists/__init__.py
       # with its door classes; slot: chat-actions' slot, highest (MIDSIZE_UPPER). Its files have not moved yet.

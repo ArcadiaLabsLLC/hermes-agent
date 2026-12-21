@@ -24,7 +24,6 @@ sorts:
     why: "w1220za-hmcutc3, the lower features stop reaching up: the realm reads lower features make (where a realm's clone is, the sync sidecar and board baseline, the re-key journal) split down into realm-kit; an instance's slot assignment, a write on the agents' own store, splits into agents; a workspace's slot show (which reads its shared chats) splits into workspace-admin; and the two new features' doors; each one job, read in full"
     by: lane w1220za-hmcutc3
   - paths:
-      - agent_runtime/chat_turn/engine/run_pass_hooks.py
       - agent_runtime/chat_turn/engine/turn_listeners.py
     kind: good
     why: "w1220x-hmcutc2, the chat core imports no feature above it: a Work run's two answers about its passes (Stop, execution status) and the turn's accept and end announcements are bound or subscribed at the process start, so the turn pipeline and the agent run name no Work, chats-store or dispatch module above them; one job each, no logic"
@@ -1369,7 +1368,6 @@ sorts:
       - agent_runtime/chat_turn/engine/agent_commit_attribution.py
       - agent_runtime/chat_turn/engine/background_completion.py
       - agent_runtime/chat_turn/engine/chat_goal.py
-      - agent_runtime/chat_turn/engine/chat_goal_loop.py
       - agent_runtime/chat_turn/engine/chat_observation_policy.py
       - agent_runtime/chat_turn/engine/chat_root_send_queue.py
       - agent_runtime/chat_turn/engine/chat_root_send_runner.py
