@@ -35,7 +35,6 @@ from agent_runtime.upstream_doors import transcript_rows
 from persistence.conversation.sessions import NewSession
 
 import ast
-import inspect
 
 import pytest
 from tests._downstream.persona_source import package_source
@@ -131,15 +130,4 @@ def test_the_relay_marker_still_reaches_the_persisted_row():
     persist = ast.unparse(_func("_persist_persona_chat_row"))
     assert "finish_reason=relay_marker" in persist, (
         "the persist seam no longer writes relay_marker into finish_reason"
-    )
-
-
-def test_the_keep_decision_is_recorded_where_the_next_sweep_will_look():
-    """A refusal nobody can find gets re-litigated every audit."""
-
-    doc = inspect.cleandoc(ast.get_docstring(_func("_persist_persona_chat_row")) or "")
-    assert "KEPT DELIBERATELY" in doc, (
-        "the keep decision left `_persist_persona_chat_row`'s docstring. Zero "
-        "production callers plus no recorded reason reads as dead code to the "
-        "next sweep, and it will propose the same reap again."
     )

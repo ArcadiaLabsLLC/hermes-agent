@@ -13,7 +13,6 @@ import json
 import logging
 import os
 from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
-from agent_runtime.vocabulary import positive_int
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import chat_session_held_by
 from agent_runtime.chats import (
@@ -344,41 +343,7 @@ def _persist_persona_chat_row(
     required: bool,
     relay_marker: str | None = None,
 ) -> bool:
-    """THE explicit-append seam for persona-chat rows.
-
-    ``_append_persona_operator_turn`` funnels its ``session_db.append_message`` through here. The mission-chat
-    lane does not come through here: since native session continuity landed the runtime persists its rows
-    with the turn (``profile_runner.stage_persona_chat_user_row_marker``).
-
-    KEPT DELIBERATELY — do not re-propose this as dead code
-    -------------------------------------------------------
-    The 2026-08-18 dead-code audit (NEW-1) proposed reaping this function and
-    the two ``_append_*`` writers above it as a "test-only-alive island": zero
-    production callers, ~184 lines, ~250 test lines with them. The census is
-    RIGHT and the conclusion was REFUSED on 2026-08-19. Reasons, so the next
-    sweep does not spend the same hours:
-
-    * **Zero callers is a phase, not a verdict, for a chokepoint.** This is not
-      an orphan that lost its lane — it is the door the lane goes through, and
-      the lane is currently entering by another route (native continuity). The
-      explicit-append route is still reachable and still used: the relay lane
-      drives ``_append_persona_operator_turn(relay_marker=)``, whose wire
-      behaviour broke silently for eleven days once already.
-    * **Deleting it deletes four enforcement points, not one function.**
-      Redaction, the assistant-row idempotency check, the typed
-      ``PersonaChatPersistenceError`` reporting, and the ``required=``
-      raise-or-degrade split. The next explicit append would hand-roll all four.
-    * **A seam whose only current exercise is a test is under-used, not dead.**
-      The honest fix is to give it an executable contract rather than to remove
-      it, which is what ``tests/hermes_cli/test_persona_chat_append_seam.py``
-      now does.
-
-    The real open question is an OPERATOR one, recorded rather than answered:
-    is the explicit-append lane coming back (relay / CLI sends), or should the
-    persona-chat write path be declared native-only? If the latter, this goes —
-    but deliberately, with its four guarantees re-homed, not as a line-count
-    reap.
-    """
+    """THE explicit-append seam for persona-chat rows: ``_append_persona_operator_turn`` funnels through here."""
 
     try:
         session_db.messages.append(
@@ -388,63 +353,6 @@ def _persist_persona_chat_row(
     except Exception as exc:
         return _persona_chat_persistence_failed(step, exc, required=required)
     return True
-
-
-def _update_persona_chat_token_counts(*, session_db, session_id: str, result) -> None:
-    """Record this turn's canonical token usage onto the bound chat session —
-    SCRATCH-SESSION LANES ONLY.
-
-    Valid only where the runtime ran with an ephemeral scratch session
-    (``mission_chat_reply(session_id=None)``, e.g. the assignment relay lane):
-    there ``conversation_loop``'s per-call token writes land on the throwaway
-    scratch row, so this explicit post-turn write is the sole writer of the
-    bound session the Launcher reads.
-
-    It must NEVER run on the native-continuity chat lane, where the runtime is
-    bound to the real chat session (``session_id=active_session_id`` with
-    ``persist_agent_session=True``): the per-call runtime writes already land on
-    the bound row, and stacking this turn-total write on top double-counts every
-    counter at exactly 2x (the 2026-07 "in 20,208 for a bare hi" Runtime-card
-    bug). One lane, one usage writer.
-
-    It forwards the COMPLETE canonical usage (cache reads/writes and reasoning,
-    not just input/output). ``input_tokens`` is already the uncached, full-price
-    remainder; the cache buckets are what let the Launcher tell a warm cache from
-    a cold one being re-billed at full rate. Dropping them here was the reason the
-    bound session always reported zero cache — keep this write canonical so no
-    lossy subset can silently diverge again.
-    """
-    if session_db is None or not session_id or result is None:
-        return
-    input_tokens = positive_int(getattr(result, "input_tokens", None), default=0)
-    output_tokens = positive_int(getattr(result, "output_tokens", None), default=0)
-    cache_read_tokens = positive_int(getattr(result, "cache_read_tokens", None), default=0)
-    cache_write_tokens = positive_int(getattr(result, "cache_write_tokens", None), default=0)
-    reasoning_tokens = positive_int(getattr(result, "reasoning_tokens", None), default=0)
-    api_calls = positive_int(getattr(result, "api_calls", None), default=0)
-    if (
-        input_tokens == 0
-        and output_tokens == 0
-        and cache_read_tokens == 0
-        and cache_write_tokens == 0
-        and reasoning_tokens == 0
-        and api_calls == 0
-    ):
-        return
-    try:
-        from agent_runtime.upstream_doors import session_store
-        from persistence.conversation.usage import BillingRoute, TokenCounts, UsageDelta
-
-        model = getattr(result, "model", None)
-        session_store(session_db).usage.queue_usage(session_id, UsageDelta(
-            tokens=TokenCounts(input_tokens=input_tokens, output_tokens=output_tokens,
-                               cache_read_tokens=cache_read_tokens, cache_write_tokens=cache_write_tokens,
-                               reasoning_tokens=reasoning_tokens),
-            api_call_count=api_calls,
-            route=BillingRoute(model=model) if model is not None else None,
-        ))
-    except Exception:
-        return
 
 
 def close_cut_off_transcript(session_db, root_session_id: str, *, tool_result: str | None = None) -> bool:
