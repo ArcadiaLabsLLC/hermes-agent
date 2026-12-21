@@ -31,17 +31,22 @@ _LENT_RUN_PREFIXES = ("work:", "sched:", "run:")
 def authority_turn(turn_runner):
     """The persona's policy for the turn ``turn_runner`` (a gateway ``TurnRunner``) is about to run."""
 
+    from agent_runtime.chat_turn.engine.authority_turn_facts import record_turn_facts
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 
-    ctx = turn_runner._ctx
-    submission_id = (ctx.persist_user_display_metadata or {}).get("submission_id")
-    run, record = _run_record(submission_id, ProfileRunnerError)
-    with _app_functions(turn_runner), _policy(turn_runner, run, record):
-        yield
+    ctx, seen = turn_runner._ctx, {}
+    try:
+        submission_id = (ctx.persist_user_display_metadata or {}).get("submission_id")
+        run, record = _run_record(submission_id, ProfileRunnerError)
+        with _app_functions(turn_runner), _policy(turn_runner, run, record, seen):
+            yield
+    finally:  # a refused turn's line too, before message.complete; it never raises: the turn's outcome stands
+        if not seen.get("plain"):
+            record_turn_facts(ctx, seen.get("turn"))
 
 
 @contextmanager
-def _policy(turn_runner, run, record):
+def _policy(turn_runner, run, record, seen):
     """The persona's policy around the turn, composed with this chat's app functions already bound (the lane
     offers their toolset only while the registry holds them)."""
 
@@ -61,6 +66,7 @@ def _policy(turn_runner, run, record):
 
         if launcher_spawned(os.environ):  # owner 2026-12-21 (Q4): plain hermes outside the launcher is unaffected
             raise ProfileRunnerError("No agent owns this profile, so Eternia runs no turn in it.")
+        seen["plain"] = True
         yield
         return
     runner, request = found
@@ -68,7 +74,7 @@ def _policy(turn_runner, run, record):
     binding = _binding_for_profile(request.profile)
     if binding.readiness != "ready":
         raise ProfileRunnerError(binding.summary)
-    turn = OperatorTurn(runner, binding, request)
+    turn = seen["turn"] = OperatorTurn(runner, binding, request)
     typed, composed = ctx.message, request.user_message
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
     with _counted_agent_run(), operator_turn_scopes.scopes(turn, "converse") as scope:
