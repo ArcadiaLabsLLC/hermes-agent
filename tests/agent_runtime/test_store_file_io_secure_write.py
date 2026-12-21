@@ -42,14 +42,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.store import file_io as store_file_io
-from agent_runtime.store import file_io_windows as store_file_io_windows
-from agent_runtime.store import (
-    narrow_windows_acl,
-    prepare_windows_replace,
-    store_lock,
-    write_secure_json,
-)
+from agent_runtime.secret_files import file_io as store_file_io
+from agent_runtime.secret_files import file_io_windows as store_file_io_windows
+from agent_runtime.secret_files import narrow_windows_acl, prepare_windows_replace, store_lock, write_secure_json
 from agent_runtime.vocabulary import HarnessLockUnavailable
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

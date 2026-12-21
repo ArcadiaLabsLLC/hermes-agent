@@ -68,7 +68,7 @@ def lens_setting(key: str) -> int:
 
     default, minimum, maximum = _SETTINGS[key]
     try:
-        from agent_runtime.store import harness_root_config_path
+        from agent_runtime.runtime_config import harness_root_config_path
         from agent_runtime.vocabulary import cached_yaml_file
 
         node: Any = cached_yaml_file(harness_root_config_path(), default=None)

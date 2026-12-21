@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import apply_to_config, load_profile
-from agent_runtime.store import binding
+from agent_runtime.secret_files import binding
 from hermes_cli.fork_install import desktop_secure_store
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 from agent_runtime.install_roots import namespace_layout as ns

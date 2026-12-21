@@ -12,7 +12,7 @@ from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_model_override import requested_chat_model_override
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import unsettled_chat_receipts
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.chats.sessions.conversation_owner import require_session_owner
 from agent_runtime.providers import credential_pool_snapshot
 from agent_runtime.chat_turn import mission_chat_turn_records

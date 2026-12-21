@@ -28,7 +28,7 @@ from agent_runtime.vocabulary import (
     scrub_secret_values,
 )
 from agent_runtime.chat_turn import safe_todo_state, safe_plan_progress
-from agent_runtime.store import redaction_observe_enabled
+from agent_runtime.runtime_config import redaction_observe_enabled
 
 __layer__ = "lanes"
 

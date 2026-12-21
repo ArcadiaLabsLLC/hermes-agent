@@ -40,7 +40,7 @@ def turn_args(persona_id: str, persona_instance_id: str, root: str, cmid: str, m
               requested_by: str) -> SimpleNamespace:
     """An unattended turn's arguments, on the lane default wall budget."""
 
-    from agent_runtime.store import mission_chat_default_max_seconds
+    from agent_runtime.runtime_config import mission_chat_default_max_seconds
 
     return SimpleNamespace(
         persona_id=persona_id, persona_instance_id=persona_instance_id, session_id=root, clarify_token=None,

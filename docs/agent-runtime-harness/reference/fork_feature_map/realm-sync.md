@@ -20,11 +20,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 16 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-media, chats, flow-charts, install-roots, lens, office, realm-families, realm-kit, skills, store, vocabulary, work, workspace-admin, workspaces.
+- Waits on: agents, chat-media, chats, flow-charts, install-roots, lens, office, realm-families, realm-kit, runtime-config, skills, store, vocabulary, work, workspace-admin, workspaces.
 - Waited on by: harness-cli, prompt-observability, realm-publishing, realm-revert, realms, rpc-methods.
-- Uses (links): realm-kit (168), realm-families (78), vocabulary (48), store (46), install-roots (15), agents (13), lens (13), office (13), workspaces (4), flow-charts (3), skills (2), workspace-admin (2), chat-media (1), chats (1), work (1).
+- Uses (links): realm-kit (168), realm-families (78), vocabulary (48), store (44), install-roots (15), agents (13), lens (13), office (13), workspaces (4), flow-charts (3), runtime-config (2), skills (2), workspace-admin (2), chat-media (1), chats (1), work (1).
 - Used by (links): realms (28), realm-revert (24), harness-cli (7), prompt-observability (2), realm-publishing (2), rpc-methods (1).
 
 ### Upward edges it owns

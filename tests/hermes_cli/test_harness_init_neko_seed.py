@@ -12,7 +12,7 @@ import argparse
 import json
 
 from agent_runtime.agents import fresh_install_seed
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import AgentStore
 from hermes_cli.harness_parts.parser import build_parser

@@ -152,7 +152,7 @@ def load_env_file(env_path: Path, *, for_overwrite_check: bool = False) -> dict[
     Memoised per path on the file's exact bytes (see the cache comment above). Always
     returns a fresh dict, so a caller may change what it gets back.
     """
-    from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: phone credentials seam
     if _host_secrets.bound():
         held = _host_secrets.read_bytes(_host_secrets.view(env_path).path)
         return _parse_env_text(_dotenv_parser.decode_dotenv_bytes(held)) if held else {}

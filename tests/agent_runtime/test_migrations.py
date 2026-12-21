@@ -1,7 +1,8 @@
 from __future__ import annotations
 
-from agent_runtime.store import AgentRuntimeConfig
-from agent_runtime.store import effective_config_summary, validate_runtime_config
+from agent_runtime.runtime_config import AgentRuntimeConfig
+from agent_runtime.runtime_config import effective_config_summary
+from agent_runtime.runtime_config.report import validate_runtime_config
 
 
 def test_the_token_ceiling_cross_check_is_gone_with_both_its_fields():
@@ -32,7 +33,7 @@ def test_validate_runtime_config_warns_on_shadowing_override(tmp_path, monkeypat
         "  default_model: gpt-5.5\n",
         encoding="utf-8",
     )
-    monkeypatch.setattr("agent_runtime.store.config.loader.get_config_path", lambda: p)
+    monkeypatch.setattr("agent_runtime.runtime_config.loader.get_config_path", lambda: p)
 
     result = validate_runtime_config(AgentRuntimeConfig())
 
@@ -47,7 +48,7 @@ def test_validate_runtime_config_warns_on_shadowing_override(tmp_path, monkeypat
 def test_validate_runtime_config_no_warning_when_authority_is_clean(tmp_path, monkeypatch):
     p = tmp_path / "config.yaml"
     p.write_text("model:\n  default: gpt-5.6-luna\n", encoding="utf-8")
-    monkeypatch.setattr("agent_runtime.store.config.loader.get_config_path", lambda: p)
+    monkeypatch.setattr("agent_runtime.runtime_config.loader.get_config_path", lambda: p)
 
     result = validate_runtime_config(AgentRuntimeConfig())
 

@@ -21,7 +21,7 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-SKILLS-SPLITS-OUT-SKILL-REVIEW`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-SKILLS-SPLITS-OUT-SKILL-REVIEW`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli, rpc-methods.

@@ -54,11 +54,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 14 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-turn, chats, install-roots, observability, office, realm-kit, running-work, store, vocabulary, workspaces.
+- Waits on: agents, chat-turn, chats, install-roots, observability, office, realm-kit, running-work, runtime-config, store, vocabulary, workspaces.
 - Waited on by: harness-cli, messaging, realm-rekey, realm-sync, realms, rpc-methods, serve, serve-process, workspace-admin.
-- Uses (links): vocabulary (45), workspaces (42), install-roots (20), store (14), observability (12), chats (11), chat-turn (10), agents (7), realm-kit (6), office (1), running-work (1).
+- Uses (links): vocabulary (45), workspaces (42), install-roots (20), store (13), observability (12), chats (11), chat-turn (10), agents (7), realm-kit (6), office (1), running-work (1), runtime-config (1).
 - Used by (links): rpc-methods (24), serve-process (10), chats (7), realm-rekey (7), messaging (4), workspace-admin (3), serve (2), harness-cli (1), realm-sync (1), realms (1).
 
 ### Upward edges it owns

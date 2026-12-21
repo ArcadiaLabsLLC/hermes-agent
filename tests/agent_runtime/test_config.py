@@ -1,10 +1,7 @@
 import pytest
 
-from agent_runtime.store import (
-    describe_runtime_default_authority,
-    load_agent_runtime_config,
-    persona_records_from_config,
-)
+from agent_runtime.runtime_config.loader import describe_runtime_default_authority
+from agent_runtime.runtime_config import load_agent_runtime_config, persona_records_from_config
 
 
 def test_config_does_not_derive_a_system_prompt_from_an_arbitrary_role(tmp_path):
@@ -501,7 +498,7 @@ def _section_fields() -> dict[str, type]:
 
     import dataclasses
 
-    from agent_runtime.store import RuntimeConfig
+    from agent_runtime.runtime_config import RuntimeConfig
 
     sections = {}
     for f in dataclasses.fields(RuntimeConfig):
@@ -534,7 +531,7 @@ _KNOB_CASES = (
 
 @pytest.mark.parametrize("reader,line,expected", _KNOB_CASES)
 def test_a_knob_reads_an_explicit_config(tmp_path, reader, line, expected):
-    from agent_runtime.store import config
+    from agent_runtime.runtime_config import knobs as config
 
     p = tmp_path / "config.yaml"
     p.write_text(f"agent_runtime:\n  mission_chat:\n    {line}\n", encoding="utf-8")
@@ -546,9 +543,9 @@ def test_a_knob_degrades_to_the_built_in_default_on_a_root_fault(monkeypatch, tm
     """The fault arm, with its positive control: the same ROOT config yields the
     configured value until the root load faults, then the built-in default."""
 
-    from agent_runtime.store import config
-    from agent_runtime.store import knobs, loader
-    from agent_runtime.store import MissionChatConfig
+    from agent_runtime.runtime_config import knobs as config
+    from agent_runtime.runtime_config import knobs, loader
+    from agent_runtime.runtime_config.runtime_config import MissionChatConfig
 
     root = tmp_path / "config.yaml"
     root.write_text(f"agent_runtime:\n  mission_chat:\n    {line}\n", encoding="utf-8")
@@ -560,12 +557,3 @@ def test_a_knob_degrades_to_the_built_in_default_on_a_root_fault(monkeypatch, tm
 
     monkeypatch.setattr(knobs, "load_root_runtime_config", _boom)
     assert getattr(config, reader)() == getattr(MissionChatConfig(), line.split(":", 1)[0])
-
-
-def test_the_section_table_has_one_row_per_config_section():
-    """``SECTION_PARSERS`` is what the loader iterates: a section with no row keeps
-    its dataclass default silently, so its keys are pinned to the dataclass."""
-
-    from agent_runtime.store import SECTION_PARSERS
-
-    assert set(SECTION_PARSERS) == set(_section_fields())

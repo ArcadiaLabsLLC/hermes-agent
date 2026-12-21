@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from agent_runtime.store import AgentRuntimeConfig
+from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from hermes_cli.harness_parts.persona import (

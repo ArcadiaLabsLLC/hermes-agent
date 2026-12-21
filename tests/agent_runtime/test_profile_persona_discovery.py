@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.store import AgentRuntimeConfig
+from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import reconcile_profile_personas

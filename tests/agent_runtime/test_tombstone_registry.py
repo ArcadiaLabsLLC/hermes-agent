@@ -1545,7 +1545,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the config block S44's store cut left governing nothing; it shipped "
         "on the live wire reading enabled: true, which no code implemented",
         "RoleEnvelopeConfig",
-        scope=("agent_runtime.store.runtime_config", "agent_runtime.store.config"),
+        scope=("agent_runtime.runtime_config.runtime_config", "agent_runtime.runtime_config"),
     ),
     *rows(
         "s47",
@@ -1553,7 +1553,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the loader for a config block nothing governs",
         "_role_envelope_config",
-        scope=("agent_runtime.store.config",),
+        scope=("agent_runtime.runtime_config",),
     ),
     *rows(
         "s47",
@@ -2030,7 +2030,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "RepoBundleRoutingConfig",
         "SimplifiedAgentContractConfig",
         "SwarmConfig",
-        scope=("agent_runtime.store.runtime_config",),
+        scope=("agent_runtime.runtime_config.runtime_config",),
     ),
     *rows(
         "s56",
@@ -2044,7 +2044,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "_simplified_agent_contract_config",
         "_swarm_config",
         "_apply_enterprise_role_session_compat",
-        scope=("agent_runtime.store.config",),
+        scope=("agent_runtime.runtime_config",),
     ),
     *rows(
         "s56",
@@ -2305,7 +2305,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the last production caller left at S58; its sole remaining importer was its own test",
         "get_persisted_persona",
-        scope=("agent_runtime.store.config",),
+        scope=("agent_runtime.runtime_config",),
     ),
     *rows(
         "s59",
@@ -2538,7 +2538,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "6502b87f8",
         Form.CLASS_ATTR,
         "profile declarations replaced the ignored role/lane MCP config language",
-        "store.runtime_config.McpAdmissionConfig.roles",
+        "runtime_config.runtime_config.McpAdmissionConfig.roles",
         scope=("agent_runtime",),
     ),
     *rows(
@@ -3761,7 +3761,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the post-v0.21.6 census (queue-sweep L5.17): no reference anywhere out"
         "side its definition, re-verified by git grep -w at deletion (lane w1015e-fh-h)",
         "settings_path",
-        scope=("agent_runtime.store.harness_settings",),
+        scope=("agent_runtime.runtime_config.harness_settings",),
     ),
     *rows(
         "s-1015e-fh",

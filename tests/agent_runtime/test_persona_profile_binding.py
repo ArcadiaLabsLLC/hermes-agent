@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.install_roots import roots
-from agent_runtime.store import config as runtime_config
+from agent_runtime import runtime_config as runtime_config
 from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance

@@ -91,7 +91,7 @@ def _binding_model(binding: PersonaProfileBinding) -> ModelChoice:
         return ModelChoice()
     from hermes_constants import get_config_path
 
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.vocabulary import cached_yaml_file
 
     with persona_profile_context(binding):
@@ -110,7 +110,7 @@ def agent_model_choice(persona, instance=None, config=None) -> ModelChoice:
 
     profile = persona_profile_model(persona) if persona is not None else ModelChoice()
     if config is None:
-        from agent_runtime.store import load_agent_runtime_config
+        from agent_runtime.runtime_config import load_agent_runtime_config
 
         config = load_agent_runtime_config()
     provider = getattr(instance, "provider", None) or profile.provider or getattr(config, "default_provider", None)

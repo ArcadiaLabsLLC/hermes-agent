@@ -66,7 +66,7 @@ def _store_dev(label: str = "sol") -> AgentPersona:
 def _local_body(persona_id: str = "dev") -> dict:
     """What publish would ship for ``persona_id`` right now."""
 
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.agents import ensure_persisted_personas
 
     records = {p.id: p for p in ensure_persisted_personas(load_agent_runtime_config())}

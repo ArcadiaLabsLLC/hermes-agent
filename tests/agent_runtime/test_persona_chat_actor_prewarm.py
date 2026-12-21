@@ -35,7 +35,7 @@ from agent_runtime.prompt_observability import chat_turn_resolvers
 from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
 from agent_runtime.chat_turn.engine import chat_actor_construction_spans
 from agent_runtime.chat_turn.warmup import chat_actor_boot_pass, chat_actor_first_turn_request
-from agent_runtime.store import config as runtime_config
+from agent_runtime import runtime_config as runtime_config
 from agent_runtime.chats import persona_chat_continuity
 from agent_runtime.chat_turn import profile_runner
 from agent_runtime.agents import persona_assignments
@@ -326,7 +326,7 @@ def _live_chat_root(persona_id: str = "dev") -> tuple[str, object, object]:
     )
     # h-turn1-conn: the instance as the send path reads it -- after its
     # ``ensure_for_personas`` re-stamps the canonical row's ``display_name``.
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.agents import ensure_persisted_personas
 
     store = PersonaInstanceStore()
@@ -354,7 +354,7 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
     *Probed field:* string equality of the two digests.
     """
 
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.chat_turn import build_mission_chat_turn_context
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.chats import (
@@ -438,7 +438,7 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
     *Probed field:* ``reused`` on both acquires, and the construction count.
     """
 
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.chat_turn import build_mission_chat_turn_context
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.chats import PersonaChatRuntimeRegistry
@@ -569,7 +569,7 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
     root, instance, session_db = _live_chat_root(persona_id="dev")
     request, _runner = chat_actor_first_turn_request.prepare_first_turn_request(root, None, chat_turn_resolvers())
 
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.chats import (
         chat_session_model_config,
@@ -1139,7 +1139,7 @@ def test_the_persona_chat_config_carries_no_prewarm_knob():
     that deserves its own landing.
     """
 
-    from agent_runtime.store import PersonaChatConfig
+    from agent_runtime.runtime_config import PersonaChatConfig
 
     assert set(PersonaChatConfig.__dataclass_fields__) == {
         "hot_sessions_enabled",

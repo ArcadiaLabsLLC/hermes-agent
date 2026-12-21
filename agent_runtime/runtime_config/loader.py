@@ -1,6 +1,6 @@
 """Load ``agent_runtime`` config (profile-aware or ROOT), resolve the model authority, and report provenance.
 
-Map: ``agent_runtime/store/config/__init__.py``.
+Map: ``agent_runtime/runtime_config/__init__.py``.
 """
 
 from __future__ import annotations
@@ -11,12 +11,12 @@ from typing import Any
 
 from hermes_constants import get_config_path
 from agent_runtime.vocabulary import positive_int, stripped_str
-from agent_runtime.store.config.schema import (
+from agent_runtime.runtime_config.schema import (
     ROOT_ONLY_CONFIG_KEYS,
     AgentRuntimeConfig,
     normalize_redaction_mode,
 )
-from agent_runtime.store.config.sections import SECTION_PARSERS
+from agent_runtime.runtime_config.sections import SECTION_PARSERS
 
 __layer__ = "policy"
 

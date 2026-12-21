@@ -593,7 +593,7 @@ groups:
     side: fork
     sort: overlap
     job: Keep a fork-owned secret JSON file owner-only, through the host secure store when one is bound.
-    keeps: agent_runtime/store/host_store/secret_files.py
+    keeps: agent_runtime/secret_files/host_store/secret_files.py
     goes:
       - "agent_runtime/lens/credentials.py: _read_credentials_file and _edit_sign_ins' direct disk writes"
       - "agent_runtime/messaging/platforms/credentials.py: _store_token_file's own write-and-chmod fallback"

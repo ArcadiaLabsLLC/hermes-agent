@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from agent_runtime.store import harness_setting
+from agent_runtime.runtime_config import harness_setting
 
 __layer__ = "models"
 

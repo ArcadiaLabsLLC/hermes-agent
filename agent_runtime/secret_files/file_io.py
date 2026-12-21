@@ -65,7 +65,7 @@ from typing import Any
 # that module derives a path from ``lock_dir()``, and this lane must not,
 # so the path-taking form is the one door it can use. :func:`store_lock` below
 # is that public name for this package.
-from agent_runtime.store.locks import _file_lock
+from agent_runtime.store import _file_lock
 from utils.files import read_json_or_empty
 
 __layer__ = "stores"
@@ -91,12 +91,12 @@ def narrow_windows_acl(path: Path) -> str:
     call. The narrowing exists to keep OTHER principals out, and it still does:
     inheritance is removed and this user is the only ACE.
 
-    The Win32 DACL write lives in :mod:`agent_runtime.store.file_io_windows`, imported
+    The Win32 DACL write lives in :mod:`agent_runtime.secret_files.file_io_windows`, imported
     here and only when a Windows caller asks: a profile with no Windows (the phone)
     leaves that module out, and every production caller sits behind ``os.name == "nt"``.
     """
 
-    from agent_runtime.store.file_io_windows import narrow_windows_acl as narrow
+    from agent_runtime.secret_files.file_io_windows import narrow_windows_acl as narrow
 
     return narrow(path)
 

@@ -1,6 +1,6 @@
 """Persona records declared in config, and their merge with a persisted roster the caller passes in.
 
-Map: ``agent_runtime/store/config/__init__.py``. The store READ is ``agents.identity.roster``
+Map: ``agent_runtime/runtime_config/__init__.py``. The store READ is ``agents.identity.roster``
 (``stores``); everything here takes the roster as an argument.
 """
 
@@ -10,9 +10,9 @@ import logging
 from typing import Any
 
 from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL, positive_float, positive_int
-from agent_runtime.store.config.loader import load_agent_runtime_config
-from agent_runtime.store.config.schema import AgentRuntimeConfig
-from agent_runtime.store.config.sections import _string_list
+from agent_runtime.runtime_config.loader import load_agent_runtime_config
+from agent_runtime.runtime_config.schema import AgentRuntimeConfig
+from agent_runtime.runtime_config.sections import _string_list
 
 logger = logging.getLogger(__name__)
 

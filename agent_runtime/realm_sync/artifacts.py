@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 from agent_runtime.install_roots import roots
 from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.agents import reference_body, withheld_row as shipped_withheld_row
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.store import RealmStore, WorkspaceStore

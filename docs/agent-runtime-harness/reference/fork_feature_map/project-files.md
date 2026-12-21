@@ -13,7 +13,7 @@ Fixed homes (outside the home for good, read as home for the done state):
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, realm-kit, vocabulary.
 - Waited on by: agents, phone, rpc-methods.

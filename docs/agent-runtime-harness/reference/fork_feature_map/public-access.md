@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 2 / 175
 
 ## Dependencies
 
-Extraction: done; wave 20 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done; wave 21 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, serve, vocabulary.
 - Waited on by: nothing.

@@ -15,7 +15,7 @@ from collections.abc import Callable
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import Refusal
 from agent_runtime.agents.create.bundled_agents import directory_fields, sync_shipped_agents
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.install_roots import read_install_identity
 from agent_runtime.chat_turn import last_turn_started_by_instance

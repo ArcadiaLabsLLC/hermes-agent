@@ -219,7 +219,7 @@ def _read_json(path: Path) -> dict | None:
     """Read a JSON file: None when it is absent or corrupt. A file that exists but cannot be read
     (EACCES, EIO, EMFILE) RAISES: reporting it as absent makes the SDK register a new client over
     the stored one and ask for a fresh sign-in, although the saved grant is fine."""
-    from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: phone credentials seam
     path = _host_secrets.view(path)
     try:
         return json.loads(read_store_text(path))  # rides out a Windows reader colliding with an atomic save
@@ -234,7 +234,7 @@ def _write_json(path: Path, data: dict) -> None:
     """OAuth tokens/client info at 0600 from creation, parent tightened to 0700 (``secure_parent_dir``
     refuses ``/``, top-level dirs and the install tree — #25821, #93050)."""
     from hermes_constants import mkdir_under_hermes_home
-    from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: phone credentials seam
     if _host_secrets.bound():
         return _host_secrets.write_json(path, data, default=str)
 
@@ -603,7 +603,7 @@ class HermesTokenStorage:
         server's metadata document cannot be re-fetched (#115329)."""
         # The ``.refresh.lock`` sidecar is deliberately kept: flock is inode-bound, so unlinking it
         # while a peer holds the fence would let the next acquirer lock a fresh inode (two holders).
-        from agent_runtime.store import secret_files as _host_secrets  # fork seam: phone credentials seam
+        from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: phone credentials seam
         path = _host_secrets.view(self._tokens_path())
         try:
             path.read_bytes() if _host_secrets.is_view(path) else path.lstat()  # fork: the host store has no lstat

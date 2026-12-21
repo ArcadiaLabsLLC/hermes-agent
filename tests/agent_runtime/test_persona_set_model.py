@@ -33,7 +33,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path
-from agent_runtime.store import AgentRuntimeConfig
+from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, apply_instance_model_overrides
 from agent_runtime.agents import PersonaInstanceStore, StaleModelOverrideWrite, persona_instance_summary
@@ -772,7 +772,7 @@ def test_cli_instance_set_model_stores_llamacpp(monkeypatch, capsys):
 
 
 def test_instance_summary_inherits_runtime_default(monkeypatch):
-    from agent_runtime.store import config as config_module
+    from agent_runtime import runtime_config as config_module
     persona = _persona(model=None, provider=None)
     instance, _ = _two_instances(PersonaInstanceStore(), persona)
     patch_where_bound(monkeypatch, config_module, "load_agent_runtime_config", lambda *a, **k: _cfg())

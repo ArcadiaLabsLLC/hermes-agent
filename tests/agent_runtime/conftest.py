@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.chat_turn import repo_context as _repo_context
-from agent_runtime.store import harness_root_config_path
+from agent_runtime.runtime_config import harness_root_config_path
 from agent_runtime.install_roots import get_hermes_head_home
 
 # The serve process registers every RPC family at start-up (``agent_runtime.serve_process`` imports the
@@ -276,7 +276,7 @@ def assert_root_config_resolution_is_hermetic(tmp_path, _hermetic_environment):
     anywhere, that the pin is load-bearing for this package.
 
     That matters here specifically. ``ROOT_ONLY_CONFIG_KEYS``
-    (``agent_runtime/store/config/schema.py``) names readers —
+    (``agent_runtime/runtime_config/schema.py``) names readers —
     ``mcp_admission.admission_config``, ``config.chat_lane_restore_toolsets``,
     ``config.mission_chat_workdir`` among them — that resolve ONLY through the
     root config. If the root pin ever regresses, those readers silently start answering out of the operator's live

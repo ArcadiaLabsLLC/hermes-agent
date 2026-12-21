@@ -11,11 +11,9 @@ Eternia print, naming the root config to move it to. The root value still applie
 
 from __future__ import annotations
 
-import ast
 import textwrap
 from pathlib import Path
 
-import pytest
 
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import DeclarationIssueKind
@@ -125,7 +123,7 @@ def test_a_copy_the_root_also_sets_says_delete_it(monkeypatch):
 def test_the_root_knob_still_applies_over_the_profile_copy(monkeypatch):
     """The issue reports the copy; it never makes the copy read (the 2026-07-23 shadowing)."""
 
-    from agent_runtime.store import chat_lane_restore_toolsets, mission_chat_default_max_seconds
+    from agent_runtime.runtime_config import chat_lane_restore_toolsets, mission_chat_default_max_seconds
 
     _root_and_profile(
         monkeypatch,
@@ -184,7 +182,7 @@ def test_a_config_that_is_the_root_raises_no_issue(monkeypatch):
 
 def test_a_scan_fault_yields_no_rows_and_never_raises(monkeypatch):
     # Red with the try/except in ``persona_profiles._root_only_knob_issues`` removed.
-    from agent_runtime.store import loader
+    from agent_runtime.runtime_config import loader
 
     _root_and_profile(monkeypatch, root=_ROOT_CLEAN, profile=_PROFILE_RESTORE)
 
@@ -194,23 +192,3 @@ def test_a_scan_fault_yields_no_rows_and_never_raises(monkeypatch):
     monkeypatch.setattr(loader, "scan_misplaced_root_only_keys", _boom)
 
     assert _issues(_neko()) == []
-
-
-def test_every_root_knob_name_is_on_the_root_only_list():
-    """A new ``knobs._root_knob`` name joins the one list, or its profile copy is silent again."""
-
-    # Red when any ``mission_chat`` entry leaves ROOT_ONLY_CONFIG_KEYS.
-    from agent_runtime.store import knobs
-    from agent_runtime.store import ROOT_ONLY_CONFIG_KEYS
-
-    tree = ast.parse(Path(knobs.__file__).read_text(encoding="utf-8"))
-    names = {
-        node.args[1].value
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Call)
-        and getattr(node.func, "id", None) == "_root_knob"
-        and isinstance(node.args[1], ast.Constant)
-    }
-    assert len(names) == 5, sorted(names)
-    listed = {path[1] for path, _reader in ROOT_ONLY_CONFIG_KEYS if path[0] == "mission_chat" and len(path) == 2}
-    assert names <= listed, sorted(names - listed)

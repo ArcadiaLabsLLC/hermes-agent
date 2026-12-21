@@ -850,35 +850,35 @@ sorts:
     why: "Reached and used, no copy found (lane w1219ah-hmstores): base is the record-file floor every store shares (the one model writer _write_model, the model reads and lists, the active-pointer compare-and-set, the run and incident record stores), and correlation_ids the pure correlation-id grammar events and RPC replies share. Seven private names the store door served with no caller outside the store were dropped from it."
     by: lane w1219ah-hmstores
   - paths:
-      - agent_runtime/store/config/report.py
+      - agent_runtime/runtime_config/report.py
     kind: good
     why: "split out of migrations.py by w1127m-hmdoors-store"
     by: lane w1127m-hmdoors-store
   - paths:
-      - agent_runtime/store/file_io.py
+      - agent_runtime/secret_files/file_io.py
     kind: good
     why: "rebuilt as a reason table by w1127m-hmdoors-store"
     by: lane w1127m-hmdoors-store
   - paths:
-      - agent_runtime/store/host_store/binding.py
+      - agent_runtime/secret_files/host_store/binding.py
     kind: good
     why: "process state declared (or keyed per store root) by w1127m-hmdoors-store: the one host store binding is the process's by design, bound over the whole install root so every profile has its own slots"
     by: lane w1127m-hmdoors-store
   - paths:
-      - agent_runtime/store/config/__init__.py
-      - agent_runtime/store/config/knobs.py
-      - agent_runtime/store/config/loader.py
-      - agent_runtime/store/config/persona_records.py
+      - agent_runtime/runtime_config/__init__.py
+      - agent_runtime/runtime_config/knobs.py
+      - agent_runtime/runtime_config/loader.py
+      - agent_runtime/runtime_config/persona_records.py
       - agent_runtime/agents/identity/roster.py
-      - agent_runtime/store/config/schema.py
-      - agent_runtime/store/config/sections.py
-      - agent_runtime/store/harness_settings.py
-      - agent_runtime/store/host_store/__init__.py
-      - agent_runtime/store/host_store/desktop.py
-      - agent_runtime/store/host_store/secret_files.py
+      - agent_runtime/runtime_config/schema.py
+      - agent_runtime/runtime_config/sections.py
+      - agent_runtime/runtime_config/harness_settings.py
+      - agent_runtime/secret_files/host_store/__init__.py
+      - agent_runtime/secret_files/host_store/desktop.py
+      - agent_runtime/secret_files/host_store/secret_files.py
       - agent_runtime/store/json_document.py
-      - agent_runtime/store/read_only_snapshot.py
-      - agent_runtime/store/runtime_config.py
+      - agent_runtime/secret_files/read_only_snapshot.py
+      - agent_runtime/runtime_config/runtime_config.py
       - agent_runtime/store/__init__.py
       - agent_runtime/store/ledgers.py
       - agent_runtime/workspace_admin/workspace_lists.py
@@ -886,7 +886,8 @@ sorts:
       - agent_runtime/workspace_admin/workspace_rows.py
       - agent_runtime/store/workspaces.py
       - agent_runtime/store/conflicts.py
-      - agent_runtime/store/file_io_windows.py
+      - agent_runtime/secret_files/file_io_windows.py
+      - agent_runtime/secret_files/__init__.py
     kind: good
     why: "Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal."
     by: sort sweep (w1127m-hmsort1)

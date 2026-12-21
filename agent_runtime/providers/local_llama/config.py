@@ -231,7 +231,7 @@ class ConfigStore:
         return validate_config(document.get("local_llama", default_config()), check_paths=False)
 
     def write(self, config):
-        from agent_runtime.store import store_lock
+        from agent_runtime.secret_files import store_lock
         from utils import atomic_roundtrip_yaml_update
         with store_lock(self.path.with_suffix(".local_llama.lock")):
             atomic_roundtrip_yaml_update(self.path, "local_llama", config)

@@ -33,9 +33,7 @@ def _qwen_cli_auth_path() -> Path:
 def _read_qwen_cli_tokens() -> dict[str, Any]:
     from hermes_cli.auth import _qwen_cli_auth_path
     auth_path = _qwen_cli_auth_path()
-    from agent_runtime.store import (  # fork seam: borrowed store refused when bound
-        secret_files as _host_secrets,
-    )
+    from agent_runtime.secret_files import secret_files as _host_secrets  # fork seam: borrowed store refused when bound
     auth_path = _host_secrets.view(auth_path)
     from agent_runtime.providers import refuse_borrowed_login  # fork seam: no borrowed CLI login
     if fenced := refuse_borrowed_login("qwen-oauth"):  # in a process Eternia spawned (BORROWED_LOGINS)

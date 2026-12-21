@@ -31,7 +31,7 @@ class ServeHomes:
 
 def _open_chat_registry() -> None:
     from agent_runtime.chats import initialize_persona_chat_runtime_registry
-    from agent_runtime.store import load_root_runtime_config
+    from agent_runtime.runtime_config import load_root_runtime_config
 
     config = load_root_runtime_config().persona_chat
     initialize_persona_chat_runtime_registry(

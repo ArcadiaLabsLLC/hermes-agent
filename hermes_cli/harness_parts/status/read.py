@@ -3,7 +3,7 @@ composed from each feature's door for the status and verify commands."""
 
 from __future__ import annotations
 
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import CONTRACT_SCHEMA_VERSION, contract_hash
 from hermes_cli.harness_parts.status.dirty import build_dirty_state
@@ -15,7 +15,7 @@ from agent_runtime.chats import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, persona_chat_
 from agent_runtime.agents import is_runtime_persona
 from agent_runtime.agents import persona_profile_model, profile_readiness_for_persona
 from agent_runtime.providers import provider_health_for_models
-from agent_runtime.store import effective_config_summary
+from agent_runtime.runtime_config import effective_config_summary
 from agent_runtime.agents import AgentStore
 from agent_runtime.chats import chat_session_db_read_scope
 from agent_runtime.install_roots import runtime_resolution_scope

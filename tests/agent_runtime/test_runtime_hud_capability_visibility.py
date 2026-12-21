@@ -58,12 +58,7 @@ from agent_runtime.chat_tools.terminal_envelope import (
     explain_terminal_envelope,
     grant_config_key,
 )
-from agent_runtime.store import (
-
-
-# ── helpers ─────────────────────────────────────────────────────────────────
-    TerminalEnvelopeConfig,
-)
+from agent_runtime.runtime_config import TerminalEnvelopeConfig
 
 
 def _cfg(**grants) -> types.SimpleNamespace:

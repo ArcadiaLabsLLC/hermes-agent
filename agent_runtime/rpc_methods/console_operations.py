@@ -70,7 +70,7 @@ def _permission_subject(subject):
 
         name = chat_tools.profile_subject_name(subject)
         return None, (None if profile_exists(name) else {"ok": False, "error": f"profile not found: {name}"})
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.agents import persona_by_id
 
     persona = persona_by_id(load_agent_runtime_config(), subject)

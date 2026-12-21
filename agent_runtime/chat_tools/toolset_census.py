@@ -98,7 +98,7 @@ def log_serve_toolset_census() -> ToolsetCensus | None:
     bookkeeping must not be what fails a boot."""
 
     try:
-        from agent_runtime.store import load_agent_runtime_config
+        from agent_runtime.runtime_config import load_agent_runtime_config
         from agent_runtime.agents import ensure_persisted_personas
         from agent_runtime.agents import declared_lane_toolsets
 

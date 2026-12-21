@@ -1,26 +1,26 @@
 """The per-turn ROOT-config readers: the chat-lane restore list, the workdir, the ``mission_chat_*`` knobs and the
 redaction mode.
 
-Map: ``agent_runtime/store/config/__init__.py``.
+Map: ``agent_runtime/runtime_config/__init__.py``.
 """
 
 from __future__ import annotations
 
 import logging
 
-from agent_runtime.store.config.schema import OBSERVE, STRICT, normalize_dispatch_session_policy, normalize_redaction_mode
-from agent_runtime.store.runtime_config import MissionChatConfig
+from agent_runtime.runtime_config.schema import OBSERVE, STRICT, normalize_dispatch_session_policy, normalize_redaction_mode
+from agent_runtime.runtime_config.runtime_config import MissionChatConfig
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import stripped_str
-from agent_runtime.store.config.loader import (
+from agent_runtime.runtime_config.loader import (
     harness_root_config_path,
     load_agent_runtime_config,
     load_root_runtime_config,
 )
-from agent_runtime.store.config.persona_records import _expand_machine_root_tokens
-from agent_runtime.store.config.schema import AgentRuntimeConfig
-from agent_runtime.store.config.sections import _compaction_threshold_tokens, _string_list
+from agent_runtime.runtime_config.persona_records import _expand_machine_root_tokens
+from agent_runtime.runtime_config.schema import AgentRuntimeConfig
+from agent_runtime.runtime_config.sections import _compaction_threshold_tokens, _string_list
 
 logger = logging.getLogger(__name__)
 

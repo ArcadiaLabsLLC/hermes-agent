@@ -63,7 +63,7 @@ def mission_chat_operative_rules() -> str:
     ``agent_chat_send`` threading bullets moved to that tool's describe doc.
     Default OFF: the text below is served byte for byte until the A/B rules."""
 
-    from agent_runtime.store import mission_chat_lean_operative_rules
+    from agent_runtime.runtime_config import mission_chat_lean_operative_rules
 
     if mission_chat_lean_operative_rules():
         return LEAN_OPERATIVE_RULES

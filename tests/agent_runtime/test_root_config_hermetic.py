@@ -1,7 +1,7 @@
 """ROOT-scope config resolution must never reach the operator's live runtime.
 
 ``agent_runtime`` has a whole class of policy — ``config.ROOT_ONLY_CONFIG_KEYS``
-(``agent_runtime/store/config/schema.py``) — that is read ONLY through
+(``agent_runtime/runtime_config/schema.py``) — that is read ONLY through
 ``config.harness_root_config_path()``, i.e. through ``HERMES_HOME`` as resolved
 by ``hermes_constants.get_default_hermes_root()``. Live readers hang off it:
 ``mcp_admission.admission_config``, ``config.chat_lane_restore_toolsets``,
@@ -27,8 +27,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.store import harness_root_config_path, load_root_runtime_config
-from agent_runtime.store import mission_chat_dispatch_max_seconds
+from agent_runtime.runtime_config import harness_root_config_path, load_root_runtime_config
+from agent_runtime.runtime_config.knobs import mission_chat_dispatch_max_seconds
 from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import get_hermes_head_home
 
@@ -75,7 +75,7 @@ def test_root_gated_reader_answers_from_the_shipped_default_not_a_live_file():
     default rather than whatever an operator's file happens to say.
     """
 
-    from agent_runtime.store import MissionChatConfig
+    from agent_runtime.runtime_config.runtime_config import MissionChatConfig
 
     assert not harness_root_config_path().exists()
     assert mission_chat_dispatch_max_seconds() == MissionChatConfig().dispatch_max_seconds

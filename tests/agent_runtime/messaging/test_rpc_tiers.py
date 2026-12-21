@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.store import harness_settings
+from agent_runtime.runtime_config import harness_settings
 from agent_runtime.serve import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,

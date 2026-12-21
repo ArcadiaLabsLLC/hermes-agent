@@ -47,7 +47,7 @@ from hashlib import sha256
 from typing import Any
 from urllib.parse import urlsplit
 
-from agent_runtime.store import harness_setting
+from agent_runtime.runtime_config import harness_setting
 from agent_runtime.observability import emit
 from agent_runtime.messaging.platforms import credentials
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason

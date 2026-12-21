@@ -15,13 +15,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.store import (
-    DEFAULT_DISPATCH_SESSION_POLICY,
-    DISPATCH_SESSION_POLICIES,
-    NEW_PER_DISPATCH,
-    STICKY,
-    normalize_dispatch_session_policy,
-)
+from agent_runtime.runtime_config import DEFAULT_DISPATCH_SESSION_POLICY, STICKY, normalize_dispatch_session_policy
+from agent_runtime.runtime_config.runtime_config import DISPATCH_SESSION_POLICIES, NEW_PER_DISPATCH
 from agent_runtime.running_work import (
     REASON_CLARIFY_TOKEN,
     REASON_EXPLICIT_NEW_SESSION,
@@ -90,7 +85,7 @@ def test_an_explicit_caller_never_loads_the_configured_policy(monkeypatch):
     # particular runs this resolver on EVERY mission-chat turn purely to name a
     # reason — so consulting config there was a per-turn YAML parse for a value
     # nothing reads. Only "the caller stated nothing" may reach it.
-    from agent_runtime.store import knobs as runtime_config_module
+    from agent_runtime.runtime_config import knobs as runtime_config_module
 
     loads: list[int] = []
 
@@ -193,7 +188,7 @@ def test_clarify_binding_never_loads_the_configured_policy(monkeypatch):
     # Same hot-path rule as every other explicit lane: `clarify_session_id` is
     # stated intent, and `mission_chat_dispatch_session_policy()` parses the root
     # config.yaml UNCACHED.
-    from agent_runtime.store import knobs as runtime_config_module
+    from agent_runtime.runtime_config import knobs as runtime_config_module
 
     loads: list[int] = []
 

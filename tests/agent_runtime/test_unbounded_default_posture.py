@@ -29,7 +29,7 @@ import types
 
 import pytest
 
-from agent_runtime.store import load_agent_runtime_config, load_root_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config, load_root_runtime_config
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.vocabulary import (
     PERMISSION_MODE_BOUNDED,
@@ -38,7 +38,7 @@ from agent_runtime.vocabulary import (
     PERMISSION_MODE_UNBOUNDED,
 )
 from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
-from agent_runtime.store import TerminalEnvelopeConfig
+from agent_runtime.runtime_config import TerminalEnvelopeConfig
 from agent_runtime.console import render_capability_block, resolve_capability_block
 from agent_runtime.chat_tools.terminal_envelope import (
     DESTRUCTIVE_GIT,
@@ -213,7 +213,7 @@ def test_unknown_default_mode_falls_back_bounded_with_a_typed_issue(tmp_path, mo
 
     # And the operator hears about it from the config doctor, not only from
     # agents quietly having fewer tools than the config appears to grant.
-    from agent_runtime.store import validate_runtime_config
+    from agent_runtime.runtime_config.report import validate_runtime_config
 
     warnings = validate_runtime_config(load_root_runtime_config())["warnings"]
     assert any(

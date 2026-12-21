@@ -96,9 +96,9 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.devices.locations import gateway_dir
-from agent_runtime.store import narrow_windows_acl as _narrow_windows_acl
+from agent_runtime.secret_files import narrow_windows_acl as _narrow_windows_acl
 from agent_runtime.vocabulary import os_error_reason as _os_reason
-from agent_runtime.store import prepare_windows_replace as _prepare_windows_replace
+from agent_runtime.secret_files import prepare_windows_replace as _prepare_windows_replace
 
 __layer__ = "stores"
 
@@ -237,7 +237,7 @@ def ensure_certificate(
         # an interleaving could pair one process's key with another's certificate. ONE minter per
         # root: re-read under a cross-process lock, mint only if still absent.
         from agent_runtime.vocabulary import HarnessLockUnavailable
-        from agent_runtime.store import store_lock
+        from agent_runtime.secret_files import store_lock
 
         lock = gateway_dir(store_root) / MINT_LOCK_FILENAME
         lock.parent.mkdir(parents=True, exist_ok=True)

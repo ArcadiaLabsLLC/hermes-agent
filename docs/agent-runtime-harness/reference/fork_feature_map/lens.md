@@ -48,11 +48,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-LENS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-THE-LENS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 14 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-media, chat-tools, chat-turn, chats, install-roots, realm-kit, store, upstream-doors, vocabulary.
+- Waits on: agents, chat-media, chat-tools, chat-turn, chats, install-roots, realm-kit, runtime-config, secret-files, store, upstream-doors, vocabulary.
 - Waited on by: plugin-doors, realm-rekey, realm-revert, realm-sync, rpc-methods, serve-process.
-- Uses (links): realm-kit (17), vocabulary (13), store (10), chat-turn (8), chat-tools (7), chats (3), agents (2), install-roots (2), upstream-doors (2), chat-media (1).
+- Uses (links): realm-kit (17), vocabulary (13), chat-turn (8), chat-tools (7), store (6), chats (3), runtime-config (3), agents (2), install-roots (2), upstream-doors (2), chat-media (1), secret-files (1).
 - Used by (links): rpc-methods (81), realm-sync (13), plugin-doors (7), realm-rekey (6), serve-process (4), chat-turn (1), realm-revert (1).
 
 ### Upward edges it owns

@@ -321,7 +321,7 @@ def _dominant_issue(issues: list[ReadinessIssue]) -> ReadinessIssue:
 def _persona_path_token_issues(persona) -> list[dict[str, Any]]:
     """Typed issues for persona path fields whose tokens never expanded.
 
-    ``agent_runtime.store.config`` expands ``${roots.…}`` at load time; a token that
+    ``agent_runtime.runtime_config`` expands ``${roots.…}`` at load time; a token that
     is still literal here means resolution failed, and the persona would
     otherwise run against a path that cannot exist. Surfacing it as readiness
     keeps the failure visible instead of degrading into a silent no-workdir.

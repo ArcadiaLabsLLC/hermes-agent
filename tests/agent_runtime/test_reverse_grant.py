@@ -334,7 +334,7 @@ def test_a_stored_look_or_chat_accept_is_dropped_on_read(computer):
     MUTATION (``accepts.list_accepts``): drop the level check, and the look and chat rows are listed.
     """
 
-    from agent_runtime.store import write_secure_json
+    from agent_runtime.secret_files import write_secure_json
 
     phones = [computer.pair_phone() for _ in range(3)]
     rows = {device.device_id: {"computer_id": f"cmp-{level}", "level": level, "phone_install_id": "phone-x",

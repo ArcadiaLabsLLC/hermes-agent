@@ -43,7 +43,7 @@ from agent_runtime.mcp.vocabulary import MCP_ADMISSION_DISABLED, MCP_ADMISSION_L
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome
 from agent_runtime.mcp.admission.release import teardown_mcp_admission
 from tests.agent_runtime.persona_samples import sample_personas
-from agent_runtime.store import McpAdmissionConfig
+from agent_runtime.runtime_config import McpAdmissionConfig
 from tests._downstream.split_package_source import patch_where_bound
 
 #: sha256 of the vendored snapshot of the LAUNCHER's own per-profile allowlist.

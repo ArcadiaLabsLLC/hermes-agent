@@ -42,7 +42,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.store import binding
+from agent_runtime.secret_files import binding
 from agent_runtime.serve_process.in_memory import EmbeddedServe, app_folder_environment
 from hermes_cli.harness_parts.chat_turn_argv import serve_harness
 

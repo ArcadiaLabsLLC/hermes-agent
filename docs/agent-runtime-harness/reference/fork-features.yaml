@@ -79,7 +79,9 @@ order:
   - vocabulary
   - install-roots
   - build-identity
+  - runtime-config
   - store
+  - secret-files
   - observability
   - chat-media
   - realm-kit
@@ -358,6 +360,18 @@ features:
       - agent_runtime/build_identity/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
+  - id: runtime-config
+    name: The harness's settings
+    does: Reads the harness's settings out of config.yaml for every feature that asks.
+    layer: L1
+    home: agent_runtime/runtime_config/
+    door: agent_runtime/runtime_config/__init__.py
+    truth: hermes
+    extraction: RT-END-STORE-SPLITS-OUT-RUNTIME-CONFIG-AND-SECRET-FILES
+    paths:
+      - agent_runtime/runtime_config/
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+
   - id: store
     name: The runtime's stores
     does: >-
@@ -371,30 +385,21 @@ features:
     paths:
       - agent_runtime/store/
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
-    parts:
-      # Final feature runtime-config (L1): home agent_runtime/runtime_config/, door
-      # agent_runtime/runtime_config/__init__.py with its door classes; slot: store's slot, below it
-      # (MIDSIZE_LOWER). Its files have not moved yet.
-      - id: store.runtime-config
-        name: The harness's settings
-        does: Reads the harness's settings out of config.yaml for every feature that asks.
-        paths:
-          - agent_runtime/store/config/
-          - agent_runtime/store/harness_settings.py
-          - agent_runtime/store/runtime_config.py
-      # Final feature secret-files (L1): home agent_runtime/secret_files/, door
-      # agent_runtime/secret_files/__init__.py with its door classes; slot: store's slot, above it (MIDSIZE_LOWER).
-      # Its files have not moved yet.
-      - id: store.secret-files
-        name: Private secret files
-        does: >-
-          Keeps a secret file private on this host: owner-only atomic writes, the Windows ACL, the host secure store,
-          a read-only open.
-        paths:
-          - agent_runtime/store/file_io.py
-          - agent_runtime/store/file_io_windows.py
-          - agent_runtime/store/host_store/
-          - agent_runtime/store/read_only_snapshot.py
+
+
+  - id: secret-files
+    name: Private secret files
+    does: >-
+      Keeps a secret file private on this host: owner-only atomic writes, the Windows ACL, the host secure store,
+      a read-only open.
+    layer: L1
+    home: agent_runtime/secret_files/
+    door: agent_runtime/secret_files/__init__.py
+    truth: hermes
+    extraction: RT-END-STORE-SPLITS-OUT-RUNTIME-CONFIG-AND-SECRET-FILES
+    paths:
+      - agent_runtime/secret_files/
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: agents
     name: Agents

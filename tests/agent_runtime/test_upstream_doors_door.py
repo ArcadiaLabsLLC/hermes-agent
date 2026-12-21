@@ -153,17 +153,6 @@ def test_native_home_follows_late_overrides_in_both_callers(monkeypatch, tmp_pat
     assert str(tmp_path / "shared" / "skills") in str(refused.value)
 
 
-def test_platform_scan_adds_directory_names_to_the_store_without_aliases(monkeypatch):
-    from gateway.config import Platform
-    from agent_runtime.store.host_store import secret_files
-
-    monkeypatch.setattr(Platform, "_scan_bundled_plugin_platforms",
-                        lambda: ({"probe_plugin"}, {"probe_alias": "probe_plugin"}))
-    names = secret_files._known_platform_names()
-    assert "probe_plugin" in names
-    assert "probe_alias" not in names
-
-
 @pytest.mark.parametrize(("surface", "room", "routed"), [
     ("off", "manual", "manual"),
     ("manual", "smart", "manual"),

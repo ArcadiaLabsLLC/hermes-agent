@@ -207,7 +207,7 @@ def _sign_ins(document: dict[str, Any], owner: str | None) -> _SignIns:
 def _edit_sign_ins(owner: str | None) -> Iterator[_SignIns]:
     """Expose one namespace under the file lock and atomically publish the whole document."""
 
-    from agent_runtime.store import store_lock
+    from agent_runtime.secret_files import store_lock
     from agent_runtime.vocabulary import HarnessLockUnavailable
     from utils import atomic_json_write
     from .store_values import LensStoreError, StoreRefusal

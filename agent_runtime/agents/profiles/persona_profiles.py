@@ -178,7 +178,7 @@ def root_only_knob_issues(persona_id: str) -> tuple[DeclarationIssue, ...]:
 
     from hermes_constants import get_config_path
 
-    from agent_runtime.store import _profile_config_paths, scan_misplaced_root_only_keys
+    from agent_runtime.runtime_config import _profile_config_paths, scan_misplaced_root_only_keys
 
     ids = {persona_id}
     paths = _profile_config_paths()
@@ -257,7 +257,7 @@ def promote_profile_to_persona(
     matching persisted persona exists its settings are cloned; otherwise the
     supplied role remains data. Either way the agent's model is the profile's own.
 
-    Stores are imported lazily: ``agent_runtime.store.config`` imports this module, so a
+    Stores are imported lazily: ``agent_runtime.runtime_config`` imports this module, so a
     top-level import would close a cycle.
     """
 
@@ -274,7 +274,7 @@ def promote_profile_to_persona(
                 known[persona.id] = persona
         except Exception:
             pass
-        from agent_runtime.store import load_agent_runtime_config
+        from agent_runtime.runtime_config import load_agent_runtime_config
         from agent_runtime.agents.identity.roster import ensure_persisted_personas
 
         for persona in ensure_persisted_personas(load_agent_runtime_config()):

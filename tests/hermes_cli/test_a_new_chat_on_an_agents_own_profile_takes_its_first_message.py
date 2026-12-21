@@ -39,7 +39,7 @@ class _ProviderReached(RuntimeError):
 @pytest.fixture
 def heads(tmp_path, monkeypatch):
     from agent_runtime.agents import profile_context
-    from agent_runtime.store import AgentRuntimeConfig
+    from agent_runtime.runtime_config import AgentRuntimeConfig
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.agents import AgentStore
 

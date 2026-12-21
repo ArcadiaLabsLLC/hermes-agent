@@ -6,12 +6,9 @@ from dataclasses import asdict
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.store.config import (
-    AgentRuntimeConfig,
-    persona_records_from_config,
-    load_agent_runtime_config,
-    load_root_runtime_config,
-)
+from agent_runtime.runtime_config.loader import load_agent_runtime_config, load_root_runtime_config
+from agent_runtime.runtime_config.persona_records import persona_records_from_config
+from agent_runtime.runtime_config.schema import AgentRuntimeConfig
 from agent_runtime.vocabulary import is_secret_field_name
 
 __layer__ = "stores"
@@ -83,7 +80,7 @@ def validate_runtime_config(cfg: AgentRuntimeConfig | None = None) -> dict[str, 
 
 
 def _runtime_default_warnings() -> list[dict[str, str]]:
-    from agent_runtime.store.config import (
+    from agent_runtime.runtime_config.loader import (
         OVERRIDE_STATE_REDUNDANT,
         OVERRIDE_STATE_SHADOWING,
         describe_runtime_default_authority,

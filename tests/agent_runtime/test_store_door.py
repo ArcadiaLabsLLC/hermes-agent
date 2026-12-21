@@ -9,14 +9,6 @@ from __future__ import annotations
 import errno
 
 
-def test_an_upstream_seam_gets_the_host_store_secret_files_module():
-    # MUTATION: lazy_door's submodule rule back to direct-child-only (source == f"{module}.{name}") -> red
-    from agent_runtime.store import secret_files
-
-    assert secret_files.__name__ == "agent_runtime.store.host_store.secret_files"
-    assert callable(secret_files.bound) and callable(secret_files.view)
-
-
 def test_each_os_error_class_gets_its_own_reason_specific_before_general():
     # MUTATION: an (OSError, "unwritable") row on top of _OS_ERROR_REASONS (general first) -> red
     from agent_runtime.vocabulary import os_error_reason

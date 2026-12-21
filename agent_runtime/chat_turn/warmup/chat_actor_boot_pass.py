@@ -35,7 +35,7 @@ def prewarm_chat_actors_on_boot() -> dict[str, int]:
 
     Runs on ``serve``'s existing prewarm thread, AFTER the read-model build and the
     provider warmup (ordering doctrine: ``serve.py``). Gated on ``hot_sessions_enabled``
-    and nothing else (see :class:`agent_runtime.store.runtime_config.PersonaChatConfig`).
+    and nothing else (see :class:`agent_runtime.runtime_config.runtime_config.PersonaChatConfig`).
 
     Returns the pass's counts (also emitted as :data:`CHAT_ACTOR_PREWARM_PASS_RECEIPT`);
     it never raises, because a warm that did not happen costs latency and never correctness.

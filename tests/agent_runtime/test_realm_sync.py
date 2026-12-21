@@ -16,7 +16,7 @@ from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.store import realm_path
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.store import EventLog
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, resolve_realm_sync_artifacts

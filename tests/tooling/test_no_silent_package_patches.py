@@ -494,7 +494,7 @@ def test_patch_where_bound_reaches_a_reader_outside_the_package(monkeypatch):
     """The helper's lane W3-D widening, proven at runtime: ``agent_runtime.realm_sync.artifacts``
     binds ``load_agent_runtime_config`` from the store door at module scope, outside the
     package, and a helper stub on the package must reach it."""
-    from agent_runtime.store import config
+    from agent_runtime import runtime_config as config
     from agent_runtime.realm_sync import artifacts as reader
     from tests._downstream.split_package_source import patch_where_bound
 
