@@ -337,7 +337,7 @@
   },
   {
    "depth": 2,
-   "lines": 120,
+   "lines": 116,
    "unit": "hermes_cli/harness_parts/serve_commands.py|_cmd_serve"
   },
   {
