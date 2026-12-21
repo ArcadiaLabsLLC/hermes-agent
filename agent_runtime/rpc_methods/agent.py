@@ -34,15 +34,12 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
     A row names the instance (``instance_id``, ``persona_id``, ``display_name``, ``workspace_id``), its
     profile and availability, its use facts (``last_used_at``, ``in_running_group_chat``) and its mission
     (``state``, ``goal_id``, ``current_chat_goal``, the frame summary row's own values)."""
-    from agent_runtime.agents import prepare_instance_catalog, InstanceCatalogUnavailable, enrich_agent_read
-    from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_HANDLER_FAILED
+    from agent_runtime.agents import prepare_instance_catalog, enrich_agent_read
+    from agent_runtime.serve import ERR_INVALID_PARAMS
 
     if set(params) - {"client_scope"}:
         return err(rid, ERR_INVALID_PARAMS, "Invalid directory parameters.")
-    try:
-        catalog = prepare_instance_catalog(seated=_running_group_chat_seats)
-    except InstanceCatalogUnavailable as exc:
-        return err(rid, ERR_HANDLER_FAILED, "Agents could not be loaded. Try again.", {"reason": str(exc)})
+    catalog = prepare_instance_catalog(seated=_running_group_chat_seats)
     return ok(rid, enrich_agent_read(catalog, authority=getattr(context, "authority", None), client_scope=params.get("client_scope")))
 
 
@@ -71,16 +68,12 @@ def _runtime_agent_delete(rid, params, context=None):
 @method("runtime.agent.templates", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_agent_templates(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The same persisted persona catalog that validates agent.create."""
-    from agent_runtime.agents import PersonaRosterUnavailable, agent_template_rows
-    from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_HANDLER_FAILED
+    from agent_runtime.agents import agent_template_rows
+    from agent_runtime.serve import ERR_INVALID_PARAMS
 
     if params:
         return err(rid, ERR_INVALID_PARAMS, "No parameters expected.")
-    try:
-        templates = agent_template_rows()
-    except PersonaRosterUnavailable:
-        return err(rid, ERR_HANDLER_FAILED, "Agent templates are unavailable.", {"reason": "persona_roster_unavailable"})
-    return ok(rid, {"templates": templates})
+    return ok(rid, {"templates": agent_template_rows()})
 
 
 # ── runtime.agent.create ─────────────────────────────────────────────────────

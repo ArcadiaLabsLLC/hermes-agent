@@ -24,7 +24,6 @@ from agent_runtime.discussions import (
     DiscussionError,
     console_actor_id,
     discussion_subscription,
-    discussion_refusal,
     execute_discussion,
     requesting_launcher,
 )
@@ -90,9 +89,10 @@ def register(method, ok, err) -> None:
                                                 actor_id=console_actor_id(context.caller),
                                                 principal=context.principal, recheck=granted)
                 return ok(rid, {"contract_version": DISCUSSION_CONTRACT_VERSION, **result})
-            except (DefinitionError, DiscussionError) as exc:
-                code, data = discussion_refusal(exc, operation)
-                return err(rid, code, "The discussion request was refused.", data)
+            except DefinitionError as exc:
+                if exc.field == "definition_id":  # the wire names the id by the verb's own noun
+                    exc.field = "preset_id" if operation.startswith("preset.") else "table_id"
+                raise
             except ConversationError as exc:
                 return err(rid, 4090, "The agent's response could not be confirmed. Check the pending request.",
                            {"reason": str(exc.reason)})

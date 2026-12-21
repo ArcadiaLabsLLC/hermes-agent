@@ -22,6 +22,15 @@ from agent_runtime.chats import ArtifactReader
 from agent_runtime.serve import RpcContext
 from agent_runtime.rpc_methods import skills_pending as rpc
 from tools.skill_provenance import BACKGROUND_REVIEW, reset_current_write_origin, set_current_write_origin
+from agent_runtime.serve.rpc.serve_rpc.protocol import handler_failed
+
+
+def _framed(handler, rid, params, **kwargs):
+    """The handler as the serve boundary runs it: a typed refusal answers its own error frame."""
+    try:
+        return handler(rid, params, **kwargs)
+    except Exception as exc:
+        return handler_failed(rid, "test", exc)
 
 TURN = {"chat_session_id": "chat-root-1", "turn_id": "agent-chat-send-1"}
 
@@ -149,7 +158,7 @@ def test_the_method_lane_reads_and_refuses_typed(home):
     assert answer["result"]["changes"][0]["turn"] == TURN, answer
     assert rpc._runtime_skills_changes_list(1, {"limit": 0}, context=RpcContext())["error"]["data"]["reason"] == "invalid_params"
     assert rpc._runtime_skills_changes_list(1, {"skill": 3}, context=RpcContext())["error"]["data"]["reason"] == "invalid_params"
-    assert rpc._runtime_skills_changes_list(1, {"profile": "nobody"}, context=RpcContext())["error"]["data"]["reason"] == "unknown_profile"
+    assert _framed(rpc._runtime_skills_changes_list, 1, {"profile": "nobody"}, context=RpcContext())["error"]["data"]["reason"] == "unknown_profile"
 
 
 # ── RT-SKILL-CHANGE-EVENT: the change is announced on the stream ─────────────

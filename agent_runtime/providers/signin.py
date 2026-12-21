@@ -46,6 +46,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Iterator, Protocol
 
+from agent_runtime.vocabulary import Refusal
+
 __layer__ = "stores"
 
 logger = logging.getLogger(__name__)
@@ -88,7 +90,7 @@ class LoginChild(Protocol):
     def terminate(self) -> None: ...
 
 
-class SignInRefused(Exception):
+class SignInRefused(Refusal):
     """A refusal with a closed ``reason``; ``code`` is the JSON-RPC family."""
 
     def __init__(self, reason: str, code: str, **data: Any) -> None:

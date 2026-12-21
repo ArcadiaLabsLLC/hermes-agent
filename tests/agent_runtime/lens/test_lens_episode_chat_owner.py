@@ -49,8 +49,7 @@ def _call(method: str, params: dict) -> dict:
 def _seal(params: dict, *, device_scope=None, device=False) -> dict:
     from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
     from agent_runtime.serve.rpc.serve_rpc import caller_scope
-    from agent_runtime.rpc_methods.lens import _runtime_lens_seal
-    from agent_runtime.serve import RpcContext
+    from agent_runtime.serve import RpcContext, handle_request
 
     if not device:
         return _call("runtime.lens.seal", params)
@@ -58,7 +57,8 @@ def _seal(params: dict, *, device_scope=None, device=False) -> dict:
     caller_scope.device_identity = lambda device_id: ("phone", device_scope)
     try:
         caller = RpcCaller(kind=CALLER_DEVICE, device_id="dev_1", device_tier="console")
-        return _runtime_lens_seal(1, params, RpcContext(caller=caller))
+        request = {"jsonrpc": "2.0", "id": 1, "method": "runtime.lens.seal", "params": params}
+        return handle_request(request, RpcContext(caller=caller))
     finally:
         caller_scope.device_identity = original
 
@@ -230,7 +230,7 @@ def test_a_malformed_scope_is_refused_and_nothing_is_sealed():
     _created()
     for bad in ("not-a-digest", None, 7):
         refused = _seal({"monitor_id": "status", "client_scope": bad})["error"]
-        assert refused["data"] == {"reason": "invalid_client_scope", "detail": ""}
+        assert refused["data"] == {"reason": "invalid_client_scope"}
     assert _call("runtime.lens.get", {"monitor_id": "status"})["result"]["sealed"] is None
 
 
@@ -254,10 +254,10 @@ def test_a_paired_device_is_held_to_its_pairing_scope():
     _created()
     # Naming another account than the one its pairing bound: refused, nothing sealed.
     refused = _seal({"monitor_id": "status", "client_scope": OTHER}, device=True, device_scope=SCOPE)["error"]
-    assert refused["data"] == {"reason": "device_account_mismatch", "detail": ""}
+    assert refused["data"] == {"reason": "device_account_mismatch"}
     # A device whose pairing bound no account is refused, naming one or not.
     refused = _seal({"monitor_id": "status", "client_scope": SCOPE}, device=True, device_scope=None)["error"]
-    assert refused["data"] == {"reason": "device_account_unbound", "detail": ""}
+    assert refused["data"] == {"reason": "device_account_unbound"}
     assert LensStore().owner_of("status") == SCOPE
     # Naming nothing uses the pairing digest already recorded on the draft.
     assert _seal({"monitor_id": "status"}, device=True, device_scope=SCOPE)["result"]["sealed"]["revision"] == 1

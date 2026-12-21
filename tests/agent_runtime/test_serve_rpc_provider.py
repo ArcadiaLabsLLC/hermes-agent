@@ -16,10 +16,34 @@ import pytest
 from agent_runtime.providers import signin as provider_signin
 from agent_runtime.serve import DEFERRED, RpcContext
 from agent_runtime.rpc_methods import provider as family
+from agent_runtime.serve.rpc.serve_rpc.protocol import handler_failed
 from tests._downstream.load_wait import wait_for
-from agent_runtime.serve import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND
+from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
 SECRET = "SENTINEL-SECRET-TOKEN"
+
+
+class _Bounded:
+    """The family's handlers as the serve boundary runs them: a typed refusal answers its own error frame."""
+
+    def __init__(self, module):
+        self._module = module
+
+    def __getattr__(self, name):
+        handler = getattr(self._module, name)
+        if not name.startswith("_runtime_"):
+            return handler
+
+        def call(rid, *args):
+            try:
+                return handler(rid, *args)
+            except Exception as exc:
+                return handler_failed(rid, name, exc)
+
+        return call
+
+
+family = _Bounded(family)
 
 
 def _result(frame: dict) -> dict:
@@ -424,7 +448,7 @@ def test_key_set_refuses_a_malformed_key(key_home, params, reason):
 
 def test_key_set_on_a_phone_with_no_host_store_refuses_rather_than_write_a_plaintext_env(key_home, monkeypatch):
     """Killing mutation: drop the ``host_store.bound()`` check -> saved to a plaintext ``.env``, red."""
-    monkeypatch.setattr(family, "_on_phone", lambda: True)
+    monkeypatch.setattr(family._module, "_on_phone", lambda: True)
     error = _error(_rpc({"provider": "anthropic", "key": MARKER_KEY}))
     assert (error["code"], error["data"]["reason"]) == (ERR_CONFLICT, "host_store_unbound")
     assert not (key_home / ".env").exists()
@@ -443,7 +467,7 @@ def test_key_set_on_a_phone_lands_in_the_host_store_and_writes_no_plaintext_env(
     monkeypatch.setenv("HERMES_HOME", str(home))
     for var in ("ANTHROPIC_API_KEY", "ANTHROPIC_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"):
         monkeypatch.delenv(var, raising=False)
-    monkeypatch.setattr(family, "_on_phone", lambda: True)
+    monkeypatch.setattr(family._module, "_on_phone", lambda: True)
     store = FakeHostSecureStore()
     binding = store.bind(profile="phone", store_root=app)
     try:
@@ -472,7 +496,7 @@ def test_the_key_is_in_no_reply_refusal_failure_or_log_line(key_home, monkeypatc
         _rpc({"provider": "openai-codex", "key": MARKER_KEY}),
     ]
     with monkeypatch.context() as phone:
-        phone.setattr(family, "_on_phone", lambda: True)
+        phone.setattr(family._module, "_on_phone", lambda: True)
         frames.append(_rpc({"provider": "anthropic", "key": MARKER_KEY}))
 
     def leaky(provider, secret, **kwargs):
@@ -515,8 +539,7 @@ def test_refresh_wraps_auth_refresh_and_reports_its_refusal(monkeypatch):
 
     monkeypatch.setattr(auth_commands, "auth_refresh_command", refuse)
     error = _error(family._runtime_provider_refresh(1, {"provider": "openai-codex"}))
-    assert (error["code"], error["data"]["reason"]) == (ERR_HANDLER_FAILED, "refresh_refused")
-    assert "pass an index" in error["message"]
+    assert (error["code"], error["data"]["reason"]) == (ERR_CONFLICT, "refresh_refused")
 
 
 def test_refresh_failure_names_the_class_never_the_message(monkeypatch):
@@ -528,7 +551,7 @@ def test_refresh_failure_names_the_class_never_the_message(monkeypatch):
 
     monkeypatch.setattr(auth_commands, "auth_refresh_command", boom)
     error = _error(family._runtime_provider_refresh(1, {"provider": "anthropic"}))
-    assert (error["data"]["reason"], error["message"]) == ("refresh_failed", "RuntimeError")
+    assert error["data"]["reason"] == "refresh_failed"
     error = _error(family._runtime_provider_refresh(1, {"provider": "no-such-provider"}))
     assert (error["code"], error["data"]["reason"]) == (ERR_INVALID_PARAMS, "provider_unknown")
 

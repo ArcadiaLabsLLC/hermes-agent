@@ -47,7 +47,7 @@ A row is ``{recipe_id, workspace_id, monitor_id, state, changed_here, manifest, 
 
 ``share``, ``withdraw`` and ``add`` append ``lens.recipe.changed {workspace_id, recipe_id,
 change: shared|withdrawn|added}``. Refusals carry ``data.reason`` and ``data.detail`` (``""`` where
-none is named; ``_lens_call``).
+none is named; ``LensRefusal``).
 
 Pinned by ``tests/agent_runtime/lens/test_lens_recipe_shelf.py``.
 """

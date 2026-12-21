@@ -7,6 +7,8 @@ vendored mirror's copy is pinned to these constants by
 
 from __future__ import annotations
 
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal
+
 __layer__ = "models"
 
 MAX_PATH_LENGTH = 2048
@@ -35,12 +37,14 @@ REFUSAL_CODES = (
 )
 
 
-class ProjectFileRefusal(Exception):
+class ProjectFileRefusal(Refusal):
     """A refused request: its spec ``code`` and a sentence for the caller."""
+
+    wire_codes = {"bad_argument": ERR_INVALID_PARAMS, "not_a_git_root": ERR_INVALID_PARAMS}
 
     def __init__(self, code: str, message: str) -> None:
         if code not in REFUSAL_CODES:
             raise ValueError(f"not a spec refusal code: {code!r}")
         super().__init__(f"{code}: {message}")
         self.code = code
-        self.message = message
+        self.message = self.detail = message

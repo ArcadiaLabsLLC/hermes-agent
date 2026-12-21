@@ -125,11 +125,8 @@ def _computer_params(params: Any) -> dict:
 
 @method("runtime.gateway.reverse.dial", tier=TIER_CONSOLE)
 def _runtime_gateway_reverse_dial(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    try:
-        texts = _computer_params(params)
-        port = texts.pop("port")
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    texts = _computer_params(params)
+    port = texts.pop("port")
     lanes = _lanes(context)
     if lanes is None:
         return _unbound(rid)
@@ -143,10 +140,7 @@ def _runtime_gateway_reverse_dial(rid: Any, params: dict, context: RpcContext | 
 @method("runtime.gateway.reverse.hangup", tier=TIER_CONSOLE)
 def _runtime_gateway_reverse_hangup(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     params = params if isinstance(params, dict) else {}
-    try:
-        install = read_text(params, "computer_install_id", refuse=_refuse, limit=_TEXT_LIMIT)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    install = read_text(params, "computer_install_id", refuse=_refuse, limit=_TEXT_LIMIT)
     lanes = _lanes(context)
     if lanes is None:
         return ok(rid, {"stopped": 0})
@@ -197,11 +191,8 @@ def _runtime_gateway_reverse_grant(rid: Any, params: dict, context: RpcContext |
 
     from agent_runtime.install_roots import read_install_identity
 
-    try:
-        texts, machine_id = _grant_params(params)
-        level = params["level"]
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    texts, machine_id = _grant_params(params)
+    level = params["level"]
     lanes = _lanes(context)
     if lanes is None:
         return _unbound(rid)
@@ -231,10 +222,7 @@ def _runtime_gateway_reverse_reoffer(rid: Any, params: dict, context: RpcContext
 
     from agent_runtime.install_roots import read_install_identity
 
-    try:
-        texts, machine_id = _grant_params(params)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    texts, machine_id = _grant_params(params)
     lanes = _lanes(context)
     if lanes is None:
         return _unbound(rid)
@@ -263,11 +251,8 @@ def _runtime_gateway_reverse_revoke(rid: Any, params: dict, context: RpcContext 
     """The phone's switch, off (or the phone unpaired that computer): its grant goes, its lane closes,
     and the computer is told to forget its accept (``withdraw``) when this serve knows the way to it."""
 
-    try:
-        install = read_text(params if isinstance(params, dict) else {}, "computer_install_id", refuse=_refuse,
-                            required=True, limit=_TEXT_LIMIT, empty_ok=False)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    install = read_text(params if isinstance(params, dict) else {}, "computer_install_id", refuse=_refuse,
+                        required=True, limit=_TEXT_LIMIT, empty_ok=False)
     lanes = _lanes(context)
     if lanes is None:
         return _unbound(rid)
@@ -317,7 +302,7 @@ def _runtime_gateway_reverse_offer(rid: Any, params: dict, context: RpcContext |
                               level=params.get("level"), phone_install_id=params.get("phone_install_id"),
                               token=params.get("token"))
     if offer is None:
-        return _refuse("offer", "an offer names computer_id, level, phone_install_id and its token").frame(rid)
+        raise _refuse("offer", "an offer names computer_id, level, phone_install_id and its token")
     lanes.emit_event({"event": "reverse_offer_held", "device_id": device_id})
     return ok(rid, {"held": True})
 
@@ -374,10 +359,7 @@ def _runtime_gateway_reverse_withdraw(rid: Any, params: dict, context: RpcContex
     if device_id is None:
         return err(rid, ERR_CONFLICT, "Only a paired device withdraws its agents from this computer.",
                    {"reason": REASON_NOT_A_DEVICE})
-    try:
-        named = _named_grant_ids(params)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    named = _named_grant_ids(params)
     lanes = _lanes(context)
     if lanes is None:
         return _unbound(rid)
@@ -402,10 +384,7 @@ def _runtime_gateway_reverse_accept(rid: Any, params: dict, context: RpcContext 
 
     from agent_runtime.devices import lookup_device
 
-    try:
-        device_id = _device_param(params)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    device_id = _device_param(params)
     lanes = _lanes(context)
     if lanes is None:
         return _unbound(rid)
@@ -423,10 +402,7 @@ def _runtime_gateway_reverse_accept(rid: Any, params: dict, context: RpcContext 
 def _runtime_gateway_reverse_decline(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """This computer's owner declines a phone's offer, or forgets one it accepted."""
 
-    try:
-        device_id = _device_param(params)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    device_id = _device_param(params)
     lanes = _lanes(context)
     if lanes is None:
         return _unbound(rid)
@@ -457,22 +433,19 @@ def _runtime_gateway_call_dial(rid: Any, params: dict, context: RpcContext | Non
     from agent_runtime.devices import clean_machine_id
 
     params = params if isinstance(params, dict) else {}
-    try:
-        texts = {key: read_text(params, key, refuse=_refuse, required=True, limit=_TEXT_LIMIT, empty_ok=False)
-                 for key in _CALL_KEYS}
-        port = params.get("port")
-        if type(port) is not int or not 0 < port < 65536:
-            raise _refuse("port", "port must be an integer from 1 to 65535")
-        machine_id = clean_machine_id(params.get("machine_id"))
-        if machine_id is None:
-            raise _refuse("machine_id", "machine_id must name the far device's machine (mach_…)")
-        named = [key for key in _CALL_CREDENTIALS if params.get(key) is not None]
-        if len(named) != 1:
-            raise _refuse("device_id", "name exactly one of device_id or computer_id")
-        credential_id = read_text(params, named[0], refuse=_refuse, required=True, limit=_TEXT_LIMIT,
-                                  empty_ok=False)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    texts = {key: read_text(params, key, refuse=_refuse, required=True, limit=_TEXT_LIMIT, empty_ok=False)
+             for key in _CALL_KEYS}
+    port = params.get("port")
+    if type(port) is not int or not 0 < port < 65536:
+        raise _refuse("port", "port must be an integer from 1 to 65535")
+    machine_id = clean_machine_id(params.get("machine_id"))
+    if machine_id is None:
+        raise _refuse("machine_id", "machine_id must name the far device's machine (mach_…)")
+    named = [key for key in _CALL_CREDENTIALS if params.get(key) is not None]
+    if len(named) != 1:
+        raise _refuse("device_id", "name exactly one of device_id or computer_id")
+    credential_id = read_text(params, named[0], refuse=_refuse, required=True, limit=_TEXT_LIMIT,
+                              empty_ok=False)
     lanes = _lanes(context)
     if lanes is None:
         return _unbound(rid)
@@ -486,10 +459,7 @@ def _runtime_gateway_call_dial(rid: Any, params: dict, context: RpcContext | Non
 @method("runtime.gateway.call.hangup", tier=TIER_CONSOLE)
 def _runtime_gateway_call_hangup(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     params = params if isinstance(params, dict) else {}
-    try:
-        install = read_text(params, "install_id", refuse=_refuse, limit=_TEXT_LIMIT)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    install = read_text(params, "install_id", refuse=_refuse, limit=_TEXT_LIMIT)
     lanes = _lanes(context)
     if lanes is None:
         return ok(rid, {"stopped": 0})
@@ -518,13 +488,10 @@ def _runtime_gateway_call_listen(rid: Any, params: dict, context: RpcContext | N
     """
 
     params = params if isinstance(params, dict) else {}
-    try:
-        host = read_text(params, "host", refuse=_refuse, limit=_TEXT_LIMIT)
-        port = params.get("port", 0)
-        if type(port) is not int or not 0 <= port < 65536:
-            raise _refuse("port", "port must be an integer from 0 to 65535")
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    host = read_text(params, "host", refuse=_refuse, limit=_TEXT_LIMIT)
+    port = params.get("port", 0)
+    if type(port) is not int or not 0 <= port < 65536:
+        raise _refuse("port", "port must be an integer from 0 to 65535")
     lanes = _lanes(context)
     if lanes is None:
         return _unbound(rid)

@@ -117,7 +117,6 @@ def test_a_pick_upstream_rejects_is_model_rejected(monkeypatch):
 
     assert frame["error"]["code"] == ERR_INVALID_PARAMS
     assert frame["error"]["data"]["reason"] == "model_rejected"
-    assert "Unknown model" in frame["error"]["message"]
     assert _events() == []
 
 

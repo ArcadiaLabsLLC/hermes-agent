@@ -81,7 +81,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "conclude_discussion": "agent_runtime.discussions.hosted_room_limits",
     "console_actor_id": "agent_runtime.discussions.rpc",
     "discussion_digest": "agent_runtime.discussions.run_values:digest",
-    "discussion_refusal": "agent_runtime.discussions.run_values",
     "discussion_run_id": "agent_runtime.discussions.run_values",
     "discussion_subscription": "agent_runtime.discussions.rpc:subscription",
     "effective_capacity": "agent_runtime.discussions.definitions",
