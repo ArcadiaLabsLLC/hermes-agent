@@ -51,6 +51,7 @@ Credentials and pools:
 - ``pool_rotation``: the typed credential-pool rotation cursor each provider resumes from, over the raw state
   ``auth_extensions`` stores.
 - ``pool_snapshot``: within one call, loads each provider's credential pool once and reuses that snapshot.
+- ``provider_refusal_verdict``: a provider's own verdict on a request it declined to run, read off the typed error it left.
 - ``refusal_pool``: marks the exact pooled credential a provider refused, so the next turn skips it.
 - ``probes``: checks whether a provider is ready to run a turn, choosing credentials in-context without saving the
   choice.
@@ -127,6 +128,15 @@ __layer__ = "lanes"
 
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
+    "AMBIGUOUS_400_FAILURE_REASONS": "agent_runtime.providers.provider_refusal_verdict",
+    "LOCAL_MODEL_NOT_READY_REASON": "agent_runtime.providers.provider_refusal_verdict",
+    "PROVIDER_UNAVAILABLE_STATUS_CODE": "agent_runtime.providers.provider_refusal_verdict",
+    "provider_refusal_verdict": "agent_runtime.providers.provider_refusal_verdict",
+    "provider_refusal_from_block": "agent_runtime.providers.provider_refusal_verdict",
+    "PROVIDER_REFUSAL_STATUS_CODES": "agent_runtime.providers.provider_refusal_verdict",
+    "PROVIDER_UNAVAILABLE_REASON": "agent_runtime.providers.provider_refusal_verdict",
+    "ProviderRefusal": "agent_runtime.providers.provider_refusal_verdict",
+    "refusal_never_left_hermes": "agent_runtime.providers.provider_refusal_verdict",
     "ACTIVE_MODEL_ROUTE": "agent_runtime.providers.model_route",
     "APIConnectionError": "agent_runtime.providers.sdk_free.client",
     "APIError": "agent_runtime.providers.sdk_free.client",

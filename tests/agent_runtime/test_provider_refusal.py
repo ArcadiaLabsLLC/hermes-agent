@@ -6,7 +6,8 @@ import time
 
 import pytest
 
-from agent_runtime.chat_turn import AMBIGUOUS_400_FAILURE_REASONS, ChatErrorKind, ExecutionState, PROVIDER_REFUSAL_STATUS_CODES, ProviderRefusal, classify_turn_failure, provider_refusal
+from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, classify_turn_failure
+from agent_runtime.providers import AMBIGUOUS_400_FAILURE_REASONS, PROVIDER_REFUSAL_STATUS_CODES, ProviderRefusal, provider_refusal_verdict
 from agent_runtime.chat_turn import safe_provider_refusal
 from agent_runtime.chat_turn import ProfileRunnerError
 
@@ -34,7 +35,7 @@ def test_profile_runner_error_defaults_to_no_verdict():
 @pytest.mark.parametrize("status", sorted(PROVIDER_REFUSAL_STATUS_CODES))
 def test_every_declared_refusal_status_reads_as_a_refusal(status):
     exc = ProfileRunnerError("x", provider_error={"status_code": status})
-    verdict = provider_refusal(exc)
+    verdict = provider_refusal_verdict.provider_refusal(exc)
     assert verdict is not None and verdict.status_code == status
 
 
@@ -45,18 +46,18 @@ def test_a_server_error_stays_ambiguous(status):
     ``outcome_unknown`` means and the one case that must keep meaning it."""
 
     exc = ProfileRunnerError("x", provider_error={"status_code": status})
-    assert provider_refusal(exc) is None
+    assert provider_refusal_verdict.provider_refusal(exc) is None
 
 
 def test_a_transport_failure_with_no_block_stays_ambiguous():
-    assert provider_refusal(ProfileRunnerError("Connection reset by peer")) is None
-    assert provider_refusal(RuntimeError("stream died after first byte")) is None
+    assert provider_refusal_verdict.provider_refusal(ProfileRunnerError("Connection reset by peer")) is None
+    assert provider_refusal_verdict.provider_refusal(RuntimeError("stream died after first byte")) is None
 
 
 @pytest.mark.parametrize("reason", sorted(AMBIGUOUS_400_FAILURE_REASONS))
 def test_a_repairable_400_is_not_a_refusal(reason):
     exc = ProfileRunnerError("x", provider_error={"status_code": 400, "failure_reason": reason})
-    assert provider_refusal(exc) is None
+    assert provider_refusal_verdict.provider_refusal(exc) is None
 
 
 def test_an_unclassified_400_stays_ambiguous():
@@ -65,18 +66,18 @@ def test_an_unclassified_400_stays_ambiguous():
     of usage when it is not."""
 
     exc = ProfileRunnerError("x", provider_error={"status_code": 400})
-    assert provider_refusal(exc) is None
+    assert provider_refusal_verdict.provider_refusal(exc) is None
 
 
 def test_a_classified_400_that_is_not_repairable_is_a_refusal():
     exc = ProfileRunnerError("x", provider_error={"status_code": 400, "failure_reason": "billing"})
-    verdict = provider_refusal(exc)
+    verdict = provider_refusal_verdict.provider_refusal(exc)
     assert verdict is not None and verdict.failure_reason == "billing"
 
 
 def test_a_non_numeric_status_is_not_a_refusal():
     exc = ProfileRunnerError("x", provider_error={"status_code": "not a number"})
-    assert provider_refusal(exc) is None
+    assert provider_refusal_verdict.provider_refusal(exc) is None
 
 
 # ---------------------------------------------------------------------------

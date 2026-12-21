@@ -786,7 +786,6 @@ features:
     # Files the design sends to another current feature; the map keeps them here until the landing
     # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
     #   agent_runtime/chat_turn/engine/mission_chat_persona.py -> agents
-    #   agent_runtime/chat_turn/engine/provider_refusal_verdict.py -> providers
     #   agent_runtime/chat_turn/engine/voice_call_rules.py -> speech
     #   agent_runtime/chat_turn/warmup/plugin_uses.py -> chat-tools
     parts:
@@ -1202,6 +1201,7 @@ features:
           - agent_runtime/providers/pool_snapshot.py
           - agent_runtime/providers/probes.py
           - agent_runtime/providers/refusal_pool.py
+          - agent_runtime/providers/provider_refusal_verdict.py
           - agent_runtime/providers/signin.py
           - agent_runtime/providers/source_card.py
           - agent_runtime/providers/usage_source.py

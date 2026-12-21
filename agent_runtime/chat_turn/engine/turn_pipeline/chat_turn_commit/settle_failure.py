@@ -14,7 +14,7 @@ from typing import Any
 from agent_runtime.chat_turn.engine import turn_budget as _turn_budget
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
 from agent_runtime.chat_turn.engine.turn_failure_classification import classify_turn_failure
-from agent_runtime.chat_turn.engine.provider_refusal_verdict import refusal_never_left_hermes
+from agent_runtime.providers import refusal_never_left_hermes
 from agent_runtime.chat_turn.engine.operator_images import with_media_lines
 from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal import transition_mission_chat_turn

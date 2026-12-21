@@ -10,7 +10,6 @@ from typing import Any
 
 from agent_runtime.chat_turn import (
     ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY,
-    LOCAL_MODEL_NOT_READY_REASON,
     TURN_COUNTS_KEY,
     TURN_ENDED_AT_KEY,
     TURN_OUTCOME_KEY,
@@ -18,11 +17,11 @@ from agent_runtime.chat_turn import (
     INFLIGHT_TURN_STATES,
     classify_persisted_turn_row,
     mission_chat_turn_records,
-    refusal_never_left_hermes,
     TURN_STATE_INTERRUPTED,
     turn_facts,
     turn_outcome_block,
 )
+from agent_runtime.providers import LOCAL_MODEL_NOT_READY_REASON, refusal_never_left_hermes
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     PERSONA_TURN_SILENT_KIND,
     SILENT_TURN_MARKER_TEXTS,

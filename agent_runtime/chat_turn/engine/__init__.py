@@ -119,8 +119,6 @@ budgets it, and pushes when it settles. Its modules:
   fresh readers.
 - ``profile_runner/``: The profile runner — one agent run under a profile's runtime (the package map, rule 16).
 - ``prompt_guidance``: Stable downstream tool guidance, independent of upstream prompt layout.
-- ``provider_refusal_verdict``: A provider's own verdict on a request it declined to run, read off the typed error
-  it left.
 - ``qa_turn_overrides``: QA-only per-turn limit overrides (RT-QA-TURN-LIMIT-OVERRIDES).
 - ``reply_cut_off``: Whether a reply stopped short, and why: the one typed cut-off fact a chat turn carries.
 - ``repo_context``: The harness worktrees a turn's repo context is cut into and removed from (no module docstring).

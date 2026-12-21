@@ -54,7 +54,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.chat_turn.engine.provider_refusal_verdict import ProviderRefusal
+from agent_runtime.providers import ProviderRefusal
 
 __layer__ = "models"
 

@@ -15,7 +15,8 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, PROVIDER_UNAVAILABLE_REASON, classify_turn_failure
+from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, classify_turn_failure
+from agent_runtime.providers import PROVIDER_UNAVAILABLE_REASON
 from agent_runtime.observability import AttemptFact, TransportAttempts, begin_turn_attempts, open_attempt
 from agent_runtime.observability import install_transport_phase_trace
 

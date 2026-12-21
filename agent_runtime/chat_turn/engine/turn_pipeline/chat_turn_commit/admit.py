@@ -13,7 +13,7 @@ from agent_runtime.chat_turn.engine.operator_message import OperatorMessageInval
 from types import MappingProxyType
 from typing import Any, Callable, Final, Mapping
 
-from agent_runtime.chat_turn.engine.provider_refusal_verdict import refusal_never_left_hermes
+from agent_runtime.providers import refusal_never_left_hermes
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
 from agent_runtime.chat_turn.engine.chat_turn_reservations import ChatTurnReservationError
 from agent_runtime.chat_turn.engine.message_admission import refuse_rerun

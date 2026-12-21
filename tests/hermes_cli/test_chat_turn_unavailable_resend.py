@@ -12,7 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import ChatErrorKind, refusal_never_left_hermes
+from agent_runtime.chat_turn import ChatErrorKind
+from agent_runtime.providers import refusal_never_left_hermes
 from agent_runtime.chats.sessions.persona_chat_history.markers import _terminal_turn_marker_rows
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.admit import _provider_refused_payload
 

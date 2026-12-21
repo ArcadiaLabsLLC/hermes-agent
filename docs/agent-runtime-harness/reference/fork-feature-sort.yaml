@@ -626,7 +626,7 @@ sorts:
     why: "Its config walk is one typed dispatch (lane w1127m-hmdoors-install-roots-2), and the registry has one shape, config_roots plus slot_folders, with an older-shape file refused and no mirror written (RT-PKG-THE-MACHINE-ROOTS-FILE-HAS-ONE-SHAPE-AND-NO-MIRROR-FOR-OLDER-BUILDS, lane w1127m-hminstall4)."
     by: lane w1127m-hminstall4
   - paths:
-      - agent_runtime/chat_turn/engine/provider_refusal_verdict.py
+      - agent_runtime/providers/provider_refusal_verdict.py
     kind: good
     why: The provider's reset marker is read through one typed dispatch per shape (rebuilt from the isinstance
       ladder), and the unsent remedies are one table keyed by failure reason.

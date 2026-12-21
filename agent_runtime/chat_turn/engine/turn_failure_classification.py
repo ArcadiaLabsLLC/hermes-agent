@@ -16,11 +16,11 @@ from agent_runtime.chat_turn.engine.mission_chat_outcome import (
     ExecutionState,
     TurnOutcome,
 )
-from agent_runtime.chat_turn.engine.provider_refusal_verdict import (
+from agent_runtime.providers import (
     PROVIDER_UNAVAILABLE_REASON,
     PROVIDER_UNAVAILABLE_STATUS_CODE,
     ProviderRefusal,
-    provider_refusal,
+    provider_refusal_verdict,
 )
 from agent_runtime.vocabulary import stripped_str
 
@@ -99,7 +99,7 @@ def classify_turn_failure(
         )
     budget_tripped = wall_budget_exceeded(exc, provider_submitted=provider_submitted)
     if provider_submitted and not budget_tripped:
-        refusal = provider_refusal(exc)
+        refusal = provider_refusal_verdict.provider_refusal(exc)
         if refusal is not None:
             return replace(PROVIDER_REFUSED_OUTCOME, provider_refusal=refusal)
         from agent.auxiliary_unavailable import ProviderNotConfiguredError
