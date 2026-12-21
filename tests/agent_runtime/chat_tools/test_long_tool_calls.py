@@ -40,7 +40,7 @@ def queue_registry(monkeypatch, tmp_path):
     reg = _pr_mod.ProcessRegistry()
     reg._completions_restored = True
     monkeypatch.setattr(_pr_mod, "process_registry", reg)
-    long_tool_calls.reset_for_tests()
+    long_tool_calls._STORE.clear()
     monkeypatch.setattr(long_tool_calls, "THRESHOLD_S", 0.4)
     monkeypatch.setattr(long_tool_calls, "DECLARED_GRACE_S", 0.1)
     checkpoint = tmp_path / "bg" / long_tool_calls.CHECKPOINT_FILENAME
@@ -48,7 +48,7 @@ def queue_registry(monkeypatch, tmp_path):
         "session_key": SESSION_KEY, "task_id": str(kwargs.get("task_id") or ""), "owner_task_id": "",
         "parent_session_id": "", "checkpoint": str(checkpoint)})
     yield reg
-    long_tool_calls.reset_for_tests()
+    long_tool_calls._STORE.clear()
 
 
 @pytest.fixture
@@ -258,7 +258,7 @@ def test_a_running_row_of_a_dead_writer_becomes_lost_and_wakes_its_session(queue
     assert long_tool_calls.sweep_orphaned_rows([home]) == ["bg:orphan1"]
 
     (row,) = _stored(home)
-    pid, start = long_tool_calls._writer()
+    pid, start = long_tool_calls._STORE.writer()
     assert (row["status"], row["pid"], row["host_start_time"]) == ("lost", pid, start)
     assert row["elapsed_ms"] >= 89_000 and row["finished_at"] is not None
     evt = _wait_event(queue_registry, timeout=1)
@@ -313,8 +313,8 @@ def test_a_lost_row_survives_a_second_restart_and_is_rewoken_once_settled_remove
     assert queue_registry.completion_queue.empty()
 
     # The runtime restarts before the wake settled: a new process, and the old writer is dead.
-    long_tool_calls.reset_for_tests()
-    monkeypatch.setattr(long_tool_calls, "_writer", lambda: (_DEAD_PID - 5, 999))
+    long_tool_calls._STORE.clear()
+    monkeypatch.setattr(long_tool_calls._STORE, "writer", lambda: (_DEAD_PID - 5, 999))
     assert long_tool_calls.sweep_orphaned_rows([home], identity=dead) == ["bg:orphan1"]
     (row,) = _stored(home)
     assert (row["status"], row["pid"]) == ("lost", _DEAD_PID - 5)

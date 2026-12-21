@@ -48,7 +48,7 @@ import threading
 import time
 from collections import OrderedDict
 from pathlib import Path
-from typing import Any, Mapping, Optional
+from typing import Any, Callable, Mapping, Optional
 
 from agent_runtime.vocabulary import register_process_state
 
@@ -76,18 +76,24 @@ _OK_OUTCOMES = frozenset({"ready", "finished", "completed", "succeeded", "done",
 JOB_WAKE_CAPABILITY = "eternia.job_wake"
 JOB_WAKE_VERSION = 1
 
-class JobWakeStore:
-    """Every bound job's wake route and background-work row, and this process's writer identity.
+#: The routing a wake carries and its row keeps: the fields a background ``terminal`` stamps on its completion.
+ROUTE_KEYS = ("session_key", "task_id", "owner_task_id", "parent_session_id")
 
-    The store owns its lock and its maps; nothing else writes them. A route is popped when its wake is
-    queued (wake at most once); its row, keyed like the route, outlives it until the wake is settled or
-    the row expires.
+
+class WakeRowStore:
+    """One kind of background wake: what is in flight, its background-work rows, their checkpoint and the wake.
+
+    The store owns its lock and its maps; nothing else writes them. ``live`` holds what has not woken yet (an
+    MCP job's route, a long call's bracket); a row, keyed by ``key`` (read off a row or its wake event),
+    outlives it until the wake is settled or the row expires. MCP jobs and promoted long tool calls are its
+    two instances.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, event_type: str, key: Callable[[Mapping[str, Any]], Any]) -> None:
+        self.event_type, self._key = event_type, key
         self.lock = threading.Lock()
-        self.routes: OrderedDict[tuple[str, str], dict] = OrderedDict()
-        self.rows: OrderedDict[tuple[str, str], dict] = OrderedDict()
+        self.live: OrderedDict = OrderedDict()
+        self.rows: OrderedDict = OrderedDict()
         self._writer: Optional[tuple[int, Any]] = None
 
     def writer(self) -> tuple[int, Any]:
@@ -103,15 +109,77 @@ class JobWakeStore:
         return self._writer
 
     def clear(self) -> None:
-        """Forget every route, row and the writer identity (a fresh import's state)."""
+        """Forget everything in flight, every row and the writer identity (a fresh import's state)."""
         with self.lock:
-            self.routes.clear()
+            self.live.clear()
             self.rows.clear()
             self._writer = None
 
+    def row(self, routing: Mapping[str, Any], **fields: Any) -> dict:
+        """A background-work row: *fields*, the routing, this process as its writer, and its checkpoint."""
+        pid, start = self.writer()
+        return {**fields, **{k: str(routing.get(k) or "") for k in ROUTE_KEYS},
+                "pid": pid, "host_start_time": start, "checkpoint": str(routing.get("checkpoint") or "")}
 
-#: The process's one store: the MCP call result, the log notification and the settle all meet here.
-JOB_WAKES = JobWakeStore()
+    def wake(self, identity: str, routing: Mapping[str, Any], **fields: Any) -> dict:
+        """Queue the wake on ``process_registry.completion_queue``, the queue every drain reads; returns it.
+
+        *identity* is the drains' per-event key; the routing proves the owner the way a terminal's does."""
+        from terminal_backends.process_registry import process_registry
+        event = {"type": self.event_type, "session_id": identity,
+                 **{k: str(routing.get(k) or "") for k in ROUTE_KEYS}, **fields}
+        process_registry.completion_queue.put(event)
+        return event
+
+    def settle(self, evt: Any) -> bool:
+        """The drain is done with this wake (delivered, steered, or dropped for good): retire its row.
+
+        True when a row was removed. Any other event type, or a wake with no row, is a no-op."""
+        if not isinstance(evt, Mapping) or evt.get("type") != self.event_type:
+            return False
+        with self.lock:
+            row = self.rows.pop(self._key(evt), None)
+            if row is not None:
+                self.write_locked(row["checkpoint"])
+        return row is not None
+
+    def write_locked(self, path: str) -> None:
+        """Rewrite *path*: this process's rows for it, plus other writers' unexpired entries.
+
+        A row this process re-owned replaces the dead writer's copy. Each row keeps its ``checkpoint``: the
+        reader drops a row that names another file, so a copy of this file in another home (a profile clone,
+        a backup restore) shows nothing."""
+        if not path:
+            return
+        pid, wall = self.writer()[0], time.time()
+        mine = [dict(row) for row in self.rows.values() if row["checkpoint"] == path]
+        owned = {self._key(row) for row in mine}
+        try:
+            from utils import atomic_json_write
+            try:
+                stored = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+            except (OSError, ValueError):
+                stored = []
+            others = [e for e in stored if isinstance(e, dict) and e.get("pid") != pid and self._key(e) not in owned
+                      and isinstance(e.get("expires_at"), (int, float)) and e["expires_at"] > wall] \
+                if isinstance(stored, list) else []
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+            atomic_json_write(path, others + mine)
+        except Exception:
+            logger.warning("background wake checkpoint %s could not be written", Path(path).name, exc_info=True)
+
+
+def redacted(text: str) -> str:
+    """*text* with its secrets redacted (both wakes' one redaction)."""
+    try:
+        from agent.redact import redact_sensitive_text
+        return redact_sensitive_text(text)
+    except Exception:
+        return text
+
+
+#: The process's MCP job wakes: the MCP call result, the log notification and the settle all meet here.
+JOB_WAKES = WakeRowStore(EVENT_TYPE, lambda e: (str(e.get("server") or ""), str(e.get("job_id") or "")))
 register_process_state(__name__, JOB_WAKES.clear, holds=("JOB_WAKES",))
 
 
@@ -188,29 +256,29 @@ def _bind(server_name: str, job_id: str, routing: dict, facts: Optional[dict] = 
     key = (server_name, job_id)
     with JOB_WAKES.lock:
         _expire_locked(time.monotonic())
-        if key in JOB_WAKES.routes:
+        if key in JOB_WAKES.live:
             return  # the agent that STARTED the job is the one woken
-        JOB_WAKES.routes[key] = {**routing, "bound_at": time.monotonic()}
+        JOB_WAKES.live[key] = {**routing, "bound_at": time.monotonic()}
         rows_moved = (facts or {}).get("job_kind") != JOB_KIND_QA_BUILD
         if rows_moved:
             JOB_WAKES.rows[key] = _running_row(server_name, job_id, routing, facts or {})
-        while len(JOB_WAKES.routes) > _MAX_ROUTES:
-            dropped, _ = JOB_WAKES.routes.popitem(last=False)
+        while len(JOB_WAKES.live) > _MAX_ROUTES:
+            dropped, _ = JOB_WAKES.live.popitem(last=False)
             rows_moved = JOB_WAKES.rows.pop(dropped, None) is not None or rows_moved
             logger.warning("MCP job route cap reached; forgetting %s/%s", *dropped)
         if rows_moved:
-            _write_checkpoints_locked(routing.get("checkpoint", ""))
+            JOB_WAKES.write_locked(routing.get("checkpoint", ""))
     logger.info("MCP server '%s': job %s will wake session %r when it finishes",
                 server_name, job_id, routing.get("session_key"))
 
 
 def _expire_locked(now: float) -> None:
-    for key in [k for k, v in JOB_WAKES.routes.items() if now - v["bound_at"] > _ROUTE_TTL_S]:
-        JOB_WAKES.routes.pop(key, None)
+    for key in [k for k, v in JOB_WAKES.live.items() if now - v["bound_at"] > _ROUTE_TTL_S]:
+        JOB_WAKES.live.pop(key, None)
         logger.warning("MCP job %s/%s expired unwoken after %.0fs", key[0], key[1], _ROUTE_TTL_S)
     wall = time.time()
     for key in [k for k, row in JOB_WAKES.rows.items() if row["expires_at"] <= wall]:
-        _write_checkpoints_locked(JOB_WAKES.rows.pop(key)["checkpoint"])
+        JOB_WAKES.write_locked(JOB_WAKES.rows.pop(key)["checkpoint"])
 
 
 def _running_jobs(result: Any) -> list[tuple[str, dict]]:
@@ -284,13 +352,21 @@ def on_log_notification(server_name: str, params: Any) -> bool:
         if job_id is None:
             return False
         with JOB_WAKES.lock:
-            route = JOB_WAKES.routes.pop((server_name, job_id), None)
+            route = JOB_WAKES.live.pop((server_name, job_id), None)
             if route is not None:
                 _finish_row_locked((server_name, job_id), data)
         if route is None:
             logger.info("MCP server '%s': job %s finished but no call routed it here; not waking", server_name, job_id)
             return False
-        _queue_wake(_wake_event(server_name, job_id, logger_name, data, route))
+        tail = data.get("failure_tail")
+        event = JOB_WAKES.wake(
+            wake_identity(server_name, job_id), route, server=server_name, job_id=job_id,
+            job_kind=JOB_KIND_QA_BUILD if logger_name == QA_BUILD_LOGGER else "",
+            outcome=str(data.get("outcome") or "finished"), elapsed_ms=data.get("elapsed_ms"),
+            failure_tail=redacted(tail[-_TAIL_CHARS:]) if isinstance(tail, str) else "",
+            message=str(data.get("message") or "")[:_TAIL_CHARS])
+        logger.info("MCP server '%s': job %s %s — wake queued for session %r",
+                    server_name, job_id, event["outcome"], event["session_key"])
         return True
     except Exception:
         logger.debug("MCP job wake failed for '%s'", server_name, exc_info=True)
@@ -308,20 +384,6 @@ def _finished_job_id(data: Any, logger_name: str) -> Optional[str]:
     return job_id if event.endswith("_finished") else None
 
 
-def _wake_event(server_name: str, job_id: str, logger_name: str, data: dict, route: dict) -> dict:
-    tail = data.get("failure_tail")
-    return {
-        "type": EVENT_TYPE,
-        "session_id": wake_identity(server_name, job_id),  # the drains' per-event identity
-        "session_key": route.get("session_key", ""), "task_id": route.get("task_id", ""),
-        "owner_task_id": route.get("owner_task_id", ""), "parent_session_id": route.get("parent_session_id", ""),
-        "server": server_name, "job_id": job_id, "job_kind": JOB_KIND_QA_BUILD if logger_name == QA_BUILD_LOGGER else "",
-        "outcome": str(data.get("outcome") or "finished"), "elapsed_ms": data.get("elapsed_ms"),
-        "failure_tail": _redacted_tail(tail) if isinstance(tail, str) else "",
-        "message": str(data.get("message") or "")[:_TAIL_CHARS],
-    }
-
-
 def wake_identity(server_name: str, job_id: str) -> str:
     """The wake's per-event identity: a 32-char digest of both names.
 
@@ -329,22 +391,6 @@ def wake_identity(server_name: str, job_id: str) -> str:
     the same replay; this stays so the keys of wakes already queued do not move."""
     digest = hashlib.sha256(json.dumps([server_name, job_id]).encode("utf-8")).hexdigest()[:24]
     return f"mcp_job:{digest}"
-
-
-def _redacted_tail(tail: str) -> str:
-    tail = tail[-_TAIL_CHARS:]
-    try:
-        from agent.redact import redact_sensitive_text
-        return redact_sensitive_text(tail)
-    except Exception:
-        return tail
-
-
-def _queue_wake(event: dict) -> None:
-    from terminal_backends.process_registry import process_registry
-    process_registry.completion_queue.put(event)
-    logger.info("MCP server '%s': job %s %s — wake queued for session %r",
-                event["server"], event["job_id"], event["outcome"], event["session_key"])
 
 
 def format_job_finished(evt: Mapping[str, Any]) -> str:
@@ -366,15 +412,12 @@ def format_job_finished(evt: Mapping[str, Any]) -> str:
 
 def _running_row(server_name: str, job_id: str, routing: dict, facts: dict) -> dict:
     wall = time.time()
-    pid, start = JOB_WAKES.writer()
-    return {
-        "server": server_name, "job_id": job_id, "label": facts.get("label") or f"{server_name} job {job_id}",
-        "job_kind": facts.get("job_kind", ""), "status": ROW_RUNNING, "outcome": None,
-        "started_at": wall - (facts.get("elapsed_ms") or 0) / 1000.0, "eta_ms": facts.get("eta_ms"),
-        "expected_ms": facts.get("expected_ms"), "elapsed_ms": None, "finished_at": None, "failure_tail": "",
-        "session_key": str(routing.get("session_key") or ""), "expires_at": wall + _ROUTE_TTL_S,
-        "pid": pid, "host_start_time": start, "checkpoint": str(routing.get("checkpoint") or ""),
-    }
+    return JOB_WAKES.row(
+        routing, server=server_name, job_id=job_id, label=facts.get("label") or f"{server_name} job {job_id}",
+        job_kind=facts.get("job_kind", ""), status=ROW_RUNNING, outcome=None,
+        started_at=wall - (facts.get("elapsed_ms") or 0) / 1000.0, eta_ms=facts.get("eta_ms"),
+        expected_ms=facts.get("expected_ms"), elapsed_ms=None, finished_at=None, failure_tail="",
+        expires_at=wall + _ROUTE_TTL_S)
 
 
 def _finish_row_locked(key: tuple[str, str], data: dict) -> None:
@@ -384,58 +427,10 @@ def _finish_row_locked(key: tuple[str, str], data: dict) -> None:
     outcome, wall, tail = str(data.get("outcome") or "finished"), time.time(), data.get("failure_tail")
     row.update(status=ROW_READY if outcome in _OK_OUTCOMES else ROW_FAILED, outcome=outcome, eta_ms=0,
                elapsed_ms=_ms(data.get("elapsed_ms")), finished_at=wall,
-               failure_tail=_redacted_tail(tail) if isinstance(tail, str) else "",
+               failure_tail=redacted(tail[-_TAIL_CHARS:]) if isinstance(tail, str) else "",
                expires_at=wall + _FINISHED_TTL_S)
-    _write_checkpoints_locked(row["checkpoint"])
+    JOB_WAKES.write_locked(row["checkpoint"])
 
 
-def note_wake_settled(evt: Mapping[str, Any]) -> bool:
-    """The drain is done with this wake (delivered, steered, or dropped for good): retire its row.
-
-    True when a row was removed. Any other event type, or a job with no row, is a no-op."""
-    if not isinstance(evt, Mapping) or evt.get("type") != EVENT_TYPE:
-        return False
-    with JOB_WAKES.lock:
-        row = JOB_WAKES.rows.pop((str(evt.get("server") or ""), str(evt.get("job_id") or "")), None)
-        if row is not None:
-            _write_checkpoints_locked(row["checkpoint"])
-    return row is not None
-
-
-def writer_identity() -> tuple[int, Any]:
-    """This process's pid and spawn ticks — the reader's proof a checkpoint row's owner still lives.
-
-    Public because ``agent_runtime/chat_tools/long_tool_calls.py`` stamps its rows with the same identity (one owner)."""
-    return JOB_WAKES.writer()
-
-
-def _write_checkpoints_locked(path: str) -> None:
-    """Rewrite *path*: this process's rows for it, plus other writers' unexpired entries.
-
-    Each row keeps its ``checkpoint``: the reader drops a row that names another file, so a copy of
-    this file in another home (a profile clone, a backup restore) shows nothing."""
-    if not path:
-        return
-    pid, wall = JOB_WAKES.writer()[0], time.time()
-    mine = [dict(row) for row in JOB_WAKES.rows.values() if row["checkpoint"] == path]
-    try:
-        from utils import atomic_json_write
-        foreign = [e for e in _checkpoint_dicts(path) if e.get("pid") != pid and _expires_after(e, wall)]
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        atomic_json_write(path, foreign + mine)
-    except Exception:
-        logger.warning("MCP job checkpoint %s could not be written", Path(path).name, exc_info=True)
-
-
-def _checkpoint_dicts(path: str) -> list[dict]:
-    try:
-        entries = json.loads(Path(path).read_text(encoding="utf-8-sig"))
-    except (OSError, ValueError):
-        return []
-    return [e for e in entries if isinstance(e, dict)] if isinstance(entries, list) else []
-
-
-def _expires_after(entry: dict, wall: float) -> bool:
-    expires = entry.get("expires_at")
-    return isinstance(expires, (int, float)) and expires > wall
-
+#: The drain is done with this wake: retire its background-work row (``WakeRowStore.settle``).
+note_wake_settled = JOB_WAKES.settle

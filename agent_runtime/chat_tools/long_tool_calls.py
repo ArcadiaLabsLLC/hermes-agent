@@ -51,7 +51,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional
 
-from agent_runtime.vocabulary import ProcessIdentity, same_process
+from agent_runtime.chat_tools.mcp_job_wake import WakeRowStore, redacted, routing_for_call
+from agent_runtime.vocabulary import ProcessIdentity, register_process_state, same_process
 
 logger = logging.getLogger(__name__)
 
@@ -111,10 +112,9 @@ class _Call:
     cancel_requested: bool = False
 
 
-_lock = threading.Lock()
-_calls: dict[str, _Call] = {}
-#: Rows of promoted calls this process wrote, keyed by handle; outlive the call until settled.
-_rows: dict[str, dict] = {}
+#: Bracketed calls (``live``) and the rows of promoted ones, keyed by handle; a row outlives its call until settled.
+_STORE = WakeRowStore(EVENT_TYPE, lambda e: str(e.get("handle") or ""))
+register_process_state(__name__, _STORE.clear, holds=("_STORE",))
 
 
 # ── arming ────────────────────────────────────────────────────────────────────
@@ -153,8 +153,8 @@ def bracket(name: str, args: Any, call_kwargs: Mapping[str, Any], run: Callable[
         return running_in_background(existing, reused=True)
     call = _Call(handle=f"bg:{uuid.uuid4().hex[:12]}", tool_name=name, args_key=args_key, routing=routing,
                  turn_id=turn_id, call_id=call_id, label=_call_label(name, args))
-    with _lock:
-        _calls[call.handle] = call
+    with _STORE.lock:
+        _STORE.live[call.handle] = call
     ctx = contextvars.copy_context()
     worker = threading.Thread(target=ctx.run, args=(_work, call, run), name=f"long-tool-{call.handle}", daemon=True)
     worker.start()
@@ -183,20 +183,20 @@ def _await(call: _Call, threshold: float) -> Any:
         if not due or _approval_pending(call.routing):
             continue
         reason = call.promote_reason or ("declared" if threshold == DECLARED_GRACE_S else "threshold")
-        with _lock:
+        with _STORE.lock:
             if call.done.is_set():
                 break
             call.promoted = True
-            _rows[call.handle] = _running_row(call)
-            _write_checkpoint_locked(call.routing.get("checkpoint", ""))
+            _STORE.rows[call.handle] = _running_row(call)
+            _STORE.write_locked(call.routing.get("checkpoint", ""))
         _receipt("promoted", call, reason=reason)
         return running_in_background(call)
     return _take_inline(call)
 
 
 def _take_inline(call: _Call) -> Any:
-    with _lock:
-        _calls.pop(call.handle, None)
+    with _STORE.lock:
+        _STORE.live.pop(call.handle, None)
     return call.result
 
 
@@ -213,21 +213,24 @@ def _work(call: _Call, run: Callable[[], Any]) -> None:
         result = json.dumps({"error": f"Tool execution failed: {type(exc).__name__}: {exc}"})
     finally:
         _clear_interrupt(call.worker_tid)
-    with _lock:
+    with _STORE.lock:
         call.result = result
         call.done.set()
         promoted = call.promoted
         if promoted:
-            _calls.pop(call.handle, None)
+            _STORE.live.pop(call.handle, None)
             outcome = _outcome(call, result)
-            row = _rows.get(call.handle)
+            row = _STORE.rows.get(call.handle)
             if row is not None:
                 wall = time.time()
                 row.update(status=outcome, finished_at=wall, elapsed_ms=_elapsed_ms(call),
                            expires_at=wall + _FINISHED_TTL_S)
-                _write_checkpoint_locked(row["checkpoint"])
+                _STORE.write_locked(row["checkpoint"])
     if promoted:
-        _queue_wake(_wake_event(call, result))
+        event = _STORE.wake(f"tool_call:{call.handle}", call.routing, handle=call.handle, tool=call.tool_name,
+                            outcome=_outcome(call, result), elapsed_ms=_elapsed_ms(call),
+                            result=_bounded(_result_text(result)))
+        _finished_receipt(event)
 
 
 def _clear_interrupt(tid: Optional[int]) -> None:
@@ -262,8 +265,8 @@ def running_in_background(call: _Call, *, reused: bool = False) -> str:
 
 def request_promotion(turn_id: str, call_id: str) -> dict:
     """Send a live foreground call to the background now. Typed answer, never raises."""
-    with _lock:
-        call = next((c for c in _calls.values()
+    with _STORE.lock:
+        call = next((c for c in _STORE.live.values()
                      if c.turn_id == str(turn_id or "") and c.call_id == str(call_id or "")), None)
         if call is None:
             return {"status": "error", "code": "not_promotable",
@@ -277,8 +280,8 @@ def request_promotion(turn_id: str, call_id: str) -> dict:
 
 def promotable_handle(turn_id: str, call_id: str) -> Optional[str]:
     """The handle of a bracketed, still-foreground call (the running card's Send-to-background test)."""
-    with _lock:
-        for call in _calls.values():
+    with _STORE.lock:
+        for call in _STORE.live.values():
             if call.turn_id == turn_id and call.call_id == call_id and not call.promoted:
                 return call.handle
     return None
@@ -286,16 +289,16 @@ def promotable_handle(turn_id: str, call_id: str) -> Optional[str]:
 
 def cancel(handle: str) -> dict:
     """Cancel a promoted call: the worker's interrupt bit (cooperative). Typed answer, never raises."""
-    with _lock:
-        call = _calls.get(str(handle or ""))
+    with _STORE.lock:
+        call = _STORE.live.get(str(handle or ""))
         if call is None or not call.promoted:
             return {"status": "error", "code": "not_owned_here", "detail": "no background call with that handle runs here"}
         call.cancel_requested = True
         tid = call.worker_tid
-        row = _rows.get(call.handle)
+        row = _STORE.rows.get(call.handle)
         if row is not None:
             row["cancel_requested"] = True
-            _write_checkpoint_locked(row["checkpoint"])
+            _STORE.write_locked(row["checkpoint"])
     if tid is not None:
         from tools import context as _interrupt
         _interrupt.set_interrupt(True, tid, reason="operator_cancel")
@@ -326,39 +329,8 @@ def _result_text(result: Any) -> str:
     return str(result)
 
 
-def _bounded_redacted(text: str) -> str:
-    if len(text) > _RESULT_CHARS:
-        text = text[:_RESULT_CHARS] + "… [truncated]"
-    try:
-        from agent.redact import redact_sensitive_text
-        return redact_sensitive_text(text)
-    except Exception:
-        return text
-
-
-def _wake_event(call: _Call, result: Any) -> dict:
-    route = call.routing
-    return {
-        "type": EVENT_TYPE,
-        "session_id": f"tool_call:{call.handle}",  # the drains' per-event identity
-        "session_key": route.get("session_key", ""), "task_id": route.get("task_id", ""),
-        "owner_task_id": route.get("owner_task_id", ""), "parent_session_id": route.get("parent_session_id", ""),
-        "handle": call.handle, "tool": call.tool_name, "outcome": _outcome(call, result),
-        "elapsed_ms": _elapsed_ms(call), "result": _bounded_redacted(_result_text(result)),
-    }
-
-
-def _wake_event_from_row(row: Mapping[str, Any], outcome: str, result: str) -> dict:
-    """The row-shaped twin of :func:`_wake_event`: a wake for a call this process never ran."""
-    return {
-        "type": EVENT_TYPE,
-        "session_id": f"tool_call:{row.get('handle')}",
-        "session_key": str(row.get("session_key") or ""), "task_id": str(row.get("task_id") or ""),
-        "owner_task_id": str(row.get("owner_task_id") or ""),
-        "parent_session_id": str(row.get("parent_session_id") or ""),
-        "handle": str(row.get("handle") or ""), "tool": str(row.get("tool_name") or "?"), "outcome": outcome,
-        "elapsed_ms": int(row.get("elapsed_ms") or 0), "result": result,
-    }
+def _bounded(text: str) -> str:
+    return redacted(text[:_RESULT_CHARS] + "… [truncated]" if len(text) > _RESULT_CHARS else text)
 
 
 def sweep_orphaned_rows(homes: Iterable[Path], *, now: Callable[[], float] = time.time,
@@ -375,7 +347,7 @@ def sweep_orphaned_rows(homes: Iterable[Path], *, now: Callable[[], float] = tim
     Never raises per file: an unreadable checkpoint is skipped.
     """
     wall = float(now())
-    pid, start = _writer()
+    pid, start = _STORE.writer()
     swept: list[tuple[dict, bool]] = []
     for home in homes:
         path = Path(home) / CHECKPOINT_FILENAME
@@ -406,22 +378,22 @@ def sweep_orphaned_rows(homes: Iterable[Path], *, now: Callable[[], float] = tim
             adopted.append((row, status == ROW_LOST))
         if not adopted:
             continue
-        with _lock:
+        with _STORE.lock:
             for row, _again in adopted:
-                _rows.setdefault(str(row["handle"]), row)
-            _write_checkpoint_locked(str(path))
+                _STORE.rows.setdefault(str(row["handle"]), row)
+            _STORE.write_locked(str(path))
         swept.extend(adopted)
     for row, again in swept:
         logger.info("long_tool_call_receipt %s", json.dumps({
             "event": "lost", "handle": row["handle"], "tool": row.get("tool_name"),
             "session_key": row.get("session_key", ""), "rewoken": again}))
-        _queue_wake(_wake_event_from_row(row, ROW_LOST, LOST_RESULT))
+        _finished_receipt(_STORE.wake(f"tool_call:{row['handle']}", row, handle=str(row["handle"]),
+                                      tool=str(row.get("tool_name") or "?"), outcome=ROW_LOST,
+                                      elapsed_ms=int(row.get("elapsed_ms") or 0), result=LOST_RESULT))
     return [str(row["handle"]) for row, _again in swept]
 
 
-def _queue_wake(event: dict) -> None:
-    from terminal_backends.process_registry import process_registry
-    process_registry.completion_queue.put(event)
+def _finished_receipt(event: Mapping[str, Any]) -> None:
     logger.info("long_tool_call_receipt %s", json.dumps({
         "event": "finished", "handle": event["handle"], "tool": event["tool"], "outcome": event["outcome"],
         "elapsed_ms": event["elapsed_ms"], "session_key": event["session_key"]}))
@@ -434,59 +406,18 @@ def format_tool_call_finished(evt: Mapping[str, Any]) -> str:
             f"({evt.get('outcome') or 'ready'}) after {seconds}s. Its result:\n{evt.get('result') or '(empty)'}]")
 
 
-def note_wake_settled(evt: Mapping[str, Any]) -> bool:
-    """A drain is done with this wake: retire its background-work row. True when a row was removed."""
-    if not isinstance(evt, Mapping) or evt.get("type") != EVENT_TYPE:
-        return False
-    with _lock:
-        row = _rows.pop(str(evt.get("handle") or ""), None)
-        if row is not None:
-            _write_checkpoint_locked(row["checkpoint"])
-    return row is not None
+#: A drain is done with this wake: retire its background-work row (``WakeRowStore.settle``).
+note_wake_settled = _STORE.settle
 
 
 # ── background-work rows (running_work's BackgroundToolCallLane reads these) ──
 
 
 def _running_row(call: _Call) -> dict:
-    pid, start = _writer()
-    return {
-        "handle": call.handle, "tool_name": call.tool_name, "label": call.label, "status": ROW_RUNNING,
-        "started_at": call.started_wall, "finished_at": None, "elapsed_ms": None, "cancel_requested": False,
-        "session_key": str(call.routing.get("session_key") or ""),
-        "task_id": str(call.routing.get("task_id") or ""),
-        "owner_task_id": str(call.routing.get("owner_task_id") or ""),
-        "parent_session_id": str(call.routing.get("parent_session_id") or ""), "turn_id": call.turn_id,
-        "tool_call_id": call.call_id, "expires_at": time.time() + _RUNNING_TTL_S,
-        "pid": pid, "host_start_time": start, "checkpoint": str(call.routing.get("checkpoint") or ""),
-    }
-
-
-def _write_checkpoint_locked(path: str) -> None:
-    """Rewrite *path*: this process's rows for it, plus other writers' unexpired rows."""
-    if not path:
-        return
-    pid, wall = _writer()[0], time.time()
-    mine = [dict(row) for row in _rows.values() if row["checkpoint"] == path]
-    owned = {row["handle"] for row in mine}  # a row this process re-owned replaces the dead writer's copy
-    try:
-        from utils import atomic_json_write
-        try:
-            stored = json.loads(Path(path).read_text(encoding="utf-8-sig"))
-        except (OSError, ValueError):
-            stored = []
-        others = [e for e in stored if isinstance(e, dict) and e.get("pid") != pid and e.get("handle") not in owned
-                  and isinstance(e.get("expires_at"), (int, float)) and e["expires_at"] > wall] \
-            if isinstance(stored, list) else []
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        atomic_json_write(path, others + mine)
-    except Exception:
-        logger.warning("background tool-call checkpoint %s could not be written", Path(path).name, exc_info=True)
-
-
-def _writer() -> tuple[int, Any]:
-    from agent_runtime.chat_tools.mcp_job_wake import writer_identity
-    return writer_identity()
+    return _STORE.row(
+        call.routing, handle=call.handle, tool_name=call.tool_name, label=call.label, status=ROW_RUNNING,
+        started_at=call.started_wall, finished_at=None, elapsed_ms=None, cancel_requested=False,
+        turn_id=call.turn_id, tool_call_id=call.call_id, expires_at=time.time() + _RUNNING_TTL_S)
 
 
 # ── helpers ───────────────────────────────────────────────────────────────────
@@ -494,11 +425,7 @@ def _writer() -> tuple[int, Any]:
 
 def _routing(call_kwargs: Mapping[str, Any]) -> dict:
     """The caller's routing (read on the CALLER's thread) plus this process's checkpoint path."""
-    try:
-        from agent_runtime.chat_tools.mcp_job_wake import routing_for_call
-        routing = routing_for_call(call_kwargs)
-    except Exception:
-        routing = {"session_key": "", "task_id": str(call_kwargs.get("task_id") or "")}
+    routing = routing_for_call(call_kwargs)
     try:
         from agent_runtime.install_roots import get_hermes_background_work_home
         routing["checkpoint"] = str(Path(get_hermes_background_work_home()) / CHECKPOINT_FILENAME)
@@ -526,8 +453,8 @@ def _args_key(args: Any) -> str:
 
 
 def _running_twin(name: str, args_key: str, session_key: str) -> Optional[_Call]:
-    with _lock:
-        return next((c for c in _calls.values() if c.promoted and not c.done.is_set() and c.tool_name == name
+    with _STORE.lock:
+        return next((c for c in _STORE.live.values() if c.promoted and not c.done.is_set() and c.tool_name == name
                      and c.args_key == args_key and c.routing.get("session_key", "") == session_key), None)
 
 
@@ -561,9 +488,3 @@ def _receipt(event: str, call: _Call, *, reason: str) -> None:
         "event": event, "handle": call.handle, "tool": call.tool_name, "reason": reason,
         "elapsed_ms": _elapsed_ms(call), "turn_id": call.turn_id, "tool_call_id": call.call_id,
         "session_key": call.routing.get("session_key", "")}))
-
-
-def reset_for_tests() -> None:
-    with _lock:
-        _calls.clear()
-        _rows.clear()
