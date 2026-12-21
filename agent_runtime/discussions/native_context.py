@@ -54,7 +54,7 @@ class NativeContext:
             reset_hermes_home_override(home_token)
 
     def authorized_workspaces(self, reader, *, intent=None, workspace_id=None):
-        """The workspaces *reader* may read, or run in (*intent* ``Intent.RUN``), by THE rule (``workspaces.access``)."""
+        """The workspaces *reader* may read, or run in (*intent* ``Intent.RUN``), by THE rule (``workspace_access.access``)."""
         from agent_runtime.workspace_access import Intent, WorkspaceAccessUnknown, account_workspaces
         with self.scope():
             try:
