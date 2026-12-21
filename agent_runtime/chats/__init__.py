@@ -213,7 +213,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "operator_approval_facts": "agent_runtime.chats.console.operator_session_controls",
     "operator_channel_rows": "agent_runtime.chats.console.operator_channels.listing",
     "operator_channel_summary": "agent_runtime.chats.console.operator_channels.summary",
-    "operator_channels": "agent_runtime.chats.console.operator_channels",
     "operator_checkpoint_status": "agent_runtime.chats.history.operator_checkpoints",
     "operator_control_facts": "agent_runtime.chats.console.operator_session_controls",
     "operator_conversation": "agent_runtime.chats.console.operator_conversation",
