@@ -45,7 +45,6 @@ import pytest
 from agent_runtime.store import file_io as store_file_io
 from agent_runtime.store import file_io_windows as store_file_io_windows
 from agent_runtime.store import (
-    WINDOWS_STORE_GRANT,
     narrow_windows_acl,
     prepare_windows_replace,
     store_lock,
@@ -83,7 +82,6 @@ def test_the_narrowing_grants_read_write_and_delete():
         "the grant is R-D9. Dropping DELETE re-wedges every store on a volume "
         "whose directory ACE is Modify rather than Full control."
     )
-    assert WINDOWS_STORE_GRANT == "(R,W,D)"
 
 
 @windows_only
@@ -217,7 +215,7 @@ def test_three_writes_land_in_a_directory_that_grants_no_delete(hostile_director
         "contract": 1,
         "write": 2,
     }
-    assert WINDOWS_STORE_GRANT in _file_acl(target), (
+    assert "(R,W,D)" in _file_acl(target), (
         "the store file must end each write holding DELETE, or the NEXT write "
         f"is the one that fails. icacls said: {_file_acl(target)!r}"
     )
@@ -237,7 +235,7 @@ def test_a_store_an_older_build_wedged_is_repaired_by_its_next_write(
     target.write_text('{"contract": 1, "peers": {}}\n', encoding="utf-8")
     seeded = _icacls(str(target), "/inheritance:r", "/grant:r", f"{user}:(R,W)")
     assert seeded.returncode == 0, seeded.stdout
-    assert "(R,W)" in _file_acl(target) and WINDOWS_STORE_GRANT not in _file_acl(target)
+    assert "(R,W)" in _file_acl(target) and "(R,W,D)" not in _file_acl(target)
 
     write_secure_json(target, {"contract": 1, "repaired": True})
 
@@ -245,7 +243,7 @@ def test_a_store_an_older_build_wedged_is_repaired_by_its_next_write(
         "contract": 1,
         "repaired": True,
     }
-    assert WINDOWS_STORE_GRANT in _file_acl(target)
+    assert "(R,W,D)" in _file_acl(target)
 
 
 @windows_only
@@ -336,7 +334,7 @@ def test_the_in_process_dacl_is_the_dacl_icacls_wrote(hostile_directory):
     for path in (by_icacls, in_process):
         path.write_text("{}\n", encoding="utf-8")
 
-    old = _icacls(str(by_icacls), "/inheritance:r", "/grant:r", f"{user}:{WINDOWS_STORE_GRANT}")
+    old = _icacls(str(by_icacls), "/inheritance:r", "/grant:r", f"{user}:(R,W,D)")
     assert old.returncode == 0, old.stdout
     assert narrow_windows_acl(in_process) == "narrowed"
 

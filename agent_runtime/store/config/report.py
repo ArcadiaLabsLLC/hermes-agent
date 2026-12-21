@@ -12,10 +12,11 @@ from agent_runtime.store.config import (
     load_agent_runtime_config,
     load_root_runtime_config,
 )
-from agent_runtime.store.counts import CURRENT_RUNTIME_SCHEMA_VERSION
 from agent_runtime.vocabulary import is_secret_field_name
 
 __layer__ = "stores"
+
+CURRENT_RUNTIME_SCHEMA_VERSION = 1
 
 
 def effective_config_summary(

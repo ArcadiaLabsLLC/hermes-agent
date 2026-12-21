@@ -851,7 +851,6 @@ sorts:
     by: lane w1219ah-hmstores
   - paths:
       - agent_runtime/store/config/report.py
-      - agent_runtime/store/counts.py
     kind: good
     why: "split out of migrations.py by w1127m-hmdoors-store"
     by: lane w1127m-hmdoors-store

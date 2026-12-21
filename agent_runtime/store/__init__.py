@@ -59,8 +59,6 @@ Stores:
 - ``file_io_windows``: narrows a Windows store file's access list (the DACL) to the current user, in-process.
 - ``conflicts``: sync-conflict sidecars (guard, archive, park) and the revision check, for every store that has
   them.
-- ``counts``: how many runs, agents, incidents and archive batches the store holds, and the runtime schema version,
-  for the status reads.
 
 Inner folders:
 
@@ -124,7 +122,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CachedEventLog": "agent_runtime.store.cached_event_log",
     "CORRELATION_ID_KEY": "agent_runtime.store.correlation_ids",
     "CORRELATION_ID_MAX_LEN": "agent_runtime.store.correlation_ids",
-    "CURRENT_RUNTIME_SCHEMA_VERSION": "agent_runtime.store.counts",
+    "CURRENT_RUNTIME_SCHEMA_VERSION": "agent_runtime.store.config.report",
     "chat_history_admission_lock": "agent_runtime.store.locks",
     "chat_history_mutation_lock": "agent_runtime.store.locks",
     "chat_lane_defer_tools": "agent_runtime.store.config.knobs",
@@ -241,14 +239,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "slot_worktrees_lock": "agent_runtime.store.locks",
     "STICKY": "agent_runtime.store.runtime_config",
     "store_events": "agent_runtime.store.store_events",
-    "store_counts_status": "agent_runtime.store.counts",
     "store_lock": "agent_runtime.store.file_io",
     "STRICT": "agent_runtime.store.config.schema",
     "TerminalEnvelopeConfig": "agent_runtime.store.runtime_config",
     "unbind_host_store": "agent_runtime.store.host_store.binding",
     "validate_runtime_config": "agent_runtime.store.config.report",
     "validate_skill_slug": "agent_runtime.store.ledgers",
-    "WINDOWS_STORE_GRANT": "agent_runtime.store.file_io",
     "workspace_create_lock": "agent_runtime.store.locks",
     "workspace_lift_is_active": "agent_runtime.store.ledgers",
     "workspace_path": "agent_runtime.store.locations",

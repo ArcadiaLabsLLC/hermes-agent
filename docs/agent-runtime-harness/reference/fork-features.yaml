@@ -380,7 +380,6 @@ features:
         does: Reads the harness's settings out of config.yaml for every feature that asks.
         paths:
           - agent_runtime/store/config/
-          - agent_runtime/store/counts.py
           - agent_runtime/store/harness_settings.py
           - agent_runtime/store/runtime_config.py
       # Final feature secret-files (L1): home agent_runtime/secret_files/, door

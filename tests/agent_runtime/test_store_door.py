@@ -27,29 +27,6 @@ def test_each_os_error_class_gets_its_own_reason_specific_before_general():
     assert os_error_reason(OSError(errno.EIO, "x")) == "unwritable"
 
 
-def test_store_counts_status_is_the_wire_dict(isolate_agent_runtime_root):
-    # MUTATION: drop "archive_batches" from store_counts_status's counts -> red
-    from agent_runtime.install_roots import roots
-    from agent_runtime.store import store_counts_status
-
-    root = roots.store_root()
-    (root / "agents").mkdir(parents=True)
-    (root / "agents" / "a.json").write_text("{}")
-    (root / "agents" / "b.json").write_text("{}")
-    (root / "runs").mkdir()
-    (root / "runs" / "r.json").write_text("{}")
-    (root / "deleted_archive" / "batch-1").mkdir(parents=True)
-
-    assert store_counts_status() == {
-        "current_schema_version": 1,
-        "pending": False,
-        "safe_to_run": True,
-        "store_root": str(root),
-        "counts": {"runs": 1, "agents": 2, "incidents": 0, "archive_batches": 1},
-        "actions": [],
-    }
-
-
 def test_a_workspace_activation_appends_its_event_after_the_pointer_lands():
     from agent_runtime.store import EventLog, RealmStore, WorkspaceStore
 

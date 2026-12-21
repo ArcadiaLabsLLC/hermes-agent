@@ -71,13 +71,6 @@ from utils.files import read_json_or_empty
 __layer__ = "stores"
 
 
-#: The grant ``narrow_windows_acl`` writes. ``D`` is R-D9 and it is not a
-#: loosening: the owner of a file can re-grant itself DELETE at any time, so
-#: withholding it bought no security and cost the store every write after the
-#: first (see :func:`narrow_windows_acl`).
-WINDOWS_STORE_GRANT = "(R,W,D)"
-
-
 def narrow_windows_acl(path: Path) -> str:
     """Best-effort DACL narrowing on Windows; the outcome, never a raise.
 

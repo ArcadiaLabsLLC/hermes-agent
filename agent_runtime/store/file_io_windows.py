@@ -30,7 +30,7 @@ __all__ = ["WINDOWS_STORE_ACCESS_MASK", "narrow_windows_acl"]
 _FILE_GENERIC_READ = 0x00120089
 _FILE_GENERIC_WRITE = 0x00120116
 _DELETE = 0x00010000
-# ``store_file_io.WINDOWS_STORE_GRANT`` ("(R,W,D)") as the mask icacls writes for it.
+# ``(R,W,D)`` as the mask icacls writes for it.
 WINDOWS_STORE_ACCESS_MASK = _FILE_GENERIC_READ | _FILE_GENERIC_WRITE | _DELETE
 
 _TOKEN_QUERY = 0x0008
