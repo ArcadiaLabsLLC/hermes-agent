@@ -29,7 +29,7 @@ _ROUND4_UPSTREAM_MERGED = "126ff7071b6b755055879648f4e859b3187d0fac"
 #: with the ``(module, symbol)`` subjects it referenced. Hash-pinned so a refresh
 #: is a reviewable act; see ``fixtures/README.md``.
 _ROUND4_FIXTURE = Path(__file__).resolve().parent / "fixtures" / "round4_base_test_references.json"
-_ROUND4_FIXTURE_SHA256 = "7714caec75881a47ef52524f851d250e34eab8c03b4f99127048158e2da8b41c"
+_ROUND4_FIXTURE_SHA256 = "d9339afc16b8b48d06014165af565976c259ae72ff5d359b1613336065ea42ca"
 _PRODUCTION_PACKAGES = ("agent_runtime", "hermes_cli")
 
 
