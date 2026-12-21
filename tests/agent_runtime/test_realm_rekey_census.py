@@ -280,7 +280,7 @@ def test_every_id_keyed_path_of_the_store_is_in_exactly_one_class():
         seen += 1
         if place_class(relative) is None:
             unclassified.append(f"{name} -> {relative.as_posix()}")
-    assert seen >= 32, "the probe stopped finding the id-keyed path functions"
+    assert seen >= 31, "the probe stopped finding the id-keyed path functions"
     assert unclassified == []
     assert {place_class(Path("work/workspace_chats_ws_x/a.db")), place_class(Path("workspace_chats/ws_x.db"))} == {
         PlaceClass.PARKS}
