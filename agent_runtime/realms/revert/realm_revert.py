@@ -69,7 +69,6 @@ from agent_runtime.realms.revert.realm_revert_families import (
     classify_revert,
     parse_item_spec,
 )
-from agent_runtime.realms.revert.realm_revert_writes import _current_content_hash
 from agent_runtime.realm_sync import StoreDriftItem, _append_realm_sync_event, _workspaces_for_realm, store_drift_items
 from agent_runtime.realm_kit import _realm_subtree, sync_repo_path
 from agent_runtime.realm_kit import RealmSyncError, _safe_display_path
@@ -416,11 +415,7 @@ def _realign_baseline(
         baseline.pop(key, None)
         return
     try:
-        content_hash = FAMILY_ARMS[item.family].content_hash
-        baseline[key] = (
-            content_hash(item, realm_id) if content_hash is not None
-            else _current_content_hash(item, office_store=office_store)
-        )
+        baseline[key] = FAMILY_ARMS[item.family].content_hash(item, office_store=office_store, realm_id=realm_id)
     except Exception as exc:  # the write landed; the receipt did not
         # The write happened, so the row is NOT reported as refused — but a
         # baseline entry that cannot be re-read is left absent rather than

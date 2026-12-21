@@ -1683,10 +1683,10 @@
     {
       "id": "realm-revert-never-mints-an-office-tombstone",
       "path": "agent_runtime/realms/revert/realm_revert_writes.py",
-      "symbol": "_archive_office_actor",
+      "symbol": "_apply_office_actor",
       "operator": "record-the-realm-visible-tombstone-anyway",
-      "find": "        reason=\"revert_local_only\",\n        updated_by=REVERT_ACTOR_REF,\n        record_tombstone=False,\n",
-      "replace": "        reason=\"revert_local_only\",\n        updated_by=REVERT_ACTOR_REF,\n        record_tombstone=True,\n",
+      "find": "updated_by=REVERT_ACTOR_REF, record_tombstone=False)",
+      "replace": "updated_by=REVERT_ACTOR_REF, record_tombstone=True)",
       "test": [
         "{python}",
         "-m",
@@ -2090,7 +2090,7 @@
       "path": "agent_runtime/realms/revert/realm_revert_families.py",
       "symbol": "FAMILY_ARMS",
       "operator": "drop-the-family-from-the-revert-selector",
-      "find": "    SyncFamily.PERSONA_INSTANCE: FamilyArm(\n        0, lambda up, _container, key: up._instance(key), \"instances\", _apply_store_row,\n        _refuse_persona_instance_door, instance_baseline_after_revert,\n    ),\n",
+      "find": "    SyncFamily.PERSONA_INSTANCE: FamilyArm(\n        0, lambda up, _container, key: up._instance(key), \"instances\", _apply_persona_instance,\n        instance_baseline_after_revert, _refuse_persona_instance_door,\n    ),\n",
       "replace": "",
       "test": [
         "{python}",
