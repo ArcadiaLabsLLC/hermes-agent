@@ -417,8 +417,10 @@ def rekey_realm(realm_id: str) -> dict[str, Any]:
 
 
 def _sqlite_text(path: Path) -> str:
+    from sqlite_support import read_only_db_uri
+
     try:
-        with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as connection:
+        with sqlite3.connect(read_only_db_uri(path), uri=True) as connection:
             return "\n".join(connection.iterdump())
     except sqlite3.Error:
         return ""
