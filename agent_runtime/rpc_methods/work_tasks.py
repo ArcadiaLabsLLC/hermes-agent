@@ -17,13 +17,10 @@ def _work_reply(rid, operation, params, authority, executor=None):
         if operation == "targets":
             return ok(rid, conversation_targets(params, authority))
         return ok(rid, work_request(operation, params, authority, executor=executor))
-    except WorkRefused as refusal:
-        return err(rid, 4090, "This task request could not be accepted.",
-                   {"reason": refusal.reason, "detail": refusal.detail, **refusal.data})
+    except WorkRefused:
+        raise
     except (KeyError, TypeError, ValueError):
         return err(rid, -32602, "Invalid task request.", {"reason": Reason.INVALID})
-    except Exception:
-        return err(rid, -32000, "The task outcome could not be verified.", {"reason": Reason.UNKNOWN})
 
 
 def _work_method(operation, name):

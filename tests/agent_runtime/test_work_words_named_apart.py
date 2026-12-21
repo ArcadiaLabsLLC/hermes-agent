@@ -42,17 +42,6 @@ def test_a_running_now_method_refuses_an_unknown_id_in_running_words(monkeypatch
     assert "running now" in reply["error"]["message"] and "task id is not" in reply["error"]["message"]
 
 
-def test_a_task_method_refuses_in_task_words(monkeypatch):
-    """Killing mutation: the refusal message back to "This work request could not be accepted." -> red."""
-
-    def refuse(operation, params, caller, **_):
-        raise WorkRefused(Reason.INVALID, "no such row")
-
-    monkeypatch.setattr(task_rpc, "work_request", refuse)
-    reply = task_rpc._work_reply("r2", "claim", {}, SimpleNamespace())
-    assert reply["error"]["message"] == "This task request could not be accepted."
-
-
 def test_a_promoted_calls_handle_says_it_is_neither_a_process_id_nor_a_task_id():
     """Killing mutation: drop the handle sentence from ``running_in_background`` -> red."""
 

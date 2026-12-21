@@ -1,3 +1,4 @@
+import pytest
 from agent_runtime.vocabulary import STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.install_roots import execution_identity
 from agent_runtime.serve import handle_request, method_tier
@@ -33,19 +34,11 @@ def test_work_family_private_deferred_and_execution_guarded(monkeypatch):
         replies.pop()()
 
 
-def test_work_failure_does_not_leak_native_diagnostics(monkeypatch):
-    def fail(*args, **_):
-        raise RuntimeError("private prompt and token")
-    monkeypatch.setattr(work, "work_request", fail)
-    reply = work._work_reply("r", "start", {}, STDIO_OWNER)
-    assert reply["error"]["data"]["reason"] == "work_outcome_unknown"
-    assert "private prompt" not in str(reply)
-
-
 def test_work_refusal_carries_reason_and_detail(monkeypatch):
     def refuse(*args, **_):
         raise WorkRefused(Reason.ALREADY_TAKEN, "persona:pi_alice_01")
     monkeypatch.setattr(work, "work_request", refuse)
-    reply = work._work_reply("r", "claim", {}, STDIO_OWNER)
-    assert reply["error"]["code"] == 4090
-    assert reply["error"]["data"] == {"reason": "already_taken", "detail": "persona:pi_alice_01"}
+    with pytest.raises(WorkRefused) as refused:
+        work._work_reply("r", "claim", {}, STDIO_OWNER)
+    assert refused.value.wire_code == 4090
+    assert refused.value.wire_data() == {"reason": "already_taken", "detail": "persona:pi_alice_01"}

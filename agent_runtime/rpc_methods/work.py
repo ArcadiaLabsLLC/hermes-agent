@@ -105,7 +105,7 @@ def runtime_work_running_list(rid, params, context=None):
     ``ambient`` when published (``running_work.surface.running_work_listing``, one builder). Refusal:
     ``invalid_request`` (+ ``supported`` for an unknown kind). Read off the running Hermes, so its own
     in-process lanes are counted from where they run."""
-    from agent_runtime.running_work import UnknownWorkKind, running_work_listing
+    from agent_runtime.running_work import running_work_listing
 
     if not isinstance(params, dict) or not set(params) <= _RUNNING_LIST_PARAMS:
         return err(rid, ERR_INVALID_PARAMS, "Only kind, limit and sort are accepted.", {"reason": "invalid_request"})
@@ -114,11 +114,8 @@ def runtime_work_running_list(rid, params, context=None):
             limit is not None and (type(limit) is not int or limit < 1)):
         return err(rid, ERR_INVALID_PARAMS, "kind and sort are text; limit is a positive whole number.",
                    {"reason": "invalid_request"})
-    try:
-        # MUTATION: drop ``limit=limit`` and test_the_list_cuts_at_its_limit reddens.
-        return ok(rid, running_work_listing(kind=kind or "", limit=limit, sort=sort))
-    except UnknownWorkKind as exc:
-        return err(rid, ERR_INVALID_PARAMS, str(exc), {"reason": "invalid_request", "supported": exc.supported})
+    # MUTATION: drop ``limit=limit`` and test_the_list_cuts_at_its_limit reddens.
+    return ok(rid, running_work_listing(kind=kind or "", limit=limit, sort=sort))
 
 
 @method("runtime.work.running.peek", tier=TIER_CONSOLE, takes_client_scope=False)

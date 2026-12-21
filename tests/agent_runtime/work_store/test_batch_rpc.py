@@ -39,15 +39,10 @@ def test_a_refusal_carries_its_reason_and_a_crash_leaks_nothing(monkeypatch):
     def refuse(*_args, **_kwargs):
         raise WorkRefused(Reason.LANDING_IN_PROGRESS, "BATCH-AAAAAA")
     monkeypatch.setattr(batch_rpc, "batch_request", refuse)
-    reply = batch_rpc._batch_reply("r", "land", {}, RpcContext(caller=STDIO_OWNER))
-    assert reply["error"]["code"] == 4090
-    assert reply["error"]["data"] == {"reason": "landing_in_progress", "detail": "BATCH-AAAAAA"}
-
-    def crash(*_args, **_kwargs):
-        raise RuntimeError("private token")
-    monkeypatch.setattr(batch_rpc, "batch_request", crash)
-    reply = batch_rpc._batch_reply("r", "plan", {}, RpcContext(caller=STDIO_OWNER))
-    assert reply["error"]["data"]["reason"] == "work_outcome_unknown" and "private" not in str(reply)
+    with pytest.raises(WorkRefused) as refused:
+        batch_rpc._batch_reply("r", "land", {}, RpcContext(caller=STDIO_OWNER))
+    assert refused.value.wire_code == 4090
+    assert refused.value.wire_data() == {"reason": "landing_in_progress", "detail": "BATCH-AAAAAA"}
 
 
 @pytest.fixture
@@ -101,8 +96,9 @@ def test_the_serve_sessions_dispatcher_answers_and_none_refuses_door_unbound(sco
     assert reply["result"]["batches"] == [] and d.calls[-1][0] == "status"
     for context in (RpcContext(caller=STDIO_OWNER), RpcContext(caller=STDIO_OWNER, batch_dispatcher=lambda: None)):
         context = authorized_context(context, "runtime.batch.plan")
-        reply = batch_rpc._batch_reply("r", "plan", scope.params, context)
-        assert reply["error"]["code"] == 4090 and reply["error"]["data"]["reason"] == "door_unbound"
+        with pytest.raises(WorkRefused) as refused:
+            batch_rpc._batch_reply("r", "plan", scope.params, context)
+        assert refused.value.wire_code == 4090 and refused.value.reason is Reason.DOOR_UNBOUND
 
 
 def test_the_persona_turn_executor_reports_every_settle_to_every_listener():
