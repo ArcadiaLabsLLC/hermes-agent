@@ -17,11 +17,10 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Iterator
 
-from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.chat_turn.locations import chat_turn_reservations_dir, chat_turn_reservation_path
-from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal, is_hex, read_versioned_receipt
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal, is_hex, now_iso_micro, read_versioned_receipt
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_turn_reservation_lock
 
@@ -163,7 +162,7 @@ class ChatTurnReservation:
     def request_stop(self) -> None:
         """Persist intent, not an outcome; the worker/journal owns confirmation."""
         if self.record.state == STATE_ACCEPTED and not self.record.stop_requested:
-            self.record = replace(self.record, stop_requested=True, updated_at=_timestamp())
+            self.record = replace(self.record, stop_requested=True, updated_at=now_iso_micro())
             _write(self.record)
 
     def verify_payload(self, argv: list[str]) -> None:
@@ -273,7 +272,7 @@ def _owner_fields() -> dict[str, Any]:
     owner_started = _process_started(os.getpid())
     if owner_started is None:
         raise ChatTurnReservationError("accept_owner_unavailable", "The runtime could not record its process identity. No turn was accepted.")
-    return {"owner_pid": os.getpid(), "owner_started": owner_started, "updated_at": _timestamp()}
+    return {"owner_pid": os.getpid(), "owner_started": owner_started, "updated_at": now_iso_micro()}
 
 
 def _process_started(pid: int) -> float | None:
@@ -320,7 +319,7 @@ def repair_orphaned_chat_receipts() -> list[str]:
                 record = _read_turn_record(path, digest=path.stem)
                 if record.state == STATE_ACCEPTED and _owner_proven_dead(record):
                     _write(replace(record, state=STATE_SETTLED, exit_code=130,
-                                   updated_at=_timestamp()))
+                                   updated_at=now_iso_micro()))
                     repaired.append(record.session_scope)
         except (ChatTurnReservationError, HarnessLockUnavailable, OSError):
             continue
@@ -389,7 +388,7 @@ def reserve_chat_turn(
                     pass
             yield ChatTurnReservation(record, replayed=True)
         else:
-            timestamp = _timestamp()
+            timestamp = now_iso_micro()
             # NOT written yet, exactly as the create's is not: a brand-new
             # key whose params turn out to be invalid must leave no receipt,
             # or a client fixing a typo would be answered with its own stale
@@ -441,7 +440,7 @@ def settle_chat_turn(*, turn_request_id: str, exit_code: int) -> bool:
                     record,
                     state=STATE_SETTLED,
                     exit_code=int(exit_code),
-                    updated_at=_timestamp(),
+                    updated_at=now_iso_micro(),
                 )
             )
         return True
@@ -555,7 +554,3 @@ def _write(record: ChatTurnRecord) -> None:
         sort_keys=True,
         fsync_dir=True,
     )
-
-
-def _timestamp() -> str:
-    return now().isoformat().replace("+00:00", "Z")

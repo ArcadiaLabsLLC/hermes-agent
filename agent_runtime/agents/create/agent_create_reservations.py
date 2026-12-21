@@ -17,11 +17,10 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from typing import Any, Iterator
 
-from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.agents.locations import agent_create_reservation_path
-from agent_runtime.vocabulary import read_versioned_receipt
+from agent_runtime.vocabulary import now_iso_micro, read_versioned_receipt
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import agent_create_lock
 from agent_runtime.chats import client_scope as validate_client_scope
@@ -98,7 +97,7 @@ class AgentCreateReservation:
         _write(self.record)
 
     def journal(self, **artifacts: Any) -> None:
-        self.record = replace(self.record, artifacts={**self.record.artifacts, **artifacts}, updated_at=_timestamp())
+        self.record = replace(self.record, artifacts={**self.record.artifacts, **artifacts}, updated_at=now_iso_micro())
         _write(self.record)
 
     def discard_unminted(self) -> None:
@@ -115,7 +114,7 @@ class AgentCreateReservation:
             state=STATE_INSTANCE_MINTED,
             persona_instance_id=persona_instance_id,
             placement_id=placement_id,
-            updated_at=_timestamp(),
+            updated_at=now_iso_micro(),
         )
         _write(self.record)
         return self.record
@@ -151,7 +150,7 @@ class AgentCreateReservation:
             state=STATE_PLACED,
             result=dict(result),
             skills=list(skills),
-            updated_at=_timestamp(),
+            updated_at=now_iso_micro(),
         )
         _write(self.record)
         return self.record
@@ -166,7 +165,7 @@ class AgentCreateReservation:
             state=STATE_DONE,
             result=dict(result),
             skills=list(skills) if skills is not None else None,
-            updated_at=_timestamp(),
+            updated_at=now_iso_micro(),
         )
         _write(self.record)
         return self.record
@@ -176,7 +175,7 @@ class AgentCreateReservation:
             self.record,
             state=STATE_ROLLED_BACK,
             failure=dict(failure),
-            updated_at=_timestamp(),
+            updated_at=now_iso_micro(),
         )
         _write(self.record)
         return self.record
@@ -196,7 +195,7 @@ class AgentCreateReservation:
             state=STATE_INSTANCE_MINTED,
             failure=dict(failure),
             rollback_error=str(rollback_error)[:400],
-            updated_at=_timestamp(),
+            updated_at=now_iso_micro(),
         )
         _write(self.record)
         return self.record
@@ -232,7 +231,7 @@ def reserve_agent_create(
                 )
                 yield AgentCreateReservation(record, replayed=True)
             else:
-                timestamp = _timestamp()
+                timestamp = now_iso_micro()
                 # NOT written yet. A brand-new key that fails validation or the
                 # workspace check must leave no receipt behind, or a client
                 # correcting a typo would be answered with its own stale error
@@ -348,7 +347,3 @@ def _write(record: AgentCreateRecord) -> None:
         indent=2,
         sort_keys=True,
     )
-
-
-def _timestamp() -> str:
-    return now().isoformat().replace("+00:00", "Z")

@@ -196,6 +196,45 @@ def test_a_placed_receipt_records_the_requested_list(qa_persona, seeded_workspac
     assert raw["result"]["persona_instance_id"] == "personainst_qa_placedreceipt_agent_2"
 
 
+def test_a_receipt_written_on_a_non_utc_host_carries_a_z_suffixed_utc_stamp(
+    qa_persona, seeded_workspace
+):
+    # Kills: restoring now().isoformat().replace("+00:00", "Z") in agent_create_reservations (no
+    # astimezone(UTC)): on a New York host the receipt reads "...-05:00", not "...Z".
+    import os
+    import time
+
+    import hermes_time
+
+    before = os.environ.get("TZ")
+    os.environ["TZ"] = "America/New_York"
+    time.tzset()
+    hermes_time.reset_cache()
+    try:
+        perform_agent_create(
+            {
+                "persona_id": "qa",
+                "workspace_id": WORKSPACE,
+                "position": [0.0, 0.0],
+                "idempotency_key": "utc-receipt",
+                "display_name": "Agent utc-receipt",
+                "placement_id": "qa_utcreceipt_agent_2",
+                "skills": ["no-such-skill-anywhere"],
+            }
+        )
+    finally:
+        if before is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = before
+        time.tzset()
+        hermes_time.reset_cache()
+
+    raw = _receipt("utc-receipt")
+    assert raw["created_at"].endswith("Z") and raw["updated_at"].endswith("Z")
+    assert "+" not in raw["updated_at"] and "-05:00" not in raw["updated_at"]
+
+
 def test_an_unknown_state_is_still_reservation_corrupt(qa_persona, seeded_workspace):
     """The downgrade direction, stated as a test.
 
