@@ -12,7 +12,7 @@ Decides which tools a chat lane sees and may run: toolsets, permissions, the ter
 - **file-tools** (File tool clocks): Path identity and version clocks for the file tools.
 - **app-functions** (Eternia's app functions as tools): Eternia's app functions offered to agents as tools, their answers and the caller's placement.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 55 / 11,241; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 55 / 11,238; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.per-call-reads
@@ -29,7 +29,7 @@ Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND
 
 - Waits on: build-identity, install-roots, mcp, runtime-config, skills, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chat-undo, chat-views, chats, console, discussions, harness-cli, lens, rpc-methods, serve-process, shared-chats.
-- Uses (links): vocabulary (56), mcp (26), agents (22), install-roots (12), chat-turn (8), runtime-config (7), skills (7), upstream-doors (5), chats (4), build-identity (1), console (1).
+- Uses (links): vocabulary (56), mcp (26), agents (22), install-roots (12), chat-turn (7), runtime-config (7), skills (7), upstream-doors (5), chats (4), build-identity (1), console (1).
 - Used by (links): chat-turn (25), serve-process (21), agents (19), rpc-methods (16), chats (15), console (8), harness-cli (8), lens (7), discussions (6), chat-views (4), chat-undo (2), shared-chats (1).
 
 ### Upward edges it owns
@@ -94,6 +94,6 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_tools/tool_names.py` | the tools of a set of toolsets, the tools that cross the mutation boundary, the token estimate. | scope | 132 | good | move whole | Rebuilt from the 794-line tool_visibility.py: the visibility resolve keeps its file; registry population, tool names and token estimates, and the readiness memo (a ProfileReadinessMemo registered with process_state, its allowlist row gone) are their own modules. |  |  |
 | `agent_runtime/chat_tools/tool_permissions.py` | a chat's permission mode, the tools each mode blocks, and the per-chat store. | permissions | 411 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/vocabulary/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/tool_surface.py` | which schemas ride a turn, and for each that does not, the rule that moved it. | scope | 510 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/vocabulary/toolset_manifest.py, so they stay). |  |  |
-| `agent_runtime/chat_tools/tool_visibility.py` | a persona's tool visibility resolve (options, callable and blocked tools, requirement failures), its turn tool context and its permission state. | scope | 535 | good | move whole | Rebuilt from the 794-line tool_visibility.py: the visibility resolve keeps its file; registry population, tool names and token estimates, and the readiness memo (a ProfileReadinessMemo registered with process_state, its allowlist row gone) are their own modules. |  |  |
+| `agent_runtime/chat_tools/tool_visibility.py` | a persona's tool visibility resolve (options, callable and blocked tools, requirement failures), its turn tool context and its permission state. | scope | 532 | good | move whole | Rebuilt from the 794-line tool_visibility.py: the visibility resolve keeps its file; registry population, tool names and token estimates, and the readiness memo (a ProfileReadinessMemo registered with process_state, its allowlist row gone) are their own modules. |  |  |
 | `agent_runtime/chat_tools/toolset_census.py` | toolsets a loaded plugin registered that no persona's declaration names. | scope | 111 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/vocabulary/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/turn_defer.py` | a turn's own defer set, read by the tool-search bridge. | scope | 42 | good | move whole | Rebuilt from tool_search_downstream.py (its BM25 copy already gone through _upstream_doors): one module per job, the never-defer set with its once-per-process warning store (UNMATCHED_WARNED, declared with its reset; its allowlist row gone), the turn's defer set, the tool_describe schema and describe index, and the bridge rebinds. |  |  |

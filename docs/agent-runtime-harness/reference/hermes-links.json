@@ -1082,6 +1082,7 @@
    "door": "agent_runtime/serve/__init__.py",
    "calls": [
     "runtime.events.after",
+    "runtime.gateway.attach",
     "runtime.gateway.listen.get",
     "runtime.gateway.listen.set",
     "runtime.gateway.listen.subscribe",
