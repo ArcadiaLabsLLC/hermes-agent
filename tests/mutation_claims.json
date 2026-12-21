@@ -2097,7 +2097,7 @@
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_persona_instance_drift.py::test_the_revert_table_is_total_over_the_new_family"
+        "tests/agent_runtime/test_persona_instance_drift.py::test_reverting_an_edited_replica_restores_the_upstream_body"
       ]
     },
     {

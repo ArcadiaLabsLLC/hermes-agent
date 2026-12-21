@@ -20,7 +20,6 @@ from agent_runtime.realm_kit import realm_membership
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.realm_families.persona_instance_sync.sidecars import instance_conflict_path
-from agent_runtime.realm_rekey.realm_rekey import OWED_HANDLERS
 from agent_runtime.realm_kit import RekeyState, read_rekey_journal, rekeyed_from
 from agent_runtime.realm_kit import parked_agents_dir
 from agent_runtime.realm_rekey import RekeyTrigger, run_owed_rekeys
@@ -63,7 +62,6 @@ def test_leave_then_rejoin_the_local_copy_keeps_your_changes_and_the_servers_rea
     while local is held as a conflict, red; pass no ``only`` -> the agent the team removed comes back, red;
     drop ``_rewrite_membership`` -> Home still lists the workspace under the team's id, red; let ``owe_rekey``
     answer a ``done`` journal -> the second leave is never re-keyed, red."""
-    assert OWED_HANDLERS == {}  # the leave may owe a re-key only while every MOVES place has its step
     realm, first, second, team_head = _left_realm(tmp_path)  # left while a turn was live: owed
     team = {item.id: item for item in PersonaInstanceStore().list_all() if item.id in (LEAD, HELPER)}
     team_chats = {item.default_chat_session_id for item in team.values()}

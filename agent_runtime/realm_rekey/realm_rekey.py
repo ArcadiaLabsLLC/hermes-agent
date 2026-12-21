@@ -27,8 +27,6 @@ the one caller of :func:`rekey_realm` — at the leave, when the serve is idle, 
 
 * What is not JSON under the store root is ``agent_runtime.realm_rekey.realm_rekey_outside`` (the ``outside`` step): the
   machine's slot files, Lens watches, the local sync repository (the realm's skills folder moves with it).
-
-:data:`OWED_HANDLERS` is empty: every MOVES place has its step.
 """
 from __future__ import annotations
 
@@ -66,7 +64,6 @@ from agent_runtime.store import emit_store_event
 
 __layer__ = "lanes"
 __all__ = [
-    "OWED_HANDLERS",
     "STORE_PLACES",
     "PlaceClass",
     "RekeyMap",
@@ -146,9 +143,6 @@ STORE_PLACES: dict[str, PlaceClass] = {
     "maps": _I, "prefabs": _I, "courses": _I, "queued_skills": _I, "skill_lends": _I, "tool_permissions.json": _I,
     "launcher_supervision": _I, "operator_files": _I, "persona_instance_aliases.json": _I, "wt": _I,
 }
-#: MOVES places no step rewrites yet, and the row that owes each. Empty since the ``outside`` step; the
-#: leave owes a re-key only while it stays empty (pinned).
-OWED_HANDLERS: dict[str, str] = {}
 
 
 def _under_work(parts: tuple[str, ...]) -> tuple[str, ...]:
@@ -273,7 +267,7 @@ def _git_tree_roots(root: Path) -> set[Path]:
 
 def _moves_files(root: Path) -> list[Path]:
     """Every entry of a MOVES place, deepest first, so a rename never invalidates a path still to visit.
-    What sits INSIDE a git working tree is left to the step that commits it (OWED_HANDLERS); the tree's own
+    What sits INSIDE a git working tree is left to the step that commits it (``git``); the tree's own
     folder moves with its workspace."""
     trees = _git_tree_roots(root)
     found = [

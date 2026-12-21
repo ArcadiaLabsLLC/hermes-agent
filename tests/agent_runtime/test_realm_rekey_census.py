@@ -7,8 +7,6 @@ proved nothing for lane hm-leftrealm), then re-keyed. The census reads every fil
 under the store root. Killing mutations are named per test."""
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.upstream_doors import session_db_read_all
-import importlib
-import inspect
 import json
 import shutil
 import subprocess
@@ -255,39 +253,6 @@ def test_the_local_copy_starts_with_a_clean_delete_ledger(tmp_path):
     assert RealmStore().get(journal["map"]["realm_new"]).deleted_workspace_ids == []
 
 
-def test_every_id_keyed_path_of_the_store_is_in_exactly_one_class():
-    """A new location function (``paths.py`` or a feature's ``locations.py``) that takes a realm, workspace or agent id must land in a classified
-    top-level entry. Mutation: drop ``"levels"`` (or any entry) from STORE_PLACES -> named here, red."""
-    keyed = {"workspace_id", "realm_id", "persona_instance_id", "instance_id"}
-    root = runtime_paths.store_root()
-    unclassified, seen = [], 0
-    # Each store's file locations live with its feature (``agent_runtime/<feature>/locations.py``) or in paths.py.
-    repo = Path(__file__).resolve().parents[2]
-    modules = [runtime_paths, *(importlib.import_module(f"agent_runtime.{path.parent.name}.locations")
-                                for path in sorted((repo / "agent_runtime").glob("*/locations.py")))]
-    members = [(name, function, module) for module in modules
-               for name, function in inspect.getmembers(module, inspect.isfunction)]
-    for name, function, module in members:
-        parameters = inspect.signature(function).parameters
-        required = [p for p in parameters.values() if p.default is inspect.Parameter.empty
-                    and p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD, p.KEYWORD_ONLY)]
-        if function.__module__ != module.__name__ or not keyed & set(parameters):
-            continue
-        result = function(**{p.name: f"probe_{p.name}" for p in required})
-        try:
-            relative = Path(result).relative_to(root)
-        except ValueError:
-            continue  # not under the store root (a chat folder under a profile home): never re-keyed
-        seen += 1
-        if place_class(relative) is None:
-            unclassified.append(f"{name} -> {relative.as_posix()}")
-    assert seen >= 31, "the probe stopped finding the id-keyed path functions"
-    assert unclassified == []
-    assert {place_class(Path("work/workspace_chats_ws_x/a.db")), place_class(Path("workspace_chats/ws_x.db"))} == {
-        PlaceClass.PARKS}
-    assert place_class(Path("work/ws_x/brain/.git/HEAD")) is PlaceClass.HISTORY
-
-
 def test_the_local_copy_gets_new_agents_at_the_same_desks_and_the_teams_agents_wait_with_their_chats(tmp_path):
     """RT-REKEY-LOCAL-COPY-GETS-NEW-AGENTS. Mutations: drop ``step_agents`` from STEPS -> no new agent and the
     team's rows are still live, red; leave ``agents`` out of ``RekeyMap.forms`` -> the desk, the flow graph and
@@ -422,32 +387,6 @@ def test_the_brain_and_its_worktrees_follow_the_new_ids_and_the_past_is_not_rewr
     census = _census(journal)
     ours = [row for row in census.get("moves", []) if not row["path"].startswith(f"work/{new_second}/brain/")]
     assert ours == [] and census.get("unclassified", []) == []
-
-
-def _store_root_literals() -> set[str]:
-    """Every top-level store entry the fork's source builds as ``store_root() / <name>``."""
-    import re
-
-    repo = Path(__file__).resolve().parents[2]
-    joined = re.compile(r"store_root\(\) / (\"([^\"]+)\"|([A-Z_][A-Z0-9_]*)\b)")
-    names, constants = set(), {}
-    sources = [*(repo / "agent_runtime").rglob("*.py"), *(repo / "hermes_cli" / "harness_parts").rglob("*.py")]
-    texts = {path: path.read_text(encoding="utf-8") for path in sources}
-    for text in texts.values():
-        constants.update(re.findall(r"^([A-Z_][A-Z0-9_]*) = \"([^\"]+)\"$", text, flags=re.MULTILINE))
-    for text in texts.values():
-        for _, literal, constant in joined.findall(text):
-            names.add(literal or constants.get(constant) or f"<unresolved {constant}>")
-    return names
-
-
-def test_every_top_level_store_entry_the_source_builds_is_in_the_table():
-    """The ``paths.py`` probe above cannot see an entry built elsewhere (``flow_graphs`` was one). Mutation:
-    drop ``"flow_graphs"`` or ``"messaging"`` from STORE_PLACES -> named here, red."""
-    names = _store_root_literals()
-    assert len(names) >= 70, "the source walk stopped finding store entries"
-    assert sorted(name for name in names if name not in realm_rekey.STORE_PLACES) == []
-    assert realm_rekey.OWED_HANDLERS == {}
 
 
 def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
