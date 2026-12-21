@@ -24,7 +24,7 @@ from typing import Any
 from agent_runtime import install_roots
 from agent_runtime.vocabulary import read_versioned_receipt, safe_assignment_text
 
-__layer__ = "stores"
+__layer__ = "models"
 
 __all__ = [
     "CHAT_ROOT_SEND_QUEUE_DIRNAME",
