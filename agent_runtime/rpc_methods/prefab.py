@@ -21,14 +21,11 @@ from agent_runtime.serve import (
     _text_param,
 )
 from agent_runtime.serve import (
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     ERR_NOT_FOUND,
     err,
     ok,
 )
-from agent_runtime.serve import RpcRefusal
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
@@ -60,13 +57,6 @@ def _address_or_error(rid: Any, params: dict) -> tuple[tuple[str, str] | None, d
         return None, err(rid, ERR_INVALID_PARAMS, "invalid params: prefab_id must be a non-empty string",
                          {"reason": "prefab_id_required", "profile": profile})
     return (profile, prefab_id), None
-
-
-def _conflict(rid: Any, profile: str, prefab_id: str, current_sha256: str | None) -> dict:
-    return err(rid, ERR_CONFLICT, "the stored prefab is not the one this write was based on", {
-        "reason": RpcRefusal.SHA256_MISMATCH, "profile": profile, "prefab_id": prefab_id,
-        "current_sha256": current_sha256,
-    })
 
 
 @method("runtime.prefab.list", tier=TIER_CONSOLE)
@@ -123,10 +113,6 @@ def _runtime_prefab_set(rid: Any, params: dict, context=None) -> dict:
     """
 
     from agent_runtime.office import (
-        REFUSAL_LABEL_TAKEN,
-        PrefabDocumentError,
-        PrefabLabelTaken,
-        PrefabShaMismatch,
         PrefabStore,
         prefab_document_row,
     )
@@ -145,19 +131,7 @@ def _runtime_prefab_set(rid: Any, params: dict, context=None) -> dict:
     except ParamRefused as bad:
         return bad.frame(rid, profile=profile, prefab_id=prefab_id)
     raw = document.encode("utf-8")
-    try:
-        outcome = PrefabStore(profile).save(prefab_id, raw, expect_sha256=expect_sha256, expect_provided=expect_provided)
-    except PrefabDocumentError as refused:
-        return err(rid, ERR_INVALID_PARAMS, str(refused),
-                   {"reason": refused.code, "profile": profile, "prefab_id": prefab_id})
-    except PrefabLabelTaken as taken:
-        return err(rid, ERR_INVALID_PARAMS, str(taken),
-                   {"reason": REFUSAL_LABEL_TAKEN, "profile": profile, "prefab_id": prefab_id, "held_by": taken.held_by})
-    except PrefabShaMismatch as mismatch:
-        return _conflict(rid, profile, prefab_id, mismatch.current_sha256)
-    except OSError as failed:
-        return err(rid, ERR_HANDLER_FAILED, str(failed),
-                   {"reason": "runtime_unavailable", "profile": profile, "prefab_id": prefab_id})
+    outcome = PrefabStore(profile).save(prefab_id, raw, expect_sha256=expect_sha256, expect_provided=expect_provided)
     row = prefab_document_row(profile, prefab_id, raw)
     row["changed"] = bool(outcome["changed"])
     log_office_write(op="runtime.prefab.set", correlation_id=correlation_id, profile=profile,
@@ -175,7 +149,7 @@ def _runtime_prefab_clear(rid: Any, params: dict, context=None) -> dict:
     was stored, an accepted no-op so a retry converges.
     """
 
-    from agent_runtime.office import PrefabShaMismatch, PrefabStore
+    from agent_runtime.office import PrefabStore
 
     address, refusal = _address_or_error(rid, params)
     if refusal is not None:
@@ -186,13 +160,7 @@ def _runtime_prefab_clear(rid: Any, params: dict, context=None) -> dict:
         correlation_id = _correlation_id_param(params)
     except ParamRefused as bad:
         return bad.frame(rid, profile=profile, prefab_id=prefab_id)
-    try:
-        outcome = PrefabStore(profile).remove(prefab_id, expect_sha256=expect_sha256, expect_provided=expect_provided)
-    except PrefabShaMismatch as mismatch:
-        return _conflict(rid, profile, prefab_id, mismatch.current_sha256)
-    except OSError as failed:
-        return err(rid, ERR_HANDLER_FAILED, str(failed),
-                   {"reason": "runtime_unavailable", "profile": profile, "prefab_id": prefab_id})
+    outcome = PrefabStore(profile).remove(prefab_id, expect_sha256=expect_sha256, expect_provided=expect_provided)
     cleared = bool(outcome["changed"])
     log_office_write(op="runtime.prefab.clear", correlation_id=correlation_id, profile=profile,
                      prefab_id=prefab_id, cleared=cleared)

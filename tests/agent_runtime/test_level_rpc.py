@@ -184,7 +184,6 @@ def test_set_with_a_stale_sha_is_a_conflict_and_writes_nothing():
     assert reply["error"]["code"] == serve_rpc.ERR_CONFLICT
     assert reply["error"]["data"] == {
         "reason": "sha256_mismatch",
-        "workspace_id": WORKSPACE,
         "current_sha256": _sha(DOCUMENT),
     }
     assert LevelStore().read(WORKSPACE) == DOCUMENT.encode("utf-8")

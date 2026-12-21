@@ -4,23 +4,13 @@ surface-level office writes.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.vocabulary import (
-    AgentRuntimeError,
-    ArchiveUnreadable,
-    NotFound,
-    StaleRevision,
-    SyncConflict,
-)
+from agent_runtime.vocabulary import Refusal
 
 from agent_runtime.serve import (
-    ERR_CONFLICT,
     ERR_INVALID_PARAMS,
-    ERR_INVALID_REQUEST,
-    ERR_NOT_FOUND,
     RpcContext,
     err,
     ok,
@@ -37,13 +27,6 @@ from agent_runtime.serve import (
     _workspace_id_param,
 )
 from agent_runtime.rpc_methods.office_read import log_office_write
-from agent_runtime.rpc_methods.office_errors import (
-    OfficeWriteScope,
-    Translation,
-    own_code,
-    refusal,
-    translate,
-)
 
 __layer__ = "lanes"
 
@@ -137,9 +120,10 @@ def _runtime_office_surface_update(
             expect_revision=expect_revision,
             correlation_id=correlation_id,
         )
-    except (AgentRuntimeError, ValueError) as exc:
-        scope = OfficeWriteScope(rid, workspace_id, {"expect_revision": expect_revision})
-        return translate(exc, SURFACE_UPDATE_ERRORS, scope)
+    except ValueError as exc:
+        if isinstance(exc, Refusal):
+            raise
+        return err(rid, ERR_INVALID_PARAMS, str(exc), {"reason": "folders_invalid"})
 
     # A folder list equal to the live one once normalized wrote nothing
     # (``office_store/noop.py``): the ack is the live surface, ``noop=1``.
@@ -195,7 +179,7 @@ def _runtime_office_resolve_conflict(
     ``docs/agent-runtime-harness/history/serve_rpc.md`` § `runtime.office.resolve_conflict` (rule 7).
     """
 
-    from agent_runtime.office import ConflictReviewChanged, OfficeStore
+    from agent_runtime.office import OfficeStore
     from agent_runtime.realm_sync import OfficeTakeSettle
 
     workspace_id = _workspace_id_param(params)
@@ -256,14 +240,10 @@ def _runtime_office_resolve_conflict(
             correlation_id=correlation_id,
             settle=OfficeTakeSettle,
         )
-    except ConflictReviewChanged as stale:
-        return err(rid, ERR_CONFLICT, str(stale), {
-            "reason": "stale_review_version", "workspace_id": workspace_id, "actor_key": actor_key,
-            "current_review_version": stale.current_review_version,
-        })
-    except (AgentRuntimeError, ValueError) as exc:
-        scope = OfficeWriteScope(rid, workspace_id, {"actor_key": actor_key, "take": take})
-        return translate(exc, RESOLVE_CONFLICT_ERRORS, scope)
+    except ValueError as exc:
+        if isinstance(exc, Refusal):
+            raise
+        return err(rid, ERR_INVALID_PARAMS, str(exc), {"reason": "actor_invalid"})
 
     if actor is None:
         # The edit-vs-remove tombstone: the peer removed what this side edited,
@@ -306,44 +286,3 @@ def _runtime_office_resolve_conflict(
     if correlation_id is not None:
         result["correlation_id"] = correlation_id
     return ok(rid, result)
-
-
-# ── store exceptions → frames, per verb (office_errors.translate walks these) ──
-
-
-#: ``runtime.office.surface.update``'s translation table.
-SURFACE_UPDATE_ERRORS: Mapping[type[BaseException], Translation] = {
-        # ``data`` deliberately carries NO current revision — the same rule both
-        # actor verbs follow, and for the same reason: handing back the number
-        # invites a retry with it, which is the lost update the guard refused.
-    StaleRevision: refusal(ERR_CONFLICT, "stale_revision", carry=("expect_revision",)),
-        # The store's own ``invalid_request`` sentence rides ``message``; one
-        # reason, because the client's response to every one of them is the
-        # same — fix the payload, it is a launcher bug.
-    ValueError: refusal(ERR_INVALID_PARAMS, "folders_invalid"),
-}
-
-
-#: ``runtime.office.resolve_conflict``'s translation table.
-RESOLVE_CONFLICT_ERRORS: Mapping[type[BaseException], Translation] = {
-        # ``no_conflict:<key>`` — see the docstring for why this is a 4001 and
-        # not the 4090 ``sync_conflict`` the upsert spends on the same class.
-    SyncConflict: refusal(ERR_NOT_FOUND, "conflict_not_found", carry=("actor_key",)),
-        # The race arm, same reason and same cure: refetch the projection.
-    NotFound: refusal(ERR_NOT_FOUND, "conflict_not_found", carry=("actor_key",)),
-        # EG-1.5's typed refusal, surfaced rather than swallowed. No store path
-        # inside ``resolve_conflict`` raises this TODAY — the arm is here because
-        # ``ArchiveUnreadable`` is an ``AgentRuntimeError`` and not a
-        # ``ValueError``, so without it the condition would arrive as
-        # ``handle_request``'s catch-all ``-32000 handler_failed``: a corrupt
-        # file on the server reported to the client as "the handler crashed",
-        # with no reason to branch on and nothing an operator could act on. One
-        # condition gets one name across all three write verbs, so a client that
-        # learned ``archive_unreadable`` from the archive leg reads it here too.
-    ArchiveUnreadable: refusal(ERR_INVALID_REQUEST, own_code, carry=("actor_key",)),
-        # Whatever the store rejected while normalizing ids. ``take`` cannot
-        # arrive here — it was validated above — so every remaining case is a
-        # malformed identifier, and the client's response to all of them is the
-        # same: fix the payload, it is a launcher bug.
-    ValueError: refusal(ERR_INVALID_PARAMS, "actor_invalid"),
-}

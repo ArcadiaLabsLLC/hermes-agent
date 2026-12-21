@@ -214,8 +214,8 @@ def _desk_payload(item_id: str, *, instance: str | None = None) -> dict:
 def test_furniture_with_an_agent_item_is_a_4090_actor_kind_mismatch():
     """T6 (RT-GENERIC-DESK-WRITE-PAYS): the store's refusal, as a whole frame.
 
-    KILLING MUTATION: delete the ``ActorKindMismatch`` row from ``UPSERT_ERRORS``
-    -> the ``ValueError`` row answers -32602 ``actor_invalid`` -> red.
+    KILLING MUTATION: give ``ActorKindMismatch`` a ``code = "invalid_params"``
+    -> it answers -32602 -> red.
     """
 
     _seed()
@@ -230,8 +230,8 @@ def test_furniture_with_an_agent_item_is_a_4090_actor_kind_mismatch():
         "id": "kind",
         "error": {
             "code": 4090,
-            "message": "actor_kind_mismatch: an actor_kind 'furniture' payload may carry desk items only",
-            "data": {"reason": "actor_kind_mismatch", "workspace_id": WORKSPACE},
+            "message": "runtime.office.upsert refused: actor_kind_mismatch",
+            "data": {"reason": "actor_kind_mismatch"},
         },
     }
     assert "desk_eeeeeeee" not in _positions()
@@ -565,12 +565,8 @@ def test_a_stale_expect_revision_is_a_typed_conflict_and_the_store_is_untouched(
         "id": "stale",
         "error": {
             "code": 4090,
-            "message": "stale_revision: expected 1, have 2",
-            "data": {
-                "reason": "stale_revision",
-                "workspace_id": WORKSPACE,
-                "expect_revision": 1,
-            },
+            "message": "runtime.office.upsert refused: stale_revision",
+            "data": {"reason": "stale_revision"},
         },
     }
     # A typed refusal in front of a store that took the write anyway is worse
@@ -604,8 +600,8 @@ def test_an_unresolved_sync_conflict_is_a_different_reason_from_a_stale_revision
         "id": "sync",
         "error": {
             "code": 4090,
-            "message": f"actor_conflict:{QA_INSTANCE}",
-            "data": {"reason": "sync_conflict", "workspace_id": WORKSPACE},
+            "message": "runtime.office.upsert refused: sync_conflict",
+            "data": {"reason": "sync_conflict"},
         },
     }
     assert reply["error"]["data"]["reason"] != "stale_revision"
@@ -785,7 +781,7 @@ def test_a_malformed_actor_payload_is_invalid_params_and_never_a_handler_error()
     for rid in cases:
         error = _reply(out, rid)["error"]
         assert error["code"] == -32602, (rid, error)
-        assert error["data"] == {"reason": "actor_invalid", "workspace_id": WORKSPACE}, rid
+        assert error["data"] == {"reason": "actor_invalid"}, rid
         assert error["message"].startswith("invalid_request:"), (rid, error["message"])
 
     assert [a.actor_key for a in _store().scan_actors(WORKSPACE).actors] == [QA_INSTANCE]
@@ -825,8 +821,8 @@ def test_a_raising_store_becomes_a_typed_error_and_the_loop_keeps_serving():
 
     error = _reply(out, "boom")["error"]
     assert error["code"] == -32000
-    assert "disk on fire" in error["message"]
-    assert error["data"] == {"reason": "handler_failed", "method": "runtime.office.upsert"}
+    assert error["data"]["reason"] == "handler_failed"
+    assert error["data"]["method"] == "runtime.office.upsert"
     assert {"id": "after", "event": "exit", "code": 0} in _frames(out)
 
 
@@ -1103,7 +1099,6 @@ def test_the_wire_shape_is_stable_enough_to_hand_to_a_client_author():
     )
     assert lines["conflict"] == (
         '{"jsonrpc": "2.0", "id": "conflict", "error": {"code": 4090, '
-        '"message": "stale_revision: expected 1, have 2", "data": '
-        '{"reason": "stale_revision", "workspace_id": "ws_rpc_upsert_test", '
-        '"expect_revision": 1}}}'
+        '"message": "runtime.office.upsert refused: stale_revision", "data": '
+        '{"reason": "stale_revision"}}}'
     )

@@ -37,7 +37,6 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.serve import read_flag, read_text
 from agent_runtime.serve import (
-    ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     ERR_NOT_FOUND,
     err,
@@ -71,11 +70,7 @@ class _Invalid(ValueError):
 
 
 def _charsheet_refusal(rid: Any, exc: BaseException, **extra: Any) -> dict:
-    from agent_runtime.agents import CharsheetRefusal
-
-    if isinstance(exc, CharsheetRefusal):
-        code, reason = ERR_HANDLER_FAILED, str(getattr(exc, "code", "") or "charsheet_refused")
-    elif isinstance(exc, FileNotFoundError):
+    if isinstance(exc, FileNotFoundError):
         code, reason = ERR_NOT_FOUND, "not_found"
     else:
         code, reason = ERR_INVALID_PARAMS, "invalid_request"
@@ -83,9 +78,7 @@ def _charsheet_refusal(rid: Any, exc: BaseException, **extra: Any) -> dict:
 
 
 def _expected() -> tuple[type[BaseException], ...]:
-    from agent_runtime.agents import CharsheetRefusal
-
-    return (ValueError, FileNotFoundError, IndexError, CharsheetRefusal)
+    return (ValueError, FileNotFoundError, IndexError)
 
 
 def _payload(data: dict) -> dict:

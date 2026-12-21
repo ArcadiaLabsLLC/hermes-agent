@@ -5,10 +5,8 @@ owner of its character: an agent with no record has none until a choice is saved
 """
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.agents import CharacterAssignmentReason, CharacterAssignmentRefused
 from agent_runtime.agents import read_character_assignment
-from agent_runtime.vocabulary import NotFound
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, defer_read, err, ok
+from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND, defer_read, err, ok
 from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve import method
 
@@ -22,10 +20,7 @@ def _character_response(rid, params, handler, context=None):
         return defer_read(rid, "runtime.character", context, lambda: _fenced_character(rid, params, handler, context))
     try:
         return ok(rid, handler(params))
-    except CharacterAssignmentRefused as exc:
-        code = ERR_INVALID_PARAMS if exc.reason == CharacterAssignmentReason.INVALID else ERR_CONFLICT
-        return err(rid, code, exc.detail, {"reason": exc.reason.value})
-    except (FileNotFoundError, NotFound):
+    except FileNotFoundError:
         return err(rid, ERR_NOT_FOUND, "The agent record is unavailable.", {"reason": "agent_not_found"})
 
 

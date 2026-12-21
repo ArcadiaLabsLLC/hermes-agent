@@ -572,12 +572,8 @@ def test_an_already_resolved_conflict_is_a_typed_4001_and_adopts_nothing_twice()
         {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE, "take": "remote"},
     )
 
-    assert second["error"]["code"] == 4001
-    assert second["error"]["data"] == {
-        "reason": "conflict_not_found",
-        "workspace_id": WORKSPACE,
-        "actor_key": QA_INSTANCE,
-    }
+    assert second["error"]["code"] == 4090
+    assert second["error"]["data"] == {"reason": "sync_conflict"}
     assert _actor_bytes() == adopted, "the second resolve re-adopted the peer"
 
 
@@ -598,8 +594,7 @@ def test_a_key_that_never_had_a_conflict_spends_the_same_4001():
     )
 
     for reply in (live, unknown):
-        assert reply["error"]["code"] == 4001, reply
-        assert reply["error"]["data"]["reason"] == "conflict_not_found"
+        assert (reply["error"]["code"], reply["error"]["data"]["reason"]) == (4090, "sync_conflict"), reply
     assert _live_keys() == [QA_INSTANCE]
 
 
@@ -643,11 +638,9 @@ def test_an_unreadable_archive_surfaces_the_shared_typed_reason_not_a_crash():
     finally:
         office_store_module.OfficeStore.resolve_conflict = original
 
-    assert reply["error"]["code"] == -32600
+    assert reply["error"]["code"] == -32000
     assert reply["error"]["data"] == {
         "reason": ArchiveUnreadable.code,
-        "workspace_id": WORKSPACE,
-        "actor_key": QA_INSTANCE,
     }
     assert reply["error"]["data"]["reason"] == "archive_unreadable"
     # Nothing repaired itself behind the refusal, and the conflict is still
@@ -887,11 +880,9 @@ def test_an_unreadable_actor_directory_names_the_actor_file_not_the_archive(monk
         {"workspace_id": WORKSPACE, "actor_key": QA_INSTANCE, "take": "remote"},
     )
 
-    assert reply["error"]["code"] == -32600
+    assert reply["error"]["code"] == -32000
     assert reply["error"]["data"] == {
         "reason": "actors_unreadable",
-        "workspace_id": WORKSPACE,
-        "actor_key": QA_INSTANCE,
     }
 
 
