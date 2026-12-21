@@ -7,10 +7,10 @@ its owner never chose.
 
 The fix lives where the fact lives: the credential file records the address a secret is for
 (``lens.credentials``), ``runtime.lens.credential.set`` reads that address off the monitors that
-name the ref (never off the request), and the ONE resolver refuses a read to any other address
+name the ref (never off the request), and the one read refuses a read to any other address
 with a typed gap.
 
-No real network: every read goes through an ``httpx.MockTransport`` and a fixed resolver.
+No real network: every read goes through an ``httpx.MockTransport``.
 """
 
 from __future__ import annotations
@@ -64,9 +64,8 @@ def wire(monkeypatch):
         seen.append((request.url.host, request.headers.get("authorization")))
         return httpx.Response(200, json={"cpu": 42})
 
-    real = httpx.Client
-    monkeypatch.setattr(httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
-    monkeypatch.setattr(transport, "system_resolver", lambda host: ["93.184.216.34"])
+    monkeypatch.setattr(transport, "create_ssrf_safe_client", lambda **kw: httpx.Client(
+        transport=httpx.MockTransport(handler), **kw))
     return seen
 
 
@@ -96,7 +95,7 @@ def test_a_preview_naming_a_held_ref_at_another_host_is_a_typed_gap_and_sends_no
 ])
 def test_the_saved_address_is_scheme_name_and_port(wire, url):
     _sign_in()
-    result = read_feed_source(_feed(url), owner=None, resolver=lambda host: ["93.184.216.34"])
+    result = read_feed_source(_feed(url), owner=None)
     assert (result.reason, wire) == (ReadReason.CREDENTIAL_HOST_MISMATCH, [])
 
 
@@ -127,7 +126,7 @@ def test_an_inbound_route_secret_is_never_an_outbound_sign_in(wire):
 
     set_credential("ingress:r1", owner=None, scheme="bearer", secret=SECRET, host=None)
     assert resolve_credential("ingress:r1", owner=None, host=None).secret == SECRET
-    result = read_feed_source(_feed(credential_ref="ingress:r1"), owner=None, resolver=lambda host: ["93.184.216.34"])
+    result = read_feed_source(_feed(credential_ref="ingress:r1"), owner=None)
     assert (result.reason, wire) == (ReadReason.CREDENTIAL_HOST_MISMATCH, [])
     set_credential("k", owner=None, scheme="bearer", secret=SECRET, host=HOME_HOST)
     assert resolve_credential("k", owner=None, host=None) is CredentialRefusal.HOST_MISMATCH  # nor the reverse
@@ -138,11 +137,11 @@ def test_a_prometheus_sign_in_is_for_the_base_address_its_reader_queries(wire):
             "source": {"base_url": "https://prom.example.invalid/select/0", "query": "up"}}
     set_credential("k", owner=None, scheme="bearer", secret=SECRET,
                    host=credential_host("https://prom.example.invalid/"))
-    read_feed_source(feed, owner=None, resolver=lambda host: ["93.184.216.34"])
+    read_feed_source(feed, owner=None)
     assert wire == [("prom.example.invalid", f"Bearer {SECRET}")]
     del wire[:]
     feed["source"]["base_url"] = "https://prom.elsewhere.invalid/select/0"
-    refused = read_feed_source(feed, owner=None, resolver=lambda host: ["93.184.216.34"])
+    refused = read_feed_source(feed, owner=None)
     assert refused.reason is ReadReason.CREDENTIAL_HOST_MISMATCH
     assert wire == []
 
@@ -205,7 +204,9 @@ def test_rotation_and_polling_keep_same_host_sign_ins_separate(wire):
     def capture(request):
         sent[request.url.path] = request.headers.get("authorization")
 
-    with httpx.Client(event_hooks={"request": [capture]}) as client:
+    from agent_runtime.lens.sources import transport
+
+    with transport.create_ssrf_safe_client(event_hooks={"request": [capture]}) as client:
         assert LensPoller(client=client).tick() == 2
     assert len(wire) == 2
     assert sent == {"/health/alpha": f"Bearer {SECRET}", "/health/beta": "Bearer bob-second"}
@@ -296,7 +297,7 @@ def test_credential_redirect_is_refused_even_when_the_client_follows_redirects()
         return httpx.Response(302, headers={"location": ELSEWHERE})
 
     with httpx.Client(transport=httpx.MockTransport(respond), follow_redirects=True) as client:
-        result = read_feed_source(_feed(), owner=owner, resolver=lambda host: ["93.184.216.34"], client=client)
+        result = read_feed_source(_feed(), owner=owner, client=client)
     assert result.reason is ReadReason.REDIRECT_REFUSED
     assert sent == [(HOME, f"Bearer {SECRET}")]
 

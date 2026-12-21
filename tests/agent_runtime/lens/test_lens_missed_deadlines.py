@@ -24,7 +24,6 @@ from agent_runtime.lens.wire_value import WireError
 
 T0 = datetime(2026, 10, 27, 12, tzinfo=UTC)
 LEAD = timedelta(minutes=10)
-PUBLIC = ["93.184.216.34"]
 
 
 def _manifest(*, level: str = "notify", persona_id: str | None = None) -> dict:
@@ -51,7 +50,7 @@ def _enabled(manifest: dict) -> LensStore:
 def _poller(store: LensStore, at: datetime, deadline_ms: float | None = None) -> LensPoller:
     client = httpx.Client(transport=httpx.MockTransport(
         lambda request: httpx.Response(200, json={"ends_ms": deadline_ms})), follow_redirects=False)
-    return LensPoller(store_factory=lambda: store, clock=lambda: at, client=client, resolver=lambda host: PUBLIC)
+    return LensPoller(store_factory=lambda: store, clock=lambda: at, client=client)
 
 
 def _rows(store: LensStore) -> list[dict]:

@@ -53,13 +53,13 @@ def _value_of(data: Any) -> ReadResult:
     return ReadResult(value=number, reason=ReadReason.OK, http_status=200)
 
 
-def read(feed: dict[str, Any], *, headers: dict[str, str], client: Any = None, resolver: Any = None) -> ReadResult:
+def read(feed: dict[str, Any], *, headers: dict[str, str], client: Any = None) -> ReadResult:
     source = feed["source"]
     proxied = "via" in source
     url = feed_address(feed).rstrip("/") + "/api/v1/query"
     document, failed = fetch_json(url, headers=headers, params={"query": source["query"]},
                                   allow_private=proxied or feed.get("allow_private_network", False),
-                                  client=client, resolver=resolver)
+                                  client=client)
     if failed is not None:
         return failed
     if not isinstance(document, dict) or document.get("status") != "success":

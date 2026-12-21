@@ -118,8 +118,7 @@ def test_a_pulled_feed_failing_past_the_window_fires_on_the_poller_clock(monkeyp
     monkeypatch.setattr(poller_module.WATCHER, "since", NOW)
     at = [NOW]
     client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(500)), follow_redirects=False)
-    poller = poller_module.LensPoller(store_factory=lambda: store, clock=lambda: at[0], client=client,
-                                      resolver=lambda host: ["93.184.216.34"])
+    poller = poller_module.LensPoller(store_factory=lambda: store, clock=lambda: at[0], client=client)
     opened_at = None
     for second in range(30):
         at[0] = NOW + timedelta(seconds=second)

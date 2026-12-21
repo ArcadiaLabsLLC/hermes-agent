@@ -34,7 +34,6 @@ from agent_runtime.lens.store_values import MonitorState
 
 RUNTIME = Path(__file__).resolve().parents[3] / "agent_runtime"
 T0 = datetime(2026, 11, 10, 12, tzinfo=UTC)
-PUBLIC = ["93.184.216.34"]
 
 
 def _recipe(monitor_id: str) -> dict:
@@ -62,8 +61,7 @@ def test_a_shared_workspaces_recipe_is_not_polled_until_this_pcs_person_enables_
         reads.append(str(request.url))
         return httpx.Response(200, json={"cpu": 1})
 
-    poller = LensPoller(clock=lambda: T0, client=httpx.Client(transport=httpx.MockTransport(handler)),
-                        resolver=lambda host: PUBLIC)
+    poller = LensPoller(clock=lambda: T0, client=httpx.Client(transport=httpx.MockTransport(handler)))
 
     assert store.get("shared")["state"] == MonitorState.DRAFT.value
     assert poller.tick() == 0 and reads == []

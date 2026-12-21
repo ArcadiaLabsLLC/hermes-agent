@@ -139,7 +139,6 @@ class LensPoller:
     store_factory: Callable[[], LensStore] = LensStore
     clock: Clock = _utc_now
     client: Any = None
-    resolver: Any = None
     host_budget: HostBudget | None = None
     #: Since when the serve's push door has been bound without a break (``ingress.listener_bound_since``,
     #: handed in by the serve and by the door itself); a poller handed none has no door to attest a push feed.
@@ -225,7 +224,7 @@ class LensPoller:
               now: datetime) -> None:
         clock = self._clocks.setdefault((monitor_id, feed["id"]), _FeedClock())
         result = read_feed_source(feed, owner=store.owner_of(monitor_id), client=self.client,
-                                  resolver=self.resolver, sealed=True, validators=clock.validators)
+                                  sealed=True, validators=clock.validators)
         received = self.clock()
         key = host_key(feed)
         if result.retry_after_ms is not None and key is not None:

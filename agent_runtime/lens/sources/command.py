@@ -36,7 +36,7 @@ def allowed(source: dict[str, Any]) -> bool:
     return any(list(entry) == argv for entry in source["allow"])
 
 
-def read(feed: dict[str, Any], *, headers: dict[str, str], client: Any = None, resolver: Any = None) -> ReadResult:
+def read(feed: dict[str, Any], *, headers: dict[str, str], client: Any = None) -> ReadResult:
     source = feed["source"]
     if not allowed(source):
         return unavailable(ReadReason.COMMAND_REFUSED)

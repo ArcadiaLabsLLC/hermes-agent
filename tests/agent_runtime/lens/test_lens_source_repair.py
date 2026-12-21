@@ -1,7 +1,7 @@
 """Lens W1 slice 3 — ``lens_propose_repair`` (plan ``planned/LENS_EXTENSIONS_2026-10-27.md`` §1
 decision 7, row ``RT-LENS-SOURCE-REPAIR-PROPOSE``).
 
-No real network: the preview read goes through an ``httpx.MockTransport`` and a fixed resolver.
+No real network: the preview read goes through an ``httpx.MockTransport``.
 
 Gates and their killing mutations (each red recorded in the row's commit):
 
@@ -27,7 +27,6 @@ from agent_runtime.lens.store_values import LensStoreError, MonitorState, StoreR
 from agent_runtime.lens.tool import handle_lens_propose_repair, opening_block, propose_repair
 from agent_runtime.lens.wire_value import WireError
 
-PUBLIC = ["93.184.216.34"]
 URL = "https://status.example.invalid"
 
 
@@ -68,7 +67,7 @@ def _client(body: dict) -> httpx.Client:
 def _repair(store: LensStore, body: dict | None = None, **extra) -> dict:
     args = {"monitor_id": "status", "feed_id": "api", "source": {"url": f"{URL}/api/v2", "selector": "$.cpu_pct"},
             **extra}
-    return propose_repair(args, store=store, client=_client(body or {"cpu_pct": 42}), resolver=lambda host: PUBLIC)
+    return propose_repair(args, store=store, client=_client(body or {"cpu_pct": 42}))
 
 
 def test_the_draft_differs_from_the_sealed_revision_only_in_the_broken_feeds_source():

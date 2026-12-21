@@ -342,8 +342,7 @@ def _equivalence_evidence(manifest: dict[str, Any], value: Any) -> dict[str, Any
     return read_equivalence(value, groups[0])
 
 
-def propose_monitor(args: Any, *, store: LensStore | None = None, client: Any = None,
-                    resolver: Any = None) -> dict[str, Any]:
+def propose_monitor(args: Any, *, store: LensStore | None = None, client: Any = None) -> dict[str, Any]:
     """``lens_propose``'s answer: the preview and the new DRAFT's id. Never seals (see the module)."""
 
     from .sources import preview_reads
@@ -359,7 +358,7 @@ def propose_monitor(args: Any, *, store: LensStore | None = None, client: Any = 
     evidence = _equivalence_evidence(manifest, m.get("equivalence"))
     store = store or LensStore()
     owner = store.preview_owner(monitor_id, new_only=True)
-    preview = preview_reads(manifest, owner=owner, client=client, resolver=resolver)
+    preview = preview_reads(manifest, owner=owner, client=client)
     from .store_scope import active_workspace_id
 
     monitor = store.create(manifest, proposal=True, proposer=_calling_persona(),
@@ -394,8 +393,7 @@ LENS_PROPOSE_REPAIR_SCHEMA: dict[str, Any] = {
 }
 
 
-def propose_repair(args: Any, *, store: LensStore | None = None, client: Any = None,
-                   resolver: Any = None) -> dict[str, Any]:
+def propose_repair(args: Any, *, store: LensStore | None = None, client: Any = None) -> dict[str, Any]:
     """``lens_propose_repair``'s answer: the repaired feed's preview and the draft (see the module)."""
 
     from .sources import preview_reads
@@ -414,7 +412,7 @@ def propose_repair(args: Any, *, store: LensStore | None = None, client: Any = N
         raise LensStoreError(StoreRefusal.SOURCE_NOT_BROKEN)
     draft = read_manifest({**sealed, "feeds": [{**feed, "source": m["source"]} if feed["id"] == feed_id else feed
                                                for feed in sealed["feeds"]]})
-    preview = preview_reads(draft, owner=store.owner_of(monitor_id), client=client, resolver=resolver)[feed_id]
+    preview = preview_reads(draft, owner=store.owner_of(monitor_id), client=client)[feed_id]
     require(preview.value is not None, "the repaired source answered no value")
     store.create(draft, proposal=True, repair_digest=monitor["sealed"]["digest"])
     return {"monitor_id": monitor_id, "feed_id": feed_id, "sealed": False, "preview": preview.to_json(),

@@ -38,7 +38,6 @@ from agent_runtime.lens.wire_value import WireError
 
 T0 = datetime(2026, 10, 18, 12, tzinfo=UTC)
 STEP = timedelta(minutes=1)
-PUBLIC = ["93.184.216.34"]
 
 
 def _rule(form: str, **over) -> dict:
@@ -187,7 +186,7 @@ def test_the_clock_fires_a_deadline_with_no_new_read():
     }
     store = _enabled(manifest)
     clock = _Clock(T0)
-    poller = LensPoller(clock=clock, client=_client(lambda: {"ends_ms": deadline}), resolver=lambda host: PUBLIC)
+    poller = LensPoller(clock=clock, client=_client(lambda: {"ends_ms": deadline}))
     assert poller.tick() == 1
     assert store.latest_episode("auction", "ending") is None
     clock.at = T0 + timedelta(seconds=30)  # inside the lead time; no feed is due — the clock decides
@@ -230,7 +229,7 @@ def test_a_price_read_as_zero_is_a_gap_and_never_alerts():
         feed["plausible"] = {"minimum": 50, "maximum": 5000}
         feed["product"] = dict(NEW_CPU)  # a money best_of seals over labelled members (W5)
     store = _enabled(manifest)
-    poller = LensPoller(clock=_Clock(T0), client=_client(lambda: {"price": 0}), resolver=lambda host: PUBLIC)
+    poller = LensPoller(clock=_Clock(T0), client=_client(lambda: {"price": 0}))
     assert poller.tick() == 2
     rows = store.observations("deal", "a", start=T0 - STEP, end=T0 + STEP)
     assert [(row["gap"], row["reason"]) for row in rows] == [(True, "implausible")]
@@ -288,7 +287,7 @@ def test_a_clock_fired_deadline_that_was_extended_opens_no_episode():
     answers = iter([first, extended])
     store = _enabled(_auction([first]))
     clock = _Clock(T0)
-    poller = LensPoller(clock=clock, client=_client(lambda: {"ends_ms": next(answers)}), resolver=lambda host: PUBLIC)
+    poller = LensPoller(clock=clock, client=_client(lambda: {"ends_ms": next(answers)}))
     poller.tick()
     clock.at = T0 + timedelta(seconds=30)
     assert poller.tick() == 1  # the confirming read
@@ -301,8 +300,7 @@ def test_cadence_tightens_as_the_deadline_nears():
     reads = []
     store = _enabled(_auction([deadline], lead_ms=5000))
     clock = _Clock(T0)
-    poller = LensPoller(clock=clock, client=_client(lambda: reads.append(clock.at) or {"ends_ms": deadline}),
-                        resolver=lambda host: PUBLIC)
+    poller = LensPoller(clock=clock, client=_client(lambda: reads.append(clock.at) or {"ends_ms": deadline}))
     for second in range(0, 12 * 60, 5):
         clock.at = T0 + timedelta(seconds=second)
         poller.tick()
@@ -317,8 +315,7 @@ def test_a_far_deadline_keeps_the_feed_interval():
     reads = []
     _enabled(_auction([deadline]))
     clock = _Clock(T0)
-    poller = LensPoller(clock=clock, client=_client(lambda: reads.append(clock.at) or {"ends_ms": deadline}),
-                        resolver=lambda host: PUBLIC)
+    poller = LensPoller(clock=clock, client=_client(lambda: reads.append(clock.at) or {"ends_ms": deadline}))
     for second in range(0, 601, 5):
         clock.at = T0 + timedelta(seconds=second)
         poller.tick()
@@ -336,7 +333,7 @@ def _guarded(values: list[float]) -> list[tuple[float | None, str]]:
     clock = _Clock(T0)
     # A 1 s feed outruns one public host's default read budget (W3); this test is about the guard.
     budget = HostBudget(public_per_minute=6000, private_per_minute=6000)
-    poller = LensPoller(clock=clock, client=_client(lambda: {"v": next(answers)}), resolver=lambda host: PUBLIC,
+    poller = LensPoller(clock=clock, client=_client(lambda: {"v": next(answers)}),
                         host_budget=budget)
     for i in range(len(values)):
         clock.at = T0 + timedelta(seconds=i)
@@ -391,7 +388,7 @@ def _shop(rate: float | None):
 
 def test_total_cost_stores_price_shipping_tax_and_converts_by_the_dated_rate():
     store = _enabled(_total_cost_manifest())
-    LensPoller(clock=_Clock(T0), client=_shop(1.25), resolver=lambda host: PUBLIC).tick()
+    LensPoller(clock=_Clock(T0), client=_shop(1.25)).tick()
     latest = {feed: store.latest("deal", feed)["value"] for feed in ("us", "uk", "gbpusd")}
     assert latest == {"us": 440.0, "uk": 375.0, "gbpusd": 1.25}  # (380 + 20) x 1.1; 300 GBP x 1.25
 
@@ -400,7 +397,7 @@ def test_a_conversion_with_no_current_rate_is_a_gap_fx_stale():
     store = _enabled(_total_cost_manifest(fx_max_age_ms=60000))
     store.record("deal", "gbpusd", observed_at=T0 - timedelta(hours=2), received_at=T0 - timedelta(hours=2),
                  value=1.3, reason="ok")  # a rate, but older than max_age
-    LensPoller(clock=_Clock(T0), client=_shop(None), resolver=lambda host: PUBLIC).tick()
+    LensPoller(clock=_Clock(T0), client=_shop(None)).tick()
     row = store.latest("deal", "uk")
     assert (row["value"], row["reason"]) == (None, "fx_stale")
 
@@ -409,7 +406,7 @@ def test_preview_shows_the_total_with_its_own_rate_read():
     from agent_runtime.lens.sources import preview_reads
 
     reads = preview_reads(read_manifest(_total_cost_manifest()), owner=None,
-                          client=_shop(1.25), resolver=lambda host: PUBLIC)
+                          client=_shop(1.25))
     assert {feed: result.value for feed, result in reads.items()} == {"us": 440.0, "uk": 375.0, "gbpusd": 1.25}
 
 

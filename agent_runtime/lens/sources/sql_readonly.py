@@ -36,7 +36,7 @@ TIMEOUT_SECONDS = 10.0
 _PROGRESS_STEPS = 10_000
 
 
-def read(feed: dict[str, Any], *, headers: dict[str, str], client: Any = None, resolver: Any = None) -> ReadResult:
+def read(feed: dict[str, Any], *, headers: dict[str, str], client: Any = None) -> ReadResult:
     source = feed["source"]
     if READ_ONLY_STATEMENT.match(source["query"]) is None:
         return unavailable(ReadReason.STATEMENT_REFUSED)
