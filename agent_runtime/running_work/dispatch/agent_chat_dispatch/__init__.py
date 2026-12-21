@@ -66,7 +66,6 @@ from agent_runtime.running_work.dispatch.agent_chat_dispatch.remote import (
     PEER_DIAL_TIMEOUT_SECONDS,
     _remote_reply_payload,
     build_peer_execute_params,
-    request_remote_cancel,
 )
 from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import (
     cancel_turn_requests,

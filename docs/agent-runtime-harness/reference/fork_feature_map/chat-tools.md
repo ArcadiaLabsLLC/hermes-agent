@@ -13,7 +13,7 @@ Decides which tools a chat lane sees and may run: toolsets, permissions, the ter
 - **app-functions** (Eternia's app functions as tools): Eternia's app functions offered to agents as tools, their answers and the caller's placement.
 - **long-tool-calls** (Tool calls that outlive their turn): Carries a tool call that outlives its turn: promotes it, wakes the chat when it ends, relays its progress.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 62 / 12,756; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 62 / 12,754; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.per-call-reads
@@ -31,7 +31,7 @@ Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND
 - Waits on: install-roots, mcp, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, console, discussions, harness-cli, lens, rpc-methods, running-work, serve-process.
 - Uses (links): vocabulary (54), mcp (26), agents (21), install-roots (15), chat-turn (10), store (8), skills (7), upstream-doors (5), chats (4), console (1).
-- Used by (links): agents (25), chats (25), chat-turn (24), serve-process (21), rpc-methods (16), harness-cli (14), console (8), lens (7), discussions (6), running-work (3).
+- Used by (links): agents (25), chats (25), chat-turn (24), serve-process (21), rpc-methods (16), harness-cli (14), console (8), lens (7), discussions (6), running-work (1).
 
 ### Upward edges it owns
 
@@ -70,7 +70,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_tools/harness_toolset.py` | ``harness_core``, the one toolset an Eternia persona profile declares. | scope | 45 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/long_tool_calls.py` | moves a serve turn's tool call to the background past its threshold, and its rows. | long-tool-calls | 571 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | running-work, upstream | tools/ (1) |
 | `agent_runtime/chat_tools/loop_tool_lifecycles.py` | stand-ins for the loop's desktop tool lifecycles an install does not ship. | scope | 287 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
-| `agent_runtime/chat_tools/mcp_job_wake.py` | an MCP server's finished job wakes the turn that started it, and its running rows. | long-tool-calls | 448 | good | move whole | Rebuilt: every job's wake route, its background-work row and the writer identity live in one owned JobWakeStore, declared with its reset. | upstream | tools/ (2) |
+| `agent_runtime/chat_tools/mcp_job_wake.py` | an MCP server's finished job wakes the turn that started it, and its running rows. | long-tool-calls | 446 | good | move whole | Rebuilt: every job's wake route, its background-work row and the writer identity live in one owned JobWakeStore, declared with its reset. | upstream | tools/ (2) |
 | `agent_runtime/chat_tools/mcp_progress_relay.py` | an MCP call's progress notifications, joined to the thread that dispatched it. | long-tool-calls | 463 | good | move whole | Rebuilt: every open MCP dispatch's record, its progress token and each server's adopted idle bound live in one owned McpProgressStore, declared with its reset. | chat-turn, upstream | tools/ (2) |
 | `agent_runtime/chat_tools/never_defer.py` | the tools that never defer behind tool search, and the check that each matches a tool. | scope | 173 | good | move whole | Rebuilt from tool_search_downstream.py (its BM25 copy already gone through _upstream_doors): one module per job, the never-defer set with its once-per-process warning store (UNMATCHED_WARNED, declared with its reset; its allowlist row gone), the turn's defer set, the tool_describe schema and describe index, and the bridge rebinds. |  |  |
 | `agent_runtime/chat_tools/path_identity.py` | whether two path spellings (Windows, MSYS, WSL, POSIX) name the same file. | file-tools | 281 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | upstream | approval/ (1) |

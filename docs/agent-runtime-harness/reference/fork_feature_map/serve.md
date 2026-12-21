@@ -11,7 +11,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket, the meth
 - **authorization** (Who may call what): Decides whether a caller may run a call and hands the features it guards the authority that proves it, and tells which live connections are your devices.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 59 / 10,093; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 59 / 10,088; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.events.after`: hermes-connection.event-plumbing
@@ -29,8 +29,8 @@ Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 
 - Waits on: agents, chat-turn, chats, devices, discussions, install-roots, messaging, phone, providers, realms, running-work, store, vocabulary, work.
 - Waited on by: harness-cli, peer-calls, public-access, rpc-methods, serve-process.
-- Uses (links): vocabulary (75), install-roots (38), devices (27), chats (25), chat-turn (12), agents (7), store (7), discussions (3), realms (2), running-work (2), work (2), messaging (1), phone (1), providers (1).
-- Used by (links): rpc-methods (545), serve-process (58), peer-calls (41), harness-cli (26), public-access (2).
+- Uses (links): vocabulary (75), install-roots (38), devices (27), chats (25), chat-turn (12), agents (7), store (7), discussions (3), realms (2), work (2), messaging (1), phone (1), providers (1), running-work (1).
+- Used by (links): rpc-methods (541), serve-process (58), peer-calls (41), harness-cli (26), public-access (2).
 
 ### Upward edges it owns
 
@@ -100,4 +100,4 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/socket/serve_socket/target.py` | works out where a client should connect, from the owner record and the serve registry. | socket | 145 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/serve_socket/vocabulary.py` | every socket-lane constant: the loopback host, lock and owner file names, connection and hello limits, the hello contract version, the ``REJECT_*`` reasons, timeouts and owner states. | socket | 346 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/serve_socket/wire.py` | reads bounded newline-framed lines, parses a frame's JSON object, coerces text, classifies accept errors and stamps ``reached_at``. | socket | 206 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
-| `agent_runtime/serve/socket/serve_workspace_subscriptions.py` | per-workspace push to this serve's own connected clients. | socket | 157 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
+| `agent_runtime/serve/socket/serve_workspace_subscriptions.py` | per-workspace push to this serve's own connected clients. | socket | 152 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |

@@ -30,7 +30,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import read_text
-from agent_runtime.serve import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext, defer_read, err, failed_frame, ok
+from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, defer_read, err, failed_frame, ok
 from agent_runtime.serve import method
 
 __layer__ = "lanes"

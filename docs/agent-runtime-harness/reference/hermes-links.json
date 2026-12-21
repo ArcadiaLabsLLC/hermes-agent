@@ -154,7 +154,6 @@
     "runtime.home.next_chat.ensure",
     "runtime.home.next_chat.get",
     "runtime.mission.list",
-    "runtime.operator.channel.deliveries.subscribe",
     "runtime.operator.channel.get",
     "runtime.operator.channel.list",
     "runtime.operator.conversation.approval.respond",
@@ -260,7 +259,6 @@
    ],
    "commands": [
     "harness mission-chat audit",
-    "harness mission-chat dispatch redeliver",
     "harness mission-chat message",
     "harness mission-chat steer",
     "harness mission-chat turn-resolve",
@@ -600,7 +598,6 @@
     "peer.agent_chat.execute",
     "runtime.work.background.promote",
     "runtime.work.cancel",
-    "runtime.work.dispatches.settled",
     "runtime.work.running.list",
     "runtime.work.running.peek",
     "runtime.work.running.scoped"
@@ -612,7 +609,6 @@
     "harness worktree reap"
    ],
    "pushes": [
-    "runtime.operator.channel.deliveries.changed",
     "runtime.operator.conversation.approvals.changed"
    ]
   },
@@ -958,7 +954,6 @@
     "runtime.lists.changed",
     "runtime.office",
     "runtime.office.patch",
-    "runtime.operator.channel.deliveries.changed",
     "runtime.operator.conversation.approvals.changed",
     "runtime.persona.instance.changed"
    ]
@@ -978,6 +973,7 @@
     "runtime.messaging.lane.changed",
     "runtime.office.patch",
     "runtime.office.surface_update",
+    "runtime.operator.channel.deliveries.subscribe",
     "runtime.persona.instance.changed",
     "runtime.persona_instance.open_chat",
     "runtime.speech.recognize.partial",
