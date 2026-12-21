@@ -8,7 +8,7 @@ import pytest
 from tests.serve_authority import minted
 
 from agent_runtime.console import SuggestionRefused, SuggestionSettings, suggestion_home
-from agent_runtime.console import SuggestionStore, single_process_probe
+from agent_runtime.console import SuggestionStore
 from agent_runtime.console import service as lifecycle
 
 
@@ -47,19 +47,18 @@ def test_malformed_config_fail_closed_without_overwrite(tmp_path):
     assert path.read_text(encoding="utf-8") == original
 
 
-def test_receipts_prevent_repeat_calls_after_payload_eviction_and_restart(tmp_path):
-    store = SuggestionStore(tmp_path / "derived.db", probe=single_process_probe(), payload_limit=1)
+def test_receipts_prevent_repeat_calls_after_payload_eviction():
+    store = SuggestionStore(payload_limit=1)
     for number in range(3):
         assert store.claim(str(number), {"session_id": str(number)}, time.time()) == "claimed"
         store.finish(str(number), text="What next?")
-    reopened = SuggestionStore(store.path, probe=single_process_probe())
-    assert reopened.read("0")["state"] == "none"
-    assert reopened.claim("0", {"session_id": "0"}, time.time()) == "existing"
-    assert reopened.read("2")["text"] == "What next?"
+    assert store.read("0")["state"] == "none"
+    assert store.claim("0", {"session_id": "0"}, time.time()) == "existing"
+    assert store.read("2")["text"] == "What next?"
 
 
-def test_capacity_retains_live_receipts_and_provider_slots(tmp_path):
-    store = SuggestionStore(tmp_path / "derived.db", probe=single_process_probe(), receipt_limit=2)
+def test_capacity_retains_live_receipts_and_provider_slots():
+    store = SuggestionStore(receipt_limit=2)
     assert store.claim("a", {"session_id": "a"}, time.time()) == "claimed"
     assert store.claim("b", {"session_id": "a"}, time.time()) == "capacity_limited"
     assert store.claim("b", {"session_id": "b"}, time.time()) == "claimed"
@@ -72,7 +71,7 @@ def test_capacity_retains_live_receipts_and_provider_slots(tmp_path):
 @pytest.fixture
 def service(tmp_path, monkeypatch):
     source = {"source_turn_id": "turn", "source_revision": "revision", "source_time": time.time()}
-    svc = lifecycle.ConsoleSuggestions(tmp_path, probe=single_process_probe(), install_id=lambda: "install", validate=lambda subject: None, context_reader=lambda *a: deepcopy(source),
+    svc = lifecycle.ConsoleSuggestions(tmp_path, install_id=lambda: "install", validate=lambda subject: None, context_reader=lambda *a: deepcopy(source),
         generator=lambda session, turn: {"text": "[foo] を説明して", "provider": "p", "model": "m"})
     yield svc, source
     svc.close()
@@ -101,7 +100,7 @@ def test_off_never_reads_context_or_creates_cache_or_worker(service):
     assert svc.subscribe(caller(), subject())["state"] == "disabled"
     assert svc.read(subject())["state"] == "disabled"
     assert svc.pool is None
-    assert not svc.store.path.exists()
+    assert not (svc.home / "state" / "console_suggestions.sqlite3").exists()
     assert svc.subscribe(caller())["enabled"] is False
     assert svc.pool is None
 
@@ -136,7 +135,7 @@ def test_shared_observer_recovers_and_off_releases_it(service):
     assert len(attaches) == 2
     svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "mode": "off"})
     assert len(releases) == 2
-    assert not svc.store.path.exists()
+    assert not (svc.home / "state" / "console_suggestions.sqlite3").exists()
     assert svc.subscribe(caller())["enabled"] is False
 
 
@@ -177,6 +176,23 @@ def test_failures_are_sanitized_dismissible_and_not_retried(service, status, rea
     assert svc.read(subject())["state"] == "none"
 
 
+def test_a_dismissed_draft_stays_dismissed_for_the_live_session(service):
+    """A dismissed draft is not regenerated or shown again while this serve process lives. Killing mutation:
+    ``dismiss`` forgetting the attempt (or the store dropping its receipt) -> the next work claims afresh, calls
+    the generator and the draft is ``ready`` again, red."""
+    svc, _ = service
+    enable(svc)
+    observed(svc, subject())
+    calls = []
+    svc.generator = lambda session, turn: calls.append(1) or {"text": "Next?", "provider": "p", "model": "m"}
+    svc._work(subject())
+    entry = svc.read(subject())
+    svc.dismiss(subject(), {"entry_id": entry["entry_id"], "expected_revision": entry["entry_revision"]})
+    svc._work(subject())
+    again = svc.read(subject())
+    assert len(calls) == 1 and again["state"] == "none" and again["reason"] == "dismissed" and "text" not in again
+
+
 def test_actual_route_is_reported(service):
     svc, _ = service
     enable(svc)
@@ -197,9 +213,8 @@ def test_disable_during_call_discards_result_and_keeps_attempt_receipt(service):
     svc._work(subject())
     assert svc.read(subject())["state"] == "disabled"
     assert not svc.subscriptions
-    with svc.store.transaction() as db:
-        row = db.execute("SELECT state,text FROM attempts").fetchone()
-        assert tuple(row) == ("none", None)
+    (row,) = svc.store._attempts.values()
+    assert (row["state"], row["text"]) == ("none", None)
 
 
 def test_dismiss_revision_does_not_write_transcript(service):
@@ -242,7 +257,7 @@ def test_manual_observation_and_turn_events_never_read_history_or_dispatch(servi
     svc.turn_changed(["--session-id", "chat"], started=False)
     svc.settings_read()
     svc._work(subject())  # An automatic worker cannot spend a Manual call either.
-    assert svc.pool is None and not svc.pending and not svc.store.path.exists()
+    assert svc.pool is None and not svc.pending and not (svc.home / "state" / "console_suggestions.sqlite3").exists()
 
 
 def test_manual_request_is_connection_scoped_deduplicated_and_off_discards_inflight(service):
@@ -272,8 +287,8 @@ def test_manual_request_is_connection_scoped_deduplicated_and_off_discards_infli
     release.set()
     wait_until(lambda: not svc.running, timeout=5)
     assert svc.read(subject())["state"] == "disabled"
-    with svc.store.transaction() as db:
-        assert tuple(db.execute("SELECT state,text FROM attempts").fetchone()) == ("none", None)
+    (row,) = svc.store._attempts.values()
+    assert (row["state"], row["text"]) == ("none", None)
     with pytest.raises(SuggestionRefused):
         svc.request(caller(), subject(), params)
 
@@ -297,7 +312,7 @@ def test_manual_one_click_generates_and_repeated_request_reuses_the_receipt(serv
 @pytest.mark.parametrize("fails", [False, True], ids=["provider-success", "provider-failure"])
 def test_disable_during_call_skips_the_post_call_context_read(service, fails):
     """RT-SUGGESTION-POST-CALL-CONTEXT-FENCE: once the policy is off after the provider call, the result is
-    discarded WITHOUT re-reading native history; the durable receipt is still finished. Killing mutation:
+    discarded WITHOUT re-reading native history; the receipt is still finished. Killing mutation:
     ``_source_current`` reading the context before its policy check — two reads, not one."""
     svc, source = service
     enable(svc)
@@ -314,5 +329,5 @@ def test_disable_during_call_skips_the_post_call_context_read(service, fails):
     svc.generator = generate
     svc._work(subject())
     assert len(reads) == 1, "a disabled publication paid a post-call history read"
-    with svc.store.transaction() as db:
-        assert db.execute("SELECT state FROM attempts").fetchone()[0] in ("none", "unavailable")
+    (row,) = svc.store._attempts.values()
+    assert row["state"] in ("none", "unavailable")

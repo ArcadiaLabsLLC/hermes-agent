@@ -69,8 +69,7 @@ Lanes:
   gone.
 - ``operator_interrupt``: interrupts exactly one operator chat turn found in the serve's in-flight table.
 - ``reverse_lanes``: opens and closes the serve's reverse lanes to a paired phone or computer beside the pool.
-- ``suggestion_wiring``: hands console drafts a process-liveness probe for a left-over attempt and this
-  install's id.
+- ``suggestion_wiring``: hands console drafts this install's id.
 - ``boot_steps``: the boot's rule for bookkeeping steps: a step that raises is logged and never fails the boot.
 - ``boot_greeting``: reads the store root and the build, auth and install blocks a serve greets with before
   ``ready``.

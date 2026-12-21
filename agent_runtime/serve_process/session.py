@@ -69,7 +69,7 @@ from agent_runtime.serve_process.serve_homes import capture_serve_homes, install
 from agent_runtime.serve_process.settle_push import SettlePush
 from agent_runtime.serve_process.shell import ServeShell, default_shell
 from agent_runtime.serve_process.subscriptions import SubscriptionLanes
-from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id, suggestion_process_probe
+from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id
 from agent_runtime.install_roots import namespace_stamp, runs_here
 from agent_runtime.serve import TurnRequesters
 from agent_runtime.vocabulary import ServeScope, serve_scope_bound
@@ -370,7 +370,7 @@ class ServeSession(
 
         with self.inflight_lock:
             if self._suggestions is None:
-                self._suggestions = ConsoleSuggestions(self.serve_suggestion_home, probe=suggestion_process_probe(),
+                self._suggestions = ConsoleSuggestions(self.serve_suggestion_home,
                                                        install_id=suggestion_install_id,
                                                        validate=validate_operator_conversation)
             return self._suggestions

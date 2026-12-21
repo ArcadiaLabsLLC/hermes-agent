@@ -1,8 +1,5 @@
 """Bounded concurrency under source churn and cancellation, using real receipts."""
-from concurrent.futures import ThreadPoolExecutor
 from threading import Condition, Event
-import subprocess
-import sys
 import time
 import pytest
 
@@ -15,7 +12,7 @@ def test_thousand_off_roots_and_sixty_four_visible_subscribers_keep_two_real_cal
     svc, _ = service
     for number in range(1000):
         assert svc.read(subject(str(number)))["state"] == "disabled"
-    assert svc.pool is None and not svc.store.path.exists()
+    assert svc.pool is None and not svc.store._attempts
     entered = Condition()
     release = Event()
     active = []
@@ -53,23 +50,6 @@ def test_thousand_off_roots_and_sixty_four_visible_subscribers_keep_two_real_cal
         release.set()
 
 
-def test_two_processes_claim_one_source_once(tmp_path):
-    script = """from pathlib import Path
-import sys,time
-from agent_runtime.console.drafts.store import SuggestionStore
-from agent_runtime.console import single_process_probe
-s=SuggestionStore(Path(sys.argv[1]), probe=single_process_probe())
-print(s.claim('same-source', {'session_id':'same-chat'}, time.time()), flush=True)
-time.sleep(0.2)
-"""
-    def run():
-        return subprocess.run([sys.executable, "-c", script, str(tmp_path / "shared.db")],
-            capture_output=True, text=True, timeout=10, check=True).stdout.strip()
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        results = list(pool.map(lambda _: run(), range(2)))
-    assert sorted(results) == ["claimed", "existing"]
-
-
 @pytest.mark.timeout(90)
 def test_thousand_completed_roots_bound_payloads_without_repeat_spend(service):
     from tests.agent_runtime.test_console_suggestions import observed
@@ -80,9 +60,9 @@ def test_thousand_completed_roots_bound_payloads_without_repeat_spend(service):
         observed(svc, who)
         svc._work(who)
         assert svc.read(who)["state"] == "ready"
-    with svc.store.transaction() as db:
-        assert db.execute("SELECT count(*) FROM attempts").fetchone()[0] == 1000
-        assert db.execute("SELECT count(*) FROM attempts WHERE text IS NOT NULL").fetchone()[0] == 256
+    rows = list(svc.store._attempts.values())
+    assert len(rows) == 1000
+    assert sum(row["text"] is not None for row in rows) == 256
     assert len(svc.states) == 1
     assert len(svc.last_dispatch) == 1
     observed(svc, subject("0"))

@@ -1,7 +1,7 @@
 """Serve-owned suggestion lifecycle: bounded work, scoped push and stale-result fences.
 
 The draft itself is upstream's next-prompt prediction on the chat's own model (``turn_captures.predict_draft``);
-this service keeps the Console's settings, subscriptions, push, receipts and dismissals over it.
+this service keeps the Console's settings, subscriptions, push, receipts and dismissals (kept in memory for this process) over it.
 """
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import json
 import logging
-import sqlite3
 from pathlib import Path
 from threading import Condition, Thread
 import time
@@ -19,7 +18,7 @@ from agent_runtime.vocabulary import TIER_CONSOLE, authority_refusal
 from agent_runtime.chats import suggestion_context
 from agent_runtime.console.drafts.turn_captures import predict_draft, watch_chats
 from agent_runtime.console.drafts.settings import SuggestionRefused, SuggestionSettings, suggestion_home
-from agent_runtime.console.drafts.store import SuggestionStore, attempt_key, suggestions_db
+from agent_runtime.console.drafts.store import SuggestionStore, attempt_key
 from agent_runtime.agents import OPERATOR_IDENTITY_PARAMS
 
 from agent_runtime.console.drafts.notifications import SuggestionNotifications
@@ -37,7 +36,6 @@ def suggestion_failure_reason(exc):
 
     classifiers = {
         SuggestionRefused: lambda error: error.reason,
-        sqlite3.Error: lambda error: "storage",
     }
     for kind, classify in classifiers.items():
         if isinstance(exc, kind):
@@ -62,7 +60,7 @@ class Subscription:
 
 
 class ConsoleSuggestions:
-    def __init__(self, home: Path, *, probe, install_id, validate, context_reader=suggestion_context, generator=predict_draft, clock=time.time, observe=None):
+    def __init__(self, home: Path, *, install_id, validate, context_reader=suggestion_context, generator=predict_draft, clock=time.time, observe=None):
         self.home = Path(home)
         #: Checks a subject names this install's exact operator conversation (the serve hands in the chats
         #: feature's ``validate_operator_conversation``); it raises on any other.
@@ -84,7 +82,7 @@ class ConsoleSuggestions:
         self.pool = None
         self.scheduler = None
         self.closed = False
-        self.store = SuggestionStore(suggestions_db(self.home), probe=probe, clock=clock)
+        self.store = SuggestionStore(clock=clock)
         self.notifications = SuggestionNotifications(self._deliver)
         self.observe = observe
         self.cancel_observation = None

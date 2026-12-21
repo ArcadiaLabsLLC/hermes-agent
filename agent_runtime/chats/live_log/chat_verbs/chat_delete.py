@@ -165,10 +165,7 @@ def _delete_under_lease(ask, session_db, session_id, owner_instance_id, requeste
 
     try:
         from agent_runtime.chats.sessions.session_extensions import delete_compression_lineage
-        from agent_runtime.console import erase_suggestion_session, suggestions_db
-        from agent_runtime.install_roots import get_hermes_head_home
 
-        erase_suggestion_session(suggestions_db(get_hermes_head_home()), session_id)
         deleted_session = bool(
             delete_compression_lineage(session_db, session_id, sessions_dir=get_hermes_home() / "sessions"))
     except Exception as exc:

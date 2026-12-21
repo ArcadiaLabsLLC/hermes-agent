@@ -25,7 +25,7 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 - **chat-undo** (Undo on an operator chat): Undoes, redoes or rewinds an operator chat, restoring its file checkpoint.
 - **shared-chats** (Chats shared into a workspace): Commits a chat's turns into its workspace's git slot so the workspace can recall them.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 132 / 27,115; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 132 / 27,112; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -119,7 +119,7 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 
 - Waits on: agents, chat-media, chat-tools, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-turn, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realm-sync, rpc-methods, running-work, serve, serve-process, work, workspace-admin.
-- Uses (links): vocabulary (185), chat-turn (123), upstream-doors (99), agents (94), install-roots (46), store (29), chat-tools (25), workspaces (23), providers (19), running-work (17), skills (9), work (7), observability (6), chat-media (2), console (2).
+- Uses (links): vocabulary (185), chat-turn (123), upstream-doors (99), agents (94), install-roots (45), store (29), chat-tools (25), workspaces (23), providers (19), running-work (17), skills (9), work (7), observability (6), chat-media (2).
 - Used by (links): chat-turn (151), rpc-methods (114), agents (58), harness-cli (28), discussions (25), serve (25), devices (12), work (12), running-work (11), serve-process (10), prompt-observability (5), chat-tools (4), lens (3), messaging (3), workspace-admin (2), console (1), realm-sync (1).
 
 ### Upward edges it owns
@@ -169,7 +169,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/live_log/chat_live_log/writes.py` | the hot lane: appends each chat message and tool line as it happens, and ensures a chat's mirror exists. | chat-live-log | 225 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/live_log/chat_verbs/__init__.py` |  | chat-verbs | 37 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/live_log/chat_verbs/archive.py` | hides one saved agent chat from Chat history, or brings it back. | chat-verbs | 119 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/chats/live_log/chat_verbs/chat_delete.py` | the delete sequence: fences ownership, deletes the chat's compression lineage, clears every binding to it and records the deleted event. | chat-verbs | 218 | good | move whole | w1219aj-hmmods3: opening and deleting a chat are the chats feature's sequences (a typed ask in, the verb's code, row and plain line out), called by the CLI verbs, the methods and work without a mission-chat binding; the CLI verbs only read their flags and print |  |  |
+| `agent_runtime/chats/live_log/chat_verbs/chat_delete.py` | the delete sequence: fences ownership, deletes the chat's compression lineage, clears every binding to it and records the deleted event. | chat-verbs | 215 | good | move whole | w1219aj-hmmods3: opening and deleting a chat are the chats feature's sequences (a typed ask in, the verb's code, row and plain line out), called by the CLI verbs, the methods and work without a mission-chat binding; the CLI verbs only read their flags and print |  |  |
 | `agent_runtime/chats/live_log/chat_verbs/clarify_dismiss.py` | closes an agent's open question without answering it, at the operator's ask. | chat-verbs | 114 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/live_log/chat_verbs/delete.py` | the ``runtime.persona.chat.delete`` method: reads its params and runs ``chat_delete``. | chat-verbs | 46 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/live_log/chat_verbs/door.py` | runs a CLI-owned chat verb's argparse handler and hands back its row, and names the requester. | chat-verbs | 51 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

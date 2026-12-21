@@ -1,7 +1,6 @@
 """The console door's consumer effects that no other test pins (close-out, RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR).
 
-Pinned elsewhere, not repeated: the serve's choice of the drafts' process probe
-(``test_console_suggestions_phone_liveness.py``), the mode as the one stored setting
+Pinned elsewhere, not repeated: the mode as the one stored setting
 (``test_console_suggestions.py::test_manual_mode_persists_as_the_one_stored_fact``) and a suggestion call naming
 another installation (``test_console_suggestions_native.py``).
 """
@@ -27,7 +26,7 @@ def test_the_door_loads_none_of_its_modules_until_a_name_is_read():
         import agent_runtime.console as door
         loaded = sorted(m for m in sys.modules if m.startswith("agent_runtime.console."))
         assert loaded == [], loaded
-        door.erase_suggestion_session
+        door.SuggestionStore
         assert "agent_runtime.console.drafts.store" in sys.modules
         assert "agent_runtime.console.hud.hud" not in sys.modules
     """)

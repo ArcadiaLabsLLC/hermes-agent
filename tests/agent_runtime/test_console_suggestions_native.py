@@ -15,7 +15,7 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
 from tests.agent_runtime.test_operator_conversation_attachment import ask
 from agent_runtime.chats import suggestion_context, validate_operator_conversation
-from agent_runtime.console import ConsoleSuggestions, single_process_probe
+from agent_runtime.console import ConsoleSuggestions
 from tests._downstream.state_db_scope import open_test_store
 from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id
 
@@ -81,7 +81,7 @@ def test_pending_manual_control_and_expired_turn_are_ineligible(native):
 
 def test_rpc_manifest_off_gate_identity_and_settings_cas(native):
     home, target = native
-    service = ConsoleSuggestions(home, probe=single_process_probe(), install_id=suggestion_install_id,
+    service = ConsoleSuggestions(home, install_id=suggestion_install_id,
                                  validate=validate_operator_conversation)
     context = serve_rpc.RpcContext(emit=lambda frame: None, console_suggestions=lambda: service)
     def call(method, params):
@@ -96,7 +96,7 @@ def test_rpc_manifest_off_gate_identity_and_settings_cas(native):
         assert settings["enabled"] is False and settings["install_id"] == target["install_id"]
         disabled = call("runtime.operator.conversation.suggestions.read", target)
         assert disabled["result"]["state"] == "disabled"
-        assert not service.store.path.exists()
+        assert not (service.home / "state" / "console_suggestions.sqlite3").exists()
         changed = call(prefix + ".set", {**target, "expected_revision": settings["settings_revision"], "mode": "auto"})
         assert changed["result"]["enabled"] is True, changed
         assert call(prefix + ".set", {**target, "expected_revision": settings["settings_revision"], "mode": "off"})["error"]["data"]["reason"] == "stale_revision"

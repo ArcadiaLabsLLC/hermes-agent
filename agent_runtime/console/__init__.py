@@ -5,7 +5,7 @@ only the names in ``__all__``; the modules here import one another, never this d
 
 - ``hud/``: the Mission Control runtime strip (the situational HUD, capability and ambient blocks).
 - ``drafts/``: Agent Console draft suggestions (the optional next-message draft, predicted by upstream's next-prompt
-  request from the chat's kept turn, its settings, store and notices) and one-shot text summaries through the user's
+  request from the chat's kept turn, its settings, in-memory attempts and notices) and one-shot text summaries through the user's
   own model.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
@@ -26,7 +26,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CAPABILITY_HUD_KEY": "agent_runtime.console.hud.fields",
     "CHAT_PREFIX": "agent_runtime.console.drafts.service",
     "ConsoleSuggestions": "agent_runtime.console.drafts.service",
-    "erase_suggestion_session": "agent_runtime.console.drafts.store:erase_session",
     "HUD_FIELDS": "agent_runtime.console.hud.fields",
     "keep_turn_capture": "agent_runtime.console.drafts.turn_captures",
     "installs_block": "agent_runtime.console.hud.ambient",
@@ -40,7 +39,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_situational_hud": "agent_runtime.console.hud.hud",
     "service": "agent_runtime.console.drafts.service",
     "SETTINGS_PREFIX": "agent_runtime.console.drafts.service",
-    "single_process_probe": "agent_runtime.console.drafts.store",
     "SITUATIONAL_HUD_CAPABILITY_CAP": "agent_runtime.console.hud.fields",
     "situational_hud_for_instance": "agent_runtime.console.hud.ambient",
     "situational_hud_revision": "agent_runtime.console.hud.fields",
@@ -49,7 +47,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "suggestion_home": "agent_runtime.console.drafts.settings",
     "SUGGESTION_OPERATIONS": "agent_runtime.console.drafts.service:OPERATIONS",
     "SuggestionRefused": "agent_runtime.console.drafts.settings",
-    "suggestions_db": "agent_runtime.console.drafts.store",
     "SuggestionSettings": "agent_runtime.console.drafts.settings",
     "SuggestionStore": "agent_runtime.console.drafts.store",
     "summarize": "agent_runtime.console.drafts.text_summary",
