@@ -119,7 +119,9 @@ read by heading; this file does not restate them:
   - **Duplicates and near-duplicates fold.** Slightly different code doing one job becomes one; where the two show
     Eternia or the CLI different behaviour, the stricter one wins only if the strictness is useful, else the
     simpler one.
-  - **Deletes go before moves**, so less moves and nothing moves twice.
+  - **Whole deletes go before moves**, so less moves and nothing moves twice; a trim, fold or re-shape of code the
+    move rewrites anyway goes inside that move (its own delete commit, then the move, in the same lane), never as a
+    separate pass first, so no code is touched twice (owner 2026-12-21).
 - **Gates.** Each slice runs `scripts/prepush.sh` green before it is handed to `main`, and the map's
   `python scripts/fork_feature_map.py --check` stays green (redraw with `--write` after any sort or move).
 - **Tests under the cap.** Hermes tests run through `scripts/run_tests.sh` under
