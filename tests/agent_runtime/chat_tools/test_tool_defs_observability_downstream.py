@@ -21,7 +21,7 @@ def test_positive_control_a_skipped_assembly_gets_no_injection():
 
 
 def test_discovery_reports_a_change_only_when_the_public_generation_moves(monkeypatch):
-    from agent_runtime import chat_tools, chat_turn
+    from agent_runtime import chat_tools
     from hermes_cli import plugins
     from tools.registry import ToolRegistry
 
@@ -32,7 +32,7 @@ def test_discovery_reports_a_change_only_when_the_public_generation_moves(monkey
         generation += 1
 
     monkeypatch.setattr(ToolRegistry, "generation", property(lambda self: generation))
-    monkeypatch.setattr(chat_turn, "admit_for_toolsets", lambda enabled: None)
+    monkeypatch.setattr(chat_tools.plugin_uses, "admit_for_toolsets", lambda enabled: None)
     monkeypatch.setattr(plugins, "discover_plugins", discover)
     assert chat_tools.ensure_plugin_tools_discovered(["file"]) is True
     monkeypatch.setattr(plugins, "discover_plugins", lambda: None)

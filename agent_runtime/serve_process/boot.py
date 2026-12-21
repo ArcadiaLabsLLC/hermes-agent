@@ -139,7 +139,7 @@ def _prewarm_provider_runtime() -> None:
     except Exception:
         pass
     try:
-        from agent_runtime.chat_turn import admit_for_toolsets
+        from agent_runtime.chat_tools import admit_for_toolsets
 
         home_toolsets = _home_agent_toolsets()
         # Admitted before ``tools.schemas``' import discovers, so the one sweep

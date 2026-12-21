@@ -354,7 +354,7 @@ def _warm_one(persona_id: str, persona: Any, _priority: int) -> str:
     try:
         # The serve loads only the plugins its readied agents use: this
         # agent's, before its warm reads the registry (``plugin_uses``).
-        from agent_runtime.chat_turn.warmup.plugin_uses import admit_for_agents
+        from agent_runtime.chat_tools import admit_for_agents
 
         admit_for_agents([persona])
         warm_persona_memos(persona)

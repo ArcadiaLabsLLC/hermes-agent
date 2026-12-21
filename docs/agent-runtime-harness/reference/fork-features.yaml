@@ -787,7 +787,6 @@ features:
     # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
     #   agent_runtime/chat_turn/engine/mission_chat_persona.py -> agents
     #   agent_runtime/chat_turn/engine/voice_call_rules.py -> speech
-    #   agent_runtime/chat_turn/warmup/plugin_uses.py -> chat-tools
     parts:
       - id: chat-turn.engine
         name: The turn's records
@@ -798,13 +797,6 @@ features:
           - agent_runtime/chat_turn/__init__.py
           - agent_runtime/chat_turn/locations.py
           - agent_runtime/chat_turn/engine/
-      - id: chat-turn.warmup
-        name: Warmup's other reads
-        does: >-
-          The plugin uses and the readiness demand a turn reads before it starts; the design sends them to chat-tools
-          and agents.
-        paths:
-          - agent_runtime/chat_turn/warmup/
       - id: chat-turn.record
         name: What a turn left behind
         does: What one turn cost, produced, changed and showed, and where its context came from.
@@ -1023,6 +1015,8 @@ features:
           - agent_runtime/chat_tools/downstream_schema.py
           - agent_runtime/chat_tools/tool_defs_observability.py
           - agent_runtime/chat_tools/registry_probe_accounting.py
+          - agent_runtime/chat_tools/plugin_uses.py
+          - agent_runtime/chat_tools/plugin_uses.json
       - id: chat-tools.permissions
         name: Tool permissions and approvals
         does: >-

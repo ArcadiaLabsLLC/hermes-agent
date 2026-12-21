@@ -20,6 +20,8 @@ Which tools ride a turn
 - ``bundled_toolsets``: the bundled edition's toolset refusal, the per-agent opt-in record and the packager's
   check that a bundle profile disables only real toolsets.
 - ``toolset_census``: toolsets a loaded plugin registered that no persona's declaration names.
+- ``plugin_uses``: which plugins a readied agent uses, so a process loads only those, each once; ``plugin_uses.json``
+  is the committed record of what Hermes's own plugins register.
 - ``loop_tool_lifecycles``: stand-ins for the loop's desktop tool lifecycles an install does not ship.
 - ``generated_tree_teach``: a generated-document path handed to a host file tool is taught, never routed.
 - ``registry_probe_accounting``: counts the registry's availability probes and rounds.
@@ -77,6 +79,16 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 # the single source of truth for __all__ and __getattr__. A name equal to its module's last segment exports the
 # module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "admit_for_agents": "agent_runtime.chat_tools.plugin_uses",
+    "admit_for_toolsets": "agent_runtime.chat_tools.plugin_uses",
+    "committed_plugin_uses": "agent_runtime.chat_tools.plugin_uses",
+    "enable_selective_load": "agent_runtime.chat_tools.plugin_uses",
+    "held_toolsets": "agent_runtime.chat_tools.plugin_uses",
+    "needed": "agent_runtime.chat_tools.plugin_uses",
+    "plugin_uses": "agent_runtime.chat_tools.plugin_uses",
+    "PLUGIN_USES_PATH": "agent_runtime.chat_tools.plugin_uses",
+    "PLUGIN_USES_SCHEMA_VERSION": "agent_runtime.chat_tools.plugin_uses",
+    "record_plugin_uses": "agent_runtime.chat_tools.plugin_uses",
     "_augment_chat_capabilities": "agent_runtime.chat_tools.chat_lane_scope",
     "_note_check_fn_probe": "agent_runtime.chat_tools.registry_probe_accounting",
     "_probe_round": "agent_runtime.chat_tools.registry_probe_accounting",

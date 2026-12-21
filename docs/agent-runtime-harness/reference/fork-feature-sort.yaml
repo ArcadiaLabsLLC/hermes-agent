@@ -1377,8 +1377,8 @@ sorts:
       - agent_runtime/chat_turn/engine/operator_message.py
       - agent_runtime/chat_turn/record/patch_diff_artifacts.py
       - agent_runtime/chat_turn/engine/persona_turn_binding.py
-      - agent_runtime/chat_turn/warmup/plugin_uses.json
-      - agent_runtime/chat_turn/warmup/plugin_uses.py
+      - agent_runtime/chat_tools/plugin_uses.json
+      - agent_runtime/chat_tools/plugin_uses.py
       - agent_runtime/chat_turn/engine/preparation_reads.py
       - agent_runtime/chat_turn/engine/prewarmed_system_prompt.py
       - agent_runtime/chat_turn/engine/profile_runner/__init__.py
