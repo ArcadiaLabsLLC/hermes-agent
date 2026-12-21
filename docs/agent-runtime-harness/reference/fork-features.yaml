@@ -1099,8 +1099,8 @@ features:
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: skill-review
-    name: Skill changes waiting for approval
-    does: Holds a background review's shared-skill write until the owner approves it, with the turn it came from.
+    name: Who may change a skill
+    does: Keeps each skill auto (an agent may update it) or manual (only the person edits it), and the background review's prompts.
     layer: L2
     home: agent_runtime/skill_review/
     door: agent_runtime/skill_review/__init__.py
@@ -1108,10 +1108,7 @@ features:
     extraction: RT-END-SKILLS-SPLITS-OUT-SKILL-REVIEW
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-SKILLS-SPLITS-OUT-SKILL-REVIEW]
     calls:
-      - runtime.skills.pending.*
-      - runtime.skills.changes.*
-    commands:
-      - harness skills pending *
+      - runtime.skills.mode.*
     paths:
       - agent_runtime/skill_review/
 

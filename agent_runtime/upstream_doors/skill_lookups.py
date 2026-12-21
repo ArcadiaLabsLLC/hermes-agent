@@ -19,8 +19,8 @@ __all__ = [
 
 def skill_manage_target(name: str) -> Path | None:
     """The package directory ``skill_manage`` would write for ``name`` — upstream's own
-    ``tools.skill_manager_tool._find_skill``, so the review's shared-skill gate
-    (``agent_runtime.skill_review.review_gate``) and the write it gates resolve one way. None when
+    ``tools.skill_manager_tool._find_skill``, so a skill's mode
+    (``agent_runtime.skill_review.skill_modes``) and the write it guards resolve one way. None when
     nothing resolves (a create, or an unknown name)."""
     from tools.skill_manager_tool import _find_skill
 

@@ -25,6 +25,7 @@ from agent_runtime.store import ALLOWED_EVENT_TYPES
 REMOVED_EVENT_TYPES = frozenset(
     {
         "child.returned",
+        "persona_chat.skill_changed",
         "persona_instance.reconciled",
         "task.created",
         "task.transition",
@@ -301,7 +302,8 @@ REMOVED_EVENT_TYPES = frozenset(
 # 76 (w1220zq-hmwholeA-builds): build.ended and build.liveness_changed de-registered with the build tracker.
 # 67 (RT-END-THE-MISSION-BOARD-IS-DELETED-WHOLE): the nine ``board.*`` contracts de-registered with the board store.
 # 61 (w1220zo-hmdispatch): the six dispatch.* contracts de-registered with the dispatch store, their only emitter.
-SURVIVING_EVENT_COUNT = 61
+# 60 (w1221m-hmsmall): persona_chat.skill_changed de-registered with the review's change record, its only emitter.
+SURVIVING_EVENT_COUNT = 60
 
 
 def test_the_unemittable_event_types_are_no_longer_registered():

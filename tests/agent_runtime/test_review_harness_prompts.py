@@ -1,6 +1,6 @@
 """The harness agents' background review: prompts without the always-write push, measured timings,
-and no direct write to a shared skill (RT-REVIEW-WRITE-BIAS-UPSTREAM, RT-CURATOR-COST-FROM-TURN-RECORD,
-RT-REVIEW-SHARED-SKILL-GATE).
+and an agent's write refused on a skill set to manual (RT-REVIEW-WRITE-BIAS-UPSTREAM, RT-CURATOR-COST-FROM-TURN-RECORD,
+RT-END-SKILL-REVIEW-STAGES-SKILL-WRITES-THROUGH-UPSTREAMS-WRITE-APPROVAL).
 
 Each test names the mutation that kills it (recorded in the landing commit).
 """
@@ -14,7 +14,6 @@ import pytest
 
 from agent_runtime.skill_review import review_prompts
 from agent_runtime.vocabulary import bind_persona_turn_agent
-from agent_runtime.skill_review import review_shared_skill_write
 
 
 # Mutation: drop a ``PUSH_CUTS`` row -> its phrase survives in a harness prompt. The upstream
@@ -77,49 +76,47 @@ def _patch(name):
     return {"action": "patch", "name": name, "old_string": "a few seconds", "new_string": "about 200 s"}
 
 
-def _as_review(fn):
-    from tools.skill_provenance import reset_current_write_origin, set_current_write_origin
-
-    token = set_current_write_origin("background_review")
-    try:
-        return fn()
-    finally:
-        reset_current_write_origin(token)
-
-
-# Mutation: drop the ``is_relative_to(shared_root)`` test (or the origin check) -> the local
-# skill (or the foreground call) is staged too; drop ``stage_write`` -> no pending record.
-def test_a_review_write_to_a_shared_skill_is_staged_with_its_prior_text_kept(skill_roots):
-    from approval import write_approval as wa
-    from tools.skill_manager_tool import apply_skill_pending
-
-    _home, shared = skill_roots
-    assert review_shared_skill_write("skill_manage", _patch("shared-skill")) is None  # foreground
-    assert _as_review(lambda: review_shared_skill_write("skill_manage", _patch("local-skill"))) is None
-
-    directive = _as_review(lambda: review_shared_skill_write("skill_manage", _patch("shared-skill")))
-
-    assert directive["action"] == "block" and "SHARED skill" in directive["message"]
-    [record] = wa.list_pending(wa.SKILLS)
-    assert record["origin"] == "background_review" and record["id"] in directive["message"]
-    assert "a few seconds" in (shared / "shared-skill" / "SKILL.md").read_text(encoding="utf-8")
-    [kept] = list((shared / ".archive").iterdir())
-    assert "a few seconds" in (kept / "SKILL.md").read_text(encoding="utf-8")
-    # Positive control: upstream's approval replay of the staged record performs the write.
-    assert json.loads(apply_skill_pending(record["payload"]))["success"] is True
-    assert "about 200 s" in (shared / "shared-skill" / "SKILL.md").read_text(encoding="utf-8")
-
-
-def test_the_plugin_pre_tool_call_hook_returns_the_staged_block(skill_roots):
+def _plugin_hook():
     import importlib.util
     import sys
     from pathlib import Path
 
     path = Path(__file__).resolve().parents[2] / "plugins" / "eternia-harness" / "__init__.py"
-    spec = importlib.util.spec_from_file_location("_eh_plugin_review_gate_test", path)
+    spec = importlib.util.spec_from_file_location("_eh_plugin_skill_mode_test", path)
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
+    return module.refuse_tool_call
 
-    result = _as_review(lambda: module.refuse_tool_call(tool_name="skill_manage", args=_patch("shared-skill")))
-    assert result["action"] == "block" and "Staged for the owner" in result["message"]
+
+def _set_mode(skill, mode, *, admin=True):
+    from agent_runtime.serve import RpcContext, serve_rpc
+    from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
+
+    context = RpcContext() if admin else RpcContext(caller=RpcCaller(
+        kind=CALLER_DEVICE, device_id="d" * 64, device_tier="console"))
+    return serve_rpc.handle_request(dict(jsonrpc="2.0", id=1, method="runtime.skills.mode.set",
+                                         params={"profile": "default", "skill": skill, "mode": mode}), context)
+
+
+# Mutation: a skill with no ``edit`` key reads auto (``skill_mode``'s fallback) -> the person's shared skill is
+# written; drop the ``is_curator_managed`` fallback -> the agent's own skill is refused.
+def test_an_agent_write_to_a_manual_skill_is_refused_until_the_person_sets_it_auto(skill_roots, monkeypatch):
+    import hermes_constants
+    from tools import skill_usage
+
+    monkeypatch.setattr(hermes_constants, "_default_hermes_root_memo", None, raising=False)
+    _home, shared = skill_roots
+    hook = _plugin_hook()
+    refused = hook(tool_name="skill_manage", args=_patch("shared-skill"))
+    assert refused["action"] == "block" and "manual" in refused["message"]
+    skill_usage.mark_agent_created("local-skill")
+    assert hook(tool_name="skill_manage", args=_patch("local-skill")) is None
+    assert hook(tool_name="skill_manage", args={"action": "create", "name": "new-skill", "content": "x"}) is None
+
+    assert "error" in _set_mode("shared-skill", "auto", admin=False)
+    assert _set_mode("shared-skill", "auto")["result"]["mode"] == "auto"
+    assert "edit: auto" in (shared / "shared-skill" / "SKILL.md").read_text(encoding="utf-8")
+    assert hook(tool_name="skill_manage", args=_patch("shared-skill")) is None
+    assert _set_mode("shared-skill", "manual")["result"]["mode"] == "manual"
+    assert hook(tool_name="skill_manage", args=_patch("shared-skill"))["action"] == "block"

@@ -261,8 +261,12 @@
     "runtime.realm.skills.list",
     "runtime.realm.skills.share",
     "runtime.skills.catalog",
+    "runtime.skills.changes.list",
     "runtime.skills.installed.get",
     "runtime.skills.installed.list",
+    "runtime.skills.pending.approve",
+    "runtime.skills.pending.list",
+    "runtime.skills.pending.reject",
     "runtime.workspace.skills.add",
     "runtime.workspace.skills.list",
     "runtime.workspace.skills.remove"
@@ -283,16 +287,9 @@
    "module": "agent_runtime.skill_review",
    "door": "agent_runtime/skill_review/__init__.py",
    "calls": [
-    "runtime.skills.changes.list",
-    "runtime.skills.pending.approve",
-    "runtime.skills.pending.list",
-    "runtime.skills.pending.reject"
+    "runtime.skills.mode.set"
    ],
-   "commands": [
-    "harness skills pending approve",
-    "harness skills pending list",
-    "harness skills pending reject"
-   ],
+   "commands": [],
    "pushes": []
   },
   "local-llm": {

@@ -20,8 +20,7 @@ __all__ = [
     "PETS_METHOD_PARAMS",
     "PROFILES_METHOD_PARAMS",
     "REALM_METHOD_PARAMS",
-    "SKILLS_PENDING_METHOD_PARAMS",
-    "SKILL_CHANGES_METHOD_PARAMS",
+    "SKILL_MODE_METHOD_PARAMS",
     "TWIN_METHOD_PARAMS",
 ]
 
@@ -93,14 +92,6 @@ REALM_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
                  "sync.revert", "sync.status")
 }
 
-#: ``runtime.skills.pending.*`` (``rpc_methods/skills_pending.py``), twins of
-#: ``harness skills pending list|approve|reject``.
-SKILLS_PENDING_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.skills.pending.approve": ("client_scope", "id", "profile"),
-    "runtime.skills.pending.list": ("client_scope", "profile"),
-    "runtime.skills.pending.reject": ("client_scope", "id", "profile"),
-}
-
 #: ``runtime.course.*`` (``rpc_methods/course.py``) — method-lane-only, no argv twin; listed
 #: here because this is the ``models`` table the manifest reads without importing a lane.
 COURSE_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
@@ -109,9 +100,9 @@ COURSE_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.course.pull_request": ("body", "branch", "credential", "persona_id", "title"),
 }
 
-#: ``runtime.skills.changes.list`` (``rpc_methods/skills_pending.py``) — method-lane-only, no argv twin.
-SKILL_CHANGES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.skills.changes.list": ("client_scope", "chat_session_id", "limit", "profile", "skill", "turn_id"),
+#: ``runtime.skills.mode.set`` (``rpc_methods/skill_modes.py``) — method-lane-only, no argv twin.
+SKILL_MODE_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
+    "runtime.skills.mode.set": ("client_scope", "mode", "profile", "skill"),
 }
 
 #: ``runtime.persona.toolset.*`` (``rpc_methods/console_operations.py``) — method-lane-only, no argv twin.
@@ -129,5 +120,4 @@ TWIN_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     **HEALTH_METHOD_PARAMS,
     **CHAT_VERB_METHOD_PARAMS,
     **REALM_METHOD_PARAMS,
-    **SKILLS_PENDING_METHOD_PARAMS,
 }
