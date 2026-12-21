@@ -1801,6 +1801,7 @@ sorts:
       - agent_runtime/realm_sync/lens_recipe_drift.py
       - agent_runtime/realm_sync/level_drift.py
       - agent_runtime/realm_git/merge_theirs.py
+      - agent_runtime/realm_git/path_diff.py
       - agent_runtime/realm_kit/models.py
       - agent_runtime/realm_sync/persona_artifacts.py
       - agent_runtime/realm_sync/publish.py

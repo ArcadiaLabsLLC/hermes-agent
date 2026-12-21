@@ -6,6 +6,7 @@ Modules, lowest first:
 - ``realm_clone``: where a realm's synced clone is on this machine and its skills folder, as other features read it.
 - ``merge_theirs``: a pure-Python three-way text merge where the remote side wins overlapping hunks, for the phone's
   git.
+- ``path_diff``: one changed path's diff (``HEAD`` blob against the working file), shared by both git backends.
 - ``review_pin``: the reviewed tips an operation pins and the fetch check both git backends make against them.
 - ``git_program``: the git program under realm sync and the step words both backends share: the commit identity, the
   runner, clone, a failed step's refusal, the push argv and its rejection tells, the credential's config.
