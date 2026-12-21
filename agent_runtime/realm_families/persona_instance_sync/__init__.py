@@ -60,6 +60,8 @@ The package map (rule 16), lowest layer first — no module imports one above it
 - ``sidecars``: (stores) the never-synced files beside the projection: the baseline, the dropped-steering ledger and
   the conflict parking, plus reading the team's projected instances.
 - ``pull``: (stores) applies a pulled projection: mints or updates a local persona instance for each pulled desk.
+- ``replicate``: (stores) the realm-sync door onto the roster: mints or refreshes a replica from a peer's row, retires or
+  parks it, applies peer steering.
 
 Entry points: the pull (``realm_sync/pull.py``) → ``pull`` → ``sidecars`` and
 ``projection``; the publish (``realm_sync/persona_artifacts.py``) →

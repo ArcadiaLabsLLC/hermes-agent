@@ -154,7 +154,7 @@ One function, `rekey_realm(journal)`. Nothing else renames a realm or a workspac
   and routes are not touched.
 - **The local copy gets new agents of the same personas.** For each parked agent with a desk in a moved workspace
   the re-key mints one instance through the existing door (`PersonaInstanceStore.replicate_instance`,
-  `persona_assignments/replicate.py` — the mint a first-time joiner's pull uses: definition copied, runtime state born fresh, a fresh chat root) and records
+  `persona_instance_sync/replicate.py` — the mint a first-time joiner's pull uses: definition copied, runtime state born fresh, a fresh chat root) and records
   old → new in the map. Afterwards the desk's office actor (actor key and file name), the flow-graph owner,
   schedules and open Work claims of the local copy name the NEW agent. Claim text committed in the brain's history
   keeps the old agent id; the one new commit of §4(e) rewrites the live rows.

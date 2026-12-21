@@ -4,7 +4,7 @@ Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §6
 identity and its chats are named after it, so the team's agents cannot follow the local copy: they PARK
 (``persona_instances_parked/<old realm>/``, the row moved whole — never a retire, whose tombstone would stop a
 re-join's pull bringing the agent back) and the local copy gets a new agent of the same persona for each, minted
-through the door a first-time joiner's pull uses (``PersonaInstanceStore.replicate_instance``: the definition
+through the door a first-time joiner's pull uses (``replicate_instance``: the definition
 copied, the runtime state born fresh, an empty chat). ``agent_runtime.realm_rekey.realm_rekey`` owns the map, the journal
 and the order; this module is its ``agents`` step. The restore a re-join runs before its pull is the pull's own
 (``persona_instance_sync.pull.restore_parked_agents``).
@@ -96,7 +96,7 @@ def step_agents(root: Path, mapping: Any) -> None:
     team's rows are out of ``persona_instances/`` the generic steps can treat that folder as the local copy's.
     Re-run after a kill it mints only what is missing and parks only what is still in place."""
     from agent_runtime.agents import PersonaInstanceRetireError, PersonaInstanceStore
-    from agent_runtime.realm_families import project_persona_instance
+    from agent_runtime.realm_families import apply_replicated_steering, park_replica, project_persona_instance, replicate_instance
 
     store = PersonaInstanceStore()
     parked_dir = parked_agents_dir(mapping.realm_old)
@@ -109,7 +109,7 @@ def step_agents(root: Path, mapping: Any) -> None:
         team = _read_row(source)
         if live.exists():  # parked before its replacement is minted, so a working agent holds the step whole
             try:
-                store.park_replica(old, parked_dir)
+                park_replica(store, old, parked_dir)
             except PersonaInstanceRetireError as exc:
                 raise RekeyAgentBusy(f"realm re-key: {old} has a live run binding; the re-key runs only when idle") from exc
         parents[new] = [mapping.agents.get(parent, parent) for parent in team.steered_by]
@@ -117,10 +117,10 @@ def step_agents(root: Path, mapping: Any) -> None:
             body = project_persona_instance(team)
             body.pop("steered_by", None)  # edges are applied below, once every new agent exists
             body["id"] = new  # its realm and workspace are re-pointed with every other row, by the content step
-            store.replicate_instance(body, realm_id=mapping.realm_new)
+            replicate_instance(store, body, realm_id=mapping.realm_new)
             kept = {name: getattr(team, name) for name in _KEPT_LOCAL_FIELDS if getattr(team, name, None)}
             if kept:
                 store.patch_fields(new, **kept)
     for new, steered_by in parents.items():
         if steered_by:
-            store.apply_replicated_steering(new, steered_by, realm_id=mapping.realm_new)
+            apply_replicated_steering(store, new, steered_by, realm_id=mapping.realm_new)

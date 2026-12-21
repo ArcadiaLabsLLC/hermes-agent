@@ -2757,7 +2757,7 @@ sorts:
     by: lane w1219am-hmowners
   - paths:
       - agent_runtime/realms/membership/skill_repoint.py
-      - agent_runtime/agents/identity/persona_assignments/replicate.py
+      - agent_runtime/realm_families/persona_instance_sync/replicate.py
     kind: good
     why: "w1219am-hmowners: one job each through the agent stores' own writers (a moved skill's pointers follow it, handed to skills so skills never imports agents; the realm pull's write door onto the roster)"
     by: lane w1219am-hmowners

@@ -4,7 +4,7 @@ instance under ``persona_instances_dir()``).
 It keeps the record verbs: read a row (``get``), scan the roster (``scan_all`` / ``list_all``), write
 a row (``update`` / ``patch_fields`` / ``write``, the one locked writer), announce a change
 (``event``), set a character and ask whether a turn of
-an instance is in flight (``turn_in_flight``). Every lane verb (chat binding, steering, replicate, repair,
+an instance is in flight (``turn_in_flight``). Every lane verb (chat binding, steering, repair,
 profile writes, retire) is a function in its own module taking this writer as its first argument;
 inside this package the lanes call one another's functions.
 
@@ -30,7 +30,7 @@ from agent_runtime.store import agent_record_write_lock
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed
-from agent_runtime.agents.identity.persona_assignments import chat_binding, profile_writes, replicate, retire as retire_lane, retired_ids, steering
+from agent_runtime.agents.identity.persona_assignments import chat_binding, profile_writes, retire as retire_lane, retired_ids, steering
 from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan, decode_stored_instance, read_instance_row
 from agent_runtime.vocabulary import to_jsonable
 
@@ -293,21 +293,6 @@ class PersonaInstanceStore:
     @staticmethod
     def chat_model_reset(instance_id, session, choice) -> bool:
         return profile_writes.chat_model_reset_matches(instance_id, session, choice)
-
-    def replicate_instance(self, body: dict[str, Any], **request) -> PersonaInstance:
-        return replicate.replicate_instance(self, body, **request)
-
-    def retire_replica(self, persona_instance_id: str, **request) -> dict[str, Any]:
-        return replicate.retire_replica(self, persona_instance_id, **request)
-
-    def park_replica(self, persona_instance_id: str, parked_dir) -> PersonaInstance:
-        return replicate.park_replica(self, persona_instance_id, parked_dir)
-
-    def unpark_replica(self, parked_path) -> PersonaInstance:
-        return replicate.unpark_replica(self, parked_path)
-
-    def apply_replicated_steering(self, persona_instance_id: str, parents, **request):
-        return replicate.apply_replicated_steering(self, persona_instance_id, parents, **request)
 
     def retire(self, persona_instance_id: str, *, reason: str = "placement removed",
                requested_by: str | None = None, correlation_id: str | None = None) -> dict[str, Any]:

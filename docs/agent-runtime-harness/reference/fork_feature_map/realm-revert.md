@@ -17,7 +17,7 @@ Extraction: done (`RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-
 
 - Waits on: agents, flow-charts, install-roots, lens, office, realm-families, realm-git, realm-kit, realm-sync, skills, store, vocabulary.
 - Waited on by: harness-cli, realms.
-- Uses (links): realm-families (38), realm-sync (24), realm-kit (15), realm-git (8), flow-charts (6), office (4), install-roots (3), store (3), vocabulary (3), agents (2), skills (2), lens (1).
+- Uses (links): realm-families (40), realm-sync (24), realm-kit (15), realm-git (8), flow-charts (6), office (4), install-roots (3), store (3), vocabulary (3), agents (2), skills (2), lens (1).
 - Used by (links): realms (2), harness-cli (1).
 
 ### Upward edges it owns

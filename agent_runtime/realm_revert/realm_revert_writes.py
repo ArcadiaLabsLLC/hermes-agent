@@ -74,19 +74,19 @@ def _apply_flow_graph(item: StoreDriftItem, entity, action, **_stores: Any) -> N
 
 def _apply_persona_instance(item: StoreDriftItem, entity, action, *, realm_id: str | None, **_stores: Any) -> None:
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.realm_families import settle_reverted_instance
+    from agent_runtime.realm_families import replicate_instance, retire_replica, settle_reverted_instance
 
     store = PersonaInstanceStore()
     if action is _actions().ARCHIVE_LOCAL:
         # ``retire_replica`` archives the row and runs no office half, so no ledger entry is minted.
-        store.retire_replica(item.item_key, reason="revert_local_only")
+        retire_replica(store, item.item_key, reason="revert_local_only")
         return
     # ``entity`` is the projected BODY: this family's upstream artifact is one document for the whole realm.
     try:
         existing = store.get(item.item_key)
     except Exception:
         existing = None
-    store.replicate_instance(entity, realm_id=str(realm_id or ""), adopt_existing=existing)
+    replicate_instance(store, entity, realm_id=str(realm_id or ""), adopt_existing=existing)
     # The realm's steering too, through the pull's phase-two door, and any dropped edge recorded in the pull's
     # ledger, so the baseline is the one the next pull agrees with.
     settle_reverted_instance(str(realm_id or ""), store, item.item_key, entity)

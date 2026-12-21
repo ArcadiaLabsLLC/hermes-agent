@@ -1022,7 +1022,6 @@
    "door": "agent_runtime/observability/__init__.py",
    "calls": [],
    "commands": [
-    "harness observe",
     "harness observe turn-timing"
    ],
    "pushes": []

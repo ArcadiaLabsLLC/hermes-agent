@@ -9,6 +9,7 @@ from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentR
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import AgentStore
+from agent_runtime.realm_families import replicate_instance
 
 
 @pytest.fixture
@@ -155,7 +156,7 @@ def test_realm_adoption_preserves_local_state_and_old_peer_omission(character_re
     running = store.get(instance.id)
     running.token_budget_used = 99
     store.update(running)
-    store.replicate_instance(body, realm_id="realm_character", adopt_existing=assigned)
+    replicate_instance(store, body, realm_id="realm_character", adopt_existing=assigned)
     reloaded = store.get(instance.id)
     assert reloaded.character_assignment == assigned.character_assignment
     assert reloaded.token_budget_used == 99

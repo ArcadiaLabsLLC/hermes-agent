@@ -29,6 +29,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.realm_families.persona_instance_sync.pull import apply_persona_instance_pull
+from agent_runtime.realm_families import replicate_instance
 from agent_runtime.realm_families import (
     instance_baseline_key,
     persona_instance_def_hash,
@@ -172,7 +173,7 @@ def test_replica_adoption_refuses_a_concurrent_local_character_change():
     incoming = _body(display_name="Remote name", character_assignment=before.character_assignment)
 
     with pytest.raises(CharacterAssignmentRefused) as refused:
-        store.replicate_instance(incoming, realm_id="realm_home", adopt_existing=before)
+        replicate_instance(store, incoming, realm_id="realm_home", adopt_existing=before)
 
     assert refused.value.reason == CharacterAssignmentReason.STALE
     reloaded = store.get(INSTANCE_ID)
@@ -410,7 +411,7 @@ def test_the_store_door_cannot_express_importing_a_live_binding():
     admission door refuses any body carrying a key outside the allowlist
     (``unexpected_key``), so a body like this never gets here. That makes the
     door's allowlist look redundant — and it is not, because
-    ``replicate_instance`` is a PUBLIC store verb and the next caller may not be
+    ``replicate_instance`` is a PUBLIC door and the next caller may not be
     the pull. The arm writes only allowlisted names onto a copy of the existing
     record, so "adopt a peer's run binding" is a thing this door cannot say even
     when handed one.
@@ -420,7 +421,8 @@ def test_the_store_door_cannot_express_importing_a_live_binding():
     local = _local(chat_head_home="alice", token_budget_used=7)
     store = PersonaInstanceStore()
 
-    store.replicate_instance(
+    replicate_instance(
+        store,
         {
             **_body(),
             "display_name": "Adopted",
@@ -453,7 +455,8 @@ def test_the_mint_arm_cannot_express_importing_a_live_binding_either():
     """
 
     _realm_workspace()
-    minted = PersonaInstanceStore().replicate_instance(
+    minted = replicate_instance(
+        PersonaInstanceStore(),
         {
             **_body(),
             "chat_head_home": "somebody_elses_profile",

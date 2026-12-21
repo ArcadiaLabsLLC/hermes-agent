@@ -1,7 +1,7 @@
 {
  "against_order": {
   "agents|chat-turn": 22,
-  "agents|chats": 53,
+  "agents|chats": 52,
   "chat-tools|agents": 22,
   "chat-tools|chat-turn": 8,
   "chat-tools|chats": 4,
@@ -32,8 +32,8 @@
   "agent_runtime/agents/identity|persona_assignments/|agent_store.py": 3,
   "agent_runtime/agents/identity|persona_assignments/|edits/": 2,
   "agent_runtime/agents/identity|persona_assignments/|persona_templates/": 2,
-  "agent_runtime/agents/identity|persona_assignments/|request_actor.py": 4,
-  "agent_runtime/agents/identity|persona_assignments/|roster.py": 7,
+  "agent_runtime/agents/identity|persona_assignments/|request_actor.py": 2,
+  "agent_runtime/agents/identity|persona_assignments/|roster.py": 6,
   "agent_runtime/agents/identity|persona_assignments/|targets.py": 1,
   "agent_runtime/agents/identity|persona_templates/|actions.py": 2,
   "agent_runtime/agents/identity|persona_templates/|persona_assignments/": 5,
@@ -46,7 +46,7 @@
   "agent_runtime/agents|characters/|profiles/": 5,
   "agent_runtime/agents|create/|characters/": 3,
   "agent_runtime/agents|create/|identity/": 45,
-  "agent_runtime/agents|identity/|characters/": 13,
+  "agent_runtime/agents|identity/|characters/": 12,
   "agent_runtime/agents|identity/|create/": 37,
   "agent_runtime/agents|identity/|profiles/": 22,
   "agent_runtime/agents|profiles/|create/": 2,
@@ -234,7 +234,7 @@
  "sideways_cycles": {
   "agents|chat-tools": 19,
   "agents|chat-turn": 22,
-  "agents|chats": 53,
+  "agents|chats": 52,
   "agents|providers": 15,
   "chat-tools|agents": 22,
   "chat-tools|chat-turn": 8,

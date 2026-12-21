@@ -18,6 +18,12 @@ from agent_runtime.vocabulary import (
     classify_three_way_pull,
 )
 from agent_runtime.realm_kit import PROJECTION_RELATIVE_PATH, PersonaInstancePullSummary
+from agent_runtime.realm_families.persona_instance_sync.replicate import (
+    apply_replicated_steering,
+    replicate_instance,
+    retire_replica,
+    unpark_replica,
+)
 from agent_runtime.realm_families.persona_instance_sync.projection import persona_instance_def_hash, project_persona_instance, refuse_persona_instance
 from agent_runtime.store import park_conflict_sidecar
 from agent_runtime.realm_families.persona_instance_sync.sidecars import (
@@ -116,7 +122,7 @@ def _retire_replicas_for_removed_desks(
         if not persona_instance_path(actor_key).exists():
             continue
         try:
-            store.retire_replica(actor_key, reason="remote_removed", realm_id=realm_id)
+            retire_replica(store, actor_key, reason="remote_removed", realm_id=realm_id)
         except Exception as exc:  # accounted, never silent
             code = getattr(exc, "code", None) or type(exc).__name__
             summary.retire_held.append({"key": actor_key, "code": str(code)})
@@ -265,7 +271,7 @@ def settle_reverted_instance(realm_id: str, store, instance_id: str, remote_body
     The ledger is otherwise the pull's alone; this merges the one row the revert wrote."""
 
     parents = [str(item) for item in (remote_body.get("steered_by") or [])]
-    _applied, dropped = store.apply_replicated_steering(instance_id, parents, realm_id=realm_id)
+    _applied, dropped = apply_replicated_steering(store, instance_id, parents, realm_id=realm_id)
     ledger = read_dropped_steering_ledger(realm_id)
     _record_still_absent(store, ledger, instance_id, remote_body, dropped)
     write_dropped_steering_ledger(realm_id, ledger)
@@ -438,7 +444,7 @@ class PullPass:
             self._row_converged(row)
             return
         try:
-            self.store.replicate_instance(row.remote_body, realm_id=self.realm_id, adopt_existing=row.local_record)
+            replicate_instance(self.store, row.remote_body, realm_id=self.realm_id, adopt_existing=row.local_record)
         except Exception as exc:  # accounted; the pull continues
             self.summary.refused.append(Refusal(row.instance_id, "mint_failed", type(exc).__name__).as_dict())
             return
@@ -468,8 +474,8 @@ class PullPass:
             parents = [str(item) for item in (remote_body.get("steered_by") or [])]
             pending = self.heal_pending.get(instance_id)
             try:
-                applied, dropped = self.store.apply_replicated_steering(
-                    instance_id, parents, realm_id=self.realm_id
+                applied, dropped = apply_replicated_steering(
+                    self.store, instance_id, parents, realm_id=self.realm_id
                 )
             except Exception as exc:  # accounted; a bad edge never fails a pull
                 self.summary.steering_dropped.append(
@@ -556,7 +562,7 @@ def apply_persona_instance_pull(
     divergence is what ``kept_local`` exists to protect and re-running phase two
     for all of it was considered and rejected.
 
-    Every write goes through ``PersonaInstanceStore.replicate_instance`` — a
+    Every write goes through ``replicate_instance`` — a
     store door, never a raw file write — so the delta patch, the §1.3
     derivations and the event all happen in one place. A pull that GIVES you an
     agent reaches the same live consumers as one that takes one away.
@@ -617,7 +623,7 @@ def restore_parked_agents(realm_id: str, *, only: set[str] | None = None) -> lis
         live = persona_instances_dir() / parked.name
         if live.exists() or (only is not None and parked.stem not in only):
             continue
-        restored.append(store.unpark_replica(parked).id)
+        restored.append(unpark_replica(store, parked).id)
     if restored:
         baseline = read_persona_instance_baseline(realm_id)
         for instance_id in restored:

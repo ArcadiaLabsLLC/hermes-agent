@@ -237,7 +237,7 @@ REMOVED_EVENT_TYPES = frozenset(
 # ``persona_instance.created`` was the alternative and was refused: that type
 # means "this machine authored an agent" to every consumer that reads it, so one
 # pull would read as N creates in the log an operator greps. Registered in the
-# SAME commit as its emitter (``PersonaInstanceStore.replicate_instance`` /
+# SAME commit as its emitter (``persona_instance_sync.replicate.replicate_instance`` /
 # ``apply_replicated_steering``), per S55; this counter went red on it and was
 # moved deliberately, which is again the counter working.
 # S2c registered the five ``gateway.peer.*`` types (59 -> 64) in the SAME commit

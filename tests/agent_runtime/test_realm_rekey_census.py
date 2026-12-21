@@ -256,7 +256,7 @@ def test_the_local_copy_starts_with_a_clean_delete_ledger(tmp_path):
 def test_the_local_copy_gets_new_agents_at_the_same_desks_and_the_teams_agents_wait_with_their_chats(tmp_path):
     """RT-REKEY-LOCAL-COPY-GETS-NEW-AGENTS. Mutations: drop ``step_agents`` from STEPS -> no new agent and the
     team's rows are still live, red; leave ``agents`` out of ``RekeyMap.forms`` -> the desk, the flow graph and
-    the schedule still name the team's agent, red; retire instead of park (``store.retire_replica``) -> nothing
+    the schedule still name the team's agent, red; retire instead of park (``retire_replica``) -> nothing
     under ``persona_instances_parked`` and the restore returns nothing, red; mint with the team's
     ``default_chat_session_id`` -> the new agent opens the team's chat, red; skip
     ``apply_replicated_steering`` -> the new helper has no parent, red; drop the canonical-channel test in

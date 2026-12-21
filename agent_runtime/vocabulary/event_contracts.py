@@ -166,7 +166,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # ``action`` distinguishes the three writes the one door takes (a fresh
     # ``replicated``, an ``adopted`` travelling surface, a phase-two
     # ``steered``); ``source`` is always ``realm_sync``, the ``updated_by``
-    # precedent. Emitter: ``PersonaInstanceStore.replicate_instance`` /
+    # precedent. Emitter: ``persona_instance_sync.replicate.replicate_instance`` /
     # ``apply_replicated_steering``.
     "persona_instance.replicated": EventContract("persona_instance.replicated", "Persona instance replicated from a realm peer", ("persona_instance_id", "source", "realm_id", "action"), ("persona_id", "steered_by")),
     "persona_instance.steered": EventContract("persona_instance.steered", "Persona instance steering edge changed", ("persona_instance_id", "goal_id"), ("persona_id", "steered_by", "added", "removed", "detached")),

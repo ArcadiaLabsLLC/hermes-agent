@@ -1862,7 +1862,7 @@
     },
     {
       "id": "ir-h3-a-replication-mint-poses-as-an-authored-create",
-      "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/replicate.py",
       "symbol": "replicate_instance",
       "operator": "reuse-the-authored-create-event",
       "find": "            \"persona_instance.replicated\",\n            instance,\n            {\n                \"source\": \"realm_sync\",",
@@ -1877,7 +1877,7 @@
     },
     {
       "id": "ir-h3-the-store-door-writes-the-whole-remote-body",
-      "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/replicate.py",
       "symbol": "replicate_instance",
       "operator": "ignore-the-travel-allowlist",
       "find": "    for name in sorted(PERSONA_INSTANCE_TRAVEL_FIELDS - {\"id\", \"persona_id\", \"steered_by\", \"character_assignment\"}):",
@@ -1907,7 +1907,7 @@
     },
     {
       "id": "ir-h3-a-remote-graph-installs-a-cycle",
-      "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/replicate.py",
       "symbol": "apply_replicated_steering",
       "operator": "skip-the-cycle-validator",
       "find": "            _validate_no_steering_cycle(store, persona_instance_id, parent)\n",
@@ -1997,7 +1997,7 @@
     },
     {
       "id": "ir-h4-a-working-agent-is-archived",
-      "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/replicate.py",
       "symbol": "retire_replica",
       "operator": "drop-the-live-binding-guard",
       "find": "    if store.turn_in_flight(instance):\n        raise PersonaInstanceRetireError(\n            \"instance_active\",",
@@ -2042,7 +2042,7 @@
     },
     {
       "id": "ir-h4-the-replica-retire-mints-a-realm-visible-ledger-entry",
-      "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/replicate.py",
       "symbol": "retire_replica",
       "operator": "run-the-office-half",
       "find": "    store.event(\"persona_instance.retired\", instance, payload)\n    return {\n        \"persona_instance_id\": instance.id,\n        \"persona_id\": instance.persona_id,\n        \"archive_path\": str(archived_path),",

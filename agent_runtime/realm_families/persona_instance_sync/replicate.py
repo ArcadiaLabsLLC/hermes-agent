@@ -16,24 +16,30 @@ from typing import TYPE_CHECKING, Any
 from hermes_time import now
 
 from agent_runtime.install_roots import roots
-from agent_runtime.agents.locations import persona_instances_dir, persona_instance_path, persona_instances_archive_dir
-from agent_runtime.agents.characters.character_assignment import CharacterAssignmentReplication
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
-from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
-from agent_runtime.agents.identity.persona_assignments.retire_archive import _archive_instance_row
-from agent_runtime.agents.identity.persona_assignments.steering import _validate_no_steering_cycle
+from agent_runtime.agents import (
+    CharacterAssignmentReplication,
+    PersonaInstanceRetireError,
+    REALM_SYNC_ACTOR,
+    _archive_instance_row,
+    _validate_no_steering_cycle,
+    ensure_persisted_personas,
+    persona_instance_path,
+    persona_instances_archive_dir,
+    persona_instances_dir,
+    removal_activity,
+)
 from agent_runtime.vocabulary import (
+    PersonaInstance,
     _coerce_travel_value,
     _MISSING_TRAVEL_FIELD,
     _role_for_persona_or_template,
+    dedupe_tokens,
     persona_chat_session_id_for,
+    safe_assignment_text,
 )
-from agent_runtime.agents.identity.request_actor import REALM_SYNC_ACTOR, removal_activity
-from agent_runtime.vocabulary import dedupe_tokens, safe_assignment_text
 
 if TYPE_CHECKING:
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
 __layer__ = "stores"
 
@@ -267,7 +273,7 @@ def park_replica(store: PersonaInstanceStore, persona_instance_id: str, parked_d
 def unpark_replica(store: PersonaInstanceStore, parked_path: Path) -> PersonaInstance:
     """Move a parked row back into the live folder and return it."""
 
-    from agent_runtime.agents.identity.persona_assignments.scan import decode_stored_instance
+    from agent_runtime.agents import decode_stored_instance
 
     live = persona_instances_dir() / parked_path.name
     live.parent.mkdir(parents=True, exist_ok=True)
