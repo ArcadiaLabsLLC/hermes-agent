@@ -195,7 +195,7 @@ def test_crash_after_files_before_coordinator_receipt_is_recoverable(tmp_path, m
     with monkeypatch.context() as patch:
         patch.setattr(undo, "_save", crash_after_files)
         lost = call("undo.apply", request)
-    assert lost["error"]["data"]["reason"] == "turn_outcome_unknown"
+    assert lost["error"]["data"]["reason"] == "handler_failed"  # -32000: the launcher reads it as outcome unknown
     assert (work / "one.txt").read_text() == "before one\n"
     assert len(messages(tmp_path, target)) == 4
     current = call("undo.status", request)["result"]["result"]
