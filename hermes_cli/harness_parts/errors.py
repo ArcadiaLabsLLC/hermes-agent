@@ -3,7 +3,8 @@
 Every harness verb that refuses goes through :func:`emit_harness_error` (a typed refusal, or a code it names)
 or :func:`require_yes` (the one confirmation chokepoint for destructive verbs); both print through the one
 printer (``operation_result.emit_envelope``). :func:`error_code_for_exception` reads a refusal's code from a
-table, the class's own declared ``code`` last; :data:`ERROR_EXIT_CODES` is the code to exit-code table.
+table (a refusal's ``reason_word``); its exit is read from its ``wire_code`` through one mapping, and :data:`ERROR_EXIT_CODES`
+holds the exits of the codes a verb names without a refusal that the spelling rule does not give.
 Messages are bounded and carry no absolute path (:func:`safe_error_message`).
 
 Moved home from ``hermes_cli/harness_support.py`` (RT-PKG-EACH-HARNESS-COMMAND-ONLY-READS-ITS-WORDS-AND-CALLS-
@@ -18,21 +19,15 @@ import json
 import re
 import uuid
 
-from agent_runtime.workspace_admin import RealmManageRefused
-from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.vocabulary import (
+    ERR_CONFLICT,
+    ERR_HANDLER_FAILED,
+    ERR_INVALID_PARAMS,
+    ERR_NOT_FOUND,
     STAGE42_SCHEMA_VERSION,
-    AgentRuntimeError,
-    AlreadyExists,
-    EventPayloadTooLarge,
-    NotFound,
-    StaleRevision,
-    StoreCorrupt,
-    SyncConflict,
-    WorkspaceDeleteBlocked,
-    WorkspaceUnresolved,
+    Refusal,
+    reason_code,
 )
-from agent_runtime.workspace_admin import WorkspaceManageRefused
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
@@ -40,6 +35,7 @@ __all__ = [
     "ERROR_EXIT_CODES",
     "emit_harness_error",
     "error_code_for_exception",
+    "exit_code_for",
     "error_envelope",
     "error_hint",
     "redact_paths",
@@ -48,207 +44,40 @@ __all__ = [
 ]
 
 
+#: A refusal's wire code to its exit family: a bad argument 2, a missing thing 3, a conflict 4, a failed handler 7.
+_EXIT_BY_WIRE = {ERR_INVALID_PARAMS: 2, ERR_NOT_FOUND: 3, ERR_CONFLICT: 4, ERR_HANDLER_FAILED: 7}
+
+#: The codes a verb names without a refusal behind them, whose exit is not the family of ``reason_code(code)``:
+#: auth 5, precondition 6, confirmation 8, timeout 124, the installer's and gateway's own words, internal 1.
 ERROR_EXIT_CODES = {
-    "not_found": 3,
-    "workspace_not_found": 3,
-    # An office write named a workspace no RECORD resolves (OfficeStore
-    # .ensure_surface refusing to author a surface for it). Family 3 beside
-    # workspace_not_found on purpose: same operator cure, same exit, one
-    # spelling per lane rather than a second vocabulary for one contract.
-    "workspace_unresolved": 3,
-    "run_not_found": 3,
-    "persona_not_found": 3,
-    "blueprint_not_found": 3,
-    "invalid_request": 2,
-    "invalid_payload": 2,
-    "invalid_isolation": 2,
-    # A namespaced process resolved a store/home path outside its own namespace
-    # (``agent_runtime.install_roots.namespace.NamespaceIsolationViolation``). Family 2 beside
-    # invalid_isolation: the fault is the environment the caller handed over, and
-    # the identical command refuses identically until that changes.
-    "namespace_isolation": 2,
-    # `harness skills delete` refusals. Family 2 because
-    # the fault is in the REQUEST and the operator's next move is to change what
-    # they typed: a malformed slug is retyped, and an installer-owned id is
-    # deleted through the other lane entirely (the constant plus the repo source
-    # under docs/agent-runtime-harness/harness-skills/), which the next pull's
-    # installer would otherwise overrule. Two codes and one
-    # family, on this table's standing rule: the family is the next MOVE, the
-    # code is WHICH correction.
     "skill_slug_invalid": 2,
     "skill_installer_owned": 2,
-    # THIS machine's operating system refused to put a packet on its own local
-    # network (R-D20). Measured on the operator's Mac 2026-09-04: macOS 15 Local
-    # Network privacy had never been granted to the responsible app, so the
-    # kernel answered ``EHOSTUNREACH`` for every host on the Mac's own /24 except
-    # the router — ARP resolved, 177 ms, nothing sent. hermes reported
-    # ``OSError`` → ``runtime_unavailable``, the launcher painted "Unreachable",
-    # and the operator was sent to the router for a permission on their own
-    # machine.
-    #
-    # Family 2 and emphatically NOT 7, on the one thing an exit family encodes —
-    # whether the identical command succeeds later. It will not: thirty denials
-    # and zero prompts in twenty-four hours on that Mac. The next MOVE is a
-    # permission (one tap on the system prompt, or System Settings › Privacy &
-    # Security › Local Network), and until a human grants it every retry is a
-    # burned pairing code. Not 5 (``permission_denied``), which is this stack
-    # refusing a caller for a credential it holds; this is the HOST OS refusing
-    # this process, and the cure is outside hermes entirely.
     "local_policy": 2,
-    # ``duplicate_desk`` sat here, family 4, produced by the office desk fence
-    # (D6). The fence was deleted 2026-09-18 with the invariant it enforced —
-    # one generic desk type, unlimited per workspace (owner ruling) — and the
-    # row leaves WITH it rather than staying behind as a code nothing can
-    # produce. ``test_every_exit_code_has_a_producer`` is the gate that says so:
-    # a taxonomy row nothing can spend reads as documentation of a state this
-    # runtime can reach.
-    # An upsert of an actor key this server DELETED (``ActorArchived``). It
-    # declared ``code = "actor_archived"`` from the day it was written and could
-    # never spend it: the catch-all answered ``internal_error`` for it until the
-    # 2026-09-04 ruling made the declaration the rule, and with no row here it
-    # would have gone straight on to exit 1 anyway. Family 4 because the RPC arm
-    # already answers ``ERR_CONFLICT`` for the identical condition
-    # (``serve_rpc.py``) — one refusal, one family across the two lanes — and
-    # because the operator's next MOVE is a family-4 move: the key is gone on
-    # the authority, so drop the local row and place a NEW agent. NON-RETRYABLE
-    # (errors.py states it): it is not in the retryable set below, and must not
-    # join it.
-    "actor_archived": 4,
-    "already_exists": 4,
-    "stale_revision": 4,
-    # A workspace hard-delete refused because the workspace is a server-bound
-    # realm's DEFAULT pointer (``WorkspaceDeleteBlocked``, ``store.py``'s first
-    # delete guard). Family 4 on the same reading as the rows above: nothing
-    # about the request is wrong, the WORLD conflicts with it, and the cure is
-    # to promote another default first and then re-run the identical command.
-    # Before this row it exited 1 — ``internal_error``'s number — while the
-    # envelope correctly carried the typed reason, so the code and the exit told
-    # an operator two different stories about the same refusal.
-    "realm_default_workspace": 4,
-    # ``agent_already_assigned`` left this table with AX2 (2026-08-31). It was
-    # the snapshot ``warnings`` lane's only code, that lane's only input was the
-    # writerless assignment store, and the launcher had already tombstoned the
-    # spelling with the retired bridge-error vocabulary — so no producer on
-    # either side of the wire could reach this row.
-    "spawn_scope_exhausted": 4,
-    "sync_conflict": 4,
-    "sync_behind": 4,
-    "sync_not_adopted": 4,
-    "sync_push_rejected": 4,
-    "sync_secret_excluded": 4,
-    # Permission / auth (5)
-    "permission_denied": 5,
-    "membership_denied": 5,
-    "role_insufficient": 5,
     "provider_auth_expired": 5,
-    "sync_auth_failed": 5,
-    "realm_revoked": 5,
-    # State / precondition (6)
     "proof_missing": 6,
-    "needs_operator_confirm": 6,
-    # `harness realm sync revert` with no local clone (or no subtree for this
-    # realm inside one). Family 6 and not 4: nothing conflicts and nothing is
-    # broken — the local picture of upstream simply is not there yet, and the
-    # operator's next MOVE is `realm sync pull`. It refuses rather than reading
-    # the absence as "upstream has nothing", which is the one misreading that
-    # would archive an operator's whole local office.
-    "sync_repo_missing": 6,
-    # Skills / readiness (6)
-    "skill_hash_mismatch": 6,
-    "missing_skill": 6,
-    "profile_not_ready": 6,
-    # `harness work cancel` refusals. Split on WHY, because the operator's next
-    # move differs: `cancel_unsupported` means this kind of work has no
-    # interrupt seam at all (nothing to retry — a precondition, 6), while
-    # `cancel_unavailable` / `cancel_failed` mean the owning subsystem is not
-    # reachable from this process or refused the interrupt (an infra condition,
-    # 7, retryable from the lane that owns the work).
     "cancel_unsupported": 6,
-    # `harness gateway pair` refusals (remote-gateway Stage 1). The operator's
-    # next MOVE is to WAIT: for one of three outstanding codes to be redeemed or
-    # to expire, or for a brute-force lockout to lapse. Family 6 because both are
-    # PRECONDITIONS on the pairing store's state rather than faults — nothing is
-    # broken, nothing needs repairing, and the identical command succeeds later
-    # unchanged. Two codes and one family, on the rule this table already
-    # follows: the family is the next move, the code is which precondition.
     "pairing_codes_pending": 6,
     "pairing_locked_out": 6,
     "confirmation_required": 8,
-    # Runtime / infra (7)
     "runtime_unavailable": 7,
     "wrong_runtime_root": 7,
-    "budget_exhausted": 7,
-    "sync_remote_unreachable": 7,
     "install_clone_failed": 7,
     "install_venv_failed": 7,
     "install_postinstall_failed": 7,
     "install_dependency_missing": 7,
     "cancel_unavailable": 7,
     "cancel_failed": 7,
-    # A file this write DEPENDS ON would not decode, so the runtime declined to
-    # answer from a guess (EG-1.5 `archive_unreadable` — the archived copy holds
-    # the revision token an ``upsert_actor`` must bump; EG-6.6
-    # `actors_unreadable` — a read that must see the whole actor directory
-    # cannot). 7 and not 1, deliberately:
-    #
-    # * the 1-family is a TERMINAL verdict on the data and it shares its number
-    #   with ``internal_error``. Spending it here would name the fault correctly
-    #   in ``error.code`` and then report the exact wrong story in the exit
-    #   status — a corrupt server file still reading as "the harness crashed",
-    #   which is the half of EG-1.5's defect the CLI lane never got;
-    # * the condition is TRANSIENT and retryable in the way this family already
-    #   means (an AV hold releases; an operator repairs one file and the same
-    #   call succeeds unchanged) — the same reasoning the wire records for
-    #   spending ``-32600`` "cannot serve this right now" rather than a 4090
-    #   refusal, and the same reasoning ``cancel_unavailable`` sits here on.
-    #
-    # Two codes, one family: the family is the operator's next MOVE (retry once
-    # the file is readable), the code is WHICH file to repair.
-    "archive_unreadable": 7,
-    "actors_unreadable": 7,
-    # The other ``ArchiveUnreadable`` subclass, added 2026-09-04. It
-    # was raised (``persona_assignments.py``
-    # instance reads) and mapped -- ``_error_code_for_exception`` returns
-    # ``exc.code`` for the whole family -- but they had no ROW here, so
-    # ``ERROR_EXIT_CODES.get(code, 1)`` handed them 1: the number the two rows
-    # above are spending an entire comment to avoid, and the one that shares
-    # its family with ``internal_error``. The comment beside that mapping arm
-    # says a subclass "inherits the exit family"; it did not. Same family, same
-    # cure, one code per file, pinned now by
-    # ``tests/hermes_cli/test_error_exit_code_producers.py``
-    # ``::test_every_archive_unreadable_subclass_inherits_the_exit_family_it_claims``.
-    "persona_instances_unreadable": 7,
-    # Data integrity (1)
-    "store_corrupt": 1,
-    # This machine's own store could not be WRITTEN (R-D14). Family 1 beside
-    # ``store_corrupt`` and deliberately NOT 7, which is where every other I/O
-    # condition on a root sits, because the two differ on the only thing an exit
-    # family encodes — whether the identical command succeeds later:
-    #
-    # * a 7 is transient. An AV hold releases, a listener comes up, and the same
-    #   call works unchanged. Retrying is the cure.
-    # * this is a standing verdict about a directory's permissions. D3 run #1
-    #   retried it once a minute for four minutes and got the identical
-    #   [WinError 5] every time, and the launcher — reading ``runtime_unavailable``
-    #   and mapping it to ``no_route`` — told the operator the OTHER MACHINE was
-    #   unreachable. It was a local disk permission, and no amount of network is
-    #   going to fix it.
-    #
-    # So it is terminal until a human changes something here, and the message
-    # names the file so they know which something. ``retryable`` is false for the
-    # same reason: a client that retries this burns a pairing code per attempt.
+    "store_corrupt": 7,
     "store_unwritable": 1,
-    "event_payload_too_large": 1,
     "internal_error": 1,
     "timeout": 124,
 }
 
 
-#: The refusals whose operator-safe details ride the argv error envelope's ``safe_details`` —
-#: one table, read by ``emit_harness_error`` and nothing else.
-_REFUSALS_WITH_SAFE_DETAILS = (RealmSyncError, WorkspaceDeleteBlocked, WorkspaceUnresolved)
-#: The manage verbs' typed refusals carry theirs as ``details``.
-_REFUSALS_WITH_DETAILS = (RealmManageRefused, WorkspaceManageRefused)
+def exit_code_for(code: str) -> int:
+    """The exit of a code named without a refusal: its row, else the family of its spelling."""
+
+    return ERROR_EXIT_CODES.get(code) or _EXIT_BY_WIRE[reason_code(code)]
 
 
 def emit_harness_error(exc: BaseException, *, args=None, code: str | None = None, message: str | None = None, reason: str | None = None) -> int:
@@ -268,14 +97,8 @@ def emit_harness_error(exc: BaseException, *, args=None, code: str | None = None
     """
 
     error_code = code or error_code_for_exception(exc)
-    safe_details = {"error_class": type(exc).__name__}
-    if isinstance(exc, _REFUSALS_WITH_SAFE_DETAILS):
-        safe_details.update(exc.safe_details)
-    elif isinstance(exc, _REFUSALS_WITH_DETAILS):
-        # What the method lane puts on ``error.data`` beside the reason (``workspace_ids``,
-        # ``server_id``, ``realm_id``, ``owner_realm_*``): the argv twin names the same things
-        # (RT-REALM-ARCHIVE-ARGV-REFUSAL-DROPS-DETAILS).
-        safe_details.update(exc.details)
+    data = exc.wire_data() if isinstance(exc, Refusal) else {}
+    safe_details = {"error_class": type(exc).__name__, **{k: v for k, v in data.items() if k not in ("reason", "retryable")}}
     envelope = error_envelope(
         error_code,
         message or safe_error_message(exc),
@@ -291,7 +114,9 @@ def emit_harness_error(exc: BaseException, *, args=None, code: str | None = None
     if cleaned:
         envelope["error"]["reason"] = cleaned
     emit_envelope(envelope, args=args, default_output="json")
-    return ERROR_EXIT_CODES.get(error_code, 1)
+    if isinstance(exc, Refusal) and not code:
+        return _EXIT_BY_WIRE.get(exc.wire_code, 1)
+    return exit_code_for(error_code)
 
 
 def _value_error_code(exc: BaseException) -> str:
@@ -299,31 +124,13 @@ def _value_error_code(exc: BaseException) -> str:
     return text if text in ERROR_EXIT_CODES else "invalid_request"
 
 
-def _declared_code(exc: BaseException) -> str:
-    """RULED 2026-09-04: a typed refusal's code is DECLARED by its class (``code``; two classes set it per raise
-    in ``__init__``, hence ``getattr``). A class with no code honestly answers ``internal_error``. Pinned by
-    ``tests/hermes_cli/test_error_exit_code_producers.py``, which walks the subclass tree."""
-
-    declared = getattr(exc, "code", None)
-    return declared if isinstance(declared, str) and declared else "internal_error"
-
-
-#: A refusal's type and the code it spends (a string, or read off the refusal), first match wins: a dispatch
-#: table, not a ladder (W0-G5). A missing persisted file is a lookup miss (exit 3), not an internal error;
-#: ``JSONDecodeError`` precedes its ``ValueError`` base; a ``ValueError`` whose text is a code spends it. Rows
-#: exist only for exceptions something raises (2026-08-19: four rows went with no raise site anywhere).
+#: A non-refusal's type and the code it spends, first match wins. A refusal spends its ``reason_word``. A missing
+#: persisted file is a lookup miss; ``JSONDecodeError`` precedes its ``ValueError`` base.
 _CODE_BY_TYPE: tuple[tuple[type[BaseException], object], ...] = (
-    (NotFound, "not_found"),
-    (AlreadyExists, "already_exists"),
-    (RealmSyncError, lambda exc: exc.code),
+    (Refusal, lambda exc: exc.reason_word),
     (FileNotFoundError, "not_found"),
     (json.JSONDecodeError, "invalid_payload"),
-    (StoreCorrupt, "store_corrupt"),
-    (EventPayloadTooLarge, "event_payload_too_large"),
-    (StaleRevision, "stale_revision"),
-    (SyncConflict, "sync_conflict"),
     (ValueError, _value_error_code),
-    (AgentRuntimeError, _declared_code),
 )
 
 
@@ -384,8 +191,6 @@ def error_hint(code: str) -> str:
         # trees are distinct; this hint is where that distinction was lost.
         "archive_unreadable": "Repair or remove the undecodable archived actor copy under office/<workspace-id>/archive/ in the runtime store, then retry the same command.",
         "actors_unreadable": "Repair or remove the undecodable actor file named in the message, or pass --persona-instance-id to place the instance, then retry.",
-        # ``duplicate_desk``'s hint stood here until 2026-09-18 and left with
-        # its code and the fence that produced it (see ERROR_EXIT_CODES above).
         # Its own hint for the reason the default is wrong here: "retry after
         # correcting the request" invites exactly the re-add this refusal
         # exists to stop. The cure is a NEW create, and the same wording is on

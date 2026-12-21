@@ -29,7 +29,12 @@ def parser():
 
 def _run(argv, capsys):
     args = parser().parse_args(argv)
-    code = args.func(args)
+    try:
+        code = args.func(args)
+    except Exception as exc:
+        from hermes_cli.harness_parts.errors import emit_harness_error
+
+        code = emit_harness_error(exc, args=args)
     captured = capsys.readouterr().out.strip()
     return code, (json.loads(captured) if captured else None)
 

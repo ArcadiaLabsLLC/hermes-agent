@@ -16,7 +16,7 @@ from agent_runtime.devices import (
     gateway_install_and_certificate,
     store_refusal,
 )
-from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES, error_envelope
+from hermes_cli.harness_parts.errors import exit_code_for, error_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
@@ -40,7 +40,7 @@ def render_refusal(refused: Any, *, args) -> int:
     if cleaned:
         envelope["error"]["reason"] = cleaned
     emit_envelope(envelope, args=args, default_output="json")
-    return ERROR_EXIT_CODES.get(refused.code, 1)
+    return exit_code_for(refused.code)
 
 
 def store_refusal_error(refusal: Any, *, args, store_path: Any = None) -> int:

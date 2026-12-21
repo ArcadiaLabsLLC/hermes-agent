@@ -178,12 +178,9 @@ def _cmd_office_actor_upsert(args) -> int:
     fills/overrides the payload's binding without hand-editing JSON.
 
     The tombstone fence is the STORE's. This verb holds no copy of it: it
-    CALLS the write and translates the typed refusal into the stage-42 exit
-    taxonomy.
+    CALLS the write; a typed refusal answers through ``emit_harness_error``.
     """
 
-    from agent_runtime.vocabulary import ActorArchived
-    from agent_runtime.office import ActorKindInvalid, ActorKindMismatch
     store = _office_store()
     request = _office_actor_upsert_request(args)
     if isinstance(request, int):
@@ -209,22 +206,7 @@ def _cmd_office_actor_upsert(args) -> int:
     # out would print a refusal that their own flag had already answered.
     resurrect = bool(getattr(args, "resurrect", False))
 
-    try:
-        actor = _write(resurrect=resurrect)
-    except ActorArchived as exc:
-        # The tombstone fence (D1), translated. Terminal on this lane, but it
-        # DOES have a consent flag, because there is a legitimate reason to want
-        # a deleted key back — the
-        # operator simply has to say so. ``message=str(exc)`` hands over the
-        # store's own sentence, which names both doors (``actor-restore`` and
-        # ``--resurrect``); reconstructing it here is the second copy EG-6.6
-        # removed.
-        return emit_harness_error(exc, args=args, code=exc.code, message=str(exc))
-    except (ActorKindMismatch, ActorKindInvalid) as exc:
-        # ``actor_kind`` refused (RT-GENERIC-DESK-WRITE-PAYS): a payload the
-        # operator must fix, so ``invalid_request``; the store's sentence names
-        # which (``actor_kind_mismatch`` / ``actor_kind_invalid``).
-        return emit_harness_error(exc, args=args, code="invalid_request", message=str(exc))
+    actor = _write(resurrect=resurrect)
     # An ``except DuplicateDeskRefused`` arm stood here, translating the store's
     # one-desk-per-persona fence into exit family 4 with code ``duplicate_desk``.
     # Both the fence and the taxonomy row are gone (2026-09-18, owner ruling:
@@ -378,19 +360,12 @@ def _cmd_office_archive_surface(args) -> int:
     error: the operator named the wrong workspace.
     """
 
-    from agent_runtime.vocabulary import NotFound
-
     store = _office_store()
     workspace = _office_workspace_for(args)
     if not workspace:
         return emit_harness_error(ValueError("no workspace selected; pass --workspace"), args=args, code="invalid_request")
     dry_run = bool(getattr(args, "dry_run", False))
-    try:
-        row = store.archive_orphaned_surface(workspace, dry_run=dry_run)
-    except NotFound as exc:
-        return emit_harness_error(exc, args=args, code="not_found")
-    except ValueError as exc:
-        return emit_harness_error(exc, args=args, code="invalid_request", message=str(exc))
+    row = store.archive_orphaned_surface(workspace, dry_run=dry_run)
     envelope = attach_root_observability(object_envelope("office_archived", row))
     if dry_run:
         envelope["dry_run"] = True

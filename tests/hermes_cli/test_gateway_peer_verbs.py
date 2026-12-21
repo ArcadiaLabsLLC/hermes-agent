@@ -183,7 +183,7 @@ def test_peers_pair_refuses_when_a_wildcard_bind_enumerates_no_address(
     from agent_runtime.devices.serve_gateway_auth import pairing_store_path
     from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
     from agent_runtime.devices import NO_DIAL_HOST_SENTENCE
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     for _home in (serve_gateway_listener, endpoint_candidates):
         monkeypatch.setattr(_home, "gateway_listen_config", lambda: ("::", 8765))
@@ -192,7 +192,7 @@ def test_peers_pair_refuses_when_a_wildcard_bind_enumerates_no_address(
     code = _dispatch(["harness", "gateway", "peers", "pair", "--json"])
     out = capsys.readouterr()
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert NO_DIAL_HOST_SENTENCE in (out.out + out.err)
     assert not pairing_store_path(roots.store_root()).exists()
     assert list_peers(roots.store_root()) == []
@@ -283,7 +283,7 @@ def test_the_shared_pending_cap_reaches_the_operator_as_a_precondition_family(ca
     command succeeds later. It counts DEVICE codes too, which the message says
     rather than leaving an operator to wonder why three is not three."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     for _ in range(3):
         _dispatch(["harness", "gateway", "peers", "pair", "--json"])
@@ -292,7 +292,7 @@ def test_the_shared_pending_cap_reaches_the_operator_as_a_precondition_family(ca
     code = _dispatch(["harness", "gateway", "peers", "pair", "--json"])
     out = capsys.readouterr()
 
-    assert code == ERROR_EXIT_CODES["pairing_codes_pending"]
+    assert code == exit_code_for("pairing_codes_pending")
     assert "device and peer codes alike" in (out.out + out.err)
 
 
@@ -344,9 +344,9 @@ def test_a_bare_code_with_host_and_port_flags_gets_as_far_as_the_dial(capsys):
         capsys, "ABCD2345", "--host", "127.0.0.1", "--port", "9", "--timeout", "2"
     )
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert "could not complete the peer handshake" in output
 
 
@@ -379,7 +379,7 @@ def test_an_unreachable_install_is_retryable_rather_than_a_bad_argument(capsys):
     the identical command succeeds five seconds later. Calling it an argument
     error would tell the operator to change something that is correct."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     payload = json.dumps(
         {
@@ -393,7 +393,7 @@ def test_an_unreachable_install_is_retryable_rather_than_a_bad_argument(capsys):
 
     code, output = _join(capsys, payload, "--timeout", "2")
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert "gateway listener must be running" in output
 
 
@@ -493,7 +493,7 @@ def test_a_certificate_mismatch_stops_the_loop_instead_of_trying_the_next_addres
 
     from agent_runtime.devices.gateway_peers import list_peers
     from agent_runtime.serve import ServeCertificatePinMismatch
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     fake_dials.outcomes = {
         ("192.0.2.1", 8765): ServeCertificatePinMismatch("wrong certificate"),
@@ -515,7 +515,7 @@ def test_a_certificate_mismatch_stops_the_loop_instead_of_trying_the_next_addres
 
     code, output = _join(capsys, payload, "--timeout", "2")
 
-    assert code == ERROR_EXIT_CODES["invalid_payload"]
+    assert code == exit_code_for("invalid_payload")
     assert "tls_fingerprint_mismatch" in output
     assert fake_dials.dialled == [("192.0.2.1", 8765)]
     assert list_peers(roots.store_root()) == []
@@ -529,7 +529,7 @@ def test_the_refusal_names_every_address_it_tried_with_the_failure_beside_it(
     dropped the SYN, or the address was never dialable — which is why the
     12:00:13 receipt could not be attributed from either machine."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     fake_dials.outcomes = {
         ("192.0.2.1", 8765): TimeoutError("no route"),
@@ -551,7 +551,7 @@ def test_the_refusal_names_every_address_it_tried_with_the_failure_beside_it(
 
     code, output = _join(capsys, payload, "--timeout", "2")
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert "192.0.2.1:8765 (TimeoutError)" in output
     assert "10.0.0.9:8765 (ConnectionRefusedError)" in output
 
@@ -650,7 +650,7 @@ def test_a_refusal_carries_the_stores_own_reason_beside_the_family_code(capsys):
     word, unmapped, beside the family and never instead of it.
     """
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     # Three outstanding codes, then a fourth: the store says ``too_many_pending``
     # and the taxonomy calls it ``pairing_codes_pending``.
@@ -660,7 +660,7 @@ def test_a_refusal_carries_the_stores_own_reason_beside_the_family_code(capsys):
     code = _dispatch(["harness", "gateway", "peers", "pair", "--json"])
     envelope = json.loads(capsys.readouterr().out)
 
-    assert code == ERROR_EXIT_CODES["pairing_codes_pending"]
+    assert code == exit_code_for("pairing_codes_pending")
     assert envelope["error"]["code"] == "pairing_codes_pending"
     assert envelope["error"]["reason"] == "too_many_pending"
 
@@ -754,7 +754,7 @@ def test_a_store_this_machine_cannot_write_is_not_the_networks_fault(
     same word as the refusal below."""
 
     from agent_runtime.devices import gateway_peers
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     fake_dials.outcomes = {("10.0.0.9", 8765): None}
 
@@ -770,7 +770,7 @@ def test_a_store_this_machine_cannot_write_is_not_the_networks_fault(
 
     assert envelope["error"]["code"] == "store_unwritable"
     assert envelope["error"]["reason"] == "store_unwritable"
-    assert code == ERROR_EXIT_CODES["store_unwritable"] == 1, (
+    assert code == exit_code_for("store_unwritable") == 1, (
         "family 1, not 7: a directory's permissions do not lapse on their own, "
         "and D3 run #1 proved it by retrying four times to the same WinError"
     )
@@ -838,7 +838,7 @@ def test_a_dial_that_never_landed_is_still_the_networks_answer(capsys):
     carved out of: nothing was written because nothing was AGREED, and family 7
     is right — the listener may be up five seconds later."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     code, output = _join(
         capsys,
@@ -855,7 +855,7 @@ def test_a_dial_that_never_landed_is_still_the_networks_answer(capsys):
         "2",
     )
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert "store_unwritable" not in output
 
 
@@ -1080,7 +1080,7 @@ def test_the_os_refusing_an_on_link_host_is_a_permission_and_not_a_route(
     which promises the identical command succeeds later. It does not: thirty
     denials and zero prompts in twenty-four hours on that Mac."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     _this_machine_is_on(monkeypatch, "192.168.1.39")
     fake_dials.outcomes = {
@@ -1092,7 +1092,7 @@ def test_the_os_refusing_an_on_link_host_is_a_permission_and_not_a_route(
     )
     envelope = json.loads(capsys.readouterr().out)
 
-    assert code == ERROR_EXIT_CODES["local_policy"] == 2
+    assert code == exit_code_for("local_policy") == 2
     assert envelope["error"]["code"] == "local_policy"
     assert envelope["error"]["reason"] == "local_policy"
     message = envelope["error"]["message"]
@@ -1114,7 +1114,7 @@ def test_the_same_errno_against_an_off_link_host_is_still_the_networks_answer(
     calling it a permission would send an operator to System Settings to fix a
     LAN they are not on."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     _this_machine_is_on(monkeypatch, "192.168.1.39")
     fake_dials.outcomes = {
@@ -1133,7 +1133,7 @@ def test_the_same_errno_against_an_off_link_host_is_still_the_networks_answer(
     )
     envelope = json.loads(capsys.readouterr().out)
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert envelope["error"]["code"] == "runtime_unavailable"
     assert "203.0.113.7:8765 (OSError)" in envelope["error"]["message"]
     assert "local_policy" not in envelope["error"]["message"]
@@ -1147,7 +1147,7 @@ def test_a_refused_connection_on_an_on_link_host_is_not_a_permission(
     machine — nothing about Local Network privacy is involved, and the listener
     being down is the retryable condition family 7 exists for."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     _this_machine_is_on(monkeypatch, "192.168.1.39")
     fake_dials.outcomes = {("192.168.1.203", 8765): ConnectionRefusedError("shut")}
@@ -1157,7 +1157,7 @@ def test_a_refused_connection_on_an_on_link_host_is_not_a_permission(
     )
     envelope = json.loads(capsys.readouterr().out)
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert "192.168.1.203:8765 (ConnectionRefusedError)" in envelope["error"]["message"]
     assert "local_policy" not in envelope["error"]["message"]
 
@@ -1460,28 +1460,28 @@ def test_revoke_previews_a_real_row_before_cutting_an_install_off(capsys):
 
 
 def test_revoking_an_install_nobody_paired_is_nothing_to_act_on(capsys):
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     code = _dispatch(
         ["harness", "gateway", "peers", "revoke", "inst_nope", "--json"]
     )
     output = capsys.readouterr()
 
-    assert code == ERROR_EXIT_CODES["not_found"]
+    assert code == exit_code_for("not_found")
     assert "inst_nope" in (output.out + output.err)
 
 
 def test_a_dry_run_on_an_unpaired_install_refuses_rather_than_previewing_nothing(
     capsys,
 ):
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     code = _dispatch(
         ["harness", "gateway", "peers", "revoke", "inst_nope", "--dry-run", "--json"]
     )
     capsys.readouterr()
 
-    assert code == ERROR_EXIT_CODES["not_found"]
+    assert code == exit_code_for("not_found")
 
 
 # ── registration ─────────────────────────────────────────────────────────────
@@ -1596,13 +1596,13 @@ def test_each_hello_validation_refuses_with_its_own_word_and_writes_no_row(
 def test_join_refuses_an_unfit_correlation_before_it_dials(capsys, fake_dials):
     """The introduce twin's fence, on ``peers join``'s own arm."""
 
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     fake_dials.outcomes = {("10.0.0.9", 8765): None}
 
     code, output = _join(capsys, _successful_payload(), "--correlation", "not a token")
 
-    assert code == ERROR_EXIT_CODES["invalid_payload"]
+    assert code == exit_code_for("invalid_payload")
     assert '"reason": "correlation_id_invalid"' in output
     assert fake_dials.dialled == [], "the fence runs before any socket"
 
@@ -1631,7 +1631,7 @@ def test_a_broken_identity_or_certificate_refuses_with_its_state(
 
     from agent_runtime.devices import gateway_tls
     from agent_runtime.install_roots import install_identity
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import exit_code_for
 
     if broken == "identity":
         monkeypatch.setattr(install_identity, "ensure_install_identity", lambda *_a, **_k: _broken(state))
@@ -1641,5 +1641,5 @@ def test_a_broken_identity_or_certificate_refuses_with_its_state(
     code = _dispatch(["harness", *verb, "--json"])
     envelope = json.loads(capsys.readouterr().out)
 
-    assert code == ERROR_EXIT_CODES["runtime_unavailable"]
+    assert code == exit_code_for("runtime_unavailable")
     assert envelope["error"]["reason"] == state

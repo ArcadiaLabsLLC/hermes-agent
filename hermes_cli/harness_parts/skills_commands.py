@@ -10,7 +10,7 @@ from pathlib import Path
 
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.install_roots import attach_root_observability
-from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES, error_envelope
+from hermes_cli.harness_parts.errors import exit_code_for, error_envelope
 from agent_runtime.vocabulary import list_envelope, object_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
@@ -209,7 +209,7 @@ def _skill_delete_refusal(slug: str, args) -> int | None:
             args=args,
             default_output="json",
         )
-        return ERROR_EXIT_CODES["skill_slug_invalid"]
+        return exit_code_for("skill_slug_invalid")
     if slug in CANONICAL_SHARED_SKILL_IDS:
         emit_envelope(
             error_envelope(
@@ -225,7 +225,7 @@ def _skill_delete_refusal(slug: str, args) -> int | None:
             args=args,
             default_output="json",
         )
-        return ERROR_EXIT_CODES["skill_installer_owned"]
+        return exit_code_for("skill_installer_owned")
     return None
 
 
