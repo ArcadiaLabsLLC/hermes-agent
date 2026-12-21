@@ -103,6 +103,23 @@ read by heading; this file does not restate them:
   parent's `against_order` plus `inner_cycles`; a split that does this needs no fresh ruling. (b) A part that leaves the
   parent's slot is approved by name in that split's plan, which lists the edges the move makes legal and the ones it
   refuses; without that approval the part stays in the slot.
+- <a id="the-owners-design-rules"></a>**The owner's design rules** (owner 2026-12-20, put here 2026-12-21; each was
+  ruled on a queue row first):
+  - **No state machine keeps what an agent turn, upstream or the store already records.** A row's claim and the
+    chat's turns are the state; a feature does not keep its own run records, phases or write-back around them.
+  - **Daemonless.** No fork poll loop, tick, sweep or supervisor around a turn; work rides a turn, a request or an
+    existing upstream loop. Mid-turn breakage is the agent loop's problem, not a fork watcher's.
+  - **The agent marks its own rows** through its row tool; nothing else settles a row for it.
+  - **Legacy is deleted with no converter**: a retired way just stops working.
+  - **Whole deletes over chiseling.** When a feature is mostly unneeded, delete it whole; rewrite or move only the
+    few lines a live reader needs, then delete. Look for collapses (a request to another agent became one queued
+    message).
+  - **Lines drop, they do not churn.** Never relocate code to delete around it; a cut that moves as much as it
+    removes waits for the change that lets it delete.
+  - **Duplicates and near-duplicates fold.** Slightly different code doing one job becomes one; where the two show
+    Eternia or the CLI different behaviour, the stricter one wins only if the strictness is useful, else the
+    simpler one.
+  - **Deletes go before moves**, so less moves and nothing moves twice.
 - **Gates.** Each slice runs `scripts/prepush.sh` green before it is handed to `main`, and the map's
   `python scripts/fork_feature_map.py --check` stays green (redraw with `--write` after any sort or move).
 - **Tests under the cap.** Hermes tests run through `scripts/run_tests.sh` under

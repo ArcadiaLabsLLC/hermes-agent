@@ -62,6 +62,12 @@ Which tests exist (owner 2026-12-20, carrying Eternia's IMPLEMENTATION_DISCIPLIN
 - **Few test lines.** Breaking cases share one setup, no case another test already covers. A hand-back names,
   per new test file, the consumer use it covers and its line count.
 
+## Design rules (owner 2026-12-20)
+
+No state machine over what a turn or the store records; no fork daemons around a turn; legacy is deleted with no
+converter; delete whole over chiseling; lines drop, never churn; near-duplicates fold; deletes before moves. In full:
+`docs/agent-runtime-harness/reference/fork-extraction-runbook.md#the-owners-design-rules`.
+
 ## Repo facts a session must not re-learn
 
 - `HERMES_HOME` is resolved at call time, never at module scope; read the serve receipt, never assume a
