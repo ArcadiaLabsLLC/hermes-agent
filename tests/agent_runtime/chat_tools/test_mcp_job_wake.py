@@ -184,3 +184,21 @@ def test_generic_job_shape_is_covered(registry):
     assert isinstance(reg_queue, queue.Queue)
     assert mcp_job_wake.format_job_finished(evt) == (
         "[IMPORTANT: MCP server other_srv job j-1 finished (done).\nexport.zip written]")
+
+
+def test_a_wake_never_carries_text_the_redactor_could_not_run_on(registry, monkeypatch):
+    """Security: a wake's text reaches the agent and a checkpoint file; a redactor that fails withholds it."""
+    import agent.redact
+
+    def _broken(*_args, **_kwargs):
+        raise RuntimeError("redactor unavailable")
+
+    monkeypatch.setattr(agent.redact, "redact_sensitive_text", _broken)
+    secret = "sk-proj-" + "A1b2C3d4" * 6
+    mcp_job_wake.observe_call_result("other_srv", _Result({"job": {"job_id": "j-2"}}, is_error=False),
+                                     {"session_key": SESSION, "task_id": SESSION})
+    assert mcp_job_wake.on_log_notification("other_srv", SimpleNamespace(logger="other", data={
+        "event": "export_finished", "job_id": "j-2", "outcome": "failed", "failure_tail": f"token={secret}"}))
+    evt = registry.completion_queue.get_nowait()
+    assert secret not in json.dumps(evt)
+    assert evt["failure_tail"] == mcp_job_wake.REDACTION_FAILED

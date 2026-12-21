@@ -78,6 +78,8 @@ JOB_WAKE_VERSION = 1
 
 #: The routing a wake carries and its row keeps: the fields a background ``terminal`` stamps on its completion.
 ROUTE_KEYS = ("session_key", "task_id", "owner_task_id", "parent_session_id")
+#: What a wake carries in place of a text the redactor could not run on: never the raw text (fails closed).
+REDACTION_FAILED = "[withheld: this text could not be redacted]"
 
 
 class WakeRowStore:
@@ -170,12 +172,13 @@ class WakeRowStore:
 
 
 def redacted(text: str) -> str:
-    """*text* with its secrets redacted (both wakes' one redaction)."""
+    """*text* with its secrets redacted, or :data:`REDACTION_FAILED` when the redactor cannot run."""
     try:
         from agent.redact import redact_sensitive_text
         return redact_sensitive_text(text)
     except Exception:
-        return text
+        # MUTATION: return ``text`` here and test_a_wake_never_carries_text_the_redactor_could_not_run_on reddens.
+        return REDACTION_FAILED
 
 
 #: The process's MCP job wakes: the MCP call result, the log notification and the settle all meet here.
