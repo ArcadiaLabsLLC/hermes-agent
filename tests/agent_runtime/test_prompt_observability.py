@@ -18,7 +18,6 @@ from agent_runtime.prompt_observability.context_files import (
     _set_row_prompt_contribution,
     _workspace_agents_prompt_chars,
 )
-from agent_runtime.prompt_observability.context_store import _backfill_derived_fields
 from agent_runtime.prompt_observability.workspace_agents import MAX_WORKSPACE_AGENTS_BYTES
 
 
@@ -557,13 +556,6 @@ def test_snapshot_situational_hud_without_daemon_scope_still_carries_lane(monkey
     assert situational["lane"]["persona_instance_id"] == "personainst_dev"
 
 
-def test_backfill_copies_situational_hud_onto_persisted_row():
-    persisted = {"persona_instance_id": "x", "session_id": "s", "persona_id": "p"}
-    built = {"situational_hud": {"preview": True, "lane": {"persona_instance_id": "x"}}}
-    _backfill_derived_fields(persisted, built)
-    assert persisted["situational_hud"] == {"preview": True, "lane": {"persona_instance_id": "x"}}
-
-
 def test_chat_time_row_carries_situational_hud_verbatim():
     # Record-at-injection: the chat turn passes the very dict it rendered into
     # the fed block, so the persisted row IS what the model received — the
@@ -587,20 +579,6 @@ def test_chat_time_row_carries_situational_hud_verbatim():
         situational_hud=injected,
     )
     assert row["situational_hud"] == injected
-
-
-def test_backfill_does_not_add_fresh_mission_hud_to_persisted_row():
-    persisted = {"persona_instance_id": "x", "session_id": "s", "persona_id": "p"}
-    built = {"mission_hud": {"preview": True, "phase": "in_progress"}}
-    _backfill_derived_fields(persisted, built)
-    assert "mission_hud" not in persisted
-
-
-def test_backfill_does_not_overwrite_an_existing_persisted_hud():
-    persisted = {"mission_hud": {"real": True}}
-    built = {"mission_hud": {"preview": True}}
-    _backfill_derived_fields(persisted, built)
-    assert persisted["mission_hud"] == {"real": True}
 
 
 # --------------------------------------------------------------------------- #

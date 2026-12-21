@@ -24,7 +24,6 @@ from agent_runtime.prompt_observability.context_budget import (
     BUDGET_BASIS_ESTIMATE_WITH_TOOLS,
     BUDGET_BASIS_METERED_FIRST_CALL,
     _context_budget,
-    _context_budget_needs_refresh,
 )
 from agent_runtime.prompt_observability.safe_views import _safe_final_model_input, _safe_turn_usage
 
@@ -286,19 +285,6 @@ def test_used_estimated_bool_mirrors_the_basis(turn_usage, expected_estimated):
 
 def test_budget_is_none_when_the_window_cannot_be_resolved():
     assert _context_budget({"effective_model": ""}, FINAL_INPUT_WITH_TOOLS, None) is None
-
-
-def test_metered_budget_is_never_refreshed_back_to_an_estimate():
-    metered = {
-        "context_budget": _context_budget(
-            MODEL_SELECTION, FINAL_INPUT_WITH_TOOLS, {"api_calls": 2, "first_call_prompt_tokens": 42_733}
-        ),
-        "final_model_input": FINAL_INPUT_WITH_TOOLS,
-    }
-    legacy = {"context_budget": {"window_tokens": 200_000, "used_tokens": None}, "final_model_input": FINAL_INPUT_WITH_TOOLS}
-
-    assert _context_budget_needs_refresh(metered) is False
-    assert _context_budget_needs_refresh(legacy) is True
 
 
 # --------------------------------------------------------------------------

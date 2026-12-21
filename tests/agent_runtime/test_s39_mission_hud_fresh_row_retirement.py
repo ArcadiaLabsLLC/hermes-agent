@@ -6,7 +6,6 @@ import inspect
 from types import SimpleNamespace
 
 from agent_runtime.prompt_observability import mission_chat_prompt_observability
-from agent_runtime.prompt_observability.context_store import _backfill_derived_fields
 
 
 def test_fresh_prompt_rows_have_no_mission_hud_writer_or_key() -> None:
@@ -20,19 +19,3 @@ def test_fresh_prompt_rows_have_no_mission_hud_writer_or_key() -> None:
         )
     )
     assert "mission_hud" not in row
-
-
-def test_backfill_preserves_history_without_manufacturing_fresh_mission_hud() -> None:
-    historical = {"mission_hud": {"phase": "historical"}}
-    _backfill_derived_fields(
-        historical,
-        {"mission_hud": {"phase": "fresh-preview"}},
-    )
-    assert historical["mission_hud"] == {"phase": "historical"}
-
-    fresh: dict[str, object] = {}
-    _backfill_derived_fields(
-        fresh,
-        {"mission_hud": {"phase": "fresh-preview"}},
-    )
-    assert "mission_hud" not in fresh

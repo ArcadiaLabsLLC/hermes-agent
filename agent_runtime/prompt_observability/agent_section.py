@@ -332,10 +332,7 @@ class SectionBuild:
             live_instance_ids=live_instance_ids,
             live_session_ids=live_session_ids,
         )
-        chat_contexts = _merge_latest_contexts(
-            contexts, session_db=self.session_db, disk_rows=disk_rows,
-            session_db_for=lambda item: self.session_db_for(item.get("persona_instance_id")),
-        )
+        chat_contexts = _merge_latest_contexts(contexts, disk_rows=disk_rows)
         chat_contexts, chat_contexts_evicted = _filter_live_chat_contexts(
             chat_contexts,
             built_keys=built_keys,

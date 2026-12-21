@@ -81,11 +81,8 @@ def _safe_final_model_input(value: dict[str, Any] | None) -> dict[str, Any] | No
         # and load-bearing — without it a reader cannot tell whether the captured
         # user message is what the model received or only what the turn composed.
         "user_message_wire": _safe_user_message_wire(value.get("user_message_wire")),
-        # T5: the live compaction threshold. Whitelisted (not merely passed
-        # through) because the deferred-refresh path at
-        # `_context_budget_needs_refresh` re-derives the budget from the SAFE
-        # row — dropping it here would make a refreshed budget silently fall
-        # back to the static window x ratio number the lane cap overrides.
+        # T5: the live compaction threshold. Whitelisted, not merely passed
+        # through.
         "context_compaction": _safe_context_compaction(value.get("context_compaction")),
         # Present only when the turn sent the chat's stored prompt (``_system_prompt_reuse``).
         **(

@@ -18,7 +18,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime.chats import persona_chat_session as chat_session
 from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
@@ -1573,173 +1572,11 @@ def test_prompt_observability_reports_used_skill_from_skill_view_trace(
     assert context["used_skills"][0]["source"] == "skill_view_trace"
 
 
-def test_prompt_observability_refreshes_stale_derived_fields(
-    monkeypatch,
-    tmp_path,
-    isolate_agent_runtime_root,
-):
-    from agent_runtime import prompt_observability
-
-    profile_dir = tmp_path / "alice"
-    profile_dir.mkdir()
-    (profile_dir / ".skills_prompt_snapshot.json").write_text(
-        json.dumps({"skills": [{"skill_name": "fresh-profile-skill"}]}),
-        encoding="utf-8",
-    )
-    monkeypatch.setattr(prompt_observability.context_budget, "get_profile_dir", lambda profile: profile_dir)
-    monkeypatch.setattr(prompt_observability.context_files, "get_profile_dir", lambda profile: profile_dir)
-    db = _TranscriptDB()
-    db.sessions.create(NewSession(session_id="persona_chat_alice", source="agent_runtime_persona_chat"))
-    db.sessions.set_title("persona_chat_alice", "Alice Agent chat")
-    stale = {
-        "context_id": "ctx_stale",
-        "persona_id": "profile_alice",
-        "persona_instance_id": "personainst_profile_alice",
-        "profile": "alice",
-        "session_id": "persona_chat_alice",
-        "used_skills": None,
-        "model_selection": {
-            "effective_provider": "openai-codex",
-            "effective_model": "gpt-5.5",
-        },
-        "final_model_input": {
-            "messages": [
-                {"role": "system", "bytes": 40},
-                {"role": "user", "bytes": 60},
-            ]
-        },
-        "context_budget": {
-            "model": "gpt-5.5",
-            "provider": "openai-codex",
-            "window_tokens": 272000,
-            "compaction_ratio": 0.85,
-            "compaction_tokens": 231200,
-            "used_tokens": None,
-            "used_estimated": True,
-        },
-    }
-    prompt_observability.persist_prompt_observability_context(stale)
-    built = prompt_observability.mission_chat_prompt_observability(
-        persona=AgentPersona(
-            id="profile_alice",
-            display_name="Alice Agent",
-            role="profile",
-            hermes_profile="alice",
-            skills=[],
-        ),
-        persona_instance_id="personainst_profile_alice",
-        session_id="persona_chat_alice",
-        session_db=db,
-    )
-
-    merged = prompt_observability.context_store._merge_latest_contexts(
-        [built], disk_rows=[prompt_observability.load_persisted_context_row("ctx_stale")])
-
-    refreshed = merged[0]
-    assert refreshed["context_id"] == "ctx_stale"
-    assert refreshed["chat_title"] == "Alice Agent chat"
-    assert refreshed["used_skills"] == []
-    assert [item["name"] for item in refreshed["accessible_skills"]] == ["fresh-profile-skill"]
-    assert refreshed["accessible_skills"][0]["source"] == "profile_skills_snapshot"
-    assert refreshed["context_budget"]["used_tokens"] == 25
-
-
 def _alice_persona() -> AgentPersona:
     """The stored ``profile_alice`` persona a profile-backed instance is shown as (its profile is its persona's)."""
 
     return AgentPersona(id="profile_alice", display_name="Alice Agent", role="profile",
                         hermes_profile="alice", skills=[])
-
-
-def test_snapshot_prompt_observability_builds_profile_instance_context(
-    monkeypatch,
-    tmp_path,
-    isolate_agent_runtime_root,
-):
-    from agent_runtime import prompt_observability
-    from agent_runtime.vocabulary import PersonaInstance
-
-    profile_dir = tmp_path / "alice"
-    profile_dir.mkdir()
-    (profile_dir / ".skills_prompt_snapshot.json").write_text(
-        json.dumps({"skills": [{"skill_name": "alice-profile-skill"}]}),
-        encoding="utf-8",
-    )
-    monkeypatch.setattr(prompt_observability.context_budget, "get_profile_dir", lambda profile: profile_dir)
-    monkeypatch.setattr(prompt_observability.context_files, "get_profile_dir", lambda profile: profile_dir)
-    db = _TranscriptDB()
-    db.sessions.create(
-        NewSession(session_id="persona_chat_personainst_profile_alice", source="agent_runtime_persona_chat")
-    )
-    db.sessions.set_title("persona_chat_personainst_profile_alice", "Alice Agent chat")
-    stale = {
-        "context_id": "ctx_stale_profile_alice",
-        "persona_id": "profile_alice",
-        "persona_instance_id": "personainst_profile_alice",
-        "profile": "alice",
-        "session_id": "persona_chat_personainst_profile_alice",
-        "skills": [
-            {
-                "name": "harness-mission-lead",
-                "kind": "skill",
-                "status": "loaded",
-                "hash_tracked": True,
-                "source": "persona_definition",
-            }
-        ],
-    }
-    prompt_observability.persist_prompt_observability_context(stale)
-
-    snapshot = prompt_observability_section(
-        personas=[_alice_persona()],
-        persona_instances=[
-            PersonaInstance(
-                id="personainst_profile_alice",
-                persona_id="profile_alice",
-                role="profile",
-                display_name="Alice Agent",
-                runtime_root=".",
-                mode="chat",
-                default_chat_session_id="persona_chat_personainst_profile_alice",
-                # Explicit skill policy overlays through the typed AgentPersona path; a
-                # SimpleNamespace persona once crashed dataclasses.replace and took
-                # down `harness stream` before its hydrate frame.
-                skill_overrides=["harness-runtime-model"],
-            )
-        ],
-        session_db=db,
-    )
-
-    context = snapshot["chat_contexts"][0]
-    assert context["context_id"] == "ctx_stale_profile_alice"
-    assert context["chat_id"] == "persona_chat_personainst_profile_alice"
-    assert context["chat_title"] == "Alice Agent chat"
-    assert context["used_skills"] == []
-    # S8: the ``skills_catalogs`` table is evicted from the frame; rows keep only
-    # the content hash. The accessible set here is the profile-snapshot fallback
-    # (backfilled at merge time — distinct from the persisted persona_definition
-    # skills), so this pins the RESOLUTION content by proving the ref equals the
-    # content hash of the expected backfilled list (`skills` aliases it → same
-    # ref). The on-disk resolver covers persisted lists; this in-memory backfill
-    # is pinned by hash equality instead.
-    expected_context = prompt_observability.mission_chat_prompt_observability(
-        persona=AgentPersona(
-            id="profile_alice",
-            display_name="Alice Agent",
-            role="profile",
-            hermes_profile="alice",
-            skills=["harness-runtime-model"],
-        ),
-        persona_instance_id="personainst_profile_alice",
-        session_id="persona_chat_personainst_profile_alice",
-        session_db=db,
-        instance_skill_overrides=["harness-runtime-model"],
-    )
-    expected_accessible = expected_context["accessible_skills"]
-    assert "skills_catalogs" not in snapshot
-    assert context["accessible_skills_ref"] == prompt_observability.hoist._skills_list_content_hash(
-        expected_accessible
-    )
 
 
 def test_profile_persona_instance_summary_includes_tool_visibility(isolate_agent_runtime_root):
@@ -1833,5 +1670,3 @@ def test_profile_persona_instance_preview_reflects_an_operator_restriction(
     assert "clarify" in final_tools
     assert "send_message" in detail["tool_resolution"]["blocked_tool_names"]
     assert detail["permission_state"]["mode"] == "profile_default"
-
-

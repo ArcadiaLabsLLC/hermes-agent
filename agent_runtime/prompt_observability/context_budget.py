@@ -1,4 +1,4 @@
-"""The context-window budget a row reports, and the derived fields an old row is backfilled with.
+"""The context-window budget a row reports.
 
 Separate because it is arithmetic over a row and the model's window, with its
 own vocabulary of budget and compaction bases.
@@ -11,7 +11,7 @@ from typing import Any
 from hermes_cli.profiles import get_profile_dir
 
 from agent_runtime.upstream_doors import compression_threshold_for_model
-from agent_runtime.vocabulary import is_profile_persona, safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 __layer__ = "policy"
 __all__ = [
@@ -27,9 +27,7 @@ __all__ = [
     "capture_answer",
     "_budget_amounts",
     "_context_budget",
-    "_context_budget_needs_refresh",
     "_persona_instance_id",
-    "_profile_prompt_skills_need_snapshot",
     "_profile_snapshot_skill_names",
 ]
 
@@ -38,30 +36,6 @@ def _persona_instance_id(instance: Any) -> str | None:
     return safe_assignment_token(
         getattr(instance, "id", None) or getattr(instance, "persona_instance_id", None)
     )
-
-
-def _profile_prompt_skills_need_snapshot(item: dict[str, Any]) -> bool:
-    persona_id = str(item.get("persona_id") or "").strip().lower()
-    if not is_profile_persona(persona_id):
-        return False
-    skills = item.get("accessible_skills") or item.get("skills")
-    if not isinstance(skills, list) or not skills:
-        return True
-    sources = {
-        safe_assignment_token(entry.get("source"))
-        for entry in skills
-        if isinstance(entry, dict)
-    }
-    return "profile_skills_snapshot" not in sources
-
-
-def _context_budget_needs_refresh(item: dict[str, Any]) -> bool:
-    budget = item.get("context_budget")
-    if not isinstance(budget, dict):
-        return True
-    if budget.get("used_tokens") is None and _estimate_used_tokens(item.get("final_model_input")) is not None:
-        return True
-    return False
 
 
 _DEFAULT_COMPACTION_RATIO = 0.50

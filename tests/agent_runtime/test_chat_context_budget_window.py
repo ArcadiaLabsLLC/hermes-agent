@@ -13,9 +13,8 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.prompt_observability.context_store import (
-    _merge_latest_contexts, load_persisted_context_row, persist_context_row,
+    persist_context_row,
 )
-from agent_runtime.prompt_observability.safe_views import _safe_final_model_input
 from agent_runtime.prompt_observability.turn_results import attach_prompt_observability_turn_results
 
 _INSTANCE, _SESSION = "inst-budget", "chat-budget"
@@ -65,20 +64,3 @@ def test_a_model_with_no_recorded_window_and_no_map_entry_gets_no_budget():
     _run_turn(_FIXTURE_MODEL, None)
 
     assert _chat_budget() is None
-
-
-def test_the_deferred_refresh_keeps_the_recorded_window():
-    """A row persisted without a budget is re-derived from its redaction-safe input on the snapshot path."""
-
-    persist_context_row(
-        {"context_id": "ctx-old", "persona_instance_id": _INSTANCE, "persona_id": "neko_supervisor",
-         "session_id": _SESSION, "model_selection": _FIXTURE_MODEL,
-         "final_model_input": _safe_final_model_input(_final_input(128_000)), "context_budget": None},
-        store_catalog=lambda ref, rows: None,
-    )
-
-    (refreshed,) = _merge_latest_contexts([], disk_rows=[load_persisted_context_row("ctx-old")])
-
-    assert (refreshed["context_budget"]["window_tokens"], refreshed["context_budget"]["window_basis"]) == (
-        128_000, "live_compressor",
-    )

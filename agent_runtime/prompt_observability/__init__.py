@@ -21,7 +21,7 @@ Policy:
 - ``spans``: Times the observability build's own sub-steps, per thread, for the row's timings.
 - ``hoist``: Shapes stored rows for reading: hoists skill lists to content-addressed refs and evicts large debug
   payloads to stubs.
-- ``context_budget``: Works out the context-window budget a row reports, and backfills an old row's derived fields.
+- ``context_budget``: Works out the context-window budget a row reports.
 - ``context_files``: Reads the profile's context files (``SOUL.md`` to ``config.yaml``) and records what each
   contributes to the prompt.
 - ``safe_views``: Builds bounded, redacted views of what the model was sent and what it cost.

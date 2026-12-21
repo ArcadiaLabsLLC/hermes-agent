@@ -19,15 +19,8 @@ from utils import atomic_json_write
 from agent_runtime.prompt_observability.locations import prompt_observability_dir, prompt_observability_archive_dir, prompt_observability_index_path
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import hold_file_lock, to_jsonable
-from .context_budget import (
-    _budget_amounts,
-    _context_budget,
-    _context_budget_needs_refresh,
-    _profile_prompt_skills_need_snapshot,
-    _profile_snapshot_skill_names,
-)
+from .context_budget import _budget_amounts
 from .hoist import _skills_list_content_hash
-from .skills_context import _chat_metadata, available_skills_context, used_skills_context
 from .spans import PROMPT_OBSERVABILITY_TIMINGS_KEY
 
 __layer__ = "stores"
@@ -553,32 +546,21 @@ def _merge_latest_contexts(
     contexts: list[dict[str, Any]],
     *,
     disk_rows: list[dict[str, Any]],
-    session_db: Any | None = None,
-    session_db_for: Callable[[dict[str, Any]], Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Merge persisted rows (newest-first) over the freshly built contexts.
 
     ``disk_rows`` are the C2 roster-keyed loader's rows, exactly the live
-    lanes'. ``session_db_for(row)`` names the store a row's chat metadata is
-    backfilled from (its instance's own head); ``session_db`` otherwise."""
+    lanes'."""
 
     merged: list[dict[str, Any]] = []
     seen: set[tuple[str, str, str]] = set()
 
     key_for = _context_row_key
 
-    built_by_key: dict[tuple[str, str, str], dict[str, Any]] = {}
-    for item in contexts:
-        built_by_key.setdefault(key_for(item), item)
-
     for item in disk_rows:
         key = key_for(item)
         if key in seen:
             continue
-        _backfill_derived_fields(
-            item, built_by_key.get(key),
-            session_db=session_db_for(item) if session_db_for is not None else session_db,
-        )
         item.pop("capture_order", None)
         item.pop("capture_revision", None)
         merged.append(item)
@@ -590,87 +572,3 @@ def _merge_latest_contexts(
         merged.append(item)
         seen.add(key)
     return merged
-
-
-def _backfill_derived_fields(
-    item: dict[str, Any],
-    built: dict[str, Any] | None,
-    *,
-    session_db: Any | None = None,
-) -> None:
-    """Repair persisted contexts that predate the current row shape.
-
-    Persisted observability rows are written at chat time, so rows captured
-    before newer fields existed lack them. Backfill skills from the freshly
-    built context (correct per-persona set) or the profile snapshot, and
-    recompute the budget from the row's own model selection + final input.
-
-    A row carrying ``accessible_skills_ref`` / ``available_skills_ref`` was
-    persisted by the C1 chokepoint and is correct by construction: its skills
-    are present BY REF, so re-inflation must not fabricate inline lists over
-    them.
-    """
-    if built:
-        # Same rationale for the runtime situational HUD: persisted chat rows
-        # never compute one, so prefer the freshly built projection.
-        built_situational = built.get("situational_hud")
-        if isinstance(built_situational, dict) and built_situational and not item.get("situational_hud"):
-            item["situational_hud"] = built_situational
-        for key in (
-            "used_skills",
-            "accessible_skills",
-            "available_skills",
-            "chat_id",
-            "chat_title",
-            "chat_name",
-            "chat",
-        ):
-            value = built.get(key)
-            if value is not None and value != []:
-                item[key] = value
-    if not item.get("chat_id") or not item.get("chat_title"):
-        chat = _chat_metadata(
-            session_db=session_db,
-            session_id=safe_assignment_text(item.get("session_id"), limit=200),
-        )
-        if chat:
-            item["chat_id"] = chat.get("id")
-            item["chat_title"] = chat.get("title")
-            item["chat_name"] = chat.get("name")
-            item["chat"] = chat
-    if item.get("used_skills") is None:
-        item["used_skills"] = used_skills_context(
-            final_model_input=item.get("final_model_input")
-        )
-    # C1 ref-shaped rows carry their skills by content-hash ref — present, not
-    # missing. Re-inflating them from the profile snapshot / installed catalog
-    # would overwrite the recorded truth with a re-derivation.
-    has_accessible_ref = bool(safe_assignment_token(item.get("accessible_skills_ref")))
-    has_available_ref = bool(safe_assignment_token(item.get("available_skills_ref")))
-    if not has_accessible_ref and (
-        not item.get("accessible_skills") or _profile_prompt_skills_need_snapshot(item)
-    ):
-        profile = safe_assignment_token(item.get("profile"))
-        names = _profile_snapshot_skill_names(profile) if profile else []
-        if names:
-            item["accessible_skills"] = [
-                {
-                    "name": safe_assignment_token(name) or name,
-                    "kind": "skill",
-                    "status": "loaded",
-                    "hash_tracked": False,
-                    "source": "profile_skills_snapshot",
-                }
-                for name in names[:80]
-            ]
-            item["available_skills"] = available_skills_context(
-                accessible_skills=item["accessible_skills"]
-            )
-    if item.get("available_skills") is None and not has_available_ref:
-        item["available_skills"] = available_skills_context(
-            accessible_skills=item.get("accessible_skills") or []
-        )
-    if _context_budget_needs_refresh(item):
-        budget = _context_budget(item.get("model_selection"), item.get("final_model_input"))
-        if budget is not None:
-            item["context_budget"] = budget
