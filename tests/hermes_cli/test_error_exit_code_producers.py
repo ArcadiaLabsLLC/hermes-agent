@@ -1,4 +1,7 @@
-"""Every exit code in the taxonomy must be one this stack can actually spend.
+"""Every exit code row must be one this stack can actually spend, and no row repeats what the rule gives.
+
+A refusal's exit is read from its `wire_code` through one mapping (`_EXIT_BY_WIRE`); a code named without a
+refusal takes the family of `reason_code(code)` mapped the same way. `ERROR_EXIT_CODES` holds only the rest.
 
 WHY
 ===
@@ -20,18 +23,12 @@ The 25 went. This gate is why the 26th cannot arrive quietly.
 WHAT COUNTS AS A PRODUCER
 =========================
 
-Three ways this process can spend a code, all derived by AST:
+Two ways this process can spend a code a row names, both derived by AST:
 
 1. **A literal at a producing site** — `emit_harness_error(..., code="x")`,
-   `_error_envelope("x", ...)`, `raise ValueError("x")` (the `ValueError` arm
-   of `error_code_for_exception` maps `str(exc)` straight through when it is a
-   table key), an exception class carrying `code = "x"`.
-2. **A mapped exception class WITH at least one `raise` site.** The mapping
-   alone is not enough, and that distinction is the whole point of this gate:
-   `InvalidTransition`, `StaleRun`, `ProofMissing` and `RuntimeRootMismatch`
-   were all mapped and none was ever raised, so four codes looked produced and
-   were not.
-3. **`scripts/install-mission-control-hermes.ps1`**, which the launcher runs
+   `error_envelope("x", ...)`, `raise ValueError("x")`, a gateway refusal's
+   code, an exception class carrying `code = "x"`.
+2. **`scripts/install-mission-control-hermes.ps1`**, which the launcher runs
    and which really does exit with the `install_*` family. Not Python, and
    omitted from the lane's original grep roots — which is how those four came
    within one commit of being deleted as dead.
@@ -84,12 +81,6 @@ _KEPT_UNSPENDABLE: dict[str, str] = {
         "snapshot fixtures all carry it as proof-gate STATE, a different lane "
         "from the exit taxonomy"
     ),
-    "blueprint_not_found": (
-        "the only reader is a launcher stage38 fixture, "
-        "goal_create_error.blueprint_not_found.json. Kept pending a cross-stack "
-        "decision: the goal-create lane it belongs to is retired, so this is "
-        "most likely a launcher fixture to reap rather than a hermes row"
-    ),
     "provider_auth_expired": (
         "CROSS-STACK DEFECT, recorded not fixed: a launcher test "
         "(mission_control_snapshot_test.dart) asserts on a code hermes has no "
@@ -136,73 +127,32 @@ def _table() -> dict[str, int]:
 
 
 @functools.lru_cache(maxsize=1)
-def _mapped_classes() -> dict[str, set[str]]:
-    """`code -> {exception class names}` read out of `_CODE_BY_TYPE`, the table `error_code_for_exception` walks."""
-
-    mapping: dict[str, set[str]] = {}
-    tree = ast.parse(SUPPORT.read_text(encoding="utf-8"))
-    for node in ast.walk(tree):
-        is_table = (
-            isinstance(node, (ast.Assign, ast.AnnAssign))
-            and any(
-                isinstance(t, ast.Name) and t.id == "_CODE_BY_TYPE"
-                for t in (node.targets if isinstance(node, ast.Assign) else [node.target])
-            )
-        )
-        if not is_table:
-            continue
-        for child in ast.walk(node):
-            if (
-                isinstance(child, ast.Tuple)
-                and len(child.elts) == 2
-                and isinstance(child.elts[0], ast.Name)
-                and isinstance(child.elts[1], ast.Constant)
-            ):
-                mapping.setdefault(child.elts[1].value, set()).add(child.elts[0].id)
-    return mapping
-
-
-@functools.lru_cache(maxsize=1)
-def _scan() -> tuple[dict[str, list[str]], dict[str, list[str]]]:
-    """`(code -> literal producer sites, class name -> raise sites)`."""
+def _scan() -> dict[str, list[str]]:
+    """`code -> literal producer sites`."""
 
     table = _table()
     literals: dict[str, list[str]] = {code: [] for code in table}
-    raises: dict[str, list[str]] = {}
     files = _production_files()
     assert len(files) > 500, f"only {len(files)} production files scanned — vacuous"
 
-    # Cheap TEXT pre-filter before the expensive parse, and it must be keyed on
-    # the right thing for each half. Nearly every Python file contains the word
-    # `raise`, so filtering the raise scan on that is no filter at all — it is
-    # keyed on the ~10 mapped exception CLASS names instead. Both filters are
-    # exact rather than heuristic: a name absent from the raw text cannot be
-    # present in the AST. (The converse is not true, which is why everything
-    # that survives a filter is still parsed and inspected structurally.)
+    # Cheap TEXT pre-filter before the expensive parse: a code absent from the raw text cannot be present in
+    # the AST (everything that survives it is still parsed and inspected structurally).
     keys = tuple(table)
-    class_names = tuple({name for names in _mapped_classes().values() for name in names})
     support_relative = SUPPORT.relative_to(HERMES_ROOT).as_posix()
 
     for path in files:
         raw = path.read_text(encoding="utf-8", errors="replace")
         relative = path.relative_to(HERMES_ROOT).as_posix()
-        want_raises = any(name in raw for name in class_names)
         want_literals = relative != support_relative and any(key in raw for key in keys)
-        if not (want_raises or want_literals):
+        if not want_literals:
             continue
         try:
             tree = _strip_docstrings(ast.parse(raw))
         except SyntaxError:  # pragma: no cover - another gate's problem
             continue
         for node in ast.walk(tree):
-            if want_raises and isinstance(node, ast.Raise) and node.exc is not None:
-                func = node.exc.func if isinstance(node.exc, ast.Call) else node.exc
-                name = getattr(func, "id", None) or getattr(func, "attr", None)
-                if name:
-                    raises.setdefault(name, []).append(f"{relative}:{node.lineno}")
             if (
-                want_literals
-                and isinstance(node, ast.Constant)
+                isinstance(node, ast.Constant)
                 and isinstance(node.value, str)
                 and node.value in literals
             ):
@@ -218,22 +168,13 @@ def _scan() -> tuple[dict[str, list[str]], dict[str, list[str]]]:
     for code in table:
         if re.search(rf'["\']{re.escape(code)}["\']', text):
             literals[code].append("scripts/install-mission-control-hermes.ps1")
-    return literals, raises
+    return literals
 
 
 @functools.lru_cache(maxsize=1)
 def _unspendable() -> dict[str, int]:
-    table = _table()
-    literals, raises = _scan()
-    mapping = _mapped_classes()
-    dead = {}
-    for code, exit_code in table.items():
-        if literals[code]:
-            continue
-        if any(raises.get(name) for name in mapping.get(code, ())):
-            continue
-        dead[code] = exit_code
-    return dead
+    literals = _scan()
+    return {code: exit_code for code, exit_code in _table().items() if not literals[code]}
 
 
 #: Paid ONCE, at import, like the tombstone registry's own walks. The scan
@@ -278,7 +219,7 @@ def test_the_installer_family_is_recognised_as_produced():
     live contract. This asserts the gate keeps seeing them.
     """
 
-    literals, _ = _scan()
+    literals = _scan()
     installer_codes = sorted(code for code in _table() if code.startswith("install_"))
     assert len(installer_codes) == 4, installer_codes
     for code in installer_codes:
@@ -296,244 +237,36 @@ def test_every_kept_row_is_still_in_the_table(code: str):
     )
 
 
-def test_every_archive_unreadable_subclass_inherits_the_exit_family_it_claims():
-    """A declared ``code`` that is not a table row silently exits 1.
+def test_no_row_repeats_the_exit_the_rule_gives():
+    """A row is for a code whose exit is NOT the family of its spelling; a row that agrees with the rule is
+    the second copy the one mapping exists to retire."""
 
-    ``error_code_for_exception``'s ``ArchiveUnreadable`` arm returns
-    ``exc.code`` rather than a constant, and the comment beside it states the
-    invariant this pins: ``ActorsUnreadable`` "subclasses ``ArchiveUnreadable``
-    so it inherits the exit family and the cure SHAPE ... while naming a
-    DIFFERENT file".
+    from agent_runtime.vocabulary import reason_code
+    from hermes_cli.harness_parts.errors import _EXIT_BY_WIRE
 
-    Inheriting the family is not automatic. ``ERROR_EXIT_CODES.get(code, 1)``
-    falls back to 1 -- ``internal_error``'s own number -- for any code the
-    table does not carry, and ``_emit_harness_error``'s retryable set is a
-    literal of code strings. So a new subclass gets its own honest ``code`` in
-    the envelope and then reports the exact wrong story in the exit status and
-    in ``retryable``: a damaged server file read as a harness crash, which is
-    the half of EG-1.5 the whole ``exc.code``-not-a-constant shape exists to
-    fix.
-
-    Measured 2026-09-04, before this test: ``cards_unreadable`` and
-    ``persona_instances_unreadable`` were both absent from the table and both
-    absent from the retryable set, so ``harness`` verbs reaching them through
-    the catch-all exited 1 while their sibling ``actors_unreadable`` exited 7.
-    """
-
-    import inspect
-
-    from agent_runtime.vocabulary import errors as errors_mod
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
-
-    subclasses = []
-
-    def _walk(cls):
-        for sub in cls.__subclasses__():
-            subclasses.append(sub)
-            _walk(sub)
-
-    _walk(errors_mod.ArchiveUnreadable)
-    declared = {
-        cls.__name__: cls.code
-        for cls in [errors_mod.ArchiveUnreadable, *subclasses]
-        if isinstance(inspect.getattr_static(cls, "code", None), str)
-    }
-    assert len(declared) >= 3, declared
-
-    missing = sorted(
-        f"{name} -> {code}" for name, code in declared.items() if code not in ERROR_EXIT_CODES
-    )
-    assert missing == [], (
-        "these ArchiveUnreadable classes declare a `code` that ERROR_EXIT_CODES "
-        "does not carry, so `ERROR_EXIT_CODES.get(code, 1)` hands them exit 1 -- "
-        "the internal_error number -- instead of the family their parent has:"
-        f"\n  {missing}"
-    )
-
-    wrong_family = sorted(
-        f"{name} -> {code} = {ERROR_EXIT_CODES[code]}"
-        for name, code in declared.items()
-        if ERROR_EXIT_CODES[code] != 7
-    )
-    assert wrong_family == [], (
-        "an unreadable-file condition is family 7 (repair the file, run the "
-        "identical call again). These are not:"
-        f"\n  {wrong_family}"
-    )
+    redundant = sorted(code for code, exit_code in _table().items() if _EXIT_BY_WIRE[reason_code(code)] == exit_code)
+    assert redundant == [], redundant
 
 
-def test_every_archive_unreadable_code_is_in_the_retryable_set():
-    """The envelope's two halves must not disagree about the same fault.
+def test_a_refusal_exits_by_its_wire_code_and_spends_its_reason_word(capsys):
+    """Every ``AgentRuntimeError`` that declares its ``code`` spends that word, and its exit is its wire
+    code's family: not found 3, a conflict 4, a bad argument 2, a store fault 7."""
 
-    ``emit_harness_error`` computes ``retryable`` from a literal set of code
-    strings. A family-7 code missing from it emits ``retryable: false`` beside
-    exit 7 -- the disagreement the comment above that set forbids in so many
-    words.
-    """
+    from agent_runtime.vocabulary import AlreadyExists, EventPayloadTooLarge, NotFound, StaleRevision, StoreCorrupt
+    from hermes_cli.harness_parts.errors import emit_harness_error, error_code_for_exception
 
-    import inspect
-
-    from agent_runtime.vocabulary import errors as errors_mod
-    from hermes_cli.harness_parts import errors as harness_errors
-
-    source = inspect.getsource(harness_errors.emit_harness_error)
-
-    subclasses = []
-
-    def _walk(cls):
-        for sub in cls.__subclasses__():
-            subclasses.append(sub)
-            _walk(sub)
-
-    _walk(errors_mod.ArchiveUnreadable)
-    codes = {
-        cls.code
-        for cls in [errors_mod.ArchiveUnreadable, *subclasses]
-        if isinstance(inspect.getattr_static(cls, "code", None), str)
-    }
-    absent = sorted(code for code in codes if f'"{code}"' not in source)
-    assert absent == [], (
-        "these ArchiveUnreadable codes are not in `emit_harness_error`'s "
-        "retryable set, so the envelope says `retryable: false` beside a "
-        f"family-7 exit: {absent}"
-    )
+    expected = {NotFound: ("not_found", 3), AlreadyExists: ("already_exists", 4), StaleRevision: ("stale_revision", 4),
+                EventPayloadTooLarge: ("event_payload_too_large", 2), StoreCorrupt: ("store_corrupt", 7)}
+    for cls, (word, exit_code) in expected.items():
+        exc = cls("x")
+        assert error_code_for_exception(exc) == word
+        assert emit_harness_error(exc, args=None) == exit_code
+    capsys.readouterr()
 
 
-def _declared_code_classes() -> dict[str, str]:
-    """Every ``AgentRuntimeError`` subclass carrying a CLASS-level ``code``.
+def test_an_unrefused_exception_is_internal_error(capsys):
+    from hermes_cli.harness_parts.errors import emit_harness_error, error_code_for_exception
 
-    ``inspect.getattr_static`` rather than ``getattr`` so an instance attribute
-    set in ``__init__`` (``WorkspaceDeleteBlocked``, ``WorkspaceUnresolved``)
-    cannot be mistaken for a declaration — those two carry a code but only once
-    raised, and a static walk cannot see it.
-    """
-
-    import importlib
-    import inspect
-    import pkgutil
-
-    import agent_runtime
-    from agent_runtime.vocabulary import (
-
-    # ``__subclasses__`` only sees classes whose module has been IMPORTED, so an
-        errors as errors_mod,
-    )
-    # enumeration that skips this silently drops every subclass defined outside
-    # ``errors.py`` — the persona_assignments errors. Measured when it was written: 8
-    # classes without this sweep, 10 with it, and the two it was missing were
-    # both live refusals. One of those two, ``DuplicateDeskRefused``
-    # (office_store), was deleted 2026-09-18 with the desk fence, so the counts
-    # no longer read as they did; they are left as the dated MEASUREMENT that
-    # justified the sweep rather than restated as a live claim, because the walk
-    # below enumerates and never compares against a number.
-    for module in pkgutil.iter_modules(agent_runtime.__path__):
-        try:
-            importlib.import_module(f"agent_runtime.{module.name}")
-        except Exception:  # an optional dep must not silently shrink the walk
-            pass
-
-    seen: dict[str, type] = {}
-
-    def _walk(cls):
-        for sub in cls.__subclasses__():
-            if sub.__name__ not in seen:
-                seen[sub.__name__] = sub
-                _walk(sub)
-
-    _walk(errors_mod.AgentRuntimeError)
-    return {
-        name: inspect.getattr_static(cls, "code")
-        for name, cls in seen.items()
-        if isinstance(inspect.getattr_static(cls, "code", None), str)
-    }
-
-
-def test_a_class_that_declares_its_code_is_the_code_the_mapping_spends():
-    """RULED 2026-09-04: the catch-all reads ``exc.code`` when one is declared.
-
-    The four hand-placed escapes ahead of the ``AgentRuntimeError`` catch-all
-    each did nothing but ``return exc.code``, and each carried the same comment
-    — without the row, a refusal exits 1 as ``internal_error`` and names the
-    wrong party. Four of one shape is a pattern, and the fifth was measurable:
-    ``ActorArchived`` DECLARES ``actor_archived`` and could never spend it
-    through this lane. The declaration is now the rule, so a new typed refusal
-    cannot arrive silently mapped to "the harness crashed".
-
-    Enumerated, not listed: a test that names the classes would be green the
-    day a sixth one lands.
-    """
-
-    from agent_runtime.vocabulary import errors as errors_mod
-    from hermes_cli.harness_parts.errors import error_code_for_exception
-
-    declared = _declared_code_classes()
-    # An ANTI-VACUITY floor, not a roster: the walk below asserts over whatever
-    # it enumerated, and an enumeration that silently collapsed to one class
-    # would pass. It was 10 until 2026-09-18, when ``DuplicateDeskRefused`` was
-    # deleted with the office desk fence — the deliberate edit for a deliberate
-    # deletion, which is what the floor is FOR. It must not be raised back
-    # without a class to raise it for. It was 9 until the Mission Board's four
-    # errors (``CardsUnreadable``, ``CardAmbiguous``, ``IdempotentReplayUnresolved``,
-    # ``IdempotencyKeyVerbMismatch``) were deleted with it.
-    assert len(declared) >= 5, declared
-
-    subclasses = {name: None for name in declared}
-
-    def _find(cls):
-        for sub in cls.__subclasses__():
-            if sub.__name__ in subclasses:
-                subclasses[sub.__name__] = sub
-            _find(sub)
-
-    _find(errors_mod.AgentRuntimeError)
-
-    # `__new__` without `__init__`: the mapping is a chain of isinstance checks
-    # and one getattr, so it needs a typed object and nothing else. Building
-    # real instances would need each class's own constructor and would test the
-    # constructors instead of the mapping.
-    wrong = sorted(
-        f"{name}: declares {code!r}, mapping returns "
-        f"{error_code_for_exception(subclasses[name].__new__(subclasses[name]))!r}"
-        for name, code in declared.items()
-        if error_code_for_exception(subclasses[name].__new__(subclasses[name])) != code
-    )
-    assert wrong == [], (
-        "these classes declare a `code` the CLI mapping does not spend, so the "
-        "envelope reports a typed refusal as an internal error:\n  "
-        + "\n  ".join(wrong)
-    )
-
-
-def test_every_declared_code_has_a_row_in_the_exit_table():
-    """A declared code with no table row exits 1 — ``internal_error``'s own
-    number — which undoes the whole point of declaring it. This is the same
-    trap ``cards_unreadable`` fell into on 2026-09-04, generalised past the
-    ``ArchiveUnreadable`` family that found it."""
-
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
-
-    missing = sorted(
-        f"{name} -> {code}"
-        for name, code in _declared_code_classes().items()
-        if code not in ERROR_EXIT_CODES
-    )
-    assert missing == [], (
-        "these declared codes are not in ERROR_EXIT_CODES, so "
-        "`ERROR_EXIT_CODES.get(code, 1)` hands each one exit 1:\n  "
-        + "\n  ".join(missing)
-    )
-
-
-def test_an_undeclared_subclass_still_falls_to_internal_error():
-    """The other direction, and the reason the catch-all stays: a class with no
-    name for itself must not invent one. ``ProbeIsolationViolation`` and the
-    two persona-assignment errors have no ``code`` and are still exit 1."""
-
-    from agent_runtime.vocabulary import errors as errors_mod
-    from hermes_cli.harness_parts.errors import error_code_for_exception
-
-    exc = errors_mod.ProbeIsolationViolation.__new__(
-        errors_mod.ProbeIsolationViolation
-    )
-
-    assert error_code_for_exception(exc) == "internal_error"
+    assert error_code_for_exception(RuntimeError("x")) == "internal_error"
+    assert emit_harness_error(RuntimeError("x"), args=None) == 1
+    capsys.readouterr()

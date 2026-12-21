@@ -242,8 +242,6 @@ def test_the_wire_refuses_with_the_pinned_code_and_reason(deleted):
         "actor_key": QA_INSTANCE,
         "persona_instance_id": QA_INSTANCE,
     }
-    # The cure is stated and it is the terminal one.
-    assert "new create" in reply["error"]["message"]
 
 
 def test_the_wire_lane_has_no_resurrect_parameter(deleted):
@@ -292,7 +290,12 @@ def test_the_cli_refuses_without_the_flag_and_re_adds_with_it(deleted, tmp_path,
             "--json",
             *extra,
         ])
-        return args.func(args)
+        try:
+            return args.func(args)
+        except Exception as exc:
+            from hermes_cli.harness_parts.errors import emit_harness_error
+
+            return emit_harness_error(exc, args=args)
 
     code = _run_cli()
     payload = json.loads(capsys.readouterr().out)

@@ -1031,7 +1031,7 @@ def test_the_refusal_reaches_the_operator_typed_and_not_as_an_internal_error():
     import json as _json
 
     from hermes_cli.harness_parts.parser import build_parser
-    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES, emit_harness_error
+    from hermes_cli.harness_parts.errors import emit_harness_error
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))
@@ -1048,11 +1048,7 @@ def test_the_refusal_reaches_the_operator_typed_and_not_as_an_internal_error():
         args.func(args)
 
     exit_code = emit_harness_error(excinfo.value, args=args)
-    assert exit_code == ERROR_EXIT_CODES["workspace_unresolved"] == 3, (
-        f"the refusal exits {exit_code}. Without its taxonomy row it falls to "
-        "the AgentRuntimeError catch-all and exits 1 as internal_error — a "
-        "refusal an operator caused, reported as a harness crash."
-    )
+    assert exit_code == 3, f"the refusal exits {exit_code}, not the lookup-miss family"
     assert not office_dir("ws_typo_here").exists(), (
         "the CLI write authored the office it was refusing"
     )

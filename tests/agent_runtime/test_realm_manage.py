@@ -168,6 +168,17 @@ def test_the_default_the_active_and_a_server_realm_are_refused_and_nothing_is_wr
     assert _rpc("runtime.realm.archive", realm_id=default.id)["result"]["changed"] is True
 
 
+def _argv(command, **args):
+    """One argv handler as the harness entry runs it: an escaping refusal is rendered by ``emit_harness_error``."""
+    from hermes_cli.harness_parts.errors import emit_harness_error
+
+    namespace = SimpleNamespace(**args)
+    try:
+        return command(namespace)
+    except Exception as exc:
+        return emit_harness_error(exc, args=namespace)
+
+
 def test_the_argv_verbs_reach_the_same_implementation(monkeypatch, capsys):
     """Mutation: point ``harness realm archive`` at ``unarchive_realm`` (or the reverse) -> the stored flag, red;
     drop the argv refusal render -> exit 0 on the active realm, red."""
@@ -178,19 +189,19 @@ def test_the_argv_verbs_reach_the_same_implementation(monkeypatch, capsys):
     realms.set_active(home.id)
     rows = []
     monkeypatch.setattr(realm_commands, "emit_envelope", lambda envelope, **_: rows.append(envelope))
-    assert realm_commands._cmd_realm_archive(SimpleNamespace(realm_id=spare.id)) == 0
+    assert _argv(realm_commands._cmd_realm_archive, realm_id=spare.id) == 0
     assert realms.get(spare.id).archived is True
-    assert realm_commands._cmd_realm_unarchive(SimpleNamespace(realm_id=spare.id)) == 0
+    assert _argv(realm_commands._cmd_realm_unarchive, realm_id=spare.id) == 0
     assert realms.get(spare.id).archived is False
     assert [(row["archived"], row["changed"]) for row in rows] == [(True, True), (False, True)]
-    assert realm_commands._cmd_realm_archive(SimpleNamespace(realm_id=home.id)) != 0
+    assert _argv(realm_commands._cmd_realm_archive, realm_id=home.id) != 0
     assert "realm_is_active" in capsys.readouterr().out
     assert realms.get(home.id).archived is False
 
 
 def test_an_argv_refusal_names_what_is_in_the_way_as_the_method_lane_does(capsys):
     """RT-REALM-ARCHIVE-ARGV-REFUSAL-DROPS-DETAILS. Mutation: in ``emit_harness_error`` drop the
-    ``_REFUSALS_WITH_DETAILS`` arm -> ``safe_details`` is ``{error_class}`` only, red on every case."""
+    refusal's ``wire_data()`` -> ``safe_details`` is ``{error_class}`` only, red on every case."""
     from hermes_cli.harness_parts import realm_commands, workspace_commands
 
     realms = RealmStore()
@@ -202,7 +213,7 @@ def test_an_argv_refusal_names_what_is_in_the_way_as_the_method_lane_does(capsys
 
     def refused(command, **args):
         capsys.readouterr()
-        assert command(SimpleNamespace(**args)) != 0
+        assert _argv(command, **args) != 0
         error = json.loads(capsys.readouterr().out)["error"]
         details = dict(error["safe_details"])
         details.pop("error_class")

@@ -122,7 +122,7 @@ from typing import Any
 
 import pytest
 
-from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
+from hermes_cli.harness_parts.errors import exit_code_for
 
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "response_envelopes"
@@ -369,7 +369,7 @@ def test_work_peek_fixture_is_the_real_typed_not_found_response():
         "terminal:fixture-missing",
         "--json",
     ]
-    assert fixture["exit_code"] == ERROR_EXIT_CODES["not_found"]
+    assert fixture["exit_code"] == exit_code_for("not_found")
     assert fixture["stdout"]["kind"] == "error"
     assert fixture["stdout"]["error"]["code"] == "not_found"
 
@@ -429,7 +429,7 @@ def test_the_unknown_realm_status_is_a_typed_refusal_not_a_crash():
     """
 
     fixture = _read("realm_sync_status_not_found.json")
-    assert fixture["exit_code"] == ERROR_EXIT_CODES["not_found"]
+    assert fixture["exit_code"] == exit_code_for("not_found")
     assert fixture["stdout"]["kind"] == "error"
     assert fixture["stdout"]["error"]["code"] == "not_found"
 
