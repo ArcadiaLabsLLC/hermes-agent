@@ -61,36 +61,6 @@
       ]
     },
     {
-      "id": "bwh2-bytecode-sweep-loses-its-single-winner-lock",
-      "path": "hermes_cli/fork_install/bytecode_sweep.py",
-      "symbol": "_sweep_once/claim",
-      "operator": "remove-mutual-exclusion",
-      "find": "    claim = _claim_lock(lock)",
-      "replace": "    claim = _Claim.CLAIMED",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/fork_install/test_bytecode_sweep.py"
-      ]
-    },
-    {
-      "id": "bwh2-unlockable-checkout-loses-the-stale-bytecode-guard",
-      "path": "hermes_cli/fork_install/bytecode_sweep.py",
-      "symbol": "_claim_lock/unavailable",
-      "operator": "collapse-unavailable-onto-contended",
-      "find": "        except OSError:\n            return _Claim.UNAVAILABLE",
-      "replace": "        except OSError:\n            return _Claim.CONTENDED",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/fork_install/test_bytecode_sweep.py"
-      ]
-    },
-    {
       "id": "bwh3-deferred-model-tools-import-returns-to-module-scope",
       "path": "agent_runtime/chat_tools/registry_population.py",
       "symbol": "module scope/model_tools",

@@ -202,12 +202,11 @@ names) · `dispatch_ms`
 so anything it reached for would be paid before the first anchor is readable — the measurement
 inside the thing measured (`boot_clock.py:29-31`).
 
-Two segments have had work aimed at them, and both landed. **`bytecode_sweep_ms`** — two hermes
-processes booting against one checkout is a REAL concurrency, so the sweep is claimed with
-`O_EXCL` and the loser waits rather than overwriting the winner's claim
+Two segments have had work aimed at them, and both landed. **`bytecode_sweep_ms`** — a commit
+that moved no runtime file keeps its bytecode, and the sweep is timed on every path
 (`hermes_cli/fork_install/bytecode_sweep.py::single_winner_sweep`, wrapping upstream's
-`main_web_build._sweep_stale_bytecode_if_checkout_changed` in one fork line;
-`tests/hermes_cli/fork_install/test_bytecode_sweep.py`). **`harness_parser_ms`** — the
+`main_web_build._sweep_stale_bytecode_if_checkout_changed` in one fork line); two processes sweeping
+at once each purge, which costs time, never correctness. **`harness_parser_ms`** — the
 `hermes_cli.harness` import used to drag a full plugin-discovery walk in through
 `tool_visibility` → `model_tools`; it is now function-local (`agent_runtime/chat_tools/registry_population.py::ensure_tool_registry_populated`), guarded
 by `tests/agent_runtime/test_tool_visibility_import_deferral.py`, which drives the real chain
