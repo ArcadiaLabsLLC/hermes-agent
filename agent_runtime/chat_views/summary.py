@@ -8,8 +8,8 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chat_views.conversation import _conversation_contract, _turn_identity_dropped, _turn_identity_mismatched
-from agent_runtime.chats import ChannelIdentity, _channel_key_for_instance, _latest_history, _operator_conversation_relationships, _source_instance_ids_conflict, channel_identity, is_newborn_channel
-from agent_runtime.chats import OPERATOR_CHANNELS_SCHEMA_VERSION, _display_name_from_history, _safe_instance_id, _safe_session, first_present_text
+from agent_runtime.chats import ChannelIdentity, channel_key_for_instance, latest_history, operator_conversation_relationships, source_instance_ids_conflict, channel_identity, is_newborn_channel
+from agent_runtime.chats import OPERATOR_CHANNELS_SCHEMA_VERSION, display_name_from_history, safe_instance_id, safe_session_row, first_present_text
 
 __layer__ = "policy"
 
@@ -40,7 +40,7 @@ def operator_channel_summary(
     omitted_history_session_ids = {
         session_id
         for item in (intentionally_omitted_history_session_ids or [])
-        if (session_id := _safe_session(item))
+        if (session_id := safe_session_row(item))
     }
     channels: dict[str, _OperatorChannelBuilder] = {}
     by_session: dict[str, _OperatorChannelBuilder] = {}
@@ -52,14 +52,14 @@ def operator_channel_summary(
     display_names: dict[str, str] = {}
 
     for instance in persona_instances:
-        key = _channel_key_for_instance(instance)
+        key = channel_key_for_instance(instance)
         builder = channels.get(key)
         if builder is None:
             builder = _OperatorChannelBuilder(key)
             channels[key] = builder
         builder.add_instance(instance)
-        session_id = _safe_session(getattr(instance, "default_chat_session_id", None))
-        instance_id = _safe_instance_id(instance)
+        session_id = safe_session_row(getattr(instance, "default_chat_session_id", None))
+        instance_id = safe_instance_id(instance)
         if session_id:
             by_session[session_id] = builder
         if instance_id:
@@ -69,7 +69,7 @@ def operator_channel_summary(
                 display_names[instance_id] = name
 
     for row in persona_chat_history:
-        session_id = _safe_session(row.get("session_id"))
+        session_id = safe_session_row(row.get("session_id"))
         instance_id = safe_assignment_text(row.get("persona_instance_id"), limit=160)
         builder = by_session.get(session_id or "") or by_instance.get(instance_id or "")
         if builder is None:
@@ -90,7 +90,7 @@ def operator_channel_summary(
         builder.add_history(row)
 
     for row in persona_chat_trace:
-        session_id = _safe_session(row.get("session_id"))
+        session_id = safe_session_row(row.get("session_id"))
         instance_id = safe_assignment_text(row.get("persona_instance_id"), limit=160)
         builder = by_session.get(session_id or "") or by_instance.get(instance_id or "")
         if builder is None:
@@ -105,7 +105,7 @@ def operator_channel_summary(
             )
         builder.add_trace(row)
 
-    conversation_relationships = _operator_conversation_relationships(channels.values())
+    conversation_relationships = operator_conversation_relationships(channels.values())
 
     return [
         channel
@@ -157,7 +157,7 @@ class _OperatorChannelBuilder:
         bound = {
             session
             for session in (
-                _safe_session(getattr(instance, "default_chat_session_id", None))
+                safe_session_row(getattr(instance, "default_chat_session_id", None))
                 for instance in self.instances
             )
             if session
@@ -167,11 +167,11 @@ class _OperatorChannelBuilder:
         matches = [
             row
             for row in self.history_rows
-            if _safe_session(row.get("session_id")) in bound
+            if safe_session_row(row.get("session_id")) in bound
         ]
         if not matches:
             return None
-        return _latest_history(matches)
+        return latest_history(matches)
 
     def build(
         self,
@@ -206,7 +206,7 @@ class _OperatorChannelBuilder:
             {
                 item
                 for item in [
-                    *(_safe_instance_id(instance) for instance in self.instances),
+                    *(safe_instance_id(instance) for instance in self.instances),
                     *(
                         safe_assignment_text(row.get("persona_instance_id"), limit=160)
                         for row in self.history_rows
@@ -265,7 +265,7 @@ class _OperatorChannelBuilder:
         omitted_history_session_ids: set[str],
     ) -> list[dict[str, Any]]:
         warnings = list(self.warnings)
-        if _source_instance_ids_conflict(
+        if source_instance_ids_conflict(
             source_instance_ids,
             instances=self.instances,
             history_rows=self.history_rows,
@@ -317,7 +317,7 @@ class _OperatorChannelBuilder:
             "goal_id": identity.goal_id,
             "display_name": first_present_text(
                 getattr(canonical, "display_name", None) if canonical is not None else None,
-                _display_name_from_history(history),
+                display_name_from_history(history),
                 identity.persona_id,
             ),
             "state": "idle" if canonical is not None else "unknown",

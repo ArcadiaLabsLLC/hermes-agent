@@ -32,7 +32,7 @@ __all__ = [
     "MODEL_SELECTION_RECEIPT",
     "TURN_EFFORT_RECEIPT",
     "TURN_MODEL_RECEIPT",
-    "_chat_model_override_from_config",
+    "chat_model_override_from_config",
     "explicit_root_owner",
     "persona_chat_bound_owner",
     "persona_chat_native_history",
@@ -229,7 +229,7 @@ def persona_chat_bound_owner(session_id: str | None) -> str | None:
     return next(iter(unique)) if len(unique) == 1 else None
 
 
-def _persist_chat_model_override(
+def persist_chat_model_override(
     *,
     session_db,
     session_id: str | None,
@@ -259,13 +259,13 @@ def _apply_chat_model_override(current: dict[str, object], override: dict[str, o
             if "reasoning_effort" not in override:
                 # A model-only write (a turn's own --provider/--model, a picker choice) keeps
                 # the chat's effort tier; only an explicit effort or a clear moves it.
-                kept = (_chat_model_override_from_config(current) or {}).get("reasoning_effort")
+                kept = (chat_model_override_from_config(current) or {}).get("reasoning_effort")
                 override = {**override, "reasoning_effort": kept} if kept else override
             current[_CHAT_MODEL_OVERRIDE_CONFIG_KEY] = override
     return current
 
 
-def _chat_model_override_from_config(model_config: dict[str, object]) -> dict[str, object] | None:
+def chat_model_override_from_config(model_config: dict[str, object]) -> dict[str, object] | None:
     raw = model_config.get(_CHAT_MODEL_OVERRIDE_CONFIG_KEY)
     if not isinstance(raw, dict):
         return None
@@ -304,12 +304,12 @@ def _resolve_chat_model_override(
     session_id: str | None,
     requested_override: dict[str, object] | None,
 ) -> dict[str, object] | None:
-    model_config = _persist_chat_model_override(
+    model_config = persist_chat_model_override(
         session_db=session_db,
         session_id=session_id,
         override=requested_override,
     )
-    return _chat_model_override_from_config(model_config)
+    return chat_model_override_from_config(model_config)
 
 
 def chat_model_source(selection: dict[str, object]) -> str:
@@ -372,7 +372,7 @@ def next_turn_model_selection(
     dispatch to its helper would run on before it sends it. ``model_source`` says which tier chose it.
     """
 
-    override = _chat_model_override_from_config(chat_session_model_config(session_db, session_id)) if session_id else None
+    override = chat_model_override_from_config(chat_session_model_config(session_db, session_id)) if session_id else None
     return _fold_turn_model(session_db=session_db, session_id=session_id, override=override, persona=persona,
                             config=config, instance=instance, dispatched_from=dispatched_from)
 
@@ -440,7 +440,7 @@ def _lineage_override(session_db, session_id: str | None, source: str) -> dict[s
 
     if not session_id:
         return None
-    found = _chat_model_override_from_config(chat_session_model_config(session_db, session_id))
+    found = chat_model_override_from_config(chat_session_model_config(session_db, session_id))
     if not found or not found.get("model"):
         return None
     return {**found, "source": source}

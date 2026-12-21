@@ -11,7 +11,7 @@ from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.chats import OperatorConversationRefused, inspection_identity, operator_session_read
-from agent_runtime.chats import _lineage_aggregate, _token_usage_fields
+from agent_runtime.chats import chat_lineage_aggregate, token_usage_fields
 from agent_runtime.chats import persona_chat_native_history, next_turn_model_selection
 from agent_runtime.chats import persona_chat_native_tip
 from agent_runtime.agents import persona_profile_context
@@ -25,7 +25,7 @@ def inspect_operator_settings(params: dict[str, Any]) -> dict[str, Any]:
         config = load_agent_runtime_config()
         persona = inspection_persona(instance, config)
         tip = persona_chat_native_tip(session.db, params["session_id"])
-        usage = _lineage_aggregate(session.db, root_session_id=params["session_id"],
+        usage = chat_lineage_aggregate(session.db, root_session_id=params["session_id"],
                                    active_session_id=tip)
         return {
             **inspection_identity(params, session.owner),
@@ -33,7 +33,7 @@ def inspect_operator_settings(params: dict[str, Any]) -> dict[str, Any]:
             # a dispatched thread's inherited model shows here as it runs.
             "model": next_turn_model_selection(session_db=session.db, session_id=params["session_id"],
                                                persona=persona, config=config, instance=instance),
-            "usage": _token_usage_fields({**session.row, **usage}),
+            "usage": token_usage_fields({**session.row, **usage}),
         }
 
 

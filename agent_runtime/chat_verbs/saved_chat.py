@@ -30,12 +30,12 @@ def saved_chat(session_id: str, *, asker_scope: str | None, pinned_instance: str
     from agent_runtime.chats import ConversationOwnerError, require_session_owner
     from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.agents import PersonaInstanceStore, normalize_persona_or_template_id, personas_equal
-    from agent_runtime.chats import PersonaChatPersistenceError, _acquired_persona_session_db
+    from agent_runtime.chats import PersonaChatPersistenceError, acquired_persona_session_db
     from agent_runtime.chats import persona_chat_bound_owner, persona_chat_session_owner
 
     with ExitStack() as lease:
         try:
-            db = lease.enter_context(_acquired_persona_session_db(session_id))
+            db = lease.enter_context(acquired_persona_session_db(session_id))
             row = owner_row(db, session_id)
         except PersonaChatPersistenceError as exc:
             raise SavedChatRefused(session_id, ChatErrorKind.CHAT_SESSION_DB_UNAVAILABLE, str(exc),

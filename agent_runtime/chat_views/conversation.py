@@ -17,7 +17,7 @@ from agent_runtime.chat_views.trace_messages import (
     _conversation_trace_message,
 )
 from agent_runtime.chat_views.turn_interleave import seat_tool_calls_by_elements
-from agent_runtime.chats import TOOL_CALL_RUNNING, OPERATOR_CONVERSATION_SCHEMA_VERSION, _CONVERSATION_MESSAGE_CAP, _CONVERSATION_TRIMMABLE_KINDS, _SETTLED_TOOL_CALL_STATUS, _TERMINAL_TURN_MARKER_PRESENTATION, _conversation_message_sort_key
+from agent_runtime.chats import TOOL_CALL_RUNNING, OPERATOR_CONVERSATION_SCHEMA_VERSION, CONVERSATION_MESSAGE_CAP, CONVERSATION_TRIMMABLE_KINDS, SETTLED_TOOL_CALL_STATUS, TERMINAL_TURN_MARKER_PRESENTATION, conversation_message_sort_key
 
 __layer__ = "policy"
 
@@ -184,7 +184,7 @@ def _settle_terminal_tool_calls(
     This keyed on ``turn_interrupted`` ALONE until 2026-07-26, which is exactly
     why a wall-budget turn spun in the cockpit after it was over: a second
     terminal state existed and only one marker was consumed. The recognised set
-    is now driven by ``_TERMINAL_TURN_MARKER_PRESENTATION``, so a new terminal
+    is now driven by ``TERMINAL_TURN_MARKER_PRESENTATION``, so a new terminal
     marker settles its tools by construction.
 
     Terminal turn ids come from the history SOURCE rows, not the projected
@@ -199,7 +199,7 @@ def _settle_terminal_tool_calls(
         if not isinstance(row, dict):
             continue
         kind = safe_assignment_token(row.get("kind"))
-        if kind not in _TERMINAL_TURN_MARKER_PRESENTATION:
+        if kind not in TERMINAL_TURN_MARKER_PRESENTATION:
             continue
         turn_id = safe_assignment_token(row.get("turn_id")) or safe_assignment_token(
             row.get("client_message_id")
@@ -221,11 +221,11 @@ def _settle_terminal_tool_calls(
         )
         if reason is None:
             continue
-        message["status"] = _SETTLED_TOOL_CALL_STATUS
+        message["status"] = SETTLED_TOOL_CALL_STATUS
         message["settled_reason"] = reason
         tool = message.get("tool")
         if isinstance(tool, dict):
-            tool["status"] = _SETTLED_TOOL_CALL_STATUS
+            tool["status"] = SETTLED_TOOL_CALL_STATUS
             tool["settled_reason"] = reason
 
 
@@ -242,11 +242,11 @@ def _apply_conversation_cap(
     replaces the trimmed span so the launcher can render an honest divider.
     """
 
-    if len(messages) <= _CONVERSATION_MESSAGE_CAP:
+    if len(messages) <= CONVERSATION_MESSAGE_CAP:
         return messages
-    protected = [m for m in messages if m.get("kind") not in _CONVERSATION_TRIMMABLE_KINDS]
-    trimmable = [m for m in messages if m.get("kind") in _CONVERSATION_TRIMMABLE_KINDS]
-    budget = max(_CONVERSATION_MESSAGE_CAP - len(protected) - 1, 0)
+    protected = [m for m in messages if m.get("kind") not in CONVERSATION_TRIMMABLE_KINDS]
+    trimmable = [m for m in messages if m.get("kind") in CONVERSATION_TRIMMABLE_KINDS]
+    budget = max(CONVERSATION_MESSAGE_CAP - len(protected) - 1, 0)
     dropped = trimmable[: len(trimmable) - budget] if budget else trimmable
     kept = trimmable[len(trimmable) - budget :] if budget else []
     if not dropped:
@@ -303,7 +303,7 @@ def _order_conversation_messages(
         if isinstance(message.get("turn_seq"), int)
         and not isinstance(message.get("turn_seq"), bool)
         else None,
-        fallback_key=lambda message, _index: _conversation_message_sort_key(message),
+        fallback_key=lambda message, _index: conversation_message_sort_key(message),
     )
 
 

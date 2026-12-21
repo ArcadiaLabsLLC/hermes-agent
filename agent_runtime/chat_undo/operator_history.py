@@ -123,7 +123,7 @@ def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
 def _target(db, session_id, row_id=None, client_message_id=None, *, after_reply=False, branch=False):
     from session_rules.turns import retryable_user_text, user_originated_turn_view
     from agent_runtime.vocabulary import extract_runtime_context_envelope, extract_skill_preload_envelope
-    from agent_runtime.chats import _safe_display_body_text, _INTERNAL_SCAFFOLDING_MARKERS
+    from agent_runtime.chats import safe_display_body_text, INTERNAL_SCAFFOLDING_MARKERS
     from agent_runtime.chats import logical_persona_chat_client_message_id
 
     tip = resume_tip(db, session_id)
@@ -170,9 +170,9 @@ def _target(db, session_id, row_id=None, client_message_id=None, *, after_reply=
     draft, _ = extract_skill_preload_envelope(draft)
     if not isinstance(draft, str) or not draft.strip() or "[Operator attached " in draft:
         raise OperatorConversationRefused("prompt_attachments_not_restorable")
-    if any(marker in draft for marker in _INTERNAL_SCAFFOLDING_MARKERS) or target.get("finish_reason"):
+    if any(marker in draft for marker in INTERNAL_SCAFFOLDING_MARKERS) or target.get("finish_reason"):
         raise OperatorConversationRefused("target_unavailable")
-    _, redaction = _safe_display_body_text(draft, fallback="", limit=64000)
+    _, redaction = safe_display_body_text(draft, fallback="", limit=64000)
     if redaction != "safe" or len(draft) > 64000:
         raise OperatorConversationRefused("prompt_not_restorable")
     if revision_of() != revision:
@@ -236,18 +236,18 @@ def operator_history_status(params):
 def _with_branch_entry(db, result):
     if result["action"] != HistoryAction.BRANCH:
         return result
-    from agent_runtime.chats import _history_row
+    from agent_runtime.chats import chat_history_row
     child = result["result_session_id"]
     row = session_record_row(db, child)
     if row is None:
         raise OperatorConversationRefused("branch_unavailable")
-    entry = _history_row(row, persona_id=result["persona_id"], instance_id=result["persona_instance_id"],
+    entry = chat_history_row(row, persona_id=result["persona_id"], instance_id=result["persona_instance_id"],
                          session_id=child, session_db=db, message_tail=1)
     return {**result, "branch": entry}
 
 
 def operator_history_origin(params):
-    from agent_runtime.chats import _history_row
+    from agent_runtime.chats import chat_history_row
     with operator_session_read(params) as (_, session):
         config = json.loads(session.row.get("model_config") or "{}")
         source = config.get("_branched_from")
@@ -255,7 +255,7 @@ def operator_history_origin(params):
         origin = None
         if row is not None:
             require_session_owner(row, params.get("client_scope"))
-            origin = _history_row(row, persona_id=params["persona_id"], instance_id=params["persona_instance_id"],
+            origin = chat_history_row(row, persona_id=params["persona_id"], instance_id=params["persona_instance_id"],
                                   session_id=source, session_db=session.db, message_tail=1)
         return {**inspection_identity(params, session.owner), "origin": origin}
 

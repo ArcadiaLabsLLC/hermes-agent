@@ -307,7 +307,7 @@ def ensure_persona_chat_session(
 
 
 @contextmanager
-def _acquired_persona_session_db(session_id: str, *, persona_id: str | None = None) -> Iterator[Any]:
+def acquired_persona_session_db(session_id: str, *, persona_id: str | None = None) -> Iterator[Any]:
     """Acquire the operator chat ``SessionDB`` and release standalone writers on the way out.
 
     The argv handlers pass a handle they already hold, so this scope exists for
@@ -348,7 +348,7 @@ def ensure_durable_persona_chat_root(
     on and bind anyway".
     """
 
-    with _acquired_persona_session_db(session_id, persona_id=persona_id) as session_db:
+    with acquired_persona_session_db(session_id, persona_id=persona_id) as session_db:
         ensure_persona_chat_session(
             session_db=session_db,
             session_id=session_id,

@@ -145,7 +145,7 @@ class PersonaOpenChatOutcome:
     refusal: PersonaOpenChatRefusal | None = None
 
 
-def _first_text(params: dict, *names: str) -> str | None:
+def first_text_of(params: dict, *names: str) -> str | None:
     """First non-blank string among ``names``, stripped. ``None`` otherwise."""
 
     for name in names:
@@ -155,7 +155,7 @@ def _first_text(params: dict, *names: str) -> str | None:
     return None
 
 
-def _caller_device_id(caller: Any | None) -> str | None:
+def caller_device_id(caller: Any | None) -> str | None:
     """The device id, and ONLY for a caller the transport proved is a device.
 
     Read off the :class:`agent_runtime.vocabulary.RpcCaller` the dispatcher built,
@@ -181,17 +181,17 @@ def _open_chat_ask(params: dict, persona_id: str, owner: Any, caller: Any | None
 
     return OpenChatAsk(
         persona_id=persona_id,
-        persona_instance_id=_first_text(params, "persona_instance_id"),
-        session_id=_first_text(params, "session_id"),
+        persona_instance_id=first_text_of(params, "persona_instance_id"),
+        session_id=first_text_of(params, "session_id"),
         new_session=bool(params.get("new_session")),
         client_scope=owner,
         # Eternia spells the replay key ``idempotency_key``; ``client_message_id`` is the name the same value
         # carries on the send lane and on ``persona instance create``. Both are accepted, in that order.
-        idempotency_key=_first_text(params, "idempotency_key", "client_message_id"),
+        idempotency_key=first_text_of(params, "idempotency_key", "client_message_id"),
         # The fresh root's title, written by the mint itself (ignored on a replay and on a continuation).
-        title=_first_text(params, "title"),
+        title=first_text_of(params, "title"),
         # Provenance, defaulted from what the TRANSPORT proved; ``"cli"`` for a caller with no device identity.
-        requested_by=_first_text(params, "requested_by") or _caller_device_id(caller) or "cli",
+        requested_by=first_text_of(params, "requested_by") or caller_device_id(caller) or "cli",
         select_session=select_session,
         lens_monitor_id=lens_monitor_id,  # Internal keyword only, never from RPC parameters.
     )
@@ -285,7 +285,7 @@ def perform_persona_instance_open_chat(
         return PersonaOpenChatOutcome(refusal=PersonaOpenChatRefusal(
             error_kind=INSTALLATION_CHANGED, message="The selected installation changed.", data={"reason": str(exc)}))
 
-    persona_id = _first_text(params, "persona_id")
+    persona_id = first_text_of(params, "persona_id")
     if not persona_id:
         return PersonaOpenChatOutcome(
             refusal=PersonaOpenChatRefusal(
@@ -306,7 +306,7 @@ def perform_persona_instance_open_chat(
 
     exit_code, row, _plain = open_persona_chat(args)
     row = dict(to_jsonable(row))
-    correlation_id = _first_text(params, "correlation_id")
+    correlation_id = first_text_of(params, "correlation_id")
 
     if exit_code == 0 and row.get("ok") is True:
         if "install_id" in params:
@@ -324,13 +324,13 @@ def perform_persona_instance_open_chat(
                                                     install_id=params.get("install_id"), client_scope=owner)
         return PersonaOpenChatOutcome(result=row)
 
-    reason = _first_text(row, "error_kind") or "open_chat_refused"
+    reason = first_text_of(row, "error_kind") or "open_chat_refused"
     data = {key: value for key, value in row.items() if key not in {"ok", "error"}}
     data["reason"] = reason
     data["exit_code"] = exit_code
     if correlation_id is not None:
         data["correlation_id"] = correlation_id
-    message = _first_text(row, "error", "status") or f"open-chat refused: {reason}"
+    message = first_text_of(row, "error", "status") or f"open-chat refused: {reason}"
     return PersonaOpenChatOutcome(
         refusal=PersonaOpenChatRefusal(
             error_kind=reason,

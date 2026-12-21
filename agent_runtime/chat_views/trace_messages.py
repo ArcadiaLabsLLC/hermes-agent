@@ -20,7 +20,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chat_turn import carried_tool_outcome
 from agent_runtime.chats import TURN_SEQ_CONTENT
 
-from agent_runtime.chats import TRACE_BLOCKER_STATUSES, TRACE_FINAL_STATUSES, TRACE_HANDOFF_STATUSES, _TELEMETRY_SUMMARY_RE, _TOOL_FAILED_STATUSES, _TOOL_OK_STATUSES, _safe_conversation_list, _safe_conversation_text
+from agent_runtime.chats import TRACE_BLOCKER_STATUSES, TRACE_FINAL_STATUSES, TRACE_HANDOFF_STATUSES, TELEMETRY_SUMMARY_RE, TOOL_FAILED_STATUSES, TOOL_OK_STATUSES, safe_conversation_list, safe_conversation_text
 
 __layer__ = "policy"
 
@@ -52,7 +52,7 @@ def _conversation_trace_message(
     # Per-step reasoning renders as a first-class Thinking message — this is
     # the streamed think→act loop, one message per thinking callback, distinct
     # from the per-run summary emitted by _conversation_turn_messages.
-    reasoning = _safe_conversation_text(entry.get("reasoning_summary"), limit=1200)
+    reasoning = safe_conversation_text(entry.get("reasoning_summary"), limit=1200)
     if reasoning:
         refs: dict[str, Any] = {"source": "persona_chat_trace"}
         for key in ("task_id", "run_id", "stage_id"):
@@ -90,11 +90,11 @@ def _conversation_trace_message(
             if type(value) is int and value >= 0:
                 message[key] = value
         return message
-    summary = _safe_conversation_text(
+    summary = safe_conversation_text(
         entry.get("summary") or entry.get("rationale"),
         limit=1200,
     )
-    if not summary or _TELEMETRY_SUMMARY_RE.search(summary):
+    if not summary or TELEMETRY_SUMMARY_RE.search(summary):
         return None
     status = safe_assignment_token(entry.get("status")) or "running"
     role = "blocker" if status in TRACE_BLOCKER_STATUSES else "proof" if "proof" in summary.lower() else "agent"
@@ -132,8 +132,8 @@ def _conversation_assignment_message(
     parent_persona_id: str,
 ) -> dict[str, Any] | None:
     target_persona_id = safe_assignment_token(entry.get("persona_id")) or "agent"
-    title = _safe_conversation_text(entry.get("title"), limit=240)
-    message = _safe_conversation_text(entry.get("message"), limit=1200)
+    title = safe_conversation_text(entry.get("title"), limit=240)
+    message = safe_conversation_text(entry.get("message"), limit=1200)
     if not title and not message:
         return None
     assignment: dict[str, Any] = {}
@@ -141,10 +141,10 @@ def _conversation_assignment_message(
         assignment["stage_title"] = title
     if message:
         assignment["prompt"] = message
-    proof_targets = _safe_conversation_list(entry.get("proof_targets"), limit=160)
+    proof_targets = safe_conversation_list(entry.get("proof_targets"), limit=160)
     if proof_targets:
         assignment["proof_targets"] = proof_targets
-    allowed_decisions = _safe_conversation_list(entry.get("allowed_decisions"), limit=80)
+    allowed_decisions = safe_conversation_list(entry.get("allowed_decisions"), limit=80)
     if allowed_decisions:
         assignment["allowed_decisions"] = allowed_decisions
     refs: dict[str, Any] = {"source": "persona_assignment"}
@@ -204,8 +204,8 @@ def _conversation_tool_call_messages(
         bucket_id = turn_id or real_run_id or "run"
         tool_name = safe_assignment_text(entry.get("tool_name"), limit=120) or "tool"
         key = (bucket_id, tool_name)
-        summary = _safe_conversation_text(entry.get("summary"), limit=1200)
-        files = _safe_conversation_list(entry.get("files"), limit=200)
+        summary = safe_conversation_text(entry.get("summary"), limit=1200)
+        files = safe_conversation_list(entry.get("files"), limit=200)
         if event == "tool_started":
             if accountant is not None:
                 accountant.consider(1)
@@ -374,9 +374,9 @@ def _merge_tool_detail(tool: dict[str, Any], entry: dict[str, Any]) -> None:
 
 def _tool_status_token(value: Any) -> str:
     status = safe_assignment_token(value) or ""
-    if status in _TOOL_FAILED_STATUSES:
+    if status in TOOL_FAILED_STATUSES:
         return "failed"
-    if status in _TOOL_OK_STATUSES or not status:
+    if status in TOOL_OK_STATUSES or not status:
         return "ok"
     return status
 

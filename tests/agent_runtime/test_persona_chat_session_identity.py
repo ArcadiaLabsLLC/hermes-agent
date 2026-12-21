@@ -10,7 +10,7 @@ from agent_runtime.chats import (
     PersonaChatRuntimeRegistry,
 )
 from agent_runtime.agents.profiles.profile_model import effective_model_payload
-from agent_runtime.chats.sessions.persona_chat_session import _chat_model_override_from_config
+from agent_runtime.chats.sessions.persona_chat_session import chat_model_override_from_config
 from tests.agent_runtime.test_mission_chat_turn_context import (
     _Config,
     _build,
@@ -28,7 +28,7 @@ def _context(config):
         persona=persona,
         instance=instance,
         config=defaults,
-        override=_chat_model_override_from_config(config),
+        override=chat_model_override_from_config(config),
     )
     return _build(session_model_config=config, model_selection=selection)
 

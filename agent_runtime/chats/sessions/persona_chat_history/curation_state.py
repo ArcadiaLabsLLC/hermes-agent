@@ -22,7 +22,7 @@ from agent_runtime.chats.sessions.persona_chat_history.markers import (
 from agent_runtime.chats.sessions.persona_chat_history.role_curators import _PLACE_BY_POSITION, RoleCurator, RowContext
 from agent_runtime.chats.sessions.persona_chat_history.text import (
     _curate_chat_message_text,
-    _safe_display_body_text,
+    safe_display_body_text,
 )
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     FAILED_TURN_SURFACE_FIELDS,
@@ -136,7 +136,7 @@ class CurationState:
             self._silent_candidate(ctx, raw_content)
             return
         curator.on_visible(self, ctx)
-        text, status = _safe_display_body_text(
+        text, status = safe_display_body_text(
             curated,
             fallback="Message hidden by redaction boundary",
             limit=None,

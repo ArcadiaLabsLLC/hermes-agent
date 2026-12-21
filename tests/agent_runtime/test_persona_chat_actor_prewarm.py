@@ -364,7 +364,7 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
         chat_session_model_config,
     )
     from agent_runtime.chats.sessions.persona_chat_session import (
-        _chat_model_override_from_config,
+        chat_model_override_from_config,
     )
     from agent_runtime.agents.profiles.profile_model import effective_model_payload
     from agent_runtime.agents import persona_by_id
@@ -388,7 +388,7 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
         model_selection=effective_model_payload(
             persona=persona,
             config=cfg,
-            override=_chat_model_override_from_config(session_model_config),
+            override=chat_model_override_from_config(session_model_config),
             instance=instance,
         ),
         session_model_config=session_model_config,
@@ -450,7 +450,7 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
         chat_session_model_config,
     )
     from agent_runtime.chats.sessions.persona_chat_session import (
-        _chat_model_override_from_config,
+        chat_model_override_from_config,
     )
     from agent_runtime.agents.profiles.profile_model import effective_model_payload
     from agent_runtime.agents import persona_by_id
@@ -474,7 +474,7 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
             model_selection=effective_model_payload(
                 persona=persona,
                 config=cfg,
-                override=_chat_model_override_from_config(session_model_config),
+                override=chat_model_override_from_config(session_model_config),
                 instance=instance,
             ),
             session_model_config=session_model_config,
@@ -576,7 +576,7 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
         chat_session_model_config,
     )
     from agent_runtime.chats.sessions.persona_chat_session import (
-        _chat_model_override_from_config,
+        chat_model_override_from_config,
     )
     from agent_runtime.agents.profiles.profile_model import effective_model_payload
     from agent_runtime.agents import persona_by_id
@@ -595,7 +595,7 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
             model_selection=effective_model_payload(
                 persona=persona,
                 config=cfg,
-                override=_chat_model_override_from_config(session_model_config),
+                override=chat_model_override_from_config(session_model_config),
                 instance=instance,
             ),
             workspace_agents_receipt={
@@ -679,12 +679,12 @@ def test_a_chat_override_onto_another_provider_warms_on_that_providers_api_mode(
     ``anthropic_messages`` POSTs ``…/codex/v1/messages`` and every turn on it is a 403."""
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats.sessions.persona_chat_session import _persist_chat_model_override
+    from agent_runtime.chats.sessions.persona_chat_session import persist_chat_model_override
 
     root, instance, session_db = _live_chat_root()
     instance.provider, instance.model, instance.api_mode = "anthropic", "claude-opus-5-5", "anthropic_messages"
     PersonaInstanceStore().update(instance)
-    _persist_chat_model_override(session_db=session_db, session_id=root, override={
+    persist_chat_model_override(session_db=session_db, session_id=root, override={
         "schema_version": 1, "provider": "openai-codex", "model": "gpt-6-sol", "source": "operator",
         "scope": "mission_control_chat_session"})
 

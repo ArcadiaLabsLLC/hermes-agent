@@ -573,7 +573,7 @@ def test_persona_chat_history_emits_no_mission_row_for_a_stored_mission_instance
     # synthetic "Mission run" row and no ``task_id`` key; RT-TASK-BOUND-WIRE-PRUNE
     # then took ``kind`` / ``live_mission`` off every row.
     # Kill-mutation: restore ``live_mission_candidates`` → the mission row reappears, red;
-    # put ``"live_mission": False`` back in ``_history_row`` → red.
+    # put ``"live_mission": False`` back in ``chat_history_row`` → red.
     assert [row["session_id"] for row in rows] == ["chat_neko"]
     assert all(key not in row for row in rows for key in ("task_id", "kind", "live_mission"))
 
@@ -1803,7 +1803,7 @@ def test_history_fetch_reports_a_failed_read_as_not_ok():
 
 
 def test_snapshot_chat_row_marks_an_unread_tail_instead_of_certifying_it_safe():
-    from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row
+    from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row
 
     instance = PersonaInstance(
         id="personainst_dev",
@@ -1813,7 +1813,7 @@ def test_snapshot_chat_row_marks_an_unread_tail_instead_of_certifying_it_safe():
         runtime_root="",
         mode="chat",
     )
-    row = _history_row(
+    row = chat_history_row(
         {"title": "Dev chat", "preview": "hi"},
         persona_id=instance.persona_id,
         instance_id=instance.id,
@@ -1828,7 +1828,7 @@ def test_snapshot_chat_row_marks_an_unread_tail_instead_of_certifying_it_safe():
 
 
 def test_snapshot_chat_row_omits_the_marker_when_the_tail_was_read():
-    from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row
+    from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row
 
     instance = PersonaInstance(
         id="personainst_dev",
@@ -1842,7 +1842,7 @@ def test_snapshot_chat_row_omits_the_marker_when_the_tail_was_read():
         [{"id": "m1", "role": "user", "content": "hello", "created_at": "2026-08-09T00:00:00Z"}]
     )
 
-    row = _history_row(
+    row = chat_history_row(
         {"title": "Dev chat", "preview": "hi"},
         persona_id=instance.persona_id,
         instance_id=instance.id,

@@ -11,7 +11,7 @@ Killing mutations (each applied alone, red recorded, reverted — see the commit
   M2 ``placed_instance_for`` ignores the workspace test        -> unplaced-row test red
   M3 ``harness_query.core.resolve_instance`` reads ``persona_instance_id_for(value)`` again
                                                                -> harness-query test red
-  M6 ``history_rows._history_row`` falls back to ``persona_instance_id_for`` -> history-row test red
+  M6 ``history_rows.chat_history_row`` falls back to ``persona_instance_id_for`` -> history-row test red
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.agents.identity.harness_query import core
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, placed_instance_for
-from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row
+from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
 
@@ -72,8 +72,8 @@ def test_a_harness_query_on_an_agents_id_answers_its_placed_instance():
 
 
 def test_a_history_row_with_no_instance_names_no_hidden_copy():
-    row = _history_row({"title": "t"}, persona_id="base", instance_id="", session_id="s3")
+    row = chat_history_row({"title": "t"}, persona_id="base", instance_id="", session_id="s3")
 
     assert row["persona_instance_id"] == ""
-    held = _history_row({"title": "t"}, persona_id="base", instance_id="personainst_base_agent_1", session_id="s4")
+    held = chat_history_row({"title": "t"}, persona_id="base", instance_id="personainst_base_agent_1", session_id="s4")
     assert held["persona_instance_id"] == "personainst_base_agent_1"

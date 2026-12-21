@@ -108,9 +108,9 @@ def test_a_real_secret_in_a_delivered_question_still_hides_it(secret_line):
 
 
 def test_the_conversation_lane_keeps_the_question_line_and_masks_a_secret_line():
-    from agent_runtime.chats.console.operator_channels.vocabulary import _safe_conversation_text
+    from agent_runtime.chats.console.operator_channels.vocabulary import safe_conversation_text
 
-    text = _safe_conversation_text(_delivery_block() + "\nauth_token: ghp_abcdefghijklmnopqrstuvwxyz0123",
+    text = safe_conversation_text(_delivery_block() + "\nauth_token: ghp_abcdefghijklmnopqrstuvwxyz0123",
                                    limit=10_000)
     assert f"clarify_token: {TOKEN}" in text and "Blue or green?" in text
     assert "ghp_" not in text and "[redacted line — contained a secret]" in text

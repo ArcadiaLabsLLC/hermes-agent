@@ -17,7 +17,7 @@ from agent_runtime.chats import (
     chat_session_model_config,
 )
 from agent_runtime.chats.sessions.persona_chat_session import (
-    _chat_model_override_from_config,
+    chat_model_override_from_config,
 )
 from agent_runtime.chats import model_key
 from hermes_cli import models as hermes_models
@@ -81,13 +81,13 @@ def test_model_controls_reuse_session_and_instance_defaults(placed_agent, catalo
     assert "result" in reply, reply
     assert reply["result"]["facts"]["current_model_id"] == model_key(PROVIDER, "first")
     assert stored(params)["client_scope"] == OWNER
-    assert _chat_model_override_from_config(stored(params))["model"] == "first"
+    assert chat_model_override_from_config(stored(params))["model"] == "first"
     assert PersonaInstanceStore().get(original.id) == original
     reply = choose(params, "second", "agent_default")
     assert "result" in reply, reply
     assert reply["result"]["facts"]["current_model_id"] == model_key(PROVIDER, "second")
     assert reply["result"]["facts"]["default_model_id"] == model_key(PROVIDER, "second")
-    assert _chat_model_override_from_config(stored(params)) is None
+    assert chat_model_override_from_config(stored(params)) is None
     assert PersonaInstanceStore().get(original.id).model == "second"
     assert stored(params)["client_scope"] == OWNER
 
@@ -140,7 +140,7 @@ def test_return_to_agent_default_clears_only_this_chat_and_preserves_permissions
         assert facts["can_reset_model_override"] is True
         assert facts["model_is_default"] is True
         assert facts["current_model_id"] == facts["default_model_id"] == model_key(PROVIDER, "first")
-        assert _chat_model_override_from_config(stored(params)) is None
+        assert chat_model_override_from_config(stored(params)) is None
         assert stored(params)["client_scope"] == OWNER
         assert PersonaInstanceStore().get(original.id) == original
         assert stored(other) == other_before
@@ -161,7 +161,7 @@ def test_managed_installation_can_reset_chat_without_saving_an_agent_default(pla
     assert "result" in reply, reply
     assert reply["result"]["facts"]["can_save_model_default"] is False
     assert reply["result"]["facts"]["model_is_default"] is True
-    assert _chat_model_override_from_config(stored(params)) is None
+    assert chat_model_override_from_config(stored(params)) is None
     assert PersonaInstanceStore().get(original.id) == original
 
 
@@ -390,10 +390,10 @@ def test_a_chat_effort_runs_this_chat_only_and_survives_a_model_pick(placed_agen
     assert next_turn(params)["chat_model"] is None
 
     assert "result" in effort(params, "")
-    assert _chat_model_override_from_config(stored(params)) is None
+    assert chat_model_override_from_config(stored(params)) is None
     assert "result" in effort(params, "high")
     assert "result" in inherit(params)
-    assert _chat_model_override_from_config(stored(params)) is None
+    assert chat_model_override_from_config(stored(params)) is None
 
 
 @pytest.mark.parametrize(("change", "reason"), [
@@ -467,7 +467,7 @@ def test_a_local_llama_preset_saved_in_mission_control_is_offered_and_selected(p
     reply = inspect("model.select", {**params, "model_id": model_key(PROVIDER_ID, saved), "scope": "conversation"})
     assert "result" in reply, reply
     assert reply["result"]["facts"]["current_model_id"] == model_key(PROVIDER_ID, saved)
-    override = _chat_model_override_from_config(stored(params))
+    override = chat_model_override_from_config(stored(params))
     assert (override["provider"], override["model"]) == (PROVIDER_ID, saved)
     reply = inspect("model.select", {**params, "model_id": model_key(PROVIDER_ID, saved), "scope": "agent_default"})
     assert "result" in reply, reply

@@ -1,6 +1,6 @@
 """A function-local ``from <fork module> import <name>`` must name something the module binds.
 
-Evidence: ``fb3fb9d749f`` renamed ``persona_open_chat._text`` to ``_first_text`` and
+Evidence: ``fb3fb9d749f`` renamed ``persona_open_chat._text`` to ``first_text_of`` and
 left three deferred imports of the old name; ``runtime.persona.chat.delete`` and
 ``runtime.persona.instance.create`` answered ``ERR_HANDLER_FAILED`` (ImportError)
 on every call until ``f87546f0783``. A deferred import is invisible to ruff and
@@ -13,7 +13,7 @@ target module is imported and the name read with ``getattr`` (or imported as a
 submodule). Only targets inside this repository's fork-owned trees are asked —
 an optional third-party import is the environment's question, not this gate's.
 
-Killing mutation: rename a target (``persona_open_chat._first_text`` back to
+Killing mutation: rename a target (``persona_open_chat.first_text_of`` back to
 ``_text`` in one importer) -> ``test_every_function_local_import_resolves`` red.
 """
 

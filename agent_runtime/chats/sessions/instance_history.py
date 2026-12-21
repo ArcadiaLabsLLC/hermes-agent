@@ -18,7 +18,7 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import Refusal, chat_session_owner_instance_id
 from agent_runtime.agents import normalize_persona_or_template_id
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
-from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row, _model_config
+from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row, _model_config
 from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
 from agent_runtime.agents import effective_workspace_id
 from agent_runtime.chat_tools import ChatToolPermissionStore, permission_options_for_subject
@@ -203,7 +203,7 @@ def _project_instance_history(db, raw, instances, install_id, *, asker, retired=
     archived = None if instance is not None else (retired or chat_heads.RetiredHolders()).row(instance_id)
     persona_id = config.get("persona_id") or (
         instance.persona_id if instance else archived.persona_id if archived else "unknown")
-    row = _history_row(raw, persona_id=persona_id, instance_id=instance_id,
+    row = chat_history_row(raw, persona_id=persona_id, instance_id=instance_id,
                        session_id=raw["id"], session_db=db, message_tail=1)
     # A retired holder's row keeps the workspace and name its instance had, from the archive: a
     # client then lists it where the chat lived and under its name (read live 2026-11-22: with no

@@ -15,15 +15,15 @@ from agent_runtime.runtime_config import redaction_observe_enabled
 
 __layer__ = "stores"
 __all__ = [
-    "_INTERNAL_SCAFFOLDING_MARKERS",
+    "INTERNAL_SCAFFOLDING_MARKERS",
     "_curate_chat_message_text",
-    "_safe_display_body_text",
+    "safe_display_body_text",
     "_safe_display_text",
 ]
 
 
 # Markers that identify the agent's internal scaffolding (never operator-facing).
-_INTERNAL_SCAFFOLDING_MARKERS = (
+INTERNAL_SCAFFOLDING_MARKERS = (
     "# Agent Runtime Tick Context",
     "## Task Snapshot",
     "Repo-Grounded Execution",
@@ -42,7 +42,7 @@ def _curate_chat_message_text(role: str, content: Any) -> str | None:
     """
 
     # Every text this returns has passed the key-shape mask exactly once, so the
-    # display verdict after it (``_safe_display_body_text(..., masked=True)``) need
+    # display verdict after it (``safe_display_body_text(..., masked=True)``) need
     # not run the scrubber a second time (w1122f-agentlist: the second pass was
     # 593 of 1,647 ``mask_known_key_shapes`` calls in a profiled roster build).
     if role == "agent":
@@ -64,7 +64,7 @@ def _presentable_body(content: Any, *, refuse_raw_dict: bool) -> str | None:
     text = _safe_chat_body_text(content, limit=None)
     if not text or (refuse_raw_dict and text.startswith("{")):
         return None
-    if any(marker in text for marker in _INTERNAL_SCAFFOLDING_MARKERS):
+    if any(marker in text for marker in INTERNAL_SCAFFOLDING_MARKERS):
         return None
     return text
 
@@ -104,7 +104,7 @@ def _safe_display_text(
     return _display_verdict(text, fallback=fallback, limit=limit, redacted_fallback=redacted_fallback)
 
 
-def _safe_display_body_text(
+def safe_display_body_text(
     value: Any,
     *,
     fallback: str,

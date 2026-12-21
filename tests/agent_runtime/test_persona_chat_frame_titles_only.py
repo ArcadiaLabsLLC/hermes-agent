@@ -36,7 +36,7 @@ def _instance(session_id: str) -> PersonaInstance:
 
 def test_a_frame_chat_row_reads_no_transcript(isolate_agent_runtime_root, monkeypatch):
     """MUTATION (red recorded 2026-11-23): read the transcript whatever ``transcript`` says in
-    ``history_rows._history_row`` -> the curation is called and the row carries messages."""
+    ``history_rows.chat_history_row`` -> the curation is called and the row carries messages."""
 
     sessions = [{
         "id": "chat_1", "source": "agent_runtime_persona_chat", "title": "Plan the release",

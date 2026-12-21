@@ -32,7 +32,7 @@ def create_persona_instance(params: dict, *, caller: Any | None = None) -> dict:
     from agent_runtime.agents import PLACING_DOORS, placing_door_moved
     from agent_runtime.chats import ConversationOwnerError, request_client_scope
     from agent_runtime.chat_turn import INSTANCE_CREATE_VERB
-    from agent_runtime.chats import KILL_ACTIVE_RETIRED, KILL_ACTIVE_RETIRED_MESSAGE, _first_text
+    from agent_runtime.chats import KILL_ACTIVE_RETIRED, KILL_ACTIVE_RETIRED_MESSAGE, first_text_of
     from agent_runtime.chat_verbs.door import COORDINATOR_ARGS_CLOSED, caller_requester, run_cli_chat_verb
 
     if "kill_active" in params:  # RT-KILL-ACTIVE-REFUSE: retired, refused -32602
@@ -50,18 +50,18 @@ def create_persona_instance(params: dict, *, caller: Any | None = None) -> dict:
         owner = request_client_scope(params)
     except ConversationOwnerError as exc:
         return {"ok": False, "error_kind": exc.reason, "error": "Invalid conversation owner."}
-    persona_id = _first_text(params, "persona_id")
+    persona_id = first_text_of(params, "persona_id")
     if not persona_id:
         return {"ok": False, "error_kind": "invalid_request", "error": "persona_id is required"}
     return run_cli_chat_verb(
         INSTANCE_CREATE_VERB,
         persona_id=persona_id,
-        title=_first_text(params, "title") or "New operator chat",
-        display_name=_first_text(params, "display_name"),
-        session_id=_first_text(params, "session_id"),
+        title=first_text_of(params, "title") or "New operator chat",
+        display_name=first_text_of(params, "display_name"),
+        session_id=first_text_of(params, "session_id"),
         add_instance=False,
         independent_agent=False,
-        client_message_id=_first_text(params, "client_message_id"),
+        client_message_id=first_text_of(params, "client_message_id"),
         requested_by=caller_requester(params, caller),
         client_scope=owner,
         **COORDINATOR_ARGS_CLOSED,

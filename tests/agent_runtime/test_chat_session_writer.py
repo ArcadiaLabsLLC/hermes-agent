@@ -377,14 +377,14 @@ def test_writer_close_must_not_leave_resident_actor_with_closed_generation(canon
 
 def test_nested_mint_borrows_the_turn_writer_until_owner_exit(canonical_scope, monkeypatch):
     from agent_runtime.chats.sessions import chat_heads
-    from agent_runtime.chats.sessions.persona_chat_durability import _acquired_persona_session_db
+    from agent_runtime.chats.sessions.persona_chat_durability import acquired_persona_session_db
     from agent_runtime.chats import is_canonical_session_persistence
 
     monkeypatch.setattr(chat_heads, "resolve_conversation_chat_scope", lambda **kw: canonical_scope)
     with chat_session_writer_owner() as owner:
         db = owner.acquire(canonical_scope)
         assert is_canonical_session_persistence(db)
-        with _acquired_persona_session_db("root") as borrowed:
+        with acquired_persona_session_db("root") as borrowed:
             assert borrowed is db
         owner.acquire(canonical_scope).ready()
         assert len(live_writers_at(canonical_scope.db_path)) == 1

@@ -23,7 +23,7 @@ from agent_runtime.chats.sessions.conversation_owner import owner_admits, sessio
 from agent_runtime.chats.sessions.episode_marks import mark_lens_episodes
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import (
     _get_session_row,
-    _history_row,
+    chat_history_row,
     _infer_persona_id,
     list_chat_sessions,
     _model_config,
@@ -240,7 +240,7 @@ class HistorySummary:
     #: Chats ranked with the bound ones, above recency (a live turn, a waiting question).
     pinned_session_ids: frozenset[str] = frozenset()
     keep_every_pin: bool = False
-    #: ``False``: the bounded chat read's titles-only rows (:func:`history_rows._history_row`).
+    #: ``False``: the bounded chat read's titles-only rows (:func:`history_rows.chat_history_row`).
     transcript: bool = True
     bound_by_session: dict[str, PersonaInstance] = field(default_factory=dict)
     instances_by_id: dict[str, PersonaInstance] = field(default_factory=dict)
@@ -590,7 +590,7 @@ class HistorySummary:
         # an older chat never moves it above a conversation created later. Resolve
         # every eligible row first, rank, truncate, then re-sort the kept slice.
         # Session id is the deterministic tie-breaker in both keys. Candidate
-        # fields are the same fields ``_history_row`` projects, so hydration is
+        # fields are the same fields ``chat_history_row`` projects, so hydration is
         # bounded to the visible slice.
         candidates.sort(key=self.activity_key, reverse=True)
         kept = max(0, self.limit)
@@ -625,7 +625,7 @@ class HistorySummary:
             ]
         visible: list[dict[str, Any]] = []
         for raw, instance, session_id in visible_candidates:
-            row = _history_row(
+            row = chat_history_row(
                 raw,
                 persona_id=instance.persona_id,
                 instance_id=instance.id,

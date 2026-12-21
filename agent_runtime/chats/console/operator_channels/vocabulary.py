@@ -29,10 +29,10 @@ OPERATOR_CONVERSATION_SCHEMA_VERSION = 3
 # Hard per-channel message budget. Flow kinds (turn/tool/thinking/progress) are
 # trimmed oldest-first past this cap; operator/reply/proof/blocker/handoff/final
 # and goal_input are protected. A turns_collapsed marker records the trim.
-_CONVERSATION_MESSAGE_CAP = 200
-_CONVERSATION_TRIMMABLE_KINDS = {"thinking_summary", "turn", "tool_call", "agent_update"}
-_TOOL_OK_STATUSES = {"passed", "ok", "completed", "success", "succeeded", "done"}
-_TOOL_FAILED_STATUSES = {"failed", "error", "blocked", "crashed", "timeout"}
+CONVERSATION_MESSAGE_CAP = 200
+CONVERSATION_TRIMMABLE_KINDS = {"thinking_summary", "turn", "tool_call", "agent_update"}
+TOOL_OK_STATUSES = {"passed", "ok", "completed", "success", "succeeded", "done"}
+TOOL_FAILED_STATUSES = {"failed", "error", "blocked", "crashed", "timeout"}
 
 # ── the task trace's status words, by what a progress row renders as ────────
 #
@@ -43,7 +43,7 @@ _TOOL_FAILED_STATUSES = {"failed", "error", "blocked", "crashed", "timeout"}
 TRACE_HANDOFF_STATUSES = frozenset({"handoff", "ready_for_qa", "next_stage_ready", "backend_join_ready"})
 TRACE_FINAL_STATUSES = frozenset({"done", "completed", "passed", "approved"})
 TRACE_BLOCKER_STATUSES = frozenset({"blocked", "failed", "needs_input"})
-#: A tool_call still waiting for its finish row; ``_SETTLED_TOOL_CALL_STATUS``
+#: A tool_call still waiting for its finish row; ``SETTLED_TOOL_CALL_STATUS``
 #: below is what a terminally-ended turn settles it to.
 TOOL_CALL_RUNNING = "running"
 #: The message kinds that are conversation FLOW (a channel carrying any is not
@@ -58,7 +58,7 @@ FLOW_MESSAGE_KINDS = frozenset({"thinking_summary", "turn", "tool_call"})
 # adapter already reads (``mission_agent_chat_adapter.dart``:
 # ``_turnInterruptedFlowMessage`` / ``_budgetExhaustedFlowMessage``), so no
 # launcher change is required to render either marker.
-_TERMINAL_TURN_MARKER_PRESENTATION = {
+TERMINAL_TURN_MARKER_PRESENTATION = {
     "provider_refused": {
         "status": "provider_refused",
         "display_title": "Provider could not run this request",
@@ -79,13 +79,13 @@ _TERMINAL_TURN_MARKER_PRESENTATION = {
 # canceled|aborted → stop glyph). The turn-level reason (graceful wall-budget
 # checkpoint vs. a killed turn) is carried separately as ``settled_reason``, so
 # a settled call never has to lie about WHY to stop spinning.
-_SETTLED_TOOL_CALL_STATUS = "interrupted"
+SETTLED_TOOL_CALL_STATUS = "interrupted"
 
 # Single-homed in ``agent_runtime.vocabulary.redaction`` — see the header there for the
 # JSON blind spot every local spelling shared. Detection only here (a matching
 # line is dropped whole), so the shared pattern's group(2) is inert.
 _SECRET_RE = TEXT_SECRET_ASSIGNMENT_RE
-_TELEMETRY_SUMMARY_RE = re.compile(
+TELEMETRY_SUMMARY_RE = re.compile(
     r"(?i)\b("
     r"agent init|provider client|provider responses|provider stream|provider call|"
     r"agent thinking process|agent decision process|"
@@ -98,7 +98,7 @@ _TELEMETRY_SUMMARY_RE = re.compile(
 )
 
 
-def _safe_conversation_text(value: Any, *, limit: int) -> str | None:
+def safe_conversation_text(value: Any, *, limit: int) -> str | None:
     text = str(value or "").replace("\x00", " ")
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     # Mask secret-bearing lines in place instead of dropping the whole message —
@@ -122,18 +122,18 @@ def _safe_conversation_text(value: Any, *, limit: int) -> str | None:
     return normalized
 
 
-def _safe_conversation_list(value: Any, *, limit: int) -> list[str]:
+def safe_conversation_list(value: Any, *, limit: int) -> list[str]:
     if not isinstance(value, list):
         return []
     safe: list[str] = []
     for item in value:
-        text = _safe_conversation_text(item, limit=limit)
+        text = safe_conversation_text(item, limit=limit)
         if text:
             safe.append(text)
     return safe[:8]
 
 
-def _conversation_message_sort_key(message: dict[str, Any]) -> tuple[int, str, str]:
+def conversation_message_sort_key(message: dict[str, Any]) -> tuple[int, str, str]:
     if message.get("kind") == "goal_input":
         return (0, "", str(message.get("id") or ""))
     parsed = parse_iso(message.get("timestamp"))
@@ -142,15 +142,15 @@ def _conversation_message_sort_key(message: dict[str, Any]) -> tuple[int, str, s
     return (2, str(message.get("timestamp") or ""), str(message.get("id") or ""))
 
 
-def _safe_instance_id(instance: PersonaInstance) -> str | None:
+def safe_instance_id(instance: PersonaInstance) -> str | None:
     return safe_assignment_text(getattr(instance, "id", None), limit=160)
 
 
-def _safe_session(value: Any) -> str | None:
+def safe_session_row(value: Any) -> str | None:
     return safe_assignment_text(value, limit=200) or None
 
 
-def _display_name_from_history(history: dict[str, Any] | None) -> str | None:
+def display_name_from_history(history: dict[str, Any] | None) -> str | None:
     title = safe_assignment_text((history or {}).get("title"), limit=120)
     if title and title.lower().endswith(" chat"):
         return title[:-5].strip() or None

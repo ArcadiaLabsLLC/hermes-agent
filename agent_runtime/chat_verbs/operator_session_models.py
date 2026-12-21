@@ -22,7 +22,7 @@ from agent_runtime.chat_views import inspection_persona, inspect_operator_settin
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import waiting_clarify_ticket
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
-from agent_runtime.chats import _chat_model_override_from_config, _persist_chat_model_override, chat_session_model_config, log_model_selection
+from agent_runtime.chats import chat_model_override_from_config, persist_chat_model_override, chat_session_model_config, log_model_selection
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chats import choices, session_model_facts, inventory_provider, model_key, provider_id
@@ -345,7 +345,7 @@ def _select_chat_effort(params: dict, effort: str) -> dict:
             _check_chat_effort(params, effort)
             # The owner-checked session-db writer has ONE authority (rule 15).
             with operator_session_writer(params) as db:
-                _persist_chat_model_override(session_db=db, session_id=params["session_id"],
+                persist_chat_model_override(session_db=db, session_id=params["session_id"],
                                              override=_with_chat_effort(db, params["session_id"], effort or None))
     except PersonaChatBusyError as exc:
         raise OperatorConversationRefused("conversation_busy") from exc
@@ -361,7 +361,7 @@ def _with_chat_effort(db, session_id: str, effort: str | None, base: dict | None
     """The chat override with *effort* as its effort tier; *base* (default: the stored override)
     keeps its model tier. A result naming nothing clears the override."""
     if base is None:
-        base = _chat_model_override_from_config(chat_session_model_config(db, session_id)) or {}
+        base = chat_model_override_from_config(chat_session_model_config(db, session_id)) or {}
     if not (base.get("provider") or base.get("model") or effort):
         return {"schema_version": 1, "clear": True}
     return {"schema_version": 1, "provider": base.get("provider"), "model": base.get("model"),
@@ -392,12 +392,12 @@ def _write_model(params: dict, selection: tuple[str, str, str] | None, *, save_d
             use_agent_default=inherit))
         if save_default:
             # Saving the agent default clears this chat's MODEL tier; its own effort stays
-            # (a chat model pick keeps it in _persist_chat_model_override; only "use the agent
+            # (a chat model pick keeps it in persist_chat_model_override; only "use the agent
             # default" resets both).
-            kept = _chat_model_override_from_config(chat_session_model_config(db, params["session_id"])) or {}
+            kept = chat_model_override_from_config(chat_session_model_config(db, params["session_id"])) or {}
             if kept.get("reasoning_effort"):
                 override = _with_chat_effort(db, params["session_id"], kept["reasoning_effort"], base={})
-        _persist_chat_model_override(session_db=db, session_id=params["session_id"], override=override)
+        persist_chat_model_override(session_db=db, session_id=params["session_id"], override=override)
 
 
 def select_member_model(params: dict, *, claim):
@@ -459,7 +459,7 @@ def _select_member_override(params, config, selection, effort, claim):
                 provider=provider, model=model, use_agent_default=False))
             override["choice_id"] = uuid4().hex
         claim()
-        _persist_chat_model_override(session_db=db, session_id=session_id, override=override)
+        persist_chat_model_override(session_db=db, session_id=session_id, override=override)
 
 
 def _member_effort(params, config, effort):
@@ -468,7 +468,7 @@ def _member_effort(params, config, effort):
             capabilities = inspect_operator_settings(params)["model"]["reasoning_capabilities"]
             _validate_effort(capabilities, effort, strict=True)
         return
-    retained = (_chat_model_override_from_config(config) or {}).get("reasoning_effort")
+    retained = (chat_model_override_from_config(config) or {}).get("reasoning_effort")
     if retained:
         facts = operator_model_facts(params)["facts"]
         capabilities = next((item["reasoning_capabilities"] for item in facts["models"]

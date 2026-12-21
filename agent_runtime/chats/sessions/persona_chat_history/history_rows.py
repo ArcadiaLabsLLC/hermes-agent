@@ -20,7 +20,7 @@ from agent_runtime.vocabulary import positive_int
 from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
 from agent_runtime.chats.sessions.persona_chat_durability import MINT_STUB_PROMPT_PREFIX, is_mint_stub_prompt
 from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
-from agent_runtime.chats.sessions.persona_chat_history.text import _INTERNAL_SCAFFOLDING_MARKERS, _safe_display_text
+from agent_runtime.chats.sessions.persona_chat_history.text import INTERNAL_SCAFFOLDING_MARKERS, _safe_display_text
 from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _bounded_message_tail
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     CHAT_REDACTION_UNKNOWN,
@@ -32,7 +32,7 @@ from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
 __layer__ = "stores"
 __all__ = [
     "_get_session_row",
-    "_history_row",
+    "chat_history_row",
     "_infer_persona_id",
     "_model_config",
     "_persona_chat_candidate_sort_key",
@@ -117,7 +117,7 @@ def _get_session_row(db: Any, session_id: str) -> dict[str, Any] | None:
     return raw if isinstance(raw, dict) else None
 
 
-def _history_row(
+def chat_history_row(
     raw: dict[str, Any],
     *,
     persona_id: str,
@@ -186,7 +186,7 @@ def _history_row(
             "runtime_state": "unknown",
             "runtime_observer_id": "external_cli",
         }
-    lineage_aggregate = _lineage_aggregate(
+    lineage_aggregate = chat_lineage_aggregate(
         session_db,
         root_session_id=session_id,
         active_session_id=lineage["active_session_id"],
@@ -252,7 +252,7 @@ def _history_row(
         # absence is the healthy path, byte-for-byte as before; its presence is
         # what stops an empty ``messages`` list reading as an empty chat.
         **({"messages_unavailable": messages_unread} if messages_unread else {}),
-        **_token_usage_fields({**raw, **lineage_aggregate}),
+        **token_usage_fields({**raw, **lineage_aggregate}),
         **_history_model_fields(raw, session_id),
         "messages": messages,
         "root_chat_session_id": session_id,
@@ -266,7 +266,7 @@ def _history_row(
     }
 
 
-def _lineage_aggregate(
+def chat_lineage_aggregate(
     session_db: Any | None,
     *,
     root_session_id: str,
@@ -460,7 +460,7 @@ def _persona_chat_candidate_sort_key(
     return (created_at is not None, created_at or "", session_id)
 
 
-def _token_usage_fields(raw: dict[str, Any]) -> dict[str, int]:
+def token_usage_fields(raw: dict[str, Any]) -> dict[str, int]:
     input_tokens = positive_int(raw.get("input_tokens"), default=0)
     output_tokens = positive_int(raw.get("output_tokens"), default=0)
     total_tokens = positive_int(raw.get("total_tokens"), default=0)
@@ -521,7 +521,7 @@ def _persona_token_from_chat_session_tail(value: str) -> str | None:
 
 def _fallback_title(raw: dict[str, Any], *, persona_id: str) -> str:
     preview, status = _safe_display_text(raw.get("preview"), fallback="", limit=80)
-    if status == "safe" and preview and not any(marker in preview for marker in _INTERNAL_SCAFFOLDING_MARKERS):
+    if status == "safe" and preview and not any(marker in preview for marker in INTERNAL_SCAFFOLDING_MARKERS):
         return preview
     label = persona_id.replace("_", " ").strip().title() if persona_id else "Persona"
     return f"{label} chat"

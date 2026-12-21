@@ -95,10 +95,10 @@ def test_a_relayed_thread_names_who_sent_it(db, monkeypatch):
                         lambda instance: {"personainst_base_agent_1": "Base"}.get(instance, ""))
 
     relayed = _relay_mint(db, args=Namespace(), requested_by_session=SENDER_ROOT)
-    row = history_rows._history_row(relayed, persona_id="qa", instance_id="personainst_qa_agent_1",
+    row = history_rows.chat_history_row(relayed, persona_id="qa", instance_id="personainst_qa_agent_1",
                                     session_id=relayed["id"], session_db=db)
     assert row["dispatched_from"] == {"session_id": SENDER_ROOT, "persona_instance_id": "personainst_base_agent_1",
                                       "display_name": "Base"}
-    sender = history_rows._history_row(session_record_row(db, SENDER_ROOT), persona_id="base",
+    sender = history_rows.chat_history_row(session_record_row(db, SENDER_ROOT), persona_id="base",
                                        instance_id="personainst_base_agent_1", session_id=SENDER_ROOT, session_db=db)
     assert "dispatched_from" not in sender, "a thread nobody dispatched names no sender"

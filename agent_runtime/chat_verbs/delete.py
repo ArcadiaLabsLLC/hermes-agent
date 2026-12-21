@@ -26,7 +26,7 @@ def delete_persona_chat(params: dict, *, caller: Any | None = None) -> dict:
     from agent_runtime.chat_verbs.chat_delete import DeleteChatAsk, delete_chat
     from agent_runtime.chat_verbs.door import caller_requester
     from agent_runtime.chats import ConversationOwnerError, request_client_scope
-    from agent_runtime.chats import _first_text
+    from agent_runtime.chats import first_text_of
     from agent_runtime.vocabulary import to_jsonable
 
     try:
@@ -34,9 +34,9 @@ def delete_persona_chat(params: dict, *, caller: Any | None = None) -> dict:
     except ConversationOwnerError as exc:
         return {"ok": False, "error_kind": exc.reason, "error": "Invalid conversation owner."}
     code, row, _plain = delete_chat(DeleteChatAsk(
-        session_id=_first_text(params, "session_id"),
-        persona_id=_first_text(params, "persona_id"),
-        persona_instance_id=_first_text(params, "persona_instance_id"),
+        session_id=first_text_of(params, "session_id"),
+        persona_id=first_text_of(params, "persona_id"),
+        persona_instance_id=first_text_of(params, "persona_instance_id"),
         client_scope=asker_scope,
         requested_by=caller_requester(params, caller),
     ))

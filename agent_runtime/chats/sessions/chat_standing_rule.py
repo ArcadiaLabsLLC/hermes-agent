@@ -120,13 +120,13 @@ def set_chat_standing_rule(*, session_id: str, text: str | None, expected_revisi
     from agent_runtime.chats.sessions.conversation_owner import require_session_owner
     from agent_runtime.chats.sessions.persona_chat_durability import (
         PersonaChatPersistenceError,
-        _acquired_persona_session_db,
+        acquired_persona_session_db,
     )
     from agent_runtime.chats.sessions.persona_chat_session import persona_chat_session_owner
 
     cleaned = _checked_text(text)
     try:
-        with _acquired_persona_session_db(session_id) as db, chat_root_config_lock(session_id):
+        with acquired_persona_session_db(session_id) as db, chat_root_config_lock(session_id):
             row = owner_row(db, session_id)
             if row is None:
                 raise StandingRuleRefused("not_found", "This chat is no longer saved.")

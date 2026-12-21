@@ -74,9 +74,9 @@ def _history_ids(call: dict) -> set[str]:
 
 def _stored_chat_model(lane) -> object:
     from agent_runtime.chats import chat_session_model_config
-    from agent_runtime.chats.sessions.persona_chat_session import _chat_model_override_from_config
+    from agent_runtime.chats.sessions.persona_chat_session import chat_model_override_from_config
 
-    return _chat_model_override_from_config(chat_session_model_config(lane.db, ROOT))
+    return chat_model_override_from_config(chat_session_model_config(lane.db, ROOT))
 
 
 def test_a_redo_of_the_latest_reply_runs_on_its_model_alone_and_leaves_the_redone_turn_out(

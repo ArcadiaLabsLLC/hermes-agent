@@ -13,8 +13,8 @@ from agent_runtime.vocabulary import safe_assignment_text
 
 from agent_runtime.chats.console.operator_channels.vocabulary import (
     first_present_text,
-    _safe_instance_id,
-    _safe_session,
+    safe_instance_id,
+    safe_session_row,
 )
 
 if TYPE_CHECKING:  # the builder imports this module; annotation only
@@ -83,7 +83,7 @@ class ChannelIdentity:
 def channel_identity(builder: Any) -> ChannelIdentity:
     """The :class:`ChannelIdentity` of one ``_OperatorChannelBuilder``."""
 
-    history = builder._bound_history() or _latest_history(builder.history_rows)
+    history = builder._bound_history() or latest_history(builder.history_rows)
     trace = _merged_trace(builder.trace_rows)
     canonical = _canonical_instance(builder.instances, history=history)
     attr = (lambda name: getattr(canonical, name, None)) if canonical is not None else (lambda name: None)
@@ -128,7 +128,7 @@ def is_newborn_channel(identity: ChannelIdentity, messages: list[Any]) -> bool:
     )
 
 
-def _operator_conversation_relationships(
+def operator_conversation_relationships(
     builders: Iterable[_OperatorChannelBuilder],
 ) -> dict[str, tuple[str, str | None]]:
     """Resolve conversation ancestry from the persisted instance graph.
@@ -148,11 +148,11 @@ def _operator_conversation_relationships(
         identity = channel_identity(builder)
         if identity.canonical is None:
             continue
-        canonical_id = _safe_instance_id(identity.canonical)
+        canonical_id = safe_instance_id(identity.canonical)
         if canonical_id:
             canonical_ids[identity.canonical_id] = canonical_id
         for instance in builder.instances:
-            instance_id = _safe_instance_id(instance)
+            instance_id = safe_instance_id(instance)
             if not instance_id:
                 continue
             instances_by_id[instance_id] = instance
@@ -248,15 +248,15 @@ def core_thread_relationships(core: dict[str, Any]) -> dict[str, tuple[str, str 
     }
 
 
-def _channel_key_for_instance(instance: PersonaInstance) -> str:
-    session_id = _safe_session(getattr(instance, "default_chat_session_id", None))
+def channel_key_for_instance(instance: PersonaInstance) -> str:
+    session_id = safe_session_row(getattr(instance, "default_chat_session_id", None))
     persona_id = canonical_chat_persona_id(getattr(instance, "persona_id", None)) or "unknown"
     if session_id and holds_chat(instance):
         return f"session:{session_id}"
     # An instance with no readable id is keyed by its profile's own channel, else its agent's template id:
     # never the hidden copy ``personainst_<persona>`` nothing mints any more.
     fallback = f"personainst_{persona_id}" if is_profile_persona(persona_id) else f"persona:{persona_id}"
-    return f"instance:{_safe_instance_id(instance) or fallback}"
+    return f"instance:{safe_instance_id(instance) or fallback}"
 
 
 def _canonical_instance(
@@ -271,12 +271,12 @@ def _canonical_instance(
     )
     if history_instance:
         for instance in instances:
-            if _safe_instance_id(instance) == history_instance:
+            if safe_instance_id(instance) == history_instance:
                 return instance
     canonical_profile = [
         instance
         for instance in instances
-        if (_safe_instance_id(instance) or "").startswith("personainst_profile_")
+        if (safe_instance_id(instance) or "").startswith("personainst_profile_")
     ]
     if canonical_profile:
         return _newest_instance(canonical_profile)
@@ -287,7 +287,7 @@ def _newest_instance(instances: list[PersonaInstance]) -> PersonaInstance:
     return max(instances, key=_instance_recency)
 
 
-def _source_instance_ids_conflict(
+def source_instance_ids_conflict(
     source_instance_ids: list[str],
     *,
     instances: list[PersonaInstance],
@@ -303,8 +303,8 @@ def _source_instance_ids_conflict(
     sessions = {
         session
         for session in [
-            *(_safe_session(getattr(instance, "default_chat_session_id", None)) for instance in instances),
-            *(_safe_session(row.get("session_id")) for row in rows),
+            *(safe_session_row(getattr(instance, "default_chat_session_id", None)) for instance in instances),
+            *(safe_session_row(row.get("session_id")) for row in rows),
         ]
         if session
     }
@@ -336,7 +336,7 @@ def _source_instance_ids_conflict(
     # genuine collision.
     instance_ids = {
         instance_id
-        for instance_id in (_safe_instance_id(instance) for instance in instances)
+        for instance_id in (safe_instance_id(instance) for instance in instances)
         if instance_id
     }
     return len(instance_ids) > 1
@@ -350,10 +350,10 @@ def _instance_recency(instance: PersonaInstance) -> tuple[int, str]:
         parsed = parse_iso(value)
         if parsed is not None:
             return (1, parsed.isoformat())
-    return (0, _safe_instance_id(instance) or "")
+    return (0, safe_instance_id(instance) or "")
 
 
-def _latest_history(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+def latest_history(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
     if not rows:
         return None
     return max(rows, key=lambda row: _row_recency(row))

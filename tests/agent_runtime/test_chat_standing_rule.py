@@ -155,7 +155,7 @@ def test_a_rule_change_is_heard_only_by_the_chats_owner(placed_agent):  # noqa: 
 def test_a_model_select_racing_a_rule_set_keeps_both(placed_agent, monkeypatch):  # noqa: F811
     """A model select reads the root's config, then a rule set lands before its write: with the root's config
     lock the set waits for the select, so the select's write never drops the rule. Killing mutation: drop the
-    lock in ``persona_chat_session._persist_chat_model_override`` and the rule is lost (seen red)."""
+    lock in ``persona_chat_session.persist_chat_model_override`` and the rule is lost (seen red)."""
     import threading
 
     from agent_runtime.chats.sessions import persona_chat_session
@@ -175,7 +175,7 @@ def test_a_model_select_racing_a_rule_set_keeps_both(placed_agent, monkeypatch):
 
     def select():
         with closing(default_persona_session_db()) as db:
-            persona_chat_session._persist_chat_model_override(
+            persona_chat_session.persist_chat_model_override(
                 session_db=db, session_id=root, override={"provider": "openai", "model": "gpt-6.1-sol"})
 
     selector = threading.Thread(target=select, name="select")

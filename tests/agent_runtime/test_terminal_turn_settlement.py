@@ -22,7 +22,7 @@ from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chat_views import operator_channel_summary
 from agent_runtime.chats.console.operator_channels.vocabulary import (
-    _SETTLED_TOOL_CALL_STATUS,
+    SETTLED_TOOL_CALL_STATUS,
 )
 from agent_runtime.chats import (
     PERSONA_TURN_BUDGET_EXHAUSTED_KIND,
@@ -287,8 +287,8 @@ def test_budget_exhausted_marker_projects_and_settles_its_running_tool():
 
     # THE BUG: this tool_started has no finish row and used to project "running"
     # forever, because only `turn_interrupted` settled anything.
-    assert tool_call["status"] == _SETTLED_TOOL_CALL_STATUS
-    assert tool_call["tool"]["status"] == _SETTLED_TOOL_CALL_STATUS
+    assert tool_call["status"] == SETTLED_TOOL_CALL_STATUS
+    assert tool_call["tool"]["status"] == SETTLED_TOOL_CALL_STATUS
     # …and it says WHY it stopped, in the turn store's own vocabulary, so the
     # settled call never has to pretend the turn was killed.
     assert tool_call["settled_reason"] == "budget_exhausted"
@@ -324,7 +324,7 @@ def test_marker_row_without_settled_state_still_settles():
     messages = channels[0]["conversation"]["messages"]
     tool_call = next(m for m in messages if m["kind"] == "tool_call")
 
-    assert tool_call["status"] == _SETTLED_TOOL_CALL_STATUS
+    assert tool_call["status"] == SETTLED_TOOL_CALL_STATUS
     assert tool_call["settled_reason"] == PERSONA_TURN_INTERRUPTED_KIND
 
 

@@ -1827,25 +1827,25 @@ def test_an_under_cap_conversation_is_not_collapsed():
     that fires unconditionally.
     """
 
-    from agent_runtime.chats.console.operator_channels.vocabulary import _CONVERSATION_MESSAGE_CAP
+    from agent_runtime.chats.console.operator_channels.vocabulary import CONVERSATION_MESSAGE_CAP
 
     messages = _capped_channel(turns=10)["conversation"]["messages"]
-    assert len(messages) < _CONVERSATION_MESSAGE_CAP
+    assert len(messages) < CONVERSATION_MESSAGE_CAP
     assert [m for m in messages if m["kind"] == "turns_collapsed"] == []
     assert len([m for m in messages if m["kind"] == "tool_call"]) == 10
 
 
 def test_the_conversation_cap_trims_the_trimmable_side_and_accounts_for_it():
     from agent_runtime.chats.console.operator_channels.vocabulary import (
-        _CONVERSATION_MESSAGE_CAP,
-        _CONVERSATION_TRIMMABLE_KINDS,
+        CONVERSATION_MESSAGE_CAP,
+        CONVERSATION_TRIMMABLE_KINDS,
     )
 
-    turns = _CONVERSATION_MESSAGE_CAP + 60
+    turns = CONVERSATION_MESSAGE_CAP + 60
     messages = _capped_channel(turns=turns)["conversation"]["messages"]
 
     # 1. The cap actually bounds the channel.
-    assert len(messages) <= _CONVERSATION_MESSAGE_CAP
+    assert len(messages) <= CONVERSATION_MESSAGE_CAP
 
     # 2. The marker exists exactly once.
     markers = [m for m in messages if m["kind"] == "turns_collapsed"]
@@ -1856,7 +1856,7 @@ def test_the_conversation_cap_trims_the_trimmable_side_and_accounts_for_it():
     assert marker["display_title"] == "Earlier activity collapsed"
 
     # 3. collapsed_count is the REAL number dropped — derived, not restated.
-    kept_trimmable = [m for m in messages if m["kind"] in _CONVERSATION_TRIMMABLE_KINDS]
+    kept_trimmable = [m for m in messages if m["kind"] in CONVERSATION_TRIMMABLE_KINDS]
     assert marker["refs"]["collapsed_count"] == turns - len(kept_trimmable)
     assert marker["refs"]["collapsed_count"] > 0
     assert str(marker["refs"]["collapsed_count"]) in marker["display_text"]
@@ -1897,11 +1897,11 @@ def test_the_conversation_cap_reports_its_drop_to_the_accountant():
         def __getattr__(self, _name):  # tolerate the wider accountant surface
             return lambda *a, **k: None
 
-    from agent_runtime.chats.console.operator_channels.vocabulary import _CONVERSATION_MESSAGE_CAP
+    from agent_runtime.chats.console.operator_channels.vocabulary import CONVERSATION_MESSAGE_CAP
 
     accountant = _Accountant()
     channel = _capped_channel(
-        turns=_CONVERSATION_MESSAGE_CAP + 60, accountant=accountant
+        turns=CONVERSATION_MESSAGE_CAP + 60, accountant=accountant
     )
 
     trimmed = [row for row in accountant.drops if row[0] == "turn_cap_trimmed"]
