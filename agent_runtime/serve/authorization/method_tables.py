@@ -189,6 +189,8 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         # and unpairing write the operator's network map (its paired devices included), and ``gateway id``'s answer
         # carries the store root path.
         # A tier alone would let a paired console-tier device pair or unpair this install.
+        # ``attach`` starts this root's session owner and mints a host ticket for it: the machine owner's alone.
+        "runtime.gateway.attach",
         "runtime.gateway.devices.list",
         "runtime.gateway.id",
         "runtime.gateway.introduce",

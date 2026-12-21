@@ -1,4 +1,4 @@
-"""``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` / ``.devices.list`` — the gateway verbs' own calls.
+"""``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` / ``.devices.list`` / ``.attach`` — the gateway verbs' own calls.
 
 RT-PETS-PAIRING-GATEWAY-ID-AND-UNPAIR-HAVE-THEIR-OWN-CALLS-ON-THE-RUNNING-HERMES. Eternia handed the running serve
 a command line for each of these; each is now a typed method. Thin wiring: each checks its params, calls ONE verb
@@ -9,7 +9,9 @@ on the ``devices`` door, the same body the harness CLI prints, and shapes the an
 * ``runtime.gateway.peers.join`` — ``harness gateway peers join`` (``gateway_peers_join``, dialling through
   ``serve.peer_join_hello``);
 * ``runtime.gateway.peers.revoke`` — ``harness gateway peers revoke`` (``gateway_peers_revoke``);
-* ``runtime.gateway.devices.list`` — ``harness gateway devices list`` (``gateway_devices_list``).
+* ``runtime.gateway.devices.list`` — ``harness gateway devices list`` (``gateway_devices_list``);
+* ``runtime.gateway.attach`` — the sessions-only session owner of this root and one host ticket to dial it
+  (``serve.attach_session_owner``); no command twin.
 
 A success answers the verb's own Stage-42 envelope, byte for byte the object ``--json`` prints. A refusal is
 the verb's ``GatewayVerbRefused``: its ``code`` (the family) and ``reason`` (the store's word) ride ``error.data``. JSON-RPC code: ``invalid_payload`` -32602, ``not_found`` 4001, else 4090.
@@ -29,13 +31,14 @@ from __future__ import annotations
 import json
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import ERR_CONFLICT, TIER_CONSOLE, TIER_READ
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.serve import read_text
 from agent_runtime.serve import ParamRefused
 from agent_runtime.serve import (
     RpcContext,
     defer_or_inline,
+    err,
     ok,
 )
 from agent_runtime.serve import RpcRefusal
@@ -44,6 +47,7 @@ from agent_runtime.serve import method
 __layer__ = "lanes"
 
 __all__ = [
+    "_runtime_gateway_attach",
     "_runtime_gateway_devices_list",
     "_runtime_gateway_id",
     "_runtime_gateway_introduce",
@@ -158,3 +162,22 @@ def _runtime_gateway_devices_list(rid: Any, params: dict, context: RpcContext | 
         return gateway_devices_list()
 
     return _run(rid, "runtime.gateway.devices.list", context, verb)
+
+
+@method("runtime.gateway.attach", tier=TIER_CONSOLE)
+def _runtime_gateway_attach(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Ensure this root's sessions-only session owner and hand back where to dial it: ``url``, ``protocol``, one
+    single-use ``ticket`` (host scope, 30 s) and the owner's ``endpoint``. Params: none. A root with no owner to
+    dial is a ``4090`` whose ``data`` names upstream's ``state``, ``reason`` and ``detail``. The ticket is a
+    credential: the dispatcher logs no result, and the method is local-console only."""
+
+    def attach():
+        from agent_runtime.serve import SessionOwnerUnavailable, attach_session_owner
+        from hermes_constants import get_hermes_home
+
+        try:
+            return ok(rid, attach_session_owner(get_hermes_home()))
+        except SessionOwnerUnavailable as exc:
+            return err(rid, ERR_CONFLICT, str(exc), {"state": exc.state, "reason": exc.reason, "detail": exc.detail})
+
+    return defer_or_inline(rid, "runtime.gateway.attach", context, attach)

@@ -136,6 +136,7 @@
     "runtime.flow.get",
     "runtime.flow.list",
     "runtime.gateway.access.set",
+    "runtime.gateway.attach",
     "runtime.gateway.call.calls",
     "runtime.gateway.call.dial",
     "runtime.gateway.call.hangup",
@@ -949,6 +950,7 @@
     "runtime.discussion.workspaces": [
       "client_scope"
     ],
+    "runtime.gateway.attach": [],
     "runtime.gateway.devices.list": [],
     "runtime.gateway.id": [],
     "runtime.gateway.introduce": [
@@ -1988,6 +1990,7 @@
     "runtime.flow.get": "console",
     "runtime.flow.list": "console",
     "runtime.gateway.access.set": "console",
+    "runtime.gateway.attach": "console",
     "runtime.gateway.call.calls": "read",
     "runtime.gateway.call.dial": "console",
     "runtime.gateway.call.hangup": "console",

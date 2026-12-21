@@ -2041,6 +2041,7 @@ features:
           Reconciles the desktop gateway in place and reports its live address, recovers an authenticated
           serve on request, and says when the serve is busy or idle.
         calls:
+          - runtime.gateway.attach
           - runtime.gateway.listen.*
         commands:
           - harness serve recover

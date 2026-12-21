@@ -161,6 +161,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "claim_restart_drain": "agent_runtime.serve.lifecycle.serve_idle",
     "IdleDrainHold": "agent_runtime.serve.lifecycle.serve_idle",
     "recover_serve": "agent_runtime.serve.lifecycle.serve_lifecycle.recovery",
+    "attach_session_owner": "agent_runtime.serve.lifecycle.gateway_attach",
+    "SessionOwnerUnavailable": "agent_runtime.serve.lifecycle.gateway_attach",
     "refuse_door_line": "agent_runtime.serve.socket.serve_socket.server",
     "register_serve_instance": "agent_runtime.serve.registry.instance_row",
     "reject": "agent_runtime.serve.socket.serve_socket.handshake",

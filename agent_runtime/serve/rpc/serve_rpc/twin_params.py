@@ -45,6 +45,7 @@ PETS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 #: ``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` (``rpc_methods/gateway_actions.py``),
 #: the method twins of the ``harness gateway`` verbs; each key is the verb's own argparse destination.
 GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
+    "runtime.gateway.attach": (),
     "runtime.gateway.devices.list": (),
     "runtime.gateway.id": (),
     "runtime.gateway.introduce": ("client_scope", "correlation", "for_device", "for_install", "for_machine", "note"),

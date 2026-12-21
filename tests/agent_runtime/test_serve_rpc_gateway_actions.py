@@ -40,6 +40,7 @@ METHODS = (
     "runtime.gateway.peers.join",
     "runtime.gateway.peers.revoke",
     "runtime.gateway.devices.list",
+    "runtime.gateway.attach",
 )
 
 
@@ -220,6 +221,36 @@ def test_only_this_installs_console_may_call_them(method):
         assert verdict.ok is False and verdict.reason == "scope_denied", (method, caller.kind)
     assert authorize_call(tier, STDIO_OWNER, method=method).ok is True
     assert authorize_call(tier, LOCAL_CONSOLE, method=method).ok is True
+
+
+def test_attach_ensures_the_sessions_only_owner_and_hands_a_host_ticket(monkeypatch, tmp_path):
+    from hermes_cli import gateway_runtime, gateway_runtime_attach
+    from hermes_cli.gateway_runtime import GatewayDiscovery, GatewayEndpoint
+
+    endpoint = GatewayEndpoint("base", "inst", 3, 1, "http://127.0.0.1:9", "none", frozenset(),
+                               control_home=str(tmp_path), sessions_only=True)
+    ensured, minted = [], []
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setattr(gateway_runtime, "ensure_gateway_runtime",
+                        lambda home, **kw: ensured.append(kw) or GatewayDiscovery("ready", endpoint))
+    monkeypatch.setattr(gateway_runtime_attach, "mint_ticket",
+                        lambda home, ep, **kw: minted.append(kw) or "tkt")
+    result = _rpc("runtime.gateway.attach")["result"]
+    assert ensured == [{"idle_exit": True, "sessions_only": True}] and minted == [{"scope": "host"}]
+    assert result["url"] == "ws://127.0.0.1:9/api/ws" and result["ticket"] == "tkt"
+    assert result["endpoint"]["control_home"] == str(tmp_path) and result["endpoint"]["sessions_only"] is True
+
+
+def test_attach_with_no_owner_to_dial_is_a_conflict_naming_upstreams_verdict(monkeypatch, tmp_path):
+    from hermes_cli import gateway_runtime
+    from hermes_cli.gateway_runtime import GatewayDiscovery
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setattr(gateway_runtime, "ensure_gateway_runtime",
+                        lambda home, **kw: GatewayDiscovery("inaccessible", reason_code="runtime_exited", detail="x"))
+    error = _rpc("runtime.gateway.attach")["error"]
+    assert error["code"] == serve_rpc.ERR_CONFLICT
+    assert error["data"] == {"state": "inaccessible", "reason": "runtime_exited", "detail": "x"}
 
 
 def test_the_manifest_publishes_them_with_their_tiers_and_params():
