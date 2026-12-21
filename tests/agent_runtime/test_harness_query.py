@@ -31,6 +31,7 @@ from agent_runtime.agents import harness_query
 from hermes_cli.harness_parts.query_commands import answer_routed
 from hermes_cli.harness_parts.query_serve_route import query_argv
 from agent_runtime.agents.identity.harness_query import core
+import tools.agent_chat_tool  # noqa: F401 — importing registers harness_query, as discovery does
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import bind_chat, runtime_registry
 from tools.registry import discover_builtin_tools, registry
