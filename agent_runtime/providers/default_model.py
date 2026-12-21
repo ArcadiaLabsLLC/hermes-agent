@@ -44,7 +44,7 @@ from hermes_time import now
 
 from agent_runtime.store import EventLog
 from agent_runtime.providers.provider_refusal import ProviderRefused
-from agent_runtime.vocabulary import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, Event, MODEL_SELECTION_KEYS
+from agent_runtime.vocabulary import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, Event, MODEL_SELECTION_KEYS, parse_iso_utc
 
 __layer__ = "stores"
 
@@ -270,11 +270,7 @@ _CLEARED_MODEL_KEYS = MODEL_SELECTION_KEYS
 def _stored_issued_at(cfg: dict) -> datetime | None:
     from agent_runtime.runtime_config import harness_setting
 
-    raw = harness_setting(AGENT_MODEL_ISSUED_AT_SETTING, config=cfg)
-    try:
-        return _as_utc(datetime.fromisoformat(str(raw).strip())) if raw else None
-    except ValueError:
-        return None
+    return parse_iso_utc(harness_setting(AGENT_MODEL_ISSUED_AT_SETTING, config=cfg))
 
 
 def _as_utc(value: datetime) -> datetime:
