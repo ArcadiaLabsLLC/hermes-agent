@@ -49,7 +49,7 @@ class _Turn:
         self.instance_id, self.presence = instance_id, ChatTurnPresence()
         self.keys = {"session_id": f"persona_chat_{instance_id}_root", "client_message_id": "m1", "turn_id": "m1"}
 
-    def _journal(self, state: str) -> None:
+    def _journal(self, state: str | None) -> None:
         from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, transition_mission_chat_turn
 
         assert transition_mission_chat_turn(**self.keys, state=state, metadata={
@@ -57,12 +57,11 @@ class _Turn:
         ) == MissionChatTurnPersistOutcome.PERSISTED
 
     def start(self) -> None:
-        self._journal("pending")
-        self._journal("executing")
+        self._journal(None)
         assert self.presence.publish_started(persona_id="dev", persona_instance_id=self.instance_id, **self.keys)
 
     def end(self) -> None:
-        self._journal("native_committed")
+        self._journal("projected")
         assert self.presence.publish_ended()
 
 

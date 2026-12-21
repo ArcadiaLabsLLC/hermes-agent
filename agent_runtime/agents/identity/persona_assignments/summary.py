@@ -390,7 +390,7 @@ def active_persona_instance_agent_summaries(
 def instance_activity(instance: PersonaInstance, in_turn: frozenset[str], *,
                       instance_id: str) -> dict[str, Any]:
     """Hermes' one verdict on whether an agent is working: a chat turn of it in flight (*in_turn*,
-    ``agent_runtime.store``'s ``instances_in_turn``)."""
+    ``in_turn.agents_in_turn``)."""
 
     working = instance_id in in_turn or instance.id in in_turn
     return {"state": "idle", "working": working, "status": "running" if working else "idle"}

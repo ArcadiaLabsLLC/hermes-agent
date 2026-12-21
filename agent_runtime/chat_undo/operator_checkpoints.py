@@ -76,48 +76,36 @@ def preview_operator_checkpoint(params):
 
 
 def restore_operator_checkpoint(params):
-    from agent_runtime.chat_turn import WORKDIR_LOCK, agent_runs_in_flight
-
     operation = params.get("operation_id")
     selected = params.get("selected_paths")
     if (not isinstance(operation, str) or re.fullmatch(r"[A-Za-z0-9_-]{16,100}", operation) is None
             or not isinstance(selected, list) or len(selected) > 1000
             or any(not isinstance(path, str) or not path for path in selected)):
         raise OperatorConversationRefused("invalid_restore_request")
-    # A restore must not interleave with a sibling chat's tools on this serve: refuse while
-    # any run is in flight, and hold the workspace lock so no run body starts meanwhile
-    # (runs pass through it at entry, ``workdir._workspace_turnstile``).
-    if not WORKDIR_LOCK.acquire(blocking=False):
-        raise OperatorConversationRefused("workspace_busy")
-    try:
-        if agent_runs_in_flight():
-            raise OperatorConversationRefused("workspace_busy")
-        with _checkpoint_session(params) as (identity, manager, workdir, _), history_write_scope(params):
-            from agent_runtime.chats import require_not_cancelled
-            from agent_runtime.chat_undo.operator_history import _receipt_key
-            with operator_session_read(params) as (_, session):
-                require_not_cancelled(session.db, _receipt_key(params))
-            if workdir != params.get("workspace_path"):
-                raise OperatorConversationRefused("workspace_changed")
-            operation_key = _operation_key(identity, workdir, operation)
-            previous = pending_history_operation(params["session_id"])
-            fence_history_operation(params["session_id"], operation, action="restore", workspace=workdir)
-            from agent.checkpoints.pruning import CheckpointStoreBusy
-            try:
-                result = manager.restore_preview(workdir, params.get("checkpoint"), revision=params.get("revision"),
-                    selected_paths=selected, operation_id=operation_key)
-            except CheckpointStoreBusy:
-                if previous is None:
-                    clear_history_operation(params["session_id"], operation)
-                raise
-            if result.get("success") or result.get("recovery_checkpoint") is None:
+    with workspace_writer(), _checkpoint_session(params) as (identity, manager, workdir, _), history_write_scope(params):
+        from agent_runtime.chats import require_not_cancelled
+        from agent_runtime.chat_undo.operator_history import _receipt_key
+        with operator_session_read(params) as (_, session):
+            require_not_cancelled(session.db, _receipt_key(params))
+        if workdir != params.get("workspace_path"):
+            raise OperatorConversationRefused("workspace_changed")
+        operation_key = _operation_key(identity, workdir, operation)
+        previous = pending_history_operation(params["session_id"])
+        fence_history_operation(params["session_id"], operation, action="restore", workspace=workdir)
+        from agent.checkpoints.pruning import CheckpointStoreBusy
+        try:
+            result = manager.restore_preview(workdir, params.get("checkpoint"), revision=params.get("revision"),
+                selected_paths=selected, operation_id=operation_key)
+        except CheckpointStoreBusy:
+            if previous is None:
                 clear_history_operation(params["session_id"], operation)
-            if result.get("success"):
-                manager.release_restore_checkpoints(operation_key)
-            return {**identity, "operation_id": operation, "workspace_path": workdir, **result,
-                    "recovery_revision": restore_revision(result)}
-    finally:
-        WORKDIR_LOCK.release()
+            raise
+        if result.get("success") or result.get("recovery_checkpoint") is None:
+            clear_history_operation(params["session_id"], operation)
+        if result.get("success"):
+            manager.release_restore_checkpoints(operation_key)
+        return {**identity, "operation_id": operation, "workspace_path": workdir, **result,
+                "recovery_revision": restore_revision(result)}
 
 
 def _operation_key(identity, workdir, operation):
@@ -157,12 +145,16 @@ def recover_operator_checkpoint(params):
 
 @contextmanager
 def workspace_writer():
-    """Hold the shared workdir lock for a file restore, refused while an agent run is in flight."""
+    """Hold the shared workdir lock for a file restore, refused while an agent run is in flight, here or on the
+    session owner. A restore must not interleave with a chat's tools; runs started here pass through the lock at
+    entry (``workdir._workspace_turnstile``)."""
     from agent_runtime.chat_turn import WORKDIR_LOCK, agent_runs_in_flight
+    from agent_runtime.store import owner_work
+
     if not WORKDIR_LOCK.acquire(blocking=False):
         raise OperatorConversationRefused("workspace_busy")
     try:
-        if agent_runs_in_flight():
+        if agent_runs_in_flight() or owner_work().busy:
             raise OperatorConversationRefused("workspace_busy")
         yield
     finally:

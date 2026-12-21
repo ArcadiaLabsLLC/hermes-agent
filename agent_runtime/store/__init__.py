@@ -37,6 +37,7 @@ Stores:
   event id) stamped on append.
 - ``event_record``: one event-log line's record shape, decoded and read back; replay callers see gaps.
 - ``chat_facts``: plain reads of what the chat stores record (the turn journal, the busy-root send queue, the accept receipts, the running rooms' seats) for code below the chat features.
+- ``session_owner``: what the session owner of this runtime root is running now, asked of the owner.
 - ``events``: the plain event log: append and read back, its append lock, its rotation cap and its health.
 - ``cached_event_log``: ``CachedEventLog``, a build's reads served from one process-wide, incrementally refreshed
   view of the log's lines and its id-token index.
@@ -109,6 +110,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CHAT_ROOT_SEND_QUEUE_DIRNAME": "agent_runtime.store.chat_facts",
     "CHAT_TURN_RESERVATIONS_DIRNAME": "agent_runtime.store.chat_facts",
     "RUNNING_ROOM_PHASE": "agent_runtime.store.chat_facts",
+    "OwnerChat": "agent_runtime.store.session_owner",
+    "OwnerWork": "agent_runtime.store.session_owner",
+    "owner_work": "agent_runtime.store.session_owner",
     "TURN_JOURNAL_DIRNAME": "agent_runtime.store.chat_facts",
     "instances_in_turn": "agent_runtime.store.chat_facts",
     "last_turn_started_by_instance": "agent_runtime.store.chat_facts",

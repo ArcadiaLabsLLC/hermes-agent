@@ -29,7 +29,7 @@ from agent_runtime.agents.identity.persona_assignments.store import PersonaInsta
 from agent_runtime.agents.identity.persona_assignments.summary import (
     instance_activity, persona_instance_summary, persona_instance_tool_detail,
 )
-from agent_runtime.store import instances_in_turn
+from agent_runtime.agents.identity.persona_assignments.in_turn import agents_in_turn
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.chat_tools import resolve_tool_visibility
@@ -109,7 +109,7 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
             summary = to_jsonable(persona_instance_summary(
                 instance, persona, roster=ensure_persisted_personas, instance_id=instance_id))
         result = {**detail, **directory_fields(persona, (instance,)), **settings, "persona_instance": summary,
-                  **instance_activity(instance, instances_in_turn(), instance_id=instance_id)}
+                  **instance_activity(instance, agents_in_turn((instance,)), instance_id=instance_id)}
     else:
         persona = personas_by_id.get(token)
         if persona is None:

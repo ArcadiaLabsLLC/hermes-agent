@@ -31,6 +31,7 @@ Stores:
 - ``visibility``: scans the complete instance roster, archived identities included, for one sharing decision.
 - ``scan``: the decode of one stored row, whole-roster scans that report what they could not read, the
   unreadable-row ledger and the session-presence probe.
+- ``in_turn``: which agents have a chat turn in flight, in the turn journal or on the session owner.
 - ``retire_archive``: the ``*_retire`` batch layout and the move that puts a live instance row into a batch.
 - ``retired_ids``: which instance ids are retired, the tombstone check, and the row a retired instance had.
 - ``retire_receipt``: writes a retire's outcome beside its tombstone and reads it back for a replay.

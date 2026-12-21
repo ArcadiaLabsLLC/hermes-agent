@@ -15,7 +15,6 @@ from agent_runtime.agents.identity.persona_assignments.identity_lookup import MA
 from agent_runtime.agents.identity.persona_assignments.roster import read_persona_instance_steering
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_list_row
-from agent_runtime.store import instances_in_turn
 from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
 from agent_runtime.agents.identity.roster_reach import unreachable_reason
 from agent_runtime.install_roots import resolve_persona_profile
@@ -150,7 +149,7 @@ class _Batch:
         self.workspaces = {ws.id: ws for ws in WorkspaceStore().list_all(include_archived=True)}
         self.actors: dict[str, Any] = {}
         self.steering: dict[str, dict] = {}
-        self.running = instances_in_turn()
+        self.running = PersonaInstanceStore.agents_in_turn(record for records in self.index.records.values() for record in records)
         self.check = check
         self.readable = readable_chat_ids(
             (record.default_chat_session_id for records in self.index.records.values() for record in records),
