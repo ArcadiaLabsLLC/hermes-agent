@@ -93,7 +93,6 @@ from agent_runtime.realm_families.persona_instance_sync.projection import (
     persona_instance_def_hash,
     project_persona_instance,
     project_persona_instances,
-    read_projection_document,
     refuse_persona_instance,
     valid_persona_instance_id,
 )

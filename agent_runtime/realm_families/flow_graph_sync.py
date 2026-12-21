@@ -44,7 +44,13 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
-from agent_runtime.realm_kit import flow_graph_baseline_path, flow_graph_conflict_path
+from agent_runtime.realm_kit import (
+    DocumentPullSummary,
+    flow_graph_baseline_path,
+    flow_graph_conflict_path,
+    projection_bytes,
+    read_projection,
+)
 from agent_runtime.vocabulary import PullAction, canonical_json_sha256, yaml_io
 
 from agent_runtime.store import realm_write_lock
@@ -116,22 +122,7 @@ class FlowGraphProjection:
         }
 
     def to_bytes(self) -> bytes:
-        """Deterministic bytes: sorted keys, block style, LF. Republishing an
-        unchanged projection is a byte-for-byte no-op, so the publish
-        change-detector (``_published_artifacts_differ``) stays honest.
-
-        Node and edge LISTS keep their order — ``sort_keys`` sorts mappings, not
-        sequences — which is what preserves fan-in priority on the wire.
-        """
-
-        text = yaml_io.dump(
-            self.document(),
-            sort_keys=True,
-            default_flow_style=False,
-            allow_unicode=True,
-            width=4096,
-        )
-        return text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+        return projection_bytes(self.document())
 
     def hashes(self) -> dict[str, str]:
         return {graph_id: flow_graph_def_hash(body) for graph_id, body in self.graphs.items()}
@@ -358,22 +349,6 @@ def update_flow_graph_baseline_after_publish(realm_id: str, projection: FlowGrap
 # --- pull: adopt or hold, at whole-document granularity ----------------------
 
 
-def read_projection_document(data: Any) -> dict[str, dict[str, Any]] | None:
-    """Parse a pulled ``store/flow_graphs.yaml`` document.
-
-    ``None`` means "this subtree carries no canvas projection" — an older
-    publisher, or a realm whose desks never had one drawn. Absence is never a
-    removal, and the launcher's version-skew story keys on the distinction.
-    """
-
-    if not isinstance(data, dict) or data.get("kind") != PROJECTION_KIND:
-        return None
-    raw = data.get("graphs")
-    if not isinstance(raw, dict):
-        return {}
-    return {str(key): value for key, value in raw.items() if isinstance(value, dict)}
-
-
 def read_remote_flow_graphs(subtree) -> tuple[dict[str, dict[str, Any]], str | None]:
     """Canvas bodies carried by a pulled realm subtree.
 
@@ -392,7 +367,7 @@ def read_remote_flow_graphs(subtree) -> tuple[dict[str, dict[str, Any]], str | N
         data = yaml_io.load(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, yaml_io.YAMLError):
         return {}, "unreadable"
-    parsed = read_projection_document(data)
+    parsed = read_projection(data, PROJECTION_KIND, "graphs")
     if parsed is None:
         return {}, None
     return parsed, "projection"
@@ -409,7 +384,7 @@ REFUSAL_UNREADABLE_PROJECTION = "unreadable_projection"
 
 
 @dataclass(slots=True)
-class FlowGraphPullSummary:
+class FlowGraphPullSummary(DocumentPullSummary):
     """Typed accounting for the canvas pull — the contract seam the launcher
     renders, carried on a pull ack as ``result["flow_graph_sync"]``.
 
@@ -435,32 +410,15 @@ class FlowGraphPullSummary:
     ``source`` is ``None`` when the subtree carries no projection at all.
     """
 
-    adopted: list[str] = field(default_factory=list)
-    converged: list[str] = field(default_factory=list)
-    kept_local: list[str] = field(default_factory=list)
-    held: list[str] = field(default_factory=list)
-    upstream_absent: list[str] = field(default_factory=list)
-    refused: list[dict[str, str]] = field(default_factory=list)
     unbound_node_agents: list[dict[str, str]] = field(default_factory=list)
     scan_error: str | None = None
     graph_scopes: list[dict] = field(default_factory=list)
-    source: str | None = None
-
-    @property
-    def changed(self) -> bool:
-        return bool(self.adopted)
 
     def as_dict(self) -> dict[str, Any]:
         return {
-            "adopted": sorted(set(self.adopted)),
-            "converged": sorted(set(self.converged)),
-            "kept_local": sorted(set(self.kept_local)),
-            "held": sorted(set(self.held)),
-            "upstream_absent": sorted(set(self.upstream_absent)),
-            "refused": list(self.refused),
+            **DocumentPullSummary.as_dict(self),
             "unbound_node_agents": list(self.unbound_node_agents),
             "binding_scan": {"complete": self.scan_error is None, "reason": self.scan_error},
-            "source": self.source,
         }
 
 

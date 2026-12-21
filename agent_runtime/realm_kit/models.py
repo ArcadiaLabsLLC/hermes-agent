@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from collections.abc import Mapping
 from typing import Any
 
 from hermes_constants import get_hermes_home
@@ -17,10 +18,12 @@ from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import roots
 from agent_runtime.store import DERIVED_CACHE_DIRNAME
 from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME
-from agent_runtime.vocabulary import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, Realm, Refusal
+from agent_runtime.vocabulary import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, Realm, Refusal, yaml_io
 
 __layer__ = "models"
 __all__ = [
+    "projection_bytes",
+    "read_projection",
     "BASE_PROFILE_NAME",
     "HARD_EXCLUDED_PATH_PARTS",
     "SECRET_PATH_MARKERS",
@@ -198,3 +201,23 @@ def _safe_display_path(path: Path) -> str:
             return path.relative_to(roots.store_root()).as_posix()
         except ValueError:
             return path.name
+
+
+def projection_bytes(document: Mapping[str, Any]) -> bytes:
+    """A published projection's deterministic bytes: sorted keys, block style, LF. Republishing an unchanged
+    projection is a byte-for-byte no-op, so the publish change-detector stays honest; lists keep their order."""
+
+    text = yaml_io.dump(dict(document), sort_keys=True, default_flow_style=False, allow_unicode=True, width=4096)
+    return text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+
+
+def read_projection(data: Any, kind: str, key: str) -> dict[str, dict[str, Any]] | None:
+    """The bodies under ``key`` of a pulled projection document of ``kind``; ``None`` when the subtree carries
+    no such projection (an older publisher). Absence is never a removal."""
+
+    if not isinstance(data, dict) or data.get("kind") != kind:
+        return None
+    raw = data.get(key)
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k): value for k, value in raw.items() if isinstance(value, dict)}

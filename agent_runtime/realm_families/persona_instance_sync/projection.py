@@ -11,12 +11,13 @@ from datetime import datetime
 from functools import singledispatch
 from typing import Any
 
-from agent_runtime.vocabulary import canonical_json_sha256, yaml_io
+from agent_runtime.vocabulary import canonical_json_sha256
 
 from agent_runtime.vocabulary import looks_like_persona_instance_id
 from agent_runtime.realm_kit import (
     PERSONA_INSTANCE_ALLOWED_KEYS,
     hash_spelled_body,
+    projection_bytes,
     PROJECTION_KIND,
     PROJECTION_SCHEMA_VERSION,
     REFUSAL_CANONICAL_CHANNEL,
@@ -65,18 +66,7 @@ class PersonaInstanceProjection:
         }
 
     def to_bytes(self) -> bytes:
-        """Deterministic bytes: sorted keys, block style, LF. Republishing an
-        unchanged projection is a byte-for-byte no-op, so the publish
-        change-detector (``_published_artifacts_differ``) stays honest."""
-
-        text = yaml_io.dump(
-            self.document(),
-            sort_keys=True,
-            default_flow_style=False,
-            allow_unicode=True,
-            width=4096,
-        )
-        return text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+        return projection_bytes(self.document())
 
     def hashes(self) -> dict[str, str]:
         return {
@@ -304,23 +294,6 @@ def project_persona_instances(
         refused=refused,
         missing=sorted(set(missing)),
     )
-
-
-def read_projection_document(data: Any) -> dict[str, dict[str, Any]] | None:
-    """Parse a pulled ``store/persona_instances.yaml`` document.
-
-    ``None`` means "this subtree carries no instance projection" — an older
-    publisher, or a realm that publishes no placement-backed rows. Absence is
-    never a removal (plan §3.3 ``upstream_absent``), and the caller keys its
-    whole version-skew story on this distinction.
-    """
-
-    if not isinstance(data, dict) or data.get("kind") != PROJECTION_KIND:
-        return None
-    raw = data.get("instances")
-    if not isinstance(raw, dict):
-        return {}
-    return {str(key): value for key, value in raw.items() if isinstance(value, dict)}
 
 
 # --- admission (plan §4) ------------------------------------------------------

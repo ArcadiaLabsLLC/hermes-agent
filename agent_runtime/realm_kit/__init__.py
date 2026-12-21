@@ -114,6 +114,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DocumentFamily": "agent_runtime.realm_kit.document_family",
     "DocumentPublishScan": "agent_runtime.realm_kit.document_family",
     "DocumentPullSummary": "agent_runtime.realm_kit.document_family",
+    "projection_bytes": "agent_runtime.realm_kit.models",
+    "read_projection": "agent_runtime.realm_kit.models",
     "DocumentShaMismatch": "agent_runtime.realm_kit.document_family",
     "DocumentStore": "agent_runtime.realm_kit.document_family",
     "DulwichSyncGit": "agent_runtime.realm_kit.git_dulwich",

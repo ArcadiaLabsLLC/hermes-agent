@@ -13,8 +13,8 @@ from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime.realm_kit import PROJECTION_RELATIVE_PATH
-from agent_runtime.realm_families.persona_instance_sync.projection import PersonaInstanceProjection, read_projection_document
+from agent_runtime.realm_kit import PROJECTION_KIND, PROJECTION_RELATIVE_PATH, read_projection
+from agent_runtime.realm_families.persona_instance_sync.projection import PersonaInstanceProjection
 
 __layer__ = "stores"
 
@@ -188,7 +188,7 @@ def read_remote_persona_instances(subtree) -> tuple[dict[str, dict[str, Any]], s
         # failure (the ``RemoteOffice.unreadable`` argument). The caller reports
         # it as a refusal and touches nothing.
         return {}, "unreadable"
-    parsed = read_projection_document(data)
+    parsed = read_projection(data, PROJECTION_KIND, "instances")
     if parsed is None:
         return {}, None
     return parsed, "projection"
