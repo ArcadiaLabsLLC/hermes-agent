@@ -13,6 +13,7 @@ A never-bound row now asks ``first_bind_chat_head`` as a missing row does, so bo
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 from persistence.conversation.sessions import NewSession
 
@@ -79,7 +80,7 @@ def _first_turn(store: PersonaInstanceStore, instance_id: str) -> str:
     scope = resolve_conversation_chat_scope(persona_instance_id=instance_id, instance_store=store)
     db = open_chat_session_db(scope, access=SessionDbAccess.WRITE)
     try:
-        store.open_chat(persona_id="neko", persona_instance_id=instance_id, session_id=root)
+        bind_chat(store, persona_id="neko", persona_instance_id=instance_id, session_id=root)
         db.sessions.create(NewSession(session_id=root, source="persona_chat"))
     finally:
         db.close()

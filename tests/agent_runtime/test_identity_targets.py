@@ -1,6 +1,7 @@
 """Exact agent identity at the RPC door. A list row or an alias is never sufficient proof."""
 
 
+from agent_runtime.chats import add_instance
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
@@ -29,7 +30,7 @@ def installation(qa_persona):
 
 
 def _seat(suffix, **options):
-    return PersonaInstanceStore().add_instance(persona_id="qa", placement_id=f"qa_agent_{suffix}",
+    return add_instance(PersonaInstanceStore(), persona_id="qa", placement_id=f"qa_agent_{suffix}",
                                                workspace_id=WORKSPACE, **options).id
 
 

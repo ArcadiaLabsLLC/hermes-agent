@@ -6,6 +6,7 @@
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
 
 from agent_runtime.upstream_doors import transcript_rows
 from persistence.conversation.sessions import NewSession
@@ -40,7 +41,6 @@ from hermes_cli.harness_parts import runtime_commands
 from tests.agent_runtime.test_persona_assignments import _TranscriptDB, _assignment_config
 from tests.agent_runtime.persona_samples import save_discovered_profile_persona
 from agent_runtime.workspaces import ensure_default_scope
-from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 METHODS = (
     "runtime.persona.chat.history",
@@ -151,9 +151,9 @@ def test_queue_skill_refuses_unloadable_skills_and_queues_nothing(monkeypatch, i
 def _interrupted_turn(db):
     # A named placed instance: a bind on the agent's bare id is refused
     # (RT-FU-A-CHAT-OPENED-ON-AN-AGENTS-BARE-NAME-NO-LONGER-MAKES-A-HELD-ROW).
-    owner = PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1",
+    owner = bind_chat(PersonaInstanceStore(), persona_id="dev", persona_instance_id="personainst_dev_agent_1",
                                              session_id="persona_chat_personainst_dev_agent_1")
-    foreign = PersonaInstanceStore().add_instance(persona_id="qa", placement_id="foreign-placement_agent_2")
+    foreign = add_instance(PersonaInstanceStore(), persona_id="qa", placement_id="foreign-placement_agent_2")
     db.sessions.create(
         NewSession(
             session_id=owner.default_chat_session_id,
@@ -339,7 +339,7 @@ def test_delete_refuses_a_root_owned_by_another_instance(chat_db):
     chat_db.sessions.create(
         NewSession(session_id=owner.default_chat_session_id, source="agent_runtime_persona_chat")
     )
-    other = PersonaInstanceStore().add_instance(persona_id="qa", placement_id="other-placement_agent_9")
+    other = add_instance(PersonaInstanceStore(), persona_id="qa", placement_id="other-placement_agent_9")
     error = _rpc("runtime.persona.chat.delete",
                  {"session_id": owner.default_chat_session_id, "persona_instance_id": other.id})["error"]
     assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "foreign_chat_session"

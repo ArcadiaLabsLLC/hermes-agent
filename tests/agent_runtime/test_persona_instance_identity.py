@@ -1,6 +1,7 @@
 """Persona-instance identity: canonical-id chokepoint and chat-binding repair."""
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 from tests._downstream.state_db_scope import session_record, list_entries
 
@@ -82,7 +83,7 @@ def test_canonical_persona_instance_id_table():
 
 def test_open_chat_cannot_mint_actor_token_drift_rows():
     store = PersonaInstanceStore()
-    instance = store.open_chat(
+    instance = bind_chat(store,
         persona_id="neko_supervisor",
         session_id="persona_chat_test_session",
         persona_instance_id="persona:personainst_neko_supervisor_agent_1",

@@ -1,5 +1,6 @@
 """Agent Identity action offers agree with the RPC that finally applies each change."""
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 from dataclasses import replace
 
@@ -38,7 +39,7 @@ def _persona_row():
 
 def _placed(**params):
     _seed_workspace()
-    return PersonaInstanceStore().add_instance(persona_id="qa", placement_id="qa_agent_7",
+    return add_instance(PersonaInstanceStore(), persona_id="qa", placement_id="qa_agent_7",
                                                workspace_id=WORKSPACE, **params)
 
 
@@ -125,7 +126,7 @@ def test_hidden_counts_cover_scoped_omissions_and_unscoped_recent_limit(installe
     _placed()
     store = PersonaInstanceStore()
     for suffix in range(5):
-        store.add_instance(persona_id="qa", placement_id=f"qa_agent_{suffix}", workspace_id=WORKSPACE)
+        add_instance(store, persona_id="qa", placement_id=f"qa_agent_{suffix}", workspace_id=WORKSPACE)
     result = _read("persona.instance.list")
     assert len(result["persona_instances"]) == 5
     assert result["hidden"]["by_reason"] == {"recent_limit": 1}

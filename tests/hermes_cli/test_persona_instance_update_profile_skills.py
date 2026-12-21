@@ -18,6 +18,7 @@ reading of it agree, and the two halves of that agreement are the bug.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 import argparse
 import json
@@ -63,7 +64,7 @@ def instance_with_two_overrides():
         )
     )
     store = PersonaInstanceStore()
-    instance = store.add_instance(
+    instance = add_instance(store,
         persona_id="qa",
         placement_id="qa_upskills_agent_2",
         display_name="QA Agent",

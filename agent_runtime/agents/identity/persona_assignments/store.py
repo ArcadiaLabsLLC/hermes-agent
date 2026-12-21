@@ -3,14 +3,14 @@ instance under ``persona_instances_dir()``).
 
 It keeps the record verbs: read a row (``get``), scan the roster (``scan_all`` / ``list_all``), write
 a row (``update`` / ``patch_fields`` / ``write``, the one locked writer), announce a change
-(``event``), set a character, mint a placed instance (``add_instance``) and ask whether a turn of
+(``event``), set a character and ask whether a turn of
 an instance is in flight (``turn_in_flight``). Every lane verb (chat binding, steering, replicate, repair,
 profile writes, retire) is a function in its own module taking this writer as its first argument;
 inside this package the lanes call one another's functions.
 
 A lane verb keeps a one-line method here only where another part calls it on the writer and moving
 that caller to the function would widen a gated import edge (``tests/fixtures/import_layers_grandfathered.json``):
-``retire`` and ``add_instance`` (the ``create|identity`` inner cycle), ``toggle_steering_owner``
+``retire`` (the ``create|identity`` inner cycle), ``toggle_steering_owner``
 (``board|agents``), and the chat-binding, replica, profile-write and retired-row verbs the chats,
 chat-turn, realms and discussions features call (their ``…|agents`` sideways cycles).
 """
@@ -27,20 +27,12 @@ from utils import atomic_json_write
 from agent_runtime.agents.locations import persona_instances_dir, persona_instance_path
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
 from agent_runtime.store import agent_record_write_lock
-from agent_runtime.agents.instance_write_spans import timed_span
-from agent_runtime.vocabulary import PersonaInstancesUnreadable
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed
 from agent_runtime.agents.identity.persona_assignments import chat_binding, profile_writes, replicate, retire as retire_lane, retired_ids, steering
-from agent_runtime.agents.identity.persona_assignments.chat_binding import _durable_chat_root
-from agent_runtime.vocabulary import (
-    _normalize_instance_source_persona,
-    persona_chat_session_id_for,
-    persona_instance_id_for_placement,
-)
 from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan, decode_stored_instance, read_instance_row
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, to_jsonable
+from agent_runtime.vocabulary import to_jsonable
 
 __layer__ = "stores"
 
@@ -162,103 +154,6 @@ class PersonaInstanceStore:
             setattr(instance, name, value)
         return self.update(instance)
 
-    def add_instance(
-        self,
-        *,
-        persona_id: str,
-        placement_id: str,
-        display_name: str | None = None,
-        session_id: str | None = None,
-        workspace_id: str | None = None,
-        realm_id: str | None = None,
-        client_scope: str | None = None,
-        correlation_id: str | None = None,
-    ) -> PersonaInstance:
-        # ``correlation_id``: the placing gesture's token, handed to
-        # ``open_chat`` (correlation-id plan P2) — the argv
-        # ``persona instance open-chat --add-instance`` door's half of the join.
-        normalized_persona = _normalize_instance_source_persona(persona_id)
-        normalized_placement = safe_assignment_token(placement_id)
-        if not normalized_placement:
-            raise ValueError("placement_id is required for an additional persona instance")
-        # ONE id shape and one rule (owner ruling 2026-10-15,
-        # RT-AGENT-CREATE-REFUSES-UNMARKED): every placement door already asked
-        # this, but the store took any token, and that is how the unmarked
-        # ``personainst_chara_a2_7b31d0e4`` ghost was minted. The doors keep
-        # their typed refusals; this is the floor none of them can skip.
-        from agent_runtime.vocabulary import (
-            PLACEMENT_ID_NOT_DISCRIMINABLE_REASON,
-            looks_like_deliberate_placement,
-            placement_id_not_discriminable_message,
-        )
-
-        if not looks_like_deliberate_placement(normalized_placement):
-            raise ValueError(
-                f"{PLACEMENT_ID_NOT_DISCRIMINABLE_REASON}: "
-                + placement_id_not_discriminable_message(normalized_placement)
-            )
-        instance_id = persona_instance_id_for_placement(normalized_placement)
-        try:
-            existing = self.get(instance_id)
-        except Exception:
-            existing = None
-        if existing is not None and existing.persona_id != normalized_persona:
-            raise ValueError(f"placement already belongs to {existing.persona_id}: {normalized_placement}")
-        normalized_session = safe_assignment_text(session_id, limit=200) if session_id is not None else None
-        if normalized_session and self._session_owned_by_other_instance(normalized_session, instance_id):
-            normalized_session = None
-        # The asked name titles the chat; with none asked, an existing seat's own name does.
-        bound_display_name = safe_assignment_text(display_name, limit=120) or (
-            safe_assignment_text(getattr(existing, "display_name", None), limit=120) if existing is not None else ""
-        )
-        root = normalized_session or persona_chat_session_id_for(instance_id)
-        # See ``create_operator_chat``: every refusal this bind can raise is
-        # decidable without writing, so it is decided before the root is made
-        # durable rather than after.
-        with timed_span("bindable_ms"):
-            self.assert_bindable(
-                persona_id=normalized_persona,
-                session_id=root,
-                persona_instance_id=instance_id,
-            )
-        # ``display_name`` names the seat only when this bind makes it (``open_chat``).
-        return self.open_chat(
-            persona_id=normalized_persona,
-            persona_instance_id=instance_id,
-            session_id=_durable_chat_root(
-                root,
-                persona_id=normalized_persona,
-                display_name=bound_display_name,
-                client_scope=client_scope,
-            ),
-            display_name=display_name,
-            workspace_id=workspace_id,
-            realm_id=realm_id,
-            correlation_id=correlation_id,
-        )
-
-    def _session_owned_by_other_instance(self, session_id: str, instance_id: str) -> bool:
-        """Is this chat session already the default of a DIFFERENT instance?
-
-        A uniqueness guard, so it answers by searching, so its negative is worth
-        exactly what its enumeration is worth: an instance row that will not
-        decode is an owner this loop cannot see, the guard answers ``False``, and
-        a second binding lands on a session that already had one — the class-key
-        fence's blind spot, one subsystem over. Refuses rather than answering
-        ``False`` it cannot support.
-        """
-        scan = self.scan_all()
-        if scan.unreadable:
-            raise PersonaInstancesUnreadable(
-                f"cannot establish sole ownership of chat session {session_id}: "
-                f"{scan.unreadable} persona instance row(s) will not decode; "
-                "repair or remove them before binding"
-            )
-        for instance in scan.instances:
-            if instance.id != instance_id and instance.default_chat_session_id == session_id:
-                return True
-        return False
-
     # S56 removed ``update_from_worker`` and ``_goal_id_for_worker`` with the
     # worker session store. They were the only way a persona instance could ever
     # be stamped ``mode="task_bound"`` from a worker row, and the only writer of
@@ -373,9 +268,6 @@ class PersonaInstanceStore:
     # ── verbs other parts call on the writer. Each body is its lane module's function; a method stays
     # here only where moving its callers to the function would widen a gated import edge (the module
     # docstring names them). Inside this package the lanes call one another's functions.
-
-    def open_chat(self, **request) -> PersonaInstance:
-        return chat_binding.open_chat(self, **request)
 
     def assert_bindable(self, **request) -> str:
         return chat_binding.assert_bindable(self, **request)

@@ -6,13 +6,13 @@ of the row put the override away and nothing in the event log said so.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import create_operator_chat
 
 from datetime import UTC, datetime
 
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 

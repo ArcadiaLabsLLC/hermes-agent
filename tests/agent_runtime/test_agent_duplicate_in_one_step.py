@@ -8,6 +8,7 @@ its chats; and a definition write to a shipped agent still succeeds, flagged
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 import argparse
 
@@ -71,7 +72,7 @@ def test_one_call_makes_a_full_named_copy_with_memory_and_no_sign_in(shipped_nek
     assert mission_chat_soul_overlay(copy) == catalog.shipped_agent(NEKO).soul_text().strip()
     ensure_install_identity(roots.store_root())
     # The directory lists placed agents (no hidden copy is minted: RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT).
-    PersonaInstanceStore().add_instance(persona_id=copy.id, placement_id=f"{copy.id}_agent_1", workspace_id="ws_default")
+    add_instance(PersonaInstanceStore(), persona_id=copy.id, placement_id=f"{copy.id}_agent_1", workspace_id="ws_default")
     rows = _rpc("runtime.agent.directory")["result"]["agents"]
     row = next(r for r in rows if r["persona_id"] == copy.id)
     assert row["based_on"] == {"id": NEKO, "name": "Neko Mission Lead"} and "origin" not in row
@@ -97,7 +98,7 @@ def test_a_users_own_agent_name_is_taken_too(shipped_neko):
 
 def test_an_instance_moves_to_the_copy_and_keeps_its_chats(shipped_neko):
     store = PersonaInstanceStore()
-    seat = store.add_instance(
+    seat = add_instance(store,
         persona_id=NEKO, placement_id="neko_testv4_agent_1", display_name="Neko Mission Lead", workspace_id="ws_testv4",
     )
     before = store.get(seat.id)
@@ -135,6 +136,6 @@ def test_a_definition_write_to_a_shipped_agent_succeeds_and_is_flagged(shipped_n
 
     assert AgentStore().get(NEKO).skills == ["local/my-skill"]
     ensure_install_identity(roots.store_root())
-    PersonaInstanceStore().add_instance(persona_id=NEKO, placement_id="neko_agent_1", workspace_id="ws_default")
+    add_instance(PersonaInstanceStore(), persona_id=NEKO, placement_id="neko_agent_1", workspace_id="ws_default")
     rows = _rpc("runtime.agent.directory")["result"]["agents"]
     assert next(r for r in rows if r["persona_id"] == NEKO)["locally_changed"] is True

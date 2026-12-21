@@ -4204,7 +4204,7 @@
     },
     {
       "id": "hscope-operator-chat-stamped-with-its-maker",
-      "path": "agent_runtime/agents/identity/persona_assignments/chat_binding.py",
+      "path": "agent_runtime/chats/sessions/chat_bind.py",
       "symbol": "create_operator_chat",
       "operator": "drop-scope-on-operator-chat",
       "find": "            display_name=display_name,\n            client_scope=client_scope,\n        ),",

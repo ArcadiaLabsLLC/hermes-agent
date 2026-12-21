@@ -17,7 +17,7 @@ Where the milliseconds are
 Historical chain (the create's wire-row projection went with the frame's patch
 rows, row RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL;
 the first read of the new agent's row through ``persona_instance_summary`` still
-hits the same memos): ``perform_agent_create`` → ``PersonaInstanceStore.add_instance`` →
+hits the same memos): ``perform_agent_create`` → chats' ``add_instance`` →
 the create patch's wire row → ``persona_instance_summary``
 (``persona_assignments.py``) → ``resolve_tool_visibility``
 (``tool_visibility.py``). On a cold persona type every expensive input of that

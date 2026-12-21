@@ -3,6 +3,7 @@
 The normal controls use the production chat and history RPCs. The contention cases also open
 the saved chat from a second native gateway client, an explicit setup for the ownership race.
 """
+from agent_runtime.chats import add_instance
 from collections import Counter
 from contextlib import ExitStack
 from threading import Event
@@ -65,7 +66,7 @@ def test_refresh_with_a_second_persona_at_the_model(mode, monkeypatch, placed_ag
 
     monkeypatch.setattr(OperatorTurn, "construct_agent", count_build)
     AgentStore().save(AgentPersona(NEKO, "Neko Mission Lead Beta", "alice_supervisor"))
-    neko = PersonaInstanceStore().add_instance(persona_id=NEKO, workspace_id=WORKSPACE,
+    neko = add_instance(PersonaInstanceStore(), persona_id=NEKO, workspace_id=WORKSPACE,
                                               placement_id="neko_agent_07c76f93")
     other = placed_agent["persona_instance_id"]
     with ExitStack() as cleanup:

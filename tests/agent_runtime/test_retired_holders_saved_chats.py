@@ -11,6 +11,7 @@ Chat history frame reads, over the live roster.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 from agent_runtime.upstream_doors import session_record_row, transcript_rows
 from persistence.conversation.messages import NewMessage
@@ -190,9 +191,9 @@ def _retired_profile_holder(profile_heads, *, client_scope: str | None = None) -
     from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
     store = PersonaInstanceStore()
-    store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id=PROCESS_CHAT)
+    bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id=PROCESS_CHAT)
     _write_chat(profile_heads["base"], "dev", PROCESS_CHAT, "from base")
-    holder = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=PROFILE_CHAT)
+    holder = bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=PROFILE_CHAT)
     holder.chat_head_home, holder.chat_head_kind = str(profile_heads["alice"]), CHAT_HEAD_KIND_PER_PROFILE
     store.update(holder)
     _write_chat(profile_heads["alice"], "qa", PROFILE_CHAT, "saved in its own profile", client_scope=client_scope)
@@ -287,7 +288,7 @@ def _live_profile_instance(profile_heads, persona_id: str, instance_id: str, ses
     _save_persona("qa", "QA Agent")
     if persona_id != "qa":
         _save_persona(persona_id, "Other Agent")
-    placed = store.open_chat(persona_id=persona_id, persona_instance_id=instance_id, session_id=session_id)
+    placed = bind_chat(store, persona_id=persona_id, persona_instance_id=instance_id, session_id=session_id)
     placed.chat_head_home, placed.chat_head_kind = str(profile_heads["alice"]), CHAT_HEAD_KIND_PER_PROFILE
     store.update(placed)
     _write_chat(profile_heads["alice"], persona_id, session_id, "the new instance's own chat")

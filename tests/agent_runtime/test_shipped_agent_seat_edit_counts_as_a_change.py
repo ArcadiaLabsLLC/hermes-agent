@@ -10,6 +10,7 @@ provider and reasoning effort alone. Read through ``runtime.agent.directory``,
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 from dataclasses import replace
 
@@ -53,7 +54,7 @@ def _ship_update(monkeypatch, tmp_path) -> None:
 def seat():
     seed_fresh_install_persona(load_agent_runtime_config())
     # A placed seat: nothing mints Neko's hidden copy any more (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT).
-    PersonaInstanceStore().add_instance(persona_id=NEKO, placement_id="neko_agent_1", workspace_id="ws_default")
+    add_instance(PersonaInstanceStore(), persona_id=NEKO, placement_id="neko_agent_1", workspace_id="ws_default")
     return _neko_row()["instance_id"]
 
 

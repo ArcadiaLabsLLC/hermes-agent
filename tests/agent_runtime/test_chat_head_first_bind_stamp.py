@@ -5,6 +5,7 @@ Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat, create_operator_chat
 
 from persistence.conversation.sessions import NewSession
 
@@ -16,7 +17,6 @@ import pytest
 from agent_runtime.chats import ChatHeadSource, resolve_chat_session_scope
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 INSTANCE_ID = "personainst_qa_agent_c0ffee00"
 SESSION_ID = "persona_chat_personainst_qa_agent_c0ffee00"
@@ -75,7 +75,7 @@ def _session_ids(home) -> set[str]:
 def test_the_first_bind_of_a_fresh_instance_stamps_its_profile_home(heads):
     _base_session(heads, "someone_elses_chat", {"persona_instance_id": "personainst_other_1"})
 
-    instance = PersonaInstanceStore().open_chat(
+    instance = bind_chat(PersonaInstanceStore(),
         persona_id="qa", session_id=SESSION_ID, persona_instance_id=INSTANCE_ID
     )
 
@@ -90,7 +90,7 @@ def test_a_never_bound_legacy_instance_with_a_session_in_base_stays_process(head
 
     _base_session(heads, "legacy_opaque_chat", {"persona_instance_id": INSTANCE_ID})
 
-    instance = PersonaInstanceStore().open_chat(
+    instance = bind_chat(PersonaInstanceStore(),
         persona_id="qa", session_id=SESSION_ID, persona_instance_id=INSTANCE_ID
     )
 
@@ -101,7 +101,7 @@ def test_a_never_bound_legacy_instance_with_a_session_in_base_stays_process(head
 def test_binding_a_session_that_lives_in_base_stays_process(heads):
     _base_session(heads, "opaque_root_in_base", {"persona_id": "qa"})
 
-    instance = PersonaInstanceStore().open_chat(
+    instance = bind_chat(PersonaInstanceStore(),
         persona_id="qa", session_id="opaque_root_in_base", persona_instance_id=INSTANCE_ID
     )
 
@@ -111,11 +111,11 @@ def test_binding_a_session_that_lives_in_base_stays_process(heads):
 def test_a_rebind_of_an_already_bound_process_instance_never_stamps_per_profile(heads):
     store = PersonaInstanceStore()
     _base_session(heads, "legacy_opaque_chat", {"persona_instance_id": INSTANCE_ID})
-    store.open_chat(persona_id="qa", session_id=SESSION_ID, persona_instance_id=INSTANCE_ID)
+    bind_chat(store, persona_id="qa", session_id=SESSION_ID, persona_instance_id=INSTANCE_ID)
     with sqlite3.connect(heads.base / "state.db") as conn:
         conn.execute("DELETE FROM sessions")
 
-    again = store.open_chat(persona_id="qa", session_id=SESSION_ID, persona_instance_id=INSTANCE_ID)
+    again = bind_chat(store, persona_id="qa", session_id=SESSION_ID, persona_instance_id=INSTANCE_ID)
 
     assert again.chat_head_home == str(heads.base)
 

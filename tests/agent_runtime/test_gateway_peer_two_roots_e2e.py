@@ -46,6 +46,7 @@ editable install.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 import json
 import os
@@ -520,7 +521,7 @@ print(json.dumps({"session_id": session_id}))
 _PLACE_SOURCE = """
 from agent_runtime.agents import PersonaInstanceStore
 
-PersonaInstanceStore().add_instance(persona_id="dev", placement_id="dev_agent_1")
+add_instance(PersonaInstanceStore(), persona_id="dev", placement_id="dev_agent_1")
 """
 
 #: Dialled from A with A's own peer row: one JSON-RPC call, one reply printed.

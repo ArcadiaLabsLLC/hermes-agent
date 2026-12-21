@@ -15,6 +15,8 @@ silent skip it replaced.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
+from agent_runtime.chats.sessions.chat_bind import _session_owned_by_other_instance
 
 import json
 from pathlib import Path
@@ -36,7 +38,7 @@ from agent_runtime.agents.identity.persona_assignments.steering import _release_
 
 
 def _instance(placement_id: str, persona_id: str = "dev", display_name: str = "Dev"):
-    return PersonaInstanceStore().add_instance(
+    return add_instance(PersonaInstanceStore(),
         persona_id=persona_id,
         placement_id=placement_id,
         display_name=display_name,
@@ -192,7 +194,7 @@ def test_session_ownership_guard_refuses_rather_than_answering_unowned(
     _corrupt_instance_rows(corrupt_count)
 
     with pytest.raises(PersonaInstancesUnreadable) as excinfo:
-        store._session_owned_by_other_instance("chat-session-x", instance.id)
+        _session_owned_by_other_instance(store, "chat-session-x", instance.id)
 
     assert excinfo.value.code == "persona_instances_unreadable"
     assert str(corrupt_count) in str(excinfo.value)
@@ -207,8 +209,8 @@ def test_session_ownership_guard_still_detects_a_real_owner(isolate_agent_runtim
     session_id = PersonaInstanceStore().get(first.id).default_chat_session_id
     assert session_id, "the fixture must give the first instance a chat pointer"
 
-    assert store._session_owned_by_other_instance(session_id, second.id) is True
-    assert store._session_owned_by_other_instance(session_id, first.id) is False
+    assert _session_owned_by_other_instance(store, session_id, second.id) is True
+    assert _session_owned_by_other_instance(store, session_id, first.id) is False
 
 
 @pytest.mark.parametrize("corrupt_count", [1, 2])

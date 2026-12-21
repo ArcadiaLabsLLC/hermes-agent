@@ -8,6 +8,7 @@ account keep their authority.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 from contextlib import closing
 
@@ -125,7 +126,7 @@ def _three_chats(tmp_path, monkeypatch) -> dict[str, dict]:
             session_store(db).sessions.patch_model_config(chats[label]["session_id"], {"client_scope": owner})
     store = PersonaInstanceStore()
     for chat in chats.values():
-        store.open_chat(persona_id=chat["persona_id"], persona_instance_id=chat["persona_instance_id"],
+        bind_chat(store, persona_id=chat["persona_id"], persona_instance_id=chat["persona_instance_id"],
                         session_id=chat["session_id"])
     return chats
 

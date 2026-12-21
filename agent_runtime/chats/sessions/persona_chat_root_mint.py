@@ -31,6 +31,7 @@ from agent_runtime.chats.sessions.conversation_owner import (
 from agent_runtime.running_work import superseded_session_id
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import persona_chat_session_id_for
+from agent_runtime.chats.sessions.chat_bind import bind_chat
 from agent_runtime.chats.sessions.persona_chat_mints import PersonaChatMintTransaction, reserve_persona_chat_mint
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
@@ -206,7 +207,7 @@ class ChatRootMint:
         #
         # ``instance_id`` deliberately stays the CALLER's token: it keys the
         # receipt and derives the root session id. The id the seam RESOLVES is
-        # kept for the retraction, which must name the row ``open_chat`` wrote.
+        # kept for the retraction, which must name the row ``bind_chat`` wrote.
         self.bind_target_id = self.instance_store.assert_bindable(
             persona_id=self.persona_id, persona_instance_id=self.instance_id
         )
@@ -263,7 +264,8 @@ class ChatRootMint:
             self.previous_row = self.instance_store.get(self.bind_target_id)
         except Exception:
             self.previous_row = None
-        self.instance = self.instance_store.open_chat(
+        self.instance = bind_chat(
+            self.instance_store,
             persona_id=self.persona_id,
             persona_instance_id=self.instance_id,
             session_id=self.root,

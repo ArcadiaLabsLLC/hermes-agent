@@ -11,6 +11,7 @@ no launcher can send).
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 import argparse
 import json
@@ -83,7 +84,7 @@ def _since(offset: int) -> list:
 def _placed():
     from agent_runtime.agents import PersonaInstanceStore
 
-    return PersonaInstanceStore().add_instance(
+    return add_instance(PersonaInstanceStore(),
         persona_id="qa", placement_id="qa_corr_agent_3", display_name="QA Agent (2)")
 
 

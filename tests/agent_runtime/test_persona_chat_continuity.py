@@ -1,4 +1,5 @@
 from __future__ import annotations
+from agent_runtime.chats import add_instance, bind_chat
 
 from agent_runtime.upstream_doors import session_record_row
 from persistence.conversation.sessions import NewSession, SessionQuery, SessionWindow
@@ -45,8 +46,8 @@ def _instance(**overrides) -> PersonaInstance:
 
 def test_03_multiple_roots_repoint_only_the_default(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
-    first = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_first")
-    second = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_second")
+    first = bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_first")
+    second = bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_second")
     assert first.id == second.id
     assert second.default_chat_session_id == "persona_chat_second"
 
@@ -488,7 +489,7 @@ def test_a_dead_turn_reads_as_interrupted_and_a_live_one_as_in_flight(isolate_ag
 
 
 def _retired_placement(store: PersonaInstanceStore) -> tuple[PersonaInstance, dict]:
-    placement = store.add_instance(
+    placement = add_instance(store,
         persona_id="dev", placement_id="dev_agent_2", display_name="Dev (2)"
     )
     return placement, store.retire(placement.id, reason="placement deleted")
@@ -654,7 +655,7 @@ def test_a_retire_that_lands_mid_mint_still_leaves_no_titled_thread(
 
     db = open_test_store(tmp_path / "state.db")
     store = _RetiringMidLaneStore()
-    placement = store.add_instance(
+    placement = add_instance(store,
         persona_id="dev", placement_id="dev_agent_2", display_name="Dev (2)"
     )
     store.armed = True
@@ -679,17 +680,22 @@ def test_a_retire_that_lands_mid_mint_still_leaves_no_titled_thread(
 
 
 def test_the_mint_binds_before_it_creates_the_session_row(
-    isolate_agent_runtime_root, tmp_path
+    isolate_agent_runtime_root, tmp_path, monkeypatch
 ):
     # The same ordering, stated positively so the invariant is readable without
     # a fault: nothing a reader would see in Mission Control is written until
     # the target has been proven bindable BY BINDING.
     order: list[str] = []
 
-    class _OrderedStore(PersonaInstanceStore):
-        def open_chat(self, **kwargs):
-            order.append("bind")
-            return super().open_chat(**kwargs)
+    from agent_runtime.chats.sessions import persona_chat_root_mint
+
+    real_bind = persona_chat_root_mint.bind_chat
+
+    def _ordered_bind(store, **kwargs):
+        order.append("bind")
+        return real_bind(store, **kwargs)
+
+    monkeypatch.setattr(persona_chat_root_mint, "bind_chat", _ordered_bind)
 
     db = open_test_store(tmp_path / "state.db")
     original_create = db.sessions.create
@@ -708,7 +714,7 @@ def test_the_mint_binds_before_it_creates_the_session_row(
     db.sessions.set_title = set_title
 
     mint_chat_root(
-        instance_store=_OrderedStore(),
+        instance_store=PersonaInstanceStore(),
         session_db=db,
         persona_id="dev",
         persona_instance_id="personainst_dev_agent_1",
@@ -765,7 +771,7 @@ def test_the_mint_refusal_names_its_target_the_way_every_other_refusal_does(
 
 
 def test_a_transcript_write_that_fails_retracts_the_bind_it_was_ordered_behind(
-    isolate_agent_runtime_root, tmp_path
+    isolate_agent_runtime_root, tmp_path, monkeypatch
 ):
     """A failed ``create_session`` must leave NO bound phantom pointer.
 
@@ -786,10 +792,15 @@ def test_a_transcript_write_that_fails_retracts_the_bind_it_was_ordered_behind(
     bound: list[str] = []
     attempted: list[str] = []
 
-    class _BindRecordingStore(PersonaInstanceStore):
-        def open_chat(self, **kwargs):
-            bound.append(kwargs["session_id"])
-            return super().open_chat(**kwargs)
+    from agent_runtime.chats.sessions import persona_chat_root_mint
+
+    real_bind = persona_chat_root_mint.bind_chat
+
+    def _recording_bind(store, **kwargs):
+        bound.append(kwargs["session_id"])
+        return real_bind(store, **kwargs)
+
+    monkeypatch.setattr(persona_chat_root_mint, "bind_chat", _recording_bind)
 
     db = open_test_store(tmp_path / "state.db")
 
@@ -799,7 +810,7 @@ def test_a_transcript_write_that_fails_retracts_the_bind_it_was_ordered_behind(
 
     db.sessions.create = create
 
-    store = _BindRecordingStore()
+    store = PersonaInstanceStore()
 
     with pytest.raises(PersonaChatPersistenceError) as excinfo:
         mint_chat_root(
@@ -969,7 +980,7 @@ def test_a_retraction_never_reverts_a_pointer_another_lane_moved(
             return original_create(*args, **kwargs)
         # The concurrent lane lands INSIDE our window and rebinds the
         # instance to a root of its own — durable, written just below.
-        PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id=other_root)
+        bind_chat(PersonaInstanceStore(), persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id=other_root)
         raise RuntimeError("transcript store went away")
 
     db.sessions.create = create

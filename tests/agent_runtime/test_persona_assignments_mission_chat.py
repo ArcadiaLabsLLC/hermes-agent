@@ -6,6 +6,7 @@ Split from one 5,169-line file so the per-file runner parallelises it
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
 
 from agent_runtime.upstream_doors import transcript_rows
 from persistence.conversation.sessions import NewSession
@@ -47,7 +48,6 @@ from tests.agent_runtime.persona_assignments_helpers import (
 )
 from tests.chat_turn_request import unserved_turn
 from tests.agent_runtime.persona_samples import hold_model
-from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -646,7 +646,7 @@ def test_mission_chat_retry_recovers_native_reply_before_refusing_a_rerun(
     db = _TranscriptDB()
     monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
-    instance = PersonaInstanceStore().open_chat(
+    instance = bind_chat(PersonaInstanceStore(),
         persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_personainst_dev_agent_1"
     )
     db.sessions.create(
@@ -727,10 +727,10 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_dismissal(
     from agent_runtime.chat_verbs import turn_resolve as turn_resolve_verb
 
     monkeypatch.setattr(turn_resolve_verb, "_default_persona_session_db", lambda: db)
-    owner = PersonaInstanceStore().open_chat(
+    owner = bind_chat(PersonaInstanceStore(),
         persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_personainst_dev_agent_1"
     )
-    foreign = PersonaInstanceStore().add_instance(
+    foreign = add_instance(PersonaInstanceStore(),
         persona_id="qa", placement_id="foreign-placement_agent_2"
     )
     db.sessions.create(

@@ -11,6 +11,7 @@ coverage so a future regression is caught.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance, create_operator_chat
 
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import (
@@ -21,7 +22,6 @@ from agent_runtime.vocabulary import (
     persona_instance_id_for,
     persona_instance_id_for_placement,
 )
-from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 HEX = "a1b2c3d4"
 PLACEMENT_TOKEN = f"qa_agent_{HEX}"
@@ -97,7 +97,7 @@ def test_add_instance_mints_distinct_hex_placement_row(isolate_agent_runtime_roo
     # its OWN session, leaving the canonical primary untouched.
     store = PersonaInstanceStore()
     primary = create_operator_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA Agent")
-    placement = store.add_instance(
+    placement = add_instance(store,
         persona_id="qa",
         placement_id=PLACEMENT_TOKEN,
         display_name="QA Agent (2)",

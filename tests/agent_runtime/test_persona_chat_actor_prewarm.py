@@ -22,6 +22,7 @@ one bites when it is false:
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 import io
 import threading
@@ -299,7 +300,7 @@ def test_the_prewarms_signature_helper_is_the_builders_own(monkeypatch):
 def _live_chat_root(persona_id: str = "dev") -> tuple[str, object, object]:
     """A real persona instance bound to a real, durable chat root.
 
-    Through the production seams — ``PersonaInstanceStore.open_chat`` and
+    Through the production seams — ``bind_chat`` and
     ``ensure_persona_chat_session`` — because the whole subject here is whether
     the prewarm reads the SAME state the send path reads.
     """
@@ -311,7 +312,7 @@ def _live_chat_root(persona_id: str = "dev") -> tuple[str, object, object]:
     )
 
     # A bind on the agent's bare id is refused (agent_not_placed): bind a named placement.
-    instance = PersonaInstanceStore().open_chat(
+    instance = bind_chat(PersonaInstanceStore(),
         persona_id=persona_id,
         persona_instance_id=f"personainst_{persona_id}_agent_1",
         session_id=f"persona_chat_personainst_{persona_id}_agent_1_warm",
@@ -1237,7 +1238,7 @@ def test_both_open_chat_arms_queue_a_prewarm_and_nothing_else_does():
 
 
 def test_the_send_path_seam_never_queues_a_prewarm():
-    """``PersonaInstanceStore.open_chat`` is re-entered by EVERY mission-chat
+    """``bind_chat`` is re-entered by EVERY mission-chat
     turn (``_cmd_mission_chat_message`` calls it before the lease). A prewarm
     hooked there would construct an agent in the background against every live
     turn — the exact contention the yield rule exists to avoid, arriving from

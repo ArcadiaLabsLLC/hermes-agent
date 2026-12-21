@@ -7,6 +7,7 @@ holds none. A paired device never names its account: the dispatcher injects the 
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 import json
 
@@ -63,8 +64,8 @@ def world(tmp_path, monkeypatch, qa_persona, dev_persona):
     team_ws.realm_id = realm.id
     WorkspaceStore().save(team_ws)
     store = PersonaInstanceStore()
-    team = store.add_instance(persona_id="dev", placement_id="team_agent_1", display_name="Team", workspace_id=TEAM)
-    local = store.add_instance(persona_id="dev", placement_id="local_agent_1", display_name="Local",
+    team = add_instance(store, persona_id="dev", placement_id="team_agent_1", display_name="Team", workspace_id=TEAM)
+    local = add_instance(store, persona_id="dev", placement_id="local_agent_1", display_name="Local",
                                workspace_id=WORKSPACE)
     local.steered_by = [team.id]
     store.update(local)
@@ -72,7 +73,7 @@ def world(tmp_path, monkeypatch, qa_persona, dev_persona):
     # is still answered only to a reader of the team workspace.
     team.default_chat_session_id = "sess_team"
     store.update(team)
-    loose = store.add_instance(persona_id="dev", placement_id="loose_agent_1", display_name="Placed nowhere")
+    loose = add_instance(store, persona_id="dev", placement_id="loose_agent_1", display_name="Placed nowhere")
     alias = _seed_row("persona_personainst_teamalias", persona_id="dev", display_name="Team alias")
     alias.workspace_id = TEAM
     store.update(alias)

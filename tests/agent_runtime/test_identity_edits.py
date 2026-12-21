@@ -1,4 +1,5 @@
 """Revision 13, exercised at the public dispatcher and new-chat prompt boundary."""
+from agent_runtime.chats import add_instance, bind_chat
 import json
 
 import pytest
@@ -88,7 +89,7 @@ def test_persona_instructions_are_reviewed_replayable_and_separate_from_session_
 
 
 def _seat(index):
-    return PersonaInstanceStore().add_instance(persona_id=NEKO, placement_id=f"neko_agent_{index}",
+    return add_instance(PersonaInstanceStore(), persona_id=NEKO, placement_id=f"neko_agent_{index}",
                                                workspace_id="ws_default")
 
 
@@ -164,7 +165,7 @@ def test_reopen_does_not_rename_and_approval_is_bound_to_the_seat(shipped_neko):
     body = dict(persona_instance_id=seat.id, display_name="Captain Beta")
     review = approval(INSTANCE, body, seat=seat)
     store = PersonaInstanceStore()
-    store.open_chat(persona_id=NEKO, persona_instance_id=seat.id, session_id=seat.default_chat_session_id,
+    bind_chat(store, persona_id=NEKO, persona_instance_id=seat.id, session_id=seat.default_chat_session_id,
                     display_name="New chat title")
     assert store.get(seat.id).display_name == seat.display_name
     assert reason(_call(INSTANCE, dict(body, persona_instance_id=other.id, review=review))) == "target_mismatch"

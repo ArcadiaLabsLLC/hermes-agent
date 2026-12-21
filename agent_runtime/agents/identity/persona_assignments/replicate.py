@@ -20,7 +20,6 @@ from agent_runtime.agents.locations import persona_instances_dir, persona_instan
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentReplication
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.agents.identity.persona_assignments.chat_binding import _durable_chat_root
 from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
 from agent_runtime.agents.identity.persona_assignments.retire_archive import _archive_instance_row
 from agent_runtime.agents.identity.persona_assignments.steering import _validate_no_steering_cycle
@@ -148,10 +147,13 @@ def _replica_row(store: PersonaInstanceStore, instance_id: str, persona_id: str,
     would let a stale copy shadow the definition beside it. The chat root is
     minted fresh AND MADE DURABLE before the bind — a pointer that travelled
     would resolve to a SessionDB row the receiver does not have, which is
-    precisely the ``unknown_chat_session`` defect ``_durable_chat_root`` was
+    precisely the ``unknown_chat_session`` defect ``durable_chat_root`` was
     written to retire. A failure there RAISES, so the applier refuses this
     row and keeps pulling rather than binding a root it did not persist.
     """
+
+    # Lazy: the chats door reaches the store back through ``chat_bind``.
+    from agent_runtime.chats import durable_chat_root
 
     display_name = safe_assignment_text(body.get("display_name"), limit=120)
     return PersonaInstance(
@@ -160,7 +162,7 @@ def _replica_row(store: PersonaInstanceStore, instance_id: str, persona_id: str,
         role=str(_role_for_persona_or_template(persona_id, ensure_persisted_personas) or ""),
         display_name=display_name,
         runtime_root=str(roots.store_root()),
-        default_chat_session_id=_durable_chat_root(
+        default_chat_session_id=durable_chat_root(
             persona_chat_session_id_for(instance_id),
             persona_id=persona_id,
             display_name=display_name,

@@ -19,6 +19,7 @@ test per kind, mirroring the evidence shape ``test_chat_lease_finalization_tail
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance, create_operator_chat
 
 from persistence.conversation.sessions import NewSession
 
@@ -40,7 +41,6 @@ from agent_runtime.chats.sessions import open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.chat_turn_request import unserved_turn
-from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -228,7 +228,7 @@ def test_retired_persona_instance_send_refusal_is_durably_recorded(
     db = _canonical_db()
     _chat_lane(monkeypatch, db)
     store = PersonaInstanceStore()
-    instance = store.add_instance(persona_id="dev", placement_id="dev_agent_retired_agent_1")
+    instance = add_instance(store, persona_id="dev", placement_id="dev_agent_retired_agent_1")
     db.sessions.create(
         NewSession(
             session_id=instance.default_chat_session_id,

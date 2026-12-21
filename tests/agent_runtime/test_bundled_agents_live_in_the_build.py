@@ -7,6 +7,7 @@ load, the turn's SOUL builder and ``runtime.agent.directory``.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 import json
 from dataclasses import replace
@@ -74,7 +75,7 @@ def fresh_root():
 def directory_root(fresh_root):
     # The directory now lists real seats only. An unplaced persona has no hidden copy.
     for token in (NEKO, "base"):
-        PersonaInstanceStore().add_instance(persona_id=token, placement_id=f"{token}_agent_1")
+        add_instance(PersonaInstanceStore(), persona_id=token, placement_id=f"{token}_agent_1")
 
 
 def test_a_fresh_roots_neko_and_base_are_references_to_the_build(fresh_root):
@@ -105,7 +106,7 @@ def test_the_directory_carries_origin_agent_name_and_locally_changed(directory_r
         based_on={"id": NEKO, "name": "Neko Mission Lead"},
     ))
 
-    PersonaInstanceStore().add_instance(persona_id="my_copy", placement_id="my_copy_agent_1")
+    add_instance(PersonaInstanceStore(), persona_id="my_copy", placement_id="my_copy_agent_1")
     rows = _directory()
 
     assert rows[NEKO]["origin"] == "eternia"

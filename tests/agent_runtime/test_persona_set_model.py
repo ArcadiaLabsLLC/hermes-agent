@@ -13,6 +13,7 @@ override.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 import json
 from argparse import Namespace
@@ -92,13 +93,13 @@ def _cfg() -> AgentRuntimeConfig:
 
 
 def _two_instances(store: PersonaInstanceStore, persona: AgentPersona):
-    a = store.open_chat(
+    a = bind_chat(store,
         persona_id=persona.id,
         persona_instance_id=f"personainst_{persona.id}_slot_a",
         session_id="model_override_slot_a",
         display_name=persona.display_name,
     )
-    b = store.open_chat(
+    b = bind_chat(store,
         persona_id=persona.id,
         persona_instance_id=f"personainst_{persona.id}_slot_b",
         session_id="model_override_slot_b",

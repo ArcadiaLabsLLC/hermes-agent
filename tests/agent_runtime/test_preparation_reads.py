@@ -1,4 +1,5 @@
 """Request-only reuse; fresh authorities and filesystem edits remain observable."""
+from agent_runtime.chats.sessions.chat_bind import _session_owned_by_other_instance
 import json
 import os
 import threading
@@ -52,13 +53,13 @@ def test_256_row_epoch_reuses_decodes_but_authority_reads_fresh(instances, monke
     # Binding's authoritative scan never opts into preparation reuse, even
     # when no file changed and the preparation epoch would be a cache hit.
     before_authority = len(reads)
-    assert not store._session_owned_by_other_instance("unowned", "i0")
+    assert not _session_owned_by_other_instance(store, "unowned", "i0")
     assert len(reads) == before_authority + 256
     seed(instances, "owner", default_chat_session_id="claimed")
-    assert store._session_owned_by_other_instance("claimed", "i0")
+    assert _session_owned_by_other_instance(store, "claimed", "i0")
     (instances / "i1.json").write_text("broken", encoding="utf-8")
     from agent_runtime.vocabulary import PersonaInstancesUnreadable
-    with pytest.raises(PersonaInstancesUnreadable): store._session_owned_by_other_instance("claimed", "i0")
+    with pytest.raises(PersonaInstancesUnreadable): _session_owned_by_other_instance(store, "claimed", "i0")
     print("INSTANCE: two projection scans 512->256 JSON reads; admission scans remain fresh")
 
 

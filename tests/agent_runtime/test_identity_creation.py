@@ -1,8 +1,11 @@
 """F8c through the real RPC dispatcher, including both sides of each durable write."""
 
+from agent_runtime.chats import add_instance
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_path
+from agent_runtime.agents.create.agent_create import perform
+from agent_runtime.agents.identity.persona_assignments import independent
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.office import OfficeStore
@@ -56,7 +59,7 @@ def test_invalid_installation_realm_aim_or_key_writes_nothing(create):
 
 
 def test_preexisting_seat_cannot_be_rebound_by_create_or_place(create, monkeypatch):
-    seat = PersonaInstanceStore().add_instance(
+    seat = add_instance(PersonaInstanceStore(),
         persona_id="qa", placement_id=create["placement_id"], workspace_id=WORKSPACE, display_name="Original",
     )
     before = persona_instance_path(seat.id).read_bytes()
@@ -171,7 +174,8 @@ def test_same_key_after_a_crash_before_seat_creation_owns_the_profile_and_placem
 
     before = {agent.id for agent in AgentStore().list_all()}
     with monkeypatch.context() as patch:
-        patch.setattr(PersonaInstanceStore, "add_instance", interrupt)
+        patch.setattr(perform, "add_instance", interrupt)
+        patch.setattr(independent, "add_instance", interrupt)
         with pytest.raises(KeyboardInterrupt):
             _call(create)
     created, = {agent.id for agent in AgentStore().list_all()} - before

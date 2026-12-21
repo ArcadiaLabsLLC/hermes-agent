@@ -7,6 +7,7 @@ projection accounts each bound session in it as ``session_db_absent``.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 import pytest
 
@@ -59,7 +60,7 @@ def test_a_bound_session_in_an_absent_store_is_a_typed_drop(scope, isolate_agent
 
     from agent_runtime.agents import PersonaInstanceStore
 
-    bound = PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound")
+    bound = bind_chat(PersonaInstanceStore(), persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound")
     accountant = ProjectionAccountant("persona_chat_history")
 
     rows = persona_chat_history_summary(persona_instances=[bound], accountant=accountant)
@@ -77,7 +78,7 @@ def test_a_present_store_missing_the_row_is_still_session_not_in_db(scope, isola
     from agent_runtime.agents import PersonaInstanceStore
 
     open_chat_session_db(scope, access=SessionDbAccess.WRITE).close()
-    bound = PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound")
+    bound = bind_chat(PersonaInstanceStore(), persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound")
     accountant = ProjectionAccountant("persona_chat_history")
 
     persona_chat_history_summary(persona_instances=[bound], accountant=accountant)
@@ -100,7 +101,7 @@ def test_a_store_file_with_no_sessions_table_reads_as_absent(scope, isolate_agen
     with chat_session_db.chat_session_db_read_scope(scope) as reader:
         assert reader is None
     assert not chat_session_db.chat_session_store_exists(scope)
-    bound = PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound")
+    bound = bind_chat(PersonaInstanceStore(), persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound")
     accountant = ProjectionAccountant("persona_chat_history")
 
     assert persona_chat_history_summary(persona_instances=[bound], accountant=accountant) == []

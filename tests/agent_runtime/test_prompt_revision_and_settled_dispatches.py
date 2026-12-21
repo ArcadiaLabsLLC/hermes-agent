@@ -3,6 +3,7 @@
 Row RT-PKG-ETERNIA-READS-AN-AGENTS-PROMPT-REVISION-WITH-ONE-CALL, pinned through its registered method.
 """
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 import hashlib
 
@@ -32,7 +33,7 @@ def chatting_agent(isolate_agent_runtime_root, dev_persona):
     from agent_runtime.chats import ensure_persona_chat_session
 
     store = PersonaInstanceStore()
-    agent = store.add_instance(persona_id="dev", placement_id="prompt_agent_1", display_name="Prompt Agent")
+    agent = add_instance(store, persona_id="dev", placement_id="prompt_agent_1", display_name="Prompt Agent")
     session_id = persona_chat_session_id_for(agent.id)
     store.patch_fields(agent.id, default_chat_session_id=session_id)
     db = open_chat_session_db(access=SessionDbAccess.WRITE)

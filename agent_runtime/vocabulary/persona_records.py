@@ -266,7 +266,7 @@ class PersonaInstance:
     default_chat_session_id: str | None = None
     # WHERE ``default_chat_session_id`` dereferences: the chat head home whose
     # ``state.db`` holds this instance's operator transcript, stamped by
-    # ``PersonaInstanceStore.open_chat`` whenever the bind resolved an
+    # ``bind_chat`` whenever the bind resolved an
     # AUTHORITATIVE chat scope — at creation, and re-affirmed on every turn
     # (the send path re-enters ``open_chat`` per turn). This is the
     # ``INSTANCE_RECORDED`` rung of

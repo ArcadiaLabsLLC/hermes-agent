@@ -2784,7 +2784,7 @@ sorts:
   - paths:
       - agent_runtime/agents/identity/persona_assignments/store.py
     kind: good
-    why: "Rebuilt 2026-12-20 (RT-PKG-AN-AGENTS-CHAT-SEATS-ARE-KEPT-BY-ONE-SMALL-WRITER-WITH-A-TYPED-INSTANCE-KIND): no bound lane attributes and no private reach-in; the writer keeps its record verbs (get, scans, update, patch_fields, write, event, character, add_instance, has_live_run) and each lane is functions taking it first. The lane verbs callers outside the part use stay one-line methods that hand to their lane function (the row's \"the lane functions as its methods\"): retire, add_instance, toggle_steering_owner and 14 more (chat binding, replicas, profile writes, retired rows), since moving those callers to facade functions would grow create|identity, board|agents and the chats, chat-turn, realms and discussions sideways cycles with agents."
+    why: "Rebuilt 2026-12-20 (RT-PKG-AN-AGENTS-CHAT-SEATS-ARE-KEPT-BY-ONE-SMALL-WRITER-WITH-A-TYPED-INSTANCE-KIND): no bound lane attributes and no private reach-in; the writer keeps its record verbs (get, scans, update, patch_fields, write, event, character, has_live_run) and each lane is functions taking it first. The lane verbs callers outside the part use stay one-line methods that hand to their lane function (the row's \"the lane functions as its methods\"): retire, toggle_steering_owner and 13 more (chat binding, replicas, profile writes, retired rows), since moving those callers to facade functions would grow create|identity, board|agents and the chats, chat-turn, realms and discussions sideways cycles with agents."
     by: lane w1219ba-hmpersona
   - paths:
       - agent_runtime/agents/identity/persona_assignments/chat_binding.py
@@ -2800,4 +2800,9 @@ sorts:
       - agent_runtime/store/chat_facts.py
     kind: good
     why: "New 2026-12-21 (RT-PKG-THE-AGENTS-CUTS-WHOSE-HAND-IN-RUNS-UP-TO-THE-RPC-GET-ONE-CARRIER, owner ruling): the plain reads of what the chat stores record (turn journal, busy-root send queue, accept receipts, running rooms' seats), read directly below agents; the old copies in chat-turn and discussions were deleted, so agents and chats read them downward."
+    by: lane w1221p-hmlandingC
+  - paths:
+      - agent_runtime/chats/sessions/chat_bind.py
+    kind: good
+    why: "Moved up from agents' chat_binding and the store per the owner ruling 2026-12-21 (RT-PKG-THE-AGENTS-CUTS-WHOSE-HAND-IN-RUNS-UP-TO-THE-RPC-GET-ONE-CARRIER): the chat bind actions (bind a chat, create an operator chat, add an instance, the durable chat root) live in chats with their callers; agents keeps the unbind and refusal steps its store uses."
     by: lane w1221p-hmlandingC

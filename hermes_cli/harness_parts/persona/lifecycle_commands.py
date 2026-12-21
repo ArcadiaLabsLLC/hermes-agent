@@ -15,10 +15,11 @@ import uuid
 from dataclasses import asdict
 
 from agent_runtime.runtime_config import load_agent_runtime_config
-from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, create_operator_chat, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id
+from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import (
     PersonaChatPersistenceError,
+    create_operator_chat,
     ensure_persona_chat_session as _ensure_persona_chat_session,
     instance_session_db,
 )
@@ -194,7 +195,7 @@ def _cmd_persona_instance_create(args) -> int:
         # RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT: placing and copying
         # are ``agent_create.perform``'s, the sequence ``runtime.agent.place`` /
         # ``runtime.agent.create`` run — its reservation, name lock and seat.
-        # MUTATION: send --add-instance back to ``PersonaInstanceStore().add_instance``
+        # MUTATION: send --add-instance back to chats' ``add_instance``
         # and test_the_cli_create_flags_lower_to_the_one_sequence[add_instance-perform_agent_place] reddens.
         return _place_or_make_through_agent_create(
             args, persona_id=persona_id, persona=persona, independent=independent, display_name=display_name,

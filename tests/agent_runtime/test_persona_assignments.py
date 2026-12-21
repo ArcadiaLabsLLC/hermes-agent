@@ -6,6 +6,7 @@ Split from one 5,169-line file so the per-file runner parallelises it
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
 
 from agent_runtime.upstream_doors import session_record_row
 from persistence.conversation.sessions import NewSession
@@ -38,7 +39,6 @@ from tests.agent_runtime.persona_assignments_helpers import (
 )
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
-from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -62,7 +62,7 @@ def test_disabled_and_mothballed_definitions_never_materialize_runtime_instances
 ):
     store = PersonaInstanceStore()
 
-    instances = _ensure_hidden_copies(store, 
+    instances = _ensure_hidden_copies(store,
         [
             _persona("dev"),
             _persona("custom_reviewer", role="reviewer"),
@@ -150,7 +150,7 @@ def test_additional_placement_does_not_reuse_another_instance_session(isolate_ag
         display_name="Alice Agent",
     )
 
-    placed = store.add_instance(
+    placed = add_instance(store,
         persona_id="profile_alice",
         placement_id="operator_2c1f1de674e74942_agent_2",
         display_name="Alice Agent",
@@ -164,7 +164,7 @@ def test_additional_placement_does_not_reuse_another_instance_session(isolate_ag
 
 def test_additional_placement_stamps_scope_pointers(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
-    placed = store.add_instance(
+    placed = add_instance(store,
         persona_id="qa",
         placement_id="agent_a1b2c3d4_agent_2",
         display_name="QA Agent (2)",
@@ -184,7 +184,7 @@ def test_additional_placement_stamps_scope_pointers(isolate_agent_runtime_root):
 
     # A plain re-open that carries no scope must NOT clear the pointers —
     # ordinary chat opens don't know scope and never erase provenance.
-    reopened = store.open_chat(
+    reopened = bind_chat(store,
         persona_id="qa",
         persona_instance_id=placed.id,
         session_id=placed.default_chat_session_id,
@@ -707,7 +707,7 @@ def test_open_chat_cli_targets_the_session_owner_not_the_canonical(monkeypatch, 
     cfg = _assignment_config()
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
 
-    sibling = PersonaInstanceStore().add_instance(
+    sibling = add_instance(PersonaInstanceStore(),
         persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent (2)"
     )
     code = chat_commands._cmd_persona_instance_open_chat(
@@ -745,13 +745,13 @@ def test_open_chat_default_display_name_never_renames_an_existing_named_instance
     # persona+displayName). Two "sends" (open_chat with display_name)
     # must both preserve the deliberate name.
     store = PersonaInstanceStore()
-    sibling = store.add_instance(
+    sibling = add_instance(store,
         persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent (2)"
     )
     assert sibling.display_name == "QA Agent (2)"
 
     for _ in range(2):  # repeated sends thread onto the same instance
-        store.open_chat(
+        bind_chat(store,
             persona_id="qa",
             persona_instance_id="personainst_qa_agent_2",
             session_id=sibling.default_chat_session_id,
@@ -771,7 +771,7 @@ def test_open_chat_same_authoritative_binding_is_a_true_no_op(
     events = EventLog()
     store = PersonaInstanceStore(event_log=events)
     session_id = "persona_chat_personainst_dev_agent_1_aaaaaaaaaaaa"
-    first = store.open_chat(
+    first = bind_chat(store,
         persona_id="dev", persona_instance_id="personainst_dev_agent_1",
         session_id=session_id,
         display_name="Dev",
@@ -782,7 +782,7 @@ def test_open_chat_same_authoritative_binding_is_a_true_no_op(
         if event.type == "persona_instance.chat_opened"
     ]
 
-    reopened = store.open_chat(
+    reopened = bind_chat(store,
         persona_id="dev", persona_instance_id="personainst_dev_agent_1",
         session_id=session_id,
         display_name="Dev",
@@ -803,7 +803,7 @@ def test_open_chat_default_display_name_names_a_first_ever_holder(isolate_agent_
     # stamping only happens when the instance has none.
     store = PersonaInstanceStore()
     minted = persona_chat_session_id_for("personainst_qa_agent_1")
-    instance = store.open_chat(
+    instance = bind_chat(store,
         persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=minted, display_name="QA Agent"
     )
     assert instance.display_name == "QA Agent"
@@ -840,7 +840,7 @@ def test_add_instance_stores_explicit_placement_name_verbatim(isolate_agent_runt
     # AUTHORITATIVE and stored verbatim, so the launcher conversational fold
     # (keyed on persona+display_name) keeps the sibling distinct end to end.
     store = PersonaInstanceStore()
-    placed = store.add_instance(
+    placed = add_instance(store,
         persona_id="qa",
         placement_id="qa_agent_2",
         display_name="QA Agent (2)",
@@ -857,7 +857,7 @@ def test_add_instance_omitted_name_uses_honest_default_not_title_cased_id(
     # persona id ("Qa") the template fallback would otherwise mint — that was
     # the live 2026-07-19 personainst_qa_agent_2 == "Qa" defect.
     store = PersonaInstanceStore()
-    placed = store.add_instance(
+    placed = add_instance(store,
         persona_id="qa",
         placement_id="qa_agent_2",
         display_name="QA Agent",
@@ -873,11 +873,11 @@ def test_add_instance_default_never_overwrites_a_deliberate_name(
     # default must NOT rewrite an existing deliberate placement name — the "(2)"
     # is load-bearing for the fold.
     store = PersonaInstanceStore()
-    first = store.add_instance(
+    first = add_instance(store,
         persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent (2)"
     )
     assert first.display_name == "QA Agent (2)"
-    reopened = store.add_instance(
+    reopened = add_instance(store,
         persona_id="qa",
         placement_id="qa_agent_2",
         display_name="QA Agent",  # the persona default a later open passes
@@ -888,7 +888,7 @@ def test_add_instance_default_never_overwrites_a_deliberate_name(
 def test_add_instance_mints_distinct_placement_backed_instance(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
     primary = create_operator_chat(store, persona_id="profile_reviewer", display_name="Reviewer")
-    additional = store.add_instance(
+    additional = add_instance(store,
         persona_id="profile_reviewer",
         placement_id="reviewer_agent_2",
         display_name="Reviewer 2",

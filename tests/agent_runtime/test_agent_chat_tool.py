@@ -6,6 +6,7 @@ as its own message. The sends below run on a lane that can take that answer back
 turn is run to its end before the send returns, so a test reads what the target's turn was given.
 """
 
+from agent_runtime.chats import add_instance, bind_chat
 from persistence.conversation.sessions import NewSession
 from persistence.conversation.messages import NewMessage
 
@@ -610,7 +611,7 @@ def test_send_forwards_a_personainst_handle_as_the_target_instance(monkeypatch):
     # instance no row backs (``unknown persona qa_agent_2``), as the turn itself would.
     from agent_runtime.agents import PersonaInstanceStore
 
-    PersonaInstanceStore().add_instance(persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2")
+    add_instance(PersonaInstanceStore(), persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2")
 
     assert _send(target="personainst_qa_agent_2", message="hi")["ok"]
     assert seen["persona_id"] == "qa"
@@ -624,8 +625,8 @@ def test_threads_lists_each_placement_distinctly_and_shadows_canonical(isolate_a
     from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
-    sib2 = store.add_instance(persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2")
-    sib3 = store.add_instance(persona_id="qa", placement_id="qa_agent_3", display_name="QA Agent 3")
+    sib2 = add_instance(store, persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2")
+    sib3 = add_instance(store, persona_id="qa", placement_id="qa_agent_3", display_name="QA Agent 3")
     # The canonical row even has its own thread — but it is still not advertised. Nothing mints it any
     # more (a bind on the bare name is refused), so the legacy row is seeded first, held as every
     # surviving hidden copy is after a serve boot.
@@ -677,7 +678,7 @@ def test_open_bare_persona_routes_to_the_in_scope_placement(
     monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
     from agent_runtime.agents import PersonaInstanceStore
 
-    sibling = PersonaInstanceStore().add_instance(
+    sibling = add_instance(PersonaInstanceStore(),
         persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2"
     )
     _legacy_canonical("qa")  # nothing mints the canonical row any more; a bare-name bind is refused
@@ -736,7 +737,7 @@ def _seed_persona_chat(persona_id: str, turns, *, persona_instance_id=None):
     session_id = resolve_default_chat_session_id_for_instance(
         store, persona_id=persona_id, persona_instance_id=persona_instance_id
     ) or persona_chat_session_id_for(canonical_chat_instance_id(persona_id, persona_instance_id))
-    store.open_chat(
+    bind_chat(store,
         persona_id=persona_id,
         persona_instance_id=persona_instance_id,
         session_id=session_id,

@@ -118,8 +118,8 @@ def test_a_create_that_asks_to_place_or_copy_is_refused_naming_the_door(qa_perso
 
 
 def test_a_scoped_operator_chat_belongs_to_its_maker(qa_persona):
-    # Mutation: drop ``client_scope=client_scope`` from ``_durable_chat_root`` in
-    # ``chat_binding.create_operator_chat`` -> red: owner is None.
+    # Mutation: drop ``client_scope=client_scope`` from ``durable_chat_root`` in
+    # ``create_operator_chat`` -> red: owner is None.
     from agent_runtime.workspaces import ensure_default_scope
 
     ensure_default_scope()

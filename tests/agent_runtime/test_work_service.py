@@ -4,6 +4,7 @@ every write is one git commit through the Work writer (plan ``work-on-markdown-2
 The workspace here binds no repo, so an explicit ensure gives it the local default brain and every
 write lands there (steps 2 and 8 of §5 are the local tip and the compare-and-swap).
 """
+from agent_runtime.chats import add_instance
 from tests.serve_authority import minted
 from types import SimpleNamespace
 
@@ -513,7 +514,7 @@ def test_an_agents_todo_is_a_view_over_every_board_it_can_see(work):
     assert ids == {on_ws, to_persona, mine}
     assert {owner["kind"] for owner in view["owners"]} == {"workspace", "personal"}
     # Placed in ANOTHER workspace, an instance sees only that workspace's boards and the personal one.
-    elsewhere = PersonaInstanceStore().add_instance(
+    elsewhere = add_instance(PersonaInstanceStore(),
         persona_id=alice.persona_id, placement_id=f"{alice.persona_id}_agent_2", workspace_id="ws_elsewhere")
     placed = service.work_request("list", {**work.scope, "kind": "agent", "assignee": f"persona:{elsewhere.id}"},
                              minted("runtime.work.list", caller=STDIO_OWNER))

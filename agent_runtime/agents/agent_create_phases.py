@@ -90,10 +90,10 @@ NO_PHASES = "-"
 #: :meth:`CreateSubphases.record` refuses it loudly rather than printing a span
 #: nothing documents.
 PHASE_ORDER: tuple[str, ...] = (
-    # ``PersonaInstanceStore.add_instance`` — the pre-write refusals (sibling
+    # chats' ``add_instance`` — the pre-write refusals (sibling
     # steal, retirement tombstone), which scan the instance directory.
     "bindable_ms",
-    # ``_durable_chat_root`` — the SessionDB row that makes the minted chat root
+    # ``durable_chat_root`` — the SessionDB row that makes the minted chat root
     # real. The one span here that is a cross-store write rather than a read.
     "chat_root_ms",
     # ``open_chat``'s row write (``PersonaInstanceStore.update``).

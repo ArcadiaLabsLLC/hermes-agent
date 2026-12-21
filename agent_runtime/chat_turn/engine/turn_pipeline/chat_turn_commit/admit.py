@@ -36,6 +36,7 @@ from agent_runtime.vocabulary import apply_instance_model_overrides
 from agent_runtime.agents import RetiredPersonaInstanceError
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import (
+    bind_chat,
     PersonaChatPersistenceError,
     ensure_persona_chat_session as _ensure_persona_chat_session,
 )
@@ -155,14 +156,15 @@ class _AdmitPhases:
     """The ``TurnCommit`` methods that run before the turn's context exists."""
 
     def _bind_instance(self) -> int | None:
-        """``open_chat``, the chat-session ensure and the model override: the first writes under the lease."""
+        """``bind_chat``, the chat-session ensure and the model override: the first writes under the lease."""
 
         args = self.args
         session_db = self.session_db
         session_id = self.session_id
         normalized_persona = self.normalized_persona
         try:
-            instance = self.instance_store.open_chat(
+            instance = bind_chat(
+                self.instance_store,
                 persona_id=normalized_persona,
                 persona_instance_id=self.persona_instance_id or None,
                 session_id=session_id,

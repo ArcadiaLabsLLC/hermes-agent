@@ -44,12 +44,12 @@ Stores:
 - ``repair``: repairs the roster: steering edges naming missing instances, chat bindings whose session is gone, and
   task-bound rows.
 - ``chat_moves``: the ledger of saved chats moved to another instance: records, reads and restores a chat move.
-- ``chat_binding``: opens, refuses, clears and rolls back an instance's operator chat binding, and mints an
-  operator chat instance.
+- ``chat_binding``: refuses an unbindable instance, clears a chat binding and rolls back a chat-root bind (the
+  binds themselves are chats' ``chat_bind``).
 - ``profile_writes``: writes an instance's model, skills and effort overrides and its chat defaults, and rebinds its
   backing profile.
 - ``store``: ``PersonaInstanceStore``, the roster writer: one JSON row per instance, its record verbs (read,
-  scan, the one locked write, events, character, minting a placed instance, the live-run check).
+  scan, the one locked write, events, character, the live-run check).
 - ``lookups``: identity answers that read the roster: a chat's owner persona, an instance's display name and default
   chat, and persona comparison.
 - ``identity_lookup``: resolves agent instance ids to their canonical ids through the alias map, as the frame's

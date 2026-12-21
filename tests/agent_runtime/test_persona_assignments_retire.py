@@ -6,6 +6,7 @@ Split from one 5,169-line file so the per-file runner parallelises it
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
 
 from agent_runtime.upstream_doors import session_record_row
 from persistence.conversation.sessions import NewSession
@@ -32,7 +33,6 @@ from tests.agent_runtime.persona_assignments_helpers import (
     _persona,
 )
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
-from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -48,7 +48,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 
 def _placement_instance(persona_id: str = "dev", placement_id: str = "scene_child_2_agent_1", display_name: str = "Dev (2)") -> PersonaInstance:
-    return PersonaInstanceStore().add_instance(
+    return add_instance(PersonaInstanceStore(),
         persona_id=persona_id,
         placement_id=placement_id,
         display_name=display_name,
@@ -173,7 +173,7 @@ def test_retired_placement_cannot_be_resurrected_from_its_saved_chat(
     result = store.retire(instance.id, reason="placement deleted")
 
     with pytest.raises(RetiredPersonaInstanceError) as excinfo:
-        store.open_chat(
+        bind_chat(store,
             persona_id=instance.persona_id,
             persona_instance_id=instance.id,
             session_id=session_id,
@@ -372,7 +372,7 @@ def test_an_old_hidden_copy_retires_and_stays_retired(isolate_agent_runtime_root
     store.retire(canonical.id)
     assert not persona_instance_path(canonical.id).exists()
     with pytest.raises(RetiredPersonaInstanceError):
-        store.open_chat(persona_id="dev", session_id=f"persona_chat_{canonical.id}_0123456789ab")
+        bind_chat(store, persona_id="dev", session_id=f"persona_chat_{canonical.id}_0123456789ab")
 
 
 def test_retire_refuses_missing_instance(isolate_agent_runtime_root):
@@ -465,7 +465,11 @@ def _chat_pointer_writers() -> dict[str, set[str]]:
     pointers = {"default_chat_session_id"}
     # The package's modules, each parsed on its own (the file became a package).
     package_dir = Path(persona_assignments.__file__).parent
-    trees = [ast.parse(path.read_text(encoding="utf-8")) for path in sorted(package_dir.glob("*.py"))]
+    # The bind is chats' (``chat_bind``, owner ruling 2026-12-21); the fence still counts it.
+    from agent_runtime.chats.sessions import chat_bind
+
+    paths = [*sorted(package_dir.glob("*.py")), Path(chat_bind.__file__)]
+    trees = [ast.parse(path.read_text(encoding="utf-8")) for path in paths]
     writers: dict[str, set[str]] = {}
     for node in (node for tree in trees for node in ast.walk(tree)):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -502,7 +506,7 @@ def test_only_two_paths_may_move_an_instances_chat_pointers():
 
     assert _chat_pointer_writers() == {
         # THE bind. Writes both pointers to the root it is opening.
-        "open_chat": {"default_chat_session_id"},
+        "bind_chat": {"default_chat_session_id"},
         # THE clear: nulls only pointers matching one session id, demotes the
         # mode, and emits ``persona_instance.chat_binding_cleared``.
         "clear_chat_session_binding": {"default_chat_session_id"},

@@ -1,6 +1,7 @@
 """An unmarked placement id is refused by both doors that could mint an instance."""
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 import pytest
 
@@ -45,7 +46,7 @@ def test_the_placement_verb_really_does_refuse_this_id_shape(seeded_workspaces):
     ``add_instance`` (the ``persona instance create`` route) now refuses it too.
 
     KILLING MUTATION: drop the ``looks_like_deliberate_placement`` floor in
-    ``PersonaInstanceStore.add_instance`` -> the ``pytest.raises`` below fails.
+    chats' ``add_instance`` -> the ``pytest.raises`` below fails.
     """
 
     from agent_runtime.agents import perform_agent_create
@@ -64,6 +65,6 @@ def test_the_placement_verb_really_does_refuse_this_id_shape(seeded_workspaces):
     assert outcome.refusal is not None
     assert outcome.refusal.data["reason"] == "placement_id_not_discriminable"
     with pytest.raises(ValueError, match="placement_id_not_discriminable"):
-        PersonaInstanceStore().add_instance(
+        add_instance(PersonaInstanceStore(),
             persona_id="qa", placement_id=UNMARKED_PLACEMENT_ID, workspace_id=WORKSPACE
         )

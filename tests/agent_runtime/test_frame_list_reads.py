@@ -7,6 +7,7 @@ never reach into ``agent_runtime.snapshot`` (plan ``hermes-knots-and-layered-pac
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 
 import pytest
@@ -48,8 +49,8 @@ def seeded(qa_persona, dev_persona):
     _result_of("runtime.agent.create", {
         "persona_id": "dev", "idempotency_key": "unseated", "display_name": "Unseated Agent"})
     store = PersonaInstanceStore()
-    busy = store.add_instance(persona_id="dev", placement_id="busy_agent_1", display_name="Busy Agent")
-    orphan = store.add_instance(persona_id="dev", placement_id="listorphan_agent_7", display_name="Orphan Agent")
+    busy = add_instance(store, persona_id="dev", placement_id="busy_agent_1", display_name="Busy Agent")
+    orphan = add_instance(store, persona_id="dev", placement_id="listorphan_agent_7", display_name="Orphan Agent")
     orphan.role, orphan.persona_id = "profile", "profile_base_agent_gone"
     store.update(orphan)
     archived_workspace = WorkspaceStore().create(name="Old team")

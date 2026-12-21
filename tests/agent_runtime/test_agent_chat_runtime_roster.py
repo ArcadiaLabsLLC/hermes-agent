@@ -5,6 +5,7 @@ handler on the supervisor, run to its end in the send here, and what that turn d
 reply its sender is handed.
 """
 
+from agent_runtime.chats import add_instance
 import json
 from pathlib import Path
 
@@ -77,7 +78,7 @@ def relay_runtime(tmp_path, monkeypatch):
     )
     store = PersonaInstanceStore()
     siblings = [
-        store.add_instance(persona_id="dev", placement_id=f"dev_agent_{n}")
+        add_instance(store, persona_id="dev", placement_id=f"dev_agent_{n}")
         for n in (1, 2)
     ]
     executed = []

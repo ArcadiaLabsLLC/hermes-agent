@@ -6,6 +6,7 @@ Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 import pytest
 
@@ -42,7 +43,7 @@ def relayed(tmp_path, monkeypatch):
 
 def _target(kind: str, home):
     store = PersonaInstanceStore()
-    instance = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=TARGET_ROOT)
+    instance = bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=TARGET_ROOT)
     instance.chat_head_home = str(home)
     instance.chat_head_kind = kind
     return store.update(instance)

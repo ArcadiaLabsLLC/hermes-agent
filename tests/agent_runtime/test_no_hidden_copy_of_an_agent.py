@@ -9,6 +9,7 @@ that row at about 37 sites. The fixture is a fresh namespace the way the serve b
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 from types import SimpleNamespace
 
@@ -55,11 +56,11 @@ def test_a_bind_on_an_agents_bare_name_is_refused():
 
     copy = persona_instance_id_for("dev")
     with pytest.raises(AgentNotPlacedError) as refused:
-        PersonaInstanceStore().open_chat(persona_id="dev", session_id=f"persona_chat_{copy}_0123456789ab")
+        bind_chat(PersonaInstanceStore(), persona_id="dev", session_id=f"persona_chat_{copy}_0123456789ab")
     assert refused.value.code == "agent_not_placed"
     assert _hidden_copies() == []
     channel = persona_instance_id_for("profile_alice")
-    opened = PersonaInstanceStore().open_chat(persona_id="profile_alice", session_id=f"persona_chat_{channel}_0123456789ab")
+    opened = bind_chat(PersonaInstanceStore(), persona_id="profile_alice", session_id=f"persona_chat_{channel}_0123456789ab")
     assert opened.id == channel and opened.adopted_from_global
 
 

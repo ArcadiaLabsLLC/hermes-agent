@@ -249,7 +249,7 @@ def test_the_cli_create_flags_lower_to_the_one_sequence(monkeypatch, capsys, fla
     argv onto the method's params and the one sequence does the rest.
 
     KILLING MUTATION (run 2026-11-21): send ``--add-instance`` back to
-    ``PersonaInstanceStore().add_instance`` in ``_cmd_persona_instance_create`` -> the
+    chats' ``add_instance`` in ``_cmd_persona_instance_create`` -> the
     ``add_instance`` case reds (the sequence is never asked)."""
 
     from agent_runtime.agents import AgentCreateOutcome

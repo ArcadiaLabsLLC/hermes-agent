@@ -9,6 +9,7 @@ and each detail call answers the frame's row. The domain reads never reach into
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 from tests._downstream.state_db_scope import message_repository, session_record, list_entries
 
@@ -72,8 +73,8 @@ def two_agents_chatting(monkeypatch):
     ])
     monkeypatch.setattr(chat_session_db, "open_chat_session_db", lambda scope=None, **_access: db)
     store = PersonaInstanceStore()
-    store.open_chat(persona_id="dev", persona_instance_id=DEV, session_id="chat_dev_1")
-    store.open_chat(persona_id="qa", persona_instance_id=QA, session_id="chat_qa_1")
+    bind_chat(store, persona_id="dev", persona_instance_id=DEV, session_id="chat_dev_1")
+    bind_chat(store, persona_id="qa", persona_instance_id=QA, session_id="chat_qa_1")
     return db
 
 

@@ -47,6 +47,8 @@ Opening, moving and listing chats:
   open-chat sequence (``open_chat.py``).
 - ``open_chat.py``: the open-chat sequence every door runs (``OpenChatAsk`` in, ``VerbAnswer`` out), picking or
   minting its session and answering its first page.
+- ``chat_bind.py``: binds an instance to a durable chat (``bind_chat``), opens a titled operator chat, adds a placed
+  instance with its chat and persists the chat root they bind.
 - ``queue_skill.py``: checks the skills asked for and queues them to load on the chat's next turn only.
 - ``session_controls.py``: decides a conversation's approval and speed policy (pending approvals, expiry, speed
   options) and routes approvals to off-desktop notifiers.

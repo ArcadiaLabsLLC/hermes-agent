@@ -13,6 +13,7 @@ They must agree — the instance that resolves the root/mint is the instance
 own freshly minted session.
 """
 
+from agent_runtime.chats import add_instance, bind_chat
 import argparse
 import json
 import uuid
@@ -131,7 +132,7 @@ def _seed_qa_placement(monkeypatch, tmp_path, placement_id="qa_agent_f24601ba"):
     AgentStore().save(sample_persona("qa"))
     store = PersonaInstanceStore()
     _ensure_hidden_copies(store, list(ensure_persisted_personas(cfg)))
-    placement = store.add_instance(
+    placement = add_instance(store,
         persona_id="qa", placement_id=placement_id, display_name="QA Agent (2)"
     )
     return store, placement.id
@@ -147,13 +148,14 @@ def _send_capturing_bind(monkeypatch, capsys, *extra):
     path); only the SEND's bind carries ``display_name``, so that is the
     call the sentinel ends on.
     """
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import admit
+    from agent_runtime.chats.sessions import persona_chat_root_mint
+    from agent_runtime.chats.sessions.chat_bind import bind_chat as real_bind_chat
 
     captured: dict = {"binds": []}
-    real_open_chat = PersonaInstanceStore.open_chat
 
-    def _spy(self, **kwargs):
-        instance = real_open_chat(self, **kwargs)
+    def _spy(store, **kwargs):
+        instance = real_bind_chat(store, **kwargs)
         captured["binds"].append((kwargs.get("persona_instance_id"), instance.id))
         if "display_name" in kwargs:
             captured["bound_instance_id"] = instance.id
@@ -161,7 +163,8 @@ def _send_capturing_bind(monkeypatch, capsys, *extra):
             raise _StopAfterBind
         return instance
 
-    monkeypatch.setattr(PersonaInstanceStore, "open_chat", _spy)
+    monkeypatch.setattr(admit, "bind_chat", _spy)
+    monkeypatch.setattr(persona_chat_root_mint, "bind_chat", _spy)
     args = parser().parse_args(
         ["harness", "mission-chat", "message", "--message", "hi", "--json", *extra]
     )
@@ -212,7 +215,7 @@ def test_omitted_session_continues_the_placement_owned_root(tmp_path, monkeypatc
     # omitted-session send resolves THAT root and must bind the placement.
     store, placement_id = _seed_qa_placement(monkeypatch, tmp_path)
     existing_root = f"persona_chat_{placement_id}_{uuid.uuid4().hex[:12]}"
-    store.open_chat(persona_id="qa", persona_instance_id=placement_id, session_id=existing_root)
+    bind_chat(store, persona_id="qa", persona_instance_id=placement_id, session_id=existing_root)
 
     captured = _send_capturing_bind(monkeypatch, capsys, "--persona", "qa")
     _assert_bound_the_session_owner(captured)
@@ -224,7 +227,7 @@ def test_explicit_sibling_owned_session_is_still_refused(tmp_path, monkeypatch, 
     # The guard stays intact: an explicit --session-id minted for a SIBLING is
     # never adopted by the target instance, and nothing binds.
     store, placement_id = _seed_qa_placement(monkeypatch, tmp_path)
-    sibling = store.add_instance(
+    sibling = add_instance(store,
         persona_id="qa", placement_id="qa_agent_sibling_agent_2", display_name="QA Agent (3)"
     )
     sibling_session = f"persona_chat_{sibling.id}_{uuid.uuid4().hex[:12]}"

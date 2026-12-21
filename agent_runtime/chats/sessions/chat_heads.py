@@ -108,7 +108,7 @@ def resolve_conversation_chat_scope(
 
 def _never_bound(instance: Any) -> bool:
     """Whether ``instance`` has no chat pointer and no recorded head: the one bind that may stamp
-    ``per_profile`` is its next (``persona_assignments.chat_binding.open_chat``'s ``first_bind``)."""
+    ``per_profile`` is its next (``chats.sessions.chat_bind.bind_chat``'s ``first_bind``)."""
 
     return not getattr(instance, "default_chat_session_id", None) and not getattr(instance, "chat_head_home", None)
 

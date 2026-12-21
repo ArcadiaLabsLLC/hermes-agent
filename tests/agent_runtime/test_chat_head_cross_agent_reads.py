@@ -6,6 +6,7 @@ Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 from persistence.conversation.messages import NewMessage
 
@@ -56,10 +57,10 @@ def _agents(heads, alice_kind: str):
 
     store = PersonaInstanceStore()
     _chat(heads["alice"], "qa", ALICE_OLDER, "older qa")
-    store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id=BASE_ROOT)
+    bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id=BASE_ROOT)
     _chat(heads["base"], "dev", BASE_ROOT, "from base")
     for persona_id, root in zip(("qa", "ops"), ALICE_ROOTS):
-        instance = store.open_chat(
+        instance = bind_chat(store,
             persona_id=persona_id, persona_instance_id=f"personainst_{persona_id}_agent_1", session_id=root
         )
         instance.chat_head_home, instance.chat_head_kind = str(heads["alice"]), alice_kind

@@ -7,6 +7,7 @@ its creation included, are ``test_chat_list_moves_push.py``). A real serve socke
 and each says ``runtime.lists.changed {kind, ...}`` naming the list and the ids that moved.
 """
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 import pytest
 
@@ -108,7 +109,7 @@ def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isola
     store = PersonaInstanceStore()
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _):
         _subscribe(watcher)
-        agent = store.add_instance(persona_id="dev", placement_id="team_agent_1", display_name="Dev")
+        agent = add_instance(store, persona_id="dev", placement_id="team_agent_1", display_name="Dev")
         store.patch_fields(agent.id, workspace_id="ws_one")
         added = _of(_heard(watcher, "a1"), "agents")
         store.patch_fields(agent.id, display_name="Dev renamed")
@@ -142,7 +143,7 @@ def test_an_agents_model_or_skills_change_pushes_one_agents_notice(isolate_agent
     from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
-    agent = store.add_instance(persona_id="dev", placement_id="team_agent_1", display_name="Dev")
+    agent = add_instance(store, persona_id="dev", placement_id="team_agent_1", display_name="Dev")
     store.patch_fields(agent.id, workspace_id="ws_one")
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _):
         _subscribe(watcher)

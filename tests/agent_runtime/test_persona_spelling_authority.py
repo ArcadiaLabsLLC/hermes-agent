@@ -1,6 +1,7 @@
 """Canonical persona/instance comparisons preserve delivery ownership guards."""
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance, create_operator_chat
 
 from agent_runtime.upstream_doors import session_record_row
 from persistence.conversation.sessions import NewSession
@@ -29,7 +30,6 @@ from hermes_cli.harness_parts import init_commands
 from hermes_cli.harness_parts import workspace_commands
 from tests.chat_turn_request import unserved_turn
 from tests.agent_runtime.persona_samples import save_discovered_profile_persona
-from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -536,7 +536,7 @@ def _retired_root(db, *, persona_id="dev", placement_id="dev_agent_retired_agent
     """A placement instance with its own chat root, then retired: the root stays."""
 
     store = PersonaInstanceStore()
-    instance = store.add_instance(persona_id=persona_id, placement_id=placement_id)
+    instance = add_instance(store, persona_id=persona_id, placement_id=placement_id)
     db.sessions.create(
         NewSession(
             session_id=instance.default_chat_session_id,

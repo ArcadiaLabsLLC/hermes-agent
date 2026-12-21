@@ -173,7 +173,7 @@ def lease_witness(monkeypatch, isolate_agent_runtime_root):
 
         monkeypatch.setattr(target, attr, _wrapped)
 
-    _witness("open_chat", PersonaInstanceStore, "open_chat")
+    _witness("open_chat", commit_admit, "bind_chat")
     _witness("ensure_chat_session", commit_admit, "_ensure_persona_chat_session")
     _witness("model_override", commit_admit, "resolve_turn_model_selection")
     return harness_module, seen
@@ -237,7 +237,7 @@ def test_each_leasable_write_happens_exactly_once_per_turn(
 
         monkeypatch.setattr(target, attr, _wrapped)
 
-    _count("open_chat", PersonaInstanceStore, "open_chat")
+    _count("open_chat", commit_admit, "bind_chat")
     _count("ensure_chat_session", commit_admit, "_ensure_persona_chat_session")
     _count("model_override", commit_admit, "resolve_turn_model_selection")
 

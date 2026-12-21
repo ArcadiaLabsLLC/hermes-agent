@@ -8,6 +8,7 @@ are stated in that file's docstring.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 from persistence.conversation.sessions import NewSession
 
@@ -913,7 +914,7 @@ def _retire_a_placement(placement_id: str = "dev_agent_2") -> tuple[str, str]:
     """A retired ``dev`` placement: the id, and its archive path."""
 
     store = PersonaInstanceStore()
-    placement = store.add_instance(
+    placement = add_instance(store,
         persona_id="dev", placement_id=placement_id, display_name="Dev (2)"
     )
     archived = store.retire(placement.id, reason="placement deleted")
@@ -1209,7 +1210,7 @@ def test_a_bare_operator_send_to_a_legacy_instance_root_is_accepted(
     goal_instance = _task_bound_goal_instance()
     root = _seed_chat_root(db, goal_instance)
     # The redirect target: a real on-level placement, with its own bound root.
-    on_level = PersonaInstanceStore().add_instance(
+    on_level = add_instance(PersonaInstanceStore(),
         persona_id="dev", placement_id="dev_agent_2", display_name="Dev (2)"
     )
     assert on_level.mode == "chat"
@@ -1244,7 +1245,7 @@ def test_a_chat_mode_instance_root_is_still_accepted(
     regression dressed as a fix."""
 
     db = _install_strict_db(monkeypatch)
-    on_level = PersonaInstanceStore().add_instance(
+    on_level = add_instance(PersonaInstanceStore(),
         persona_id="dev", placement_id="dev_agent_2", display_name="Dev (2)"
     )
     root = _seed_chat_root(db, on_level)

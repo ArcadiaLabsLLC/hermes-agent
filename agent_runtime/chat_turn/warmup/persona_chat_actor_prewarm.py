@@ -131,7 +131,7 @@ Triggers
   recent chat (owner 2026-11-24). Every other chat warms on demand.
 * **chat open** — ``persona instance open-chat``, the capability the launcher
   fires when an operator opens or creates a chat. Deliberately NOT
-  ``PersonaInstanceStore.open_chat``, which the SEND path re-enters on every
+  ``bind_chat``, which the SEND path re-enters on every
   turn: hooking there would fire a background construction against every live
   turn.
 

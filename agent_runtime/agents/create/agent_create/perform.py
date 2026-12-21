@@ -24,6 +24,7 @@ from agent_runtime.agents.create.agent_create.finish import finish_seated, finis
 from agent_runtime.agents.create.agent_create.gates import parse_request, refuse_reservation, refuse_unauthorized, refuse_unknown_workspace
 from agent_runtime.agents.create.agent_create.mint import mint_new_agent, mint_seated, mint_template
 from agent_runtime.agents.create.agent_create.resume import RESUME_ACTIONS
+from agent_runtime.chats import add_instance
 from agent_runtime.vocabulary import STDIO_OWNER
 
 __layer__ = "lanes"
@@ -400,7 +401,8 @@ class AgentPlace(AgentCreate):
         seat name: an explicit name numbered when another placed seat wears it (the
         default is numbered already, by ``distinct_default_display_name``)."""
 
-        return store.add_instance(
+        return add_instance(
+            store,
             session_id=request.session_id,
             persona_id=request.persona_id,
             placement_id=request.placement_id,

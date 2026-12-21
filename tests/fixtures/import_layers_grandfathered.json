@@ -1,7 +1,7 @@
 {
  "against_order": {
   "agents|chat-turn": 22,
-  "agents|chats": 55,
+  "agents|chats": 54,
   "chat-tools|agents": 22,
   "chat-tools|chat-turn": 8,
   "chat-tools|chats": 4,
@@ -234,7 +234,7 @@
  "sideways_cycles": {
   "agents|chat-tools": 19,
   "agents|chat-turn": 22,
-  "agents|chats": 55,
+  "agents|chats": 54,
   "agents|providers": 15,
   "chat-tools|agents": 22,
   "chat-tools|chat-turn": 8,
@@ -242,12 +242,12 @@
   "chat-tools|console": 1,
   "chat-turn|agents": 63,
   "chat-turn|chat-tools": 25,
-  "chat-turn|chats": 145,
+  "chat-turn|chats": 146,
   "chat-turn|console": 6,
   "chat-turn|lens": 1,
   "chat-turn|providers": 33,
   "chat-turn|running-work": 18,
-  "chats|agents": 74,
+  "chats|agents": 76,
   "chats|chat-tools": 15,
   "chats|chat-turn": 66,
   "chats|providers": 10,

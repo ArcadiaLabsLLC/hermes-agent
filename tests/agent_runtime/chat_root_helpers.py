@@ -5,6 +5,7 @@
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 from persistence.conversation.messages import NewMessage
 
@@ -45,7 +46,7 @@ def _seed_chat(root: str = ROOT, *, messages: int = 2):
         ensure_persona_chat_session,
     )
 
-    instance = PersonaInstanceStore().open_chat(
+    instance = bind_chat(PersonaInstanceStore(),
         persona_id=PERSONA, persona_instance_id=INSTANCE, session_id=root
     )
     db = default_persona_session_db()

@@ -20,7 +20,7 @@ from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, PROFILE_PERSONA_PREFIX, apply_instance_model_overrides, is_profile_persona
-from agent_runtime.chats import PersonaChatPersistenceError
+from agent_runtime.chats import PersonaChatPersistenceError, add_instance
 from agent_runtime.vocabulary import MODEL_SELECTION_KEYS, is_secret_field_name
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents.identity.agent_store import AgentStore
@@ -404,7 +404,8 @@ def create_independent_agent(
         )
         _provision(source_persona_id, persona_id, profile, display_name, source_instance, reservation_owner=reservation_owner)
         try:
-            return store.add_instance(
+            return add_instance(
+                store,
                 persona_id=persona_id,
                 placement_id=placement,
                 session_id=session_id,

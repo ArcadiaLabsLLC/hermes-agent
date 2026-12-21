@@ -16,7 +16,7 @@ else —
 2. the transcript's own ``persona_instance_id``, which history, recall and the
    owner check read (``persona_chat_session.persona_chat_session_owner``
    accepts it only when the ledger records this move);
-3. the bind itself, through ``PersonaInstanceStore.open_chat`` (the one write of
+3. the bind itself, through ``bind_chat`` (the one write of
    an instance's chat pointers), after which the instance the chat came from has
    its pointer cleared when it named this chat.
 
@@ -42,6 +42,7 @@ from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceErr
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import record_chat_move, restore_chat_move
 from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED
+from agent_runtime.chats.sessions.chat_bind import bind_chat
 from agent_runtime.chats.sessions.persona_chat_session import persona_chat_session_owner, chat_session_model_config
 
 __layer__ = "lanes"
@@ -203,8 +204,8 @@ def move_chat(
             next_expected="open this chat on an instance of the agent it belongs to",
         )
     if holder_id == target.id:
-        bound = store.open_chat(
-            persona_id=target.persona_id, persona_instance_id=target.id,
+        bound = bind_chat(
+            store, persona_id=target.persona_id, persona_instance_id=target.id,
             session_id=session, correlation_id=correlation_id,
         )
         return ChatMoved(instance=bound, moved_from=None)
@@ -219,8 +220,8 @@ def move_chat(
         try:
             # The lease keeps every other move of this chat out, so the move list read above is current.
             before = _write_move_owner(session_db, session, {"persona_instance_id": target.id, _MOVES_CONFIG_KEY: moves})
-            bound = store.open_chat(
-                persona_id=target.persona_id, persona_instance_id=target.id,
+            bound = bind_chat(
+            store, persona_id=target.persona_id, persona_instance_id=target.id,
                 session_id=session, correlation_id=correlation_id,
             )
         except BaseException:

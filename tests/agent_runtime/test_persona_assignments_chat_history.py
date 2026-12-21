@@ -6,6 +6,7 @@ Split from one 5,169-line file so the per-file runner parallelises it
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
 
 from tests._downstream.state_db_scope import message_repository, session_record, list_entries
 
@@ -42,7 +43,6 @@ from tests.agent_runtime.persona_assignments_helpers import (
 from tests.chat_turn_request import unserved_turn
 from tests.agent_runtime.persona_samples import save_discovered_profile_persona
 from agent_runtime.workspaces import ensure_default_scope
-from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -81,7 +81,7 @@ class _FakeSessionDB:
 
 def test_persona_chat_history_summary_projects_bound_sessions_redaction_safe(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
-    instance = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_old_123")
+    instance = bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_old_123")
 
     rows = persona_chat_history_summary(
         persona_instances=[instance],
@@ -152,9 +152,9 @@ def test_persona_chat_history_parity_separates_the_bound_limit_from_lost_session
     from agent_runtime.vocabulary import ProjectionAccountant
 
     store = PersonaInstanceStore()
-    newer = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_new")
-    older = store.open_chat(persona_id="backend_dev", persona_instance_id="personainst_backend_dev_agent_1", session_id="chat_old")
-    ghost = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id="chat_ghost")
+    newer = bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_new")
+    older = bind_chat(store, persona_id="backend_dev", persona_instance_id="personainst_backend_dev_agent_1", session_id="chat_old")
+    ghost = bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id="chat_ghost")
     accountant = ProjectionAccountant("persona_chat_history")
 
     rows = persona_chat_history_summary(
@@ -183,7 +183,7 @@ def test_persona_chat_history_emits_cache_policy_for_known_provider(isolate_agen
     # the estimated warm-window policy so the Launcher can render an honest
     # (non-contractual) freshness indicator.
     store = PersonaInstanceStore()
-    instance = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_codex_1")
+    instance = bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_codex_1")
 
     rows = persona_chat_history_summary(
         persona_instances=[instance],
@@ -212,7 +212,7 @@ def test_persona_chat_history_accounting_ignores_unrelated_session_sources(isola
     from agent_runtime.vocabulary import ProjectionAccountant
 
     store = PersonaInstanceStore()
-    instance = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound_1")
+    instance = bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound_1")
 
     accountant = ProjectionAccountant("persona_chat_history")
     rows = persona_chat_history_summary(
@@ -247,8 +247,8 @@ def _retired_and_lost_sessions(store):
     """(live, retiring, the retired holder's session rows): one live chat, one whose holder the
     operator retired through the first-class verb, one bound to an id that exists NOWHERE."""
 
-    live = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_live_1")
-    retiring = store.add_instance(
+    live = bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_live_1")
+    retiring = add_instance(store,
         persona_id="qa",
         placement_id="scene_child_9_agent_2",
         display_name="QA (9)",
@@ -337,7 +337,7 @@ def test_retired_persona_instance_ids_lists_only_retirement_tombstones(
     from agent_runtime.agents import retired_persona_instance_ids
 
     store = PersonaInstanceStore()
-    retiring = store.add_instance(
+    retiring = add_instance(store,
         persona_id="dev",
         placement_id="scene_child_11_agent_2",
         display_name="Dev (11)",
@@ -355,7 +355,7 @@ def test_retired_persona_instance_ids_lists_only_retirement_tombstones(
 
 def test_persona_chat_history_summary_empty_bound_chat_is_safe_placeholder(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
-    instance = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_empty_123")
+    instance = bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_empty_123")
 
     rows = persona_chat_history_summary(
         persona_instances=[instance],
@@ -384,7 +384,7 @@ def test_persona_chat_history_summary_empty_bound_chat_is_safe_placeholder(isola
 
 def test_persona_chat_history_hides_bound_session_deleted_from_session_db(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
-    instance = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="deleted_chat_123")
+    instance = bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="deleted_chat_123")
 
     rows = persona_chat_history_summary(
         persona_instances=[instance],
@@ -789,7 +789,7 @@ def test_persona_chat_delete_clears_stale_binding_when_session_already_missing(
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
     store = PersonaInstanceStore()
-    instance = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="deleted_chat_123")
+    instance = bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="deleted_chat_123")
 
     code = chat_commands._cmd_persona_chat_delete(
         SimpleNamespace(
@@ -828,7 +828,7 @@ def test_persona_chat_delete_unbinds_every_row_pointing_at_the_deleted_session(
     owner = create_operator_chat(store, persona_id="profile_reviewer", display_name="Reviewer")
     db.sessions.create(NewSession(session_id=owner.default_chat_session_id, source="agent_runtime_persona_chat"))
 
-    sibling = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id="persona_chat_sibling_seed")
+    sibling = bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id="persona_chat_sibling_seed")
     sibling.default_chat_session_id = owner.default_chat_session_id
     store.update(sibling)
 
@@ -896,7 +896,7 @@ def test_persona_chat_delete_rejects_foreign_instance_before_mutation(
 
     store = PersonaInstanceStore()
     owner = create_operator_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Owner")
-    foreign = store.add_instance(
+    foreign = add_instance(store,
         persona_id="qa", placement_id="foreign-delete_agent_2", display_name="Foreign"
     )
     db.sessions.create(NewSession(session_id=owner.default_chat_session_id, source="agent_runtime_persona_chat"))

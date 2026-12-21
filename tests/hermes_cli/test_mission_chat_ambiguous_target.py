@@ -13,6 +13,7 @@ session id, as the operator console always sends) keeps reaching each sibling.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 import argparse
 import json
@@ -53,8 +54,8 @@ def _seed_two_instances(monkeypatch, tmp_path, persona="dev"):
     AgentStore().save(sample_persona(persona))
     store = PersonaInstanceStore()
     _ensure_hidden_copies(store, list(ensure_persisted_personas(cfg)))
-    store.add_instance(persona_id=persona, placement_id="dev_agent_2", display_name=f"{persona} (2)")
-    store.add_instance(persona_id=persona, placement_id="dev_agent_3", display_name=f"{persona} (3)")
+    add_instance(store, persona_id=persona, placement_id="dev_agent_2", display_name=f"{persona} (2)")
+    add_instance(store, persona_id=persona, placement_id="dev_agent_3", display_name=f"{persona} (3)")
 
     live = [i for i in store.list_all() if i.persona_id == persona]
     # canonical + two placements; the two placements are what the shadow leaves
@@ -261,7 +262,7 @@ def _seed_dev_scoped(monkeypatch, tmp_path, placements, *, active="ws_home"):
     store = PersonaInstanceStore()
     _ensure_hidden_copies(store, list(ensure_persisted_personas(cfg)))
     for placement_id, workspace_id in placements:
-        store.add_instance(
+        add_instance(store,
             persona_id="dev",
             placement_id=placement_id,
             workspace_id=workspace_id,
@@ -366,11 +367,11 @@ def test_sender_session_scopes_candidates_to_sender_workspace(tmp_path, monkeypa
     # TWO dev placements in ws_a (so the sender-scoped set stays ambiguous under
     # "placements shadow canonical"; canonical + one placement would auto-route)
     # plus one in ws_b that must never leak into ws_a's candidates.
-    store.add_instance(persona_id="dev", placement_id="dev_ws_a_agent_2", workspace_id="ws_a", display_name="Dev A")
-    store.add_instance(persona_id="dev", placement_id="dev_ws_a2_agent_2", workspace_id="ws_a", display_name="Dev A2")
-    store.add_instance(persona_id="dev", placement_id="dev_ws_b_agent_2", workspace_id="ws_b", display_name="Dev B")
+    add_instance(store, persona_id="dev", placement_id="dev_ws_a_agent_2", workspace_id="ws_a", display_name="Dev A")
+    add_instance(store, persona_id="dev", placement_id="dev_ws_a2_agent_2", workspace_id="ws_a", display_name="Dev A2")
+    add_instance(store, persona_id="dev", placement_id="dev_ws_b_agent_2", workspace_id="ws_b", display_name="Dev B")
     # The sender lives in ws_a; its chat-root session id encodes its owner.
-    sender = store.add_instance(
+    sender = add_instance(store,
         persona_id="neko_supervisor", placement_id="sender_agent_2", workspace_id="ws_a", display_name="Sender"
     )
     sender_session = f"persona_chat_{sender.id}_{'a' * 12}"

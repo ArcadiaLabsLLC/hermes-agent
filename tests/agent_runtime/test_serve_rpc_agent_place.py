@@ -76,7 +76,7 @@ def test_a_place_replays_its_key_without_a_second_instance(qa_persona):
 
 
 def test_create_still_makes_a_new_agent_where_place_does_not(qa_persona):
-    # Mutation: point ``AgentCreate.new_instance`` at ``store.add_instance`` →
+    # Mutation: point ``AgentCreate.new_instance`` at ``add_instance`` →
     # create stops minting and the persona inventory assert reds.
     _seed_workspace()
     personas, profiles = _identities()

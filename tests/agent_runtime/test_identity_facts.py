@@ -1,4 +1,5 @@
 """Revision 20 at the registered Identity doors, including a race on one card."""
+from agent_runtime.chats import add_instance
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import Context
 from threading import Barrier
@@ -50,7 +51,7 @@ def test_resume_names_only_a_single_seat(installed):
     assert offer == _detail(seat)["actions"]["open_console"]
     assert offer["allowed"] and offer["target"]["persona_instance_id"] == seat.id
     assert offer["target"]["workspace_id"] == WORKSPACE
-    PersonaInstanceStore().add_instance(persona_id="qa", placement_id="qa_agent_8", workspace_id=WORKSPACE)
+    add_instance(PersonaInstanceStore(), persona_id="qa", placement_id="qa_agent_8", workspace_id=WORKSPACE)
     ambiguous = resume()
     assert ambiguous["target"]["persona_instance_id"] is None
     assert not ambiguous["allowed"] and ambiguous["requires"] == "select_instance"

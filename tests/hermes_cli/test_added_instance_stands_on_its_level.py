@@ -12,7 +12,7 @@ place: ``--add-instance`` runs ``runtime.agent.place``'s sequence, which writes 
 and refuses an unknown workspace before either; ``open-chat --add-instance`` no longer places.
 
 MUTATIONS (each seen red, then restored):
-- send ``--add-instance`` back to ``PersonaInstanceStore().add_instance`` -> the create-door test reds
+- send ``--add-instance`` back to chats' ``add_instance`` -> the create-door test reds
   (no actor, no ``actor_key``).
 """
 

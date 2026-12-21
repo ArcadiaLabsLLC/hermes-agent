@@ -28,6 +28,7 @@ from agent_runtime.vocabulary import (
     persona_instance_id_for,
 )
 from agent_runtime.chat_turn import retired_persona_instance_payload
+from agent_runtime.chats.sessions.chat_bind import bind_chat
 from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.chats.sessions.chat_session_policy import is_canonical_session_persistence
 from agent_runtime.chats.sessions.chat_session_writer import with_chat_session_writer_owner
@@ -365,7 +366,8 @@ def _bind_for_open(ask, session_db, move_to, persona_id, target_instance_id):
     if isinstance(move_to, ChatMoved):  # the open already moved it, under the holder's fence
         return move_to.instance, move_to.moved_from
     if move_to is None:
-        instance = PersonaInstanceStore().open_chat(
+        instance = bind_chat(
+            PersonaInstanceStore(),
             persona_id=persona_id,
             persona_instance_id=target_instance_id,
             session_id=ask.session_id,
@@ -645,7 +647,7 @@ def _binding_change(previous_instance, instance) -> tuple[str | None, str | None
 def _prewarm_chat_actor_for_open(session_id) -> None:
     """Queue this chat root's resident actor for background construction (``planned/chat-turn-prep-cost`` stage 2).
 
-    Called from the two open arms and NOWHERE else (not ``PersonaInstanceStore.open_chat``, which every send
+    Called from the two open arms and NOWHERE else (not ``bind_chat``, which every send
     re-enters). Inert without a resident registry, and best effort: an open never fails because a warm could not
     be queued."""
 

@@ -24,6 +24,7 @@ that a send refused on its own arguments mints nothing at all.
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
 
 from agent_runtime.upstream_doors import transcript_rows
 from persistence.conversation.sessions import NewSession
@@ -46,7 +47,6 @@ from agent_runtime.chat_verbs import chat_delete
 from agent_runtime.chats import ensure_persona_chat_session
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 from tests._downstream.persona_source import package_source
-from agent_runtime.agents.identity.persona_assignments.chat_binding import create_operator_chat
 
 
 @pytest.fixture(autouse=True)
@@ -128,7 +128,7 @@ def test_two_relays_thread_after_the_first_creates_the_session(
     store = PersonaInstanceStore()
 
     relay1 = _session_for_test(store, persona_id="qa")
-    instance = store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=relay1)
+    instance = bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=relay1)
     assert instance.id == _placed('qa')  # canonical, no phantom mint
 
     relay2 = _session_for_test(store, persona_id="qa")
@@ -171,7 +171,7 @@ def test_relay_exchange_is_visible_in_the_snapshot_projection(
 
     def _relay(message: str, reply: str) -> str:
         session_id = _session_for_test(store, persona_id="qa")
-        store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, display_name="QA")
+        bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, display_name="QA")
         db.sessions.create(
             NewSession(
                 session_id=session_id,
@@ -244,7 +244,7 @@ def test_new_session_mint_is_canonical_and_visible_in_the_projection(
 
     def _relay(message: str, reply: str, *, mint: bool) -> str:
         session_id = _session_for_test(store, persona_id="qa", mint=mint)
-        store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, display_name="QA")
+        bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, display_name="QA")
         db.sessions.create(
             NewSession(
                 session_id=session_id,
@@ -289,7 +289,7 @@ def test_bare_persona_relay_never_adopts_a_sibling_session(
     # a bare-persona relay to the canonical primary. They must resolve to TWO
     # sessions on TWO pointers — no cross-adoption.
     store = PersonaInstanceStore()
-    sibling = store.add_instance(
+    sibling = add_instance(store,
         persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent (2)"
     )
     sibling_session = sibling.default_chat_session_id
@@ -298,13 +298,13 @@ def test_bare_persona_relay_never_adopts_a_sibling_session(
     s1 = _session_for_test(
         store, persona_id="qa", persona_instance_id="personainst_qa_agent_2"
     )
-    store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_2", session_id=s1)
+    bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_2", session_id=s1)
     assert s1 == sibling_session
 
     # SEND #2 — bare persona id → the canonical primary. It must NOT adopt the
     # sibling's session; it mints the primary's own.
     s2 = _session_for_test(store, persona_id="qa")
-    store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=s2)
+    bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=s2)
 
     assert s2 != sibling_session, "bare-persona send stole the sibling's session"
     primary = store.get(_placed('qa'))
@@ -319,11 +319,11 @@ def test_open_chat_refuses_binding_a_siblings_session_onto_the_canonical(
     # The write chokepoint every send/open flows through must refuse to bind a
     # session minted for ANOTHER instance onto this one — the exact poison write.
     store = PersonaInstanceStore()
-    sibling = store.add_instance(
+    sibling = add_instance(store,
         persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent (2)"
     )
     with pytest.raises(ValueError, match="belongs to instance"):
-        store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=sibling.default_chat_session_id)
+        bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=sibling.default_chat_session_id)
     # The canonical primary's pointer was never written.
     assert resolve_default_chat_session_id_for_instance(store, persona_id="qa", persona_instance_id=_placed('qa')) is None
 
@@ -475,7 +475,7 @@ def test_relay_under_profile_override_persists_transcript_to_the_projection_home
 
     with persona_profile_context(_qa_profile_binding(profile_home)):
         session_id = _session_for_test(store, persona_id="qa")
-        store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, display_name="QA Agent")
+        bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, display_name="QA Agent")
         db = chat_delete.default_persona_session_db()
         # The write path resolved the head home even though the override is live.
         assert session_store_path(db) == head_home / "state.db"
@@ -563,7 +563,7 @@ def test_resolve_sender_tier1_chat_session_owner_full_identity(isolate_agent_run
 
     store = PersonaInstanceStore()
     sender_session = _session_for_test(store, persona_id="neko")
-    store.open_chat(persona_id="neko", persona_instance_id="personainst_neko_agent_1", session_id=sender_session, display_name="Neko Mission Lead")
+    bind_chat(store, persona_id="neko", persona_instance_id="personainst_neko_agent_1", session_id=sender_session, display_name="Neko Mission Lead")
     sender_id = _placed("neko")
 
     marker = chat_history_writes._resolve_relay_sender_marker(
@@ -582,7 +582,7 @@ def test_resolve_sender_tier2_bound_session_scan(isolate_agent_runtime_root):
     from agent_runtime.running_work import build_relay_sender_marker
 
     store = PersonaInstanceStore()
-    inst = store.open_chat(
+    inst = bind_chat(store,
         persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_seed_000000000000", display_name="Dev"
     )
     assert inst.default_chat_session_id == "persona_chat_seed_000000000000"
@@ -618,11 +618,11 @@ def test_relay_incoming_row_carries_marker_and_projects_relayed_with_sender_name
 
     store = PersonaInstanceStore()
     sender_session = _session_for_test(store, persona_id="neko")
-    store.open_chat(persona_id="neko", persona_instance_id="personainst_neko_agent_1", session_id=sender_session, display_name="Neko Mission Lead")
+    bind_chat(store, persona_id="neko", persona_instance_id="personainst_neko_agent_1", session_id=sender_session, display_name="Neko Mission Lead")
     sender_id = _placed("neko")
 
     target_session = _session_for_test(store, persona_id="qa")
-    store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=target_session, display_name="QA")
+    bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=target_session, display_name="QA")
 
     marker = chat_history_writes._resolve_relay_sender_marker(
         f"agent:{sender_session}", instance_store=store, relay_chain_in=("neko",)
@@ -679,7 +679,7 @@ def test_operator_row_carries_no_marker_and_projects_as_operator(isolate_agent_r
 
     store = PersonaInstanceStore()
     target_session = _session_for_test(store, persona_id="qa")
-    store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=target_session, display_name="QA")
+    bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=target_session, display_name="QA")
 
     marker = chat_history_writes._resolve_relay_sender_marker(
         "operator", instance_store=store, relay_chain_in=()
@@ -730,7 +730,7 @@ def test_unresolvable_sender_projects_as_agent_without_a_name(isolate_agent_runt
 
     store = PersonaInstanceStore()
     target_session = _session_for_test(store, persona_id="qa")
-    store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=target_session, display_name="QA")
+    bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=target_session, display_name="QA")
 
     marker = chat_history_writes._resolve_relay_sender_marker(
         "agent:worker_session_bogus_999", instance_store=store, relay_chain_in=()
@@ -981,12 +981,12 @@ def test_the_staged_row_survives_the_native_projection_and_attributes(
 
     store = PersonaInstanceStore()
     sender_session = _session_for_test(store, persona_id="neko")
-    store.open_chat(
+    bind_chat(store,
         persona_id="neko", persona_instance_id="personainst_neko_agent_1", session_id=sender_session, display_name="Neko Mission Lead"
     )
     sender_id = _placed("neko")
     target_session = _session_for_test(store, persona_id="qa")
-    store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=target_session, display_name="QA")
+    bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=target_session, display_name="QA")
 
     marker = chat_history_writes._resolve_relay_sender_marker(
         f"agent:{sender_session}", instance_store=store, relay_chain_in=("neko",)

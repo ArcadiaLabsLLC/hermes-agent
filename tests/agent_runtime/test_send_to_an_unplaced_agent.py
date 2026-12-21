@@ -9,6 +9,7 @@ with their Hermes profiles: placement refuses an agent whose profile is gone (``
 """
 
 from __future__ import annotations
+from agent_runtime.chats import bind_chat
 
 import json
 from types import SimpleNamespace
@@ -241,7 +242,7 @@ def test_a_profile_agents_standing_channel_still_opens_as_itself():
     ensure_default_scope(boot=True)
     persona_id = _discovered_profile_agent("alice")
     channel = persona_instance_id_for(persona_id)
-    PersonaInstanceStore().open_chat(persona_id=persona_id, session_id=f"persona_chat_{channel}_0123456789ab")
+    bind_chat(PersonaInstanceStore(), persona_id=persona_id, session_id=f"persona_chat_{channel}_0123456789ab")
     code, payload = _open_new_chat(persona_id, channel, "open-channel")
     assert code == 0, payload
     assert payload["persona_instance_id"] == channel

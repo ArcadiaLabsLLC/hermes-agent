@@ -11,6 +11,7 @@ the one the dispatcher builds for its connection (``chat_prompt_context.artifact
 """
 
 from __future__ import annotations
+from agent_runtime.chats import add_instance
 
 import json
 import zlib
@@ -45,7 +46,7 @@ def world(tmp_path, monkeypatch, dev_persona):  # noqa: F811
     store = PersonaInstanceStore()
 
     def agent(name, workspace_id=None):
-        return store.add_instance(persona_id="dev", placement_id=f"dev_agent_{zlib.crc32(name.encode()):08x}",
+        return add_instance(store, persona_id="dev", placement_id=f"dev_agent_{zlib.crc32(name.encode()):08x}",
                                   display_name=name,
                                   workspace_id=workspace_id).id
 
