@@ -113,17 +113,17 @@ def _work_settled(session: Any, entry: Any, exit_code: int, payload: dict | None
     # MUTATION: drop this call and test_a_request_reaches_its_target_and_its_reply_reaches_the_sender_once reddens.
     if reply_to_sender(entry, exit_code, payload):
         return
-    executor = getattr(session, "work_executor", None)
-    if executor is not None:
-        executor.settled(entry, exit_code, payload)
+    # A platform message's turn: its reply goes back to the platform's chat.
+    lane = getattr(session, "messaging_lane", None)
+    if lane is not None:
+        lane.settled(entry, exit_code, payload)
 
 
 def queued_turn_runner_policy(session: Any) -> Any:
     """The runner policy a serve starts its queued-send runner with.
 
-    ``on_settle`` answers an agent request's settle with its reply to the sender, and hands every other
-    terminal settle to the serve's Work executor when one was built (:func:`start_serve_work_engine`);
-    it reads ``session.work_executor`` at settle time.
+    ``on_settle`` answers an agent request's settle with its reply to the sender, and a platform message's with
+    its reply to that platform's chat (``session.messaging_lane``, read at settle time).
     """
 
     from agent_runtime.chat_turn import RunnerPolicy

@@ -1,4 +1,4 @@
-"""The work library contracts: EXECUTOR and SCHEDULER (plan §2, stage B1).
+"""The work library contract: SCHEDULER (plan §2, stage B1).
 
 Killing mutation: ``Reason`` drops ``already_taken`` → ``test_reasons_cover_writer_refusals`` red.
 """
@@ -6,20 +6,16 @@ Killing mutation: ``Reason`` drops ``already_taken`` → ``test_reasons_cover_wr
 from __future__ import annotations
 
 import ast
-import inspect
 from datetime import datetime
 from pathlib import Path
 
 import pytest
 
-from agent_runtime.work import executor, scheduler
-from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work import scheduler
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work import Trigger, TriggerKind
 
-from tests.agent_runtime.work_store.contract_fakes import FakeExecutor
-
-WORK_STORE = Path(executor.__file__).parent
+WORK_STORE = Path(scheduler.__file__).parent
 
 
 def _reason_names(path: Path) -> set[str]:
@@ -41,8 +37,7 @@ def test_reasons_cover_writer_refusals():
         "schedule_invalid",
     }
     assert plan_words - {r.value for r in Reason} == set()
-    assert {r.value for r in executor.REFUSALS | scheduler.REFUSALS} >= {
-        "executor_busy", "persona_unavailable", "cap_reached", "drain_begun", "door_unbound", "schedule_invalid"}
+    assert {r.value for r in scheduler.REFUSALS} >= {"cap_reached", "drain_begun", "schedule_invalid"}
 
 
 def test_old_work_reasons_kept():
@@ -62,22 +57,3 @@ def test_malformed_trigger_is_schedule_invalid(build):
         build()
     assert refused.value.reason is Reason.SCHEDULE_INVALID
 
-
-def _public(protocol: type) -> dict[str, inspect.Signature]:
-    return {name: inspect.signature(fn) for name, fn in vars(protocol).items()
-            if callable(fn) and not name.startswith("_")}
-
-
-@pytest.mark.parametrize(("protocol", "impl"), [
-    (executor.Executor, FakeExecutor),
-    (executor.Executor, PersonaTurnExecutor),
-])
-def test_fakes_and_production_match_the_contracts(protocol, impl):
-    """Each implementation carries every contract method with the contract's parameter names and kinds."""
-
-    expected = _public(protocol)
-    assert expected, "positive control: the protocol has methods"
-    for name, sig in expected.items():
-        got = inspect.signature(getattr(impl, name))
-        assert [(p.name, p.kind) for p in got.parameters.values()] == \
-            [(p.name, p.kind) for p in sig.parameters.values()], name

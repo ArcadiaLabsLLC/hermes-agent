@@ -14,13 +14,13 @@ import pytest
 from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.work import (
-    Assignment, Brief, GoalMode, RunStatus, StopReason,
-)
+from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
+from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef
-from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from agent_runtime.work import Reason, WorkRefused
 
+from tests.agent_runtime.work_engine_support import queue_on
 from tests.agent_runtime.work_store.contract_fakes import FakeGoals
 
 ROOT = "persona_chat_root_goal"
@@ -52,48 +52,31 @@ def _assignment(request_id=RID, **kw):
     return Assignment((REF,), "inst-1", brief, request_id, goal_mode=GoalMode.UNTIL_DONE, **kw)
 
 
-def _executor(goals=None):
+def _executor(monkeypatch, goals=None):
     goals = goals or FakeGoals()
-    told: list = []
-    executor = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, **_: ROOT, wake=lambda: None,
-                                   goals=goals)
-    executor.on_settle(lambda run, outcome: told.append((run, outcome)))
-    return executor, goals, told
+    queue_on(monkeypatch, lambda store, **_: ROOT)
+    return PersonaTurnExecutor(instances=_Instances(), goals=goals), goals
 
 
-def _settle(executor, cmid, reply, *, exit_code=0):
-    entry = send_queue.find(ROOT, cmid)
-    assert entry is not None, f"no queued send {cmid}"
-    executor.settled(entry, exit_code, {"ok": exit_code == 0, "reply": reply})
-    send_queue.remove(ROOT, cmid)  # what the runner does after on_settle
-
-
-def test_until_done_sets_the_goal_with_gates_and_queues_the_first_turn():
-    executor, goals, _ = _executor()
-    run = executor.start(_assignment())
+def test_until_done_sets_the_goal_with_gates_and_queues_the_first_turn(monkeypatch):
+    executor, goals = _executor(monkeypatch)
+    run = executor.start_from(_assignment(), {})
     goal = goals(ROOT)
     assert goal.state.goal == "Make the thing work." and goal.state.contract.outcome == "the test is green"
     assert goal.gates == [TEST_CMD]
     assert TEST_CMD in goal.state.contract.verification
-    assert executor.status(run.run_id) is RunStatus.QUEUED
+    assert send_queue.find(ROOT, run.run_id.partition("/")[2]) is not None
 
 
-def test_goal_gates_can_be_turned_off():
-    executor, goals, _ = _executor()
-    executor.start(_assignment(goal_gates=False))
+def test_goal_gates_can_be_turned_off(monkeypatch):
+    executor, goals = _executor(monkeypatch)
+    executor.start_from(_assignment(goal_gates=False), {})
     assert goals(ROOT).gates == []
 
 
-def test_a_second_goal_on_a_bound_root_is_executor_busy():
-    executor, _, _ = _executor()
-    executor.start(_assignment())
+def test_a_second_goal_on_a_bound_root_is_executor_busy(monkeypatch):
+    executor, _ = _executor(monkeypatch)
+    executor.start_from(_assignment(), {})
     with pytest.raises(WorkRefused) as refused:
-        executor.start(_assignment(request_id="ws:repo:RT-G:2026-10-18:zzz"))
+        executor.start_from(_assignment(request_id="ws:repo:RT-G:2026-10-18:zzz"), {})
     assert refused.value.reason is Reason.EXECUTOR_BUSY
-
-
-def test_stop_removes_a_queued_goal_run():
-    executor, _, _ = _executor()
-    run = executor.start(_assignment())
-    assert executor.stop(run.run_id, StopReason.OPERATOR)["stopped"] is True
-    assert send_queue.entries(ROOT) == []

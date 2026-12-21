@@ -6,9 +6,9 @@ Plan ``docs/agent-runtime-harness/planned/p10-messaging-2026-10-19.md`` §2.3. T
   user with no operator row is dropped with ONE ``messaging.refused`` receipt and no reply (fail closed);
   ``/persona <name>`` writes the chat's binding through the M1 service function (``bindings.bind_chat``); an
   unbound chat is answered with the roster; a bound chat's text is queued on the instance's CURRENT chat
-  root by ``PersonaTurnExecutor.queue_inbound`` — the busy-root send queue, never the door — idempotent by
+  root by ``chat_turn.queue_turn`` (``PersonaTurnExecutor.queue_message``) — the busy-root send queue, never the door — idempotent by
   the platform's update id (cmid ``msg-<platform>-<update_id>``), so a re-delivered update converges.
-* **reply** (:meth:`MessagingBridge.settled`, registered as the executor's ``messaging`` origin listener):
+* **reply** (:meth:`MessagingBridge.settled`, called from the queued-send runner's one settle hook):
   the settle carries the reply; it is sent to the origin's chat and thread, chunked by the transport, or a
   one-line notice when the turn ended without one. Nothing is read from history.
 * **presses** go to the approval cards (``approvals.ApprovalCards``, M4) when the bridge has them, and are
@@ -28,7 +28,6 @@ from typing import Any
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import outcome_from_payload
 from agent_runtime.chats import chat_root_is_busy
-from agent_runtime.work import ORIGIN_KIND_KEY, OriginKind, PersonaTurnExecutor, instance_runs_here
 from agent_runtime.work import WorkRefused
 from agent_runtime.observability import emit
 from agent_runtime.messaging.platforms.approvals import ApprovalCards
@@ -44,6 +43,8 @@ __all__ = ["PERSONA_COMMAND", "MessagingBridge", "messaging_origin"]
 logger = logging.getLogger(__name__)
 
 PERSONA_COMMAND = "/persona"
+#: The origin kind (and block) of a turn a platform message queued: its settle is this bridge's to answer.
+MESSAGING = "messaging"
 QUEUED_NOTICE = "Queued behind the current reply."
 _ROSTER_MAX = 30
 
@@ -52,7 +53,7 @@ def messaging_origin(entry: send_queue.QueuedSend) -> dict[str, Any] | None:
     """The ``messaging`` block of a queued send's origin, or None for a send no platform sent."""
 
     origin = entry.args.get(send_queue.ORIGIN_ARG)
-    block = origin.get(OriginKind.MESSAGING.value) if isinstance(origin, dict) else None
+    block = origin.get(MESSAGING) if isinstance(origin, dict) else None
     return block if isinstance(block, dict) else None
 
 
@@ -61,7 +62,7 @@ def _root_busy(root: str) -> bool:
 
 
 def _instances() -> list[Any]:
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore, instance_runs_here
 
     return [i for i in PersonaInstanceStore().list_all() if instance_runs_here(getattr(i, "runtime_root", ""))]
 
@@ -69,7 +70,7 @@ def _instances() -> list[Any]:
 class MessagingBridge:
     """One platform's inbound → queued turn → reply loop over one :class:`Transport`."""
 
-    def __init__(self, transport: Transport, turns: PersonaTurnExecutor, *, platform: Platform = Platform.TELEGRAM,
+    def __init__(self, transport: Transport, turns: Any, *, platform: Platform = Platform.TELEGRAM,
                  bindings: BindingStore | None = None, operators: OperatorStore | None = None,
                  roster: Callable[[], list[Any]] = _instances, root_busy: Callable[[str], bool] = _root_busy,
                  approvals: ApprovalCards | None = None) -> None:
@@ -92,16 +93,14 @@ class MessagingBridge:
     # ── lifecycle (the serve lane, M5, calls these) ──
 
     def start(self, on_update: Callable[[Update], None] | None = None) -> None:
-        """Register the reply listener, watch the bound roots, start polling. ``on_update`` replaces
+        """Watch the bound roots, start polling. ``on_update`` replaces
         :meth:`inbound` as the transport's callback (the serve lane wraps it in its home and its drain gate)."""
-        self.turns.register_origin_listener(OriginKind.MESSAGING, self.settled)
         if self.approvals is not None:
             self.approvals.refresh()
         self.transport.start(on_update or self.inbound)
 
     def stop(self) -> None:
         self.transport.stop()
-        self.turns.unregister_origin_listener(OriginKind.MESSAGING)
         if self.approvals is not None:
             self.approvals.close()
 
@@ -148,27 +147,27 @@ class MessagingBridge:
         if binding is None:
             self.roster_reply(msg)
             return
-        origin = {"owner": None, "gateway": False, ORIGIN_KIND_KEY: OriginKind.MESSAGING.value,
-                  OriginKind.MESSAGING.value: {"platform": self.platform.value, "chat_id": msg.chat_id,
+        origin = {"owner": None, "gateway": False, "kind": MESSAGING,
+                  MESSAGING: {"platform": self.platform.value, "chat_id": msg.chat_id,
                                                "thread_id": msg.thread_id, "user_id": msg.user_id,
                                                "message_id": msg.message_id, "update_id": msg.update_id}}
         try:
-            queued = self.turns.queue_inbound(
+            queued = self.turns.queue_message(
                 binding.persona_instance_id, msg.text, request_id=f"{self.platform.value}-{msg.update_id}",
                 origin=origin, cmid_prefix="msg-", requested_by=f"messaging:{self.platform.value}:{msg.user_id}")
         except WorkRefused as refused:
             self._refuse(msg, refused.reason)
             self.transport.send(msg.chat_id, f"Not queued: {refused.reason.value}.", msg.thread_id, msg.message_id)
             return
-        run = queued.run
-        emit("messaging.queued", platform=self.platform.value, update_id=msg.update_id, run_id=run.run_id,
+        emit("messaging.queued", platform=self.platform.value, update_id=msg.update_id, run_id=queued.run_id,
              persona_instance_id=binding.persona_instance_id, position=queued.position, replay=queued.replay)
         if queued.replay:
             return
         self.transport.typing(msg.chat_id, msg.thread_id)
-        entry = send_queue.find(run.root_session_id, run.client_message_id)
+        root, _sep, cmid = queued.run_id.partition("/")
+        entry = send_queue.find(root, cmid)
         held = entry is not None and entry.state == send_queue.STATE_QUEUED and (
-            queued.position > 1 or self._root_busy(run.root_session_id))
+            queued.position > 1 or self._root_busy(root))
         if held:
             self.transport.send(msg.chat_id, QUEUED_NOTICE, msg.thread_id, msg.message_id)
 
@@ -208,7 +207,7 @@ class MessagingBridge:
     # ── reply ──
 
     def settled(self, entry: send_queue.QueuedSend, exit_code: int, payload: dict | None) -> None:
-        """The executor's ``messaging`` listener: send the settle's reply back where the message came from."""
+        """A settled ``messaging`` turn: send its reply back where the message came from."""
 
         block = messaging_origin(entry)
         if block is None or block.get("platform") != self.platform.value:

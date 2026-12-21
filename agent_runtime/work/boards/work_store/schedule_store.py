@@ -93,7 +93,7 @@ def _assignment_from_wire(raw: Mapping[str, Any]) -> RunAssignment:
     brief = Brief(**{**brief, **{name: tuple(brief.get(name) or ()) for name in ("inputs", "constraints", "tests")}})
     return RunAssignment(Assignment(
         rows=tuple(RowRef(*map(str, row)) for row in a["rows"]), persona_instance_id=str(a["persona_instance_id"]),
-        brief=brief, request_id=str(a["request_id"]), heavy=bool(a.get("heavy")),
+        brief=brief, request_id=str(a["request_id"]),
         goal_mode=GoalMode(a.get("goal_mode") or "none"), goal_gates=bool(a.get("goal_gates", True))))
 
 

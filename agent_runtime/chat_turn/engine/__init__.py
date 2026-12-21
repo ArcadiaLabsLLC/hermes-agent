@@ -24,6 +24,8 @@ budgets it, and pushes when it settles. Its modules:
 - ``chat_root_send_queue``: Operator sends accepted while their chat root was busy, run in arrival order.
 - ``chat_root_send_runner``: The serve's queued-send runner: run each idle root's waiting send, record its settle.
 - ``send_runner_wake``: The queued-send runner's wake, rung when a send is queued or a root is freed.
+- ``queue_turn``: One agent turn queued on its chat root: the one start of a row, a scheduled prompt and a messaging
+  inbound.
 - ``chat_sends``: The three chat sends (message, steer, peer chat) as checked, typed values the turn takes instead of
   raw params.
 - ``chat_text``: Redacts a reply's full text before it is spoken or saved as a persona chat message.

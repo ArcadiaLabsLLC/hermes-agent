@@ -4,7 +4,7 @@ Plan ``docs/agent-runtime-harness/archive/work-on-markdown-2026-10-18.md`` (§2 
 A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 
 - ``reasons``: every Work refusal (one ``Reason`` enum) and ``WorkRefused``.
-- ``models``: the value types the lower layers share (``Verdict``, ``Brief``, ``GateReceipt``).
+- ``models``: the value types the lower layers share (``Brief``, ``GateReceipt``).
 - ``grammar/``: the Python twin of Eternia's ``WorkQueueRowParser``: row words, ``waits:`` entries, row defects,
   parsed notes, and the pure one-line row edit.
 - ``tasks``: task rules and status transitions.
@@ -36,7 +36,7 @@ A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 - ``writer``: the one write path (§5) — a row op per commit in hermes's own worktree, pushed fast-forward.
 - ``links``: the stored set of boards a workspace links, changed by compare-and-swap with a replay receipt in one
   transaction.
-- ``executor``: the EXECUTOR contract (dispatcher plan §2.2) — who runs a claimed row.
+- ``executor``: what a claimed row's turn is given (``Assignment``, ``GoalMode``) and its run's origin keys.
 - ``scheduler``: the SCHEDULER contract (dispatcher plan §2.3).
 - ``schedule_clock``: our own EVERY / CRON maths, the same on every platform (no upstream cron).
 - ``schedule_store``: armed schedules on disk, ``store/schedules/<key>.json`` (B4).
@@ -44,7 +44,7 @@ A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 - ``schedule_ops``: the ``arm | disarm | list | pause | resume`` verbs ``runtime.schedule.*`` and the tool
   share (B4).
 - ``schedule_tool``: ``schedule_manage``, the opt-in ``schedule`` toolset's one tool (B4).
-- ``persona_turn``: ``PersonaTurnExecutor`` — a claimed row as one queued chat turn of the claiming instance.
+- ``persona_turn``: ``PersonaTurnExecutor`` — a claimed row as one queued chat turn of the claiming agent.
 - ``until_done``: a claim's kept ``goal_mode``, and what "done" is judged against (the task's text and tests).
 - ``goal_turns``: an until-done Work row sets its chat's goal; upstream's goal manager runs it.
 - ``engine``: row turns — a claimed row's turn starts (``start_row_turn``, ``fire_row``) and the live runs read

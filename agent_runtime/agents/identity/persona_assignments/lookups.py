@@ -22,6 +22,7 @@ __layer__ = "stores"
 __all__ = [
     "_persona_comparison_key",
     "chat_session_owner_persona",
+    "instance_runs_here",
     "normalize_persona_or_template_id",
     "persona_id_from_instance_id",
     "persona_instance_display_name",
@@ -300,3 +301,16 @@ def placed_instance_for(persona_id: str | None, instances: Any = None) -> Any:
     # MUTATION: drop the Default-first order and test_the_default_workspaces_instance_answers_first reddens.
     placed.sort(key=lambda row: getattr(row, "workspace_id", None) != DEFAULT_WORKSPACE_ID)
     return placed[0] if placed else None
+
+
+def instance_runs_here(runtime_root: str) -> bool:
+    """The instance lives in THIS runtime's store (an instance of another machine is not runnable here)."""
+
+    import os
+
+    from agent_runtime.install_roots import roots
+
+    def norm(value: Any) -> str:
+        return os.path.normcase(os.path.abspath(str(value)))
+
+    return bool(str(runtime_root or "").strip()) and norm(runtime_root) == norm(roots.store_root())

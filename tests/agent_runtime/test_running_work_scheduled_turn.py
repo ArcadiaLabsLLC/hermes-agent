@@ -16,9 +16,10 @@ from types import SimpleNamespace
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.running_work import KIND_SCHEDULED_TURN, RUNNING_WORK_SOURCES, build_running_work, split_work_id
-from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from agent_runtime.work import PersonaPrompt, Trigger
 from agent_runtime.work import ServeTickScheduler
+from tests.agent_runtime.work_engine_support import queue_on
 
 ROOT = "persona_chat_root_rw"
 T0 = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
@@ -29,8 +30,9 @@ class _Instances:
         return SimpleNamespace(id=instance_id, persona_id="neko", runtime_root=str(roots.store_root()))
 
 
-def _fire() -> dict:
-    executor = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, **_: ROOT, wake=lambda: None)
+def _fire(monkeypatch) -> dict:
+    queue_on(monkeypatch, lambda store, **_: ROOT)
+    executor = PersonaTurnExecutor(instances=_Instances())
     scheduler = ServeTickScheduler(executor=executor, machine=lambda: "machine-a", clock=lambda: T0)
     scheduler.arm("standup", Trigger.at_utc(T0), PersonaPrompt("inst-1", "Stand-up: what moved?"))
     [receipt] = scheduler.tick(T0)
@@ -46,8 +48,8 @@ def test_the_kind_is_on_the_wire_and_reports_a_source():
     assert build_running_work()["sources"][KIND_SCHEDULED_TURN]["status"] == "ok"
 
 
-def test_a_scheduled_fire_is_a_scheduled_turn_row():
-    receipt = _fire()
+def test_a_scheduled_fire_is_a_scheduled_turn_row(monkeypatch):
+    receipt = _fire(monkeypatch)
     [row] = _rows()
     assert row["work_id"] == f"scheduled_turn:{receipt['run_id']}"
     assert split_work_id(row["work_id"]) == ("scheduled_turn", receipt["run_id"])

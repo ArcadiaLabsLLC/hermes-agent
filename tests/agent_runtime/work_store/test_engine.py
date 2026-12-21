@@ -18,8 +18,8 @@ from agent_runtime.work import Synced
 from agent_runtime.work import Board
 from agent_runtime.work import live_runs
 from agent_runtime.work.boards.work_store import engine
-from agent_runtime.work import ExecutorKind, Run, RunStatus
-from agent_runtime.work import GoalMode
+from agent_runtime.chat_turn.engine.queue_turn import Queued
+from agent_runtime.work.boards.work_store.executor import GoalMode
 from agent_runtime.work import Op, Status, apply as apply_line, archive_note_for, find, parse_note, row_defects
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work import Receipt
@@ -76,8 +76,6 @@ class FakeWriter:
 class FakeExecutor:
     """``start_from`` queues the turn on the real send queue with the origin the real executor writes."""
 
-    kind = ExecutorKind.PERSONA_TURN
-
     def __init__(self) -> None:
         self.started = []
         self.origins = []
@@ -86,13 +84,13 @@ class FakeExecutor:
     def can_start(self, a):
         return self.refuse
 
-    def start_from(self, a, origin):
+    def start_from(self, a, origin, workdir=None):
         self.started.append(a)
         self.origins.append(dict(origin))
         cmid = f"work-{a.request_id}"
         send_queue.enqueue("root", cmid, {send_queue.ORIGIN_ARG: {**origin, "kind": "work", "work": a.request_id,
                                                                     "rows": [ref.items() for ref in a.rows]}})
-        return Run(f"root/{cmid}", a.request_id, a, "root", cmid, "now", RunStatus.QUEUED)
+        return Queued(f"root/{cmid}", "now", 1, False)
 
     def settle(self, a) -> None:
         """The turn ended: its queue entry goes, as the runner removes it."""
@@ -132,7 +130,8 @@ def _rows(writer: FakeWriter):
 def _scheduled(board, *rows):
     from datetime import UTC, datetime
 
-    from agent_runtime.work import Assignment, Brief
+    from agent_runtime.work.boards.work_store.executor import Assignment
+    from agent_runtime.work.boards.work_store.models import Brief
     from agent_runtime.work import RowRef
     from agent_runtime.work import RunAssignment, Trigger
     from agent_runtime.work import ServeTickScheduler
@@ -200,7 +199,6 @@ def test_an_assignment_cannot_pick_the_first_workspace_or_ignore_its_note(board,
 def _task_schedule(board, *rows, minutes=5, goal_mode="none"):
     from datetime import UTC, datetime, timedelta
 
-    from agent_runtime.work import GoalMode
     from agent_runtime.work import RunTask, Trigger
     from agent_runtime.work import ServeTickScheduler
 

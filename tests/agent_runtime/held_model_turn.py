@@ -21,6 +21,14 @@ from agent_runtime.install_roots import ensure_install_identity
 OWNER = "a" * 64
 
 
+def turn_args(instance: Any, root: str, cmid: str, message: str, requested_by: str) -> Any:
+    """An unattended turn's argument namespace (``queue_turn.turn_args``), to run or to queue by hand."""
+
+    from agent_runtime.chat_turn.engine.queue_turn import turn_args as build
+
+    return build(instance.persona_id, instance.id, root, cmid, message, requested_by)
+
+
 class HeldModel(ThreadingHTTPServer):
     """An OpenAI-compatible model. ``hold`` set: a chat call waits for ``release`` (or the client hanging up)."""
 
@@ -152,7 +160,6 @@ def operator_turn(instance_id: str, root: str, cmid: str, message: str) -> Runni
     from agent_runtime.chat_turn import reserve_chat_turn, settle_chat_turn
     from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.work.boards.work_store.persona_turn import _turn_args
     from agent_runtime.serve_process.operator_interrupt import interrupt_operator_turn
 
     with reserve_chat_turn(turn_request_id=cmid, verb=CHAT_MESSAGE_METHOD, session_scope=root) as reservation:
@@ -160,7 +167,7 @@ def operator_turn(instance_id: str, root: str, cmid: str, message: str) -> Runni
     scope = InterruptScope()
     serve = SimpleNamespace(inflight_lock=threading.Lock(),
                             inflight={cmid: SimpleNamespace(turn_request_id=cmid, interrupt_scope=scope)})
-    args = _turn_args(PersonaInstanceStore().get(instance_id), root, cmid, message, "gateway_device")
+    args = turn_args(PersonaInstanceStore().get(instance_id), root, cmid, message, "gateway_device")
 
     def _run():
         with bind_interrupt_scope(scope):

@@ -151,7 +151,8 @@ def _work_engine_fire():
     from types import SimpleNamespace
 
     from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
-    from agent_runtime.work import GoalMode, RowRef, Reason, WorkRefused, engine_hooks, fire_row
+    from agent_runtime.work import RowRef, Reason, WorkRefused, engine_hooks, fire_row
+    from agent_runtime.work.boards.work_store.executor import GoalMode
     from agent_runtime.workspaces import bind
     from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
@@ -161,7 +162,7 @@ def _work_engine_fire():
             issued_at=T0, machine="m")
     bind(DEFAULT_WORKSPACE_ID, "notes", str(project), issued_at=T0)
     try:
-        fire_row(SimpleNamespace(can_start=lambda _a: None), RowRef("notes", "q.md", "RT-A"), "inst-1", "r",
+        fire_row(SimpleNamespace(can_start=lambda _persona_instance_id: None), RowRef("notes", "q.md", "RT-A"), "inst-1", "r",
                  GoalMode.NONE, {}, **engine_hooks())
     except WorkRefused as refused:
         return refused.reason in (Reason.SLOT_UNBOUND, Reason.ROW_GONE)

@@ -6,12 +6,11 @@ import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import Any
 
 __layer__ = "models"
 __all__ = ["BRAIN_PATH_WRITES", "DEFAULT_BRAIN_BOUND", "LOCAL_BRAIN_CREATED", "OPERATOR", "PERSONA_PREFIX", "Brief",
-           "GateReceipt", "Verdict", "fingerprint"]
+           "GateReceipt", "fingerprint"]
 
 #: A persona's claim mark: ``persona:<instance_id>``.
 PERSONA_PREFIX = "persona:"
@@ -30,13 +29,6 @@ def fingerprint(value):
     """The one review stamp Work compares: a SHA-256 of ``value`` as canonical JSON."""
 
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-
-
-class Verdict(StrEnum):
-    DONE = "done"
-    BLOCKED = "blocked"
-    STOPPED = "stopped"
-    FAILED = "failed"
 
 
 @dataclass(frozen=True)

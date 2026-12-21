@@ -33,11 +33,10 @@ from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.chats.console.operator_channels.conversation import _conversation_contract
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.work.boards.work_store.persona_turn import _turn_args
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import leftover_steer
 from tests.agent_runtime import test_dead_turn_steer_boot_requeue as boot
 from tests.agent_runtime import test_steer_accepted_as_reply_ends as gap
-from tests.agent_runtime.held_model_turn import Running, operator_call, operator_params
+from tests.agent_runtime.held_model_turn import Running, operator_call, operator_params, turn_args
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, placed_agent, qa_persona,
@@ -62,7 +61,7 @@ def _stored_rows(instance: str, root: str) -> dict[str, list[dict]]:
 def test_a_late_steers_own_turn_names_the_steer_on_its_stored_operator_row(chat, model):
     instance, root = chat
     cmid = "work-BATCH-Q44PM7:L1"
-    args = _turn_args(PersonaInstanceStore().get(instance), root, cmid, "Tidy the meadow.", "work:BATCH-Q44PM7:L1")
+    args = turn_args(PersonaInstanceStore().get(instance), root, cmid, "Tidy the meadow.", "work:BATCH-Q44PM7:L1")
     entry, _position, _replay = send_queue.enqueue(root, cmid, send_queue.persistable_args(args))
     turn = Running(lambda: chat_root_send_runner._run_entry(entry, chat_root_send_runner.RunnerPolicy()))
     assert model.entered.wait(60), "the Work turn never reached the model"

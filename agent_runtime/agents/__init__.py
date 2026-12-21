@@ -376,6 +376,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reserve_agent_create": "agent_runtime.agents.create.agent_create_reservations",
     "resolve_character_assignment": "agent_runtime.agents.characters.character_assignment",
     "resolve_default_chat_session_id_for_instance": "agent_runtime.agents.identity.persona_assignments.lookups",
+    "instance_runs_here": "agent_runtime.agents.identity.persona_assignments.lookups",
     "resolve_effective_binding": "agent_runtime.agents.profiles.profile_binding_index",
     "resolve_instance": "agent_runtime.agents.identity.harness_query.core",
     "resolve_persona": "agent_runtime.agents.create.agent_create.roster",

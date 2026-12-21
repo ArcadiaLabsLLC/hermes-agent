@@ -89,8 +89,8 @@ class RunnerPolicy:
     run_turn: Callable[[Any, TurnRequest], tuple[int, dict | None]] = _run_turn
     stream: Callable[[queue.QueuedSend], ContextManager[TurnStream]] | None = None
     #: Told once per TERMINAL settle (never for a "queued" answer):
-    #: ``(entry, exit_code, payload)``. The serve's Work executor reads its runs' endings here
-    #: (``agent_runtime/work/boards/work_store/persona_turn.py::PersonaTurnExecutor.settled``).
+    #: ``(entry, exit_code, payload)``. The serve answers an agent request's and a platform message's settle here
+    #: (``serve_process/queued_turns.py::_work_settled``).
     on_settle: Callable[[queue.QueuedSend, int, dict | None], None] | None = None
 
 

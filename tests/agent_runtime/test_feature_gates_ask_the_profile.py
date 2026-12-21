@@ -146,7 +146,7 @@ def test_runs_here_on_a_developer_install_is_presence():
 
 
 def _serve_start(monkeypatch) -> list[str]:
-    from agent_runtime.work import persona_turn
+    from agent_runtime.work.boards.work_store import persona_turn
     from agent_runtime.serve_process import queued_turns
 
     started: list[str] = []

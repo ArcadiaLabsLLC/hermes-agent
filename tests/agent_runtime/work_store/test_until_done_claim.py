@@ -15,10 +15,12 @@ from types import SimpleNamespace
 from agent_runtime.chat_turn import chat_goal
 from agent_runtime.install_roots import roots
 from agent_runtime.work import until_done
-from agent_runtime.work import Assignment, Brief, GoalMode
+from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
+from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef
-from agent_runtime.work import PersonaTurnExecutor, parse_work_report
+from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 
+from tests.agent_runtime.work_engine_support import queue_on
 from tests.agent_runtime.work_store.contract_fakes import FakeGoals
 
 ROOT = "persona_chat_root_until_done"
@@ -30,20 +32,20 @@ class _Instances:
         return SimpleNamespace(id=instance_id, persona_id="neko", runtime_root=str(roots.store_root()))
 
 
-def _started(request_id="run-1", **brief):
+def _started(monkeypatch, request_id="run-1", **brief):
     goals = FakeGoals()
-    executor = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, **_: ROOT, wake=lambda: None,
-                                   goals=goals)
+    queue_on(monkeypatch, lambda store, **_: ROOT)
+    executor = PersonaTurnExecutor(instances=_Instances(), goals=goals)
     brief = Brief(title="Sweep the inbox", objective="Sweep the inbox\n\nAnswer every thread.", **brief)
-    run = executor.start(Assignment((REF,), "inst-1", brief, request_id, goal_mode=GoalMode.UNTIL_DONE))
+    run = executor.start_from(Assignment((REF,), "inst-1", brief, request_id, goal_mode=GoalMode.UNTIL_DONE), {})
     return executor, goals(ROOT), run
 
 
-def test_a_run_takes_at_most_upstreams_default_passes():
+def test_a_run_takes_at_most_upstreams_default_passes(monkeypatch):
     from hermes_cli.goals import DEFAULT_MAX_TURNS
 
     assert chat_goal.MAX_PASSES == DEFAULT_MAX_TURNS
-    _executor, goal, _run = _started(tests=("pytest tests/inbox",))
+    _executor, goal, _run = _started(monkeypatch, tests=("pytest tests/inbox",))
     assert goal.state.max_turns == DEFAULT_MAX_TURNS, "the run states its own cap; a configured default cannot widen it"
     assert goal.state.goal == "Sweep the inbox\n\nAnswer every thread." and goal.gates == ["pytest tests/inbox"]
 
@@ -58,4 +60,3 @@ def test_done_is_judged_against_the_tasks_text_and_the_tests_its_body_names():
     assert until_done.objective("Sweep the inbox", "") == "Sweep the inbox"
     assert until_done.gate_commands(body) == ("pytest tests/inbox", "ruff check", "make smoke")
     assert until_done.gate_commands("no tests named, only `a span`") == ()
-    assert parse_work_report("") is None  # positive control: the report parser is the real one

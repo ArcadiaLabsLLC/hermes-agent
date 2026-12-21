@@ -29,9 +29,9 @@ from agent_runtime.work import Reason, WorkRefused, execute, schedule_store
 from agent_runtime.work.boards.work_store.board import workspace_boards
 from agent_runtime.work import fire_row
 from agent_runtime.work.boards.work_store import engine
-from agent_runtime.work import (
-    Assignment, Brief, ExecutorKind, GoalMode, Run, RunStatus,
-)
+from agent_runtime.chat_turn.engine.queue_turn import Queued
+from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
+from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef, parse_note
 from agent_runtime.work import KEY, RunAssignment, RunTask, Trigger
 from agent_runtime.work import ServeTickScheduler, engine_hooks, scheduler_hooks
@@ -55,31 +55,17 @@ def git(*args: str, cwd: Path) -> str:
 
 
 class _Executor:
-    """Records what the engine starts; settles a run when the test says so."""
-
-    kind = ExecutorKind.PERSONA_TURN
+    """Records what the engine starts."""
 
     def __init__(self) -> None:
         self.started: list[Assignment] = []
-        self.statuses: dict[str, RunStatus] = {}
 
-    def can_start(self, a):
+    def can_start(self, persona_instance_id):
         return None
 
-    def start_from(self, a, origin):
+    def start_from(self, a, origin, workdir=None):
         self.started.append(a)
-        run_id = f"root/work-{a.request_id}"
-        self.statuses[run_id] = RunStatus.QUEUED
-        return Run(run_id, a.request_id, a, "root", f"work-{a.request_id}", "now", RunStatus.QUEUED)
-
-    start = start_from
-
-    def status(self, run_id):
-        return self.statuses.get(run_id, RunStatus.STOPPED)
-
-    def stop(self, run_id, reason):
-        return {"kind": "work.exec_stop", "stopped": False}
-
+        return Queued(f"root/work-{a.request_id}", "now", 1, False)
 
 
 @pytest.fixture
@@ -205,7 +191,7 @@ def test_an_ambiguous_board_cannot_supply_an_arm_time_note(served):
 def test_the_writer_rechecks_a_duplicate_arriving_after_engine_admission(served):
     _arm_task(served)
 
-    def race(_assignment):
+    def race(_persona_instance_id):
         _change_target(served, "z.md")
 
     served.executor.can_start = race

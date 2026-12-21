@@ -6,16 +6,10 @@ import pytest
 from agent_runtime.work import store
 from agent_runtime.work import Synced
 from agent_runtime.work import archive_notes, board_rows
-from agent_runtime.work import Outcome, Verdict
 from agent_runtime.work import Op
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work import Writer
 from test_writer import NOTE, edit_and_push, note_text, op, recording, repo
-
-
-def test_completion_commit_never_invents_delivery():
-    assert Outcome(Verdict.DONE).completion_commit == "here"
-    assert Outcome(Verdict.DONE, commits=("not-a-sha", "abcdef0123")).completion_commit == "abcdef0123"
 
 
 def test_guarded_owner_completion_rejects_stale_note_and_claim_then_archives(repo, monkeypatch):

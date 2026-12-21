@@ -38,9 +38,8 @@ from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.running_work import build_running_work
 from agent_runtime.running_work import KIND_CHAT_TURN
-from agent_runtime.work.boards.work_store.persona_turn import _turn_args
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import stream as turn_run
-from tests.agent_runtime.held_model_turn import Running
+from tests.agent_runtime.held_model_turn import Running, turn_args
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, placed_agent, qa_persona,
 )
@@ -65,7 +64,7 @@ def _queued(instance: str, root: str, cmid: str, requested_by: str) -> Running:
     """A turn the runtime starts: queued on the root and run by the send runner, as Work, schedules and
     platform messages are (``work_store/persona_turn.py``: ``stream=False``)."""
 
-    args = _turn_args(PersonaInstanceStore().get(instance), root, cmid, "Tidy the meadow.", requested_by)
+    args = turn_args(PersonaInstanceStore().get(instance), root, cmid, "Tidy the meadow.", requested_by)
     entry, _position, _replay = send_queue.enqueue(root, cmid, send_queue.persistable_args(args))
     return Running(lambda: chat_root_send_runner._run_entry(entry, chat_root_send_runner.RunnerPolicy()))
 
@@ -97,7 +96,7 @@ def test_a_wave_lanes_work_turn_says_steerable_and_takes_the_steer(chat, model):
 
 def test_an_operators_streaming_send_says_steerable_and_takes_the_steer(chat, model):
     instance, root = chat
-    args = _turn_args(PersonaInstanceStore().get(instance), root, "agent-chat-send-1", "Hello.", "gateway_device")
+    args = turn_args(PersonaInstanceStore().get(instance), root, "agent-chat-send-1", "Hello.", "gateway_device")
     args.stream = True
     turn = Running(lambda: run_mission_chat_turn(args, request=TurnRequest.unserved()))
     assert model.entered.wait(60), "the operator's turn never reached the model"

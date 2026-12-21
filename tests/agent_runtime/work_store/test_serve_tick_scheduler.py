@@ -24,14 +24,16 @@ from agent_runtime.install_roots import roots
 from agent_runtime.work import schedules_dir
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.work import schedule_ops, schedule_store
-from agent_runtime.work import Assignment, Brief
+from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
+from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef
-from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from agent_runtime.work import Reason, WorkRefused
-from agent_runtime.work import GoalMode
 from agent_runtime.work import PersonaPrompt, RunAssignment, RunTask, Trigger
 from agent_runtime.work import ServeTickScheduler
 from agent_runtime.work.boards.work_store.serve_scheduler import ABANDON_AFTER, ORIGIN_KEY
+
+from tests.agent_runtime.work_engine_support import queue_on
 
 ROOT = "persona_chat_root_sched"
 T0 = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
@@ -51,6 +53,7 @@ def no_direct_turns(monkeypatch):
         raise AssertionError("a scheduled fire ran a turn directly instead of queueing it")
 
     monkeypatch.setattr(mission_chat_door, "run_mission_chat_turn", refuse)
+    queue_on(monkeypatch, lambda store, **_: ROOT)
 
 
 class _Clock:
@@ -63,7 +66,7 @@ class _Clock:
 
 def _scheduler(**kw):
     clock = kw.pop("clock", _Clock())
-    executor = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, **_: ROOT, wake=lambda: None)
+    executor = PersonaTurnExecutor(instances=_Instances())
     kw.setdefault("machine", lambda: "machine-a")
     return ServeTickScheduler(executor=executor, clock=clock, **kw), clock
 
@@ -560,7 +563,7 @@ import agent_runtime.serve_process.boot
 from agent_runtime.work.boards.work_store import schedule_ops
 from agent_runtime.work.boards.work_store.serve_scheduler import ServeTickScheduler
 now = [datetime(2027, 1, 4, 12, tzinfo=UTC)]
-turns = SimpleNamespace(queue_prompt=lambda *_a, **_k: SimpleNamespace(run_id="r"))
+turns = SimpleNamespace(queue_message=lambda *_a, **_k: SimpleNamespace(run_id="r"))
 scheduler = ServeTickScheduler(executor=turns, clock=lambda: now[0], machine=lambda: "machine-a")
 action = {"type": "persona_prompt", "persona_instance_id": "inst-1", "prompt": "hi"}
 for key, trigger in (("every", {"kind": "every", "minutes": 5}),

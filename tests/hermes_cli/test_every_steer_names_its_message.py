@@ -25,10 +25,9 @@ from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner, submit_mission_chat_steer
 from agent_runtime.install_roots import roots
 from agent_runtime.upstream_doors import PendingSteer
-from agent_runtime.work.boards.work_store.persona_turn import _turn_args
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.leftover_steer import steer_ids
 from run_agent import AIAgent
-from tests.agent_runtime.held_model_turn import Running
+from tests.agent_runtime.held_model_turn import Running, turn_args
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # fixtures
 from tests.agent_runtime.test_steer_next_turn_names_its_steer import _stored_rows
 from tests.agent_runtime.test_work_turn_takes_a_steer import chat, chat_head, model  # fixtures
@@ -58,7 +57,7 @@ def test_each_delivered_steer_is_named_on_its_stored_row(chat, model, when):
     if when == "mid-turn":
         _tool_round(model)
     cmid = "work-BATCH-Q44PM7:L1"
-    args = _turn_args(PersonaInstanceStore().get(instance), root, cmid, "Tidy the meadow.", "work:BATCH-Q44PM7:L1")
+    args = turn_args(PersonaInstanceStore().get(instance), root, cmid, "Tidy the meadow.", "work:BATCH-Q44PM7:L1")
     entry, _position, _replay = send_queue.enqueue(root, cmid, send_queue.persistable_args(args))
     turn = Running(lambda: chat_root_send_runner._run_entry(entry, chat_root_send_runner.RunnerPolicy()))
     assert model.entered.wait(60), "the turn never reached the model"

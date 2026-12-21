@@ -12,7 +12,7 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
 * **State is files** (``schedule_store``): every verb and every tick reads ``store/schedules/``; the
   ticker holds nothing of its own.
 * **A fire is a queued turn.** ``PersonaPrompt`` and ``RunAssignment`` enqueue on the instance's chat root
-  through ``PersonaTurnExecutor.queue_prompt`` / ``start_from`` (``chat_root_send_queue``), so a busy root holds the fire until idle and
+  through ``chat_turn.queue_turn`` (``chat_root_send_queue``), so a busy root holds the fire until idle and
   never steers (RT-D3 by construction); the entry's origin names the schedule, which is what the
   ``running_work`` ``scheduled_turn`` lane reads. A ``RunAssignment`` goes through the row door the serve
   binds (``engine.fire_row``: claim, start the row's turn; ``door_unbound`` until it does); the agent marks the
@@ -438,8 +438,9 @@ class ServeTickScheduler:
         return self._executor
 
     def _fire_prompt(self, _record: ScheduleRecord, action: PersonaPrompt, fire_id: str, origin: dict[str, Any]) -> dict[str, Any]:
-        run = self._turns().queue_prompt(action.persona_instance_id, action.prompt, request_id=fire_id,
-                                         origin={"owner": None, "gateway": False, **origin})
+        run = self._turns().queue_message(action.persona_instance_id, action.prompt, request_id=fire_id,
+                                          origin={"owner": None, "gateway": False, **origin},
+                                          cmid_prefix="schedule-", requested_by=f"schedule:{fire_id}")
         return {"run_id": run.run_id}
 
     def _row_door(self) -> Callable[..., Any]:

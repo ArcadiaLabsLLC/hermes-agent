@@ -34,7 +34,6 @@ from typing import Any
 
 from agent_runtime.chats import operator_session_controls
 from agent_runtime.chats import session_controls
-from agent_runtime.work import PersonaTurnExecutor
 from agent_runtime.observability import emit
 from agent_runtime.messaging.platforms.bindings import BindingStore
 from agent_runtime.messaging.platforms.models import Platform, Reason
@@ -92,6 +91,20 @@ def _identity(root: str, instance_id: str) -> dict[str, Any]:
             "persona_id": instance.persona_id, "persona_instance_id": instance.id, "session_id": root}
 
 
+def _current_root(instance_id: str) -> str | None:
+    """The instance's current chat root, or None (no such instance, or no chat yet); never mints."""
+
+    from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
+
+    store = PersonaInstanceStore()
+    try:
+        instance = store.get(instance_id)
+    except Exception:
+        return None
+    return resolve_default_chat_session_id_for_instance(store, persona_id=instance.persona_id,
+                                                        persona_instance_id=instance.id)
+
+
 @dataclass
 class _Card:
     root: str
@@ -101,11 +114,12 @@ class _Card:
 
 
 class ApprovalCards:
-    def __init__(self, transport: Transport, turns: PersonaTurnExecutor, *, platform: Platform = Platform.TELEGRAM,
+    def __init__(self, transport: Transport, *, platform: Platform = Platform.TELEGRAM,
                  bindings: BindingStore | None = None, operators: OperatorStore | None = None,
-                 identity: Callable[[str, str], dict[str, Any]] = _identity) -> None:
+                 identity: Callable[[str, str], dict[str, Any]] = _identity,
+                 current_root: Callable[[str], str | None] = _current_root) -> None:
         self.transport = transport
-        self.turns = turns
+        self._current_root = current_root
         self.platform = platform
         self.bindings = bindings or BindingStore()
         self.operators = operators or OperatorStore()
@@ -122,7 +136,7 @@ class ApprovalCards:
 
         roots: dict[str, tuple[str, list[tuple[str, str | None]]]] = {}
         for binding in self.bindings.list(self.platform):
-            root = self.turns.current_root(binding.persona_instance_id)
+            root = self._current_root(binding.persona_instance_id)
             if root:
                 roots.setdefault(root, (binding.persona_instance_id, []))[1].append((binding.chat_id, binding.thread_id))
         with self._lock:
