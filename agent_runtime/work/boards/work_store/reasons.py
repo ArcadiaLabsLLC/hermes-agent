@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from enum import StrEnum
 
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, ERR_NOT_FOUND, Refusal
+
 __layer__ = "models"
 __all__ = ["Reason", "WorkRefused"]
 
@@ -103,8 +105,10 @@ class Reason(StrEnum):
     COPY_SOURCE_UNAVAILABLE = "copy_source_unavailable"
 
 
-class WorkRefused(ValueError):
+class WorkRefused(Refusal, ValueError):
     """A Work request refused with a typed ``reason`` (the wire word) and an optional ``detail``."""
+
+    wire_codes = {Reason.NO_GOAL.value: ERR_NOT_FOUND, Reason.SCHEDULE_INVALID.value: ERR_INVALID_PARAMS}
 
     def __init__(self, reason: Reason, detail: str = "", *, data: dict | None = None) -> None:
         super().__init__(detail or reason.value)

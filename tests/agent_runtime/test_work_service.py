@@ -326,9 +326,10 @@ def test_refusals_are_typed_and_leak_nothing(work):
     assert unknown.value.reason is Reason.ASSIGNEE_UNKNOWN
     alice = mint_instance("alice")
     call(work, "claim", request_id="c2", who=f"persona:{alice.id}", **where)
-    reply = rpc._work_reply("r", "claim", {**work.scope, "request_id": "c3", "who": f"persona:{alice.id}", **where},
-                            minted("runtime.work.claim", caller=STDIO_OWNER), executor=work.executor)
-    assert reply["error"]["data"] == {"reason": "already_taken", "detail": engine.claimant(alice.id)}
+    with pytest.raises(WorkRefused) as taken:
+        rpc._work_reply("r", "claim", {**work.scope, "request_id": "c3", "who": f"persona:{alice.id}", **where},
+                        minted("runtime.work.claim", caller=STDIO_OWNER), executor=work.executor)
+    assert taken.value.wire_data() == {"reason": "already_taken", "detail": engine.claimant(alice.id)}
     with pytest.raises(WorkRefused) as titled:
         start(work, "q9", title="has `code`")
     assert titled.value.reason is Reason.INVALID
@@ -392,9 +393,10 @@ def test_lend_skills_unions_and_revoke_differences_through_the_writer(work, monk
     assert more["skills"] == ["git-workflow", "eternia/qa", "pytest"] and more["raw"].count("skills:") == 1
     less = call(work, "lend_skills", request_id="l3", skills=["git-workflow", "pytest"], mode="revoke", **where)["task"]
     assert less["skills"] == ["eternia/qa"]
-    reply = rpc._work_reply("r", "lend_skills", {**work.scope, "request_id": "l4", "skills": ["ghost-1"], **where},
-                            minted("runtime.work.lend_skills", caller=STDIO_OWNER))
-    assert reply["error"]["data"] == {"reason": "skills_not_loadable", "detail": "ghost-1",
+    with pytest.raises(WorkRefused) as ghost:
+        rpc._work_reply("r", "lend_skills", {**work.scope, "request_id": "l4", "skills": ["ghost-1"], **where},
+                        minted("runtime.work.lend_skills", caller=STDIO_OWNER))
+    assert ghost.value.wire_data() == {"reason": "skills_not_loadable", "detail": "ghost-1",
                                       "rejected_skills": {"ghost-1": "not_found"}}
     gone = call(work, "lend_skills", request_id="l5", skills=["eternia/qa"], mode="revoke", **where)["task"]
     assert gone["skills"] == [] and "skills:" not in gone["raw"]

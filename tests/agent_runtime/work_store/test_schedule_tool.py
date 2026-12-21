@@ -14,7 +14,8 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from agent_runtime.serve import _METHODS, _METHOD_TIERS
+from agent_runtime.serve import _METHODS, _METHOD_TIERS, refused_frame
+from agent_runtime.vocabulary import Refusal
 from agent_runtime.work import schedule_store
 from agent_runtime.work import SCHEDULE_TOOLSET, handle_schedule_manage
 
@@ -25,9 +26,16 @@ VERBS = ("arm", "disarm", "list", "pause", "resume")
 PROMPT_ACTION = {"type": "persona_prompt", "persona_instance_id": "inst-1", "prompt": "Say what is READY."}
 
 
+def _frame(build):
+    try:
+        return build()
+    except Refusal as refusal:
+        return refused_frame(7, "runtime.schedule", refusal)
+
+
 def _call(verb, **params):
     replies: list = []
-    context = SimpleNamespace(spawn_reply=lambda reply: replies.append(reply()) or True, caller=None)
+    context = SimpleNamespace(spawn_reply=lambda reply: replies.append(_frame(reply)) or True, caller=None)
     assert _METHODS[f"runtime.schedule.{verb}"](7, params, context) == {"deferred": True}
     [reply] = replies
     return reply

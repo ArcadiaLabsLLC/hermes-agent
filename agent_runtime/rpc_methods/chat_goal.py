@@ -16,16 +16,14 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chat_turn import GoalOp
-from agent_runtime.serve import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, \
-    defer_or_refuse, err, ok
+from agent_runtime.serve import defer_or_refuse, ok
 from agent_runtime.serve import method
 from agent_runtime.work import Reason, WorkRefused
 
 __layer__ = "lanes"
-__all__ = ["GOAL_METHOD_PREFIX", "REFUSAL_CODES"]
+__all__ = ["GOAL_METHOD_PREFIX"]
 
 GOAL_METHOD_PREFIX = "runtime.chat.goal."
-REFUSAL_CODES: dict[Reason, int] = {Reason.INVALID: ERR_INVALID_PARAMS, Reason.NO_GOAL: ERR_NOT_FOUND}
 
 
 def _goal_reply(rid: Any, op: str, params: dict) -> dict:
@@ -36,13 +34,7 @@ def _goal_reply(rid: Any, op: str, params: dict) -> dict:
     # MUTATION: skip this check and test_chat_owner_reach's other-account goal verbs answer, red.
     if session_id and (refused := chat_owner_refusal_frame(rid, params, session_id)) is not None:
         return refused
-    try:
-        return ok(rid, execute(op, params, refused=lambda kind, detail: WorkRefused(Reason(kind), detail)))
-    except WorkRefused as refusal:
-        return err(rid, REFUSAL_CODES.get(refusal.reason, ERR_CONFLICT), "This goal request could not be accepted.",
-                   {"reason": refusal.reason.value, "detail": refusal.detail})
-    except Exception:
-        return err(rid, ERR_HANDLER_FAILED, "The goal could not be read or written.", {"reason": "goal_unavailable"})
+    return ok(rid, execute(op, params, refused=lambda kind, detail: WorkRefused(Reason(kind), detail)))
 
 
 def _goal_method(op: str):
