@@ -557,6 +557,22 @@ def test_open_returns_the_bounded_tail_and_canonicalizes_handle_input(
     assert set(data["messages"][0]) >= {"role", "text", "timestamp"}
 
 
+def test_open_pages_back_and_searches_the_whole_thread(isolate_agent_runtime_root, monkeypatch):
+    """Kill-mutations: drop ``before`` in ``read_chat_lane_tail`` -> the older page repeats the tail, red;
+    drop ``read`` there -> the search answers no hits, red."""
+    monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
+    from tests.agent_runtime.persona_instance_mint import mint_placed_instance
+
+    placed = mint_placed_instance("qa", placement="agent_1")
+    _seed_persona_chat("qa", [("first ask about pelicans", "noted"), ("second", "ack")], persona_instance_id=placed.id)
+
+    tail = json.loads(agent_chat_open(persona_id="qa", limit=2))
+    older = json.loads(agent_chat_open(persona_id="qa", limit=2, before=tail["next_before"]))
+    assert [m["text"] for m in older["messages"]] == ["first ask about pelicans", "noted"]
+    found = json.loads(agent_chat_open(persona_id="qa", query="pelicans"))
+    assert found["count"] == 1 and "pelicans" in str(found["hits"][0])
+
+
 def test_open_propagates_an_unreadable_transcript_instead_of_count_zero(
     isolate_agent_runtime_root, monkeypatch
 ):
@@ -937,17 +953,6 @@ def test_an_unknown_install_is_refused_before_any_dial(tmp_path, monkeypatch):
     assert calls == []
 
 
-def test_a_log_path_is_only_for_an_agent_on_this_machine(tmp_path, monkeypatch):
-    from tools.agent_chat_tool import agent_chat_log_path
-
-    _paired(tmp_path, monkeypatch)
-    calls = _answered(monkeypatch, {"result": {}})
-
-    assert json.loads(agent_chat_log_path(persona_id=_far()))["error_kind"] == "remote_log_unavailable"
-    assert json.loads(agent_chat_log_path(persona_id="@mac/dev"))["error_kind"] == "not_an_address"
-    assert calls == []
-
-
 # The far roster read by machine lives in test_agent_lookup_by_machine.py.
 
 
@@ -1118,7 +1123,7 @@ def test_every_agent_chat_registration_reaches_its_handler():
         and node.func.attr == "register"
     )
     # 7 -> 8: ``agent_add_instance`` (RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE).
-    assert len(names) == registered == 8, (names, registered)
+    assert len(names) == registered == 7, (names, registered)
     for name in names:
         result = registry.get_entry(name).handler({})
         payload = json.loads(result) if isinstance(result, str) else result

@@ -44,8 +44,7 @@ first_event_lag_ms`` 21.5-23.0 ms on the turn-cost guard's turn 0 against
 or reasoning turn sees through the SDK's own ``Stream`` over an in-memory
 ``httpx.Response``: nothing is sent. Two more first-turn lazy imports,
 stack-sampled in the guard's turn 0: ``agent_runtime.devices.gateway_targets`` (via
-the ambient HUD block, before ``context_built``) and
-``agent_runtime.chats.live_log.chat_live_log`` (the write-ahead's first mirror).
+the ambient HUD block, before ``context_built``).
 
 :func:`warm_first_turn_paths` runs each once, under the prewarm's own scopes (the
 catalog is keyed by the profile home the turn will run in), so the first turn
@@ -85,7 +84,7 @@ FIRST_TURN_MODULES = (
     "agent_runtime.skills.inventory", "agent_runtime.observability.transport_phase_trace",
     "agent.chat_completion_nonstream", "agent.reasoning_timeouts",
     "agent_runtime.observability.stream_gap_receipt", "agent_runtime.observability.send_window_receipt",
-    "agent_runtime.devices.gateway_targets", "agent_runtime.chats.live_log.chat_live_log",
+    "agent_runtime.devices.gateway_targets",
     # Upstream v0.21.6 adds these to the turn path (voice route, Anthropic thinking replay,
     # the dead-connection sweep helpers).
     "agent.voice_turn_route", "agent.anthropic_thinking_replay", "agent.agent_runtime_helpers_dead_connections",

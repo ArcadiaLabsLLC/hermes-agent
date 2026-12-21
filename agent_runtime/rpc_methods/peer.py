@@ -382,7 +382,9 @@ def _peer_media_get(
         except ConversationOwnerError:
             return False
 
-    answer = read_peer_media(raw, chat_admits=admits)
+    from agent_runtime.agents import PersonaInstanceStore
+
+    answer = read_peer_media(raw, chat_admits=admits, roster=PersonaInstanceStore().scan_all().instances)
     if isinstance(answer, MediaRefusal):
         return media_refused(rid, "peer.media.get", answer)
     artifact, data = answer

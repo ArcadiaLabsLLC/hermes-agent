@@ -64,8 +64,7 @@ OPERATOR_TEXT = "please answer"
 def _install_chat_lane(monkeypatch, reply: str = "the recorded reply"):
     """Wire the real ``_cmd_mission_chat_message`` onto a stub provider + DB.
 
-    Same rig ``test_agent_chat_log_path`` uses to drive this handler; the point
-    is that the LEASE and the finalization tail are the production ones.
+    The LEASE and the finalization tail are the production ones.
     """
 
     from types import SimpleNamespace

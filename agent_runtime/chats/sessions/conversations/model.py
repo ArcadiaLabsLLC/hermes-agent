@@ -1,11 +1,7 @@
-"""Conversation ownership and dispatch evidence; no transport or agent engine."""
+"""The native conversation lane's refusals; no transport or agent engine."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any
-
-from agent_runtime.vocabulary import canonical_json_sha256
 
 __layer__ = "models"
 
@@ -36,66 +32,3 @@ class ConversationError(ValueError):
         self.reason, self.native_code, self.native_data = reason, native_code, native_data
         self.native_message = native_message
         super().__init__(reason.value)
-
-
-class TurnState(StrEnum):
-    DISPATCHING = "dispatching"
-    RUNNING = "running"
-    COMPLETED = "completed"
-    STOPPED = "stopped"
-    FAILED = "failed"
-    UNKNOWN = "unknown"
-
-
-UNSETTLED = (TurnState.DISPATCHING, TurnState.RUNNING, TurnState.UNKNOWN)
-
-
-def identifier(value: Any) -> str:
-    if not isinstance(value, str) or not value or len(value) > 512 or any(ord(c) < 32 for c in value):
-        raise ConversationError(ConversationRefusal.INVALID_REQUEST)
-    return value
-
-
-@dataclass(frozen=True, slots=True)
-class ConversationScope:
-    actor: str
-    client: str
-    profile: str
-
-    @property
-    def key(self) -> str:
-        return canonical_json_sha256([self.actor, self.client, self.profile])
-
-
-def conversation_route_id(scope: ConversationScope, key: str) -> str:
-    return "conversation-" + canonical_json_sha256([scope.key, key])
-
-
-def caller_actor(caller) -> str:
-    return canonical_json_sha256({"kind": caller.kind, "device": caller.device_id})
-
-
-def caller_scope(caller, client: str, profile: str) -> ConversationScope:
-    return ConversationScope(caller_actor(caller), identifier(client), identifier(profile))
-
-
-@dataclass(frozen=True, slots=True)
-class ConversationRoute:
-    id: str
-    owner: str
-    profile: str
-    cwd: str
-    home: str
-    native_id: str
-    worker_pid: int = 0
-    worker_created: float = 0
-
-
-@dataclass(frozen=True, slots=True)
-class TurnReceipt:
-    conversation_id: str
-    turn_id: str
-    digest: str
-    state: TurnState
-    execution_id: str = ""
-    cancel_requested: bool = False

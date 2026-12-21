@@ -19,7 +19,6 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
-from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import stream as commit_run
 
 from agent_runtime.chat_turn import operator_files as of
 from agent_runtime.chat_turn import ChatErrorKind
@@ -61,10 +60,6 @@ def test_a_turn_with_files_names_them_by_path_on_the_request_and_the_row(
     refs = _stored(("notes.txt", "text/plain", b"alpha\n"), ("cfg.json", "application/json", b"{}"))
     resolved = of.resolve_refs(refs)
     seen_requests: list = []
-    mirrored: list = []
-    real_mirror = commit_run._mirror_persona_chat_message
-    monkeypatch.setattr(commit_run, "_mirror_persona_chat_message",
-                        lambda **kw: (mirrored.append(kw["text"]), real_mirror(**kw))[1])
     _seed(monkeypatch, _provider(seen_requests))
     args = _args("files_ok", stream=False)
     args.files = refs
@@ -77,7 +72,6 @@ def test_a_turn_with_files_names_them_by_path_on_the_request_and_the_row(
     assert request.splitlines()[0] == "please answer"
     assert request.splitlines()[-2:] == file_lines
     assert of.FILE_GUIDANCE.format(names="notes.txt, cfg.json") in request
-    assert mirrored == [request]  # the row the lane mirrors is the text the runtime was handed
     record = _record_on_disk(isolate_agent_runtime_root, "files_ok")
     assert record["pending_user_files"] == [str(item.path) for item in resolved]
     assert record["pending_user_message"] == "please answer"

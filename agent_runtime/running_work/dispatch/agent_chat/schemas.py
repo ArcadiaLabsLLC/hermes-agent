@@ -164,7 +164,7 @@ AGENT_CHAT_THREADS_SCHEMA = {
 AGENT_CHAT_OPEN_SCHEMA = {
     "name": "agent_chat_open",
     "description": (
-        "Review the recent message tail of a thread with ONE teammate. Read it before continuing a thread — 'what did we last say to each other?', or 'what did that dispatched task actually say?'. Returns the newest messages (role, text, timestamp) of that teammate's CURRENT default thread (threads are task-scoped, so that is the most recently established one), or of a specific session_id you pass (which must belong to that teammate's chat lane — this is not a transcript browser, foreign sessions are refused); name the session_id when you mean an earlier task's thread. Read-only, never creates a session: if you have never chatted with the target, it says so. Prefer the persona id (e.g. dev, qa, neko_supervisor) to review the canonical primary instance's thread; pass a personainst_* handle to review a SPECIFIC instance's thread when a persona runs several. Pair with agent_chat_threads (to find your threads) and agent_chat_send (to reply)."
+        "Review the recent message tail of a thread with ONE teammate. Read it before continuing a thread — 'what did we last say to each other?', or 'what did that dispatched task actually say?'. Returns the newest messages (role, text, timestamp) of that teammate's CURRENT default thread (threads are task-scoped, so that is the most recently established one), or of a specific session_id you pass (which must belong to that teammate's chat lane — this is not a transcript browser, foreign sessions are refused); name the session_id when you mean an earlier task's thread. Read-only, never creates a session: if you have never chatted with the target, it says so. Prefer the persona id (e.g. dev, qa, neko_supervisor) to review the canonical primary instance's thread; pass a personainst_* handle to review a SPECIFIC instance's thread when a persona runs several. Pass before to page back through older messages, or query to search the whole thread. Pair with agent_chat_threads (to find your threads) and agent_chat_send (to reply)."
     ),
     "parameters": {
         "type": "object",
@@ -191,6 +191,20 @@ AGENT_CHAT_OPEN_SCHEMA = {
                 "type": "integer",
                 "description": "How many of the newest messages to return. Default 20, clamped to 1..40.",
                 "default": 20,
+            },
+            "before": {
+                "type": "string",
+                "description": (
+                    "Optional page cursor: a previous answer's next_before (older messages) or a search "
+                    "hit's open_before (the page ending at that hit). This machine's threads only."
+                ),
+            },
+            "query": {
+                "type": "string",
+                "description": (
+                    "Optional: search the WHOLE thread instead of reading its tail; every word must occur in "
+                    "one message. Answers hits, newest first, each with open_before. This machine's threads only."
+                ),
             },
         },
         "required": ["persona_id"],
@@ -220,38 +234,3 @@ AGENT_CHAT_INSTALLS_SCHEMA = {
 }
 
 
-AGENT_CHAT_LOG_PATH_SCHEMA = {
-    "name": "agent_chat_log_path",
-    "description": (
-        "Get the FILE PATH of a teammate thread's transcript log. Grep/glob/tail it with your own file tools — use this when 40 messages is not enough, when you need to search a long thread for something specific, or when you want to watch what a teammate is doing while they are still working. The file is append-only JSONL and redaction-safe. It holds the thread's materialized history, and it KEEPS GROWING: appended as they happen are operator/relay messages, mid-turn steers, each turn's final reply, and compact tool start/finish lines (so you can see what they are doing right now). Not appended live: the runtime's non-final rows — the intermediate assistant messages between tool calls. Those are in the materialized history but will not show up in a live tail, so do not read their absence as 'it never happened'. Disambiguator: agent_chat_log_path gives you the thread as a greppable file; agent_chat_open is the quick bounded 40-message tail; agent_chat_threads lists your threads; agent_chat_send sends. Read-only: it never creates a chat session and never sends anything."
-    ),
-    "parameters": {
-        "type": "object",
-        "properties": {
-            "persona_id": {
-                "type": "string",
-                "description": (
-                    "Target teammate: a persona id (e.g. 'dev') or a personainst_* handle for a "
-                    "specific instance. Display names are not accepted."
-                ),
-            },
-            "session_id": {
-                "type": "string",
-                "description": (
-                    "Optional specific thread. Omit for the default thread with the target. Must "
-                    "belong to that teammate's chat lane; otherwise the request is refused."
-                ),
-            },
-            "all_threads": {
-                "type": "boolean",
-                "description": (
-                    "Pass true to get a path for EVERY thread you share with this teammate instead "
-                    "of just the current default one. Useful when a task was dispatched into its own "
-                    "thread and you do not know which."
-                ),
-                "default": False,
-            },
-        },
-        "required": ["persona_id"],
-    },
-}

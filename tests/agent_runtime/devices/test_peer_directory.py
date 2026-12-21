@@ -252,7 +252,7 @@ def test_thread_read_clamps_limit_to_forty(monkeypatch):
     )
     monkeypatch.setattr(
         "agent_runtime.chats.sessions.persona_chat_history.messages.persona_chat_session_messages",
-        lambda *, session_id, limit: (seen.append(limit) or {"ok": True, "messages": []}),
+        lambda *, session_id, limit, before=None: (seen.append(limit) or {"ok": True, "messages": []}),
     )
 
     _tail("dev", limit=9999)
@@ -292,7 +292,7 @@ def test_thread_read_surfaces_a_scope_refusal_and_never_sets_the_env(monkeypatch
     )
     monkeypatch.setattr(
         "agent_runtime.chats.sessions.persona_chat_history.messages.persona_chat_session_messages",
-        lambda *, session_id, limit: {
+        lambda *, session_id, limit, before=None: {
             "ok": False,
             "error_kind": "chat_scope_mismatch",
             "error": "this head does not own that session",

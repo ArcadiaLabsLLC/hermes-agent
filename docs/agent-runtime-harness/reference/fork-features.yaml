@@ -666,18 +666,11 @@ features:
           - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
           - agent_runtime/chats/sessions/persona_chat_history/role_curators.py
           - agent_runtime/chats/sessions/persona_chat_history/search.py
+          - agent_runtime/chats/sessions/persona_chat_history/media_messages.py
           - agent_runtime/chats/sessions/persona_chat_history/text.py
           - agent_runtime/chats/sessions/persona_chat_history/trace.py
           - agent_runtime/chats/sessions/persona_chat_history/trace_journal.py
           - agent_runtime/chats/sessions/persona_chat_history/trace_rows.py
-      # Final feature chat-live-log (L2): home agent_runtime/chat_live_log/, door
-      # agent_runtime/chat_live_log/__init__.py with its door classes; slot: chat-actions' slot, lowest
-      # (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chats.chat-live-log
-        name: A chat's live log
-        does: Keeps a live, greppable mirror of each chat on disk.
-        paths:
-          - agent_runtime/chats/live_log/chat_live_log/
       # Final feature chat-settings (L2): home agent_runtime/chat_settings/, door
       # agent_runtime/chat_settings/__init__.py with its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its
       # files have not moved yet.

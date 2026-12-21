@@ -8,14 +8,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_media import DECLARATION_ADMITS
 from agent_runtime.chats.sessions import chat_heads, chat_session_db
 from agent_runtime.chats.sessions.persona_chat_history.operator_envelopes import strip_operator_envelopes
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.upstream_doors import session_db_read_all
 
-__layer__ = "lanes"
+__layer__ = "stores"
 __all__ = ["chat_media_messages"]
 
 _MARKS = (*DECLARATION_ADMITS, "[Image attached")
@@ -27,14 +26,15 @@ _SQL = (
 )
 
 
-def chat_media_messages(*, limit: int) -> tuple[list[tuple[str, str]], bool]:
-    """``([(session_id, text), ...], truncated)``: at most ``limit`` declaring messages, newest first."""
+def chat_media_messages(*, limit: int, instances: Any) -> tuple[list[tuple[str, str]], bool]:
+    """``([(session_id, text), ...], truncated)``: at most ``limit`` declaring messages, newest first.
+
+    ``instances`` is the agent roster, whose per-profile heads are read beside the process head."""
 
     rows: list[Any] = []
     try:
         with chat_session_db.chat_session_db_read_scope() as process:
-            scan = PersonaInstanceStore().scan_all()
-            with chat_heads.holder_read_heads(scan.instances, retired=chat_heads.RetiredHolders(),
+            with chat_heads.holder_read_heads(instances, retired=chat_heads.RetiredHolders(),
                                               process_db=process) as heads:
                 sources = {id(read.db): read.db for read in heads.values() if read.db is not None}
                 for db in ([process] if process is not None else []) + list(sources.values()):

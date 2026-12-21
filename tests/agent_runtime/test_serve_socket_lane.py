@@ -74,7 +74,6 @@ def _serve_boots_never_wait_on_the_disk(monkeypatch):
     (FH-SOCKET-DRAIN-CLAMP-TEST-MISSED-ITS-READY-FRAME-ONCE-IN-A-BUNDLE)."""
 
     import sqlite_support
-    from agent_runtime.chats.sessions.conversations import store as conversation_store
     from hermes_cli import sqlite_util
 
     real_open_db = sqlite_util.open_db
@@ -87,10 +86,8 @@ def _serve_boots_never_wait_on_the_disk(monkeypatch):
 
     # ``agent_runtime.discussions.run_schema.connect`` (the run, definition and attempt stores)
     # imports ``open_db`` at call time and sets its level through ``sqlite_support._apply_synchronous_pragma``
-    # (read at call time by the ``hosted_room_synchronous`` door); the conversations store imported
-    # ``open_db`` at module load.
+    # (read at call time by the ``hosted_room_synchronous`` door).
     monkeypatch.setattr(sqlite_util, "open_db", _open_db)
-    monkeypatch.setattr(conversation_store, "open_db", _open_db)
     monkeypatch.setattr(sqlite_support, "_apply_synchronous_pragma",
                         lambda conn, _level, *, db_label: conn.execute("PRAGMA synchronous=OFF"))
     monkeypatch.setattr(os, "fsync", lambda fd: None)

@@ -92,7 +92,8 @@ def test_every_tool_in_the_json_is_registered_and_none_is_hygiene_blocked(emitte
     # 35 -> 36: ``agent_add_instance`` joins ``agent_chat`` (RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE).
     # 36 -> 37: ``work_row``, the agent's row tool, joins ``board`` (RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS).
     # 37 -> 35: the Mission Board's ``board_card_add`` / ``board_cards`` go (RT-END-THE-MISSION-BOARD-IS-DELETED-WHOLE).
-    assert inventory["counts"]["tools"] == len(names) == 35
+    # 35 -> 34: ``agent_chat_log_path`` goes with the chat live log (RT-END-THE-CHAT-LIVE-LOG-IS-DELETED-WHOLE).
+    assert inventory["counts"]["tools"] == len(names) == 34
     assert inventory["counts"]["toolsets"] == 17
     assert inventory["declared"] == ["harness_core"]
 

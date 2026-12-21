@@ -21,7 +21,7 @@ from tests.agent_runtime.chat_tools.test_tool_search_downstream import _launcher
 #: The fork's harness tools, by the toolset each registers into (``agent_runtime/chat_tools/toolset_manifest.json``).
 HARNESS_TOOLS = {
     "agent_chat_open": "agent_chat", "agent_chat_threads": "agent_chat",
-    "agent_chat_installs": "agent_chat", "agent_chat_log_path": "agent_chat",
+    "agent_chat_installs": "agent_chat",
     "harness_query": "agent_chat",
 }
 ENABLED = ["harness_core", "mcp-launcher_qa"]

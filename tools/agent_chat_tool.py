@@ -69,7 +69,6 @@ from agent_runtime.running_work.dispatch.agent_chat.remote import (
 from agent_runtime.running_work.dispatch.agent_chat.schemas import (
     AGENT_CHAT_DISPATCHES_SCHEMA,
     AGENT_CHAT_INSTALLS_SCHEMA,
-    AGENT_CHAT_LOG_PATH_SCHEMA,
     AGENT_CHAT_OPEN_SCHEMA,
     AGENT_CHAT_SEND_SCHEMA,
     AGENT_CHAT_THREADS_SCHEMA,
@@ -79,7 +78,6 @@ from agent_runtime.running_work.dispatch.agent_chat.send import (
     agent_chat_send,
 )
 from agent_runtime.running_work.dispatch.agent_chat.threads import (
-    agent_chat_log_path,
     agent_chat_open,
     agent_chat_threads,
     resolve_chat_lane_target,
@@ -95,7 +93,6 @@ __all__ = [
     "AGENT_ADD_INSTANCE_SCHEMA",
     "AGENT_CHAT_DISPATCHES_SCHEMA",
     "AGENT_CHAT_INSTALLS_SCHEMA",
-    "AGENT_CHAT_LOG_PATH_SCHEMA",
     "AGENT_CHAT_OPEN_SCHEMA",
     "AGENT_CHAT_SEND_SCHEMA",
     "AGENT_CHAT_THREADS_SCHEMA",
@@ -104,7 +101,6 @@ __all__ = [
     "agent_add_instance",
     "agent_chat_dispatches",
     "agent_chat_installs",
-    "agent_chat_log_path",
     "agent_chat_open",
     "agent_chat_send",
     "agent_chat_threads",
@@ -172,9 +168,11 @@ registry.register(
         persona_id=args.get("persona_id"),
         session_id=args.get("session_id"),
         limit=args.get("limit", 20),
+        query=args.get("query"),
+        before=args.get("before"),
         requested_by_session=kw.get("session_id"),
     ),
-    description="Review the recent message tail of your shared thread with a teammate (read-only, no mint).",
+    description="Review, page back or search your shared thread with a teammate (read-only, no mint).",
     emoji="📖",
 )
 
@@ -188,20 +186,6 @@ registry.register(
     ),
     description="List the other installs (machines) paired with this one, or one install's agent roster (read-only, no mint).",
     emoji="🖧",
-)
-
-registry.register(
-    name="agent_chat_log_path",
-    toolset="agent_chat",
-    schema=AGENT_CHAT_LOG_PATH_SCHEMA,
-    handler=lambda args, **kw: agent_chat_log_path(
-        persona_id=args.get("persona_id"),
-        session_id=args.get("session_id"),
-        all_threads=args.get("all_threads"),
-        requested_by_session=kw.get("session_id"),
-    ),
-    description="Get the file path of a teammate thread's live transcript log to grep/tail the full history (read-only, no mint).",
-    emoji="🗂️",
 )
 
 registry.register(
