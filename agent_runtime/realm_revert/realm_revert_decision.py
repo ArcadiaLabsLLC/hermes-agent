@@ -128,7 +128,7 @@ class RevertRow:
 @dataclass(frozen=True, slots=True)
 class SkillAtCommit:
     """A realm skill's folder as one commit holds it: ``rel`` (repo-relative) at ``sha`` in ``repo``. The
-    skill family's upstream entity; its write is ``realm_kit.git_plumbing.restore_folder_from_commit``."""
+    skill family's upstream entity; its write is ``realm_git.git_plumbing.restore_folder_from_commit``."""
 
     repo: Path
     sha: str

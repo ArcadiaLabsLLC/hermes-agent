@@ -20,7 +20,7 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, store, vocabulary, workspaces.
 - Waited on by: agents, harness-cli, realm-families, realm-revert, realm-sync, rpc-methods.

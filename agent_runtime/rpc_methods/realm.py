@@ -50,7 +50,7 @@ _param_strings = partial(read_strings, refuse=_invalid_request)
 
 def _credential(params: dict):
     """The inline credential, parsed by the argv lane's own parser, or None."""
-    from agent_runtime.realm_kit import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
 
     raw = params.get("credential")
     return None if raw is None else RealmSyncCredential.parse(raw)

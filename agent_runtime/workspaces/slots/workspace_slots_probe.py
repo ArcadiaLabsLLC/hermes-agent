@@ -10,7 +10,7 @@ and never a path** — statuses and versions only; the test greps the written do
 every value the fixture environment set.
 
 The report's one probe: the bound path exists and its ``origin`` (read through the realm-sync port,
-``realm_kit.git_plumbing.sync_git``: the git program on a desktop, the pure-Python git on a phone) matches the
+``realm_git.git_plumbing.sync_git``: the git program on a desktop, the pure-Python git on a phone) matches the
 declared ``repo.clone_url`` (``checkout: matches | remote_mismatch | not_a_repo``; a
 ``repo.local`` slot answers ``local`` with a ``.git`` and ``folder`` without one — a bound local folder
 is set up as it stands, no repository is invented and no remote is checked,
@@ -87,7 +87,7 @@ def _origin_url(path: Path) -> str | None:
     ``MC-PHONE-FILES-A-PHONE-KEEPS-PROJECT-FOLDERS-IN-ITS-NAMESPACE``). None when it names no ``origin``;
     raises :class:`_NotARepository` when ``path`` is no repository the port can open."""
 
-    from agent_runtime.realm_kit import sync_git
+    from agent_runtime.realm_git import sync_git
 
     port = sync_git(path)
     if not port.is_repo():

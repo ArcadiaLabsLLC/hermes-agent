@@ -518,6 +518,22 @@
    "commands": [],
    "pushes": []
   },
+  "realm-git": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.realm_git",
+   "door": "agent_runtime/realm_git/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
+  "realm-membership": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.realm_membership",
+   "door": "agent_runtime/realm_membership/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "realm-families": {
    "package": "agent_runtime",
    "module": "agent_runtime.realm_families",

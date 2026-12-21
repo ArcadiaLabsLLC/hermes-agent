@@ -1,6 +1,6 @@
 """The phone's git starts no process and ships nothing GPL-only (plan phone-realm-sync-dulwich-2026-11-16 §2, §5).
 
-Every ``agent_runtime/realm_kit/git_dulwich*.py`` module and ``agent_runtime/realm_kit/merge_theirs.py`` (once it exists)
+Every ``agent_runtime/realm_git/git_dulwich*.py`` module and ``agent_runtime/realm_git/merge_theirs.py`` (once it exists)
 are walked as source, a NEGATIVE proof, where over-approximating is the safe direction: they never name
 ``subprocess``, a process spawner, dulwich's URL-guessing ``get_transport_and_path`` (it may build a
 ``SubprocessGitClient`` or ``SSHGitClient``), a ``porcelain`` network verb, ``porcelain.diff`` (the
@@ -24,7 +24,7 @@ import pytest
 
 pytestmark = pytest.mark.gate
 
-_ROOT = Path(__file__).resolve().parents[2] / "agent_runtime" / "realm_kit"
+_ROOT = Path(__file__).resolve().parents[2] / "agent_runtime" / "realm_git"
 _WALKED = ("merge_theirs.py",)
 
 #: Names whose mere mention in the backend's source is refused (``re`` over the text, comments included).

@@ -10,7 +10,7 @@ from typing import Any
 from dulwich import porcelain
 from dulwich.repo import Repo
 
-from agent_runtime.realm_kit.git_dulwich_words import b, identity, s
+from agent_runtime.realm_git.git_dulwich_words import b, identity, s
 
 __layer__ = "stores"
 __all__ = ["a_link_git_wrote_as_it_is", "fold_untracked_folders", "reset_worktree", "status_path", "within_paths"]

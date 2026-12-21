@@ -16,11 +16,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from agent_runtime.realm_kit.realm_membership import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
 
 from agent_runtime.vocabulary import VERIFY_HEAD, run_git
-from agent_runtime.realm_kit.git_redaction import _redact_text, scrub_config_values
-from agent_runtime.realm_kit.models import RealmSyncError
+from agent_runtime.realm_git.git_redaction import _redact_text, scrub_config_values
+from agent_runtime.realm_kit import RealmSyncError
 
 __layer__ = "stores"
 

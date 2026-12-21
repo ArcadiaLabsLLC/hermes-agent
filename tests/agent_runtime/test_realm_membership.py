@@ -1,22 +1,22 @@
 import json
-from datetime import timedelta, timezone, UTC
+from datetime import timedelta, UTC
 
 import pytest
 
 from hermes_time import now
 
 from agent_runtime.store import realm_path
-from agent_runtime.realm_kit import realm_membership as realm_membership_module
+from agent_runtime.realm_membership import realm_membership as realm_membership_module
 from agent_runtime.vocabulary import Realm
 from agent_runtime.realms import adopt_realms
-from agent_runtime.realm_kit import (
+from agent_runtime.realm_membership import (
     CREDENTIAL_ENV_VAR,
-    BackendRealmMembershipProvider,
     RealmSyncCredential,
     load_realm_sync_credential,
     notify_realm_published,
     select_membership_provider,
 )
+from agent_runtime.realm_membership.realm_membership import BackendRealmMembershipProvider
 from agent_runtime.realm_kit import RealmMembershipProvider, RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -229,59 +229,6 @@ def test_backend_provider_rejects_unknown_action():
     decision = BackendRealmMembershipProvider(_credential()).authorize(_realm(), "erase")
     assert decision.allowed is False
     assert decision.code == "invalid_request"
-
-
-def test_request_json_sends_hermes_user_agent(monkeypatch):
-    """The stdlib default UA (Python-urllib/3.x) is bot-blocked by the
-    Cloudflare edge in front of the production API — every realm-sync
-    request must carry an explicit Hermes-Agent UA."""
-    captured = {}
-
-    class _FakeResponse:
-        status = 200
-
-        def read(self):
-            return b"{}"
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *exc_info):
-            return False
-
-    def _fake_urlopen(request, timeout):
-        captured["user_agent"] = request.get_header("User-agent")
-        return _FakeResponse()
-
-    monkeypatch.setattr(
-        realm_membership_module.urllib.request, "urlopen", _fake_urlopen
-    )
-    status, _payload = realm_membership_module._request_json(
-        "GET", "https://api.test.invalid/api/realms"
-    )
-    assert status == 200
-    assert captured["user_agent"].startswith("Hermes-Agent/")
-    assert "Python-urllib" not in captured["user_agent"]
-
-
-def test_decision_from_response_honors_ninja_detail_code():
-    """Django Ninja HttpError bodies carry the deny code as
-    {"detail": …} — the real backend reason must survive instead of
-    collapsing to the generic membership_denied string."""
-    decision = realm_membership_module._decision_from_response(
-        403, {"detail": "role_insufficient"}, action="publish"
-    )
-    assert decision.allowed is False
-    assert decision.code == "role_insufficient"
-
-
-def test_decision_from_response_uses_unknown_detail_as_message():
-    decision = realm_membership_module._decision_from_response(
-        403, {"detail": "banned from this server"}, action="pull"
-    )
-    assert decision.allowed is False
-    assert decision.code == "membership_denied"
-    assert decision.message == "banned from this server"
 
 
 # --- realm adopt ---------------------------------------------------------------

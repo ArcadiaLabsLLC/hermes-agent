@@ -85,6 +85,8 @@ order:
   - observability
   - chat-media
   - realm-kit
+  - realm-git
+  - realm-membership
   - office
   - project-files
   - workspaces
@@ -1354,14 +1356,6 @@ features:
           - agent_runtime/workspaces/announcements.py
           - agent_runtime/workspaces/locations.py
           - agent_runtime/workspaces/slots/
-      # Final feature realm-git (L2): home agent_runtime/realm_git/, door agent_runtime/realm_git/__init__.py with
-      # its door classes; slot: realm-kit's slot, above it (MIDSIZE_LOWER). Its files have not moved yet.
-      - id: workspaces.realm-git
-        name: Git for a realm's clone
-        does: Runs the named git steps on a realm's clone, with the git program or the phone's pure-Python git.
-        paths:
-          - agent_runtime/workspaces/slots/git_line_endings.py
-          - agent_runtime/workspaces/slots/git_remote_adopt.py
       # Final feature workspace-access (L2): home agent_runtime/workspace_access/, door
       # agent_runtime/workspace_access/__init__.py with its door classes; slot: workspaces' slot, lowest
       # (MIDSIZE_LOWER). Its files have not moved yet.
@@ -1473,40 +1467,31 @@ features:
       - RT-PKG-REALM-KIT-HOLDS-REALM-SYNCS-GIT-DOCUMENT-STORE-AND-MEMBERSHIP-PIECES-BELOW-REALMS
     paths:
       - agent_runtime/realm_kit/
-    parts:
-      # Final feature realm-git (L2): home agent_runtime/realm_git/, door agent_runtime/realm_git/__init__.py with
-      # its door classes; slot: realm-kit's slot, above it (MIDSIZE_LOWER). Its files have not moved yet.
-      - id: realm-kit.realm-git
-        name: Git for a realm's clone
-        does: Runs the named git steps on a realm's clone, with the git program or the phone's pure-Python git.
-        paths:
-          - agent_runtime/realm_kit/git_binary.py
-          - agent_runtime/realm_kit/git_dulwich.py
-          - agent_runtime/realm_kit/git_dulwich_history.py
-          - agent_runtime/realm_kit/git_dulwich_local.py
-          - agent_runtime/realm_kit/git_dulwich_merge.py
-          - agent_runtime/realm_kit/git_dulwich_remote.py
-          - agent_runtime/realm_kit/git_dulwich_words.py
-          - agent_runtime/realm_kit/git_dulwich_worktree.py
-          - agent_runtime/realm_kit/git_plumbing.py
-          - agent_runtime/realm_kit/git_port.py
-          - agent_runtime/realm_kit/git_program.py
-          - agent_runtime/realm_kit/git_redaction.py
-          - agent_runtime/realm_kit/guards.py
-          - agent_runtime/realm_kit/merge_theirs.py
-          - agent_runtime/realm_kit/realm_clone.py
-          - agent_runtime/realm_kit/review_pin.py
-      # Final feature realm-membership (L2): home agent_runtime/realm_membership/, door
-      # agent_runtime/realm_membership/__init__.py with its door classes; slot: realm-kit's slot, above realm-git
-      # (MIDSIZE_LOWER). Its files have not moved yet.
-      - id: realm-kit.realm-membership
-        name: A realm's membership credential
-        does: Holds the realm membership credential that each backend ask for a realm carries.
-        paths:
-          - agent_runtime/realm_kit/git_authorization.py
-          - agent_runtime/realm_kit/host_refusal.py
-          - agent_runtime/realm_kit/realm_membership.py
 
+
+  - id: realm-git
+    name: Git for a realm's clone
+    does: Runs the named git steps on a realm's clone or a workspace's repository, with the git program or the phone's pure-Python git.
+    layer: L2
+    home: agent_runtime/realm_git/
+    door: agent_runtime/realm_git/__init__.py
+    truth: backend
+    extraction: RT-END-REALM-KIT-SPLITS-OUT-REALM-GIT-AND-REALM-MEMBERSHIP
+    paths:
+      - agent_runtime/realm_git/
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+
+  - id: realm-membership
+    name: A realm's membership credential
+    does: Holds the realm membership credential that each backend ask for a realm carries.
+    layer: L2
+    home: agent_runtime/realm_membership/
+    door: agent_runtime/realm_membership/__init__.py
+    truth: backend
+    extraction: RT-END-REALM-KIT-SPLITS-OUT-REALM-GIT-AND-REALM-MEMBERSHIP
+    paths:
+      - agent_runtime/realm_membership/
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
   - id: realm-families
     name: How each synced family travels
     does: >-

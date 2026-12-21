@@ -4,15 +4,15 @@ from __future__ import annotations
 import hashlib
 
 from agent_runtime.store import realm_write_lock
-from agent_runtime.realm_kit import _authorize
+from agent_runtime.realm_membership import _authorize
 from agent_runtime.realm_kit import record_baseline_path
-from agent_runtime.realm_kit import compare, digest, pinned, seal, tips, tree_digest
+from agent_runtime.realm_git import compare, digest, pinned, seal, tips, tree_digest
 from agent_runtime.realm_sync import realm_sync_history, require_history_version
 from agent_runtime.realm_sync import live_holds, offer, resolve
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_sync import last_pull
 from agent_runtime.realm_kit import MEMBER_ACCESS_REASONS
-from agent_runtime.realm_kit import _realm_subtree, sync_repo_path
+from agent_runtime.realm_git import _realm_subtree, sync_repo_path
 from . import realm_verbs as verbs
 from .realm_params import REALM_FIELDS
 from agent_runtime.realm_sync import checked_scope, check_install, invalid, realm_detail, text
@@ -70,7 +70,7 @@ def _revert(scope, p):
     if "to" in p:
         require_history_version(realm, p["to"])
     elif "all" in p:
-        from agent_runtime.realm_kit import _reset_clone_to_team_copy
+        from agent_runtime.realm_git import _reset_clone_to_team_copy
         from agent_runtime.realm_sync import reset_preview
         from agent_runtime.realm_kit import _safe_display_path
 
@@ -155,7 +155,7 @@ def realm_request(name, params, *, caller=None, authority=None, owner=None, occu
     if "credential" in p:
         if not isinstance(p["credential"], dict):
             invalid("credential")
-        from agent_runtime.realm_kit import RealmSyncCredential
+        from agent_runtime.realm_membership import RealmSyncCredential
         credential = RealmSyncCredential.parse(p["credential"])
     boundary = {
         "get": lambda: realm_detail(p),

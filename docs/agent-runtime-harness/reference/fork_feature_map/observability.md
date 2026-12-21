@@ -17,9 +17,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, upstream-doors, vocabulary.
-- Waited on by: agents, chat-turn, chats, harness-cli, messaging, providers, work, workspaces.
+- Waited on by: agents, chat-turn, chats, harness-cli, messaging, providers, realm-git, work.
 - Uses (links): vocabulary (7), install-roots (1), upstream-doors (1).
-- Used by (links): harness-cli (17), chat-turn (16), work (12), chats (6), messaging (4), agents (3), providers (2), workspaces (1).
+- Used by (links): harness-cli (17), chat-turn (16), work (12), chats (6), messaging (4), agents (3), providers (2), realm-git (1).
 
 ### Upward edges it owns
 
@@ -31,7 +31,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/observability/__init__.py` |  |  | 136 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | agents, chat-turn, chats, harness-cli, messaging, plugin-doors, providers, upstream, work, workspaces | agent/ (8), tools/ (1) |
+| `agent_runtime/observability/__init__.py` |  |  | 136 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. | agents, chat-turn, chats, harness-cli, messaging, plugin-doors, providers, realm-git, upstream, work | agent/ (8), tools/ (1) |
 | `agent_runtime/observability/agent_init.py` | Fork construction timing, and the tool-schema memo's per-thread counters with their receipt. |  | 119 | good | move whole | Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached. |  |  |
 | `agent_runtime/observability/agent_log_files.py` | The agent log a census reads: ``agent.log`` and its rotations, and the ``--since`` window. |  | 62 | good | move whole | w1219am-hmowners: each reads or writes through the owner of its facts and keeps no copy (this process's typed address, the QA mark through the pool's own writer, the one account access rule with typed enums, the agent log reader, the prompt revision from two held facts, the call-list listener, the never-re-run rule) |  |  |
 | `agent_runtime/observability/codex_stream.py` | Provider stream timing receipts, read off upstream's stream observer hooks. |  | 274 | good | move whole | rebuilt lean by lane w1127m-hmdoors-observability: health's event display is tables and its clip is vocabulary's clip_display_text; codex_stream's globals are declared process state; turn_latency_check reads the census's widened parsers; turn_timing_census no longer reaches serve. |  |  |

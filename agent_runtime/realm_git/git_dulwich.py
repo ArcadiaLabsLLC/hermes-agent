@@ -19,8 +19,8 @@ A failing step raises the same ``RealmSyncError`` codes the binary half raises.
 
 from __future__ import annotations
 
-from agent_runtime.realm_kit.git_dulwich_history import DulwichHistorySteps
-from agent_runtime.realm_kit.git_dulwich_remote import DulwichRemoteSteps
+from agent_runtime.realm_git.git_dulwich_history import DulwichHistorySteps
+from agent_runtime.realm_git.git_dulwich_remote import DulwichRemoteSteps
 
 __layer__ = "stores"
 __all__ = ["DulwichSyncGit"]

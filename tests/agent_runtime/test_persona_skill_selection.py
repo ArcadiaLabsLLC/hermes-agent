@@ -85,7 +85,7 @@ def test_selected_description_comes_from_the_pointed_realm_and_empty_is_scoped()
     from types import SimpleNamespace
 
     from agent.system_prompt import _skills_prompt
-    from agent_runtime.realm_kit import realm_skills_dir
+    from agent_runtime.realm_git import realm_skills_dir
     from agent_runtime.skills import CORE_SKILL_POINTERS, bind_persona_skill_selection, skill_pointer_scope, skill_pointers
     from agent_runtime.store import RealmStore
 
@@ -180,7 +180,7 @@ def test_realm_only_skill_view_uses_the_same_pointer_as_the_index():
     from types import SimpleNamespace
 
     from agent.system_prompt import _skills_prompt
-    from agent_runtime.realm_kit import realm_skills_dir
+    from agent_runtime.realm_git import realm_skills_dir
     from agent_runtime.skills import bind_persona_skill_selection, skill_pointer_scope, skill_pointers
     from agent_runtime.store import RealmStore
     from tools.skills_tool import skill_search_dirs, skill_view

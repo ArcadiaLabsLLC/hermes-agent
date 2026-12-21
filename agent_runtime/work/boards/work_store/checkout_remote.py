@@ -427,7 +427,7 @@ def make_checkout_remote(path: Path) -> dict[str, Any]:
         connected_github,
         create_private_repo,
     )
-    from agent_runtime.workspaces import AdoptRefused, adopt_remote
+    from agent_runtime.realm_git import AdoptRefused, adopt_remote
     from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
     repo = Path(path)

@@ -14,7 +14,7 @@ import pytest
 
 from agent_runtime.chats.sessions.persona_chat_history.messages import ArtifactReader
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realm_kit import realm_membership
+from agent_runtime.realm_membership import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller

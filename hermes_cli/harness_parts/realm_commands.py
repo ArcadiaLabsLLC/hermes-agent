@@ -130,7 +130,7 @@ def _cmd_realm_unarchive(args) -> int:
 def _realm_sync_credential(args):
     """Parse the launcher-brokered credential from --credential-file or the
     HERMES_REALM_SYNC_CREDENTIAL env fallback; None when neither is set."""
-    from agent_runtime.realm_kit import load_realm_sync_credential
+    from agent_runtime.realm_membership import load_realm_sync_credential
 
     return load_realm_sync_credential(getattr(args, "credential_file", None))
 

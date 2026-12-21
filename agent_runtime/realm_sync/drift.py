@@ -77,8 +77,8 @@ def skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
     clone on this machine has no rows.
     """
 
-    from agent_runtime.realm_kit import sync_git
-    from agent_runtime.realm_kit import _realm_subtree, sync_repo_path
+    from agent_runtime.realm_git import sync_git
+    from agent_runtime.realm_git import _realm_subtree, sync_repo_path
 
     realm = RealmStore().get(realm_id)
     repo = sync_repo_path(realm)

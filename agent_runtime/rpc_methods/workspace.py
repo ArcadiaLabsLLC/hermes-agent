@@ -129,7 +129,7 @@ def runtime_workspace_move_realm(rid, params, context=None):
     from agent_runtime.workspace_admin import move_workspace_realm
 
     def call():
-        from agent_runtime.realm_kit import RealmSyncCredential
+        from agent_runtime.realm_membership import RealmSyncCredential
 
         raw = params.get("credential")
         return move_workspace_realm(

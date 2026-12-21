@@ -26,7 +26,7 @@ from agent_runtime.realm_kit import (
     _kind_for_sync_path,
     is_realm_bookkeeping_path,
 )
-from agent_runtime.realm_kit import _redact_text
+from agent_runtime.realm_git import _redact_text
 from agent_runtime.realm_sync.publish_scans import _office_publish_scan
 
 __layer__ = "stores"

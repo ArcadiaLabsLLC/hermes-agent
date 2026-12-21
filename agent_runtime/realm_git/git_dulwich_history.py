@@ -13,12 +13,12 @@ from dulwich.object_store import tree_lookup_path
 from dulwich.objects import Commit
 from dulwich.repo import Repo
 
-from agent_runtime.realm_kit.git_dulwich_local import DulwichLocalSteps
-from agent_runtime.realm_kit.git_dulwich_words import b, s
-from agent_runtime.realm_kit.git_dulwich_worktree import within_paths
-from agent_runtime.realm_kit.git_port import LogEntry
-from agent_runtime.realm_kit.models import RealmSyncError
-from agent_runtime.realm_kit.git_port import remaining_history_time
+from agent_runtime.realm_git.git_dulwich_local import DulwichLocalSteps
+from agent_runtime.realm_git.git_dulwich_words import b, s
+from agent_runtime.realm_git.git_dulwich_worktree import within_paths
+from agent_runtime.realm_git.git_port import LogEntry
+from agent_runtime.realm_kit import RealmSyncError
+from agent_runtime.realm_git.git_port import remaining_history_time
 
 __layer__ = "stores"
 __all__ = ["DulwichHistorySteps"]

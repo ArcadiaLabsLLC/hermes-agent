@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from agent_runtime.realm_kit import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import realm_sync_root
@@ -20,12 +20,12 @@ from agent_runtime.realm_kit import (
     is_secretish_path,
 )
 from agent_runtime.realm_kit import RealmMembershipProvider, RealmSyncError, _safe_display_path
-from agent_runtime.realm_kit import host_refusal_reported, report_host_refusal
+from agent_runtime.realm_membership import host_refusal_reported, report_host_refusal
 from agent_runtime.realm_sync.pull_receipt import last_pull_at
-from agent_runtime.realm_kit import _authorize
-from agent_runtime.realm_kit import _git_state, _refresh_remote_tracking, _sync_state, sync_git
+from agent_runtime.realm_membership import _authorize
+from agent_runtime.realm_git import _git_state, _refresh_remote_tracking, _sync_state, sync_git
 from agent_runtime.realm_sync.sync_repo import _ensure_repo_gitattributes, _ensure_sync_repo
-from agent_runtime.realm_kit import _realm_subtree, sync_repo_path
+from agent_runtime.realm_git import _realm_subtree, sync_repo_path
 from agent_runtime.realm_sync.publish_scans import _level_publish_scan, _map_publish_scan, _office_publish_scan, _prefab_publish_scan
 from agent_runtime.realm_sync.artifacts import (
     _distinct_skill_package_count,

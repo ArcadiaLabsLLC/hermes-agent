@@ -18,8 +18,8 @@ import pytest
 
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realm_kit import git_plumbing as realm_git
-from agent_runtime.realm_kit import git_program
+from agent_runtime.realm_git import git_plumbing as realm_git
+from agent_runtime.realm_git import git_program
 from agent_runtime.realm_sync import publish as realm_publish
 from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _git, _shared_workspace
@@ -254,7 +254,7 @@ def test_a_push_refused_with_cannot_lock_ref_tells_the_member_to_pull(team, monk
     if realm_sync_arm == "dulwich":
         from dulwich.client import SendPackResult
 
-        from agent_runtime.realm_kit import git_dulwich
+        from agent_runtime.realm_git import git_dulwich
 
         class _GitHub:
             def send_pack(self, path, update_refs, generate_pack_data):

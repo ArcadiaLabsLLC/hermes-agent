@@ -26,7 +26,7 @@ from enum import Enum
 from typing import TYPE_CHECKING, Any, Protocol
 
 if TYPE_CHECKING:
-    from agent_runtime.realm_kit.realm_membership import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
 
 __layer__ = "stores"
 __all__ = [

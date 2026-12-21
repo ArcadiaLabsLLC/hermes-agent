@@ -17,15 +17,15 @@ from dulwich.objects import Commit, Tree
 from dulwich.objectspec import parse_commit
 from dulwich.repo import Repo
 
-from agent_runtime.realm_kit.git_dulwich_words import HEADS, REMOTES, b, failure, get, identity, s
-from agent_runtime.realm_kit.git_dulwich_worktree import (
+from agent_runtime.realm_git.git_dulwich_words import HEADS, REMOTES, b, failure, get, identity, s
+from agent_runtime.realm_git.git_dulwich_worktree import (
     a_link_git_wrote_as_it_is,
     fold_untracked_folders,
     reset_worktree,
     status_path,
     within_paths,
 )
-from agent_runtime.realm_kit.git_port import ChangedPath, RepoState
+from agent_runtime.realm_git.git_port import ChangedPath, RepoState
 
 __layer__ = "stores"
 __all__ = ["DulwichLocalSteps"]

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 if TYPE_CHECKING:
-    from agent_runtime.realm_kit import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
 
 from agent_runtime.install_roots import roots
 from agent_runtime.store import realm_path
@@ -19,12 +19,12 @@ from agent_runtime.store import RealmStore, realm_write_lock
 from .preview import preview_checkout
 from agent_runtime.realm_kit import RealmMembershipProvider, RealmSyncArtifact, RealmSyncError
 from agent_runtime.vocabulary import canonicalize_text_bytes
-from agent_runtime.realm_kit import host_refusal_reported
-from agent_runtime.realm_kit import _authorize
-from agent_runtime.realm_kit import _git_state, _has_remote, _refresh_remote_tracking, sync_git
+from agent_runtime.realm_membership import host_refusal_reported
+from agent_runtime.realm_membership import _authorize
+from agent_runtime.realm_git import _git_state, _has_remote, _refresh_remote_tracking, sync_git
 from agent_runtime.realm_sync.sync_repo import _ensure_sync_repo
-from agent_runtime.realm_kit import _realm_subtree
-from agent_runtime.realm_kit import PushOutcome
+from agent_runtime.realm_git import _realm_subtree
+from agent_runtime.realm_git import PushOutcome
 from agent_runtime.realm_sync.persona_artifacts import (
     _assert_no_raw_profile_config,
     _assert_portable_artifacts,
@@ -115,7 +115,7 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential) -> dict
     # ``sync_remote_unreachable``) instead of the typed pull-first refusal.
     # Best-effort — an unreachable remote falls through to the push's own error.
     _refresh_remote_tracking(repo, credential=credential)
-    from agent_runtime.realm_kit import verify_fetch
+    from agent_runtime.realm_git import verify_fetch
     verify_fetch(sync_git(repo))
     git = _git_state(repo)
     if git["conflicts"]:
@@ -141,7 +141,7 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential) -> dict
     # MUTATION: drop this scan and test_publish_secret_candidate_hard_fails reddens.
     _assert_no_secret_artifacts(skill_folder_artifacts(subtree))
     if dry_run:
-        from agent_runtime.realm_kit import sync_repo_path
+        from agent_runtime.realm_git import sync_repo_path
         result = _sync_result(realm, "publish", "dry_run", artifacts, repo=sync_repo_path(realm), git=git, changed=False)
         result.update(_publish_accounting(resolved))
         return result
@@ -500,7 +500,7 @@ def _notify_publish(realm: Realm, *, repo: Path, artifacts: list[RealmSyncArtifa
         return []
     commit = sync_git(repo).resolve("HEAD") or ""
     counts = artifact_kind_counts(artifacts)
-    from agent_runtime.realm_kit import notify_realm_published
+    from agent_runtime.realm_membership import notify_realm_published
 
     try:
         notify_realm_published(credential, realm.id, commit=commit, artifact_counts=counts)

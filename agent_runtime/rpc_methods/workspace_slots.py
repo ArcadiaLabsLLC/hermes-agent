@@ -53,7 +53,7 @@ def _slots_show(params):
 @method("runtime.workspace.slots.declare", tier=TIER_CONSOLE)
 @_guarded
 def _slots_declare(params):
-    from agent_runtime.realm_kit import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
     from agent_runtime.workspace_admin import declare_as_publisher
 
     workspace_id = _workspace(params)
@@ -208,7 +208,7 @@ WORKSPACE_CONTENT_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 publish_params(WORKSPACE_CONTENT_METHOD_PARAMS)
 
 def _inline_credential(params: dict):
-    from agent_runtime.realm_kit import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
     from agent_runtime.realm_kit import RealmSyncError
     from agent_runtime.workspaces import SlotRefused
 

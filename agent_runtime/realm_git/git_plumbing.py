@@ -15,10 +15,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from agent_runtime.realm_kit.realm_membership import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
 
-from agent_runtime.realm_kit.git_port import SyncGit
-from agent_runtime.realm_kit.models import RealmSyncError
+from agent_runtime.realm_git.git_port import SyncGit
+from agent_runtime.realm_kit import RealmSyncError
 
 __layer__ = "stores"
 __all__ = [
@@ -76,12 +76,12 @@ def sync_git(repo: Path) -> SyncGit:
 
     backend = sync_git_backend()
     if backend is SyncGitBackend.BINARY:
-        from agent_runtime.realm_kit.git_binary import BinarySyncGit
+        from agent_runtime.realm_git.git_binary import BinarySyncGit
 
         return BinarySyncGit(repo)
     if backend is SyncGitBackend.DULWICH:
         try:
-            from agent_runtime.realm_kit.git_dulwich import DulwichSyncGit
+            from agent_runtime.realm_git.git_dulwich import DulwichSyncGit
         except ImportError:  # a build that does not ship it (the desktop profile switches it off)
             raise RealmSyncError(
                 "sync_backend_unavailable",

@@ -29,7 +29,7 @@ from typing import Any
 from hermes_time import now
 
 from agent_runtime.vocabulary import Realm
-from agent_runtime.realm_kit.models import MembershipDecision, RealmMembershipProvider, RealmSyncError
+from agent_runtime.realm_kit import MembershipDecision, RealmMembershipProvider, RealmSyncError
 
 __layer__ = "stores"
 

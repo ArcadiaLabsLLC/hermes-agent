@@ -14,16 +14,16 @@ from dulwich.errors import GitProtocolError, HangupException, NotGitRepository
 from dulwich.graph import can_fast_forward
 from dulwich.repo import Repo
 
-from agent_runtime.realm_kit.git_dulwich_merge import DulwichMergeSteps
-from agent_runtime.realm_kit.git_dulwich_words import HEADS, REMOTES, b, failure, get, s
-from agent_runtime.realm_kit.git_dulwich_worktree import reset_worktree
-from agent_runtime.realm_kit.git_program import MERGE_REMOTE_THEIRS_STEP, _push_was_rejected, push_step
-from agent_runtime.realm_kit.git_port import FetchOutcome, MergeOutcome, PushOutcome, PushReport
-from agent_runtime.realm_kit.merge_theirs import Favour
-from agent_runtime.realm_kit.models import RealmSyncError
+from agent_runtime.realm_git.git_dulwich_merge import DulwichMergeSteps
+from agent_runtime.realm_git.git_dulwich_words import HEADS, REMOTES, b, failure, get, s
+from agent_runtime.realm_git.git_dulwich_worktree import reset_worktree
+from agent_runtime.realm_git.git_program import MERGE_REMOTE_THEIRS_STEP, _push_was_rejected, push_step
+from agent_runtime.realm_git.git_port import FetchOutcome, MergeOutcome, PushOutcome, PushReport
+from agent_runtime.realm_git.merge_theirs import Favour
+from agent_runtime.realm_kit import RealmSyncError
 
 if TYPE_CHECKING:
-    from agent_runtime.realm_kit.realm_membership import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
 
 __layer__ = "stores"
 __all__ = ["DulwichRemoteSteps"]
@@ -101,7 +101,7 @@ class DulwichRemoteSteps(DulwichMergeSteps):
         except (HangupException, OSError, KeyError, ValueError) as exc:
             detail = f"fatal: unable to access '{url}': {exc}"
             cause = exc
-        from agent_runtime.realm_kit.git_redaction import _redact_text, scrub_config_values
+        from agent_runtime.realm_git.git_redaction import _redact_text, scrub_config_values
 
         secrets = auth.git_extra_config() + [f"x={auth.git_authorization}"] if auth is not None else []
         text = _redact_text(scrub_config_values(detail, secrets))
@@ -170,7 +170,7 @@ class DulwichRemoteSteps(DulwichMergeSteps):
         step = ["pull", "--ff-only"]
         with self._open() as repo:
             self._fetch(repo, auth, step)
-            from agent_runtime.realm_kit.review_pin import verify_fetch
+            from agent_runtime.realm_git.review_pin import verify_fetch
             verify_fetch(self)
             upstream = self._upstream(repo)
             if upstream is None:
@@ -186,7 +186,7 @@ class DulwichRemoteSteps(DulwichMergeSteps):
         step = list(MERGE_REMOTE_THEIRS_STEP)
         with self._open() as repo:
             self._fetch(repo, auth, step)
-            from agent_runtime.realm_kit.review_pin import verify_fetch
+            from agent_runtime.realm_git.review_pin import verify_fetch
             verify_fetch(self)
             upstream = self._upstream(repo)
             if upstream is None:

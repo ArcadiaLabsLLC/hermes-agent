@@ -14,7 +14,7 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-SERVE-ENGINE-AND-THE-RPC-METHODS-ARE-THEIR-OWN-FEATURES`); wave 22 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-SERVE-ENGINE-AND-THE-RPC-METHODS-ARE-THEIR-OWN-FEATURES`); wave 24 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, build-identity, chat-tools, chat-turn, chats, command-start, console, devices, discussions, install-roots, launcher-supervision, lens, long-tool-calls, messaging, peer-calls, phone, prompt-observability, providers, realm-rekey, rpc-methods, running-work, runtime-config, secret-files, serve, skills, speech, upstream-doors, vocabulary, work.
 - Waited on by: harness-cli.

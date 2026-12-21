@@ -9,9 +9,9 @@ import secrets
 from pathlib import Path
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realm_kit.git_plumbing import sync_git
-from agent_runtime.realm_kit.models import RealmSyncError
-from agent_runtime.realm_kit.review_pin import pin, tips_of
+from agent_runtime.realm_git.git_plumbing import sync_git
+from agent_runtime.realm_kit import RealmSyncError
+from agent_runtime.realm_git.review_pin import pin, tips_of
 
 __layer__ = "stores"
 

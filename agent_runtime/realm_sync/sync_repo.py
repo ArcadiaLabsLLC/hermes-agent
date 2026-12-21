@@ -12,13 +12,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from agent_runtime.realm_kit import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
 
 from agent_runtime.vocabulary import Realm
-from agent_runtime.realm_kit import _credential_git_config, _git_state, _looks_like_remote, _merge_remote, sync_git
-from agent_runtime.realm_kit import _redact_text, scrub_config_values
+from agent_runtime.realm_git import _credential_git_config, _git_state, _looks_like_remote, _merge_remote, sync_git
+from agent_runtime.realm_git import _redact_text, scrub_config_values
 from agent_runtime.realm_kit import RealmSyncError, _REALM_SYNC_GITATTRIBUTES, _REALM_SYNC_GITATTRIBUTES_MARKER
-from agent_runtime.realm_kit import sync_repo_path
+from agent_runtime.realm_git import sync_repo_path
 
 __layer__ = "stores"
 __all__ = [
@@ -107,7 +107,7 @@ def _follow_server_repository(realm: Realm, repo: Path, credential: RealmSyncCre
     # ``remote_remove`` drops the OLD repository's tracking refs with it: a stale ``origin/<branch>`` left
     # behind would read as the new repository's tip.
     git.remote_remove("origin")
-    from agent_runtime.workspaces import AdoptRefused, adopt_remote
+    from agent_runtime.realm_git import AdoptRefused, adopt_remote
 
     config = _credential_git_config(credential)
     try:
@@ -158,7 +158,7 @@ def _adopt_credential_remote(realm: Realm, repo: Path, credential: RealmSyncCred
     (``sync_repo_path`` keys an empty or remote ref by the realm's id; a pinned local-path ref
     keeps its repo and still gains the remote)."""
 
-    from agent_runtime.realm_kit import CredentialSubject
+    from agent_runtime.realm_membership import CredentialSubject
 
     if credential is None or credential.subject is not CredentialSubject.LOCAL_REALM:
         return
@@ -187,7 +187,7 @@ def _adopt_local_remote(realm: Realm, repo: Path, url: str, *, credential: Realm
             RealmStore().save(realm, emit_event=False)
         else:
             realm.sync_manifest_ref = previous
-    from agent_runtime.workspaces import AdoptRefused, adopt_remote
+    from agent_runtime.realm_git import AdoptRefused, adopt_remote
 
     _align_branch(repo, _LOCAL_REALM_BRANCH)
     config = _credential_git_config(credential)

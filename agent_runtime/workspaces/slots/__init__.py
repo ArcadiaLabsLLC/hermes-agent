@@ -16,8 +16,6 @@
 - ``slot_worktrees``: development workspaces, the git worktrees cut from a repo slot's folder and recorded against it.
 - ``persona_slots``: the slots a persona instance may be assigned, its primary, and the context its turns load
   from them (the assignment itself is the agents feature's).
-- ``git_remote_adopt``: the one door that gives an existing git repository its ``origin``.
-- ``git_line_endings``: the user's line-ending config, carried into Hermes's config-isolated internal git.
 
 Outside code imports ``agent_runtime.workspaces``, never this folder.
 """

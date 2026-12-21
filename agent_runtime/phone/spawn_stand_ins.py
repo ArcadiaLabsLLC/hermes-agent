@@ -189,7 +189,7 @@ SPAWN_STAND_INS: tuple[StandIn, ...] = (
     StandIn("hermes_cli._subprocess_compat", "posix_is_zombie", returns=False),
     StandIn("hermes_cli._subprocess_compat", "_legacy_kill_process_tree", returns=None),
     StandIn("hermes_cli.config", "edit_config"),
-    StandIn("agent_runtime.workspaces.slots.git_line_endings", "_read", answer=lambda _mod, *_a, **_k: []),
+    StandIn("agent_runtime.realm_git.git_line_endings", "_read", answer=lambda _mod, *_a, **_k: []),
     StandIn("hermes_cli.gitlock", "_git_stdout_lines", answer=lambda _mod, *_a, **_k: []),
     StandIn("hermes_cli.gitlock", "_batch_missing_parents", answer=lambda _mod, *_a, **_k: set()),
     *_stand("hermes_cli.gitlock", "repair_broken_shallow_boundaries", "prune_stale_shallow_grafts", returns=0),

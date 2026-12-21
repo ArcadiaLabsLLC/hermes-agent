@@ -304,12 +304,8 @@ def _membership(realm: Any, scope: str, *, write: bool) -> Access:
     """Revocation, then the realm's server: a local realm admits every account; a server realm asks the
     backend with the credential bound to *scope* (``pull`` / ``publish``)."""
 
-    from agent_runtime.realm_kit import (
-        RealmSyncError,
-        load_realm_sync_credential,
-        read_realm_revocation,
-        select_membership_provider,
-    )
+    from agent_runtime.realm_kit import RealmSyncError, read_realm_revocation
+    from agent_runtime.realm_membership import load_realm_sync_credential, select_membership_provider
 
     try:
         if read_realm_revocation(realm.id) is not None:

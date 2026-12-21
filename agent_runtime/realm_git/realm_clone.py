@@ -12,8 +12,8 @@ from contextvars import ContextVar
 from pathlib import Path
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realm_kit.git_program import _looks_like_remote
-from agent_runtime.realm_kit.realm_locations import realm_sync_clone_dir
+from agent_runtime.realm_git.git_program import _looks_like_remote
+from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.vocabulary import Realm
 
 __layer__ = "stores"

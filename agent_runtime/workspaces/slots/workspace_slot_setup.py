@@ -19,7 +19,7 @@ holds the request open.
   with its environment overlay, through ``host_tools.script_shell``. On exit the slot is re-reported.
 
 **A device that starts no process** (``realm_sync.git_backend: dulwich``, the bundled phone) clones IN
-PROCESS through the realm-sync port (``realm_kit.git_plumbing.sync_git``), on a thread of its own, and records the
+PROCESS through the realm-sync port (``realm_git.git_plumbing.sync_git``), on a thread of its own, and records the
 same run row (``in_process: true``, no ``work_id``): a phone cannot spawn ``git``, and a clone there is
 how a project gets onto it (Eternia row ``MC-PHONE-FILES-A-PHONE-KEEPS-PROJECT-FOLDERS-IN-ITS-NAMESPACE``).
 The port passes no credential either; a public repository is what a phone clones today.
@@ -68,7 +68,7 @@ REASON_SLOT_LOCAL_ONLY = "slot_local_only"
 REASON_STEP_RUNNING = "step_running"
 #: Create makes a LOCAL slot's folder; a slot with a clone URL is cloned (Set up), never made empty.
 REASON_SLOT_HAS_REPOSITORY = "slot_has_repository"
-#: This device's git backend could not be read or is not shipped (``realm_kit.git_plumbing.sync_git_backend``).
+#: This device's git backend could not be read or is not shipped (``realm_git.git_plumbing.sync_git_backend``).
 REASON_GIT_UNAVAILABLE = "git_unavailable"
 REASON_STALE_REQUEST = "stale_request"
 #: The install script's text differs from the one the person was shown (its ``sha256``).
@@ -180,7 +180,8 @@ _IN_PROCESS_RUNS: set[str] = set()
 def _clones_in_process() -> bool:
     """True where this device starts no process: its realm-sync git is the pure-Python one."""
 
-    from agent_runtime.realm_kit import RealmSyncError, SyncGitBackend, sync_git_backend
+    from agent_runtime.realm_kit import RealmSyncError
+    from agent_runtime.realm_git import SyncGitBackend, sync_git_backend
 
     try:
         return sync_git_backend() is SyncGitBackend.DULWICH
@@ -189,7 +190,8 @@ def _clones_in_process() -> bool:
 
 
 def _port(folder: Path):
-    from agent_runtime.realm_kit import RealmSyncError, sync_git
+    from agent_runtime.realm_kit import RealmSyncError
+    from agent_runtime.realm_git import sync_git
 
     try:
         return sync_git(folder)

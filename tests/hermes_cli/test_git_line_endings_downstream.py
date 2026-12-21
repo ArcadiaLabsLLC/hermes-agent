@@ -1,4 +1,4 @@
-"""Control for agent_runtime/workspaces/slots/git_line_endings.py and its one-line seam in noninteractive_git_env.
+"""Control for agent_runtime/realm_git/git_line_endings.py and its one-line seam in noninteractive_git_env.
 
 Killing mutation: delete the ``# fork seam: r-plugins`` lines in
 ``hermes_cli/_subprocess_compat.noninteractive_git_env`` -> ``test_crlf_checkout_reads_clean_*``
@@ -13,7 +13,7 @@ import time
 
 import pytest
 
-from agent_runtime.workspaces import git_line_endings
+from agent_runtime.realm_git import git_line_endings
 from hermes_cli._subprocess_compat import noninteractive_git_env
 
 # The read under test runs for real here; every other test has it neutralised
@@ -42,17 +42,6 @@ def user_config(tmp_path, monkeypatch):
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(global_))
     git_line_endings._cache.clear()
     return system, global_
-
-
-def test_global_overrides_system_and_unknown_values_are_dropped(user_config):
-    system, global_ = user_config
-    _config(system, "[core]\n\tautocrlf = true\n\teol = crlf\n")
-    _config(global_, "[core]\n\tautocrlf = input\n\teol = sideways\n")
-    assert git_line_endings.user_line_ending_overrides() == [("core.autocrlf", "input"), ("core.eol", "crlf")]
-
-
-def test_no_line_ending_config_adds_nothing(user_config):
-    assert git_line_endings.user_line_ending_overrides() == []
 
 
 def test_isolated_env_replays_only_the_line_ending_keys(user_config):

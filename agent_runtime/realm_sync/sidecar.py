@@ -20,9 +20,9 @@ from agent_runtime.vocabulary import Event, Realm
 from agent_runtime.realm_kit import REALM_MANIFEST_FILENAME
 from agent_runtime.realm_kit import RealmSyncArtifact, _safe_display_path
 from agent_runtime.vocabulary import canonicalize_text_bytes
-from agent_runtime.realm_kit import _sync_state
+from agent_runtime.realm_git import _sync_state
 from agent_runtime.realm_kit import read_realm_sync_sidecar, realm_sync_sidecar_path
-from agent_runtime.realm_kit import _realm_subtree
+from agent_runtime.realm_git import _realm_subtree
 from agent_runtime.realm_sync.artifacts import (
     _distinct_skill_package_count,
     realm_agent_selection_state,

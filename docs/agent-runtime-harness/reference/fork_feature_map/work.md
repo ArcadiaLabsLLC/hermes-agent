@@ -12,7 +12,7 @@ Keeps the Work board: rows, claims, store, git writer, worktrees, tasks, schedul
 - **work-batches** (A batch of board rows): Lands a task's claimed rows together, gated, and reads where that landing stands.
 - **work-schedules** (Scheduled work): Fires scheduled board work on the serve's tick.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 71 / 12,087; not sorted yet 2 / 178.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 71 / 12,088; not sorted yet 2 / 178.
 
 Fixed homes (outside the home for good, read as home for the done state):
 - `tools/course_tool.py`: upstream discovery path
@@ -54,11 +54,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 17 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-turn, chats, install-roots, observability, office, realm-kit, running-work, runtime-config, store, vocabulary, workspaces.
+- Waits on: agents, chat-turn, chats, install-roots, observability, office, realm-git, realm-kit, realm-membership, running-work, runtime-config, store, vocabulary, workspaces.
 - Waited on by: harness-cli, messaging, realm-rekey, realm-sync, realms, rpc-methods, serve, serve-process, workspace-admin.
-- Uses (links): vocabulary (45), workspaces (42), install-roots (20), store (13), observability (12), chats (11), chat-turn (10), agents (7), realm-kit (6), office (1), running-work (1), runtime-config (1).
+- Uses (links): vocabulary (45), workspaces (32), install-roots (20), store (13), observability (12), chats (11), realm-git (11), chat-turn (10), agents (7), realm-membership (3), realm-kit (2), office (1), running-work (1), runtime-config (1).
 - Used by (links): rpc-methods (24), serve-process (10), chats (7), realm-rekey (7), messaging (4), workspace-admin (3), serve (2), harness-cli (1), realm-sync (1), realms (1).
 
 ### Upward edges it owns
@@ -82,7 +82,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/work/boards/calling_turn.py` | the persona instance whose live turn is calling a Work tool (the row tool, the course tool). | boards | 29 | not sorted yet |  |  |  |  |
 | `agent_runtime/work/boards/context.py` | resolves chat identity at its existing owner; never persists another binding. | boards | 53 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; agent_runtime/vocabulary/peer_call.py shares only a tiny _refuse helper with fake_draftsman; the supervisor pool, cancel marks, supervised set, backlog-report throttle and ledgerless retry counts in local.py, supervision.py, writes.py and completions.py are declared process state with their resets, w1127m-hmdoors-work S6b). |  |  |
 | `agent_runtime/work/boards/copy_spec.py` | builds the editable board template (columns, filter chips, source brains) Eternia copies into a personal or workspace board. | boards | 53 | good | move whole | Work reads and admitted mutations share one policy, with separate stores for durable links and batch review. |  |  |
-| `agent_runtime/work/boards/links.py` | the workspace's links to other existing boards: list, link and unlink, with account and publish-right checks; a link grants no task authority. | boards | 101 | good | move whole | Work reads and admitted mutations share one policy, with separate stores for durable links and batch review. |  |  |
+| `agent_runtime/work/boards/links.py` | the workspace's links to other existing boards: list, link and unlink, with account and publish-right checks; a link grants no task authority. | boards | 102 | good | move whole | Work reads and admitted mutations share one policy, with separate stores for durable links and batch review. |  |  |
 | `agent_runtime/work/boards/listing.py` | the list and inspect reads over a workspace's boards: filtered rows, parent tasks, archived endings. | boards | 160 | good | move whole | One job each: the dispatch, boards and course parts' docstring-only inits, a push feed's per-workspace fan-out class (stdlib only), and the dispatch-delivery feed its publisher writes into, below the serve that subscribes connections to it. |  |  |
 | `agent_runtime/work/boards/model.py` | immutable Work scope and bounded wire values. | boards | 103 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; agent_runtime/vocabulary/peer_call.py shares only a tiny _refuse helper with fake_draftsman; the supervisor pool, cancel marks, supervised set, backlog-report throttle and ledgerless retry counts in local.py, supervision.py, writes.py and completions.py are declared process state with their resets, w1127m-hmdoors-work S6b). |  |  |
 | `agent_runtime/work/boards/row_facts.py` | one scoped index of a workspace's live and archived rows, their tasks and subtasks, shared by list, inspect and edit review. | boards | 136 | good | move whole | Work reads and admitted mutations share one policy, with separate stores for durable links and batch review. |  |  |

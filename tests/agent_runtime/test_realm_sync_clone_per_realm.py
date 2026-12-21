@@ -17,7 +17,7 @@ from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realm_kit import sync_repo_path
+from agent_runtime.realm_git import sync_repo_path
 from agent_runtime.realm_kit import RealmMembershipProvider
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -124,7 +124,7 @@ def _empty_bare(tmp_path: Path, name: str) -> Path:
 def _credential_for(realm, git_url: str):
     from datetime import UTC, datetime, timedelta
 
-    from agent_runtime.realm_kit import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
 
     return RealmSyncCredential.parse({
         "schema_version": 1, "realm_id": realm.id, "api_base": "https://api.test/api", "api_token": "t",
@@ -220,7 +220,7 @@ def test_no_read_or_pull_of_a_moved_realm_shares_the_members_unpublished_work(
     unchanged Publish below pushes nothing, red."""
     from agent_runtime.realm_sync import realm_sync_status
 
-    from agent_runtime.realm_kit import git_program as sync_git
+    from agent_runtime.realm_git import git_program as sync_git
 
     realm, clone, new_bare, unpublished = _moved_with_unpublished_work(tmp_path)
     credential = _credential_for(realm, new_bare.as_uri())

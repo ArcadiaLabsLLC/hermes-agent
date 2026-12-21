@@ -14,18 +14,18 @@ from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
 
 if TYPE_CHECKING:
-    from agent_runtime.realm_kit import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
 
 from agent_runtime.vocabulary import Realm
 from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills
 from agent_runtime.store import RealmStore, realm_write_lock
 from .preview import preview_checkout
 from agent_runtime.realm_kit import RealmMembershipProvider, RealmSyncError
-from agent_runtime.realm_kit import host_refusal_reported
-from agent_runtime.realm_kit import _authorize
-from agent_runtime.realm_kit import _git_state, _has_remote, sync_git
+from agent_runtime.realm_membership import host_refusal_reported
+from agent_runtime.realm_membership import _authorize
+from agent_runtime.realm_git import _git_state, _has_remote, sync_git
 from agent_runtime.realm_sync.sync_repo import _ensure_sync_repo, _pull_remote_into_repo
-from agent_runtime.realm_kit import _realm_subtree
+from agent_runtime.realm_git import _realm_subtree
 from agent_runtime.realm_sync.persona_artifacts import _artifacts_from_subtree
 from agent_runtime.realm_sync.artifacts import skill_folder_artifacts
 from agent_runtime.realm_sync.sidecar import _append_realm_sync_event, _sync_result, _write_sync_sidecar
@@ -112,7 +112,7 @@ def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=
     _assert_no_secret_artifacts([*artifacts, *skill_folder_artifacts(subtree)])
     if dry_run:
         from .pull_receipt import last_pull
-        from agent_runtime.realm_kit import sync_repo_path
+        from agent_runtime.realm_git import sync_repo_path
         return _sync_result(realm, "pull", "dry_run", artifacts, repo=sync_repo_path(realm), git=_git_state(repo), changed=False) | {
             ARTIFACTS_UPDATED_KEY: 0, "taken": False, "last_pull_outcome": last_pull(realm)}
     written, rehomed = _overwrite_generic_families(artifacts, realm=realm)

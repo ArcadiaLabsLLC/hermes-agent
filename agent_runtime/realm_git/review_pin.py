@@ -9,7 +9,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-from agent_runtime.realm_kit.models import RealmSyncError
+from agent_runtime.realm_kit import RealmSyncError
 
 __layer__ = "stores"
 
