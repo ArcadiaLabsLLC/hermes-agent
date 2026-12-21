@@ -329,7 +329,8 @@ def _move_off_a_busy_holder(ask, session_db, holder, persona_id):
 
     import hashlib
 
-    from agent_runtime.agents import StaffRefused, idle_instances, install_id, reuse_idle_or_place
+    from agent_runtime.agents import install_id
+    from agent_runtime.chats.sessions.staff import StaffRefused, idle_instances, reuse_idle_or_place
     from agent_runtime.chats.sessions.persona_chat_continuity.lease import chat_root_is_busy
     from agent_runtime.store import agent_staffing_lock, send_queue_has_entries
 
@@ -426,7 +427,7 @@ def _place_for_bare_open(persona_id: str):
     """The instance a bare open lands on: the agent's idle instance in the Default workspace, else a newly placed
     one (announcing ``persona_instance.created``). A refused placement answers ``agent_not_placed``."""
 
-    from agent_runtime.agents import reuse_or_place
+    from agent_runtime.chats.sessions.staff import reuse_or_place
 
     placed, refusal = reuse_or_place(persona_id)
     if refusal is None:
@@ -568,7 +569,7 @@ def _new_chat_target(ask: OpenChatAsk, persona_id: str) -> tuple[str | None, str
     # RT-A-SEND-TO-AN-AGENT-WITH-NO-INSTANCE-IN-REACH-IS-PLACED-OR-REFUSED: an open naming only the agent runs the
     # one "reuse idle, else place in the Default workspace" rule.
     # MUTATION: answer persona_instance_id_for here and test_an_operator_open_of_an_unplaced_agent_places_it reddens.
-    from agent_runtime.agents import reuse_or_place
+    from agent_runtime.chats.sessions.staff import reuse_or_place
     from agent_runtime.chats.sessions.persona_chat_mints import validated_chat_mint_key
 
     # The mint's own key check, asked BEFORE anything is placed, so a refused open leaves no instance behind.

@@ -238,7 +238,7 @@ def _home_holder_workspace(start: StartRequest) -> str | None:
 
 
 def _idle_ids(persona_id: str, workspace_id: str | None) -> list[str]:
-    from agent_runtime.agents import idle_instances
+    from agent_runtime.chats import idle_instances
 
     return [instance.id for instance in idle_instances(persona_id, workspace_id)] if workspace_id else []
 

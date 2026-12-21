@@ -133,7 +133,7 @@ def test_a_first_send_places_one_instance_and_its_retry_is_the_same_ack(workspac
 
 
 def test_an_idle_instance_is_reused_once_and_a_room_seat_never(workspace, monkeypatch):
-    from agent_runtime.agents.create.agent_create import staff
+    from agent_runtime.chats.sessions import staff
     from agent_runtime.chat_turn import settle_chat_turn
 
     idle = _seat("seat-a")
@@ -280,7 +280,7 @@ def _home(monkeypatch, holder: str) -> str:
 
 @pytest.mark.parametrize("holder_busy", [False, True])
 def test_home_target_opens_homes_ready_chat(workspace, monkeypatch, holder_busy):
-    from agent_runtime.agents.create.agent_create import staff
+    from agent_runtime.chats.sessions import staff
     from agent_runtime.chats import ready_chat
 
     holder = _seat("seat-home")
@@ -353,7 +353,7 @@ def test_a_process_killed_mid_start_is_finished_by_its_retry(workspace):
 
 def test_open_chat_moves_a_same_agent_chat_on_its_own(workspace, monkeypatch):
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.agents.create.agent_create import staff
+    from agent_runtime.chats.sessions import staff
 
     first, second = _seat("seat-a"), _seat("seat-b")
     chat = PersonaInstanceStore().get(first).default_chat_session_id

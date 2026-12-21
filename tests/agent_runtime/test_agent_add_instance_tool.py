@@ -61,7 +61,7 @@ def test_the_tool_places_a_numbered_instance_that_names_the_asking_instance(lead
     # Mutation: stamp ``spawned_by = "operator"`` in ``mint.mint_seated`` again (whatever asked)
     # -> the stored row's spawned_by is "operator" and the first assert reds. Drop the
     # steering half of ``PersonaInstance.record_creator`` -> the seat has no parent, red.
-    from agent_runtime.agents.create.agent_create import staff
+    from agent_runtime.chats.sessions import staff
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
     answer = _add(lead, agent="QA Agent")
@@ -82,7 +82,7 @@ def test_an_idle_instance_is_reused_before_a_new_one_is_placed(lead, monkeypatch
     from agent_runtime.agents import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
-    from agent_runtime.agents.create.agent_create import staff
+    from agent_runtime.chats.sessions import staff
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
     first = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "seat-1"})
@@ -101,7 +101,7 @@ def test_a_busy_instance_is_never_reused(lead, monkeypatch):
     from agent_runtime.agents import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
-    from agent_runtime.agents.create.agent_create import staff
+    from agent_runtime.chats.sessions import staff
 
     first = perform_agent_place({"persona_id": "qa", "workspace_id": WORKSPACE, "idempotency_key": "seat-1"})
     busy = first.result["persona_instance_id"]
@@ -117,7 +117,7 @@ def test_a_busy_instance_is_never_reused(lead, monkeypatch):
 def test_the_spawn_budget_stops_the_rest_and_says_to_ask_the_operator(lead, monkeypatch):
     # Mutation: skip ``_spawn_review`` in the placing loop -> both seats are placed and
     # ``stopped`` is absent.
-    from agent_runtime.agents.create.agent_create import staff
+    from agent_runtime.chats.sessions import staff
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
     # An autonomous agent's default budget is one spawn (``scope_for_persona``: max(1, 0)).
@@ -131,7 +131,7 @@ def test_the_spawn_budget_stops_the_rest_and_says_to_ask_the_operator(lead, monk
 
 def test_an_agent_that_only_proposes_places_nothing(lead, dev_persona, monkeypatch):
     # Mutation: answer ``ok`` from ``_spawn_review`` -> a seat is placed for a propose-only lead.
-    from agent_runtime.agents.create.agent_create import staff
+    from agent_runtime.chats.sessions import staff
     from agent_runtime.agents import AgentStore
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
@@ -152,7 +152,7 @@ def test_a_shipped_leads_refusal_names_the_setting_and_what_was_left(lead, dev_p
     from agent_runtime.agents import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
-    from agent_runtime.agents.create.agent_create import staff
+    from agent_runtime.chats.sessions import staff
     from agent_runtime.agents import AgentStore
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
@@ -171,7 +171,7 @@ def test_a_shipped_leads_refusal_names_the_setting_and_what_was_left(lead, dev_p
 
 
 def test_an_autonomous_leads_refusal_names_its_budget(lead, monkeypatch):
-    from agent_runtime.agents.create.agent_create import staff
+    from agent_runtime.chats.sessions import staff
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
 
@@ -188,7 +188,7 @@ def test_a_budget_of_three_places_three(lead, monkeypatch):
     # (the store's ``spawned_by`` count AND the call's own), so a budget of 3 stopped after 2.
     # Mutation: add the call's placed count to ``spawns_used`` again -> two seats and a ``stopped``.
     from agent_runtime import runtime_config as runtime_config
-    from agent_runtime.agents.create.agent_create import staff
+    from agent_runtime.chats.sessions import staff
     from agent_runtime.runtime_config import CoordinatorPermissionConfig
 
     monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)

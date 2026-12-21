@@ -12,7 +12,7 @@ the one you selected"). Driven through the entry point Eternia uses, ``runtime.p
 * a refused placement answers ``agent_not_placed`` and writes no row;
 * in no case is a row made under the bare id ``personainst_<persona>`` (the old held row).
 
-"Idle" is ``agent_create.staff.idle_instances`` — the list Eternia asks over
+"Idle" is ``chats.sessions.staff.idle_instances`` — the list Eternia asks over
 ``runtime.agent.idle_instances``: an instance of the agent seated in the Default workspace, not in a
 running group chat, with no live run binding and no turn holding (or queued on) its chat root.
 """
@@ -108,7 +108,7 @@ def test_a_saved_chat_on_an_agents_bare_name_replaces_the_idle_instances_chat():
     move refuses (``foreign_chat_session``), red; skip the reuse in ``staff.reuse_or_place`` → a second
     instance is placed and announced, red."""
 
-    from agent_runtime.agents import reuse_or_place
+    from agent_runtime.chats import reuse_or_place
 
     ensure_default_scope(boot=True)
     idle, refusal = reuse_or_place("dev")

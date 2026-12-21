@@ -774,6 +774,7 @@ features:
           - agent_runtime/chats/sessions/home_next_chat.py
           - agent_runtime/chats/sessions/open_chat.py
           - agent_runtime/chats/sessions/persona_open_chat.py
+          - agent_runtime/chats/sessions/staff.py
   - id: chat-turn
     name: What a chat turn was
     does: >-

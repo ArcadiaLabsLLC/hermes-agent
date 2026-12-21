@@ -45,7 +45,7 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
 
 def _running_group_chat_seats(install_id: str) -> frozenset[str] | None:
     """Instances seated in a running discussion room (read from the head home's store); ``None`` with no store."""
-    from agent_runtime.agents import running_group_chat_seats
+    from agent_runtime.chats import running_group_chat_seats
 
     return running_group_chat_seats(install_id)
 

@@ -964,7 +964,7 @@ sorts:
       - agent_runtime/agents/create/agent_create/phases.py
       - agent_runtime/agents/create/agent_create/placement_faults.py
       - agent_runtime/agents/create/agent_create/seat.py
-      - agent_runtime/agents/create/agent_create/staff.py
+      - agent_runtime/chats/sessions/staff.py
       - agent_runtime/agents/agent_create_phases.py
       - agent_runtime/agents/create/agent_create_reservations.py
       - agent_runtime/agents/create/agent_duplicate.py

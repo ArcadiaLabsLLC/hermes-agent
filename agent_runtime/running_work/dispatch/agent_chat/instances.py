@@ -4,7 +4,7 @@ Row ``RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE`` (review w1118a.53 D8; owner 202
 needs a first class row"). Seen 2026-11-19: Neko Mission Lead Beta, staffing a wave, scripted
 ``hermes harness persona instance create --add-instance`` in its terminal, picked placement ids by hand,
 named the seats itself and left no record of who asked. This tool takes the agent and the workspace
-only; ``agent_runtime.agent_create.staff`` reuses an idle instance first, places the rest through
+only; ``agent_runtime.chats.sessions.staff`` reuses an idle instance first, places the rest through
 ``runtime.agent.place`` (the runtime names each "<agent> · 2"), records the asking instance as each new
 one's ``spawned_by``, and holds the asker to its coordinator spawn budget.
 
@@ -50,7 +50,7 @@ AGENT_ADD_INSTANCE_SCHEMA = {
 def agent_add_instance(agent=None, workspace=None, count=None, *, requested_by_session=None) -> str:
     """Staff ``workspace`` with ``count`` instances of ``agent``; the answer is the runtime's, as JSON."""
 
-    from agent_runtime.agents import StaffRefused, staff_agent_instances
+    from agent_runtime.chats import StaffRefused, staff_agent_instances
     from agent_runtime.vocabulary import chat_session_owner_instance_id
     from agent_runtime.agents import request_actor
 

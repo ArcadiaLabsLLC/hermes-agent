@@ -56,7 +56,7 @@ def _copy(name: str = "QA Agent copy") -> dict:
     its first New chat, which places its first instance in the Default workspace (the unseated
     create makes the template only, RT-FU-CREATE-INDEPENDENT-COPY-LEAVES-AN-INSTANCE-PLACED-NOWHERE)."""
 
-    from agent_runtime.agents import reuse_or_place
+    from agent_runtime.chats import reuse_or_place
     from agent_runtime.workspaces import ensure_default_scope
 
     reply = _rpc("runtime.agent.create", rid=name, persona_id="qa", display_name=name,

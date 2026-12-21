@@ -169,7 +169,7 @@ def perform_agent_place(
     ``requested_by`` is who asked for the seat, stamped as the new instance's
     ``spawned_by``: ``operator`` for the RPC door (the
     stamp it always wrote), the asking agent instance for the agent tool
-    (``agent_create.staff``, RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE).
+    (``chats.sessions.staff``, RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE).
     """
 
     return AgentPlace(

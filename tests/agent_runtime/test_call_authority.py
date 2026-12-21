@@ -121,7 +121,7 @@ def test_only_runtime_steps_place_a_seat_without_a_call_check():
 
     steps = {
         "agent_runtime/agents/create/agent_create/perform.py",  # where the body lives
-        "agent_runtime/agents/create/agent_create/staff.py",  # staffing, from open_chat and agent_add_instance
+        "agent_runtime/chats/sessions/staff.py",  # staffing, from open_chat and agent_add_instance
         "agent_runtime/chat_turn/engine/first_send_start.py",  # the first send's seat
         "agent_runtime/agents/identity/edits/copy.py",  # an edit's copy places its new seat
     }

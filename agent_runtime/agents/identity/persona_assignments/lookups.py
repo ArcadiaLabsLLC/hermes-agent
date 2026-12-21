@@ -268,7 +268,7 @@ def placed_instance_for(persona_id: str | None, instances: Any = None) -> Any:
     answer instead: the agent's placed instances (a ``workspace_id`` set), the Default workspace's first,
     then the store's order. A profile's own channel ``personainst_profile_<name>`` keeps its id (it is the
     profile's, not a hidden copy) and is answered as itself. Never writes, never places: the operator's
-    "reuse idle, else place" is ``agent_create.staff.reuse_or_place``.
+    "reuse idle, else place" is ``chats.sessions.staff.reuse_or_place``.
 
     *instances* is the roster already read (any iterable of rows); ``None`` reads the store.
     """

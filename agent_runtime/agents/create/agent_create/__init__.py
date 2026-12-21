@@ -105,7 +105,6 @@ Lanes:
   a rolled-back create.
 - ``perform``: ``perform_agent_create`` and ``perform_agent_place``, the one create sequence run as named steps,
   and ``place_agent_seat``, the place sequence as a step of something already decided (no call check).
-- ``staff``: staffs a workspace with N instances of an agent, reusing idle seated instances before placing new ones.
 
 Entry points and the modules an agent opens: ``perform_agent_create`` (both
 lanes) — perform, gates, mint, finish, resume, request, phases (a table module, ``placement_faults``, is

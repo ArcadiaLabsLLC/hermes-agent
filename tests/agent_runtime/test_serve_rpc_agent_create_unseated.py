@@ -121,7 +121,7 @@ def test_an_unseated_create_makes_a_template_with_no_instance(qa_persona):
 def test_the_first_new_chat_with_an_unseated_agent_places_it_in_the_default_workspace(qa_persona):
     """The template's first chat places its first instance, through the one reuse-or-place rule."""
 
-    from agent_runtime.agents import reuse_or_place
+    from agent_runtime.chats import reuse_or_place
     from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
 
     ensure_default_scope(boot=True)

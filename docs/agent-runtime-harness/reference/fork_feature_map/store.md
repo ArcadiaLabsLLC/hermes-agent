@@ -15,7 +15,7 @@ Extraction: done (`RT-PKG-THE-RUNTIMES-STORES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 - Waits on: install-roots, runtime-config, vocabulary.
 - Waited on by: agents, chat-turn, chat-undo, chat-verbs, chat-views, chats, console, devices, discussions, flow-charts, harness-cli, lens, office, prompt-observability, providers, realm-families, realm-kit, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, running-work, secret-files, serve, shared-chats, skills, work, work-schedules, workspace-access, workspace-admin, workspaces.
 - Uses (links): vocabulary (48), install-roots (7), runtime-config (2).
-- Used by (links): agents (63), realm-sync (44), workspace-admin (23), workspaces (19), realms (18), chat-turn (16), office (15), realm-families (15), chats (13), work (13), realm-rekey (11), harness-cli (8), realm-kit (8), workspace-access (8), serve (7), devices (6), lens (6), discussions (5), rpc-methods (5), shared-chats (5), flow-charts (4), running-work (4), skills (4), console (3), prompt-observability (3), realm-revert (3), chat-undo (2), chat-verbs (2), chat-views (1), providers (1), secret-files (1), work-schedules (1).
+- Used by (links): agents (55), realm-sync (44), workspace-admin (23), chats (21), workspaces (19), realms (18), chat-turn (16), office (15), realm-families (15), work (13), realm-rekey (11), harness-cli (8), realm-kit (8), workspace-access (8), serve (7), devices (6), lens (6), discussions (5), rpc-methods (5), shared-chats (5), flow-charts (4), running-work (4), skills (4), console (3), prompt-observability (3), realm-revert (3), chat-undo (2), chat-verbs (2), chat-views (1), providers (1), secret-files (1), work-schedules (1).
 
 ### Upward edges it owns
 

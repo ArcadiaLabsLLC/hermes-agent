@@ -90,7 +90,7 @@ def _chat_root_busy(root: str | None) -> bool:
 
     if not root:
         return False
-    from agent_runtime.chats import chat_root_is_busy
+    from agent_runtime.chats.sessions.persona_chat_continuity.lease import chat_root_is_busy
     from agent_runtime.store import send_queue_has_entries
 
     return send_queue_has_entries(root) or chat_root_is_busy(root, probe_owner=_IDLE_PROBE_OWNER)
@@ -127,7 +127,7 @@ def idle_instances(
     from agent_runtime.install_roots import roots
     from agent_runtime.install_roots import read_install_identity
     from agent_runtime.store import last_turn_started_by_instance, start_claimed_instances
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     candidates = [
@@ -189,7 +189,7 @@ def reuse_idle_or_place(
     idle = [instance for instance in idle_instances(persona_id, workspace_id) if instance.id not in exclude]
     if idle:
         return idle[0].id, False
-    from agent_runtime.agents.create.agent_create.perform import place_agent_seat
+    from agent_runtime.agents import place_agent_seat
 
     outcome = place_agent_seat(
         {"persona_id": persona_id, "workspace_id": workspace_id, "idempotency_key": place_key,
@@ -203,9 +203,9 @@ def reuse_idle_or_place(
 
 
 def _resolve_agent(agent: str) -> Any:
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import safe_assignment_text
-    from agent_runtime.agents.create.agent_create.roster import persona_roster
+    from agent_runtime.agents import persona_roster
 
     wanted = safe_assignment_text(agent, limit=160)
     if not wanted:
@@ -234,7 +234,7 @@ def _resolve_agent(agent: str) -> Any:
 
 
 def _resolve_workspace(workspace: str | None, *, asking_session: str | None) -> str:
-    from agent_runtime.agents.identity.persona_assignments.lookups import sender_scope_workspace_id
+    from agent_runtime.agents import sender_scope_workspace_id
     from agent_runtime.vocabulary import safe_assignment_text
     from agent_runtime.store import WorkspaceStore
 
@@ -295,8 +295,8 @@ def _budget_refusal(review: Any, asker: str, *, wanted: int, have: int) -> dict[
 
 def _asker_autonomy(asker: str) -> Any:
     from agent_runtime.vocabulary import AutonomyLevel
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-    from agent_runtime.agents.create.agent_create.roster import resolve_persona
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import resolve_persona
 
     try:
         persona = resolve_persona(PersonaInstanceStore().get(asker).persona_id)
@@ -317,9 +317,9 @@ def coordinator_scope(asker: str) -> Any:
     """
 
     from agent_runtime.runtime_config import load_agent_runtime_config
-    from agent_runtime.agents.coordinator_permissions import scope_for_persona
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-    from agent_runtime.agents.create.agent_create.roster import resolve_persona
+    from agent_runtime.agents import scope_for_persona
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import resolve_persona
 
     try:
         asking = PersonaInstanceStore().get(asker)
@@ -343,7 +343,7 @@ def spawn_refusal(review: Any, asker: str) -> dict[str, Any]:
 def _spawn_review(asker: str) -> Any:
     """The coordinator budget for ONE more instance, for the asking instance's agent."""
 
-    from agent_runtime.agents.coordinator_permissions import review_coordinator_budget
+    from agent_runtime.agents import review_coordinator_budget
 
     return review_coordinator_budget(
         "persona.instance.create", coordinator_scope(asker), actor=asker, coordinator_id=asker
@@ -372,7 +372,7 @@ def staff_agent_instances(
         raise StaffRefused("count_invalid", f"count must be a whole number from 1 to {MAX_STAFF_COUNT}.")
     persona = _resolve_agent(agent)
     workspace_id = _resolve_workspace(workspace, asking_session=asking_session)
-    from agent_runtime.agents.identity.targets import install_id
+    from agent_runtime.agents import install_id
     from agent_runtime.store import agent_staffing_lock
 
     with agent_staffing_lock(install_id() or "", persona.id, workspace_id):
@@ -402,7 +402,7 @@ def _staff(persona: Any, workspace_id: str, *, count: int, requested_by: str, se
 
 
 def _place(persona_id: str, workspace_id: str, *, requested_by: str) -> Any:
-    from agent_runtime.agents.create.agent_create.perform import place_agent_seat
+    from agent_runtime.agents import place_agent_seat
 
     # No name, no placement id, no position: the runtime numbers the seat, mints the placement and
     # picks the desk. The key is fresh per seat — each loop turn is one more instance by design.
@@ -423,7 +423,7 @@ def _row(instance: Any, *, reused: bool) -> dict[str, Any]:
 
 
 def _placed_row(result: dict[str, Any]) -> dict[str, Any]:
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     instance = PersonaInstanceStore().get(result["persona_instance_id"])
     return _row(instance, reused=False)
