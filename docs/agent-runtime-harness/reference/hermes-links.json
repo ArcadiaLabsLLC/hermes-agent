@@ -262,17 +262,13 @@
     "runtime.chat.steer",
     "runtime.chat.turn.resolve",
     "runtime.chat.turn_audit",
-    "runtime.persona.prewarm",
-    "runtime.settles.list",
-    "runtime.settles.rearm"
+    "runtime.persona.prewarm"
    ],
    "commands": [
     "harness mission-chat audit",
     "harness mission-chat message",
     "harness mission-chat steer",
-    "harness mission-chat turn-resolve",
-    "harness serve settles",
-    "harness serve settles rearm"
+    "harness mission-chat turn-resolve"
    ],
    "pushes": [
     "runtime.lists.changed"

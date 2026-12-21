@@ -971,11 +971,8 @@ features:
           it, settles it.
         calls:
           - runtime.chat.*
-          - runtime.settles.*
         commands:
           - harness mission-chat *
-          - harness serve settles *
-          - harness serve settles
         paths:
           - agent_runtime/chat_turn/engine/__init__.py
           - agent_runtime/chat_turn/engine/agent_commit_attribution.py
