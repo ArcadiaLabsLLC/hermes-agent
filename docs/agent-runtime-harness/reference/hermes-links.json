@@ -370,7 +370,6 @@
    ],
    "commands": [
     "harness auth login",
-    "harness auth mark",
     "harness auth set-key",
     "harness persona instance set-model",
     "harness persona set-model",

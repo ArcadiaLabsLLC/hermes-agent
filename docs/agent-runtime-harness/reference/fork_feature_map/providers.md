@@ -13,7 +13,7 @@ Connects agents to model providers: sign-in, keys, credential choice, routing, u
 - **local-inference** (Small models on this device): Runs small ONNX models on this device for text embeddings.
 - **live-turn** (A turn while it runs): Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir, settle outbox.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 80 / 13,592; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 79 / 13,483; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.default_model.get`: agent-chat.model, hermes-connection.per-call-reads
@@ -62,7 +62,6 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness auth login`: no Eternia caller
-- `hermes harness auth mark`: no Eternia caller
 - `hermes harness auth set-key`: no Eternia caller
 - `hermes harness persona instance set-model`: no Eternia caller
 - `hermes harness persona set-model`: no Eternia caller
@@ -75,8 +74,8 @@ Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 
 - Waits on: install-roots, observability, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, harness-cli, phone, rpc-methods, running-work, serve, serve-process, speech.
-- Uses (links): upstream-doors (46), vocabulary (19), install-roots (16), store (11), chat-turn (5), observability (2).
-- Used by (links): chat-turn (35), rpc-methods (27), chats (19), harness-cli (18), agents (16), phone (6), serve-process (4), speech (4), running-work (2), serve (1).
+- Uses (links): upstream-doors (46), vocabulary (19), install-roots (15), store (11), chat-turn (5), observability (2).
+- Used by (links): chat-turn (35), rpc-methods (27), chats (19), agents (16), harness-cli (14), phone (6), serve-process (4), speech (4), running-work (2), serve (1).
 
 ### Upward edges it owns
 
@@ -88,7 +87,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/providers/__init__.py` |  | accounts | 306 | good | move whole | The SDK-free clients are not a copy to delete but the only provider clients a build without the openai and anthropic SDKs has (the phone bundle sets agent.provider_sdks false, bundle_profiles/bundled-phone.yaml); partial_json and sdk_shapes back them; the copy sort missed that the SDK is absent there. The facade only names the feature's surface. | agents, chat-turn, chats, harness-cli, phone, plugin-doors, rpc-methods, running-work, serve, serve-process, speech, upstream | agent/ (15), hermes_cli/ (12), tui_gateway/ (2) |
+| `agent_runtime/providers/__init__.py` |  | accounts | 301 | good | move whole | The SDK-free clients are not a copy to delete but the only provider clients a build without the openai and anthropic SDKs has (the phone bundle sets agent.provider_sdks false, bundle_profiles/bundled-phone.yaml); partial_json and sdk_shapes back them; the copy sort missed that the SDK is absent there. The facade only names the feature's surface. | agents, chat-turn, chats, harness-cli, phone, plugin-doors, rpc-methods, running-work, serve, serve-process, speech, upstream | agent/ (15), hermes_cli/ (12), tui_gateway/ (2) |
 | `agent_runtime/providers/account.py` | the ``runtime.provider.*`` account verbs over upstream's code: list, configure, save a key, pick a credential source, refresh, reset, remove a credential and sign out. | accounts | 373 | good | move whole | Re-read 2026-12-11 (w1127m-hmdoors-providers-3): neither imports hermes_cli.harness_parts any more (the provider list is providers/visibility.py, the retry window an _upstream_doors read). |  |  |
 | `agent_runtime/providers/account_metadata.py` | reads an account's display fields (plan, usage snapshot) from the provider reports that already exist, with no new network call. | accounts | 45 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/account_render.py` | turns account fields into the account text and view a client shows, leaving unknown fields empty. | accounts | 18 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
@@ -145,7 +144,6 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/providers/provider_access.py` | the readiness and access words: a provider's readiness, a login lane's, and the runtime's access word from its lanes. | accounts | 124 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/provider_lanes.py` | builds one Connections row per provider lane, with its status, kind, add-on and spend choice, and finds the active lane. | accounts | 158 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/provider_refusal.py` | the providers feature's one refusal (``ProviderRefused``), a closed reason every verb raises. | accounts | 19 | good | move whole | w1220j-hmcuts, the providers graph one way: ProviderRefused, the one refusal every provider verb and read raises, moved out of account so credential_source, default_model, packs, dependencies and agent_scope stop importing account back; provider_source_set moved into credential_source and the serve-start default-model reconcile up into account |  |  |
-| `agent_runtime/providers/qa_credential_marks.py` | lets a QA copy mark its own provider credential spent or refused, and clear the mark. | accounts | 104 | good | move whole | w1219aj-hmmods3: the QA mark is the providers feature's (mark_qa_credential, on its door); the `hermes harness auth set-key\|login\|mark` verbs moved out of providers into harness-cli's auth_commands, which reads stdin and the flags, calls set_key / sign_in / mark_qa_credential and prints |  |  |
 | `agent_runtime/providers/reasoning.py` | read-only reasoning facts per profile: whether a model reasons and which effort levels it declares. | models | 259 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/reasoning_control_catalog.py` | caches the serving catalog's reasoning-effort facts per profile scope and reads them back. | models | 169 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/refusal_pool.py` | marks the exact pooled credential a provider refused, so the next turn skips it. | accounts | 139 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
