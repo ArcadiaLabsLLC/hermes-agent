@@ -40,74 +40,31 @@ DYNAMIC_IMPORTS: dict[str, tuple[str, ...]] = {
 }
 
 
-#: Every first-party PEP 562 facade whose ``__getattr__`` imports a module named in a table -> the
-#: attribute holding that table (``name -> module``). Each facade module is light and lazy by design,
-#: so importing it to read its table costs nothing. A table value is an absolute module, a relative
-#: one (``.config``), a bare submodule of the facade (``binaries``) or ``<module>:<attr>`` (a plugin
-#: door's rename). ``tests/scripts/test_bundle_profile_closure.py`` holds that every module defining
-#: such a ``__getattr__`` is named here or in :data:`FACADES_NOT_READ`. Only ``pm`` was read before
+#: Every first-party PEP 562 facade with a hand-written ``__getattr__`` that imports a module named in a
+#: table -> the attribute holding that table (``name -> module``). A ``lazy_door`` facade is not listed: the
+#: walk finds each one and reads its table off its ``__getattr__`` (:func:`lazy_door_tables`), since ten
+#: doors left out of a hand list shipped a phone with no ``agent_runtime.runtime_config.schema``. A table
+#: value is an absolute module, a relative one (``.config``), a bare submodule of the facade (``binaries``)
+#: or ``<module>:<attr>``. ``tests/scripts/test_bundle_profile_closure.py`` holds that every module defining
+#: such a ``__getattr__`` is read. Only ``pm`` was read before
 #: RT-PHONE-A-PHONE-CALL-REACHES-ONLY-MODULES-ITS-BUNDLE-SHIPS, so ``tools.connectors.dispatch``, which
 #: every tool call imports through its facade (upstream ``model_tools._execute_tool``), never shipped
 #: on the phone and every tool call there failed.
 FACADE_TABLES = {
     "pm": "_HOME",
-    "agent_runtime.chat_tools": "_LAZY_EXPORTS",
     "tools.connectors": "_LAZY_EXPORTS",
     "gateway": "_EXPORTS",
     "hermes_cli.local_runtime": "_SOURCE",
-    "agent_runtime.serve.socket.serve_socket": "_EXPORTS",
-    "agent_runtime.serve": "_LAZY_EXPORTS",
-    "agent_runtime.serve.lifecycle.serve_lifecycle": "_LAZY_EXPORTS",
-    "agent_runtime.plugin_doors.harness": "DOOR",
     "hermes_cli.fork_install": "_EXPORTS",
-    "agent_runtime.devices": "_LAZY_EXPORTS",
-    "agent_runtime.peer_calls": "_LAZY_EXPORTS",
-    "agent_runtime.chat_tools": "_LAZY_EXPORTS",
-    "agent_runtime.providers": "_LAZY_EXPORTS",
-    "agent_runtime.local_llm": "_LAZY_EXPORTS",
-    "agent_runtime.local_inference": "_LAZY_EXPORTS",
-    "agent_runtime.install_roots": "_LAZY_EXPORTS",
+    "hermes_cli.fork_postinstall": "_EXPORTS",
+    "hermes_cli.fork_update": "_EXPORTS",
     "agent_runtime.upstream_doors": "_LAZY_EXPORTS",
-    "agent_runtime.vocabulary": "_LAZY_EXPORTS",
-    "agent_runtime.store": "_LAZY_EXPORTS",
-    "agent_runtime.observability": "_LAZY_EXPORTS",
-    "agent_runtime.skills": "_LAZY_EXPORTS",
-    "agent_runtime.skill_review": "_LAZY_EXPORTS",
-    "agent_runtime.office": "_LAZY_EXPORTS",
-    "agent_runtime.agents": "_LAZY_EXPORTS",
-    "agent_runtime.chats": "_LAZY_EXPORTS",
-    "agent_runtime.realms": "_LAZY_EXPORTS",
-    "agent_runtime.realm_rekey": "_LAZY_EXPORTS",
-    "agent_runtime.realm_revert": "_LAZY_EXPORTS",
-    "agent_runtime.realm_kit": "_LAZY_EXPORTS",
-    "agent_runtime.realm_families": "_LAZY_EXPORTS",
-    "agent_runtime.realm_sync": "_LAZY_EXPORTS",
-    "agent_runtime.chat_media": "_LAZY_EXPORTS",
-    "agent_runtime.public_access": "_LAZY_EXPORTS",
-    "agent_runtime.agents.identity.harness_query": "_LAZY_EXPORTS",
-    "agent_runtime.discussions": "_LAZY_EXPORTS",
-    "agent_runtime.lens": "_LAZY_EXPORTS",
-    "agent_runtime.mcp": "_LAZY_EXPORTS",
-    "agent_runtime.workspaces": "_LAZY_EXPORTS",
-    "agent_runtime.workspace_admin": "_LAZY_EXPORTS",
-    "agent_runtime.project_files": "_LAZY_EXPORTS",
-    "agent_runtime.flow_charts": "_LAZY_EXPORTS",
-    "agent_runtime.console": "_LAZY_EXPORTS",
-    "agent_runtime.launcher_supervision": "_LAZY_EXPORTS",
-    "agent_runtime.speech": "_LAZY_EXPORTS",
-    "agent_runtime.phone": "_LAZY_EXPORTS",
-    "agent_runtime.chat_turn": "_LAZY_EXPORTS",
-    "agent_runtime.running_work": "_LAZY_EXPORTS",
-    "agent_runtime.shared_chats": "_LAZY_EXPORTS",
-    "agent_runtime.course": "_LAZY_EXPORTS",
-    "agent_runtime.work_schedules": "_LAZY_EXPORTS",
-    "agent_runtime.work": "_LAZY_EXPORTS",
-    "agent_runtime.messaging": "_LAZY_EXPORTS",
     "hermes_cli.cloud_agents": "_SURFACE",
     "tools.builtin.files": "_LAZY_EXPORTS",
     "tools.mcp": "_EXPORTS",
     "tools.mcp.auth": "_EXPORTS",
 }
+
 
 #: Facades the walk does not read, and why.
 FACADES_NOT_READ = {

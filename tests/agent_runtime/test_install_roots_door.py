@@ -20,18 +20,6 @@ def test_the_execution_id_through_the_door_is_a_stable_digest():
     assert first["version"] == 1 and re.fullmatch(r"[0-9a-f]{64}", first["execution_id"])
 
 
-def test_a_bundle_walk_follows_the_door_to_the_bundle_profiles_module():
-    """An import of a bundle-profiles name from the door ships the module that defines it.
-
-    MUTATION: drop ``agent_runtime.install_roots`` from ``FACADE_TABLES`` and this reddens."""
-
-    from scripts.bundle_profile_closure import facade_exports, module_index, resolve_owner
-
-    owner = resolve_owner("agent_runtime.install_roots.validate_manifest", module_index(), facade_exports())
-
-    assert owner == "agent_runtime.install_roots.bundle_profiles.manifest"
-
-
 def test_an_older_shape_roots_file_is_refused_with_a_re_set_hint_and_a_write_carries_no_mirror(tmp_path, monkeypatch):
     """MUTATION: read ``roots`` when ``config_roots`` is missing in ``_read_registry_file`` and this reddens;
     MUTATION: write a ``roots`` key beside ``config_roots`` in ``write_machine_roots`` and this reddens."""

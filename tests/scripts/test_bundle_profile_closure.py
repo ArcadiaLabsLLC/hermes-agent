@@ -237,7 +237,10 @@ def test_every_facade_is_read_from_its_own_table():
 
     facades = facade_exports()
     index = module_index()
-    assert set(facades) == set(FACADE_TABLES)
+    assert set(FACADE_TABLES) < set(facades)
+    # a lazy door read off its ``__getattr__``, never listed: ten left out of a hand list shipped a phone
+    # with no ``agent_runtime.runtime_config.schema``
+    assert facades["agent_runtime.runtime_config"]["AgentRuntimeConfig"] == "agent_runtime.runtime_config.schema"
     assert facades["pm"] == pm._HOME
     assert set(facades["tools.connectors"]) == set(tools.connectors._LAZY_EXPORTS)
     assert facades["tools.connectors"]["dispatch_connector_call"] == "tools.connectors.dispatch"
@@ -268,10 +271,12 @@ def _computed_import_getattr(tree) -> bool:
 
 def test_every_computed_import_facade_is_read_or_named_with_a_reason():
     """A negative source walk (over-approximating is the safe side): a new PEP 562 facade the walk does
-    not read reds here until it is added to ``FACADE_TABLES`` (or ``FACADES_NOT_READ``, with why)."""
+    not read reds here until it is read (a ``lazy_door`` one by itself, any other added to ``FACADE_TABLES``)
+    or named in ``FACADES_NOT_READ`` with why."""
     import ast
 
-    from scripts.bundles.closure_tables import FACADE_TABLES, FACADES_NOT_READ, SCANNED_FACADES
+    from scripts.bundle_profile_closure import facade_exports
+    from scripts.bundles.closure_tables import FACADES_NOT_READ, SCANNED_FACADES
 
     found = set()
     for module, path in module_index().items():
@@ -286,7 +291,7 @@ def test_every_computed_import_facade_is_read_or_named_with_a_reason():
             continue
         if tree is not None and _computed_import_getattr(tree):
             found.add(module)
-    assert found - set(FACADE_TABLES) - set(FACADES_NOT_READ) - SCANNED_FACADES == set()
+    assert found - set(facade_exports()) - set(FACADES_NOT_READ) - SCANNED_FACADES == set()
     assert "tools.connectors" in found and "pm" in found  # positive control: the walk sees the known facades
 
 

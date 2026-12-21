@@ -363,7 +363,10 @@ packaging:
     # output revalidation). Kept: agent.tool_snapshot (the per-turn tool snapshot) and what kept code
     # imports at module level — models / schema (the switches and the tool-name prefix), and
     # hermes_cli.mcp_config's transport, which imports errors and runtime; tools.connectors.mcp_oauth
-    # imports auth.coordinator (auth.*). Each imports the `mcp` SDK only lazily.
+    # imports auth.coordinator (auth.*). Each imports the `mcp` SDK only lazily. The OAuth coordinator and
+    # flows import pydantic (left out above) unguarded; kept code reaches them only lazily, so each ships.
+    - tools.mcp.auth.coordinator
+    - tools.mcp.auth.flows
     - tools.mcp.manager
     - tools.mcp.connection
     - tools.mcp.handlers
@@ -470,8 +473,8 @@ packaging:
     # card and profile setup readiness over the gateway's session authority (their wire models are
     # tui_gateway.contracts, off above; the readiness check reads hermes_cli.web_server_profiles, off
     # below); a prompt forwarded to a separate gateway owner over its WebSocket (a phone runs one
-    # in-process serve, no gateway owner); the browser-hosted Desktop's staged uploads and web
-    # surface (no web server on a phone).
+    # in-process serve, no gateway owner); the browser-hosted Desktop's staged uploads, web
+    # surface and session relay (no web server on a phone).
     - gateway.session_local_mcp
     - gateway.session_onboarding
     - gateway.session_connections
@@ -479,6 +482,7 @@ packaging:
     - tui_gateway.owner_forward
     - hermes_cli.staged_uploads
     - hermes_cli.web_server_surface
+    - hermes_cli.web_server_session_relay
     # The Webapp's browser credential, its socket grants and the gateway's Webapp listener (the browser-hosted
     # Desktop, like the web surface above): the credential is the web server's session token, so holding it
     # forced the whole web server into the phone wheel. Kept code reaches the listener only through the gateway

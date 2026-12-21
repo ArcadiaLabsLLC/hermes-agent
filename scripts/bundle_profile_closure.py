@@ -52,6 +52,7 @@ import importlib.metadata as md
 import functools
 import importlib
 import importlib.util
+import inspect
 import json
 import sys
 import warnings
@@ -99,25 +100,37 @@ def _facade_target(facade: str, value: str, *, absolute: bool = False) -> str:
     return module if "." in module or absolute else f"{facade}.{module}"
 
 
+@functools.cache
+def lazy_door_tables() -> dict[str, dict[str, str]]:
+    """Every first-party ``lazy_door`` facade -> its name table, read off the ``__getattr__`` it binds.
+
+    Found on disk, never listed, so a new door ships its modules. Each door module is light by design."""
+    tables = {}
+    for name, path in module_index().items():
+        if name.startswith("tests.") or "__getattr__ = lazy_door(" not in path.read_text(encoding="utf-8", errors="replace"):
+            continue
+        getattr_ = getattr(importlib.import_module(name), "__getattr__", None)
+        if getattr(getattr_, "__qualname__", "") == "lazy_door.<locals>.__getattr__":
+            tables[name] = dict(inspect.getclosurevars(getattr_).nonlocals["table"])
+    return tables
+
+
 def facade_exports() -> dict[str, dict[str, str]]:
     """PEP 562 facades: facade -> {exported name: the module that defines it}.
 
     ``from pm import install_hint`` reads to the AST as an import of ``pm`` alone; the name
     resolves through ``pm.__getattr__`` to ``pm.extras``, so the walk must follow the facade's
-    own table. Read from each table at run time (:data:`FACADE_TABLES`), never copied.
+    own table. Read from each table at run time (:data:`FACADE_TABLES`, :func:`lazy_door_tables`), never copied.
 
     A value naming another facade (the harness plugin door's ``WORK_SUBMIT_TOOLS`` ->
     ``agent_runtime.chat_turn``, since f4194ed505 sent the door through each feature's door) is followed
     through that facade's table to the module that defines the name: the walk sees no import in a
     facade's name table, so stopping at the inner door would leave the defining module unshipped.
     """
-    raw: dict[str, dict[str, tuple[str, str]]] = {}
-    for facade, attr in FACADE_TABLES.items():
-        module = importlib.import_module(facade)
-        table = getattr(module, attr)
-        absolute = getattr(getattr(module, "__getattr__", None), "__qualname__", "") == "lazy_door.<locals>.__getattr__"
-        raw[facade] = {name: (_facade_target(facade, value, absolute=absolute), value.partition(":")[2] or name)
-                       for name, value in table.items()}
+    tables = {facade: (getattr(importlib.import_module(facade), attr), False) for facade, attr in FACADE_TABLES.items()}
+    tables.update((facade, (table, True)) for facade, table in lazy_door_tables().items())
+    raw = {facade: {name: (_facade_target(facade, value, absolute=absolute), value.partition(":")[2] or name)
+                    for name, value in table.items()} for facade, (table, absolute) in tables.items()}
 
     def defining(facade: str, name: str) -> str:
         seen = set()
