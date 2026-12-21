@@ -150,6 +150,8 @@ class ChatTurnRefusal:
     kind: str
     message: str
     data: dict[str, Any]
+    #: The wire code a typed refusal chose for itself (``Refusal.wire_code``); else the serve picks by ``kind``.
+    code: int | None = None
 
     def __post_init__(self) -> None:
         # MUTATION: drop this stamp and test_turn_retry's acceptance refusal reads no retry answer.
@@ -204,16 +206,11 @@ class ChatTurnRequest:
 # ── a send lowered to argv ───────────────────────────────────────────────────
 
 
-def chat_send_refusal(exc: Exception) -> ChatTurnOutcome:
-    """The typed refusal of a send its reader or the turn refused: ``ChatTurnInvalid`` is invalid params, a
-    ``ConversationOwnerError`` a chat this account may not use."""
+def chat_send_refusal(exc: ChatTurnInvalid) -> ChatTurnOutcome:
+    """The typed refusal of a send its reader refused: invalid params."""
 
-    if isinstance(exc, ChatTurnInvalid):
-        return ChatTurnOutcome(refusal=ChatTurnRefusal(kind=REFUSED_INVALID, message=exc.message,
-                                                       data={"reason": exc.reason}))
-    return ChatTurnOutcome(refusal=ChatTurnRefusal(
-        kind=REFUSED_CONFLICT, message="This conversation is unavailable for this account.",
-        data={"reason": getattr(exc, "reason", "")}))
+    return ChatTurnOutcome(refusal=ChatTurnRefusal(kind=REFUSED_INVALID, message=exc.message,
+                                                   data={"reason": exc.reason}))
 
 
 def _stored_parts(store: Callable[[Any], list[str]], parts: tuple[Any, ...], invalid: type[Exception]) -> list[str]:
@@ -575,7 +572,7 @@ def _perform_chat_turn(
     """
 
     from agent_runtime.chat_turn.engine.message_admission import require_new_message
-    from agent_runtime.chats import ConversationOwnerError, chat_principal_scope
+    from agent_runtime.chats import chat_principal_scope
 
     verb = send.verb
     peer = getattr(send, "peer_install_id", "")
@@ -587,7 +584,7 @@ def _perform_chat_turn(
             raise ChatTurnInvalid("unknown_chat_verb", f"unknown chat verb: {verb}")
         request = chat_verb.lower(send)
         principal = _admitted_principal(send, request, session_id=session_id, new_session=new_session)
-    except (ConversationOwnerError, ChatTurnInvalid) as exc:
+    except ChatTurnInvalid as exc:
         return chat_send_refusal(exc)
 
     if spawn is None:
@@ -672,14 +669,12 @@ def _perform_chat_turn(
             ack["idempotent_replay"] = False
             ack["settled"] = False
             return ChatTurnOutcome(result=ack)
-    except ConversationOwnerError as exc:
-        return ChatTurnOutcome(refusal=ChatTurnRefusal(
-            kind=REFUSED_CONFLICT, message="Conversation unavailable.", data={"reason": exc.reason}))
     except ChatTurnReservationError as exc:
         return ChatTurnOutcome(
             refusal=ChatTurnRefusal(
                 kind=REFUSED_CONFLICT,
                 message=str(exc),
                 data={**exc.data, "reason": exc.code},
+                code=exc.wire_code,
             )
         )

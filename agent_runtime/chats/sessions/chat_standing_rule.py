@@ -21,6 +21,7 @@ import json
 from collections.abc import Mapping
 from typing import Any
 
+from agent_runtime.vocabulary import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, Refusal
 from agent_runtime.upstream_doors import agent_session_store, session_record_row
 from agent_runtime.chats.sessions.episode_marks import owner_row
 
@@ -34,13 +35,17 @@ STANDING_RULE_CONFIG_KEY = "standing_rule"
 STANDING_RULE_MAX_CHARS = 4000
 
 
-class StandingRuleRefused(Exception):
-    """A typed refusal: ``reason`` is the wire's ``data.reason``; ``facts`` ride ``data`` beside it."""
+class StandingRuleRefused(Refusal, Exception):
+    """A typed refusal: ``reason`` is the wire's ``data.reason``; ``data`` rides beside it."""
 
-    def __init__(self, reason: str, message: str, **facts: Any):
+    wire_codes = {"standing_rule_empty": ERR_INVALID_PARAMS, "standing_rule_too_long": ERR_INVALID_PARAMS,
+                  "not_a_chat_root": ERR_INVALID_PARAMS, "standing_rule_unreadable": ERR_HANDLER_FAILED,
+                  "chat_session_db_unavailable": ERR_HANDLER_FAILED}
+
+    def __init__(self, reason: str, message: str, **data: Any):
         super().__init__(message)
         self.reason = reason
-        self.facts = facts
+        self.data = data
 
 
 def _root_config(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -112,7 +117,7 @@ def set_chat_standing_rule(*, session_id: str, text: str | None, expected_revisi
     ``not_found``, ``not_a_chat_root``, ``chat_session_db_unavailable``, ``standing_rule_unreadable``)."""
 
     from agent_runtime.store import chat_root_config_lock
-    from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, require_session_owner
+    from agent_runtime.chats.sessions.conversation_owner import require_session_owner
     from agent_runtime.chats.sessions.persona_chat_durability import (
         PersonaChatPersistenceError,
         _acquired_persona_session_db,
@@ -125,11 +130,8 @@ def set_chat_standing_rule(*, session_id: str, text: str | None, expected_revisi
             row = owner_row(db, session_id)
             if row is None:
                 raise StandingRuleRefused("not_found", "This chat is no longer saved.")
-            try:
-                # MUTATION: skip this call and the other-account row reddens.
-                owner = require_session_owner(row, client_scope)
-            except ConversationOwnerError as exc:
-                raise StandingRuleRefused(exc.reason, "This conversation belongs to another account.") from exc
+            # MUTATION: skip this call and the other-account row reddens.
+            owner = require_session_owner(row, client_scope)
             try:
                 config = _root_config(row)
                 current = _stored_rule(config)

@@ -15,7 +15,7 @@ from agent_runtime.chats.sessions.conversation_owner import (
 from agent_runtime.agents import verify_instance_install, InstanceSelectionError
 from agent_runtime.chats.sessions.instance_sessions import instance_session_clause
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.vocabulary import chat_session_owner_instance_id
+from agent_runtime.vocabulary import Refusal, chat_session_owner_instance_id
 from agent_runtime.agents import normalize_persona_or_template_id
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row, _model_config
@@ -26,8 +26,10 @@ from agent_runtime.chat_tools import ChatToolPermissionStore, permission_options
 __layer__ = "lanes"
 
 
-class InstanceHistoryRefused(ValueError):
-    pass
+class InstanceHistoryRefused(Refusal, ValueError):
+    @property
+    def reason(self) -> str:
+        return str(self)
 
 
 #: The keys ``runtime.operator.conversation.list`` honours, published in the serve

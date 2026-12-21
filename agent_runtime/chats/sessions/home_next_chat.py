@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from agent_runtime.upstream_doors import session_store
+from agent_runtime.vocabulary import Refusal
 
 __layer__ = "lanes"
 
@@ -48,8 +49,14 @@ _SCOPE = re.compile(r"^[0-9a-f]{64}$")
 _LOCK = threading.RLock()
 
 
-class HomeNextChatRefused(ValueError):
-    """A typed refusal; ``str(exc)`` is the reason."""
+class HomeNextChatRefused(Refusal, ValueError):
+    """A typed refusal; ``str(exc)`` is the reason, always a bad request (-32602)."""
+
+    code = "invalid_params"
+
+    @property
+    def reason(self) -> str:
+        return str(self)
 
 
 def _text(params: dict, key: str) -> str | None:

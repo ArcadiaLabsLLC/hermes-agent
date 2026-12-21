@@ -18,6 +18,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal
+
 __layer__ = "lanes"
 
 
@@ -262,14 +264,16 @@ def lend_announcement(mode: str, skills: list[str]) -> str:
     return text.encode("utf-8")[:_STEER_LIMIT].decode("utf-8", "ignore")
 
 
-class LendRejected(ValueError):
+class LendRejected(Refusal, ValueError):
     """``skills_not_loadable``: a lent skill does not resolve; ``rejected`` maps each to why. Nothing written."""
 
     reason = "skills_not_loadable"
+    wire_codes = {reason: ERR_INVALID_PARAMS}
 
     def __init__(self, rejected: dict):
         super().__init__(self.reason)
         self.rejected = rejected
+        self.data = {"rejected_skills": rejected}
 
 
 def record_lend(child: dict, skills: list[str], mode: str, *, owner_session: str) -> tuple[str, tuple[str, ...]]:

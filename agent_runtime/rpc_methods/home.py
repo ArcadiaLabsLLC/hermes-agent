@@ -11,7 +11,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 
-from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, err, ok
+from agent_runtime.serve import RpcContext, ok
 from agent_runtime.serve import method, publish_params
 
 __layer__ = "lanes"
@@ -28,7 +28,7 @@ publish_params({"runtime.home.next_chat.ensure": ENSURE_PARAMS, "runtime.home.ne
 def _runtime_home_next_chat_ensure(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Assign (or re-point) the account's one ready chat to ``persona_id``; idempotent."""
 
-    from agent_runtime.chats import HomeNextChatRefused, ensure_ready_chat
+    from agent_runtime.chats import ensure_ready_chat
     from agent_runtime.chat_tools import bind_launcher_link, launcher_link_of, reset_launcher_link
 
     link = launcher_link_of(context.launcher_request if context is not None else None)
@@ -36,8 +36,6 @@ def _runtime_home_next_chat_ensure(rid: Any, params: dict, context: RpcContext |
     try:
         return ok(rid, ensure_ready_chat(dict(params or {}), authority=context.authority if context is not None else None,
                                          launcher_link=link))
-    except HomeNextChatRefused as exc:
-        return err(rid, ERR_INVALID_PARAMS, "Home's ready chat was refused.", {"reason": str(exc)})
     finally:
         reset_launcher_link(token)
 
@@ -46,9 +44,6 @@ def _runtime_home_next_chat_ensure(rid: Any, params: dict, context: RpcContext |
 def _runtime_home_next_chat_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The account's ready chat, or ``{"session_id": null}``; never mints."""
 
-    from agent_runtime.chats import HomeNextChatRefused, ready_chat
+    from agent_runtime.chats import ready_chat
 
-    try:
-        return ok(rid, ready_chat(dict(params or {})))
-    except HomeNextChatRefused as exc:
-        return err(rid, ERR_INVALID_PARAMS, "Home's ready chat was refused.", {"reason": str(exc)})
+    return ok(rid, ready_chat(dict(params or {})))

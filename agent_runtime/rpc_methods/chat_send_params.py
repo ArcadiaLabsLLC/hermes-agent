@@ -403,7 +403,7 @@ _READERS: dict[str, Callable[[dict, str], ChatSend]] = {
 
 
 def read_chat_send(verb: str, params: dict, *, peer_install_id: str | None = None) -> ChatSend:
-    """One chat verb's params -> its typed send. Raises ``ChatTurnInvalid`` or ``ConversationOwnerError``."""
+    """One chat verb's params -> its typed send. Raises ``ChatTurnInvalid`` or ``ConversationOwnerError`` (the boundary answers the latter)."""
 
     reader = _READERS.get(verb)
     if reader is None:
@@ -421,10 +421,8 @@ def perform_chat_turn_from_params(
     """Read one chat verb's params and hand the send to :func:`perform_chat_turn`; a refused read answers the
     same typed refusal the turn's own checks do."""
 
-    from agent_runtime.chats import ConversationOwnerError
-
     try:
         send = read_chat_send(verb, params, peer_install_id=peer_install_id)
-    except (ChatTurnInvalid, ConversationOwnerError) as exc:
+    except ChatTurnInvalid as exc:
         return chat_send_refusal(exc)
     return perform_chat_turn(send, spawn=spawn)

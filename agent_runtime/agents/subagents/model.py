@@ -3,6 +3,8 @@ from collections.abc import Mapping
 from enum import StrEnum
 from types import MappingProxyType
 
+from agent_runtime.vocabulary import Refusal as WireRefusal
+
 __layer__ = "models"
 
 VERSION = 1
@@ -52,7 +54,7 @@ class Refusal(StrEnum):
     MANAGED = "subagent_setting_managed"
 
 
-class SubagentError(ValueError):
+class SubagentError(WireRefusal, ValueError):
     def __init__(self, reason: Refusal):
         self.reason = reason
         super().__init__(reason.value)
