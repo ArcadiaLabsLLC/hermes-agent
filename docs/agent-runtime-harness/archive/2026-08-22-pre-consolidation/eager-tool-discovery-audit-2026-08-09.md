@@ -189,7 +189,7 @@ per-test tempdir, NOT the operator's real home — `tests/conftest.py` sandboxes
 (autouse fixture), so **running the suite has NOT been writing into the live
 install** on this box. The real exposure: with `HERMES_HOME` **exported** in
 the shell, pytest **collection alone** (verified with `--collect-only` on
-`tests/agent_runtime/test_board_agent_tools.py`) creates `state.db` + the full
+`tests/agent_runtime/test_board_agent_tools.py` (deleted 2026-12-20 with the board)) creates `state.db` + the full
 scaffold + `SOUL.md` in the exported home and runs delegation recovery against
 its table — before any fixture exists. Several memory-note probe recipes on
 this box recommend exporting `HERMES_HOME`; anyone following them into pytest

@@ -103,7 +103,7 @@ File: `agent_runtime/realm_sync.py`.
    status-test idioms; there are board-drift precedents — find them with
    `grep -n "store_drift" tests/agent_runtime/`):
    - Publish a realm with an office actor (see existing office publish tests
-     in `tests/agent_runtime/test_board_sync.py` /
+     in `tests/agent_runtime/test_board_sync.py` (deleted 2026-12-20 with the board) /
      `test_realm_sync.py` for fixture shape — office fixtures live where
      `office_store`/`office_sync` tests build them; reuse their helpers, do
      not invent a new fixture dialect). After publish: status reports all-zero

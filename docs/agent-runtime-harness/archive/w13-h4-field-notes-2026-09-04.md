@@ -149,7 +149,7 @@ subclasses still land on `internal_error`, four of them refusals, and
 through this lane (only the two arms that catch it by hand name it), with no
 `ERROR_EXIT_CODES` row to move to.
 
-Verified: `test_error_exit_code_producers.py` 10 passed; `test_board_store.py`,
+Verified: `test_error_exit_code_producers.py` 10 passed; `test_board_store.py` (deleted 2026-12-20 with the board),
 `test_office_store.py`, `test_tombstone_registry.py`,
 `test_serve_rpc_office_remove.py`, `test_response_contract_fixture.py` 1296
 passed.

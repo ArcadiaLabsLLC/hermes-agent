@@ -56,7 +56,7 @@ No W0-G5 row. `resolve_conflict` 701–721 (`take == "local"` / else) is a valid
 | symbol | evidence (paste the grep in the closing commit) | verdict |
 |---|---|---|
 | `BoardStore.update_board` 242 | queue row (line 42): 0 hits; `git grep -n "\.update_board(" -- '*.py' ':!tests/'` → `hermes_cli/harness_parts/board.py:213` | **REFUTED** — live, untested (0 test files) → positive control §6.2; row deleted |
-| `BoardStore.resolve_conflict` else-arm 706–721 (take = remote) | queue row (line 43); `resolve_conflict` has 17 production and 10 test hits | the arm is the REMOTE take; the lane greps `take="remote"` in `tests/agent_runtime/test_board_store.py` — if pinned, REFUTED; if not, untested live → control §6.3 |
+| `BoardStore.resolve_conflict` else-arm 706–721 (take = remote) | queue row (line 43); `resolve_conflict` has 17 production and 10 test hits | the arm is the REMOTE take; the lane greps `take="remote"` in `tests/agent_runtime/test_board_store.py` (deleted 2026-12-20 with the board) — if pinned, REFUTED; if not, untested live → control §6.3 |
 | `BoardStore._rebalance_column` 853 | queue row (line 44): 0 hits; called at **847** inside `_allocate_order_key`'s `except ValueError` | **REFUTED** as dead (own-file call the census did not count); untested live → control §6.1 |
 
 ## 6. Positive controls (ruling Q6)

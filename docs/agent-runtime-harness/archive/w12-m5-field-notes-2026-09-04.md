@@ -142,11 +142,11 @@ returning `{"rows": …, "scope": …}` from ONE walk, and
 remediation says plainly that no automated repair exists, because rewriting an
 operator's `config.yaml` is not a write this doctor takes on its own. Doctor
 `schema_version` 8 → 9, its numbered note added, and the deliberate pin in
-`test_harness_doctor.py` edited beside its own changelog. The list-returning
+`test_harness_doctor.py` (deleted 2026-12-20 with the doctor) edited beside its own changelog. The list-returning
 wrapper was dropped rather than left callerless (it would have been dead code
 against the ratchet).
 
-**Verified.** `test_root_config_misplacement.py` + `test_harness_doctor.py` +
+**Verified.** `test_root_config_misplacement.py` (deleted 2026-12-20 with the doctor) + `test_harness_doctor.py` (deleted 2026-12-20 with the doctor) +
 `test_root_config_pinning.py` → 68 passed. `doc_cite_adjacency` initially red by
 1 — my 20-line insert moved `config.py:532`, cited from
 `01-system-architecture.md:50`; re-anchored to `:552` (and the already-stale

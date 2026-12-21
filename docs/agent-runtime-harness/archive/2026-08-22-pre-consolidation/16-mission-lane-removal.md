@@ -124,7 +124,7 @@ runtime graph in a redaction-safe 2560×1400 PNG at
   it is the ONLY path adding `board` and `agent_chat` to a chat lane, and it reads
   `ALLOWED_TOOLSETS_BY_ROLE`.
 **Gate:** `rg "proofs/" agent_runtime/stagec_mcp_visual_provider.py` → 0 ·
-`pytest tests/agent_runtime/test_board_agent_tools.py tests/agent_runtime/chat_tools/test_chat_lane_toolsets.py -q`
+`pytest tests/agent_runtime/test_board_agent_tools.py tests/agent_runtime/chat_tools/test_chat_lane_toolsets.py -q` (deleted 2026-12-20 with the board)
 
 ### S2 — Sever the Launcher's cosmetic reads
 Delete `_topologyNodeRepo` (projection:737-750) and the `repo:` write (:581); drop the
@@ -139,7 +139,7 @@ Delete `BoardStore.escalate` (`board_store.py:467-524`), `_cmd_board_escalate`
 `board.card.escalated`, and `BoardCard.linked_goal_id`. All 3 live cards have it `null`;
 it is decorative provenance only. **No shim** (see §0.6).
 **Gate:** `rg "linked_goal_id|escalate" agent_runtime/board_store.py hermes_cli/harness_parts/board.py` → 0 ·
-`pytest tests/agent_runtime/test_board_store.py tests/agent_runtime/test_board_sync.py tests/agent_runtime/test_board_agent_tools.py -q`
+`pytest tests/agent_runtime/test_board_store.py tests/agent_runtime/test_board_sync.py tests/agent_runtime/test_board_agent_tools.py -q` (deleted 2026-12-20 with the board)
 
 ### S4 — Goal creation
 Delete `tools/mission_goal_tool.py`, `agent_runtime/mission_goal.py`,
@@ -316,7 +316,7 @@ the same sentence.
   trio), and all five `agent_runtime/prompts/*.md` files (the four role prompts plus
   `shared_harness_overlay.md`) are removed. The overlay's board sentence now ships from the
   situational HUD, not from a persona prompt builder, and is pinned by
-  `tests/agent_runtime/test_board_agent_tools.py::test_hud_digest_present_when_open_cards_exist`.
+  `tests/agent_runtime/test_board_agent_tools.py::test_hud_digest_present_when_open_cards_exist` (deleted 2026-12-20 with the board).
   **[The 2026-08-20 correction](#board-sentence-corrected-2026-08-20) replaces what this bullet
   claimed when it was written.** Its anti-Kanban rule governed the deleted GOAL PIPELINE
   and needed no migration. The
@@ -666,11 +666,11 @@ Situation` board line:
 > `- Board: {…} (a workspace board exists; you MAY add a card for follow-up
 > work worth tracking — advisory, never required)`
 
-and it is pinned by `tests/agent_runtime/test_board_agent_tools.py::test_hud_digest_present_when_open_cards_exist`,
+and it is pinned by `tests/agent_runtime/test_board_agent_tools.py::test_hud_digest_present_when_open_cards_exist` (deleted 2026-12-20 with the board),
 which asserts `"MAY add a card" in block` against the real
 `render_situational_hud_block` output. Its two siblings pin the absence
-direction (`::test_hud_digest_absent_without_board`,
-`::test_hud_digest_absent_when_only_done_cards` — no OPEN cards, no line:
+direction (`::test_hud_digest_absent_without_board` (deleted 2026-12-20 with the board),
+`::test_hud_digest_absent_when_only_done_cards` (deleted 2026-12-20 with the board) — no OPEN cards, no line:
 nudged, never forced).
 
 **What is NOT pinned, stated rather than implied.** The chain from that
