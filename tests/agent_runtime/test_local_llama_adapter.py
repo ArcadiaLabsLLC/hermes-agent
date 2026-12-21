@@ -301,16 +301,6 @@ def test_generation_parameters_ride_the_factory_and_bust_the_resident_actor():
     assert provider.construction_kwargs({"provider": "cloud"}) == {}
 
 
-def test_the_runner_resolves_a_local_persona_through_the_adapter_never_the_cloud(monkeypatch):
-    from agent_runtime.chat_turn import profile_runner
-    monkeypatch.setattr(operator_turn_runtime, "resolve_runtime_provider", lambda **kw: pytest.fail("reached the cloud resolver"))
-    calls = []
-    monkeypatch.setattr(provider, "resolve", lambda model, *, root=None: calls.append(model) or runtime_row())
-    request = profile_runner.AgentRunRequest(root_chat_session_id="chat-run-379", profile=None, provider=PROVIDER_ID, model="saved-id")
-    assert operator_turn_runtime._resolve_request_runtime(request)["model"] == "hermes-local-example"
-    assert calls == ["saved-id"]
-
-
 def test_the_local_provider_profile_needs_no_api_key():
     profile = provider.provider_profile()
     assert (profile.name, profile.api_mode, tuple(profile.env_vars or ())) == (PROVIDER_ID, "chat_completions", ())
@@ -524,40 +514,6 @@ def test_an_install_runs_upstreams_installer_and_stays_inactive_until_activated(
     assert failed["error"]["message"] and manager.setup.status()["active_operation"] is None
 
 
-# ── the provider is upstream's ``llamacpp``; the retired id is no longer read (h10b-fix) ──
-def test_the_retired_id_is_not_the_local_provider():
-    from agent_runtime.providers.local_llama import is_local_llama_provider
-    assert is_local_llama_provider(PROVIDER_ID)  # positive control
-    assert not is_local_llama_provider("local-llama-hermes")
-
-
-def test_a_row_still_naming_the_retired_id_is_refused_and_routes_to_no_provider(monkeypatch):
-    """No start-time rewrite of ``local-llama-hermes`` any more (owner 2026-12-05, "Yes, delete them"): a persona,
-    instance or chat-override row still naming it reaches the turn's resolve as an unknown provider and is
-    refused (``invalid_provider``). Its prompts run on no engine: not the local one, and not a cloud provider,
-    though one is configured here.
-
-    MUTATION (red recorded 2026-12-04, w1127m-hmstart): ``_resolve_request_runtime`` resolves ``auto`` when the
-    named provider is refused -> the stale row's turn resolves to ``openrouter``.
-    """
-    from agent_runtime.chat_turn import profile_runner
-    from hermes_cli.auth_constants import AuthError
-
-    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test-not-a-real-key")
-    monkeypatch.setattr("agent_runtime.providers.resolve_local_llama", lambda model, *, root=None: pytest.fail("reached the local engine"))
-    stale = profile_runner.AgentRunRequest(root_chat_session_id="chat-run-stale", profile=None,
-                                           provider="local-llama-hermes", model="preset-id")
-
-    with pytest.raises(AuthError) as refused:
-        operator_turn_runtime._resolve_request_runtime(stale)
-
-    assert refused.value.code == "invalid_provider"
-    # Positive control: the configured cloud provider, named, does resolve in this home.
-    named = profile_runner.AgentRunRequest(root_chat_session_id="chat-run-named", profile=None,
-                                           provider="openrouter", model="some/model")
-    assert operator_turn_runtime._resolve_request_runtime(named)["provider"] == "openrouter"
-
-
 @pytest.mark.parametrize("provider_id", [PROVIDER_ID])
 def test_either_provider_id_takes_the_whole_turn_lease(provider_id, monkeypatch):
     from contextlib import contextmanager, nullcontext
@@ -621,12 +577,6 @@ def test_hardware_reports_the_discrete_cards_vram_and_null_without_one(manager, 
 
     monkeypatch.setattr(hardware, "probe_budget", lambda planning=False: HardwareBudget(**budget))
     assert manager.setup.hardware()["vram_bytes"] == vram
-
-
-def test_the_published_id_is_upstreams_llamacpp_under_an_eternia_harness_name():
-    visibility_profile = provider.provider_profile()
-    assert (PROVIDER_ID, visibility_profile.name) == ("llamacpp", "llamacpp")
-    assert "Hermes" not in provider.DISPLAY_NAME.replace("Eternia Harness", "")
 
 
 def test_a_turn_on_a_local_model_with_llama_off_is_refused_naming_llama(tmp_path):

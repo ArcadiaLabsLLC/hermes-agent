@@ -3712,7 +3712,7 @@
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_local_llama_adapter.py::test_the_runner_resolves_a_local_persona_through_the_adapter_never_the_cloud"
+        "tests/agent_runtime/test_local_llama_adapter.py::test_either_provider_id_resolves_through_the_adapter"
       ]
     },
     {
