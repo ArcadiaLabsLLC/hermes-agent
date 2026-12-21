@@ -366,8 +366,7 @@
     "runtime.provider.signin.poll",
     "runtime.provider.signout",
     "runtime.provider.source.set",
-    "runtime.provider.usage",
-    "runtime.vision.tag"
+    "runtime.provider.usage"
    ],
    "commands": [
     "harness auth login",
