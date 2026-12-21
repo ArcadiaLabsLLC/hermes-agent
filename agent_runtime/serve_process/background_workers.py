@@ -1,6 +1,6 @@
 """The workers a serve runs beside its request lanes, started after ``ready`` and joined at its end.
 
-The liveness pump and the settle pusher run on every serve. The owner workers (the realm re-key ticker,
+The liveness pump runs on every serve. The owner workers (the realm re-key ticker,
 the Work engine, the busy-root send queue, the Lens poller, forge and ingress) run only on the serve that
 owns its store root: a second runner over one store is two processes starting turns into one thread
 (2026-09-26: pid 22388, a non-owner stdio child, ran 5,401 passes beside the owner's delivery drain).

@@ -30,7 +30,7 @@ Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 - Waits on: agents, build-identity, chat-turn, chats, devices, discussions, install-roots, messaging, phone, providers, realms, running-work, store, vocabulary, work.
 - Waited on by: harness-cli, peer-calls, public-access, rpc-methods, serve-process.
 - Uses (links): vocabulary (75), install-roots (36), devices (27), chats (25), chat-turn (12), agents (7), store (7), discussions (3), build-identity (2), realms (2), work (2), messaging (1), phone (1), providers (1), running-work (1).
-- Used by (links): rpc-methods (541), serve-process (58), peer-calls (41), harness-cli (26), public-access (2).
+- Used by (links): rpc-methods (534), serve-process (58), peer-calls (41), harness-cli (23), public-access (2).
 
 ### Upward edges it owns
 
