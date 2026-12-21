@@ -1814,7 +1814,6 @@ sorts:
       - agent_runtime/realm_sync/level_drift.py
       - agent_runtime/realm_kit/merge_theirs.py
       - agent_runtime/realm_kit/models.py
-      - agent_runtime/realm_kit/path_diff.py
       - agent_runtime/realm_sync/persona_artifacts.py
       - agent_runtime/realm_sync/publish.py
       - agent_runtime/realm_sync/publish_keep.py

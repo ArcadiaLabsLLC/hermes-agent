@@ -1489,7 +1489,6 @@ features:
           - agent_runtime/realm_kit/git_redaction.py
           - agent_runtime/realm_kit/guards.py
           - agent_runtime/realm_kit/merge_theirs.py
-          - agent_runtime/realm_kit/path_diff.py
           - agent_runtime/realm_kit/realm_clone.py
           - agent_runtime/realm_kit/review_pin.py
       # Final feature realm-membership (L2): home agent_runtime/realm_membership/, door
