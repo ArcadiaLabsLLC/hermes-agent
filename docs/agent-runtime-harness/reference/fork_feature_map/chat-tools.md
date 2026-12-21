@@ -28,9 +28,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: build-identity, install-roots, mcp, runtime-config, skills, upstream-doors, vocabulary.
-- Waited on by: agents, chat-turn, chats, console, discussions, harness-cli, lens, rpc-methods, serve-process.
+- Waited on by: agents, chat-turn, chats, console, discussions, harness-cli, lens, rpc-methods, serve-process, shared-chats.
 - Uses (links): vocabulary (50), mcp (26), agents (21), install-roots (12), chat-turn (10), runtime-config (8), skills (7), upstream-doors (5), chats (4), build-identity (1), console (1).
-- Used by (links): agents (25), chats (25), chat-turn (24), serve-process (20), rpc-methods (16), harness-cli (14), console (8), lens (7), discussions (6).
+- Used by (links): agents (25), chat-turn (24), chats (24), serve-process (20), rpc-methods (16), harness-cli (14), console (8), lens (7), discussions (6), shared-chats (1).
 
 ### Upward edges it owns
 
@@ -42,7 +42,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_tools/__init__.py` |  | scope | 259 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-turn, chats, console, discussions, harness-cli, lens, plugin-doors, rpc-methods, serve-process, upstream | agent/ (1), approval/ (3), speech/ (1), terminal_backends/ (2), tools/ (9), tui_gateway/ (2) |
+| `agent_runtime/chat_tools/__init__.py` |  | scope | 259 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-turn, chats, console, discussions, harness-cli, lens, plugin-doors, rpc-methods, serve-process, shared-chats, upstream | agent/ (1), approval/ (3), speech/ (1), terminal_backends/ (2), tools/ (9), tui_gateway/ (2) |
 | `agent_runtime/chat_tools/app_functions/__init__.py` |  | app-functions | 11 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
 | `agent_runtime/chat_tools/app_functions/launcher_app_function_answers.py` | what an app-function answer means to the model (a typed refusal or a result). | app-functions | 155 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
 | `agent_runtime/chat_tools/app_functions/launcher_app_functions.py` | Eternia's app functions as agent tools (the catalog listed over the serve connection, one tool per entry, each call a request on that connection). | app-functions | 549 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |

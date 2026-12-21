@@ -22,9 +22,8 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 - **chat-views** (What the operator sees of a chat): Builds what the operator sees of a chat: channel rows, one conversation, session inspection, the mission list, a history page, the turn audit.
 - **chat-verbs** (The operator's change to a chat): Applies the operator's change to one saved chat: rename, archive, delete, create, dismiss a question, resolve a turn, set its model.
 - **chat-undo** (Undo on an operator chat): Undoes, redoes or rewinds an operator chat, restoring its file checkpoint.
-- **shared-chats** (Chats shared into a workspace): Commits a chat's turns into its workspace's git slot so the workspace can recall them.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 127 / 25,712; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 122 / 24,630; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -100,9 +99,6 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.persona.chat.trace`: hermes-connection
 - `runtime.persona.chat.unarchive`: hermes-connection.operator-conversation
 - `runtime.persona.instance.open_chat`: hermes-connection.operator-conversation, hermes-connection.serve-session
-- `runtime.workspace.chat.fold`: no Eternia caller
-- `runtime.workspace.chat.share`: hermes-connection.projects, hermes-connection.rpc-clients, workspaces.sharing
-- `runtime.workspace.conversations`: hermes-connection.agents
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness persona chat delete`: no Eternia caller
@@ -116,9 +112,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, chat-media, chat-tools, install-roots, local-llm, observability, providers, runtime-config, skills, store, upstream-doors, vocabulary, workspace-access, workspaces.
-- Waited on by: chat-turn, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realm-sync, rpc-methods, running-work, serve, serve-process, work, work-schedules, workspace-admin.
-- Uses (links): vocabulary (195), chat-turn (123), upstream-doors (99), agents (94), install-roots (41), chat-tools (25), store (22), workspaces (22), providers (14), running-work (14), skills (9), runtime-config (7), work (7), observability (6), local-llm (5), chat-media (3), workspace-access (1).
-- Used by (links): chat-turn (147), rpc-methods (100), agents (56), harness-cli (28), discussions (25), serve (24), devices (12), serve-process (10), work (10), running-work (8), prompt-observability (5), chat-tools (4), lens (3), messaging (3), workspace-admin (2), console (1), realm-sync (1), work-schedules (1).
+- Waited on by: chat-turn, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, rpc-methods, running-work, serve, serve-process, shared-chats, work, work-schedules.
+- Uses (links): vocabulary (189), chat-turn (123), upstream-doors (94), agents (92), install-roots (40), chat-tools (24), store (17), providers (14), running-work (14), skills (9), runtime-config (7), local-llm (5), workspaces (4), chat-media (1), observability (1), workspace-access (1).
+- Used by (links): chat-turn (147), rpc-methods (97), agents (56), harness-cli (27), discussions (25), serve (24), devices (12), work (10), running-work (8), serve-process (8), prompt-observability (5), shared-chats (5), chat-tools (4), lens (3), messaging (3), console (1), work-schedules (1).
 
 ### Upward edges it owns
 
@@ -130,7 +126,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chats/__init__.py` |  | sessions | 461 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-tools, chat-turn, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realm-sync, rpc-methods, running-work, serve, serve-process, upstream, work, work-schedules, workspace-admin | agent/ (5), hermes_cli/ (1), tools/ (1), tui_gateway/ (7) |
+| `agent_runtime/chats/__init__.py` |  | sessions | 442 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-tools, chat-turn, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, rpc-methods, running-work, serve, serve-process, shared-chats, upstream, work, work-schedules | agent/ (4), hermes_cli/ (1), tui_gateway/ (7) |
 | `agent_runtime/chats/console/__init__.py` |  | chat-views | 16 | good | move whole | The console part's package: a docstring naming its modules, no behaviour. |  |  |
 | `agent_runtime/chats/console/operator_channels/__init__.py` |  | chat-views | 147 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/console/operator_channels/conversation.py` | builds one channel's conversation: settles terminal tool calls, orders, dedupes and caps the messages. | chat-views | 421 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
@@ -252,8 +248,3 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/sessions/session_store_reads.py` | reads a chat's native session store: its holder, the resume tip, a persona chat's native tip and the message ids a rewind archived. | sessions | 51 | good | move whole | w1220j-hmcuts, the chats graph one way: the operator chat address check and its checked read and write handles, the native store reads (holder, resume tip, archived ids) and the undo record's nouns moved down out of console, history and undo so sessions and redo stop importing them back; one job each |  |  |
 | `agent_runtime/chats/sessions/suggestion_context.py` | clips an operator chat's recent curated messages into the bounded context a next-message draft reads. | sessions | 108 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/transcript_order.py` | orders a transcript's rows, the one ordering rule every reader uses. | sessions | 138 | good | move whole | Orders a turn's transcript rows and words the pre-trace acknowledgement from one tool table; one job, no ladder. |  |  |
-| `agent_runtime/chats/workspace_shared/__init__.py` |  | shared-chats | 11 | good | move whole | The workspace-shared part's package: a docstring naming its modules, no behaviour. |  |  |
-| `agent_runtime/chats/workspace_shared/workspace_chat_export.py` | a chat shared into a workspace travels as append-only turn logs in the workspace's chats folder. | shared-chats | 408 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/chats/workspace_shared/workspace_chat_fold.py` | one shared chat store per workspace per namespace, folded turn by turn from every writer's log. | shared-chats | 343 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | serve-process |  |
-| `agent_runtime/chats/workspace_shared/workspace_chat_recall.py` | recall across the agent's own store and its workspace's shared chat store. | shared-chats | 252 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/chats/workspace_shared/workspace_chat_turn_end.py` | the turn-end hook that exports a shared chat's turn and folds each home from its remote. | shared-chats | 49 | good | move whole | w1220j-hmcuts, workspace-shared chats one way: the turn-end hook (export the turn, then fold each home from its remote) moved above both the export and the fold, so the export stops reaching up into the fold |  |  |

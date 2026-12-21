@@ -160,7 +160,7 @@ def start_serve_work_engine(session: Any) -> Any:
         session.work_executor = PersonaTurnExecutor(draining=lambda: session.drain_state is not None)
         session.start_row = functools.partial(fire_row, session.work_executor, **engine_hooks())
     start_serve_scheduler(session)
-    if shipped("agent_runtime.chats.workspace_shared.workspace_chat_fold"):
+    if shipped("agent_runtime.shared_chats.workspace_chat_fold"):
         # A realm-less workspace's shared chats ride no realm pull (RT-PROJECT-CHAT-FOLD-REALMLESS).
         start_realmless_fold_ticker(stop_event=session.liveness_stop, home=home)
     if runs_here("agent_runtime.messaging.platforms"):  # both bundle manifests switch it off (p10-messaging §2.6)
@@ -195,14 +195,14 @@ def start_serve_scheduler(session: Any) -> Any:
 def start_realmless_fold_ticker(*, stop_event: Any, interval_s: float | None = None, home: Any = None) -> Any:
     """Fold this namespace's realm-less shared workspaces every ``interval_s`` on a daemon thread until ``stop_event``.
 
-    ``agent_runtime.chats.workspace_shared.workspace_chat_fold.fold_realmless_workspaces`` is the tick (bounded, round-robin); the
+    ``agent_runtime.shared_chats.workspace_chat_fold.fold_realmless_workspaces`` is the tick (bounded, round-robin); the
     cursor lives in this loop, never in a module. A failed tick is logged, never fatal; ``home`` is the
     serve's request home, bound around every tick like the schedule ticker's.
     """
 
     import logging
 
-    from agent_runtime.chats import REALMLESS_FOLD_TICK_S, fold_realmless_workspaces
+    from agent_runtime.shared_chats import REALMLESS_FOLD_TICK_S, fold_realmless_workspaces
     from agent_runtime.work import home_scope
 
     wait = REALMLESS_FOLD_TICK_S if interval_s is None else interval_s

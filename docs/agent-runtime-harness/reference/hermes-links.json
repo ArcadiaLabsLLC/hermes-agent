@@ -247,10 +247,7 @@
     "runtime.persona.chat.rule.set",
     "runtime.persona.chat.trace",
     "runtime.persona.chat.unarchive",
-    "runtime.persona.instance.open_chat",
-    "runtime.workspace.chat.fold",
-    "runtime.workspace.chat.share",
-    "runtime.workspace.conversations"
+    "runtime.persona.instance.open_chat"
    ],
    "commands": [
     "harness persona chat delete",
@@ -753,6 +750,18 @@
     "runtime.batch.release",
     "runtime.batch.stop"
    ]
+  },
+  "shared-chats": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.shared_chats",
+   "door": "agent_runtime/shared_chats/__init__.py",
+   "calls": [
+    "runtime.workspace.chat.fold",
+    "runtime.workspace.chat.share",
+    "runtime.workspace.conversations"
+   ],
+   "commands": [],
+   "pushes": []
   },
   "course": {
    "package": "agent_runtime",

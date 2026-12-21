@@ -4220,7 +4220,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "fold_realm_projects",
         "fold_realmless_projects",
         "realmless_shared_projects",
-        scope=("agent_runtime.chats.workspace_shared.workspace_chat_fold",),
+        scope=("agent_runtime.shared_chats.workspace_chat_fold",),
     ),
     *rows(
         "s-w1105g-chatnames",
@@ -4237,7 +4237,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "RT-WS-ABSORB-CHAT-NAMES-RESIDUE: the shared store class is WorkspaceSharedSessionDB",
         "ProjectSharedSessionDB",
-        scope=("agent_runtime.chats.workspace_shared.workspace_chat_fold",),
+        scope=("agent_runtime.shared_chats.workspace_chat_fold",),
     ),
     *rows(
         "s-w1105g-chatnames",

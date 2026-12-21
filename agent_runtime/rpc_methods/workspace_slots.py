@@ -257,7 +257,8 @@ def _chat_share(params):
     copies the transcript out, so another account's chat is refused ``conversation_owner_changed``."""
 
     from agent_runtime.chats import request_client_scope
-    from agent_runtime.chats import share_owned_chat, workspace_chat_export as export
+    from agent_runtime.chats import share_owned_chat
+    from agent_runtime.shared_chats import workspace_chat_export as export
     workspace_id = _workspace(params)
     credential = _inline_credential(params)
     asker = request_client_scope(params)
@@ -274,7 +275,7 @@ def _chat_share(params):
 def _chat_fold(params):
     """Fetch the workspace's chats folder to its remote tip and fold new turns into its shared store."""
 
-    from agent_runtime.chats import ChatHome
-    from agent_runtime.chats import fold_from_remote
+    from agent_runtime.shared_chats import ChatHome
+    from agent_runtime.shared_chats import fold_from_remote
 
     return fold_from_remote(ChatHome.workspace(_workspace(params)))

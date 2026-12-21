@@ -40,7 +40,7 @@ def wire_scope_listeners() -> None:
     Eternia reads, and the shared chats' listener, so unsharing a workspace's chats drops its shared store. With
     no scope bound (a plugin load outside any serve or verb) nothing is kept. Idempotent per scope."""
 
-    from agent_runtime.chats import register_chats_unshared_listener
+    from agent_runtime.shared_chats import register_chats_unshared_listener
     from agent_runtime.work import register_brain_paths_listener
     from agent_runtime.workspaces import BRAIN_PATH_INPUTS, CHATS_UNSHARED
 

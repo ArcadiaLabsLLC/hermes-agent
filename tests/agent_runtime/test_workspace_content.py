@@ -18,8 +18,8 @@ from agent_runtime.install_roots import roots
 from agent_runtime.workspaces import workspace_slots_path
 from agent_runtime.chats import workspace_chat_store_path
 from agent_runtime.serve import LOCAL_CONSOLE_METHODS
-from agent_runtime.chats import ChatHome, register_chats_unshared_listener, share_workspace_chat
-from agent_runtime.chats import shared_store_reader
+from agent_runtime.shared_chats import ChatHome, register_chats_unshared_listener, share_workspace_chat
+from agent_runtime.shared_chats import shared_store_reader
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import CHATS_UNSHARED, bind, load_document
 from agent_runtime.workspace_admin.workspace_slot_declare import declare

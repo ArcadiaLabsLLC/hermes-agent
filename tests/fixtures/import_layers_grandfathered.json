@@ -11,7 +11,6 @@
   "chat-turn|running-work": 18,
   "chats|chat-turn": 123,
   "chats|running-work": 14,
-  "chats|work": 7,
   "providers|chat-turn": 5
  },
  "domain_upward": {},
@@ -250,12 +249,11 @@
   "chat-turn|lens": 1,
   "chat-turn|providers": 30,
   "chat-turn|running-work": 18,
-  "chats|agents": 94,
-  "chats|chat-tools": 25,
+  "chats|agents": 92,
+  "chats|chat-tools": 24,
   "chats|chat-turn": 123,
   "chats|providers": 14,
   "chats|running-work": 14,
-  "chats|work": 7,
   "console|agents": 5,
   "console|chat-tools": 8,
   "console|chats": 1,
@@ -277,11 +275,7 @@
   "running-work|chats": 8,
   "running-work|console": 1,
   "running-work|devices": 21,
-  "running-work|providers": 2,
-  "work|agents": 7,
-  "work|chat-turn": 7,
-  "work|chats": 10,
-  "work|running-work": 1
+  "running-work|providers": 2
  },
  "undeclared": []
 }

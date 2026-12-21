@@ -13,7 +13,7 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime.chats import workspace_chat_export as export
+from agent_runtime.shared_chats import workspace_chat_export as export
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import set_category
 from agent_runtime.prompt_observability import load_workspace_agents_context
@@ -89,7 +89,7 @@ def test_a_shared_chat_exports_one_line_per_message_and_a_second_turn_appends_on
 def test_an_unshared_chat_exports_nothing(team, chat):
     assert export.export_session(team["ws"], "chat_1", chat) == {"workspace_id": team["ws"], "session_id": "chat_1",
                                                                 "exported": 0, "shared": False}
-    from agent_runtime.chats import export_after_turn
+    from agent_runtime.shared_chats import export_after_turn
 
     assert export_after_turn(chat, "chat_1") is None
 

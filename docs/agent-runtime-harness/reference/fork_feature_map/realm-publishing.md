@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 2 / 461
 
 ## Dependencies
 
-Extraction: done (`RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING`); wave 20 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING`); wave 21 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: realm-git, realm-kit, realm-membership, realm-sync, vocabulary.
 - Waited on by: realms.

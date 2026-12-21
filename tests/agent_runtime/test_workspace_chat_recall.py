@@ -19,9 +19,9 @@ from agent_runtime.install_roots import roots
 from agent_runtime.chat_tools import launcher_invocation
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import fold_shared_chat_folder
+from agent_runtime.shared_chats import fold_shared_chat_folder
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.chats import recall_session_search
+from agent_runtime.shared_chats import recall_session_search
 from agent_runtime.workspaces import set_category
 from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
@@ -179,13 +179,13 @@ def test_no_module_but_the_fold_and_recall_opens_the_shared_stores():
     Positive control: the walk finds the two modules that ARE allowed, so it is reading the tree.
     """
     pattern = re.compile(r"\b(?:workspace_chat_store_(?:path|home)|open_shared_store|shared_store_reader)\b")
-    allowed = {"agent_runtime/chats/__init__.py", "agent_runtime/chats/workspace_shared/workspace_chat_fold.py", "agent_runtime/chats/workspace_shared/workspace_chat_recall.py", "agent_runtime/chats/locations.py"}
+    allowed = {"agent_runtime/chats/__init__.py", "agent_runtime/shared_chats/__init__.py", "agent_runtime/shared_chats/workspace_chat_fold.py", "agent_runtime/shared_chats/workspace_chat_recall.py", "agent_runtime/chats/locations.py"}
     hits = set()
     for root in ("agent_runtime", "agent", "tools", "hermes_cli", "plugins"):
         for path in (REPO / root).rglob("*.py"):
             if pattern.search(path.read_text(encoding="utf-8", errors="replace")):
                 hits.add(path.relative_to(REPO).as_posix())
-    assert {"agent_runtime/chats/workspace_shared/workspace_chat_fold.py", "agent_runtime/chats/workspace_shared/workspace_chat_recall.py"} <= hits
+    assert {"agent_runtime/shared_chats/workspace_chat_fold.py", "agent_runtime/shared_chats/workspace_chat_recall.py"} <= hits
     assert hits <= allowed, sorted(hits - allowed)
     assert "agent/background_review.py" not in hits
 

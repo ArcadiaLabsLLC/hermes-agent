@@ -145,7 +145,7 @@ def test_a_turn_end_stamps_the_instances_workspace_and_a_workspaceless_turn_stam
     drop ``record_chat_turn`` from ``export_after_turn`` -> red."""
     from types import SimpleNamespace
 
-    from agent_runtime.chats import export_after_turn
+    from agent_runtime.shared_chats import export_after_turn
     from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run
 
     assert export_after_turn(None, "chat_free") is None

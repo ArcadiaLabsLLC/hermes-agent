@@ -98,6 +98,7 @@ FACADE_TABLES = {
     "agent_runtime.phone": "_LAZY_EXPORTS",
     "agent_runtime.chat_turn": "_LAZY_EXPORTS",
     "agent_runtime.running_work": "_LAZY_EXPORTS",
+    "agent_runtime.shared_chats": "_LAZY_EXPORTS",
     "agent_runtime.course": "_LAZY_EXPORTS",
     "agent_runtime.work_schedules": "_LAZY_EXPORTS",
     "agent_runtime.work": "_LAZY_EXPORTS",

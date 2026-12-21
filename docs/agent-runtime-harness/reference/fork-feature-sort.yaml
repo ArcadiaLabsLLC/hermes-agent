@@ -78,7 +78,7 @@ sorts:
     why: "w1220j-hmcuts, the chats sessions graph one way: the chat-root mint moved out of the persona_chat_continuity primitives (which persona_chat_session and persona_chat_durability build on) up beside them, since it builds on durability, the session's model config and the standing rule; PERSONA_CHAT_SESSION_SOURCE moved down to persona_chat_identity and persona_chat_native_tip into session_store_reads"
     by: lane w1220j-hmcuts
   - paths:
-      - agent_runtime/chats/workspace_shared/workspace_chat_turn_end.py
+      - agent_runtime/shared_chats/workspace_chat_turn_end.py
     kind: good
     why: "w1220j-hmcuts, workspace-shared chats one way: the turn-end hook (export the turn, then fold each home from its remote) moved above both the export and the fold, so the export stops reaching up into the fold"
     by: lane w1220j-hmcuts
@@ -1147,7 +1147,7 @@ sorts:
     why: 'The sessions part''s package: a docstring naming its modules, no behaviour.'
     by: lane w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/workspace_shared/__init__.py
+      - agent_runtime/shared_chats/__init__.py
     kind: good
     why: 'The workspace-shared part''s package: a docstring naming its modules, no behaviour.'
     by: lane w1127m-hmdoors-chats-2
@@ -1234,9 +1234,9 @@ sorts:
       - agent_runtime/chats/sessions/persona_chat_history/trace_journal.py
       - agent_runtime/chats/sessions/persona_chat_history/trace_rows.py
       - agent_runtime/chats/sessions/persona_chat_history/vocabulary.py
-      - agent_runtime/chats/workspace_shared/workspace_chat_export.py
-      - agent_runtime/chats/workspace_shared/workspace_chat_fold.py
-      - agent_runtime/chats/workspace_shared/workspace_chat_recall.py
+      - agent_runtime/shared_chats/workspace_chat_export.py
+      - agent_runtime/shared_chats/workspace_chat_fold.py
+      - agent_runtime/shared_chats/workspace_chat_recall.py
       - agent_runtime/chats/sessions/chat_activity.py
       - agent_runtime/chats/sessions/chat_list_moves.py
       - agent_runtime/chats/sessions/chat_owners.py

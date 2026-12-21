@@ -111,6 +111,7 @@ order:
   - launcher-supervision
   - lens
   - work
+  - shared-chats
   - course
   - work-schedules
   - workspace-admin
@@ -821,18 +822,6 @@ features:
           - agent_runtime/chats/history/operator_turn_changes.py
           - agent_runtime/chats/history/operator_undo.py
           - agent_runtime/chats/history/undo_record.py
-      # Final feature shared-chats (L2): home agent_runtime/shared_chats/, door
-      # agent_runtime/shared_chats/__init__.py with its door classes; slot: right above work (BIG_FEATURES). Its
-      # files have not moved yet.
-      - id: chats.shared-chats
-        name: Chats shared into a workspace
-        does: Commits a chat's turns into its workspace's git slot so the workspace can recall them.
-        calls:
-          - runtime.workspace.chat.*
-          - runtime.workspace.conversations
-        paths:
-          - agent_runtime/chats/workspace_shared/
-
   - id: chat-turn
     name: What a chat turn was
     does: >-
@@ -1705,6 +1694,21 @@ features:
           - agent_runtime/work/__init__.py
           - agent_runtime/work/locations.py
           - agent_runtime/work/boards/
+  - id: shared-chats
+    name: Chats shared into a workspace
+    does: Commits a chat's turns into its workspace's git slot so the workspace can recall them.
+    layer: L2
+    home: agent_runtime/shared_chats/
+    door: agent_runtime/shared_chats/__init__.py
+    truth: hermes
+    extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
+    calls:
+      - runtime.workspace.chat.*
+      - runtime.workspace.conversations
+    paths:
+      - agent_runtime/shared_chats/
+
   - id: course
     name: An agent's git course
     does: Lets an agent author a git course on a branch.

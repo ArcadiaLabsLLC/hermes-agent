@@ -10,8 +10,8 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from agent_runtime.chats.workspace_shared.workspace_chat_export import export_session, shared_homes_of
-from agent_runtime.chats.workspace_shared.workspace_chat_fold import fold_from_remote
+from agent_runtime.shared_chats.workspace_chat_export import export_session, shared_homes_of
+from agent_runtime.shared_chats.workspace_chat_fold import fold_from_remote
 
 __layer__ = "stores"
 

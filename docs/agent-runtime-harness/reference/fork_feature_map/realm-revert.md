@@ -13,7 +13,7 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING`); wave 20 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING`); wave 21 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, flow-charts, install-roots, lens, office, realm-families, realm-git, realm-kit, realm-sync, skills, store, vocabulary.
 - Waited on by: harness-cli, realms.

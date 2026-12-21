@@ -45,7 +45,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from agent_runtime.chats.locations import workspace_chat_store_home
+from agent_runtime.chats import workspace_chat_store_home
 from agent_runtime.upstream_doors import session_db_execute_write, session_db_read_all
 
 __layer__ = "stores"
@@ -92,7 +92,7 @@ def _ensure_uid_index(conn: sqlite3.Connection) -> None:
 
 
 def _home(home: Any):
-    from agent_runtime.chats.workspace_shared.workspace_chat_export import home_of
+    from agent_runtime.shared_chats.workspace_chat_export import home_of
 
     return home_of(home)
 
@@ -207,7 +207,7 @@ def _ensure_session(db: Any, session_id: str, line: dict[str, Any]) -> None:
 def fold_from_remote(home: Any) -> dict[str, Any]:
     """Sync Hermes's worktree of the chats slot to the remote tip, then fold its chats folder."""
 
-    from agent_runtime.chats.workspace_shared.workspace_chat_export import chats_writer
+    from agent_runtime.shared_chats.workspace_chat_export import chats_writer
 
     home = _home(home)
     writer, folder = chats_writer(home)
@@ -230,7 +230,7 @@ def fold_realm_workspaces(realm_id: str, *, limit: int = FOLD_ON_PULL_LIMIT) -> 
     a fold never fails the pull.
     """
 
-    from agent_runtime.chats.workspace_shared.workspace_chat_export import ChatHome
+    from agent_runtime.shared_chats.workspace_chat_export import ChatHome
     from agent_runtime.store import WorkspaceStore
 
     live = sorted(ws.id for ws in WorkspaceStore().list_all(include_archived=False) if ws.realm_id == realm_id)
@@ -241,7 +241,7 @@ def fold_realm_workspaces(realm_id: str, *, limit: int = FOLD_ON_PULL_LIMIT) -> 
 def realmless_shared_homes() -> list[Any]:
     """The shared-chat workspaces of this namespace in no realm — no realm pull ever folds them, sorted."""
 
-    from agent_runtime.chats.workspace_shared.workspace_chat_export import ChatHome
+    from agent_runtime.shared_chats.workspace_chat_export import ChatHome
     from agent_runtime.store import WorkspaceStore
 
     return _chats_shared([ChatHome(ws.id) for ws in sorted(WorkspaceStore().list_all(include_archived=False),

@@ -41,7 +41,7 @@ from typing import Any
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots
-from agent_runtime.chats.locations import workspace_chat_exports_dir, workspace_chat_export_path, workspace_chat_fold_path
+from agent_runtime.chats import workspace_chat_exports_dir, workspace_chat_export_path, workspace_chat_fold_path
 
 __layer__ = "stores"
 

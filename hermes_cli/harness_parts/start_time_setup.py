@@ -136,7 +136,7 @@ def _persona_instances() -> list[Any]:
 #: Made once, so a repeated install subscribes nothing twice (each listener list keeps a listener once).
 _APPROVAL_RAISED = _late("agent_runtime.running_work", "approval_raised")
 _SEND_ACCEPTED = _late("agent_runtime.chats", "promote_on_send")
-_TURN_ENDED = _late("agent_runtime.chats", "export_after_turn")
+_TURN_ENDED = _late("agent_runtime.shared_chats", "export_after_turn")
 
 
 def wire_chat_core_hooks() -> None:

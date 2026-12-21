@@ -66,8 +66,8 @@ def shared_stores_for(persona_instance_id: str | None) -> list[SharedStore]:
         return []
     from agent_runtime.vocabulary import NotFound
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats.workspace_shared.workspace_chat_export import ChatHome
-    from agent_runtime.chats.workspace_shared.workspace_chat_fold import shared_store_reader
+    from agent_runtime.shared_chats.workspace_chat_export import ChatHome
+    from agent_runtime.shared_chats.workspace_chat_fold import shared_store_reader
     from agent_runtime.store import WorkspaceStore
     from agent_runtime.workspaces import category
     from agent_runtime.workspaces import load_document
@@ -90,7 +90,7 @@ def shared_stores_for(persona_instance_id: str | None) -> list[SharedStore]:
         name = WorkspaceStore().get(workspace_id).name or workspace_id
     except NotFound:
         name = workspace_id
-    from agent_runtime.chats.locations import workspace_chat_store_path
+    from agent_runtime.chats import workspace_chat_store_path
 
     return [SharedStore(workspace_id, str(name), db, workspace_chat_store_path(workspace_id), closer)]
 
