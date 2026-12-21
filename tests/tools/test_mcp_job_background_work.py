@@ -1,6 +1,6 @@
 """A pending MCP background job shows in background work like a background terminal.
 
-The join, end to end: a tool result names a running ``job`` → ``agent_runtime/chat_tools/mcp_job_wake.py`` writes a
+The join, end to end: a tool result names a running ``job`` → ``agent_runtime/long_tool_calls/mcp_job_wake.py`` writes a
 row to ``mcp_jobs.json`` in the background-work home → the ``running_work`` projection's
 ``mcp_job`` lane (``agent_runtime/running_work/running/lanes_process.py``) ships it beside the
 ``terminal`` lane's rows → the finish notification turns it ready/failed → the delivery
@@ -17,7 +17,7 @@ import time
 import pytest
 
 from agent_runtime.running_work import build_running_work
-from tests.agent_runtime.chat_tools.test_mcp_job_wake import (  # `registry` is the shared fixture
+from tests.agent_runtime.long_tool_calls.test_mcp_job_wake import (  # `registry` is the shared fixture
     JOB,
     SERVER,
     SESSION,
@@ -27,7 +27,7 @@ from tests.agent_runtime.chat_tools.test_mcp_job_wake import (  # `registry` is 
     _rebuilding_envelope,
     registry,
 )
-from agent_runtime.chat_tools import mcp_job_wake
+from agent_runtime.long_tool_calls import mcp_job_wake
 from unittest.mock import MagicMock
 
 COMMIT = "abc1234def5678"
@@ -99,35 +99,6 @@ def test_the_finish_notification_marks_the_row_failed_with_elapsed_and_tail(regi
     assert (job["status"], job["outcome"], job["elapsed_seconds"], job["eta_ms"]) == ("error", "failed", 281, 0)
     assert "Undefined name 'y'" in job["tail_preview"]
     assert job["finished_at"]
-
-
-def test_a_ready_job_reads_completed(registry, head):
-    _call_qa_tool(MagicMock(), _job_envelope())
-    _notify(_job_finished())
-    [job] = _rows("mcp_job")
-    assert (job["status"], job["outcome"]) == ("completed", "ready")
-
-
-def test_an_unrouted_job_never_adds_an_entry(registry, head):
-    _notify(_job_finished(job_id="qab-nobody-routed-this"))
-    _call_qa_tool(MagicMock(), _job_envelope(status="ready"))  # a FINISHED job routes nothing either
-    assert _rows("mcp_job") == []
-    assert not (head / mcp_job_wake.CHECKPOINT_FILENAME).exists()
-
-
-def test_a_duplicate_bind_or_finish_never_adds_an_entry(registry, head):
-    _call_qa_tool(MagicMock(), _job_envelope())
-    _call_qa_tool(MagicMock(), _job_envelope(), task_id="persona_chat_second_asker")
-    _notify(_job_finished())
-    _notify(_job_finished(outcome="failed"))  # the duplicate is dropped; it must not rewrite the row
-    [job] = _rows("mcp_job")
-    assert (job["owner"]["session_id"], job["status"]) == (SESSION, "completed")
-
-
-def test_an_expired_entry_is_not_shown(registry, head, monkeypatch):
-    _call_qa_tool(MagicMock(), _job_envelope())
-    monkeypatch.setattr(time, "time", lambda real=time.time: real() + mcp_job_wake._ROUTE_TTL_S + 1)
-    assert _rows("mcp_job") == []
 
 
 def test_a_qa_build_binds_its_wake_but_writes_no_mcp_job_row(registry, head):

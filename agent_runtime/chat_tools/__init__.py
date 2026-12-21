@@ -71,9 +71,6 @@ The file and MCP tools' helpers
 - ``path_identity``: whether two path spellings (Windows, MSYS, WSL, POSIX) name the same file.
 - ``file_version_clocks``: decides whether a file read is still current by comparing each stat clock with
   itself, so Windows ``ctime`` quirks do not break the check.
-- ``long_tool_calls``: moves a serve turn's tool call to the background past its threshold, and its rows.
-- ``fork_completion_events``: the fork's background-completion events, formatted and settled in one table.
-- ``mcp_job_wake``: an MCP server's finished job wakes the turn that started it, and its running rows.
 
 The surface is exported lazily (PEP 562): upstream's ``terminal_backends`` and ``tools`` modules import this door
 while ``agent_runtime`` modules import them, so eager submodule imports here would close an import cycle.
@@ -157,14 +154,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "flutter_build_refusal": "agent_runtime.chat_tools.flutter_build_guard",
     "foreground_watch": "agent_runtime.chat_tools.foreground_watch",
     "forget_launcher_connection": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
-    "FORK_COMPLETION_EVENTS": "agent_runtime.chat_tools.fork_completion_events",
-    "format_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
     "front_move_line": "agent_runtime.chat_tools.terminal_pinned_hermes",
     "full_tool_description": "agent_runtime.chat_tools.tool_full_descriptions",
     "gated_terminal_call": "agent_runtime.chat_tools.terminal_policy",
     "generated_tree_read_result": "agent_runtime.chat_tools.generated_tree_teach",
     "generated_tree_write_refusal": "agent_runtime.chat_tools.generated_tree_teach",
-    "is_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
     "is_lifecycle_placeholder": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "is_profile_subject": "agent_runtime.chat_tools.tool_permissions",
     "is_unresolved": "agent_runtime.chat_tools.self_repo_guard_vars",
@@ -178,9 +172,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "launcher_link_of": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "LauncherLink": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "log_serve_toolset_census": "agent_runtime.chat_tools.toolset_census",
-    "long_tool_calls": "agent_runtime.chat_tools.long_tool_calls",
     "mark_direct_hits": "agent_runtime.chat_tools.bridge_rebinds",
-    "mcp_job_wake": "agent_runtime.chat_tools.mcp_job_wake",
     "memoize_find_bash": "agent_runtime.chat_tools.bash_resolution_memo",
     "METHOD_PREFIX": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "mutating_app_function_tools": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
@@ -217,7 +209,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "refresh_app_function_tools": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "render_terminal_envelope_explanation": "agent_runtime.chat_tools.terminal_envelope_explain",
     "reprune_turn_agent": "agent_runtime.chat_tools.tool_blocks",
-    "request_promotion": "agent_runtime.chat_tools.long_tool_calls",
     "reset_launcher_link": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "resolve_chat_lane_bundle": "agent_runtime.chat_tools.chat_lane_bundle:chat_lane_bundle",
     "resolve_tool_visibility": "agent_runtime.chat_tools.tool_visibility",
@@ -228,7 +219,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "scoped_approval_policy": "agent_runtime.chat_tools.approval_surface_policy",
     "scoped_turn_defer": "agent_runtime.chat_tools.turn_defer",
     "set_chat_permission": "agent_runtime.chat_tools.permission_operations",
-    "settle_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
     "settle_turn_tool_form": "agent_runtime.chat_tools.chat_lane_tool_form",
     "settled_surface_receipt": "agent_runtime.chat_tools.chat_lane_tool_form",
     "shell_path_operand": "agent_runtime.chat_tools.path_identity",
@@ -236,7 +226,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "shipped": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "surface_gateway_session": "agent_runtime.chat_tools.approval_surface_policy",
     "surface_mode": "agent_runtime.chat_tools.approval_surface_policy",
-    "sweep_orphaned_rows": "agent_runtime.chat_tools.long_tool_calls",
     "terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope.records",
     "terminal_envelope_scope_for_persona": "agent_runtime.chat_tools.terminal_envelope:scope_for_persona",
     "TerminalEnvelopeScope": "agent_runtime.chat_tools.terminal_envelope",

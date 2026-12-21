@@ -1276,7 +1276,7 @@ receipt line, never a frame key. Absent means "not recorded" — a Codex app-ser
 
 ### 7a. A long tool call lost to a restart (RT-LONG-CALL-WAKE-LOST-ON-RESTART, 2026-10-19)
 
-A call promoted to the background (`agent_runtime/chat_tools/long_tool_calls.py`) runs on a worker thread of the
+A call promoted to the background (`agent_runtime/long_tool_calls/long_tool_calls.py`) runs on a worker thread of the
 serve that promoted it, so a restart kills it with no finish and no wake. The serve boot closes
 that gap before the drain starts: `boot_sweeps.run_boot_sweeps` runs
 `long_tool_calls.sweep_orphaned_rows(running_work.background_work_homes())` (the head home and

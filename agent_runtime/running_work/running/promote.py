@@ -28,6 +28,6 @@ def promote_to_background(work_id: str, tool_call_id: str = "") -> dict[str, Any
         turn_id = call_id = ""
     if not turn_id or not call_id:
         return {"status": "invalid_request"}
-    from agent_runtime.chat_tools import request_promotion
+    from agent_runtime.long_tool_calls import request_promotion
 
     return request_promotion(turn_id, call_id)

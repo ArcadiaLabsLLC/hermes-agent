@@ -38,7 +38,7 @@ long-running job finishing, or relay server progress, cannot, short of editing `
 
 ## Downstream use
 
-The fork's wake route (`agent_runtime.chat_tools.mcp_job_wake`) would
+The fork's wake route (`agent_runtime.long_tool_calls.mcp_job_wake`) would
 register as plugin callbacks instead of being imported by core. Two files return to upstream bytes:
 `tools/mcp/handlers.py` and `tools/mcp/health.py` (their fork hunks are exactly the result and log
 calls). In `tools/mcp/transport.py` the stdio launch signature and

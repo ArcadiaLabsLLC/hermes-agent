@@ -648,7 +648,7 @@ def requeue_admitted_completion(delegation_id: str, target_queue) -> bool:
 
 def complete_event_delivery(evt: dict[str, Any], claim_id: str) -> None:
     _event_delivery(complete_completion_delivery, evt, claim_id)
-    from agent_runtime.chat_tools import settle_fork_completion_event  # fork: every drain's ack retires a fork wake
+    from agent_runtime.long_tool_calls import settle_fork_completion_event  # fork: every drain's ack retires a fork wake
     settle_fork_completion_event(evt)
 
 

@@ -33,9 +33,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-tools, chat-turn, chats, console, devices, install-roots, providers, store, vocabulary, workspaces.
+- Waits on: agents, chat-turn, chats, console, devices, install-roots, long-tool-calls, providers, store, vocabulary, workspaces.
 - Waited on by: discussions, harness-cli, rpc-methods, serve, serve-process, work.
-- Uses (links): chat-turn (52), vocabulary (46), agents (26), devices (21), store (11), chats (8), install-roots (7), workspaces (3), providers (2), chat-tools (1), console (1).
+- Uses (links): chat-turn (52), vocabulary (46), agents (26), devices (21), store (11), chats (8), install-roots (7), workspaces (3), providers (2), console (1), long-tool-calls (1).
 - Used by (links): chat-turn (18), chats (14), rpc-methods (12), harness-cli (8), serve-process (2), discussions (1), serve (1), work (1).
 
 ### Upward edges it owns
