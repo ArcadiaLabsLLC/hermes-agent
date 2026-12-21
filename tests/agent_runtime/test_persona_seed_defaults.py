@@ -61,6 +61,7 @@ def test_the_seed_fills_absent_keys_and_keeps_every_operator_value(bundled_perso
     assert report["seeded"] == [
         "mcp_servers.files\\.local.env.HERMES_HOME",
         "credential_pool_strategies.openrouter",
+        "agent.clarify_timeout",
     ]
     text = (home / "config.yaml").read_text(encoding="utf-8")
     assert "# operator comment that must survive" in text and "# inline comment" in text
@@ -110,7 +111,7 @@ def test_the_startup_sweep_seeds_every_bound_profile_once(bundled_persona_profil
     report = seed_all_persona_profiles(personas)
 
     assert [row["path"] for row in report["profiles"]] == [str(home / "config.yaml")]
-    assert report["profiles"][0]["seeded"] == ["mcp_servers.files\\.local.env.HERMES_HOME"]
+    assert report["profiles"][0]["seeded"] == ["mcp_servers.files\\.local.env.HERMES_HOME", "agent.clarify_timeout"]
     assert seed_all_persona_profiles(personas)["profiles"] == []
 
 
@@ -203,7 +204,7 @@ def test_a_freshly_seeded_profile_matches_the_canonical_mcp_template(bundled_per
     before = mcp_server_template_issues(unseeded)
     assert len(before) == 1 and "env.HERMES_HOME: missing" in before[0].summary  # positive control
 
-    assert seed_persona_profile(home)["seeded"] == ["mcp_servers.launcher_qa.env.HERMES_HOME"]
+    assert seed_persona_profile(home)["seeded"] == ["mcp_servers.launcher_qa.env.HERMES_HOME", "agent.clarify_timeout"]
 
     seeded = yaml_io.load((home / "config.yaml").read_text(encoding="utf-8"))["mcp_servers"]
     assert mcp_server_template_issues(seeded) == []

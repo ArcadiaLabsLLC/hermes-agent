@@ -40,6 +40,7 @@ from hermes_cli.profiles import create_profile, get_profile_dir, validate_profil
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
 from agent_runtime.vocabulary import yaml_io
+from agent_runtime.agents.create.persona_seed_defaults import seed_persona_profile
 
 __layer__ = "stores"
 
@@ -94,6 +95,7 @@ def create_agent_profile(
         (home / OWNER_FILE).write_text(owner, encoding="utf-8")
         if populate is not None:
             populate(home)
+        seed_persona_profile(home)
     except BaseException:
         _retire_profile_home(home)
         raise

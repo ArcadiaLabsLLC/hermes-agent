@@ -388,3 +388,41 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
     model.script = [call, {"text": "closed"}]
     authority.turn(session_id=session_id, before=lambda _session_id: setattr(eternia, "live", False))
     assert json.loads(model.tool_results()[-1])["refusal"] == "no_launcher"
+
+
+def test_a_seeded_personas_question_waits_for_the_person_and_an_unattended_turns_does_not(persona_turns):
+    """Owner 2026-12-22 (Q3). KILLING MUTATION: drop ``agent.clarify_timeout`` from
+    ``persona_seed_defaults.seed_writes`` (the card then carries ``timeout_s: 90``)."""
+    from agent_runtime.agents import seed_all_persona_profiles
+    from agent_runtime.install_roots import roots
+
+    authority, model, persona = persona_turns
+    seed_all_persona_profiles([persona])
+    ask = {"tool": "clarify", "args": {"questions": [{"question": "Which colour?"}]}}
+    cards, replies = [], []
+
+    async def answer(session_id):
+        rpc, _ = await authority.client()
+        await rpc("session.resume", session_id=session_id)
+
+        async def reply():
+            while not (prompts := (await rpc("session.resume", session_id=session_id))["prompts"]):
+                await asyncio.sleep(0.05)
+            cards.append(prompts[0])
+            await rpc("clarify.respond", session_id=session_id, prompt_id=prompts[0]["prompt_id"],
+                      execution_generation=prompts[0]["execution_generation"], answer="green")
+
+        replies.append(asyncio.ensure_future(reply()))
+
+    model.script = [ask, {"text": "ok"}]
+    assert authority.turn(before=answer).outcome == "completed"
+    assert cards[-1]["kind"] == "clarify" and not cards[-1].get("timeout_s")
+    assert "green" in model.tool_results()[-1]
+
+    record = roots.store_root() / "run_records" / (hashlib.sha256(b"work:row:1").hexdigest() + ".json")
+    record.parent.mkdir(parents=True)
+    record.write_text(json.dumps({"submission_id": "work:row:1", "unattended": True}), encoding="utf-8")
+    model.script = [ask, {"text": "ok"}]
+    turn = authority.turn(submission_id="work:row:1")
+    assert turn.outcome == "completed" and "routed" in model.tool_results()[-1]
+    assert not any(e.get("type") == "clarify.request" for e in turn.events)

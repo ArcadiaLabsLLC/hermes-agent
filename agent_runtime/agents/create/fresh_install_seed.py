@@ -34,7 +34,6 @@ from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.store import agent_create_lock
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents.create.bundled_agents.sort_existing import SEED_MARKER, stage_shipped_profile
-from agent_runtime.agents.create.persona_seed_defaults import persona_profile_homes, seed_persona_profile
 from agent_runtime.agents.identity.agent_store import AgentStore
 
 __layer__ = "stores"
@@ -70,10 +69,6 @@ def seed_fresh_install_persona(cfg: AgentRuntimeConfig) -> list[AgentPersona]:
         if NEKO_PERSONA_ID in missing and _neko_profile_is_ours():
             neko = _place(NEKO_PERSONA_ID, store)
             seeded.append(neko)
-            # The owner-ruled config seed keys every persona create fills (2026-10-03),
-            # through their one writer, as ``persona_profiles.promote_profile_to_persona`` does.
-            for profile_home in persona_profile_homes([neko]):
-                seed_persona_profile(profile_home)
         if BASE_PERSONA_ID in missing:
             seeded.append(_place(BASE_PERSONA_ID, store))
     return seeded

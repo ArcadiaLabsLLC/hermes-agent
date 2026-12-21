@@ -18,11 +18,14 @@ Only lines the plan settles without a further decision are in the table:
   (:func:`incompatible_skills`), so upstream's walkers hide what the fork's
   ``skill_view`` would refuse. Plan § "Amendment 2026-10-21", stage S5.
 
+* line 10 — ``agent.clarify_timeout: 0`` (owner 2026-12-22, Q3): an agent's question waits inside the turn
+  until the person answers. Written only when neither ``clarify.timeout`` nor ``agent.clarify_timeout`` is set.
+
 Line 3 is ruled out (owner 2026-10-21: creates stay profile-local and promote).
 Lines 4, 6 and 8 are held in the plan's status section with the question each
 still needs answered; line 7 is "leave unset" and line 9 is not a hermes key.
 
-Rule of the writer, lines 1–2: FILL IF ABSENT. A key an operator (or an earlier seed)
+Rule of the writer, lines 1–2 and 10: FILL IF ABSENT. A key an operator (or an earlier seed)
 already wrote is never overwritten, at any depth — a server whose ``env`` sets
 ``HERMES_HOME`` to anything keeps it, a provider with any strategy keeps it.
 Writes go through the round-trip YAML writer one key at a time, so comments,
@@ -35,12 +38,10 @@ pass writes ``skills.disabled = (current − previously seeded) ∪ computed``, 
 operator's entry survives, a skill that became compatible is released, and a
 name the operator already listed is never recorded as the seed's.
 
-Two callers: :func:`agent_runtime.agents.profiles.persona_profiles.promote_profile_to_persona`
-(the fork's persona-mint door) seeds the new persona's profile at once, and
-the plugin's startup sweep (:func:`seed_all_persona_profiles`) fills every
-persisted persona's profile — the latter is what reaches a persona whose
-profile was made by upstream's ``create_profile`` (CLI, REST or the ws
-``profiles.create``), none of which the fork owns.
+Callers: ``promote_profile_to_persona`` (the fork's persona-mint door) and ``create_agent_profile`` (every
+profile the fork makes for an agent) seed the new profile at once; :func:`seed_all_persona_profiles`, run at a
+``harness`` process start and by ``harness init``, fills every persisted persona's profile — what reaches one
+made by upstream's ``create_profile``, discovered, or pulled from a realm.
 """
 
 from __future__ import annotations
@@ -122,6 +123,10 @@ def seed_writes(config: dict[str, Any], *, pooled_providers: Iterable[str]) -> l
         for provider in pooled_providers:
             if provider not in present:
                 writes.append((f"credential_pool_strategies.{_escape(provider)}", POOL_STRATEGY_VALUE))
+    agent, clarify = config.get("agent"), config.get("clarify")
+    if (agent is None or isinstance(agent, dict) and "clarify_timeout" not in agent) and not (
+            isinstance(clarify, dict) and "timeout" in clarify):
+        writes.append(("agent.clarify_timeout", 0))
     return writes
 
 
@@ -204,7 +209,7 @@ def _seed_disabled_skills(home: Path, path: Path, config: dict[str, Any]) -> boo
 
 
 def seed_persona_profile(profile_home: Path | str) -> dict[str, Any]:
-    """Fill the table's absent keys in ``<profile_home>/config.yaml`` (lines 1–2)
+    """Fill the table's absent keys in ``<profile_home>/config.yaml`` (lines 1–2 and 10)
     and recompute the seed-owned part of ``skills.disabled`` (line 5)."""
 
     from utils import atomic_roundtrip_yaml_update

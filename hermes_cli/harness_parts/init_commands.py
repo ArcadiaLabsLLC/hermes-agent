@@ -11,7 +11,7 @@ from dataclasses import asdict
 import sys
 from typing import Any
 
-from agent_runtime.agents import sync_shipped_agents
+from agent_runtime.agents import seed_all_persona_profiles, shipped_agent, sync_shipped_agents
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
@@ -44,7 +44,10 @@ def init_harness_store() -> tuple[list[str], Any]:
     # A reference written under an older build takes this build's definition (owner
     # 2026-11-19: shipped agents always update; a local change is reset by the update).
     sync_shipped_agents()
-    persona_ids = [p.id for p in ensure_persisted_personas(cfg)]
+    personas = ensure_persisted_personas(cfg)
+    # The shipped ones' seed keys: the process-start sweep ran before a fresh root had them, and a phone runs none.
+    seed_all_persona_profiles([p for p in personas if shipped_agent(p.id)])
+    persona_ids = [p.id for p in personas]
     return persona_ids, ensure_default_scope(agent_ids=persona_ids)
 
 
