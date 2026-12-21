@@ -56,11 +56,8 @@ def _runtime_pets_thumb(rid: Any, params: dict, context=None) -> dict:
     from agent_runtime.agents import pet_thumbnail
 
     params = params if isinstance(params, dict) else {}
-    try:
-        slug = read_text(params, "slug", refuse=_param_refused, required=True)
-        url = read_text(params, "url", refuse=_param_refused) or ""
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    slug = read_text(params, "slug", refuse=_param_refused, required=True)
+    url = read_text(params, "url", refuse=_param_refused) or ""
     return ok(rid, pet_thumbnail(slug, source_url=url))
 
 
@@ -76,14 +73,11 @@ def _runtime_pets_gallery(rid: Any, params: dict, context: RpcContext | None = N
     """
 
     params = params if isinstance(params, dict) else {}
-    try:
-        query = read_text(params, "query", refuse=_param_refused, limit=200) or ""
-        local_only = read_flag(params, "local_only", refuse=_param_refused)
-        limit = params.get("limit")
-        if limit is not None and (type(limit) is not int or limit < 0):
-            raise _param_refused("limit", "limit must be a whole number, 0 or more")
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    query = read_text(params, "query", refuse=_param_refused, limit=200) or ""
+    local_only = read_flag(params, "local_only", refuse=_param_refused)
+    limit = params.get("limit")
+    if limit is not None and (type(limit) is not int or limit < 0):
+        raise _param_refused("limit", "limit must be a whole number, 0 or more")
 
     return _pets_verb(rid, "runtime.pets.gallery", context, "gallery",
                       query=query, limit=limit or 0, local_only=local_only)
@@ -113,11 +107,8 @@ def _runtime_pets_sprite(rid: Any, params: dict, context: RpcContext | None = No
     """
 
     params = params if isinstance(params, dict) else {}
-    try:
-        slug = read_text(params, "slug", refuse=_param_refused, required=True, limit=200)
-        include_sheet = read_flag(params, "include_sheet", refuse=_param_refused, default=True)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    slug = read_text(params, "slug", refuse=_param_refused, required=True, limit=200)
+    include_sheet = read_flag(params, "include_sheet", refuse=_param_refused, default=True)
     return _pets_verb(rid, "runtime.pets.sprite", context, "sprite", slug=slug, no_sheet=not include_sheet)
 
 
@@ -131,9 +122,6 @@ def _runtime_pets_install(rid: Any, params: dict, context: RpcContext | None = N
     """
 
     params = params if isinstance(params, dict) else {}
-    try:
-        slug = read_text(params, "slug", refuse=_param_refused, required=True, limit=200)
-        force = read_flag(params, "force", refuse=_param_refused)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    slug = read_text(params, "slug", refuse=_param_refused, required=True, limit=200)
+    force = read_flag(params, "force", refuse=_param_refused)
     return _pets_verb(rid, "runtime.pets.install", context, "install", slug=slug, force=force)

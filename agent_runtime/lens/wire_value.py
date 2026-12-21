@@ -23,6 +23,8 @@ from datetime import datetime, timezone, UTC
 from enum import Enum
 from typing import Any, Callable, ClassVar, Iterable, TypeVar
 
+from agent_runtime.vocabulary import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, Refusal
+
 __layer__ = "models"
 
 #: The reference's budgets (bytes of UTF-8).
@@ -79,7 +81,7 @@ class RefusalKind(Enum):
     CONFLICT = "conflict"
 
 
-class LensRefusal(ValueError):
+class LensRefusal(Refusal, ValueError):
     """The ONE shape of a Lens refusal (row ``RT-LENS-RPC-REFUSALS-FIVE-EXCEPTION-SHAPES``).
 
     ``reason`` is a member of the family's refusal Enum — its value is the wire word; ``detail``
@@ -87,8 +89,8 @@ class LensRefusal(ValueError):
     refuses subclasses this and states its family's facts: ``reasons`` (the Enum; a reason outside
     it is a ``ValueError``, so no refusal is untyped), ``summary`` (the sentence a door may show),
     ``refused_as`` (what its refusals are) and ``not_found_reasons`` (the members that mean "no
-    such thing" instead). Every door catches this one type (``rpc_methods.lens._lens_call``,
-    ``lens.tool._tool_answer``); none reads a subclass.
+    such thing" instead). The serve boundary answers it by its kind's wire code (``wire_code``) and ``lens.tool._tool_answer`` catches
+    this one type; none reads a subclass.
     Pinned by ``tests/agent_runtime/lens/test_lens_refusal_frames.py``."""
 
     reasons: ClassVar[type[Enum]]
@@ -108,6 +110,12 @@ class LensRefusal(ValueError):
     @property
     def kind(self) -> RefusalKind:
         return RefusalKind.NOT_FOUND if self.not_found else self.refused_as
+
+    @property
+    def wire_code(self) -> int:
+        """The error code of its kind: a bad request ``-32602``, a missing thing ``4001``, a conflict ``4090``."""
+
+        return {RefusalKind.INVALID: ERR_INVALID_PARAMS, RefusalKind.NOT_FOUND: ERR_NOT_FOUND}.get(self.kind, ERR_CONFLICT)
 
 
 class WireError(LensRefusal):

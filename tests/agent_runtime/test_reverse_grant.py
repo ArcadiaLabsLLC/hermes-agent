@@ -378,7 +378,7 @@ def test_a_grant_naming_an_unknown_level_is_refused_and_leaves_no_grant(phone, c
     for level in ("look", "chat", "console", "admin", "", None):
         device = computer.pair_phone()
         answer = phone.rpc("runtime.gateway.reverse.grant", _way(computer, device, level=level))
-        assert "result" not in answer and "level must be one of account" in answer["error"]["message"], answer
+        assert "result" not in answer and answer["error"]["code"] == -32602, answer
         assert grants.grant_for_install(_phone_root(), INSTALL) is None
 
 

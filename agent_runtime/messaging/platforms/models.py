@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from enum import StrEnum
 
+from agent_runtime.vocabulary import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, Refusal
+
 __layer__ = "models"
 __all__ = ["MessagingRefused", "Platform", "Reason", "platform_of"]
 
@@ -28,8 +30,14 @@ class Reason(StrEnum):
     SUBSCRIPTION_BUSY = "subscription_busy"
 
 
-class MessagingRefused(Exception):
+class MessagingRefused(Refusal):
     """A typed refusal. ``detail`` names the offending FIELD, never its value (a token is a value)."""
+
+    wire_codes = {
+        "unknown_platform": ERR_INVALID_PARAMS, "token_invalid": ERR_INVALID_PARAMS, "unknown_instance": ERR_NOT_FOUND,
+        "messaging_unavailable": ERR_HANDLER_FAILED, "no_push_channel": ERR_HANDLER_FAILED,
+        "subscription_busy": ERR_HANDLER_FAILED,
+    }
 
     def __init__(self, reason: Reason, detail: str = "") -> None:
         super().__init__(f"{reason.value}: {detail}" if detail else reason.value)

@@ -13,6 +13,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.vocabulary import ERR_NOT_FOUND, Refusal
+
 __layer__ = "models"
 __all__ = [
     "DEFAULT_PROFILE",
@@ -36,7 +38,9 @@ class SkillPendingRefusal(StrEnum):
     APPLY_FAILED = "apply_failed"
 
 
-class SkillPendingError(ValueError):
+class SkillPendingError(Refusal, ValueError):
+    wire_codes = {"unknown_profile": ERR_NOT_FOUND}
+
     def __init__(self, code: SkillPendingRefusal, detail: str = "") -> None:
         super().__init__(code.value)
         self.code = code

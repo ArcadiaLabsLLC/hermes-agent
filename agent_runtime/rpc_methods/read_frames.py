@@ -152,7 +152,7 @@ imports nothing under ``agent_runtime.snapshot`` (plan
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, NoReturn
 
 from agent_runtime.serve import (
     ERR_INVALID_PARAMS,
@@ -160,11 +160,11 @@ from agent_runtime.serve import (
     RpcContext,
     defer_read,
     err,
-    failed_frame,
     ok,
 )
 from agent_runtime.rpc_methods.account_fence import refusal
 from agent_runtime.serve import publish_params
+from agent_runtime.vocabulary import Refusal
 
 __layer__ = "lanes"
 
@@ -194,13 +194,8 @@ def list_read(rid: Any, params: dict, context: RpcContext | None, method_name: s
         from agent_runtime.install_roots import runtime_resolution_scope
         from agent_runtime.vocabulary import to_jsonable
 
-        try:
-            with runtime_resolution_scope():
-                result = read()
-        except Refused as refused:
-            return refused.frame
-        except Exception as exc:  # class name only, never the message (a store path rides it)
-            return failed_frame(rid, method_name, exc)
+        with runtime_resolution_scope():
+            result = read()
         return ok(rid, to_jsonable(result))
 
     return defer_read(rid, method_name, context, answer)
@@ -260,15 +255,10 @@ def scoped_list_read(rid: Any, context: RpcContext | None, method_name: str, key
         from agent_runtime.install_roots import runtime_resolution_scope
         from agent_runtime.vocabulary import to_jsonable
 
-        try:
-            with runtime_resolution_scope():
-                result = read()
-        except Refused as refused:
-            return refused.frame
-        except Exception as exc:  # class name only, never the message (a store path rides it)
-            return failed_frame(rid, method_name, exc)
+        with runtime_resolution_scope():
+            result = read()
         if result is None:
-            return _not_found(rid, key, value)
+            _not_found(rid, key, value)
         return ok(rid, to_jsonable(result))
 
     return defer_read(rid, method_name, context, answer)
@@ -298,13 +288,13 @@ def client_scope_param(params: dict) -> tuple[bool, str | None]:
         return (False, None)
 
 
-class Refused(Exception):
-    """A read's own refusal frame, answered as is by :func:`list_read`, :func:`scoped_list_read` and
-    :func:`detail_read`."""
+class Refused(Refusal):
+    """A read's own refusal, built from the error frame it would answer: that frame's code and data."""
 
     def __init__(self, frame: dict):
-        super().__init__(frame["error"]["data"]["reason"])
-        self.frame = frame
+        error = frame["error"]
+        super().__init__(error["data"]["reason"])
+        self.code, self.data, self.reason = error["code"], error["data"], error["data"]["reason"]
 
 
 def params_refused(rid: Any, method_name: str, params: dict) -> dict | None:
@@ -318,8 +308,10 @@ def bad_param(rid: Any, key: str) -> dict:
     return err(rid, ERR_INVALID_PARAMS, f"{key} must be a non-empty id string.", {"reason": "invalid_params", "param": key})
 
 
-def _not_found(rid: Any, key: str, value: str) -> dict:
-    return err(rid, ERR_NOT_FOUND, f"No such {key.removesuffix('_id')}.", {"reason": "not_found", key: value})
+def _not_found(rid: Any, key: str, value: str) -> NoReturn:
+    """The missing id's refusal: the one a reader the id's account fence turns away raises (``fence``)."""
+
+    raise Refused(err(rid, ERR_NOT_FOUND, f"No such {key.removesuffix('_id')}.", {"reason": "not_found", key: value}))
 
 
 def one_item(rid: Any, params: dict, context: RpcContext | None, method_name: str, field: str, key: str,
@@ -343,16 +335,11 @@ def detail_read(rid: Any, context: RpcContext | None, method_name: str, field: s
         from agent_runtime.install_roots import runtime_resolution_scope
         from agent_runtime.vocabulary import to_jsonable
 
-        try:
-            with runtime_resolution_scope():
-                row = read()
-        except Refused as refused:
-            return refused.frame
-        except Exception as exc:  # class name only, never the message (a store path rides it)
-            return failed_frame(rid, method_name, exc)
+        with runtime_resolution_scope():
+            row = read()
         if row is None:
             # MUTATION: answer ``{field: None}`` here and test_an_unknown_id_is_not_found reddens.
-            return _not_found(rid, key, value)
+            _not_found(rid, key, value)
         return ok(rid, {field: to_jsonable(row)})
 
     return defer_read(rid, method_name, context, answer)

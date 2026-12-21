@@ -12,8 +12,7 @@ on the ``devices`` door, the same body the harness CLI prints, and shapes the an
 * ``runtime.gateway.devices.list`` — ``harness gateway devices list`` (``gateway_devices_list``).
 
 A success answers the verb's own Stage-42 envelope, byte for byte the object ``--json`` prints. A refusal is
-the verb's ``GatewayVerbRefused``: its ``code`` (the family) and ``reason`` (the store's word) ride ``error.data``,
-and its sentence is ``error.message``. JSON-RPC code: ``invalid_payload`` -32602, ``not_found`` 4001, else 4090.
+the verb's ``GatewayVerbRefused``: its ``code`` (the family) and ``reason`` (the store's word) ride ``error.data``. JSON-RPC code: ``invalid_payload`` -32602, ``not_found`` 4001, else 4090.
 
 **Security (review w1118a.77).** All five are in ``LOCAL_CONSOLE_METHODS``: the peer directory and pairing
 are the desktop operator's own network map (the paired-device list too), and ``gateway id``'s answer carries the store root path
@@ -35,12 +34,8 @@ from agent_runtime.vocabulary import emit_json
 from agent_runtime.serve import read_text
 from agent_runtime.serve import ParamRefused
 from agent_runtime.serve import (
-    ERR_CONFLICT,
-    ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
     RpcContext,
     defer_or_inline,
-    err,
     ok,
 )
 from agent_runtime.serve import RpcRefusal
@@ -61,29 +56,12 @@ __all__ = [
 _PAYLOAD_LIMIT = 16 * 1024
 _TEXT_LIMIT = 512
 
-_ERROR_CODES = {"invalid_payload": ERR_INVALID_PARAMS, "not_found": ERR_NOT_FOUND}
-
-
 def _refuse(key: str, sentence: str) -> ParamRefused:
     return ParamRefused(f"invalid params: {sentence}", RpcRefusal.PARAM_TYPE_INVALID)
 
 
-def _verb_reply(rid: Any, verb: Callable[[], dict]) -> dict:
-    """The verb's envelope as a reply (normalized as ``--json`` prints it), its refusal as the RPC error."""
-
-    from agent_runtime.devices import GatewayVerbRefused
-
-    try:
-        envelope = verb()
-    except GatewayVerbRefused as refused:
-        data = {"reason": str(refused.reason or refused.code), "code": refused.code,
-                "retryable": bool(refused.retryable), "safe_details": refused.safe_details or {}}
-        return err(rid, _ERROR_CODES.get(refused.code, ERR_CONFLICT), str(refused.message or refused.code), data)
-    return ok(rid, json.loads(emit_json(envelope)))
-
-
 def _run(rid: Any, name: str, context: RpcContext | None, verb: Callable[[], dict]) -> dict:
-    return defer_or_inline(rid, name, context, lambda: _verb_reply(rid, verb))
+    return defer_or_inline(rid, name, context, lambda: ok(rid, json.loads(emit_json(verb()))))
 
 
 def _texts(params: Any, *keys: str, required: tuple[str, ...] = (), limit: int = _TEXT_LIMIT) -> dict:
@@ -95,7 +73,7 @@ def _texts(params: Any, *keys: str, required: tuple[str, ...] = (), limit: int =
 def _runtime_gateway_id(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """``harness gateway id``: this install's identity, read without minting one. Params: none."""
 
-    from agent_runtime.devices import gateway_identity_error, gateway_install_row
+    from agent_runtime.devices import GatewayVerbRefused, gateway_identity_error, gateway_install_row
     from agent_runtime.install_roots import read_install_identity
     from agent_runtime.install_roots import attach_root_observability, roots
     from agent_runtime.vocabulary import object_envelope
@@ -105,7 +83,7 @@ def _runtime_gateway_id(rid: Any, params: dict, context: RpcContext | None = Non
         identity = read_install_identity(owner.root if owner else roots.store_root())
         if not identity.ok:
             code, message = gateway_identity_error(identity)
-            return err(rid, _ERROR_CODES.get(code, ERR_CONFLICT), message, {"code": code, "reason": code})
+            raise GatewayVerbRefused(code, message, reason=code)
         row = gateway_install_row(identity, endpoint=owner.endpoint() if owner else None)
         return ok(rid, attach_root_observability(object_envelope("gateway_install", row)))
 
@@ -119,10 +97,7 @@ def _runtime_gateway_introduce(rid: Any, params: dict, context: RpcContext | Non
     Eternia's account digest: the redeemed device is held to it on every call), ``note``,
     ``correlation`` (the backend grant id). The answer carries the minted codes, once."""
 
-    try:
-        flags = _texts(params, "for_install", "for_device", "for_machine", "note", "correlation", "client_scope")
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    flags = _texts(params, "for_install", "for_device", "for_machine", "note", "correlation", "client_scope")
 
     def verb():
         from agent_runtime.devices import gateway_introduce
@@ -139,17 +114,14 @@ def _runtime_gateway_peers_join(rid: Any, params: dict, context: RpcContext | No
     ``host`` + ``port`` (one candidate to dial; both or neither)."""
 
     params = params if isinstance(params, dict) else {}
-    try:
-        flags = _texts(params, "expect_fingerprint", "correlation", "host")
-        flags["payload"] = read_text(params, "payload", refuse=_refuse, required=True, limit=_PAYLOAD_LIMIT)
-        port = params.get("port")
-        if port is not None and (type(port) is not int or not 0 < port < 65536):
-            raise _refuse("port", "port must be an integer from 1 to 65535")
-        if (flags["host"] is None) != (port is None):
-            raise _refuse("host", "host and port name one candidate together; send both or neither")
-        flags["port"] = port
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    flags = _texts(params, "expect_fingerprint", "correlation", "host")
+    flags["payload"] = read_text(params, "payload", refuse=_refuse, required=True, limit=_PAYLOAD_LIMIT)
+    port = params.get("port")
+    if port is not None and (type(port) is not int or not 0 < port < 65536):
+        raise _refuse("port", "port must be an integer from 1 to 65535")
+    if (flags["host"] is None) != (port is None):
+        raise _refuse("host", "host and port name one candidate together; send both or neither")
+    flags["port"] = port
 
     def verb():
         from agent_runtime.devices import gateway_peers_join
@@ -165,10 +137,7 @@ def _runtime_gateway_peers_revoke(rid: Any, params: dict, context: RpcContext | 
     """``harness gateway peers revoke``: refuse a peer of THIS install from its next handshake, telling it
     first when it answers. Params: ``peer_install_id`` (required). An install nobody paired is ``not_found``."""
 
-    try:
-        flags = _texts(params, "peer_install_id", required=("peer_install_id",))
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    flags = _texts(params, "peer_install_id", required=("peer_install_id",))
 
     def verb():
         from agent_runtime.devices import gateway_peers_revoke

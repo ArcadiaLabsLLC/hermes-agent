@@ -15,7 +15,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext, err, ok
+from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, err, ok
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
@@ -59,8 +59,6 @@ def _runtime_admission_status(rid: Any, params: dict, context: RpcContext | None
 def _runtime_admission_reserve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Reserve (or renew) before a load. Params: ``holder``, ``kind``, ``resource``, ``bytes``,
     ``lease_seconds`` (optional)."""
-    from agent_runtime.providers import AdmissionRefused
-
     params = _params(params)
     holder = _holder(params)
     if holder is None:
@@ -70,10 +68,6 @@ def _runtime_admission_reserve(rid: Any, params: dict, context: RpcContext | Non
         granted = _authority().reserve(holder, kind=params.get("kind", "llm"), resource=params.get("resource"),
                                        bytes=params.get("bytes"), owner="remote",
                                        lease_seconds=params.get("lease_seconds"))
-    except AdmissionRefused as refusal:
-        code = ERR_CONFLICT if refusal.reason == "over_budget" else ERR_INVALID_PARAMS
-        return err(rid, code, f"runtime.admission.reserve refused: {refusal.reason}",
-                   {"reason": refusal.reason, **refusal.details})
     except (TypeError, ValueError):
         return err(rid, ERR_INVALID_PARAMS, "runtime.admission.reserve refused: lease_invalid",
                    {"reason": "lease_invalid"})

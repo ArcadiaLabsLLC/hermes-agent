@@ -25,9 +25,7 @@ from agent_runtime.serve import (
     RpcContext,
     defer_or_inline,
     err,
-    failed_frame,
     ok,
-    refused_frame,
 )
 from agent_runtime.serve import method
 
@@ -61,26 +59,18 @@ def _params(params: Any) -> dict:
     return params if isinstance(params, dict) else {}
 
 
-def _speech_answer(rid: Any, method_name: str, work: Callable[[], Any]) -> dict:
-    try:
-        result = work()
-        if isinstance(result, Future):
-            result = result.result(timeout=FINAL_TIMEOUT_SECONDS)
-        return ok(rid, result)
-    except SpeechRefused as refusal:
-        return refused_frame(rid, method_name, refusal)
-    except Exception as exc:  # class name only
-        return failed_frame(rid, method_name, exc)
+def _speech_answer(rid: Any, work: Callable[[], Any]) -> dict:
+    result = work()
+    if isinstance(result, Future):
+        result = result.result(timeout=FINAL_TIMEOUT_SECONDS)
+    return ok(rid, result)
 
 
 def _deferred(rid: Any, method_name: str, context: RpcContext, start: Callable[[], Future]) -> dict:
     """Start the worker-run job here (a refusal answers at once), then answer its result on the same ``id``:
     on the transport's pool when it has one."""
-    try:
-        future = start()
-    except SpeechRefused as refusal:
-        return refused_frame(rid, method_name, refusal)
-    return defer_or_inline(rid, method_name, context, lambda: _speech_answer(rid, method_name, lambda: future))
+    future = start()
+    return defer_or_inline(rid, method_name, context, lambda: _speech_answer(rid, lambda: future))
 
 
 def _emitter(context: RpcContext) -> Callable[[str, dict], bool] | None:
@@ -91,7 +81,7 @@ def _emitter(context: RpcContext) -> Callable[[str, dict], bool] | None:
 def _runtime_speech_status(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Both models' state (``unavailable`` + reason, ``available``, ``loading``, ``loaded``) and the
     admission budget. Params (optional): ``models_dir``, ``stt_model``, ``tts_voice``, ``tts_preset`` to inspect."""
-    return _speech_answer(rid, "runtime.speech.status", lambda: _service(context).status(_params(params)))
+    return _speech_answer(rid, lambda: _service(context).status(_params(params)))
 
 
 @method("runtime.speech.call_settings", tier=TIER_READ)
@@ -102,10 +92,7 @@ def _runtime_speech_call_settings(rid: Any, params: dict, context: RpcContext | 
     (``bundled-phone.yaml``) and still serves its calls."""
     from agent_runtime.chat_turn import call_settings
 
-    try:
-        return ok(rid, call_settings())
-    except Exception as exc:  # class name only
-        return failed_frame(rid, "runtime.speech.call_settings", exc)
+    return ok(rid, call_settings())
 
 
 @method("runtime.speech.load", tier=TIER_CONSOLE)
@@ -113,7 +100,7 @@ def _runtime_speech_load(rid: Any, params: dict, context: RpcContext | None = No
     """Load from explicit local paths. Params: ``models_dir``, ``stt_model``, ``tts_voice``, ``tts_preset``, ``which``."""
     work = lambda: _service(context).load(_params(params))
     return defer_or_inline(rid, "runtime.speech.load", context or RpcContext(),
-                           lambda: _speech_answer(rid, "runtime.speech.load", work))
+                           lambda: _speech_answer(rid, work))
 
 
 @method("runtime.speech.unload", tier=TIER_CONSOLE)
@@ -121,7 +108,7 @@ def _runtime_speech_unload(rid: Any, params: dict, context: RpcContext | None = 
     """Unload and release the reservation. Params: ``which`` (``stt`` | ``tts`` | ``both``)."""
     context = context or RpcContext()
     return defer_or_inline(rid, "runtime.speech.unload", context,
-                           lambda: _speech_answer(rid, "runtime.speech.unload",
+                           lambda: _speech_answer(rid,
                                                   lambda: _service(context).unload(_params(params))))
 
 
@@ -129,7 +116,7 @@ def _runtime_speech_unload(rid: Any, params: dict, context: RpcContext | None = 
 def _runtime_speech_recognize_begin(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Open a stream. Params: ``sample_rate`` (16000), ``encoding`` (``pcm_s16le``), ``language`` (``en``)."""
     context = context or RpcContext()
-    return _speech_answer(rid, "runtime.speech.recognize.begin", lambda: _service(context).recognize_begin(
+    return _speech_answer(rid, lambda: _service(context).recognize_begin(
         _params(params), connection_key=context.connection_key, emit=_emitter(context)))
 
 
@@ -137,7 +124,7 @@ def _runtime_speech_recognize_begin(rid: Any, params: dict, context: RpcContext 
 def _runtime_speech_recognize_push(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Append one chunk. Params: ``stream_id``, ``seq`` (0, 1, …), ``audio`` (base64 PCM)."""
     context = context or RpcContext()
-    return _speech_answer(rid, "runtime.speech.recognize.push", lambda: _service(context).recognize_push(
+    return _speech_answer(rid, lambda: _service(context).recognize_push(
         _params(params), connection_key=context.connection_key))
 
 
@@ -153,7 +140,7 @@ def _runtime_speech_recognize_end(rid: Any, params: dict, context: RpcContext | 
 def _runtime_speech_recognize_cancel(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Drop a stream without a result. Params: ``stream_id``."""
     context = context or RpcContext()
-    return _speech_answer(rid, "runtime.speech.recognize.cancel", lambda: _service(context).recognize_cancel(
+    return _speech_answer(rid, lambda: _service(context).recognize_cancel(
         _params(params), connection_key=context.connection_key))
 
 
@@ -173,5 +160,5 @@ def _runtime_speech_synthesize(rid: Any, params: dict, context: RpcContext | Non
 def _runtime_speech_synthesize_cancel(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Stop this connection's synthesis. Params: ``synth_id``."""
     context = context or RpcContext()
-    return _speech_answer(rid, "runtime.speech.synthesize.cancel", lambda: _service(context).cancel_synthesis(
+    return _speech_answer(rid, lambda: _service(context).cancel_synthesis(
         _params(params), connection_key=context.connection_key))

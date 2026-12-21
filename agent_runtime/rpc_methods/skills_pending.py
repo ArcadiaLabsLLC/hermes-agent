@@ -27,14 +27,12 @@ skill every agent of the account loads. Every refusal carries ``data.reason`` (a
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import Any
 
-from agent_runtime.vocabulary import TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE, Refusal
 from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
 from agent_runtime.serve import (
-    ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
     RpcContext,
     err,
     ok,
@@ -51,28 +49,13 @@ __all__ = [
 ]
 
 
-def _pending_call(rid: Any, body: Callable[[], dict]) -> dict:
-    from agent_runtime.skills import SkillPendingError, SkillPendingRefusal
-
-    try:
-        return ok(rid, body())
-    except SkillPendingError as exc:
-        code = {
-            SkillPendingRefusal.NOT_FOUND: ERR_NOT_FOUND,
-            SkillPendingRefusal.UNKNOWN_PROFILE: ERR_NOT_FOUND,
-            SkillPendingRefusal.INVALID_ID: ERR_INVALID_PARAMS,
-        }.get(exc.code, ERR_HANDLER_FAILED)
-        return err(rid, code, "The staged skill write was refused.",
-                   {"reason": exc.code.value, "detail": exc.detail})
-
-
 @method("runtime.skills.pending.list", tier=TIER_CONSOLE)
 def _runtime_skills_pending_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     from agent_runtime.skills import list_staged
 
     profile = (params or {}).get("profile")
     reader = artifact_reader(params or {}, context)
-    return _pending_call(rid, lambda: list_staged(reader=reader, profile=str(profile) if profile else None))
+    return ok(rid, list_staged(reader=reader, profile=str(profile) if profile else None))
 
 
 @method("runtime.skills.pending.approve", tier=TIER_CONSOLE)
@@ -81,9 +64,7 @@ def _runtime_skills_pending_approve(rid: Any, params: dict, context: RpcContext 
 
     params = params or {}
     admin = artifact_reader(params, context).unbounded
-    return _pending_call(rid, lambda: approve_staged(
-        admin=admin, profile=params.get("profile"), pending_id=params.get("id"),
-    ))
+    return ok(rid, approve_staged(admin=admin, profile=params.get("profile"), pending_id=params.get("id")))
 
 
 @method("runtime.skills.pending.reject", tier=TIER_CONSOLE)
@@ -92,9 +73,7 @@ def _runtime_skills_pending_reject(rid: Any, params: dict, context: RpcContext |
 
     params = params or {}
     admin = artifact_reader(params, context).unbounded
-    return _pending_call(rid, lambda: reject_staged(
-        admin=admin, profile=params.get("profile"), pending_id=params.get("id"),
-    ))
+    return ok(rid, reject_staged(admin=admin, profile=params.get("profile"), pending_id=params.get("id")))
 
 
 @method("runtime.skills.changes.list", tier=TIER_CONSOLE)
@@ -115,9 +94,9 @@ def _runtime_skills_changes_list(rid: Any, params: dict, context: RpcContext | N
                    {"reason": "invalid_params", "detail": "profile, skill, chat_session_id and turn_id are strings"})
     try:
         reader = artifact_reader(params, context)
-        return _pending_call(rid, lambda: list_changes(
-            reader=reader, limit=params.get("limit"), **{key: params.get(key) for key in keys},
-        ))
+        return ok(rid, list_changes(reader=reader, limit=params.get("limit"), **{key: params.get(key) for key in keys}))
+    except Refusal:
+        raise
     except ValueError as exc:
         return err(rid, ERR_INVALID_PARAMS, "The skill change read was refused.",
                    {"reason": "invalid_params", "detail": str(exc)})

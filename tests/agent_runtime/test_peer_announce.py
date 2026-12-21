@@ -211,6 +211,7 @@ def test_an_empty_announce_is_a_liveness_stamp_and_is_accepted(paired):
 
 def _call(params, *, caller_peer=PEER_A):
     from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve.rpc.serve_rpc.protocol import handler_failed
     from agent_runtime.vocabulary import RpcCaller
 
     caller = (
@@ -219,7 +220,10 @@ def _call(params, *, caller_peer=PEER_A):
         else RpcCaller(kind="peer", peer_install_id=caller_peer)
     )
     context = serve_rpc.RpcContext(caller=caller)
-    return serve_rpc._METHODS["peer.announce"]("a-1", params, context)
+    try:
+        return serve_rpc._METHODS["peer.announce"]("a-1", params, context)
+    except Exception as exc:
+        return handler_failed("a-1", "peer.announce", exc)
 
 
 def test_announce_refuses_a_non_peer(tmp_path, monkeypatch):
