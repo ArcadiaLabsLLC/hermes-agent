@@ -15,7 +15,8 @@ Two pins:
   for its ``agent_add_instance`` tool, 2ae02cbf29, 35 -> 36; re-saved 2026-12-04 for v0.23.6, which
   moved the five Feishu document/comment tools out of core: blocked_tools_count 20 -> 15, the 15
   kanban tools left; re-saved 2026-12-11: a skill is a pointer row {pointer, skill, source}; re-saved 2026-12-20
-  for ``board``'s ``work_row`` row tool, 36 -> 37);
+  for ``board``'s ``work_row`` row tool, 36 -> 37; re-saved 2026-12-21: the board deletion (a0418385048) and the chat live log
+  deletion (e832052f433) took ``board_cards``, ``board_card_add`` and ``agent_chat_log_path``, 37 -> 34);
 * the listing reaches no readiness and no credential pool, with a POSITIVE
   CONTROL: ``persona-instance detail`` — which does emit readiness — trips the
   same recorders on the same home, so a zero here is not an instrument that sees

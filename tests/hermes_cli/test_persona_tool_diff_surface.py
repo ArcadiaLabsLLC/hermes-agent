@@ -35,12 +35,13 @@ def test_tool_diff_prints_the_split(bound_profile_home, capsys):
     # 41 -> 44: RT-COURSE-PERSONA-TOOLS (``0c4361389d``) added the ``course`` toolset's three tools;
     # the declaration twin followed then, this pin did not (RT-LINUX-REDS-SEVEN-TESTS).
     # 36 -> 37: ``work_row``, the agent's row tool, joined ``board`` (RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS).
-    assert visibility["final_tool_count"] == 37, "R1: the callable-by-name count keeps its meaning"
+    # 37 -> 34: the board deletion (a0418385048) and the chat live log deletion (e832052f433) took three tools.
+    assert visibility["final_tool_count"] == 34, "R1: the callable-by-name count keeps its meaning"
 
     assert _tool_diff("dev") == 0
     out = capsys.readouterr().out
     head = (f"dev: {counts['eager']} eager · {counts['deferred']} deferred · "
-            f"{counts['unavailable']} unavailable · {counts['blocked']} blocked (37 callable by name)")
+            f"{counts['unavailable']} unavailable · {counts['blocked']} blocked (34 callable by name)")
     assert head in out, out
     # Each non-eager group names the rule that moved it.
     for state in ("deferred", "unavailable"):
