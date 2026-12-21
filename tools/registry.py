@@ -20,7 +20,7 @@ from typing import Callable, Dict, Iterable, List, Optional, Set
 
 from hermes_constants import hermes_home_key, normalize_scope
 from tools.context import hosted_tool_refusal, run_async
-from agent_runtime.chat_tools import long_tool_calls as _long_tool_calls  # fork: RT-LONG-TOOL-CALLS-BACKGROUND, stdlib-only
+from agent_runtime.long_tool_calls import long_tool_calls as _long_tool_calls  # fork: RT-LONG-TOOL-CALLS-BACKGROUND, stdlib-only
 from agent_runtime.chat_tools import _note_check_fn_probe, _probe_round, probe_rounds_this_thread  # fork: probe accounting; the last is re-exported
 
 logger = logging.getLogger(__name__)

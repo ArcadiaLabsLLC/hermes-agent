@@ -31,7 +31,7 @@ from tools.mcp.auth import HermesTokenStorage, _oauth_interactive_enabled
 from tools.mcp.auth.flows import contextvar_set
 from tools.mcp.elicitation import ElicitationHandler, SamplingHandler
 from tools.mcp.structured_output import install_lenient_output_validation
-from agent_runtime.chat_tools import mcp_job_wake as _job_wake  # fork: a job-finished event wakes its caller
+from agent_runtime.long_tool_calls import mcp_job_wake as _job_wake  # fork: a job-finished event wakes its caller
 from tools.mcp.errors import (
     _MCP_HTTP_MAX_BODY_BYTES,
     McpCredentialsRejectedError,

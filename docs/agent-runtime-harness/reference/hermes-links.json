@@ -293,6 +293,14 @@
    ],
    "pushes": []
   },
+  "long-tool-calls": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.long_tool_calls",
+   "door": "agent_runtime/long_tool_calls/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "skills": {
    "package": "agent_runtime",
    "module": "agent_runtime.skills",

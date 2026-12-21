@@ -90,6 +90,7 @@ order:
   - mcp
   - skills
   - chat-tools
+  - long-tool-calls
   - providers
   - agents
   - chats
@@ -1126,17 +1127,18 @@ features:
           placement.
         paths:
           - agent_runtime/chat_tools/app_functions/
-      # Final feature long-tool-calls (L2): home agent_runtime/long_tool_calls/, door
-      # agent_runtime/long_tool_calls/__init__.py with its door classes; slot: chat-tools' slot, above it
-      # (BIG_FEATURES; chosen above, no edge either way). Its files have not moved yet.
-      - id: chat-tools.long-tool-calls
-        name: Tool calls that outlive their turn
-        does: >-
-          Carries a tool call that outlives its turn: promotes it and wakes the chat when it ends.
-        paths:
-          - agent_runtime/chat_tools/fork_completion_events.py
-          - agent_runtime/chat_tools/long_tool_calls.py
-          - agent_runtime/chat_tools/mcp_job_wake.py
+  - id: long-tool-calls
+    name: Tool calls that outlive their turn
+    does: >-
+      Carries a tool call that outlives its turn: promotes it and wakes the chat when it ends.
+    layer: L2
+    home: agent_runtime/long_tool_calls/
+    door: agent_runtime/long_tool_calls/__init__.py
+    truth: upstream
+    extraction: RT-END-LONG-TOOL-CALLS-SPLITS-OUT-WITH-ONE-WAKE-WRITER
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-LONG-TOOL-CALLS-SPLITS-OUT-WITH-ONE-WAKE-WRITER]
+    paths:
+      - agent_runtime/long_tool_calls/
 
   - id: skills
     name: Skills

@@ -31,12 +31,12 @@ KIND_DISPATCH = "dispatch"
 #: carrying ``parent_work_id`` (``chat_turn:<turn_id>``), produced by the
 #: chat-turn lane from the executing process's live-turn registry, existing only
 #: where that process answers. Or PROMOTED to the background past its threshold
-#: (``agent_runtime/chat_tools/long_tool_calls.py``, RT-LONG-TOOL-CALLS-BACKGROUND): ``background:
+#: (``agent_runtime/long_tool_calls/long_tool_calls.py``, RT-LONG-TOOL-CALLS-BACKGROUND): ``background:
 #: true``, ``handle``, no parent, read durably from :data:`_TOOL_CALLS_FILENAME`
 #: by the ``tool_call`` source.
 KIND_TOOL_CALL = "tool_call"
 #: A job an MCP server runs in the background on an agent's behalf (a QA build), from the moment
-#: a tool result names it until its finish wake is settled. Written by ``agent_runtime/chat_tools/mcp_job_wake.py``
+#: a tool result names it until its finish wake is settled. Written by ``agent_runtime/long_tool_calls/mcp_job_wake.py``
 #: to :data:`_MCP_JOBS_FILENAME`; read durably, like the terminal checkpoint.
 KIND_MCP_JOB = "mcp_job"
 #: A scheduler fire (``work_store/serve_scheduler.py``) from the moment it queues on its chat root until
@@ -121,7 +121,7 @@ _MAX_ROWS_PER_SOURCE = 200
 
 _CHECKPOINT_FILENAME = "processes.json"
 _MCP_JOBS_FILENAME = "mcp_jobs.json"
-#: Promoted long tool calls, written by ``agent_runtime/chat_tools/long_tool_calls.py`` (its ``CHECKPOINT_FILENAME``).
+#: Promoted long tool calls, written by ``agent_runtime/long_tool_calls/long_tool_calls.py`` (its ``CHECKPOINT_FILENAME``).
 _TOOL_CALLS_FILENAME = "tool_calls.json"
 STATE_DB_FILENAME = "state.db"
 #: Where a finished background process leaves its receipt, under the home that holds the

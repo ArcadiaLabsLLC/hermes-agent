@@ -20,7 +20,7 @@ from mcp import ClientSession, types
 from mcp.shared.memory import create_client_server_memory_streams
 from mcp.shared.message import SessionMessage
 
-from agent_runtime.chat_tools import mcp_job_wake
+from agent_runtime.long_tool_calls import mcp_job_wake
 from tools.mcp.connection import MCPServerTask
 
 WAKE_CAP = {"eternia.job_wake": {"version": 1}}

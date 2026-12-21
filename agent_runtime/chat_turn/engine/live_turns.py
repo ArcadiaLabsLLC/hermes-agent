@@ -108,7 +108,7 @@ class _Call:
     started_at: float = field(default_factory=time.time)
     started_mono: float = field(default_factory=time.monotonic)
     #: The thread actually executing the call when a long-call bracket moved it onto a worker
-    #: (``agent_runtime/chat_tools/long_tool_calls.py``); the foreground join keys on this one.
+    #: (``agent_runtime/long_tool_calls/long_tool_calls.py``); the foreground join keys on this one.
     exec_tid: int | None = None
 
 

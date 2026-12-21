@@ -29,7 +29,7 @@ from utils.text import strip_unicode_tags, strip_unicode_tags_deep
 from tools.context import capture_thread_callbacks, current_tool_progress
 from tools.mcp.models import _exc_str, _sanitize_error, exact_mcp_identifier, mcp_field
 from tools.mcp import runtime as _loop
-from agent_runtime.chat_tools import mcp_job_wake as _job_wake  # fork: a finished MCP job wakes its caller
+from agent_runtime.long_tool_calls import mcp_job_wake as _job_wake  # fork: a finished MCP job wakes its caller
 from tools.mcp.models import (
     _AdmissionLapsed, _call_admission, _check_call_admission, _foreign_admission, _resolve_server_key, _server_key)
 from tools.mcp.schema import (

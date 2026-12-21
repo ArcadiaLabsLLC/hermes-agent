@@ -57,7 +57,7 @@ def _sweep_lost_long_calls() -> list[str]:
     """A long tool call promoted to the background whose writer is gone is re-owned as ``lost`` and
     its session woken (RT-LONG-CALL-WAKE-LOST-ON-RESTART)."""
 
-    from agent_runtime.chat_tools import sweep_orphaned_rows
+    from agent_runtime.long_tool_calls import sweep_orphaned_rows
     from agent_runtime.running_work import background_work_homes
 
     return sweep_orphaned_rows(background_work_homes())
