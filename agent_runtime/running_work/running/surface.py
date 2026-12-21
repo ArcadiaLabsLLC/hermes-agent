@@ -230,7 +230,7 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from agent_runtime.vocabulary import ProjectionAccountant
+from agent_runtime.vocabulary import ProjectionAccountant, Refusal
 
 from agent_runtime.running_work.running.lanes_chat_turn import _collect_chat_turns
 from agent_runtime.running_work.running.lanes_delegation import _collect_delegations
@@ -350,13 +350,15 @@ def split_work_id(work_id: str) -> tuple[str, str]:
     return kind, stable
 
 
-class UnknownWorkKind(ValueError):
+class UnknownWorkKind(Refusal, ValueError):
     """A ``kind`` filter that names no running-now kind; ``supported`` lists those that exist."""
 
     def __init__(self, kind: str):
         super().__init__(f"unknown work kind {kind!r}")
         self.kind = kind
         self.supported = list(RUNNING_WORK_KINDS)
+        self.reason = "invalid_request"
+        self.data = {"field": "kind", "supported": self.supported}
 
 
 def running_work_listing(*, kind: str = "", limit: int | None = None, sort: str | None = None) -> dict[str, Any]:
