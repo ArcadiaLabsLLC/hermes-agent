@@ -2,10 +2,8 @@
 from agent_runtime.serve import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chats import ConversationOwnerError, MissionRefused, list_missions
-from agent_runtime.chats import (
-    CONVERSATION_LIST_METHOD, InstanceHistoryRefused, list_instance_conversations,
-)
-from agent_runtime.serve import RpcContext, defer_read, err, ok
+from agent_runtime.chats import CONVERSATION_LIST_METHOD, list_instance_conversations
+from agent_runtime.serve import RpcContext, defer_read, ok
 from agent_runtime.serve import method, method_tier
 
 __layer__ = "lanes"
@@ -24,10 +22,7 @@ def list_conversations(rid, params: dict, context: RpcContext | None = None):
 
 
 def _list_reply(rid, params, caller=None):
-    try:
-        return ok(rid, _for_caller(list_instance_conversations(params), caller))
-    except (InstanceHistoryRefused, ConversationOwnerError) as exc:
-        return err(rid, 4090, "Conversations could not be loaded.", {"reason": str(exc)})
+    return ok(rid, _for_caller(list_instance_conversations(params), caller))
 
 
 @method("runtime.mission.list", tier=TIER_CONSOLE)
@@ -35,16 +30,12 @@ def missions(rid, params: dict, context: RpcContext | None = None):
     caller = context.caller if context else None
 
     def read():
-        try:
-            if not row_readable_by(caller):
-                raise MissionRefused("scope_denied")
-            result = list_missions(params)
-            if not mission_reader_current(caller, result_scope=params.get("client_scope")):
-                raise MissionRefused("scope_denied")
-            return ok(rid, result)
-        except MissionRefused as exc:
-            return err(rid, exc.code, "Mission read refused.",
-                       {"reason": exc.reason, "complete": False, "fresh": False})
+        if not row_readable_by(caller):
+            raise MissionRefused("scope_denied")
+        result = list_missions(params)
+        if not mission_reader_current(caller, result_scope=params.get("client_scope")):
+            raise MissionRefused("scope_denied")
+        return ok(rid, result)
 
     return defer_read(rid, "runtime.mission.list", context, read)
 

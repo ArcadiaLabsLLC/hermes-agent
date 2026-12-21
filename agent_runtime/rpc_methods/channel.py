@@ -26,7 +26,7 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext, err, ok
 from agent_runtime.serve import caller_scope
-from agent_runtime.rpc_methods.chat_refusals import chat_turn_refused, open_chat_refused
+from agent_runtime.rpc_methods.chat_refusals import chat_turn_refused
 from agent_runtime.serve import method, publish_params
 
 __layer__ = "lanes"
@@ -108,7 +108,7 @@ def _open_conversation(rid: Any, caller: Any, authority: Any, instance_id: str, 
         return _refuse(rid, ERR_INVALID_PARAMS, "persona_instance_not_found",
                        f"persona instance not found: {instance_id}")
     if outcome.refusal is not None:
-        return open_chat_refused(rid, outcome.refusal)
+        return err(rid, outcome.refusal.wire_code, outcome.refusal.message, outcome.refusal.data)
     return {"result": outcome.result}
 
 

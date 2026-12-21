@@ -49,7 +49,6 @@ from agent_runtime.chats import (
     PERSONA_ID_REQUIRED,
     perform_persona_instance_open_chat,
 )
-from agent_runtime.rpc_methods.chat_refusals import open_chat_refusal_codes
 from agent_runtime.serve import (
     ERR_CONFLICT,
     ERR_INVALID_PARAMS,
@@ -419,7 +418,7 @@ def test_a_missing_persona_id_is_refused_before_the_handler_is_entered():
 
     assert outcome.result is None
     assert outcome.refusal.error_kind == PERSONA_ID_REQUIRED
-    assert open_chat_refusal_codes()[outcome.refusal.error_kind] == ERR_INVALID_PARAMS
+    assert outcome.refusal.wire_code == ERR_INVALID_PARAMS
     assert outcome.refusal.data == {"reason": "persona_id_required"}
 
 
@@ -560,25 +559,6 @@ def test_a_retired_instance_answers_its_tombstone_rather_than_unknown(placed_age
 
 
 # ── the translation table itself ─────────────────────────────────────────────
-
-
-def test_every_code_in_the_refusal_table_is_one_serve_rpc_declares():
-    """The table is the shim's ONLY authored vocabulary, and it authors no
-    strings — only the join from the CLI's kinds to numbers ``serve_rpc``
-    already owns. A number that is not one of those would be an error code no
-    client's decoder has a branch for."""
-
-    declared = {
-        serve_rpc.ERR_INVALID_PARAMS,
-        serve_rpc.ERR_NOT_FOUND,
-        serve_rpc.ERR_CONFLICT,
-        serve_rpc.ERR_HANDLER_FAILED,
-    }
-    table = open_chat_refusal_codes()
-
-    assert table, "an empty table would pass every membership assertion below"
-    assert set(table.values()) <= declared
-    assert all(isinstance(kind, str) for kind in table)
 
 
 # ── kill_active, retired and refused on every chat-open lane (RT-KILL-ACTIVE-REFUSE, plan S2) ──
