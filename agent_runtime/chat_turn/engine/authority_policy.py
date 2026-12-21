@@ -31,6 +31,7 @@ def authority_turn(turn_runner):
     """The persona's policy for the turn ``turn_runner`` (a gateway ``TurnRunner``) is about to run."""
 
     from agent_runtime.chat_turn.engine import live_turns, operator_turn_scopes
+    from agent_runtime.chat_turn.engine.authority_turn_facts import record_turn_facts
     # bound_tool_block and the credential refusal as the old engine's policy holds them (no second import site)
     from agent_runtime.chat_turn.engine.operator_turn_policy import (
         OperatorTurn, bound_tool_block, refuse_an_unusable_chosen_credential)
@@ -85,6 +86,7 @@ def authority_turn(turn_runner):
             with _swapped(turn_runner, "_run_conversation_with_approval", with_policy):
                 yield
         finally:
+            record_turn_facts(ctx, turn)  # never raises: the turn's own outcome stands
             if record is not None:
                 record.unlink(missing_ok=True)  # read once: the run it lent is over
 
