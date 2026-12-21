@@ -8,7 +8,7 @@ from agent_runtime.realm_kit import rekeyed_from
 from agent_runtime.realm_kit import read_realm_sync_sidecar
 from agent_runtime.realm_kit import read_realm_shared_from
 from agent_runtime import work
-from agent_runtime.workspaces import exact_scoped_instance_ids
+from agent_runtime.agents import exact_scoped_instance_ids
 from agent_runtime.workspaces import snapshot_slots
 from agent_runtime.workspaces import known_machine_id
 

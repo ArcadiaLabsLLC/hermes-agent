@@ -1717,7 +1717,7 @@ sorts:
       - agent_runtime/workspaces/manage/workspace_categories.py
       - agent_runtime/workspace_admin/workspace_create.py
       - agent_runtime/workspace_admin/workspace_manage.py
-      - agent_runtime/workspaces/manage/workspace_scope.py
+      - agent_runtime/agents/workspace_scope.py
       - agent_runtime/workspaces/slots/workspace_slot_clone_home.py
       - agent_runtime/workspaces/slots/workspace_slot_env.py
       - agent_runtime/workspaces/slots/workspace_slot_overlay.py

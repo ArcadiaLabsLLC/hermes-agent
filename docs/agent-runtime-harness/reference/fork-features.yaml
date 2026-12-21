@@ -457,6 +457,7 @@ features:
           - agent_runtime/agents/locations.py
           - agent_runtime/agents/instance_write_spans.py
           - agent_runtime/agents/coordinator_permissions.py
+          - agent_runtime/agents/workspace_scope.py
           - agent_runtime/agents/identity/__init__.py
           - agent_runtime/agents/identity/agent_store.py
           - agent_runtime/agents/identity/targets.py
@@ -1274,9 +1275,6 @@ features:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-THE-WORKSPACE-LIST-CARRIES-WHEN-EACH-WORKSPACE-WAS-LAST-USED-AND-EACH-REALMS-DEFAULT
       - RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME
-    # Files the design sends to another current feature; the map keeps them here until the landing
-    # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
-    #   agent_runtime/workspaces/manage/workspace_scope.py -> agents
     parts:
       - id: workspaces.manage
         name: Categories and guidance

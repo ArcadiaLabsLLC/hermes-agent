@@ -4,8 +4,7 @@ The door of the fork feature ``workspaces``: upstream code, the serve's RPC meth
 only the names in ``__all__``; the modules here import one another, never this door. Making, listing and managing
 workspaces and realms is ``workspace-admin``'s; a project folder's reader is ``project-files``'. Its part folders:
 
-- ``manage/``: a workspace's content (its categories, guidance and share rule) and the roster a lane working inside it
-  is scoped to.
+- ``manage/``: a workspace's content: its categories, guidance and share rule.
 - ``slots/``: the repositories a workspace declares, how this machine clones and sets them up (the fill, the overlay, the
   recipe, the setup runs), the development worktrees cut from a slot, the slots an agent may be assigned and the
   context they load, the git remote door, and the user's line-ending config carried into Hermes's internal git.
@@ -29,7 +28,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CHATS_UNSHARED": "agent_runtime.workspaces.announcements",
     "_default_file_receipts": "agent_runtime.workspaces.slots.persona_slots",
     "_inside_checkout": "agent_runtime.workspaces.slots.workspace_slots",
-    "addressable_roster": "agent_runtime.workspaces.manage.workspace_scope",
     "all_runs": "agent_runtime.workspaces.slots.workspace_slot_runs",
     "apply_slot_env_overlay": "agent_runtime.workspaces.slots.workspace_slot_overlay",
     "artifacts_list": "agent_runtime.workspaces.manage.workspace_categories",
@@ -52,17 +50,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "default_board_slot": "agent_runtime.workspaces.manage.workspace_categories",
     "default_context_choice": "agent_runtime.workspaces.slots.persona_slots",
     "DOCUMENTS": "agent_runtime.workspaces.slots.workspace_slots",
-    "effective_workspace_id": "agent_runtime.workspaces.manage.workspace_scope",
     "enforce_share_rule": "agent_runtime.workspaces.slots.workspace_slots",
     "env_overlay": "agent_runtime.workspaces.slots.workspace_slot_overlay",
-    "exact_scoped_instance_ids": "agent_runtime.workspaces.manage.workspace_scope",
     "fill_shape": "agent_runtime.workspaces.slots.workspace_slot_env",
     "GUIDANCE": "agent_runtime.workspaces.slots.workspace_slots",
     "GUIDANCE_MAX_CHARS": "agent_runtime.workspaces.manage.workspace_categories",
     "install_id": "agent_runtime.workspaces.slots.workspace_slot_machine",
     "known_machine_id": "agent_runtime.workspaces.slots.workspace_slot_machine",
-    "lane_workspace": "agent_runtime.workspaces.manage.workspace_scope",
-    "LaneWorkspace": "agent_runtime.workspaces.manage.workspace_scope",
     "live_slots": "agent_runtime.workspaces.slots.workspace_slots",
     "load_category_context": "agent_runtime.workspaces.manage.workspace_categories",
     "load_document": "agent_runtime.workspaces.slots.workspace_slots",
@@ -144,7 +138,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "unbind": "agent_runtime.workspaces.slots.workspace_slot_here",
     "visible_slots": "agent_runtime.workspaces.slots.persona_slots",
     "watch_run": "agent_runtime.workspaces.slots.workspace_slot_setup",
-    "workspace_scope": "agent_runtime.workspaces.manage.workspace_scope",
     "workspace_slot_env": "agent_runtime.workspaces.slots.workspace_slot_env",
     "workspace_slot_repo_recipe": "agent_runtime.workspaces.slots.workspace_slot_repo_recipe",
     "workspace_slot_runs": "agent_runtime.workspaces.slots.workspace_slot_runs",
@@ -157,7 +150,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "WORKSPACE_FILES_REMOVED": "agent_runtime.workspaces.announcements",
     "_fresh_document": "agent_runtime.workspaces.slots.workspace_slots",
     "apply_declared_set": "agent_runtime.workspaces.slots.workspace_slots",
-    "placements_by_workspace": "agent_runtime.workspaces.manage.workspace_scope",
     "snapshot_slots": "agent_runtime.workspaces.slots.workspace_slot_fills",
     "DEFAULT_REALM_ID": "agent_runtime.workspaces.manage.default_scope",
     "default_scope": "agent_runtime.workspaces.manage.default_scope",

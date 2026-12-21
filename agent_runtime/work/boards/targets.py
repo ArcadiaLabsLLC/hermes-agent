@@ -11,7 +11,7 @@ from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.sync import observed
 from agent_runtime.work.boards.work_store import board as storage
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
-from agent_runtime.workspaces import effective_workspace_id
+from agent_runtime.agents import effective_workspace_id
 
 __layer__ = "lanes"
 

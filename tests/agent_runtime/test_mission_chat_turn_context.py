@@ -26,7 +26,7 @@ from dataclasses import dataclass
 import pytest
 
 from agent_runtime.prompt_observability.agent_section import prompt_observability_section
-from agent_runtime.workspaces import LaneWorkspace
+from agent_runtime.agents import LaneWorkspace
 from agent_runtime.chat_turn import TAIL_BUDGET_BYTES, TAIL_CAPABILITY, TAIL_CLARIFY_DISMISSED, TAIL_MCP_ADMISSION, TAIL_TURN_BUDGET, MissionChatTurnResolvers, build_mission_chat_turn_context
 from agent_runtime.console import CAPABILITY_HUD_KEY, HUD_FIELDS, render_capability_block, render_situational_hud_block
 from agent_runtime.vocabulary import RUNTIME_CONTEXT_DELIVERY_SNAPSHOT, extract_runtime_context_envelope

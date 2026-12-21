@@ -45,7 +45,7 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
             return machine_threads(routed.install_id, persona_id=routed.target)
         persona_id = routed.name
 
-    from agent_runtime.workspaces import workspace_scope
+    from agent_runtime.agents import workspace_scope
     from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance, sender_scope_workspace_id
     from agent_runtime.vocabulary import canonical_persona_instance_id, safe_assignment_text
     from agent_runtime.chats import persona_chat_history_summary
@@ -158,7 +158,7 @@ def resolve_chat_lane_target(persona_id, *, requested_by_session=None, verb="age
     Returns ``(target, refusal_json)``; exactly one of the two is ``None``.
     """
 
-    from agent_runtime.workspaces import workspace_scope
+    from agent_runtime.agents import workspace_scope
     from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance, sender_scope_workspace_id
     from agent_runtime.vocabulary import canonical_chat_instance_id, safe_assignment_text
     from agent_runtime.chat_turn import resolve_mission_chat_persona_id

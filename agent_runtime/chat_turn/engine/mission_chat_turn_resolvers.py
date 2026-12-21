@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
-from agent_runtime.workspaces import LaneWorkspace
+from agent_runtime.agents import LaneWorkspace
 
 __layer__ = "lanes"
 __all__ = ["PRELOAD_SURFACE", "MissionChatTurnResolvers"]

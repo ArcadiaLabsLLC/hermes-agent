@@ -92,7 +92,7 @@ def _mission_chat_target_decision(
     unchanged.
     """
     from agent_runtime.running_work import target_policy
-    from agent_runtime.workspaces import workspace_scope
+    from agent_runtime.agents import workspace_scope
     from agent_runtime.agents import sender_scope_workspace_id
 
     is_profile = is_profile_persona(normalized_persona)
@@ -156,7 +156,7 @@ def _mission_chat_bare_persona_target(
     canonical channel, reachability fallback) or when the guard would already
     have refused two-or-more in-scope placements.
     """
-    from agent_runtime.workspaces import workspace_scope
+    from agent_runtime.agents import workspace_scope
     from agent_runtime.agents import sender_scope_workspace_id
 
     scope_workspace_id = sender_scope_workspace_id(

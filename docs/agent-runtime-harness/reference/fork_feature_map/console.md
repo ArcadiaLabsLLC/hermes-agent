@@ -22,9 +22,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 14 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-tools, chats, devices, install-roots, runtime-config, store, upstream-doors, vocabulary, workspaces.
+- Waits on: agents, chat-tools, chats, devices, install-roots, runtime-config, store, upstream-doors, vocabulary.
 - Waited on by: chat-turn, prompt-observability, rpc-methods, running-work, serve-process.
-- Uses (links): vocabulary (14), chat-tools (8), agents (5), store (3), workspaces (3), devices (2), install-roots (2), runtime-config (2), chats (1), upstream-doors (1).
+- Uses (links): vocabulary (14), agents (8), chat-tools (8), store (3), devices (2), install-roots (2), runtime-config (2), chats (1), upstream-doors (1).
 - Used by (links): chat-turn (6), rpc-methods (4), prompt-observability (2), chat-tools (1), running-work (1), serve-process (1).
 
 ### Upward edges it owns

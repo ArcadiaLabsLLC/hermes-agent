@@ -43,7 +43,7 @@ Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLD
 
 - Waits on: agents, chat-turn, chat-views, chats, install-roots, observability, office, realm-git, realm-kit, realm-membership, running-work, store, vocabulary, workspaces.
 - Waited on by: course, harness-cli, messaging, realm-rekey, realm-sync, realms, rpc-methods, serve, serve-process, shared-chats, work-schedules, workspace-admin.
-- Uses (links): vocabulary (41), workspaces (33), install-roots (19), store (13), chats (9), realm-git (9), observability (8), agents (7), chat-turn (6), chat-views (1), office (1), realm-kit (1), realm-membership (1), running-work (1).
+- Uses (links): vocabulary (41), workspaces (31), install-roots (19), store (13), agents (9), chats (9), realm-git (9), observability (8), chat-turn (6), chat-views (1), office (1), realm-kit (1), realm-membership (1), running-work (1).
 - Used by (links): work-schedules (24), rpc-methods (12), serve-process (8), realm-rekey (7), shared-chats (7), course (4), messaging (4), workspace-admin (3), serve (2), harness-cli (1), realm-sync (1), realms (1).
 
 ### Upward edges it owns

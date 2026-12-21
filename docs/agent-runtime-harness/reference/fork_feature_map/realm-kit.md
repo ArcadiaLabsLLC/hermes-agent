@@ -15,7 +15,7 @@ Extraction: done; wave 6 of the [extraction order](../fork-feature-map.md#extrac
 - Waits on: install-roots, store, vocabulary.
 - Waited on by: agents, course, harness-cli, lens, office, realm-families, realm-git, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, skills, work, workspace-access, workspace-admin, workspaces.
 - Uses (links): vocabulary (20), install-roots (9), store (8).
-- Used by (links): realm-families (106), realm-sync (100), realms (27), realm-rekey (20), lens (17), office (15), realm-revert (15), realm-git (10), realm-membership (10), agents (7), workspaces (4), realm-publishing (3), workspace-access (3), workspace-admin (3), rpc-methods (2), skills (2), course (1), harness-cli (1), work (1).
+- Used by (links): realm-families (106), realm-sync (100), realms (27), realm-rekey (20), lens (17), office (16), realm-revert (15), realm-git (10), realm-membership (10), agents (7), workspaces (4), realm-publishing (3), workspace-access (3), workspace-admin (3), rpc-methods (2), skills (2), course (1), harness-cli (1), work (1).
 
 ### Upward edges it owns
 

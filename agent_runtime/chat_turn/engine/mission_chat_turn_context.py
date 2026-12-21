@@ -92,7 +92,7 @@ from agent_runtime.console import (
 from agent_runtime.vocabulary import render_runtime_context_envelope, runtime_context_delivery
 from agent_runtime.chat_turn.engine.turn_budget import TurnWallBudget, resolve_turn_wall_budget
 from agent_runtime.chat_turn.engine.volatile_tail import VolatileTail
-from agent_runtime.workspaces import LaneWorkspace
+from agent_runtime.agents import LaneWorkspace
 
 __layer__ = "lanes"
 

@@ -15,7 +15,7 @@ class _Replayed(Exception):
 
 def _member_model_binding(service, run, member):
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.workspaces import effective_workspace_id
+    from agent_runtime.agents import effective_workspace_id
 
     live = service.context.resolve_member(run, member)
     if any(live[k] != member[k] for k in ("persona_id", "profile", "instance_id", "install_id")):

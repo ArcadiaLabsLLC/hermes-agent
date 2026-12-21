@@ -111,7 +111,7 @@ def test_real_handler_start_terminal_and_native_status_share_anchor(tmp_path, mo
     from agent_runtime.install_roots import roots
     from agent_runtime.install_roots import ensure_install_identity
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.workspaces import effective_workspace_id
+    from agent_runtime.agents import effective_workspace_id
     from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message, chat_turn_root
     from tests.hermes_cli.test_mission_chat_budget_payload import _seed
     from tests.hermes_cli.test_mission_chat_turn_phases import _args, _streaming_provider

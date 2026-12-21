@@ -10,7 +10,7 @@ import pytest
 from agent_runtime import runtime_config as config_mod
 from agent_runtime.agents import persona_assignments as assignments_mod
 from agent_runtime.agents import persona_lifecycle as lifecycle_mod
-from agent_runtime.workspaces import workspace_scope as scope_mod
+from agent_runtime.agents import workspace_scope as scope_mod
 from agent_runtime.discussions import NativeContext
 from tests._downstream.split_package_source import patch_where_bound
 

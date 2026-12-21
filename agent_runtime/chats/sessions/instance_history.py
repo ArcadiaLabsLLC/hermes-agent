@@ -20,7 +20,7 @@ from agent_runtime.agents import normalize_persona_or_template_id
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row, _model_config
 from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
-from agent_runtime.workspaces import effective_workspace_id
+from agent_runtime.agents import effective_workspace_id
 from agent_runtime.chat_tools import ChatToolPermissionStore, permission_options_for_subject
 
 __layer__ = "lanes"

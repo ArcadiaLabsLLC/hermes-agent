@@ -2,7 +2,7 @@
 from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import read_install_identity
 from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
-from agent_runtime.workspaces import effective_workspace_id
+from agent_runtime.agents.workspace_scope import effective_workspace_id
 
 __layer__ = "stores"
 

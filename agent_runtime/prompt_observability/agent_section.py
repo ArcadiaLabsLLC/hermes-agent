@@ -218,7 +218,7 @@ class SectionBuild:
         return self.session_db if read is None else read.db
 
     def situational_for(self, instance: Any) -> dict[str, Any]:
-        from agent_runtime.workspaces import workspace_scope
+        from agent_runtime.agents import workspace_scope
         from agent_runtime.console import resolve_situational_hud
 
         try:

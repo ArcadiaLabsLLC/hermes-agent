@@ -15,7 +15,7 @@ from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import read_install_identity
 from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
-from agent_runtime.workspaces import effective_workspace_id
+from agent_runtime.agents import effective_workspace_id
 from agent_runtime.vocabulary import (
     ERR_INVALID_PARAMS, PersonaInstance, Refusal, safe_assignment_token, session_belongs_to_chat_lane,
 )

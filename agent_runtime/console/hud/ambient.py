@@ -43,7 +43,7 @@ def lane_workspace_for_instance(instance: Any, *, workspace_store: Any = None) -
     empty ``LaneWorkspace`` rather than failing a turn.
     """
 
-    from agent_runtime.workspaces import LaneWorkspace, lane_workspace
+    from agent_runtime.agents import LaneWorkspace, lane_workspace
 
     if instance is None:
         return LaneWorkspace()
@@ -84,7 +84,7 @@ def situational_hud_for_instance(
     try:
         # Deferred imports keep module load order robust (context_builder, the
         # stores, and daemon all pull sizeable graphs).
-        from agent_runtime.workspaces import workspace_scope
+        from agent_runtime.agents import workspace_scope
         from agent_runtime.agents import PersonaInstanceStore
         from agent_runtime.store import RealmStore, WorkspaceStore
 

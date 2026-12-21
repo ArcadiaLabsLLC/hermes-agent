@@ -25,6 +25,7 @@ Its top-level modules:
 - ``coordinator_permissions``: a coordinator persona's self-declared budget, advisory and never authorization.
 - ``instance_write_spans``: the timing spans the instance writer announces, heard only by a listener above it (a
   leaf below both the identity part and the create receipt).
+- ``workspace_scope``: which persona instances a lane working inside a workspace is advertised to and resolves.
 - ``locations``: where the feature keeps its files under the store root: agent records, instance records and their
   archive, the alias registry, moved chats and the agent-create receipts.
 
@@ -58,6 +59,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_agent_summary": "agent_runtime.agents.identity.persona_templates.rows",
     "append_bounded_event": "agent_runtime.agents.identity.progress",
     "_archive_instance_row": "agent_runtime.agents.identity.persona_assignments.retire_archive",
+    "addressable_roster": "agent_runtime.agents.workspace_scope",
+    "effective_workspace_id": "agent_runtime.agents.workspace_scope",
+    "exact_scoped_instance_ids": "agent_runtime.agents.workspace_scope",
+    "lane_workspace": "agent_runtime.agents.workspace_scope",
+    "LaneWorkspace": "agent_runtime.agents.workspace_scope",
+    "workspace_scope": "agent_runtime.agents.workspace_scope",
+    "placements_by_workspace": "agent_runtime.agents.workspace_scope",
     "agent_create_reservation_path": "agent_runtime.agents.locations",
     "agent_create_reservations_dir": "agent_runtime.agents.locations",
     "agent_path": "agent_runtime.agents.locations",

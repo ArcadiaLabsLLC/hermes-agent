@@ -27,7 +27,7 @@ def owner_reader(owner):
 
 
 def _placement_visible(instance, workspace, visible):
-    from agent_runtime.workspaces import effective_workspace_id
+    from agent_runtime.agents import effective_workspace_id
     return effective_workspace_id(instance, active_workspace_id=workspace) in visible
 
 
@@ -113,7 +113,7 @@ class NativeContext:
     def _resolve_binding(store, instance, ref, workspace_id, personas, *, require_placement, require_ready):
         from agent_runtime.install_roots import resolve_persona_profile
         from agent_runtime.install_roots import active_profile_name
-        from agent_runtime.workspaces import effective_workspace_id
+        from agent_runtime.agents import effective_workspace_id
         from agent_runtime.agents import is_runtime_persona
 
         if instance.id != ref.instance_id:
