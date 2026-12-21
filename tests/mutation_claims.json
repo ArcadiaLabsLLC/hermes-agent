@@ -5902,8 +5902,8 @@
       "path": "agent_runtime/agents/identity/instance_working.py",
       "symbol": "instance_change",
       "operator": "drop-push-status",
-      "find": "**instance_activity(instance, instances_in_turn(), instance_id=instance_id)",
-      "replace": "**{k: v for k, v in instance_activity(instance, instances_in_turn(), instance_id=instance_id).items() if k != \"status\"}",
+      "find": "**instance_activity(instance, agents_in_turn((instance,)), instance_id=instance_id)",
+      "replace": "**{k: v for k, v in instance_activity(instance, agents_in_turn((instance,)), instance_id=instance_id).items() if k != \"status\"}",
       "test": [
         "{python}",
         "-m",

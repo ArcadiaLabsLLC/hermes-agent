@@ -31,6 +31,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed
 from agent_runtime.agents.identity.persona_assignments import chat_binding, profile_writes, retire as retire_lane, retired_ids, steering
+from agent_runtime.agents.identity.persona_assignments.in_turn import agent_in_turn, agents_in_turn
 from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan, decode_stored_instance, read_instance_row
 from agent_runtime.vocabulary import to_jsonable
 
@@ -193,9 +194,10 @@ class PersonaInstanceStore:
     @staticmethod
     def turn_in_flight(instance: PersonaInstance) -> bool:
         """Whether a chat turn of this agent is in flight: the guard every retire, delete, park and repair asks."""
-        from agent_runtime.store import instances_in_turn
+        return agent_in_turn(instance)
 
-        return instance.id in instances_in_turn()
+    #: The agents a list or a working light shows with a turn in flight, among those it is given.
+    agents_in_turn = staticmethod(agents_in_turn)
 
     def write(self, instance: PersonaInstance, *, character_change: CharacterAssignmentChange | CharacterAssignmentReplication | None = None, repair_unreadable: bool = False, chat_default=None) -> PersonaInstance:
         if self.preparation_epoch is not None:

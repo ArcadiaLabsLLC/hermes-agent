@@ -17,7 +17,7 @@ from agent_runtime.agents.identity.roster import ensure_persisted_personas, pers
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instances_by_identity, resolve_persona_instance_ids
 from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_list_row
-from agent_runtime.store import instances_in_turn
+from agent_runtime.agents.identity.persona_assignments.in_turn import agents_in_turn
 from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
 from agent_runtime.agents.identity.roster_reach import offered
 from agent_runtime.vocabulary import to_jsonable
@@ -95,7 +95,7 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
     from agent_runtime.chats import readable_chat_ids
 
     personas_by_id = runtime_personas_by_id()
-    in_turn = instances_in_turn() if agents else frozenset()
+    in_turn = agents_in_turn(instance for _, instance in agents)
     readable = readable_chat_ids((instance.default_chat_session_id for _, instance in agents),
                                  client_scope=client_scope)
     rows = []

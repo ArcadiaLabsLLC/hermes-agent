@@ -16,7 +16,7 @@ from typing import Any
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id
 from agent_runtime.agents.identity.persona_assignments.roster import offered_persona_instances
 from agent_runtime.agents.identity.persona_assignments.summary import instance_activity
-from agent_runtime.store import instances_in_turn
+from agent_runtime.agents.identity.persona_assignments.in_turn import agents_in_turn
 
 __layer__ = "lanes"
 
@@ -31,4 +31,4 @@ def instance_change(token: str) -> dict[str, Any] | None:
         return None
     instance_id, instance = found
     return {"workspace_id": instance.workspace_id, "persona_instance_id": instance_id,
-            **instance_activity(instance, instances_in_turn(), instance_id=instance_id)}
+            **instance_activity(instance, agents_in_turn((instance,)), instance_id=instance_id)}

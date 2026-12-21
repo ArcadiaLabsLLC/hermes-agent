@@ -139,8 +139,9 @@ def _another_serve_is_live(_workspaces: set[str]) -> bool:
 def _a_turn_is_running(_workspaces: set[str]) -> bool:
     from agent_runtime.chat_turn import agent_runs_in_flight
     from agent_runtime.chat_turn import chat_turns_accepted, chat_turns_admitted
+    from agent_runtime.store import owner_work
 
-    return bool(agent_runs_in_flight() or chat_turns_admitted() or chat_turns_accepted())
+    return bool(agent_runs_in_flight() or chat_turns_admitted() or chat_turns_accepted() or owner_work().busy)
 
 
 def _a_work_run_is_open(workspaces: set[str]) -> bool:
