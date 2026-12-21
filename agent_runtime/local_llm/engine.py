@@ -39,9 +39,8 @@ def _fail(reason, message):
     return LocalLlamaError(reason, message, code=-32000)
 
 
-def write_preset(path: Path, model) -> None:
+def preset_text(model) -> str:
     """The router preset: one section carrying the operator's knobs for the model being loaded."""
-    from utils import atomic_write_text
     content = "version = 1\n"
     if model is not None:
         load = model["load"]
@@ -53,8 +52,13 @@ def write_preset(path: Path, model) -> None:
         if load["chat_template_path"]:
             values["chat-template-file"] = Path(load["chat_template_path"]).as_posix()
         content += "".join(f"{k} = {v}\n" for k, v in values.items())
+    return content
+
+
+def write_preset(path: Path, model) -> None:
+    from utils import atomic_write_text
     path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write_text(path, content)
+    atomic_write_text(path, preset_text(model))
 
 
 class Engine:
@@ -159,9 +163,28 @@ class Engine:
         except Exception as exc:
             raise _fail("router_failed", "llama.cpp did not return a valid response") from exc
 
-    def alive(self) -> bool:
+    def state(self) -> str:
+        """off with no supervisor; starting while its process is gone (upstream restarts a crashed router); else running."""
         supervisor = self.supervisor
-        return supervisor is not None and supervisor.proc is not None and supervisor.proc.poll() is None
+        if supervisor is None:
+            return "off"
+        return "running" if supervisor.proc is not None and supervisor.proc.poll() is None else "starting"
+
+    def models(self) -> dict:
+        """{alias: status word} of upstream's router, empty when it is not up or does not answer."""
+        supervisor = self.supervisor
+        try:
+            return supervisor.models(timeout_s=5) if supervisor is not None else {}
+        except Exception:
+            return {}
+
+    def context(self, model_id):
+        """The window the router granted a resident model (``/props`` n_ctx), None when it does not say."""
+        try:
+            props = self._get(self._running(), "/props?model=" + quote(model_alias(model_id)))
+            return props.get("default_generation_settings", {}).get("n_ctx")
+        except Exception:
+            return None
 
     def endpoint(self):
         supervisor = self.supervisor

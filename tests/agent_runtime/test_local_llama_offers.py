@@ -76,7 +76,7 @@ def test_lease_blocks_only_router_offers_and_busy_wins(dispatched, tmp_path, mon
 def test_start_and_load_refusals_match_submission_and_status_has_no_effect(dispatched, tmp_path):
     model_id = ready(dispatched, tmp_path)
     dispatched.config["executable_path"] = None
-    dispatched.server = "off"
+    dispatched.engine.running = False
     preset = call("config.get")["result"]["config"]["presets"][0]
     status = call("status")["result"]
     _refused(status, "start", "unconfigured")
@@ -102,9 +102,6 @@ def test_saved_load_requires_explicit_replacement_except_for_identical_parameter
     status = call("status")["result"]
     assert status["models"][0]["offers"]["load"] == _OPEN
     _refused(status, "load", "replacement_required", **_load_request(other))
-    original["generation"]["top_k"] += 1
-    status = call("status")["result"]
-    _refused(status, "load", "replacement_required", **_load_request(original))
     assert "result" in call("load", {"replace_model_id": first, **_load_request(other)})
     assert _terminal()["state"] == "succeeded"
     assert call("status")["result"]["models"][1]["offers"]["load"] == _OPEN

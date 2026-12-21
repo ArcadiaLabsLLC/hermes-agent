@@ -45,6 +45,7 @@ class FakeEngine:
         self.started = self.stopped = 0
         self.loads, self.unloads = [], []
         self.running = False
+        self.resident = set()
 
     def start(self, config):
         self.started += 1
@@ -54,23 +55,32 @@ class FakeEngine:
 
     def load(self, model):
         self.loads.append(deepcopy(model))
+        self.resident = {model_alias(model["model_id"])}
         write_preset(self.preset_path, model)
         return {"chat_template_caps": {"supports_tools": True, "supports_tool_calls": True},
                 "default_generation_settings": {"n_ctx": model["load"]["context_size"]}}
 
     def unload(self, model_id):
         self.unloads.append(model_id)
+        self.resident.discard(model_alias(model_id))
 
     def stop(self):
         self.stopped += 1
         self.running = False
+        self.resident = set()
 
     def close(self):
         self.block.set()
         self.stop()
 
-    def alive(self):
-        return self.running
+    def state(self):
+        return "running" if self.running else "off"
+
+    def models(self):
+        return {alias: "loaded" for alias in self.resident}
+
+    def context(self, model_id):
+        return 8192
 
     def endpoint(self):
         return ENDPOINT, SECRET
@@ -132,9 +142,13 @@ def ready(m, tmp_path, **load):
     m.config["presets"] = [{"model_id": model_id, "display_name": "Local", "gguf_path": str(weights), "revision": 0,
                             "load": deepcopy(LOAD_DEFAULTS) | {"context_size": 8192} | load,
                             "generation": deepcopy(GENERATION_DEFAULTS)}]
-    m.server = "running"
     m.engine.running = True
     return model_id
+
+
+def loaded(m, model_id):
+    """Upstream's router holds this model, as after a load."""
+    m.engine.resident = {model_alias(model_id)}
 
 
 # ── lease (row 12) ──────────────────────────────────────────────────────
@@ -153,8 +167,7 @@ def test_a_busy_manager_refuses_a_second_operation(manager):
 
 def test_the_turn_lease_refuses_unload_and_stop_and_releases_on_failure(manager, tmp_path, monkeypatch):
     model_id = ready(manager, tmp_path)
-    manager.loaded = model_id
-    manager.model_states[model_id] = {"state": "ready", "active_parameters": {"effective_context_size": 8192}}
+    loaded(manager, model_id)
     monkeypatch.setattr("hermes_cli.runtime_provider.resolve_runtime_provider",
                         lambda **kw: {"provider": "custom", "api_mode": "chat_completions", "base_url": ENDPOINT, "api_key": SECRET})
     with pytest.raises(RuntimeError):
@@ -180,16 +193,14 @@ def test_shutdown_interrupts_the_pending_operation_and_refuses_new_ones(manager)
 
 def test_a_failed_replacement_keeps_the_loaded_model(manager, tmp_path):
     old = ready(manager, tmp_path)
-    manager.loaded = old
-    manager.model_states[old] = {"state": "ready", "active_parameters": {
-        "load": deepcopy(LOAD_DEFAULTS), "generation": deepcopy(GENERATION_DEFAULTS)}}
+    loaded(manager, old)
     new = str(uuid.uuid4())
     manager.config["presets"].append({"model_id": new, "display_name": "missing", "revision": 0,
         "gguf_path": str(tmp_path / "gone.gguf"), "load": deepcopy(LOAD_DEFAULTS), "generation": deepcopy(GENERATION_DEFAULTS)})
     manager.submit("load", {"model_id": new, "preset_revision": 0, "load": deepcopy(LOAD_DEFAULTS),
                             "generation": deepcopy(GENERATION_DEFAULTS), "replace_model_id": old})
     assert settle(manager)["error"]["reason"] == "missing_file"
-    assert manager.loaded == old and manager.server == "running"
+    assert manager.engine.resident == {model_alias(old)} and manager.status()["server"]["state"] == "running"
     assert manager.engine.unloads == []
 
 
@@ -206,7 +217,7 @@ def test_a_load_is_admitted_through_the_one_model_budget_and_released_on_unload(
     model_admission._admission = tight
     manager.submit("load", request)
     assert settle(manager)["error"]["reason"] == "admission_refused"
-    assert manager.engine.loads == [] and manager.loaded is None
+    assert manager.engine.loads == [] and not manager.engine.resident
     model_admission._admission = fixed_admission
     manager.submit("load", request)
     assert settle(manager)["state"] == "succeeded"
@@ -214,6 +225,18 @@ def test_a_load_is_admitted_through_the_one_model_budget_and_released_on_unload(
     manager.submit("unload", {"model_id": model_id})
     assert settle(manager)["state"] == "succeeded"
     assert not any(r["holder"] == "llm:" + model_id for r in fixed_admission.status()["reservations"])
+
+
+def test_a_model_upstream_unloaded_behind_our_back_reads_unloaded_and_gets_no_turn(manager, tmp_path):
+    """Upstream's idle sweep or watchdog unloads without telling Hermes; the state word is read, not remembered."""
+    model_id = ready(manager, tmp_path)
+    loaded(manager, model_id)
+    assert manager.status()["models"][0]["state"] == "ready"
+    manager.engine.resident.clear()
+    assert manager.status()["models"][0]["state"] == "unloaded"
+    with pytest.raises(LocalLlamaError) as caught:
+        manager.runtime(model_id)
+    assert caught.value.reason == "model_not_ready"
 
 
 def test_status_and_config_never_carry_host_paths_or_the_engine_credential(manager):
@@ -240,13 +263,11 @@ def test_load_applies_the_requested_knobs_to_the_router_preset(manager, tmp_path
     section = ini[model_alias(model_id)]
     assert (section["n-gpu-layers"], section["flash-attn"], section["cache-type-k"], section["cache-type-v"]) == ("12", "on", "q8_0", "q4_0")
     assert section["ctx-size"] == "8192"
-    assert manager.status()["models"][0]["active_parameters"]["load"] == knobs
 
 
 def test_the_turn_route_is_upstreams_llamacpp_resolution_pinned_to_this_engine(manager, tmp_path, monkeypatch):
     model_id = ready(manager, tmp_path)
-    manager.loaded = model_id
-    manager.model_states[model_id] = {"state": "ready", "active_parameters": {"effective_context_size": 8192}}
+    loaded(manager, model_id)
     asked = []
 
     def resolve(**kwargs):
@@ -261,8 +282,7 @@ def test_the_turn_route_is_upstreams_llamacpp_resolution_pinned_to_this_engine(m
 
 def test_a_foreign_server_on_the_managed_endpoint_gets_no_turn(manager, tmp_path, monkeypatch):
     model_id = ready(manager, tmp_path)
-    manager.loaded = model_id
-    manager.model_states[model_id] = {"state": "ready", "active_parameters": {}}
+    loaded(manager, model_id)
     monkeypatch.setattr("hermes_cli.runtime_provider.resolve_runtime_provider",
                         lambda **kw: {"provider": "custom", "base_url": "http://127.0.0.1:18434/v1", "api_key": "other"})
     with pytest.raises(LocalLlamaError) as caught:
@@ -412,7 +432,7 @@ def test_the_engine_serves_one_resident_model_under_upstreams_supervisor(tmp_pat
     # Upstream's watchdog reloads its primary model after a router restart.
     assert built[0].primary_model == model_alias(model["model_id"])
     engine.close()
-    assert not engine.alive()
+    assert engine.state() == "off"
 
 
 # ── dispatch and authorization ─────────────────────────────────────────

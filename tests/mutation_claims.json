@@ -3601,7 +3601,7 @@
       "symbol": "LocalLlamaManager._load",
       "operator": "weaken-failed",
       "find": "        info = validate_model(Path(model[\"gguf_path\"]))",
-      "replace": "        if self.loaded:\n            self._unload(self.loaded)\n        info = validate_model(Path(model[\"gguf_path\"]))",
+      "replace": "        for loaded in resident:\n            self.engine.unload(loaded)\n        info = validate_model(Path(model[\"gguf_path\"]))",
       "test": [
         "{python}",
         "-m",
@@ -3930,7 +3930,7 @@
       "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager._check_load",
       "operator": "replacement-ignored",
-      "find": "if self.loaded and params.get(\"replace_model_id\") != self.loaded:",
+      "find": "if resident and params.get(\"replace_model_id\") not in resident:",
       "replace": "if False:",
       "test": [
         "{python}",

@@ -287,7 +287,7 @@ class SetupManager:
                 fail("operation_busy", "Another local llama operation is active")
             if m.leases:
                 fail("active_turns", "Wait for the active local model response")
-            if m.server != "off":
+            if m.engine.state() != "off":
                 fail("server_must_be_off", "Turn off llama before installing or changing its version")
             payload = self._payload(kind, params)
             operation = {"operation_id": str(uuid.uuid4()), "kind": kind,
