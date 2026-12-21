@@ -65,13 +65,6 @@ MISSION_CHAT_MAX_MAX_SECONDS = 86_400.0
 MISSION_CHAT_MIN_COMPACTION_TOKENS = 16_000
 MISSION_CHAT_MAX_COMPACTION_TOKENS = 2_000_000
 
-#: Hard ceiling for ``agent_runtime.mcp.admission.max_tool_calls_per_run``.
-#: A per-run MCP call budget only bounds a looping agent while it is actually
-#: reachable, so "effectively unlimited" must not be spellable in config — a
-#: mistyped ``1000000`` clamps here instead of silently retiring the bound. The
-#: value is far above any honest QA drill (the 6-row Stage C acceptance matrix
-#: costs ~60 admitted calls) and far below a loop worth paying for.
-MCP_ADMISSION_MAX_TOOL_CALLS_CEILING = 1_000
 
 
 @dataclass(slots=True)

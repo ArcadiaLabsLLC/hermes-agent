@@ -279,8 +279,8 @@ so the CLI is the answer. Where a row names a tool in `SKILL.md`'s Operate table
 Work the receipts, in this order. Do not code-spelunk first.
 
 1. **Read the returned payload.** A healthy turn reports `run_ids: []`, its
-   `client_message_id`/`turn_id`, `profile_timing` (including `mcp_admitted_servers` and
-   `mcp_calls_spent`), and the tool trace. A prose claim with no trace row is fabrication,
+   `client_message_id`/`turn_id`, `profile_timing` (including `mcp_admitted_servers`),
+   and the tool trace. A prose claim with no trace row is fabrication,
    not a slow turn.
 2. **`chat_turn_may_have_run` — its id never runs again.** The payload carries
    `provider_submitted`, `stopped` and `last_tool`; check what that tool left behind,
@@ -427,7 +427,6 @@ could call:
 | `mcp_admission_transport` | per server: `warm` = already connected **with a live session**; `cold` = everything else, including a parked/mid-reconnect server whose `session` is `None` |
 | `mcp_admission_cold_servers` | count of the above |
 | `mcp_admission_ms` | wall time of the admission. **Not a spawn discriminator — see below.** |
-| `mcp_call_budget` | per-run tool-call ceiling |
 
 **Do not use the clock to decide whether a server really spawned (corrected 2026-08-26).**
 An earlier revision of this text — and of `mcp_admission.py`'s own docstring — recorded
@@ -553,7 +552,7 @@ Keep the closeout blunt and evidence-based:
 
 - the persona instance and chat root you used, and the `client-message-id` / `turn_id`;
 - `run_ids: []` (the chat lane creates no runs — say so rather than omitting it);
-- MCP admission / tool-count receipt and `mcp_calls_spent`, when MCP was involved;
+- MCP admission / tool-count receipt and the `mcp__*` trace rows, when MCP was involved;
 - commands run and their actual results;
 - artifact and screenshot paths;
   - Screenshot paths reach the operator as a MEDIA:<absolute image path> line on a line of

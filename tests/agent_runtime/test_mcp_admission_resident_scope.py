@@ -1,4 +1,4 @@
-"""D1.01 — the admitted MCP registry scope is resident; the call budget is per run.
+"""D1.01 — the admitted MCP registry scope is resident.
 
 Owner ruling 2026-10-10 (design sweep D1, superseding R2's per-run teardown): an admitted
 server's registry scope lives for its transport session plus its admission content, and
@@ -6,9 +6,7 @@ isolation between personas stays ``scope_toolsets_to_admission``. What this file
 
 1. Two admissions of the same set: the registrar runs once and ``registry.generation`` is
    equal before run 2 and after its release (the D1.02 memo key does not move).
-2. Run 2 is metered by run 2's budget, never run 1's spent count.
-3. A released scope refuses a dispatch no admitted run owns (fail closed).
-4. A narrower admission of the same server re-registers: the wider surface is not inherited.
+2. A narrower admission of the same server re-registers: the wider surface is not inherited.
 
 No test here spawns a real MCP server or connects a transport.
 """
@@ -20,7 +18,7 @@ import json
 import pytest
 
 from agent_runtime.mcp import LANE_MISSION_CHAT, admit_mcp_servers, release_mcp_admission
-from agent_runtime.mcp.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS
+from agent_runtime.mcp.vocabulary import READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS
 from agent_runtime.mcp.admission.outcomes import McpAdmission
 from agent_runtime.mcp.admission.release import teardown_mcp_admission
 
@@ -37,7 +35,7 @@ def registry():
     teardown_mcp_admission([_SERVER])
 
 
-def _admission(*, limit: int = 3, config: dict | None = None) -> McpAdmission:
+def _admission(*, config: dict | None = None) -> McpAdmission:
     return McpAdmission(
         lane=LANE_MISSION_CHAT,
         role="qa",
@@ -46,7 +44,6 @@ def _admission(*, limit: int = 3, config: dict | None = None) -> McpAdmission:
         requested=(_SERVER,),
         server_names=(_SERVER,),
         server_configs={_SERVER: dict(config or {"command": "noop"})},
-        max_tool_calls_per_run=limit,
     )
 
 
@@ -104,43 +101,6 @@ def test_a_second_admission_reuses_the_scope_and_moves_no_generation(registry):
     assert set(registry.get_tool_names_for_toolset(_TOOLSET)) == {
         registrar.prefixed(tool) for tool in registrar.tools
     }
-
-
-def test_run_two_is_metered_by_its_own_budget(registry):
-    registrar = _CountingRegistrar(registry)
-    tool = registrar.prefixed("get_buttons")
-
-    first = admit_mcp_servers(_admission(limit=1), register=registrar)
-    assert json.loads(registry.dispatch(tool, {}))["ok"] is True
-    assert first.call_budget.exhausted
-    release_mcp_admission(first.admitted)
-
-    second = admit_mcp_servers(_admission(limit=1), register=registrar)
-    # Run 1's spent count is not carried: run 2's first call dispatches.
-    assert json.loads(registry.dispatch(tool, {}))["ok"] is True
-    refused = json.loads(registry.dispatch(tool, {}))
-
-    assert refused["code"] == MCP_ADMISSION_BUDGET_EXHAUSTED
-    assert refused["budget"]["limit"] == 1
-    assert (second.call_budget.spent, second.call_budget.refused) == (1, 1)
-    assert (first.call_budget.spent, first.call_budget.refused) == (1, 0)
-    assert registrar.dispatched == [tool, tool]
-    release_mcp_admission(second.admitted)
-
-
-def test_a_released_scope_refuses_a_call_no_admitted_run_owns(registry):
-    registrar = _CountingRegistrar(registry)
-    tool = registrar.prefixed("kill_launcher")
-
-    outcome = admit_mcp_servers(_admission(), register=registrar)
-    release_mcp_admission(outcome.admitted)
-
-    refused = json.loads(registry.dispatch(tool, {}))
-
-    assert refused["code"] == MCP_ADMISSION_BUDGET_EXHAUSTED
-    assert refused["tool"] == tool
-    assert registrar.dispatched == []
-    assert outcome.call_budget.spent == 0
 
 
 # ── the real warm seam: a narrower admission is never served the wider surface ──
@@ -251,7 +211,7 @@ def test_a_partial_registration_is_re_registered_whole(registry):
     registrar = _CountingRegistrar(registry)
     release_mcp_admission(admit_mcp_servers(_admission(), register=registrar).admitted)
 
-    registry.deregister(registrar.prefixed("run_actions"))  # e.g. a failed meter removed it
+    registry.deregister(registrar.prefixed("run_actions"))  # e.g. a partial registration
     second = admit_mcp_servers(_admission(), register=registrar)
     release_mcp_admission(second.admitted)
 

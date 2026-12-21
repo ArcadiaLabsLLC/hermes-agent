@@ -27,7 +27,6 @@ from agent_runtime.store.runtime_config import (
     ToolPermissionConfig,
 )
 from agent_runtime.store.config.schema import (
-    MCP_ADMISSION_MAX_TOOL_CALLS_CEILING,
     MISSION_CHAT_MAX_COMPACTION_TOKENS,
     MISSION_CHAT_MAX_MAX_SECONDS,
     MISSION_CHAT_MIN_COMPACTION_TOKENS,
@@ -181,12 +180,6 @@ def _mcp_admission_config(raw: dict[str, Any]) -> McpAdmissionConfig:
     turn behind a capability probe (or make the probe useless by rounding to
     zero).
 
-    ``max_tool_calls_per_run`` is clamped the same way and for the same reason,
-    with one extra property: there is no way to spell "unlimited". A missing,
-    zero, negative or unparseable value falls back to the default, and the upper
-    clamp refuses a fat-fingered ``1000000`` — an admitted MCP surface with no
-    call bound is precisely the failure the budget exists to prevent, so it must
-    not be reachable by a config typo either.
     """
 
     raw = _mapping(raw)
@@ -197,12 +190,6 @@ def _mcp_admission_config(raw: dict[str, Any]) -> McpAdmissionConfig:
     return McpAdmissionConfig(
         enabled=bool(raw.get("enabled", defaults.enabled)),
         connect_timeout_seconds=min(120.0, max(1.0, float(timeout))),
-        max_tool_calls_per_run=_clamped_positive_int(
-            raw.get("max_tool_calls_per_run"),
-            defaults.max_tool_calls_per_run,
-            minimum=1,
-            maximum=MCP_ADMISSION_MAX_TOOL_CALLS_CEILING,
-        ),
     )
 
 

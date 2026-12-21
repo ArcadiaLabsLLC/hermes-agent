@@ -41,7 +41,6 @@ way.
 from __future__ import annotations
 
 from agent_runtime.store.config.schema import (
-    MCP_ADMISSION_MAX_TOOL_CALLS_CEILING,
     MISSION_CHAT_MAX_COMPACTION_TOKENS,
     MISSION_CHAT_MAX_MAX_SECONDS,
     MISSION_CHAT_MIN_COMPACTION_TOKENS,

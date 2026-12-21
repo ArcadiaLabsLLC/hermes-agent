@@ -1,11 +1,11 @@
-"""Ends an admitted scope: ``release_mcp_admission`` (the end of every admitted run: the budget is
-unbound, the resident scope kept) and ``teardown_mcp_admission`` / ``drop_resident_scopes`` (the scope
+"""Ends an admitted scope: ``release_mcp_admission`` (the end of every admitted run: the resident
+scope kept) and ``teardown_mcp_admission`` / ``drop_resident_scopes`` (the scope
 removed, the transport kept warm)."""
 
 from __future__ import annotations
 
 import time
-from typing import Any, Iterable, Sequence
+from typing import Iterable, Sequence
 
 from agent_runtime.mcp.admission.outcomes import McpAdmissionDenial, McpTeardownOutcome
 from agent_runtime.mcp.admission.registration import _ADMISSION_LOCK
@@ -20,23 +20,17 @@ __all__ = ["drop_resident_scopes", "release_mcp_admission", "teardown_mcp_admiss
 def release_mcp_admission(
     servers: Iterable[str] | None,
     *,
-    budget: Any = None,
     lock_timeout_seconds: float = 5.0,
 ) -> McpTeardownOutcome:
-    """The end of an admitted run: unbind its call budget, KEEP the resident scope.
+    """The end of an admitted run: KEEP the resident scope unless it no longer stands.
 
     D1.01 (owner ruling 2026-10-10, superseding R2's per-run teardown): the scope
     lives for the transport session plus the admission content; isolation is
     ``scope_toolsets_to_admission``. So the registry is left exactly as the run
-    found it (``registry.generation`` unmoved) and the next admitting run binds
-    its own budget into the same slot.
+    found it (``registry.generation`` unmoved).
 
     Never raises. Every fault becomes a typed ``mcp_admission_teardown_failed``
     row: a finished turn must never be failed by its own cleanup.
-
-    ``budget`` names the releasing run (run-serialization S5): only its binding is
-    cleared, so a concurrent run of the same scope keeps its own. ``None`` clears every
-    binding (the explicit retirement path, :func:`drop_resident_scopes`).
     """
 
     names = [str(name).strip() for name in servers or () if str(name or "").strip()]
@@ -46,16 +40,16 @@ def release_mcp_admission(
     failures: list[McpAdmissionDenial] = []
     removed: list[str] = []
     # A registration whose CALLER timed out keeps running on its worker thread;
-    # waiting for it here keeps its late bind from landing after this release.
+    # waiting for it here keeps its late record from landing after this release.
     held = _ADMISSION_LOCK.acquire(timeout=max(0.0, float(lock_timeout_seconds)))
     if not held:
         failures.append(_in_flight_denial(
             names, verb="released",
-            consequence="a late registration may bind its budget after the release."))
+            consequence="a late registration may record its scope after the release."))
     try:
         # Only a scope that no longer stands is deregistered (session gone or
-        # replaced, a tool lost); a valid one is kept with its slot cleared.
-        removed = RESIDENT_SCOPES.release_slots(names, budget=budget)
+        # replaced, a tool lost); a valid one is kept.
+        removed = RESIDENT_SCOPES.release_slots(names)
     except Exception as exc:  # pragma: no cover - defensive
         logger.warning("MCP admission release failed: %s", exc, exc_info=True)
         failures.append(_registry_fault_denial(", ".join(names), "scope could not be released", exc))

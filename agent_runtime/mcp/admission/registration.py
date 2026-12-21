@@ -1,6 +1,5 @@
-"""Admits a run's servers (invariants 4 and 6): ``admit_mcp_servers`` under the single-flight mutex
-with its time budget, its call budget armed over every registered tool before the caller may build
-the agent."""
+"""Admits a run's servers (invariant 4): ``admit_mcp_servers`` under the single-flight mutex
+with its time budget, the resident scope recorded before the caller may build the agent."""
 
 from __future__ import annotations
 
@@ -11,8 +10,7 @@ from typing import Any, Callable, Mapping
 from agent_runtime.mcp.vocabulary import MCP_NOT_REGISTERED_ON_LANE
 from agent_runtime.vocabulary import positive_float
 
-from agent_runtime.mcp.admission.call_budget import bind_call_budget
-from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpCallBudget
+from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome
 from agent_runtime.mcp.admission.resident import RESIDENT_SCOPES
 from agent_runtime.mcp.admission.transport import _default_registrar, classify_admission_transport, mcp_sdk_available
 from agent_runtime.mcp.vocabulary import MCP_ADMISSION_LANE_BUSY, MCP_CLIENT_DISABLED, MCP_ADMISSION_TIMEOUT, MCP_SDK_UNAVAILABLE, logger
@@ -34,7 +32,6 @@ def admit_mcp_servers(
     *,
     register: Callable[[Mapping[str, Mapping[str, Any]]], Any] | None = None,
     timeout_seconds: float | None = None,
-    on_budget_exhausted: Callable[[McpAdmissionDenial, dict[str, Any]], None] | None = None,
     abandon: Callable[[], Any] | None = None,
 ) -> McpAdmissionOutcome:
     """Register the admitted servers' tools for this run. Bounded, single-flight.
@@ -59,14 +56,6 @@ def admit_mcp_servers(
     wording says exactly that and names the operator as the only one who can lift
     it — being pointed at a lane that does not exist is the improvisation the
     sentence was written to prevent.
-
-    Registration is also where the run's CALL budget is armed: every tool this
-    admission puts in the registry is metered by a fresh :class:`McpCallBudget`
-    before the caller is allowed to construct the agent, so a run can never see
-    an admitted tool that is not counted. ``on_budget_exhausted`` is an optional,
-    never-raising notification for the operator surfaces (the runner turns it
-    into a ``run.progress`` row); it is called on the FIRST refusal only, from
-    whichever thread dispatched the tool.
     """
 
     if admission is None or admission.is_empty:
@@ -77,7 +66,6 @@ def admit_mcp_servers(
         admission,
         register=register,
         timeout_seconds=timeout_seconds,
-        on_budget_exhausted=on_budget_exhausted,
         abandon=abandon,
     ).run()
 
@@ -132,8 +120,7 @@ class Admission:
 
     ``run`` = :meth:`acquire` (the single-flight mutex, waited on within the budget;
     one still held when the budget is spent is a typed ``lane_busy``) → :meth:`classify` (warm / cold, after the mutex and before
-    the registrar) → the meter (one :class:`McpCallBudget` per admission) →
-    :meth:`register_bounded` (the worker, waited on for the bounded budget) →
+    the registrar) → :meth:`register_bounded` (the worker, waited on for the bounded budget) →
     :meth:`timed_out` or :meth:`outcome`. The WORKER releases the mutex, never the
     caller (:meth:`_work`'s ``finally``): on a timeout the caller returns while the
     registration is still connecting.
@@ -145,12 +132,10 @@ class Admission:
         *,
         register: Callable[[Mapping[str, Mapping[str, Any]]], Any] | None,
         timeout_seconds: float | None,
-        on_budget_exhausted: Callable[[McpAdmissionDenial, dict[str, Any]], None] | None,
         abandon: Callable[[], Any] | None = None,
     ) -> None:
         self.admission = admission
         self.register = register
-        self.on_budget_exhausted = on_budget_exhausted
         self.abandon = abandon
         self.budget = positive_float(timeout_seconds) or admission.connect_timeout_seconds
         self.servers = dict(admission.server_configs)
@@ -160,9 +145,6 @@ class Admission:
         self.transport_paths: dict[str, str] = {}
         #: Servers whose resident scope this admission reused (no registrar, no generation move).
         self.reused: tuple[str, ...] = ()
-        # One meter per admission ⇒ the budget resets per run by construction, with
-        # no reset path to forget to call.
-        self.call_budget = McpCallBudget(admission.max_tool_calls_per_run)
 
     def run(self) -> McpAdmissionOutcome:
         busy = self.acquire()
@@ -246,17 +228,11 @@ class Admission:
             if fresh:
                 registrar = self.register or _default_registrar
                 self.box["tools"] = registrar(dict(fresh))
-            # Meter INSIDE the worker, still holding the admission mutex, so a
+            # Record INSIDE the worker, still holding the admission mutex, so a
             # registration that outran the caller's timeout and lands late is
-            # metered too. An admitted tool that is not counted would be exactly
-            # the unbounded surface this budget exists to retire.
-            bind_call_budget(
-                self.admission.server_names,
-                self.servers,
-                reused,
-                self.call_budget,
-                on_exhausted=self.on_budget_exhausted,
-            )
+            # remembered too.
+            for name, config in fresh.items():
+                RESIDENT_SCOPES.record(name, config)
         except Exception as exc:  # pragma: no cover - defensive; surfaced as a typed denial
             self.box["error"] = exc
             logger.warning("MCP admission registration failed: %s", exc, exc_info=True)
@@ -316,10 +292,6 @@ class Admission:
             duration_ms=duration_ms,
             denied=tuple(self.admission.denied) + timed_out,
             execution_denied=timed_out,
-            # The meter is already armed and the worker will install it if the
-            # registration lands late, so the run stays bounded even on the path
-            # where the caller gave up on it.
-            call_budget=self.call_budget,
             # A timeout is almost always a COLD spawn that outran the budget, and
             # saying so is the difference between "MCP is slow" and "that server
             # takes longer to start than the turn allows".
@@ -346,7 +318,6 @@ class Admission:
             duration_ms=duration_ms,
             denied=tuple(self.admission.denied) + unregistered,
             execution_denied=unregistered,
-            call_budget=self.call_budget,
             transport_paths=self.transport_paths,
             reused=tuple(name for name in self.reused if name in registered),
         )

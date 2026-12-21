@@ -188,7 +188,7 @@ class OperatorTurn:
         arm_wall_checkpoint(self, ledger)
         if yield_points:
             self.yield_point("runtime_resolved")
-        admit_mcp(self, ledger)
+        admit_mcp(self)
         if yield_points:
             self.yield_point("mcp_admitted")
         build_turn_state(self)

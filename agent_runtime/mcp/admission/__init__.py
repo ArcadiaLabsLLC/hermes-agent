@@ -46,26 +46,16 @@ The invariants this module exists to hold
    ``mcp_admission_timeout`` and the turn continues without those tools.
 
 5. **The registry scope lives with the transport session and the admission
-   content; the call budget belongs to the RUN** (D1.01, owner ruling
+   content; isolation between runs is the toolset scope** (D1.01, owner ruling
    2026-10-10, superseding R2's per-run teardown). An admitted server's
    ``mcp-<server>`` tools stay registered between runs while its session and
    its admitted config are unchanged (``resident.py``); every admitting run
-   binds its own budget into the scope's slot and :func:`release_mcp_admission`
-   unbinds it, so ``registry.generation`` does not move on a reused actor's
-   turn. A changed filter, a replaced or lost session, a re-listed server or a
+   reuses it and :func:`release_mcp_admission` keeps it, so
+   ``registry.generation`` does not move on a reused actor's turn. A changed filter, a replaced or lost session, a re-listed server or a
    lost tool re-registers the scope; :func:`drop_resident_scopes` is the
    explicit removal. Release never fails
    a finished turn: every fault is a typed ``mcp_admission_teardown_failed`` row.
-6. **An admitted run is bounded in CALLS, not only in time.** Single-flight
-   bounds how many admissions may be in flight; the wall budget and the AS0
-   liveness watchdog bound the turn's clock. Neither bounds how many times an
-   admitted agent may call ``kill_launcher`` inside one turn. The per-run budget
-   (:class:`McpCallBudget`, installed by :func:`admit_mcp_servers` over the
-   registered handlers) does: past ``max_tool_calls_per_run`` every further
-   admitted MCP call is REFUSED with a typed ``mcp_admission_budget_exhausted``
-   row instead of dispatched. The turn is never killed — the agent keeps its
-   non-MCP tools and can finish with what it already captured.
-7. **The agent is told when it does NOT get what it declared.** A denial or
+6. **The agent is told when it does NOT get what it declared.** A denial or
    degradation is rendered as one compact line
    (:func:`render_mcp_admission_line`) on the same volatile envelope tail the
    wall-budget line rides, so the model reads the truth in-band instead of
@@ -111,16 +101,15 @@ is loud instead of silent.
 The package map (program rule 16; layout sheet ``mcp_admission.md`` §1)
 -----------------------------------------------------------------------
 
-The seven invariants above are the map: resolution is pure (2-3), registration
-is single-flight and bounded (4, 6), the registry scope belongs to the run and
-the transport to the process (5), the agent is told (7). Modules, lowest layer
+The six invariants above are the map: resolution is pure (2-3), registration
+is single-flight and bounded (4), the registry scope belongs to the run and
+the transport to the process (5), the agent is told (6). Modules, lowest layer
 first; no module imports one above it (W0-G6). ``__init__.py`` (lanes) is this
 docstring and map and re-exports the importers' and the tests' names.
 
 Models:
 
-- ``outcomes``: holds the typed admission results (denial, admission, admission and teardown outcomes, the per-run
-  call budget) and renders the one line that tells the agent what it did not get.
+- ``outcomes``: holds the typed admission results (denial, admission, admission and teardown outcomes) and renders the one line that tells the agent what it did not get.
 
 Policy:
 
@@ -131,21 +120,18 @@ Stores:
 
 - ``transport``: reads this process's warm MCP sessions through the upstream doors, classifies a server warm or
   cold, wakes a parked one and registers a warm server's tools again off its live session.
-- ``resident``: keeps an admitted server's registered tools between runs and the slot each run binds its call
-  budget into.
+- ``resident``: keeps an admitted server's registered tools between runs.
 
 Lanes:
 
-- ``call_budget``: meters every registered tool of an admitted server against the run's call budget, read from the
-  resident scope's slot at dispatch, and removes a tool it cannot meter.
-- ``registration``: admits a run's servers under the single-flight lock with a time and call budget, and holds that
+- ``registration``: admits a run's servers under the single-flight lock with a time budget, and holds that
   lock.
-- ``release``: unbinds the run's call budget at the end of every run, and tears the registry scope down when asked.
+- ``release``: keeps the resident scope at the end of every run, and tears the registry scope down when asked.
 
 Entry points (what calls in, and what each opens)::
 
     entry point                                           opens
-    admit_mcp_servers (runner)                            registration -> call_budget, resident, transport -> outcomes
+    admit_mcp_servers (runner)                            registration -> resident, transport -> outcomes
     release_mcp_admission (runner)                        release -> registration, resident -> outcomes
     resolve_mcp_admission (persona runtime, tool
       visibility, inspect, prewarm)                       resolve -> outcomes
@@ -164,8 +150,8 @@ map (``stores``): that is what keeps it at ``policy``, below
 
 from __future__ import annotations
 
-from agent_runtime.mcp.admission import call_budget, outcomes, registration, release, resident, resolve, transport
-from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpCallBudget, McpTeardownOutcome, render_mcp_admission_line, render_stale_manual_clause
+from agent_runtime.mcp.admission import outcomes, registration, release, resident, resolve, transport
+from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpTeardownOutcome, render_mcp_admission_line, render_stale_manual_clause
 from agent_runtime.mcp.admission.registration import Admission, _ADMISSION_LOCK, admit_mcp_servers
 from agent_runtime.mcp.admission.release import drop_resident_scopes, release_mcp_admission, teardown_mcp_admission
 from agent_runtime.mcp.admission.resolve import Resolution, admission_config, admission_enabled, admission_requirement_failures, admitted_operating_skill_ids, resolve_mcp_admission, scope_toolsets_to_admission

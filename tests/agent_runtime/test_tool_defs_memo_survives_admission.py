@@ -34,7 +34,6 @@ def _admission() -> McpAdmission:
         requested=(_SERVER,),
         server_names=(_SERVER,),
         server_configs={_SERVER: {"command": "noop"}},
-        max_tool_calls_per_run=5,
     )
 
 

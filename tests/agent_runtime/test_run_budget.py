@@ -1,4 +1,4 @@
-"""RunBudget — one accounting authority over four bounds with three semantics.
+"""RunBudget — one accounting authority over three bounds.
 
 A persona run is bounded by several independent mechanisms, and before this
 module each kept its own private bookkeeping:
@@ -8,16 +8,14 @@ mechanism            expression                            enforcement
 ===================  ====================================  ================
 wall checkpoint      steers + drains, turn lands a reply    ``lands_turn``
 wall hard timer      interrupts, raises                     ``trips_run``
-``McpCallBudget``    refuses ONE call, turn continues       ``refuses_call``
 result budgets       raise after the run                    ``trips_run``
 ===================  ====================================  ================
 
-The three semantics are deliberate and this file's central claim is that
+The semantics are deliberate and this file's central claim is that
 unification changed **none** of them. Every mechanism is exercised twice —
 untripped and tripped — and pinned against the observable behavior it had
 before: same exception type, same exception message, same
-``wall_budget_checkpoint`` envelope on the landed turn, same typed refusal row
-on the refused call, same progress events.
+``wall_budget_checkpoint`` envelope on the landed turn, same progress events.
 
 What is NEW is the accounting: ``profile_timing["run_budget"]`` (and
 ``RunBudgetExceeded.run_budget`` on the raised path, where no result exists to
@@ -25,7 +23,7 @@ carry it) answers "what bounded this turn?" in one block, with every declared
 budget's limit and consumption — so a turn that finished with room to spare is
 distinguishable from one that stopped at its bound.
 
-Nothing here spawns an MCP server, connects a transport, or sleeps longer than
+Nothing here sleeps longer than
 a fraction of a second.
 """
 
@@ -38,13 +36,9 @@ import time
 import pytest
 
 from agent_runtime.chat_turn import turn_budget
-from agent_runtime.mcp import LANE_MISSION_CHAT
-from agent_runtime.mcp.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED
-from agent_runtime.mcp.admission.outcomes import McpAdmission, McpCallBudget
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, RunBudgetExceeded, WallBudgetCheckpoint
 from agent_runtime.chat_turn import UNIT_CALLS, UNIT_SECONDS, UNIT_TOKENS, RunBudgetEnforcement, RunBudgetKind, RunBudgetLedger, RunBudgetTripReason
 from agent_runtime.chat_turn import TurnWallBudget
-from tests._downstream.split_package_source import patch_where_bound
 
 
 # ── helpers ─────────────────────────────────────────────────────────────────
@@ -151,53 +145,6 @@ def test_only_declared_budgets_appear():
     )
 
     assert list(_rows(ledger.accounting())) == ["api_calls"]
-
-
-def test_a_live_counter_is_read_rather_than_copied():
-    """One authority per number: the ledger never keeps a second tally."""
-
-    meter = McpCallBudget(4)
-    ledger = RunBudgetLedger()
-    ledger.declare(
-        RunBudgetKind.MCP_CALLS,
-        enforcement=RunBudgetEnforcement.REFUSES_CALL,
-        unit=UNIT_CALLS,
-        limit=meter.limit,
-        consumed_provider=lambda: meter.snapshot()["spent"],
-    )
-
-    assert _rows(ledger.accounting())["mcp_calls"]["consumed"] == 0
-    meter.consume("launcher_qa", "get_buttons")
-    meter.consume("launcher_qa", "run_actions")
-    assert _rows(ledger.accounting())["mcp_calls"]["consumed"] == 2
-
-
-def test_the_headline_is_the_most_terminal_bound_not_the_first():
-    """A refused CALL did not bound the turn; the wall that killed it did.
-
-    Ordering alone would answer "mcp_calls" here, which reads as "the turn
-    stopped because of MCP" — the opposite of what happened.
-    """
-
-    ledger = RunBudgetLedger()
-    ledger.trip(
-        RunBudgetKind.MCP_CALLS,
-        RunBudgetTripReason.MCP_CALLS_EXHAUSTED,
-        enforcement=RunBudgetEnforcement.REFUSES_CALL,
-    )
-    ledger.trip(
-        RunBudgetKind.WALL,
-        RunBudgetTripReason.WALL_CLOCK_EXCEEDED,
-        enforcement=RunBudgetEnforcement.TRIPS_RUN,
-    )
-
-    block = ledger.accounting()
-
-    assert block["bounded_by"] == "wall"
-    assert block["trip_reason"] == "wall_clock_exceeded"
-    assert block["enforcement"] == "trips_run"
-    # Both are still recorded: the refusal happened and is not erased.
-    assert sorted(block["tripped"]) == ["mcp_calls", "wall"]
 
 
 def test_first_trip_order_breaks_a_tie_between_equal_semantics():
@@ -421,177 +368,6 @@ def test_wall_hard_kill_raises_with_its_unchanged_typed_projection():
     assert block["trip_reason"] == "wall_clock_exceeded"
     assert block["enforcement"] == "trips_run"
     assert _rows(block)["wall"]["detail"] == "wall_seconds=0.15"
-
-
-# ---------------------------------------------------------------------------
-# Transition table — mechanism 3: the MCP call budget (REFUSES the call)
-# ---------------------------------------------------------------------------
-
-
-_MCP_TOOLS = ("get_buttons", "run_actions", "kill_launcher")
-
-
-@pytest.fixture
-def clean_registry():
-    from tools.registry import registry
-
-    yield registry
-    for toolset in list(registry.get_registered_toolset_names() or []):
-        if not str(toolset).startswith("mcp-"):
-            continue
-        for name in list(registry.get_tool_names_for_toolset(toolset) or []):
-            registry.deregister(name)
-
-
-class _StubTools:
-    """A registered ``mcp-launcher_qa`` surface with plain handlers.
-
-    The budget intercepts the registry DISPATCH, which is the same operation
-    whether the handler talks to a transport or appends to a list.
-    """
-
-    def __init__(self, registry):
-        self.registry = registry
-        self.calls: list[str] = []
-
-    def prefixed(self, tool: str) -> str:
-        return f"mcp__launcher_qa__mcp_launcher_qa_{tool}"
-
-    def register(self, _servers=None) -> list[str]:
-        names = []
-        for tool in _MCP_TOOLS:
-            name = self.prefixed(tool)
-            self.registry.register(
-                name=name,
-                toolset="mcp-launcher_qa",
-                schema={"name": name, "description": tool, "parameters": {}},
-                handler=self._make(name),
-                is_async=False,
-                description=tool,
-            )
-            names.append(name)
-        return names
-
-    def _make(self, name: str):
-        def _handler(args, **kwargs):
-            self.calls.append(name)
-            return json.dumps({"ok": True, "tool": name})
-
-        return _handler
-
-
-def _mcp_admission(limit: int) -> McpAdmission:
-    return McpAdmission(
-        lane=LANE_MISSION_CHAT,
-        role="qa",
-        permission_mode="profile_default",
-        enabled=True,
-        requested=("launcher_qa",),
-        server_names=("launcher_qa",),
-        server_configs={"launcher_qa": {"command": "noop"}},
-        max_tool_calls_per_run=limit,
-    )
-
-
-def _dispatching_agent(stub: _StubTools, tool: str, times: int):
-    class _Dispatcher(_Agent):
-        def run_conversation(self, user_message, system_message=None, task_id=None):
-            for _ in range(times):
-                stub.registry.dispatch(stub.prefixed(tool), {})
-            return self._reply()
-
-    return _Dispatcher
-
-
-def test_mcp_untripped_dispatches_and_shows_headroom(monkeypatch, clean_registry):
-    import agent_runtime.mcp.admission as mcp_admission
-
-    stub = _StubTools(clean_registry)
-    patch_where_bound(monkeypatch, mcp_admission, "_default_registrar", stub.register)
-
-    result = _run(
-        _dispatching_agent(stub, "get_buttons", 3),
-        mcp_admission=_mcp_admission(limit=9),
-    )
-
-    assert len(stub.calls) == 3
-    block = result.profile_timing["run_budget"]
-    assert block["bounded_by"] is None
-    row = _rows(block)["mcp_calls"]
-    assert (row["limit"], row["consumed"], row["remaining"]) == (9, 3, 6)
-    assert row["enforcement"] == "refuses_call"
-    assert row["tripped"] is False
-    # The pre-existing flat counters are untouched.
-    assert result.profile_timing["mcp_calls_spent"] == 3
-    assert result.profile_timing["mcp_calls_refused"] == 0
-
-
-def test_mcp_tripped_refuses_the_call_and_still_lands_the_turn(monkeypatch, clean_registry):
-    import agent_runtime.mcp.admission as mcp_admission
-
-    stub = _StubTools(clean_registry)
-    patch_where_bound(monkeypatch, mcp_admission, "_default_registrar", stub.register)
-    events: list[dict] = []
-
-    result = _run(
-        _dispatching_agent(stub, "kill_launcher", 5),
-        mcp_admission=_mcp_admission(limit=2),
-        progress_callback=events.append,
-    )
-
-    # Unchanged: the turn LANDS, the underlying handler is never reached past
-    # the bound, and the operator gets exactly one warning row.
-    assert result.final_response == "ok"
-    assert stub.calls == [stub.prefixed("kill_launcher")] * 2
-    tripped = [e for e in events if e.get("step") == "mcp_admission_budget_exhausted"]
-    assert len(tripped) == 1
-    assert tripped[0]["mcp_admission"]["denied"][0]["code"] == MCP_ADMISSION_BUDGET_EXHAUSTED
-    # New: the refusal is readable from the run record afterwards.
-    block = result.profile_timing["run_budget"]
-    assert block["bounded_by"] == "mcp_calls"
-    assert block["trip_reason"] == "mcp_calls_exhausted"
-    assert block["enforcement"] == "refuses_call"
-    row = _rows(block)["mcp_calls"]
-    assert (row["limit"], row["consumed"], row["remaining"]) == (2, 2, 0)
-    assert row["detail"] == MCP_ADMISSION_BUDGET_EXHAUSTED
-
-
-def test_the_refusal_envelope_is_unchanged(monkeypatch, clean_registry):
-    """The model reads a normal tool refusal — the shape must not drift."""
-
-    import agent_runtime.mcp.admission as mcp_admission
-
-    stub = _StubTools(clean_registry)
-    patch_where_bound(monkeypatch, mcp_admission, "_default_registrar", stub.register)
-    refusals: list[dict] = []
-
-    class _Capturing(_Agent):
-        def run_conversation(self, user_message, system_message=None, task_id=None):
-            clean_registry.dispatch(stub.prefixed("get_buttons"), {})
-            refusals.append(
-                json.loads(clean_registry.dispatch(stub.prefixed("kill_launcher"), {}))
-            )
-            return self._reply()
-
-    _run(_Capturing, mcp_admission=_mcp_admission(limit=1))
-
-    (refusal,) = refusals
-    assert refusal["code"] == MCP_ADMISSION_BUDGET_EXHAUSTED
-    assert refusal["tool"] == stub.prefixed("kill_launcher")
-    assert refusal["error"] == refusal["summary"]
-    assert refusal["budget"] == {
-        "limit": 1,
-        "spent": 1,
-        "remaining": 0,
-        "refused": 1,
-        "exhausted": True,
-        "per_server": {"launcher_qa": 1},
-    }
-    assert "do not retry" in refusal["fix_hint"]
-
-
-def test_a_run_with_no_admission_declares_no_mcp_bound():
-    assert "mcp_calls" not in _rows(_run(_Agent).profile_timing["run_budget"])
 
 
 # ---------------------------------------------------------------------------

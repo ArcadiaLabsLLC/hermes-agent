@@ -19,7 +19,6 @@ from agent_runtime.chat_turn.engine.run_budget import RunBudgetLedger
 from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest, AgentRunResult
 from agent_runtime.chat_turn.engine.profile_runner.budget import _emit_budget_pressure_warning, _enforce_result_budgets
-from agent_runtime.chat_turn.engine.profile_runner.mcp_lane import _on_mcp_budget_exhausted
 from agent_runtime.chat_turn.engine.profile_runner.workdir import _counted_agent_run, _validate_workdir
 from agent_runtime.chat_turn.engine.profile_runner.status import _binding_for_profile, _elapsed_ms, _emit_request_timing
 
@@ -204,8 +203,6 @@ class ProfileAgentRunner:
         self,
         request: AgentRunRequest,
         timing: dict[str, Any],
-        *,
-        ledger: RunBudgetLedger | None = None,
     ):
         """Register this run's admitted MCP servers; return the typed outcome.
 
@@ -213,11 +210,6 @@ class ProfileAgentRunner:
         typed either way, and an empty ``admitted`` simply means "this run gets
         no MCP tools", which is the state every run is in today.
 
-        ``ledger`` is accounting only, and only for the ONE fact this function
-        can observe that the caller cannot: the per-run MCP call budget trips
-        mid-turn, on whichever thread dispatched the tool, so its trip has to be
-        recorded from the exhaustion callback installed here. The budget's
-        limit/consumption rows are declared by the caller.
         """
 
         admission = request.mcp_admission
@@ -229,14 +221,6 @@ class ProfileAgentRunner:
         try:
             outcome = admit_mcp_servers(
                 admission,
-                # The per-run MCP call budget trips DURING the turn, long after
-                # this function has returned, so the operator-facing half of that
-                # event rides this callback rather than the outcome. The
-                # agent-facing half is the refused tool's own typed result — the
-                # one surface a looping model cannot miss.
-                on_budget_exhausted=lambda denial, snapshot: _on_mcp_budget_exhausted(
-                    request, denial, snapshot, ledger=ledger
-                ),
                 # h-turn-wait: a prewarm waits here inside `WORKDIR_LOCK`; it stops
                 # waiting when a turn arrives and yields at the next phase boundary.
                 abandon=request.prewarm_yield if request.prewarm_only else None,
@@ -271,7 +255,6 @@ class ProfileAgentRunner:
             timing["mcp_admission_cold_servers"] = sum(
                 1 for path in transport_paths.values() if path == TRANSPORT_COLD
             )
-        timing["mcp_call_budget"] = int(getattr(admission, "max_tool_calls_per_run", 0) or 0)
         if request.progress_callback is not None and (outcome.admitted or outcome.denied):
             try:
                 request.progress_callback(
@@ -303,9 +286,8 @@ class ProfileAgentRunner:
         request: AgentRunRequest,
         servers: tuple[str, ...],
         timing: dict[str, Any],
-        budget: Any | None = None,
     ) -> None:
-        """Unbind this run's MCP call budget; the resident scope stays. Advisory.
+        """Release this run's MCP admission; the resident scope stays. Advisory.
 
         Runs on the way out of ``_execute_agent_run`` for BOTH the completed and
         the raised path, while the run still holds its root lock and is still
@@ -314,26 +296,15 @@ class ProfileAgentRunner:
         admission content; isolation between personas is
         ``scope_toolsets_to_admission``, so nothing is deregistered here and the
         registry generation does not move.
-
-        ``budget`` is this run's call meter, read here for its final accounting:
-        end-of-run is the last moment "how many admitted MCP calls did this turn
-        actually make" is answerable.
         """
 
         if not servers:
             return
-        if budget is not None:
-            try:
-                snapshot = budget.snapshot()
-                timing["mcp_calls_spent"] = int(snapshot.get("spent") or 0)
-                timing["mcp_calls_refused"] = int(snapshot.get("refused") or 0)
-            except Exception:  # pragma: no cover - accounting must never fail a turn
-                pass
         from agent_runtime.mcp import release_mcp_admission
 
         started = time.perf_counter()
         try:
-            outcome = release_mcp_admission(servers, budget=budget)
+            outcome = release_mcp_admission(servers)
         except Exception:  # pragma: no cover - release_mcp_admission already swallows
             timing["mcp_release_ms"] = _emit_request_timing(
                 request, "mcp_release", started, status="failed"

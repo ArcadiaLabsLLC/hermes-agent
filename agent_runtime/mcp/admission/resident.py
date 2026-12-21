@@ -2,98 +2,22 @@
 
 A scope lives as long as its transport session and its admitted config; isolation between
 personas is :func:`agent_runtime.mcp.admission.resolve.scope_toolsets_to_admission`, not a
-teardown. A run binds its :class:`McpCallBudget` into the scope's :class:`BudgetSlot`, which
-every metered handler reads at call time; the run's release clears its binding and keeps the
-scope. Two runs may share a scope, so a slot holds one binding per run.
+teardown. A run's release keeps the scope unless it no longer stands.
 
 Every read and write of :data:`RESIDENT_SCOPES` happens under the admission mutex
-(``registration._ADMISSION_LOCK``); the slot carries its own lock because tool threads read it.
+(``registration._ADMISSION_LOCK``).
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-import threading
-from contextlib import contextmanager
-from contextvars import ContextVar
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable, Iterator, Mapping
+from typing import Any, Iterable, Mapping
 
 from agent_runtime.mcp.vocabulary import MCP_TOOLSET_PREFIX, logger
 
 __layer__ = "stores"
-
-#: Attribute a metered handler carries naming the slot it reads. A registered handler whose slot
-#: is not the resident scope's own was re-registered under it (an upstream ``list_changed``
-#: repave, another profile's admission of the same server): the scope is no longer the one
-#: this memo recorded.
-SLOT_ATTR = "_mcp_admission_budget_slot"
-
-
-#: The call budget of the run this context belongs to. Set by the run on its own thread
-#: (``operator_turn_bounds.admit_mcp``) and inherited by the tool threads it starts, so a metered
-#: handler can tell WHICH bound run is calling.
-_RUN_CALL_BUDGET: ContextVar[Any] = ContextVar("mcp_admission_run_call_budget", default=None)
-
-
-@contextmanager
-def run_call_budget_scope(budget: Any) -> Iterator[None]:
-    """Mark *budget* as this context's run budget for the width of the run."""
-
-    token = _RUN_CALL_BUDGET.set(budget)
-    try:
-        yield
-    finally:
-        _RUN_CALL_BUDGET.reset(token)
-
-
-class BudgetSlot:
-    """The call budgets a resident scope's metered handlers read at call time, one per run.
-
-    Bound by each run that admitted the scope, cleared by that run's release. A dispatch from a
-    context whose run holds a binding charges that binding; one from a run that bound none is
-    refused; one from a context that names no run at all (a thread that did not inherit the
-    run's context) charges the most recent binding. An empty slot refuses every call
-    (``call_budget._metered_handler``).
-    """
-
-    __slots__ = ("_bindings", "_lock")
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._bindings: list[tuple[Any, Callable[..., None] | None]] = []
-
-    def bind(self, budget: Any, on_exhausted: Callable[..., None] | None) -> None:
-        with self._lock:
-            self._bindings = [row for row in self._bindings if row[0] is not budget]
-            self._bindings.append((budget, on_exhausted))
-
-    def clear(self, budget: Any = None) -> None:
-        """Drop *budget*'s binding, or every binding when *budget* is ``None``."""
-
-        with self._lock:
-            if budget is None:
-                self._bindings = []
-            else:
-                self._bindings = [row for row in self._bindings if row[0] is not budget]
-
-    def bound(self) -> bool:
-        with self._lock:
-            return bool(self._bindings)
-
-    def current(self) -> tuple[Any, Callable[..., None] | None]:
-        owner = _RUN_CALL_BUDGET.get()
-        with self._lock:
-            if owner is not None:
-                for budget, on_exhausted in reversed(self._bindings):
-                    if budget is owner:
-                        return budget, on_exhausted
-                return None, None
-            if self._bindings:
-                return self._bindings[-1]
-            return None, None
-
 
 @dataclass(slots=True)
 class ResidentScope:
@@ -105,7 +29,6 @@ class ResidentScope:
     #: of the same server must not inherit a wider registered surface.
     filter_revision: str
     tool_names: frozenset[str]
-    slot: BudgetSlot
     #: The live session object the tools were registered off (compared by identity; ``None``
     #: when no transport holds the server, e.g. a caller-supplied registrar). A reconnect, a
     #: park or a disconnect replaces it, and the registered handlers may point at a dead one.
@@ -159,14 +82,6 @@ def _live_identity(server: str) -> tuple[Any, tuple[str, ...]]:
     return getattr(task, "session", None), listed
 
 
-def _metered_by(registry: Any, tool_names: Iterable[str], slot: BudgetSlot) -> bool:
-    for name in tool_names:
-        entry = registry.get_entry(name)
-        if entry is None or getattr(getattr(entry, "handler", None), SLOT_ATTR, None) is not slot:
-            return False
-    return True
-
-
 def _invalid_reason(scope: ResidentScope, config: Mapping[str, Any] | None) -> str | None:
     """Why ``scope`` no longer stands for ``config``'s admission; ``None`` when it does."""
 
@@ -180,8 +95,6 @@ def _invalid_reason(scope: ResidentScope, config: Mapping[str, Any] | None) -> s
     names = registered_tool_names(scope.server)
     if names != scope.tool_names:
         return "registered tools changed"
-    if not _metered_by(_registry(), names, scope.slot):
-        return "a tool was re-registered outside the scope"
     return None
 
 
@@ -220,12 +133,11 @@ class ResidentScopes:
             if scope is not None:
                 logger.info("MCP admission re-registers %r: %s", name, reason)
                 self._scopes.pop((home, name), None)
-                scope.slot.clear()
                 deregister_server_tools(name)
             fresh[name] = config
         return reused, fresh
 
-    def record(self, server: str, config: Mapping[str, Any] | None, slot: BudgetSlot) -> None:
+    def record(self, server: str, config: Mapping[str, Any] | None) -> None:
         """Remember the scope this admission registered; an empty one is not remembered."""
 
         names = registered_tool_names(server)
@@ -239,17 +151,12 @@ class ResidentScopes:
             server=server,
             filter_revision=config_revision(config),
             tool_names=names,
-            slot=slot,
             session=session,
             listed_names=listed,
         )
 
-    def release_slots(self, servers: Iterable[str], *, budget: Any = None) -> list[str]:
-        """Clear the budget slots of ``servers``' resident scopes in the current home.
-
-        With *budget*, only that run's binding goes, and a scope another run still holds a
-        binding in is kept whatever its state: the next admission repairs it, and dropping it
-        here would pull the tools out from under a run that is still calling them.
+    def release_slots(self, servers: Iterable[str]) -> list[str]:
+        """Drop the resident scopes of ``servers`` in the current home that no longer stand.
 
         A scope that no longer stands (its session went away or was replaced during the run, a
         tool was deregistered by a failed meter) is removed here rather than kept: its handlers
@@ -262,9 +169,6 @@ class ResidentScopes:
         for name in servers:
             scope = self._scopes.get((home, name))
             if scope is None:
-                continue
-            scope.slot.clear(budget)
-            if scope.slot.bound():
                 continue
             reason = _invalid_reason(scope, None)
             if reason is None:
@@ -285,9 +189,7 @@ class ResidentScopes:
 
         home = _home_key()
         for name in servers:
-            scope = self._scopes.pop((home, name), None)
-            if scope is not None:
-                scope.slot.clear()
+            self._scopes.pop((home, name), None)
 
 
 #: One per process: it remembers what upstream's process-wide ``tools.registry`` holds, keyed

@@ -1040,15 +1040,11 @@ admission. The invariants it holds (`:19-63`):
 4. **Single-flight and bounded in time.** An interleaved second admission is refused as
    `mcp_admission_lane_busy` (`:123`); an over-budget registration degrades to
    `mcp_admission_timeout` (`:124`) and the turn continues without those tools.
-5. **Bounded in CALLS too.** `McpCallBudget`, installed by `admit_mcp_servers` (`:1124`), refuses
-   past `max_tool_calls_per_run` with `mcp_admission_budget_exhausted` (`:146`) — the CALL is
-   refused, never the turn. Default 120, ~2× the heaviest honest Stage C drill (`:305`).
 
 Since D1.01 (owner ruling 2026-10-10) the admitted registry scope is RESIDENT
 (`mcp_admission/resident.py`): it lives while the server's transport session, its listed tools and
-the admitted config are unchanged, and isolation is `scope_toolsets_to_admission`. A run binds its
-`McpCallBudget` into the scope's slot; `release_mcp_admission` unbinds it at the end of every
-admitted run (a slot-less dispatch is refused), so `registry.generation` does not move and a reused
+the admitted config are unchanged, and isolation is `scope_toolsets_to_admission`. `release_mcp_admission` keeps it at the end of every
+admitted run, so `registry.generation` does not move and a reused
 actor's `get_tool_definitions` hits upstream's memo. The runner records
 `profile_timing.mcp_admission_reused` (1 = every admitted server's scope reused). A release fault
 is a typed `mcp_admission_teardown_failed` row and never fails a finished turn. `read_only` admits from a
@@ -1232,7 +1228,7 @@ prefix from that row on (`tests/agent_runtime/test_steer_redacted_at_the_door.py
 
 **The run budget is an accounting seam, not a scheduler.** `agent_runtime/chat_turn/engine/run_budget.py` holds no
 policy, enforces nothing, never raises (`:29-44`); each mechanism decides on its own terms and then
-declares itself. Four kinds (`:66-72`): `wall`, `api_calls`, `total_tokens`, `mcp_calls`. Three
+declares itself. Three kinds (`:66-72`): `wall`, `api_calls`, `total_tokens`. Three
 deliberately distinct enforcement semantics (`:75-93`): `TRIPS_RUN` (raises `RunBudgetExceeded`),
 `LANDS_TURN` (steers a final checkpoint reply; the turn settles `budget_exhausted`), `REFUSES_CALL`
 (the call is declined, the turn continues). The block lands under `run_budget` in `profile_timing`

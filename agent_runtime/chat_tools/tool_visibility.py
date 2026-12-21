@@ -348,7 +348,7 @@ SEVERITY_DEGRADED = "degraded"
 
 _DENIED_CODES = frozenset({
     "mcp_server_not_configured", "mcp_admission_disabled",
-    "mcp_admission_budget_exhausted", "mcp_sdk_unavailable",
+    "mcp_sdk_unavailable",
     "envelope_command_requires_grant", "envelope_command_not_grantable",
 })
 _BY_DESIGN_CODES = frozenset({

@@ -111,7 +111,7 @@ runtime proof:
 Treat repeated malformed payloads, dropped fields, or missing cross-turn visibility as
 Harness protocol bugs, not just agent mistakes. Chat turn payloads are first-class
 communication: an agent must cite the concrete receipt (tool trace row, artifact path,
-`mcp_calls_spent`, `client_message_id`/`turn_id`) rather than describing it.
+`client_message_id`/`turn_id`) rather than describing it.
 
 When a reply claims something the transcript cannot show, or a persona invented a field:
 inspect the preserved event and context records before blaming the persona; check whether

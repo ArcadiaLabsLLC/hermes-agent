@@ -57,7 +57,7 @@ For scheduling the Launcher's combined native desktop acceptance:
   the OBSERVING process (read `observer` first: the serve's answer is the one that counts),
   beside `configured` / `admitted`. The flag is cached per process, so a serve started
   before the install needs a restart.
-- **Exercised proof** stays a turn's receipt (`profile_timing.mcp_calls_spent` > 0), as
+- **Exercised proof** stays a turn's receipt (the `mcp__*` call's trace row), as
   above: the catalog plus one non-mutating call.
 
 ## Local startup stall

@@ -73,10 +73,9 @@ Use this order:
    `--client-message-id`.
 4. First send a no-tool identity/schema turn. The message result — not the static
    Harness preview — is the admission authority: require
-   `profile_timing.mcp_admitted_servers=1`, the expected Launcher QA tool count, and
-   zero calls spent.
-5. Then request one non-mutating MCP semantic call. Require a real chat trace and
-   `profile_timing.mcp_calls_spent=1`; a prose claim without those receipts is not
+   `profile_timing.mcp_admitted_servers=1` and the expected Launcher QA tool count.
+5. Then request one non-mutating MCP semantic call. Require a real chat trace with
+   its `mcp__*` trace row; a prose claim without those receipts is not
    proof. Only after this may the requested bounded action run.
 
 The static `persona-instance detail` preview labels its entry point `harness` and may

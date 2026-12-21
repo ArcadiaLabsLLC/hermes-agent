@@ -58,7 +58,6 @@ _RUNNER_TIMING = {
     "agent_construct_ms": 4_012,
     "mcp_admission_ms": 3_207,
     "mcp_admission_cold_servers": 1,
-    "mcp_call_budget": 40,
 }
 
 #: chat-turn-prep Stage 6 item 1: the four PRE-ADMIT marks the operator's
@@ -225,14 +224,12 @@ def test_the_block_carries_nothing_but_the_seven(timed_payload):
     """The runner's dict is an open namespace — the admission receipts live in
     it. The block is a CLOSED set, so nothing new on that side can arrive on
     the wire without a decision. (``agent_construct_ms`` was this row's subject
-    until the 2026-10-01 first-turn split DECIDED it in; ``mcp_call_budget`` is
-    a neighbour nobody has.)
+    until the 2026-10-01 first-turn split DECIDED it in.)
 
     *Positive control:* the decided neighbours from the same dict DO arrive.
     """
 
     payload, _record = timed_payload
-    assert "mcp_call_budget" not in payload[TURN_TIMING_KEY]
     assert "mcp_admission_ms" in payload[TURN_TIMING_KEY]
 
 

@@ -1,5 +1,5 @@
 """The operator turn's declared bounds before its agent exists: the wall-clock checkpoint (and the wall row
-on the run's ledger) and the MCP admission with its call budget and release.
+on the run's ledger) and the MCP admission with its release.
 """
 
 from __future__ import annotations
@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING
 import time
 
 import agent_runtime.chat_turn.engine.turn_budget as turn_budget
-from agent_runtime.chat_turn.engine.run_budget import UNIT_CALLS, UNIT_SECONDS, RunBudgetEnforcement, RunBudgetKind, RunBudgetLedger
-from agent_runtime.vocabulary import positive_float, positive_int
+from agent_runtime.chat_turn.engine.run_budget import UNIT_SECONDS, RunBudgetEnforcement, RunBudgetKind, RunBudgetLedger
+from agent_runtime.vocabulary import positive_float
 from agent_runtime.chat_turn.engine.profile_runner.budget import WallBudgetCheckpoint, _ToolBudgetGuard
 from agent_runtime.chat_turn.engine.profile_runner.errors import _NO_WALL_BUDGET_SECONDS
 
@@ -55,7 +55,7 @@ def arm_wall_checkpoint(turn: OperatorTurn, ledger: RunBudgetLedger) -> None:
         )
 
 
-def admit_mcp(turn: OperatorTurn, ledger: RunBudgetLedger) -> None:
+def admit_mcp(turn: OperatorTurn) -> None:
     # MCP admission. Inside persona_profile_context (so HERMES_HOME
     # already points at the persona's own profile) and before agent
     # construction (so the admitted tools exist in the registry by the
@@ -67,47 +67,16 @@ def admit_mcp(turn: OperatorTurn, ledger: RunBudgetLedger) -> None:
     # A turn admits twice when its session is built (the build, then the turn on the engine): the
     # second finds the scope the first registered, and the turn's record keeps that it paid for one.
     registered_before = turn.timing.get("mcp_admission_reused") == 0
-    turn.admission_outcome = turn.runner._admit_mcp_servers(request, turn.timing, ledger=ledger)
+    turn.admission_outcome = turn.runner._admit_mcp_servers(request, turn.timing)
     if registered_before:
         turn.timing["mcp_admission_reused"] = 0
     turn.admitted_servers = turn.admission_outcome.admitted if turn.admission_outcome else ()
     if not turn.admitted_servers:
         return
-    # Declared only for a run that actually got MCP tools: a run with
-    # nothing admitted has no MCP calls to bound. The MCP meter is
-    # its own authority for the count, so the ledger READS it rather
-    # than keeping a second tally that could disagree with the one
-    # the refusal itself used.
-    call_budget = getattr(turn.admission_outcome, "call_budget", None)
-    ledger.declare(
-        RunBudgetKind.MCP_CALLS,
-        enforcement=RunBudgetEnforcement.REFUSES_CALL,
-        unit=UNIT_CALLS,
-        limit=(
-            getattr(call_budget, "limit", None)
-            if call_budget is not None
-            else positive_int(
-                getattr(request.mcp_admission, "max_tool_calls_per_run", None)
-            )
-        ),
-        consumed=0 if call_budget is None else None,
-        consumed_provider=(
-            None
-            if call_budget is None
-            else lambda: (call_budget.snapshot() or {}).get("spent")
-        ),
-    )
-    if call_budget is not None:
-        # Names this run to the metered handlers its tool threads call (S5): a
-        # concurrent run of the same MCP scope charges its own binding, not this one.
-        from agent_runtime.mcp import run_call_budget_scope
-
-        turn.mcp_scope.enter_context(run_call_budget_scope(call_budget))
     turn.mcp_scope.callback(
         turn.runner._release_mcp_admission,
         request,
         turn.admitted_servers,
         turn.timing,
-        budget=call_budget,
     )
 

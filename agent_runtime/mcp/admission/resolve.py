@@ -6,10 +6,10 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping, Sequence
 
-from agent_runtime.vocabulary import positive_float, positive_int
+from agent_runtime.vocabulary import positive_float
 
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial
-from agent_runtime.mcp.vocabulary import LANE_MISSION_CHAT, MCP_ADMISSION_DISABLED, MCP_OPERATING_SKILLS, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, _DEFAULT_CONNECT_TIMEOUT_SECONDS, _DEFAULT_MAX_TOOL_CALLS_PER_RUN, MCP_TOOLSET_PREFIX, logger
+from agent_runtime.mcp.vocabulary import LANE_MISSION_CHAT, MCP_ADMISSION_DISABLED, MCP_OPERATING_SKILLS, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, _DEFAULT_CONNECT_TIMEOUT_SECONDS, MCP_TOOLSET_PREFIX, logger
 
 __layer__ = "stores"
 
@@ -93,14 +93,6 @@ class Resolution:
             positive_float(getattr(self.config, "connect_timeout_seconds", None))
             or _DEFAULT_CONNECT_TIMEOUT_SECONDS
         )
-        # No "unlimited" spelling: a missing / zero / negative / unparseable value
-        # falls back to the default rather than retiring the bound. The root parser
-        # already clamps, so this is the second half of the same rule for callers
-        # that hand in a hand-built config object (tests, --explain-mcp previews).
-        self.call_budget = (
-            positive_int(getattr(self.config, "max_tool_calls_per_run", None))
-            or _DEFAULT_MAX_TOOL_CALLS_PER_RUN
-        )
         self.denials: list[McpAdmissionDenial] = []
 
     def run(self) -> McpAdmission:
@@ -119,7 +111,6 @@ class Resolution:
             requested=self.requested,
             denied=tuple(denials),
             connect_timeout_seconds=self.timeout,
-            max_tool_calls_per_run=self.call_budget,
         )
 
     def gate_denials(self) -> list[McpAdmissionDenial]:
@@ -227,7 +218,6 @@ class Resolution:
             server_configs=compiled,
             blocked_tool_names=tuple(sorted(set(blocked))),
             connect_timeout_seconds=self.timeout,
-            max_tool_calls_per_run=self.call_budget,
         )
 
 

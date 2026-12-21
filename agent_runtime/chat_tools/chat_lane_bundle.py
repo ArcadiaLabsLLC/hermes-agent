@@ -406,7 +406,7 @@ def registry_content_revision() -> str:
     ``visibility_bundle_rebuild_component_registry_epoch=1``). The scope is
     resident now, but a changed filter or a reconnect still re-registers it.
     Handlers and schemas are deliberately absent — the composition never reads
-    them, and admission swaps every admitted handler for a metered one.
+    them.
     """
 
     from tools.registry import check_fn_cache_epoch, registry

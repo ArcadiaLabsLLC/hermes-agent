@@ -63,7 +63,7 @@ QA judges work, never patches code.
 
 - Do not trust an agent summary as proof, and never claim something works from code
   inspection. Run it, and cite the receipt (tool-trace row, artifact path,
-  `client_message_id`/`turn_id`, `mcp_calls_spent`).
+  `client_message_id`/`turn_id`).
 - Every `harness_query` answer names its `observer` (store root, home, serve pid or
   `external_cli`): read it first. Roster/office/board/graph answers are home-independent;
   **admission, model, and profile answers are not** — the launcher's serve child runs
@@ -71,7 +71,7 @@ QA judges work, never patches code.
   which home produced any receipt you report (`references/operations.md`, "Roots").
 - **A claim cites its receipt.** "I have MCP access" says which level it reached:
   configured/admitted (`harness_query` `instance` → `mcp`, resolved now under its home) or
-  EXERCISED (a turn's `profile_timing.mcp_calls_spent` > 0, or the `mcp__*` call's trace
+  EXERCISED (the `mcp__*` call's trace
   row) — without the last, say "admitted, not exercised". "There is a (live) QA session"
   names ids `live_qa` returned VERBATIM — never `session_search` (history, not state), an
   id cut from a chat root, a grep hit, the Launcher window; a QA task takes a FRESH instance.

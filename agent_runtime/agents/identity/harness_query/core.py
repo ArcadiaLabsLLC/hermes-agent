@@ -118,7 +118,7 @@ def _mcp_resolution(instance: Any) -> dict[str, Any]:
     """CONFIGURED and ADMITTED as resolved now, under ``observer.hermes_home``.
 
     Never EXERCISED: whether a turn actually called a server is on that turn's
-    receipt (``profile_timing.mcp_calls_spent`` in ``persona chat history``),
+    receipt (its ``mcp__*`` tool-trace row in ``persona chat history``),
     and this answer says so rather than standing in for it. ``sdk`` is whether
     the OBSERVING process has an MCP client at all (the ``mcp`` extra): admitted
     servers register nothing without one, which a turn reports only after the
@@ -130,7 +130,7 @@ def _mcp_resolution(instance: Any) -> dict[str, Any]:
 
     base = {
         "basis": "resolved_now",
-        "exercised":"not_answered_here: cite a turn's profile_timing.mcp_calls_spent",
+        "exercised":"not_answered_here: cite a turn's mcp__* tool-trace row",
         "sdk": "available" if mcp_sdk_available() else MCP_SDK_UNAVAILABLE,
     }
     persona = next((item for item in AgentStore().list_all() if item.id == instance.persona_id), None)

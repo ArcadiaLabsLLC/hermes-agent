@@ -47,12 +47,6 @@ MCP_READ_ONLY_SUBSET_UNKNOWN = "mcp_read_only_subset_unknown"
 #: has already produced its answer by the time teardown runs — but never silent
 #: either: leftover scope is exactly the residue R2 exists to retire.
 MCP_ADMISSION_TEARDOWN_FAILED = "mcp_admission_teardown_failed"
-#: The run spent its per-run admitted-MCP-call budget. Every FURTHER admitted MCP
-#: call is refused with this row IN PLACE OF a dispatch; the turn itself is never
-#: killed, so the agent can still finish and report with what it already has.
-#: Design §3's residual-risk mitigation ("Loop → repeated launches/kills") and
-#: the one §7 row R2 shipped without.
-MCP_ADMISSION_BUDGET_EXHAUSTED = "mcp_admission_budget_exhausted"
 #: This RUNTIME has no MCP client at all — ``tools/mcp_tool`` set
 #: ``_MCP_AVAILABLE = False`` because the optional ``mcp`` pip extra is not in
 #: the venv, so ``register_mcp_servers`` returns ``[]`` in ~0 ms without
@@ -294,16 +288,6 @@ MCP_OPERATING_SKILL_STALE = "mcp_operating_skill_stale"
 
 _DEFAULT_CONNECT_TIMEOUT_SECONDS = 20.0
 
-#: Per-run budget of ADMITTED MCP tool calls, before an operator config edit.
-#:
-#: Sized off the real drills rather than a round number: the Stage C 6-row
-#: acceptance matrix costs ~60 admitted calls end to end, and the batched
-#: ``run_actions`` lane (a 6–9 action drill in ONE call) costs far less. 120 is
-#: ~2× the heaviest honest turn we know of, which is the "generous" side of the
-#: line — the budget is a loop bound, not a work bound, and a QA turn that trips
-#: it has stopped making progress rather than merely being thorough.
-_DEFAULT_MAX_TOOL_CALLS_PER_RUN = 120
-
 
 #: Every denial code this package writes, spelled ONCE (program rule 14): the
 #: eight above plus mcp_lane's ``MCP_NOT_REGISTERED_ON_LANE``, reused rather than
@@ -318,7 +302,6 @@ MCP_DENIAL_CODES: tuple[str, ...] = (
     MCP_SERVER_NOT_CONFIGURED,
     MCP_READ_ONLY_SUBSET_UNKNOWN,
     MCP_ADMISSION_TEARDOWN_FAILED,
-    MCP_ADMISSION_BUDGET_EXHAUSTED,
     MCP_SDK_UNAVAILABLE,
     MCP_CLIENT_DISABLED,
     MCP_NOT_REGISTERED_ON_LANE,

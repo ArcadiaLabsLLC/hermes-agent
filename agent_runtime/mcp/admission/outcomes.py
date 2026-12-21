@@ -1,14 +1,13 @@
 """The typed outcomes and the one line that renders them: the denial, the
-admission, the admission and teardown outcomes, the per-run call budget, and
+admission, the admission and teardown outcomes, and
 ``render_mcp_admission_line``."""
 
 from __future__ import annotations
 
-import threading
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping
 
-from agent_runtime.mcp.vocabulary import MCP_OPERATING_SKILL_STALE, MCP_DENIAL_CODES, machine_root_issue_codes, MCP_ADMISSION_BUDGET_EXHAUSTED, _DEFAULT_CONNECT_TIMEOUT_SECONDS, _DEFAULT_MAX_TOOL_CALLS_PER_RUN
+from agent_runtime.mcp.vocabulary import MCP_OPERATING_SKILL_STALE, MCP_DENIAL_CODES, machine_root_issue_codes, _DEFAULT_CONNECT_TIMEOUT_SECONDS
 
 __layer__ = "models"
 
@@ -69,11 +68,6 @@ class McpAdmission:
     #: the module docstring's R2 section).
     blocked_tool_names: tuple[str, ...] = ()
     connect_timeout_seconds: float = _DEFAULT_CONNECT_TIMEOUT_SECONDS
-    #: How many ADMITTED MCP tool calls this run may dispatch in total, across
-    #: every admitted server. Resolved here (policy) and enforced at execution by
-    #: :class:`McpCallBudget`, so an operator can read the bound out of
-    #: ``--explain-mcp`` before the flag is ever flipped.
-    max_tool_calls_per_run: int = _DEFAULT_MAX_TOOL_CALLS_PER_RUN
 
     @property
     def is_empty(self) -> bool:
@@ -104,10 +98,6 @@ class McpAdmission:
             },
             "blocked_tool_names": list(self.blocked_tool_names),
             "connect_timeout_seconds": self.connect_timeout_seconds,
-            # The call bound this run would enforce. Reported even when nothing
-            # is admitted: "how many MCP calls could this persona make" is a
-            # question an operator asks BEFORE deciding to admit anything.
-            "max_tool_calls_per_run": self.max_tool_calls_per_run,
         }
 
 
@@ -126,11 +116,6 @@ class McpAdmissionOutcome:
     #: the runner's in-band backstop. Reporting a policy denial twice would tell
     #: the agent the same thing in two voices.
     execution_denied: tuple[McpAdmissionDenial, ...] = ()
-    #: The live per-run call meter installed over this run's admitted tools, or
-    #: ``None`` when nothing registered. Carried on the outcome (rather than kept
-    #: module-global) because the budget IS per-run: a new admission mints a new
-    #: meter, and the old one dies with the run's registry scope.
-    call_budget: McpCallBudget | None = None
     #: ``{server: "warm" | "cold"}`` as observed BEFORE this run registered
     #: anything — the one attribution that turns ``mcp_admission_ms`` from a
     #: number into an explanation. Empty when a caller supplied its own
@@ -174,127 +159,6 @@ class McpTeardownOutcome:
 
     def failure_rows(self) -> list[dict[str, Any]]:
         return [failure.row() for failure in self.failures]
-
-
-class McpCallBudget:
-    """The per-run bound on how many ADMITTED MCP calls a turn may dispatch.
-
-    Why a call budget exists at all
-    -------------------------------
-    Single-flight bounds how many admissions may be in flight. The wall budget
-    and the AS0 liveness watchdog bound the turn's CLOCK. None of them bounds how
-    many times an admitted agent may call ``kill_launcher`` inside one turn — a
-    model under prompt-injection or simple mechanical looping can spend a whole
-    wall budget re-driving a GUI. This is the counter that closes that gap
-    (design §3, residual risk 1; §7's owed ``mcp_admission_budget_exhausted``).
-
-    What counts
-    -----------
-    ONE dispatch of ONE admitted MCP tool = ONE call. That includes the launcher's
-    batched ``run_actions`` multiplexer, which executes an ordered list of verbs
-    in a single call: §7 says nothing else, and counting the batch as one call is
-    what keeps the budget aligned with the seam it is enforced at (a tool
-    dispatch), rather than with a payload shape hermes does not parse. It is also
-    the direction that keeps the batched lane cheap — which is the lane the QA
-    drills are supposed to prefer.
-
-    Nothing else touches the counter: a non-admitted tool (every built-in, every
-    other toolset) never passes through the meter, and a call REFUSED after
-    exhaustion is recorded as ``refused`` rather than spending budget it does not
-    have.
-
-    Scope
-    -----
-    Per RUN, and per run TOTAL across all admitted servers — deliberately the
-    tighter of the two readings the design contains (§3 says "max tool calls per
-    admitted server per run"; §7 says "the per-run call budget"). With today's
-    single admissible server they are identical; with two admitted servers a
-    per-server reading would silently authorise 2× the calls, and the conservative
-    direction is the one that cannot surprise an operator upward. Per-server
-    counts are still recorded, for the accounting an operator reads afterwards.
-
-    A new meter is minted per admission, so the budget resets per run by
-    construction — there is no reset path to forget to call.
-
-    Thread-safe: an agent may dispatch tool calls from more than one thread, and
-    a bound that can be raced is not a bound.
-    """
-
-    __slots__ = ("_lock", "_per_server", "_refused", "_spent", "limit")
-
-    def __init__(self, limit: int):
-        self.limit = max(1, int(limit))
-        self._lock = threading.Lock()
-        self._spent = 0
-        self._refused = 0
-        self._per_server: dict[str, int] = {}
-
-    @property
-    def spent(self) -> int:
-        with self._lock:
-            return self._spent
-
-    @property
-    def refused(self) -> int:
-        with self._lock:
-            return self._refused
-
-    @property
-    def remaining(self) -> int:
-        with self._lock:
-            return max(0, self.limit - self._spent)
-
-    @property
-    def exhausted(self) -> bool:
-        with self._lock:
-            return self._spent >= self.limit
-
-    def consume(self, server: str, tool: str) -> McpAdmissionDenial | None:
-        """Charge one admitted MCP call. ``None`` ⇒ dispatch; a denial ⇒ refuse.
-
-        The check and the increment are one atomic step, so N concurrent calls at
-        the boundary cannot all read "one left" and all dispatch.
-        """
-
-        with self._lock:
-            if self._spent >= self.limit:
-                self._refused += 1
-                return self._denial(server, tool)
-            self._spent += 1
-            self._per_server[server] = self._per_server.get(server, 0) + 1
-        return None
-
-    def _denial(self, server: str, tool: str) -> McpAdmissionDenial:
-        return McpAdmissionDenial(
-            server=server,
-            code=MCP_ADMISSION_BUDGET_EXHAUSTED,
-            summary=(
-                f"This run has spent its per-run MCP call budget ({self.limit} admitted "
-                f"call(s)), so '{tool}' was NOT executed. No further MCP calls will run "
-                "for this turn."
-            ),
-            fix_hint=(
-                "This is a loop bound, not a permission problem: do not retry, do not "
-                "hunt for a permission mode, and do not substitute a shell/PowerShell "
-                "workaround or a second lane. Finish the turn with what you already "
-                "have — report what you captured and what is missing. An operator can "
-                "raise agent_runtime.mcp.admission.max_tool_calls_per_run in the ROOT "
-                "config.yaml if a drill legitimately needs more."
-            ),
-        )
-
-    def snapshot(self) -> dict[str, Any]:
-        """Accounting for the operator surfaces. Never used to make a decision."""
-
-        with self._lock:
-            return {
-                "limit": self.limit,
-                "spent": self._spent,
-                "remaining": max(0, self.limit - self._spent),
-                "refused": self._refused,
-                "exhausted": self._spent >= self.limit,
-                "per_server": dict(self._per_server),
-            }
 
 
 #: Bullet prefix, so the line sits in the same list the wall-budget line renders

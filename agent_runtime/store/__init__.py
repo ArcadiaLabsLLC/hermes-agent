@@ -179,7 +179,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "loader": "agent_runtime.store.config.loader",
     "lock_dir": "agent_runtime.store.locations",
     "locks": "agent_runtime.store.locks",
-    "MCP_ADMISSION_MAX_TOOL_CALLS_CEILING": "agent_runtime.store.config.schema",
     "McpAdmissionConfig": "agent_runtime.store.runtime_config",
     "merge_persisted_personas": "agent_runtime.store.config.persona_records",
     "mission_chat_clarify_token_binding": "agent_runtime.store.config.knobs",

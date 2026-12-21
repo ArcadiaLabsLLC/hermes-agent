@@ -10,18 +10,15 @@ to keep its own private bookkeeping and express exhaustion in its own way:
 * ``profile_runner.WallBudgetCheckpoint`` — the graceful wall-clock checkpoint.
   **LANDS the turn**: it steers a nudge, drains the iteration budget and lets the
   agent write a final reply; the hard wall behind it still trips.
-* ``mcp_admission.McpCallBudget`` — the per-run admitted-MCP call bound.
-  **REFUSES the CALL**, never the turn.
 * ``profile_runner._enforce_result_budgets`` — the post-run api-call / token
   bounds. **TRIPS the run**, like the first.
 
-Three different trip semantics is not the problem — each is deliberate and this
+Different trip semantics is not the problem — each is deliberate and this
 module preserves all of them EXACTLY. The problem was that the bookkeeping was
 scattered: nothing answered "what bounded this turn?" in one place, trip reasons
 were free-form strings assembled at the raise site, and a budget that tripped
 was invisible after the fact unless an operator happened to read the exception
-message or grep the progress lane. Two of the four wrote *some* numbers into
-``profile_timing`` (``mcp_calls_spent`` …), the other two wrote none, and no
+message or grep the progress lane. No
 budget recorded its HEADROOM — so "the turn stopped at 6 read/search calls out
 of 6" and "the turn used 2 of 6" were indistinguishable from the run record.
 
@@ -71,7 +68,6 @@ class RunBudgetKind(str, Enum):
     WALL = "wall"
     API_CALLS = "api_calls"
     TOTAL_TOKENS = "total_tokens"
-    MCP_CALLS = "mcp_calls"
 
 
 class RunBudgetEnforcement(str, Enum):
@@ -129,8 +125,6 @@ class RunBudgetTripReason(str, Enum):
     API_CALLS_EXCEEDED = "api_calls_exceeded"
     #: Post-run total-token bound.
     TOTAL_TOKENS_EXCEEDED = "total_tokens_exceeded"
-    #: An admitted MCP call was refused because the run's call budget was spent.
-    MCP_CALLS_EXHAUSTED = "mcp_calls_exhausted"
 
 
 #: Units, so a reader never has to guess whether ``limit`` is seconds or calls.
@@ -201,9 +195,8 @@ class RunBudgetEntry:
 class RunBudgetLedger:
     """Per-run bookkeeping for every budget the run declares.
 
-    Thread-safe: the wall checkpoint records from a timer thread, the MCP meter
-    from whichever thread dispatched a tool, and the guard from the tool-progress
-    seam — the same reason ``McpCallBudget`` takes a lock.
+    Thread-safe: the wall checkpoint records from a timer thread and the guard
+    from the tool-progress seam.
 
     Never raises. Accounting that can fail a turn is worse than no accounting.
     """
@@ -312,9 +305,7 @@ class RunBudgetLedger:
     def bounded_by(self) -> RunBudgetKind | None:
         """The budget that actually bounded this turn, or ``None``.
 
-        The MOST TERMINAL tripped budget, first-trip order breaking ties: a
-        refused MCP call did not bound the turn, it bounded one call, and a run
-        that both refused a call and then hit its wall was bounded by the wall.
+        The MOST TERMINAL tripped budget, first-trip order breaking ties:.
         """
 
         with self._lock:
@@ -370,14 +361,12 @@ _DEFAULT_ENFORCEMENT: dict[RunBudgetKind, RunBudgetEnforcement] = {
     RunBudgetKind.WALL: RunBudgetEnforcement.LANDS_TURN,
     RunBudgetKind.API_CALLS: RunBudgetEnforcement.TRIPS_RUN,
     RunBudgetKind.TOTAL_TOKENS: RunBudgetEnforcement.TRIPS_RUN,
-    RunBudgetKind.MCP_CALLS: RunBudgetEnforcement.REFUSES_CALL,
 }
 
 _DEFAULT_UNIT: dict[RunBudgetKind, str] = {
     RunBudgetKind.WALL: UNIT_SECONDS,
     RunBudgetKind.API_CALLS: UNIT_CALLS,
     RunBudgetKind.TOTAL_TOKENS: UNIT_TOKENS,
-    RunBudgetKind.MCP_CALLS: UNIT_CALLS,
 }
 
 
