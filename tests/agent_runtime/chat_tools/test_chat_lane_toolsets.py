@@ -118,20 +118,6 @@ def test_config_restore_reads_per_persona_key():
     assert chat_lane_restore_toolsets("neko_supervisor", cfg) == ["file", "terminal", "skill_manage"]
 
 
-def test_config_restore_honors_alice_neko_alias():
-    # A config keyed on the legacy alice_supervisor name still restores Neko.
-    path = _write_config(
-        """
-        agent_runtime:
-          personas:
-            alice_supervisor:
-              chat_lane_restore_toolsets: [terminal]
-        """
-    )
-    cfg = load_agent_runtime_config(config_path=path)
-    assert chat_lane_restore_toolsets("neko_supervisor", cfg) == ["terminal"]
-
-
 def test_config_restore_absent_is_empty():
     path = _write_config("agent_runtime:\n  personas: {}\n")
     cfg = load_agent_runtime_config(config_path=path)

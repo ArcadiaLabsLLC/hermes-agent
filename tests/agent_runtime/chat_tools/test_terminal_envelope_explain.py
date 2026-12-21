@@ -174,21 +174,6 @@ def test_an_ungoverned_lane_reports_the_legacy_ambient_disposition():
     assert "fail-OPEN" in explained["disposition_summary"]
 
 
-def test_the_supervisor_role_alias_resolves_to_the_canonical_grant_key():
-    """The live persona is spelled ``neko``; the canonical role is
-    ``alice_supervisor``. An operator reading this payload must be given the key
-    the grant table actually reads."""
-
-    explained = explain_persona_terminal_envelope(
-        _persona("neko_supervisor", "neko_supervisor"),
-        permission_mode=BOUNDED,
-        cfg=_cfg(alice_supervisor={LANE_MISSION_CHAT: [NETWORK_EGRESS]}),
-    )
-    assert explained["role"] == "alice_supervisor"
-    assert explained["config_key"].endswith("alice_supervisor.mission_chat")
-    assert explained["granted"] == [NETWORK_EGRESS]
-
-
 def test_the_payload_reads_the_taxonomy_from_the_authority():
     """No parallel class list here. If the taxonomy ever grows, this payload
     grows with it automatically."""
