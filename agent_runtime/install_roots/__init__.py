@@ -151,6 +151,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "contract_registry": "agent_runtime.install_roots.contract_seam",
     "contract_seam": "agent_runtime.install_roots.contract_seam",
     "gateway_contracts": "agent_runtime.install_roots.contract_seam",
+    "publish_catalog_without_pydantic": "agent_runtime.install_roots.contract_seam",
     "pydantic_contracts_enabled": "agent_runtime.install_roots.contract_seam",
     "use_catalog_in_this_process": "agent_runtime.install_roots.contract_seam",
     "configured_head_home": "agent_runtime.install_roots.profile_home",

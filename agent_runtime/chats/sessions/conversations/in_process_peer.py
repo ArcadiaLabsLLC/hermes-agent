@@ -102,6 +102,9 @@ def _install_gateway_methods() -> None:
 
 
 def _install_worker_gateway_methods() -> None:
+    from agent_runtime.install_roots import publish_catalog_without_pydantic
+
+    publish_catalog_without_pydantic()
     _import_gateway_keeping_stdout()
     from agent_runtime.chats.sessions.conversations.worker_skills import install
 

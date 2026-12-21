@@ -24,10 +24,12 @@ has no version to come from.
 from __future__ import annotations
 __layer__ = "policy"
 
+import importlib.util
+import sys
 from types import ModuleType
 
-__all__ = ["catalog_forced_in_this_process", "contract_registry", "gateway_contracts", "pydantic_contracts_enabled",
-           "use_catalog_in_this_process"]
+__all__ = ["catalog_forced_in_this_process", "contract_registry", "gateway_contracts", "publish_catalog_without_pydantic",
+           "pydantic_contracts_enabled", "use_catalog_in_this_process"]
 
 _catalog_forced = False
 
@@ -81,3 +83,19 @@ class _Registry:
 
 
 gateway_contracts = _Registry()
+
+
+def publish_catalog_without_pydantic() -> None:
+    """Where pydantic does not ship (a phone), serve the catalog under ``tui_gateway.contracts.registry``.
+
+    Upstream code that imports the registry by its own name, never through :data:`gateway_contracts`
+    (``tui_gateway.connection_capabilities``, which answers the in-process worker's ``client.capabilities``),
+    would import the pydantic package and fail; every phone turn then failed "could not open the chat's
+    gateway". Call it before ``tui_gateway.server`` is imported."""
+    if "tui_gateway.contracts.registry" in sys.modules or importlib.util.find_spec("pydantic") is not None:
+        return
+    import agent_runtime.install_roots.contract_catalog as contract_catalog
+
+    package = ModuleType("tui_gateway.contracts")
+    package.__path__, package.registry = [], contract_catalog
+    sys.modules["tui_gateway.contracts"], sys.modules["tui_gateway.contracts.registry"] = package, contract_catalog
