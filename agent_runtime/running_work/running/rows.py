@@ -10,7 +10,7 @@ from typing import Any
 from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
 
-from agent_runtime.running_work.running.vocabulary import LANE_DURABLE, SOURCE_OK, SOURCE_UNAVAILABLE, TAIL_PREVIEW_LIMIT, _FALLBACK_STALE_IDLE_SECONDS, _FALLBACK_STALE_IN_TOOL_SECONDS, _MAX_ROWS_PER_SOURCE
+from agent_runtime.running_work.running.vocabulary import LANE_DURABLE, LANE_LIVE, SOURCE_OK, SOURCE_UNAVAILABLE, STALLING_FRACTION, STATUS_RUNNING, STATUS_STALLED, STATUS_STALLING, TAIL_PREVIEW_LIMIT, _FALLBACK_STALE_IDLE_SECONDS, _FALLBACK_STALE_IN_TOOL_SECONDS, _MAX_ROWS_PER_SOURCE
 
 __layer__ = "policy"
 
@@ -120,6 +120,20 @@ def _stale_thresholds() -> tuple[float, float]:
         float(getattr(mod, "_STALE_IDLE_SECONDS", _FALLBACK_STALE_IDLE_SECONDS)),
         float(getattr(mod, "_STALE_IN_TOOL_SECONDS", _FALLBACK_STALE_IN_TOOL_SECONDS)),
     )
+
+
+def stall_verdict(quiet: float | None, *, in_tool: bool) -> str:
+    """``running`` / ``stalling`` / ``stalled`` on the delegation monitor's thresholds (one authority)."""
+
+    if quiet is None:
+        return STATUS_RUNNING
+    idle_stale, in_tool_stale = _stale_thresholds()
+    threshold = in_tool_stale if in_tool else idle_stale
+    if quiet >= threshold:
+        return STATUS_STALLED
+    if quiet >= threshold * STALLING_FRACTION:
+        return STATUS_STALLING
+    return STATUS_RUNNING
 
 
 def _progress(
@@ -352,3 +366,36 @@ class LanePass:
             # frame does not carry, and `considered - dropped` would stop reconciling.
             self.accountant.include(len(capped))
         return capped
+
+
+class DurableLiveLane(LanePass):
+    """The terminal and delegation lanes' shared shape: ``rows`` by ``work_id`` from the durable
+    store, enriched from ``live_module``'s records (``live_records`` -> ``live_row``); a non-empty
+    live read makes the lane ``live`` (rows prove ownership, residency does not)."""
+
+    live_module = ""
+
+    def __init__(self, *, now: float, accountant: ProjectionAccountant | None) -> None:
+        super().__init__(now=now, accountant=accountant)
+        self.rows: dict[str, dict[str, Any]] = {}
+        self.lane = LANE_DURABLE
+        self.live_error = ""
+
+    def enrich_live(self) -> None:
+        mod = _module(self.live_module)
+        if mod is None:
+            return
+        try:
+            records = self.live_records(mod)
+            if records:
+                self.lane = LANE_LIVE
+            for record in records:
+                self.live_row(record)
+        except Exception as exc:
+            self.live_error = type(exc).__name__
+
+    def collected(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        return (
+            self.finish(list(self.rows.values())),
+            _source(SOURCE_OK, lane=self.lane, live_enrichment_error=self.live_error),
+        )

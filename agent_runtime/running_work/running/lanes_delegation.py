@@ -19,12 +19,11 @@ from agent_runtime.running_work.running.ended import (
 )
 from agent_runtime.running_work.running.ownership import _head_home, _owner_of
 from agent_runtime.running_work.running.rows import (
-    LanePass,
+    DurableLiveLane,
     _iso,
-    _module,
     _progress,
     _source,
-    _stale_thresholds,
+    stall_verdict,
     _store_unreadable,
     bounded_operator_text,
     elapsed_seconds,
@@ -35,7 +34,6 @@ from agent_runtime.running_work.running.vocabulary import (
     KIND_DELEGATION,
     LANE_DURABLE,
     LANE_LIVE,
-    SOURCE_OK,
     SOURCE_UNAVAILABLE,
     STATUS_COMPLETED,
     STATUS_ERROR,
@@ -75,10 +73,7 @@ DELEGATION_STATUS_BY_RECORD: Mapping[str, str] = MappingProxyType(
 DELEGATION_RECORD_RUNNING = "running"
 
 
-
-def _delegation_status(
-    record: dict[str, Any], *, idle_stale: float, in_tool_stale: float
-) -> str:
+def _delegation_status(record: dict[str, Any]) -> str:
     """Map a delegation record onto the shared status vocabulary.
 
     The stale monitor sweeps every 30s, so a child can be frozen well past the
@@ -96,15 +91,13 @@ def _delegation_status(
         return STATUS_UNKNOWN
 
     quiet = record.get("seconds_since_progress")
-    if isinstance(quiet, (int, float)):
-        threshold = in_tool_stale if record.get("in_tool") else idle_stale
-        if float(quiet) >= threshold:
-            return STATUS_STALLED
-    return STATUS_RUNNING
+    return stall_verdict(
+        float(quiet) if isinstance(quiet, (int, float)) else None,
+        in_tool=bool(record.get("in_tool")),
+    )
 
 
-
-class DelegationLane(LanePass):
+class DelegationLane(DurableLiveLane):
     """Durable ``async_delegations`` rows, enriched from the live record map.
 
     The durable read opens the database only when the file already exists and
@@ -118,13 +111,7 @@ class DelegationLane(LanePass):
     """
 
     kind = KIND_DELEGATION
-
-    def __init__(self, *, now: float, accountant: ProjectionAccountant | None) -> None:
-        super().__init__(now=now, accountant=accountant)
-        self.rows: dict[str, dict[str, Any]] = {}
-        self.idle_stale, self.in_tool_stale = _stale_thresholds()
-        self.lane = LANE_DURABLE
-        self.live_error = ""
+    live_module = "agent.subagents.background"
 
     def collect(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         head, _provenance = _head_home()
@@ -149,10 +136,7 @@ class DelegationLane(LanePass):
             for record in self.read_ended(db_path):
                 self.ended_row(record)
         self.enrich_live()
-        return (
-            self.finish(list(self.rows.values())),
-            _source(SOURCE_OK, lane=self.lane, live_enrichment_error=self.live_error),
-        )
+        return self.collected()
 
     def read_durable(self, db_path: Path) -> tuple[list[Any], dict[str, Any] | None]:
         """The in-flight rows, read-only, or a typed ``unavailable`` source entry."""
@@ -295,20 +279,8 @@ class DelegationLane(LanePass):
         )
         self.rows[durable["work_id"]] = durable
 
-    def enrich_live(self) -> None:
-        mod = _module("agent.subagents.background")
-        if mod is None:
-            return
-        try:
-            live_records = mod.list_async_delegations()
-            # Same rule as the terminal lane: rows prove ownership, residency
-            # does not.
-            if live_records:
-                self.lane = LANE_LIVE
-            for record in live_records:
-                self.live_row(record)
-        except Exception as exc:
-            self.live_error = type(exc).__name__
+    def live_records(self, mod: Any) -> list[Any]:
+        return mod.list_async_delegations()
 
     def live_row(self, record: Any) -> None:
         if not isinstance(record, dict):
@@ -316,9 +288,7 @@ class DelegationLane(LanePass):
         delegation_id = bounded_operator_text(record.get("delegation_id"), limit=200)
         if not delegation_id:
             return
-        status = _delegation_status(
-            record, idle_stale=self.idle_stale, in_tool_stale=self.in_tool_stale
-        )
+        status = _delegation_status(record)
         work_id = f"{KIND_DELEGATION}:{delegation_id}"
         if status in {STATUS_COMPLETED, STATUS_ERROR}:
             # An ended row the store already settled stays (D2); a running row the store has not

@@ -16,10 +16,10 @@ from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same
 from agent_runtime.running_work.running.ended import MAX_ENDED_ROWS_PER_LANE, ended_since, mark_ended, terminal_outcome
 from agent_runtime.running_work.running.ownership import _head_home, _owner_of
 from agent_runtime.running_work.running.rows import (
+    DurableLiveLane,
     LanePass,
     _iso,
     _iso_from_naive_local,
-    _module,
     _preview,
     _progress,
     _source,
@@ -49,7 +49,7 @@ from agent_runtime.running_work.running.vocabulary import (
 __layer__ = "lanes"
 
 
-class TerminalLane(LanePass):
+class TerminalLane(DurableLiveLane):
     """Durable ``processes.json`` checkpoint, enriched from the live registry.
 
     The checkpoint is written atomically on every start/exit and holds
@@ -62,12 +62,7 @@ class TerminalLane(LanePass):
     """
 
     kind = KIND_TERMINAL
-
-    def __init__(self, *, now: float, accountant: ProjectionAccountant | None) -> None:
-        super().__init__(now=now, accountant=accountant)
-        self.rows: dict[str, dict[str, Any]] = {}
-        self.lane = LANE_DURABLE
-        self.live_error = ""
+    live_module = "terminal_backends.process_registry"
 
     def collect(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         head, _provenance = _head_home()
@@ -84,10 +79,7 @@ class TerminalLane(LanePass):
             self.durable_row(entry)
         self.enrich_live()
         self.ended_rows(head)
-        return (
-            self.finish(list(self.rows.values())),
-            _source(SOURCE_OK, lane=self.lane, live_enrichment_error=self.live_error),
-        )
+        return self.collected()
 
     def read_durable(self, head: Path) -> tuple[list[Any], dict[str, Any] | None]:
         """The checkpoint's entries, or a typed ``unavailable`` source entry."""
@@ -157,22 +149,10 @@ class TerminalLane(LanePass):
         )
         self.rows[row["work_id"]] = row
 
-    def enrich_live(self) -> None:
-        registry = _module("terminal_backends.process_registry")
-        if registry is None:
-            return
-        try:
-            sessions = registry.process_registry.list_sessions()
-            # The lane is only "live" once the registry actually produced rows.
-            # A resident-but-non-owning registry returns [], and labelling that
-            # ``live`` would claim first-hand knowledge this process does not
-            # have.
-            if sessions:
-                self.lane = LANE_LIVE
-            for item in sessions:
-                self.live_row(item)
-        except Exception as exc:
-            self.live_error = type(exc).__name__
+    def live_records(self, registry: Any) -> list[Any]:
+        # The lane is only "live" once the registry actually produced rows: a
+        # resident-but-non-owning registry returns [] and claims nothing.
+        return registry.process_registry.list_sessions()
 
     def live_row(self, item: Any) -> None:
         if not isinstance(item, dict):

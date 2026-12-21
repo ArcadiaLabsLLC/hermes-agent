@@ -21,9 +21,8 @@ import pytest
 
 import agent_runtime.running_work as running_work_door
 from agent_runtime.running_work.running import cancel, peek
-from agent_runtime.running_work.running.lanes_delegation import _delegation_status
 from agent_runtime.running_work.running.ownership import _head_home, _owner_of
-from agent_runtime.running_work.running.rows import _iso_from_naive_local, _module, _preview, _stale_thresholds
+from agent_runtime.running_work.running.rows import _iso_from_naive_local, _module, _preview
 from agent_runtime.running_work.running.surface import _COLLECTORS
 from agent_runtime.running_work.running.vocabulary import _MAX_ROWS_PER_SOURCE, LANE_DURABLE, PEEK_TAIL_LIMIT
 from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
@@ -1034,45 +1033,29 @@ def test_a_read_only_question_does_not_run_delegation_recovery(tmp_path):
     )
 
 
-@pytest.mark.parametrize(
-    "record, expected",
-    [
-        ({"status": "running", "seconds_since_progress": 1.0}, STATUS_RUNNING),
-        # Frozen past the idle threshold: the 30s monitor sweep may not have
-        # tripped yet, but the projection must not report this as healthy.
-        ({"status": "running", "seconds_since_progress": 900.0}, STATUS_STALLED),
-        # In-tool gets the far longer budget — a slow build is not a stall.
-        (
-            {"status": "running", "seconds_since_progress": 900.0, "in_tool": True},
-            STATUS_RUNNING,
-        ),
-        (
-            {"status": "running", "seconds_since_progress": 5000.0, "in_tool": True},
-            STATUS_STALLED,
-        ),
-        ({"status": "stalling"}, "stalling"),
-        ({"status": "stalled"}, STATUS_STALLED),
-        ({"status": "finalizing"}, "finalizing"),
-        ({"status": "error"}, "error"),
-        # Every record word the delegation store may write, one row each, so a
-        # table standing in for the ladder cannot drop or swap a key unseen.
-        ({"status": "completed"}, "completed"),
-        ({"status": "ok"}, "completed"),
-        ({"status": "success"}, "completed"),
-        ({"status": "failed"}, "error"),
-        ({"status": "interrupted"}, "error"),
-        ({"state": " Running ", "seconds_since_progress": 900.0}, STATUS_STALLED),
-        ({"status": "who-knows"}, STATUS_UNKNOWN),
-    ],
-)
-def test_staleness_maps_a_frozen_progress_token_to_stalled(record, expected):
-    idle, in_tool = _stale_thresholds()
-    assert (idle, in_tool) == (450.0, 1200.0)
+def test_a_live_delegation_row_reports_the_status_its_quiet_time_earns(home, monkeypatch):
+    # Kills: dropping the stalling arm for delegations (stall_verdict never returning stalling for a
+    # delegation record) -- the 300s-quiet row would read running, as it did before the shared verdict.
+    quiet = {"d-ok": (1.0, False), "d-stalling": (300.0, False), "d-stalled": (900.0, False),
+             "d-slow-tool": (500.0, True), "d-tool-stalled": (5000.0, True)}
 
-    assert (
-        _delegation_status(record, idle_stale=idle, in_tool_stale=in_tool)
-        == expected
-    )
+    class _Module:
+        @staticmethod
+        def list_async_delegations():
+            return [{"delegation_id": key, "status": "running", "seconds_since_progress": secs,
+                     "in_tool": tool} for key, (secs, tool) in quiet.items()] + [
+                {"delegation_id": "d-odd", "status": "who-knows"}]
+
+    real_module = _module
+    _patch_bound(monkeypatch, "_module",
+                 lambda name: _Module if name == "agent.subagents.background" else real_module(name))
+
+    rows = _rows_of_kind(build_running_work(), KIND_DELEGATION)
+
+    assert {row["work_id"]: row["status"] for row in rows} == {
+        "delegation:d-ok": STATUS_RUNNING, "delegation:d-stalling": "stalling",
+        "delegation:d-stalled": STATUS_STALLED, "delegation:d-slow-tool": STATUS_RUNNING,
+        "delegation:d-tool-stalled": STATUS_STALLED, "delegation:d-odd": STATUS_UNKNOWN}
 
 
 # --- chat-turn lane ---------------------------------------------------------

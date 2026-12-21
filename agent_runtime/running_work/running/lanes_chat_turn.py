@@ -31,7 +31,7 @@ from agent_runtime.running_work.running.rows import (
     _preview,
     _progress,
     _source,
-    _stale_thresholds,
+    stall_verdict,
     bounded_operator_text,
     elapsed_seconds,
     work_row,
@@ -44,10 +44,7 @@ from agent_runtime.running_work.running.vocabulary import (
     SOURCE_OK,
     SOURCE_UNAVAILABLE,
     STATUS_RUNNING,
-    STATUS_STALLED,
-    STATUS_STALLING,
     STATUS_UNKNOWN,
-    STALLING_FRACTION,
 )
 
 __layer__ = "lanes"
@@ -58,7 +55,6 @@ def _stoppable_here(turn_id: str) -> bool:
     from agent_runtime.chat_turn import stoppable_here
 
     return stoppable_here(turn_id)
-
 
 
 class ChatTurnLane(LanePass):
@@ -96,7 +92,6 @@ class ChatTurnLane(LanePass):
         # same memo and the same fail-safe reader as DispatchLane.named).
         self.names: dict[str, str] = {}
         self.lane = LANE_DURABLE
-        self.idle_stale, self.in_tool_stale = _stale_thresholds()
         self.running_states: frozenset[str] = frozenset()
         self.context = RowContext()
 
@@ -219,7 +214,7 @@ class ChatTurnLane(LanePass):
         row["source_lane"] = LANE_LIVE
         current = live.tools[-1] if live.tools else None
         quiet, in_tool = _turn_quiet(live, current)
-        row["status"] = self.verdict(quiet, in_tool=bool(in_tool))
+        row["status"] = stall_verdict(quiet, in_tool=bool(in_tool))
         row["progress"] = _progress(
             api_calls=live.api_calls, in_tool=in_tool, seconds_since_progress=quiet, available=True
         )
@@ -244,19 +239,6 @@ class ChatTurnLane(LanePass):
             if call.foreground is not None:
                 self.foreground_row(row, turn_id, call)
 
-    def verdict(self, quiet: float | None, *, in_tool: bool) -> str:
-        """``running`` / ``stalling`` / ``stalled`` from quiet seconds, on the
-        delegation monitor's own thresholds (one authority)."""
-
-        if quiet is None:
-            return STATUS_RUNNING
-        threshold = self.in_tool_stale if in_tool else self.idle_stale
-        if quiet >= threshold:
-            return STATUS_STALLED
-        if quiet >= threshold * STALLING_FRACTION:
-            return STATUS_STALLING
-        return STATUS_RUNNING
-
     def foreground_row(self, turn: dict[str, Any], turn_id: str, call: Any) -> None:
         """RW2: the foreground command a live turn is blocked on, as its child."""
 
@@ -270,7 +252,7 @@ class ChatTurnLane(LanePass):
                 stable_id=f"{turn_id}:{call.call_id}",
                 label=bounded_operator_text(call.command or command.command or call.tool_name, limit=120),
                 command=bounded_operator_text(command.command or call.command, limit=400),
-                status=self.verdict(command.seconds_since_output, in_tool=True),
+                status=stall_verdict(command.seconds_since_output, in_tool=True),
                 source_lane=LANE_LIVE,
                 pid=command.pid,
                 # In-process ownership is the identity proof, as for a live
