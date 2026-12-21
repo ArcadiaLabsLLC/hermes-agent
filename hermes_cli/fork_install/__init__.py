@@ -52,7 +52,7 @@ Modules:
 - ``version_info_cache``: Caches the git answers behind ``hermes`` version info per commit, so a process start
   spawns no git calls.
 - ``base_profile_config``: the base profile settings provisioned by harness init.
-- ``update_restart_truth``: an update whose gateway did not restart retries once and says so.
+- ``update_restart_truth``: an update whose gateway did not restart says so once.
 - ``desktop_secure_store``: the bundled desktop's process-start bind of the OS secure store and the
   move of old plaintext sign-ins into it.
 - ``namespace_bootstrap``: ``HERMES_NAMESPACE`` / ``--namespace`` -> this CLI process's namespace, resolved
