@@ -17,11 +17,9 @@ from agent_runtime.serve import (
     RpcContext,
     err,
     ok,
-    reason_code,
 )
 from agent_runtime.serve import method
 from agent_runtime.serve import (
-    ParamRefused,
     _correlation_id_param,
 )
 
@@ -165,12 +163,9 @@ def _runtime_gateway_peers_roster(
     misleading answer available.
     """
 
-    from agent_runtime.rpc_methods.peer_roster import RosterRefused, fetch_peer_roster
+    from agent_runtime.rpc_methods.peer_roster import fetch_peer_roster
 
-    try:
-        correlation_id = _correlation_id_param(params)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    correlation_id = _correlation_id_param(params)
 
     install = params.get("install")
     if not isinstance(install, str) or not install.strip() or len(install) > 200:
@@ -181,19 +176,10 @@ def _runtime_gateway_peers_roster(
             "its ref or id (runtime.gateway.peers.list prints both)",
             {"reason": "unknown_peer_install"},
         )
-    try:
-        reply = fetch_peer_roster(install.strip())
-    except RosterRefused as refused:
-        return err(rid, ERR_HANDLER_FAILED, refused.message, refused.data)
+    reply = fetch_peer_roster(install.strip())
     if correlation_id is not None:
         reply["correlation_id"] = correlation_id
     return ok(rid, reply)
-
-
-def _setting_refused(rid: Any, exc: Any, message: str) -> dict:
-    """A refused listen or access write as its error frame: ``invalid_request`` -32602, the rest 4090."""
-    data = {"reason": exc.reason.value, **({"field": exc.field} if exc.field else {})}
-    return err(rid, reason_code(exc.reason.value), message, data)
 
 
 def _no_owner(rid):
@@ -203,16 +189,11 @@ def _no_owner(rid):
 @method("runtime.gateway.listen.set", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_gateway_listen_set(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Persist an IP literal or false and reconcile, even when the stored values match."""
-    from agent_runtime.devices import GatewayListenRefused
-
     if not isinstance(params, dict) or "listen" not in params or not set(params) <= {"listen", "port"}:
         return err(rid, ERR_INVALID_PARAMS, "listen is required; port is optional.", {"reason": "invalid_request"})
     if not context or not context.gateway_listener:
         return _no_owner(rid)
-    try:
-        return ok(rid, context.gateway_listener.set(**params))
-    except GatewayListenRefused as exc:
-        return _setting_refused(rid, exc, "Gateway listen request refused.")
+    return ok(rid, context.gateway_listener.set(**params))
 
 
 @method("runtime.gateway.listen.get", tier=TIER_READ, takes_client_scope=False)
@@ -228,8 +209,6 @@ def _runtime_gateway_listen_get(rid: Any, params: dict, context: RpcContext | No
 @method("runtime.gateway.listen.subscribe", tier=TIER_READ, takes_client_scope=False)
 def _runtime_gateway_listen_subscribe(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Queue the baseline and subsequent snapshots on the same ordered writer."""
-    from agent_runtime.devices import GatewayListenRefused
-
     if params != {}:
         return err(rid, ERR_INVALID_PARAMS, "No parameters expected.", {"reason": "invalid_request"})
     if not context or not context.gateway_listener or not context.emit:
@@ -242,10 +221,7 @@ def _runtime_gateway_listen_subscribe(rid: Any, params: dict, context: RpcContex
         else:
             context.push("runtime.gateway.listen.changed", snapshot)
 
-    try:
-        context.gateway_listener.subscribe(context.connection_key, send, context.disconnect)
-    except GatewayListenRefused as exc:
-        return _setting_refused(rid, exc, "Gateway subscription refused.")
+    context.gateway_listener.subscribe(context.connection_key, send, context.disconnect)
     return DEFERRED
 
 
@@ -261,16 +237,13 @@ def _runtime_gateway_access_set(rid: Any, params: dict, context: RpcContext | No
     how many. Refusals: ``invalid_request`` (+ ``field``) -32602, ``config_managed`` / ``config_unreadable`` /
     ``config_write_failed`` 4090. Local console only.
     """
-    from agent_runtime.devices import GatewayListenRefused, set_gateway_access
+    from agent_runtime.devices import set_gateway_access
 
     if not isinstance(params, dict) or set(params) != {"allow"}:
         return err(rid, ERR_INVALID_PARAMS, "allow is required, and nothing else.", {"reason": "invalid_request"})
-    try:
-        if context and context.gateway_listener:
-            return ok(rid, context.gateway_listener.access(params["allow"], context.close_remote_callers))
-        answer = set_gateway_access(allow=params["allow"])
-    except GatewayListenRefused as exc:
-        return _setting_refused(rid, exc, "Allow access was not changed.")
+    if context and context.gateway_listener:
+        return ok(rid, context.gateway_listener.access(params["allow"], context.close_remote_callers))
+    answer = set_gateway_access(allow=params["allow"])
     door = getattr(context, "close_remote_callers", None)
     # MUTATION: drop this close and test_turning_access_off_closes_an_open_device_subscription reddens.
     closed = door("access_changed") if answer["changed"] and door is not None else 0

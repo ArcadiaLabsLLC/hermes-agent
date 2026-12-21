@@ -17,7 +17,7 @@ from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import roots
 from agent_runtime.store import DERIVED_CACHE_DIRNAME
 from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME
-from agent_runtime.vocabulary import Realm
+from agent_runtime.vocabulary import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, Realm, Refusal
 
 __layer__ = "models"
 __all__ = [
@@ -101,7 +101,7 @@ _REALM_SYNC_GITATTRIBUTES = (
 _REALM_SYNC_GITATTRIBUTES_MARKER = b"managed by agent_runtime/realm_sync.py"
 
 
-class RealmSyncError(RuntimeError):
+class RealmSyncError(Refusal, RuntimeError):
     """A sync verb's typed refusal. ``code`` beside ``sync_conflict`` (unresolved
     merge in the repo), ``sync_behind`` and ``sync_push_rejected`` (another member
     published between our fetch and our push — the cure is a pull, which is why it is
@@ -110,6 +110,9 @@ class RealmSyncError(RuntimeError):
     repo a ``local:`` credential names holds an unrelated history that shares a path
     with this machine's (``safe_details.detail`` names them); ``sync_remote_mismatch``
     — the local repo's ``origin`` already names another remote (p10-work §2.6)."""
+
+    wire_codes = {"confirmation_required": ERR_INVALID_PARAMS, "version_has_no_realm_subtree": ERR_NOT_FOUND,
+                  "sync_remote_unreachable": ERR_HANDLER_FAILED}
 
     def __init__(self, code: str, message: str, *, retryable: bool = False, safe_details: dict[str, Any] | None = None):
         super().__init__(message)

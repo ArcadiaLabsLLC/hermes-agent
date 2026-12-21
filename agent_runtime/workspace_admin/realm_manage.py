@@ -22,7 +22,7 @@ from typing import Any
 
 from agent_runtime.workspace_admin.default_realm import default_realm_id
 from agent_runtime.store import RealmStore, WorkspaceStore, workspace_realm_assign_lock
-from agent_runtime.vocabulary import NotFound, Realm, Workspace
+from agent_runtime.vocabulary import NotFound, Realm, Refusal, Workspace
 from agent_runtime.workspace_admin.scope_activation import realm_row
 
 __layer__ = "lanes"
@@ -44,7 +44,7 @@ class RealmManageReason(StrEnum):
     NOT_EMPTY = "realm_not_empty"
 
 
-class RealmManageRefused(ValueError):
+class RealmManageRefused(Refusal, ValueError):
     def __init__(self, reason: RealmManageReason, **details: Any):
         self.reason = reason
         self.details = details

@@ -41,7 +41,7 @@ from typing import Any, Final
 from agent_runtime.realm_kit import record_baseline_path, record_conflicts_root, record_conflict_path
 from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
-from agent_runtime.vocabulary import SyncTake
+from agent_runtime.vocabulary import Refusal, SyncTake
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_sync.ledgers import _UNIONED_REALM_LEDGERS, drop_left_workspace_ids
 from agent_runtime.realm_kit import RealmSyncArtifact
@@ -75,7 +75,7 @@ _REALM_RECONCILED_FIELDS = frozenset((*_UNIONED_REALM_LEDGERS, "archived"))
 _WORKSPACE_RECONCILED_FIELDS = frozenset(("realm_id",))
 
 
-class RecordHoldResolveError(ValueError):
+class RecordHoldResolveError(Refusal, ValueError):
     """A record hold could not be resolved; ``code`` names the refusal."""
 
     def __init__(self, code: str, message: str) -> None:

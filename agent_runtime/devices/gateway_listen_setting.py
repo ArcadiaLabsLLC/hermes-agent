@@ -24,6 +24,7 @@ from enum import StrEnum
 from typing import Any
 
 from .gateway_access import ACCESS_KEY
+from agent_runtime.vocabulary import Refusal
 from agent_runtime.store import SETTINGS_PATH
 
 __layer__ = "lanes"
@@ -51,11 +52,12 @@ class GatewayListenReason(StrEnum):
     WRITE_FAILED = "config_write_failed"
 
 
-class GatewayListenRefused(ValueError):
+class GatewayListenRefused(Refusal, ValueError):
     def __init__(self, reason: GatewayListenReason, field: str | None = None):
         super().__init__(reason.value)
         self.reason = reason
         self.field = field
+        self.data = {"field": field} if field else {}
 
 
 def _listen_value(listen: Any) -> str | bool:

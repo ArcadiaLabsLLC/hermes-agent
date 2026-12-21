@@ -13,8 +13,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.vocabulary import TIER_READ
-from agent_runtime.serve import RpcContext, defer_read
+from agent_runtime.vocabulary import TIER_READ, NotFound
+from agent_runtime.serve import RpcContext, defer_read, ok, refused_frame
 from agent_runtime.serve import method
 from agent_runtime.rpc_methods.account_fence import InstancePlaces, access_check, refusal
 from agent_runtime.rpc_methods.read_frames import (
@@ -125,7 +125,7 @@ def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = Non
 def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """One realm's detail and actions."""
 
-    from agent_runtime.rpc_methods.realm import _refusal, _request, _run_verb, operator_realm_row
+    from agent_runtime.rpc_methods.realm import _request, operator_realm_row
 
     method_name = "runtime.realm.get"
     # The realm verbs refuse any other key themselves (``invalid_request``); the account rides beside them.
@@ -139,14 +139,10 @@ def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None
     def answer() -> dict:
         # The verb checks its params first, as every read does; a realm the reader may not read then answers
         # exactly as one that does not exist.
-        reply = _run_verb(rid, read)
-        if "result" in reply:
-            realm_id = asked["realm_id"]
-            frame = refusal(rid, access_check(params, context).realm(realm_id), "realm_id", realm_id,
-                            missing=lambda: _refusal(rid, "not_found", "Realm not found."))
-            if frame is not None:
-                return frame
-        return reply
+        data = read()
+        realm_id = asked["realm_id"]
+        return refusal(rid, access_check(params, context).realm(realm_id), "realm_id", realm_id,
+                       missing=lambda: refused_frame(rid, method_name, NotFound("realm"))) or ok(rid, data)
 
     return defer_read(rid, method_name, context, answer)
 

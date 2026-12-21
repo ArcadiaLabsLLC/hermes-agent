@@ -87,7 +87,7 @@ from agent_runtime.agents import shipped_profile_tokens
 from agent_runtime.realm_kit import PROFILE_FILES_ROOT, classify_destination, content_hash, entity_key, split_entity_key
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import REASON_CONVERGED, PullAction, classify_three_way_pull
-from agent_runtime.vocabulary import SyncTake
+from agent_runtime.vocabulary import Refusal, SyncTake
 
 __layer__ = "stores"
 
@@ -477,7 +477,7 @@ def apply_profile_artifact_pull(
 # --- operator resolution -----------------------------------------------------
 
 
-class ProfileArtifactResolveError(RuntimeError):
+class ProfileArtifactResolveError(Refusal, RuntimeError):
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code

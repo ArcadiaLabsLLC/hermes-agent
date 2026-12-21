@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from enum import Enum
 
+from agent_runtime.vocabulary import Refusal
+
 __layer__ = "models"
 
 
@@ -18,7 +20,7 @@ class SkillGrantReason(str, Enum):
     PUBLISH_RIGHT_REQUIRED = "publish_right_required"
 
 
-class SkillGrantRefused(Exception):
+class SkillGrantRefused(Refusal):
     """A skill write (or a realm-folder read) that changed nothing; ``reason`` says why, ``detail`` is the share
     check's own code when ``reason`` is ``skill_stays_local``, the realm's publish refusal code when it is
     ``publish_right_required``."""
