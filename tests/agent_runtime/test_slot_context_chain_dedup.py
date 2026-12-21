@@ -85,18 +85,6 @@ def test_an_override_in_the_slot_keeps_the_slots_agents_md(tmp_path):
     assert context.workspace_agents_content == f"## launcher — AGENTS.md\n\n{AGENTS}"
 
 
-def test_a_config_workdir_elsewhere_keeps_every_slot_section(tmp_path, monkeypatch):
-    workspace, _roots = _git_slots(tmp_path, {"launcher": {"CLAUDE.md": CLAUDE, "AGENTS.md": AGENTS}})
-    elsewhere = tmp_path / "elsewhere"
-    elsewhere.mkdir()
-    monkeypatch.setattr("agent_runtime.runtime_config.mission_chat_workdir", lambda _persona_id: str(elsewhere))
-    context, prompt = _turn(_slot_instance(workspace, ["launcher"]))
-    assert Path(context.workdir.path) == elsewhere.resolve()
-    assert prompt.count(CLAUDE) == 1 and prompt.count(AGENTS) == 1
-    assert context.workspace_agents_receipt["dedup"]["dropped"] == []
-    assert context.workspace_agents_content.count("## launcher — ") == 2
-
-
 def test_a_second_slot_off_the_chain_is_kept_beside_the_dropped_primary(tmp_path):
     workspace, _roots = _git_slots(tmp_path, {
         "backend": {"AGENTS.md": "# Backend rules"},

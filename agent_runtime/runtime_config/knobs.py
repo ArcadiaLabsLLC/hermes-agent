@@ -1,4 +1,4 @@
-"""The per-turn ROOT-config readers: the chat-lane restore list, the workdir, the ``mission_chat_*`` knobs and the
+"""The per-turn ROOT-config readers: the chat-lane restore list, the ``mission_chat_*`` knobs and the
 redaction mode.
 
 Map: ``agent_runtime/runtime_config/__init__.py``.
@@ -12,13 +12,11 @@ from agent_runtime.runtime_config.schema import OBSERVE, STRICT, normalize_dispa
 from agent_runtime.runtime_config.runtime_config import MissionChatConfig
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import stripped_str
 from agent_runtime.runtime_config.loader import (
     harness_root_config_path,
     load_agent_runtime_config,
     load_root_runtime_config,
 )
-from agent_runtime.runtime_config.persona_records import _expand_machine_root_tokens
 from agent_runtime.runtime_config.schema import AgentRuntimeConfig
 from agent_runtime.runtime_config.sections import _compaction_threshold_tokens, _string_list
 
@@ -296,40 +294,6 @@ def resolve_mission_chat_dispatch_max_seconds(
     except (TypeError, ValueError):
         return mission_chat_dispatch_max_seconds(cfg)
     return value if value > 0 else mission_chat_dispatch_max_seconds(cfg)
-
-
-def mission_chat_workdir(persona_id: str, cfg: AgentRuntimeConfig | None = None) -> str | None:
-    """Per-persona repo grounding for the mission-chat lane.
-
-    Read from ``agent_runtime.personas.<id>.workdir`` in the ROOT
-    ``config.yaml`` (see :func:`harness_root_config_path`): an absolute
-    directory the persona's chat turns run in, so its ``terminal`` / ``file``
-    tools resolve relative paths against a real repo instead of whatever cwd the
-    serve process happens to hold (G6). ``${roots.…}`` machine tokens are
-    expanded here, exactly like ``repo_scope``, so the stanza stays portable
-    across machines; an unresolvable token is left literal and surfaces as a
-    typed ``mission_chat_workdir_unresolved`` row rather than a fabricated path.
-
-    Absent / blank → ``None`` (the lane keeps the process cwd, unchanged).
-    Resolution of the whole ladder (config → workspace pointer → repo_scope →
-    cwd) lives in :mod:`agent_runtime.chat_turn.engine.mission_chat_workdir`; this only reads the
-    key."""
-
-    persona_id = str(persona_id or "").strip()
-    if not persona_id:
-        return None
-    cfg = cfg or load_agent_runtime_config(harness_root_config_path())
-    personas = cfg.personas if isinstance(getattr(cfg, "personas", None), dict) else {}
-    for key in (persona_id,):
-        raw = personas.get(key)
-        if isinstance(raw, dict) and "workdir" in raw:
-            value = stripped_str(raw.get("workdir"))
-            if value is None:
-                return None
-            return _expand_machine_root_tokens(
-                value, field=f"agent_runtime.personas.{key}.workdir"
-            )
-    return None
 
 
 #: ``agent_runtime.scheduler.max_parallel`` in the ROOT config: how many scheduled turns may be in flight.

@@ -112,13 +112,15 @@ def _binding_model(binding: PersonaProfileBinding) -> ModelChoice:
     return ModelChoice(provider=cfg.default_provider, model=cfg.default_model, api_mode=api_mode)
 
 
-def agent_model_choice(persona, instance=None, config=None) -> ModelChoice:
+def agent_model_choice(persona, instance=None, config=None, profile: ModelChoice | None = None) -> ModelChoice:
     """The model a turn of ``persona`` (through ``instance``) runs on with no chat override: the instance's
-    override, else the profile's model, else ``config``'s runtime default (the serve profile's when omitted)."""
+    override, else the profile's model, else ``config``'s runtime default (the serve profile's when omitted).
+    ``profile`` is the persona's profile tier when the caller already resolved it (:func:`persona_profile_tier`)."""
 
     from agent_runtime.vocabulary import ModelChoice
 
-    profile = persona_profile_model(persona) if persona is not None else ModelChoice()
+    if profile is None:
+        profile = persona_profile_model(persona) if persona is not None else ModelChoice()
     if config is None:
         from agent_runtime.runtime_config import load_agent_runtime_config
 
@@ -177,30 +179,23 @@ def effective_model_payload(
     being folded in silently; ``agent_*`` is what future turns/runs of THIS
     agent use when no chat override is active.
     """
-    default_provider = getattr(config, "default_provider", None)
-    default_model = getattr(config, "default_model", None)
-    profile_api_mode = None
     # An instance whose persona left the roster still gets a summary; it has no
     # profile to scope into, so only the instance and config tiers apply.
     binding, profile_choice = persona_profile_tier(persona)
+    default = agent_model_choice(persona, None, config, profile_choice)
+    agent = agent_model_choice(persona, instance, config, profile_choice)
+    default_provider, default_model, agent_provider, agent_model = default.provider, default.model, agent.provider, agent.model
     chat_effort = (override or {}).get("reasoning_effort")
     effort = chat_effort or getattr(instance, "reasoning_effort", None)
     reasoning = None
     if binding is not None and binding.readiness == "ready":
-        default_model = profile_choice.model or default_model
-        default_provider = profile_choice.provider or default_provider
-        profile_api_mode = profile_choice.api_mode
         with persona_profile_context(binding):
-            effective_model = ((override or {}).get("model") or getattr(instance, "model", None)
-                               or default_model)
-            reasoning = reasoning_config_for(effort, effective_model)
+            reasoning = reasoning_config_for(effort, (override or {}).get("model") or agent_model)
     elif effort:
         from hermes_constants import parse_reasoning_effort
         reasoning = parse_reasoning_effort(effort)
     instance_provider = getattr(instance, "provider", None) if instance is not None else None
     instance_model = getattr(instance, "model", None) if instance is not None else None
-    agent_provider = instance_provider or default_provider
-    agent_model = instance_model or default_model
     provider = (override or {}).get("provider") or agent_provider
     model = (override or {}).get("model") or agent_model
     from agent_runtime.providers import turn_api_mode
@@ -209,8 +204,7 @@ def effective_model_payload(
     # The agent tier's api_mode belongs to the agent tier's provider: a chat override onto
     # another provider derives its own (RT-CONV-MODEL-SELECT-STALE-API-MODE). The run
     # (``persona_runtime``), the prewarm and the runtime signature read this one answer.
-    tier_api_mode = getattr(instance, "api_mode", None) or profile_api_mode
-    effective_api_mode = turn_api_mode(agent_provider, tier_api_mode, provider, model)
+    effective_api_mode = turn_api_mode(agent_provider, agent.api_mode, provider, model)
     capabilities = ReasoningCapabilities(provider, model)
     if binding is not None and binding.readiness == "ready":
         with persona_profile_context(binding):

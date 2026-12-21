@@ -323,8 +323,6 @@ def _requirement_failures(
             ),
         )
     )
-    if opts.mission_chat_workdir is not None:
-        rows.extend(opts.mission_chat_workdir.rows(entry_point_lane=lane))
     if declaration is not None:
         rows.extend(issue.row(entry_point_lane=lane) for issue in declaration.issues)
     # MUTATION: return ``rows`` unstamped and test_requirement_severity reads no severity.
@@ -378,12 +376,11 @@ def _guard_every_code_decided() -> None:
     """Every code a producer here emits has one severity (asked by test_requirement_severity: an import-time call
     would close an import cycle through the agents door)."""
     from agent_runtime.agents import DeclarationIssueKind
-    from agent_runtime.chat_turn import MISSION_CHAT_WORKDIR_UNRESOLVED
     from agent_runtime.chat_tools.chat_lane_toolsets import (
         SKILL_DROPPED_BY_CHAT_LANE_SURFACE, TOOL_DROPPED_BY_CHAT_LANE_POLICY, TOOLSET_DROPPED_BY_CHAT_LANE_POLICY)
 
     emitted = {*MCP_DENIAL_CODES, *machine_root_issue_codes(), *(str(kind) for kind in DeclarationIssueKind),
-               MISSION_CHAT_WORKDIR_UNRESOLVED, TOOLSET_DROPPED_BY_CHAT_LANE_POLICY,
+               TOOLSET_DROPPED_BY_CHAT_LANE_POLICY,
                TOOL_DROPPED_BY_CHAT_LANE_POLICY, SKILL_DROPPED_BY_CHAT_LANE_SURFACE}
     tables = (_DENIED_CODES, _BY_DESIGN_CODES, _DEGRADED_CODES)
     undecided = sorted(emitted - set().union(*tables))

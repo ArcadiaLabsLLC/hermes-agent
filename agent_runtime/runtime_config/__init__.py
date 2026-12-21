@@ -79,7 +79,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mission_chat_default_max_seconds": "agent_runtime.runtime_config.knobs",
     "mission_chat_dispatch_session_policy": "agent_runtime.runtime_config.knobs",
     "mission_chat_lean_operative_rules": "agent_runtime.runtime_config.knobs",
-    "mission_chat_workdir": "agent_runtime.runtime_config.knobs",
     "normalize_dispatch_session_policy": "agent_runtime.runtime_config.schema",
     "persona_records_from_config": "agent_runtime.runtime_config.persona_records",
     "redaction_observe_enabled": "agent_runtime.runtime_config.knobs",

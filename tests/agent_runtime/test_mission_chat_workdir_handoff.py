@@ -17,7 +17,7 @@ import pytest
 
 from agent_runtime.chat_turn import mission_chat_workdir as workdir_module
 from agent_runtime.agents import persona_runtime
-from agent_runtime.chat_turn import WORKDIR_SOURCE_PERSONA_CONFIG, WORKDIR_SOURCE_PRIMARY_SLOT, WORKDIR_SOURCE_WORKSPACE_AGENTS
+from agent_runtime.chat_turn import WORKDIR_SOURCE_CHAT_FOLDER, WORKDIR_SOURCE_PRIMARY_SLOT, WORKDIR_SOURCE_WORKSPACE_AGENTS
 from agent_runtime.workspaces import SlotContext
 from agent_runtime.chat_turn import AgentRunResult
 from tests.agent_runtime.test_mission_chat_turn_context import _build, _resolvers
@@ -56,9 +56,6 @@ def _rung(tmp_path, monkeypatch, rung):
 
     repo = tmp_path / rung
     repo.mkdir()
-    if rung == "config":
-        monkeypatch.setattr("agent_runtime.runtime_config.mission_chat_workdir", lambda _persona_id: str(repo))
-        return {}, repo, WORKDIR_SOURCE_PERSONA_CONFIG
     if rung == "agents_file":
         (repo / "AGENTS.md").write_text("# rules", encoding="utf-8")
         from agent_runtime.prompt_observability import load_workspace_agents_context
@@ -71,7 +68,7 @@ def _rung(tmp_path, monkeypatch, rung):
     return {"resolvers": _resolvers(load_slot_context=lambda _instance: slot)}, repo, WORKDIR_SOURCE_PRIMARY_SLOT
 
 
-@pytest.mark.parametrize("rung", ["config", "agents_file", "primary_slot"])
+@pytest.mark.parametrize("rung", ["agents_file", "primary_slot"])
 def test_the_turn_resolves_its_workdir_once_and_the_reply_runs_there(rung, tmp_path, monkeypatch, resolves):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     overrides, grounded_in, source = _rung(tmp_path, monkeypatch, rung)
@@ -120,7 +117,7 @@ def test_the_handler_hands_the_turn_contexts_workdir_to_the_reply(monkeypatch, c
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     repo = tmp_path / "repo"
     repo.mkdir()
-    monkeypatch.setattr("agent_runtime.runtime_config.mission_chat_workdir", lambda _persona_id: str(repo))
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.mission_chat_workdir.chat_folder_path_for", lambda *_: str(repo))
     received = {}
 
     class _Provider:
@@ -136,5 +133,5 @@ def test_the_handler_hands_the_turn_contexts_workdir_to_the_reply(monkeypatch, c
     code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("handoff_turn")))
     assert code == 0, json.loads(capsys.readouterr().out)
     handed = received["workdir"]
-    assert handed is not None and handed.source == WORKDIR_SOURCE_PERSONA_CONFIG
+    assert handed is not None and handed.source == WORKDIR_SOURCE_CHAT_FOLDER
     assert Path(handed.path) == repo.resolve()

@@ -14,8 +14,6 @@ disk. Killing mutations (reds seen 2026-11-22, lane w1122d-hmworkdir):
   -> test_the_turns_record_keeps_where_it_ran, test_the_read_projection_keeps_it_for_the_console
 * M3 ``safe_turn_workdir`` admits any ``source``
   -> test_a_receipt_naming_no_known_rung_is_not_kept
-* M4 ``_safe_workdir_issue`` returns ``dict(row)``
-  -> test_an_issue_keeps_its_typed_fields_and_drops_its_prose
 * M5 ``_success_payload`` spreads ``**self._workdir_block()`` into the terminal frame
   -> test_the_terminal_frame_never_names_the_workdir
 * M6 ``_workdir_block`` answers a block when the runner reported none
@@ -37,8 +35,8 @@ import pytest
 
 from agent_runtime.chat_turn import safe_turn_workdir
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_record
-from agent_runtime.chat_turn import MissionChatWorkdir, MissionChatWorkdirIssue
-from agent_runtime.chat_turn import TURN_WORKDIR_KEY, WORKDIR_REASON_MISSING, WORKDIR_SOURCE_PERSONA_CONFIG, WORKDIR_SOURCE_USER_HOME
+from agent_runtime.chat_turn import MissionChatWorkdir
+from agent_runtime.chat_turn import TURN_WORKDIR_KEY, WORKDIR_SOURCE_CHAT_FOLDER
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message, chat_turn_root
 
 from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
@@ -52,11 +50,7 @@ from tests.chat_turn_request import unserved_turn
 
 
 def _receipt(home: str) -> dict:
-    issue = MissionChatWorkdirIssue(
-        requested="/nowhere/repo", source=WORKDIR_SOURCE_PERSONA_CONFIG, reason=WORKDIR_REASON_MISSING,
-        config_key="agent_runtime.personas.dev.workdir", fell_back_to=WORKDIR_SOURCE_USER_HOME,
-    )
-    return MissionChatWorkdir(path=home, source=WORKDIR_SOURCE_USER_HOME, issues=(issue,)).receipt()
+    return MissionChatWorkdir(path=home, source=WORKDIR_SOURCE_CHAT_FOLDER).receipt()
 
 
 def _provider(raw: dict):
@@ -95,11 +89,8 @@ def grounded_turn(monkeypatch, capsys, isolate_agent_runtime_root, tmp_path):
 def test_the_turns_record_keeps_where_it_ran(grounded_turn):
     block = grounded_turn.record[TURN_WORKDIR_KEY]
     assert block["workdir"] == grounded_turn.home
-    assert block["source"] == WORKDIR_SOURCE_USER_HOME
+    assert block["source"] == WORKDIR_SOURCE_CHAT_FOLDER
     assert block["grounded"] is True
-    assert [(row["code"], row["source"], row["reason"], row["workdir"]) for row in block["issues"]] == [
-        ("mission_chat_workdir_unresolved", WORKDIR_SOURCE_PERSONA_CONFIG, WORKDIR_REASON_MISSING, "/nowhere/repo"),
-    ]
 
 
 def test_the_read_projection_keeps_it_for_the_console(grounded_turn):
@@ -145,17 +136,5 @@ def test_a_turn_whose_runner_reported_no_receipt_records_no_block(
 
 
 def test_a_receipt_naming_no_known_rung_is_not_kept():
-    assert safe_turn_workdir({"workdir": "/x", "source": "somewhere_else", "grounded": True, "issues": []}) is None
+    assert safe_turn_workdir({"workdir": "/x", "source": "somewhere_else", "grounded": True}) is None
     assert safe_turn_workdir("not a receipt") is None
-
-
-def test_an_issue_keeps_its_typed_fields_and_drops_its_prose():
-    receipt = _receipt("/home/op")
-    receipt["issues"].append({"code": "some_other_code", "source": WORKDIR_SOURCE_PERSONA_CONFIG,
-                              "reason": WORKDIR_REASON_MISSING})
-    receipt["issues"].append({**receipt["issues"][0], "reason": "free text the resolver never says"})
-    block = safe_turn_workdir(receipt)
-    assert len(block["issues"]) == 1
-    (row,) = block["issues"]
-    assert set(row) == {"code", "source", "reason", "workdir", "configured_via", "entry_point_lane"}
-    assert "summary" not in row and "fix_hint" not in row

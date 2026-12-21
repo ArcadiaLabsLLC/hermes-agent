@@ -17,12 +17,11 @@ def test_chat_folder_is_instance_then_session_under_the_store_root(tmp_path):
     assert not folder.exists(), "the helper names a path; it never creates one"
 
 
-def test_the_chat_folder_rung_outranks_home_and_is_created_when_reached(tmp_path):
+def test_the_chat_folder_rung_is_created_when_reached(tmp_path):
     from agent_runtime.chat_turn import WORKDIR_SOURCE_CHAT_FOLDER, resolve_mission_chat_workdir
 
-    home, folder = tmp_path / "home", tmp_path / "chat_folders" / "inst" / "chat"
-    home.mkdir()
-    resolved = resolve_mission_chat_workdir(chat_folder_path=str(folder), home_fallback=str(home))
+    folder = tmp_path / "chat_folders" / "inst" / "chat"
+    resolved = resolve_mission_chat_workdir(chat_folder_path=str(folder))
     assert (resolved.source, resolved.path) == (WORKDIR_SOURCE_CHAT_FOLDER, str(folder.resolve()))
     assert folder.is_dir()
 
@@ -32,8 +31,7 @@ def test_a_rung_above_wins_and_the_chat_folder_is_never_created(tmp_path):
 
     repo, folder = tmp_path / "repo", tmp_path / "chat_folders" / "inst" / "chat"
     repo.mkdir()
-    resolved = resolve_mission_chat_workdir(repo_scope=str(repo), chat_folder_path=str(folder),
-                                            home_fallback=str(tmp_path))
+    resolved = resolve_mission_chat_workdir(repo_scope=str(repo), chat_folder_path=str(folder))
     assert resolved.source == WORKDIR_SOURCE_PERSONA_REPO_SCOPE
     assert not folder.exists()
 

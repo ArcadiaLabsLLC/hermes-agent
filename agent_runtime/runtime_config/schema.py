@@ -134,7 +134,6 @@ ROOT_ONLY_CONFIG_KEYS: tuple[tuple[tuple[str, ...], str], ...] = (
     (("mcp_admission",), "agent_runtime.mcp.admission.admission_config"),
     (("personas", "*", "chat_lane_restore_toolsets"), "agent_runtime.runtime_config.chat_lane_restore_toolsets"),
     (("personas", "*", "chat_lane_defer_tools"), "agent_runtime.runtime_config.chat_lane_defer_tools"),
-    (("personas", "*", "workdir"), "agent_runtime.runtime_config.mission_chat_workdir"),
     (("mission_chat", "lean_operative_rules"), "agent_runtime.runtime_config.mission_chat_lean_operative_rules"),
     # The five ``mission_chat`` knobs ``knobs._root_knob`` reads; a new ``_root_knob`` name joins
     # here (test_every_root_knob_name_is_on_the_root_only_list), and a profile copy of one is a

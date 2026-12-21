@@ -25,39 +25,19 @@ front of the ``terminal`` / ``file`` tools. Nothing here changes any tool.
 
 The ladder (first source that resolves to a real directory wins)
 ---------------------------------------------------------------
-1. ``agent_runtime.personas.<id>.workdir`` in the ROOT ``config.yaml`` — the
-   operator's explicit per-persona grounding. Absolute; ``${roots.…}`` machine
-   tokens are expanded by the config reader, so the stanza stays portable.
-2. The **workspace pointer**: the directory holding the operator-selected
-   workspace ``AGENTS.md`` (``mission-chat message --agents-file``) when that
-   file loaded for this turn. If the operator pointed the turn at a workspace's
-   doctrine, that workspace is where the turn belongs.
-3. The persona's own ``repo_scope`` — the same declared repo the worker lane
-   grounds in, when it names a real directory on this machine.
-4. The chat's own folder, ``chat_folder(<instance>, <chat session>)``
+1. The primary slot's bound path under an assignment, or its one-release alias: the
+   directory holding the operator-selected workspace ``AGENTS.md``
+   (``mission-chat message --agents-file``) when that file loaded for this turn. If the
+   operator pointed the turn at a workspace's doctrine, that workspace is where the turn belongs.
+2. The persona's own ``repo_scope`` — when it names a real directory on this machine.
+3. The chat's own folder, ``chat_folder(<instance>, <chat session>)``
    inside the namespace (chat-folder plan §2.3). Created when this rung is
    REACHED — a turn grounded by a rung above never creates one.
-5. The operator's home directory (``Path.home()``), handed in by the live
-   wrapper — the same placeholder fallback upstream's gateway uses for an
-   ungrounded local terminal (``gateway/cwd_placeholder.py``). A serve's own
-   cwd is whatever its spawner held (a QA serve was measured running file tools
-   in ``C:/windows/system32/spool/drivers/x64/3``, 2026-10-15), which nobody
-   chose; it is never a turn's working directory when a home exists.
-6. Nothing: the pure resolver called without a home keeps the process cwd.
+4. Nothing: the turn keeps the process cwd (upstream sets ``TERMINAL_CWD`` itself).
 
-Failing to safe cwd, loudly
----------------------------
-A configured workdir that does not exist must NEVER fail a turn — an operator
-typo in a config stanza is not a reason to lose a conversation. It degrades to
-the next rung of the ladder and records a TYPED issue
-(:data:`MISSION_CHAT_WORKDIR_UNRESOLVED`) in the same ``requirement_failures``
-row shape ``mcp_lane`` and ``chat_lane_toolsets`` emit, so the degradation is
-accounted for instead of silent (the G5 rule applied to this seam).
-
-Only the explicitly configured ``workdir`` key produces an issue row. A
-``repo_scope`` that does not resolve on this machine is already typed by
-``profile_readiness`` / ``machine_roots``; re-reporting it here would mint a
-second authority for one fact.
+A pointer that does not resolve degrades to the next rung and is not re-typed here:
+``profile_readiness`` / ``machine_roots`` own ``repo_scope``'s issue. A turn is never
+failed by grounding.
 """
 
 from __future__ import annotations
@@ -70,64 +50,10 @@ __layer__ = "stores"
 
 # The receipt's words (rungs, refusal reasons, the issue code) live one layer down, where the turn
 # record's sanitizer can read them too; re-exported here, where every caller already imports them.
-from agent_runtime.chat_turn.engine.mission_chat_workdir_words import MISSION_CHAT_WORKDIR_UNRESOLVED, WORKDIR_REASON_MISSING, WORKDIR_REASON_NOT_A_DIRECTORY, WORKDIR_REASON_NOT_ABSOLUTE, WORKDIR_SOURCE_CHAT_FOLDER, WORKDIR_SOURCE_PERSONA_CONFIG, WORKDIR_SOURCE_PERSONA_REPO_SCOPE, WORKDIR_SOURCE_PRIMARY_SLOT, WORKDIR_SOURCE_PROCESS_CWD, WORKDIR_SOURCE_RUN_OVERRIDE, WORKDIR_SOURCE_USER_HOME, WORKDIR_SOURCE_WORKSPACE_AGENTS
+from agent_runtime.chat_turn.engine.mission_chat_workdir_words import WORKDIR_REASON_MISSING, WORKDIR_REASON_NOT_A_DIRECTORY, WORKDIR_REASON_NOT_ABSOLUTE, WORKDIR_SOURCE_CHAT_FOLDER, WORKDIR_SOURCE_PERSONA_REPO_SCOPE, WORKDIR_SOURCE_PRIMARY_SLOT, WORKDIR_SOURCE_PROCESS_CWD, WORKDIR_SOURCE_RUN_OVERRIDE, WORKDIR_SOURCE_WORKSPACE_AGENTS
 
 #: The turn argument a queued send carries its per-run workdir in (``chat_turn.engine.queue_turn``).
 RUN_WORKDIR_ARG = "run_workdir"
-
-
-def persona_workdir_config_key(persona_id: str | None) -> str:
-    """The EXACT root-``config.yaml`` key that grounds one persona's chat turns.
-
-    One spelling authority shared by the reader (``config.mission_chat_workdir``),
-    this module's docstring and every emitted row."""
-
-    persona = str(persona_id or "").strip() or "<persona-id>"
-    return f"agent_runtime.personas.{persona}.workdir"
-
-
-@dataclass(frozen=True, slots=True)
-class MissionChatWorkdirIssue:
-    """One typed reason a requested grounding path was not used."""
-
-    requested: str
-    source: str
-    reason: str
-    config_key: str
-    fell_back_to: str = WORKDIR_SOURCE_PROCESS_CWD
-
-    def row(self, *, entry_point_lane: str = "") -> dict[str, Any]:
-        lane = str(entry_point_lane or "").strip() or "unknown"
-        why = {
-            WORKDIR_REASON_NOT_ABSOLUTE: "is not an absolute path",
-            WORKDIR_REASON_MISSING: "does not exist on this machine",
-            WORKDIR_REASON_NOT_A_DIRECTORY: "is not a directory",
-        }.get(self.reason, "could not be used")
-        fallback = (
-            "the process working directory"
-            if self.fell_back_to == WORKDIR_SOURCE_PROCESS_CWD
-            else f"the {self.fell_back_to.replace('_', ' ')} grounding"
-        )
-        return {
-            "code": MISSION_CHAT_WORKDIR_UNRESOLVED,
-            "workdir": self.requested,
-            "entry_point_lane": lane,
-            "source": self.source,
-            "reason": self.reason,
-            "configured_via": self.config_key,
-            "summary": (
-                f"The configured mission-chat workdir '{self.requested}' {why}, so "
-                f"turns on the '{lane}' lane fall back to {fallback} instead of that "
-                "repo — relative paths and terminal commands resolve somewhere else."
-            ),
-            "fix_hint": (
-                f"Point `{self.config_key}` in the ROOT config.yaml at an existing "
-                "absolute directory (a `${roots.<name>}` token keeps the stanza "
-                "portable — bind it with `hermes harness roots set <name> <path>`). "
-                "The turn is NOT failed by this: grounding degrades, it never kills a "
-                "conversation."
-            ),
-        }
 
 
 @dataclass(frozen=True, slots=True)
@@ -140,14 +66,10 @@ class MissionChatWorkdir:
 
     path: str | None = None
     source: str = WORKDIR_SOURCE_PROCESS_CWD
-    issues: tuple[MissionChatWorkdirIssue, ...] = ()
 
     @property
     def grounded(self) -> bool:
         return self.path is not None
-
-    def rows(self, *, entry_point_lane: str = "") -> list[dict[str, Any]]:
-        return [issue.row(entry_point_lane=entry_point_lane) for issue in self.issues]
 
     def receipt(self) -> dict[str, Any]:
         """Stable, machine-readable account of the resolution. No side effects."""
@@ -156,7 +78,6 @@ class MissionChatWorkdir:
             "workdir": self.path,
             "source": self.source,
             "grounded": self.grounded,
-            "issues": [issue.row() for issue in self.issues],
         }
 
 
@@ -204,67 +125,32 @@ def _workspace_root(agents_path: str | None) -> str | None:
 
 def resolve_mission_chat_workdir(
     *,
-    persona_id: str | None = None,
-    configured: str | None = None,
     workspace_agents_path: str | None = None,
     repo_scope: str | None = None,
     primary_slot_path: str | None = None,
     chat_folder_path: str | None = None,
-    home_fallback: str | None = None,
 ) -> MissionChatWorkdir:
     """Walk the grounding ladder; return the first real directory, typed.
 
-    Pure policy over three inputs plus the filesystem's answer to "is this a
+    Pure policy over its inputs plus the filesystem's answer to "is this a
     directory", so the whole transition table is unit-testable with ``tmp_path``
     and no harness, config, or agent in the loop. Never raises.
     """
 
-    issues: list[MissionChatWorkdirIssue] = []
-    config_key = persona_workdir_config_key(persona_id)
-
-    requested = str(configured or "").strip()
-    if requested:
-        reason = _refusal(requested)
-        if reason is None:
-            return MissionChatWorkdir(
-                path=_resolved(requested), source=WORKDIR_SOURCE_PERSONA_CONFIG
-            )
-        issues.append(
-            MissionChatWorkdirIssue(
-                requested=requested,
-                source=WORKDIR_SOURCE_PERSONA_CONFIG,
-                reason=reason,
-                config_key=config_key,
-            )
-        )
-
     for source, candidate in (
-        # Rung 2 (build plan §3.3, OWNER full-stack): the PRIMARY slot's bound path
-        # under an assignment; the ``--agents-file`` root is its one-release alias
-        # and is never set together with it.
+        # The PRIMARY slot's bound path under an assignment (build plan §3.3); the ``--agents-file``
+        # root is its one-release alias and is never set together with it.
         (WORKDIR_SOURCE_PRIMARY_SLOT, str(primary_slot_path or "").strip() or None),
         (WORKDIR_SOURCE_WORKSPACE_AGENTS, _workspace_root(workspace_agents_path)),
         (WORKDIR_SOURCE_PERSONA_REPO_SCOPE, str(repo_scope or "").strip() or None),
         (WORKDIR_SOURCE_CHAT_FOLDER, str(chat_folder_path or "").strip() or None),
-        (WORKDIR_SOURCE_USER_HOME, str(home_fallback or "").strip() or None),
     ):
-        # A pointer that does not resolve is NOT re-typed here (see module
-        # docstring): the operator's explicit `workdir` key owns the issue lane,
-        # machine_roots / profile_readiness own repo_scope's.
         if candidate and source == WORKDIR_SOURCE_CHAT_FOLDER:
             candidate = _created_chat_folder(candidate)
         if candidate and _refusal(candidate) is None:
-            return MissionChatWorkdir(
-                path=_resolved(candidate),
-                source=source,
-                issues=_with_fallback(issues, source),
-            )
+            return MissionChatWorkdir(path=_resolved(candidate), source=source)
 
-    return MissionChatWorkdir(
-        path=None,
-        source=WORKDIR_SOURCE_PROCESS_CWD,
-        issues=tuple(issues),
-    )
+    return MissionChatWorkdir()
 
 
 def _created_chat_folder(path: str) -> str | None:
@@ -280,49 +166,19 @@ def _created_chat_folder(path: str) -> str | None:
     return str(folder)
 
 
-def _with_fallback(
-    issues: list[MissionChatWorkdirIssue], fell_back_to: str
-) -> tuple[MissionChatWorkdirIssue, ...]:
-    """Stamp what a refused request actually degraded to, so the row is honest."""
-
-    return tuple(
-        MissionChatWorkdirIssue(
-            requested=issue.requested,
-            source=issue.source,
-            reason=issue.reason,
-            config_key=issue.config_key,
-            fell_back_to=fell_back_to,
-        )
-        for issue in issues
-    )
-
-
 def mission_chat_workdir_for_persona(
     persona: Any, *, workspace_agents_path: str | None = None, primary_slot_path: str | None = None,
     chat_folder_path: str | None = None,
 ) -> MissionChatWorkdir:
-    """:func:`resolve_mission_chat_workdir` for a live persona.
+    """:func:`resolve_mission_chat_workdir` for a live persona: the ONE place the mission-chat lane asks
+    "where does this persona work?"."""
 
-    The thin config-reading wrapper — the ONE place the mission-chat lane asks
-    "where does this persona work?". Config faults degrade to "no configured
-    workdir" rather than propagating: a broken config must not fail a turn.
-    """
 
-    persona_id = str(getattr(persona, "id", "") or "")
-    try:
-        from agent_runtime.runtime_config import mission_chat_workdir
-
-        configured = mission_chat_workdir(persona_id)
-    except Exception:  # pragma: no cover - defensive; a config fault never fails a turn
-        configured = None
     return resolve_mission_chat_workdir(
-        persona_id=persona_id,
-        configured=configured,
         workspace_agents_path=workspace_agents_path,
         repo_scope=getattr(persona, "repo_scope", None),
         primary_slot_path=primary_slot_path,
         chat_folder_path=chat_folder_path,
-        home_fallback=_home_or_none(),
     )
 
 
@@ -362,11 +218,11 @@ def with_run_override(workdir: MissionChatWorkdir, override: str | None) -> Miss
     refused = run_override_refusal(requested)
     if refused is not None:
         raise refused
-    return MissionChatWorkdir(path=_resolved(requested), source=WORKDIR_SOURCE_RUN_OVERRIDE, issues=workdir.issues)
+    return MissionChatWorkdir(path=_resolved(requested), source=WORKDIR_SOURCE_RUN_OVERRIDE)
 
 
 def chat_folder_path_for(instance_id: str | None, chat_session_id: str | None) -> str | None:
-    """The rung-4 path for one persona chat, or ``None`` when either id is missing or no store root resolves."""
+    """The chat-folder rung path for one persona chat, or ``None`` when either id is missing or no store root resolves."""
 
     if not str(instance_id or "").strip() or not str(chat_session_id or "").strip():
         return None
@@ -375,11 +231,4 @@ def chat_folder_path_for(instance_id: str | None, chat_session_id: str | None) -
 
         return str(chat_folder(str(instance_id), str(chat_session_id)))
     except Exception:  # an unresolvable store root never fails a turn
-        return None
-
-
-def _home_or_none() -> str | None:
-    try:
-        return str(Path.home())
-    except (RuntimeError, KeyError):  # no resolvable home: keep the process cwd
         return None
