@@ -73,8 +73,8 @@ def test_two_short_admissions_wait_instead_of_false_history_conflict(tmp_path, m
         assert b.result(timeout=3) == "chat"
 
 
-def test_dead_accept_owner_settles_once_and_live_owner_remains(tmp_path, monkeypatch):
-    from agent_runtime.chat_turn import reserve_chat_turn, repair_orphaned_chat_receipts, read_chat_turn_receipt
+def test_a_dead_accept_owner_reads_settled_and_a_live_owner_stays_accepted(tmp_path, monkeypatch):
+    from agent_runtime.chat_turn import reserve_chat_turn, read_chat_turn_receipt
     from agent_runtime.chat_turn.engine.chat_turn_reservations import _write
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     for key in ("dead-turn", "live-turn"):
@@ -82,10 +82,8 @@ def test_dead_accept_owner_settles_once_and_live_owner_remains(tmp_path, monkeyp
             record = reservation.mark_accepted({}, request_id=key)
         if key == "dead-turn":
             _write(replace(record, owner_started=record.owner_started - 1000))
-    assert repair_orphaned_chat_receipts() == ["chat"]
     assert read_chat_turn_receipt("dead-turn").exit_code == 130
     assert read_chat_turn_receipt("live-turn").state == "accepted"
-    assert repair_orphaned_chat_receipts() == []
 
 
 def test_fence_before_command_crash_is_provably_empty(tmp_path, monkeypatch):

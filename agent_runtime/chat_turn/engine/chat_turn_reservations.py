@@ -269,61 +269,18 @@ def unsettled_chat_receipts(session_scope: str | set[str], *, peer_prefix: str |
 
 
 def _owner_fields() -> dict[str, Any]:
-    owner_started = _process_started(os.getpid())
+    from agent_runtime.vocabulary import process_started
+
+    owner_started = process_started(os.getpid())
     if owner_started is None:
         raise ChatTurnReservationError("accept_owner_unavailable", "The runtime could not record its process identity. No turn was accepted.")
     return {"owner_pid": os.getpid(), "owner_started": owner_started, "updated_at": now_iso_micro()}
 
 
-def _process_started(pid: int) -> float | None:
-    """The owner identity an accept records: psutil's create time, or the platform's own read
-    where the profile ships no psutil (the phone) — :mod:`.process_start`."""
-    from agent_runtime.vocabulary import ProcessGone, process_started
+def _owner_gone(record: ChatTurnRecord) -> bool:
+    from agent_runtime.vocabulary import process_proven_gone
 
-    try:
-        return process_started(pid)
-    except ProcessGone:
-        return None
-
-
-def _owner_proven_dead(record: ChatTurnRecord) -> bool:
-    """A reused PID is a different owner; inaccessible evidence stays unknown.
-
-    Proof comes from :mod:`.process_start`, never from the phone's ``psutil`` stand-in, whose
-    empty process table answers "no such process" for a live owner too.
-    """
-    from agent_runtime.vocabulary import ProcessGone, process_started
-
-    if record.owner_pid is None or record.owner_started is None:
-        return False
-    try:
-        started = process_started(record.owner_pid)
-    except ProcessGone:
-        return True
-    # MUTATION: return started != record.owner_started without the None arm and
-    # test_unreadable_owner_evidence_stays_unknown reddens.
-    return started is not None and started != record.owner_started
-
-
-def repair_orphaned_chat_receipts() -> list[str]:
-    """Boot sweep of the accept window, preserving every exactly-once key.
-
-    Never infer death from age, an idle root lease or a missing journal: a live
-    worker can still be queued. Legacy receipts without process evidence stay
-    conservative and remain available to the existing turn-resolution flow.
-    """
-    repaired = []
-    for path in chat_turn_reservations_dir().glob("*.json"):
-        try:
-            with chat_turn_reservation_lock(path.stem):
-                record = _read_turn_record(path, digest=path.stem)
-                if record.state == STATE_ACCEPTED and _owner_proven_dead(record):
-                    _write(replace(record, state=STATE_SETTLED, exit_code=130,
-                                   updated_at=now_iso_micro()))
-                    repaired.append(record.session_scope)
-        except (ChatTurnReservationError, HarnessLockUnavailable, OSError):
-            continue
-    return repaired
+    return process_proven_gone(record.owner_pid, record.owner_started)
 
 
 @contextmanager
@@ -511,6 +468,9 @@ def _read_turn_record(path, *, digest: str) -> ChatTurnRecord:
             raise ValueError("key digest does not match receipt path")
         if not all((record.verb, record.session_scope, record.created_at)):
             raise ValueError("required field is blank")
+        # A turn whose accepting process is gone never ran on: it reads settled as stopped, no boot repair.
+        if record.state == STATE_ACCEPTED and _owner_gone(record):
+            return replace(record, state=STATE_SETTLED, exit_code=130)
         return record
     except ChatTurnReservationError:
         raise

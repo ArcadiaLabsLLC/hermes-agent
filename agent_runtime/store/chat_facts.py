@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime import install_roots
-from agent_runtime.vocabulary import read_versioned_receipt, safe_assignment_text
+from agent_runtime.vocabulary import process_proven_gone, read_versioned_receipt, safe_assignment_text
 
 __layer__ = "models"
 
@@ -144,7 +144,8 @@ def start_claimed_instances() -> frozenset[str]:
             continue
         start = raw.get("start") if isinstance(raw.get("start"), dict) else {}
         instance = start.get("persona_instance_id") or start.get("reused_instance_id")
-        if instance and state in _CLAIMING:
+        if instance and state in _CLAIMING and not (
+                state == "accepted" and process_proven_gone(raw.get("owner_pid"), raw.get("owner_started"))):
             claimed.add(str(instance))
     return frozenset(claimed)
 

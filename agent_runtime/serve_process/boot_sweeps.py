@@ -29,17 +29,6 @@ def _default_scope_created() -> bool:
     return bool(scope.created_realm or scope.created_workspace)
 
 
-def _repair_orphaned_receipts() -> list[str]:
-    """An accept receipt a dead owner left ``accepted`` is settled (the receipt half of the old orphaned-turn
-    sweep, ``chat_turn_reservations``; its own row decides it). A dead turn's journal record is not repaired
-    here: the chat reads it as interrupted and its next turn flips it
-    (RT-SM-AN-ORPHANED-TURN-IS-READ-AS-INTERRUPTED-NOT-REPAIRED-BY-A-BOOT-SWEEP)."""
-
-    from agent_runtime.chat_turn import repair_orphaned_chat_receipts
-
-    return repair_orphaned_chat_receipts()
-
-
 def _requeue_dead_turn_steers() -> None:
     """The other half of a dead turn: the steers it had accepted become their root's next turn now.
     The steer directory is listed first, so a boot with no ledger imports nothing of the chat lane."""
@@ -81,7 +70,6 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
 
     scope_created = best_effort(_default_scope_created, fallback=False)
     mark("default_scope_ms")
-    best_effort(_repair_orphaned_receipts, fallback=[])
     best_effort(_requeue_dead_turn_steers)
     mark("orphaned_turn_sweep_ms")
     long_calls_lost = best_effort(_sweep_lost_long_calls, fallback=[])

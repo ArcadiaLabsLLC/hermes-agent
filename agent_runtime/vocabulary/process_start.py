@@ -31,7 +31,7 @@ import time
 
 __layer__ = "models"
 
-__all__ = ["ProcessGone", "process_start_ticks", "process_started"]
+__all__ = ["ProcessGone", "process_proven_gone", "process_start_ticks", "process_started"]
 
 #: The attribute :mod:`agent_runtime.phone.psutil_stand_in` sets on its module (``STAND_IN_MARKER``,
 #: read by value here because that module sits in a higher layer).
@@ -72,6 +72,22 @@ def process_started(pid: int) -> float | None:
                 _own[pid] = started if started is not None else time.time()
             return _own[pid]
     return _read_started(pid)
+
+
+def process_proven_gone(pid: object, started: object) -> bool:
+    """Proof the process recorded as ``(pid, process_started)`` is gone: no process holds the pid, or its
+    start differs (a reused pid). Unreadable evidence, or no record, is no proof. Never from the phone's
+    ``psutil`` stand-in, whose empty process table answers "no such process" for a live owner too."""
+    if pid is None or started is None:
+        return False
+    try:
+        now = process_started(int(pid))
+    except ProcessGone:
+        return True
+    except (TypeError, ValueError):
+        return False
+    # MUTATION: drop the None arm and test_unreadable_owner_evidence_stays_unknown reddens.
+    return now is not None and now != started
 
 
 def _read_started(pid: int) -> float | None:

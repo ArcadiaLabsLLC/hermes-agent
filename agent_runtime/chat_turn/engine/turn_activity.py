@@ -77,8 +77,6 @@ class _TurnActivity:
         with self.lock:
             #: Turns inside their handler right now.
             self.admitted = 0
-            #: Open latency-critical windows (:class:`HotWindow`).
-            self.hot = 0
             #: Live accepted holds. Weak, so a request that never reached a worker (a cancelled
             #: future, a test's fake pool) stops counting once it is collected.
             self.accepted: weakref.WeakSet[AcceptedTurn] = weakref.WeakSet()
@@ -113,65 +111,6 @@ def inside_admitted_turn() -> bool:
     """True on the thread (context) of an admitted turn's own handler."""
 
     return _IN_TURN.get()
-
-
-# ── the latency-critical windows (h-chatperf, 2026-10-03) ─────────────────────
-#
-# An admitted turn is not uniformly sensitive. Its operator waits on two spans:
-# the pre-admit assembly (anchor -> the published start row) and each provider
-# call (``request_assembled`` -> ``provider_returned``). Cold turn ``1e4c06ba`` spent
-# 1.3 s in the first and 9.0 s in the second with a core build beside it. The
-# rest of a turn -- the agent bootstrap, a tool round of minutes -- is where the
-# stream lane's builds carry the turn's OWN start row and running-work state to
-# every subscriber, so standing aside for the whole admitted window would hide
-# the turn from the board it is running on. A HOT window is the span a build
-# must not share; :func:`hot_turn_windows` counts the open ones.
-
-_HOT_WINDOW: ContextVar[HotWindow | None] = ContextVar("hermes_turn_hot_window", default=None)
-
-
-class HotWindow:
-    """One turn's latency-critical window: open or closed, idempotently.
-
-    Opened at the turn's anchor, closed once the start row is published,
-    reopened at each provider dispatch and closed when it returns; always closed when the
-    turn exits, whatever the path, so a window can never leak into the process.
-    """
-
-    __slots__ = ("_open",)
-
-    def __init__(self) -> None:
-        self._open = False
-
-    def open(self) -> None:
-        with _ACTIVITY.lock:
-            if not self._open:
-                self._open = True
-                _ACTIVITY.hot += 1
-
-    def close(self) -> None:
-        with _ACTIVITY.lock:
-            if self._open:
-                self._open = False
-                _ACTIVITY.hot -= 1
-
-    @property
-    def is_open(self) -> bool:
-        with _ACTIVITY.lock:
-            return self._open
-
-
-def hot_turn_windows() -> int:
-    """How many turns are inside a latency-critical window RIGHT NOW."""
-
-    with _ACTIVITY.lock:
-        return _ACTIVITY.hot
-
-
-def current_hot_window() -> HotWindow | None:
-    """The admitted turn's window, on its handler's own thread; else ``None``."""
-
-    return _HOT_WINDOW.get()
 
 
 def chat_turns_admitted() -> int:
@@ -310,14 +249,9 @@ def admitted_turn(turn_id=None):
         _CURRENT_ACCEPT.set(None)
         _logger.info(ACCEPT_TO_ANCHOR_RECEIPT, *accepted.receipt_args(anchored), _turn_name(turn_id))
     in_turn = _IN_TURN.set(True)
-    window = HotWindow()
-    window.open()
-    window_token = _HOT_WINDOW.set(window)
     try:
-        yield window
+        yield
     finally:
-        _HOT_WINDOW.reset(window_token)
-        window.close()
         _IN_TURN.reset(in_turn)
         with _ACTIVITY.lock:
             _ACTIVITY.admitted -= 1
@@ -327,12 +261,9 @@ def admitted_turn(turn_id=None):
 __all__ = [
     "ACCEPT_TO_ANCHOR_RECEIPT",
     "AcceptedTurn",
-    "HotWindow",
     "accepted_turn_scope",
     "admitted_turn",
     "chat_turns_accepted",
     "chat_turns_admitted",
-    "current_hot_window",
-    "hot_turn_windows",
     "inside_admitted_turn",
 ]

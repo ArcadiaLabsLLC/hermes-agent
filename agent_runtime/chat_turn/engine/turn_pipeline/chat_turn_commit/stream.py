@@ -58,28 +58,6 @@ def close_after_dead_turn(session_db, session_id: str, client_message_id: str) -
     return close_cut_off_transcript(session_db, session_id)
 
 
-def _steer_hot_window(window, payload) -> None:
-    """h-chatperf: each provider wait is a latency-critical window.
-
-    Opened at the dispatch marker (``request_assembled``) and closed when the
-    provider call returns (``provider_returned``, every provider path), so a core
-    build stands aside for the upload, the provider's wait AND the stream -- not
-    only until the response headers, which an SSE endpoint sends long before its
-    first token (``agent_runtime.snapshot_turn_yield``).
-    Read from the same closed marker set the phase marks are, never from text.
-    """
-
-    if window is None or not isinstance(payload, dict) or payload.get("phase") != "timing":
-        return
-    step = payload.get("step")
-    from agent_runtime.observability import CONVERSATION_PROVIDER_RETURNED_STEP, CONVERSATION_REQUEST_ASSEMBLED_STEP
-
-    if step == CONVERSATION_REQUEST_ASSEMBLED_STEP:
-        window.open()
-    elif step == CONVERSATION_PROVIDER_RETURNED_STEP:
-        window.close()
-
-
 class _StreamPhases:
     """The ``TurnCommit`` methods that open the turn's stream and write it ahead of the provider call."""
 
@@ -125,7 +103,6 @@ class _StreamPhases:
             # Same-process, synchronous callback chain: the receipt instant IS
             # the emission instant to within the callback's own cost.
             _mark_turn_phase_from_trace_payload(self.turn_phases, payload)
-            _steer_hot_window(getattr(self, "hot_window", None), payload)
             if payload.get("type") == "run.tool.started" and payload.get("tool_call_id"):
                 # The words said before this tool are already stored as its tool-call row: the
                 # segment that ends here names that row (RT-FU-A-RUNNING-TURNS-STORED-SAID-THINGS-CARRY-THEIR-ELEMENT-ID).
@@ -255,11 +232,6 @@ class _StreamPhases:
         else:
             self.origin = None
             stream_emitter.start()
-        # h-chatperf: the pre-admit window closes once the start row is REAL and
-        # published, so the core build that stood aside for it starts now and
-        # carries the row in one build instead of being followed by a second.
-        # Captured on THIS thread (the handler's): the provider-wait windows are
-        # steered from the progress callback, which may run elsewhere.
         # RT-WORKTREE-RECORDED-ON-SLOT: observe the workspace's bound repo slots now and at the
         # turn's end, so a worktree this turn cuts is recorded against its slot (off this thread).
         from agent_runtime.workspaces import start_turn_observation
@@ -267,11 +239,6 @@ class _StreamPhases:
         self.worktree_watch = start_turn_observation(
             getattr(self.instance, "workspace_id", None), persona_instance_id=self.instance.id,
             chat_id=session_id, turn_id=stream_emitter.turn_id)
-        from agent_runtime.chat_turn.engine.turn_activity import current_hot_window
-
-        self.hot_window = current_hot_window()
-        if self.hot_window is not None:
-            self.hot_window.close()
 
     def _publish_start(self) -> None:
         """Announce the turn's start; idempotent (``ChatTurnPresence`` publishes once)."""

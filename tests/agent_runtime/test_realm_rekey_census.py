@@ -296,7 +296,6 @@ def test_the_local_copy_gets_new_agents_at_the_same_desks_and_the_teams_agents_w
     # The team's agents wait whole, and nothing that runs at a serve start or in a reconcile takes their chats.
     parked = parked_agents_dir(realm.id)
     assert sorted(path.stem for path in parked.glob("*.json")) == sorted(agents)
-    _run_every_sweep_a_serve_start_and_a_reconcile_run()
     assert team_chats <= _session_ids()
     assert sorted(path.stem for path in parked.glob("*.json")) == sorted(agents)
     assert set(agents.values()) <= {item.id for item in store.list_all()}
@@ -307,14 +306,6 @@ def test_the_local_copy_gets_new_agents_at_the_same_desks_and_the_teams_agents_w
         back = store.get(old)
         assert (back.default_chat_session_id, back.workspace_id, back.realm_id, back.steered_by) == (
             was.default_chat_session_id, first.id, realm.id, was.steered_by)
-
-
-def _run_every_sweep_a_serve_start_and_a_reconcile_run() -> None:
-    """Plan §10: does any sweep delete parked data whose workspace or agent is absent? The boot sweeps
-    (``boot_sweeps.run_boot_sweeps``), the chat-receipt repair, for real."""
-    from agent_runtime.chat_turn import repair_orphaned_chat_receipts
-
-    repair_orphaned_chat_receipts()
 
 
 def test_the_brain_and_its_worktrees_follow_the_new_ids_and_the_past_is_not_rewritten(tmp_path):

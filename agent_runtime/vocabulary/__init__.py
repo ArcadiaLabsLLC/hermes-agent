@@ -288,6 +288,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ProbeIsolationViolation": "agent_runtime.vocabulary.errors",
     "process_alive": "agent_runtime.vocabulary.parent_watch",
     "process_start": "agent_runtime.vocabulary.process_start",
+    "process_proven_gone": "agent_runtime.vocabulary.process_start",
     "process_start_ticks": "agent_runtime.vocabulary.process_start",
     "process_started": "agent_runtime.vocabulary.process_start",
     "process_state": "agent_runtime.vocabulary.process_state",

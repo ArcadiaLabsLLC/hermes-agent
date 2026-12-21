@@ -50,35 +50,30 @@ def test_a_reservation_without_psutil_records_this_process(runtime_root, no_psut
 
 @linux_only
 def test_without_psutil_a_live_owner_stays_and_a_reused_pid_settles(runtime_root, no_psutil):
-    from agent_runtime.chat_turn import read_chat_turn_receipt, repair_orphaned_chat_receipts
+    from agent_runtime.chat_turn import read_chat_turn_receipt
     from agent_runtime.chat_turn.engine.chat_turn_reservations import _write
 
     _accept("live-turn")
     dead = _accept("dead-turn")
     _write(replace(dead, owner_started=dead.owner_started - 1000))
     # Red under the stand-in's NoSuchProcess read as death: the live turn settled too.
-    assert repair_orphaned_chat_receipts() == ["chat"]
     assert read_chat_turn_receipt("dead-turn").exit_code == 130
     assert read_chat_turn_receipt("live-turn").state == "accepted"
 
 
 @linux_only
 def test_without_psutil_an_exited_owner_is_proven_gone(runtime_root, no_psutil):
-    from agent_runtime.chat_turn.engine.chat_turn_reservations import _owner_proven_dead
-
     child = subprocess.Popen([sys.executable, "-c", "pass"])
     started = process_start.process_started(child.pid)
     child.wait()
     record = replace(_accept("gone-turn"), owner_pid=child.pid, owner_started=started)
-    assert _owner_proven_dead(record)
+    assert process_start.process_proven_gone(record.owner_pid, record.owner_started)
 
 
 def test_unreadable_owner_evidence_stays_unknown(runtime_root, monkeypatch):
-    from agent_runtime.chat_turn.engine.chat_turn_reservations import _owner_proven_dead
-
     record = _accept("unknown-turn")
     monkeypatch.setattr(process_start, "_read_started", lambda pid: None)
-    assert not _owner_proven_dead(replace(record, owner_pid=os.getpid() + 1))
+    assert not process_start.process_proven_gone(os.getpid() + 1, record.owner_started)
 
 
 def test_own_identity_survives_no_platform_read(monkeypatch):
