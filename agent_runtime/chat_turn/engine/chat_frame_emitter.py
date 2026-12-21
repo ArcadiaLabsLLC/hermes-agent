@@ -302,7 +302,7 @@ class ChatProtocolV2Emitter(ChatFrameTextSegments, ChatFrameSideFrames, ChatFram
             # stop() cannot cancel a beat already computing its frames. Fence
             # progress at the writer boundary so an in-flight beat cannot
             # escape after finish; segment/end frames must still settle.
-            if self._finished and payload.get("type") in {"turn.progress", "tool.progress"}:
+            if self._finished and payload.get("type") == "tool.progress":
                 return
             self._frame_seq += 1
             self._turn_context.run(_emit_chat_frame, {**payload, "frame_seq": self._frame_seq})

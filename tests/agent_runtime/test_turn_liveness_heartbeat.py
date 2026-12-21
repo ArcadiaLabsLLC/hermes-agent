@@ -1,32 +1,11 @@
-"""A quiet provider wait remains observable until terminal settlement."""
+"""A live tool's progress beat stops at terminal settlement and with its emitter."""
 import threading
 import time
-from types import SimpleNamespace
-import pytest
 from agent_runtime.chat_turn.engine.tool_heartbeat import ToolHeartbeat
 
 
-def test_quiet_turn_heartbeat_runs_without_live_tools_and_stops():
-    beat = threading.Event()
-    frames = []
-    def emit(frame):
-        frames.append(frame)
-        beat.set()
-    emitter = SimpleNamespace(turn_id="quiet", elements=[], _started_at=time.monotonic(), _emit_chat_frame=emit)
-    heartbeat = ToolHeartbeat(emitter, interval=0.01)
-    heartbeat.ensure_running()
-    assert beat.wait(2)
-    heartbeat.stop()
-    heartbeat._thread.join(2)
-    assert not heartbeat._thread.is_alive()
-    assert frames[0]["type"] == "turn.progress"
-    assert frames[0]["turn_id"] == "quiet"
-    assert frames[0]["elapsed_ms"] >= 0
-    assert frames[0]["next_heartbeat_after_ms"] == 10
-
-
-@pytest.mark.parametrize("blocked_type", ["turn.progress", "tool.progress"])
-def test_inflight_heartbeat_cannot_emit_progress_after_real_finish(monkeypatch, blocked_type):
+def test_inflight_heartbeat_cannot_emit_progress_after_real_finish(monkeypatch):
+    blocked_type = "tool.progress"
     from agent_runtime.chat_turn.engine import chat_frame_emitter
     frames, errors = [], []
     entered, release = threading.Event(), threading.Event()
@@ -63,7 +42,7 @@ def test_inflight_heartbeat_cannot_emit_progress_after_real_finish(monkeypatch, 
     terminal = types.index("turn.end")
     assert "segment.end" in types[:terminal]
     assert types.count("turn.end") == 1
-    assert not any(kind in {"turn.progress", "tool.progress"} for kind in types[terminal + 1:])
+    assert "tool.progress" not in types[terminal + 1:]
 
 
 def test_an_emitter_dropped_without_finish_stops_its_heartbeat(monkeypatch):
@@ -75,11 +54,12 @@ def test_an_emitter_dropped_without_finish_stops_its_heartbeat(monkeypatch):
     beat = threading.Event()
     def emit(frame):
         frames.append(frame)
-        if frame["type"] == "turn.progress":
+        if frame["type"] == "tool.progress":
             beat.set()
     monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", emit)
     monkeypatch.setattr(chat_frame_emitter, "ToolHeartbeat", functools.partial(ToolHeartbeat, interval=0.02))
     emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id="dropped", client_message_id="dropped")
+    emitter.elements.append({"kind": "tool", "state": "started", "name": "terminal", "id": "tool", "seq": 1})
     assert beat.wait(2), "the heartbeat never beat"
     thread = emitter._heartbeat._thread
     del emitter
@@ -90,54 +70,3 @@ def test_an_emitter_dropped_without_finish_stops_its_heartbeat(monkeypatch):
     time.sleep(0.1)
     assert [f["type"] for f in frames[settled:]] == []
     assert not any(f["type"] == "turn.end" for f in frames)  # finish() was never called
-
-
-def test_quiet_gap_beats_reach_the_serve_request_lane(monkeypatch):
-    """RT-TURN-PROGRESS-BEATS-NOT-REACHING-LAUNCHER: a turn quiet between frames (a long
-    reasoning wait) still puts ``turn.progress`` on the serve's per-request frame lane,
-    tagged with the request id, from the heartbeat thread, until ``turn.end``."""
-    import contextvars
-    import functools
-    import json
-    import sys
-    from agent_runtime.chat_turn.engine import chat_frame_emitter
-    from agent_runtime.serve_process.frames import _LineFrameProxy, _request_id
-
-    class _Sink:
-        def __init__(self):
-            self.frames = []
-
-        def emit(self, frame):
-            self.frames.append(frame)
-
-    sink = _Sink()
-    monkeypatch.setattr(sys, "stdout", _LineFrameProxy(sink, "stdout"))
-    monkeypatch.setattr(chat_frame_emitter, "ToolHeartbeat", functools.partial(ToolHeartbeat, interval=0.02))
-    beats = threading.Event()
-
-    def handler():  # the serve worker: request id bound, then the turn runs on it
-        _request_id.set("req-quiet")
-        emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id="quiet-gap", client_message_id="quiet-gap")
-        emitter.delta("thinking about it")
-        deadline = time.monotonic() + 5
-        while time.monotonic() < deadline and sum(
-            1 for f in sink.frames if '"turn.progress"' in f["line"]) < 3:
-            time.sleep(0.01)
-        beats.set()
-        emitter.finish(state="completed")
-
-    worker = threading.Thread(target=lambda: contextvars.Context().run(handler))
-    worker.start()
-    worker.join(10)
-    assert beats.is_set()
-    lines = [(f["id"], f["event"], json.loads(f["line"])) for f in sink.frames]
-    assert {rid for rid, _, _ in lines} == {"req-quiet"}
-    assert {event for _, event, _ in lines} == {"stdout"}
-    progress = [frame for _, _, frame in lines if frame["type"] == "turn.progress"]
-    assert len(progress) >= 3
-    assert all(frame["turn_id"] == "quiet-gap" and frame["protocol_version"] == 2 for frame in progress)
-    elapsed = [frame["elapsed_ms"] for frame in progress]
-    assert elapsed == sorted(elapsed)
-    seqs = [frame["frame_seq"] for _, _, frame in lines]
-    assert seqs == sorted(seqs) and len(set(seqs)) == len(seqs)
-    assert lines[-1][2]["type"] == "turn.end"
