@@ -1047,11 +1047,6 @@ sorts:
     why: 'The native gateway run in this process behind the peer seam; its install flag and open peers live in one _InProcessGateway owner (its contract_seam read waits on RT-PKG-THE-GATEWAY-CONTRACT-SWITCH-SITS-BELOW-THE-FEATURES-THAT-READ-IT).'
     by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/sessions/conversations/worker_permissions.py
-    kind: good
-    why: 'A turn''s permission mode, held in one _PendingModes owner per worker process; the gateway contract wiring stays (RT-PKG-THE-GATEWAY-CONTRACT-SWITCH-SITS-BELOW-THE-FEATURES-THAT-READ-IT).'
-    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
-  - paths:
       - agent_runtime/chats/sessions/conversations/process_evidence.py
     kind: good
     why: 'In-process worker evidence lives in one _InProcessWorkers owner, one per process (this pid and a generation).'

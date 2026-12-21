@@ -191,45 +191,6 @@ def test_eager_call_still_uses_the_single_dispatcher_and_honors_refusal():
         assert launcher.sent[-1]['params']['_meta']['origin'] == 'local'
 
 
-def test_native_worker_retains_its_own_relay_and_eager_policy_on_continued_turns(monkeypatch):
-    from agent_runtime.chats import worker_app_functions as worker
-    launcher = _Launcher(_CATALOG)
-    monkeypatch.setattr(worker, 'install', lambda: None)
-    monkeypatch.setattr(worker._Sink, 'emit', lambda sink, frame: app.CLIENT_REQUESTS.resolve(launcher._answer(frame), sink))
-    observed = []
-
-    def factory(**kwargs):
-        observed.append(kwargs['enabled_toolsets'])
-        return SimpleNamespace(tools=assemble_tool_defs(raw_defs(), config=_CFG).tool_defs)
-
-    session = {'source': 'eternia_intelligence'}
-    agent = worker.create_agent(factory, 'native-1', session, enabled_toolsets=[])
-    session['agent'] = agent
-    assert observed == [[app.APP_FUNCTIONS_TOOLSET]]
-    assert {'launcher_generated_list', 'launcher_generated_create'} <= names(agent.tools)
-    token = worker.bind_app_function_turn('native-1', session)
-    original = app.current_launcher_link()
-    worker.reset_app_function_turn(token)
-    for _ in range(2):
-        token = worker.bind_app_function_turn('native-1', session)
-        try:
-            assert app.current_launcher_link() is original
-            assert app.always_loaded_app_function_tools() == {'launcher_generated_list', 'launcher_generated_create'}
-        finally:
-            worker.reset_app_function_turn(token)
-    token = worker.bind_app_function_turn('native-2', {'source': 'eternia_intelligence', 'agent': agent})
-    try:
-        assert app.current_launcher_link() is not original
-        assert app.always_loaded_app_function_tools() == set()
-    finally:
-        worker.reset_app_function_turn(token)
-    token = worker.bind_app_function_turn('native-1', {'source': 'terminal', 'agent': agent})
-    try:
-        assert app.current_launcher_link() is None
-    finally:
-        worker.reset_app_function_turn(token)
-
-
 def test_the_hosts_guidance_line_renders_only_beside_a_present_tool():
     """The WHEN rule is the Launcher's, carried on the entry; the prompt section renders
     it for a session whose tool list holds that tool, and nothing for one that does not."""

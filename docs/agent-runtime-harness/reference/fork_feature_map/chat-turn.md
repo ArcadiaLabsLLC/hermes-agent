@@ -18,7 +18,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **dispatch-delivery** (Delivering finished work): Delivers finished work back into the chat that is waiting for it.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 176 / 36,606; not sorted yet 1 / 70.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 176 / 36,600; not sorted yet 1 / 70.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -46,7 +46,7 @@ Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); w
 - Waits on: agents, build-identity, chat-media, chat-tools, chats, console, install-roots, local-llm, mcp, observability, providers, runtime-config, skills, speech, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: course, discussions, harness-cli, lens, messaging, prompt-observability, realm-rekey, rpc-methods, running-work, serve, serve-process, work, work-schedules, workspace-admin.
 - Uses (links): vocabulary (201), chats (147), agents (56), install-roots (35), providers (30), chat-tools (24), running-work (18), skills (17), observability (16), upstream-doors (16), store (13), runtime-config (9), workspaces (9), console (6), local-llm (5), mcp (5), chat-media (4), build-identity (2), lens (1), speech (1).
-- Used by (links): chats (123), running-work (50), rpc-methods (40), agents (35), serve-process (34), harness-cli (23), serve (12), chat-tools (10), lens (8), prompt-observability (8), work (7), realm-rekey (6), providers (5), discussions (4), workspace-admin (3), messaging (2), work-schedules (2), course (1).
+- Used by (links): chats (123), running-work (50), rpc-methods (40), agents (35), serve-process (34), harness-cli (23), serve (12), chat-tools (10), lens (8), prompt-observability (8), work (7), realm-rekey (6), providers (5), discussions (3), workspace-admin (3), messaging (2), work-schedules (2), course (1).
 
 ### Upward edges it owns
 
@@ -175,7 +175,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/thinking_echo.py` | The reply echo: a thinking summary that only repeats the reply it came with is not reasoning. | engine | 62 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/title_upgrade_defer.py` | h-title-defer: a turn's title upgrade starts at its ``request_sent``, never before (2026-10-06). | turn-engine | 78 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/tool_call_outcome.py` | How a finished tool call ended, carried from one record of it to the next. | engine | 31 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/engine/tool_heartbeat.py` | Sends a periodic tool-progress frame while a tool runs, so a long silent command shows as running, not hung. | turn-engine | 161 | good | move whole | The chat frame writer, split by job from the event-log publishes, moved out of the command-line layer behind the chat-turn door with its heartbeat and redactor. |  |  |
+| `agent_runtime/chat_turn/engine/tool_heartbeat.py` | Sends a periodic tool-progress frame while a tool runs, so a long silent command shows as running, not hung. | turn-engine | 155 | good | move whole | The chat frame writer, split by job from the event-log publishes, moved out of the command-line layer behind the chat-turn door with its heartbeat and redactor. |  |  |
 | `agent_runtime/chat_turn/engine/turn_activity.py` | Is a chat turn ADMITTED right now? | turn-engine | 338 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: the admitted, hot, presence, accepted, entry, watch and idle-listener state lives in one _TurnActivity owner with one registered reset; one serve process serves one profile |  |  |
 | `agent_runtime/chat_turn/engine/turn_attendance.py` | Whether a person is reading the Mission Control chat turn that is running (RT-MC-TURN-READS- UNATTENDED). | turn-engine | 59 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/turn_budget.py` | Wall-clock turn budget — one authority for a mission-chat turn's time window. | live-turn | 319 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

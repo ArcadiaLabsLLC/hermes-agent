@@ -694,8 +694,7 @@ def _make_agent(
         session = _sessions.get(sid)
     # Built for the user's computer a Desktop connection declared (tui_gateway/user_device_sidecar.py).
     with user_device_sidecar.build_scope(sid, (session or {}).get("transport") or current_transport()):
-        from agent_runtime.chats import construction_session, create_agent
-        agent = create_agent(AIAgent, sid, session if session is not None else construction_session(sid, platform_override),
+        agent = AIAgent(
             model=model, max_iterations=_cfg_max_turns(cfg), provider=runtime.get("provider"),
             requested_provider=runtime.get("requested_provider"),
             base_url=runtime.get("base_url"), api_key=runtime.get("api_key"), api_mode=runtime.get("api_mode"),
