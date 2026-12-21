@@ -12,7 +12,6 @@ ahead, so the first reply starts fast. Its modules:
 - ``plugin_uses``: Which plugins a readied agent uses, so a process loads only those, each once.
 - ``prewarm_worker``: One background worker for prewarm work: a keyed, priority-ordered queue drained by ONE daemon
   thread.
-- ``readiness_demand``: Which agents a build readies: Home's agent, and every agent someone asked for.
 
 Outside code imports ``agent_runtime.chat_turn``, never this folder.
 """

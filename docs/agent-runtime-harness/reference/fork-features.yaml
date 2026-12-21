@@ -458,6 +458,7 @@ features:
           - agent_runtime/agents/instance_write_spans.py
           - agent_runtime/agents/coordinator_permissions.py
           - agent_runtime/agents/workspace_scope.py
+          - agent_runtime/agents/readiness_demand.py
           - agent_runtime/agents/identity/__init__.py
           - agent_runtime/agents/identity/agent_store.py
           - agent_runtime/agents/identity/targets.py
@@ -788,7 +789,6 @@ features:
     #   agent_runtime/chat_turn/engine/provider_refusal_verdict.py -> providers
     #   agent_runtime/chat_turn/engine/voice_call_rules.py -> speech
     #   agent_runtime/chat_turn/warmup/plugin_uses.py -> chat-tools
-    #   agent_runtime/chat_turn/warmup/readiness_demand.py -> agents
     parts:
       - id: chat-turn.engine
         name: The turn's records

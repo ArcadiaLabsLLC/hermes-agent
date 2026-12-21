@@ -25,6 +25,7 @@ Its top-level modules:
 - ``coordinator_permissions``: a coordinator persona's self-declared budget, advisory and never authorization.
 - ``instance_write_spans``: the timing spans the instance writer announces, heard only by a listener above it (a
   leaf below both the identity part and the create receipt).
+- ``readiness_demand``: Which agents a build readies: Home's agent, and every agent someone asked for.
 - ``workspace_scope``: which persona instances a lane working inside a workspace is advertised to and resolves.
 - ``locations``: where the feature keeps its files under the store root: agent records, instance records and their
   archive, the alias registry, moved chats and the agent-create receipts.
@@ -40,6 +41,14 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "home_agent_persona_id": "agent_runtime.agents.readiness_demand",
+    "mark_readied": "agent_runtime.agents.readiness_demand",
+    "not_checked_readiness": "agent_runtime.agents.readiness_demand",
+    "readied_for_worker": "agent_runtime.agents.readiness_demand",
+    "readied_persona_ids": "agent_runtime.agents.readiness_demand",
+    "readiness_demand": "agent_runtime.agents.readiness_demand",
+    "READINESS_NOT_CHECKED": "agent_runtime.agents.readiness_demand",
+    "recorded_readied": "agent_runtime.agents.readiness_demand",
     "ExactInstances": "agent_runtime.agents.identity.targets",
     "install_id": "agent_runtime.agents.identity.targets",
     "resolve_agent_targets": "agent_runtime.agents.identity.targets",

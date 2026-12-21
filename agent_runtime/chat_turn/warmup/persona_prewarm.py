@@ -468,7 +468,7 @@ def request_persona_prewarm(params: dict[str, Any]) -> PersonaPrewarmOutcome:
     # this agent, so from now on every build walks it.
     # MUTATION: drop the ``mark_readied`` call and test_readiness_demand's
     # "a prewarm readies the agent for every later build" reddens.
-    from agent_runtime.chat_turn.warmup.readiness_demand import mark_readied
+    from agent_runtime.agents import mark_readied
 
     mark_readied(persona_id)
     already = _PREWARMS.queue(persona_id, persona) == ALREADY_RUNNING

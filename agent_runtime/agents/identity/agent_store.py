@@ -31,7 +31,7 @@ def _ready_a_new_agent_copy(persona: AgentPersona) -> None:
     Asked of ``persona`` as :meth:`AgentStore.get` reads it back (the same serde round trip, in memory)."""
 
     from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy, is_runtime_persona
-    from agent_runtime.chat_turn import mark_readied
+    from agent_runtime.agents.readiness_demand import mark_readied
 
     persona = resolve_record(from_jsonable(AgentPersona, json.loads(json.dumps(to_jsonable(persona), sort_keys=True))))
     if is_agent_copy(persona) and is_runtime_persona(persona):

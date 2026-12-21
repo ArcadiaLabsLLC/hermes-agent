@@ -29,8 +29,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import readiness_demand
-from agent_runtime.chat_turn import home_agent_persona_id, readied_persona_ids
+from agent_runtime.agents import readiness_demand
+from agent_runtime.agents import home_agent_persona_id, readied_persona_ids
 
 
 def _persona(persona_id: str, profile: str | None = None):

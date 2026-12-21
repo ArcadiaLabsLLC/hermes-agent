@@ -173,7 +173,7 @@ def _home_agent_toolsets() -> list[str]:
 
     from agent_runtime.agents import is_runtime_persona
     from agent_runtime.agents import effective_toolsets
-    from agent_runtime.chat_turn import home_agent_persona_id
+    from agent_runtime.agents import home_agent_persona_id
     from agent_runtime.agents import AgentStore
 
     agents = [agent for agent in AgentStore().list_all() if is_runtime_persona(agent)]

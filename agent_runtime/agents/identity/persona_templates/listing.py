@@ -36,7 +36,7 @@ from agent_runtime.agents.identity.roster import persona_profiles
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_templates import rows
 from agent_runtime.agents.profiles.profile_persona_discovery import admit_new_profile_personas
-from agent_runtime.chat_turn import home_agent_persona_id, not_checked_readiness, readied_persona_ids
+from agent_runtime.agents.readiness_demand import home_agent_persona_id, not_checked_readiness, readied_persona_ids
 
 __layer__ = "lanes"
 
