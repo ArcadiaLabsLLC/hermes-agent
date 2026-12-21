@@ -741,7 +741,6 @@ features:
           - agent_runtime/chats/sessions/conversations/native_peer.py
           - agent_runtime/chats/sessions/conversations/process_evidence.py
           - agent_runtime/chats/sessions/conversations/worker_app_functions.py
-          - agent_runtime/chats/sessions/conversations/worker_permissions.py
           - agent_runtime/chats/sessions/conversations/worker_skills.py
           - agent_runtime/chats/sessions/conversations/worker_subagents.py
       # Final feature chat-start (L2): home agent_runtime/chat_start/, door agent_runtime/chat_start/__init__.py

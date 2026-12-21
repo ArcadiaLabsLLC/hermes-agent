@@ -33,13 +33,11 @@ TARGET = ROOT / "agent_runtime" / "install_roots" / "contract_catalog_data.py"
 
 
 def _registry():
-    from agent_runtime.chats import worker_app_functions, worker_permissions, worker_skills, worker_subagents
+    from agent_runtime.chats import worker_skills, worker_subagents
     from tui_gateway.contracts import registry
 
     worker_skills.declare_contracts()
-    worker_app_functions.declare_contracts()
     worker_subagents.declare_contracts()
-    worker_permissions.declare_contracts()
     return registry
 
 

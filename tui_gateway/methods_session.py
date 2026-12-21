@@ -5,7 +5,6 @@ helpers (``_sessions``, ``_ok``, ``_err``, ...) bare; module-level helpers are p
 server.py the same way (tests monkeypatching ``server.X`` still intercept)."""
 
 import contextlib
-from agent_runtime.chats import session_construction
 
 from .method_ctx import HandlerRegistry, bind_module
 from .resume import child_history as _resume_child_history
@@ -881,7 +880,6 @@ def _resume_cold(ctx: _Resume) -> dict:
                             auto_continue=_maybe_schedule_auto_continue(sid, record, ctx.target))
 
 
-@session_construction
 def _resume_eager(ctx: _Resume) -> dict:
     """Synchronous build OUTSIDE _session_resume_lock (it would stall session.close), then double-checked."""
     sid, source, _cwd = ctx.mint()

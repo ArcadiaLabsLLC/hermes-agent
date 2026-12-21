@@ -6,8 +6,7 @@
 - ``process_evidence``: tells whether a worker process is still the one that took a turn (pid plus start time),
   so pid reuse never reads as work.
 - ``prompt``: the file and media limits a chat's attachments are held to, one table for the server and Eternia.
-- ``worker_app_functions``: carries Eternia's app-function tools into a native worker's session and turn.
-- ``worker_permissions``: binds the conversation turn's permission mode inside the worker, per turn.
+- ``worker_app_functions``: binds the gateway turn's Launcher link and builds a Mission Control chat's agent.
 - ``worker_skills``: binds the read-only skills service into a native session and handles the worker half of
   lending a skill.
 - ``worker_subagents``: registers the subagent read, steer and command contracts on the native gateway.

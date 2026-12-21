@@ -106,8 +106,6 @@ def _install_worker_gateway_methods() -> None:
     from agent_runtime.chats.sessions.conversations.worker_skills import install
 
     install()
-    from agent_runtime.chats.sessions.conversations.worker_app_functions import install as install_app_functions
-    install_app_functions()
 
 
 def _import_gateway_keeping_stdout() -> None:

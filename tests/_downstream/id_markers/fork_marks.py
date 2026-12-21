@@ -665,22 +665,6 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "tests/hermes_cli/test_plugins_downstream.py",
         ),
     ),
-    # Daily branch at upstream e6899c8090d (lane r-sync, 2026-10-16): upstream's new
-    # session_policy.build_policy discovers plugins, so the bundled eternia-harness plugin's
-    # pre_tool_call refuse_tool_call (blocked tools + the flutter-build guard) sits in the hook
-    # list these tests expect to hold only shell hooks. All three green on the pure upstream tip.
-    **{
-        f"tests/gateway/test_shell_hook_resync.py::{name}": (
-            _fork_replaces(
-                "eternia-harness pre_tool_call hook refuse_tool_call (plugins/eternia-harness)",
-                "tests/agent_runtime/test_native_worker_permissions.py",
-            ),
-        )
-        for name in (
-            "test_gateway_resync_follows_config_and_allowlist_without_prompting",
-            "test_resync_keeps_in_memory_consent_and_never_disarms_on_bad_input",
-        )
-    },
     # Upstream v0.23.1's conversation_id probe reads its event list off the FIRST pre_tool_call
     # hook, which is the bundled eternia-harness refuse_tool_call; the fork half re-runs the same
     # test bodies on a fixture that takes the probe plugin's own hook.

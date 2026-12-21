@@ -53,5 +53,3 @@ def register(server) -> None:
     contracts = pydantic_contracts_enabled()
     from agent_runtime.chats import worker_subagents
     worker_subagents.register(server, contracts=contracts)
-    from agent_runtime.chats import worker_permissions
-    worker_permissions.register(server, contracts=contracts)

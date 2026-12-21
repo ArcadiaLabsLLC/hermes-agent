@@ -61,8 +61,7 @@ class ToolBlockStore:
     def bind(self, names: Iterable[Any] | None, *, session_ids: Iterable[Any] = ()) -> BlockToken:
         """Bind ``names`` as the block for ``session_ids`` and for this context, until :meth:`reset`.
 
-        The one write path: :func:`bound_tool_block` and the native worker's per-turn bind
-        (``conversations.worker_permissions``) both go through it.
+        The one write path: :func:`bound_tool_block` goes through it.
         """
 
         block = _names(names)

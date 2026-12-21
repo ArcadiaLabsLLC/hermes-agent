@@ -12,7 +12,7 @@ Decides which tools a chat lane sees and may run: toolsets, permissions, the ter
 - **file-tools** (File tool clocks): Path identity and version clocks for the file tools.
 - **app-functions** (Eternia's app functions as tools): Eternia's app functions offered to agents as tools, their answers and the caller's placement.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 58 / 11,179; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 58 / 11,178; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.per-call-reads
@@ -30,7 +30,7 @@ Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND
 - Waits on: build-identity, install-roots, mcp, runtime-config, skills, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, console, discussions, harness-cli, lens, rpc-methods, serve-process, shared-chats.
 - Uses (links): vocabulary (50), mcp (26), agents (21), install-roots (12), chat-turn (10), runtime-config (8), skills (7), upstream-doors (5), chats (4), build-identity (1), console (1).
-- Used by (links): agents (25), chat-turn (24), chats (24), serve-process (20), rpc-methods (16), harness-cli (14), console (8), lens (7), discussions (6), shared-chats (1).
+- Used by (links): agents (25), chat-turn (24), chats (21), serve-process (20), rpc-methods (16), harness-cli (14), console (8), lens (7), discussions (6), shared-chats (1).
 
 ### Upward edges it owns
 
@@ -87,7 +87,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_tools/terminal_policy.py` | the terminal tool's gate: the envelope decision, the interactive-CLI refusal and the chat's container scope. | terminal | 238 | good | move whole | Rebuilt: the terminal tool's gate reads its refusals from terminal_envelope/classes.py's one pattern table (ungoverned_block_reason) and logs under its own name. |  |  |
 | `agent_runtime/chat_tools/terminal_timeout.py` | the Windows timeout result of a terminal command. | terminal | 29 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/terminal_wait_ceiling.py` | the longest ``process wait`` a lane may block for (the mission-chat floor). | terminal | 63 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
-| `agent_runtime/chat_tools/tool_blocks.py` | a run's blocked tools, bound per session and enforced at construction, on the wire and at the call. | permissions | 207 | good | move whole | Rebuilt: every run's blocked-tool set lives in one owned ToolBlockStore (its lock, session map and context variable), declared with its reset. |  |  |
+| `agent_runtime/chat_tools/tool_blocks.py` | a run's blocked tools, bound per session and enforced at construction, on the wire and at the call. | permissions | 206 | good | move whole | Rebuilt: every run's blocked-tool set lives in one owned ToolBlockStore (its lock, session map and context variable), declared with its reset. |  |  |
 | `agent_runtime/chat_tools/tool_defs_observability.py` | plugin discovery before a tool-definition memo miss, and the ``tool_describe`` injection. | scope | 70 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/tool_describe.py` | the always-present ``tool_describe`` tool, the in-session describe index, top hits' parameters. | scope | 99 | good | move whole | Rebuilt from tool_search_downstream.py (its BM25 copy already gone through _upstream_doors): one module per job, the never-defer set with its once-per-process warning store (UNMATCHED_WARNED, declared with its reset; its allowlist row gone), the turn's defer set, the tool_describe schema and describe index, and the bridge rebinds. |  |  |
 | `agent_runtime/chat_tools/tool_full_descriptions.py` | the full descriptions ``tool_describe`` serves for fork tools whose wire text is a brief. | scope | 37 | good | move whole | Rebuilt: an immutable table of the three skills tools' fork-worded full text; every other fork tool's full text is its own schema's description, led by its wire line (owner 2026-12-11). |  |  |
