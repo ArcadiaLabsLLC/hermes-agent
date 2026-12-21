@@ -218,7 +218,12 @@ def _run_cli_capture(parser: argparse.ArgumentParser, argv: list[str]) -> dict[s
     args = parser.parse_args(argv)
     stdout = io.StringIO()
     with contextlib.redirect_stdout(stdout):
-        exit_code = args.func(args)
+        try:
+            exit_code = args.func(args)
+        except Exception as exc:  # the CLI entry's own envelope (``_harness_entry``)
+            from hermes_cli.harness_parts.errors import emit_harness_error
+
+            exit_code = emit_harness_error(exc, args=args)
     return {
         "argv": argv,
         "exit_code": exit_code,
