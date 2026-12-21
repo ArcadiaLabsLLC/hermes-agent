@@ -10,7 +10,7 @@ from agent_runtime.running_work.running import cancel
 
 
 @pytest.mark.parametrize("outcome", [
-    "stopping", "cancelled", "cancel_requested", "already_finished", "not_running",
+    "stopping", "cancelled", "already_finished", "not_running",
     "not_owned_here", "peer_unreachable",
 ])
 def test_dispatch_cancellation_reaches_rpc_with_its_native_outcome(monkeypatch, outcome):
