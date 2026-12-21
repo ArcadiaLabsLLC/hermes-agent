@@ -60,3 +60,24 @@ def test_a_model_choice_uses_the_existing_writer_and_never_copies_credentials(tm
     assert configuration_at(owner)["model"] == {"default": "base", "provider": "openrouter"}
     saved = (a / "config.yaml").read_text(encoding="utf-8")
     assert "docker" in saved and "synthetic-do-not-copy" not in saved
+
+
+def test_an_agent_profile_with_no_model_reaches_the_owners_custom_endpoint(tmp_path, monkeypatch):
+    """A shipped agent's profile (``base``) names no model and follows the owner's; a ``custom`` sign-in's
+    ``base_url`` lives in the owner's ``model:`` block. MUTATION: drop the owner's model from
+    ``provider_configuration`` and this resolves "without credentials"; the control keeps its own model."""
+    from hermes_cli.config import load_config
+    from hermes_cli.runtime_provider import resolve_runtime_provider
+
+    monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
+    owner, base, own = (tmp_path / name for name in ("owner", "base", "own"))
+    for home in (owner, base, own):
+        home.mkdir()
+    (owner / "config.yaml").write_text("model: {default: m, provider: custom, base_url: http://127.0.0.1:9/v1}\n",
+                                       encoding="utf-8")
+    (base / "config.yaml").write_text("agent_runtime: {redaction_mode: observe}\n", encoding="utf-8")
+    (own / "config.yaml").write_text("model: {default: o, provider: openrouter}\n", encoding="utf-8")
+    with bound(base, owner):
+        assert resolve_runtime_provider(requested="custom", target_model="m")["base_url"] == "http://127.0.0.1:9/v1"
+    with bound(own, owner):
+        assert provider_configuration(load_config())["model"]["provider"] == "openrouter"
