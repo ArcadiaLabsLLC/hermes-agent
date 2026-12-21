@@ -34,7 +34,7 @@ from agent_runtime.chats import (
 )
 from agent_runtime.chat_turn.engine.persona_chat_events import mission_chat_emit
 from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
-from ..chat_history_writes import _mirror_persona_chat_message, stored_turn_row_ids
+from ..chat_history_writes import stored_turn_row_ids
 from ..chat_reply_stamps import _stamp_turn_visibility
 
 __layer__ = "lanes"
@@ -106,11 +106,6 @@ class _StoppedPhases:
             },
         )
         self._route_turn_write(outcome, step="stopped")
-        if reply_text:
-            _mirror_persona_chat_message(
-                session_db=self.session_db, session_id=session_id, role="assistant", text=reply_text,
-                client_message_id=self.client_message_id, turn_id=stream_emitter.turn_id,
-            )
         self._queue_leftover_steer()
         try:
             clarify_request = self._settle_clarify()

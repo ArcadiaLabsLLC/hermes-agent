@@ -233,7 +233,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "parse_ls_files_stage_z": "agent_runtime.install_roots.build_identity",
     "parse_ls_tree_z": "agent_runtime.install_roots.build_identity",
     "parse_manifest": "agent_runtime.install_roots.bundle_profiles.manifest",
-    "path_exists_safe": "agent_runtime.install_roots.roots",
     "path_token_issues": "agent_runtime.install_roots.root_tokens",
     "OWNER_STATE_ABSENT": "agent_runtime.install_roots.serve_files",
     "OWNER_STATE_UNREADABLE": "agent_runtime.install_roots.serve_files",

@@ -10,7 +10,6 @@
         "agent_add_instance",
         "agent_chat_dispatches",
         "agent_chat_installs",
-        "agent_chat_log_path",
         "agent_chat_open",
         "agent_chat_send",
         "agent_chat_threads",
@@ -148,18 +147,11 @@
       "description": "List the other installs (machines) paired with this one, or one install's agent roster (read-only, no mint)."
     },
     {
-      "name": "agent_chat_log_path",
-      "toolset": "agent_chat",
-      "mutating": false,
-      "gated": false,
-      "description": "Get the file path of a teammate thread's live transcript log to grep/tail the full history (read-only, no mint)."
-    },
-    {
       "name": "agent_chat_open",
       "toolset": "agent_chat",
       "mutating": false,
       "gated": false,
-      "description": "Review the recent message tail of your shared thread with a teammate (read-only, no mint)."
+      "description": "Review, page back or search your shared thread with a teammate (read-only, no mint)."
     },
     {
       "name": "agent_chat_send",
@@ -373,9 +365,9 @@
     }
   ],
   "counts": {
-    "tools": 35,
+    "tools": 34,
     "toolsets": 17,
-    "token_estimate": 7319
+    "token_estimate": 7236
   },
   "cli_only_verbs": [
     "persona instance open-chat",

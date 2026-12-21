@@ -138,11 +138,11 @@ snapshot's goal, stage, run, proof and incident sections — gone, not missing.
 
 <!-- BEGIN GENERATED: harness_core inventory -->
 
-35 tools · generated from the registry by `scripts/emit_harness_tool_inventory.py` · do not edit by hand. If a tool exists for it, the tool is the answer; the full table with descriptions is `references/tool-inventory.md`.
+34 tools · generated from the registry by `scripts/emit_harness_tool_inventory.py` · do not edit by hand. If a tool exists for it, the tool is the answer; the full table with descriptions is `references/tool-inventory.md`.
 
 | toolset | tools | use it for |
 |---|---|---|
-| `agent_chat` | `agent_add_instance` · `agent_chat_dispatches` · `agent_chat_installs` · `agent_chat_log_path` · `agent_chat_open` · `agent_chat_send` · `agent_chat_threads` · `harness_query` | teammates: list, message, read, dispatches, transcript path; `harness_query` for roster / instance / sessions / live QA lookups |
+| `agent_chat` | `agent_add_instance` · `agent_chat_dispatches` · `agent_chat_installs` · `agent_chat_open` · `agent_chat_send` · `agent_chat_threads` · `harness_query` | teammates: list, message, read, dispatches, transcript path; `harness_query` for roster / instance / sessions / live QA lookups |
 | `board` | `work_row` | record follow-up work — planning state only |
 | `clarify` | `clarify` | ask the operator a question mid-turn |
 | `delegation` | `delegate_task` | hand a bounded subtask to a sub-agent with fresh context |
@@ -175,7 +175,7 @@ for rows where no tool exists.
 | see who your teammates are / which instances you can reach | `agent_chat_threads` (read-only, no mint; `machine=` lists a paired machine's agents from its cached roster) · `harness_query` for the roster, a chat's state, live QA | — |
 | see which other installs (machines) you can reach, and who is on them | `agent_chat_installs` (read-only; `install=` fetches that install's roster) | the HUD's `Installs` line already names them — this is the fresh read |
 | message a teammate (their reply arrives later as its own message) | `agent_chat_send` | `hermes harness mission-chat message …` is the OPERATOR's path, not yours |
-| read what a teammate said | `agent_chat_open` (tail; `@install/…` reads a far thread, `session_id` required there) · `agent_chat_log_path` (full transcript path, then `read_file` / `search_files`) | — |
+| read what a teammate said | `agent_chat_open` (tail; `before=` pages back, `query=` searches the whole thread; `@install/…` reads a far thread's tail, `session_id` required there) | — |
 | see your background dispatches | `agent_chat_dispatches` | — |
 | track follow-up work | `board_card_add` · `board_cards` — planning state only | `hermes harness board card add …` (operator path) |
 | ask the operator a question | `clarify` | — |

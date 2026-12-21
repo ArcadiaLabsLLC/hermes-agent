@@ -256,6 +256,8 @@ def read_chat_lane_tail(
     session_id: Any = None,
     limit: Any = 20,
     requested_by_session: Any = None,
+    before: Any = None,
+    read: Callable[..., dict[str, Any]] | None = None,
     peer: bool = False,
     peer_install_id: str | None = None,
     resolve_target: Callable[..., tuple[Any, str | None]],
@@ -269,12 +271,8 @@ def read_chat_lane_tail(
 
     ``peer.thread.read`` refuses machine-local and unclassifiable targets.
 
-    Lifted out of ``agent_chat_open`` rather than reimplemented beside it, which
-    is the whole reason it is a function: the lane guard
-    (``session_belongs_to_chat_lane``) is the thing standing between "review
-    our thread" and "read any transcript on this machine", and a second copy of
-    it for the peer door is a second place for that guard to be widened by
-    accident. The local tool calls this; so does ``peer.thread.read``.
+    On this machine ``before`` pages back and ``read`` (a search) replaces the tail read; the peer door
+    reads the tail only. One lane guard for both doors, so neither can widen it alone.
 
     Returns the success dict, or ``{"ok": False, "error": …, "error_kind": …}``
     — never raises past a typed refusal, because both callers hand their answer
@@ -361,7 +359,7 @@ def read_chat_lane_tail(
         except Exception:
             return {"ok": False, "error_kind": "foreign_session", "error": "Thread unavailable."}
     else:
-        data = persona_chat_session_messages(session_id=target_session, limit=bounded)
+        data = (read or persona_chat_session_messages)(session_id=target_session, limit=bounded, before=before or None)
     if data.get("ok") is False:
         # Propagated, never flattened into the success envelope: ``count: 0``
         # over an UNREAD transcript is the single most misleading answer
@@ -396,6 +394,8 @@ def read_chat_lane_tail(
             }
             for message in (data.get("messages") or [])
         ],
+        **({"hits": data["hits"], "count": data.get("count", 0)} if "hits" in data else {}),
+        **({} if peer else {"next_before": data.get("next_before")}),
     }
 
 

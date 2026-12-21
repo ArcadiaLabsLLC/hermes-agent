@@ -27,6 +27,7 @@ from agent_runtime.devices import media_cache, media_proxy
 from agent_runtime.chat_media import artifacts, digests, grammar, mint
 from agent_runtime.devices.media_handles import remote
 from agent_runtime.devices.media_handles.scope import build_media_scope, resolve_handle
+from tests._downstream.state_db_scope import seed_chat_message
 from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
 from agent_runtime.running_work.dispatch.agent_chat_dispatch import remote as dispatch_remote
 
@@ -285,16 +286,9 @@ def test_a_scope_reports_both_halves_and_prefers_the_local_row(tmp_path, shot):
     addressing means — and the local row wins, so a fetch this disk can answer
     never spends a peer dial."""
 
-    mirror = tmp_path / "mirrors"
-    mirror.mkdir()
-    (mirror / "s.jsonl").write_bytes(
-        json.dumps({"text": f"MEDIA:{shot}"}).encode("utf-8") + b"\n"
-    )
+    seed_chat_message("persona_chat_s", f"MEDIA:{shot}")
 
-    scope = build_media_scope(
-        root=mirror,
-        remote_completions=[_completion(reference=str(shot))],
-    )
+    scope = build_media_scope(remote_completions=[_completion(reference=str(shot))])
 
     assert PROOF_HANDLE in scope.artifacts
     assert PROOF_HANDLE in scope.remote
@@ -305,10 +299,8 @@ def test_a_scope_reports_both_halves_and_prefers_the_local_row(tmp_path, shot):
     assert [row.handle for row in scope.rows()] == [PROOF_HANDLE]
 
 
-def test_a_remote_only_handle_resolves_to_the_remote_row(tmp_path):
-    scope = build_media_scope(
-        root=tmp_path / "no-mirrors", remote_completions=[_completion()]
-    )
+def test_a_remote_only_handle_resolves_to_the_remote_row():
+    scope = build_media_scope(remote_completions=[_completion()])
 
     resolved = resolve_handle(PROOF_HANDLE, scope)
 
@@ -317,11 +309,8 @@ def test_a_remote_only_handle_resolves_to_the_remote_row(tmp_path):
     assert scope.completions_scanned == 1
 
 
-def test_an_over_cap_remote_artifact_is_refused_before_any_dial(tmp_path):
-    scope = build_media_scope(
-        root=tmp_path / "none",
-        remote_completions=[_completion(size_bytes=grammar.MAX_FETCH_BYTES + 1)],
-    )
+def test_an_over_cap_remote_artifact_is_refused_before_any_dial():
+    scope = build_media_scope(remote_completions=[_completion(size_bytes=grammar.MAX_FETCH_BYTES + 1)])
 
     refusal = resolve_handle(PROOF_HANDLE, scope)
 
@@ -330,10 +319,8 @@ def test_an_over_cap_remote_artifact_is_refused_before_any_dial(tmp_path):
     assert refusal.detail["cap_bytes"] == grammar.MAX_FETCH_BYTES
 
 
-def test_a_guessed_digest_is_unknown_on_a_scope_that_has_remote_rows(tmp_path):
-    scope = build_media_scope(
-        root=tmp_path / "none", remote_completions=[_completion()]
-    )
+def test_a_guessed_digest_is_unknown_on_a_scope_that_has_remote_rows():
+    scope = build_media_scope(remote_completions=[_completion()])
 
     refusal = resolve_handle(GUESSED_HANDLE, scope)
 

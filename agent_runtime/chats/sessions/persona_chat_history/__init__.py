@@ -2,7 +2,7 @@
 
 Owner doc: ``docs/agent-runtime-harness/05-chat-turn-lane.md``. This file re-exports
 the names production importers take (``snapshot``, ``status``,
-``operator_channels``, ``chat_live_log``, ``peer_directory``, the harness CLI,
+``operator_channels``, ``peer_directory``, the harness CLI,
 ``tools/agent_chat_tool``); import anything else from the module that owns it,
 and patch a name in the module that LOOKS IT UP.
 
@@ -48,6 +48,7 @@ Lanes:
 - ``messages``: answers one chat's curated transcript with an honest read status, after checking the caller owns
   it.
 - ``search``: finds a chat's messages matching a query without loading its whole history.
+- ``media_messages``: reads the saved chats' messages that declare media, newest first, from every chat head.
 - ``content``: reads a window of one displayed message's text or a native tool record's content.
 - ``chat_list``: lists the recent chats as Eternia reads them, live ones pinned, titles only.
 

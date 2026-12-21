@@ -1,7 +1,7 @@
 {
  "against_order": {
   "agents|chat-turn": 35,
-  "agents|chats": 58,
+  "agents|chats": 56,
   "agents|discussions": 1,
   "chat-tools|agents": 21,
   "chat-tools|chat-turn": 10,
@@ -10,7 +10,7 @@
   "chat-turn|lens": 1,
   "chat-turn|running-work": 18,
   "chats|chat-turn": 123,
-  "chats|running-work": 17,
+  "chats|running-work": 14,
   "chats|work": 7,
   "providers|chat-turn": 5
  },
@@ -237,7 +237,7 @@
  "sideways_cycles": {
   "agents|chat-tools": 25,
   "agents|chat-turn": 35,
-  "agents|chats": 58,
+  "agents|chats": 56,
   "agents|discussions": 1,
   "agents|providers": 16,
   "chat-tools|agents": 21,
@@ -246,7 +246,7 @@
   "chat-tools|console": 1,
   "chat-turn|agents": 56,
   "chat-turn|chat-tools": 24,
-  "chat-turn|chats": 151,
+  "chat-turn|chats": 148,
   "chat-turn|console": 6,
   "chat-turn|lens": 1,
   "chat-turn|providers": 35,
@@ -256,7 +256,7 @@
   "chats|chat-tools": 25,
   "chats|chat-turn": 123,
   "chats|providers": 19,
-  "chats|running-work": 17,
+  "chats|running-work": 14,
   "chats|work": 7,
   "console|agents": 5,
   "console|chat-tools": 8,
@@ -277,7 +277,7 @@
   "running-work|agents": 26,
   "running-work|chat-tools": 1,
   "running-work|chat-turn": 52,
-  "running-work|chats": 10,
+  "running-work|chats": 8,
   "running-work|console": 1,
   "running-work|devices": 21,
   "running-work|providers": 2,

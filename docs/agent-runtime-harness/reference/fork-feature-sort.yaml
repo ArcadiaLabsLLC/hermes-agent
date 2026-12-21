@@ -556,11 +556,6 @@ sorts:
     why: "prepare_first_turn_request is one step per job (the persona as the turn folds it, the next reply's model, the workspace, the actor signature, the request); the queue, worker, links and construction spans live in two declared owners on the shared PrewarmWorker (w1127m-hmdoors-chat-turn); split into one module per job: outcomes, construction spans, first-turn request, boot pass, worker (w1219au-hmsplit)."
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/chats/live_log/chat_live_log/files.py
-    kind: good
-    why: 'The live log mirror''s files; its dedupe state lives in one _MirrorState owner keyed by mirror file, so two roots never share it.'
-    by: design sweep (fixtures, then read); rebuilt by w1127m-hmdoors-chats-2
-  - paths:
       - agent_runtime/chat_turn/engine/turn_activity.py
     kind: good
     why: "process state declared by w1127m-hmdoors-chat-turn: the admitted, hot, presence, accepted, entry, watch and idle-listener state lives in one _TurnActivity owner with one registered reset; one serve process serves one profile"
@@ -1198,10 +1193,6 @@ sorts:
       - agent_runtime/chats/history/operator_turn_changes.py
       - agent_runtime/chats/history/operator_undo.py
       - agent_runtime/chats/history/turn_checkpoints.py
-      - agent_runtime/chats/live_log/chat_live_log/__init__.py
-      - agent_runtime/chats/live_log/chat_live_log/backfill.py
-      - agent_runtime/chats/live_log/chat_live_log/lines.py
-      - agent_runtime/chats/live_log/chat_live_log/writes.py
       - agent_runtime/chats/live_log/chat_verbs/__init__.py
       - agent_runtime/chats/live_log/chat_verbs/archive.py
       - agent_runtime/chats/live_log/chat_verbs/clarify_dismiss.py
@@ -1218,7 +1209,6 @@ sorts:
       - agent_runtime/chats/sessions/conversations/model.py
       - agent_runtime/chats/sessions/conversations/native_peer.py
       - agent_runtime/chats/sessions/conversations/prompt.py
-      - agent_runtime/chats/sessions/conversations/store.py
       - agent_runtime/chats/sessions/conversations/worker_app_functions.py
       - agent_runtime/chats/sessions/conversations/worker_skills.py
       - agent_runtime/chats/sessions/conversations/worker_subagents.py
@@ -1236,6 +1226,7 @@ sorts:
       - agent_runtime/chats/sessions/persona_chat_history/messages.py
       - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
       - agent_runtime/chats/sessions/persona_chat_history/search.py
+      - agent_runtime/chats/sessions/persona_chat_history/media_messages.py
       - agent_runtime/chats/sessions/suggestion_context.py
       - agent_runtime/chats/sessions/persona_chat_history/summary.py
       - agent_runtime/chats/sessions/persona_chat_history/trace.py
@@ -1266,7 +1257,7 @@ sorts:
       - agent_runtime/chats/sessions/session_lineage_stamp.py
       - agent_runtime/chats/sessions/session_model_catalog.py
     kind: good
-    why: Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs).
+    why: Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs).
     by: sort sweep (w1127m-hmsort1)
   # chat-turn
   - paths:

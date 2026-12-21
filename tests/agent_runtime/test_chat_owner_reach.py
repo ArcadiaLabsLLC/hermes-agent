@@ -23,7 +23,7 @@ from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.serve import ERR_CONFLICT, RpcContext
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
-from tests._downstream.state_db_scope import open_test_store
+from tests._downstream.state_db_scope import open_test_store, seed_chat_message
 from tests.agent_runtime.test_operator_conversation_attachment import fixture
 
 ACCOUNT_A, ACCOUNT_B = "a" * 64, "b" * 64
@@ -202,29 +202,22 @@ def test_a_remembered_chats_presence_is_its_own_read(tmp_path, monkeypatch):
 
 @pytest.fixture
 def pictured(tmp_path, monkeypatch):
-    """A's chat declares one picture in its live-log mirror (the file named for the chat's session)."""
-    import json
-
-    from agent_runtime.chats import chat_live_log
+    """A saved chat of ``owner`` declares one picture."""
     from agent_runtime.chat_media import digests
 
     def seed(owner: str | None, *, episode: bool = False) -> str:
-        target = _chat(tmp_path, monkeypatch, owner, episode=episode)
-        chat_live_log.reset_chat_live_log_state()
+        fixture(tmp_path / "home", monkeypatch, "Amelia")
         digests.MEMO.clear()
-        chat_live_log.capture_chat_live_log_root(head_home=tmp_path / "home")
         shot = tmp_path / "shots" / "proof.png"
         shot.parent.mkdir(parents=True)
         shot.write_bytes(b"\x89PNG\r\n\x1a\n" + b"proof" * 40)
-        logs = tmp_path / "home" / chat_live_log.CHAT_LIVE_LOG_DIRNAME
-        logs.mkdir(parents=True, exist_ok=True)
-        (logs / f"{target['session_id']}.jsonl").write_text(json.dumps(
-            {"ts": "2026-12-12T00:00:00Z", "kind": "message", "role": "agent", "text": f"MEDIA:{shot}"}) + "\n",
-            encoding="utf-8")
+        metadata = {"client_scope": owner} if owner is not None else {}
+        if episode:
+            metadata["lens_monitor_id"] = "status"
+        seed_chat_message("persona_chat_personainst_builder_0123456789ab", f"MEDIA:{shot}", model_config=metadata)
         return str(shot)
 
     yield seed
-    chat_live_log.reset_chat_live_log_state()
     digests.MEMO.clear()
 
 
@@ -242,7 +235,7 @@ def test_an_operator_only_episodes_picture_is_private(monkeypatch, pictured):
 
 
 def test_a_device_of_another_account_neither_lists_nor_fetches_the_chats_picture(tmp_path, monkeypatch, pictured):
-    """Kill-mutations: admit every log in ``build_media_scope`` -> account B lists A's picture, red;
+    """Kill-mutations: admit every chat in ``build_media_scope`` -> account B lists A's picture, red;
     answer ``unknown_handle`` for a withheld handle in ``resolve_handle`` -> B's fetch is not 4090, red."""
     shot = pictured(ACCOUNT_A)
     handle = _pictures(_console())[shot]

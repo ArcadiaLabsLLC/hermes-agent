@@ -1,8 +1,6 @@
 """Independent native conversations on the authenticated Hermes service.
 
-- ``model``: the conversation's typed records: its scope, route, turn state and receipts, owner and caller
-  checks, and refusals.
-- ``store``: keeps each conversation's durable route and dispatch receipts, never a second transcript.
+- ``model``: the conversation lane's refusals.
 - ``native_peer``: the RPC half a worker peer shares (bounded frames, pending calls, replies, events).
 - ``in_process_peer``: runs the native gateway (``tui_gateway``) inside this process behind the same peer seam.
 - ``process_evidence``: tells whether a worker process is still the one that took a turn (pid plus start time),

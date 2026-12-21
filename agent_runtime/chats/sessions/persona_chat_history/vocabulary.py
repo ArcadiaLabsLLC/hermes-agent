@@ -1,7 +1,7 @@
 """The persona-chat projection's vocabulary: message kinds, terminal and silent turn markers, read statuses, limits.
 
 Separate because every other module in the package — and ``operator_channels``,
-``snapshot`` and ``chat_live_log`` outside it — reads these names, and a
+``snapshot`` outside it — reads these names, and a
 vocabulary imports nothing that reads it. Layer ``policy``, not ``models``: the
 two client-message-id functions here call the assignment token policy.
 """

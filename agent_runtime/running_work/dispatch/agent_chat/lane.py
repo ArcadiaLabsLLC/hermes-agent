@@ -1,11 +1,10 @@
-"""The helpers every agent_chat handler shares: the refusal reply, the scope switch, the persona token, the chat-lane membership test, the limit clamp."""
+"""The helpers every agent_chat handler shares: the refusal reply, the scope switch, the persona token, the limit clamp."""
 
 from __future__ import annotations
 
 import json
 import os
 
-from agent_runtime.vocabulary import session_belongs_to_chat_lane
 
 __layer__ = "lanes"
 
@@ -56,33 +55,3 @@ def _bounded_limit(value, *, default: int = 20) -> int:
         return int(str(value).strip())
     except (TypeError, ValueError):
         return default
-
-
-def _chat_lane_session_ids(target) -> list:
-    """Every session in the caller's chat lane with *target*, newest last.
-
-    Derived from the SAME history projection ``agent_chat_threads`` reads and
-    filtered through the SAME ``session_belongs_to_chat_lane`` guard, so
-    ``all_threads`` can never widen the scope beyond what a single-thread
-    request would allow — it only saves the caller from guessing which
-    task-scoped thread a dispatch opened.
-    """
-
-    from agent_runtime.chats import persona_chat_history_summary
-
-    found: list[str] = []
-    try:
-        rows = persona_chat_history_summary(persona_instances=target.store.list_all())
-    except Exception:  # pragma: no cover - a projection glitch must not blank the answer
-        rows = []
-    for row in rows or []:
-        candidate = str((row or {}).get("session_id") or "")
-        if not candidate or candidate in found:
-            continue
-        if session_belongs_to_chat_lane(
-            candidate, handle=target.handle, default_session=target.default_session
-        ):
-            found.append(candidate)
-    if target.default_session and target.default_session not in found:
-        found.append(target.default_session)
-    return found

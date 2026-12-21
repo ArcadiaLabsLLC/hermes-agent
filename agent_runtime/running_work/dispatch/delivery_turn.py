@@ -129,7 +129,7 @@ def format_dispatch_delivery(row: dict[str, Any]) -> str:
     lines.append(f"Status: {status}")
     if row.get("target_session_id"):
         # Thread pointer, not a transcript: the full exchange lives there and
-        # agent_chat_open / agent_chat_log_path can read it on demand.
+        # agent_chat_open can read it on demand.
         lines.append(
             f"Their thread: {row['target_session_id']} "
             "(agent_chat_open with this session_id to read the whole exchange)"

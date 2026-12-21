@@ -62,7 +62,8 @@ HARNESS_CORE_MEMBERS = [
 # a tool then so it can work on mobile"): ``work_row``, the agent's row tool, joins ``board``: 36 -> 37, re-measured.
 # Mission Board deletion (RT-END-THE-MISSION-BOARD-IS-DELETED-WHOLE): ``board_card_add`` / ``board_cards`` leave
 # the ``board`` toolset: 37 -> 35, re-measured.
-DECLARED_TOOL_COUNT = 35
+# The chat live log's deletion (RT-END-THE-CHAT-LIVE-LOG-IS-DELETED-WHOLE): ``agent_chat_log_path`` goes: 35 -> 34.
+DECLARED_TOOL_COUNT = 34
 # Upstream's canonical tool names and refreshed manifest: same 44 declared
 # tools, measured name/schema estimate +13 tokens (1177 -> 1190).
 # HQ1 (2026-10-01) added ``harness_query`` to ``agent_chat``: 45 tools,
@@ -107,7 +108,9 @@ DECLARED_TOOL_COUNT = 35
 # RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS (RULED owner 2026-12-20): the agent's
 # row tool ``work_row`` joins ``board`` (an authorized feature; its schema written short), re-measured: 7334 -> 7568.
 # The Mission Board deletion drops its two tools, re-measured: 7568 -> 7319.
-DECLARED_TOKEN_ESTIMATE = 7319
+# The chat live log's deletion drops ``agent_chat_log_path`` and ``agent_chat_open`` gains ``before`` and ``query``
+# (RT-END-THE-CHAT-LIVE-LOG-IS-DELETED-WHOLE, the row's done-when), re-measured: 7319 -> 7236.
+DECLARED_TOKEN_ESTIMATE = 7236
 MISSION_PERSONAS = ("neko_supervisor", "dev", "backend_dev", "qa")
 
 
@@ -175,7 +178,7 @@ def test_the_fork_lanes_and_the_conversational_core_are_all_callable():
 
     assert {
         "agent_chat_threads", "agent_chat_send", "agent_chat_open",
-        "agent_chat_dispatches", "agent_chat_log_path",
+        "agent_chat_dispatches",
         "work_row", "clarify", "delegate_task",
         "terminal", "read_file", "write_file", "patch", "search_files",
         "web_search", "session_search", "skill_search", "vision_analyze",

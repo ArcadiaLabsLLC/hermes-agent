@@ -18,15 +18,12 @@ WITH the turn), not because the door was wrong. The relay lane still drives
 `_append_persona_operator_turn(relay_marker=)`, and that wire behaviour has
 already broken silently for eleven days once.
 
-What deleting it would actually delete is four enforcement points that the next
+What deleting it would actually delete is three enforcement points that the next
 explicit append site would hand-roll:
 
 1. redaction without shortening admitted text,
-2. the live-log mirror, bound by a CONTEXT MANAGER rather than a trailing call
-   — a shape chosen because the first cut hooked append sites by convention and
-   immediately missed one, so its rows never reached the live log,
-3. typed `PersonaChatPersistenceError` reporting rather than a bare exception,
-4. the `required=` split between raise and degrade.
+2. typed `PersonaChatPersistenceError` reporting rather than a bare exception,
+3. the `required=` split between raise and degrade.
 
 Each of those is pinned below. A future author who wants the seam gone has to
 argue with a behaviour, which is the right conversation to have.
@@ -39,7 +36,6 @@ from persistence.conversation.sessions import NewSession
 
 import ast
 import inspect
-import pathlib
 
 import pytest
 from tests._downstream.persona_source import package_source
@@ -102,47 +98,9 @@ def test_the_writer_redacts_without_shortening_admitted_text(tmp_path):
     assert "[redacted]" in stored
 
 
-def test_the_write_is_wrapped_by_the_mirror_context_manager():
-    """Guarantee 2, and the shape matters as much as the presence.
-
-    A trailing `mirror(...)` CALL after the append is the version that already
-    failed: `agent_runtime.agents.subagents.return_summary.return_summary_to_parent_session` was
-    missed by exactly that convention and its rows never reached the live log.
-    A `with` block is the version a reviewer can check, so this asserts the
-    append happens INSIDE the context manager, not merely beside it.
-    """
-
-    func = _func("_persist_persona_chat_row")
-    withs = [node for node in ast.walk(func) if isinstance(node, ast.With)]
-    assert withs, "the mirror is no longer bound by a context manager"
-
-    wrapping = [
-        node
-        for node in withs
-        if any(
-            "mirrored_persona_chat_append"
-            in (getattr(item.context_expr.func, "id", "") or getattr(item.context_expr.func, "attr", ""))
-            for item in node.items
-            if isinstance(item.context_expr, ast.Call)
-        )
-    ]
-    assert wrapping, "no `with mirrored_persona_chat_append(...)` block found"
-    inner = {
-        getattr(call.func, "attr", "")
-        for block in wrapping
-        for call in ast.walk(block)
-        if isinstance(call, ast.Call)
-    }
-    assert "append" in inner, (
-        "`session_db.messages.append` moved OUT of the mirror context manager. "
-        "The SessionDB row and its live-log line can now drift apart — the "
-        "exact defect this seam's shape exists to make un-writable."
-    )
-
-
 @pytest.mark.parametrize("name", _SEAM)
 def test_every_writer_reports_failure_through_the_typed_reporter(name: str):
-    """Guarantees 3 and 4: a typed error, and required= decides raise vs degrade."""
+    """Guarantees 2 and 3: a typed error, and required= decides raise vs degrade."""
 
     func = _func(name)
     assert "_persona_chat_persistence_failed" in _call_names(func), (

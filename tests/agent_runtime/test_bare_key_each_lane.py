@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime.chats import chat_live_log_path, reset_chat_live_log_state
 from agent_runtime.agents import return_summary_to_parent_session
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_session_messages
@@ -40,26 +39,13 @@ def _child_returns(summary: str, session_id: str) -> None:
     return_summary_to_parent_session(child.id, parent_session_id=session_id, summary=summary)
 
 
-def test_a_child_s_returned_bare_key_is_masked_in_the_live_chat_log():
-    reset_chat_live_log_state()
-    _child_returns(PROSE, "bare_key_live_log")
-    path = chat_live_log_path("bare_key_live_log")
-    assert path is not None and path.exists()
-    text = path.read_text(encoding="utf-8")
-    assert "Continuity return from" in text
-    assert _leaks(text) == []
-    reset_chat_live_log_state()
-
-
 def test_a_child_s_returned_bare_key_is_masked_in_the_chat_history():
-    reset_chat_live_log_state()
     _child_returns(PROSE, "bare_key_history")
     from tests._downstream.state_db_scope import open_test_store
 
     page = persona_chat_session_messages(session_id="bare_key_history", session_db=open_test_store())
     assert page.get("messages"), page
     assert _leaks(page) == []
-    reset_chat_live_log_state()
 
 
 def test_a_bare_key_in_a_chat_title_and_preview_is_masked():

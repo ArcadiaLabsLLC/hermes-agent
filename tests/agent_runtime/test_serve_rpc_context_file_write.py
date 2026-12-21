@@ -33,7 +33,6 @@ import pytest
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chats import chat_live_log
 from agent_runtime.agents import agent_file_handles
 from agent_runtime.prompt_observability import prompt_observability_dir
 
@@ -79,7 +78,6 @@ def _handle(data: bytes) -> str:
 def loaded(tmp_path):
     """One turn's context files, listed in a prompt-context frame where the runtime writes it."""
 
-    chat_live_log.reset_chat_live_log_state()
     digests.MEMO.clear()
     profile = tmp_path / "profile"
     workspace = tmp_path / "workspace"
@@ -108,7 +106,6 @@ def loaded(tmp_path):
     try:
         yield files, linked, elsewhere
     finally:
-        chat_live_log.reset_chat_live_log_state()
         digests.MEMO.clear()
 
 

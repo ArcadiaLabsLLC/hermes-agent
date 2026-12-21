@@ -198,7 +198,7 @@ class TestClassification:
         from tools.registry import registry
         from tools.deferral import ToolSearchConfig, is_deferrable_tool_name
         cfg = ToolSearchConfig.from_raw(None)
-        for name in ("agent_chat_threads", "agent_chat_open", "agent_chat_log_path"):
+        for name in ("agent_chat_threads", "agent_chat_open"):
             assert registry.get_entry(name) is not None, (
                 f"'{name}' is not registered — this test would false-green"
             )

@@ -101,11 +101,6 @@
    "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py|_RunPhases._run_model"
   },
   {
-   "depth": 2,
-   "lines": 107,
-   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py|_SettlePhases._commit_native"
-  },
-  {
    "depth": 0,
    "lines": 128,
    "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py|_SettlePhases._success_payload"
@@ -114,11 +109,6 @@
    "depth": 1,
    "lines": 101,
    "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle_failure.py|_FailurePhases._settle_failure"
-  },
-  {
-   "depth": 1,
-   "lines": 101,
-   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/stream.py|_StreamPhases._write_ahead"
   },
   {
    "depth": 1,
@@ -192,7 +182,7 @@
   },
   {
    "depth": 4,
-   "lines": 125,
+   "lines": 104,
    "unit": "agent_runtime/devices/media_handles/scope.py|build_media_scope"
   },
   {
@@ -274,11 +264,6 @@
    "depth": 1,
    "lines": 106,
    "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_surface_update"
-  },
-  {
-   "depth": 2,
-   "lines": 129,
-   "unit": "agent_runtime/running_work/dispatch/agent_chat/threads.py|agent_chat_log_path"
   },
   {
    "depth": 3,

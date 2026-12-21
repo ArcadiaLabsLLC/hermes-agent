@@ -319,31 +319,16 @@ def test_the_computer_is_handed_a_picture_from_the_phones_chats_by_handle(phone,
 
     import base64
 
-    from agent_runtime.chats import chat_live_log
-
     from agent_runtime.chat_media import digests
+    from tests._downstream.state_db_scope import seed_chat_message
 
-    chat_live_log.reset_chat_live_log_state()
     digests.MEMO.clear()
-    chat_live_log.capture_chat_live_log_root(head_home=tmp_path / "phone-home")
     payload = b"\x89PNG\r\n\x1a\n" + b"phone-picture" * 20
     shot = tmp_path / "phone-home" / "artifacts" / "chat.png"
     shot.parent.mkdir(parents=True)
     shot.write_bytes(payload)
-    logs = tmp_path / "phone-home" / chat_live_log.CHAT_LIVE_LOG_DIRNAME
-    logs.mkdir(parents=True, exist_ok=True)
-    from contextlib import closing
-    from persistence.conversation.sessions import NewSession
-    from tests._downstream.state_db_scope import open_test_store
-    from agent_runtime.chats import chat_session_db_path
-
-    session = "persona_chat_personainst_phone_0123456789ab"
-    with closing(open_test_store(db_path=chat_session_db_path())) as db:
-        db.sessions.create(NewSession(session_id=session, source="mission_chat",
-                                      model_config={"client_scope": "d" * 64}))
-    (logs / f"{session}.jsonl").write_text(json.dumps(
-        {"ts": "2026-11-22T00:00:00Z", "kind": "message", "role": "agent", "text": f"here\n\nMEDIA:{shot}"}) + "\n",
-        encoding="utf-8")
+    seed_chat_message("persona_chat_personainst_phone_0123456789ab", f"here\n\nMEDIA:{shot}",
+                      model_config={"client_scope": "d" * 64})
     try:
         with _driven(phone, computer) as (client, *_):
             index = _rpc(client, "runtime.media.index")
@@ -353,7 +338,6 @@ def test_the_computer_is_handed_a_picture_from_the_phones_chats_by_handle(phone,
             picture = _rpc(client, "runtime.media.get", {"handle": handles[0]})
             assert base64.b64decode(picture["result"]["data"]) == payload, picture
     finally:
-        chat_live_log.reset_chat_live_log_state()
         digests.MEMO.clear()
 
 

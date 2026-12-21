@@ -19,15 +19,14 @@ Models:
 
 Lanes:
 
-- ``lane``: the helpers every handler shares: the refusal reply, the scope switch, the persona token, chat-lane
-  membership, the limit clamp.
+- ``lane``: the helpers every handler shares: the refusal reply, the scope switch, the persona token, the limit
+  clamp.
 - ``addressing``: checks a send's local target names a real, reachable teammate before the send is accepted, and
   refuses with the roster otherwise.
 - ``send``: ``agent_chat_send``: validates, targets and envelopes a request, then dispatches it at once.
 - ``detached``: the dispatch every request takes, its delivery preconditions, and ``agent_chat_dispatches`` (list
   or cancel your own dispatches).
-- ``threads``: ``agent_chat_threads``, ``agent_chat_open`` and ``agent_chat_log_path``: the local roster and
-  thread reads, and the chat-lane target resolver.
+- ``threads``: ``agent_chat_threads`` and ``agent_chat_open``: the local roster and thread reads, and the chat-lane target resolver.
 - ``remote``: the far-install reads: a paired machine's thread and cached agents, and ``agent_chat_installs``.
 - ``query``: ``harness_query``, the in-turn read-only lookup of the roster, one instance, its sessions and live QA.
 - ``instances``: ``agent_add_instance``, a lead agent staffs a workspace with instances of an agent in one call.
@@ -39,7 +38,6 @@ Lanes:
     agent_chat_open                               threads -> route -> remote (paired address) -> lane
     agent_chat_installs                           remote -> lane
     agent_add_instance                            instances
-    agent_chat_log_path                           threads -> lane
     harness_query                                 query -> agent_runtime.harness_query
     peer_directory's target / membership reads    threads, lane
 """
@@ -64,7 +62,6 @@ from agent_runtime.running_work.dispatch.agent_chat.remote import (
 from agent_runtime.running_work.dispatch.agent_chat.schemas import (
     AGENT_CHAT_DISPATCHES_SCHEMA,
     AGENT_CHAT_INSTALLS_SCHEMA,
-    AGENT_CHAT_LOG_PATH_SCHEMA,
     AGENT_CHAT_OPEN_SCHEMA,
     AGENT_CHAT_SEND_SCHEMA,
     AGENT_CHAT_THREADS_SCHEMA,
@@ -74,7 +71,6 @@ from agent_runtime.running_work.dispatch.agent_chat.send import (
     agent_chat_send,
 )
 from agent_runtime.running_work.dispatch.agent_chat.threads import (
-    agent_chat_log_path,
     agent_chat_open,
     agent_chat_threads,
     resolve_chat_lane_target,

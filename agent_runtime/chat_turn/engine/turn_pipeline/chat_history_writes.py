@@ -1,4 +1,4 @@
-"""The ONE write path for a persona chat row: redaction, operator/assistant appends, mirror, token counts.
+"""The ONE write path for a persona chat row: redaction, operator/assistant appends, token counts.
 
 Separate because every chat message persists through ``_persist_persona_chat_row``
 (rule 13: one write path per state).
@@ -25,7 +25,6 @@ __layer__ = "lanes"
 __all__ = [
     "CUT_OFF_TOOL_RESULT",
     "_chat_turn_tool_names",
-    "_mirror_persona_chat_message",
     "_persona_chat_existing_turn",
     "_persona_chat_fault_injection",
     "_resolve_relay_sender_marker",
@@ -347,23 +346,9 @@ def _persist_persona_chat_row(
 ) -> bool:
     """THE explicit-append seam for persona-chat rows.
 
-    ``_append_persona_operator_turn`` funnels its ``session_db.append_message`` through here, and the write is
-    wrapped in ``mirrored_persona_chat_append`` so the SessionDB row and its
-    live-log line can never drift apart — one write, one mirror, no hook
-    copy-pasted per call site.
-
-    The mirror is bound by a CONTEXT MANAGER rather than by a trailing call on
-    purpose. The first cut hooked append sites by convention and immediately
-    missed one (``agent_runtime.continuity.return_summary_to_parent_session``,
-    the child return-summary lane), so its rows never reached the live log. A
-    seam a new append site has to *wrap* is the version of that rule a reviewer
-    can actually check.
-
-    The mission-chat lane does not come through here: since native session
-    continuity landed it no longer appends the operator/assistant rows itself
-    (the runtime persists them with the turn — see
-    ``profile_runner.stage_persona_chat_user_row_marker``), so it mirrors from
-    its own two known points via ``_mirror_persona_chat_message``.
+    ``_append_persona_operator_turn`` funnels its ``session_db.append_message`` through here. The mission-chat
+    lane does not come through here: since native session continuity landed the runtime persists its rows
+    with the turn (``profile_runner.stage_persona_chat_user_row_marker``).
 
     KEPT DELIBERATELY — do not re-propose this as dead code
     -------------------------------------------------------
@@ -379,13 +364,10 @@ def _persist_persona_chat_row(
       explicit-append route is still reachable and still used: the relay lane
       drives ``_append_persona_operator_turn(relay_marker=)``, whose wire
       behaviour broke silently for eleven days once already.
-    * **Deleting it deletes five enforcement points, not one function.**
-      Redaction, the assistant-row idempotency check,
-      the mirror binding, the typed ``PersonaChatPersistenceError`` reporting,
-      and the ``required=`` raise-or-degrade split. The next explicit append
-      would hand-roll all five — which is exactly the failure this seam's
-      SHAPE already records: the first cut hooked append sites by convention
-      and immediately missed one.
+    * **Deleting it deletes four enforcement points, not one function.**
+      Redaction, the assistant-row idempotency check, the typed
+      ``PersonaChatPersistenceError`` reporting, and the ``required=``
+      raise-or-degrade split. The next explicit append would hand-roll all four.
     * **A seam whose only current exercise is a test is under-used, not dead.**
       The honest fix is to give it an executable contract rather than to remove
       it, which is what ``tests/hermes_cli/test_persona_chat_append_seam.py``
@@ -394,74 +376,18 @@ def _persist_persona_chat_row(
     The real open question is an OPERATOR one, recorded rather than answered:
     is the explicit-append lane coming back (relay / CLI sends), or should the
     persona-chat write path be declared native-only? If the latter, this goes —
-    but deliberately, with its five guarantees re-homed, not as a line-count
+    but deliberately, with its four guarantees re-homed, not as a line-count
     reap.
     """
 
-    from agent_runtime.chats import mirrored_persona_chat_append
-
     try:
-        with mirrored_persona_chat_append(
-            session_db=session_db,
-            session_id=session_id,
-            role=role,
-            text=text,
-            client_message_id=client_message_id,
-            relay_marker=relay_marker,
-        ):
-            session_db.messages.append(
-                session_id,
-                NewMessage(
-                    role=role, content=text, finish_reason=relay_marker, platform_message_id=client_message_id
-                ),
-            )
+        session_db.messages.append(
+            session_id,
+            NewMessage(role=role, content=text, finish_reason=relay_marker, platform_message_id=client_message_id),
+        )
     except Exception as exc:
         return _persona_chat_persistence_failed(step, exc, required=required)
     return True
-
-
-def _mirror_persona_chat_message(
-    *,
-    session_db=None,
-    session_id: str,
-    role: str,
-    text: str,
-    client_message_id: str | None = None,
-    turn_id: str | None = None,
-    relay_marker: str | None = None,
-) -> None:
-    """Mirror ONE persisted persona-chat message into the live chat log.
-
-    The mission-chat lane's hook (the explicit-append lanes use the
-    ``mirrored_persona_chat_append`` seam instead). The text handed in has
-    ALREADY crossed the ``redact_persona_chat_text`` write boundary, so the
-    mirror is redaction-safe by construction; the mirror re-runs the shared
-    secret rule anyway, because "the caller already did it" is exactly how a
-    redaction boundary rots.
-
-    Best effort by contract: the mirror is a regenerable convenience artifact
-    (``agent_runtime/chats/live_log/chat_live_log/``), and a mirror failure must never take
-    down a chat turn whose transcript is already durable. Failures are counted
-    inside the mirror module rather than swallowed anonymously.
-
-    Function-local import, like the rest of this file.
-    """
-
-    try:
-        from agent_runtime.chats import record_chat_message
-
-        record_chat_message(
-            session_id=session_id,
-            role=role,
-            text=text,
-            turn_id=turn_id,
-            client_message_id=client_message_id,
-            relay_marker=relay_marker,
-            session_db=session_db,
-        )
-    except Exception:
-        return
-    return
 
 
 def _update_persona_chat_token_counts(*, session_db, session_id: str, result) -> None:

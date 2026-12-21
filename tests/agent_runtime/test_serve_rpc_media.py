@@ -18,7 +18,7 @@ import pytest
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chats import chat_live_log
+from tests._downstream.state_db_scope import seed_chat_message
 
 from agent_runtime.chat_media import digests, grammar
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
@@ -68,44 +68,18 @@ def _call(method: str, params: dict | None = None, *, caller=STDIO_OWNER) -> dic
 
 @pytest.fixture
 def seeded(tmp_path, monkeypatch):
-    """Point THIS process's live-log resolution at a sandbox and seed it.
+    """Seed one saved chat declaring a picture, in a sandboxed head's chat store."""
 
-    Through ``capture_chat_live_log_root`` rather than by monkeypatching a path
-    into ``media_handles``: the whole design claim is that the scope is derived
-    from the mirror's OWN resolution, and a test that reached around it would
-    prove something else.
-    """
-
-    chat_live_log.reset_chat_live_log_state()
     digests.MEMO.clear()
-    chat_live_log.capture_chat_live_log_root(head_home=tmp_path)
-    # The mirror's chat resolves to this head's store, so a paired device's owner check can read it
-    # (an unresolvable chat is refused to an account, RT-PKG-A-CHATS-PICTURES-AND-FILES-BY-HANDLE-CHECK-WHICH-ACCOUNT-ASKS).
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path))
-
     payload = b"\x89PNG\r\n\x1a\n" + b"proof-bytes" * 40
     shot = tmp_path / "artifacts" / "stagec_proof.png"
     shot.parent.mkdir(parents=True)
     shot.write_bytes(payload)
-
-    logs = tmp_path / chat_live_log.CHAT_LIVE_LOG_DIRNAME
-    logs.mkdir(parents=True, exist_ok=True)
-    (logs / "persona_chat_test.jsonl").write_text(
-        json.dumps(
-            {
-                "ts": "2026-08-28T00:00:00Z",
-                "kind": "message",
-                "role": "agent",
-                "text": f"proof captured\n\nMEDIA:{shot}\n\nok=true",
-            }
-        )
-        + "\n",
-        encoding="utf-8",
-    )
+    seed_chat_message("persona_chat_test", f"proof captured\n\nMEDIA:{shot}\n\nok=true")
     try:
         yield shot, payload
     finally:
-        chat_live_log.reset_chat_live_log_state()
         digests.MEMO.clear()
 
 
@@ -154,13 +128,9 @@ def test_the_index_takes_no_argument_that_could_narrow_or_widen_its_scope(seeded
     assert hostile["artifacts"] == _call(INDEX)["result"]["artifacts"]
 
 
-def test_an_index_with_no_mirror_is_an_empty_list_not_an_error(tmp_path):
-    chat_live_log.reset_chat_live_log_state()
-    chat_live_log.capture_chat_live_log_root(head_home=tmp_path / "empty")
-    try:
-        result = _call(INDEX)["result"]
-    finally:
-        chat_live_log.reset_chat_live_log_state()
+def test_an_index_with_no_saved_chat_is_an_empty_list_not_an_error(tmp_path, monkeypatch):
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path / "empty"))
+    result = _call(INDEX)["result"]
 
     assert result["artifacts"] == []
     assert result["truncated"] is False
@@ -213,24 +183,17 @@ def test_a_well_formed_handle_nobody_declared_is_unknown(seeded):
     assert reply["error"]["data"] == {"reason": grammar.REASON_UNKNOWN_HANDLE}
 
 
-def test_an_over_cap_artifact_is_refused_with_the_cap_NAMED(tmp_path):
-    chat_live_log.reset_chat_live_log_state()
+def test_an_over_cap_artifact_is_refused_with_the_cap_NAMED(tmp_path, monkeypatch):
     digests.MEMO.clear()
-    chat_live_log.capture_chat_live_log_root(head_home=tmp_path)
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path))
     big = tmp_path / "huge.png"
     size = grammar.MAX_FETCH_BYTES + 7
     big.write_bytes(b"\x00" * size)
-    logs = tmp_path / chat_live_log.CHAT_LIVE_LOG_DIRNAME
-    logs.mkdir(parents=True, exist_ok=True)
-    (logs / "s.jsonl").write_text(
-        json.dumps({"kind": "message", "role": "agent", "text": f"MEDIA:{big}"}) + "\n",
-        encoding="utf-8",
-    )
+    seed_chat_message("s", f"MEDIA:{big}")
     try:
         indexed = _call(INDEX)["result"]["artifacts"][0]
         reply = _call(GET, {"handle": indexed["handle"]})
     finally:
-        chat_live_log.reset_chat_live_log_state()
         digests.MEMO.clear()
 
     # The index already said so, so a client need never spend the round trip…

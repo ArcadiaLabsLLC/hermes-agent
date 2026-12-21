@@ -3095,8 +3095,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
     # `persona_lifecycle.MOTHBALLED_ROLE_TOKENS` already owns and
     # `is_runtime_persona` already reads — while `personas.py` imported the two
     # live sets and used neither (the repo's single genuinely unused import).
-    # `chat_live_log_root` was a wrapper around `capture_chat_live_log_root`
-    # that added a lock-read fast path and nothing else.
     # `McpAdmissionOutcome.registered_tool_names` was write-only: constructed
     # from `box["tools"]`, carried on a frozen dataclass, read by no one.
     # `AgentCreateOutcome.ok` was asked only by tests; production spells the
@@ -3120,16 +3118,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "`is_runtime_persona` already reads",
         "MOTHBALLED_ROLES",
         scope=("agent_runtime.agents.identity.personas",),
-    ),
-    *rows(
-        "s72",
-        "HEAD",
-        Form.ATTR,
-        "dead-code audit pass 2 HB-3 — a wrapper around "
-        "`capture_chat_live_log_root` that added a lock-read fast path and no "
-        "answer of its own; one capture authority per mirror root",
-        "chat_live_log_root",
-        scope=("agent_runtime.chats.live_log.chat_live_log",),
     ),
     *rows(
         "s72",

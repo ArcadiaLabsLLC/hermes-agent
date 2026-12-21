@@ -28,7 +28,6 @@ __all__ = [
     "RepoContextExcerpt",
     "RepoExecutionContext",
     "active_workspace_lifts",
-    "chat_live_log_failures",
     "existing_run_worktrees",
     "is_credential_key",
     "isolated_repo_context_for_run",
@@ -76,20 +75,6 @@ def active_workspace_lifts(realm):
     from agent_runtime.store.ledgers import workspace_lift_is_active
 
     return [lift for lift in (getattr(realm, "workspace_lifts", None) or []) if workspace_lift_is_active(lift)]
-
-
-def chat_live_log_failures() -> int:
-    """How many live-log mirror writes failed in this process (0 when healthy).
-
-    The tally itself stays in production (``chat_live_log.files._STATE.failures``,
-    bumped by ``_note_failure`` next to the once-per-process log line); only
-    this reader moved — no production surface ever read it.
-    """
-
-    from agent_runtime.chats.live_log.chat_live_log import files
-
-    with files._STATE.lock:
-        return files._STATE.failures
 
 
 # =============================================================================

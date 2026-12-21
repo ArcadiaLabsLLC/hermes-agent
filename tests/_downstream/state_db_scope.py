@@ -91,3 +91,17 @@ def session_record(row):
 
 def list_entries(rows):
     return [SimpleNamespace(as_list_row=row.copy) for row in rows]
+
+
+def seed_chat_message(session_id, content, *, role="assistant", model_config=None):
+    """One message in a saved chat of the process chat store, the chat created on first use."""
+    from persistence.conversation.messages import NewMessage
+    from persistence.conversation.sessions import NewSession
+    from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE, chat_session_db_path
+
+    db = open_test_store(db_path=chat_session_db_path())
+    if db.sessions.get(session_id) is None:
+        db.sessions.create(NewSession(session_id=session_id, source=PERSONA_CHAT_SESSION_SOURCE,
+                                      model_config=model_config))
+    db.messages.append(session_id, NewMessage(role=role, content=content))
+    db.close()

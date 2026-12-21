@@ -1928,9 +1928,8 @@ is no step that turns caller input into a path. A handle resolves only by
 LOOKUP in a set the server enumerated itself.
 
 **The scope is DERIVED, never registered** (`agent_runtime/devices/media_handles/`).
-It is rebuilt per call from the chat live-log mirror
-(`<head-home>/chat_live_logs/*.jsonl`), through that module's own
-`capture_chat_live_log_root` rather than a second resolution ladder. There is no
+It is rebuilt per call from the saved chats in the session store (every chat head's
+newest messages that declare media). There is no
 handle registry to drift, and the per-file digest memo is keyed on
 `(path, size, mtime_ns)` so a rewritten file mints a new handle instead of
 serving the old one's bytes.
@@ -2797,8 +2796,8 @@ counters of the session lineage, not quota and not per turn.
   auxiliary-LLM round trip, and the root accepts the next send in between (the
   2026-08-09 incident: 46 s of `chat_busy` while the answer sat on screen).
 - **`persona_chat.send_refused` never carries the message text.** Operator text
-  has two sanitising chokepoints — chat persistence and the live-log mirror —
-  and both sit inside the lease a refused send never took; the event carries
+  has a sanitising chokepoint — chat persistence —
+  and it sits inside the lease a refused send never took; the event carries
   `client_message_id`, `error_kind` and the identity keys, and `lease_owner`
   reduced to pid / kind / acquired_at
   (`agent_runtime/chat_turn/engine/persona_chat_events.py::publish_persona_chat_send_refused_event`).

@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import logging
 
-from agent_runtime.chat_turn.engine.operator_images import with_media_lines
 from agent_runtime.install_roots import roots
 from agent_runtime.chats import verified_turn_account
 from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY
@@ -36,9 +35,7 @@ from ..chat_turn_instruments import (
     _visibility_bundle_builds,
 )
 from agent_runtime.chat_turn.engine.chat_frame_emitter import ChatProtocolV2Emitter
-from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
 from ..chat_history_writes import (
-    _mirror_persona_chat_message,
     close_cut_off_transcript,
     stored_step_row_id,
 )
@@ -207,7 +204,7 @@ class _StreamPhases:
                                self.stream_emitter.turn_id, self.client_message_id)
 
     def _write_ahead(self) -> None:
-        """The turn's first durable record, its START, and the live-log mirror. Marks ``write_ahead``."""
+        """The turn's first durable record and its START. Marks ``write_ahead``."""
 
         session_id = self.session_id
         client_message_id = self.client_message_id
@@ -286,27 +283,6 @@ class _StreamPhases:
         self.hot_window = current_hot_window()
         if self.hot_window is not None:
             self.hot_window.close()
-        # Live-log mirror, at the write-ahead point ON PURPOSE: this lane does
-        # not append the operator row itself (native continuity: the runtime
-        # persists it with the turn), and a head agent checking on a teammate
-        # MID-TASK needs to see the order it was given before the turn ends —
-        # not only once the reply lands. Redacted through the same write
-        # boundary the persisted row crosses; deduped on
-        # (role, client_message_id) so a resend of this turn cannot double it.
-        # The relay marker rides along so a teammate's relayed message is
-        # attributed to the SENDER in the grep file instead of reading as the
-        # operator — the same attribution the conversation projection carries.
-        _mirror_persona_chat_message(
-            session_db=self.session_db,
-            session_id=session_id,
-            role="user",
-            text=redact_persona_chat_text(
-                with_media_lines(self.chat_message, getattr(self, "user_image_paths", ()))
-            ),
-            client_message_id=client_message_id,
-            turn_id=stream_emitter.turn_id,
-            relay_marker=self.relay_sender_marker,
-        )
 
     def _publish_start(self) -> None:
         """Announce the turn's start; idempotent (``ChatTurnPresence`` publishes once)."""

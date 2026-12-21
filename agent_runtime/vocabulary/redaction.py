@@ -206,8 +206,8 @@ def has_text_secret_assignment(text: str) -> bool:
     return False
 
 
-#: The in-band marker a masked line is replaced by. One spelling for the read
-#: projection (``persona_chat_history``) and the live mirror (``chat_live_log``).
+#: The in-band marker a masked line is replaced by, read by the history
+#: projection (``persona_chat_history``).
 REDACTED_SECRET_LINE = "[redacted line — contained a secret]"
 
 
