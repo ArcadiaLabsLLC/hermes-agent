@@ -858,7 +858,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--format", choices=["json", *_SHELL_DIALECTS], default="json")
     options = parser.parse_args(argv)
     env = activation_environment(Path(__file__).resolve().parents[1])
-    from hermes_cli.fork_install import utf8_stdout  # fork: ledger row pm/environments.py
+    from hermes_cli.fork_postinstall import utf8_stdout  # fork: ledger row pm/environments.py
     utf8_stdout()
     print(json.dumps(env) if options.format == "json" else shell_exports(env, options.format))
 

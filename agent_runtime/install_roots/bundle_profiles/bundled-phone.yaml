@@ -714,7 +714,7 @@ packaging:
     - gateway.pool_claim.http
     - hermes_cli.kanban_db_boards
     # Dev and QA tooling.
-    - hermes_cli.fork_install.gateway_launcher_check
+    - hermes_cli.fork_postinstall.gateway_launcher_check
     # Namespace seed: Developer Edition only (owner 2026-10-19); the CLI refuses it on a bundled
     # edition before the guarded import (hermes_cli.namespace_cmd).
     - agent_runtime.install_roots.namespace_seed

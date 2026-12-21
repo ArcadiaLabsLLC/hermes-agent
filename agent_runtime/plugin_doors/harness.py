@@ -22,8 +22,8 @@ __layer__ = "wiring"
 DOOR: dict[str, str] = {
     # CLI: the harness verb and postinstall (fork-only modules in upstream packages)
     "setup_harness_parser": "hermes_cli.harness_parts.entry",
-    "add_postinstall_arguments": "hermes_cli.fork_install",
-    "cmd_postinstall": "hermes_cli.fork_install",
+    "add_postinstall_arguments": "hermes_cli.fork_postinstall",
+    "cmd_postinstall": "hermes_cli.fork_postinstall",
     "install_harness_globals": "hermes_cli.harness_parts.start_time_setup",
     # system-prompt sections
     "WORK_SUBMIT_TOOLS": "agent_runtime.chat_turn",

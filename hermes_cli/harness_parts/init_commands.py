@@ -17,7 +17,7 @@ from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.chat_turn import ensure_default_scope
 from agent_runtime.agents import seed_fresh_install_persona
 from agent_runtime.skills import sync_harness_skills
-from hermes_cli.fork_install import ensure_base_profile_runtime_config
+from hermes_cli.fork_postinstall import ensure_base_profile_runtime_config
 from hermes_cli.harness_parts.errors import emit_harness_error
 
 __layer__ = "lanes"

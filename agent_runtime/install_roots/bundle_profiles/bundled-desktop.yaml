@@ -209,7 +209,7 @@ packaging:
     - hermes_cli.worktree_cmd
     - hermes_cli.relay_plugin_migrate
     # Dev and QA tooling (matrix: "—").
-    - hermes_cli.fork_install.gateway_launcher_check
+    - hermes_cli.fork_postinstall.gateway_launcher_check
     # Namespace seed: Developer Edition only (owner 2026-10-19); the CLI refuses it on a bundled
     # edition before the guarded import (hermes_cli.namespace_cmd).
     - agent_runtime.install_roots.namespace_seed

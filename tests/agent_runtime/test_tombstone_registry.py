@@ -3951,7 +3951,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "registers postinstall through add_postinstall_arguments; the whole-"
         "parser builder was test-only (lane h5-deadcode)",
         "build_postinstall_parser",
-        scope=("hermes_cli.fork_install.postinstall_flags",),
+        scope=("hermes_cli.fork_postinstall.postinstall_flags",),
     ),
     *rows(
         "s-h5-deadcode",
@@ -3960,7 +3960,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "set_user_env",
-        scope=("hermes_cli.fork_install.windows_env",),
+        scope=("hermes_cli.fork_postinstall.windows_env",),
     ),
     *rows(
         "s-h5-deadcode",

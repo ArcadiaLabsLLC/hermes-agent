@@ -2001,5 +2001,5 @@ class WhisperCppCpu(BinaryPackage):
 
 
 # Fork (ledger row `pm/packages.py`): the interpreter download names the build flavor PM pins per target.
-from hermes_cli.fork_install import flavor_python_downloads
+from hermes_cli.fork_postinstall import flavor_python_downloads
 flavor_python_downloads(Python)

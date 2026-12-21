@@ -1,19 +1,19 @@
 from __future__ import annotations
 
-import hermes_cli.fork_install.install_method as _owner_hermes_cli_install_method
+import hermes_cli.fork_postinstall.install_method as _owner_hermes_cli_install_method
 
 import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
 
-from hermes_cli.fork_install import downstream_cli as _downstream_cli
-import hermes_cli.fork_install.path_setup as _path_setup
+from hermes_cli.fork_postinstall import downstream_cli as _downstream_cli
+import hermes_cli.fork_postinstall.path_setup as _path_setup
 
 def _patch_common(monkeypatch, calls, *, stub_shim: bool = True):
     """Patch the side-effecting bits of cmd_postinstall for a hermetic run."""
     import hermes_cli.main as main_mod
-    from hermes_cli.fork_install import path_setup
+    from hermes_cli.fork_postinstall import path_setup
     import pm
     import pm.shell
 
@@ -124,7 +124,7 @@ def test_postinstall_writes_its_shim_inside_the_sandbox_and_nowhere_else(
         _path_setup, "_resolve_hermes_exe", lambda: str(console_script)
     )
     if os.name == "nt":
-        from hermes_cli.fork_install import windows_env
+        from hermes_cli.fork_postinstall import windows_env
         monkeypatch.setattr(windows_env, "add_user_path_entry", lambda entry: True)
         monkeypatch.setattr(windows_env, "broadcast_environment_change", lambda: None)
 

@@ -60,9 +60,9 @@ def cmd_postinstall(args):
     """One-shot bootstrap for pip users: install non-Python deps + run setup."""
     from agent_runtime.upstream_doors import has_configured_provider
     from hermes_cli.main import cmd_setup
-    from hermes_cli.fork_install.install_method import stamp_install_method
+    from hermes_cli.fork_postinstall.install_method import stamp_install_method
     import pm
-    from hermes_cli.fork_install.path_setup import register_hermes_command
+    from hermes_cli.fork_postinstall.path_setup import register_hermes_command
     from agent_runtime.install_roots import git_resolution
     from hermes_constants import get_hermes_home
 

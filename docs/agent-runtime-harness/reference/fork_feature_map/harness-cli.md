@@ -31,9 +31,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done; wave 22 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-tools, chat-turn, chats, devices, flow-charts, install-and-update, install-roots, mcp, messaging, observability, office, peer-calls, plugin-doors, prompt-observability, providers, realm-families, realm-kit, realm-rekey, realm-revert, realm-sync, realms, running-work, serve, serve-process, skills, store, upstream-doors, vocabulary, work, workspace-admin, workspaces.
+- Waits on: agents, chat-tools, chat-turn, chats, command-start, devices, flow-charts, hermes-install, hermes-update, install-roots, mcp, messaging, observability, office, peer-calls, plugin-doors, prompt-observability, providers, realm-families, realm-kit, realm-rekey, realm-revert, realm-sync, realms, running-work, serve, serve-process, skills, store, upstream-doors, vocabulary, work, workspace-admin, workspaces.
 - Waited on by: nothing.
-- Uses (links): vocabulary (97), install-roots (75), agents (70), plugin-doors (67), devices (39), chat-turn (29), chats (28), serve (26), workspace-admin (25), store (21), upstream-doors (19), observability (17), chat-tools (14), providers (14), serve-process (14), skills (12), workspaces (10), realm-sync (8), running-work (8), install-and-update (6), office (6), realm-kit (6), prompt-observability (5), realm-families (5), realms (5), flow-charts (4), messaging (2), mcp (1), peer-calls (1), realm-rekey (1), realm-revert (1), work (1).
+- Uses (links): vocabulary (97), install-roots (75), agents (70), plugin-doors (67), devices (39), chat-turn (29), chats (28), serve (26), workspace-admin (25), store (21), upstream-doors (19), observability (17), chat-tools (14), providers (14), serve-process (14), skills (12), workspaces (10), realm-sync (8), running-work (8), office (6), realm-kit (6), prompt-observability (5), realm-families (5), realms (5), flow-charts (4), hermes-update (3), command-start (2), messaging (2), hermes-install (1), mcp (1), peer-calls (1), realm-rekey (1), realm-revert (1), work (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns

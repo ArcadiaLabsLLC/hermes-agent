@@ -1049,14 +1049,30 @@
    ],
    "pushes": []
   },
-  "install-and-update": {
+  "command-start": {
    "package": "hermes_cli",
    "module": "hermes_cli.fork_install",
    "door": "hermes_cli/fork_install/__init__.py",
    "calls": [],
+   "commands": [],
+   "pushes": []
+  },
+  "hermes-install": {
+   "package": "hermes_cli",
+   "module": "hermes_cli.fork_postinstall",
+   "door": "hermes_cli/fork_postinstall/__init__.py",
+   "calls": [],
    "commands": [
     "postinstall"
    ],
+   "pushes": []
+  },
+  "hermes-update": {
+   "package": "hermes_cli",
+   "module": "hermes_cli.fork_update",
+   "door": "hermes_cli/fork_update/__init__.py",
+   "calls": [],
+   "commands": [],
    "pushes": []
   },
   "serve-process": {

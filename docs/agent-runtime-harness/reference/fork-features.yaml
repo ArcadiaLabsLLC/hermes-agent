@@ -115,7 +115,9 @@ order:
   - rpc-methods
   - public-access
   - peer-calls
-  - install-and-update
+  - command-start
+  - hermes-install
+  - hermes-update
   - serve-process
   - plugin-doors
   - harness-cli
@@ -125,7 +127,7 @@ order:
 # scoped out, write a description for each in the feature map"): every final feature of the end state, lowest first.
 # A final feature whose files have not moved yet is a part of the feature holding them today, named <feature>.<final id>,
 # with its layer, home, door and slot in the comment above it; it takes this slot (and an id in `order:`) when its
-# files move. install-and-update becomes command-start (keeps hermes_cli/fork_install/). Sources, later wins, all in
+# files move. Sources, later wins, all in
 # docs/agent-runtime-harness/planned/ dated 2026-12-20: TARGET_MAP (end-state-target-map) + its review
 # (end-state-target-map-review), TARGET_MAP_LOWER (end-state-lower-target-map) + its review, BIG_FEATURES
 # (big-features-one-job-read), MIDSIZE_LOWER (midsize-lower-one-job-read), MIDSIZE_UPPER (midsize-upper-one-job-read),
@@ -2222,7 +2224,7 @@ features:
       - plugins/eternia-harness/
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
-  - id: install-and-update
+  - id: command-start
     name: What the hermes command does first
     does: >-
       What the hermes command does before it runs a command: boot clock, bytecode sweep, profile bootstrap, plugin
@@ -2231,48 +2233,40 @@ features:
     home: hermes_cli/fork_install/
     door: hermes_cli/fork_install/__init__.py
     truth: machine
-    extraction: RT-PKG-THE-INSTALL-FILES-HELD-AT-THEIR-UPSTREAM-PR-PATHS-MOVE-BEHIND-THE-INSTALL-DOOR
+    extraction: RT-END-INSTALL-AND-UPDATE-SPLITS-INTO-COMMAND-START-HERMES-INSTALL-AND-HERMES-UPDATE
     paths:
       - hermes_cli/fork_install/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
+  - id: hermes-install
+    name: Installing Hermes
+    does: >-
+      Installs Hermes on this machine: the postinstall step, its paths, the Windows environment, launchers,
+      default extras.
+    layer: L5
+    home: hermes_cli/fork_postinstall/
+    door: hermes_cli/fork_postinstall/__init__.py
+    truth: machine
+    extraction: RT-END-INSTALL-AND-UPDATE-SPLITS-INTO-COMMAND-START-HERMES-INSTALL-AND-HERMES-UPDATE
+    commands:
+      - postinstall
+    paths:
+      - hermes_cli/fork_postinstall/
     rows:
       - RT-FU-HARNESS-INIT-WRITES-THE-BASE-PROFILES-OWN-RUNTIME-CONFIG
+
+  - id: hermes-update
+    name: Checking an update
+    does: Checks an update is safe, then says what restarted.
+    layer: L5
+    home: hermes_cli/fork_update/
+    door: hermes_cli/fork_update/__init__.py
+    truth: machine
+    extraction: RT-END-INSTALL-AND-UPDATE-SPLITS-INTO-COMMAND-START-HERMES-INSTALL-AND-HERMES-UPDATE
+    paths:
+      - hermes_cli/fork_update/
+    rows:
       - RT-FU-A-DEVELOPER-EDITION-UPDATE-APPLIES-THE-FORK-REVISION-AND-LOCAL-COMMIT-CHOICE-SHOWN
-    parts:
-      # Final feature hermes-install (L5): home hermes_cli/fork_postinstall/, door
-      # hermes_cli/fork_postinstall/__init__.py with its door classes; slot: install-and-update's slot, above it
-      # (MIDSIZE_LOWER: any order; chosen here). Its files have not moved yet.
-      - id: install-and-update.hermes-install
-        name: Installing Hermes
-        does: >-
-          Installs Hermes on this machine: the postinstall step, its paths, the Windows environment, launchers,
-          default extras.
-        commands:
-          - postinstall
-        paths:
-          - hermes_cli/fork_install/base_profile_config.py
-          - hermes_cli/fork_install/default_extras.py
-          - hermes_cli/fork_install/downstream_cli.py
-          - hermes_cli/fork_install/gateway_launcher_check.py
-          - hermes_cli/fork_install/gateway_windows_launcher.py
-          - hermes_cli/fork_install/install_method.py
-          - hermes_cli/fork_install/kept_launcher_refresh.py
-          - hermes_cli/fork_install/path_setup.py
-          - hermes_cli/fork_install/postinstall_flags.py
-          - hermes_cli/fork_install/python_flavor.py
-          - hermes_cli/fork_install/utf8_console.py
-          - hermes_cli/fork_install/windows_env.py
-          - hermes_cli/fork_install/worker_exit.py
-      # Final feature hermes-update (L5): home hermes_cli/fork_update/, door hermes_cli/fork_update/__init__.py with
-      # its door classes; slot: install-and-update's slot, highest (MIDSIZE_LOWER: any order; chosen here). Its
-      # files have not moved yet.
-      - id: install-and-update.hermes-update
-        name: Checking an update
-        does: Checks an update is safe, then says what restarted.
-        paths:
-          - hermes_cli/fork_install/update_fleet_roster.py
-          - hermes_cli/fork_install/update_history.py
-          - hermes_cli/fork_install/update_inventory_history.py
-          - hermes_cli/fork_install/update_restart_truth.py
 
   - id: serve-process
     name: One serve process

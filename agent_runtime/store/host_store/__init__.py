@@ -13,7 +13,7 @@ is byte-for-byte upstream's.
 - ``secret_files``: reads, writes and deletes path-keyed secret files in the host secure store, for upstream's
   credential seams.
 - ``desktop``: the bundled desktop's OS secure store (Windows DPAPI or the system keyring) behind the callback
-  contract; its process-start bind is ``hermes_cli.fork_install.desktop_secure_store``, install-and-update's.
+  contract; its process-start bind is ``hermes_cli.fork_install.desktop_secure_store``, command-start's.
 """
 
 from __future__ import annotations

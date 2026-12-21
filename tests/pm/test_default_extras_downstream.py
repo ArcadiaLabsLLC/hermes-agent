@@ -1,4 +1,4 @@
-"""``hermes_cli.fork_install.default_extras``: the Developer Edition's default selection carries the provider SDKs.
+"""``hermes_cli.fork_postinstall.default_extras``: the Developer Edition's default selection carries the provider SDKs.
 
 Owner ruling 2026-10-15 (wave w1015c-dev): first setup installs ``all`` plus every provider SDK
 the Launcher's Connections offers, from ONE fork-owned list read by setup / ``pm install``

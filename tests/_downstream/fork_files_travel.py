@@ -4,9 +4,9 @@ Upstream's PM, bundle and runner tests build a small checkout in ``tmp_path`` by
 named list out of the repo (``pm/``, ``hermes_cli/__init__.py``, ``scripts/run_tests.sh`` ...).
 The fork's lines in those copied files reach fork-owned files the list never names:
 
-- ``pm/``'s fork lines import ``hermes_cli.fork_install`` (install-and-update's door, where
-  c994c87d26 moved the ``pm/_fork_*`` modules), so a copied ``hermes_cli/__init__.py`` takes
-  ``hermes_cli/fork_install/`` with it;
+- ``pm/``'s fork lines import ``hermes_cli.fork_install`` and ``hermes_cli.fork_postinstall`` (the doors of
+  command-start and hermes-install, where c994c87d26 moved the ``pm/_fork_*`` modules), so a copied
+  ``hermes_cli/__init__.py`` takes both folders with it;
 - the fork's ``hermes_cli`` imports ``agent_runtime`` (``fork_install/namespace_bootstrap.py`` reads
   ``agent_runtime.install_roots``), so a copied ``hermes_cli/`` tree takes ``agent_runtime/``, and
   so does a copied ``pm/`` (its ``environment.py`` fork line imports ``agent_runtime.vocabulary``
@@ -36,7 +36,7 @@ _REPO = Path(__file__).resolve().parents[2]
 
 #: A repo path an upstream fixture copies -> the fork paths its fork lines need beside it.
 COMPANIONS: dict[str, tuple[str, ...]] = {
-    "hermes_cli/__init__.py": ("hermes_cli/fork_install",),
+    "hermes_cli/__init__.py": ("hermes_cli/fork_install", "hermes_cli/fork_postinstall"),
     "hermes_cli": ("agent_runtime",),
     "pm": ("agent_runtime",),
     "scripts/run_tests.sh": ("scripts/_fork_test_env.sh", "scripts/_managed_node_path.sh"),

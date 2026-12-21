@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from hermes_cli.fork_install import update_history as history
+from hermes_cli.fork_update import update_history as history
 
 
 def git(repo, *args, input=None):
@@ -157,14 +157,14 @@ def test_plan_describes_the_path_the_guard_will_take(repo, monkeypatch, capsys, 
 
 
 def test_the_plan_inventory_assesses_a_fork_checkout_and_skips_an_official_one(repo):
-    """``update --plan``'s fork-history block (hermes_cli/fork_install/update_inventory_history.py,
+    """``update --plan``'s fork-history block (hermes_cli/fork_update/update_inventory_history.py,
     FH-FOOTPRINT-UPDATE-INVENTORY-HISTORY): a fork origin gets the cached assessment, the
     official origin (with or without ``.git`` / trailing slash) gets none.
 
     Killing mutation (2026-11-10): drop the ``not in official`` test in ``_origin_is_fork`` -> red
     (the official checkout is assessed too)."""
     from hermes_cli.update_cmd_git import OFFICIAL_REPO_URL
-    from hermes_cli.fork_install.update_inventory_history import inventory_history
+    from hermes_cli.fork_update.update_inventory_history import inventory_history
 
     folded_tip(repo, related=False)
     assessed = inventory_history(["git"], repo)

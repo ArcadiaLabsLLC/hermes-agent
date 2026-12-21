@@ -773,7 +773,7 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/pm/test_python_release_identity.py::"
     "test_python_candidate_preserves_the_advertised_patch_and_build[linux-x64-x86_64-unknown-linux-gnu]": (
         _fork_replaces(
-            "hermes_cli.fork_install.python_flavor.pbs_flavor (linux-x64 fetches the install_only_stripped flavor)",
+            "hermes_cli.fork_postinstall.python_flavor.pbs_flavor (linux-x64 fetches the install_only_stripped flavor)",
             "tests/pm/test_python_release_identity_downstream.py",
         ),
     ),

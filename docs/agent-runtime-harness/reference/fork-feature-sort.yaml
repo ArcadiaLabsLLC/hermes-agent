@@ -2523,7 +2523,7 @@ sorts:
     kind: good
     why: Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest.
     by: sort sweep (w1127m-hmsort1)
-  # install-and-update
+  # command-start, hermes-install, hermes-update
   - paths:
       - hermes_cli/fork_install/namespace_bootstrap.py
     kind: good
@@ -2532,56 +2532,58 @@ sorts:
   - paths:
       - hermes_cli/fork_install/bytecode_sweep.py
     kind: good
-    why: "Rebuilt 2026-12-11 as a wrapper around upstream's own sweep (restored to v0.23.6 bytes): the lock, the code-tree skip and the boot clock only; releases through paths.unlink_quietly; one upstream private left (the fingerprint reader)."
+    why: "Rebuilt 2026-12-11 as a wrapper around upstream's own sweep (restored to v0.23.6 bytes): the code-tree skip and the boot clock only (the single-winner lock went 2026-12-21); one upstream private left (the fingerprint reader)."
     by: lane w1127m-hmdoors-install-and-update2
   - paths:
-      - hermes_cli/fork_install/update_restart_truth.py
+      - hermes_cli/fork_update/update_restart_truth.py
     kind: good
-    why: "Rebuilt 2026-12-11 on upstream's public restart_profiles, read_record and get_active_profile_name; the one upstream internal left is the caller's own serve-unit gate."
+    why: "Rebuilt 2026-12-11 on upstream's public get_active_profile_name; the one-shot retry went 2026-12-21, so it only marks the owed restart and names the recourse."
     by: lane w1127m-hmdoors-install-and-update
   - paths:
       - hermes_cli/fork_install/__init__.py
+      - hermes_cli/fork_postinstall/__init__.py
+      - hermes_cli/fork_update/__init__.py
     kind: good
     why: "The feature's door: a docstring naming each module's job and a lazy name -> (module, attribute) table as __all__, no behaviour."
     by: lane w1127m-hmdoors-install-and-update
   - paths:
       - hermes_cli/fork_install/boot_clock.py
-      - hermes_cli/fork_install/downstream_cli.py
+      - hermes_cli/fork_postinstall/downstream_cli.py
       - hermes_cli/fork_install/desktop_secure_store.py
       - hermes_cli/fork_install/profile_bootstrap.py
       - hermes_cli/fork_install/registry_write_fence.py
       - hermes_cli/fork_install/child_interpreter.py
       - agent_runtime/install_roots/install_switches.py
       - agent_runtime/vocabulary/flag_binding.py
-      - hermes_cli/fork_install/gateway_launcher_check.py
-      - hermes_cli/fork_install/gateway_windows_launcher.py
+      - hermes_cli/fork_postinstall/gateway_launcher_check.py
+      - hermes_cli/fork_postinstall/gateway_windows_launcher.py
       - hermes_cli/fork_install/gettext_find_memo.py
-      - hermes_cli/fork_install/install_method.py
+      - hermes_cli/fork_postinstall/install_method.py
       - hermes_cli/fork_install/interpreter_abi.py
-      - hermes_cli/fork_install/kept_launcher_refresh.py
+      - hermes_cli/fork_postinstall/kept_launcher_refresh.py
       - hermes_cli/fork_install/launch_relaunch.py
       - hermes_cli/fork_install/main_declared_parser.py
       - hermes_cli/fork_install/main_plugin_cli.py
-      - hermes_cli/fork_install/path_setup.py
+      - hermes_cli/fork_postinstall/path_setup.py
       - hermes_cli/fork_install/plugins_declared_cli.py
       - hermes_cli/fork_install/plugins_declared_cli_cache.py
       - hermes_cli/fork_install/plugins_manifest_cli_commands.py
       - agent_runtime/providers/runtime_environment.py
-      - hermes_cli/fork_install/postinstall_flags.py
-      - hermes_cli/fork_install/update_fleet_roster.py
-      - hermes_cli/fork_install/update_history.py
-      - hermes_cli/fork_install/update_inventory_history.py
+      - hermes_cli/fork_postinstall/postinstall_flags.py
+      - hermes_cli/fork_update/update_fleet_roster.py
+      - hermes_cli/fork_update/update_history.py
+      - hermes_cli/fork_update/update_inventory_history.py
       - hermes_cli/fork_install/version_info_cache.py
       - hermes_cli/fork_install/windows_console.py
-      - hermes_cli/fork_install/windows_env.py
+      - hermes_cli/fork_postinstall/windows_env.py
       - hermes_cli/fork_install/read_only_invocation.py
-      - hermes_cli/fork_install/utf8_console.py
-      - hermes_cli/fork_install/default_extras.py
+      - hermes_cli/fork_postinstall/utf8_console.py
+      - hermes_cli/fork_postinstall/default_extras.py
       - hermes_cli/fork_install/dependency_borrow.py
       - agent_runtime/providers/extra_install.py
-      - hermes_cli/fork_install/python_flavor.py
+      - hermes_cli/fork_postinstall/python_flavor.py
       - agent_runtime/vocabulary/uv_retry.py
-      - hermes_cli/fork_install/worker_exit.py
+      - hermes_cli/fork_postinstall/worker_exit.py
     kind: good
     why: "Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines."
     by: sort sweep (w1127m-hmsort1)
@@ -2613,7 +2615,7 @@ sorts:
     by: lane w1220d-hmrewrite
 
   - paths:
-      - hermes_cli/fork_install/base_profile_config.py
+      - hermes_cli/fork_postinstall/base_profile_config.py
       - hermes_cli/harness_parts/parser/update.py
       - hermes_cli/harness_parts/update/
     kind: good

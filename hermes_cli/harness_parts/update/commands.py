@@ -34,7 +34,7 @@ from agent_runtime.upstream_doors import (
 from agent_runtime.vocabulary import emit_json
 from hermes_cli import update_cmd_commit as commit
 from hermes_cli import update_receipt
-from hermes_cli.fork_install import assess_history, has_fork_ancestry, preserve_update_tips
+from hermes_cli.fork_update import assess_history, has_fork_ancestry, preserve_update_tips
 from hermes_cli.gitlock import fetch_with_partial_clone_recovery
 from hermes_cli.update_cmd_check import tracking_refspec
 from hermes_cli.update_contract import evaluate_update_admission
