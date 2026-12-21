@@ -134,7 +134,7 @@ def _scheduled(board, *rows):
     from agent_runtime.work.boards.work_store.models import Brief
     from agent_runtime.work import RowRef
     from agent_runtime.work import RunAssignment, Trigger
-    from agent_runtime.work import ServeTickScheduler
+    from agent_runtime.work_schedules import ServeTickScheduler
 
     writer, b = board(*rows)
     door, executor = _door(writer, b)
@@ -200,7 +200,7 @@ def _task_schedule(board, *rows, minutes=5, goal_mode="none"):
     from datetime import UTC, datetime, timedelta
 
     from agent_runtime.work import RunTask, Trigger
-    from agent_runtime.work import ServeTickScheduler
+    from agent_runtime.work_schedules import ServeTickScheduler
 
     writer, b = board(*rows)
     boards = {"sync": lambda ws: Synced([b], {"repo": writer}, False)}

@@ -178,7 +178,8 @@ def start_serve_scheduler(session: Any) -> Any:
     """
 
     from agent_runtime.work import home_scope
-    from agent_runtime.work import ServeTickScheduler, scheduler_hooks, start_schedule_ticker
+    from agent_runtime.work import scheduler_hooks
+    from agent_runtime.work_schedules import ServeTickScheduler, start_schedule_ticker
 
     home = getattr(session, "serve_request_home", None)
     with home_scope(home):

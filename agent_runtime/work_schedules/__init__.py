@@ -1,0 +1,30 @@
+"""Scheduled work: armed schedules fire on the serve's tick, each fire a queued turn or a claimed board row.
+
+The door of the fork feature ``work-schedules``: the serve, its RPC methods (``runtime.schedule.*``), the plugin's
+``schedule_manage`` tool and every other fork feature import only the names in ``__all__``; the modules here import
+one another, never this door. The schedule records, their clock and the SCHEDULER contract stay in ``work``. Its
+modules:
+
+- ``serve_scheduler.py``: ``ServeTickScheduler`` — the serve's scheduler and its ticker thread.
+- ``schedule_ops.py``: the ``arm | disarm | list | pause | resume`` verbs ``runtime.schedule.*`` and the tool share.
+- ``schedule_tool.py``: ``schedule_manage``, the opt-in ``schedule`` toolset's one tool.
+"""
+
+from agent_runtime.vocabulary import lazy_door
+
+__layer__ = "lanes"
+
+_LAZY_EXPORTS: dict[str, str] = {
+    "execute": "agent_runtime.work_schedules.schedule_ops",
+    "handle_schedule_manage": "agent_runtime.work_schedules.schedule_tool",
+    "OPS": "agent_runtime.work_schedules.schedule_ops",
+    "SCHEDULE_MANAGE_SCHEMA": "agent_runtime.work_schedules.schedule_tool",
+    "schedule_ops": "agent_runtime.work_schedules.schedule_ops",
+    "SCHEDULE_TOOLSET": "agent_runtime.work_schedules.schedule_tool",
+    "ServeTickScheduler": "agent_runtime.work_schedules.serve_scheduler",
+    "start_schedule_ticker": "agent_runtime.work_schedules.serve_scheduler",
+}
+
+__all__ = sorted(_LAZY_EXPORTS)
+
+__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)

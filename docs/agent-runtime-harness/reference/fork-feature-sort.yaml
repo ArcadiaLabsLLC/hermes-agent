@@ -185,7 +185,7 @@ sorts:
       - agent_runtime/work/boards/store.py
       - agent_runtime/work/boards/sync.py
       - agent_runtime/work/boards/wire.py
-      - agent_runtime/work/course/__init__.py
+      - agent_runtime/course/__init__.py
     kind: good
     why: "One job each: the dispatch, boards and course parts' docstring-only inits, a push feed's per-workspace fan-out class (stdlib only), and the dispatch-delivery feed its publisher writes into, below the serve that subscribes connections to it."
     by: w1127m-hmdoors-work (S5c)
@@ -1928,11 +1928,11 @@ sorts:
       - agent_runtime/work/boards/work_store/queue_notes.py
       - agent_runtime/work/boards/work_store/reasons.py
       - agent_runtime/observability/receipts.py
-      - agent_runtime/work/boards/work_store/schedule_ops.py
+      - agent_runtime/work_schedules/schedule_ops.py
       - agent_runtime/work/boards/work_store/schedule_store.py
-      - agent_runtime/work/boards/work_store/schedule_tool.py
+      - agent_runtime/work_schedules/schedule_tool.py
       - agent_runtime/work/boards/work_store/scheduler.py
-      - agent_runtime/work/boards/work_store/serve_scheduler.py
+      - agent_runtime/work_schedules/serve_scheduler.py
       - agent_runtime/work/boards/work_store/tasks.py
       - agent_runtime/work/boards/work_store/sibling_queues.py
       - agent_runtime/work/boards/work_store/until_done.py
@@ -1940,8 +1940,8 @@ sorts:
       - agent_runtime/work/boards/work_store/wake.py
       - agent_runtime/work/boards/work_store/worktrees.py
       - agent_runtime/work/boards/work_store/writer.py
-      - agent_runtime/work/course/course_authoring.py
-      - agent_runtime/work/course/course_tool.py
+      - agent_runtime/course/course_authoring.py
+      - agent_runtime/course/course_tool.py
       - tools/agent_chat_tool.py
       - tools/course_tool.py
     kind: good

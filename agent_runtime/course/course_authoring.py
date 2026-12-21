@@ -33,7 +33,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 from agent_runtime.install_roots import roots
-from agent_runtime.work.locations import course_checkout_dir, course_worktrees_dir
+from agent_runtime.work import course_checkout_dir, course_worktrees_dir
 from agent_runtime.vocabulary import ERR_INVALID_PARAMS, ERR_NOT_FOUND, Refusal, run_git
 
 if TYPE_CHECKING:  # the realm lane loads on the first verb, not with the method table
@@ -417,7 +417,7 @@ def _github_repo(git_url: str) -> tuple[str, str]:
 
 
 def _github_request() -> Request:
-    from agent_runtime.work.boards.work_store.git_host_account import github_request
+    from agent_runtime.work import github_request
 
     return github_request
 

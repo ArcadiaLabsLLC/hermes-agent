@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 3 / 621
 Extraction: done (`RT-END-REALM-KIT-SPLITS-OUT-REALM-GIT-AND-REALM-MEMBERSHIP`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: realm-git, realm-kit, vocabulary.
-- Waited on by: harness-cli, realm-publishing, realm-sync, realms, rpc-methods, skills, work, workspace-access, workspace-admin, workspaces.
+- Waited on by: course, harness-cli, realm-publishing, realm-sync, realms, rpc-methods, skills, work, workspace-access, workspace-admin, workspaces.
 - Uses (links): realm-kit (10), vocabulary (5), realm-git (1).
-- Used by (links): realm-sync (9), realms (5), rpc-methods (5), realm-publishing (3), work (3), harness-cli (2), workspace-access (2), skills (1), workspace-admin (1), workspaces (1).
+- Used by (links): realm-sync (9), realms (5), rpc-methods (5), realm-publishing (3), course (2), harness-cli (2), workspace-access (2), skills (1), work (1), workspace-admin (1), workspaces (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/realm_membership/__init__.py` |  |  | 45 | not sorted yet |  |  | harness-cli, realm-publishing, realm-sync, realms, rpc-methods, skills, work, workspace-access, workspace-admin, workspaces |  |
+| `agent_runtime/realm_membership/__init__.py` |  |  | 45 | not sorted yet |  |  | course, harness-cli, realm-publishing, realm-sync, realms, rpc-methods, skills, work, workspace-access, workspace-admin, workspaces |  |
 | `agent_runtime/realm_membership/git_authorization.py` | decides who may sync or publish a realm, asked by every feature that writes realm-synced data. |  | 67 | good | move whole | Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): each realm family reads and writes its baseline through the store's read_sync_baseline/write_sync_baseline and parks conflicts through park_conflict_sidecar; board, office, flow-graph, persona-config and profile-file pulls apply one PullAction table of small handlers; profile files settle to a typed step per file and lost the old profiles/ layout; realm_sync's git is split into authorization, the sync repo, plumbing and redaction (the retired shared-clone migration deleted), and its pull into the applier order, the generic overwrite, the secret scan and the pull accounting. |  |  |
 | `agent_runtime/realm_membership/host_refusal.py` | reports a git call the host refused for authorization to the backend, once per verb. |  | 144 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_membership/realm_membership.py` | the backend-authoritative realm sync membership and credential intake: the credential, the membership provider and each backend ask (permission, grants, publish notice, host refusal). |  | 410 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |

@@ -15,8 +15,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime.work.boards.work_store.reasons import WorkRefused
-from agent_runtime.work.boards.work_store.schedule_ops import OPS
+from agent_runtime.work import WorkRefused
+from agent_runtime.work_schedules.schedule_ops import OPS
 
 __layer__ = "lanes"
 __all__ = ["SCHEDULE_MANAGE_SCHEMA", "SCHEDULE_TOOLSET", "handle_schedule_manage"]
@@ -72,7 +72,7 @@ def _arm_action(args: dict[str, Any]) -> dict[str, Any]:
 
 
 def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
-    from agent_runtime.work.boards.work_store.schedule_ops import execute
+    from agent_runtime.work_schedules.schedule_ops import execute
 
     op = str(args.get("action") or "")
     params = {"key": args.get("key"), "trigger": args.get("trigger")}

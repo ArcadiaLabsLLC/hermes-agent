@@ -61,13 +61,10 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.observability import receipts
-from agent_runtime.work.boards.work_store import schedule_clock, schedule_store
-from agent_runtime.work.boards.work_store.brain_skeleton import this_machine
-from agent_runtime.work.boards.work_store.executor import GoalMode
-from agent_runtime.work.boards.work_store.grammar import RowRef
-from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work.boards.work_store.schedule_store import ScheduleRecord
-from agent_runtime.work.boards.work_store.scheduler import KEY, Action, Armed, Fire, PersonaPrompt, RunAssignment, RunTask, Trigger, TriggerKind
+from agent_runtime.work import (
+    Action, Armed, Fire, GoalMode, KEY, PersonaPrompt, Reason, RowRef, RunAssignment, RunTask, ScheduleRecord,
+    Trigger, TriggerKind, WorkRefused, schedule_clock, schedule_store, this_machine,
+)
 
 __layer__ = "lanes"
 __all__ = ["ABANDON_AFTER", "DEFAULT_MAX_PARALLEL", "MAX_COUNTED_SLOTS", "ORIGIN_KEY", "TICK_SECONDS", "ServeTickScheduler",
@@ -432,7 +429,7 @@ class ServeTickScheduler:
 
     def _turns(self) -> Any:
         if self._executor is None:
-            from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
+            from agent_runtime.work import PersonaTurnExecutor
 
             self._executor = PersonaTurnExecutor(draining=lambda: not self._can_dispatch())
         return self._executor
@@ -483,7 +480,7 @@ def start_schedule_ticker(
     schedules and the send queue are read where the queued-send runner reads them.
     """
 
-    from agent_runtime.work.boards.work_store.engine import home_scope
+    from agent_runtime.work import home_scope
 
     def _loop() -> None:
         while not stop_event.wait(interval_s):

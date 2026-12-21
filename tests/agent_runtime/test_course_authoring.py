@@ -15,10 +15,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.work import course_authoring
+from agent_runtime.course import course_authoring
 from agent_runtime.install_roots import roots
 from agent_runtime.work import course_checkout_dir, course_worktrees_dir
-from agent_runtime.work import CourseRefusal, CourseRefused
+from agent_runtime.course import CourseRefusal, CourseRefused
 from agent_runtime.vocabulary import run_git
 from agent_runtime.realm_membership import RealmSyncCredential
 

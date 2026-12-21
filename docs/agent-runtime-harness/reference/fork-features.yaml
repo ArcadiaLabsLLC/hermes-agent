@@ -111,6 +111,8 @@ order:
   - launcher-supervision
   - lens
   - work
+  - course
+  - work-schedules
   - workspace-admin
   - messaging
   - phone
@@ -1679,7 +1681,7 @@ features:
           - agent_runtime/running_work/running/
 
   - id: work
-    name: Todo boards and course authoring
+    name: Todo boards
     does: >-
       Keeps the Work board: rows, claims, store, git writer, worktrees, tasks, schedule records, the default brain.
     layer: L2
@@ -1687,11 +1689,6 @@ features:
     door: agent_runtime/work/__init__.py
     truth: hermes
     extraction: RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
-    fixed_homes:
-      # A tool registrar: upstream's registry calls a tool built-in only when its handler is
-      # defined in the tools package (tools/registry.py is_builtin), which picks its argument
-      # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
-      - {path: tools/course_tool.py, reason: upstream discovery path}
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES
@@ -1702,55 +1699,45 @@ features:
           Work on the workspace todo boards: rows, claims, schedule records, board links, the board template.
         calls:
           - runtime.work.*
+          - runtime.batch.*
           - runtime.operator.conversation.targets
         paths:
           - agent_runtime/work/__init__.py
           - agent_runtime/work/locations.py
           - agent_runtime/work/boards/
-      # Final feature course (L2): home agent_runtime/course/, door agent_runtime/course/__init__.py with its door
-      # classes; slot: above work (TARGET_MAP). Its files have not moved yet.
-      - id: work.course
-        name: An agent's git course
-        does: Lets an agent author a git course on a branch.
-        calls:
-          - runtime.course.*
-        paths:
-          - agent_runtime/work/course/
-          - tools/course_tool.py
-      # Final feature row-turns (L2): home agent_runtime/row_turns/, door agent_runtime/row_turns/__init__.py with
-      # its door classes; slot: work-runs' slot, lowest (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: work.row-turns
-        name: A claimed row as a turn
-        does: Runs one claimed board row as a chat turn of the agent that claimed it.
-        paths:
-          - agent_runtime/work/boards/work_store/goal_turns.py
-          - agent_runtime/work/boards/work_store/persona_turn.py
-      # Final feature work-batches (L2): home agent_runtime/work_batches/, door
-      # agent_runtime/work_batches/__init__.py with its door classes; slot: work-runs' slot (MIDSIZE_UPPER). Its
-      # files have not moved yet.
-      - id: work.work-batches
-        name: A batch of board rows
-        does: Lands a task's claimed rows together, gated, and reads where that landing stands.
-        calls:
-          - runtime.batch.*
-        paths:
-          - agent_runtime/work/boards/batch/__init__.py
-          - agent_runtime/work/boards/batch/gate.py
-          - agent_runtime/work/boards/batch/landing.py
-          - agent_runtime/work/boards/batch/lane_git.py
-          - agent_runtime/work/boards/batch/requests.py
-      # Final feature work-schedules (L2): home agent_runtime/work_schedules/, door
-      # agent_runtime/work_schedules/__init__.py with its door classes; slot: work-runs' slot, highest
-      # (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: work.work-schedules
-        name: Scheduled work
-        does: Fires scheduled board work on the serve's tick.
-        calls:
-          - runtime.schedule.*
-        paths:
-          - agent_runtime/work/boards/work_store/schedule_ops.py
-          - agent_runtime/work/boards/work_store/schedule_tool.py
-          - agent_runtime/work/boards/work_store/serve_scheduler.py
+  - id: course
+    name: An agent's git course
+    does: Lets an agent author a git course on a branch.
+    layer: L2
+    home: agent_runtime/course/
+    door: agent_runtime/course/__init__.py
+    truth: hermes
+    extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
+    fixed_homes:
+      # A tool registrar: upstream's registry calls a tool built-in only when its handler is
+      # defined in the tools package (tools/registry.py is_builtin), which picks its argument
+      # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
+      - {path: tools/course_tool.py, reason: upstream discovery path}
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
+    calls:
+      - runtime.course.*
+    paths:
+      - agent_runtime/course/
+      - tools/course_tool.py
+
+  - id: work-schedules
+    name: Scheduled work
+    does: Fires scheduled board work on the serve's tick.
+    layer: L2
+    home: agent_runtime/work_schedules/
+    door: agent_runtime/work_schedules/__init__.py
+    truth: hermes
+    extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
+    calls:
+      - runtime.schedule.*
+    paths:
+      - agent_runtime/work_schedules/
 
   - id: lens
     name: Eternia Lens

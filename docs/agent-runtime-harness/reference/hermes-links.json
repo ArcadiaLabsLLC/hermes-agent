@@ -725,15 +725,7 @@
     "runtime.batch.approve",
     "runtime.batch.land",
     "runtime.batch.status",
-    "runtime.course.checkout",
-    "runtime.course.commit",
-    "runtime.course.pull_request",
     "runtime.operator.conversation.targets",
-    "runtime.schedule.arm",
-    "runtime.schedule.disarm",
-    "runtime.schedule.list",
-    "runtime.schedule.pause",
-    "runtime.schedule.resume",
     "runtime.work.answer",
     "runtime.work.assign",
     "runtime.work.board_links",
@@ -761,6 +753,32 @@
     "runtime.batch.release",
     "runtime.batch.stop"
    ]
+  },
+  "course": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.course",
+   "door": "agent_runtime/course/__init__.py",
+   "calls": [
+    "runtime.course.checkout",
+    "runtime.course.commit",
+    "runtime.course.pull_request"
+   ],
+   "commands": [],
+   "pushes": []
+  },
+  "work-schedules": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.work_schedules",
+   "door": "agent_runtime/work_schedules/__init__.py",
+   "calls": [
+    "runtime.schedule.arm",
+    "runtime.schedule.disarm",
+    "runtime.schedule.list",
+    "runtime.schedule.pause",
+    "runtime.schedule.resume"
+   ],
+   "commands": [],
+   "pushes": []
   },
   "lens": {
    "package": "agent_runtime",

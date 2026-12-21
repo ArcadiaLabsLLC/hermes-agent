@@ -23,15 +23,16 @@ from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.install_roots import roots
 from agent_runtime.work import schedules_dir
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.work import schedule_ops, schedule_store
+from agent_runtime.work import schedule_store
+from agent_runtime.work_schedules import schedule_ops
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef
 from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work import PersonaPrompt, RunAssignment, RunTask, Trigger
-from agent_runtime.work import ServeTickScheduler
-from agent_runtime.work.boards.work_store.serve_scheduler import ABANDON_AFTER, ORIGIN_KEY
+from agent_runtime.work_schedules import ServeTickScheduler
+from agent_runtime.work_schedules.serve_scheduler import ABANDON_AFTER, ORIGIN_KEY
 
 from tests.agent_runtime.work_engine_support import queue_on
 
@@ -501,8 +502,8 @@ import sys
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 import agent_runtime.serve_process.boot
-from agent_runtime.work.boards.work_store import schedule_ops
-from agent_runtime.work.boards.work_store.serve_scheduler import ServeTickScheduler
+from agent_runtime.work_schedules import schedule_ops
+from agent_runtime.work_schedules.serve_scheduler import ServeTickScheduler
 now = [datetime(2027, 1, 4, 12, tzinfo=UTC)]
 turns = SimpleNamespace(queue_message=lambda *_a, **_k: SimpleNamespace(run_id="r"))
 scheduler = ServeTickScheduler(executor=turns, clock=lambda: now[0], machine=lambda: "machine-a")

@@ -7210,7 +7210,7 @@
     },
     {
       "id": "course-push-reads-its-own-tells",
-      "path": "agent_runtime/work/course/course_authoring.py",
+      "path": "agent_runtime/course/course_authoring.py",
       "symbol": "_push",
       "operator": "own-tell-list",
       "find": "if _push_was_rejected(stderr) else",

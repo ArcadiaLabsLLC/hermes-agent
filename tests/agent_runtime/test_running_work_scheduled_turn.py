@@ -18,7 +18,7 @@ from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.running_work import KIND_SCHEDULED_TURN, build_running_work, split_work_id
 from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from agent_runtime.work import PersonaPrompt, Trigger
-from agent_runtime.work import ServeTickScheduler
+from agent_runtime.work_schedules import ServeTickScheduler
 from tests.agent_runtime.work_engine_support import queue_on
 
 ROOT = "persona_chat_root_rw"

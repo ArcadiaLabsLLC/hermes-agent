@@ -1,13 +1,13 @@
 """``runtime.course.*`` — agent authoring on a git course, on the method lane (no argv twin).
 
-Each handler reads its params, calls :mod:`agent_runtime.work.course.course_authoring` and answers its receipt.
+Each handler reads its params, calls :mod:`agent_runtime.course.course_authoring` and answers its receipt.
 ``credential`` (required on every verb) is the backend-minted ``course:<course_public_id>`` clone credential
 OBJECT, schema v1, passed inline by the caller exactly as ``runtime.realm.sync.*`` takes one; it is parsed by
 ``course_authoring.parse_credential``, held for the call only and never echoed.
 
 **Refusals.** ``data.reason`` is a ``course_authoring.CourseRefusal`` value; the JSON-RPC code is
 the refusal's own (``CourseRefused.wire_code``). **Tier: ``console``** — every verb reaches a git host under a credential. Course verbs
-run off the reader loop and one at a time (:data:`agent_runtime.work.course.course_authoring.VERB_LOCK`): two verbs never share a clone at once.
+run off the reader loop and one at a time (:data:`agent_runtime.course.course_authoring.VERB_LOCK`): two verbs never share a clone at once.
 
 Params per verb: :data:`agent_runtime.serve.rpc.serve_rpc.twin_params.COURSE_METHOD_PARAMS`.
 """
@@ -17,7 +17,7 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.work import VERB_LOCK, CourseRefusal, CourseRefused
+from agent_runtime.course import VERB_LOCK, CourseRefusal, CourseRefused
 from agent_runtime.serve import RpcContext, defer_or_inline, ok
 from agent_runtime.serve import method
 
@@ -26,7 +26,7 @@ __layer__ = "lanes"
 __all__ = ["COURSE_METHODS"]
 
 def _credential(params: dict):
-    from agent_runtime.work import parse_credential
+    from agent_runtime.course import parse_credential
 
     if params.get("credential") is None:
         raise CourseRefused(CourseRefusal.INVALID_REQUEST, "credential is required")
@@ -35,7 +35,7 @@ def _credential(params: dict):
 
 def _checkout(p: dict) -> dict:
     """Params: ``credential``."""
-    from agent_runtime.work import checkout
+    from agent_runtime.course import checkout
 
     receipt = checkout(_credential(p))
     return {"course": receipt.course, "outcome": receipt.outcome, "branch": receipt.branch, "head": receipt.head}
@@ -54,7 +54,7 @@ def _commit(p: dict) -> dict:
     """Params: ``credential``, ``persona_id``, ``persona_name`` (the commit author's name; default the id),
     ``branch`` (the slug: the branch is ``agent/<persona_id>/<branch>``), ``message``, ``files``
     (``{path: text}``), ``deletes`` (paths)."""
-    from agent_runtime.work import commit
+    from agent_runtime.course import commit
 
     files, deletes = p.get("files") or {}, p.get("deletes") or []
     if not isinstance(files, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in files.items()):
@@ -71,7 +71,7 @@ def _commit(p: dict) -> dict:
 def _pull_request(p: dict) -> dict:
     """Params: ``credential``, ``persona_id``, ``branch`` (the slug, as on ``commit``), ``title``, ``body``.
     ``existing`` is true when the branch already had an open PR (answered, never duplicated)."""
-    from agent_runtime.work import pull_request
+    from agent_runtime.course import pull_request
 
     body = p.get("body")
     if body is not None and not isinstance(body, str):
@@ -90,7 +90,7 @@ COURSE_METHODS: dict[str, Callable[[dict], dict]] = {
     "runtime.course.pull_request": _pull_request,
 }
 
-_COURSE_VERB_LOCK = VERB_LOCK  # shared with the persona tools (``agent_runtime.work.course.course_tool``)
+_COURSE_VERB_LOCK = VERB_LOCK  # shared with the persona tools (``agent_runtime.course.course_tool``)
 
 
 def _course_reply(rid: Any, body: Callable[[dict], dict], params: Any) -> dict:
@@ -104,7 +104,7 @@ def _register_course_verb(name: str, body: Callable[[dict], dict]) -> None:
         return defer_or_inline(rid, name, context, lambda: _course_reply(rid, body, params))
 
     _handler.__name__ = "_runtime_" + name.removeprefix("runtime.").replace(".", "_")
-    _handler.__doc__ = f"``{name}`` — see :mod:`agent_runtime.work.course.course_authoring`."
+    _handler.__doc__ = f"``{name}`` — see :mod:`agent_runtime.course.course_authoring`."
 
 
 for _name, _body in COURSE_METHODS.items():

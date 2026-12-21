@@ -251,7 +251,7 @@ def _course_credential(params: dict) -> Any:
     raw = params.get("course_credential")
     if raw is None:
         return None
-    from agent_runtime.work import CourseRefused, parse_credential
+    from agent_runtime.course import CourseRefused, parse_credential
 
     try:
         credential = parse_credential(raw)

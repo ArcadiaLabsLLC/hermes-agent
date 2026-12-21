@@ -16,7 +16,7 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import defer_or_refuse, ok
 from agent_runtime.serve import method
-from agent_runtime.work import OPS
+from agent_runtime.work_schedules import OPS
 
 __layer__ = "lanes"
 __all__ = ["SCHEDULE_METHOD_PREFIX", "SCHEDULE_OPS"]
@@ -26,7 +26,8 @@ SCHEDULE_OPS = tuple(OPS)
 
 
 def _schedule_reply(rid: Any, op: str, params: dict) -> dict:
-    from agent_runtime.work import ServeTickScheduler, execute, scheduler_hooks
+    from agent_runtime.work import scheduler_hooks
+    from agent_runtime.work_schedules import ServeTickScheduler, execute
 
     # The arm pins a task's note: a hook the boards hand in.
     return ok(rid, execute(op, params, armed_by="operator", scheduler=ServeTickScheduler(**scheduler_hooks())))
