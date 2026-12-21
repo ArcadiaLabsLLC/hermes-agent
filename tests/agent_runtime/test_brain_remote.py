@@ -13,7 +13,8 @@ from agent_runtime.work import brain_paths
 from agent_runtime.work import checkout_remote as brain_remote
 import pytest
 
-from agent_runtime.work import check_brain, pull_checkout
+from agent_runtime.work import pull_checkout
+from agent_runtime.work.boards.work_store.checkout_remote import check_brain
 from tests.agent_runtime.test_work_service import call, work  # noqa: F401  (``work`` is a fixture)
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.workspaces import BRAIN_PATH_INPUTS
@@ -508,7 +509,8 @@ def test_the_first_push_gets_the_long_budget(tmp_path, monkeypatch):
     """A ~1 GiB checkout's push ran past 300 s. Mutation: drop ``timeout=PUSH_TIMEOUT_S`` in ``_push_first``
     (the 30 s fetch budget) -> red; and a push that does not finish says so."""
     from agent_runtime.work.boards.work_store import git_host_account
-    from agent_runtime.work import PUSH_TIMEOUT_S, make_checkout_remote
+    from agent_runtime.work import make_checkout_remote
+    from agent_runtime.work.boards.work_store.checkout_remote import PUSH_TIMEOUT_S
 
     hub = _ExistingAwareHub(tmp_path / "host", monkeypatch)
     monkeypatch.setattr(git_host_account, "create_private_repo", hub.create)

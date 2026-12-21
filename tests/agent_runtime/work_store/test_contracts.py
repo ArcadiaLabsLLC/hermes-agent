@@ -1,14 +1,13 @@
 """The dispatcher's three library contracts: SOURCE, EXECUTOR, SCHEDULER (plan §2, stage B1).
 
-Killing mutations: ``ManualScheduler.tick`` fires a ``StartBatch`` → ``test_manual_never_fires`` red;
-``Reason`` drops ``already_taken`` → ``test_reasons_cover_writer_refusals`` red.
+Killing mutation: ``Reason`` drops ``already_taken`` → ``test_reasons_cover_writer_refusals`` red.
 """
 
 from __future__ import annotations
 
 import ast
 import inspect
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -16,15 +15,12 @@ import pytest
 from agent_runtime.work import executor, scheduler, source
 from agent_runtime.work import PersonaTurnExecutor
 from agent_runtime.work import Reason, WorkRefused
-from agent_runtime.work import (
-    ManualScheduler, PersonaPrompt, StartBatch, Trigger, TriggerKind,
-)
+from agent_runtime.work import Trigger, TriggerKind
 from agent_runtime.work import Claimant, Domain, domain_of
 
 from tests.agent_runtime.work_store.contract_fakes import FakeExecutor, FakeSource, row
 
 WORK_STORE = Path(source.__file__).parent
-NOW = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
 NOTE = "Harness_Brain/20 — Active Initiatives/runtime-queue.md"
 
 
@@ -56,34 +52,6 @@ def test_old_work_reasons_kept():
         "work_outcome_unknown"]
 
 
-def test_manual_never_fires():
-    sched = ManualScheduler(owner_machine="m1")
-    sched.arm("nightly", Trigger.manual(), StartBatch("ws", "plan-1"))
-    for minutes in (0, 1, 60, 60 * 24 * 365):
-        at = NOW + timedelta(minutes=minutes)
-        assert sched.due(at) == []
-        assert sched.tick(at) == []
-    assert [a.key for a in sched.armed()] == ["nightly"]
-    assert sched.armed()[0].next_fire is None
-
-
-def test_manual_arm_joins_by_key_and_disarms():
-    sched = ManualScheduler()
-    first = sched.arm("k", Trigger.manual(), StartBatch("ws", "p1"))
-    assert sched.arm("k", Trigger.manual(), PersonaPrompt("inst", "hi")) is first
-    assert sched.disarm("k") is True
-    assert sched.disarm("k") is False
-    assert sched.armed() == []
-
-
-@pytest.mark.parametrize("trigger", [Trigger.every(5), Trigger.at_utc(NOW), Trigger.cron("0 3 * * *"),
-                                     Trigger.when_idle("root-1")])
-def test_manual_refuses_timed_triggers(trigger):
-    with pytest.raises(WorkRefused) as refused:
-        ManualScheduler().arm("k", trigger, StartBatch("ws", "p"))
-    assert refused.value.reason is Reason.NOT_BUILT
-
-
 @pytest.mark.parametrize("build", [
     lambda: Trigger.every(0),
     lambda: Trigger.at_utc(datetime(2026, 10, 18, 12)),  # naive
@@ -96,12 +64,6 @@ def test_malformed_trigger_is_schedule_invalid(build):
     assert refused.value.reason is Reason.SCHEDULE_INVALID
 
 
-def test_bad_key_is_schedule_invalid():
-    with pytest.raises(WorkRefused) as refused:
-        ManualScheduler().arm("../escape", Trigger.manual(), StartBatch("ws", "p"))
-    assert refused.value.reason is Reason.SCHEDULE_INVALID
-
-
 def _public(protocol: type) -> dict[str, inspect.Signature]:
     return {name: inspect.signature(fn) for name, fn in vars(protocol).items()
             if callable(fn) and not name.startswith("_")}
@@ -111,7 +73,6 @@ def _public(protocol: type) -> dict[str, inspect.Signature]:
     (source.WorkSource, FakeSource),
     (executor.Executor, FakeExecutor),
     (executor.Executor, PersonaTurnExecutor),
-    (scheduler.Scheduler, ManualScheduler),
 ])
 def test_fakes_and_production_match_the_contracts(protocol, impl):
     """Each implementation carries every contract method with the contract's parameter names and kinds."""

@@ -537,7 +537,8 @@ def test_a_list_names_each_row_in_its_own_brain() -> None:
 
 
 def test_every_row_a_block_lists_is_a_row_in_its_brain() -> None:
-    from agent_runtime.work import grammar, sibling_archived_ids, sibling_rows
+    from agent_runtime.work import grammar, sibling_rows
+    from agent_runtime.work.boards.work_store.sibling_queues import sibling_archived_ids
 
     rows = [row for path, text in _queue_notes().items() for row in grammar.parse_note(text, slot="hermes", note=path)]
 
@@ -607,7 +608,7 @@ def test_every_row_is_a_task_or_a_subtask_and_a_task_is_one_per_slug_with_a_plai
 
 def _rows_missing_a_wait() -> list[str]:
     from agent_runtime.work import grammar
-    from agent_runtime.work import missing_waits
+    from agent_runtime.work.boards.work_store.waits import missing_waits
 
     rows = [row for path, text in _queue_notes().items() for row in grammar.parse_note(text, slot="hermes", note=path)]
     return sorted(f"{row.ref.note}  {row.ref.id}" for row in missing_waits(rows, "hermes"))

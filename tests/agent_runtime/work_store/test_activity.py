@@ -12,7 +12,8 @@ from agent_runtime.store import EventLog
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import Synced
 from agent_runtime.work import activity
-from agent_runtime.work import count_tasks, read_activity, record_view
+from agent_runtime.work import read_activity, record_view
+from agent_runtime.work.boards.work_store.activity import count_tasks
 from agent_runtime.work import Board, board_rows
 from agent_runtime.work.boards.sync import record_activity
 from agent_runtime.work import parse_note

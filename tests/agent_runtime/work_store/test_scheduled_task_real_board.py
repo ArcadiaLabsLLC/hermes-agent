@@ -34,7 +34,8 @@ from agent_runtime.work import (
 )
 from agent_runtime.work import RowRef, parse_note
 from agent_runtime.work import KEY, RunAssignment, RunTask, Trigger
-from agent_runtime.work import ServeTickScheduler, engine_hooks, fire_request_id, scheduler_hooks
+from agent_runtime.work import ServeTickScheduler, engine_hooks, scheduler_hooks
+from agent_runtime.work.boards.work_store.serve_scheduler import fire_request_id
 from agent_runtime.work import REQUEST_ID
 
 from work_store_support import bind_here, declare_slots, slot_decl

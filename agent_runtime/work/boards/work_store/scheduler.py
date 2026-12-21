@@ -4,10 +4,6 @@ A schedule is ``(key, Trigger, Action)``. ``AT`` is an instant; ``EVERY`` is min
 five-field spec in an IANA zone, both read by our own ``schedule_clock`` (a CRON trigger it cannot read
 cannot be built); ``WHEN_IDLE`` is the Launcher's ``AfterReplyScheduler`` rule; ``MANUAL`` is the default. An
 ``Action`` is one of four typed records and never a script (RT-D1 by construction).
-
-:class:`ManualScheduler` arms only ``MANUAL`` triggers: ``due`` and ``tick`` never fire, and the only
-fire is the operator's ``runtime.batch.start``. Every method returns a value or raises
-``WorkRefused(reason)``; ``arm`` and ``disarm`` log one ``schedule.arm | schedule.disarm`` receipt.
 """
 
 from __future__ import annotations
@@ -19,7 +15,6 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Protocol
 
-from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store import schedule_clock
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
@@ -30,7 +25,6 @@ __all__ = [
     "Action",
     "Armed",
     "Fire",
-    "ManualScheduler",
     "PersonaPrompt",
     "RunAssignment",
     "RunTask",
@@ -198,39 +192,3 @@ class Scheduler(Protocol):
     def armed(self) -> list[Armed]:
         """Every armed schedule, by key."""
 
-
-def _action_word(action: Action) -> str:
-    return type(action).__name__
-
-
-class ManualScheduler:
-    """Manual by default: nothing fires on a clock; the operator's ``runtime.batch.start`` is the fire."""
-
-    def __init__(self, *, owner_machine: str = "") -> None:
-        self._owner_machine = owner_machine
-        self._armed: dict[str, Armed] = {}
-
-    def arm(self, key: str, trigger: Trigger, action: Action) -> Armed:
-        if not KEY.match(str(key or "")):
-            raise WorkRefused(Reason.SCHEDULE_INVALID, f"schedule key {key!r}")
-        if trigger.kind is not TriggerKind.MANUAL:
-            raise WorkRefused(Reason.NOT_BUILT, f"a {trigger.kind.value} trigger fires only on the serve tick (B4)")
-        joined = key in self._armed
-        armed = self._armed.setdefault(key, Armed(key, trigger, action, None, owner_machine=self._owner_machine))
-        receipts.emit("schedule.arm", key=key, trigger=trigger.kind.value, next_fire=None,
-                      action=_action_word(armed.action), joined=joined)
-        return armed
-
-    def disarm(self, key: str) -> bool:
-        gone = self._armed.pop(key, None) is not None
-        receipts.emit("schedule.disarm", key=key, disarmed=gone)
-        return gone
-
-    def due(self, now: datetime) -> list[Fire]:
-        return []
-
-    def tick(self, now: datetime) -> list[dict[str, Any]]:
-        return []
-
-    def armed(self) -> list[Armed]:
-        return [self._armed[key] for key in sorted(self._armed)]

@@ -30,7 +30,8 @@ from agent_runtime.work import PersonaTurnExecutor
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work import GoalMode
 from agent_runtime.work import PersonaPrompt, RunAssignment, RunTask, StartBatch, Trigger
-from agent_runtime.work import ABANDON_AFTER, ORIGIN_KEY, ServeTickScheduler
+from agent_runtime.work import ServeTickScheduler
+from agent_runtime.work.boards.work_store.serve_scheduler import ABANDON_AFTER, ORIGIN_KEY
 
 ROOT = "persona_chat_root_sched"
 T0 = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
