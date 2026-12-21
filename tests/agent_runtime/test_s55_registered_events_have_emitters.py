@@ -125,6 +125,10 @@ DYNAMIC_DISPATCH_ALLOWLIST = {
     "run.progress": "progress.ProgressEmitter.callback dispatches on payload['type']",
     "run.tool.started": "profile_runner passes the label into _progress_adapter",
     "run.tool.finished": "profile_runner passes the label into _progress_adapter",
+    "realm.activated": "ActiveArchiveStore builds it as f\"{self._kind}.activated\" (store/base.py)",
+    "realm.archived": "ActiveArchiveStore builds it as f\"{self._kind}.archived\" (store/base.py)",
+    "workspace.activated": "ActiveArchiveStore builds it as f\"{self._kind}.activated\" (store/base.py)",
+    "workspace.archived": "ActiveArchiveStore builds it as f\"{self._kind}.archived\" (store/base.py)",
 }
 
 #: Types whose PRODUCER was deliberately retired while a LIVE CONSUMER still

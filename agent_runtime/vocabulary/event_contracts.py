@@ -170,7 +170,6 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # ``apply_replicated_steering``.
     "persona_instance.replicated": EventContract("persona_instance.replicated", "Persona instance replicated from a realm peer", ("persona_instance_id", "source", "realm_id", "action"), ("persona_id", "steered_by")),
     "persona_instance.steered": EventContract("persona_instance.steered", "Persona instance steering edge changed", ("persona_instance_id", "goal_id"), ("persona_id", "steered_by", "added", "removed", "detached")),
-    "persona_instance.pruned": EventContract("persona_instance.pruned", "Orphaned/legacy-role persona instance archived from the live graph", ("persona_instance_id", "reason"), ("persona_id", "role", "profile_id", "updated_at")),
     "persona_instance.chat_binding_cleared": EventContract("persona_instance.chat_binding_cleared", "Persona instance unbound from a chat session (operator delete, or a binding whose session SessionDB no longer has)", ("persona_instance_id", "session_id", "reason"), ("persona_id", "cleared_fields", "mode_before", "mode_after")),
     # A saved chat moved to another instance of its agent (``persona_chat_move.move_chat``,
     # RT-A-SAVED-CHAT-CAN-MOVE-TO-ANOTHER-INSTANCE-OF-ITS-AGENT); appended on the TARGET.
@@ -185,7 +184,6 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # constant from board/flow_graph.py, never free text. No persona rides the Event
     # envelope: by construction the owner no longer resolves to a row.
     "flow_graph.changed": EventContract("flow_graph.changed", "Chart committed", ("graph_id", "owner_instance_id", "revision")),
-    "flow_graph.pruned": EventContract("flow_graph.pruned", "Owner-less runtime flow graph archived", ("graph_id", "owner_instance_id", "reason"), ("drawn_agent_count", "archived_to")),
     "steer.returned": EventContract("steer.returned", "Steer returned", ("action_id", "verb", "source_node_id", "target_node_id"), ("result", "stage_id", "persona_instance_id")),
     # S49 de-registered the three operator.takeover.* contracts with their SOLE
     # emitter, agent_runtime/operator_control.py. That module's only importers
