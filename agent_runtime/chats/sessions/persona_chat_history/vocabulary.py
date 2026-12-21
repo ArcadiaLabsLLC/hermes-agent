@@ -59,6 +59,8 @@ __all__ = [
     "canonical_chat_persona_id",
     "canonical_persona_chat_turn_id",
     "logical_persona_chat_client_message_id",
+    "steer_runtime_notice",
+    "take_runtime_notices",
 ]
 
 
@@ -158,6 +160,36 @@ def runtime_notice(text: str, *, title: str, code: str):
     notice = TimelineNotification(text, title, PERSONA_RUNTIME_NOTICE_KIND, "diagnostic")
     notice.notice_code = code
     return notice
+
+
+#: The agent attribute a turn's steered notices wait on for its facts line, the latest per code.
+_TURN_NOTICES_ATTR = "_turn_runtime_notices"
+
+
+def steer_runtime_notice(agent: Any, text: str, *, title: str, code: str) -> bool:
+    """Steer a harness notice into the turn ``agent`` runs and keep it (the latest per code) for that turn's
+    facts line (:func:`take_runtime_notices`). False when the agent takes no steer or the steer failed: a notice
+    never fails a turn."""
+
+    steer = getattr(agent, "steer", None)
+    if not callable(steer):
+        return False
+    try:
+        steer(runtime_notice(text, title=title, code=code))
+        kept = getattr(agent, _TURN_NOTICES_ATTR, None) or {}
+        setattr(agent, _TURN_NOTICES_ATTR, {**kept, code: {"code": code, "title": title, "text": text}})
+    except Exception:
+        return False
+    return True
+
+
+def take_runtime_notices(agent: Any) -> list[dict[str, str]]:
+    """The notices steered into ``agent``'s turn since the last take, in the order first steered; cleared."""
+
+    kept = getattr(agent, _TURN_NOTICES_ATTR, None) or {}
+    if kept:
+        setattr(agent, _TURN_NOTICES_ATTR, {})
+    return list(kept.values())
 
 
 # ── terminal-turn marker vocabulary (ONE table, keyed on the turn state) ─────

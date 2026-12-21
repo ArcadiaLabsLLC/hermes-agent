@@ -83,6 +83,14 @@ DOOR: dict[str, str] = {
     "classify_challenge_refusal": "agent_runtime.providers",
     "request_effort": "agent_runtime.providers",
     "keep_turn_capture": "agent_runtime.console",
+    # the chat's turn facts and live extras on the session authority's stream
+    "read_turn_facts": "agent_runtime.chat_turn",
+    "forget_turn_facts": "agent_runtime.chat_turn",
+    "tool_extra": "agent_runtime.chat_turn",
+    "redact_persona_chat_text": "agent_runtime.chat_turn",
+    "open_spoken_turn": "agent_runtime.speech",
+    "hear_spoken_delta": "agent_runtime.speech",
+    "finish_spoken_turn": "agent_runtime.speech",
     # registration
     "register_summary_tasks": "agent_runtime.console",
     "arm_summary_usage": "agent_runtime.chat_turn",

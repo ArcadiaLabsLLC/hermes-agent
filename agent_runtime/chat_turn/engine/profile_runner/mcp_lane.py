@@ -33,9 +33,6 @@ def _steer_mcp_admission_notice(agent: Any, request: AgentRunRequest, outcome: A
 
     if outcome is None or not getattr(outcome, "degraded", False):
         return False
-    steer = getattr(agent, "steer", None)
-    if not callable(steer):
-        return False
     from agent_runtime.mcp import render_mcp_admission_line
 
     # ``admission=None`` on purpose: only the EXECUTION half belongs here. The
@@ -44,10 +41,7 @@ def _steer_mcp_admission_notice(agent: Any, request: AgentRunRequest, outcome: A
     line = render_mcp_admission_line(None, outcome=outcome)
     if not line:
         return False
-    try:
-        from agent_runtime.chats import RUNTIME_NOTICE_TOOL_AVAILABILITY, runtime_notice
-        steer(runtime_notice(f"[harness] {line.removeprefix('- ')}", title="Tool availability update",
-                             code=RUNTIME_NOTICE_TOOL_AVAILABILITY))
-    except Exception:  # pragma: no cover - a notice must never fail a turn
-        return False
-    return True
+    from agent_runtime.chats import RUNTIME_NOTICE_TOOL_AVAILABILITY, steer_runtime_notice
+
+    return steer_runtime_notice(agent, f"[harness] {line.removeprefix('- ')}", title="Tool availability update",
+                                code=RUNTIME_NOTICE_TOOL_AVAILABILITY)

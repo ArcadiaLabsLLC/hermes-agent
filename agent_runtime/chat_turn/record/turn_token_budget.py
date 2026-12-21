@@ -176,15 +176,9 @@ def on_provider_call(usage: Any) -> None:
 
 
 def _steer(agent: Any, text: str, *, title: str) -> None:
-    steer = getattr(agent, "steer", None)
-    if not callable(steer):
-        return
-    try:
-        from agent_runtime.chats import RUNTIME_NOTICE_TOKEN_BUDGET, runtime_notice
+    from agent_runtime.chats import RUNTIME_NOTICE_TOKEN_BUDGET, steer_runtime_notice
 
-        steer(runtime_notice(text, title=title, code=RUNTIME_NOTICE_TOKEN_BUDGET))
-    except Exception:
-        logger.debug("turn token budget steer failed", exc_info=True)
+    steer_runtime_notice(agent, text, title=title, code=RUNTIME_NOTICE_TOKEN_BUDGET)
 
 
 def drain_iteration_budget(agent: Any, *, limit: int = 10_000) -> int:

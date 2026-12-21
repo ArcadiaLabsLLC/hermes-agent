@@ -116,13 +116,9 @@ class WallBudgetCheckpoint:
             self._remaining_at_engage = self.budget.remaining_seconds(now=self._clock())
             agent = self._agent
         nudge = turn_budget.checkpoint_nudge_text(self.budget, now=self._clock())
-        steer = getattr(agent, "steer", None)
-        if callable(steer):
-            try:
-                from agent_runtime.chats import RUNTIME_NOTICE_WALL_CHECKPOINT, runtime_notice
-                steer(runtime_notice(nudge, title="Time budget checkpoint", code=RUNTIME_NOTICE_WALL_CHECKPOINT))
-            except Exception:
-                pass
+        from agent_runtime.chats import RUNTIME_NOTICE_WALL_CHECKPOINT, steer_runtime_notice
+
+        steer_runtime_notice(agent, nudge, title="Time budget checkpoint", code=RUNTIME_NOTICE_WALL_CHECKPOINT)
         drained = drain_iteration_budget(agent)
         with self._lock:
             self._iterations_drained = drained

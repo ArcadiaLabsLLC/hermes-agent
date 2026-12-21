@@ -221,25 +221,27 @@ def _write_receipt(agent: Any, stream: _OpenStream) -> None:
 
 
 _ARM_LOCK = threading.Lock()
-_ARM: dict[str, Any] = {"register_hook": None, "turns": 0, "leases": []}
+_ARM: dict[str, Any] = {"register_hook": None, "also": (), "turns": 0, "leases": []}
 
 
-def install_stream_observers(register_hook: Callable[[str, Callable[..., Any]], Any]) -> None:
-    """The plugin's ``ctx.register_hook``, kept for the persona lane to arm with; nothing
-    is registered here. A reload hands a fresh one; turns already armed keep their leases."""
+def install_stream_observers(register_hook: Callable[[str, Callable[..., Any]], Any],
+                             also: tuple[tuple[str, Callable[..., Any]], ...] = ()) -> None:
+    """The plugin's ``ctx.register_hook`` and its own stream observers ``also`` (``(hook, observer)``),
+    kept for the persona lane to arm with; nothing is registered here. A reload hands fresh ones; turns
+    already armed keep their leases."""
     with _ARM_LOCK:
-        _ARM["register_hook"] = register_hook
+        _ARM["register_hook"], _ARM["also"] = register_hook, tuple(also)
 
 
 @contextmanager
 def stream_observers_armed() -> Iterator[None]:
-    """Register the three observers for as long as at least one persona turn is inside."""
+    """Register the three observers, and the plugin's own, for as long as at least one persona turn is inside."""
     with _ARM_LOCK:
         _ARM["turns"] += 1
         if _ARM["turns"] == 1 and _ARM["register_hook"] is not None:
             register = _ARM["register_hook"]
             for name, observer in (("on_stream_start", on_stream_start), ("on_stream_delta", on_stream_delta),
-                                   ("on_stream_end", on_stream_end)):
+                                   ("on_stream_end", on_stream_end), *_ARM["also"]):
                 try:
                     _ARM["leases"].append(register(name, observer))
                 except Exception:  # a turn without receipts still runs
@@ -266,7 +268,7 @@ def reset_for_tests() -> None:
         _STREAMS.clear()
         _CLOSED.clear()
     with _ARM_LOCK:
-        leases, _ARM["leases"], _ARM["turns"], _ARM["register_hook"] = _ARM["leases"], [], 0, None
+        leases, _ARM["leases"], _ARM["turns"], _ARM["register_hook"], _ARM["also"] = _ARM["leases"], [], 0, None, ()
     for lease in leases:
         getattr(lease, "dispose", lambda: None)()
 
