@@ -81,6 +81,8 @@ Who may read a chat:
   reader.
 - ``episode_marks.py``: reads a chat row for the owner check, flagging an owner-less chat an old Lens Episode
   opened, so the check holds it operator-only.
+- ``authority_chat_owner.py``: stamps a chat made on the session authority with its agent and account, and answers which
+  of a profile's chats an account may read.
 - ``chat_owners.py``: picks which of a set of chats an account may read, by each chat's recorded owner.
 - ``instance_history.py``: answers account-scoped pages of an instance's past conversations from native
   history.

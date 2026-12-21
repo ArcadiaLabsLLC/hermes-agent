@@ -208,6 +208,21 @@ def profile_persona_request(home: Path, message: str, *, default_provider: str |
     return runtime._runner, runtime._request(turn, runtime._set_up_lane(turn), _assemble_prompt(turn))
 
 
+def profile_agent(home: Path, instance_id: object) -> tuple[str, str] | None:
+    """``(persona id, canonical instance id)`` of the agent ``instance_id`` names when its persona owns the profile at
+    ``home``; None for an unknown instance or another profile's."""
+
+    from agent_runtime.agents.identity.agent_store import AgentStore
+    from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+
+    found = instance_for_id(instance_id, PersonaInstanceStore().list_all()) if isinstance(instance_id, str) else None
+    if found is None:
+        return None
+    own = resolve_persona_profile(AgentStore().get(found[1].persona_id)).profile_home
+    return (found[1].persona_id, found[0]) if own is not None and own.resolve() == home.resolve() else None
+
+
 def _turn_workdir(turn: MissionChatTurn) -> MissionChatWorkdir:
     """Repo grounding for this turn (G6), handed to the EXISTING ``AgentRunRequest.workdir`` seam.
 
