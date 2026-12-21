@@ -98,7 +98,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_resolve_artifacts_with_projection": "agent_runtime.realm_sync.artifacts",
     "_workspaces_for_realm": "agent_runtime.realm_sync.artifacts",
     "adoption_stamp": "agent_runtime.realm_sync.realm_scope",
-    "annotations": "__future__",
     "any_store_drift": "agent_runtime.realm_sync.drift_counts",
     "apply_lens_recipe": "agent_runtime.realm_sync.lens_recipe_drift",
     "BASELINE_FAMILIES": "agent_runtime.realm_sync.publish",
