@@ -101,17 +101,15 @@ def _provider_issue_cache_clear() -> None:
     _PROVIDER_ISSUES.reset()
 
 
-def _is_local_llama(provider) -> bool:
-    from agent_runtime.local_llm import is_local_llama_provider
-
-    return is_local_llama_provider(provider)
-
-
 def _reads_local_llama(provider) -> bool:
     """Whether this provider is the local engine and this build carries it (the phone leaves it out)."""
     from agent_runtime.install_roots import runs_here
 
-    return runs_here("agent_runtime.local_llm.manager") and _is_local_llama(provider)
+    if not runs_here("agent_runtime.local_llm.manager"):
+        return False
+    from agent_runtime.local_llm import is_local_llama_provider
+
+    return is_local_llama_provider(provider)
 
 
 def _local_llama_issue(model) -> ReadinessIssue | None:
