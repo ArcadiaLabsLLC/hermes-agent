@@ -30,8 +30,7 @@ from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.running_work import forge_delivery_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_token
-from agent_runtime.work.boards.work_store.persona_turn import _turn_args
-from tests.agent_runtime.held_model_turn import OWNER, HeldModel, Running, operator_call, operator_params
+from tests.agent_runtime.held_model_turn import OWNER, HeldModel, Running, operator_call, operator_params, turn_args
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
     PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
 )
@@ -119,7 +118,7 @@ def test_stop_on_a_turn_run_from_the_send_queue_is_accepted_by_its_turn_id(chat,
 
     cmid = "task:ws_x:slot:RT-A:20261112T101500Z"
     instance = PersonaInstanceStore().get(chat.instance)
-    args = send_queue.persistable_args(_turn_args(instance, chat.root, cmid, "Tidy the meadow.", "schedule:tidy"))
+    args = send_queue.persistable_args(turn_args(instance, chat.root, cmid, "Tidy the meadow.", "schedule:tidy"))
     entry, _position, _replay = send_queue.enqueue(chat.root, cmid, args)
     turn = Running(lambda: chat_root_send_runner._run_entry(entry, chat_root_send_runner.RunnerPolicy()))
     assert model.entered.wait(60), "the queued turn never reached the model"
@@ -165,7 +164,7 @@ def test_stop_on_an_admitted_send_that_ran_from_the_queue_reaches_the_turn(chat,
     with reserve_chat_turn(turn_request_id=cmid, verb=CHAT_MESSAGE_METHOD, session_scope=chat.root) as reservation:
         reservation.mark_accepted({"queued": True}, request_id="req-1")
     instance = PersonaInstanceStore().get(chat.instance)
-    args = send_queue.persistable_args(_turn_args(instance, chat.root, cmid, "Tidy the meadow.", "operator"))
+    args = send_queue.persistable_args(turn_args(instance, chat.root, cmid, "Tidy the meadow.", "operator"))
     entry, _position, _replay = send_queue.enqueue(chat.root, cmid, args)
     turn = Running(lambda: chat_root_send_runner._run_entry(entry, chat_root_send_runner.RunnerPolicy()))
     assert model.entered.wait(60)

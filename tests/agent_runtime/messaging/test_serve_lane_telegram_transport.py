@@ -30,7 +30,8 @@ from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.messaging import RefusedSenders
 from agent_runtime.messaging import MessagingLane
 from agent_runtime.messaging import MessageRef, SendResult
-from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
+from tests.agent_runtime.work_engine_support import queue_on
 from tests.agent_runtime.messaging.fake_bot_api_server import FakeTelegram
 from tests.agent_runtime.messaging.test_upstream_telegram_end_to_end import GATE_ENV, _wait
 from tests.agent_runtime.messaging._telegram_extra import require_telegram_extra
@@ -88,7 +89,7 @@ class _Instances:
 
 
 def _session():
-    turns = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, **_: ROOT, wake=lambda: None)
+    turns = PersonaTurnExecutor(instances=_Instances())
     return SimpleNamespace(drain_state=None, liveness_stop=threading.Event(), work_executor=turns,
                            serve_request_home=None)
 
@@ -260,6 +261,7 @@ def live(monkeypatch):
     monkeypatch.setenv("HERMES_TELEGRAM_DISABLE_FALLBACK_IPS", "1")
     monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
     monkeypatch.setattr(serve_lane, "_current", None)
+    queue_on(monkeypatch, lambda store, **_: ROOT)
     server = FakeTelegram(TOKEN)
     _set(serve_lane.API_BASE_SETTING, server.base_url.removesuffix("/bot"))
     credentials.set_token(TG, TOKEN)
@@ -287,7 +289,7 @@ def test_the_lane_runs_upstreams_adapter_and_an_operators_message_is_a_queued_tu
     entry = _wait(lambda: next((e for e in send_queue.entries(ROOT) if e.args.get("message") == "what moved today?"),
                                None), what="the queued turn")
     assert entry.args["persona_instance_id"] == "inst-alice" and entry.args["requested_by"] == "messaging:telegram:42"
-    live.lane._running[TG].bridge.turns.settled(entry, 0, {"ok": True, "reply": "three things moved"})
+    live.lane._running[TG].bridge.settled(entry, 0, {"ok": True, "reply": "three things moved"})
     [sent] = live.server.sent
     assert str(sent["chat_id"]) == "42" and not sent.get("disable_notification")
 

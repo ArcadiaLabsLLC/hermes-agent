@@ -23,7 +23,8 @@ from agent_runtime.messaging import Platform
 from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.messaging import LaneReason, LaneState, MessagingLane, start_messaging_bridge
 from agent_runtime.messaging import InboundMessage, MessageRef, SendResult
-from agent_runtime.work import OriginKind, PersonaTurnExecutor
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from tests.waiting import wait_until
 
 TOKEN = "123456789:AAFakeTokenForTestsOnly_abcdefghijk"
@@ -100,8 +101,7 @@ class _Instances:
 
 
 def _session():
-    turns = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, **_: "persona_chat_root_tg",
-                                wake=lambda: None)
+    turns = PersonaTurnExecutor(instances=_Instances())
     return SimpleNamespace(drain_state=None, liveness_stop=threading.Event(), work_executor=turns,
                            serve_request_home=None)
 
@@ -147,7 +147,7 @@ def test_drain_stops_polling(built, caplog):
     """Killing mutation: ``_wanted`` ignores ``drain_state`` → the transport is never stopped and an update
     the poller still holds is queued as a turn after the drain began → red.
 
-    The settle listener outlives the polling: a turn already queued still sends its reply until
+    The bridge outlives the polling: a turn already queued still sends its reply (``lane.settled``) until
     ``liveness_stop``, when the bridge stops."""
     credentials.set_token(TG, TOKEN)
     OperatorStore().allow(Operator(TG, "42", "Max", "test", "2026-10-19T00:00:00+00:00"))
@@ -157,7 +157,6 @@ def test_drain_stops_polling(built, caplog):
     lane.tick()
     [transport] = built
     assert transport.polling and _lane_word(lane) == (LaneState.RUNNING.value, None)
-    assert OriginKind.MESSAGING in session.work_executor._origin_listeners
 
     session.drain_state = object()
     lane.tick()
@@ -166,11 +165,15 @@ def test_drain_stops_polling(built, caplog):
     caplog.clear()
     transport.deliver("hello after the drain")  # an update the long poll was already holding
     assert '"kind": "messaging.inbound"' not in caplog.text and transport.sent == []
-    assert OriginKind.MESSAGING in session.work_executor._origin_listeners
+    queued, _, _ = send_queue.enqueue("persona_chat_root_tg", "msg-telegram-1", {send_queue.ORIGIN_ARG: {
+        "kind": "messaging", "messaging": {"platform": "telegram", "chat_id": "-1001", "thread_id": None}}})
+    lane.settled(queued, 0, {"reply": "still answered"})
+    assert [text for _chat, text in transport.sent] == ["still answered"]
 
     session.liveness_stop.set()
     lane.close()
-    assert OriginKind.MESSAGING not in session.work_executor._origin_listeners
+    lane.settled(queued, 0, {"reply": "after the bridge stopped"})
+    assert [text for _chat, text in transport.sent] == ["still answered"]
 
 
 def test_enable_and_disable_reach_the_running_lane(built):
@@ -216,7 +219,7 @@ def test_a_service_serve_runs_the_lane_and_a_socket_drain_stops_it(built):
     wait_until(lambda: not built[0].polling, timeout=5, what="polling stopped by the drain")
 
 
-def test_the_tick_follows_a_root_the_launcher_moved(built):
+def test_the_tick_follows_a_root_the_launcher_moved(built, monkeypatch):
     """A launcher ``/new`` re-points the instance's chat root; no platform message arrives. Killing mutation:
     drop the ``approvals.refresh()`` arm from ``_reconcile`` → the notifier stays on the old root → red."""
     from agent_runtime.messaging import Binding, BindingStore
@@ -225,9 +228,11 @@ def test_the_tick_follows_a_root_the_launcher_moved(built):
     credentials.set_token(TG, TOKEN)
     _enable()
     roots = {"current": "persona_chat_root_before"}
+    from agent_runtime import agents
+
+    monkeypatch.setattr(agents, "PersonaInstanceStore", _Instances)
+    monkeypatch.setattr(agents, "resolve_default_chat_session_id_for_instance", lambda store, **_: roots["current"])
     session = _session()
-    session.work_executor = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, **_: roots["current"],
-                                                wake=lambda: None)
     BindingStore().set(Binding(TG, "-1001", None, "inst-alice", "test", "2026-10-19T00:00:00+00:00"))
     lane = MessagingLane(session)
     try:

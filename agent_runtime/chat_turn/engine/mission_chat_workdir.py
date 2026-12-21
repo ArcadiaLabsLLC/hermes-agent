@@ -72,7 +72,7 @@ __layer__ = "stores"
 # record's sanitizer can read them too; re-exported here, where every caller already imports them.
 from agent_runtime.chat_turn.engine.mission_chat_workdir_words import MISSION_CHAT_WORKDIR_UNRESOLVED, WORKDIR_REASON_MISSING, WORKDIR_REASON_NOT_A_DIRECTORY, WORKDIR_REASON_NOT_ABSOLUTE, WORKDIR_SOURCE_CHAT_FOLDER, WORKDIR_SOURCE_PERSONA_CONFIG, WORKDIR_SOURCE_PERSONA_REPO_SCOPE, WORKDIR_SOURCE_PRIMARY_SLOT, WORKDIR_SOURCE_PROCESS_CWD, WORKDIR_SOURCE_RUN_OVERRIDE, WORKDIR_SOURCE_USER_HOME, WORKDIR_SOURCE_WORKSPACE_AGENTS
 
-#: The turn argument a queued send carries its per-run workdir in (``work_store.persona_turn``).
+#: The turn argument a queued send carries its per-run workdir in (``chat_turn.engine.queue_turn``).
 RUN_WORKDIR_ARG = "run_workdir"
 
 

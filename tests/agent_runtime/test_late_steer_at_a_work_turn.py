@@ -10,14 +10,13 @@ work report). Reproduced here by lane w1112b-hm-rejoin4b (55ca79e8ba) and put to
 
 RULED 2026-11-12 (owner: "it should be an ordinary chat message"): for a one-shot and a wave-lane Work run the
 late steer runs next as the operator's own chat turn — what ``runtime.chat.message`` would have queued at that
-moment. The run is reported ended ONCE, as it ended. An until-done run's late steer is the same: upstream's
+moment. An until-done run's late steer is the same: upstream's
 goal manager judges the chat's turns itself.
 
 Whole turns (``held_model_turn``): a Work turn — hand-queued as ``PersonaTurnExecutor.start_from`` queues it,
 and (the wave-lane test) queued BY ``start_from`` the way ``BatchLaneExecutor.start`` calls it, with the lane's
 working folder and lent skills — is held in its one model call, takes a steer through
-``submit_mission_chat_steer`` and ends; the queued ``steer-next-…`` entry is then run by the send runner with
-the Work executor's own settle hook (``RunnerPolicy.on_settle``). The other two minting sites (the settle's
+``submit_mission_chat_steer`` and ends; the queued ``steer-next-…`` entry is then run by the send runner. The other two minting sites (the settle's
 ledger sweep, the serve boot's) are read at the queue entry they write — the entry's args are the turn's args
 (``chat_root_send_runner._turn_args``).
 
@@ -45,18 +44,19 @@ from agent_runtime.chat_turn import RUN_WORKDIR_ARG
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.running_work import build_running_work
 from agent_runtime.running_work import KIND_CHAT_TURN
-from agent_runtime.work import Assignment, Brief
+from agent_runtime.work.boards.work_store.executor import Assignment
+from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef
-from agent_runtime.work import PersonaTurnExecutor
-from agent_runtime.work.boards.work_store.persona_turn import _turn_args
+from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import leftover_steer
 from tests.agent_runtime import test_dead_turn_steer_boot_requeue as boot
 from tests.agent_runtime import test_steer_accepted_as_reply_ends as gap
-from tests.agent_runtime.held_model_turn import Running
+from tests.agent_runtime.held_model_turn import Running, turn_args
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT
 from tests.agent_runtime.test_persona_assignments_chat_history import _mission_chat_test_args
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # fixtures
 from tests.agent_runtime.test_work_turn_takes_a_steer import chat, chat_head, model  # fixtures: a chat, a held model
+from tests.agent_runtime.work_engine_support import queue_on
 
 pytestmark = pytest.mark.timeout(180)
 
@@ -84,16 +84,6 @@ def _row(root: str) -> dict:
     return row
 
 
-def _reports(executor: PersonaTurnExecutor) -> list[tuple[str, str, str]]:
-    """Every ending the executor reports to its listeners (the Work engine, the batch dispatcher), in order:
-    (work request, the turn reported as its run, verdict)."""
-
-    reported: list[tuple[str, str, str]] = []
-    executor.on_settle(lambda run, outcome: reported.append(
-        (run.request_id, run.run_id.partition("/")[2], outcome.verdict.value)))
-    return reported
-
-
 @contextlib.contextmanager
 def _screen(_entry):
     """The serve's stream for a queued turn (``RunnerPolicy.stream``): the turn runs streamed, as it does live."""
@@ -111,11 +101,9 @@ def _assert_the_operators_own_send(args: dict, message: str, steer_id: str) -> N
 
 def test_a_late_steer_at_a_work_turn_runs_next_as_the_operators_own_message(chat, model):
     instance, root = chat
-    executor = PersonaTurnExecutor()
-    reported = _reports(executor)
-    policy = chat_root_send_runner.RunnerPolicy(on_settle=executor.settled)
+    policy = chat_root_send_runner.RunnerPolicy()
 
-    args = _turn_args(PersonaInstanceStore().get(instance), root, WORK_TURN, "Tidy the meadow.",
+    args = turn_args(PersonaInstanceStore().get(instance), root, WORK_TURN, "Tidy the meadow.",
                       f"work:{REQUEST}")
     args.max_seconds = WORK_BUDGET
     entry, _position, _replay = send_queue.enqueue(
@@ -129,9 +117,7 @@ def test_a_late_steer_at_a_work_turn_runs_next_as_the_operators_own_message(chat
     model.release.set()
     work_turn.join(60)
 
-    # The Work turn had one model call, so the steer landed in no tool round: it is the root's next turn —
-    # and the Work request has been reported ended, on the Work turn's reply alone.
-    assert reported == [(REQUEST, WORK_TURN, "failed")]  # "failed": the rig's model writes no work report
+    # The Work turn had one model call, so the steer landed in no tool round: it is the root's next turn.
     late = send_queue.find(root, LATE_TURN)
     assert late is not None, [e.client_message_id for e in send_queue.entries(root)]
     _assert_the_operators_own_send(late.args, "also water the roses", STEER_ID)
@@ -154,9 +140,6 @@ def test_a_late_steer_at_a_work_turn_runs_next_as_the_operators_own_message(chat
     model.release.set()
     late_turn.join(60)
 
-    # The run is reported ended ONCE: the late turn's settle is the chat's, not the run's. (Before the ruling
-    # a second ``(REQUEST, LATE_TURN, "failed")`` followed, which the engine and the dispatcher dropped.)
-    assert reported == [(REQUEST, WORK_TURN, "failed")]
     assert send_queue.entries(root) == []
 
 
@@ -165,10 +148,8 @@ def test_a_steer_late_for_the_late_turn_is_the_next_ordinary_turn(chat, model):
     steer too late for IT is queued as the operator's own message again — never a turn of the ended run."""
 
     instance, root = chat
-    executor = PersonaTurnExecutor()
-    reported = _reports(executor)
-    policy = chat_root_send_runner.RunnerPolicy(on_settle=executor.settled, stream=_screen)
-    args = _turn_args(PersonaInstanceStore().get(instance), root, WORK_TURN, "Tidy the meadow.",
+    policy = chat_root_send_runner.RunnerPolicy(stream=_screen)
+    args = turn_args(PersonaInstanceStore().get(instance), root, WORK_TURN, "Tidy the meadow.",
                       f"work:{REQUEST}")
     args.max_seconds = WORK_BUDGET
     entry, _position, _replay = send_queue.enqueue(
@@ -199,25 +180,24 @@ def test_a_steer_late_for_the_late_turn_is_the_next_ordinary_turn(chat, model):
     _assert_the_operators_own_send(chained.args, "and the tulips", "agent-chat-send-2")
     Running(lambda: chat_root_send_runner._run_entry(chained, policy)).join(60)
     assert any("and the tulips" in text for text in model.user_texts())
-    assert reported == [(REQUEST, WORK_TURN, "failed")]
 
 
 def test_a_late_steer_at_a_wave_lanes_turn_does_not_run_in_the_lanes_folder_or_with_its_skills(
-        chat, model, tmp_path):
+        chat, model, tmp_path, monkeypatch):
     """Queued BY ``start_from`` exactly as ``BatchLaneExecutor.start`` calls it: the lane's id in the origin, its
     worktree as the turn's working folder, its lent skills."""
 
     instance, root = chat
     lane_folder = tmp_path / "lane-worktree"
     lane_folder.mkdir()
-    executor = PersonaTurnExecutor(wake=lambda: None, queue_skills=lambda **_kwargs: {"ok": True})
-    reported = _reports(executor)
-    policy = chat_root_send_runner.RunnerPolicy(on_settle=executor.settled)
+    queue_on(monkeypatch, lambda store, **_: root)
+    executor = PersonaTurnExecutor(queue_skills=lambda **_kwargs: {"ok": True})
+    policy = chat_root_send_runner.RunnerPolicy()
     run = executor.start_from(
         Assignment((ROW,), instance, Brief(title="Tidy", objective="Tidy the meadow."), REQUEST,
                    skills=("lane-skill",)),
-        {"batch_lane": "L1"}, message="Lane brief: tidy the meadow.", workdir=str(lane_folder))
-    entry = send_queue.find(root, run.client_message_id)
+        {"batch_lane": "L1"}, workdir=str(lane_folder))
+    entry = send_queue.find(root, run.run_id.partition("/")[2])
     # The premise: the lane's turn is queued with all of it.
     assert entry.args[RUN_WORKDIR_ARG] == str(lane_folder)
     assert entry.args[send_queue.ORIGIN_ARG]["batch_lane"] == "L1"
@@ -234,7 +214,6 @@ def test_a_late_steer_at_a_wave_lanes_turn_does_not_run_in_the_lanes_folder_or_w
     model.hold = False
     model.release.set()
     lane_turn.join(60)
-    assert reported == [(REQUEST, WORK_TURN, "failed")]
 
     late = send_queue.find(root, LATE_TURN)
     assert late is not None, [e.client_message_id for e in send_queue.entries(root)]
@@ -254,7 +233,6 @@ def test_a_late_steer_at_a_wave_lanes_turn_does_not_run_in_the_lanes_folder_or_w
     # What the model was told: the lane's turn names the lane's folder, the late turn does not.
     assert str(lane_folder) in lane_prompt, "the rig's lane turn was not told its folder — the premise is gone"
     assert str(lane_folder) not in late_prompt
-    assert reported == [(REQUEST, WORK_TURN, "failed")]
 
 
 def _work_send(monkeypatch, module, tmp_path) -> None:

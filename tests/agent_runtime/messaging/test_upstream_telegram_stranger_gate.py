@@ -23,7 +23,8 @@ from agent_runtime.messaging import Platform
 from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.messaging import CALLBACK_PREFIX
 from agent_runtime.messaging import TelegramUpstreamAdapterTransport
-from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
+from tests.agent_runtime.work_engine_support import queue_on
 from tests.agent_runtime.messaging.fake_bot_api_server import FakeTelegram
 from tests.agent_runtime.messaging.test_upstream_telegram_end_to_end import GATE_ENV, ROOT, TOKEN, _wait
 from tests.agent_runtime.messaging._telegram_extra import require_telegram_extra
@@ -64,8 +65,8 @@ def build(monkeypatch):
             if hardened else None)
         alice = SimpleNamespace(id="inst-alice", persona_id="alice", display_name="Alice",
                                 runtime_root=str(roots.store_root()))
-        turns = PersonaTurnExecutor(instances=SimpleNamespace(get=lambda _id: alice),
-                                    root_of=lambda store, **_: ROOT, wake=lambda: None)
+        queue_on(monkeypatch, lambda store, **_: ROOT)
+        turns = PersonaTurnExecutor(instances=SimpleNamespace(get=lambda _id: alice))
         bridge = MessagingBridge(transport, turns, roster=lambda: [alice], root_busy=lambda _root: False)
         BindingStore().set(Binding(TG, "42", None, "inst-alice", "rpc:stdio_owner", "2026-11-14T00:00:00+00:00"))
         bridge.start()

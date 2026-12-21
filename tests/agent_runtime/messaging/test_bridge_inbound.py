@@ -21,8 +21,9 @@ from agent_runtime.messaging import Binding, BindingStore
 from agent_runtime.messaging import MessagingBridge
 from agent_runtime.messaging import Platform
 from agent_runtime.messaging import Operator, OperatorStore
-from agent_runtime.work import ORIGIN_KIND_KEY, PersonaTurnExecutor
+from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from tests.agent_runtime.messaging.recording_transport import RecordingTransport
+from tests.agent_runtime.work_engine_support import queue_on
 
 ROOT = "persona_chat_root_tg"
 TG = Platform.TELEGRAM
@@ -49,13 +50,13 @@ def _instance(instance_id="inst-alice", display="Alice"):
 
 
 @pytest.fixture
-def rig():
+def rig(monkeypatch):
     api = transport = RecordingTransport()
     alice, bob = _instance(), _instance("inst-bob", "Bob")
-    turns = PersonaTurnExecutor(instances=_Instances(alice, bob), root_of=lambda store, **_: ROOT, wake=lambda: None)
+    queue_on(monkeypatch, lambda store, **_: ROOT)
+    turns = PersonaTurnExecutor(instances=_Instances(alice, bob))
     busy = {"value": False}
     bridge = MessagingBridge(transport, turns, roster=lambda: [alice, bob], root_busy=lambda _root: busy["value"])
-    turns.register_origin_listener("messaging", bridge.settled)
     OperatorStore().allow(Operator(TG, "42", "Max", "rpc:stdio_owner", "2026-10-19T00:00:00+00:00"))
     return SimpleNamespace(api=api, transport=transport, turns=turns, bridge=bridge, busy=busy)
 
@@ -91,7 +92,7 @@ def test_unknown_operator_is_dropped_with_receipt(rig, caplog):
 
 def test_inbound_is_a_queued_send_never_a_direct_turn(rig, caplog):
     """Killing mutation: ``_message`` calls ``mission_chat_door.run_mission_chat_turn`` instead of
-    ``queue_inbound`` → no entry on the root (the fixture's refusal is logged by ``inbound``) → red."""
+    ``queue_message`` → no entry on the root (the fixture's refusal is logged by ``inbound``) → red."""
     caplog.set_level("INFO")
     _bind(thread="9")
     update_id = rig.api.push_message("what moved today?", thread_id=9)
@@ -101,7 +102,7 @@ def test_inbound_is_a_queued_send_never_a_direct_turn(rig, caplog):
     assert entry.args["message"] == "what moved today?" and entry.args["persona_instance_id"] == "inst-alice"
     assert entry.args["requested_by"] == "messaging:telegram:42" and entry.args["session_id"] == ROOT
     origin = entry.args[send_queue.ORIGIN_ARG]
-    assert origin[ORIGIN_KIND_KEY] == "messaging" and "session_id" not in origin["messaging"]
+    assert origin["kind"] == bridge_module.MESSAGING and "session_id" not in origin["messaging"]
     assert origin["messaging"] == {"platform": "telegram", "chat_id": "-1001", "thread_id": "9", "user_id": "42",
                                    "message_id": origin["messaging"]["message_id"], "update_id": update_id}
     assert rig.api.methods().count("sendChatAction") == 1 and rig.api.sent == []  # idle root: no notice
@@ -129,11 +130,11 @@ def test_the_settle_carries_the_whole_reply_to_the_origin_chat_and_thread(rig):
     update_id = rig.api.push_message("write a lot", thread_id=9)
     _poll(rig)
     entry = send_queue.find(ROOT, f"msg-telegram-{update_id}")
-    rig.turns.settled(entry, 0, {"ok": True, "reply": "x" * 5000})
+    rig.bridge.settled(entry, 0, {"ok": True, "reply": "x" * 5000})
     [sent] = rig.api.sent
     assert sent["text"] == "x" * 5000 and sent["chat_id"] == "-1001" and sent["message_thread_id"] == 9
     assert sent["reply_parameters"]["message_id"] == int(entry.args[send_queue.ORIGIN_ARG]["messaging"]["message_id"])
-    rig.turns.settled(entry, 1, {"ok": False, "error": {"kind": "provider_timeout"}, "reply": ""})
+    rig.bridge.settled(entry, 1, {"ok": False, "error": {"kind": "provider_timeout"}, "reply": ""})
     assert rig.api.sent[-1]["text"].startswith("(no reply: the turn ended")
 
 
@@ -141,7 +142,7 @@ def test_a_settle_of_another_platform_or_no_platform_sends_nothing(rig):
     entry, _, _ = send_queue.enqueue(ROOT, "operator-1", {send_queue.ORIGIN_ARG: {"owner": "stdio"}, "message": "hi"})
     rig.bridge.settled(entry, 0, {"reply": "for the desk"})
     other, _, _ = send_queue.enqueue(ROOT, "msg-x", {send_queue.ORIGIN_ARG: {
-        ORIGIN_KIND_KEY: "messaging", "messaging": {"platform": "discord", "chat_id": "1"}}})
+        "kind": bridge_module.MESSAGING, "messaging": {"platform": "discord", "chat_id": "1"}}})
     rig.bridge.settled(other, 0, {"reply": "for discord"})
     assert rig.api.sent == []
 
@@ -169,16 +170,14 @@ def test_an_unbound_chat_gets_the_roster_and_persona_binds_it(rig, monkeypatch, 
     assert send_queue.find(ROOT, f"msg-telegram-{update_id}").args["persona_instance_id"] == "inst-bob"
 
 
-def test_start_registers_the_listener_and_stop_removes_it(rig, monkeypatch):
+def test_start_starts_the_transport_and_stop_stops_it(rig, monkeypatch):
     calls = []
     monkeypatch.setattr(rig.transport, "start", lambda on_update: calls.append(("start", on_update)))
     monkeypatch.setattr(rig.transport, "stop", lambda: calls.append(("stop", None)))
-    rig.turns.unregister_origin_listener("messaging")
     rig.bridge.start()
     assert calls == [("start", rig.bridge.inbound)]
-    assert rig.turns._origin_listeners["messaging"] == rig.bridge.settled
     rig.bridge.stop()
-    assert "messaging" not in rig.turns._origin_listeners and calls[-1] == ("stop", None)
+    assert calls[-1] == ("stop", None)
     assert bridge_module.messaging_origin(send_queue.QueuedSend(ROOT, "x", 0, "", {})) is None
 
 

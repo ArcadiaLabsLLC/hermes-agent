@@ -275,7 +275,7 @@ class MessagingLane:
             if not has_own_intake_gate(INTAKE_GATED.get(platform.value)):
                 raise RuntimeError(f"no intake gate for upstream's {platform.value} adapter")
             transport = TRANSPORTS[platform](token, lambda: home_scope(self.home))
-            approvals = ApprovalCards(transport, executor, platform=platform)
+            approvals = ApprovalCards(transport, platform=platform)
             bridge = MessagingBridge(transport, executor, platform=platform, approvals=approvals)
             running = _Running(bridge, fingerprint)
             bridge.start(lambda update: self._inbound(running, update))
@@ -291,6 +291,11 @@ class MessagingLane:
         if running is not None:
             running.polling = False
             running.bridge.stop()
+
+    def settled(self, entry: Any, exit_code: int, payload: dict | None) -> None:
+        """The queued-send runner's settle of a ``messaging`` turn: the bridge of its platform answers it."""
+        for running in list(self._running.values()):
+            running.bridge.settled(entry, exit_code, payload)
 
     def _inbound(self, running: _Running, update: Update) -> None:
         """The transport's callback: nothing is handled once the drain began or the platform stopped."""

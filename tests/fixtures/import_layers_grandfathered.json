@@ -282,7 +282,7 @@
   "running-work|providers": 2,
   "speech|providers": 4,
   "work|agents": 7,
-  "work|chat-turn": 16,
+  "work|chat-turn": 10,
   "work|chats": 11,
   "work|running-work": 1
  },

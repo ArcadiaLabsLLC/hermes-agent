@@ -30,8 +30,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import WallBudgetCheckpoint
-from agent_runtime.work.boards.work_store.persona_turn import _turn_args
-from tests.agent_runtime.held_model_turn import Running
+from tests.agent_runtime.held_model_turn import Running, turn_args
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # fixtures
 from tests.agent_runtime.test_work_turn_takes_a_steer import chat, chat_head, model  # fixtures: a chat, a held model
 
@@ -61,7 +60,7 @@ def checkpoint_opened(monkeypatch) -> threading.Event:
 
 def _a_work_turn_held_across_its_checkpoint(chat, model, checkpoint_opened) -> tuple[str, Running]:
     instance, root = chat
-    args = _turn_args(PersonaInstanceStore().get(instance), root, WORK_TURN, "Tidy the meadow.",
+    args = turn_args(PersonaInstanceStore().get(instance), root, WORK_TURN, "Tidy the meadow.",
                       "work:BATCH-Q44PM7:L1")
     args.max_seconds = 62.0
     entry, _position, _replay = send_queue.enqueue(root, WORK_TURN, send_queue.persistable_args(args))

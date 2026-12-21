@@ -28,7 +28,9 @@ from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.messaging import RefusedSenders
 from agent_runtime.messaging import Transport
 from agent_runtime.messaging import UpstreamAdapterTransport, update_id_of
-from agent_runtime.work import ORIGIN_KIND_KEY, PersonaTurnExecutor
+from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
+from tests.agent_runtime.work_engine_support import queue_on
+from agent_runtime.messaging import bridge as bridge_module
 
 ROOT = "persona_chat_root_trial"
 TG = Platform.TELEGRAM
@@ -82,7 +84,7 @@ class _Instances:
 
 
 @pytest.fixture(params=sorted(ADAPTERS))
-def rig(request, session_stores):
+def rig(request, session_stores, monkeypatch):
     from gateway.config import PlatformConfig
     from gateway.platforms.base import SendResult as UpstreamSendResult
 
@@ -106,7 +108,8 @@ def rig(request, session_stores):
     transport = UpstreamAdapterTransport(adapter, connect=False)
     assert isinstance(transport, Transport)
     alice, bob = _instance(), _instance("inst-bob", "Bob")
-    turns = PersonaTurnExecutor(instances=_Instances(alice, bob), root_of=lambda store, **_: ROOT, wake=lambda: None)
+    queue_on(monkeypatch, lambda store, **_: ROOT)
+    turns = PersonaTurnExecutor(instances=_Instances(alice, bob))
     busy = {"value": False}
     bridge = MessagingBridge(transport, turns, roster=lambda: [alice, bob], root_busy=lambda _root: busy["value"])
     OperatorStore().allow(Operator(TG, "42", "Max", "rpc:stdio_owner", "2026-11-14T00:00:00+00:00"))
@@ -142,7 +145,7 @@ def test_a_message_through_the_upstream_adapter_is_a_queued_turn_on_the_personas
     assert entry.args["message"] == "what moved today?" and entry.args["persona_instance_id"] == "inst-alice"
     assert entry.args["session_id"] == ROOT and entry.args["requested_by"] == "messaging:telegram:42"
     origin = entry.args[send_queue.ORIGIN_ARG]
-    assert origin[ORIGIN_KIND_KEY] == "messaging" and "session_id" not in origin["messaging"]
+    assert origin["kind"] == bridge_module.MESSAGING and "session_id" not in origin["messaging"]
     assert origin["messaging"]["chat_id"] == CHAT and origin["messaging"]["thread_id"] == "9"
     assert rig.sent == [] and rig.typed == [CHAT]  # idle root: typing, no notice, no reply yet
     assert rig.session_stores == []  # no upstream session store was built
@@ -154,9 +157,9 @@ def test_the_settle_sends_the_reply_through_the_adapter_to_the_origin_chat(rig):
     _bind(thread="9")
     event = rig.push("write a lot", thread_id="9")
     entry = send_queue.find(ROOT, f"msg-telegram-{update_id_of(event)}")
-    rig.turns.settled(entry, 0, {"ok": True, "reply": "the answer"})
+    rig.bridge.settled(entry, 0, {"ok": True, "reply": "the answer"})
     assert rig.sent == [{"chat_id": CHAT, "text": "the answer", "reply_to": event.message_id, "thread_id": "9"}]
-    rig.turns.settled(entry, 1, {"ok": False, "error": {"kind": "provider_timeout"}, "reply": ""})
+    rig.bridge.settled(entry, 1, {"ok": False, "error": {"kind": "provider_timeout"}, "reply": ""})
     assert rig.sent[-1]["text"].startswith("(no reply: the turn ended")
     assert rig.session_stores == []
 

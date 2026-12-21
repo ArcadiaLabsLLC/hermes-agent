@@ -27,7 +27,7 @@ from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store import until_done
 from agent_runtime.work.boards.work_store.board import RowTargets, board_rows, pick
 from agent_runtime.work.boards.work_store.executor import (
-    REPEATS_ORIGIN_KEY, WORKSPACE_ORIGIN_KEY, Assignment, Brief, Executor, GoalMode, Run,
+    REPEATS_ORIGIN_KEY, WORKSPACE_ORIGIN_KEY, Assignment, Brief, GoalMode,
 )
 from agent_runtime.work.boards.work_store.grammar import Op, Row, RowRef, asks_owner
 from agent_runtime.work.boards.work_store.persona_turn import LiveRun, live_runs
@@ -85,21 +85,21 @@ def claimant(persona_instance_id: str, branch: str | None = None) -> str:
     return f"{place} at {branch}" if branch else place
 
 
-def start_refusal(executor: Executor, workspace_id: str, persona_instance_id: str) -> Reason | None:
+def start_refusal(executor: Any, workspace_id: str, persona_instance_id: str) -> Reason | None:
     """What a start would meet, asked before a claim is written: the agent unavailable or on another machine
     (``executor.can_start``), else ``cap_reached`` when the workspace's rows with a queued or running turn fill
     its lane cap (counted from the chat queues now; nothing is stored)."""
 
-    refusal = executor.can_start(Assignment((), persona_instance_id, Brief(title="", objective=""), "probe"))
+    refusal = executor.can_start(persona_instance_id)
     # MUTATION: drop the cap arm and test_engine's "the lane cap holds" reddens.
     if refusal is None and (runs := agent_runs(workspace_id))["running"] >= runs["cap"]:
         return Reason.CAP_REACHED
     return refusal
 
 
-def start_row_turn(executor: Executor, workspace_id: str, row: Row, writer: Any, *, persona: str,
+def start_row_turn(executor: Any, workspace_id: str, row: Row, writer: Any, *, persona: str,
                    claim_request: str = "", goal_mode: GoalMode | str = GoalMode.NONE,
-                   origin: Mapping[str, Any] | None = None, workdir: str | None = None) -> Run:
+                   origin: Mapping[str, Any] | None = None, workdir: str | None = None) -> Any:
     """Start a claimed row's turn: check it may start, render the row's brief, queue it on the agent's chat.
 
     Claims (``store.claim``, a drop on the active column) and schedule fires (:func:`fire_row`) both call it.
@@ -121,16 +121,15 @@ def start_row_turn(executor: Executor, workspace_id: str, row: Row, writer: Any,
                   inputs=(row.raw, *(f"`{pointer}`" for pointer in row.pointers)), constraints=(_CONSTRAINT,),
                   tests=until_done.gate_commands(body) if keeps_going else ())
     assignment = Assignment((row.ref,), persona, brief, request_id, goal_mode=goal_mode, skills=row.skills)
-    run = executor.start_from(assignment, {**dict(origin or {}), WORKSPACE_ORIGIN_KEY: workspace_id},
-                              **({"workdir": workdir} if workdir else {}))
+    run = executor.start_from(assignment, {**dict(origin or {}), WORKSPACE_ORIGIN_KEY: workspace_id}, workdir=workdir)
     receipts.emit("work.run_start", ref=asdict(row.ref), request_id=request_id, workspace_id=workspace_id,
                   persona_instance_id=persona, run_id=run.run_id)
     return run
 
 
-def fire_row(executor: Executor, ref: RowRef, persona: str, request_id: str, goal_mode: GoalMode,
+def fire_row(executor: Any, ref: RowRef, persona: str, request_id: str, goal_mode: GoalMode,
              origin: Mapping[str, Any], *, workspace_id: str | None = None, repeats: bool = False,
-             sync: Callable[[str], Any] | None = None, workspaces: Callable[[], list[str]] | None = None) -> Run:
+             sync: Callable[[str], Any] | None = None, workspaces: Callable[[], list[str]] | None = None) -> Any:
     """A schedule fire: the row is claimed for ``persona`` (unless it already holds it), then
     :func:`start_row_turn`. Refusals: ``row_gone``, ``already_taken`` (another claimant, or a live run of the
     row), ``task_not_ready`` (``data.waits_on_owner``) for a repeating schedule's row that asks the owner a

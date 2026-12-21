@@ -1,62 +1,9 @@
-"""In-memory fakes of the EXECUTOR contract (plan §2, stage B1) and of upstream's goal manager.
-
-Tests drive these instead of the chat runner. Each method has
-the contract's exact signature (``test_contracts.py::test_fakes_and_production_match_the_contracts``)
-and refuses with the contract's typed reasons.
-"""
+"""In-memory fakes of upstream's goal manager. Tests drive these instead of the chat runner."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any
-
-from agent_runtime.work import (
-    Assignment, ExecutorKind, Outcome, Run, RunStatus, StopReason,
-)
-from agent_runtime.work import Reason, WorkRefused
-
-DATE = "2026-10-18"
-
-
-class FakeExecutor:
-    """Runs nothing: ``start`` queues, ``settle`` (the test's hand) reports an outcome."""
-
-    kind = ExecutorKind.PERSONA_TURN
-
-    def __init__(self, *, refuse: Reason | None = None) -> None:
-        self.refuse = refuse
-        self.runs: dict[str, Run] = {}
-        self.statuses: dict[str, RunStatus] = {}
-        self._callback: Callable[[Run, Outcome], None] | None = None
-
-    def can_start(self, a: Assignment) -> Reason | None:
-        return self.refuse
-
-    def start(self, a: Assignment) -> Run:
-        if self.refuse is not None:
-            raise WorkRefused(self.refuse, a.persona_instance_id)
-        run = self.runs.setdefault(a.request_id, Run(f"run-{a.request_id}", a.request_id, a, "root", "cmid", DATE,
-                                                     RunStatus.QUEUED))
-        self.statuses.setdefault(run.run_id, RunStatus.QUEUED)
-        return run
-
-    def status(self, run_id: str) -> RunStatus:
-        return self.statuses.get(run_id, RunStatus.STOPPED)
-
-    def stop(self, run_id: str, reason: StopReason) -> dict[str, Any]:
-        stopped = self.statuses.get(run_id) is RunStatus.QUEUED
-        self.statuses[run_id] = RunStatus.STOPPED if stopped else self.statuses.get(run_id, RunStatus.STOPPED)
-        return {"kind": "work.exec_stop", "run_id": run_id, "reason": reason.value, "stopped": stopped}
-
-    def on_settle(self, cb: Callable[[Run, Outcome], None]) -> None:
-        self._callback = cb
-
-    def settle(self, request_id: str, outcome: Outcome) -> None:
-        run = self.runs[request_id]
-        self.statuses[run.run_id] = RunStatus.SETTLED
-        if self._callback is not None:
-            self._callback(run, outcome)
 
 
 class FakeGoal:

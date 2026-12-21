@@ -22,7 +22,7 @@ from agent_runtime.running_work.running.vocabulary import KIND_MESSAGING_TURN, L
 __layer__ = "lanes"
 __all__ = ["MESSAGING_ORIGIN_KEY", "MessagingTurnLane", "_collect_messaging_turns"]
 
-#: The origin block the bridge writes (``work_store.persona_turn.OriginKind.MESSAGING``); owned by the send queue.
+#: The origin block the bridge writes (``messaging.platforms.bridge.MESSAGING``); owned by the send queue.
 MESSAGING_ORIGIN_KEY = send_queue.MESSAGING_ORIGIN_KEY
 
 

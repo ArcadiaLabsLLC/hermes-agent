@@ -24,8 +24,9 @@ from agent_runtime.messaging import Platform
 from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.chats import OperatorConversationRefused
 from agent_runtime.chats import APPROVAL_CHOICES, approval_notifiers, session_approval_scope
-from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from tests.agent_runtime.messaging.recording_transport import RecordingTransport
+from tests.agent_runtime.work_engine_support import queue_on
 from tests.waiting import wait_until
 
 TG = Platform.TELEGRAM
@@ -52,9 +53,10 @@ class _Instances:
 @pytest.fixture
 def rig(monkeypatch):
     api = transport = RecordingTransport()
-    turns = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, persona_instance_id, **_:
-                                ROOTS.get(persona_instance_id), wake=lambda: None)
-    cards = ApprovalCards(transport, turns, identity=lambda root, iid: {"session_id": root, "persona_instance_id": iid})
+    queue_on(monkeypatch, lambda store, persona_instance_id, **_: ROOTS.get(persona_instance_id))
+    turns = PersonaTurnExecutor(instances=_Instances())
+    cards = ApprovalCards(transport, identity=lambda root, iid: {"session_id": root, "persona_instance_id": iid},
+                          current_root=ROOTS.get)
     bridge = MessagingBridge(transport, turns, roster=list, approvals=cards)
     OperatorStore().allow(Operator(TG, "42", "Max", "rpc:stdio_owner", "2026-10-19T00:00:00+00:00"))
     BindingStore().set(Binding(TG, "-1001", None, "inst-alice", "rpc:stdio_owner", "2026-10-19T00:00:00+00:00"))

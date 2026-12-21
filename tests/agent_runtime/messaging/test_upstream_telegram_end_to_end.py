@@ -24,7 +24,8 @@ from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.messaging import RefusedSenders
 from agent_runtime.messaging import CALLBACK_PREFIX
 from agent_runtime.messaging import TelegramUpstreamAdapterTransport
-from agent_runtime.work import PersonaTurnExecutor
+from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
+from tests.agent_runtime.work_engine_support import queue_on
 from tests.agent_runtime.messaging.fake_bot_api_server import FakeTelegram
 from tests.agent_runtime.messaging._telegram_extra import require_telegram_extra
 
@@ -92,7 +93,8 @@ def rig(monkeypatch):
                                              extra={"base_url": server.base_url}))
     transport = TelegramUpstreamAdapterTransport(adapter, press_prefix=CALLBACK_PREFIX, connect=True)
     alice, bob = _instance(), _instance("inst-bob", "Bob")
-    turns = PersonaTurnExecutor(instances=_Instances(alice, bob), root_of=lambda store, **_: ROOT, wake=lambda: None)
+    queue_on(monkeypatch, lambda store, **_: ROOT)
+    turns = PersonaTurnExecutor(instances=_Instances(alice, bob))
     bridge = MessagingBridge(transport, turns, roster=lambda: [alice, bob], root_busy=lambda _root: False)
     OperatorStore().allow(Operator(TG, "42", "Max", "rpc:stdio_owner", "2026-11-14T00:00:00+00:00"))
     started = time.monotonic()
@@ -134,7 +136,7 @@ def test_a_real_update_becomes_a_queued_turn_and_the_reply_is_a_real_send(rig):
     assert origin["chat_id"] == "42" and origin["message_id"] == str(update["message"]["message_id"])
     _wait(lambda: "sendChatAction" in rig.server.methods(), what="the typing action")
     assert rig.server.sent == []
-    rig.turns.settled(entry, 0, {"ok": True, "reply": "three things moved"})
+    rig.bridge.settled(entry, 0, {"ok": True, "reply": "three things moved"})
     [sent] = rig.server.sent
     assert str(sent["chat_id"]) == "42" and "three things moved" in sent["text"]
     assert sent.get("reply_parameters", {}).get("message_id") == update["message"]["message_id"]
@@ -166,7 +168,7 @@ def test_a_long_reply_is_split_by_the_adapter_at_telegrams_limit(rig):
     counted = []
     real_send = rig.transport.send
     rig.transport.send = lambda *a, **k: (counted.append(real_send(*a, **k)), counted[-1])[1]
-    rig.turns.settled(entry, 0, {"ok": True, "reply": "word " * 2000})  # 10,000 characters
+    rig.bridge.settled(entry, 0, {"ok": True, "reply": "word " * 2000})  # 10,000 characters
     assert len(counted[0].refs) == len(rig.server.sent)  # the shim reports every part, not only the last
     sizes = [len(m["text"]) for m in rig.server.sent]
     assert len(sizes) >= 3 and max(sizes) <= 4096, sizes
@@ -190,6 +192,6 @@ def test_a_forum_topic_message_keeps_its_thread_both_ways(rig):
     rig.server.push_message("in the topic", chat_id=-1001, chat_type="supergroup", thread_id=9)
     entry = _wait(lambda: _entry_for("in the topic"), what="the queued turn")
     assert entry.args[send_queue.ORIGIN_ARG]["messaging"]["thread_id"] == "9"
-    rig.turns.settled(entry, 0, {"ok": True, "reply": "answer in the topic"})
+    rig.bridge.settled(entry, 0, {"ok": True, "reply": "answer in the topic"})
     [sent] = rig.server.sent
     assert str(sent["chat_id"]) == "-1001" and str(sent.get("message_thread_id")) == "9"

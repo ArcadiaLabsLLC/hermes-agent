@@ -39,13 +39,12 @@ from agent_runtime.chat_turn import mission_chat_steer
 from agent_runtime.chat_turn import operator_files
 from agent_runtime.chat_turn import OPERATOR_REQUESTED_BY
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.work.boards.work_store.persona_turn import _turn_args
 from hermes_cli.harness_parts.persona import chat_coordinator
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import leftover_steer
 from agent_runtime.serve_process import queued_turn_origin
 from agent_runtime.serve_process.frames import _request_id, _request_sink
 from agent_runtime.serve_process.manifest import GATEWAY_TRANSPORT
-from tests.agent_runtime.held_model_turn import Running, operator_call, operator_params
+from tests.agent_runtime.held_model_turn import Running, operator_call, operator_params, turn_args
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, WORKSPACE, placed_agent, qa_persona  # fixtures
 from tests.agent_runtime.test_work_turn_takes_a_steer import chat, chat_head, model  # fixtures
 
@@ -100,7 +99,7 @@ def _steer_at_the_door(monkeypatch, root: str, sender: dict) -> dict:
 
 
 def _first_message(instance: str, root: str, sender: dict, *, attached: bool) -> send_queue.QueuedSend:
-    args = _turn_args(PersonaInstanceStore().get(instance), root, FIRST, "Look at this file.", OPERATOR_REQUESTED_BY)
+    args = turn_args(PersonaInstanceStore().get(instance), root, FIRST, "Look at this file.", OPERATOR_REQUESTED_BY)
     args.max_seconds = None
     if attached:
         from hermes_constants import get_hermes_home
