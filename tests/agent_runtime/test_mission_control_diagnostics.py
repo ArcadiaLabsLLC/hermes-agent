@@ -193,7 +193,6 @@ def test_equivalent_prompt_contexts_reuse_skill_rows(monkeypatch):
     monkeypatch.setattr(po.skills_context, "_installed_skill_catalog", list)
     monkeypatch.setattr(po.skills_resolver, "_installed_skill_catalog", list)
     monkeypatch.setattr(po.mission_chat, "_accessible_skills_context", accessible)
-    monkeypatch.setattr(po.context_store, "available_skills_context", available)
     monkeypatch.setattr(po.mission_chat, "available_skills_context", available)
     resolver = po._SkillObservabilityResolver()
     monkeypatch.setattr(resolver, "resolve", lambda identifiers: {})
