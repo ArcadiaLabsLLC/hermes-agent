@@ -283,11 +283,14 @@ def warm_first_turn_paths(
 # from every construction after.
 
 PROCESS_ONCE_WARM_RECEIPT = (
-    "serve_process_once_warm scratch_prune_ms=%d sdk_responses_ms=%d platform_ms=%d request_modules_ms=%d"
+    "serve_process_once_warm scratch_prune_ms=%d sdk_ms=%d request_modules_ms=%d"
 )
 
-#: The SDK resource the codex turn sends through (``client.responses``).
-SDK_RESPONSES_MODULE = "openai.resources.responses"
+
+def _warm_sdk() -> None:
+    from agent.process_bootstrap import warm_openai_sdk
+
+    warm_openai_sdk()
 
 
 def _warm_scratch_prune() -> None:
@@ -296,20 +299,9 @@ def _warm_scratch_prune() -> None:
     get_scratch_dir()
 
 
-def _warm_sdk_responses() -> None:
-    importlib.import_module(SDK_RESPONSES_MODULE)
-
-
-def _warm_platform() -> None:
-    import platform
-
-    platform.platform()
-
-
 _PROCESS_ONCE_STEPS = (
     ("scratch_prune", _warm_scratch_prune),
-    ("sdk_responses", _warm_sdk_responses),
-    ("platform", _warm_platform),
+    ("sdk", _warm_sdk),
     ("request_modules", _warm_request_modules),
 )
 

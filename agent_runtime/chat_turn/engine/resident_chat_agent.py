@@ -32,13 +32,8 @@ def _prepare_resident_persona_chat_agent(agent: Any, turn_state: dict[str, Any])
     ):
         if hasattr(agent, name):
             setattr(agent, name, 0.0 if name.endswith("cost_usd") else 0)
-    for name, value in (
-        ("_stream_callback", None), ("_interrupt_requested", False),
-        ("_interrupt_reason", None), ("_current_api_request_id", ""),
-        ("_current_turn_id", None), ("_current_task_id", None),
-    ):
-        if hasattr(agent, name):
-            setattr(agent, name, value)
+    if hasattr(agent, "_interrupt_requested"):
+        agent._interrupt_requested = False
 
 
 def _finish_resident_persona_chat_agent(agent: Any) -> None:
@@ -56,7 +51,6 @@ def _finish_resident_persona_chat_agent(agent: Any) -> None:
             setattr(agent, name, None)
     for name, value in (
         ("_interrupt_requested", False),
-        ("_interrupt_reason", None),
         ("_current_api_request_id", ""),
         ("_current_turn_id", None),
         ("_current_task_id", None),
