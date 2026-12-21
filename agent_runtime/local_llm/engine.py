@@ -164,7 +164,7 @@ class Engine:
             raise _fail("router_failed", "llama.cpp did not return a valid response") from exc
 
     def state(self) -> str:
-        """off with no supervisor; starting while its process is gone (upstream restarts a crashed router); else running."""
+        """off with no supervisor; starting while its process is gone (upstream restarts it); else running."""
         supervisor = self.supervisor
         if supervisor is None:
             return "off"

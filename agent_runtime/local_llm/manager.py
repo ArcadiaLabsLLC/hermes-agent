@@ -5,7 +5,7 @@ Everything that touches a process goes through :class:`engine.Engine` (upstream'
 from __future__ import annotations
 
 from collections import deque
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from copy import deepcopy
 from pathlib import Path
 import threading
@@ -24,8 +24,10 @@ __layer__ = "stores"
 
 _LOG_TAIL_BYTES = 256 * 1024
 _ACTIVE = ("queued", "running")
-#: What upstream's router says (``supervisor.models()``) of a model that is in memory.
+#: What upstream's router says (``supervisor.models()``) of a model in memory.
 _RESIDENT = ("loaded", "ready")
+#: The state word of an operation in flight.
+_DOING = {"load": "loading", "unload": "unloading", "start": "starting", "stop": "stopping"}
 
 #: Every queued operation and the fields it takes; its check and its run are
 #: the manager's ``_check_<kind>`` (optional) and ``_run_<kind>`` (``.`` read as ``_``).
@@ -137,41 +139,35 @@ class LocalLlamaManager:
 
     @staticmethod
     def _resident(upstream):
-        """The model ids upstream's router holds in memory, from its ``/models`` answer."""
         return [alias[len(MODEL_ALIAS_PREFIX):] for alias, value in upstream.items()
                 if value in _RESIDENT and alias.startswith(MODEL_ALIAS_PREFIX)]
 
     def _loaded_as(self, model):
-        """The router holds this model with exactly these load knobs: the preset file it was told at load."""
         try:
             return self.engine.preset_path.read_text(encoding="utf-8") == preset_text(model)
         except OSError:
             return False
 
     def _server_view(self):
-        """off/starting/running from the supervisor, starting/stopping from the operation in flight,
-        failed with its error from the last operation that left the router down."""
-        operation, state, error = self.operation, self.engine.state(), None
+        operation, state = self.operation, self.engine.state()
         if operation and operation["state"] == "running" and operation["kind"] in ("start", "stop"):
-            state = {"start": "starting", "stop": "stopping"}[operation["kind"]]
+            state = _DOING[operation["kind"]]
         elif state == "off" and operation and operation["state"] == "failed" and operation["kind"] in _ROUTER_OPERATIONS:
-            state, error = "failed", operation["error"]
-        return {"state": state, "error": error}
+            return {"state": "failed", "error": operation["error"]}
+        return {"state": state, "error": None}
 
     def _model_state(self, model_id, upstream):
-        """(state, error) of one saved model: the operation in flight, else upstream's word, else the last failed load."""
         operation = self.operation
         about = operation and operation["model_id"] == model_id
         if about and operation["state"] == "running" and operation["kind"] in ("load", "unload"):
-            return {"load": "loading", "unload": "unloading"}[operation["kind"]], None
+            return _DOING[operation["kind"]], None
         value = upstream.get(model_alias(model_id))
         if value in _RESIDENT:
             return "ready", None
         if value in ("loading", "unloading"):
             return value, None
-        if about and operation["state"] == "failed" and operation["kind"] == "load":
-            return "failed", operation["error"]
-        return "unloaded", None
+        failed = about and operation["state"] == "failed" and operation["kind"] == "load"
+        return ("failed", operation["error"]) if failed else ("unloaded", None)
 
     def _offer(self, kind, preset=None, resident=()):
         """Preview the saved preset without implicitly consenting to replace the loaded weights."""
@@ -324,7 +320,6 @@ class LocalLlamaManager:
 
     @staticmethod
     def _active_parameters(preset, context):
-        """What a loaded model runs with: the saved preset's knobs and the window upstream granted (``/props`` n_ctx)."""
         return deepcopy({"load": preset["load"], "generation": preset.get("generation"), "effective_context_size": context})
 
     def _load(self, params):
@@ -339,7 +334,6 @@ class LocalLlamaManager:
             raise LocalLlamaError("invalid_parameter", "Context exceeds the model metadata maximum")
         for loaded in resident:
             self.engine.unload(loaded)
-        # Upstream may have unloaded a model behind our back (idle sweep): its reservation goes too.
         for preset in self.config["presets"]:
             self._release_admission(preset["model_id"])
         self._admit(model)
@@ -403,15 +397,18 @@ class LocalLlamaManager:
         if self.engine.state() == "off":
             self.engine.start(self.config)
 
-    def _run_stop(self, params, op):
+    def _halt(self):
         resident = self._resident(self.engine.models())
         try:
             for loaded in resident:
                 self.engine.unload(loaded)
         finally:
             self.engine.stop()
-        for loaded in resident:
-            self._release_admission(loaded)
+            for loaded in resident:
+                self._release_admission(loaded)
+
+    def _run_stop(self, params, op):
+        self._halt()
 
     def _run_load(self, params, op):
         self._load(params)
@@ -425,10 +422,8 @@ class LocalLlamaManager:
         error = exc if isinstance(exc, LocalLlamaError) else LocalLlamaError(
             "operation_failed", "Local llama operation failed; verify configuration and available memory", code=-32000)
         if kind in ("start", "stop", "unload"):
-            resident = self._resident(self.engine.models())
-            self.engine.stop()
-            for loaded in resident:
-                self._release_admission(loaded)
+            with suppress(Exception):
+                self._halt()
         with self.lock:
             op.update(state="interrupted" if self.closed else "failed", error=error.as_error(), finished_at=iso_stamp(None))
             self._log(kind + " failed: " + error.reason)
