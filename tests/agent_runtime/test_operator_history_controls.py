@@ -205,7 +205,7 @@ def test_archived_marker_is_hidden_and_branch_keeps_inherited_trace(tmp_path, mo
         db.messages.append(root, NewMessage(platform_message_id="first", role="user", content="first"))
         db.messages.append(root, NewMessage(platform_message_id="first", role="assistant", content="done"))
         db.messages.append(root, NewMessage(platform_message_id="second", role="user", content="second"))
-    persist_mission_chat_turn(session_id=root, client_message_id="first", turn_id="first", state="completed",
+    persist_mission_chat_turn(session_id=root, client_message_id="first", turn_id="first", state="projected",
         elements=[{"kind": "segment", "id": "first-thought", "turn_id": "first", "seq": 1,
                    "state": "done", "seg_type": "plan", "text": "Saved reasoning"}])
     persist_mission_chat_turn(session_id=root, client_message_id="second", turn_id="second", state="interrupted", elements=[])

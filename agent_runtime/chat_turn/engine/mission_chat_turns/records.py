@@ -18,7 +18,7 @@ from agent_runtime.vocabulary import (
 
 from agent_runtime.chat_turn.engine.tool_call_outcome import carried_tool_outcome
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
-    TERMINAL_TURN_STATES, TURN_STATE_COMPLETED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, _record_state,
+    TERMINAL_TURN_STATES, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, _record_state,
 )
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import safe_journal_metadata
 from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import safe_exit_code, safe_file_label, safe_plan_progress, safe_todo_state
@@ -68,7 +68,7 @@ def _safe_record(
     if not turn_id:
         return None
     started_at = safe_assignment_text(record.get("started_at"), limit=80)
-    state = _record_state(record) or TURN_STATE_COMPLETED
+    state = _record_state(record)
     elements = _safe_elements(record.get("elements"))
     safe = {
         "client_message_id": client_message_id,

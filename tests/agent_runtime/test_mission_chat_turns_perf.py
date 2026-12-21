@@ -66,7 +66,7 @@ def _emitter(clock, *, session_id="s1", client_message_id="m1"):
             client_message_id=client_message_id,
             turn_id=em.turn_id,
             elements=em.elements,
-            state="running",
+            state="executing",
         ),
     )
 
@@ -90,7 +90,7 @@ def test_deltas_within_one_interval_flush_once(store_write_counter):
 
     assert store_write_counter["writes"] == 1
     record = mission_chat_turn_record(session_id="s1", client_message_id="m1")
-    assert record["state"] == "running"
+    assert record["state"] == "executing"
 
 
 def test_deltas_across_intervals_flush_once_per_interval(store_write_counter):
@@ -152,12 +152,12 @@ def test_terminal_persist_carries_complete_text_after_suppressed_deltas(
         client_message_id="m1",
         turn_id=emitter.turn_id,
         elements=emitter.elements,
-        state="completed",
+        state="projected",
     )
 
     assert outcome is MissionChatTurnPersistOutcome.PERSISTED
     record = mission_chat_turn_record(session_id="s1", client_message_id="m1")
-    assert record["state"] == "completed"
+    assert record["state"] == "projected"
     expected = " ".join(f"chunk{index}" for index in range(50))
     assert record["elements"][0]["text"] == expected
 
@@ -187,7 +187,7 @@ def _persist_completed(session_id: str, client_message_id: str) -> None:
         client_message_id=client_message_id,
         turn_id=f"turn_{client_message_id}",
         elements=[],
-        state="completed",
+        state="projected",
     )
     assert outcome is MissionChatTurnPersistOutcome.PERSISTED
 
@@ -232,7 +232,7 @@ def test_running_records_survive_per_session_retention(monkeypatch):
         client_message_id="m_live",
         turn_id="turn_live",
         elements=[],
-        state="running",
+        state="executing",
         write_ahead=True,
     )
     for index in range(5):
@@ -243,7 +243,7 @@ def test_running_records_survive_per_session_retention(monkeypatch):
         for item in mission_chat_turn_records(session_id="s1")
     }
     # The write-ahead marker is the oldest record yet outlives every eviction.
-    assert records["m_live"] == "running"
+    assert records["m_live"] == "executing"
     assert set(records) == {"m_live", "m3", "m4"}
 
 
@@ -254,7 +254,7 @@ def test_session_file_with_running_record_never_evicted(monkeypatch):
         client_message_id="m_live",
         turn_id="turn_live",
         elements=[],
-        state="running",
+        state="executing",
         write_ahead=True,
     )
     for index in range(3):
@@ -265,16 +265,16 @@ def test_session_file_with_running_record_never_evicted(monkeypatch):
     assert turn_storage._session_file_path("s_live").exists()
     assert not _archived("s_live")
     record = mission_chat_turn_record(session_id="s_live", client_message_id="m_live")
-    assert record["state"] == "running"
+    assert record["state"] == "executing"
 
 
 def test_active_record_immune_even_when_oldest():
     # Direct per-session tail unit: the record being written is protected even
     # when its timestamp ranks it for eviction.
     session = {
-        "m_old_active": {"state": "completed", "updated_at": "2026-01-01T00:00:00Z"},
-        "m_mid": {"state": "completed", "updated_at": "2026-01-02T00:00:00Z"},
-        "m_new": {"state": "completed", "updated_at": "2026-01-03T00:00:00Z"},
+        "m_old_active": {"state": "projected", "updated_at": "2026-01-01T00:00:00Z"},
+        "m_mid": {"state": "projected", "updated_at": "2026-01-02T00:00:00Z"},
+        "m_new": {"state": "projected", "updated_at": "2026-01-03T00:00:00Z"},
     }
     original_turns = turn_storage._RETENTION_MAX_TURNS_PER_SESSION
     turn_storage._RETENTION_MAX_TURNS_PER_SESSION = 2
@@ -311,7 +311,7 @@ def test_retention_is_invisible_to_the_typed_outcome(monkeypatch):
             client_message_id=f"m{index}",
             turn_id=f"turn_{index}",
             elements=[],
-            state="completed",
+            state="projected",
         )
         assert outcome is MissionChatTurnPersistOutcome.PERSISTED
 

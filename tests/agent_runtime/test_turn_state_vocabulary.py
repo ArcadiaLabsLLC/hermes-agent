@@ -46,21 +46,17 @@ TURN_STATE_CLASSIFICATION = (
     # state,              lifecycle,   journal
     ("pending",           "inflight",  True),
     ("executing",         "inflight",  True),
-    ("running",           "inflight",  False),
     ("native_committed",  "settling",  True),
     ("projected",         "terminal",  True),
     ("budget_exhausted",  "terminal",  True),
     ("provider_refused",  "terminal",  True),
     ("interrupted",       "terminal",  True),
-    ("completed",         "terminal",  False),
-    ("failed",            "terminal",  False),
 )
 
 _INFLIGHT = tuple(state for state, bucket, _ in TURN_STATE_CLASSIFICATION if bucket == "inflight")
 _REPAIRABLE = _INFLIGHT
 
-# The journal walk that reaches a given state from a fresh record. Legacy states
-# are reached with a direct ``persist_mission_chat_turn`` instead.
+# The journal walk that reaches a given state from a fresh record.
 _JOURNAL_WALK = {
     "pending": ("pending",),
     "executing": ("pending", "executing"),
@@ -79,25 +75,9 @@ def _seed(
     *,
     metadata: dict[str, object] | None = None,
 ) -> None:
-    """Put one record into ``state`` through the real write paths.
+    """Put one record into ``state`` through the real write paths."""
 
-    Legacy states are written straight through ``persist_mission_chat_turn``
-    (their own lane): the journal refuses a legacy request over a journal state
-    by design, so a legacy record must never be walked there first.
-    """
-
-    walk = _JOURNAL_WALK.get(state)
-    if walk is None:
-        persist_mission_chat_turn(
-            session_id=session_id,
-            client_message_id=message_key,
-            turn_id=message_key,
-            elements=[],
-            state=state,
-            write_ahead=True,
-            metadata=metadata,
-        )
-        return
+    walk = _JOURNAL_WALK[state]
     for step in walk:
         transition_mission_chat_turn(
             session_id=session_id,
@@ -218,7 +198,7 @@ def test_retention_evicts_everything_except_the_inflight_bucket(state, lifecycle
         client_message_id="m_new",
         turn_id="m_new",
         elements=[],
-        state="running",
+        state="executing",
         write_ahead=True,
     )
 
@@ -334,7 +314,7 @@ def test_the_runtime_table_agrees_with_this_files_classification():
         # An unclassified state — the wall-budget spinner, reintroduced.
         {"JOURNAL_TURN_STATES": frozenset({"pending", "invented"})},
         # A bucket claiming a state another bucket already owns.
-        {"INFLIGHT_TURN_STATES": frozenset({"running", "pending", "executing", "projected"})},
+        {"INFLIGHT_TURN_STATES": frozenset({"pending", "executing", "projected"})},
         # A decision set naming a state the store cannot hold (a typo that
         # would otherwise just never match anything).
         {"REPLY_RECOVERABLE_TURN_STATES": frozenset({"executing", "interupted"})},
@@ -353,11 +333,7 @@ def test_the_import_guards_reject_every_way_the_table_can_rot(monkeypatch, mutat
         owner, _, attribute = name.rpartition(".")
         monkeypatch.setattr(getattr(store, owner) if owner else store, attribute, value)
     if "JOURNAL_TURN_STATES" in mutation:
-        monkeypatch.setattr(
-            store,
-            "ALL_TURN_STATES",
-            mutation["JOURNAL_TURN_STATES"] | store.LEGACY_TURN_STATES,
-        )
+        monkeypatch.setattr(store, "ALL_TURN_STATES", mutation["JOURNAL_TURN_STATES"])
     with pytest.raises(RuntimeError):
         store._guard_turn_state_vocabulary()
 

@@ -832,8 +832,7 @@
   "test_safe_todo_state_caps_item_count": [["agent_runtime","mission_chat_turns"]],
   "test_safe_todo_state_preserves_explicit_empty_for_cleared_checklist": [["agent_runtime","mission_chat_turns"]],
   "test_safe_todo_state_returns_none_only_when_absent_or_non_list": [["agent_runtime","mission_chat_turns"]],
-  "test_same_client_retry_write_ahead_reopens_interrupted_record": [["agent_runtime.mission_chat_turns","MissionChatTurnPersistOutcome"],["agent_runtime.mission_chat_turns","mission_chat_turn_record"],["agent_runtime.mission_chat_turns","persist_mission_chat_turn"]],
-  "test_stale_on_update_cannot_resurrect_interrupted_record": [["agent_runtime.mission_chat_turns","MissionChatTurnPersistOutcome"],["agent_runtime.mission_chat_turns","mark_stale_inflight_turns_interrupted"],["agent_runtime.mission_chat_turns","mission_chat_turn_record"],["agent_runtime.mission_chat_turns","persist_mission_chat_turn"]]
+  "test_same_client_retry_write_ahead_reopens_interrupted_record": [["agent_runtime.mission_chat_turns","MissionChatTurnPersistOutcome"],["agent_runtime.mission_chat_turns","mission_chat_turn_record"],["agent_runtime.mission_chat_turns","persist_mission_chat_turn"]]
  },
  "tests/agent_runtime/test_mission_chat_turns_per_session.py": {
   "test_all_special_char_key_still_yields_a_usable_stem": [["agent_runtime","mission_chat_turns"]],

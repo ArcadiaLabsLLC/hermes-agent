@@ -40,70 +40,14 @@ _SEGMENT = {
 
 
 @pytest.mark.parametrize(
-    ("current", "requested", "write_ahead", "expected"),
+    ("current", "requested", "expected"),
     [
-        # Legacy elements-only calls preserve state; new records run.
-        (None, None, False, "running"),
-        ("running", None, False, "running"),
-        ("completed", None, False, "completed"),
-        ("failed", None, False, "failed"),
-        ("interrupted", None, False, "interrupted"),
-        # Explicit terminal / repair states always win.
-        ("running", "completed", False, "completed"),
-        # ``interrupted`` is a journal state (revision 22): no legacy write lands on it.
-        ("interrupted", "completed", False, None),
-        ("completed", "failed", False, "failed"),
-        ("running", "interrupted", False, "interrupted"),
-        ("failed", "interrupted", False, "interrupted"),
-        # Fresh write-ahead (same-client retry) always wins.
-        (None, "running", True, "running"),
-        ("running", "running", True, "running"),
-        ("completed", "running", True, "running"),
-        ("failed", "running", True, "running"),
-        ("interrupted", "running", True, None),
-        # Incremental on_update flushes may only continue a live turn.
-        (None, "running", False, "running"),
-        ("running", "running", False, "running"),
-        ("completed", "running", False, None),
-        ("failed", "running", False, None),
-        ("interrupted", "running", False, None),
-        # Invalid states are rejected regardless of flavor.
-        ("running", "garbage", False, None),
-        ("running", "garbage", True, None),
+        # An elements-only call preserves the current state.
+        ("interrupted", None, "interrupted"),
     ],
 )
-def test_next_turn_state_table(current, requested, write_ahead, expected):
-    assert next_turn_state(current, requested, write_ahead=write_ahead) == expected
-
-
-def test_stale_on_update_cannot_resurrect_interrupted_record():
-    persist_mission_chat_turn(
-        session_id="s1",
-        client_message_id="m1",
-        turn_id="t1",
-        elements=[],
-        state="running",
-        write_ahead=True,
-    )
-    flipped = mark_stale_inflight_turns_interrupted(
-        session_id="s1",
-        active_client_message_id="m2",
-    )
-    assert flipped == ["m1"]
-
-    # A late incremental flush from the (dead or superseded) first turn.
-    outcome = persist_mission_chat_turn(
-        session_id="s1",
-        client_message_id="m1",
-        turn_id="t1",
-        elements=[_SEGMENT],
-        state="running",
-    )
-
-    assert outcome is MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
-    record = mission_chat_turn_record(session_id="s1", client_message_id="m1")
-    assert record["state"] == "interrupted"
-    assert record["elements"] == []  # stale flush must not overwrite either
+def test_next_turn_state_table(current, requested, expected):
+    assert next_turn_state(current, requested) == expected
 
 
 def test_repair_flips_journal_inflight_states_not_terminal_ones():
@@ -190,17 +134,6 @@ def test_a_reply_recorded_after_a_repair_flip_still_lands_and_keeps_the_facts():
     assert [item["kind"] for item in record["elements"]] == ["segment"]
 
 
-def test_a_late_legacy_write_never_lands_on_an_interrupted_record():
-    transition_mission_chat_turn(session_id="s1", client_message_id="m1", turn_id="t1", state="pending")
-    mark_stale_inflight_turns_interrupted(session_id="s1", active_client_message_id="m2")
-
-    for state, write_ahead in (("running", True), ("completed", False)):
-        outcome = persist_mission_chat_turn(session_id="s1", client_message_id="m1", turn_id="t1",
-                                            elements=[], state=state, write_ahead=write_ahead)
-        assert outcome is MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
-    assert mission_chat_turn_record(session_id="s1", client_message_id="m1")["state"] == "interrupted"
-
-
 # ---------------------------------------------------------------------------
 # W2 — typed outcomes, no silent loss
 # ---------------------------------------------------------------------------
@@ -213,7 +146,7 @@ def test_persist_outcomes_are_typed_and_exhaustive_for_callers():
             client_message_id="m1",
             turn_id="t1",
             elements=[],
-            state="running",
+            state="executing",
         )
         is MissionChatTurnPersistOutcome.SKIPPED_NO_KEYS
     )
@@ -243,14 +176,14 @@ def test_persist_outcomes_are_typed_and_exhaustive_for_callers():
             client_message_id="m1",
             turn_id="t1",
             elements=[],
-            state="running",
+            state="executing",
             write_ahead=True,
         )
         is MissionChatTurnPersistOutcome.PERSISTED
     )
     # Nothing was written by the rejected/skipped calls above except the last.
     record = mission_chat_turn_record(session_id="s1", client_message_id="m1")
-    assert record["state"] == "running"
+    assert record["state"] == "executing"
 
 
 # ---------------------------------------------------------------------------
@@ -270,7 +203,7 @@ for index in range(25):
         client_message_id=f"msg_{{index}}",
         turn_id=f"turn_{{index}}",
         elements=[],
-        state="running",
+        state="executing",
         write_ahead=True,
     )
     assert outcome is MissionChatTurnPersistOutcome.PERSISTED, outcome
@@ -333,7 +266,7 @@ def test_persist_skips_with_typed_outcome_when_lock_is_held(monkeypatch):
             client_message_id="m1",
             turn_id="t1",
             elements=[],
-            state="running",
+            state="executing",
             write_ahead=True,
         )
         assert outcome is MissionChatTurnPersistOutcome.SKIPPED_LOCK_TIMEOUT
@@ -356,7 +289,7 @@ def test_persist_skips_with_typed_outcome_when_lock_is_held(monkeypatch):
         client_message_id="m1",
         turn_id="t1",
         elements=[],
-        state="running",
+        state="executing",
         write_ahead=True,
     )
     assert outcome is MissionChatTurnPersistOutcome.PERSISTED
@@ -380,7 +313,7 @@ def test_lock_on_one_session_never_blocks_another_session(monkeypatch):
                 client_message_id="m1",
                 turn_id="t1",
                 elements=[],
-                state="running",
+                state="executing",
                 write_ahead=True,
             )
             is MissionChatTurnPersistOutcome.SKIPPED_LOCK_TIMEOUT
@@ -392,12 +325,12 @@ def test_lock_on_one_session_never_blocks_another_session(monkeypatch):
                 client_message_id="m1",
                 turn_id="t1",
                 elements=[],
-                state="running",
+                state="executing",
                 write_ahead=True,
             )
             is MissionChatTurnPersistOutcome.PERSISTED
         )
-        assert mission_chat_turn_record(session_id="sess_b", client_message_id="m1")["state"] == "running"
+        assert mission_chat_turn_record(session_id="sess_b", client_message_id="m1")["state"] == "executing"
     finally:
         file_locks.unlock(handle)
         handle.close()
@@ -687,7 +620,7 @@ def test_a_saved_tool_exit_code_keeps_signed_codes_and_drops_bools_and_out_of_ra
              "name": "terminal", "exit_code": code}
             for seq, code in enumerate(codes, start=1)
         ],
-        state="completed",
+        state="projected",
     )
     assert outcome is MissionChatTurnPersistOutcome.PERSISTED
 

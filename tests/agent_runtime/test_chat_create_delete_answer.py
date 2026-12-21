@@ -90,7 +90,7 @@ def test_the_account_list_says_which_chat_waits_on_your_answer(placed_agent):  #
     from agent_runtime.chat_turn import persist_mission_chat_turn
 
     persist_mission_chat_turn(session_id=answered, client_message_id="answer-1", turn_id="answer-1",
-                              state="running", elements=[{"kind": "segment", "text": "main"}])
+                              state="executing", elements=[{"kind": "segment", "text": "main"}])
     assert tokens() == {asked: tickets[asked], answered: None, quiet: None}
     assert _dismiss(asked, tickets[asked])["result"]["outcome"] == "dismissed"
     assert tokens() == {asked: None, answered: None, quiet: None}

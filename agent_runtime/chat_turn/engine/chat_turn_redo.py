@@ -11,13 +11,13 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import TURN_STATE_COMPLETED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED
 from agent_runtime.vocabulary import safe_assignment_text
 
 __layer__ = "policy"
 
 #: The journal states of a turn that delivered its reply (settling included: the reply is durable).
-DELIVERED_TURN_STATES = frozenset({TURN_STATE_PROJECTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_COMPLETED})
+DELIVERED_TURN_STATES = frozenset({TURN_STATE_PROJECTED, TURN_STATE_NATIVE_COMMITTED})
 
 #: The redo's provider and model, stamped on its write-ahead record and echoed on its reply row.
 TURN_MODEL_FIELDS = ("turn_provider", "turn_model")

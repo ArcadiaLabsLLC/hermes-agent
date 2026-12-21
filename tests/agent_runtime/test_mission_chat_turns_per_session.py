@@ -27,7 +27,7 @@ def _persist_completed(session_id: str, client_message_id: str) -> None:
         client_message_id=client_message_id,
         turn_id=f"turn_{client_message_id}",
         elements=[],
-        state="completed",
+        state="projected",
     )
     assert outcome is MissionChatTurnPersistOutcome.PERSISTED
 
@@ -191,7 +191,7 @@ def test_one_record_keeps_each_element_kinds_own_fields():
                 "files": ["notes.md", "api_key.txt"],
             },
         ],
-        state="completed",
+        state="projected",
     )
     assert outcome is MissionChatTurnPersistOutcome.PERSISTED
 
@@ -227,7 +227,7 @@ def test_two_turns_started_in_one_millisecond_replay_in_start_order():
             client_message_id=message_id,
             turn_id=message_id,
             elements=[],
-            state="running",
+            state="executing",
             write_ahead=True,
         )
         assert outcome is MissionChatTurnPersistOutcome.PERSISTED

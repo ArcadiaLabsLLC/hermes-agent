@@ -59,7 +59,7 @@ def _journal(turn_id: str, names: list[str]) -> None:
     ]
     persist_mission_chat_turn(
         session_id=SESSION, client_message_id=turn_id, turn_id=turn_id,
-        elements=None, state="running", write_ahead=True,
+        elements=None, state="executing", write_ahead=True,
     )
     persist_mission_chat_turn(
         session_id=SESSION, client_message_id=turn_id, turn_id=turn_id,

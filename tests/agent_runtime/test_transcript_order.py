@@ -288,7 +288,7 @@ def test_history_projection_joins_turn_elements_through_assistant_persistence_id
                 "text": "Hi Tony — Neko here.",
             }
         ],
-        state="completed",
+        state="projected",
     )
     db = _FakeSessionDB(
         [
@@ -313,7 +313,7 @@ def test_interrupted_marker_is_the_turns_terminal_row(isolate_agent_runtime_root
         client_message_id="turn-x",
         turn_id="turn-x",
         elements=[],
-        state="running",
+        state="executing",
         write_ahead=True,
     )
     persist_mission_chat_turn(
@@ -374,7 +374,7 @@ def test_started_at_stamped_at_write_ahead_and_preserved(isolate_agent_runtime_r
         client_message_id="m1",
         turn_id="m1",
         elements=[],
-        state="running",
+        state="executing",
         write_ahead=True,
     )
     record = mission_chat_turn_record(session_id="s-start", client_message_id="m1")
@@ -387,7 +387,7 @@ def test_started_at_stamped_at_write_ahead_and_preserved(isolate_agent_runtime_r
         elements=[
             {"kind": "segment", "id": "m1_seg_1", "turn_id": "m1", "seq": 1, "text": "hi"}
         ],
-        state="running",
+        state="executing",
     )
     persist_mission_chat_turn(
         session_id="s-start",
@@ -396,10 +396,10 @@ def test_started_at_stamped_at_write_ahead_and_preserved(isolate_agent_runtime_r
         elements=[
             {"kind": "segment", "id": "m1_seg_1", "turn_id": "m1", "seq": 1, "text": "hi"}
         ],
-        state="completed",
+        state="projected",
     )
     record = mission_chat_turn_record(session_id="s-start", client_message_id="m1")
-    assert record["state"] == "completed"
+    assert record["state"] == "projected"
     assert record["started_at"] == started, (
         "flush/terminal persists must carry the write-ahead start anchor unchanged"
     )
@@ -414,7 +414,7 @@ def test_replay_orders_by_turn_start_not_settle_time(isolate_agent_runtime_root)
         client_message_id="turn-a",
         turn_id="turn-a",
         elements=[],
-        state="running",
+        state="executing",
         write_ahead=True,
     )
     persist_mission_chat_turn(
@@ -422,7 +422,7 @@ def test_replay_orders_by_turn_start_not_settle_time(isolate_agent_runtime_root)
         client_message_id="turn-b",
         turn_id="turn-b",
         elements=[],
-        state="running",
+        state="executing",
         write_ahead=True,
     )
     persist_mission_chat_turn(
@@ -430,14 +430,14 @@ def test_replay_orders_by_turn_start_not_settle_time(isolate_agent_runtime_root)
         client_message_id="turn-b",
         turn_id="turn-b",
         elements=[],
-        state="completed",
+        state="projected",
     )
     persist_mission_chat_turn(
         session_id="s-replay",
         client_message_id="turn-a",
         turn_id="turn-a",
         elements=[],
-        state="completed",
+        state="projected",
     )
     records = mission_chat_turn_records(session_id="s-replay")
     assert [r["client_message_id"] for r in records] == ["turn-a", "turn-b"]
@@ -455,7 +455,7 @@ def test_pre_c8_records_without_start_fall_back_to_settle_time(
         client_message_id="old-turn",
         turn_id="old-turn",
         elements=[],
-        state="completed",
+        state="projected",
     )
     record = mission_chat_turn_record(session_id="s-legacy", client_message_id="old-turn")
     assert "started_at" not in record

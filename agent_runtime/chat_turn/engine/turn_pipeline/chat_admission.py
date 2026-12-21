@@ -16,10 +16,9 @@ from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, E
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
 from agent_runtime.chat_turn.engine.chat_turn_reservations import ChatTurnReservationError
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
-    TURN_STATE_EXECUTING,
+    INFLIGHT_TURN_STATES,
     TURN_STATE_INTERRUPTED,
     TURN_STATE_NATIVE_COMMITTED,
-    TURN_STATE_PENDING,
     TURN_STATE_PROJECTED,
 )
 from agent_runtime.chat_turn.engine.message_admission import refuse_rerun
@@ -42,14 +41,6 @@ __all__ = [
 ]
 
 
-#: The journal states that mean "the root's CURRENT turn is this very
-#: ``client_message_id``". Narrower than ``INFLIGHT_TURN_STATES`` on purpose:
-#: ``running`` is the legacy pre-journal spelling no live transition produces.
-_DUPLICATE_IN_FLIGHT_TURN_STATES = frozenset(
-    {TURN_STATE_PENDING, TURN_STATE_EXECUTING}
-)
-
-
 class BusyOutcome(Enum):
     """Whose turn a busy chat root is running, as far as the journal can prove it."""
 
@@ -66,7 +57,7 @@ class BusyOutcome(Enum):
 #: has had its say (``_busy_may_have_run``). ``interrupted`` replays when
 #: SessionDB holds its reply.
 _BUSY_STATE_CLASSES: Final[tuple[tuple[BusyOutcome, frozenset[str]], ...]] = (
-    (BusyOutcome.DUPLICATE_IN_FLIGHT, _DUPLICATE_IN_FLIGHT_TURN_STATES),
+    (BusyOutcome.DUPLICATE_IN_FLIGHT, INFLIGHT_TURN_STATES),
     (BusyOutcome.REPLAY, frozenset({TURN_STATE_PROJECTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_INTERRUPTED})),
 )
 

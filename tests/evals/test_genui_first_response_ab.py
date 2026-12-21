@@ -43,15 +43,15 @@ PLANTED = [
 ]
 
 
-def _write_turn(home: Path, session_id: str, elements: list[dict], *, state: str = "completed",
+def _write_turn(home: Path, session_id: str, elements: list[dict], *, state: str = "projected",
                 instance_id: str = "instance_amelia", message_id: str = "cm1", turn_id: str = "turn1") -> None:
     from agent_runtime.chat_turn import persist_mission_chat_turn
 
     with ab._home_scope(home, None):
         persist_mission_chat_turn(session_id=session_id, client_message_id=message_id, turn_id=turn_id,
-                                  elements=elements, state="running", write_ahead=True,
+                                  elements=elements, state="executing", write_ahead=True,
                                   metadata={"persona_instance_id": instance_id})
-        if state != "running":
+        if state != "executing":
             persist_mission_chat_turn(session_id=session_id, client_message_id=message_id, turn_id=turn_id,
                                       elements=elements, state=state)
 
@@ -121,7 +121,7 @@ def test_create_without_document_id_is_not_a_hit(home: Path) -> None:
 
 
 def test_inflight_turn_is_not_settled(home: Path) -> None:
-    _write_turn(home, "s-run", HIT, state="running")
+    _write_turn(home, "s-run", HIT, state="executing")
     outcome = ab.read_turn(home, "s-run", "cm1")
     assert outcome is not None and not outcome.settled
 

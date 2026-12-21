@@ -69,7 +69,7 @@ def test_attach_reuses_history_questions_and_send_owner_across_profiles(tmp_path
     ticket = ask(a["session_id"], instance_id=a["persona_instance_id"])
     assert call("read", a)["result"]["clarify_token"] == ticket
     persist_mission_chat_turn(session_id=a["session_id"], client_message_id="old-turn",
-        turn_id="old-turn", state="running", elements=[{"kind": "segment", "text": "Partial"}])
+        turn_id="old-turn", state="executing", elements=[{"kind": "segment", "text": "Partial"}])
     with persona_chat_root_lease(a["session_id"]):  # a live turn holds the root lease for its whole run
         attached = call("read", a)
     assert "result" in attached, attached
@@ -155,7 +155,7 @@ def test_read_names_a_question_asked_in_a_turn_no_client_waited_on(tmp_path, mon
     assert read["clarify"] == {"clarify_token": turn, "question": question, "choices": choices}
     # The operator's next turn answers it: no state to settle, the question is no longer the chat's newest turn.
     persist_mission_chat_turn(session_id=a["session_id"], client_message_id="answered", turn_id="answered",
-        state="running", elements=[{"kind": "segment", "text": "Switch."}])
+        state="executing", elements=[{"kind": "segment", "text": "Switch."}])
     read = call("read", a)["result"]
     assert (read["clarify_token"], read["clarify"]) == (None, None)
 

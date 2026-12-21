@@ -86,7 +86,7 @@ def test_an_old_chat_with_a_turn_in_flight_stays_in_the_frame(isolate_agent_runt
     sessions = _chats(30)
     persist_mission_chat_turn(
         session_id="chat_002", client_message_id="client_old", turn_id="turn_old", elements=None,
-        state="running", metadata={"root_chat_session_id": "chat_002"},
+        state="executing", metadata={"root_chat_session_id": "chat_002"},
     )
 
     kept = _kept([_instance(INSTANCE, "chat_029")], sessions)

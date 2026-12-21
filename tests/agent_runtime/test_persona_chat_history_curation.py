@@ -643,6 +643,7 @@ def test_safe_recent_messages_projects_persisted_turn_elements(isolate_agent_run
                 "text": "drop me",
             },
         ],
+        state="executing",
     )
     db = FakeSessionDB(
         [
@@ -677,6 +678,7 @@ def test_turn_elements_ride_once_on_the_turns_last_agent_row(isolate_agent_runti
             {"kind": "segment", "id": "seg_2", "turn_id": "turn_1", "seq": 2,
              "seg_type": "answer", "text": "Done."},
         ],
+        state="executing",
     )
     db = FakeSessionDB(
         [
@@ -726,6 +728,7 @@ def test_mission_chat_turn_persists_durable_partial_prefix(isolate_agent_runtime
                 "state": "started",
             },
         ],
+        state="executing",
     )
 
     partial = mission_chat_turn_elements(session_id="s1", client_message_id="client_1")
@@ -770,6 +773,7 @@ def test_mission_chat_turn_persists_durable_partial_prefix(isolate_agent_runtime
                 "state": "settled",
             },
         ],
+        state="executing",
     )
 
     settled = mission_chat_turn_elements(session_id="s1", client_message_id="client_1")
@@ -799,6 +803,7 @@ def test_mission_chat_turn_persists_command_output_and_exit_code(isolate_agent_r
                 "duration_ms": 900,
             },
         ],
+        state="executing",
     )
 
     elements = mission_chat_turn_elements(session_id="s1", client_message_id="client_1")
@@ -816,11 +821,11 @@ def test_mission_chat_turn_state_persists_empty_marker_and_preserves_state(isola
         client_message_id="client_1",
         turn_id="turn_1",
         elements=[],
-        state="running",
+        state="executing",
     )
 
     record = mission_chat_turn_record(session_id="s1", client_message_id="client_1")
-    assert record["state"] == "running"
+    assert record["state"] == "executing"
     assert record["elements"] == []
     assert record["updated_at"].endswith("Z")
 
@@ -839,7 +844,7 @@ def test_mission_chat_turn_state_persists_empty_marker_and_preserves_state(isola
         ],
     )
 
-    assert mission_chat_turn_record(session_id="s1", client_message_id="client_1")["state"] == "running"
+    assert mission_chat_turn_record(session_id="s1", client_message_id="client_1")["state"] == "executing"
 
 
 def test_mission_chat_turn_defaults_running_and_rejects_invalid_state(isolate_agent_runtime_root):
@@ -856,9 +861,10 @@ def test_mission_chat_turn_defaults_running_and_rejects_invalid_state(isolate_ag
                 "text": "partial",
             }
         ],
+        state="executing",
     )
 
-    assert mission_chat_turn_record(session_id="s1", client_message_id="client_1")["state"] == "running"
+    assert mission_chat_turn_record(session_id="s1", client_message_id="client_1")["state"] == "executing"
 
     persist_mission_chat_turn(
         session_id="s1",
@@ -877,28 +883,28 @@ def test_mission_chat_turn_marks_stale_running_turns_interrupted(isolate_agent_r
         client_message_id="client_old",
         turn_id="turn_old",
         elements=[],
-        state="running",
+        state="executing",
     )
     persist_mission_chat_turn(
         session_id="s1",
         client_message_id="client_active",
         turn_id="turn_active",
         elements=[],
-        state="running",
+        state="executing",
     )
     persist_mission_chat_turn(
         session_id="s1",
         client_message_id="client_done",
         turn_id="turn_done",
         elements=[],
-        state="completed",
+        state="projected",
     )
     persist_mission_chat_turn(
         session_id="s2",
         client_message_id="client_other_session",
         turn_id="turn_other_session",
         elements=[],
-        state="running",
+        state="executing",
     )
 
     flipped = mark_stale_inflight_turns_interrupted(
@@ -908,9 +914,9 @@ def test_mission_chat_turn_marks_stale_running_turns_interrupted(isolate_agent_r
 
     assert flipped == ["client_old"]
     assert mission_chat_turn_record(session_id="s1", client_message_id="client_old")["state"] == "interrupted"
-    assert mission_chat_turn_record(session_id="s1", client_message_id="client_active")["state"] == "running"
-    assert mission_chat_turn_record(session_id="s1", client_message_id="client_done")["state"] == "completed"
-    assert mission_chat_turn_record(session_id="s2", client_message_id="client_other_session")["state"] == "running"
+    assert mission_chat_turn_record(session_id="s1", client_message_id="client_active")["state"] == "executing"
+    assert mission_chat_turn_record(session_id="s1", client_message_id="client_done")["state"] == "projected"
+    assert mission_chat_turn_record(session_id="s2", client_message_id="client_other_session")["state"] == "executing"
 
 
 def test_mission_chat_turn_legacy_record_reads_as_completed(isolate_agent_runtime_root):
@@ -925,7 +931,7 @@ def test_mission_chat_turn_legacy_record_reads_as_completed(isolate_agent_runtim
 
     record = mission_chat_turn_record(session_id="s1", client_message_id="client_legacy")
 
-    assert record["state"] == "completed"
+    assert record["state"] == "projected"
     assert record["turn_id"] == "turn_legacy"
 
 
@@ -968,14 +974,14 @@ def test_interrupted_turn_synthesis_skips_completed_running_and_answered(isolate
         client_message_id="client_completed",
         turn_id="turn_completed",
         elements=[],
-        state="completed",
+        state="projected",
     )
     persist_mission_chat_turn(
         session_id="s1",
         client_message_id="client_running",
         turn_id="turn_running",
         elements=[],
-        state="running",
+        state="executing",
     )
     persist_mission_chat_turn(
         session_id="s1",
@@ -1059,7 +1065,7 @@ def test_recent_interrupted_marker_survives_retention_churn_and_synthesizes(
             client_message_id=f"client_old_{index}",
             turn_id=f"turn_old_{index}",
             elements=[],
-            state="completed",
+            state="projected",
         )
     # The RECENT interrupted turn, then more churn behind it.
     persist_mission_chat_turn(
@@ -1075,7 +1081,7 @@ def test_recent_interrupted_marker_survives_retention_churn_and_synthesizes(
             client_message_id=f"client_new_{index}",
             turn_id=f"turn_new_{index}",
             elements=[],
-            state="completed",
+            state="projected",
         )
     db = FakeSessionDB(
         [
@@ -2140,6 +2146,7 @@ def _three_turn_chat():
                 {"kind": "tool", "id": f"tool_{turn}", "turn_id": f"turn_{turn}", "seq": 2,
                  "name": "shell_command", "args": "rg plan", "status": "ok"},
             ],
+            state="executing",
         )
     rows = []
     for turn in (1, 2, 3):
@@ -2231,7 +2238,7 @@ def test_a_decision_summarys_bare_key_is_masked_in_the_curated_transcript():
 
 def _streaming_chat(elements):
     persist_mission_chat_turn(
-        session_id="s1", client_message_id="client_1", turn_id="turn_1", state="running", elements=elements)
+        session_id="s1", client_message_id="client_1", turn_id="turn_1", state="executing", elements=elements)
     return [
         {"id": "op_1", "role": "user", "content": "Go", "platform_message_id": "client_1"},
         {"id": "a_1", "role": "assistant", "content": "Looking.", "platform_message_id": "client_1:assistant:1"},

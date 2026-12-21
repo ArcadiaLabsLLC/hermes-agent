@@ -57,7 +57,7 @@ def test_settle_times_survive_the_turn_store(monkeypatch):
         client_message_id="client_1",
         turn_id="turn_1",
         elements=_drive_turn(),
-        state="completed",
+        state="projected",
     )
     assert outcome is MissionChatTurnPersistOutcome.PERSISTED
     stored = mission_chat_turn_record(session_id="s_settled", client_message_id="client_1")["elements"]
@@ -77,7 +77,7 @@ def test_an_unstamped_legacy_element_gains_no_key():
         client_message_id="m1",
         turn_id="t1",
         elements=[{"kind": "segment", "id": "t1_seg_1", "turn_id": "t1", "seq": 1, "text": "hi"}],
-        state="completed",
+        state="projected",
     )
     (element,) = mission_chat_turn_record(session_id="s_legacy", client_message_id="m1")["elements"]
     assert "settled_at" not in element

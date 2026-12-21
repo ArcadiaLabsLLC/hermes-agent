@@ -149,7 +149,7 @@ def test_skills_use_the_named_profile_and_durable_session_evidence(placed_agent,
     assert history["historyComplete"] and history["preloadHistoryIncluded"]
     assert inspect("skills", {**targets[1], "operation": "history"})["result"]["loaded"] == []
     persist_mission_chat_turn(session_id=params["session_id"], client_message_id="in-progress",
-        turn_id="in-progress", state="running", elements=[])
+        turn_id="in-progress", state="executing", elements=[])
     assert not inspect("skills", {**params, "operation": "history"})["result"]["historyComplete"]
     assert inspect("skills", {**targets[1], "operation": "history"})["result"]["loaded"] == []
 

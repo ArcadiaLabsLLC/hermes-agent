@@ -33,7 +33,7 @@ def directory():
 def turn(instance_id, key):
     session = "persona_chat_session_" + instance_id
     persist_mission_chat_turn(session_id=session, client_message_id=key, turn_id=key, elements=[],
-                              state="running", write_ahead=True, metadata={"persona_instance_id": instance_id})
+                              state="executing", write_ahead=True, metadata={"persona_instance_id": instance_id})
     return mission_chat_turn_record(session_id=session, client_message_id=key)["started_at"]
 
 

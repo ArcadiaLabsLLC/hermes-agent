@@ -57,7 +57,7 @@ def test_a_waiting_question_puts_its_token_on_its_chats_row(isolate_agent_runtim
         session: None for session in rows if session != "chat_003"}
 
     persist_mission_chat_turn(session_id="chat_003", client_message_id="answer-1", turn_id="answer-1",
-                              state="running", elements=[{"kind": "segment", "text": "main"}])
+                              state="executing", elements=[{"kind": "segment", "text": "main"}])
     rows = _rows(sessions)
     # Answered: the token clears, and the old chat is no longer pinned into the frame.
     assert "chat_003" not in rows

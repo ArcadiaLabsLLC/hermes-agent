@@ -804,7 +804,7 @@ def test_mission_chat_new_turn_interrupts_prior_running_turn(
         client_message_id="client_stale",
         turn_id="turn_stale",
         elements=[],
-        state="running",
+        state="executing",
     )
 
     class _FakeRuntime:

@@ -38,7 +38,7 @@ def test_resolved_console_send_stops_without_tools_and_keeps_admission_identity(
 
     def dispatch(argv):
         persist_mission_chat_turn(session_id=target["session_id"],
-            client_message_id="resolved-send", turn_id="resolved-send", state="running",
+            client_message_id="resolved-send", turn_id="resolved-send", state="executing",
             elements=[], metadata={"root_chat_session_id": target["session_id"],
                                   "persona_instance_id": target["persona_instance_id"]})
         agent = SimpleNamespace(hard_interrupt=lambda reason, **kw: stopped.append(reason))
@@ -96,7 +96,7 @@ def test_resolved_stop_requires_exact_journal_evidence(tmp_path, monkeypatch, ev
     assert lane.rpc(SEND, send)["result"]["accepted"]
     if evidence != "missing":
         persist_mission_chat_turn(session_id=target["session_id"], client_message_id="guarded",
-            turn_id="guarded", state="running", elements=[], metadata={
+            turn_id="guarded", state="executing", elements=[], metadata={
                 "root_chat_session_id": "different-root" if evidence == "other-root" else target["session_id"],
                 "persona_instance_id": "different-instance" if evidence == "other-instance" else target["persona_instance_id"],
             })
@@ -165,7 +165,7 @@ def test_running_stop_uses_upstream_scope_and_completion_wins_late_stop(tmp_path
     def dispatch(argv):
         key = argv[argv.index("--client-message-id") + 1]
         persist_mission_chat_turn(session_id=target["session_id"], client_message_id=key,
-                                 turn_id=key, elements=[], state="running")
+                                 turn_id=key, elements=[], state="executing")
         agent = SimpleNamespace(interrupt=lambda reason: interrupted.append(reason))
         with _handler(target, key), track_in_interrupt_scope(agent):
             wrong = lane.rpc(STOP, {**params, "workspace_id": "other"})
@@ -174,7 +174,7 @@ def test_running_stop_uses_upstream_scope_and_completion_wins_late_stop(tmp_path
             assert lane.rpc(STOP, params)["result"]["outcome"] == "stop_requested"
             assert len(interrupted) == 1
             persist_mission_chat_turn(session_id=target["session_id"], client_message_id=key,
-                                     turn_id=key, elements=[], state="completed")
+                                     turn_id=key, elements=[], state="projected")
             assert lane.rpc(STOP, params)["result"]["outcome"] == "finished"
             assert len(interrupted) == 1
         return 0

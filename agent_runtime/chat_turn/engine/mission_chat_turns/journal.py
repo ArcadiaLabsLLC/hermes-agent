@@ -16,7 +16,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_ENDED_AT_KEY, _safe_elements
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import safe_journal_metadata
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES, INFLIGHT_TURN_STATES, TURN_STATE_PENDING, JOURNAL_TURN_STATES, LEGACY_TURN_STATES, TurnResolution, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, _JOURNAL_TRANSITIONS, _LEGACY_TO_JOURNAL_STATE, MissionChatTurnPersistOutcome, _record_state, _safe_turn_state, next_turn_state
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES, INFLIGHT_TURN_STATES, TURN_STATE_PENDING, JOURNAL_TURN_STATES, TurnResolution, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, _JOURNAL_TRANSITIONS, MissionChatTurnPersistOutcome, _record_state, _safe_turn_state, next_turn_state
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _apply_session_turn_cap, _gc_session_files, _read_session_map, _session_file_path, _session_lock_path, _write_session_file, try_session_lock
 
 __layer__ = "stores"
@@ -51,11 +51,7 @@ def persist_mission_chat_turn(
 
     def _mutate(session: dict[str, Any]) -> tuple[bool, MissionChatTurnPersistOutcome]:
         existing = session.get(message_key)
-        resolved_state = next_turn_state(
-            _record_state(existing),
-            requested_state,
-            write_ahead=write_ahead,
-        )
+        resolved_state = next_turn_state(_record_state(existing), requested_state)
         if resolved_state is None:
             return False, MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
         # C8 turn-start anchor: stamped ONCE at write-ahead (the moment the turn
@@ -144,8 +140,6 @@ def transition_mission_chat_turn(
     def _mutate(session: dict[str, Any]) -> tuple[bool, MissionChatTurnPersistOutcome]:
         existing = session.get(message_key)
         current = _record_state(existing) if isinstance(existing, dict) else None
-        if current in LEGACY_TURN_STATES:
-            current = _LEGACY_TO_JOURNAL_STATE.get(current)
         if requested not in _JOURNAL_TRANSITIONS.get(current, set()):
             return False, MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
         now_iso = now_iso_micro()

@@ -69,7 +69,7 @@ DELEGATION_STATUS_BY_RECORD: Mapping[str, str] = MappingProxyType(
     }
 )
 #: The delegation record's in-flight word. The same spelling as this package's
-#: ``STATUS_RUNNING`` and the turn journal's ``TURN_STATE_RUNNING``, but a
+#: ``STATUS_RUNNING``, but a
 #: different question: what the delegation STORE wrote, not what the row says.
 DELEGATION_RECORD_RUNNING = "running"
 

@@ -83,7 +83,7 @@ def test_status_does_not_borrow_another_identity_or_invent_anchor(tmp_path, monk
     if corruption == "root": metadata["root_chat_session_id"] = "other-root"
     if corruption == "old": metadata.pop("phases")
     if corruption == "invalid": metadata["phases"]["anchored_at"] = "bad stamp"
-    persist_mission_chat_turn(session_id=target["session_id"], client_message_id="named", turn_id="other-turn" if corruption == "turn" else "named", elements=[], state="running", metadata=metadata)
+    persist_mission_chat_turn(session_id=target["session_id"], client_message_id="named", turn_id="other-turn" if corruption == "turn" else "named", elements=[], state="executing", metadata=metadata)
     response = call("status", params)["result"]
     assert "anchored_at" not in response.get("timing", {})
     assert "anchored_at" not in call("status", {**params, "turn_request_id": "absent"})["result"].get("timing", {})
@@ -95,7 +95,7 @@ def test_two_named_turns_and_roots_keep_original_anchor_on_replay(tmp_path, monk
     for key, anchor in [("first", ANCHOR), ("second", OTHER)]:
         params = {**target, "turn_request_id": key, "message": "Work"}
         assert lane.rpc("runtime.chat.message", params)["result"]["accepted"]
-        persist_mission_chat_turn(session_id=target["session_id"], client_message_id=key, turn_id=key, elements=[], state="completed", metadata={"root_chat_session_id": target["session_id"], "phases": {"anchored_at": anchor}})
+        persist_mission_chat_turn(session_id=target["session_id"], client_message_id=key, turn_id=key, elements=[], state="projected", metadata={"root_chat_session_id": target["session_id"], "phases": {"anchored_at": anchor}})
         before = read_chat_turn_receipt(key)
         assert call("status", params)["result"]["timing"]["anchored_at"] == anchor
         assert lane.rpc("runtime.chat.message", params)["result"]["idempotent_replay"]

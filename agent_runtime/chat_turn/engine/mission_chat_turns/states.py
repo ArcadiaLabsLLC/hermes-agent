@@ -46,11 +46,6 @@ TURN_STATE_BUDGET_EXHAUSTED = "budget_exhausted"
 # Provider-refusal terminal (2026-09-11). The PROVIDER authored a definite "this
 # request did not run" — a plan quota wall, a rejected credential, a model the
 # account cannot reach. Like ``budget_exhausted`` it is settled and not ambiguous.
-#
-# A JOURNAL state rather than the legacy ``failed``: ``failed`` belongs to the
-# pre-journal streaming vocabulary, ``next_turn_state`` refuses a journal ->
-# legacy write by construction, and a legacy state carries none of the
-# lifecycle-set membership this one needs.
 TURN_STATE_PROVIDER_REFUSED = "provider_refused"
 # The ONE terminal state of a turn whose executor ended without a recorded reply:
 # a crash, a killed serve, a run that raised after the provider boundary, or an
@@ -61,11 +56,6 @@ TURN_STATE_PROVIDER_REFUSED = "provider_refused"
 # replaced the operator-resolved ``outcome_unknown`` and ``abandoned``
 # (RPC revision 22): a record stored in either decodes as no known state.
 TURN_STATE_INTERRUPTED = "interrupted"
-# Legacy streaming vocabulary. Written by the pre-journal persist lane; never
-# produced by ``transition_mission_chat_turn``.
-TURN_STATE_RUNNING = "running"
-TURN_STATE_COMPLETED = "completed"
-TURN_STATE_FAILED = "failed"
 
 JOURNAL_TURN_STATES = frozenset(
     {
@@ -78,25 +68,18 @@ JOURNAL_TURN_STATES = frozenset(
         TURN_STATE_INTERRUPTED,
     }
 )
-LEGACY_TURN_STATES = frozenset(
-    {
-        TURN_STATE_RUNNING,
-        TURN_STATE_COMPLETED,
-        TURN_STATE_FAILED,
-    }
-)
 # The known universe. A state outside it is not a turn state and is rejected at
-# the store boundary (``_safe_turn_state``).
-ALL_TURN_STATES = JOURNAL_TURN_STATES | LEGACY_TURN_STATES
+# the store boundary (``_safe_turn_state``); a stored record in a retired state
+# reads as settled (``_record_state``).
+ALL_TURN_STATES = JOURNAL_TURN_STATES
 
 # ── lifecycle buckets: every known state belongs to EXACTLY one ─────────────
-# A record here has an executor that has not settled it: the legacy streaming
-# state plus every non-terminal journal state. Retention never evicts them, GC
+# A record here has an executor that has not settled it: every non-terminal
+# journal state. Retention never evicts them, GC
 # never archives their session file, and the stale-turn repairs (next-send +
 # serve-boot orphan sweep) flip exactly this set to ``interrupted``.
 INFLIGHT_TURN_STATES = frozenset(
     {
-        TURN_STATE_RUNNING,
         TURN_STATE_PENDING,
         TURN_STATE_EXECUTING,
     }
@@ -115,8 +98,6 @@ TERMINAL_TURN_STATES = frozenset(
         TURN_STATE_PROJECTED,
         TURN_STATE_BUDGET_EXHAUSTED,
         TURN_STATE_PROVIDER_REFUSED,
-        TURN_STATE_COMPLETED,
-        TURN_STATE_FAILED,
         TURN_STATE_INTERRUPTED,
     }
 )
@@ -195,11 +176,6 @@ def turn_facts(record: Any) -> dict[str, Any]:
     return facts
 
 
-# A legacy record entering the journal lane is read as its journal equivalent.
-_LEGACY_TO_JOURNAL_STATE = {
-    TURN_STATE_RUNNING: TURN_STATE_PENDING,
-    TURN_STATE_COMPLETED: TURN_STATE_PROJECTED,
-}
 _JOURNAL_TRANSITIONS = {
     None: {TURN_STATE_PENDING},
     TURN_STATE_PENDING: {
@@ -305,7 +281,7 @@ def _guard_turn_state_vocabulary() -> None:  # pragma: no cover - import contrac
             f"table={sorted(derived)} set={sorted(REPLY_RECOVERABLE_TURN_STATES)}"
         )
 
-    # The transition table and the legacy alias map may only name real states.
+    # The transition table may only name real states.
     for state, allowed in _JOURNAL_TRANSITIONS.items():
         if state is not None and state not in JOURNAL_TURN_STATES:
             raise RuntimeError(f"_JOURNAL_TRANSITIONS keys a non-journal state: {state}")
@@ -313,12 +289,6 @@ def _guard_turn_state_vocabulary() -> None:  # pragma: no cover - import contrac
         if unknown:
             raise RuntimeError(
                 f"_JOURNAL_TRANSITIONS[{state}] targets non-journal state(s): {unknown}"
-            )
-    for legacy, journal in _LEGACY_TO_JOURNAL_STATE.items():
-        if legacy not in LEGACY_TURN_STATES or journal not in JOURNAL_TURN_STATES:
-            raise RuntimeError(
-                f"_LEGACY_TO_JOURNAL_STATE maps {legacy!r} -> {journal!r}, "
-                "which is not legacy -> journal"
             )
 
 
@@ -337,41 +307,17 @@ class MissionChatTurnPersistOutcome(str, Enum):
     SKIPPED_LOCK_TIMEOUT = "skipped_lock_timeout"
 
 
-def next_turn_state(
-    current: str | None,
-    requested: str | None,
-    *,
-    write_ahead: bool = False,
-) -> str | None:
-    """Single transition authority for turn-record states.
+def next_turn_state(current: str | None, requested: str | None) -> str | None:
+    """Single transition authority for a persisted turn-record state.
 
-    Returns the state to store, or ``None`` when the write must be rejected.
-    Rules:
-    - ``requested=None`` (legacy elements-only call) preserves the current
-      state; a brand-new record defaults to ``running``.
-    - Explicit legacy terminal states (``completed``/``failed``) win on a
-      legacy record. ``interrupted`` is a journal state: no legacy write lands
-      on it, and a reply recorded after a repair flip lands through the journal
-      (``interrupted`` -> ``native_committed``).
-    - ``running`` with ``write_ahead=True`` is a fresh turn start (same-client
-      retry after an interrupted/failed turn) and always wins.
-    - ``running`` with ``write_ahead=False`` is an incremental on_update flush
-      and must NOT resurrect a settled record: a late flush from a turn that
-      another process already repaired to ``interrupted`` (or that completed)
-      is stale and is rejected.
+    Returns the state to store, or ``None`` when the write must be rejected: an
+    elements-only flush (``requested=None``) keeps the record's state and never
+    creates a record; an explicit state must be a journal state.
     """
 
-    if current in JOURNAL_TURN_STATES and requested in LEGACY_TURN_STATES:
-        return None
     if requested is None:
-        return current or TURN_STATE_RUNNING
-    if requested not in ALL_TURN_STATES:
-        return None
-    if requested != TURN_STATE_RUNNING:
-        return requested
-    if write_ahead or current is None or current == TURN_STATE_RUNNING:
-        return TURN_STATE_RUNNING
-    return None
+        return current
+    return requested if requested in JOURNAL_TURN_STATES else None
 
 
 def _safe_turn_state(value: Any) -> str | None:
@@ -386,4 +332,4 @@ def _record_state(record: Any) -> str | None:
     # A record whose state is missing/unrecognized predates the vocabulary (or
     # was written by something that is not this store). Read it as settled —
     # never as in-flight, which would hand it to the repair sweep.
-    return state or TURN_STATE_COMPLETED
+    return state or TURN_STATE_PROJECTED
