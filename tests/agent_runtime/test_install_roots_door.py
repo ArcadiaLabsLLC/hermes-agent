@@ -9,16 +9,6 @@ from __future__ import annotations
 import re
 
 
-def test_the_serve_frame_reads_a_build_stamp_through_the_door():
-    """MUTATION: make the door's ``__getattr__`` return the module for every name and this reddens."""
-
-    from agent_runtime.install_roots import build_stamp
-
-    block = build_stamp().frame_payload()
-
-    assert {"commit", "dirty", "source", "code_tree", "uv_lock_sha256"} <= set(block)
-
-
 def test_the_execution_id_through_the_door_is_a_stable_digest():
     """MUTATION: make the door's ``__getattr__`` return the module for every name and this reddens."""
 

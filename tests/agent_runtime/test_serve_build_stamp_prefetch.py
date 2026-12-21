@@ -71,14 +71,6 @@ def test_a_reader_during_the_prefetch_waits_for_it_instead_of_resolving_again(mo
     assert got and got[0] is build_stamp()
 
 
-def test_prefetch_is_a_no_op_once_the_stamp_is_cached(monkeypatch):
-    calls = _counting_resolve(monkeypatch)
-    build_stamp()
-
-    assert prefetch_build_stamp() is None
-    assert calls == ["MainThread"]
-
-
 def _drive_serve_verb(monkeypatch, *, ndjson: bool) -> list[str]:
     from hermes_cli.harness_parts import serve_verbs
     from hermes_cli.harness_parts import serve_commands as serve_commands

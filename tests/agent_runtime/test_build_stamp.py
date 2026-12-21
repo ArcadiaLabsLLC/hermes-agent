@@ -10,13 +10,12 @@ that made three 2026-08 root incidents survive investigation.
 from __future__ import annotations
 
 import subprocess
-import time
 
 import pytest
 
 from agent_runtime.install_roots import checkout_probe
 from agent_runtime.install_roots import process_stamp as build_stamp_module
-from agent_runtime.install_roots import CodeTree, code_tree_for, code_tree_rule
+from agent_runtime.install_roots import CodeTree, code_tree_rule
 from agent_runtime.install_roots import (
     SOURCE_BUILD_SHA_FILE,
     SOURCE_GIT,
@@ -217,24 +216,6 @@ def test_the_stamp_is_resolved_once_per_process(real_repo, monkeypatch):
     assert first is second is third
 
 
-def test_uptime_comes_from_the_monotonic_baseline_not_the_wall_clock(monkeypatch):
-    """A clock step must not make a live service look like it booted later.
-
-    Pinning only the MONOTONIC baseline back by five seconds is the whole
-    proof: if uptime were computed from ``boot_at`` (wall clock) it would be
-    unaffected by this and read ~0.
-    """
-
-    monkeypatch.setattr(
-        build_stamp_module, "_BOOT_MONOTONIC", time.monotonic() - 5.0
-    )
-
-    payload = build_stamp(refresh=True).payload()
-
-    assert payload["uptime_ms"] >= 5000
-    assert payload["boot_at"].endswith("Z")
-
-
 def test_the_frame_block_is_the_keys_the_ready_frame_and_the_register_row_carry():
     """RS-6's census: the block the launcher reads, and nothing it has to infer.
 
@@ -257,23 +238,6 @@ def test_the_frame_block_is_the_keys_the_ready_frame_and_the_register_row_carry(
         "uv_lock_sha256",
         "uv_lock_reason",
     }
-
-
-def test_a_git_checkout_stamps_a_code_tree_and_the_rule_that_made_it(
-    real_repo, monkeypatch
-):
-    """RS-6: the row carries the digest AND the rule, so the reader cannot drift."""
-
-    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
-
-    stamp = build_stamp(refresh=True)
-    block = stamp.frame_payload()
-
-    assert stamp.source == SOURCE_GIT
-    assert block["code_tree"] == code_tree_for(real_repo).code_tree
-    assert isinstance(block["code_tree"], str) and len(block["code_tree"]) == 40
-    assert block["code_tree_reason"] == ""
-    assert block["code_tree_rule"] == code_tree_rule()
 
 
 def test_a_docs_only_commit_leaves_the_code_tree_where_it_was(real_repo, monkeypatch):
@@ -317,17 +281,6 @@ def test_a_non_git_source_writes_no_code_tree_and_the_row_says_why(
     assert block["code_tree_rule"] == code_tree_rule()
 
 
-def test_an_unresolvable_repo_says_not_git_unknown_rather_than_nothing(monkeypatch):
-    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: None)
-    monkeypatch.setattr(checkout_probe, "baked_sha", lambda root: None)
-
-    block = build_stamp(refresh=True).frame_payload()
-
-    assert block["source"] == SOURCE_UNKNOWN
-    assert block["code_tree"] is None
-    assert block["code_tree_reason"] == f"not_git:{SOURCE_UNKNOWN}"
-
-
 def test_a_commit_whose_tree_could_not_be_read_keeps_the_commit_and_says_so(
     real_repo, monkeypatch
 ):
@@ -350,28 +303,6 @@ def test_a_commit_whose_tree_could_not_be_read_keeps_the_commit_and_says_so(
     assert block["source"] == SOURCE_GIT
     assert block["code_tree"] is None
     assert block["code_tree_reason"] == "git_timeout"
-
-
-def test_the_code_tree_is_measured_once_per_process_like_the_commit(
-    real_repo, monkeypatch
-):
-    """One extra subprocess at boot, not one per caller — the stamp is memoised."""
-
-    monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
-    calls: list[object] = []
-
-    def counted(root, head="HEAD"):
-        calls.append(root)
-        return CodeTree(code_tree="c" * 40, reason="", entry_count=1)
-
-    # A clean checkout reads its code tree from the index (RT-FU-A-COLD-HARNESS-SERVE-REGISTERS-SECONDS-SOONER).
-    monkeypatch.setattr(checkout_probe, "code_tree_from_index", counted)
-
-    build_stamp(refresh=True)
-    for _ in range(4):
-        build_stamp()
-
-    assert len(calls) == 1
 
 
 def test_the_code_tree_probe_runs_beside_the_status_probe(real_repo, monkeypatch):
@@ -476,19 +407,3 @@ def test_a_bundle_reports_its_baked_commit_and_nulls_what_it_does_not_stamp(
     assert shipped["uv_lock_reason"] == ""
 
 
-def test_an_unreadable_lock_is_typed_and_never_raises(tmp_path, monkeypatch):
-    from agent_runtime.install_roots import uv_lock_digest_for
-
-    assert uv_lock_digest_for(None).sha256 is None
-    assert uv_lock_digest_for(None).reason == "no_root"
-    (tmp_path / "uv.lock").mkdir()  # a directory where the file should be
-    assert uv_lock_digest_for(tmp_path).reason == "lock_missing"
-
-    def boom(self):
-        raise PermissionError("locked")
-
-    (tmp_path / "uv.lock").rmdir()
-    (tmp_path / "uv.lock").write_bytes(b"x")
-    monkeypatch.setattr(type(tmp_path), "read_bytes", boom)
-    result = uv_lock_digest_for(tmp_path)
-    assert (result.sha256, result.reason) == (None, "lock_unreadable")

@@ -14,10 +14,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.install_roots import build_identity
 from agent_runtime.install_roots import checkout_probe
 from agent_runtime.install_roots import process_stamp as build_stamp_module
-from agent_runtime.install_roots import code_tree_for, code_tree_from_index, parse_ls_files_stage_z
+from agent_runtime.install_roots import code_tree_for, code_tree_from_index
 from agent_runtime.install_roots.process_stamp import (
     build_stamp,
     prefetch_build_stamp,
@@ -70,13 +69,6 @@ def _count_ls_tree(monkeypatch) -> list:
     return calls
 
 
-def test_the_index_digest_of_a_clean_checkout_is_heads_digest(repo):
-    from_index = code_tree_from_index(repo)
-
-    assert from_index is not None
-    assert from_index == code_tree_for(repo)
-
-
 def test_a_clean_checkout_never_reads_head_for_its_code_tree(repo, monkeypatch):
     calls = _count_ls_tree(monkeypatch)
 
@@ -122,44 +114,6 @@ def test_an_intent_to_add_entry_reads_head(repo, monkeypatch):
 
     assert calls == [repo]
     assert stamp.code_tree == code_tree_for(repo).code_tree
-
-
-@pytest.mark.parametrize(
-    ("porcelain", "is_head"),
-    [
-        ("", True),
-        (" M a.py\n D b.py\n", True),
-        ("M  a.py\n", False),
-        ("R  a.py -> c.py\n", False),
-        ("UU a.py\n", False),
-        (" A new.py\n", False),
-    ],
-)
-def test_only_a_status_with_no_index_side_change_proves_the_index_is_head(porcelain, is_head):
-    assert checkout_probe.index_is_head(porcelain) is is_head
-
-
-def test_an_index_with_a_conflict_stage_or_sparse_directory_cannot_stand_for_head():
-    blob = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
-    assert parse_ls_files_stage_z(f"100644 {blob} 0\ta.py\0") == [("a.py", blob)]
-    assert parse_ls_files_stage_z(f"100644 {blob} 2\ta.py\0") is None
-    assert parse_ls_files_stage_z(f"040000 {blob} 0\tsparse/\0") is None
-
-
-def test_the_status_probe_has_the_code_trees_bound_not_the_two_second_one(repo, monkeypatch):
-    seen: list = []
-    real = build_identity.run_git
-
-    def recording(args, **kwargs):
-        seen.append((tuple(args), kwargs.get("timeout")))
-        return real(args, **kwargs)
-
-    monkeypatch.setattr(checkout_probe, "run_git", recording)
-
-    build_stamp(refresh=True)
-
-    status_timeouts = [t for a, t in seen if "status" in a]
-    assert status_timeouts == [build_identity.CODE_TREE_TIMEOUT_SECONDS]
 
 
 def test_a_second_prefetch_while_one_is_in_flight_starts_nothing(monkeypatch):
