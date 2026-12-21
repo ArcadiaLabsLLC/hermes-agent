@@ -48,7 +48,7 @@ _ROTATION_CAP_CACHE: dict[str, int] = {}
 
 
 def _root_runtime_config():
-    from agent_runtime.store.config import load_root_runtime_config
+    from agent_runtime.runtime_config import load_root_runtime_config
 
     return load_root_runtime_config()
 

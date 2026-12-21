@@ -8,7 +8,7 @@ import logging
 
 import pytest
 
-from agent_runtime.store import binding as host_binding
+from agent_runtime.secret_files import binding as host_binding
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 from agent_runtime.messaging import credentials
 from agent_runtime.messaging import MessagingRefused, Platform, Reason

@@ -30,11 +30,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 21 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, install-roots, realm-kit, realm-publishing, realm-rekey, realm-revert, realm-sync, skills, store, vocabulary, work, workspace-admin.
+- Waits on: agents, install-roots, realm-git, realm-kit, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, skills, store, vocabulary, work, workspace-admin.
 - Waited on by: harness-cli, rpc-methods, serve.
-- Uses (links): realm-kit (58), realm-sync (28), vocabulary (21), store (18), realm-rekey (12), agents (9), skills (7), install-roots (3), realm-publishing (2), realm-revert (2), work (1), workspace-admin (1).
+- Uses (links): realm-sync (28), realm-kit (27), realm-git (26), vocabulary (21), store (18), realm-rekey (12), agents (9), skills (7), realm-membership (5), install-roots (3), realm-publishing (2), realm-revert (2), work (1), workspace-admin (1).
 - Used by (links): harness-cli (5), rpc-methods (2), serve (2).
 
 ### Upward edges it owns

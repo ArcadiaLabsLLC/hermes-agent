@@ -188,7 +188,7 @@ def _next_models(instance: Any) -> dict[str, Any]:
     try:
         with chat_session_writer_owner():
             from agent_runtime.chats import resolve_instance_chat_scope
-            from agent_runtime.store import load_agent_runtime_config
+            from agent_runtime.runtime_config import load_agent_runtime_config
             from agent_runtime.agents.identity.roster import ensure_persisted_personas
             from agent_runtime.vocabulary import apply_instance_model_overrides
             from agent_runtime.chats import persona_session_db_for

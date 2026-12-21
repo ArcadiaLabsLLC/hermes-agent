@@ -11,10 +11,10 @@ from __future__ import annotations
 
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.vocabulary import contract_manifest
 from agent_runtime.store import EventLog
-from agent_runtime.store import effective_config_summary
+from agent_runtime.runtime_config import effective_config_summary
 from agent_runtime.observability import build_observability
 from agent_runtime.providers import runtime_health
 from hermes_cli.harness_parts.status.read import build_status

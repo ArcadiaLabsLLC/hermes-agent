@@ -28,15 +28,11 @@ import pytest
 from agent_runtime.vocabulary import yaml_io
 
 from hermes_cli.harness_parts.status import read as status
-from agent_runtime.store import effective_config_summary, validate_runtime_config
+from agent_runtime.runtime_config import effective_config_summary
+from agent_runtime.runtime_config.report import validate_runtime_config
 from agent_runtime.install_roots import roots
 from agent_runtime.store import events_path
-from agent_runtime.store import (
-
-#: One historical row per retired event family, each written before its
-    AgentRuntimeConfig,
-    load_agent_runtime_config,
-)
+from agent_runtime.runtime_config import AgentRuntimeConfig, load_agent_runtime_config
 #: deregistration: role envelopes (S44), operator takeover (S49), repo-bundle
 #: writes (S52), lane transitions (S53).
 _HISTORICAL_ROWS = (

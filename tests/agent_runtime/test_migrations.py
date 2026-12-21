@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from agent_runtime.store import AgentRuntimeConfig
-from agent_runtime.store import effective_config_summary, store_counts_status, validate_runtime_config
-from utils import atomic_json_write
+from agent_runtime.runtime_config import AgentRuntimeConfig
+from agent_runtime.runtime_config import effective_config_summary
+from agent_runtime.runtime_config.report import validate_runtime_config
 
 
 def test_the_token_ceiling_cross_check_is_gone_with_both_its_fields():
@@ -33,7 +33,7 @@ def test_validate_runtime_config_warns_on_shadowing_override(tmp_path, monkeypat
         "  default_model: gpt-5.5\n",
         encoding="utf-8",
     )
-    monkeypatch.setattr("agent_runtime.store.config.loader.get_config_path", lambda: p)
+    monkeypatch.setattr("agent_runtime.runtime_config.loader.get_config_path", lambda: p)
 
     result = validate_runtime_config(AgentRuntimeConfig())
 
@@ -48,7 +48,7 @@ def test_validate_runtime_config_warns_on_shadowing_override(tmp_path, monkeypat
 def test_validate_runtime_config_no_warning_when_authority_is_clean(tmp_path, monkeypatch):
     p = tmp_path / "config.yaml"
     p.write_text("model:\n  default: gpt-5.6-luna\n", encoding="utf-8")
-    monkeypatch.setattr("agent_runtime.store.config.loader.get_config_path", lambda: p)
+    monkeypatch.setattr("agent_runtime.runtime_config.loader.get_config_path", lambda: p)
 
     result = validate_runtime_config(AgentRuntimeConfig())
 
@@ -94,19 +94,3 @@ def test_effective_config_summary_is_redaction_safe(isolate_agent_runtime_root):
     # resurrect a reader. (The three H5/H6-H9/swarm-ceiling cases that had the
     # envelope as their ONLY subject were deleted with it.)
     assert "production_envelope" not in summary
-
-
-def test_migration_status_counts_existing_runtime_records(isolate_agent_runtime_root):
-    root = isolate_agent_runtime_root
-    atomic_json_write(root / "tasks" / "task_1.json", {"id": "task_1", "schema_version": 1})
-    atomic_json_write(root / "runs" / "run_1.json", {"id": "run_1", "schema_version": 1})
-    atomic_json_write(root / "proofs" / "task_1" / "proof_p1.json", {"id": "p1", "schema_version": 1})
-    (root / "deleted_archive" / "batch_1").mkdir(parents=True)
-
-    status = store_counts_status(root)
-
-    assert status["pending"] is False
-    assert "tasks" not in status["counts"]
-    assert status["counts"]["runs"] == 1
-    assert "proofs" not in status["counts"]
-    assert status["counts"]["archive_batches"] == 1

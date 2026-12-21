@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any
 
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import canonical_chat_instance_id
 from agent_runtime.vocabulary import is_profile_persona, safe_assignment_text, safe_assignment_token

@@ -31,7 +31,7 @@ The write arms are the PULL lane's arms, not new ones: ``adopt_remote_actor`` /
 ``adopt_remote_surface`` /
 ``restore_actor`` / ``remove_actor``,
 — and, for the SKILL family, the realm skills folder written back from the
-clone's ``HEAD`` (``realm_kit.git_plumbing.restore_folder_from_commit``; a skill folder
+clone's ``HEAD`` (``realm_git.git_plumbing.restore_folder_from_commit``; a skill folder
 ``HEAD`` never held is removed, as git's own clean would),
 and — since the replicated persona-INSTANCE family joined on 2026-08-31 —
 ``replicate_instance`` / ``retire_replica``, and since the replicated CANVAS
@@ -70,9 +70,9 @@ from agent_runtime.realm_revert.realm_revert_families import (
     parse_item_spec,
 )
 from agent_runtime.realm_sync import StoreDriftItem, _append_realm_sync_event, _workspaces_for_realm, store_drift_items
-from agent_runtime.realm_kit import _realm_subtree, sync_repo_path
+from agent_runtime.realm_git import _realm_subtree, sync_repo_path
 from agent_runtime.realm_kit import RealmSyncError, _safe_display_path
-from agent_runtime.realm_kit import _reset_clone_to_team_copy, sync_git
+from agent_runtime.realm_git import _reset_clone_to_team_copy, sync_git
 from agent_runtime.realm_sync import store_drift_family_counts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore

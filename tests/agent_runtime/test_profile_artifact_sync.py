@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import realm_kit
+import agent_runtime.realm_git.git_redaction as git_redaction
 from agent_runtime import realm_sync
 import agent_runtime.realm_sync.persona_artifacts  # noqa: F401 - the door is lazy: binds realm_sync.persona_artifacts
 from agent_runtime.realm_families.profile_artifact_sync import resolve_profile_artifact
@@ -64,7 +65,7 @@ def homes(monkeypatch, tmp_path):
     values = {"active_profile_name": lambda: "alice", "get_hermes_home": lambda: active_home}
     for module, name in (
         (realm_kit.models, "get_hermes_home"),
-        (realm_kit.git_redaction, "get_hermes_home"),
+        (git_redaction, "get_hermes_home"),
         (realm_sync.persona_artifacts, "active_profile_name"),
         (realm_sync.persona_artifacts, "get_hermes_home"),
         (profile_context, "active_profile_name"),

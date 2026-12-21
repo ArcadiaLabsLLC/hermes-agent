@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
-from agent_runtime.store import AgentRuntimeConfig, load_agent_runtime_config, merge_persisted_personas
+from agent_runtime.runtime_config import AgentRuntimeConfig, load_agent_runtime_config, merge_persisted_personas
 
 __layer__ = "stores"
 

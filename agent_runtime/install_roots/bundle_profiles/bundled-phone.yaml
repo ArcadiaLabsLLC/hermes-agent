@@ -17,7 +17,7 @@ profile: bundled-phone
 # Credentials and chat history are not a config switch: the embedded entry
 # (agent_runtime/serve_process/in_memory.py, EmbeddedServe.start) refuses to serve until
 # the host has bound its secure store for credentials and has protected the history folder
-# (agent_runtime/store/host_store/binding.py: protect_history_dir; owner ruling 2026-09-30).
+# (agent_runtime/secret_files/host_store/binding.py: protect_history_dir; owner ruling 2026-09-30).
 
 toolsets:
   disabled:
@@ -84,7 +84,7 @@ config:
   # plaintext chat on disk, so its file log starts at WARNING.
   logging.level: WARNING
   # Realm sync runs the pure-Python git (dulwich): no git program on a phone (plan
-  # phone-realm-sync-dulwich-2026-11-16; agent_runtime/realm_kit/git_plumbing.py::sync_git_backend).
+  # phone-realm-sync-dulwich-2026-11-16; agent_runtime/realm_git/git_plumbing.py::sync_git_backend).
   realm_sync.git_backend: dulwich
 
 environment:
@@ -685,7 +685,7 @@ packaging:
     # files' Windows ACL narrowing and the gateway's routing-table command. (The local dispatch
     # child and the sign-in child retired 2026-11-21: both run inside the serve on every profile.)
     - agent_runtime.vocabulary.git_cmd
-    - agent_runtime.store.file_io_windows
+    - agent_runtime.secret_files.file_io_windows
     - agent_runtime.devices.gateway_endpoints.route_command
     # Doors with fork carry (phone-gate plan 2026-09-30, bucket D4): the launch relaunch lives in
     # the fork's launch_relaunch, which imports venv_sync. The install facade leaves the relaunch off on

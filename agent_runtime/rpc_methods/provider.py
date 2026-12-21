@@ -323,7 +323,7 @@ def _runtime_provider_key_set(rid: Any, params: dict, context: RpcContext | None
     # A CR, LF, NUL or other hidden character is the one key check's, in ``set_key``
     # (``agent_runtime/providers/api_key_check.py``): trimmed at the ends, refused ``api_key_control_character`` inside.
     if _on_phone():
-        from agent_runtime.store import binding as host_store
+        from agent_runtime.secret_files import binding as host_store
 
         if not host_store.bound():
             return _refused(rid, name, "host_store_unbound", ERR_CONFLICT)

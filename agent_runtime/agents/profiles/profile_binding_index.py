@@ -93,7 +93,7 @@ def binding_index(cfg=None) -> dict[str, EffectiveBinding]:
     would then be a lie. Callers that can degrade catch it themselves.
     """
 
-    from agent_runtime.store import load_agent_runtime_config, persona_records_from_config
+    from agent_runtime.runtime_config import load_agent_runtime_config, persona_records_from_config
     from agent_runtime.agents.identity.agent_store import AgentStore
 
     cfg = cfg or load_agent_runtime_config()

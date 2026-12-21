@@ -45,8 +45,8 @@ from agent_runtime.agents.locations import agent_path
 from agent_runtime.agents.create.agent_duplicate import AGENT_NAME_LOCK
 from agent_runtime.agents.create.bundled_agents import shipped_reference
 from agent_runtime.agents.create.bundled_agents.realm import is_shipped_id, shipped_profile_tokens
-from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.store import persona_records_from_config
+from agent_runtime.runtime_config import load_agent_runtime_config
+from agent_runtime.runtime_config import persona_records_from_config
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, Refusal

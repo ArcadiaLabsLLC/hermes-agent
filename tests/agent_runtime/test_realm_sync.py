@@ -16,13 +16,13 @@ from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.store import realm_path
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.store import EventLog
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, resolve_realm_sync_artifacts
 from agent_runtime.realm_kit import read_realm_sync_sidecar, realm_sync_sidecar_path
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realm_kit import _sync_git_stdout
+from agent_runtime.realm_git import _sync_git_stdout
 from agent_runtime.realm_sync import realm_sync_status
 from agent_runtime.skills import HARNESS_SKILLS, harness_skill_hash_mismatches, install_harness_skills
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -69,7 +69,7 @@ def _realm_with_remote(tmp_path: Path, name: str = "Remote Realm"):
 
 
 def _test_credential(realm_id: str = "realm_test", *, expires_at: str = "2999-01-01T00:00:00Z"):
-    from agent_runtime.realm_kit import RealmSyncCredential
+    from agent_runtime.realm_membership import RealmSyncCredential
 
     return RealmSyncCredential.parse(
         {
@@ -329,7 +329,7 @@ def test_status_carries_the_backends_own_denial_code_not_a_generic_one(
     the operator reads names the thing they can act on.
     """
 
-    from agent_runtime.realm_kit import realm_membership as realm_membership_module
+    from agent_runtime.realm_membership import realm_membership as realm_membership_module
 
     realm = _server_bound_remote_realm()
     _clone_on_disk(realm)
@@ -493,7 +493,7 @@ def test_server_bound_realm_cli_denies_without_credential(isolate_agent_runtime_
 
 
 def test_server_bound_realm_with_credential_maps_backend_denial(isolate_agent_runtime_root, monkeypatch):
-    from agent_runtime.realm_kit import realm_membership as realm_membership_module
+    from agent_runtime.realm_membership import realm_membership as realm_membership_module
 
     realm = _server_bound_remote_realm()
     credential = _test_credential(realm.id)
@@ -554,7 +554,7 @@ def test_cli_env_credential_fallback(isolate_agent_runtime_root, tmp_path, monke
 
 
 def test_a_failed_git_step_names_its_verb_and_never_the_credential(isolate_agent_runtime_root, tmp_path):
-    from agent_runtime.realm_kit import _REPO_CONFIG
+    from agent_runtime.realm_git.git_program import _REPO_CONFIG
 
     assert _REPO_CONFIG[0] == "core.longpaths=true"  # every realm-sync call: MAX_PATH
     repo = tmp_path / "unit-repo"
@@ -671,7 +671,7 @@ def test_workspace_agent_artifacts_prefer_explicit_attribution_over_the_path(
 
 
 def test_publish_notify_failure_is_warning_not_error(isolate_agent_runtime_root, tmp_path, monkeypatch):
-    from agent_runtime.realm_kit import realm_membership as realm_membership_module
+    from agent_runtime.realm_membership import realm_membership as realm_membership_module
 
     get_hermes_home()
     realm, _repo = _realm_with_remote(tmp_path)
@@ -691,7 +691,7 @@ def test_publish_notify_failure_is_warning_not_error(isolate_agent_runtime_root,
 def test_publish_notify_posts_counts_only(isolate_agent_runtime_root, tmp_path, monkeypatch):
     import re
 
-    from agent_runtime.realm_kit import realm_membership as realm_membership_module
+    from agent_runtime.realm_membership import realm_membership as realm_membership_module
 
     get_hermes_home()
     realm, _repo = _realm_with_remote(tmp_path)
@@ -1143,7 +1143,7 @@ def test_a_skill_a_teammate_changed_is_changed_in_the_realm_folder_after_the_pul
 
 def _publish_profile_file(repo: Path, realm_id: str, profile: str, dest_rel: str, body: str) -> None:
     from agent_runtime.realm_kit import PROFILE_FILES_ROOT
-    from agent_runtime.realm_kit.realm_clone import _realm_subtree
+    from agent_runtime.realm_git.realm_clone import _realm_subtree
 
     path = _realm_subtree(repo, realm_id).joinpath(*PROFILE_FILES_ROOT.split("/"), profile, *dest_rel.split("/"))
     path.parent.mkdir(parents=True, exist_ok=True)

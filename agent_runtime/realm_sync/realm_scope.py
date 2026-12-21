@@ -9,7 +9,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.vocabulary import NotFound, Realm, read_json
 from agent_runtime.realm_kit import realm_binding_path
-from agent_runtime.realm_kit import compare, seal
+from agent_runtime.realm_git import compare, seal
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_kit import read_realm_shared_from, read_realm_revocation
 

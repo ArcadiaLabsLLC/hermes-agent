@@ -236,7 +236,7 @@ def test_an_unreadable_credentials_file_cannot_be_overwritten_by_a_peer():
 
 
 def test_credential_file_contention_refuses_the_write_without_losing_the_other_owner():
-    from agent_runtime.store import store_lock
+    from agent_runtime.secret_files import store_lock
 
     assert _sign_in()["result"]["set"]
     path = credentials_path()

@@ -13,7 +13,7 @@
 
 sorts:
   - paths:
-      - agent_runtime/realm_kit/realm_clone.py
+      - agent_runtime/realm_git/realm_clone.py
       - agent_runtime/realm_kit/sync_state.py
       - agent_runtime/realm_kit/rekey_journal.py
       - agent_runtime/agents/identity/persona_assignments/slot_assignment.py
@@ -167,7 +167,7 @@ sorts:
       - agent_runtime/realms/membership/realm_selection.py
       - agent_runtime/realms/membership/realm_sharing.py
       - agent_runtime/realms/membership/requests.py
-      - agent_runtime/realm_kit/guards.py
+      - agent_runtime/realm_git/guards.py
       - agent_runtime/realm_sync/holds.py
       - agent_runtime/realm_sync/journal.py
       - agent_runtime/realm_sync/preview.py
@@ -850,36 +850,35 @@ sorts:
     why: "Reached and used, no copy found (lane w1219ah-hmstores): base is the record-file floor every store shares (the one model writer _write_model, the model reads and lists, the active-pointer compare-and-set, the run and incident record stores), and correlation_ids the pure correlation-id grammar events and RPC replies share. Seven private names the store door served with no caller outside the store were dropped from it."
     by: lane w1219ah-hmstores
   - paths:
-      - agent_runtime/store/config/report.py
-      - agent_runtime/store/counts.py
+      - agent_runtime/runtime_config/report.py
     kind: good
     why: "split out of migrations.py by w1127m-hmdoors-store"
     by: lane w1127m-hmdoors-store
   - paths:
-      - agent_runtime/store/file_io.py
+      - agent_runtime/secret_files/file_io.py
     kind: good
     why: "rebuilt as a reason table by w1127m-hmdoors-store"
     by: lane w1127m-hmdoors-store
   - paths:
-      - agent_runtime/store/host_store/binding.py
+      - agent_runtime/secret_files/host_store/binding.py
     kind: good
     why: "process state declared (or keyed per store root) by w1127m-hmdoors-store: the one host store binding is the process's by design, bound over the whole install root so every profile has its own slots"
     by: lane w1127m-hmdoors-store
   - paths:
-      - agent_runtime/store/config/__init__.py
-      - agent_runtime/store/config/knobs.py
-      - agent_runtime/store/config/loader.py
-      - agent_runtime/store/config/persona_records.py
+      - agent_runtime/runtime_config/__init__.py
+      - agent_runtime/runtime_config/knobs.py
+      - agent_runtime/runtime_config/loader.py
+      - agent_runtime/runtime_config/persona_records.py
       - agent_runtime/agents/identity/roster.py
-      - agent_runtime/store/config/schema.py
-      - agent_runtime/store/config/sections.py
-      - agent_runtime/store/harness_settings.py
-      - agent_runtime/store/host_store/__init__.py
-      - agent_runtime/store/host_store/desktop.py
-      - agent_runtime/store/host_store/secret_files.py
+      - agent_runtime/runtime_config/schema.py
+      - agent_runtime/runtime_config/sections.py
+      - agent_runtime/runtime_config/harness_settings.py
+      - agent_runtime/secret_files/host_store/__init__.py
+      - agent_runtime/secret_files/host_store/desktop.py
+      - agent_runtime/secret_files/host_store/secret_files.py
       - agent_runtime/store/json_document.py
-      - agent_runtime/store/read_only_snapshot.py
-      - agent_runtime/store/runtime_config.py
+      - agent_runtime/secret_files/read_only_snapshot.py
+      - agent_runtime/runtime_config/runtime_config.py
       - agent_runtime/store/__init__.py
       - agent_runtime/store/ledgers.py
       - agent_runtime/workspace_admin/workspace_lists.py
@@ -887,7 +886,8 @@ sorts:
       - agent_runtime/workspace_admin/workspace_rows.py
       - agent_runtime/store/workspaces.py
       - agent_runtime/store/conflicts.py
-      - agent_runtime/store/file_io_windows.py
+      - agent_runtime/secret_files/file_io_windows.py
+      - agent_runtime/secret_files/__init__.py
     kind: good
     why: "Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal."
     by: sort sweep (w1127m-hmsort1)
@@ -1723,7 +1723,7 @@ sorts:
     why: "Part folder docstrings naming each module's job; no imports, no behaviour."
     by: rebuild (w1127m-hmdoors-workspaces-2)
   - paths:
-      - agent_runtime/workspaces/slots/git_remote_adopt.py
+      - agent_runtime/realm_git/git_remote_adopt.py
       - agent_runtime/workspaces/slots/persona_slots.py
       - agent_runtime/workspaces/slots/slot_worktrees.py
       - agent_runtime/workspaces/manage/workspace_categories.py
@@ -1760,7 +1760,7 @@ sorts:
       - crates/project_files_match/include/project_files_match.h
       - crates/project_files_match/rust-toolchain.toml
       - crates/project_files_match/src/lib.rs
-      - agent_runtime/workspaces/slots/git_line_endings.py
+      - agent_runtime/realm_git/git_line_endings.py
     kind: good
     why: "Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached."
     by: sort sweep (w1127m-hmsort1)
@@ -1771,7 +1771,7 @@ sorts:
       - agent_runtime/realm_kit/realm_held.py
       - agent_runtime/realms/membership/realm_leave.py
       - agent_runtime/workspace_admin/realm_manage.py
-      - agent_runtime/realm_kit/realm_membership.py
+      - agent_runtime/realm_membership/realm_membership.py
       - agent_runtime/realms/membership/realm_verbs.py
       - agent_runtime/realm_publishing/__init__.py
       - agent_runtime/realm_publishing/push.py
@@ -1799,23 +1799,22 @@ sorts:
       - agent_runtime/realm_sync/drift_counts.py
       - agent_runtime/realm_sync/drift_items.py
       - agent_runtime/realm_kit/families.py
-      - agent_runtime/realm_kit/git_binary.py
-      - agent_runtime/realm_kit/git_dulwich.py
-      - agent_runtime/realm_kit/git_dulwich_history.py
-      - agent_runtime/realm_kit/git_dulwich_local.py
-      - agent_runtime/realm_kit/git_dulwich_merge.py
-      - agent_runtime/realm_kit/git_dulwich_remote.py
-      - agent_runtime/realm_kit/git_dulwich_words.py
-      - agent_runtime/realm_kit/git_dulwich_worktree.py
-      - agent_runtime/realm_kit/git_port.py
+      - agent_runtime/realm_git/git_binary.py
+      - agent_runtime/realm_git/git_dulwich.py
+      - agent_runtime/realm_git/git_dulwich_history.py
+      - agent_runtime/realm_git/git_dulwich_local.py
+      - agent_runtime/realm_git/git_dulwich_merge.py
+      - agent_runtime/realm_git/git_dulwich_remote.py
+      - agent_runtime/realm_git/git_dulwich_words.py
+      - agent_runtime/realm_git/git_dulwich_worktree.py
+      - agent_runtime/realm_git/git_port.py
       - agent_runtime/realm_sync/history.py
-      - agent_runtime/realm_kit/host_refusal.py
+      - agent_runtime/realm_membership/host_refusal.py
       - agent_runtime/realm_sync/ledgers.py
       - agent_runtime/realm_sync/lens_recipe_drift.py
       - agent_runtime/realm_sync/level_drift.py
-      - agent_runtime/realm_kit/merge_theirs.py
+      - agent_runtime/realm_git/merge_theirs.py
       - agent_runtime/realm_kit/models.py
-      - agent_runtime/realm_kit/path_diff.py
       - agent_runtime/realm_sync/persona_artifacts.py
       - agent_runtime/realm_sync/publish.py
       - agent_runtime/realm_sync/publish_keep.py
@@ -2675,12 +2674,12 @@ sorts:
       - agent_runtime/realm_families/persona_config_pull.py
       - agent_runtime/realm_families/persona_instance_sync/sidecars.py
       - agent_runtime/realm_families/profile_artifact_sync.py
-      - agent_runtime/realm_kit/git_authorization.py
-      - agent_runtime/realm_kit/git_plumbing.py
-      - agent_runtime/realm_kit/git_program.py
-      - agent_runtime/realm_kit/review_pin.py
+      - agent_runtime/realm_membership/git_authorization.py
+      - agent_runtime/realm_git/git_plumbing.py
+      - agent_runtime/realm_git/git_program.py
+      - agent_runtime/realm_git/review_pin.py
       - agent_runtime/realm_kit/locations.py
-      - agent_runtime/realm_kit/git_redaction.py
+      - agent_runtime/realm_git/git_redaction.py
       - agent_runtime/realm_sync/pull.py
       - agent_runtime/realm_sync/pull_accounting.py
       - agent_runtime/realm_sync/pull_overwrite.py

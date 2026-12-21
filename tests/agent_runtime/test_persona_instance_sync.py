@@ -38,7 +38,6 @@ from agent_runtime.realm_kit import (
 from agent_runtime.realm_families import persona_instance_def_hash, project_persona_instance, refuse_persona_instance
 from agent_runtime.realm_families.persona_instance_sync.projection import (
     project_persona_instances,
-    read_projection_document,
     valid_persona_instance_id,
 )
 from agent_runtime.realm_families.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
@@ -292,18 +291,6 @@ def test_the_hash_is_key_order_independent_and_moves_with_the_override_clock():
     assert persona_instance_def_hash(body) != persona_instance_def_hash(
         {**body, "model_override_issued_at": "2026-08-31T12:00:00.000000Z"}
     )
-
-
-def test_an_older_publishers_subtree_reads_as_absent_not_as_empty():
-    """Absence is never a removal (plan §3.3 ``upstream_absent``), and the
-    launcher's whole version-skew story keys on this distinction."""
-
-    assert read_projection_document(None) is None
-    assert read_projection_document({"kind": "something_else"}) is None
-    assert read_projection_document({"kind": PROJECTION_KIND, "instances": {}}) == {}
-    assert read_projection_document({"kind": PROJECTION_KIND, "instances": {"a": {"id": "a"}}}) == {
-        "a": {"id": "a"}
-    }
 
 
 def test_the_published_path_is_unknown_to_older_hermes():

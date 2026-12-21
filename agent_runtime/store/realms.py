@@ -1,5 +1,5 @@
-"""``RealmStore`` — create / save / archive / bind_server, the agent publish
-selection, and set_active.
+"""``RealmStore`` — create / save / bind_server and the agent publish selection; its active pointer and
+archive are ``base.ActiveArchiveStore``'s.
 """
 
 from __future__ import annotations
@@ -10,22 +10,13 @@ from hermes_time import now
 
 from agent_runtime.store.locations import active_realm_path, default_realm_path, realm_path, realms_dir
 from agent_runtime.vocabulary import AlreadyExists
-from agent_runtime.store.events import EventLog
 from agent_runtime.vocabulary import (
     Realm,
     validate_agent_publish_mode,
 )
 from agent_runtime.vocabulary import safe_id
 from agent_runtime.store.store_events import emit_store_event
-from .base import (
-    _list_models,
-    _read_model,
-    _safe_display_name,
-    _slugify,
-    _write_model,
-    apply_activation,
-    read_pointer,
-)
+from .base import ActiveArchiveStore, _safe_display_name, _slugify, _write_model, read_pointer
 from .ledgers import (
     _normalize_agent_selection,
 )
@@ -35,9 +26,12 @@ from agent_runtime.store.locks import realm_write_lock
 __layer__ = "stores"
 
 
-class RealmStore:
-    def __init__(self, event_log: EventLog | None = None):
-        self.event_log = event_log or EventLog()
+class RealmStore(ActiveArchiveStore):
+    _kind = "realm"
+    _model = Realm
+    _path = staticmethod(realm_path)
+    _dir = staticmethod(realms_dir)
+    _active_path = staticmethod(active_realm_path)
 
     def create(
         self,
@@ -77,15 +71,6 @@ class RealmStore:
         )
         return self.get(item.id)
 
-    def get(self, realm_id: str) -> Realm:
-        return _read_model(Realm, realm_path(realm_id))
-
-    def list_all(self, *, include_archived: bool = False) -> list[Realm]:
-        items = _list_models(Realm, realms_dir())
-        if not include_archived:
-            items = [item for item in items if not item.archived]
-        return sorted(items, key=lambda item: (item.name.lower(), item.id))
-
     @realm_write_lock()
     def save(self, item: Realm, *, emit_event: bool = True) -> Realm:
         """``emit_event=False`` is for callers that append their own, more
@@ -100,40 +85,6 @@ class RealmStore:
                 domain="store",
             )
         return self.get(item.id)
-
-    @realm_write_lock()
-    def archive(self, realm_id: str) -> Realm:
-        """Recoverably remove a Realm from live selectors and projections."""
-
-        item = self.get(realm_id)
-        if item.archived:
-            return item
-        item.archived = True
-        item = self.save(item, emit_event=False)
-        emit_store_event(
-            self.event_log,
-            "realm.archived",
-            {"realm_id": item.id, "name": item.name},
-            domain="store",
-        )
-        return item
-
-    @realm_write_lock()
-    def unarchive(self, realm_id: str) -> Realm:
-        """Bring an archived realm back (archive's reverse). A live one is returned as it stands:
-        no write, no event."""
-        item = self.get(realm_id)
-        if not item.archived:
-            return item
-        item.archived = False
-        item = self.save(item, emit_event=False)
-        emit_store_event(
-            self.event_log,
-            "realm.updated",
-            {"realm_id": item.id, "change": "unarchived"},
-            domain="store",
-        )
-        return item
 
     @realm_write_lock()
     def bind_server(self, realm_id: str, server_id: str) -> Realm:
@@ -179,22 +130,6 @@ class RealmStore:
             domain="store",
         )
         return item
-
-    def set_active(self, realm_id: str | None, *, issued_at: str | None = None) -> dict:
-        value = safe_id(realm_id)
-        name = self.get(value).name if value else None
-        return apply_activation(
-            active_realm_path(),
-            "realm_id",
-            value,
-            issued_at,
-            name=name,
-            event_type="realm.activated",
-            event_log=self.event_log,
-        )
-
-    def active_id(self) -> str | None:
-        return read_pointer(active_realm_path(), "realm_id")
 
     def set_default_pointer(self, realm_id: str) -> bool:
         """Write the account's default-realm pointer; False (no write, no event) when it already names

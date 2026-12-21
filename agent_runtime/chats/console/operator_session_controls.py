@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from agent_runtime.install_roots import roots
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.chats.sessions.operator_session_access import (
     OperatorConversationRefused, exact_operator_target, inspection_identity, operator_session_read,
 )

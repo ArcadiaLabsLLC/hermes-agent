@@ -6,10 +6,10 @@ from agent_runtime.upstream_doors import session_record_row
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
-from agent_runtime.store import AgentRuntimeConfig
+from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.chats.sessions.operator_session_access import OperatorConversationRefused, inspection_identity, operator_session_read
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _lineage_aggregate, _token_usage_fields
 from agent_runtime.chats.sessions.persona_chat_session import persona_chat_native_history, next_turn_model_selection

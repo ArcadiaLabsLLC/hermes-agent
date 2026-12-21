@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.store import load_agent_runtime_config, mission_chat_workdir
+from agent_runtime.runtime_config import load_agent_runtime_config, mission_chat_workdir
 from agent_runtime.chat_turn import MISSION_CHAT_WORKDIR_UNRESOLVED, WORKDIR_REASON_MISSING, WORKDIR_REASON_NOT_ABSOLUTE, WORKDIR_REASON_NOT_A_DIRECTORY, WORKDIR_SOURCE_PERSONA_CONFIG, WORKDIR_SOURCE_PERSONA_REPO_SCOPE, WORKDIR_SOURCE_PROCESS_CWD, WORKDIR_SOURCE_USER_HOME, WORKDIR_SOURCE_WORKSPACE_AGENTS, mission_chat_workdir_for_persona, persona_workdir_config_key, resolve_mission_chat_workdir
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.chat_turn import AgentRunResult
@@ -222,7 +222,7 @@ def test_config_key_naming_is_single_authority():
 
 
 def test_persona_lookup_survives_a_config_fault(monkeypatch):
-    from agent_runtime.store import config as config_module
+    from agent_runtime import runtime_config as config_module
 
     def _boom(*_args, **_kwargs):
         raise RuntimeError("config unreadable")

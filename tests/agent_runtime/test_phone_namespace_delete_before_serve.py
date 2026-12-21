@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 import agent_runtime
-from agent_runtime.store import binding
+from agent_runtime.secret_files import binding
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 from agent_runtime.install_roots import namespace_layout as ns
 from hermes_cli import namespace_cmd

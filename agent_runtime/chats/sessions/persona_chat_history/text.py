@@ -11,7 +11,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.vocabulary import has_text_secret_assignment, mask_known_key_shapes, mask_secret_lines
-from agent_runtime.store import redaction_observe_enabled
+from agent_runtime.runtime_config import redaction_observe_enabled
 
 __layer__ = "stores"
 __all__ = [

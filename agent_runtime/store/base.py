@@ -8,13 +8,14 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import TypeVar
+from typing import Callable, TypeVar
 
 from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store.events import EventLog
+from agent_runtime.store.locks import realm_write_lock
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id, to_jsonable
 from agent_runtime.store.store_events import emit_store_event
 
@@ -174,3 +175,55 @@ def _list_models(cls: type[T], directory: Path) -> list[T]:
             # a file can disappear after glob() and before read_text().
             continue
     return sorted(items, key=lambda item: item.id)
+
+
+class ActiveArchiveStore:
+    """What ``WorkspaceStore`` and ``RealmStore`` share: read and list a record, the active pointer, and
+    archive and unarchive. A subclass names its record (``_kind``, ``_model``), where records sit
+    (``_path``, ``_dir``) and its active pointer (``_active_path``). Archiving an archived record and
+    unarchiving a live one write nothing and emit nothing."""
+
+    _kind: str
+    _model: type
+    _path: Callable[[str], Path]
+    _dir: Callable[[], Path]
+    _active_path: Callable[[], Path]
+
+    def __init__(self, event_log: EventLog | None = None):
+        self.event_log = event_log or EventLog()
+
+    def get(self, item_id: str):
+        return _read_model(self._model, self._path(item_id))
+
+    def list_all(self, *, include_archived: bool = False) -> list:
+        items = _list_models(self._model, self._dir())
+        if not include_archived:
+            items = [item for item in items if not item.archived]
+        return sorted(items, key=lambda item: (item.name.lower(), item.id))
+
+    def set_active(self, item_id: str | None, *, issued_at: str | None = None) -> dict:
+        value = safe_id(item_id)
+        name = self.get(value).name if value else None
+        return apply_activation(self._active_path(), f"{self._kind}_id", value, issued_at, name=name,
+                                event_type=f"{self._kind}.activated", event_log=self.event_log)
+
+    def active_id(self) -> str | None:
+        return read_pointer(self._active_path(), f"{self._kind}_id")
+
+    @realm_write_lock()
+    def archive(self, item_id: str):
+        return self._set_archived(item_id, True, f"{self._kind}.archived", {})
+
+    @realm_write_lock()
+    def unarchive(self, item_id: str):
+        return self._set_archived(item_id, False, f"{self._kind}.updated", {"change": "unarchived"})
+
+    def _set_archived(self, item_id: str, archived: bool, event_type: str, payload: dict):
+        item = self.get(item_id)
+        if item.archived == archived:
+            return item
+        item.archived = archived
+        item = self.save(item, emit_event=False)
+        emit_store_event(self.event_log, event_type, {f"{self._kind}_id": item.id, **payload, "name": item.name},
+                         domain="store")
+        return item

@@ -9,7 +9,7 @@ from __future__ import annotations
 from hermes_cli.harness_parts.operation_result import emit_operation_result
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.agents import resolve_instance
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary

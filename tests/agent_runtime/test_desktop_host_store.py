@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import apply_to_config, load_profile
-from agent_runtime.store import binding, desktop, secret_files
+from agent_runtime.secret_files import binding, desktop, secret_files
 from hermes_cli.fork_install import desktop_secure_store
 
 REPO_ROOT = Path(__file__).resolve().parents[2]

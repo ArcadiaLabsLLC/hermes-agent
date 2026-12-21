@@ -19,7 +19,7 @@ import pytest
 
 from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.realm_kit import realm_sync_clone_dir
-from agent_runtime.realm_kit import RealmSyncCredential
+from agent_runtime.realm_membership import RealmSyncCredential
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_sync import realm_sync_status
@@ -56,7 +56,7 @@ def personal(tmp_path, monkeypatch) -> Path:
     # The phone's arm: dulwich's one transport choice maps the test host to the bare repo's directory.
     from dulwich.client import LocalGitClient
 
-    from agent_runtime.realm_kit import DulwichSyncGit
+    from agent_runtime.realm_git.git_dulwich import DulwichSyncGit
 
     real_transport = DulwichSyncGit._transport
 
@@ -192,7 +192,7 @@ def test_the_authorization_header_never_lands_in_git_config(
     """The credential rides each network step and never the repo's config. Each arm is read at its own
     network door: the git program's environment (``git_cmd``), dulwich's client choice (``DulwichSyncGit._client``)."""
     from agent_runtime.vocabulary import git_cmd
-    from agent_runtime.realm_kit import DulwichSyncGit
+    from agent_runtime.realm_git.git_dulwich import DulwichSyncGit
 
     realm, credential = _local_realm()
     WorkspaceStore().create(name="Launcher", realm_id=realm.id, agent_ids=["dev"])
@@ -259,7 +259,7 @@ def test_no_read_pull_or_remote_set_of_a_local_realm_fills_its_empty_backup_repo
     Red on the old code: every verb left the personal repo holding this machine's commit (``ADDED_PUSHED``).
     KILLING MUTATION: drop ``push_into_empty=False`` from ``_adopt_local_remote`` -> a ``push`` is recorded and
     the personal repo is filled by the read, red."""
-    from agent_runtime.realm_kit import git_program as sync_git
+    from agent_runtime.realm_git import git_program as sync_git
     from agent_runtime.realm_sync import set_realm_backup_remote
 
     realm, credential = _local_realm()

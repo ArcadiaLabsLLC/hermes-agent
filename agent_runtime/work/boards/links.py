@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from agent_runtime.chats import ConversationOwnerError, current_chat_principal, request_client_scope
-from agent_runtime.realm_kit import RealmSyncCredential, RealmSyncError
+from agent_runtime.realm_membership import RealmSyncCredential
+from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.work.boards.model import KIND_WORKSPACE, binding, text
 from agent_runtime.work.boards.work_store.models import fingerprint

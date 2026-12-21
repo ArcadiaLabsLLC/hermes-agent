@@ -39,7 +39,7 @@ import pytest
 from agent_runtime.realm_sync import OfficeTakeSettle
 from agent_runtime.store import locks
 from agent_runtime.office import office_archived_actor_path, office_conflict_path, office_surface_path
-from agent_runtime.store import harness_root_config_path
+from agent_runtime.runtime_config import harness_root_config_path
 from agent_runtime.office import OfficeStore
 from agent_runtime.store import WorkspaceStore
 

@@ -11,7 +11,7 @@ import re
 
 from agent_runtime.chats.sessions.session_store_reads import resume_tip
 from agent_runtime.install_roots import roots
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.chats.history.checkpoint_config import checkpoint_configuration
 from agent_runtime.vocabulary import apply_instance_model_overrides
 from agent_runtime.chats.sessions.operator_session_access import OperatorConversationRefused, inspection_identity, operator_session_read

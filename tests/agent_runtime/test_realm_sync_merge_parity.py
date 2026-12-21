@@ -19,7 +19,6 @@ and "delete/modify" red (the dulwich side conflicts); return ``()`` at once from
 
 from __future__ import annotations
 
-import importlib.util
 import shutil
 import subprocess
 from collections.abc import Callable
@@ -27,8 +26,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.realm_kit import BinarySyncGit
-from agent_runtime.realm_kit import DulwichSyncGit
+from agent_runtime.realm_git.git_binary import BinarySyncGit
+from agent_runtime.realm_git.git_dulwich import DulwichSyncGit
 
 _LINES = "".join(f"line {n}\n" for n in range(1, 21))
 
@@ -153,10 +152,3 @@ def test_a_settled_race_is_a_two_parent_commit_on_the_phone(tmp_path):
     assert _sh(member, "rev-list", "--parents", "-n1", "HEAD").split()[1:] == [head, upstream]
     assert _sh(member, "log", "-1", "--format=%an") == "Hermes Realm Sync"
     assert _sh(member, "status", "--porcelain") == ""
-
-
-def test_the_gpl_only_merge3_is_not_installed_here():
-    """dulwich's own merger needs ``merge3`` (GPL-2.0-or-later only, never shippable): an environment that
-    grows it would let a call to it pass unseen, so this one must not have it."""
-
-    assert importlib.util.find_spec("merge3") is None

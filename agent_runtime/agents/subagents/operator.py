@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from agent_runtime.install_roots import roots
 from agent_runtime.upstream_doors import agent_session_store, session_store, session_store_path
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.chats import OperatorConversationRefused
 from agent_runtime.chats import operator_session_read, inspection_identity
 from agent_runtime.agents.identity.roster import ensure_persisted_personas

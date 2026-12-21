@@ -9,7 +9,7 @@ from agent_runtime.install_roots import (
     runtime_resolution_scope,
 )
 from agent_runtime.store import clear_parse_cache
-from agent_runtime.store import AgentRuntimeConfig
+from agent_runtime.runtime_config import AgentRuntimeConfig
 
 
 def test_resolve_runtime_env_layer_wins(tmp_path):

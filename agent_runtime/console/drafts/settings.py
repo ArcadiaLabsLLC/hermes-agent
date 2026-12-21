@@ -8,7 +8,7 @@ from pathlib import Path
 from uuid import uuid4
 from hermes_yaml import YAMLError
 
-from agent_runtime.store import SETTINGS_PATH, harness_setting
+from agent_runtime.runtime_config import SETTINGS_PATH, harness_setting
 from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal
 
 __layer__ = "stores"

@@ -85,7 +85,7 @@ def _adopt_declared_brain(workspace_id: str, root: Path, issued_at: str) -> Boar
     """A second machine: clone the declared ``brain`` slot's remote instead of creating a brain (None: not here)."""
 
     from agent_runtime.vocabulary import run_git
-    from agent_runtime.workspaces import AdoptRefused, adopt_remote
+    from agent_runtime.realm_git import AdoptRefused, adopt_remote
 
     declared = _declared_brain(workspace_id)
     repo = declared.get("repo") or {}

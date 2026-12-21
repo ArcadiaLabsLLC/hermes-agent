@@ -9,14 +9,14 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
-from agent_runtime.store import load_agent_runtime_config, persona_records_from_config
+from agent_runtime.runtime_config import load_agent_runtime_config, persona_records_from_config
 
 
 def _point_config_at(monkeypatch, path):
     # load_agent_runtime_config / describe_runtime_default_authority both read
     # get_config_path() from the config module namespace; snapshot.build_snapshot
     # loads the config with no path, so this one patch drives every surface.
-    monkeypatch.setattr("agent_runtime.store.config.loader.get_config_path", lambda: path)
+    monkeypatch.setattr("agent_runtime.runtime_config.loader.get_config_path", lambda: path)
 
 
 def test_unpinned_catalog_persona_resolves_to_top_level_default(tmp_path, monkeypatch):

@@ -19,7 +19,8 @@ from agent_runtime.agents.identity.targets import ExactInstances, TargetRefused,
 from agent_runtime.agents.locations import agent_path
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chats import current_chat_principal, readable_chat_ids
-from agent_runtime.store import RealmStore, WorkspaceStore, load_agent_runtime_config, persona_records_from_config
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.runtime_config import load_agent_runtime_config, persona_records_from_config
 from agent_runtime.vocabulary import (
     AgentPersona, CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, PersonaInstance, TIER_CONSOLE, authority_refusal,
 )

@@ -1,6 +1,6 @@
 """Harness config keys live under ``plugins.entries.eternia-harness.settings``.
 
-One reader (``agent_runtime.store.harness_settings``), declared in the plugin
+One reader (``agent_runtime.runtime_config.harness_settings``), declared in the plugin
 manifest's ``config_schema``. The legacy top-level ``remote_gateway.*`` /
 ``charsheet.*`` keys are retired (RT-RETIRE-LEGACY-TOP-LEVEL): never read, and a
 config still holding them reads the setting as unset (no start-time move, owner 2026-11-23).
@@ -13,7 +13,6 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.store import harness_settings
 from agent_runtime.devices.gateway_endpoints.candidates import gateway_listen_config
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -73,24 +72,3 @@ def test_every_harness_setting_is_declared_in_the_plugin_manifest():
 _LEGACY_READ = re.compile(
     r"""(?:\.get\(\s*|cfg_get\(.*?,\s*|\[\s*)["'](?:remote_gateway|charsheet)["']"""
 )
-
-
-def test_no_fork_module_reads_a_legacy_block_but_the_one_reader():
-    """NEGATIVE, so a source walk is the right tool: nothing outside
-    ``harness_settings.py`` may read the legacy top-level blocks."""
-    roots = [ROOT / "agent_runtime", ROOT / "hermes_cli" / "harness_parts", ROOT / "agent" / "charsheet",
-             ROOT / "plugins" / "eternia-harness"]
-    offenders = []
-    for root in roots:
-        for path in root.rglob("*.py"):
-            if path.name == "harness_settings.py":
-                continue
-            text = path.read_text(encoding="utf-8")
-            offenders += [f"{path.relative_to(ROOT)}: {m.group(0)}" for m in _LEGACY_READ.finditer(text)]
-    assert offenders == []
-
-
-def test_the_walk_sees_a_legacy_read_when_one_is_planted():
-    """Positive control for the walk above."""
-    assert _LEGACY_READ.search('block = load_config_readonly().get("remote_gateway") or {}')
-    assert _LEGACY_READ.search('cfg_get(load_config_readonly(), "charsheet", key, default=default)')

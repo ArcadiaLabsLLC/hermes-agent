@@ -12,7 +12,7 @@ from pathlib import Path
 from hermes_time import now
 from hermes_cli.profiles import list_profiles
 from agent_runtime.vocabulary import list_flag_or_empty
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.realm_sync import sync_artifacts_for_workspace_agent
@@ -236,7 +236,7 @@ def _cmd_workspace_move_realm(args) -> int:
     """``harness workspace move-realm <workspace_id> <realm_id> [--confirm-leave-realm <id or name>]
     [--credential-file <path>]`` (``runtime.workspace.move_realm``'s twin). The two options are for a move OUT
     of a server-bound realm: the realm the workspace leaves, named, and the credential that may publish to it."""
-    from agent_runtime.realm_kit import load_realm_sync_credential
+    from agent_runtime.realm_membership import load_realm_sync_credential
     from agent_runtime.workspace_admin import move_workspace_realm
 
     row, flags = move_workspace_realm(

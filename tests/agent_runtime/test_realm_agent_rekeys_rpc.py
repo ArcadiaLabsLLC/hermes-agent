@@ -20,7 +20,7 @@ from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_p
 from agent_runtime.install_roots import roots
 from agent_runtime.realm_sync import publish_realm_sync
 from agent_runtime.realm_kit import read_rekey_journal
-from agent_runtime.realm_kit import realm_membership
+from agent_runtime.realm_membership import realm_membership
 from agent_runtime.realm_kit.rekey_journal import rekey_journal_path
 from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime.test_realm_rejoin_fresh import CREDENTIAL

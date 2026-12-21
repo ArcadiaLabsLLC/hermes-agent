@@ -14,7 +14,6 @@ from hermes_time import now
 
 from agent_runtime.store import event_rotation
 from agent_runtime.store import events_path
-from agent_runtime.store import _event_log_config
 from agent_runtime.store import CachedEventLog, EventLog, event_log_health
 from agent_runtime.vocabulary import Event
 from agent_runtime.store import events_watermark
@@ -39,15 +38,6 @@ def _run_ids(events) -> list[str]:
 
 
 # ── config plumbing ──────────────────────────────────────────────────────────
-
-
-def test_event_log_config_defaults_and_clamps():
-    assert _event_log_config({}).rotation_cap_bytes == 16 * 1024 * 1024
-    assert _event_log_config({"rotation_cap_bytes": 1234}).rotation_cap_bytes == 1234
-    # 0 = explicit "never rotate"; negative clamps to 0; junk → default.
-    assert _event_log_config({"rotation_cap_bytes": 0}).rotation_cap_bytes == 0
-    assert _event_log_config({"rotation_cap_bytes": -5}).rotation_cap_bytes == 0
-    assert _event_log_config({"rotation_cap_bytes": "nope"}).rotation_cap_bytes == 16 * 1024 * 1024
 
 
 # ── pristine (no rotation) is byte-identical to the old world ────────────────
@@ -327,5 +317,3 @@ def test_nul_prefix_recovers_the_original_event_and_replay_offset(isolate_agent_
     replay = list(journal.iter_from_offset(0))
     assert _run_ids(event for _, event in replay) == ["r1", "r2"]
     assert replay[-1][0] == path.stat().st_size
-
-

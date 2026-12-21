@@ -18,7 +18,7 @@ from agent_runtime.realm_families.persona_config_pull import apply_persona_confi
 from agent_runtime.realm_families.persona_config_local import load_raw_config, raw_persona_overrides
 from agent_runtime.realm_families.persona_config_projection import project_persona_definitions
 from agent_runtime.serve import serve_rpc
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.vocabulary import AgentPersona, yaml_io
 from hermes_cli.config import get_config_path
 from hermes_cli.model_switch import ModelSwitchResult

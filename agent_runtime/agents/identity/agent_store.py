@@ -11,7 +11,15 @@ from agent_runtime.agents.characters.character_assignment import (
 )
 from agent_runtime.agents.create.bundled_agents.resolve import prepare_save, resolve_record
 from agent_runtime.agents.locations import agents_dir, agent_path
-from agent_runtime.store import EventLog, persona_records_from_config, _list_models, _read_model, _write_model, agent_record_write_lock, emit_store_event
+from agent_runtime.store import (
+    EventLog,
+    _list_models,
+    _read_model,
+    _write_model,
+    agent_record_write_lock,
+    emit_store_event,
+)
+from agent_runtime.runtime_config import persona_records_from_config
 from agent_runtime.vocabulary import AgentPersona, from_jsonable, read_json, to_jsonable
 
 __layer__ = "stores"

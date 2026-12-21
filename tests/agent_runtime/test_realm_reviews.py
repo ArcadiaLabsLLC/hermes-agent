@@ -79,7 +79,7 @@ def test_history_walk_cannot_switch_tips_or_scope(tmp_path):
 
 def test_dry_run_isolates_live_git_and_skill(tmp_path):
     from tests.agent_runtime.test_realm_sync import _git_in
-    from agent_runtime.realm_kit import tree_digest
+    from agent_runtime.realm_git import tree_digest
     from agent_runtime.realm_sync import pull_realm_sync
 
     realm, repo = _realm_with_remote(tmp_path)
@@ -259,7 +259,7 @@ def test_adoption_identity_survives_team_time_and_changes_on_rejoin(tmp_path):
 
 def test_receipt_survives_publish_and_refuses_corruption(tmp_path):
     from agent_runtime.realm_sync import pull_realm_sync, publish_realm_sync
-    from agent_runtime.realm_kit import state_path
+    from agent_runtime.realm_git import state_path
 
     realm, _ = _realm_with_remote(tmp_path)
     p = scope(realm)

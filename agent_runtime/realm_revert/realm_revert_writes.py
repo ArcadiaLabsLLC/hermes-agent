@@ -134,8 +134,8 @@ def _apply_skill(
     # ONE write for every action: the skill's folder in the realm's skills folder becomes what the upstream
     # commit holds (``realm_revert_decision.SkillAtCommit``) — RESTORE and ADOPT alike. ARCHIVE_LOCAL is a skill
     # folder that commit never held (``entity`` None): its untracked files are removed, as git's clean would.
-    from agent_runtime.realm_kit import restore_folder_from_commit
-    from agent_runtime.realm_kit import realm_skills_dir
+    from agent_runtime.realm_git import restore_folder_from_commit
+    from agent_runtime.realm_git import realm_skills_dir
 
     if entity is not None:
         restore_folder_from_commit(entity.repo, entity.sha, entity.rel)

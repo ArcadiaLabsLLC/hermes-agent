@@ -64,9 +64,10 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.realm_families.persona_config_local import load_raw_config, raw_persona_overrides, resolved_persona_records
-from agent_runtime.vocabulary import canonical_json_sha256, yaml_io
+from agent_runtime.vocabulary import canonical_json_sha256
 
 from agent_runtime.agents import shipped_agent
+from agent_runtime.realm_kit import projection_bytes
 from agent_runtime.agents import reference_body
 
 __layer__ = "stores"
@@ -229,18 +230,7 @@ class PersonaConfigProjection:
         return document
 
     def to_bytes(self) -> bytes:
-        """Deterministic bytes: sorted keys, block style, LF. Republishing an
-        unchanged projection is a byte-for-byte no-op, so the publish
-        change-detector (``_published_artifacts_differ``) stays honest."""
-
-        text = yaml_io.dump(
-            self.document(),
-            sort_keys=True,
-            default_flow_style=False,
-            allow_unicode=True,
-            width=4096,
-        )
-        return text.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+        return projection_bytes(self.document())
 
     def hashes(self) -> dict[str, str]:
         return {persona_id: persona_def_hash(body) for persona_id, body in self.personas.items()}

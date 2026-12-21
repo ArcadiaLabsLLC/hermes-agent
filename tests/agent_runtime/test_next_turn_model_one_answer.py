@@ -108,7 +108,7 @@ def test_the_lead_tool_answers_with_the_helpers_next_models(monkeypatch):
 
     from agent_runtime.chats import chat_session_scope
     from agent_runtime.chats import persona_chat_durability
-    from agent_runtime.store import config as config_module
+    from agent_runtime import runtime_config as config_module
     from agent_runtime.agents.identity.harness_query import core
     from tests._downstream.split_package_source import patch_where_bound
 

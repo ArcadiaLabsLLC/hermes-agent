@@ -257,7 +257,7 @@ def delivery_turn_args(
     """The mission-chat turn arguments one delivery runs with: the forge's, and a request's queued reply
     (``agent_chat_dispatch.local.send_reply``)."""
 
-    from agent_runtime.store import mission_chat_default_max_seconds
+    from agent_runtime.runtime_config import mission_chat_default_max_seconds
 
     return dict(
         persona_id=persona_id,

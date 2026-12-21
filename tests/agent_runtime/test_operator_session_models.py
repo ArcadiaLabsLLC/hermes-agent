@@ -223,7 +223,7 @@ def test_real_catalog_is_read_without_minting_a_worker(placed_agent):
 
 def next_turn(params):
     """The model the next turn admits on: the admit phase's own resolver, no provider."""
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.chats import inspection_persona
 
     config = load_agent_runtime_config()

@@ -57,7 +57,7 @@ def _rung(tmp_path, monkeypatch, rung):
     repo = tmp_path / rung
     repo.mkdir()
     if rung == "config":
-        monkeypatch.setattr("agent_runtime.store.config.mission_chat_workdir", lambda _persona_id: str(repo))
+        monkeypatch.setattr("agent_runtime.runtime_config.mission_chat_workdir", lambda _persona_id: str(repo))
         return {}, repo, WORKDIR_SOURCE_PERSONA_CONFIG
     if rung == "agents_file":
         (repo / "AGENTS.md").write_text("# rules", encoding="utf-8")
@@ -120,7 +120,7 @@ def test_the_handler_hands_the_turn_contexts_workdir_to_the_reply(monkeypatch, c
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     repo = tmp_path / "repo"
     repo.mkdir()
-    monkeypatch.setattr("agent_runtime.store.config.mission_chat_workdir", lambda _persona_id: str(repo))
+    monkeypatch.setattr("agent_runtime.runtime_config.mission_chat_workdir", lambda _persona_id: str(repo))
     received = {}
 
     class _Provider:

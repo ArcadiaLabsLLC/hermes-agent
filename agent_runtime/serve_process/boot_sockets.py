@@ -139,7 +139,7 @@ class SocketBoot:
 
         if runs_here("agent_runtime.providers.local_llama"):
             from agent_runtime.providers import bind_local_llama
-            from agent_runtime.store import harness_root_config_path
+            from agent_runtime.runtime_config import harness_root_config_path
 
             bind_local_llama(self.store_root_path, harness_root_config_path())
             self.local_llama_bound_root = self.store_root_path

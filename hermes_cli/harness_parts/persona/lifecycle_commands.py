@@ -14,7 +14,7 @@ from agent_runtime.chats import with_chat_session_writer_owner
 import uuid
 from dataclasses import asdict
 
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, create_operator_chat, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import (

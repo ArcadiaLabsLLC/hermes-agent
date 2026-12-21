@@ -15,7 +15,7 @@ Knows who each agent is: its template, instances, roster, seats, profile, readin
 - **turn-engine** (The send pipeline): Carries one chat send through Eternia's pipeline: accepts it once, queues, journals, frames, steers or stops it, settles it.
 - **agent-lifecycle** (Which agents exist): Changes which agents exist: creates, copies, edits, retires or rebinds one.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 178 / 33,021; not sorted yet 1 / 12.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 178 / 33,030; not sorted yet 1 / 12.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.admission.release`: no Eternia caller
@@ -116,11 +116,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-media, chat-tools, flow-charts, install-roots, mcp, observability, office, project-files, providers, realm-kit, skills, store, upstream-doors, vocabulary, workspaces.
+- Waits on: chat-media, chat-tools, flow-charts, install-roots, mcp, observability, office, project-files, providers, realm-kit, runtime-config, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-turn, chats, console, devices, discussions, harness-cli, lens, messaging, phone, plugin-doors, prompt-observability, realm-families, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, running-work, serve, serve-process, work, workspace-admin.
-- Uses (links): vocabulary (272), store (81), install-roots (66), chats (56), chat-turn (35), upstream-doors (29), chat-tools (25), skills (23), providers (16), office (15), workspaces (15), project-files (14), mcp (9), realm-kit (7), chat-media (4), observability (3), flow-charts (2), discussions (1).
+- Uses (links): vocabulary (272), install-roots (66), chats (56), store (53), chat-turn (35), upstream-doors (29), runtime-config (28), chat-tools (25), skills (23), providers (16), office (15), workspaces (15), project-files (14), mcp (9), realm-kit (7), chat-media (4), observability (3), flow-charts (2), discussions (1).
 - Used by (links): chats (94), harness-cli (70), rpc-methods (64), chat-turn (56), running-work (26), realm-families (25), chat-tools (21), realm-sync (13), realm-rekey (10), prompt-observability (9), realms (9), messaging (7), serve (7), work (7), devices (6), console (5), discussions (5), serve-process (3), workspace-admin (3), lens (2), realm-revert (2), phone (1), plugin-doors (1).
 
 ### Upward edges it owns
@@ -217,8 +217,8 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/agents/files/agent_tree.py` | an agent's files as one confined tree: its assigned slots bound here as roots, with ``tree``, ``read`` and ``grep`` over them for remote readers (``runtime.agent.files.*``), on the project-files reader. | identity | 219 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |
 | `agent_runtime/agents/identity/__init__.py` |  | identity | 38 | good | move whole | w1219aj-hmmods3, owned on the map: the one account access rule every surface asks (behind the workspaces door), the agents identity part's map, and the skill-pointer follow when a skill moves; one job each, door imports only |  |  |
 | `agent_runtime/agents/identity/account_name.py` | the signed-in Eternia account's name, for the ``{user}`` placeholder in an agent's prompt text. | identity | 92 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |
-| `agent_runtime/agents/identity/actions.py` | which actions (open, edit, copy, delete and so on) each agent offers a caller, and the fresh check that authorizes one at the write. | agent-lifecycle | 390 | good | move whole | Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade. |  |  |
-| `agent_runtime/agents/identity/agent_store.py` | reads an agent record, laying a shipped agent's definition over it, and is its one writer. | identity | 92 | good | move whole | AgentStore carried up from store/base.py (RT-PKG-AN-AGENTS-RECORD-IS-WRITTEN-BY-THE-AGENTS-FEATURE-NOT-THE-STORE). |  |  |
+| `agent_runtime/agents/identity/actions.py` | which actions (open, edit, copy, delete and so on) each agent offers a caller, and the fresh check that authorizes one at the write. | agent-lifecycle | 391 | good | move whole | Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade. |  |  |
+| `agent_runtime/agents/identity/agent_store.py` | reads an agent record, laying a shipped agent's definition over it, and is its one writer. | identity | 100 | good | move whole | AgentStore carried up from store/base.py (RT-PKG-AN-AGENTS-RECORD-IS-WRITTEN-BY-THE-AGENTS-FEATURE-NOT-THE-STORE). |  |  |
 | `agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md` |  | identity | 113 | good | move whole | Design notes that describe live persona-instance store behaviour (orphan prune, retired-id reuse); docs, not code, so the import graph never reaches them. |  |  |
 | `agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md` |  | identity | 66 | good | move whole | Design notes that describe live persona-instance store behaviour (orphan prune, retired-id reuse); docs, not code, so the import graph never reaches them. |  |  |
 | `agent_runtime/agents/identity/edits/__init__.py` |  | identity | 21 | good | move whole | Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade. |  |  |

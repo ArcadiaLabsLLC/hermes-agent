@@ -20,7 +20,7 @@ from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
 __layer__ = "stores"
 
 if TYPE_CHECKING:
-    from agent_runtime.store import AgentRuntimeConfig
+    from agent_runtime.runtime_config import AgentRuntimeConfig
     from agent_runtime.agents.identity.agent_store import AgentStore
 
 __all__ = ["DISCOVERY_WINDOW_SECONDS", "admit_new_profile_personas", "reconcile_profile_personas"]
@@ -92,7 +92,7 @@ def reconcile_profile_personas(
     from agent_runtime.install_roots import available_profile_template_summaries
     from hermes_cli.profiles import list_profile_names
     from hermes_constants import named_profile_has_servable_identity
-    from agent_runtime.store import load_agent_runtime_config, persona_records_from_config
+    from agent_runtime.runtime_config import load_agent_runtime_config, persona_records_from_config
     from agent_runtime.agents.identity.persona_lifecycle import independent_profile_persona_id
     from agent_runtime.agents.identity.agent_store import AgentStore
 

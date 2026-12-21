@@ -45,11 +45,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-media, chats, install-roots, store, upstream-doors, vocabulary, workspaces.
+- Waits on: agents, chat-media, chats, install-roots, runtime-config, secret-files, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: console, harness-cli, peer-calls, rpc-methods, running-work, serve, serve-process.
-- Uses (links): vocabulary (50), chat-media (33), install-roots (24), store (19), chats (12), agents (6), upstream-doors (2), workspaces (2).
+- Uses (links): vocabulary (50), chat-media (33), install-roots (24), chats (12), secret-files (10), agents (6), store (6), runtime-config (3), upstream-doors (2), workspaces (2).
 - Used by (links): peer-calls (62), harness-cli (39), rpc-methods (34), serve (27), running-work (21), serve-process (8), console (2).
 
 ### Upward edges it owns

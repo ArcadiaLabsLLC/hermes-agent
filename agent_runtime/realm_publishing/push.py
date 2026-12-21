@@ -37,7 +37,7 @@ by the same :func:`site_paths` and secret check, differs from it, :data:`LIST_CH
 changed since the check still goes up (documented, not worked); the secret scan re-runs at the push.
 
 The credential's Authorization rides per call in git's environment, never on a command line, and is scrubbed from every error
-(``realm_kit.git_plumbing._sync_git_stdout``).
+(``realm_git.git_plumbing._sync_git_stdout``).
 """
 
 from __future__ import annotations
@@ -52,10 +52,10 @@ from typing import Any
 from agent_runtime.realm_kit import realm_publishing_clone_dir
 from agent_runtime.vocabulary import object_envelope
 from agent_runtime.vocabulary import run_git
-from agent_runtime.realm_kit import CredentialSubject, RealmSyncCredential, ask_backend_permission
+from agent_runtime.realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
 from agent_runtime.realm_kit import is_secretish_path
-from agent_runtime.realm_kit import _sync_git_stdout, _push_was_rejected, run_sync_git
-from agent_runtime.realm_kit import _redact_text, scrub_config_values
+from agent_runtime.realm_git import _sync_git_stdout, _push_was_rejected, run_sync_git
+from agent_runtime.realm_git import _redact_text, scrub_config_values
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_sync import file_contains_secret_assignment
 from agent_runtime.realm_sync import PUBLISHER_TRAILER
@@ -172,7 +172,7 @@ def _require_this_device() -> None:
     folder read — never a sniff of the git program or of the phone's stand-in — so the Launcher can word
     the refusal instead of an internal error (RT-PHONE-REALM-PUBLISHING-SAYS-NOT-ON-THIS-DEVICE)."""
 
-    from agent_runtime.realm_kit import SyncGitBackend, sync_git_backend
+    from agent_runtime.realm_git import SyncGitBackend, sync_git_backend
 
     if sync_git_backend() is SyncGitBackend.DULWICH:
         raise RealmSyncError(

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.store import config as config_mod
+from agent_runtime import runtime_config as config_mod
 from agent_runtime.agents import persona_assignments as assignments_mod
 from agent_runtime.agents import persona_lifecycle as lifecycle_mod
 from agent_runtime.workspaces import workspace_scope as scope_mod

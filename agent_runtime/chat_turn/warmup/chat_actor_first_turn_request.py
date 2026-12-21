@@ -56,7 +56,7 @@ def _persona_as_the_turn_folds_it(root: str, instance: Any) -> tuple[Any, Any, A
 
     from agent_runtime.agents import persona_by_id
     from agent_runtime.install_roots import resolve_persona_profile
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
 
     if instance is None:

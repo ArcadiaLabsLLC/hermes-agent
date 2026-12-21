@@ -88,7 +88,7 @@ class _ProviderReached(RuntimeError):
 
 @pytest.fixture
 def harness_with_stub_provider(monkeypatch):
-    from agent_runtime.store import AgentRuntimeConfig
+    from agent_runtime.runtime_config import AgentRuntimeConfig
     from hermes_cli.harness_parts import parser as harness_tree
 
     class _Provider:

@@ -38,7 +38,7 @@ from agent_runtime.realm_revert.realm_revert_writes import (
 from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_kit import SyncFamily
-from agent_runtime.realm_kit import sync_git
+from agent_runtime.realm_git import sync_git
 from agent_runtime.realm_sync import (
     apply_lens_recipe,
     lens_recipe_content_hash,

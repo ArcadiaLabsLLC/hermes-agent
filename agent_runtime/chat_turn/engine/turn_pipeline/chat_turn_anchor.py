@@ -15,7 +15,7 @@ from typing import Any
 from agent_runtime.chats import (
     is_canonical_session_persistence,
 )
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.running_work import (
     resolve_dispatch_session_decision,
     session_established_payload,

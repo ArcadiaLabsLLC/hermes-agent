@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from utils import atomic_write_bytes
-from agent_runtime.realm_kit import seal, state_path
+from agent_runtime.realm_git import seal, state_path
 from agent_runtime.realm_kit import RealmSyncError
 
 __layer__ = "lanes"

@@ -26,7 +26,7 @@ import re
 
 import pytest
 
-from agent_runtime import realm_kit
+from agent_runtime import realm_git, realm_kit
 from agent_runtime import realm_sync
 from agent_runtime.vocabulary import redaction
 from agent_runtime.vocabulary import (
@@ -328,7 +328,7 @@ def test_realm_sync_redacts_a_json_payload_key_preserved_value_gone():
     and the key stays legible so an operator can find what to rotate.
     """
 
-    redacted = realm_kit._redact_text('fatal: remote rejected {"token": "ghp_abcdefghij1234567890"}')
+    redacted = realm_git._redact_text('fatal: remote rejected {"token": "ghp_abcdefghij1234567890"}')
 
     assert "ghp_abcdefghij1234567890" not in redacted
     assert "token=[redacted]" in redacted
@@ -336,7 +336,7 @@ def test_realm_sync_redacts_a_json_payload_key_preserved_value_gone():
 
 
 def test_realm_sync_redaction_survives_nested_and_multiple_secrets():
-    redacted = realm_kit._redact_text(
+    redacted = realm_git._redact_text(
         '{"api_key": "sk-abcdefghij1234567890", "a": {"client_secret": "abcdefghij123456"}}'
     )
 
@@ -347,6 +347,6 @@ def test_realm_sync_redaction_survives_nested_and_multiple_secrets():
 
 
 def test_realm_sync_redaction_leaves_clean_text_untouched():
-    assert realm_kit._redact_text("fatal: could not read Username") == (
+    assert realm_git._redact_text("fatal: could not read Username") == (
         "fatal: could not read Username"
     )

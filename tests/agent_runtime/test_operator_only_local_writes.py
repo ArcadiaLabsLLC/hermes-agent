@@ -21,7 +21,7 @@ from agent_runtime import vocabulary
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.flow_charts.flow_graph import ingest_flow_graph
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realm_kit import realm_membership
+from agent_runtime.realm_membership import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader

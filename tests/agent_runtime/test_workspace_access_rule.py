@@ -15,7 +15,7 @@ MEMBER, STRANGER, PUSHER = "a" * 64, "b" * 64, "c" * 64
 
 @pytest.fixture
 def world(monkeypatch):
-    from agent_runtime import realm_kit
+    from agent_runtime import realm_kit, realm_membership
     from agent_runtime.realm_kit import RealmSyncError
     from agent_runtime.store import RealmStore, WorkspaceStore
     from agent_runtime.vocabulary import NotFound
@@ -65,8 +65,8 @@ def world(monkeypatch):
         return SimpleNamespace(authorize=authorize)
 
     monkeypatch.setattr(realm_kit, "read_realm_revocation", lambda key: {"reason": "x"} if key in state.revoked else None)
-    monkeypatch.setattr(realm_kit, "load_realm_sync_credential", credential)
-    monkeypatch.setattr(realm_kit, "select_membership_provider", provider)
+    monkeypatch.setattr(realm_membership, "load_realm_sync_credential", credential)
+    monkeypatch.setattr(realm_membership, "select_membership_provider", provider)
     return state
 
 

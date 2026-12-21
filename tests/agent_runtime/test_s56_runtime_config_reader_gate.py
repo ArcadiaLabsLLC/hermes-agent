@@ -58,7 +58,7 @@ from dataclasses import MISSING, fields, is_dataclass
 
 import pytest
 
-from agent_runtime.store import RuntimeConfig
+from agent_runtime.runtime_config import RuntimeConfig
 from tests.agent_runtime import _tree_index
 
 pytestmark = pytest.mark.gate
@@ -69,7 +69,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 PRODUCTION_PACKAGES = ("agent_runtime", "hermes_cli", "tools")
 
 #: The DEFINITION module. Every field appears here by construction.
-EXCLUDED_FILES = frozenset({"agent_runtime/store/runtime_config.py"})
+EXCLUDED_FILES = frozenset({"agent_runtime/runtime_config/runtime_config.py"})
 
 #: Function-level exclusions. ``config.py`` is deliberately NOT excluded whole:
 #: its per-block loaders read yaml via ``raw.get("name")``, which this scan does
@@ -84,8 +84,8 @@ EXCLUDED_FILES = frozenset({"agent_runtime/store/runtime_config.py"})
 #:   field by definition, which is the whole problem this gate exists for.
 EXCLUDED_FUNCTIONS = frozenset(
     {
-        ("agent_runtime/store/config/report.py", "validate_runtime_config"),
-        ("agent_runtime/store/config/report.py", "effective_config_summary"),
+        ("agent_runtime/runtime_config/report.py", "validate_runtime_config"),
+        ("agent_runtime/runtime_config/report.py", "effective_config_summary"),
     }
 )
 

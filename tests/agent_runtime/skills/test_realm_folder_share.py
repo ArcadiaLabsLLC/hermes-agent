@@ -14,7 +14,7 @@ import pytest
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import get_shared_skills_dir
-from agent_runtime.realm_kit import realm_skills_dir
+from agent_runtime.realm_git import realm_skills_dir
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")

@@ -25,7 +25,7 @@ from typing import Any
 
 from .gateway_access import ACCESS_KEY
 from agent_runtime.vocabulary import Refusal
-from agent_runtime.store import SETTINGS_PATH
+from agent_runtime.runtime_config import SETTINGS_PATH
 
 __layer__ = "lanes"
 __all__ = [

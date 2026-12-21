@@ -18,13 +18,9 @@ Models:
 
 - ``locations``: where the runtime's own stores keep their files under the store root: workspace and realm records,
   active pointers, runs, incidents, the event log, locks and graveyards.
-- ``runtime_config``: the typed ``agent_runtime.*`` config sections, ``RuntimeConfig`` and its section dataclasses.
 - ``json_document``: reads and writes a versioned store file shaped ``{schema_version, <collection>: {}}`` and its
   sync baseline.
-- ``read_only_snapshot``: opens a WAL store read-only when this process cannot write its directory.
 - ``parse_cache``: the cross-process disk tier under the file memo (vocabulary's ``file_memo``), and its flush.
-- ``harness_settings``: the one reader of the harness's own config keys, under the plugin manifest, and the
-  setter a whole-config save uses.
 
 Policy:
 
@@ -55,19 +51,8 @@ Stores:
   publish selection.
 - ``workspaces``: ``WorkspaceStore``: creates, saves, renames, archives and activates workspaces and adds or removes
   their agents.
-- ``file_io``: typed-outcome reads and writes of per-root store files, secure JSON writes and the store file lock.
-- ``file_io_windows``: narrows a Windows store file's access list (the DACL) to the current user, in-process.
 - ``conflicts``: sync-conflict sidecars (guard, archive, park) and the revision check, for every store that has
   them.
-- ``counts``: how many runs, agents, incidents and archive batches the store holds, and the runtime schema version,
-  for the status reads.
-
-Inner folders:
-
-- ``config/``: the ``agent_runtime.*`` config.yaml sections, their loaders and the effective-config report (its own
-  sub-door, ``agent_runtime.store.config``; the report's two names are served by this door only).
-- ``host_store/``: the host secure-store seam (credentials and chat history on a phone, the desktop OS keystore)
-  and ``secret_files``, the credential-file seam the upstream fork lines import through this door.
 
 Stores written: the model files under ``paths.store_root()`` (agents,
 workspaces, realms, the two active pointers) — ``base._write_model`` only; the
@@ -85,20 +70,13 @@ from agent_runtime.vocabulary import lazy_door
 __layer__ = "stores"
 
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
-# last segment exports the module itself. Four config names (describe_runtime_default_authority,
-# load_agent_runtime_config, mission_chat_lean_operative_rules, mission_chat_workdir) are served through the
-# config sub-facade, where every caller looked them up at call time before the move.
+# last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "_event_log_config": "agent_runtime.store.config.sections",
     "_event_view_cache_clear": "agent_runtime.store.cached_event_log",
     "_file_lock": "agent_runtime.store.locks",
     "_list_models": "agent_runtime.store.base",
-    "_mcp_admission_config": "agent_runtime.store.config.sections",
-    "_mission_chat_config": "agent_runtime.store.config.sections",
     "_read_model": "agent_runtime.store.base",
-    "_profile_config_paths": "agent_runtime.store.config.loader",
     "_resolve_activation_write": "agent_runtime.store.base",
-    "_top_level_model_authority": "agent_runtime.store.config.loader",
     "_write_model": "agent_runtime.store.base",
     "ACTIVATION_APPLY": "agent_runtime.store.base",
     "ACTIVATION_DUPLICATE": "agent_runtime.store.base",
@@ -111,44 +89,30 @@ _LAZY_EXPORTS: dict[str, str] = {
     "agent_record_write_lock": "agent_runtime.store.locks",
     "agent_staffing_lock": "agent_runtime.store.locks",
     "agent_staffing_locks": "agent_runtime.store.locks",
-    "AgentRuntimeConfig": "agent_runtime.store.config.schema",
-    "ALLOWED": "agent_runtime.store.config.schema",
     "ALLOWED_EVENT_TYPES": "agent_runtime.store.events",
     "apply_activation": "agent_runtime.store.base",
     "archive_conflict_sidecar": "agent_runtime.store.conflicts",
     "archive_lock": "agent_runtime.store.locks",
     "base": "agent_runtime.store.base",
     "batch_landing_lock": "agent_runtime.store.locks",
-    "binding": "agent_runtime.store.host_store.binding",
     "board_lock": "agent_runtime.store.locks",
     "CachedEventLog": "agent_runtime.store.cached_event_log",
     "CORRELATION_ID_KEY": "agent_runtime.store.correlation_ids",
     "CORRELATION_ID_MAX_LEN": "agent_runtime.store.correlation_ids",
-    "CURRENT_RUNTIME_SCHEMA_VERSION": "agent_runtime.store.counts",
     "chat_history_admission_lock": "agent_runtime.store.locks",
     "chat_history_mutation_lock": "agent_runtime.store.locks",
-    "chat_lane_defer_tools": "agent_runtime.store.config.knobs",
-    "chat_lane_restore_toolsets": "agent_runtime.store.config.knobs",
     "chat_root_send_queue_lock": "agent_runtime.store.locks",
     "chat_root_config_lock": "agent_runtime.store.locks",
     "chat_turn_reservation_lock": "agent_runtime.store.locks",
     "check_revision": "agent_runtime.store.conflicts",
     "clear_parse_cache": "agent_runtime.store.parse_cache",
-    "config": "agent_runtime.store.config",
-    "config_entry_declares_persona": "agent_runtime.store.config.persona_records",
-    "CoordinatorPermissionConfig": "agent_runtime.store.runtime_config",
-    "DEFAULT_DISPATCH_SESSION_POLICY": "agent_runtime.store.runtime_config",
     "default_realm_path": "agent_runtime.store.locations",
     "deleted_archive_dir": "agent_runtime.store.locations",
     "DELETED_ARCHIVE_DIRNAME": "agent_runtime.store.locations",
     "DELETED_WORKSPACE_LEDGER_CAP": "agent_runtime.store.ledgers",
     "derived_cache_dir": "agent_runtime.store.locations",
     "DERIVED_CACHE_DIRNAME": "agent_runtime.store.locations",
-    "describe_runtime_default_authority": "agent_runtime.store.config",
-    "desktop": "agent_runtime.store.host_store.desktop",
     "DiskTier": "agent_runtime.store.parse_cache",
-    "DISPATCH_SESSION_POLICIES": "agent_runtime.store.runtime_config",
-    "effective_config_summary": "agent_runtime.store.config.report",
     "emit_store_event": "agent_runtime.store.store_events",
     "event_cursor": "agent_runtime.store.event_cursor",
     "event_log_health": "agent_runtime.store.events",
@@ -160,62 +124,25 @@ _LAZY_EXPORTS: dict[str, str] = {
     "events_manifest_path": "agent_runtime.store.locations",
     "events_path": "agent_runtime.store.locations",
     "events_watermark": "agent_runtime.store.event_watermark",
-    "file_io": "agent_runtime.store.file_io",
-    "file_io_windows": "agent_runtime.store.file_io_windows",
     "flush_disk_tiers": "agent_runtime.store.parse_cache",
     "guard_no_conflict": "agent_runtime.store.conflicts",
-    "harness_root_config_path": "agent_runtime.store.config.loader",
-    "harness_setting": "agent_runtime.store.harness_settings",
-    "harness_settings": "agent_runtime.store.harness_settings",
-    "set_harness_setting": "agent_runtime.store.harness_settings",
-    "HostStoreError": "agent_runtime.store.host_store.binding",
-    "knobs": "agent_runtime.store.config.knobs",
     "ledger_time": "agent_runtime.store.ledgers",
     "ledgers": "agent_runtime.store.ledgers",
     "lift_deleted_workspace": "agent_runtime.store.ledgers",
-    "load_agent_runtime_config": "agent_runtime.store.config",
-    "load_root_runtime_config": "agent_runtime.store.config.loader",
-    "loader": "agent_runtime.store.config.loader",
     "lock_dir": "agent_runtime.store.locations",
     "locks": "agent_runtime.store.locks",
-    "McpAdmissionConfig": "agent_runtime.store.runtime_config",
-    "merge_persisted_personas": "agent_runtime.store.config.persona_records",
-    "mission_chat_clarify_token_binding": "agent_runtime.store.config.knobs",
-    "mission_chat_compaction_threshold_tokens": "agent_runtime.store.config.knobs",
-    "mission_chat_default_max_seconds": "agent_runtime.store.config.knobs",
-    "mission_chat_dispatch_max_seconds": "agent_runtime.store.config.knobs",
-    "mission_chat_dispatch_session_policy": "agent_runtime.store.config.knobs",
-    "mission_chat_lean_operative_rules": "agent_runtime.store.config",
-    "MISSION_CHAT_MAX_MAX_SECONDS": "agent_runtime.store.config.schema",
-    "MISSION_CHAT_MIN_MAX_SECONDS": "agent_runtime.store.config.schema",
-    "mission_chat_workdir": "agent_runtime.store.config",
-    "MissionChatConfig": "agent_runtime.store.runtime_config",
-    "narrow_windows_acl": "agent_runtime.store.file_io",
-    "NEW_PER_DISPATCH": "agent_runtime.store.runtime_config",
     "normalize_correlation_id": "agent_runtime.store.correlation_ids",
-    "normalize_dispatch_session_policy": "agent_runtime.store.config.schema",
-    "normalize_redaction_mode": "agent_runtime.store.config.schema",
-    "OBSERVE": "agent_runtime.store.config.schema",
     "office_lock": "agent_runtime.store.locks",
     "on_disk_tier_dirty": "agent_runtime.store.parse_cache",
     "operator_event_summary": "agent_runtime.store.event_summary",
     "OPERATOR_SUMMARY_EVENT_TYPES": "agent_runtime.store.event_summary",
-    "OutsideStoreRoot": "agent_runtime.store.host_store.binding",
-    "OVERRIDE_STATE_REDUNDANT": "agent_runtime.store.config.loader",
-    "OVERRIDE_STATE_SHADOWING": "agent_runtime.store.config.loader",
     "park_conflict_sidecar": "agent_runtime.store.conflicts",
     "parse_cache": "agent_runtime.store.parse_cache",
     "persona_chat_instance_lock": "agent_runtime.store.locks",
     "persona_chat_mint_lock": "agent_runtime.store.locks",
-    "persona_records_from_config": "agent_runtime.store.config.persona_records",
-    "PersonaChatConfig": "agent_runtime.store.runtime_config",
-    "PLUGIN_ID": "agent_runtime.store.harness_settings",
-    "prepare_windows_replace": "agent_runtime.store.file_io",
     "prune_settled_ledger": "agent_runtime.store.ledgers",
     "read_after": "agent_runtime.store.event_cursor",
-    "read_json_object": "agent_runtime.store.file_io",
     "read_model_json": "agent_runtime.store.base",
-    "read_only_snapshot": "agent_runtime.store.read_only_snapshot",
     "read_pointer": "agent_runtime.store.base",
     "read_sync_baseline": "agent_runtime.store.json_document",
     "read_versioned_document": "agent_runtime.store.json_document",
@@ -225,30 +152,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "realms_dir": "agent_runtime.store.locations",
     "RealmStore": "agent_runtime.store.realms",
     "record_deleted_workspace": "agent_runtime.store.ledgers",
-    "redaction_mode": "agent_runtime.store.config.knobs",
-    "redaction_observe_enabled": "agent_runtime.store.config.knobs",
-    "require": "agent_runtime.store.host_store.binding",
-    "resolve_mission_chat_dispatch_max_seconds": "agent_runtime.store.config.knobs",
-    "resolve_mission_chat_max_seconds": "agent_runtime.store.config.knobs",
-    "resolve_mission_chat_turn_seconds": "agent_runtime.store.config.knobs",
-    "ROOT_ONLY_CONFIG_KEYS": "agent_runtime.store.config.schema",
-    "RuntimeConfig": "agent_runtime.store.runtime_config",
-    "scan_misplaced_root_only_keys": "agent_runtime.store.config.loader",
-    "scheduler_max_parallel": "agent_runtime.store.config.knobs",
-    "secret_files": "agent_runtime.store.host_store.secret_files",
-    "SECTION_PARSERS": "agent_runtime.store.config.sections",
-    "SETTINGS_PATH": "agent_runtime.store.harness_settings",
     "slot_worktrees_lock": "agent_runtime.store.locks",
-    "STICKY": "agent_runtime.store.runtime_config",
     "store_events": "agent_runtime.store.store_events",
-    "store_counts_status": "agent_runtime.store.counts",
-    "store_lock": "agent_runtime.store.file_io",
-    "STRICT": "agent_runtime.store.config.schema",
-    "TerminalEnvelopeConfig": "agent_runtime.store.runtime_config",
-    "unbind_host_store": "agent_runtime.store.host_store.binding",
-    "validate_runtime_config": "agent_runtime.store.config.report",
     "validate_skill_slug": "agent_runtime.store.ledgers",
-    "WINDOWS_STORE_GRANT": "agent_runtime.store.file_io",
     "workspace_create_lock": "agent_runtime.store.locks",
     "workspace_lift_is_active": "agent_runtime.store.ledgers",
     "workspace_path": "agent_runtime.store.locations",
@@ -257,7 +163,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "workspaces": "agent_runtime.store.workspaces",
     "workspaces_dir": "agent_runtime.store.locations",
     "WorkspaceStore": "agent_runtime.store.workspaces",
-    "write_secure_json": "agent_runtime.store.file_io",
     "write_side_file": "agent_runtime.store.json_document",
     "write_sync_baseline": "agent_runtime.store.json_document",
 }

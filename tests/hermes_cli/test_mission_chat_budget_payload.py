@@ -112,7 +112,7 @@ def _TranscriptDB():
 def _seed(monkeypatch, provider):
     """Wire the handler onto a hermetic store plus the given provider."""
 
-    from agent_runtime.store import AgentRuntimeConfig
+    from agent_runtime.runtime_config import AgentRuntimeConfig
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.agents import AgentStore
     from hermes_cli.harness_parts import parser as harness_tree

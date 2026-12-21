@@ -22,7 +22,7 @@ from agent_runtime.chats import log_model_selection, safe_chat_model_override_va
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.providers import model_api_mode
 from agent_runtime.skills import resolve_skill_pointer, skill_pointers
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.vocabulary import NotFound, read_json, safe_assignment_text, safe_assignment_token, skill_pointer_row, to_jsonable
 
 __layer__ = "lanes"

@@ -20,7 +20,7 @@ from ..serve_gateway_auth import StoreRefusal, check_proof, keyed_proof, store_l
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.vocabulary import iso_stamp as _iso
 from agent_runtime.vocabulary import os_error_reason as _os_reason
-from agent_runtime.store import write_secure_json as _write_secure
+from agent_runtime.secret_files import write_secure_json as _write_secure
 from .cache import _clear_revoked_you, _touch_cache
 from .events import _emit_peer_event, _note_write
 from .models import (

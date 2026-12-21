@@ -7,7 +7,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from agent_runtime.store import AgentRuntimeConfig
+from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.vocabulary import AgentPersona
 from tests._downstream.state_db_scope import open_test_store
 

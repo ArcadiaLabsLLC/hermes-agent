@@ -40,7 +40,7 @@ def resolved_persona_records(config_path: Path | None = None) -> dict[str, Any]:
     """The resolved persona records — ``config.ensure_persisted_personas``, the
     same roster the publish projects — keyed by id."""
 
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.agents import ensure_persisted_personas
 
     return {

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_sync.sync_repo import _take_server_credential_url, prepare_repo
-from agent_runtime.realm_kit import sync_repo_path
+from agent_runtime.realm_git import sync_repo_path
 
 __layer__ = "stores"
 
@@ -58,7 +58,7 @@ def preview_checkout(realm, credential):
 @contextmanager
 def reset_preview(realm):
     """Redirect even the nested drift scans to the simulated post-reset clone."""
-    from agent_runtime.realm_kit import _review_checkout
+    from agent_runtime.realm_git import _review_checkout
 
     with tempfile.TemporaryDirectory(prefix="realm-reset-") as directory:
         target = Path(directory) / "repo"

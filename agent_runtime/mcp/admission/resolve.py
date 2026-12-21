@@ -22,13 +22,13 @@ def admission_config(cfg: Any | None = None):
     ``config.yaml`` must not be able to grant itself MCP admission.
     """
 
-    from agent_runtime.store import McpAdmissionConfig
+    from agent_runtime.runtime_config import McpAdmissionConfig
 
     if cfg is not None:
         resolved = getattr(cfg, "mcp_admission", None)
         return resolved if resolved is not None else McpAdmissionConfig()
     try:
-        from agent_runtime.store import load_root_runtime_config
+        from agent_runtime.runtime_config import load_root_runtime_config
 
         return load_root_runtime_config().mcp_admission
     except Exception:  # pragma: no cover - defensive; a config fault must not open the gate

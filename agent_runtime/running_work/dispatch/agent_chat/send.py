@@ -171,7 +171,7 @@ class Send:
         never reach. No deadline is minted here: the turn mints it from its budget when it
         actually starts (``turn_budget``), so a request waiting in the queue does not burn it.
         """
-        from agent_runtime.store import resolve_mission_chat_dispatch_max_seconds
+        from agent_runtime.runtime_config import resolve_mission_chat_dispatch_max_seconds
 
         try:
             stated = float(self.max_seconds) if self.max_seconds is not None else None

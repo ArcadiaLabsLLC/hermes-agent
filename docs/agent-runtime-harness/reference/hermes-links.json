@@ -40,10 +40,26 @@
    "commands": [],
    "pushes": []
   },
+  "runtime-config": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.runtime_config",
+   "door": "agent_runtime/runtime_config/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "store": {
    "package": "agent_runtime",
    "module": "agent_runtime.store",
    "door": "agent_runtime/store/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
+  "secret-files": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.secret_files",
+   "door": "agent_runtime/secret_files/__init__.py",
    "calls": [],
    "commands": [],
    "pushes": []
@@ -498,6 +514,22 @@
    "package": "agent_runtime",
    "module": "agent_runtime.realm_kit",
    "door": "agent_runtime/realm_kit/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
+  "realm-git": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.realm_git",
+   "door": "agent_runtime/realm_git/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
+  "realm-membership": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.realm_membership",
+   "door": "agent_runtime/realm_membership/__init__.py",
    "calls": [],
    "commands": [],
    "pushes": []

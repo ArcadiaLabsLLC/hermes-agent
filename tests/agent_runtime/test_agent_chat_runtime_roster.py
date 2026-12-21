@@ -12,7 +12,7 @@ import pytest
 
 from tests.agent_runtime._delivery_queue import a_lane_that_takes_the_answer_back, delivered
 
-from agent_runtime.store import load_agent_runtime_config
+from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding, get_hermes_head_home, hermes_head_home_is_authoritative

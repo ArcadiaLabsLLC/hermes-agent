@@ -122,7 +122,7 @@ assert stdlib_refused(untrusted), "urllib trusted a CA nothing names"
 assert httpx_refused(untrusted), "httpx trusted a CA nothing names"
 
 from pathlib import Path
-from agent_runtime.realm_kit.git_dulwich import DulwichSyncGit
+from agent_runtime.realm_git.git_dulwich import DulwichSyncGit
 from agent_runtime.realm_kit.models import RealmSyncError
 
 def realm_clone_failure(target, name):

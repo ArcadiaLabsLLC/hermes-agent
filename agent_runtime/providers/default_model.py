@@ -95,7 +95,7 @@ def _clean_id(value: Any, reason: str) -> str:
 
 
 def _current_pair(cfg: dict) -> tuple[str | None, str | None]:
-    from agent_runtime.store import _top_level_model_authority
+    from agent_runtime.runtime_config import _top_level_model_authority
 
     model, provider = _top_level_model_authority(cfg)
     return provider, model
@@ -142,7 +142,7 @@ def read_runtime_default_model() -> dict:
     model_source, provider_source}`` (:func:`runtime_default_summary`; ``model`` / ``provider`` null when none is set or the stored id is not a safe label). Read-only:
     no write, no event, no catalog fetch."""
 
-    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.runtime_config import load_agent_runtime_config
 
     return {"ok": True, "profile": _serve_profile(), **runtime_default_summary(load_agent_runtime_config())}
 
@@ -268,7 +268,7 @@ _CLEARED_MODEL_KEYS = MODEL_SELECTION_KEYS
 
 
 def _stored_issued_at(cfg: dict) -> datetime | None:
-    from agent_runtime.store import harness_setting
+    from agent_runtime.runtime_config import harness_setting
 
     raw = harness_setting(AGENT_MODEL_ISSUED_AT_SETTING, config=cfg)
     try:
@@ -343,7 +343,7 @@ def _write_agent_profile_model(
     changed = (cfg.get("model") or {}) != after_cfg_model
     if changed:
         cfg["model"] = after_cfg_model
-        from agent_runtime.store import set_harness_setting
+        from agent_runtime.runtime_config import set_harness_setting
 
         set_harness_setting(cfg, AGENT_MODEL_ISSUED_AT_SETTING, _as_utc(issued_at or now()).isoformat())
         _save(cfg)

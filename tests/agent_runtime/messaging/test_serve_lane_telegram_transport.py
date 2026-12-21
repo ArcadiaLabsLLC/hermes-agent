@@ -20,7 +20,7 @@ import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.install_roots import roots
-from agent_runtime.store import PLUGIN_ID
+from agent_runtime.runtime_config import PLUGIN_ID
 from agent_runtime.messaging import credentials
 from agent_runtime.messaging import messaging_status, run_messaging_verb
 from agent_runtime.messaging import serve_lane

@@ -325,7 +325,7 @@ groups:
     side: fork
     sort: overlap
     job: Read a realm's upstream at a commit and decide a remote persona definition is unreadable.
-    keeps: agent_runtime/realm_kit/git_plumbing.py; agent_runtime/realm_families/persona_config_pull.py (read_remote_persona_defs)
+    keeps: agent_runtime/realm_git/git_plumbing.py; agent_runtime/realm_families/persona_config_pull.py (read_remote_persona_defs)
     goes: []
     rec: >-
       Upstream._skill already reads through git_plumbing's tree_paths, as history and drift do: no twin.
@@ -346,7 +346,7 @@ groups:
     job: Make a git step's error text safe to show (secrets, credential config values, local paths).
     keeps: agent_runtime/vocabulary/redaction.py (redact_transport_text with secrets=config values; runs upstream agent.redact first, then mask_local_paths)
     goes:
-      - "agent_runtime/realm_kit/git_redaction.py: whole file (_redact_text, scrub_config_values)"
+      - "agent_runtime/realm_git/git_redaction.py: whole file (_redact_text, scrub_config_values)"
     rec: >-
       Not folded: redact_transport_text does not run mask_local_paths or the fork's assignment rule, so a plain swap
       would let client_secret: <value>, password=<value> and home paths through. The fold is
@@ -593,7 +593,7 @@ groups:
     side: fork
     sort: overlap
     job: Keep a fork-owned secret JSON file owner-only, through the host secure store when one is bound.
-    keeps: agent_runtime/store/host_store/secret_files.py
+    keeps: agent_runtime/secret_files/host_store/secret_files.py
     goes:
       - "agent_runtime/lens/credentials.py: _read_credentials_file and _edit_sign_ins' direct disk writes"
       - "agent_runtime/messaging/platforms/credentials.py: _store_token_file's own write-and-chmod fallback"

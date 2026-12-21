@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from agent_runtime.agents import AgentEditRefused, definition_review
 from agent_runtime.store import realm_path
-from agent_runtime.realm_kit import _authorize
-from agent_runtime.realm_kit import compare, digest, seal
+from agent_runtime.realm_membership import _authorize
+from agent_runtime.realm_git import compare, digest, seal
 from agent_runtime.realm_sync import offer
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_sync import invalid

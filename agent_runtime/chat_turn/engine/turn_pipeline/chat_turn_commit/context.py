@@ -13,7 +13,7 @@ from typing import Any, Callable
 from agent_runtime.chat_turn.engine.operator_files import with_file_lines
 from agent_runtime.running_work import relay_policy
 from agent_runtime.chats import is_auxiliary_chat
-from agent_runtime.store import resolve_mission_chat_turn_seconds
+from agent_runtime.runtime_config import resolve_mission_chat_turn_seconds
 from agent_runtime.observability import ContextBuildLaps
 from agent_runtime.chat_turn.engine.mission_chat_workdir import RUN_WORKDIR_ARG
 from agent_runtime.chat_turn.engine.chat_turn_redo import redone_message_ids
