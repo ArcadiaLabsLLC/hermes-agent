@@ -1,13 +1,11 @@
 """The phone bundle ships what a turn, the discussion service and the work engine's start import.
 
-Three defects read on the Android emulator (Eternia lane w1118a-emulator4, hermes e70d33c8d4) passed
+Two defects read on the Android emulator (Eternia lane w1118a-emulator4, hermes e70d33c8d4) passed
 every hermes test, because the tests ran the embedded serve with the conftest's parser binding and
 judged module presence against a checkout where every module exists:
 
 * RT-PHONE-TURN-NEEDS-THE-HARNESS-PARSER — every turn ended ``dispatch_failed HarnessParserUnbound``;
   the bundle shipped no parser tree the turn's argv could parse with;
-* RT-PHONE-WORK-ENGINE-START-FAILS-ON-A-MISSING-BATCH-MODULE — the start asked whether the
-  batch package shipped, then imported a missing ``board_source`` dependency;
 * RT-PHONE-DISCUSSION-SERVICE-NOT-BOUND-IN-THE-APP — the runtime half is in
   ``test_embedded_phone_session.py`` (a discussion call from the phone child, no conftest).
 
@@ -19,14 +17,11 @@ Killing mutations (applied, red recorded, reverted — see the commit message):
 * drop ``hermes_cli.harness_parts.chat_turn_argv`` from ``bundled-phone.yaml``'s roots (the host's entry
   hands ``EmbeddedServe`` its ``serve_harness()``, so the serve no longer imports it) → the turn case reddens
   (``hermes_cli.harness_parts.chat_turn_argv`` is no longer in the bundle);
-* ``start_serve_work_engine`` back to ``shipped("agent_runtime.work.boards.batch")`` → the work-engine case reddens.
 * drop ``"tools.connectors"`` from ``scripts/bundles/closure_tables.py::FACADE_TABLES`` → the tool-call
   case reddens (``tools.connectors.dispatch`` is no longer in the bundle).
 """
 
 from __future__ import annotations
-
-from types import SimpleNamespace
 
 import pytest
 
@@ -91,58 +86,6 @@ def test_every_provider_transport_a_phone_serves_is_in_the_bundle(phone_modules)
     so ``get_transport("anthropic_messages")`` answered None. Killing mutation: drop ``"agent.transports"``
     from ``scripts/bundles/closure_tables.py::DYNAMIC_IMPORTS`` and the anthropic transport leaves the set."""
     assert [m for m in PHONE_TRANSPORTS if m not in phone_modules] == []
-
-
-def _start_work_engine(monkeypatch, present) -> list[str]:
-    """``start_serve_work_engine`` with presence answered from *present*; the steps it starts recorded."""
-    from agent_runtime.install_roots import module_presence
-    from agent_runtime.chat_tools import loop_tool_lifecycles
-    from agent_runtime.work import persona_turn
-    from agent_runtime.serve_process import queued_turns
-
-    started: list[str] = []
-    probe = lambda module: module in present
-    monkeypatch.setattr(module_presence, "shipped", probe)
-    monkeypatch.setattr(loop_tool_lifecycles, "shipped", probe)
-    monkeypatch.setattr(persona_turn, "PersonaTurnExecutor",
-                        lambda **_: SimpleNamespace())
-    monkeypatch.setattr(queued_turns, "_build_batch_dispatcher", lambda session: started.append("batch"))
-    def step(name):
-        def run(session=None, *a, **k):
-            # The row door is bound before the scheduler starts on it.
-            if name == "start_serve_scheduler" and getattr(session, "start_row", None) is not None:
-                started.append("engine")
-            started.append(name)
-        return run
-
-    for name in ("start_serve_scheduler", "start_realmless_fold_ticker"):
-        monkeypatch.setattr(queued_turns, name, step(name))
-    session = SimpleNamespace(serve_request_home=None, drain_state=None, liveness_stop=None)
-    queued_turns.start_serve_work_engine(session)
-    return started
-
-
-def test_the_phone_work_engine_starts_without_the_batch_dispatcher_it_does_not_ship(monkeypatch, phone_modules):
-    from agent_runtime.install_roots import BATCH_DISPATCHER_MODULES
-
-    # Chat goals use the Work engine. The desktop board and dispatcher families are switched off.
-    assert "agent_runtime.work.boards.work_store.engine" in phone_modules
-    desktop_modules = set(BATCH_DISPATCHER_MODULES) | {
-        "agent_runtime.work.boards.service",
-        "agent_runtime.work.boards.store",
-        "agent_runtime.work.boards.batch.manifest",
-        "agent_runtime.providers.local_llama.binding",
-        "agent_runtime.providers.local_llama.manager",
-        "agent_runtime.providers.local_llama.setup",
-        "agent_runtime.serve.lifecycle.serve_lifecycle.recovery",
-        "hermes_cli.harness_parts.serve_recover_command",
-    }
-    assert not (desktop_modules & phone_modules)
-    started = _start_work_engine(monkeypatch, phone_modules)
-    assert "engine" in started and "batch" not in started, started
-    # Positive control: an installation with every module builds the dispatcher's hooks.
-    everything = phone_modules | set(BATCH_DISPATCHER_MODULES)
-    assert "batch" in _start_work_engine(monkeypatch, everything)
 
 
 #: What a phone agent's file tools load: the embedded entry registers them (``EmbeddedServe.start``), and a

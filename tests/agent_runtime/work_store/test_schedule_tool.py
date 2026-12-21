@@ -53,9 +53,6 @@ def test_arm_list_disarm_round_trip():
 def test_refusals_carry_their_reason():
     bad = _call("arm", key="x", trigger={"kind": "every", "minutes": 0}, action=PROMPT_ACTION)
     assert bad["error"]["code"] == -32602 and bad["error"]["data"]["reason"] == "schedule_invalid"
-    off = _call("arm", key="b", trigger={"kind": "every", "minutes": 5},
-                action={"type": "start_batch", "workspace_id": "ws", "plan_id": "BATCH-ABCDEF"})
-    assert off["error"]["code"] == 4090 and off["error"]["data"]["reason"] == "automation_off"
     assert _call("arm", key="", trigger={}, action={})["error"]["data"]["reason"] == "invalid_request"
 
 

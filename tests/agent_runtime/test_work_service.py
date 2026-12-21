@@ -699,7 +699,10 @@ def test_domain_notes_claim_and_close_on_one_board(work):
         key = domain.upper() + "-SLICE"
         where = {"slot": "brain", "task_id": key}
         claimed = call(work, "claim", request_id=f"claim-{domain}", who=who, **where)
-        assert claimed["task"]["status"] == "TAKEN" and claimed["task"]["taken"]["who"] == engine.claimant(who[len("persona:"):])
+        # A task's row is a batch lane: its claim names its branch and its turn works in that branch's worktree.
+        branch = f"q/TASK-SLICES/{key}"
+        assert claimed["task"]["status"] == "TAKEN" and claimed["task"]["taken"]["who"] == engine.claimant(who[len("persona:"):], branch)
+        assert git("-C", work.executor.workdirs[-1], "branch", "--show-current") == branch
         if index == 0:
             assert listed()["BETA-SLICE"]["status"] == "READY"
         done = call(work, "close", request_id=f"close-{domain}", line=claimed["task"]["raw"], words=domain, **where)

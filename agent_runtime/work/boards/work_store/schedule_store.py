@@ -36,7 +36,7 @@ from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.work.boards.work_store.executor import Assignment, Brief, GoalMode
 from agent_runtime.work.boards.work_store.grammar import RowRef
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work.boards.work_store.scheduler import KEY, Action, Armed, PersonaPrompt, RunAssignment, RunTask, StartBatch, Trigger, TriggerKind
+from agent_runtime.work.boards.work_store.scheduler import KEY, Action, Armed, PersonaPrompt, RunAssignment, RunTask, Trigger, TriggerKind
 
 __layer__ = "lanes"
 __all__ = ["RESULT_VERDICTS", "SCHEMA_VERSION", "ScheduleRecord", "action_from_wire", "action_wire", "ends_from_wire",
@@ -127,14 +127,12 @@ def _task_from_wire(raw: Mapping[str, Any]) -> RunTask:
 
 #: Action type -> (wire word, to wire); the wire word -> from wire. An Action is never a script (RT-D1).
 _ACTION_TO_WIRE: dict[type, Callable[[Any], dict[str, Any]]] = {
-    StartBatch: lambda a: {"type": "start_batch", "workspace_id": a.workspace_id, "plan_id": a.plan_id},
     PersonaPrompt: lambda a: {"type": "persona_prompt", "persona_instance_id": a.persona_instance_id,
                               "prompt": a.prompt},
     RunAssignment: _assignment_wire,
     RunTask: _task_wire,
 }
 _ACTION_FROM_WIRE: dict[str, Callable[[Mapping[str, Any]], Action]] = {
-    "start_batch": lambda raw: StartBatch(str(raw["workspace_id"]), str(raw["plan_id"])),
     "persona_prompt": _prompt_from_wire,
     "run_assignment": _assignment_from_wire,
     "run_task": _task_from_wire,
@@ -148,7 +146,7 @@ def action_wire(action: Action) -> dict[str, Any]:
 def action_from_wire(raw: Mapping[str, Any]) -> Action:
     build = _ACTION_FROM_WIRE.get(str(raw.get("type") or "")) if isinstance(raw, Mapping) else None
     if build is None:
-        raise WorkRefused(Reason.SCHEDULE_INVALID, "an action is start_batch, persona_prompt, run_assignment or run_task")
+        raise WorkRefused(Reason.SCHEDULE_INVALID, "an action is persona_prompt, run_assignment or run_task")
     try:
         return build(raw)
     except (KeyError, TypeError, ValueError) as exc:

@@ -167,7 +167,6 @@ class RequestDispatch:
                 spawn_reply=partial(self._spawn_reply, sink),
                 interrupt_operator=partial(interrupt_operator_turn, self),
                 launcher_request=self._launcher_requester(connection, sink),
-                batch_dispatcher=partial(getattr, self, "batch_dispatcher", None),
                 work_executor=partial(getattr, self, "work_executor", None),
                 console_suggestions=self._console_suggestions_service,
                 provider_signins=self._provider_signins_service,

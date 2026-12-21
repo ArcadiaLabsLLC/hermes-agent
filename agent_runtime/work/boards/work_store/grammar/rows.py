@@ -22,7 +22,7 @@ from datetime import datetime, tzinfo
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.work.boards.work_store.models import PERSONA_PREFIX, Domain
+from agent_runtime.work.boards.work_store.models import PERSONA_PREFIX
 
 __layer__ = "policy"
 __all__ = [
@@ -71,7 +71,6 @@ __all__ = [
     "WORK_ID",
     "asks_owner",
     "blocked_reason",
-    "domain_of",
     "find",
     "local_day",
     "mint_id",
@@ -108,9 +107,10 @@ GROUP_SLUG = re.compile(r"^[a-z0-9][a-z0-9.-]*$")
 TASK = re.compile(r"^task: ([a-z0-9][a-z0-9.-]*)$")
 WORK_ID = re.compile(r"^WORK-[A-Z2-7]{6}$")
 TAKEN = re.compile(r"\*\*TAKEN (\d{4}-\d{2}-\d{2}) ([^*]+?)\*\*")
-#: A lane claim's ``<who>``: ``<lane>[ on <machine>][ as <git account>][ in <worktree>]``. The account may
+#: A lane claim's ``<who>``: ``<lane>[ on <machine>][ as <git account>][ in <worktree>][ at <branch>]``. The account may
 #: hold spaces (``as Maximus Shaban``): it spans to `` in <worktree>`` or the end (RT-WORK-GRAMMAR-CLAIM-ACCOUNT-SPACES).
-CLAIM_WHO = re.compile(r"^(.+?)(?: on (\S+))?(?: as (.+?))?(?: in (\S+))?$")
+#: ``at <branch>`` is a batch lane's: an agent's claim of a task's row (``persona:<id> on <machine> at q/<task>/<row>``).
+CLAIM_WHO = re.compile(r"^(.+?)(?: on (\S+))?(?: as (.+?))?(?: in (\S+))?(?: at (\S+))?$")
 #: The first claim date that must name its machine (launcher ADR 0025's 2026-10-26 amendment).
 PLACE_REQUIRED_FROM = "2026-10-27"
 #: ``REQUIRES <host>[, <host>…]`` — the OS a row must be worked on; a record, never a status.
@@ -273,6 +273,17 @@ class Claim:
         return match.group(2) if match else None
 
     @property
+    def branch(self) -> str | None:
+        """The ``at <branch>`` of a batch lane's claim (``q/<task>/<row>``), or None."""
+        match = CLAIM_WHO.match(self.who)
+        return match.group(5) if match else None
+
+    @property
+    def place(self) -> str:
+        """The claim without its ``at <branch>``: who holds the row, and where."""
+        return self.who.removesuffix(f" at {self.branch}")
+
+    @property
     def missing_place(self) -> bool:
         """A lane claim from :data:`PLACE_REQUIRED_FROM` on with no ``on <machine>`` (persona claims exempt)."""
         return self.persona_instance_id is None and self.machine is None and self.date >= PLACE_REQUIRED_FROM
@@ -316,10 +327,6 @@ class Row:
     result: str | None = None
     review: str | None = None
 
-
-def domain_of(row: Row) -> Domain:
-    """The row's batching key (dispatcher plan §3.1): its slot, note and queue heading."""
-    return Domain(row.ref.slot, row.ref.note, row.heading)
 
 
 def split_segments(line: str) -> list[str]:

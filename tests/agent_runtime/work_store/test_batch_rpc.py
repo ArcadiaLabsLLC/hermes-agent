@@ -1,9 +1,11 @@
-"""``runtime.batch.*`` (dispatcher plan §3, B2): seven console methods, deferred off the reader lane,
-scoped like Work, refusals typed."""
+"""``runtime.batch.status | land | approve``: a batch is a task (owner ruling 2026-12-21). Three console methods,
+deferred off the reader lane, scoped like Work, refusals typed; land merges a task's lane branches and approve
+gates and pushes them."""
 
 from __future__ import annotations
-from tests.serve_authority import minted, authorized_context
+from tests.serve_authority import minted
 
+import subprocess
 from types import SimpleNamespace
 
 import pytest
@@ -19,12 +21,14 @@ from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service
 from agent_runtime.work import WorkScope
 from agent_runtime.work import BATCH_OPERATIONS, Reason, WorkRefused, batch_request
+from agent_runtime.work.boards.batch import landing
+from agent_runtime.work.boards.batch.lane_git import Clone, landing_site
 
 
-def test_seven_console_methods_deferred(monkeypatch):
+def test_three_console_methods_deferred(monkeypatch):
     calls, replies = [], []
-    monkeypatch.setattr(batch_rpc, "batch_request", lambda operation, params, caller, dispatcher: calls.append(operation) or {"v": 1})
-    assert BATCH_OPERATIONS == ("plan", "start", "status", "stop", "land", "approve", "release")
+    monkeypatch.setattr(batch_rpc, "batch_request", lambda operation, params, caller: calls.append(operation) or {"v": 1})
+    assert BATCH_OPERATIONS == ("status", "land", "approve")
     for operation in BATCH_OPERATIONS:
         name = "runtime.batch." + operation
         request = {"jsonrpc": "2.0", "id": operation, "method": name, "params": {}}
@@ -37,16 +41,16 @@ def test_seven_console_methods_deferred(monkeypatch):
 
 def test_a_refusal_carries_its_reason_and_a_crash_leaks_nothing(monkeypatch):
     def refuse(*_args, **_kwargs):
-        raise WorkRefused(Reason.LANDING_IN_PROGRESS, "BATCH-AAAAAA")
+        raise WorkRefused(Reason.LANDING_IN_PROGRESS, "TASK-A")
     monkeypatch.setattr(batch_rpc, "batch_request", refuse)
     reply = batch_rpc._batch_reply("r", "land", {}, RpcContext(caller=STDIO_OWNER))
     assert reply["error"]["code"] == 4090
-    assert reply["error"]["data"] == {"reason": "landing_in_progress", "detail": "BATCH-AAAAAA"}
+    assert reply["error"]["data"] == {"reason": "landing_in_progress", "detail": "TASK-A"}
 
     def crash(*_args, **_kwargs):
         raise RuntimeError("private token")
     monkeypatch.setattr(batch_rpc, "batch_request", crash)
-    reply = batch_rpc._batch_reply("r", "plan", {}, RpcContext(caller=STDIO_OWNER))
+    reply = batch_rpc._batch_reply("r", "status", {}, RpcContext(caller=STDIO_OWNER))
     assert reply["error"]["data"]["reason"] == "work_outcome_unknown" and "private" not in str(reply)
 
 
@@ -61,234 +65,96 @@ def scope():
     return SimpleNamespace(ws=ws, params={"install_id": install, "owner": WorkScope(install, ws).owner}, install=install)
 
 
-class Recorder:
-    def __init__(self):
-        self.calls = []
-
-    def __getattr__(self, name):
-        def call(*args, **kwargs):
-            self.calls.append((name, args, kwargs))
-            return SimpleNamespace(wire=lambda: {"op": name}) if name != "status" else {"batches": []}
-        return call
-
-
-def test_execute_resolves_the_workspace_and_reads_params(scope):
-    d = Recorder()
-    out = batch_request("start", {**scope.params, "batch_id": "BATCH-AAAAAA", "personas": {"L1": "inst-a"}},
-                            minted("runtime.batch.start", caller=STDIO_OWNER), dispatcher=d)
-    assert out == {"version": 1, "install_id": scope.install, "owner": scope.params["owner"], "batch": {"op": "start"}}
-    assert d.calls[-1] == ("start", (scope.ws, "BATCH-AAAAAA"), {"personas": {"L1": "inst-a"}})
-    batch_request("stop", {**scope.params, "batch_id": "BATCH-AAAAAA"}, minted("runtime.batch.stop", caller=STDIO_OWNER), dispatcher=d)
-    assert d.calls[-1] == ("stop", (scope.ws, "BATCH-AAAAAA", None), {})
-    assert batch_request("status", scope.params, minted("runtime.batch.status", caller=STDIO_OWNER), dispatcher=d)["batches"] == []
+def test_a_request_resolves_its_owners_workspace_and_refuses_everyone_else(scope, monkeypatch):
+    calls = []
+    monkeypatch.setattr(landing, "land", lambda ws, task: calls.append((ws, task)) or {"id": task})
+    out = batch_request("land", {**scope.params, "batch_id": "TASK-A"}, minted("runtime.batch.land", caller=STDIO_OWNER))
+    assert out == {"version": 1, "install_id": scope.install, "owner": scope.params["owner"], "batch": {"id": "TASK-A"}}
+    assert calls == [(scope.ws, "TASK-A")]
     for bad in ({**scope.params, "owner": "nobody"}, {**scope.params, "install_id": "other"}):
         with pytest.raises(WorkRefused) as refused:
-            batch_request("plan", bad, minted("runtime.batch.plan", caller=STDIO_OWNER), dispatcher=d)
+            batch_request("land", {**bad, "batch_id": "TASK-A"}, minted("runtime.batch.land", caller=STDIO_OWNER))
         assert refused.value.reason is Reason.OWNER_CHANGED
     with pytest.raises(WorkRefused) as denied:
-        batch_request("plan", scope.params, minted("runtime.batch.plan", caller=UNKNOWN_CALLER), dispatcher=d)
+        batch_request("land", scope.params, minted("runtime.batch.land", caller=UNKNOWN_CALLER))
     assert denied.value.reason is Reason.DENIED
+    # The id names git branches and worktrees: only a row id's shape reaches git.
+    for bad_id in ("../../etc", "task-a", "TASK A", ""):
+        with pytest.raises(WorkRefused) as invalid:
+            batch_request("land", {**scope.params, "batch_id": bad_id}, minted("runtime.batch.land", caller=STDIO_OWNER))
+        assert invalid.value.reason is Reason.INVALID
+    assert calls == [(scope.ws, "TASK-A")]
 
 
-def test_the_serve_sessions_dispatcher_answers_and_none_refuses_door_unbound(scope):
-    """RT-BATCH-RPC-OWN-DISPATCHER. Killing mutation: ``execute`` builds ``default_dispatcher()`` when
-    handed none (the pre-fix fallback) — the no-session context answers a plan instead of refusing."""
-    d = Recorder()
-    session = SimpleNamespace(batch_dispatcher=d)
-    with_session = authorized_context(RpcContext(caller=STDIO_OWNER, batch_dispatcher=lambda: session.batch_dispatcher),
-                                      "runtime.batch.status")
-    reply = batch_rpc._batch_reply("r", "status", scope.params, with_session)
-    assert reply["result"]["batches"] == [] and d.calls[-1][0] == "status"
-    for context in (RpcContext(caller=STDIO_OWNER), RpcContext(caller=STDIO_OWNER, batch_dispatcher=lambda: None)):
-        context = authorized_context(context, "runtime.batch.plan")
-        reply = batch_rpc._batch_reply("r", "plan", scope.params, context)
-        assert reply["error"]["code"] == 4090 and reply["error"]["data"]["reason"] == "door_unbound"
+def _git(repo, *args):
+    return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def test_the_persona_turn_executor_reports_every_settle_to_every_listener():
-    from agent_runtime.work import Outcome, Verdict
-    from agent_runtime.work import PersonaTurnExecutor
+def test_land_merges_a_tasks_lanes_and_approve_gates_and_pushes_them(tmp_path, monkeypatch):
+    """A task's rows are its lanes; their branches land together. Killing mutations: ``land`` skips a lane
+    branch (the landing lacks ``two.txt``, red); ``approve`` pushes without ``require_green`` (the red gate's
+    landing reaches origin, red)."""
 
-    heard, executor = [], PersonaTurnExecutor()
-    first = lambda run, outcome: heard.append(("engine", run.request_id))
-    executor.on_settle(first)
-    executor.on_settle(first)
-    executor.on_settle(lambda run, outcome: (_ for _ in ()).throw(RuntimeError("one listener fails")))
-    executor.on_settle(lambda run, outcome: heard.append(("batch", run.request_id)))
-    executor._report("BATCH-AAAAAA:L1", "root", "cmid", "now", (), Outcome(Verdict.DONE))
-    assert heard == [("engine", "BATCH-AAAAAA:L1"), ("batch", "BATCH-AAAAAA:L1")]
+    from agent_runtime.work.boards import sync
+    from agent_runtime.work.boards.work_store import board
+    from agent_runtime.work.boards.work_store.engine import claimant
+    from agent_runtime.work.boards.work_store.grammar.rows import Claim
 
+    origin, code = tmp_path / "origin.git", tmp_path / "code"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    subprocess.run(["git", "clone", "-q", str(origin), str(code)], check=True, capture_output=True)
+    for key, value in (("user.email", "t@example.invalid"), ("user.name", "t")):
+        _git(code, "config", key, value)
+    (code / "base.txt").write_text("base\n")
+    _git(code, "add", ".")
+    _git(code, "commit", "-qm", "base")
+    _git(code, "push", "-q", "origin", "main")
+    for lane, name in (("ROW-1", "one.txt"), ("ROW-2", "two.txt")):
+        _git(code, "switch", "-qc", f"q/TASK-A/{lane}", "main")
+        (code / name).write_text(lane)
+        _git(code, "add", ".")
+        _git(code, "commit", "-qm", lane)
+    _git(code, "switch", "-q", "main")
+    # A lane's claim names its branch; the row tool and a schedule fire compare the claim without it.
+    claim = Claim("2026-12-21", claimant("inst-a", "q/TASK-A/ROW-1"))
+    assert claim.branch == "q/TASK-A/ROW-1" and claim.place == claimant("inst-a") and claim.persona_instance_id == "inst-a"
 
-def test_plan_rows_plans_only_those(scope):
-    """RT-BATCH-PLAN-ROWS: ``runtime.batch.plan`` with ``rows`` plans ONLY the named READY rows, and
-    ``start`` with the same set re-plans it (without it the board reads as moved). Killing mutation:
-    ``BatchDispatcher.plan`` ignores ``rows`` (plans every READY row) -> the lanes hold all four, red."""
-    from dataclasses import replace
+    open_rows = [SimpleNamespace(ref=SimpleNamespace(id="ROW-1", slot="code", note="q.md"), taken=claim)]
+    monkeypatch.setattr(landing, "_clones", lambda _ws: [("code", Clone(code, "main"))])
+    monkeypatch.setattr(sync, "observed", lambda _ws: SimpleNamespace(boards=["board"]))
+    monkeypatch.setattr(board, "board_rows", lambda _board: list(open_rows))
+    gates = {"code": ("false",)}
+    monkeypatch.setattr(landing, "slot_gates", lambda _ws: gates)
 
-    from agent_runtime.work import Member
-    from agent_runtime.work import Claim
+    batch = landing.status("ws")["batches"][0]
+    assert batch["id"] == "TASK-A" and batch["state"] == "STARTED"
+    assert [lane["id"] for lane in batch["lanes"]] == ["ROW-1", "ROW-2"]
+    assert batch["lanes"][0]["rows"] == [["code", "q.md", "ROW-1"]] and batch["lanes"][0]["persona"] == "inst-a"
+    with pytest.raises(WorkRefused) as early:
+        landing.land("ws", "TASK-A")
+    assert early.value.reason is Reason.STATE_TRANSITION_INVALID
 
-    from batch_support import NOTE, dispatcher, qrow
-    from contract_fakes import FakeSource
+    open_rows.clear()  # both rows closed: they left the board, their branches stay
+    assert landing.status("ws", "TASK-A")["batches"][0]["state"] == "READY_TO_LAND"
+    landed = landing.land("ws", "TASK-A")
+    worktree = landing_site(Clone(code, "main"), "code", "TASK-A").worktree
+    assert landed["state"] == "AWAITING_APPROVAL" and landed["offers"]["approve"]["offered"]
+    assert (worktree / "one.txt").exists() and (worktree / "two.txt").exists()
 
-    a, b, c, d_row, taken = (qrow(f"RT-{x}", assignee="inst-a") for x in ("A", "B", "C", "D", "E"))
-    source = FakeSource([a, b, c, d_row, replace(taken, taken=Claim("2026-10-18", "persona:inst-b"))])
-    d = dispatcher(source, roster=[Member("inst-a", "alice", "engineer"), Member("inst-b", "bob", "engineer")])
-    chosen = [["hermes", NOTE, "RT-A"], ["hermes", NOTE, "RT-C"]]
-    plan = batch_request("plan", {**scope.params, "rows": chosen}, minted("runtime.batch.plan", caller=STDIO_OWNER), dispatcher=d)["plan"]
-    planned = sorted(ref[2] for lane in plan["lanes"] for ref in lane["rows"])
-    assert planned == ["RT-A", "RT-C"]
-    everything = batch_request("plan", scope.params, minted("runtime.batch.plan", caller=STDIO_OWNER), dispatcher=d)["plan"]
-    assert sorted(ref[2] for lane in everything["lanes"] for ref in lane["rows"]) == ["RT-A", "RT-B", "RT-C", "RT-D"]
-    assert everything["id"] != plan["id"]
-    # Start without the set re-plans the whole board: the id no longer matches (the board "moved").
-    with pytest.raises(WorkRefused) as moved:
-        batch_request("start", {**scope.params, "batch_id": plan["id"]}, minted("runtime.batch.start", caller=STDIO_OWNER), dispatcher=d)
-    assert moved.value.reason is Reason.CONFLICT
-    batch = batch_request("start", {**scope.params, "batch_id": plan["id"], "rows": chosen}, minted("runtime.batch.start", caller=STDIO_OWNER),
-                              dispatcher=d)["batch"]
-    assert batch["id"] == plan["id"]
-    claimed = sorted(ref.id for ref, row in source.by_ref.items() if row.taken and row.taken.who == "persona:inst-a")
-    assert claimed == ["RT-A", "RT-C"]
-    # A ref to a row that is not READY and unclaimed (or not on the board) refuses, naming it.
-    for bad in (["hermes", NOTE, "RT-E"], ["hermes", NOTE, "RT-NOPE"]):
-        with pytest.raises(WorkRefused) as refused:
-            batch_request("plan", {**scope.params, "rows": [bad]}, minted("runtime.batch.plan", caller=STDIO_OWNER), dispatcher=d)
-        assert refused.value.reason is Reason.INVALID and bad[2] in refused.value.detail
-    for malformed in ([], [["hermes", "RT-A"]], "RT-A"):
-        with pytest.raises(WorkRefused) as refused:
-            batch_request("plan", {**scope.params, "rows": malformed}, minted("runtime.batch.plan", caller=STDIO_OWNER), dispatcher=d)
-        assert refused.value.reason is Reason.INVALID
+    with pytest.raises(WorkRefused) as red:
+        landing.approve("ws", "TASK-A")
+    assert red.value.reason is Reason.GATE_NOT_GREEN
+    assert _git(origin, "rev-parse", "main") == _git(code, "rev-parse", "main")
+    assert landing.status("ws", "TASK-A")["batches"][0]["gate_receipts"][0]["exit_code"] == 1
 
-
-def test_status_prices_each_lane_run():
-    """RT-BATCH-LANE-WORKTREES-AND-USAGE: ``status`` answers each lane's ``usage`` — its run's turn record
-    (``run_id`` = ``<root>/<cmid>``) totals priced by the injected pricer; a lane with no record is null; an
-    unpriceable model answers ``priced: false``. Killing mutation: ``lane_usage`` returns ``priced: True``
-    always -> the unpriced case is red."""
-    from dataclasses import replace
-
-    from agent_runtime.work import Member
-    from agent_runtime.work import lane_usage, usage_index
-
-    from batch_support import WS, dispatcher, qrow
-    from contract_fakes import FakeExecutor, FakeSource
-
-    executor = FakeExecutor()
-    started = executor.start
-    executor.start = lambda a: replace(started(a), run_id=f"root-{a.request_id}/cmid")
-    records = [{"root_chat_session_id": None, "client_message_id": "x"}]  # no usage, no root: ignored
-    priced = lambda usage: {"usd": "0.0123", "status": "estimated"} if usage.get("model") == "m" else None
-    source = FakeSource([qrow("RT-A", assignee="inst-a"), qrow("RT-B", heading="Seams", assignee="inst-a")])
-    d = dispatcher(source, executor=executor, roster=[Member("inst-a", "alice", "engineer")],
-                   turn_records=lambda: records, price=priced)
-    batch = d.start(WS, d.plan(WS).id)
-    run_l1 = d.load(WS, batch.id).lanes[0].run_id
-    root, cmid = run_l1.split("/")
-    records.append({"root_chat_session_id": root, "client_message_id": cmid,
-                    "provider_usage": {"schema": 1, "model": "m", "input_tokens": 100, "output_tokens": 20,
-                                       "cache_read_tokens": 5, "total_tokens": 125}})
-    lanes = {lane["id"]: lane for lane in d.status(WS, batch.id)["batches"][0]["lanes"]}
-    assert lanes["L1"]["usage"] == {"input_tokens": 100, "output_tokens": 20, "cache_read_tokens": 5,
-                                    "cache_write_tokens": 0, "total_tokens": 125, "cost_usd": "0.0123",
-                                    "priced": True}
-    assert lanes["L2"]["run_id"] and lanes["L2"]["usage"] is None
-    assert d.status(WS, batch.id)["batches"][0]["landing"]["usage"] is None
-    unpriced = lane_usage("r/c", usage_index([{"root_chat_session_id": "r", "client_message_id": "c",
-                                               "provider_usage": {"model": "nobody", "input_tokens": 3}}]), priced)
-    assert unpriced["priced"] is False and unpriced["cost_usd"] is None and unpriced["input_tokens"] == 3
-
-
-def test_status_over_the_serve_names_what_each_batch_and_lane_offers(scope):
-    """RT-FU-A-WAVES-STATUS-READ-NAMES-THE-MOVES-EACH-BATCH-AND-LANE-OFFERS-NOW: ``runtime.batch.status``, sent as
-    the serve receives it, answers each batch's ``offers`` (land / approve / abort) and each lane's (stop) as
-    ``{offered, reason, detail}``; the verb then refuses with the very reason shown."""
-    from agent_runtime.work import Member
-
-    from batch_support import dispatcher, qrow
-    from contract_fakes import FakeSource
-
-    d = dispatcher(FakeSource([qrow("RT-A", assignee="inst-a")]), roster=[Member("inst-a", "alice", "engineer")])
-    batch = d.start(scope.ws, d.plan(scope.ws).id)
-    replies = []
-    context = RpcContext(caller=STDIO_OWNER, batch_dispatcher=lambda: d, spawn_reply=lambda job: replies.append(job) or True)
-
-    def call(operation, **params):
-        request = {"jsonrpc": "2.0", "id": operation, "method": "runtime.batch." + operation,
-                   "params": {**scope.params, **params}}
-        assert handle_request(request, context) is DEFERRED
-        return replies.pop()()
-
-    wire = call("status", batch_id=batch.id)["result"]["batches"][0]
-    assert wire["offers"] == {
-        "land": {"offered": False, "reason": "state_transition_invalid", "detail": "STARTED --land-->"},
-        "approve": {"offered": False, "reason": "state_transition_invalid", "detail": "STARTED --approve-->"},
-        "release": {"offered": False, "reason": "batch_not_quiescent", "detail": None},
-        "abort": {"offered": True, "reason": None, "detail": None}}
-    assert wire["lanes"][0]["offers"] == {"stop": {"offered": True, "reason": None, "detail": None}}
-    assert wire["landing"]["offers"]["stop"]["offered"] is True
-    refused = call("land", batch_id=batch.id)["error"]["data"]
-    assert refused == {"reason": wire["offers"]["land"]["reason"], "detail": wire["offers"]["land"]["detail"]}
-
-
-@pytest.mark.parametrize("durable", [False, True])
-def test_release_requires_reviewed_inactive_unclaimed_lanes(scope, durable):
-    """Removing either the live attempt or claim veto must enable an unsafe release and fail."""
-    from dataclasses import replace
-    from agent_runtime.work import LaneState, Member, RunStatus
-    from batch_support import dispatcher, qrow
-    from contract_fakes import FakeSource
-
-    from agent_runtime.work import BrainManifestStore
-
-    row = qrow("RT-A", assignee="inst-a")
-    source = FakeSource([row])
-    manifests = BrainManifestStore() if durable else None
-    d = dispatcher(source, roster=[Member("inst-a", "alice", "engineer")], manifests=manifests)
-    batch = d.start(scope.ws, d.plan(scope.ws).id)
-    lane = batch.lanes[0]
-
-    def call(operation="status", **kw):
-        params = {**scope.params, "client_scope": "a" * 64, "batch_id": batch.id, **kw}
-        return batch_request(operation, params, minted(f"runtime.batch.{operation}", caller=STDIO_OWNER), dispatcher=d)
-
-    def status():
-        return call()["batches"][0]
-
-    old = status()
-    assert old["offers"]["abort"]["offered"]
-    line = d._lane_line(lane.id, LaneState.STOPPED, {})
-    d.manifests.append(scope.ws, batch.id, [line], "stranded")
-    assert status()["offers"]["release"]["reason"] == "batch_not_quiescent"
-    d.executor.statuses[lane.run_id] = RunStatus.STOPPED
-    assert status()["offers"]["release"]["reason"] == "batch_claims_unresolved"
-    source.by_ref[row.ref] = replace(row, taken=None)
-    with pytest.raises(WorkRefused) as stale:
-        call("release", request_id="old", review_id=old["review_id"])
-    assert stale.value.reason == Reason.BATCH_SCOPE_CHANGED
-    ready = status()
-    assert ready["offers"]["release"]["offered"] and not ready["offers"]["abort"]["offered"]
-    for _ in range(2):
-        actual = call("release", request_id="new", review_id=ready["review_id"])["batch"]
-        assert actual["disposition"] == "released" and not actual["offers"]["release"]["offered"]
-    assert source.by_ref[row.ref] == row
-    if durable:
-        assert BrainManifestStore().texts(scope.ws)[batch.id].count('"released"') == 1
-    else:
-        assert sum(":release:" in key for key in d.manifests.request_ids) == 1
-
-
-def test_recovery_never_accepts_a_refused_boards_checkout(scope, tmp_path):
-    """Removing the writer membership check reads a stale unclaimed checkout."""
-    from agent_runtime.work import Board, BoardSource, Synced
-    from batch_support import qrow
-
-    directory = tmp_path / "Brain"
-    directory.mkdir()
-    (directory / "queue.md").write_text("---\ntype: queue\n---\n" + qrow("RT-A").raw + "\n", encoding="utf8")
-    board = Board(scope.ws, "slot", tmp_path, "Brain", "main", None, True, True, False)
-    view = Synced([board], {}, False, {"slot": WorkRefused(Reason.FETCH_FAILED)})
-    source = BoardSource(scope.ws, sync=lambda *a, **kw: view)
-    assert not source.verified_rows(scope.ws)
-    view.writers["slot"] = SimpleNamespace(stale=False)
-    assert [r.ref.id for r in source.verified_rows(scope.ws)] == ["RT-A"]
+    gates["code"] = ("true",)
+    done = landing.approve("ws", "TASK-A")
+    assert done["state"] == "LANDED" and done["landing_sha"] == _git(origin, "rev-parse", "main")
+    assert done["gate_receipts"][0]["exit_code"] == 0
+    assert _git(origin, "show", "main:two.txt") == "ROW-2"
+    with pytest.raises(WorkRefused) as again:
+        landing.approve("ws", "TASK-A")
+    assert again.value.reason is Reason.STATE_TRANSITION_INVALID
+    with pytest.raises(WorkRefused) as missing:
+        landing.status("ws", "TASK-B")
+    assert missing.value.reason is Reason.BATCH_MISSING

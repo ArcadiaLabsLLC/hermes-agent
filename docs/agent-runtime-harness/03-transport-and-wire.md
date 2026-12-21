@@ -3051,73 +3051,40 @@ count in its `revision`; neither ticks (RT-FU-RUNNING-WORK-SAYS-WHERE-AN-AGENT-R
 
 ### Batch methods
 
-`runtime.batch.plan | start | status | stop | land | approve` (`agent_runtime/rpc_methods/batch.py` over
-`agent_runtime/work/boards/batch/dispatcher.py::BatchDispatcher`; dispatcher plan
-[dispatcher-and-libraries-2026-10-18.md](archive/dispatcher-and-libraries-2026-10-18.md) §3) plan the
-workspace's READY rows into thick lanes (one per `Domain(slot, note, heading)`, sized by the files the rows
-name — 65 rows only a ceiling — a lane sharing a file with an earlier one sequenced after it, one landing
-lane), claim them `persona:<instance_id>` (the rows' assignee, else the roster instance whose role is the
-slot's `context.role`, else the operator names it: `start` `personas {lane: instance}`), run each lane as
-ONE executor assignment, and write every row's ending back by ID. Scope, tier, deferral and the 4090
-refusal shape are Work's; replies carry `version: 1`, `install_id`, `owner`.
+`runtime.batch.status | land | approve` (`agent_runtime/rpc_methods/batch.py` over
+`agent_runtime/work/boards/batch/landing.py`). A batch is a task (owner ruling 2026-12-21): `batch_id` is the task
+row's id and its lanes are the task's rows, each claimed like any row. An agent's claim of a task's row names its
+branch, `**TAKEN <date> persona:<id> on <machine> at q/<task>/<row>**`, and its turn works in that branch's
+worktree, `<clone's parent>/.worktrees/<clone name>-<task>-<row>`, cut from the slot's tip when it starts; the row
+tool and a schedule fire compare the claim without its `at <branch>`. Nothing is stored for a batch: its lanes are
+the `q/<task>/` branches of each slot's clone (a closed row has left the board, its branch stays), its landing is
+`land/<task>` in `…-<task>-land` per slot, and its last gate run is `gate.json` in that worktree's `-scratch`
+directory. Scope, tier, deferral and the 4090 refusal shape are Work's; replies carry `version: 1`,
+`install_id`, `owner`; a `batch_id` not shaped like a row id refuses `invalid_request`.
 
 | Method | Input beyond scope | Result | Typed refusals |
 |---|---|---|---|
-| `runtime.batch.plan` | `rows?` (`[[slot, note, id]]`: plan ONLY those rows — the Work board's chosen set, `RT-BATCH-PLAN-ROWS`; omitted: every READY row) | `plan {id: BATCH-<6>, lanes[], landing, budget, asks[]}` — writes nothing; the id is still the lanes' rows' hash | `plan_refused` (`nothing_ready`, `mixed_assignees`), `invalid_request` (a ref that is not a READY, unclaimed row of the workspace, named in `detail`) |
-| `runtime.batch.start` | `batch_id` (the plan's id), `personas?`, `rows?` (the same set `plan` was given: start re-plans it to detect a moved board) | `batch` | `idempotency_conflict` (the board moved), `persona_unresolved`, `not_owner_machine`, git reasons |
-| `runtime.batch.status` | `batch_id?` | `batches[] {…, lanes[], landing, marks {slot/ID: who \| status \| gone}}`, `automation`, `machine` — each lane (and `landing`) carries `worktrees` (absolute paths, from its RUNNING line), `claimed_at` / `running_at` / `settled_at` (the manifest lines' `at`; null before that state) and `usage` (its run's turn record's `provider_usage` totals `{input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, total_tokens, cost_usd, priced}`, priced at read time by `turn_audit`'s pricer — `cost_usd` null and `priced: false` when it could not; `usage` null with no record) (`RT-BATCH-LANE-WORKTREES-AND-USAGE`); `rows` is what the lane CLAIMED (empty before its CLAIMED line) and `planned_rows` the plan's exact refs (`[slot, note, id]`) while the lane is still `PLANNED`, empty after — a Stop of a started wave reviews `planned_rows` for PLANNED lanes and `rows` for the rest (`RT-BATCH-PLANNED-STOP-SCOPE`); `execution` is the owner machine executor’s current queued/running/settled/stopped state or null when unconfirmed, independent of manifest `state`; `session_id`, `persona_id` and `turn_work_id` identify only the recorded attempt and existing conversation (RT-BATCH-LIVE-EXECUTION-READ); each batch carries `offers {land, approve, abort}` and each lane (and `landing`) `offers {stop}`, each `{offered, reason, detail}` — `reason`/`detail` are the typed refusal the verb would answer now (`state_transition_invalid`, `not_owner_machine`, `landing_in_progress`, `gate_not_green`), null when offered; the verbs refuse through the same check (`machine.py::batch_refusal` / `lane_refusal`), so a client draws its actions from `offers` and keeps no transition table (revision 3, RT-FU-A-WAVES-STATUS-READ-NAMES-THE-MOVES-EACH-BATCH-AND-LANE-OFFERS-NOW) | `batch_missing` |
-| `runtime.batch.release` | `batch_id, review_id, request_id, client_scope` | reviewed batch, `disposition: released` | `batch_not_quiescent`, `batch_claims_unresolved`, `batch_scope_changed`, `batch_has_work`, `not_owner_machine`, `state_transition_invalid` |
-| `runtime.batch.stop` | `batch_id`, optional review with `review_id, request_id, client_scope`, `lane?` (omitted: abort the batch) | `batch` | `state_transition_invalid` (also a lane whose stop is already asked), `batch_missing` |
-| `runtime.batch.land` | `batch_id`, `persona?` | `batch` | `not_owner_machine`, `state_transition_invalid`, `landing_in_progress` (checked in that order) |
-| `runtime.batch.approve` | `batch_id` | `batch` (`LANDED`, `landing_sha`) | `state_transition_invalid`, `not_owner_machine`, `landing_in_progress`, `gate_not_green` (no green code-run gate receipt for the landing HEAD), `push_contended` (the tip moved since the merge: land again), `worktree_dirty`, `push_refused` |
+| `runtime.batch.status` | `batch_id?` | `batches[] {id, state, disposition: null, lanes[], landing, landing_sha, gate_receipts[], offers {land, approve}}`; a lane is `{id: row id, kind: work, rows: [[slot, note, id]] while the row is on the board, worktrees, persona}`, `landing.gates {slot: [command…] \| null}` | `batch_missing` (no lane branch for that task) |
+| `runtime.batch.land` | `batch_id` | `batch` | `state_transition_invalid` (not `READY_TO_LAND` or `AWAITING_APPROVAL`), `landing_in_progress`, `push_contended` (a lane does not merge: rebase it, land again) |
+| `runtime.batch.approve` | `batch_id` | `batch` (`LANDED`, `landing_sha`) | `state_transition_invalid`, `landing_in_progress`, `push_contended` (the tip moved: land again), `gate_not_green` |
 
-Status adds `review_id, scope, pending_stops, unresolved, disposition` and a distinct Release offer.
-Lane-less stop remains Abort. Release only retires a stranded STARTED batch on its owning machine,
-with all lanes stopped, no pending stops, no live executions, no unresolved claims and no landing work.
-It appends one terminal manifest event without touching any row or executor. Normal automatic
-completion records `nothing_to_land`. Refresh and reconfirm if the review has changed.
+`state` is read: `STARTED` while any lane's row is on the board, `LANDED` once every lane branch is in the
+default branch, `AWAITING_APPROVAL` once every lane branch is in `land/<task>`, else `READY_TO_LAND`. `land`
+merges the slot's tip, then every lane branch `--no-ff`, into the landing worktree. `approve` checks each slot
+(clean, the fetched tip an ancestor of the landing HEAD), runs the slot's gate there (`gate.py::GateRunner`, one
+receipt per slot `{slot, command, exit_code, summary, sha, seconds}`, `sha` the HEAD it ran on), and pushes every
+landing HEAD fast-forward only when every receipt is green for that HEAD; its reply comes after the gate run.
+`land` and `approve` hold `locks.batch_landing_lock` (one landing per machine). Phone bundles omit the module.
 
-A batch is its manifest note, `<default brain>/50 — Agent Handoffs/batches/<BATCH-id>.md` (frontmatter
-`type: batch`, `owner_machine`; one appended line per lane per state), its lane briefs beside it, and its
-rows' claim marks — no other store; every call folds it afresh. The default brain is the board
-`ensure_default_brain` returns (the first bound repo brain, else the machine-local one). `stop` on a
-running lane WAITS for the turn (`STOP_REQUESTED`; the settle ends it `STOPPED`, rows released
-`DEFERRED`); `approve` is the only edge to `LANDED`. `batch_automation` (`off | plan | start`, default
-`off`) is the frontmatter of `batches/settings.md`; it gates only a scheduler fire, and `land`/`approve`
-are never automated. The W3 engine skips a row a live batch lane holds. Receipts: `batch.planned |
-started | lane_refused | waiting_box | lane_settled | stop_requested | ready_to_land | landing |
-awaiting_approval | landing_red | landed | aborted`. Phone bundles omit the module.
-
-Lanes run in worktrees (B5, `agent_runtime/work/boards/batch/lane_executor.py::BatchLaneExecutor` over the persona-turn
-executor, `lane_git.py` for the git). A work lane of slot `S` works in `<clone's parent>/.worktrees/<clone
-name>-<batch>-<lane>` on `q/<batch>/<lane>`, cut from the fetched tip (or from the branch of the same-slot
-lane it is sequenced after); its brief (the playbook's skeleton, ≤ 40 lines with the `work_report` ask) is
-written to the `-scratch` directory beside it and sent as the persona's turn, which runs there
-(`run_workdir`, on top of the workdir ladder; a `run_workdir` this machine cannot use refuses the turn —
-`invalid_request`, `reason: run_workdir_unavailable` — never falls back to the ladder). The settle reads the lane's commits from git (`base..branch`).
-`land` cuts `land/<batch>` per slot the batch touched and merges each `REPORTED` lane `--no-ff` in order (a
-conflict is aborted and named in the landing brief). When the landing turn settles, the executor runs the
-landing gate itself, off the settle's thread, in each slot's landing worktree (`gate.py::GateRunner`) and
-records one code-run receipt per slot — `{slot, command, exit_code, summary, sha, seconds}`, `sha` the HEAD it ran on —
-in the manifest's batch line (`gate_receipts`; `Batch.gate_receipts`). Those receipts alone decide
-`AWAITING_APPROVAL`; the persona's `work_report` verdict is advisory (`advisory`; row RT-BATCH-GATE-RECEIPT,
-owner ruling 2026-10-18). `approve` refuses `gate_not_green` without a green receipt per slot, and
-`lander.py::GitLander` checks every slot (clean, the fetched tip an ancestor, a green receipt naming that
-HEAD) before it pushes each landing HEAD fast-forward. `land` and `approve` hold
-`locks.batch_landing_lock` (one landing per machine). Receipts: `batch.lane_site`, `batch.gate_started`,
-`batch.gate`.
-
-Which command runs per slot (row RT-BATCH-GATE-PER-SLOT-COMMAND, owner ruling 2026-10-19): the plan's
-`landing` lane carries `gates {slot: [command…] | null}`, one entry per slot its lanes touch, read at plan
-time by `gate.py::slot_gate` in this order — (1) the slot declaration's `context.gate` (a list of non-empty
+Which command runs per slot (row RT-BATCH-GATE-PER-SLOT-COMMAND, owner ruling 2026-10-19): the
+`landing` lane carries `gates {slot: [command…] | null}`, one entry per slot holding a lane branch, read by
+`gate.py::slot_gate` in this order — (1) the slot declaration's `context.gate` (a list of non-empty
 command strings set through `workspace.slots.declare`, refused `invalid_declaration` when one carries a
 credential; `[]` is "declared none", a red receipt); (2) `GATES_BY_TOOLCHAIN_KIND[toolchain.kind]`
 (`python`/`hermes` → `bash scripts/run_tests_bundled.sh tests`, `flutter` → `dart tool/heavy_run/run.dart --
 dart tool/run_tier.dart`, `django`/`backend` → `bash scripts/test.sh`, `brain` → `:`); (3) the default brain:
 `:`, a green receipt `no code to test: brain-only slot` without a subprocess; (4) `null`: a RED receipt
-`no gate declared for slot <name>; set context.gate`, never a skip, so `approve` refuses `gate_not_green`. A
-manifest written before `gates` existed folds to `{}` — every slot red; that batch is stopped and planned
-again.
+`no gate declared for slot <name>; set context.gate`, never a skip, so `approve` refuses `gate_not_green`.
 
 ### Workspace slot methods — this machine's fill and the default clone folder
 
@@ -3182,8 +3149,7 @@ runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run or loa
 reads `every` minutes and a five-field `cron` spec in its `tz`, the same on every platform). `arm` takes `key`, `trigger` (`{kind: manual|at|every|cron|when_idle,
 at, minutes, expr, tz, root, settle_ticks}`) and `action` (`{type: persona_prompt,
 persona_instance_id, prompt}` | `{type: run_assignment, assignment}` | `{type: run_task, workspace_id, slot,
-task_id, note?, persona_instance_id, goal_mode: none|until_done}` | `{type: start_batch, workspace_id,
-plan_id}`), joins an existing key — or, with `replace: true`, overwrites the record under it (an edit) — and
+task_id, note?, persona_instance_id, goal_mode: none|until_done}`), joins an existing key — or, with `replace: true`, overwrites the record under it (an edit) — and
 answers `{"schedule": <record>}`; `list` answers `{"schedules": [<record>], "supports": [<word>]}`
 (`schedule_ops.SUPPORTS`: `run_task`, `replace`, `pause`, `ends`, `skip_while_running`, `last_result` — a
 client shows a control only when its word is there); `disarm` `{key, disarmed}`; `pause` / `resume` take
@@ -3197,8 +3163,7 @@ file `store/schedules/results/<key>.json` because the scheduler (a skipped or re
 engine (the fire's run settling) both write it. `fires` counts fires that started a run; a schedule whose
 `fires` reached `ends.after_fires`, or whose next fire falls after `ends.until`, is removed with a
 `schedule.ended` receipt; an edit (`replace`) keeps `fires` and `last_result`. Console tier, deferred through `spawn_reply`. Refusals: `invalid_request` /
-`schedule_invalid` (-32602), `automation_off` (a `start_batch` while the workspace's `batch_automation` is
-not `start`) and `machine_identity_unavailable` (4090).
+`schedule_invalid` (-32602) and `machine_identity_unavailable` (4090).
 
 The serve ticks it every 60 s beside the Work engine (`queued_turns.start_serve_scheduler`); nothing fires
 during a drain, and only the owning machine fires a record. A fire is a QUEUED send on the instance's

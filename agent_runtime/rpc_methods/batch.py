@@ -1,18 +1,11 @@
-"""``runtime.batch.plan | start | status | stop | land | approve`` — the dispatcher's console methods.
+"""``runtime.batch.status | land | approve`` — a batch is a task, landed and approved here (owner ruling 2026-12-21).
 
-Dispatcher plan §3 (B2). Each method checks nothing of its own: it calls the work door's ``batch_request``
-(authorize, scope, run; ``work/boards/batch/requests.py``) and shapes a refusal. Console tier, registered like ``work/rpc.py::register`` and deferred through
-``spawn_reply`` (every call reads or writes git). Scope is the Work scope: ``install_id`` plus the
-opaque ``owner`` (``work.model.WorkScope``). A refusal is error 4090 ``{"reason", "detail"}`` with a
-``work_store.reasons.Reason`` word. Every reply carries ``version`` and ``install_id``.
-
-Params beyond scope: ``plan`` ``rows?`` (``[[slot, note, id]]``: plan ONLY those READY rows,
-RT-BATCH-PLAN-ROWS); ``start`` ``batch_id`` (the plan's id), ``personas?`` (``{lane_id: instance_id}``,
-the operator's answer to ``asks``) and ``rows?`` (the same set ``plan`` was given); ``status`` ``batch_id?``; ``stop``
-``batch_id``, ``lane?`` (omitted: abort the batch); ``land`` ``batch_id``, ``persona?``; ``approve``
-``batch_id``. The dispatcher is the serve session's (``RpcContext.batch_dispatcher``); with no serve
-session behind the call every method refuses ``door_unbound``. These calls are the operator's: a scheduler fire reaches ``start`` / ``plan`` through
-``BatchDispatcher`` with ``scheduled=True`` (the ``batch_automation`` gate), never through here.
+Each method checks nothing of its own: it calls the work door's ``batch_request`` (authorize, scope, run;
+``work/boards/batch/requests.py``) and shapes a refusal. Console tier, deferred through ``spawn_reply`` (every
+call reads or writes git). Scope is the Work scope: ``install_id`` plus the opaque ``owner``
+(``work.model.WorkScope``). A refusal is error 4090 ``{"reason", "detail"}`` with a ``work_store.reasons.Reason``
+word. Every reply carries ``version`` and ``install_id``. Params beyond scope: ``status`` ``batch_id?``; ``land``
+and ``approve`` ``batch_id`` (the task's row id).
 """
 
 from __future__ import annotations
@@ -28,9 +21,8 @@ __layer__ = "lanes"
 __all__ = ["register"]
 
 def _batch_reply(rid: Any, operation: str, params: Mapping[str, Any], context: Any) -> dict[str, Any]:
-    door = context.batch_dispatcher
     try:
-        return ok(rid, batch_request(operation, params, context.authority, dispatcher=door() if door else None))
+        return ok(rid, batch_request(operation, params, context.authority))
     except WorkRefused as refusal:
         return err(rid, 4090, "This batch request could not be accepted.",
                    {"reason": refusal.reason.value, "detail": refusal.detail})

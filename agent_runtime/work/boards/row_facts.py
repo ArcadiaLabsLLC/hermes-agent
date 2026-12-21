@@ -4,7 +4,6 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import datetime
 
-from agent_runtime.work.boards.batch.manifest import _held_by, fold, read_texts
 from agent_runtime.work.boards.model import binding, text
 from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.row_policy import Authority, ref_wire
@@ -49,17 +48,12 @@ class RowIndex:
         self.rows = []
         self.archive = []
         self.complete = not (view.stale or view.refused)
-        batches = []
         for board in view.boards:
             if not view.writer_of(board) or not board.read_root:
                 if board.brain_dir and params.get("slot") in (None, board.slot):
                     self.complete = False
                 continue
             try:
-                for data in read_texts(board.read_root, board.brain_dir).values():
-                    batch = fold(data)
-                    if batch and batch.workspace_id == scope.workspace_id:
-                        batches.append(batch)
                 self._read(board, False)
                 self._read(board, True)
             except (OSError, ValueError):
@@ -83,9 +77,8 @@ class RowIndex:
         self.authority = Authority(
             principal=fingerprint([scope.owner, params.get("_principal")]), actor=params.get("_actor", ""),
             board_kind=kind, stale=view.stale or bool(view.refused or self.refused),
-            held=frozenset(ref for batch in batches for ref in _held_by(batch)),
             bindings={board.key: binding(board) for board in view.boards}, parked=frozenset(parked))
-        self.runs, self.verified = (params["_runs"](scope, batches)
+        self.runs, self.verified = (params["_runs"](scope)
                                     if live and not self.month and "_runs" in params else ({}, False))
 
     def _read(self, board, archived):

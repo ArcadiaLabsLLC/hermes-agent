@@ -2,7 +2,7 @@
 and only where the profile ships it.
 
 Registration is lazy to keep the method lane's door cheap: these families import whole features (the
-discussions room engine, the Work boards, the batch dispatcher, the messaging bridge, the local LLM
+discussions room engine, the Work boards, a batch's landing, the messaging bridge, the local LLM
 adapter), and the phone's profile switches most of them off (``bundled-phone.yaml``). Each ``ensure`` is
 idempotent and registers itself with the registry (``registry.lazy_family``) when this module loads, in
 registration order, so the registry imports no family.
@@ -55,10 +55,11 @@ def ensure_work_methods():
 
 @lazy_family
 def ensure_batch_methods():
-    # The batch dispatcher rides Work (dispatcher plan §3); the phone's profile switches both off.
-    from agent_runtime.install_roots import batch_dispatcher_runs_here, runs_here
+    # A batch's landing rides Work; the phone's profile switches both off.
+    from agent_runtime.install_roots import runs_here
 
-    if not is_registered("runtime.batch.plan") and batch_dispatcher_runs_here() and runs_here("agent_runtime.work.boards.service"):
+    if (not is_registered("runtime.batch.status") and runs_here("agent_runtime.work.boards.batch.landing")
+            and runs_here("agent_runtime.work.boards.service")):
         from agent_runtime.rpc_methods.batch import register
         register(method)
 

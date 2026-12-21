@@ -39,7 +39,6 @@ class Reason(StrEnum):
     MACHINE_UNIDENTIFIED = "machine_identity_unavailable"
     NO_BRAIN = "no_brain"
     ASSIGNEE_UNKNOWN = "assignee_unknown"
-    NOT_BUILT = "not_built"
     # The executor's refusals (dispatcher plan §2.2; W3 adds them, B1 extends the enum).
     PERSONA_UNAVAILABLE = "persona_unavailable"
     DRAIN_BEGUN = "drain_begun"
@@ -49,16 +48,12 @@ class Reason(StrEnum):
     DOOR_UNBOUND = "door_unbound"
     # The scheduler's refusals (dispatcher plan §2.3; B1).
     SCHEDULE_INVALID = "schedule_invalid"
-    AUTOMATION_OFF = "automation_off"
-    NOT_OWNER_MACHINE = "not_owner_machine"
     # ``runtime.schedule.pause | resume`` on a key nothing is armed under.
     SCHEDULE_NOT_FOUND = "schedule_not_found"
     # The goal door's (dispatcher plan §5; B3): a verb that needs a goal on a root holding none.
     NO_GOAL = "no_goal"
-    # The batch dispatcher's (dispatcher plan §3; B2): a plan that cannot be made, a lane with no
-    # persona, a move the state table does not hold, a second landing on this machine, an unknown batch.
-    PLAN_REFUSED = "plan_refused"
-    PERSONA_UNRESOLVED = "persona_unresolved"
+    # A batch's landing (owner ruling 2026-12-21): a verb its state does not offer, a second landing on this
+    # machine, a task with no lane branch.
     STATE_TRANSITION_INVALID = "state_transition_invalid"
     LANDING_IN_PROGRESS = "landing_in_progress"
     BATCH_MISSING = "batch_missing"
@@ -89,15 +84,10 @@ class Reason(StrEnum):
     BOARD_STALE = "board_stale"
     ROW_ARCHIVED = "row_archived"
     DROP_NOT_ALLOWED = "drop_not_allowed"
-    BATCH_OWNS_ROW = "batch_owns_row"
     ACTION_NOT_OFFERED = "action_not_offered"
     RUN_UNVERIFIED = "run_unverified"
     RESTART_UNSUPPORTED = "restart_unsupported"
     SYNC_CHANGED = "sync_changed"
-    BATCH_SCOPE_CHANGED = "batch_scope_changed"
-    BATCH_NOT_QUIESCENT = "batch_not_quiescent"
-    BATCH_CLAIMS_UNRESOLVED = "batch_claims_unresolved"
-    BATCH_HAS_WORK = "batch_has_work"
     WORKSPACE_NOT_FOUND = "workspace_not_found"
     REALM_PUBLISH_DENIED = "realm_publish_denied"
     BOARD_UNAVAILABLE = "board_unavailable"

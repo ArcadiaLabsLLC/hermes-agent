@@ -12,13 +12,15 @@ class QueueingExecutor:
 
     def __init__(self) -> None:
         self.started = []
+        self.workdirs = []
         self.refuse: Reason | None = None
 
     def can_start(self, a):
         return self.refuse
 
-    def start_from(self, a, origin):
+    def start_from(self, a, origin, workdir=None):
         self.started.append(a)
+        self.workdirs.append(workdir)
         root, cmid = f"root-{a.persona_instance_id}", f"work-{a.request_id}"
         send_queue.enqueue(root, cmid, {send_queue.ORIGIN_ARG: {**origin, "kind": "work", "work": a.request_id,
                                                                   "rows": [ref.items() for ref in a.rows]}})

@@ -138,12 +138,10 @@ def test_runs_here_asks_the_profile_before_presence(phone):
     assert module_presence.shipped("agent_runtime.work.boards.service")  # the test runs in a full checkout
     assert not module_presence.runs_here("agent_runtime.work.boards.service")
     assert module_presence.runs_here("agent_runtime.chats.workspace_shared.workspace_chat_fold")  # not switched off: presence decides
-    assert not module_presence.batch_dispatcher_runs_here()
 
 
 def test_runs_here_on_a_developer_install_is_presence():
     assert module_presence.runs_here("agent_runtime.work.boards.service")
-    assert module_presence.batch_dispatcher_runs_here()
     assert not module_presence.runs_here("agent_runtime.no_such_module")
 
 
@@ -153,7 +151,6 @@ def _serve_start(monkeypatch) -> list[str]:
 
     started: list[str] = []
     monkeypatch.setattr(persona_turn, "PersonaTurnExecutor", lambda **_: SimpleNamespace())
-    monkeypatch.setattr(queued_turns, "_build_batch_dispatcher", lambda session: started.append("batch"))
     def step(name):
         def run(session=None, *a, **k):
             # The row door is bound before the scheduler starts on it.
@@ -173,13 +170,13 @@ def _serve_start(monkeypatch) -> list[str]:
 
 
 def test_a_phone_serve_start_builds_only_what_its_profile_runs(monkeypatch, phone):
-    """The executor and engine start (chat goals ride them; the Work tick lists no workspace there); the batch
-    hooks and the messaging bridge do not."""
+    """The executor and engine start (chat goals ride them; the Work tick lists no workspace there); the
+    messaging bridge does not."""
     assert _serve_start(monkeypatch) == ["engine", "start_serve_scheduler", "start_realmless_fold_ticker"]
 
 
 def test_a_developer_serve_start_builds_every_step(monkeypatch):
-    assert _serve_start(monkeypatch) == ["batch", "engine", "start_serve_scheduler",
+    assert _serve_start(monkeypatch) == ["engine", "start_serve_scheduler",
                                          "start_realmless_fold_ticker", "messaging"]
 
 
@@ -193,7 +190,7 @@ def test_a_phone_registers_no_verb_of_a_feature_its_profile_switches_off(monkeyp
         ensure()
     assert registry._METHODS == {}
     manifest = method_manifest.manifest()
-    for name in ("runtime.batch.release", "runtime.work.board_links", "runtime.work.link_board",
+    for name in ("runtime.work.board_links", "runtime.work.link_board",
                  "runtime.work.unlink_board", "runtime.work.copy_spec", "runtime.operator.conversation.targets"):
         assert name not in manifest["methods"] and name not in manifest["params"]
     monkeypatch.setattr(installed_profile, "PHONE_PLATFORMS", frozenset({"android", "ios"}))  # positive control

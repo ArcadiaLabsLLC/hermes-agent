@@ -29,7 +29,7 @@ from agent_runtime.work import RowRef
 from agent_runtime.work import PersonaTurnExecutor
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work import GoalMode
-from agent_runtime.work import PersonaPrompt, RunAssignment, RunTask, StartBatch, Trigger
+from agent_runtime.work import PersonaPrompt, RunAssignment, RunTask, Trigger
 from agent_runtime.work import ServeTickScheduler
 from agent_runtime.work.boards.work_store.serve_scheduler import ABANDON_AFTER, ORIGIN_KEY
 
@@ -194,20 +194,6 @@ def test_arm_joins_an_existing_key():
     assert scheduler.disarm("a") is True and scheduler.disarm("a") is False
 
 
-def test_start_batch_refuses_while_the_workspace_automation_is_off():
-    scheduler, _ = _scheduler()
-    with pytest.raises(WorkRefused) as refused:
-        scheduler.arm("batch", Trigger.every(60), StartBatch("ws-1", "BATCH-ABCDEF"))
-    assert refused.value.reason is Reason.AUTOMATION_OFF
-
-
-def test_start_batch_fire_without_a_bound_door_is_refused_and_advanced():
-    scheduler, _ = _scheduler(automation=lambda workspace_id: "start")
-    scheduler.arm("batch", Trigger.at_utc(T0), StartBatch("ws-1", "BATCH-ABCDEF"))
-    [receipt] = scheduler.tick(T0)
-    assert receipt["refused"] == "door_unbound" and schedule_store.load_all() == []
-
-
 def test_run_assignment_fire_queues_the_brief_naming_the_schedule():
     brief = Brief(title="nightly", objective="Run the nightly row.")
     action = RunAssignment(Assignment((RowRef("repo", "q.md", "RT-N"),), "inst-1", brief, "ws:repo:RT-N:x"))
@@ -245,52 +231,6 @@ def test_a_colon_key_is_a_safe_file_name():
     scheduler.arm("work:nightly", Trigger.every(5), PROMPT)
     assert [r.key for r in schedule_store.load_all()] == ["work:nightly"]
     assert all(":" not in p.name for p in schedules_dir().iterdir())
-
-
-# ── the serve's StartBatch door (land w5: B4's scheduler bound to B2's dispatcher) ─────────────────
-
-_SETTINGS_START = "---\ntype: batch_settings\nbatch_automation: start\n---\n"
-
-
-def test_the_serve_hooks_read_the_batch_settings_note(monkeypatch):
-    """Mutation: drop ``automation`` from ``serve_hooks.scheduler_hooks`` -> refused ``automation_off`` (red
-    recorded 2026-12-20, w1220m-hmrealms2: the scheduler built with no hooks)."""
-    from agent_runtime.work import BrainManifestStore, scheduler_hooks
-
-    monkeypatch.setattr(BrainManifestStore, "settings", lambda self, workspace_id: _SETTINGS_START)
-    scheduler, _ = _scheduler(**scheduler_hooks())
-    armed = scheduler.arm("batch", Trigger.at_utc(T0), StartBatch("ws-1", "BATCH-ABCDEF"))
-    assert armed.key == "batch"
-
-
-def test_the_serve_binds_start_batch_to_its_dispatcher_as_a_scheduled_start(monkeypatch):
-    import threading
-
-    from agent_runtime.work import BrainManifestStore
-    from agent_runtime.serve_process.queued_turns import start_serve_scheduler
-
-    monkeypatch.setattr(BrainManifestStore, "settings", lambda self, workspace_id: _SETTINGS_START)
-    started = []
-
-    class _Dispatcher:
-        def tick(self):
-            pass
-
-        def start(self, workspace_id, plan_id, *, personas=None, scheduled=False):
-            started.append((workspace_id, plan_id, scheduled))
-            return SimpleNamespace(wire=lambda: {"id": plan_id, "state": "RUNNING"})
-
-    stop = threading.Event()
-    stop.set()
-    session = SimpleNamespace(work_executor=None, batch_dispatcher=_Dispatcher(), liveness_stop=stop,
-                              drain_state=None, serve_request_home=None)
-    scheduler = start_serve_scheduler(session)
-    scheduler._machine = lambda: "machine-a"
-    scheduler._clock = lambda: T0
-    scheduler.arm("batch", Trigger.at_utc(T0), StartBatch("ws-1", "BATCH-ABCDEF"))
-    [receipt] = scheduler.tick(T0)
-    assert receipt["refused"] is None and receipt["batch"]["id"] == "BATCH-ABCDEF"
-    assert started == [("ws-1", "BATCH-ABCDEF", True)]
 
 
 def test_run_assignment_fire_without_a_bound_row_door_is_refused_and_advanced():

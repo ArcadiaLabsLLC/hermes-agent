@@ -121,7 +121,7 @@ Extraction: done (`RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`)
 - Waits on: chat-media, chat-tools, flow-charts, install-roots, mcp, observability, office, project-files, providers, realm-kit, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-turn, chats, console, devices, discussions, harness-cli, lens, messaging, phone, plugin-doors, prompt-observability, realm-families, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, running-work, serve, serve-process, work, workspace-admin.
 - Uses (links): vocabulary (257), store (81), install-roots (65), chats (56), chat-turn (35), upstream-doors (29), chat-tools (25), skills (23), providers (16), office (15), workspaces (15), project-files (14), mcp (9), realm-kit (7), chat-media (4), observability (3), flow-charts (2), discussions (1).
-- Used by (links): chats (94), rpc-methods (82), harness-cli (70), chat-turn (56), running-work (26), realm-families (25), chat-tools (21), realm-sync (13), realm-rekey (10), prompt-observability (9), realms (9), work (8), serve (7), devices (6), console (5), discussions (5), messaging (4), serve-process (3), workspace-admin (3), lens (2), realm-revert (2), phone (1), plugin-doors (1).
+- Used by (links): chats (94), rpc-methods (82), harness-cli (70), chat-turn (56), running-work (26), realm-families (25), chat-tools (21), realm-sync (13), realm-rekey (10), prompt-observability (9), realms (9), serve (7), work (7), devices (6), console (5), discussions (5), messaging (4), serve-process (3), workspace-admin (3), lens (2), realm-revert (2), phone (1), plugin-doors (1).
 
 ### Upward edges it owns
 

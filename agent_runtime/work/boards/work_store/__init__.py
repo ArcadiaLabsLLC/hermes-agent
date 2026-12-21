@@ -4,7 +4,7 @@ Plan ``docs/agent-runtime-harness/archive/work-on-markdown-2026-10-18.md`` (§2 
 A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 
 - ``reasons``: every Work refusal (one ``Reason`` enum) and ``WorkRefused``.
-- ``models``: the value types the lower layers share (``Verdict``, ``Brief``, ``Domain``, ``Claimant``).
+- ``models``: the value types the lower layers share (``Verdict``, ``Brief``, ``GateReceipt``).
 - ``grammar/``: the Python twin of Eternia's ``WorkQueueRowParser``: row words, ``waits:`` entries, row defects,
   parsed notes, and the pure one-line row edit.
 - ``tasks``: task rules and status transitions.
@@ -36,7 +36,6 @@ A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 - ``writer``: the one write path (§5) — a row op per commit in hermes's own worktree, pushed fast-forward.
 - ``links``: the stored set of boards a workspace links, changed by compare-and-swap with a replay receipt in one
   transaction.
-- ``source``: the SOURCE contract (dispatcher plan §2.1) — rows from the boards, the batching ``Domain``.
 - ``executor``: the EXECUTOR contract (dispatcher plan §2.2) — who runs a claimed row.
 - ``scheduler``: the SCHEDULER contract (dispatcher plan §2.3).
 - ``schedule_clock``: our own EVERY / CRON maths, the same on every platform (no upstream cron).

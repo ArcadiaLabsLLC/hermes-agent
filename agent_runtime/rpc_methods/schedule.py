@@ -5,7 +5,7 @@ Dispatcher plan ``docs/agent-runtime-harness/archive/dispatcher-and-libraries-20
 the reader lane (``spawn_reply``), as every Work verb does. ``console`` tier: an armed schedule starts
 agent turns on a clock. The Launcher arms a hermes schedule only through ``arm`` (plan §4). Refusals:
 ``invalid_request`` / ``schedule_invalid`` (-32602), ``schedule_not_found`` (4001, ``pause`` / ``resume`` of a
-key nothing is armed under), the rest (``automation_off``, ``machine_identity_unavailable``)
+key nothing is armed under), the rest (``machine_identity_unavailable``, …)
 4090, each with ``data.reason``.
 """
 
@@ -34,7 +34,7 @@ def _schedule_reply(rid: Any, op: str, params: dict) -> dict:
     from agent_runtime.work import ServeTickScheduler, execute, scheduler_hooks
 
     try:
-        # The arm checks the workspace's batch automation and pins a task's note: hooks the boards hand in.
+        # The arm pins a task's note: a hook the boards hand in.
         return ok(rid, execute(op, params, armed_by="operator", scheduler=ServeTickScheduler(**scheduler_hooks())))
     except WorkRefused as refusal:
         return err(rid, REFUSAL_CODES.get(refusal.reason, ERR_CONFLICT), "This schedule request could not be accepted.",

@@ -1726,23 +1726,15 @@ features:
       # files have not moved yet.
       - id: work.work-batches
         name: A batch of board rows
-        does: Plans ready rows into a batch of lanes, runs it, gates it, lands it once.
+        does: Lands a task's claimed rows together, gated, and reads where that landing stands.
         calls:
           - runtime.batch.*
         paths:
           - agent_runtime/work/boards/batch/__init__.py
-          - agent_runtime/work/boards/batch/board_source.py
-          - agent_runtime/work/boards/batch/dispatcher.py
           - agent_runtime/work/boards/batch/gate.py
-          - agent_runtime/work/boards/batch/idle_box.py
-          - agent_runtime/work/boards/batch/lander.py
-          - agent_runtime/work/boards/batch/lane_executor.py
+          - agent_runtime/work/boards/batch/landing.py
           - agent_runtime/work/boards/batch/lane_git.py
           - agent_runtime/work/boards/batch/requests.py
-          - agent_runtime/work/boards/batch/review.py
-          - agent_runtime/work/boards/batch/row_endings.py
-          - agent_runtime/work/boards/batch/serve_wiring.py
-          - agent_runtime/work/boards/batch/usage.py
       # Final feature work-schedules (L2): home agent_runtime/work_schedules/, door
       # agent_runtime/work_schedules/__init__.py with its door classes; slot: work-runs' slot, highest
       # (MIDSIZE_UPPER). Its files have not moved yet.

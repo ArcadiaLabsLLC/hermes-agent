@@ -1,8 +1,8 @@
 """What the serve hands a schedule fire (``engine.fire_row``) and the scheduler from the boards above their store: the board sync,
-the workspaces whose boards a tick runs, a scheduled task's board pin and the workspace's batch automation.
+the workspaces whose boards a tick runs and a scheduled task's board pin.
 
 ``work_store``'s engine and scheduler import none of these (they ship on a phone, whose profile switches the
-boards and the batch dispatcher off), so each hook is handed in, and only where its module runs here.
+boards off), so each hook is handed in, and only where its module runs here.
 """
 
 from __future__ import annotations
@@ -31,8 +31,7 @@ def engine_hooks() -> dict[str, Any]:
 
 
 def scheduler_hooks() -> dict[str, Any]:
-    """``ServeTickScheduler``'s ``bind_task`` (the board sync) and ``automation`` (the batch manifest), each where
-    its module runs here."""
+    """``ServeTickScheduler``'s ``bind_task`` (the board sync), where its module runs here."""
 
     from agent_runtime.install_roots import runs_here
 
@@ -41,8 +40,4 @@ def scheduler_hooks() -> dict[str, Any]:
         from agent_runtime.work.boards.sync import bind_task
 
         hooks["bind_task"] = bind_task
-    if runs_here("agent_runtime.work.boards.batch.manifest"):
-        from agent_runtime.work.boards.batch.manifest import workspace_automation
-
-        hooks["automation"] = workspace_automation
     return hooks

@@ -315,7 +315,13 @@ def row_turns(executor: Any) -> Any:
 
     if executor is None:
         return None
+    from agent_runtime.work.boards.batch.lane_git import lane_site
     from agent_runtime.work.boards.work_store.engine import claimant, start_refusal, start_row_turn
 
-    return SimpleNamespace(claimant=claimant, refusal=functools.partial(start_refusal, executor),
-                           start=functools.partial(start_row_turn, executor))
+    def start(workspace_id: str, row: Any, writer: Any, **kwargs: Any) -> Any:
+        # A batch lane's turn works in its branch's worktree, cut beside the slot's clone (owner ruling 2026-12-21).
+        branch = row.taken.branch if row.taken else None
+        workdir = str(lane_site(workspace_id, row.ref.slot, branch)) if branch else None
+        return start_row_turn(executor, workspace_id, row, writer, workdir=workdir, **kwargs)
+
+    return SimpleNamespace(claimant=claimant, refusal=functools.partial(start_refusal, executor), start=start)

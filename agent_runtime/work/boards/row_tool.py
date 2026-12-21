@@ -131,7 +131,7 @@ def mark_own_row(args: dict[str, Any]) -> dict:
     def own(row: Row) -> None:
         # MUTATION: drop this check and test_work_row_tool's "a row the agent does not hold is refused" reddens
         # (an untaken row would be closed; another holder's is still refused by the writer).
-        if row.taken is None or row.taken.who != who:
+        if row.taken is None or row.taken.place != who:
             raise WorkRefused(Reason.NOT_CLAIMANT, row.taken.who if row.taken else "the row is not claimed")
 
     def done() -> dict:

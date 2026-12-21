@@ -77,10 +77,12 @@ def _live_run_of(ref: RowRef) -> LiveRun | None:
     return next((run for run in live_runs() if ref in run.rows), None)
 
 
-def claimant(persona_instance_id: str) -> str:
-    """The ``who`` an agent's claim writes: ``persona:<id> on <machine>``, as a session lane's names its place."""
+def claimant(persona_instance_id: str, branch: str | None = None) -> str:
+    """The ``who`` an agent's claim writes: ``persona:<id> on <machine>``, as a session lane's names its place, and
+    ``at <branch>`` for a task's row: the batch lane's branch its turn works on (owner ruling 2026-12-21)."""
 
-    return f"persona:{persona_instance_id} on {_this_machine()}"
+    place = f"persona:{persona_instance_id} on {_this_machine()}"
+    return f"{place} at {branch}" if branch else place
 
 
 def start_refusal(executor: Executor, workspace_id: str, persona_instance_id: str) -> Reason | None:
@@ -97,7 +99,7 @@ def start_refusal(executor: Executor, workspace_id: str, persona_instance_id: st
 
 def start_row_turn(executor: Executor, workspace_id: str, row: Row, writer: Any, *, persona: str,
                    claim_request: str = "", goal_mode: GoalMode | str = GoalMode.NONE,
-                   origin: Mapping[str, Any] | None = None) -> Run:
+                   origin: Mapping[str, Any] | None = None, workdir: str | None = None) -> Run:
     """Start a claimed row's turn: check it may start, render the row's brief, queue it on the agent's chat.
 
     Claims (``store.claim``, a drop on the active column) and schedule fires (:func:`fire_row`) both call it.
@@ -119,7 +121,8 @@ def start_row_turn(executor: Executor, workspace_id: str, row: Row, writer: Any,
                   inputs=(row.raw, *(f"`{pointer}`" for pointer in row.pointers)), constraints=(_CONSTRAINT,),
                   tests=until_done.gate_commands(body) if keeps_going else ())
     assignment = Assignment((row.ref,), persona, brief, request_id, goal_mode=goal_mode, skills=row.skills)
-    run = executor.start_from(assignment, {**dict(origin or {}), WORKSPACE_ORIGIN_KEY: workspace_id})
+    run = executor.start_from(assignment, {**dict(origin or {}), WORKSPACE_ORIGIN_KEY: workspace_id},
+                              **({"workdir": workdir} if workdir else {}))
     receipts.emit("work.run_start", ref=asdict(row.ref), request_id=request_id, workspace_id=workspace_id,
                   persona_instance_id=persona, run_id=run.run_id)
     return run
@@ -140,7 +143,7 @@ def fire_row(executor: Executor, ref: RowRef, persona: str, request_id: str, goa
     if repeats and asks_owner(row.status, row.status_body):
         raise WorkRefused(Reason.TASK_NOT_READY, "the task is waiting on your answer", data={"waits_on_owner": True})
     who = claimant(persona)
-    if row.taken is not None and row.taken.who != who:
+    if row.taken is not None and row.taken.place != who:
         raise WorkRefused(Reason.ALREADY_TAKEN, row.taken.who)
     live = _live_run_of(row.ref)
     if live is not None:

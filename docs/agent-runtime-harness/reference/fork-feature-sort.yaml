@@ -1895,20 +1895,10 @@ sorts:
       - agent_runtime/running_work/running/vocabulary.py
       - agent_runtime/work/__init__.py
       - agent_runtime/work/boards/batch/__init__.py
-      - agent_runtime/work/boards/batch/board_source.py
-      - agent_runtime/work/boards/batch/dispatcher.py
       - agent_runtime/work/boards/batch/gate.py
-      - agent_runtime/work/boards/batch/idle_box.py
-      - agent_runtime/work/boards/batch/lander.py
-      - agent_runtime/work/boards/batch/lane_executor.py
+      - agent_runtime/work/boards/batch/landing.py
       - agent_runtime/work/boards/batch/lane_git.py
-      - agent_runtime/work/boards/batch/machine.py
-      - agent_runtime/work/boards/batch/manifest.py
-      - agent_runtime/work/boards/batch/planner.py
       - agent_runtime/work/boards/batch/requests.py
-      - agent_runtime/work/boards/batch/row_endings.py
-      - agent_runtime/work/boards/batch/serve_wiring.py
-      - agent_runtime/work/boards/batch/usage.py
       - agent_runtime/work/boards/context.py
       - agent_runtime/work/boards/model.py
       - agent_runtime/work/boards/service.py
@@ -1944,7 +1934,6 @@ sorts:
       - agent_runtime/work/boards/work_store/schedule_tool.py
       - agent_runtime/work/boards/work_store/scheduler.py
       - agent_runtime/work/boards/work_store/serve_scheduler.py
-      - agent_runtime/work/boards/work_store/source.py
       - agent_runtime/work/boards/work_store/tasks.py
       - agent_runtime/work/boards/work_store/sibling_queues.py
       - agent_runtime/work/boards/work_store/until_done.py
@@ -2735,7 +2724,6 @@ sorts:
     why: "One agent's prompt-observability section and the skills-catalog fill, built per call; moved out of snapshot/details.py (lane w1127m-hmdoors-serve)."
     by: lane w1127m-hmdoors-serve
   - paths:
-      - agent_runtime/work/boards/batch/review.py
       - agent_runtime/work/boards/copy_spec.py
       - agent_runtime/work/boards/links.py
       - agent_runtime/work/boards/row_facts.py

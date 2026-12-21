@@ -3,57 +3,14 @@ from dataclasses import replace
 from agent_runtime.work import WorkScope
 import pytest
 
-from agent_runtime.work import BoardSource
-from agent_runtime.work import listing, store
+from agent_runtime.work import store
 from agent_runtime.work import Synced
 from agent_runtime.work import archive_notes, board_rows
 from agent_runtime.work import Outcome, Verdict
-from agent_runtime.work import Op, RowRef, parse_note
+from agent_runtime.work import Op
 from agent_runtime.work import Reason, WorkRefused
-from agent_runtime.work import Claimant
 from agent_runtime.work import Writer
 from test_writer import NOTE, edit_and_push, note_text, op, recording, repo
-
-
-def test_native_completion_survives_reopen_with_result_and_commit(repo):
-    writer = Writer(repo.board, machine_id="m1")
-    writer.sync()
-    board = replace(repo.board, read_root=writer.worktree)
-    source = BoardSource(repo.ws, sync=lambda *a, **kw: Synced([board], {board.key: writer}, False))
-    ref = RowRef(board.slot, NOTE, "RT-A")
-    who = Claimant.persona("inst-a")
-    source.claim(ref, who, "claim-archive")
-    result = "A saved result with a long explanation. " * 30
-    receipt = source.done(ref, who, result, commit="abcdef012345")
-    assert all(row.ref.id != ref.id for row in board_rows(board))
-    paths = archive_notes(board)
-    assert len(paths) == 1
-    rows = parse_note(paths[0].read_text(encoding="utf-8"), slot=board.slot,
-                      note=paths[0].relative_to(writer.worktree).as_posix())
-    assert rows[0].outcome.commit == "abcdef012345" and len(rows[0].result) <= 300
-    assert not rows[0].defects
-    reopened = Writer(repo.board, machine_id="m1")
-    reopened.sync()
-    ending = listing.archived_ending(replace(repo.board, read_root=reopened.worktree), reopened, ref.id)
-    assert ending["outcome"] == "DONE" and ending["commit"] == "abcdef012345"
-    assert ending["archive_note"].endswith(".md") and result.strip() in ending["body"]
-    assert receipt.commit
-
-
-def test_a_lanes_question_is_written_as_a_decision_and_released(repo):
-    """RT-WORK-QUESTION-WRITES-DECISION. KILLING MUTATION: write ``BLOCKED … owner decision — `` in
-    ``BoardSource.block`` -> the row is not among the DECISION rows, red."""
-    writer = Writer(repo.board, machine_id="m1")
-    writer.sync()
-    board = replace(repo.board, read_root=writer.worktree)
-    source = BoardSource(repo.ws, sync=lambda *a, **kw: Synced([board], {board.key: writer}, False))
-    ref = RowRef(board.slot, NOTE, "RT-A")
-    who = Claimant.persona("inst-a")
-    source.claim(ref, who, "claim-ask")
-    source.block(ref, who, "ship on `Friday`?", "")
-    row = next(row for row in board_rows(board) if row.ref.id == "RT-A")
-    assert (row.status.value, row.status_body, row.recommend) == ("DECISION", "ship on -Friday-?", "none offered")
-    assert row.taken is None and not row.defects
 
 
 def test_completion_commit_never_invents_delivery():

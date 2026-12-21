@@ -1,4 +1,4 @@
-"""The dispatcher's three library contracts: SOURCE, EXECUTOR, SCHEDULER (plan §2, stage B1).
+"""The work library contracts: EXECUTOR and SCHEDULER (plan §2, stage B1).
 
 Killing mutation: ``Reason`` drops ``already_taken`` → ``test_reasons_cover_writer_refusals`` red.
 """
@@ -12,16 +12,14 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.work import executor, scheduler, source
+from agent_runtime.work import executor, scheduler
 from agent_runtime.work import PersonaTurnExecutor
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work import Trigger, TriggerKind
-from agent_runtime.work import Claimant, Domain, domain_of
 
-from tests.agent_runtime.work_store.contract_fakes import FakeExecutor, FakeSource, row
+from tests.agent_runtime.work_store.contract_fakes import FakeExecutor
 
-WORK_STORE = Path(source.__file__).parent
-NOTE = "Harness_Brain/20 — Active Initiatives/runtime-queue.md"
+WORK_STORE = Path(executor.__file__).parent
 
 
 def _reason_names(path: Path) -> set[str]:
@@ -40,10 +38,11 @@ def test_reasons_cover_writer_refusals():
     plan_words = {
         "row_gone", "already_taken", "not_claimant", "id_exists", "push_contended", "slot_unbound", "grammar_invalid",
         "executor_busy", "persona_unavailable", "cap_reached", "drain_begun", "door_unbound", "worktree_failed",
-        "schedule_invalid", "automation_off", "not_owner_machine",
+        "schedule_invalid",
     }
     assert plan_words - {r.value for r in Reason} == set()
-    assert {r.value for r in source.REFUSALS | executor.REFUSALS | scheduler.REFUSALS} >= plan_words
+    assert {r.value for r in executor.REFUSALS | scheduler.REFUSALS} >= {
+        "executor_busy", "persona_unavailable", "cap_reached", "drain_begun", "door_unbound", "schedule_invalid"}
 
 
 def test_old_work_reasons_kept():
@@ -70,7 +69,6 @@ def _public(protocol: type) -> dict[str, inspect.Signature]:
 
 
 @pytest.mark.parametrize(("protocol", "impl"), [
-    (source.WorkSource, FakeSource),
     (executor.Executor, FakeExecutor),
     (executor.Executor, PersonaTurnExecutor),
 ])
@@ -83,28 +81,3 @@ def test_fakes_and_production_match_the_contracts(protocol, impl):
         got = inspect.signature(getattr(impl, name))
         assert [(p.name, p.kind) for p in got.parameters.values()] == \
             [(p.name, p.kind) for p in sig.parameters.values()], name
-
-
-def test_domain_is_the_batching_key():
-    a, b = row("hermes", NOTE, "RT-A", heading="Fork-owned"), row("hermes", NOTE, "RT-B", heading="Fork-owned")
-    c = row("hermes", NOTE, "RT-C", heading="Seams")
-    assert domain_of(a) == domain_of(b) == Domain("hermes", NOTE, "Fork-owned")
-    assert domain_of(c) != domain_of(a)
-
-
-def test_fake_source_refuses_like_the_writer():
-    src = FakeSource([row("hermes", NOTE, "RT-A")])
-    ref = src.ready("ws")[0].ref
-    persona, other = Claimant.persona("inst-1"), Claimant.persona("inst-2")
-    assert persona.persona_instance_id == "inst-1" and Claimant.operator().persona_instance_id is None
-    assert src.claim(ref, persona, "r1").kind == "work.row_claim"
-    assert src.ready("ws") == []
-    for call, reason in [(lambda: src.claim(ref, other, "r2"), Reason.ALREADY_TAKEN),
-                         (lambda: src.done(ref, other, "x"), Reason.NOT_CLAIMANT)]:
-        with pytest.raises(WorkRefused) as refused:
-            call()
-        assert refused.value.reason is reason
-    assert src.done(ref, persona, "shipped").kind == "work.row_close"
-    with pytest.raises(WorkRefused) as gone:
-        src.claim(ref, persona, "r3")
-    assert gone.value.reason is Reason.ROW_GONE

@@ -1,12 +1,11 @@
-"""Where a batch lane works, in git (dispatcher plan §2.2 B5, §3.4): worktrees beside the clone, merges, the push.
+"""Where a batch's lanes work and land, in git: worktrees beside the clone, merges, the push.
 
-A lane of batch ``B`` on slot ``S`` works in ``<clone's parent>/.worktrees/<clone name>-<B>-<lane>`` on branch
-``q/<B>/<lane>``, cut from the tip of the slot's default branch, or from the branch of the last lane it is
-sequenced after (``Lane.after``) on the same slot. The landing lane works in ``…-<B>-land`` on ``land/<B>``,
-one per slot the batch touched, and merges each REPORTED lane's branch ``--no-ff`` in lane order. Every
-place is derived from the batch alone, so a serve that restarted finds the same worktree; a worktree is
-reused, never removed (a lane could resume in it). ``push_ff`` is the only write to a default branch:
-fast-forward from the landing worktree's HEAD, after ``check_ff`` proved the tip is its ancestor.
+A lane of batch (task) ``T`` is its row ``R``'s branch ``q/<T>/<R>`` in ``<clone's parent>/.worktrees/<clone
+name>-<T>-<R>``, cut from the tip of the slot's default branch when the row's turn starts. The landing works in
+``…-<T>-land`` on ``land/<T>``, one per slot, and merges every lane branch ``--no-ff``. Every place is derived
+from the task and row ids alone, so a serve that restarted finds the same worktree; a worktree is reused, never
+removed. ``push_ff`` is the only write to a default branch: fast-forward from the landing worktree's HEAD, after
+``check_ff`` proved the tip is its ancestor.
 
 Every git call goes through ``git_cmd.run_git``; a failure is a ``WorkRefused`` with a typed reason.
 """
@@ -21,9 +20,6 @@ from pathlib import Path
 from agent_runtime.vocabulary import ORIGIN_PUSH_URL
 from agent_runtime.work.boards.work_store.checked_out import advance
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work.boards.batch.machine import Batch, LaneRecord, LaneState
-from agent_runtime.work.boards.batch.manifest import BATCHES_DIR
-from agent_runtime.work.boards.batch.planner import LaneKind
 
 __layer__ = "stores"
 __all__ = [
@@ -32,13 +28,10 @@ __all__ = [
     "LaneGit",
     "Site",
     "board_clone",
-    "is_bookkeeping",
     "landing_branch",
     "landing_site",
     "lane_branch",
     "lane_site",
-    "lane_slot",
-    "slots_of",
     "worktree_beside",
 ]
 
@@ -89,28 +82,6 @@ def worktree_beside(clone: Path, batch_id: str, lane_id: str) -> Path:
 
     root = clone.resolve()
     return root.parent / WORKTREES_DIR / f"{root.name}-{batch_id}-{lane_id}".lower()
-
-
-def lane_slot(record: LaneRecord) -> str | None:
-    """The slot a work lane's rows live in (its domain's), or None for the landing lane."""
-
-    if record.lane.domain is not None:
-        return record.lane.domain.slot
-    rows = record.rows or record.lane.rows
-    return rows[0].slot if rows else None
-
-
-def slots_of(batch: Batch) -> list[str]:
-    """Every slot the batch's work lanes touch, in lane order: the landing lands each."""
-
-    return list(dict.fromkeys(slot for record in batch.lanes if (slot := lane_slot(record))))
-
-
-def is_bookkeeping(path: str) -> bool:
-    """A path the dispatcher itself writes on a brain's default branch while a batch runs: its manifest
-    (``<brain>/50 — Agent Handoffs/batches/<batch>.md``) or a lane brief under ``batches/<batch>/``."""
-
-    return f"/{BATCHES_DIR}/" in f"/{path}"
 
 
 def board_clone(workspace_id: str, slot: str) -> Clone:
@@ -175,15 +146,6 @@ class LaneGit:
         site.scratch.mkdir(parents=True, exist_ok=True)
         return True
 
-    def commits(self, site: Site) -> tuple[str, ...]:
-        """The lane's own commits, oldest first: ``base..branch`` (empty when the branch is gone)."""
-
-        if not self.has_ref(site.clone.path, f"refs/heads/{site.branch}"):
-            return ()
-        done = self._git(["rev-list", "--reverse", f"{site.base}..{site.branch}"], site.clone.path)
-        return tuple(line.strip() for line in str(done.stdout or "").splitlines() if line.strip()) \
-            if done.returncode == 0 else ()
-
     def dirty(self, worktree: Path) -> bool:
         return bool(self._must(["status", "--porcelain"], Reason.WORKTREE_DIRTY, worktree).strip())
 
@@ -205,39 +167,28 @@ class LaneGit:
         if self.dirty(site.worktree):
             raise WorkRefused(Reason.WORKTREE_DIRTY, str(site.worktree))
         head = self.head(site.worktree)
-        if not self._behind_tip(site, head) and not self._tip_moved_by_bookkeeping_only(site, head):
+        if not self.is_ancestor(site.worktree, site.clone.tip, head):
             raise WorkRefused(Reason.PUSH_CONTENDED, f"{site.clone.tip} moved since {site.branch} merged; land again")
         return head
 
-    def _behind_tip(self, site: Site, head: str) -> bool:
-        return self._git(["merge-base", "--is-ancestor", site.clone.tip, head], site.worktree).returncode == 0
+    def is_ancestor(self, repo: Path, ref: str, of: str) -> bool:
+        return self._git(["merge-base", "--is-ancestor", ref, of], repo).returncode == 0
 
-    def _tip_moved_by_bookkeeping_only(self, site: Site, head: str) -> bool:
-        """True when every path the tip changed since it and ``head`` forked is the dispatcher's own manifest or
-        brief: on a brain slot the batch's own ``landing``/``awaiting approval`` lines move ``main`` after
-        ``land/<batch>`` was cut, and counting them as "main moved" refused every Approve there
-        (RT-WORK-APPROVE-REFUSED-BY-OWN-BOOKKEEPING)."""
+    def tip_of(self, repo: Path, ref: str) -> str | None:
+        done = self._git(["rev-parse", "-q", "--verify", f"{ref}^{{commit}}"], repo)
+        return str(done.stdout or "").strip() or None if done.returncode == 0 else None
 
-        done = self._git(["diff", "--name-only", "-z", f"{head}...{site.clone.tip}"], site.worktree)
-        if done.returncode != 0:
-            return False
-        return all(is_bookkeeping(path) for path in str(done.stdout or "").split("\0") if path)
+    def _refs(self, repo: Path, prefix: str, strip: int) -> list[str]:
+        done = self._git(["for-each-ref", f"--format=%(refname:strip={strip})", f"refs/heads/{prefix}"], repo)
+        return [line.strip() for line in str(done.stdout or "").splitlines() if line.strip()] if done.returncode == 0 else []
 
-    def catch_up(self, site: Site, head: str) -> str:
-        """The commit to push: ``head`` itself when the tip is its ancestor, else a merge of the tip's bookkeeping
-        commits onto it, written as an object only (``merge-tree`` + ``commit-tree``) so the landing worktree
-        stays at the gated HEAD and a refused push leaves nothing to undo. Call after ``check_ff``."""
+    def lanes(self, repo: Path, task_id: str) -> tuple[str, ...]:
+        """The row ids with a lane branch ``q/<task>/<row>`` in ``repo``."""
+        return tuple(self._refs(repo, f"q/{task_id}/", 4))
 
-        if self._behind_tip(site, head):
-            return head
-        tip = self._must(["rev-parse", site.clone.tip], Reason.BRANCH_MISSING, site.worktree).strip()
-        merged = self._git(["merge-tree", "--write-tree", head, tip], site.worktree)
-        if merged.returncode != 0:
-            raise WorkRefused(Reason.PUSH_CONTENDED, f"{site.clone.tip} moved since {site.branch} merged; land again")
-        tree = str(merged.stdout or "").split("\n", 1)[0].strip()
-        message = f"Merge {site.clone.tip}'s batch bookkeeping into {site.branch}"
-        return self._must(["commit-tree", tree, "-p", head, "-p", tip, "-m", message],
-                          Reason.PUSH_REFUSED, site.worktree).strip()
+    def tasks(self, repo: Path) -> set[str]:
+        """Every task with a lane branch in ``repo``: the batches it holds."""
+        return {ref.split("/", 1)[0] for ref in self._refs(repo, "q/", 3)}
 
     def push_ff(self, site: Site, head: str) -> None:
         """``head`` onto the default branch, fast-forward only (never ``--force``); a QA namespace pushes to a
@@ -261,12 +212,11 @@ class LaneGit:
         self._must(["push", "-q", "origin", f"{head}:{target}"], Reason.PUSH_REFUSED, site.worktree)
 
 
-def lane_site(git: LaneGit, clone: Clone, slot: str, batch: Batch, record: LaneRecord) -> Site:
-    """A work lane's site: cut from the last same-slot lane it follows whose branch exists, else the tip."""
+def lane_site(workspace_id: str, slot: str, branch: str) -> Path:
+    """The lane worktree of ``branch`` (``q/<task>/<row>``) beside the slot's clone, cut from its tip when missing."""
 
-    before = [lane_branch(batch.id, other.id) for other in batch.lanes
-              if other.id in record.lane.after and lane_slot(other) == slot and other.state is not LaneState.STOPPED]
-    base = next((b for b in reversed(before) if git.has_ref(clone.path, f"refs/heads/{b}")), clone.tip)
-    if record.lane.kind is LaneKind.LANDING:
-        raise WorkRefused(Reason.STATE_TRANSITION_INVALID, "the landing lane's sites are landing_site's")
-    return Site(slot, clone, worktree_beside(clone.path, batch.id, record.id), lane_branch(batch.id, record.id), base)
+    clone = board_clone(workspace_id, slot)
+    _, task_id, row_id = branch.split("/", 2)
+    site = Site(slot, clone, worktree_beside(clone.path, task_id, row_id), branch, clone.tip)
+    LaneGit().ensure(site)
+    return site.worktree

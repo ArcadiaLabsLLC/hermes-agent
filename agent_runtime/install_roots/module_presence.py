@@ -31,8 +31,6 @@ from .installed_profile import installed_switched_off
 
 __layer__ = "models"  # a pure probe: the host resolver (models) asks it too
 __all__ = [
-    "BATCH_DISPATCHER_MODULES",
-    "batch_dispatcher_runs_here",
     "git_resolution",
     "git_runs",
     "is_lifecycle_placeholder",
@@ -66,24 +64,6 @@ def runs_here(module: str) -> bool:
     switch it off, and it ships. The question every feature gate asks; :func:`shipped` is the import guard's."""
     # MUTATION: drop the profile check -> test_feature_gates_ask_the_profile's runs_here case reddens.
     return not installed_switched_off(module) and shipped(module)
-
-
-#: The parts a serve needs to build a batch dispatcher. A package can be present with only some of its
-#: children, so check the actual parts as well as the profile switches. The probe lives outside the
-#: batch package so it can make that decision without importing the feature.
-BATCH_DISPATCHER_MODULES = (
-    "agent_runtime.work.boards.batch.dispatcher",
-    "agent_runtime.work.boards.batch.serve_wiring",
-    "agent_runtime.work.boards.batch.board_source",
-    "agent_runtime.work.boards.batch.lander",
-    "agent_runtime.work.boards.batch.lane_executor",
-)
-
-
-def batch_dispatcher_runs_here() -> bool:
-    """True when the serve's batch dispatcher runs here: every module it imports ships and none is switched off."""
-
-    return all(runs_here(module) for module in BATCH_DISPATCHER_MODULES)
 
 
 def git_resolution(path: str | None = None) -> ToolResolution:

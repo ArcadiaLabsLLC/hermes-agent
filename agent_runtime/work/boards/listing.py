@@ -122,6 +122,18 @@ def archived_ending(board: Board, writer: Writer, task_id: str) -> dict[str, Any
     return {**old, "outcome": "unrecorded"} if old else None
 
 
+def lane_branch_of(workspace_id: str, row: Row) -> str | None:
+    """A task's row's batch lane branch ``q/<task>/<row>``, which an agent's claim of it names (a batch is a task,
+    owner ruling 2026-12-21); None for a row in no visible task."""
+
+    from agent_runtime.work.boards.batch.lane_git import lane_branch
+
+    if row.group is None:
+        return None
+    task = task_of(row, [r for board in observed(workspace_id).boards for r in boards_store.board_rows(board)])
+    return None if task is None else lane_branch(task.ref.id, row.ref.id)
+
+
 def parent_task(workspace_id: str, row: Row) -> dict[str, Any] | None:
     """The claim door's task check (RT-QUEUE-TASKS-GRAMMAR; launcher plan QUEUE_TASKS_AND_SUBTASKS_2026-11-09 D3).
 

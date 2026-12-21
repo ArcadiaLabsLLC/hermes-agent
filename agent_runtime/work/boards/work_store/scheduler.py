@@ -29,15 +29,13 @@ __all__ = [
     "RunAssignment",
     "RunTask",
     "Scheduler",
-    "StartBatch",
     "Trigger",
     "TriggerKind",
 ]
 
-#: Every refusal a SCHEDULER may raise (plan §2.3); ``not_built`` is the manual scheduler's timed-trigger answer.
+#: Every refusal a SCHEDULER may raise (plan §2.3).
 REFUSALS: frozenset[Reason] = frozenset({
-    Reason.SCHEDULE_INVALID, Reason.AUTOMATION_OFF, Reason.CAP_REACHED, Reason.DRAIN_BEGUN,
-    Reason.NOT_OWNER_MACHINE, Reason.NOT_BUILT, Reason.ROW_CHANGED, Reason.ROW_GONE,
+    Reason.SCHEDULE_INVALID, Reason.CAP_REACHED, Reason.DRAIN_BEGUN, Reason.ROW_CHANGED, Reason.ROW_GONE,
 })
 
 KEY = re.compile(r"^[A-Za-z0-9_.:-]{1,120}$")
@@ -121,12 +119,6 @@ class Trigger:
 
 
 @dataclass(frozen=True)
-class StartBatch:
-    workspace_id: str
-    plan_id: str
-
-
-@dataclass(frozen=True)
 class RunAssignment:
     assignment: Assignment
 
@@ -155,7 +147,7 @@ class RunTask:
     note: str | None = None
 
 
-Action = StartBatch | RunAssignment | PersonaPrompt | RunTask
+Action = RunAssignment | PersonaPrompt | RunTask
 
 
 @dataclass(frozen=True)

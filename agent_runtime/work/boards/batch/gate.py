@@ -1,11 +1,8 @@
 """The landing gate, run by code (row RT-BATCH-GATE-RECEIPT, owner ruling 2026-10-18).
 
-The landing lane's persona merges the batch and reports; its ``work_report`` verdict is ADVISORY. What
-decides ``AWAITING_APPROVAL`` is this module: ``GateRunner.run`` executes a slot's gate commands
-(``slot_gate``, carried as the landing lane's ``Lane.gates``) in each slot's landing worktree and returns a
-``GateReceipt`` — command, exit code, summary line, the HEAD it ran on. ``BatchLaneExecutor`` runs it
-off-thread when the landing turn settles; ``require_green`` is ``approve``'s check: every slot's landing HEAD
-named by a green receipt, else ``gate_not_green``.
+``approve`` (``landing.py``) runs it: ``GateRunner.run`` executes a slot's gate commands (``slot_gate``) in that
+slot's landing worktree and returns a ``GateReceipt`` — command, exit code, summary line, the HEAD it ran on;
+``require_green`` is the push's check: every slot's landing HEAD named by a green receipt, else ``gate_not_green``.
 
 The gate's output goes to ``gate-<slot>.log`` in the landing worktree's scratch directory; the receipt keeps
 only the summary line (the last line naming ``Summary``, else the last non-empty line).
@@ -13,7 +10,7 @@ only the summary line (the last line naming ``Summary``, else the last non-empty
 WHICH commands run in a slot (row RT-BATCH-GATE-PER-SLOT-COMMAND, p10-work §3, owner ruling 2026-10-19):
 ``slot_gate`` reads the slot's declared ``context.gate`` first, then ``GATES_BY_TOOLCHAIN_KIND`` for its
 ``toolchain.kind``, then the default brain's ``GATE_NONE`` (green, no subprocess); anything else is None —
-the lane executor's red "no gate declared" receipt, never a skip.
+approve's red receipt, never a skip.
 """
 
 from __future__ import annotations
@@ -29,14 +26,15 @@ from typing import Any
 from agent_runtime.work.boards.work_store.models import GateReceipt
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.batch.lane_git import LaneGit, Site
-from agent_runtime.work.boards.batch.planner import LANDING_GATE
 
 __layer__ = "stores"
 __all__ = [
-    "GATES_BY_TOOLCHAIN_KIND", "GATE_NONE", "GATE_NONE_SUMMARY", "GATE_TIMEOUT_S", "GateRunner", "gate_argv",
-    "is_green", "no_gate_summary", "require_green", "slot_gate", "summary_line",
+    "GATES_BY_TOOLCHAIN_KIND", "GATE_NONE", "GATE_NONE_SUMMARY", "GATE_TIMEOUT_S", "LANDING_GATE", "GateRunner",
+    "gate_argv", "require_green", "slot_gate", "summary_line",
 ]
 
+#: The hermes slot's landing gate (`Running the tests.md`).
+LANDING_GATE = "bash scripts/run_tests_bundled.sh tests"
 #: The longest a landing gate may run (a hub-file batch selects ~2,600 files: over an hour).
 GATE_TIMEOUT_S = 3 * 3600
 _SUMMARY_MAX = 300
@@ -75,10 +73,6 @@ def slot_gate(slot: Mapping[str, Any] | None, *, is_default: bool) -> tuple[str,
     return (GATE_NONE,) if is_default else None
 
 
-def no_gate_summary(slot: str) -> str:
-    return f"no gate declared for slot {slot}; set context.gate"
-
-
 def gate_argv(command: str) -> list[str]:
     """``command`` as argv; a leading ``bash`` on Windows is Git Bash by its absolute path."""
 
@@ -115,7 +109,7 @@ class GateRunner:
         command = " && ".join(commands)
         head = self._git.head(site.worktree)
         if not commands:
-            return GateReceipt(site.slot, command, -1, "the landing brief names no gate command", head)
+            return GateReceipt(site.slot, command, -1, f"no gate declared for slot {site.slot}; set context.gate", head)
         if tuple(commands) == (GATE_NONE,):
             return GateReceipt(site.slot, GATE_NONE, 0, GATE_NONE_SUMMARY, head)
         if self._git.dirty(site.worktree):
@@ -147,8 +141,7 @@ class GateRunner:
 def require_green(receipts: Iterable[GateReceipt], slots: Iterable[str], heads: Mapping[str, str] | None = None) -> None:
     """A green receipt for every slot the batch lands; with ``heads``, one naming that slot's landing HEAD.
 
-    The dispatcher asks it at the landing's settle (green → ``AWAITING_APPROVAL``) and before ``approve``;
-    ``GitLander`` asks it again with the HEADs it is about to push. Refuses ``gate_not_green``.
+    ``approve`` asks it with the HEADs it is about to push. Refuses ``gate_not_green``.
     """
 
     receipts = tuple(receipts)
@@ -164,10 +157,3 @@ def require_green(receipts: Iterable[GateReceipt], slots: Iterable[str], heads: 
     if stale:
         raise WorkRefused(Reason.GATE_NOT_GREEN, "no green gate receipt for the landing HEAD " + ", ".join(stale))
 
-
-def is_green(receipts: Iterable[GateReceipt], slots: Iterable[str]) -> bool:
-    try:
-        require_green(receipts, slots)
-    except WorkRefused:
-        return False
-    return True

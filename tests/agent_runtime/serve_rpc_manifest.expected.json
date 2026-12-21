@@ -54,11 +54,7 @@
     "runtime.agent.templates",
     "runtime.batch.approve",
     "runtime.batch.land",
-    "runtime.batch.plan",
-    "runtime.batch.release",
-    "runtime.batch.start",
     "runtime.batch.status",
-    "runtime.batch.stop",
     "runtime.build.status",
     "runtime.channel.message",
     "runtime.character.appearance.set",
@@ -585,28 +581,11 @@
       "client_scope",
       "review"
     ],
-    "runtime.batch.release": [
-      "batch_id",
-      "client_scope",
-      "install_id",
-      "owner",
-      "request_id",
-      "review_id"
-    ],
     "runtime.batch.status": [
       "batch_id",
       "client_scope",
       "install_id",
       "owner"
-    ],
-    "runtime.batch.stop": [
-      "batch_id",
-      "client_scope",
-      "install_id",
-      "lane",
-      "owner",
-      "request_id",
-      "review_id"
     ],
     "runtime.channel.message": [
       "channel_key",
@@ -1970,11 +1949,7 @@
     "runtime.agent.templates": "console",
     "runtime.batch.approve": "console",
     "runtime.batch.land": "console",
-    "runtime.batch.plan": "console",
-    "runtime.batch.release": "console",
-    "runtime.batch.start": "console",
     "runtime.batch.status": "console",
-    "runtime.batch.stop": "console",
     "runtime.build.status": "read",
     "runtime.channel.message": "console",
     "runtime.character.appearance.set": "console",

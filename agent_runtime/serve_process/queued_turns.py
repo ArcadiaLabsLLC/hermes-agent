@@ -134,31 +134,6 @@ def queued_turn_runner_policy(session: Any) -> Any:
     )
 
 
-def _build_batch_dispatcher(session: Any) -> None:
-    """The batch dispatcher over the serve's executor (dispatcher plan §3, B2; lanes in worktrees, B5): its
-    lane executor hears every settle of the serve's persona-turn executor and reports the batch's. Kept on
-    ``session.batch_dispatcher`` for the scheduler's ``StartBatch`` door (:func:`_start_batch_door`) and the
-    scheduler's tick, which advances owned batches (:func:`start_serve_scheduler`)."""
-
-    from agent_runtime.install_roots import runs_here
-
-    if not runs_here("agent_runtime.work.boards.batch"):
-        return
-    from agent_runtime.work import default_dispatcher
-
-    session.batch_dispatcher = default_dispatcher(persona=session.work_executor)
-
-
-def _start_batch_door(session: Any) -> Any:
-    """A ``StartBatch`` fire starts the plan through the serve's dispatcher as a SCHEDULED start (the
-    dispatcher refuses ``automation_off`` below ``start``); None — ``door_unbound`` — without one."""
-
-    dispatcher = getattr(session, "batch_dispatcher", None)
-    if dispatcher is None:
-        return None
-    return lambda action: {"batch": dispatcher.start(action.workspace_id, action.plan_id, scheduled=True).wire()}
-
-
 def start_serve_work_engine(session: Any) -> Any:
     """Build the serve's Work executor (work plan §6.3) and the row door its schedule fires call; nothing ticks.
 
@@ -170,24 +145,19 @@ def start_serve_work_engine(session: Any) -> Any:
     The executor starts on every install: they carry chat goals too (a direct turn's goal settle, a judge
     ``wait``'s wake on the queued-send runner's pass) and a phone keeps those. Each step over a module a bundle
     profile switches off asks ``module_presence.runs_here``. On a phone the row door is handed no board sync
-    (``work.boards.serve_hooks.engine_hooks``), and the batch dispatcher, the brains' remote check and the
-    messaging bridge are not built (RT-FU-A-PHONE-RUNS-A-FEATURE-ONLY-WHEN-ITS-PROFILE-SWITCHES-IT-ON). Returns
+    (``work.boards.serve_hooks.engine_hooks``), and the brains' remote check and the messaging bridge are not
+    built (RT-FU-A-PHONE-RUNS-A-FEATURE-ONLY-WHEN-ITS-PROFILE-SWITCHES-IT-ON). Returns
     the executor.
     """
 
     from agent_runtime.chat_tools import shipped
-    from agent_runtime.install_roots import batch_dispatcher_runs_here, runs_here
+    from agent_runtime.install_roots import runs_here
     from agent_runtime.work import engine_hooks, fire_row, home_scope
     from agent_runtime.work import PersonaTurnExecutor
 
     home = getattr(session, "serve_request_home", None)
     with home_scope(home):
         session.work_executor = PersonaTurnExecutor(draining=lambda: session.drain_state is not None)
-        # MUTATION: back to shipped("agent_runtime.work.boards.batch") and the phone closure check in
-        # test_phone_bundle_turn_closure's work-engine case reddens; to a presence probe of the dispatcher's
-        # modules and test_feature_gates_ask_the_profile's serve-start case reddens.
-        if batch_dispatcher_runs_here():
-            _build_batch_dispatcher(session)
         session.start_row = functools.partial(fire_row, session.work_executor, **engine_hooks())
     start_serve_scheduler(session)
     if shipped("agent_runtime.chats.workspace_shared.workspace_chat_fold"):
@@ -204,8 +174,7 @@ def start_serve_scheduler(session: Any) -> Any:
     """Tick the serve's ``ServeTickScheduler`` (dispatcher plan §2.3, B4) on the Work executor.
 
     Started with the Work executor, so a fire queues through the same executor whose settles the runner
-    reports; it fires nothing once the drain begins. Its tick also advances the batches this machine owns
-    (``BatchDispatcher.tick``, which rode the old Work engine's tick until that went). Returns the scheduler.
+    reports; it fires nothing once the drain begins. Returns the scheduler.
     """
 
     from agent_runtime.work import home_scope
@@ -214,13 +183,11 @@ def start_serve_scheduler(session: Any) -> Any:
     home = getattr(session, "serve_request_home", None)
     with home_scope(home):
         session.scheduler = ServeTickScheduler(executor=session.work_executor,
-                                               start_batch=_start_batch_door(session),
                                                start_row=getattr(session, "start_row", None),
                                                can_dispatch=lambda: session.drain_state is None,
                                                **scheduler_hooks())
-    dispatcher = getattr(session, "batch_dispatcher", None)
     session.scheduler_thread = start_schedule_ticker(stop_event=session.liveness_stop, scheduler=session.scheduler,
-                                                     home=home, on_tick=dispatcher.tick if dispatcher else None)
+                                                     home=home)
     return session.scheduler
 
 

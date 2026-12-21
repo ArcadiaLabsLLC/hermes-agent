@@ -23,7 +23,7 @@ from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.assignee import _assignee_token, _instance_exists, _writer_who, resolve_assignee
 from agent_runtime.work.boards.row_mutations import _refuse_a_start, _turns, drop, intent, reviewed, start_claimed
-from agent_runtime.work.boards.listing import _group_slug, archived_ending, parent_task
+from agent_runtime.work.boards.listing import _group_slug, archived_ending, lane_branch_of, parent_task
 from agent_runtime.work.boards.sync import _create_target, _view_board, observed, record_activity, synced, worktree_brain, writer_for
 from agent_runtime.work.boards.wire import BODY_LIMIT, _now, _task, board_wire, project
 
@@ -251,7 +251,10 @@ def claim(scope, params, actor, *, context=None):
         parent.update(parent_task(scope.workspace_id, row) or {})
         _refuse_a_start(turns, scope.workspace_id, instance)
 
-    writer, receipt = _row_write(scope, params, Op.CLAIM, turns.claimant(instance), {}, context=context, gate=gate)
+    target = _target(_view_board(synced(scope.workspace_id), params.get("slot")), params)
+    branch = lane_branch_of(scope.workspace_id, target) if target is not None else None
+    writer, receipt = _row_write(scope, params, Op.CLAIM, turns.claimant(instance, branch), {}, context=context,
+                                 gate=gate)
     start_claimed(turns, scope.workspace_id, writer, [receipt.ref], persona=instance, goal_mode=goal_mode,
                   claim_request=text(params.get("request_id")) or receipt.commit or "")
     return {"task": _task(writer, receipt.ref, context), "receipt": receipt.wire(), "parent_task": parent or None,

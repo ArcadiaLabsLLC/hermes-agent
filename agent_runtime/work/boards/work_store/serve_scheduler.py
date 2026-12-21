@@ -16,9 +16,7 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
   never steers (RT-D3 by construction); the entry's origin names the schedule, which is what the
   ``running_work`` ``scheduled_turn`` lane reads. A ``RunAssignment`` goes through the row door the serve
   binds (``engine.fire_row``: claim, start the row's turn; ``door_unbound`` until it does); the agent marks the
-  row itself. ``StartBatch`` goes through the batch door the
-  dispatcher binds (``door_unbound`` until it does) and is armed only when the workspace's
-  ``batch_automation`` is ``start``. An Action is never a script (RT-D1).
+  row itself. An Action is never a script (RT-D1).
 * **A ``RunTask``** (``RT-SCHEDULE-RUN-TASK-REPEATS``) names a board task, an agent and a goal mode and
   no brief: each fire goes through the same ``engine.fire_row`` under the request id ``<key>:<fire stamp>``,
   which builds the assignment from the row as it reads THEN; a run of an ``every`` / ``cron`` schedule
@@ -69,7 +67,7 @@ from agent_runtime.work.boards.work_store.executor import GoalMode
 from agent_runtime.work.boards.work_store.grammar import RowRef
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.schedule_store import ScheduleRecord
-from agent_runtime.work.boards.work_store.scheduler import KEY, Action, Armed, Fire, PersonaPrompt, RunAssignment, RunTask, StartBatch, Trigger, TriggerKind
+from agent_runtime.work.boards.work_store.scheduler import KEY, Action, Armed, Fire, PersonaPrompt, RunAssignment, RunTask, Trigger, TriggerKind
 
 __layer__ = "lanes"
 __all__ = ["ABANDON_AFTER", "DEFAULT_MAX_PARALLEL", "MAX_COUNTED_SLOTS", "ORIGIN_KEY", "TICK_SECONDS", "ServeTickScheduler",
@@ -180,34 +178,29 @@ class ServeTickScheduler:
         self,
         *,
         executor: Any = None,
-        start_batch: Callable[[StartBatch], dict[str, Any]] | None = None,
         start_row: Callable[..., Any] | None = None,
         can_dispatch: Callable[[], bool] = lambda: True,
         root_idle: Callable[[str], bool] = _root_idle,
         in_flight: Callable[[], int] = _in_flight,
-        automation: Callable[[str], str] = lambda _workspace_id: "off",
         bind_task: Callable[[RunTask], RunTask] | None = None,
         machine: Callable[[], str] = this_machine,
         max_parallel: int | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self._executor = executor
-        self._start_batch = start_batch
         self._start_row = start_row
         self._can_dispatch = can_dispatch
         self._root_idle = root_idle
         self._in_flight = in_flight
-        # The workspace's batch automation and a task's board pin come from the wiring
-        # (``boards.serve_hooks.scheduler_hooks``): read off the batch manifest and the board sync, neither of
-        # which this store imports. Handed none, no batch starts on a fire and a task with no note is refused.
-        self._automation = automation
+        # A task's board pin comes from the wiring (``boards.serve_hooks.scheduler_hooks``): read off the board
+        # sync, which this store does not import. Handed none, a task with no note is refused.
         self._bind_task = bind_task
         self._machine = machine
         self._max_parallel = None if max_parallel is None else max(0, int(max_parallel))
         self._clock = clock
         self._lock = threading.Lock()
         self._fires: dict[type, Callable[[ScheduleRecord, Any, str, dict[str, Any]], dict[str, Any]]] = {
-            PersonaPrompt: self._fire_prompt, RunAssignment: self._fire_assignment, StartBatch: self._fire_batch,
+            PersonaPrompt: self._fire_prompt, RunAssignment: self._fire_assignment,
             RunTask: self._fire_task,
         }
 
@@ -221,8 +214,6 @@ class ServeTickScheduler:
 
         if not KEY.match(str(key or "")):
             raise WorkRefused(Reason.SCHEDULE_INVALID, f"schedule key {key!r}")
-        if isinstance(action, StartBatch) and self._automation(action.workspace_id) != "start":
-            raise WorkRefused(Reason.AUTOMATION_OFF, f"workspace {action.workspace_id} does not start batches on a fire")
         with self._lock:
             existing = schedule_store.load_one(key)
             replaced = existing is not None and replace
@@ -476,10 +467,6 @@ class ServeTickScheduler:
                         GoalMode(action.goal_mode), origin, workspace_id=action.workspace_id, repeats=repeats)
         return {"run_id": run.run_id, "request_id": request_id}
 
-    def _fire_batch(self, _record: ScheduleRecord, action: StartBatch, fire_id: str, origin: dict[str, Any]) -> dict[str, Any]:
-        if self._start_batch is None:
-            raise WorkRefused(Reason.DOOR_UNBOUND, "no batch dispatcher is bound to this serve")
-        return dict(self._start_batch(action) or {})
 
 
 def start_schedule_ticker(
@@ -488,14 +475,11 @@ def start_schedule_ticker(
     scheduler: ServeTickScheduler,
     interval_s: float = TICK_SECONDS,
     home: Any = None,
-    on_tick: Callable[[], Any] | None = None,
 ) -> threading.Thread:
     """Tick ``scheduler`` on a daemon thread until ``stop_event``; a failed tick is logged, never fatal.
 
     ``home`` is the serve's request home, bound around every tick (``engine.home_scope``) so the
-    schedules and the send queue are read where the queued-send runner reads them. ``on_tick`` runs after
-    each tick under the same home (the serve passes ``BatchDispatcher.tick``, the one timer batches advance on);
-    its failure is logged like a tick's.
+    schedules and the send queue are read where the queued-send runner reads them.
     """
 
     from agent_runtime.work.boards.work_store.engine import home_scope
@@ -505,8 +489,6 @@ def start_schedule_ticker(
             try:
                 with home_scope(home):
                     scheduler.tick()
-                    if on_tick is not None:
-                        on_tick()
             except Exception:
                 logger.warning("schedule tick failed", exc_info=True)
 

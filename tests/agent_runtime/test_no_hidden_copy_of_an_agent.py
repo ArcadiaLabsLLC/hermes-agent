@@ -19,7 +19,6 @@ from agent_runtime.agents import persona_instance_path
 from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import canonical_chat_instance_id, persona_instance_id_for
-from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
 pytestmark = pytest.mark.usefixtures(
     "isolate_agent_runtime_root", "persisted_persona_samples", "bundled_persona_profiles")
@@ -185,14 +184,3 @@ def test_the_cli_operator_chat_opens_on_a_placed_instance(capsys):
     assert row["persona_instance_id"].startswith(f"{persona_instance_id_for('dev')}_agent_")
     assert PersonaInstanceStore().get(row["persona_instance_id"]).workspace_id == DEFAULT_WORKSPACE_ID
     assert _hidden_copies() == []
-
-
-def test_a_batch_roster_borrows_no_unplaced_instance():
-    """A workspace's batch roster is its own instances only. Kill-mutation: admit ``workspace_id is None``
-    again in ``batch/serve_wiring.py::_workspace_roster`` → the unplaced row joins the roster, red."""
-    from agent_runtime.work.boards.batch.serve_wiring import _workspace_roster
-
-    mine = mint_placed_instance("dev", placement="agent_1", workspace_id="ws_a")
-    mint_placed_instance("dev", placement="agent_2", workspace_id="ws_b")
-    mint_placed_instance("qa", placement="agent_3")  # standing in no workspace
-    assert [member.instance_id for member in _workspace_roster("ws_a")] == [mine.id]

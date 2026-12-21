@@ -45,11 +45,14 @@ def reviewed(scope, params, original, action, view):
     return index, row, children
 
 
-def _drop_steps(target, column, params, actor, request):
+def _drop_steps(workspace_id, target, column, params, actor, request):
     if column == "active":
+        from agent_runtime.work.boards.listing import lane_branch_of
+
         instance = text(params.get("persona_instance_id"))
         _instance_exists(instance)
-        return [RowOp(target.ref, Op.CLAIM, _turns(params).claimant(instance), request)]
+        return [RowOp(target.ref, Op.CLAIM, _turns(params).claimant(instance, lane_branch_of(workspace_id, target)),
+                      request)]
     steps = []
     if column == "needs_you":
         question = text(params.get("question"), maximum=900).strip()
@@ -94,7 +97,7 @@ def drop(scope, params, actor, view, board, *, context):
                 if choice["column"] == "active":
                     # A drop on the active column is a claim: its start is asked before anything is written.
                     _refuse_a_start(_turns(params), scope.workspace_id, text(params.get("persona_instance_id")))
-                return [step for r in targets for step in _drop_steps(r, choice["column"], params, actor, request)]
+                return [step for r in targets for step in _drop_steps(scope.workspace_id, r, choice["column"], params, actor, request)]
         raise WorkRefused(Reason.DROP_NOT_ALLOWED)
 
     op = RowOp(ref, Op.SET_STATUS, actor, request, review=prepare, intent=intent(params, "drop"))

@@ -383,7 +383,7 @@ def test_a_claim_account_with_a_space_still_names_its_machine() -> None:
     assert row.taken.machine == "MUltiversalLabsInc" and row.defects == ()
     who = grammar.CLAIM_WHO.match(row.taken.who)
     assert who.groups() == ("profile-final-acceptance", "MUltiversalLabsInc", "Maximus Shaban",
-                            "profile-final-acceptance")
+                            "profile-final-acceptance", None)
     assert grammar.CLAIM_WHO.match("w1 on box-1 as Maximus Shaban").group(3) == "Maximus Shaban"
 
 

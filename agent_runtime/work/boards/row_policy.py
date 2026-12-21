@@ -48,13 +48,12 @@ class Authority:
     actor: str
     board_kind: str
     stale: bool = False
-    held: frozenset = frozenset()
     bindings: dict = field(default_factory=dict)
     parked: frozenset = frozenset()
 
     def guard(self, row, children):
         return fingerprint([self.principal, self.board_kind, self.bindings.get(row.ref.slot),
-                            [(r.ref.items(), r.raw, r.ref in self.held) for r in (row, *children)]])
+                            [(r.ref.items(), r.raw) for r in (row, *children)]])
 
     def refusal(self, row, action):
         if action in ("open", "copy_reference"):
@@ -67,8 +66,6 @@ class Authority:
             return Reason.GRAMMAR_INVALID
         if action in ("ask_agent", "stop", "run_again"):
             return None
-        if row.ref in self.held:
-            return Reason.BATCH_OWNS_ROW
         return self._mutation_refusal(row, action)
 
     def _mutation_refusal(self, row, action):
@@ -92,7 +89,7 @@ class Authority:
         candidates = children if row.task and children else [row]
         result = []
         for item in candidates:
-            current, _ = placement(item, bool(item.taken or item.ref in self.held))
+            current, _ = placement(item, bool(item.taken))
             if current is None or current == column or (item.taken and not item.taken.persona_instance_id):
                 continue
             if column == "active" and item is not row and item.status is not Status.READY:
@@ -113,7 +110,7 @@ class Authority:
     def facts(self, scope, row: Row, children, *, archived, complete, runs, verified, today: date):
         closed = [r for r in archived if r.outcome]
         here = [r for r in children if r.ref.slot == row.ref.slot]
-        active = [r for r in (row, *children) if r.taken or r.ref in self.held]
+        active = [r for r in (row, *children) if r.taken]
         held = min((r for r in active if r.taken), key=lambda r: r.taken.date, default=None)
         column, off = placement(row, bool(active))
         if column == "queued" and row.group and row.ref in self.parked:

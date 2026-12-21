@@ -656,11 +656,7 @@
    "calls": [
     "runtime.batch.approve",
     "runtime.batch.land",
-    "runtime.batch.plan",
-    "runtime.batch.release",
-    "runtime.batch.start",
     "runtime.batch.status",
-    "runtime.batch.stop",
     "runtime.course.checkout",
     "runtime.course.commit",
     "runtime.course.pull_request",
@@ -693,7 +689,10 @@
     "runtime.work.unlink_board"
    ],
    "commands": [],
-   "pushes": []
+   "pushes": [
+    "runtime.batch.release",
+    "runtime.batch.stop"
+   ]
   },
   "lens": {
    "package": "agent_runtime",

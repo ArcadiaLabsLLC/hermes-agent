@@ -13,7 +13,7 @@ from agent_runtime.work.boards.work_store.reasons import Reason
 __layer__ = "lanes"
 
 
-def current_runs(scope, batches):
+def current_runs(scope):
     from agent_runtime.chat_turn import all_mission_chat_turn_records
     from agent_runtime.running_work import running_work_in_scope
 
@@ -21,10 +21,6 @@ def current_runs(scope, batches):
     for run in live_runs():
         if run.workspace_id == scope.workspace_id:
             attempts[run.run_id].update(run.rows)
-    for batch in batches:
-        for lane in batch.lanes:
-            if lane.run_id and lane.state == "RUNNING":
-                attempts[lane.run_id].update(lane.rows)
     if not attempts:
         return {}, True
     try:
