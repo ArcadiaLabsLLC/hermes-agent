@@ -463,6 +463,24 @@ def turn_facts_rpc(params, *, session_id=None, **_context):
     return {"facts": read_turn_facts(session_id, params.get("submission_ids"))}
 
 
+def stamp_chat_owner_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.chat_owner.stamp {session_id, persona_instance_id, client_scope?}``: the agent and
+    account of a chat just made here, stamped once."""
+    from hermes_constants import get_hermes_home
+
+    from agent_runtime.plugin_doors.harness import profile_agent, stamp_chat_owner
+
+    return stamp_chat_owner(params, session_id=session_id,
+                            agent=profile_agent(get_hermes_home(), params.get("persona_instance_id")))
+
+
+def readable_chats_rpc(params, **_context):
+    """``plugin.eternia-harness.chat_owner.readable {session_ids, client_scope}``: which of them the account may read."""
+    from agent_runtime.plugin_doors.harness import readable_chats_rpc as _readable
+
+    return _readable(params)
+
+
 def forget_turn_facts(**kwargs):
     """``on_session_delete``: a deleted chat's turn facts go with it."""
     from agent_runtime.plugin_doors.harness import forget_turn_facts as _forget
@@ -502,6 +520,8 @@ def register(ctx) -> None:
     answerers = AuthorityAnswerers(ctx)
     ctx.register_rpc("app_functions.declare", answerers.declare)
     ctx.register_rpc("app_functions.answer", answerers.answer)
+    ctx.register_rpc("chat_owner.stamp", stamp_chat_owner_rpc)
+    ctx.register_rpc("chat_owner.readable", readable_chats_rpc)
     ctx.register_hook("pre_llm_call", settle_turn_tools)
     ctx.register_hook("pre_tool_call", refuse_tool_call)
     ctx.register_hook("post_api_request", record_usage_ledger_row)
