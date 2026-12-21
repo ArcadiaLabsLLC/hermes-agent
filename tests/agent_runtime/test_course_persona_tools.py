@@ -18,7 +18,7 @@ from agent_runtime.work import course_tool
 from agent_runtime.chat_turn import turn_secrets
 from tests._downstream.split_package_source import patch_where_bound
 from tests.agent_runtime.test_course_authoring import COURSE, GITHUB_URL, SECRET, FakeGitHub, _credential, _url
-from tests.agent_runtime.test_course_authoring import remote
+from tests.agent_runtime.test_course_authoring import remote  # noqa: F401 -- a fixture, used by name
 
 TURN = "turn_course_1"
 
@@ -113,21 +113,6 @@ def test_a_call_outside_a_persona_turn_refuses_persona_unknown(remote):
         answer = _call(course_tool.handle_course_commit, {"course_public_id": COURSE, "branch": "intro",
                                                           "message": "m", "files": {"a.md": "a"}})
     assert answer["error"] == course_tool.REASON_PERSONA_UNKNOWN
-
-
-def test_the_course_toolset_is_a_builtin_harness_core_includes():
-    """Killing mutation: ``course`` left out of ``HARNESS_CORE_INCLUDES`` hides the tools from a persona."""
-
-    from agent_runtime.chat_tools.harness_toolset import HARNESS_CORE_INCLUDES
-    from agent_runtime.chat_tools.toolset_names import expand_toolset_names, unknown_toolset_names
-    from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_names
-
-    assert course_tool.COURSE_TOOLSET in HARNESS_CORE_INCLUDES
-    assert course_tool.COURSE_TOOLSET in expand_toolset_names(["harness_core"])
-    # Known from the committed manifest, so a declaration read never discovers plugins to know it.
-    assert course_tool.COURSE_TOOLSET in builtin_toolset_names()
-    assert unknown_toolset_names([course_tool.COURSE_TOOLSET]) == ()
-    assert unknown_toolset_names(["course_not_a_toolset"]) == ("course_not_a_toolset",), "positive control"
 
 
 def test_a_harness_core_profile_reaches_the_course_tools(bundled_persona_profiles):

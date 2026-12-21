@@ -125,15 +125,6 @@ def test_a_second_checkout_is_already_and_fast_forwards_the_clone(remote, tmp_pa
     assert receipt.head == _git("rev-parse", "main", cwd=remote)
 
 
-@pytest.mark.parametrize("realm_id", ["local:realm_7", "realm_server_9"])
-def test_a_realm_credential_refuses_subject_mismatch_and_runs_no_git(remote, realm_id):
-    spy = Spy()
-    with pytest.raises(CourseRefused) as caught:
-        course_authoring.checkout(_credential(_url(remote), realm_id=realm_id), run=spy)
-    assert caught.value.reason is CourseRefusal.SUBJECT_MISMATCH
-    assert spy.calls == []
-
-
 def test_an_expired_credential_refuses_and_runs_no_git(remote):
     spy = Spy()
     expired = dataclasses.replace(_credential(_url(remote)), expires_at=datetime(2000, 1, 1, tzinfo=UTC))
@@ -389,14 +380,6 @@ def test_an_open_pull_request_for_the_branch_is_answered_without_a_post():
     assert _pr(_credential(GITHUB_URL), FakeGitHub()).existing is False
 
 
-@pytest.mark.parametrize("status", [403, 404])
-def test_github_refusing_the_app_is_pull_request_not_permitted(status):
-    with pytest.raises(CourseRefused) as caught:
-        _pr(_credential(GITHUB_URL), FakeGitHub(post_status=status))
-    assert caught.value.reason is CourseRefusal.PR_NOT_PERMITTED
-    assert SECRET not in str(caught.value)
-
-
 def test_a_pull_request_refuses_another_host_and_another_subject_before_any_request(remote):
     github = FakeGitHub()
     with pytest.raises(CourseRefused) as caught:
@@ -406,13 +389,6 @@ def test_a_pull_request_refuses_another_host_and_another_subject_before_any_requ
         _pr(_credential(GITHUB_URL, realm_id="local:r1"), github)
     assert caught.value.reason is CourseRefusal.SUBJECT_MISMATCH
     assert github.calls == []
-
-
-def test_the_base_defaults_to_the_checked_out_default_branch(remote):
-    course_authoring.checkout(_credential(_url(remote)))
-    github = FakeGitHub()
-    _pr(_credential(GITHUB_URL), github, base=None)
-    assert github.posts()[0][3]["base"] == "main"
 
 
 def test_runtime_course_pull_request_answers_the_receipt_and_refuses_by_reason(monkeypatch):

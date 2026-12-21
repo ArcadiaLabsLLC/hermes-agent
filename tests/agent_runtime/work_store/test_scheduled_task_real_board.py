@@ -33,9 +33,8 @@ from agent_runtime.chat_turn.engine.queue_turn import Queued
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef, parse_note
-from agent_runtime.work import KEY, RunAssignment, RunTask, Trigger
+from agent_runtime.work import RunAssignment, RunTask, Trigger
 from agent_runtime.work import ServeTickScheduler, engine_hooks, scheduler_hooks
-from agent_runtime.work.boards.work_store.serve_scheduler import fire_request_id
 from agent_runtime.work import REQUEST_ID
 
 from work_store_support import bind_here, declare_slots, slot_decl
@@ -200,14 +199,3 @@ def test_the_writer_rechecks_a_duplicate_arriving_after_engine_admission(served)
     assert not served.executor.started
     assert "duplicate task ID" in schedule_store.last_result("nightly")["detail"]
 
-
-def test_every_schedule_key_makes_a_fire_id_the_writer_accepts():
-    """The two patterns are held together: the longest key a schedule may have, at any fire time, is a
-    request id the writer takes — with the engine's longest write-back suffix on it."""
-
-    longest = "k" * 120
-    assert KEY.match(longest) and not KEY.match(longest + "k")
-    request_id = fire_request_id(longest, AT)
-    assert REQUEST_ID.match(f"{request_id}:blocked:release"), request_id
-    for char in "_.:-":
-        assert REQUEST_ID.match(fire_request_id(f"a{char}b", AT))

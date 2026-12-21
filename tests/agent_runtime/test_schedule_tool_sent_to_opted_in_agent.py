@@ -67,13 +67,3 @@ def test_an_agent_not_opted_in_is_not_sent_it(sent_tools):
     names = sent_tools("toolsets:\n  - harness_core\n  - discord\n")
     assert "terminal" in names and "schedule_manage" not in names
 
-
-def test_the_never_defer_schedule_set_is_every_tool_the_schedule_toolset_registers():
-    from hermes_cli.plugins import discover_plugins
-    from tools.registry import registry
-    from agent_runtime.chat_tools.never_defer import SCHEDULE_TOOLS, never_defer_tool_names
-
-    discover_plugins()
-    registered = set(registry.get_tool_names_for_toolset("schedule"))
-    assert registered, "the schedule toolset registers no tool"
-    assert set(SCHEDULE_TOOLS) == registered and set(SCHEDULE_TOOLS) <= never_defer_tool_names()

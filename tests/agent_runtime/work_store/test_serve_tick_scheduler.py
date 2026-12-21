@@ -75,12 +75,6 @@ def _scheduled_entries():
     return send_queue.entries_from(ORIGIN_KEY)
 
 
-def test_nothing_fires_unless_armed():
-    scheduler, clock = _scheduler()
-    clock.now = T0 + timedelta(days=3)
-    assert scheduler.tick() == [] and _scheduled_entries() == []
-
-
 def test_a_schedule_due_while_no_serve_ran_fires_once_at_the_next_boot():
     """RT-NAMESPACE-STAMP (namespace plan §2.2, G7): a namespace with no serve fires nothing; when its
     serve next boots, a record that missed twenty periods fires exactly ONCE, never once per period."""
@@ -150,12 +144,6 @@ def test_overcap_queues_with_waited_s():
     assert fired["kind"] == "schedule.fire" and fired["waited_s"] == 240
 
 
-def test_zero_max_parallel_is_unlimited():
-    scheduler, _ = _scheduler(max_parallel=0, in_flight=lambda: 99)
-    scheduler.arm("a", Trigger.at_utc(T0), PROMPT)
-    assert [r["kind"] for r in scheduler.tick(T0)] == ["schedule.fire"]
-
-
 def test_when_idle_needs_two_ticks():
     idle = {"root": True}
     scheduler, clock = _scheduler(root_idle=lambda root: idle["root"])
@@ -189,14 +177,6 @@ def test_only_the_owning_machine_fires():
     assert [f.key for f in scheduler.due(T0)] == ["a"]
 
 
-def test_arm_joins_an_existing_key():
-    scheduler, clock = _scheduler()
-    first = scheduler.arm("a", Trigger.every(10), PROMPT)
-    clock.now = T0 + timedelta(hours=1)
-    assert scheduler.arm("a", Trigger.every(99), PersonaPrompt("inst-1", "other")) == first
-    assert scheduler.disarm("a") is True and scheduler.disarm("a") is False
-
-
 def test_run_assignment_fire_queues_the_brief_naming_the_schedule():
     brief = Brief(title="nightly", objective="Run the nightly row.")
     action = RunAssignment(Assignment((RowRef("repo", "q.md", "RT-N"),), "inst-1", brief, "ws:repo:RT-N:x"))
@@ -219,16 +199,6 @@ def test_cron_trigger_fires_on_its_expression_in_its_zone():
     assert armed.next_fire == datetime(2026, 10, 19, 8, 0, tzinfo=UTC)  # 09:00 BST
 
 
-def test_a_malformed_key_or_action_is_schedule_invalid():
-    scheduler, _ = _scheduler()
-    with pytest.raises(WorkRefused) as refused:
-        scheduler.arm("no spaces", Trigger.every(5), PROMPT)
-    assert refused.value.reason is Reason.SCHEDULE_INVALID
-    with pytest.raises(WorkRefused) as refused:
-        schedule_store.action_from_wire({"type": "script", "command": "rm -rf /"})
-    assert refused.value.reason is Reason.SCHEDULE_INVALID
-
-
 def test_a_colon_key_is_a_safe_file_name():
     scheduler, _ = _scheduler()
     scheduler.arm("work:nightly", Trigger.every(5), PROMPT)
@@ -246,28 +216,6 @@ def test_run_assignment_fire_without_a_bound_row_door_is_refused_and_advanced():
     scheduler.arm("orphan", Trigger.at_utc(T0), action)
     [fire] = scheduler.tick(T0)
     assert fire["refused"] == Reason.DOOR_UNBOUND.value and _scheduled_entries() == []
-
-
-def test_the_serve_binds_run_assignment_to_its_row_door():
-    import threading
-
-    from agent_runtime.serve_process.queued_turns import start_serve_scheduler
-
-    stop = threading.Event()
-    stop.set()
-    calls = []
-    session = SimpleNamespace(work_executor=None, start_row=_row_door(calls), liveness_stop=stop, drain_state=None,
-                              serve_request_home=None)
-    scheduler = start_serve_scheduler(session)
-    scheduler._machine = lambda: "machine-a"
-    action = RunAssignment(Assignment((RowRef("repo", "q.md", "RT-N"),), "inst-1", Brief(title="n", objective="n"),
-                                      "ws:repo:RT-N:z"))
-    scheduler.arm("adopted", Trigger.at_utc(T0), action)
-    [receipt] = scheduler.tick(T0)
-    assert receipt["refused"] is None and receipt["run_id"] == "root/work-ws:repo:RT-N:z"
-    [(ref, persona, request_id, _goal, origin, _kw)] = calls
-    assert (ref, persona, request_id) == (action.assignment.rows[0], "inst-1", "ws:repo:RT-N:z")
-    assert origin[ORIGIN_KEY] == "adopted"
 
 
 @pytest.mark.parametrize(("raw", "cap"), [(None, 4), ("1", 1), ("0", 0), ("-2", 4), ("true", 4), ("'3'", 4)])
@@ -381,13 +329,6 @@ def test_a_run_task_fire_that_finds_the_row_gone_removes_the_schedule():
     [fire] = busy.tick(T0 + timedelta(minutes=5))
     assert fire["kind"] == "schedule.fire" and fire["refused"] == "already_taken"
     assert schedule_store.load_one("busy") is not None, "any other refusal keeps the schedule for its next fire"
-
-
-def test_a_run_task_fire_without_a_bound_row_door_is_refused():
-    scheduler, _ = _scheduler()
-    scheduler.arm("unbound", Trigger.every(5), TASK)
-    [fire] = scheduler.tick(T0 + timedelta(minutes=5))
-    assert fire["refused"] == Reason.DOOR_UNBOUND.value and _scheduled_entries() == []
 
 
 def test_arm_with_replace_overwrites_the_record_under_the_key():

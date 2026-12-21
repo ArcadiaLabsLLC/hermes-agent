@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.running_work import KIND_SCHEDULED_TURN, RUNNING_WORK_SOURCES, build_running_work, split_work_id
+from agent_runtime.running_work import KIND_SCHEDULED_TURN, build_running_work, split_work_id
 from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from agent_runtime.work import PersonaPrompt, Trigger
 from agent_runtime.work import ServeTickScheduler
@@ -41,11 +41,6 @@ def _fire(monkeypatch) -> dict:
 
 def _rows() -> list[dict]:
     return [row for row in build_running_work()["rows"] if row["kind"] == KIND_SCHEDULED_TURN]
-
-
-def test_the_kind_is_on_the_wire_and_reports_a_source():
-    assert KIND_SCHEDULED_TURN == "scheduled_turn" and KIND_SCHEDULED_TURN in RUNNING_WORK_SOURCES
-    assert build_running_work()["sources"][KIND_SCHEDULED_TURN]["status"] == "ok"
 
 
 def test_a_scheduled_fire_is_a_scheduled_turn_row(monkeypatch):

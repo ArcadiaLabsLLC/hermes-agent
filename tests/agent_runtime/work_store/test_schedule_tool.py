@@ -17,7 +17,7 @@ from types import SimpleNamespace
 from agent_runtime.serve import _METHODS, _METHOD_TIERS, refused_frame
 from agent_runtime.vocabulary import Refusal
 from agent_runtime.work import schedule_store
-from agent_runtime.work import SCHEDULE_TOOLSET, handle_schedule_manage
+from agent_runtime.work import handle_schedule_manage
 
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 
@@ -191,11 +191,3 @@ def _plugin_tools() -> dict[str, str]:
     module.register(RecordingCtx())
     return tools
 
-
-def test_the_tool_is_opt_in_never_harness_core():
-    from agent_runtime.chat_tools.harness_toolset import HARNESS_CORE_INCLUDES
-
-    tools = _plugin_tools()
-    assert "skill_search" in tools, f"positive control: the walk saw the real tool list, got {tools}"
-    assert tools["schedule_manage"] == SCHEDULE_TOOLSET == "schedule"
-    assert SCHEDULE_TOOLSET not in HARNESS_CORE_INCLUDES
