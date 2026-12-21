@@ -59,13 +59,13 @@ def document_read(document: Any, selector: str, http_status: int | None = None) 
     return replace(result, shape=json_skeleton(document))
 
 
-def read(feed: dict[str, Any], *, headers: dict[str, str], client: Any = None, resolver: Any = None,
+def read(feed: dict[str, Any], *, headers: dict[str, str], client: Any = None,
          validators: Validators | None = None) -> ReadResult:
     """One read; with ``validators`` it is conditional and a ``304`` answers ``not_modified``."""
 
     source = feed["source"]
     document, failed = fetch_json(feed_address(feed), headers=headers, allow_private=feed.get("allow_private_network", False),
-                                  client=client, resolver=resolver, validators=validators)
+                                  client=client, validators=validators)
     if failed is not None:
         return _replayed(failed, validators)
     result = document_read(document, source["selector"], 200)

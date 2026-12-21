@@ -7,8 +7,7 @@ The gates the plan names:
 * a resolved credential value appears in NO stored row and NO read surface
   (launcher plan MONITORING_CREDENTIALS_SEPARATION S2 — every evidence path).
 
-No real network: every read goes through an ``httpx.MockTransport`` and a fixed
-resolver; no serve is started (the poller is driven by ``tick`` on a fake clock).
+No real network: every read goes through an ``httpx.MockTransport``; no serve is started (the poller is driven by ``tick`` on a fake clock).
 """
 
 from __future__ import annotations
@@ -33,7 +32,6 @@ from agent_runtime.lens.store_values import MonitorState, from_ms
 
 CORPUS = Path(__file__).with_name("conformance")
 T0 = datetime(2026, 10, 16, 12, tzinfo=UTC)
-PUBLIC = ["93.184.216.34"]
 
 
 class _Clock:
@@ -79,8 +77,7 @@ def _rows(store: LensStore, feed_id: str = "api") -> list[dict]:
 def test_three_failed_polls_record_three_gaps():
     store = _enabled_store(_manifest())
     clock = _Clock(T0)
-    poller = LensPoller(clock=clock, client=_client(lambda request: httpx.Response(503)),
-                        resolver=lambda host: PUBLIC)
+    poller = LensPoller(clock=clock, client=_client(lambda request: httpx.Response(503)))
     reads = 0
     for _ in range(40):  # 40 s of ticks: backoff spaces the reads, it never drops them
         reads += poller.tick()
@@ -101,8 +98,7 @@ def test_an_answering_feed_records_numbers_and_a_threshold_rule_opens_an_episode
     store = _enabled_store(_manifest(rules=[rule]))
     clock = _Clock(T0)
     values = iter([50, 95])
-    poller = LensPoller(clock=clock, client=_client(lambda r: httpx.Response(200, json={"cpu": next(values)})),
-                        resolver=lambda host: PUBLIC)
+    poller = LensPoller(clock=clock, client=_client(lambda r: httpx.Response(200, json={"cpu": next(values)})))
     poller.tick()
     clock.advance(seconds=5)
     poller.tick()
@@ -115,7 +111,7 @@ def test_an_answering_feed_records_numbers_and_a_threshold_rule_opens_an_episode
 def test_a_feed_the_watcher_missed_gets_one_offline_gap_at_start():
     store = _enabled_store(_manifest())
     store.record("status", "api", observed_at=T0, received_at=T0, value=1.0, reason="ok")
-    poller = LensPoller(clock=_Clock(T0 + timedelta(hours=2)), resolver=lambda host: PUBLIC)
+    poller = LensPoller(clock=_Clock(T0 + timedelta(hours=2)))
 
     assert poller.catch_up() == 1
     assert [(row["gap"], row["reason"]) for row in _rows(store)][-1] == (True, "watcher_offline")
@@ -241,7 +237,7 @@ def test_a_resolved_credential_reaches_the_request_and_no_stored_row_or_read_sur
         return httpx.Response(200, json={"cpu": 42, "echo": SECRET, "auth": request.headers["authorization"]})
 
     clock = _Clock(T0)
-    poller = LensPoller(clock=clock, client=_client(handler), resolver=lambda host: PUBLIC)
+    poller = LensPoller(clock=clock, client=_client(handler))
     poller.tick()
     first = _rows(store)[-1]
     assert {"status": "unavailable" if first["gap"] else "available", "number": first["value"],
@@ -268,8 +264,7 @@ def test_a_reference_this_home_does_not_hold_is_a_gap_and_no_request(monkeypatch
 
     calls = []
     result = read_feed_source(_feed(credential_ref="status-token"), owner=None,
-                              client=_client(lambda r: calls.append(r) or httpx.Response(200, json={"cpu": 1})),
-                              resolver=lambda host: PUBLIC)
+                              client=_client(lambda r: calls.append(r) or httpx.Response(200, json={"cpu": 1})))
     assert (result.value, result.reason.value, calls) == (None, "credential_missing", [])
 
 
@@ -284,22 +279,20 @@ def test_basic_credentials_send_the_pair_and_the_status_never_carries_the_value(
 # --- the source edge --------------------------------------------------------------
 
 
-@pytest.mark.parametrize("address, opted_in, reason", [
-    ("127.0.0.1", False, "private_address_refused"),
-    ("10.1.2.3", False, "private_address_refused"),
-    ("169.254.169.254", False, "private_address_refused"),
-    ("127.0.0.1", True, "ok"),
-])
-def test_private_addresses_need_the_feed_to_opt_in(address, opted_in, reason):
-    feed = _feed(**({"allow_private_network": True} if opted_in else {}))
-    result = read_feed_source(feed, owner=None, client=_client(lambda r: httpx.Response(200, json={"cpu": 1})),
-                              resolver=lambda host: [address])
-    assert result.reason.value == reason
+@pytest.mark.parametrize("answers", [
+    ["127.0.0.1"], ["10.1.2.3"], ["100.64.0.1"], ["::ffff:10.0.0.1"], ["169.254.169.254"],
+    ["93.184.216.34", "127.0.0.1"],  # public at the check, loopback at connect
+], ids=["loopback", "private", "cgnat", "ipv4-in-ipv6", "metadata", "re-resolves"])
+def test_the_serves_own_read_refuses_every_private_address(answers, resolve_to):
+    """Security. Mutation: the fork's old classifier and a plain ``httpx.Client`` let cgnat and
+    re-resolves through."""
+    resolve_to(*answers)
+    assert read_feed_source(_feed(), owner=None).reason.value == "private_address_refused"
 
 
 def test_a_redirect_is_never_followed():
     result = read_feed_source(_feed(), owner=None, client=_client(
-        lambda r: httpx.Response(302, headers={"location": "http://127.0.0.1/"})), resolver=lambda host: PUBLIC)
+        lambda r: httpx.Response(302, headers={"location": "http://127.0.0.1/"})))
     assert (result.value, result.reason.value, result.http_status) == (None, "redirect_refused", 302)
 
 
@@ -318,7 +311,7 @@ def test_prometheus_instant_query_shapes(data, outcome):
         assert request.url.path == "/api/v1/query" and request.url.params["query"] == "up"
         return httpx.Response(200, json={"status": "success", "data": data})
 
-    result = read_feed_source(feed, owner=None, client=_client(handler), resolver=lambda host: PUBLIC)
+    result = read_feed_source(feed, owner=None, client=_client(handler))
     assert (result.value, result.reason.value) == outcome
 
 

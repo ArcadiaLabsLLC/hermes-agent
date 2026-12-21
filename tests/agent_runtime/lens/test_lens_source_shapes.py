@@ -1,7 +1,7 @@
 """Lens W1 slice 1 — source shapes, the known-good skeleton, observation provenance and broken
 detection (plan ``planned/LENS_EXTENSIONS_2026-10-27.md`` §1 decisions 1–4, ``RT-LENS-SOURCE-REPAIR``).
 
-No real network: reads go through an ``httpx.MockTransport`` and a fixed resolver, the poller is
+No real network: reads go through an ``httpx.MockTransport``, the poller is
 driven by ``tick`` on a fake clock.
 """
 
@@ -23,7 +23,6 @@ from agent_runtime.lens.store_values import MonitorState
 from agent_runtime.lens.store_shapes import feed_broken, feed_shape
 
 T0 = datetime(2026, 10, 27, 12, tzinfo=UTC)
-PUBLIC = ["93.184.216.34"]
 
 
 # --- decision 1: the skeleton carries no value ------------------------------------
@@ -122,8 +121,7 @@ def _poller(store: LensStore, bodies: list) -> tuple[LensPoller, list]:
     answers = iter(bodies)
     client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, json=next(answers))),
                           follow_redirects=False)
-    return LensPoller(store_factory=lambda: store, clock=lambda: at[0], client=client,
-                      resolver=lambda host: PUBLIC), at
+    return LensPoller(store_factory=lambda: store, clock=lambda: at[0], client=client), at
 
 
 def _enabled() -> LensStore:

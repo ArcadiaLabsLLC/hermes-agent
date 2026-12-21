@@ -3,9 +3,10 @@
 Plan ``eternia-lens-in-hermes.md`` W10 (stage L1), ported in spirit from Companion's
 ``monitor_http_transport.dart``:
 
-* the host is RESOLVED and every address classified before a byte is sent;
-  loopback, private, link-local, multicast, reserved and unspecified addresses are
-  refused unless an operator-only feed opted in (``allow_private_network``);
+* the address is upstream's to judge (``utils.url_safety``): ``is_safe_url`` before a byte
+  is sent and the SSRF-guarded client again at connect, so a host that re-resolves cannot
+  reach loopback, private, CGNAT, link-local or an IPv4 wrapped in IPv6, unless an
+  operator-only feed opted in (``allow_private_network``);
 * a redirect is never followed (a 3xx is an ``unavailable`` read, so a redirect
   cannot walk a classified URL onto an unclassified one);
 * the body is capped at :data:`MAXIMUM_BODY_BYTES` and the read at
@@ -14,7 +15,7 @@ Plan ``eternia-lens-in-hermes.md`` W10 (stage L1), ported in spirit from Compani
   sends ``If-None-Match`` / ``If-Modified-Since``; a ``304`` then answers
   ``not_modified`` and the caller replays the value it last read (plan
   ``LENS_EXTENSIONS_2026-10-27.md`` §2 decision 5). A validator never reaches the store;
-* a ``429`` / ``503`` with ``Retry-After`` (delta-seconds or an HTTP-date) answers it as a
+* a ``429`` / ``503`` with ``Retry-After`` (upstream's ``parse_retry_after_seconds``) answers it as a
   bounded delay in ``ReadResult.retry_after_ms`` (at most :data:`MAXIMUM_RETRY_AFTER_MS`), which
   the poller turns into a pause of every feed on that host (plan
   ``LENS_EXTENSIONS_2026-10-27.md`` §2 decision 4) — an integer, never the header's text;
@@ -28,17 +29,14 @@ token, a stack trace) can reach the store.
 
 from __future__ import annotations
 
-import ipaddress
 import json
-import socket
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
-from email.utils import parsedate_to_datetime
 from enum import Enum
-from typing import Any, Callable
-from urllib.parse import urlsplit
+from typing import Any
 
+from agent.retry_utils import parse_retry_after_seconds
 from agent_runtime.vocabulary import __version__
+from utils.url_safety import SSRFConnectionBlocked, create_ssrf_safe_client, is_safe_url
 from ..feed import address_parts
 
 __layer__ = "lanes"
@@ -50,8 +48,6 @@ MAXIMUM_RETRY_AFTER_MS = 60 * 60 * 1000
 RETRY_AFTER_STATUSES = frozenset({429, 503})
 MAXIMUM_BODY_BYTES = 1024 * 1024
 TIMEOUT_SECONDS = 10.0
-
-Resolver = Callable[[str], list[str]]
 
 
 class ReadReason(str, Enum):
@@ -147,67 +143,12 @@ def _validator(value: str | None) -> str | None:
     return value
 
 
-def retry_after_ms(value: str | None, now: datetime) -> int | None:
-    """``Retry-After`` as a bounded delay from ``now`` in ms, or None when absent or unreadable.
-    Delta-seconds or an HTTP-date; a date already past is 0; anything longer is
-    :data:`MAXIMUM_RETRY_AFTER_MS`."""
-
-    if value is None:
-        return None
-    text = value.strip()
-    if text.isascii() and text.isdigit():
-        delay = int(text[:12]) * 1000
-    else:
-        try:
-            when = parsedate_to_datetime(text)
-        except (TypeError, ValueError, IndexError, OverflowError):
-            return None
-        if when is None or when.tzinfo is None:
-            return None
-        delay = int((when - now).total_seconds() * 1000)
-    return max(0, min(delay, MAXIMUM_RETRY_AFTER_MS))
-
-
 def unavailable(reason: ReadReason, http_status: int | None = None) -> ReadResult:
     return ReadResult(value=None, reason=reason, http_status=http_status)
 
 
-def system_resolver(host: str) -> list[str]:
-    return sorted({info[4][0] for info in socket.getaddrinfo(host, None)})
-
-
-def _public(address: str) -> bool:
-    ip = ipaddress.ip_address(address.split("%", 1)[0])
-    return not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast
-                or ip.is_reserved or ip.is_unspecified)
-
-
-def address_allowed(url: str, *, allow_private: bool, resolver: Resolver) -> ReadReason | None:
-    """None when the URL's host may be read; else the refusal."""
-
-    host = urlsplit(url).hostname or ""
-    try:
-        addresses = [host] if _is_ip(host) else resolver(host)
-    except OSError:
-        return ReadReason.NETWORK
-    if not addresses:
-        return ReadReason.NETWORK
-    if allow_private or all(_public(a) for a in addresses):
-        return None
-    return ReadReason.PRIVATE_ADDRESS_REFUSED
-
-
-def _is_ip(host: str) -> bool:
-    try:
-        ipaddress.ip_address(host)
-    except ValueError:
-        return False
-    return True
-
-
 def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | None = None,
-               allow_private: bool, client: Any = None, resolver: Resolver | None = None,
-               validators: Validators | None = None) -> tuple[Any, ReadResult | None]:
+               allow_private: bool, client: Any = None, validators: Validators | None = None) -> tuple[Any, ReadResult | None]:
     """``(document, None)`` on a 2xx JSON body, else ``(None, the failed read)``.
 
     With ``validators``: they are sent, a ``304`` answers ``not_modified``, and a 2xx JSON
@@ -225,11 +166,12 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
     if (target.scheme != scheme or host not in (target.host, target.raw_host.decode("ascii"))
             or target.userinfo or (target.port is not None and target.port != port)):
         return None, unavailable(ReadReason.NETWORK)
-    refusal = address_allowed(url, allow_private=allow_private, resolver=resolver or system_resolver)
-    if refusal is not None:
-        return None, unavailable(refusal)
+    if not allow_private and not is_safe_url(url):
+        return None, unavailable(ReadReason.PRIVATE_ADDRESS_REFUSED)
     owned = client is None
-    client = client or httpx.Client(timeout=TIMEOUT_SECONDS, follow_redirects=False)
+    if owned:
+        client = (httpx.Client if allow_private else create_ssrf_safe_client)(
+            timeout=TIMEOUT_SECONDS, follow_redirects=False)
     conditional = {} if validators is None else validators.request_headers()
     try:
         with client.stream("GET", target, headers={**headers, **conditional, "User-Agent": USER_AGENT},
@@ -240,9 +182,9 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
                 return None, unavailable(ReadReason.REDIRECT_REFUSED, response.status_code)
             if not 200 <= response.status_code < 300:
                 failed = unavailable(ReadReason.HTTP_STATUS, response.status_code)
-                if response.status_code in RETRY_AFTER_STATUSES:
-                    failed = replace(failed, retry_after_ms=retry_after_ms(response.headers.get("retry-after"),
-                                                                           datetime.now(UTC)))
+                seconds = parse_retry_after_seconds(response.headers)
+                if response.status_code in RETRY_AFTER_STATUSES and seconds is not None:
+                    failed = replace(failed, retry_after_ms=min(int(seconds * 1000), MAXIMUM_RETRY_AFTER_MS))
                 return None, failed
             body = bytearray()
             for chunk in response.iter_bytes():
@@ -250,6 +192,8 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
                 if len(body) > MAXIMUM_BODY_BYTES:
                     return None, unavailable(ReadReason.TOO_LARGE, response.status_code)
             status, answered = response.status_code, response.headers
+    except SSRFConnectionBlocked:
+        return None, unavailable(ReadReason.PRIVATE_ADDRESS_REFUSED)
     except httpx.TimeoutException:
         return None, unavailable(ReadReason.TIMEOUT)
     except httpx.HTTPError:

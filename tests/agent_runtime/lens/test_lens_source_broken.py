@@ -1,7 +1,7 @@
 """Lens W1 slice 2 — the reserved ``source_broken:<feed_id>`` Episode (plan
 ``planned/LENS_EXTENSIONS_2026-10-27.md`` §1 decisions 5–6, row ``RT-LENS-SOURCE-BROKEN-EPISODE``).
 
-No real network: reads go through an ``httpx.MockTransport`` and a fixed resolver; the exit door
+No real network: reads go through an ``httpx.MockTransport``; the exit door
 runs through the fake handlers of ``test_lens_exit_door.py``.
 
 Gates and their killing mutations (each red recorded in the row's commit):
@@ -34,7 +34,6 @@ from agent_runtime.lens.store_shapes import record_shape
 from agent_runtime.lens.trigger import LensForge
 from agent_runtime.lens.wire_value import WireError
 
-PUBLIC = ["93.184.216.34"]
 
 
 def _rule(rule_id: str) -> dict:
@@ -65,8 +64,7 @@ def _reading(store: LensStore, bodies: list) -> tuple[LensPoller, list]:
     answers = iter(bodies)
     client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, json=next(answers))),
                           follow_redirects=False)
-    return LensPoller(store_factory=lambda: store, clock=lambda: at[0], client=client,
-                      resolver=lambda host: PUBLIC), at
+    return LensPoller(store_factory=lambda: store, clock=lambda: at[0], client=client), at
 
 
 def test_a_drifted_feed_opens_its_source_broken_episode_and_a_good_read_recovers_it():

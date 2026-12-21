@@ -150,7 +150,7 @@ def test_a_sealed_monitor_is_shared_listed_added_as_a_draft_and_withdrawn(monkey
                                      "rotated_at": None, "host": None}]
     # Nothing runs: a draft is not polled, and only seal + enable (this PC's person) change that.
     reads: list[str] = []
-    poller = LensPoller(clock=lambda: T0, resolver=lambda host: ["93.184.216.34"], client=httpx.Client(
+    poller = LensPoller(clock=lambda: T0, client=httpx.Client(
         transport=httpx.MockTransport(lambda r: reads.append(str(r.url)) or httpx.Response(200, json={"cpu": 1}))))
     assert poller.tick() == 0 and reads == []
     [row] = _ok("runtime.lens.recipe.list", {"workspace_id": WORKSPACE})["recipes"]
@@ -378,14 +378,13 @@ def test_an_added_recipe_cannot_read_a_credential_this_pc_already_holds(monkeypa
     from agent_runtime.lens.sources import transport
 
     seen: list[str | None] = []
-    real = httpx.Client
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request.headers.get("authorization"))
         return httpx.Response(200, json={"cpu": 42})
 
-    monkeypatch.setattr(httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
-    monkeypatch.setattr(transport, "system_resolver", lambda host: ["93.184.216.34"])
+    monkeypatch.setattr(transport, "create_ssrf_safe_client", lambda **kw: httpx.Client(
+        transport=httpx.MockTransport(handler), **kw))
     # This PC's own monitor, signed in as ``api`` for the very address the recipe reads.
     _ok("runtime.lens.create", {"manifest": _manifest("mine"), "workspace_id": "ws_mine"})
     assert _ok("runtime.lens.credential.set", {"ref": "api", "scheme": "bearer", "secret": SECRET})["set"] is True

@@ -22,7 +22,7 @@ guarantee names the mutation that kills it; the reds are recorded in the commit 
   ``set_credential`` ignoring ``live_hosts``;
 * the manifest a sign-in is for exists — killed by swapping the two rows of ``revision_manifest``.
 
-No real network: every read goes through an ``httpx.MockTransport`` and a fixed resolver.
+No real network: every read goes through an ``httpx.MockTransport``.
 """
 
 from __future__ import annotations

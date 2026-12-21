@@ -157,7 +157,7 @@ def _poller(reads: list[str]) -> LensPoller:
         reads.append(str(request.url))
         return httpx.Response(200, json={"cpu": 1})
 
-    return LensPoller(clock=lambda: T0, resolver=lambda host: ["93.184.216.34"],
+    return LensPoller(clock=lambda: T0,
                       client=httpx.Client(transport=httpx.MockTransport(handler)))
 
 

@@ -2,8 +2,7 @@
 ``LENS_EXTENSIONS_2026-10-27.md`` §2, rows ``RT-LENS-HOST-READ-BUDGET`` and
 ``RT-LENS-CONDITIONAL-READS``).
 
-No real network: every read goes through an ``httpx.MockTransport`` and a fixed
-resolver; the poller is driven by ``tick`` on a fake clock.
+No real network: every read goes through an ``httpx.MockTransport``; the poller is driven by ``tick`` on a fake clock.
 
 Gates and their killing mutations (each red recorded in the row's commit):
 
@@ -30,7 +29,6 @@ from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.store_values import MonitorState
 
 T0 = datetime(2026, 10, 27, 12, tzinfo=UTC)
-PUBLIC = ["93.184.216.34"]
 
 
 class _Clock:
@@ -58,7 +56,7 @@ def _enable(monitor_id: str, feed: dict) -> LensStore:
 
 def _poller(clock: _Clock, handler, budget: HostBudget) -> LensPoller:
     client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=False)
-    return LensPoller(clock=clock, client=client, resolver=lambda host: PUBLIC, host_budget=budget)
+    return LensPoller(clock=clock, client=client, host_budget=budget)
 
 
 def _rows(store: LensStore, monitor_id: str) -> list[dict]:
@@ -198,12 +196,3 @@ def test_a_429_retry_after_pauses_every_feed_on_the_host_until_it_passes():
     assert resumed == {"/a", "/b"}
     assert any(row["reason"] == "host_budget_deferred" for row in _rows(store, "second"))
 
-
-def test_retry_after_reads_seconds_or_a_date_bounded_to_an_hour():
-    from agent_runtime.lens.sources.transport import MAXIMUM_RETRY_AFTER_MS, retry_after_ms
-
-    assert retry_after_ms("120", T0) == 120_000
-    assert retry_after_ms("Tue, 27 Oct 2026 12:02:00 GMT", T0) == 120_000
-    assert retry_after_ms("Tue, 27 Oct 2026 11:00:00 GMT", T0) == 0
-    assert retry_after_ms("86400", T0) == MAXIMUM_RETRY_AFTER_MS
-    assert retry_after_ms("soon", T0) is None and retry_after_ms(None, T0) is None

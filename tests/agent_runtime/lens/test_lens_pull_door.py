@@ -155,7 +155,6 @@ def test_lens_read_answers_latest_and_a_bounded_range_with_explicit_gaps(operato
 
 # --- L4.2 lens_propose ------------------------------------------------------------
 
-PUBLIC = ["93.184.216.34"]
 
 
 def _client(handler):
@@ -188,14 +187,14 @@ def test_lens_propose_previews_for_real_and_stores_a_draft_it_never_seals(monkey
         requests.append(str(request.url))
         return httpx.Response(200, json={"latency": 42})
 
-    answer = propose_monitor(_proposal(), store=store, client=_client(handler), resolver=lambda host: PUBLIC)
+    answer = propose_monitor(_proposal(), store=store, client=_client(handler))
     assert answer["preview"] == [{"feed_id": "latency", "status": "available", "number": 42.0, "reason": "ok",
                                   "http_status": 200}]
     assert requests == ["https://status.example.invalid/api"]
     monitor = store.get("proposed-status")
     assert (monitor["state"], monitor["sealed"], answer["sealed"]) == ("draft", None, False)
     assert monitor["draft"]["rules"][0]["id"] == "slow" and monitor["draft"]["version"] == 1
-    assert LensPoller(store_factory=lambda: store, client=_client(handler), resolver=lambda host: PUBLIC).tick() == 0
+    assert LensPoller(store_factory=lambda: store, client=_client(handler)).tick() == 0
     assert len(requests) == 1, "nothing polls a proposal"
 
     store.seal("proposed-status")
@@ -215,38 +214,36 @@ def test_lens_propose_stops_at_the_proposal_cap_and_the_operator_still_creates()
     store = LensStore()
     client = _client(lambda request: httpx.Response(200, json={"latency": 1}))
     for index in range(MAXIMUM_PROPOSALS):
-        propose_monitor({**_proposal(), "monitor_id": f"proposed-{index}"}, store=store, client=client,
-                        resolver=lambda host: PUBLIC)
+        propose_monitor({**_proposal(), "monitor_id": f"proposed-{index}"}, store=store, client=client)
     with pytest.raises(LensStoreError) as full:
-        propose_monitor({**_proposal(), "monitor_id": "proposed-over"}, store=store, client=client,
-                        resolver=lambda host: PUBLIC)
+        propose_monitor({**_proposal(), "monitor_id": "proposed-over"}, store=store, client=client)
     assert full.value.reason.value == "proposals_full"
     operator = {**_proposal()["rule"]}
     manifest = {"version": 1, "monitor_id": "operator", "persona_id": None,
                 "feeds": [{"version": 1, **_proposal()["feeds"][0]}], "rules": [{"version": 1, **operator}],
                 "automation": _proposal()["automation"]}
     store.seal("proposed-0")
-    assert propose_monitor({**_proposal(), "monitor_id": "proposed-again"}, store=store, client=client,
-                           resolver=lambda host: PUBLIC)["state"] == "draft", "a sealed proposal frees its slot"
+    assert propose_monitor({**_proposal(), "monitor_id": "proposed-again"}, store=store, client=client)["state"] == "draft", "a sealed proposal frees its slot"
     assert store.create(manifest)["state"] == "draft", "the operator's create is not a proposal"
 
 
-def test_lens_propose_previews_through_the_private_address_classifier():
+def test_lens_propose_previews_through_the_private_address_classifier(resolve_to):
     import httpx
 
     from agent_runtime.lens.tool import propose_monitor
 
     store, requests = LensStore(), []
+    resolve_to("10.0.0.5")
 
     def handler(request):
         requests.append(str(request.url))
         return httpx.Response(200, json={"latency": 7})
 
-    refused = propose_monitor(_proposal(), store=store, client=_client(handler), resolver=lambda host: ["10.0.0.5"])
+    refused = propose_monitor(_proposal(), store=store, client=_client(handler))
     assert refused["preview"][0]["reason"] == "private_address_refused" and requests == []
 
     opted = propose_monitor({**_proposal(allow_private_network=True), "monitor_id": "proposed-lan"}, store=store,
-                            client=_client(handler), resolver=lambda host: ["10.0.0.5"])
+                            client=_client(handler))
     assert opted["preview"][0]["number"] == 7.0 and len(requests) == 1
 
 
@@ -375,8 +372,7 @@ def _propose_as(persona: str | None, monitor_id: str, store: LensStore) -> dict:
             turn.enter_context(live_turn(turn_id=f"t-{monitor_id}", session_id="s", persona_instance_id=persona,
                                          agent=agent))
             turn.enter_context(bind_persona_turn_agent(agent))
-        return propose_monitor({**_proposal(), "monitor_id": monitor_id}, store=store, client=client,
-                               resolver=lambda host: PUBLIC)
+        return propose_monitor({**_proposal(), "monitor_id": monitor_id}, store=store, client=client)
 
 
 def test_one_persona_cannot_take_every_proposal_slot():
@@ -465,8 +461,7 @@ def test_a_money_best_of_proposal_must_justify_every_member(operator_turn):
     with pytest.raises(LensStoreError):
         LensStore().get("proposed-deal")  # nothing was drafted
     # Positive control: one entry per member drafts.
-    assert propose_monitor(_deal_proposal(equivalence=WHY), client=shop,
-                           resolver=lambda host: PUBLIC)["state"] == "draft"
+    assert propose_monitor(_deal_proposal(equivalence=WHY), client=shop)["state"] == "draft"
     # A proposal that is not a money best_of carries no justification.
     assert json.loads(handle_lens_propose({**_proposal(), "equivalence": WHY}))["error"] == "invalid_value"
 
@@ -479,7 +474,7 @@ def test_runtime_lens_get_shows_the_justification_and_marks_it_stale_after_an_op
     from agent_runtime.lens.tool import propose_monitor
 
     propose_monitor(_deal_proposal(equivalence=WHY), client=_client(lambda request: httpx.Response(
-        200, json={"price": 300})), resolver=lambda host: PUBLIC)
+        200, json={"price": 300})))
     got = _rpc("runtime.lens.get", {"monitor_id": "proposed-deal"})["result"]
     evidence = got["equivalence_evidence"]
     assert (evidence["stale"], evidence["members"]) == (False, WHY)

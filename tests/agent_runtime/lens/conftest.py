@@ -46,3 +46,25 @@ def guardian(monkeypatch):
     fake.real = lens_guardian.guardian_verdict  # test_lens_guardian.py calls the real layer
     monkeypatch.setattr(lens_guardian, "guardian_verdict", fake)
     return fake
+
+
+@pytest.fixture(autouse=True)
+def resolve_to(public_dns, monkeypatch):
+    """Every host a Lens read names resolves public (upstream's SSRF guard asks ``url_safety._getaddrinfo``);
+    ``resolve_to("10.0.0.5", ...)`` makes the next lookups answer those addresses in turn, the last one
+    from then on."""
+    import socket
+
+    from utils import url_safety
+
+    def answer(*addresses: str) -> None:
+        queue = list(addresses)
+
+        def resolve(hostname, port=None):
+            address = queue.pop(0) if len(queue) > 1 else queue[0]
+            family = socket.AF_INET6 if ":" in address else socket.AF_INET
+            return [(family, socket.SOCK_STREAM, 6, "", (address, port or 0))]
+
+        monkeypatch.setattr(url_safety, "_getaddrinfo", resolve)
+
+    return answer

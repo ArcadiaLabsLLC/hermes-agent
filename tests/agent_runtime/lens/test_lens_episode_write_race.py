@@ -28,7 +28,6 @@ from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.store_values import MonitorState, to_ms
 from agent_runtime.lens.store_decisions import decide_episode
 
-PUBLIC = ["93.184.216.34"]
 
 
 class RacingStore(LensStore):
@@ -53,8 +52,7 @@ def _breaching() -> tuple[RacingStore, LensPoller, list]:
     at = [T0]
     client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, json={"cpu": 95})),
                           follow_redirects=False)
-    poller = LensPoller(store_factory=lambda: store, clock=lambda: at[0], client=client,
-                        resolver=lambda host: PUBLIC)
+    poller = LensPoller(store_factory=lambda: store, clock=lambda: at[0], client=client)
     poller.tick()
     at[0] += timedelta(seconds=5)
     return store, poller, at

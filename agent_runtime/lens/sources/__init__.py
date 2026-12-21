@@ -56,7 +56,7 @@ _LOCAL_ONLY = {
 }
 
 
-def read_feed_source(feed: dict[str, Any], *, owner: str | None, client: Any = None, resolver: Any = None,
+def read_feed_source(feed: dict[str, Any], *, owner: str | None, client: Any = None,
                      sealed: bool = False, validators: Validators | None = None) -> ReadResult:
     """``sealed`` is True only for a read of a SEALED manifest (the poller): a command feed
     runs from nothing else, so a draft's preview never executes a proposed argv.
@@ -88,7 +88,7 @@ def read_feed_source(feed: dict[str, Any], *, owner: str | None, client: Any = N
         headers.update(credential.headers())
     conditional = {"validators": validators} if validators is not None and kind in CONDITIONAL_KINDS else {}
     try:
-        return reader(feed, headers=headers, client=client, resolver=resolver, **conditional)
+        return reader(feed, headers=headers, client=client, **conditional)
     except Exception:
         return unavailable(ReadReason.SOURCE_FAILED)
 
@@ -111,15 +111,14 @@ def typed_result(feed: dict[str, Any], result: ReadResult, *, history: Sequence[
     return replace(result, value=None, reason=ReadReason(refusal.value))
 
 
-def preview_reads(manifest: dict[str, Any], *, owner: str | None, client: Any = None,
-                  resolver: Any = None) -> dict[str, ReadResult]:
+def preview_reads(manifest: dict[str, Any], *, owner: str | None, client: Any = None) -> dict[str, ReadResult]:
     """One read per feed, typed as the poller would store it, in manifest order. A preview
     is of a manifest that is not sealed, so a command feed answers ``not_sealed``.
 
     A converting feed's rate is this preview's own read of its rate feed (W5); the
     outlier guard has no history in a preview, so it abstains."""
 
-    raw = {feed["id"]: read_feed_source(feed, owner=owner, client=client, resolver=resolver)
+    raw = {feed["id"]: read_feed_source(feed, owner=owner, client=client)
            for feed in manifest["feeds"]}
     feeds = {feed["id"]: feed for feed in manifest["feeds"]}
     out: dict[str, ReadResult] = {}

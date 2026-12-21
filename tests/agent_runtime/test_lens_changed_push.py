@@ -22,7 +22,7 @@ from agent_runtime.serve import LENS_CHANGED_METHOD
 from tests.agent_runtime.test_serve_rpc_office import _read_rpc
 from tests.agent_runtime.test_serve_socket_lane import client, running_serve
 
-pytestmark = pytest.mark.timeout(120)
+pytestmark = [pytest.mark.timeout(120), pytest.mark.usefixtures("public_dns")]
 
 T0 = datetime(2026, 11, 15, 12, tzinfo=UTC)
 
@@ -95,7 +95,7 @@ def _call(connection, rid: str, method: str, params: dict) -> dict:
 
 def test_a_poll_pass_that_writes_a_reading_pushes_one_reading_notice(isolate_agent_runtime_root):
     """KILLING MUTATION (seen red): ``poller._announce_readings`` returning before it announces -> nothing heard."""
-    poller = LensPoller(clock=lambda: T0, resolver=lambda host: ["93.184.216.34"],
+    poller = LensPoller(clock=lambda: T0,
                         client=httpx.Client(transport=httpx.MockTransport(
                             lambda request: httpx.Response(200, json={"cpu": 42}))))
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _), \
