@@ -63,9 +63,9 @@ def target_root(target: Any, *, session_id: str | None, clarify_token: str | Non
     the target's current thread when the thread policy continues, else a fresh thread minted now."""
 
     if clarify_token:
-        from agent_runtime.chats import PersonaChatClarifyTicketStore
+        from agent_runtime.chat_turn import clarify_asking_turn
 
-        bound = str((PersonaChatClarifyTicketStore().resolve(clarify_token) or {}).get("chat_session_id") or "")
+        bound = str((clarify_asking_turn(clarify_token) or {}).get("chat_session_id") or "")
         if bound:
             return bound
     if session_id:
