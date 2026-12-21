@@ -1,0 +1,120 @@
+"""What a persona's turn on upstream's session authority leaves for Eternia beside its history rows
+(``agent_runtime.chat_turn.record_turn_facts``, written by the policy door): its facts line arrives on the chat's
+own stream before ``message.complete``, a reload's ``turn_facts`` RPC reads the same lines back, and the reply's
+spoken sentences end on one marked ``final``.
+
+REAL authority turns, as in ``test_authority_turn_policy.py`` (its in-process gateway and loopback model).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import time
+
+import pytest
+
+from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+
+_FACTS, _SPOKEN = "plugin.eternia-harness.turn.facts", "plugin.eternia-harness.spoken_sentence"
+
+
+@pytest.fixture
+def served(persona_turns, monkeypatch):  # noqa: F811
+    """The fixture's authority as the process's serving gateway (its API listener is stubbed), so a plugin event
+    reaches the chat's stream as it does under ``hermes gateway``; ``turn(...)`` answers the turn's events up to and
+    including its ``message.complete`` (the receipt can settle before that frame is written)."""
+    import gateway.run_api as run_api
+
+    from tests.agent_runtime import test_authority_turn_policy as policy
+
+    authority, model, _persona = persona_turns
+    monkeypatch.setattr(run_api, "_ACTIVE_RUNNER", authority.held["runner"])
+    frames, write = [], policy._Transport.write
+    monkeypatch.setattr(policy._Transport, "write", lambda self, frame: (frames.append(frame.get("params") or {}),
+                                                                         write(self, frame))[1])
+
+    def turn(text, **kwargs):
+        # This turn's own frames, in stream order: a resumed chat replays the earlier turns' frames first.
+        before = max((frame.get("seq") or 0 for frame in frames), default=0)
+
+        def own():
+            return [frame for _seq, frame in sorted({f["seq"]: f for f in frames if (f.get("seq") or 0) > before}.items())]
+
+        settled = authority.turn(text, **kwargs)
+        for _ in range(200):
+            if any(frame.get("type") == "message.complete" for frame in own()):
+                time.sleep(0.2)  # a spoken sentence written late would land here, after the reply
+                settled.events = own()
+                return settled
+            time.sleep(0.05)
+        raise AssertionError(f"no message.complete in {[frame.get('type') for frame in own()]}")
+
+    return authority, turn, model
+
+
+def _reload(authority, session_id, submission_ids=None):
+    """``plugin.eternia-harness.turn_facts`` on a fresh connection to the chat, as Eternia's reload sends it."""
+    from gateway.session_controls import AuthorityConnection
+
+    from tests.agent_runtime.test_authority_turn_policy import _Transport
+
+    async def call():
+        held = authority.held["authority"]
+        connection = AuthorityConnection(held, _Transport(), {"user_id": "test", "instance_id": held.instance_id,
+                                                              "profile_id": held.profile_id, "native_bootstrap": True},
+                                         operator=True)
+        params = {"session_id": session_id, **({"submission_ids": submission_ids} if submission_ids else {})}
+        reply = await connection.dispatch({"jsonrpc": "2.0", "id": 1, "method": "plugin.eternia-harness.turn_facts",
+                                           "params": params})
+        assert "error" not in reply, reply
+        return reply["result"]["facts"]
+
+    return asyncio.run_coroutine_threadsafe(call(), authority.loop).result(30)
+
+
+def _types(turn):
+    return [event.get("type") for event in turn.events]
+
+
+def test_each_turns_facts_arrive_before_its_reply_and_a_reload_reads_the_same_lines(served):
+    from agent_runtime.install_roots import roots
+
+    authority, turn, _model = served
+    records = roots.store_root() / "run_records"
+    records.mkdir(parents=True)
+    (records / (hashlib.sha256(b"work:row:1").hexdigest() + ".json")).write_text(
+        json.dumps({"submission_id": "work:row:1", "max_wall_seconds": 600}), encoding="utf-8")
+
+    first = turn("hello", submission_id="mine-1")
+    second = turn("go on", submission_id="work:row:1", session_id=first.session_id)
+    refused = turn("again", submission_id="work:row:9", session_id=first.session_id)  # lent no record
+
+    assert refused.outcome == "failed"
+    live = []
+    for settled in (first, second, refused):
+        kinds = _types(settled)
+        assert kinds.index(_FACTS) < kinds.index("message.complete"), kinds
+        live += [event["payload"] for event in settled.events if event.get("type") == _FACTS]
+    assert [line["submission_id"] for line in live] == ["mine-1", "work:row:1", "work:row:9"]
+    assert live[0]["origin"]["kind"] == "user" and live[0]["run_budget"] is None
+    assert (live[1]["origin"]["kind"], live[1]["origin"]["ref"]) == ("work", "row:1")
+    assert live[1]["run_budget"]["budgets"][0]["limit"] == 600  # the lent wall the run ran under
+    assert _reload(authority, first.session_id) == live
+    assert live[2]["run_budget"] is None  # refused before the policy composed a run
+    assert _reload(authority, first.session_id, ["work:row:1"]) == [live[1]]
+
+
+def test_the_spoken_sentences_end_on_one_final_before_the_reply(served):
+    _authority, turn, model = served
+    model.script = [{"text": "First thought. Second thought! A third one?"}]
+
+    settled = turn("speak")
+
+    kinds = _types(settled)
+    spoken = [event["payload"] for event in settled.events if event.get("type") == _SPOKEN]
+    assert " ".join(s["text"] for s in spoken if s["text"]) == "First thought. Second thought! A third one?"
+    assert [s["index"] for s in spoken] == list(range(len(spoken)))
+    assert [s["final"] for s in spoken] == [False] * (len(spoken) - 1) + [True]
+    assert max(i for i, kind in enumerate(kinds) if kind == _SPOKEN) < kinds.index("message.complete")

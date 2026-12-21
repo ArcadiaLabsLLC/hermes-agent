@@ -44,7 +44,8 @@ _NOTICES_ATTR = "_turn_runtime_notices"
 
 def record_turn_facts(ctx: Any, turn: Any) -> dict[str, Any] | None:
     """Append the turn's line and send it to the chat's viewers; the line, or None when the turn names no
-    submission. Never raises: a fact log never fails the turn it describes."""
+    submission. ``turn`` is the policy's ``OperatorTurn``, None when the policy refused the turn before composing
+    one. Never raises: a fact log never fails the turn it describes."""
 
     try:
         return _append_turn_line(ctx, turn)
@@ -66,12 +67,13 @@ def _append_turn_line(ctx: Any, turn: Any) -> dict[str, Any] | None:
     path = _facts_path(session_id)
     if path is None or not ids:
         return None
-    checkpoint, accounting = turn.wall_checkpoint, turn.ledger.accounting()
+    checkpoint = getattr(turn, "wall_checkpoint", None)
+    accounting = turn.ledger.accounting() if turn is not None else {"budgets": []}
     line = {
         "v": 1, "session_id": session_id, "submission_id": ids[0], "submission_ids": ids, "origin": _origin(ids[0]),
         "run_budget": safe_accounting_block(accounting) if accounting["budgets"] else None,
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
-        "notices": _take_notices(turn.agent),
+        "notices": _take_notices(getattr(turn, "agent", None)),
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as out:
