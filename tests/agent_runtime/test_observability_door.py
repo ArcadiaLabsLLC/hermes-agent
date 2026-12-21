@@ -12,7 +12,6 @@ import subprocess
 import sys
 import textwrap
 import threading
-from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -29,21 +28,20 @@ def _run_fresh(script: str, tmp_path: Path) -> dict:
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
-# MUTATION: the door imports health eagerly (``import agent_runtime.observability.health`` after its
-# ``__getattr__``) -> the bare import already holds health.
+# MUTATION: the door imports agent_log_files eagerly (``import agent_runtime.observability.agent_log_files`` after
+# its ``__getattr__``) -> the bare import already holds it.
 def test_the_door_loads_a_module_only_when_its_name_is_read(tmp_path):
     seen = _run_fresh("""
         import json, sys
         import agent_runtime.observability as door
         mine = lambda: {m for m in sys.modules if m.startswith("agent_runtime.observability.")}
         at_import = sorted(mine())
-        door.build_observability
+        door.agent_log_path
         print(json.dumps({"at_import": at_import, "after_read": sorted(mine())}))
     """, tmp_path)
 
     assert seen["at_import"] == []
-    # health; nothing else of the feature.
-    assert seen["after_read"] == ["agent_runtime.observability.health"]
+    assert seen["after_read"] == ["agent_runtime.observability.agent_log_files"]
 
 
 # MUTATION: delete the ``_run_request_sent(agent, window)`` call in ``phase_trace_for`` -> the held persist
@@ -68,25 +66,6 @@ def test_request_sent_runs_the_turns_held_persist_then_its_held_title_upgrade():
 
     assert ran == ["persist", "title"]
     assert window.persist_ms is not None
-
-
-# MUTATION: drop the ``run.tool.`` prefix rule from health's ``_RULED_EVENT_KINDS`` -> the tool event is a
-# plain ``event`` titled by its type.
-def test_the_health_envelope_labels_a_tool_call_and_a_delivery():
-    from agent_runtime.observability import build_observability
-    from agent_runtime.vocabulary import Event
-
-    def event(kind: str, payload: dict) -> Event:
-        return Event(ts=datetime.now(UTC), type=kind, task_id=None, run_id=None, persona_id=None, payload=payload)
-
-    envelope = build_observability(events=[
-        event("run.tool.completed", {"tool_name": "grep"}),
-        event("packet.recorded", {"packet_type": "delivery"}),
-    ])
-    tool, delivery = envelope["recent_events"]
-
-    assert (tool["display_kind"], tool["display_title"]) == ("tool_call", "Tool grep")
-    assert delivery["display_kind"] == "delivery"
 
 
 # MUTATION: remove the ``arm_summary_usage`` import and call from the eternia-harness plugin's ``register``

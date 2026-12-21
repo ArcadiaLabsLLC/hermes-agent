@@ -8,7 +8,6 @@ from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import CONTRACT_SCHEMA_VERSION, contract_hash
 from hermes_cli.harness_parts.status.dirty import build_dirty_state
 from agent_runtime.store import CachedEventLog, EventLog
-from agent_runtime.observability import build_observability
 from agent_runtime.chat_views import operator_channel_summary
 from agent_runtime.agents import PersonaInstanceStore, active_persona_instance_agent_summaries, persona_instance_summary
 from agent_runtime.chats import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, persona_chat_history_summary, persona_chat_trace_summary
@@ -42,13 +41,9 @@ def _build_status_in_runtime_scope(agent_store: AgentStore | None = None, event_
     # memory (same as build_snapshot — this was the 2s hog of a warm status).
     event_log = event_log or CachedEventLog()
     cfg = load_agent_runtime_config()
-    # The background Mission Daemon was retired; execution is always operator/
-    # goal-runner driven ("manual").
-    execution_mode = "manual"
     catalog_agents = agent_store.list_all() or ensure_persisted_personas(cfg)
     agents = [agent for agent in catalog_agents if is_runtime_persona(agent)]
     dirty_state = build_dirty_state()
-    recent_events = event_log.tail(20)
     data = {
         # No run or incident has a writer: the five counters keep their wire names
         # and answer 0.
@@ -83,7 +78,6 @@ def _build_status_in_runtime_scope(agent_store: AgentStore | None = None, event_
         # the writer-less GoalRuntimeInstanceStore (no writer since S53), so they
         # could only report what the 2026-07-30 migration left on disk. No
         # Launcher reader decodes either key.
-        "observability": build_observability(events=recent_events, execution_mode=execution_mode),
         "agents": [_agent_status(a) for a in agents],
     }
     # S56: the persona-instance roster is UNCONDITIONAL. It used to be gated on

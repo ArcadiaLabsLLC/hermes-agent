@@ -46,14 +46,11 @@ the removal contract below, not a renamed sibling.
 
 from __future__ import annotations
 
-import inspect
-
 import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 
-from agent_runtime.observability import build_observability
 from hermes_cli.harness_parts.status.read import build_status
 
 
@@ -82,64 +79,3 @@ def test_status_keeps_the_run_counters_a_reader_can_still_learn_from(isolate_age
 
     for key in ("active_runs", "queued_runs", "waiting_runs", "stale_runs", "open_incidents"):
         assert key in data, f"S28 dropped a live status field: {key}"
-
-
-
-
-# --------------------------------------------------------------------------
-# observability.py — three parameters both callers passed as literals
-# --------------------------------------------------------------------------
-
-
-def test_build_observability_no_longer_accepts_the_literal_fed_parameters():
-    parameters = inspect.signature(build_observability).parameters
-
-    for name in ("tasks", "proofs", "daemon_status", "runs", "incidents"):
-        assert name not in parameters, f"build_observability still accepts {name!r}"
-    # The thresholds that only the removed lanes read go with them.
-    for name in ("daemon_stale_after_seconds", "repeated_context_requests_threshold"):
-        assert name not in parameters, f"build_observability still accepts {name!r}"
-
-
-def test_passing_a_removed_parameter_is_a_hard_error():
-    """Fail loud, never silently ignore: a caller that still believes in the
-    daemon lane must break, not read a fabricated ``offline``."""
-
-    with pytest.raises(TypeError):
-        build_observability(daemon_status={"state": "running"})
-    with pytest.raises(TypeError):
-        build_observability(tasks=[])
-    with pytest.raises(TypeError):
-        build_observability(proofs=[])
-
-
-def test_the_envelope_drops_every_row_those_parameters_fed():
-    envelope = build_observability()
-
-    for key in ("open_tasks", "proofs_total", "stale_daemon", "repeated_context_request_tasks", "untriaged_issue_discoveries"):
-        assert key not in envelope["signals"], f"signals still publishes constant {key!r}"
-    for key in ("daemon_heartbeat_at", "daemon_heartbeat_age_seconds", "daemon_stale_threshold_seconds"):
-        assert key not in envelope["freshness"], f"freshness still publishes constant {key!r}"
-    # The one freshness row with a live subject stays.
-    assert envelope["freshness"]["stalled_run_threshold_seconds"] == 900
-
-
-def test_the_self_heal_signal_keeps_only_its_run_sourced_counters():
-    """``_self_heal_signals`` read ``task.harness_self_heal`` for seven of its
-    ten counters. With no task list, only the three progress-sourced counters
-    can still move."""
-
-    envelope = build_observability()
-    self_heal = envelope["signals"]["self_heal"]
-
-    assert set(self_heal) == {"skill_fanout", "failed_proof_reused", "failed_proof_ignored"}
-
-
-def test_status_still_embeds_a_working_observability_envelope(isolate_agent_runtime_root):
-    """The verb must keep answering — this is the cross-module wiring pin."""
-
-    envelope = build_status()["observability"]
-
-    assert envelope["schema_version"] == 1
-    assert envelope["execution_mode"] == "manual"
-    assert "open_tasks" not in envelope["signals"]

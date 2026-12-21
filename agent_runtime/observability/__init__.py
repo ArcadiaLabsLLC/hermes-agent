@@ -28,9 +28,6 @@ Checks over the logs
   (``turn_latency_budgets.json``).
 - ``correlation_acceptance``: One gesture's correlation token, read in order across the two processes' logs.
 
-Health
-- ``health``: The redaction-safe Mission Control health envelope: counts, freshness and recent events.
-
 The surface is served lazily (PEP 562): upstream's turn path imports this door at module load, and an eager load
 would pull every receipt, trace and census module into it; a name is imported on first read.
 """
@@ -53,7 +50,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AttemptFact": "agent_runtime.observability.transport_dispatch_evidence",
     "begin_turn_attempts": "agent_runtime.observability.transport_dispatch_evidence",
     "bind_turn_reasoning": "agent_runtime.observability.stream_gap_receipt",
-    "build_observability": "agent_runtime.observability.health",
     "bump_tool_defs_counter": "agent_runtime.observability.agent_init",
     "census_turn_timing": "agent_runtime.observability.turn_timing_census",
     "check": "agent_runtime.observability.turn_latency_check",

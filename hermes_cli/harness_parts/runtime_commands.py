@@ -13,9 +13,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.vocabulary import contract_manifest
-from agent_runtime.store import EventLog
 from agent_runtime.runtime_config import effective_config_summary
-from agent_runtime.observability import build_observability
 from agent_runtime.providers import runtime_health
 from hermes_cli.harness_parts.status.read import build_status
 
@@ -24,7 +22,6 @@ __all__ = [
     "_cmd_config",
     "_cmd_contracts_dump",
     "_cmd_health",
-    "_cmd_observe",
     "_cmd_persona_chat_history",
     "_cmd_persona_instance_chat_bindings",
     "_cmd_status",
@@ -281,20 +278,6 @@ def _cmd_config(args) -> int:
     data = effective_config_summary(load_agent_runtime_config())
     print(emit_json(data) if args.json else f"config valid={data['validation']['ok']} schema={data['schema_version']}")
     return 0 if data["validation"]["ok"] else 2
-
-
-def _cmd_observe(args) -> int:
-    # S28: the `tasks=[]` / `proofs=[]` / `daemon_status=None` keywords were the
-    # literals holding three dead parameters open on `build_observability`; they
-    # and everything they alone fed are gone. The unread `load_agent_runtime_config`
-    # call went with them — it was assigned and never used.
-    execution_mode = "manual"
-    data = build_observability(
-        events=EventLog().tail(20),
-        execution_mode=execution_mode,
-    )
-    print(emit_json(data) if args.json else f"observability={data['health']['status']} interventions={len(data['interventions'])}")
-    return 0
 
 
 def _cmd_contracts_dump(args) -> int:

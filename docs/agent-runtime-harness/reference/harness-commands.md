@@ -225,7 +225,7 @@ positional arguments:
     verify              Run runtime smoke verification: read-only harness CLI commands plus the
                         focused store/snapshot/status test modules
     config              Inspect Harness runtime config
-    observe             Show redaction-safe Mission Control observability
+    observe             Turn timing evidence
     contracts           Inspect canonical Mission Control event contracts
     worktree            Manage harness-managed git worktrees
     persona-instance    Manage durable persona-instance store rows
@@ -2926,7 +2926,7 @@ options:
 ## hermes harness observe
 
 ```text
-usage: hermes harness observe [-h] [--json] {turn-timing} ...
+usage: hermes harness observe [-h] {turn-timing} ...
 
 positional arguments:
   {turn-timing}
@@ -2935,7 +2935,6 @@ positional arguments:
 
 options:
   -h, --help     show this help message and exit
-  --json
 ```
 
 ## hermes harness observe turn-timing

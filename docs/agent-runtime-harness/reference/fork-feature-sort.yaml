@@ -2123,11 +2123,10 @@ sorts:
   # observability
   - paths:
       - agent_runtime/observability/codex_stream.py
-      - agent_runtime/observability/health.py
       - agent_runtime/observability/turn_latency_check.py
       - agent_runtime/observability/turn_timing_census.py
     kind: good
-    why: "rebuilt lean by lane w1127m-hmdoors-observability: health's event display is tables and its clip is vocabulary's clip_display_text; codex_stream's globals are declared process state; turn_latency_check reads the census's widened parsers; turn_timing_census no longer reaches serve."
+    why: "rebuilt lean by lane w1127m-hmdoors-observability: codex_stream's globals are declared process state; turn_latency_check reads the census's widened parsers; turn_timing_census no longer reaches serve."
     by: lane w1127m-hmdoors-observability
   - paths:
       - agent_runtime/observability/__init__.py

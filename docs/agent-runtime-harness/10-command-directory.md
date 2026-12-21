@@ -220,7 +220,6 @@ hermes harness workspace slots bind WORKSPACE_ID SLOT /abs/checkout --json
 ```bash
 hermes harness status --json
 hermes harness doctor --json
-hermes harness observe --json
 hermes harness work list --json
 ```
 

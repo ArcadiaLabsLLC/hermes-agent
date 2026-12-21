@@ -134,7 +134,6 @@ that table does not carry, plus the payload-shape gotchas that have actually cos
 | an instance's resolved/blocked tools, with the MCP lane | `harness persona-instance detail <instance_id> --json` · `harness persona tool-diff <persona_id> --explain-mcp --json` (the persona id is POSITIONAL and required; the text mode also prints which profile declared the toolsets) |
 | realms / workspaces | `harness realm list --json` · `harness workspace list --json` — **both answer under `.items`**, not `.realms`/`.workspaces` (verified live 2026-08-24) |
 | live hydrate + delta frames | `harness stream` (NDJSON; `--resync` re-baselines) |
-| redaction-safe observability | `harness observe --json` |
 | offices and the actors an operator actually sees | `harness snapshot --json` → `.offices[<ws_id>].actors` (`office show --workspace <id>` returns `actors` as a COUNT, not a list) |
 
 ## Repo slots live on the workspace
@@ -528,8 +527,7 @@ hazards are listed in `proof.md`.
   `<store_root>/serve_read_model/` by the serve process. Quoting the rebuild verb to an
   operator is a reporting error.
 - **What actually preserves and re-reads evidence:** `harness snapshot --json` (the whole
-  world, redaction-safe, with its `.parity` envelope) and `harness observe --json`
-  (redaction-safe observability) for the frame; `harness persona chat history --session-id
+  world, redaction-safe, with its `.parity` envelope) for the frame; `harness persona chat history --session-id
   <root> --json` for the transcript; the SessionDB behind the pinned chat head home
   (`<store_root>/chat_head_home.json` → `profiles\base\state.db`) for durable turns; the
   event log and its rotated slices under the runtime root

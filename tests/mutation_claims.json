@@ -4288,23 +4288,6 @@
       ]
     },
     {
-      "id": "obs-door-a-tool-event-is-not-a-tool-call",
-      "path": "agent_runtime/observability/health.py",
-      "symbol": "module",
-      "operator": "drop-a-kind-rule",
-      "find": "    (lambda event_type, payload: event_type.startswith(\"run.tool.\"), \"tool_call\"),\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/agent_runtime/test_observability_door.py::test_the_health_envelope_labels_a_tool_call_and_a_delivery"
-      ]
-    },
-    {
       "id": "obs-door-the-plugin-never-arms-the-summary-usage-hook",
       "path": "plugins/eternia-harness/__init__.py",
       "symbol": "register",

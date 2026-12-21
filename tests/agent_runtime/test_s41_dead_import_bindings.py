@@ -102,7 +102,6 @@ REMOVED_BINDINGS = {
     # RETIRED 2026-12-14 (441d1294c5, the snapshot frame's modules deleted): the row was
     # ``"agent_runtime/checkpoint.py": {"os"}``; the module went whole, so its case could only
     # error on a missing path.
-    "agent_runtime/observability/health.py": {"timedelta"},
     "agent_runtime/store/event_watermark.py": {"paths"},
     "agent_runtime/chat_tools/terminal_envelope/records.py": {"field", "Sequence"},
     # RETIRED at S56 (2026-08-01): the row was
@@ -127,7 +126,6 @@ RETAINED_BINDINGS = {
     # ``TYPE_CHECKING`` left with ``apply_chat_lane_tool_scope`` (lane L5 moved the
     # chat-lane scope family to ``chat_lane_bundle``; its annotation was the only reader).
     "agent_runtime/agents/identity/persona_runtime.py": {"Callable"},
-    "agent_runtime/observability/health.py": {"datetime"},
     "agent_runtime/store/event_watermark.py": {"event_rotation"},
     # ``Mapping`` left with ``_ROLE_ALIASES`` (lane 2B-B moved the alias pair to its
     # owner in ``personas``), so the retained half is three names now.

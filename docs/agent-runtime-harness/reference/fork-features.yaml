@@ -1916,15 +1916,10 @@ features:
     truth: hermes
     extraction: RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     commands:
-      - harness observe
       - harness observe *
     paths:
       - agent_runtime/observability/
     rows: []
-    # Files the design sends to another current feature; the map keeps them here until the landing
-    # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
-    #   agent_runtime/observability/health.py -> console
-    #   agent_runtime/observability/incidents.py -> console
 
   - id: console
     name: Console helpers

@@ -31,7 +31,6 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
-import agent_runtime.observability.health as observability
 from agent_runtime.vocabulary import event_catalog
 from agent_runtime.vocabulary import Event
 from agent_runtime.store import ALLOWED_EVENT_TYPES, OPERATOR_SUMMARY_EVENT_TYPES, operator_event_summary
@@ -70,7 +69,6 @@ def test_status_keeps_every_field_an_operator_can_still_learn_from(isolate_agent
         "runtime_health",
         "runtime_config",
         "agents",
-        "observability",
         # (`runtime_instances` left with RT-WRITERLESS-GOAL-STATUS-KEYS: writer-less since S53.)
         "event_contract_hash",
     ):
@@ -160,25 +158,3 @@ def test_the_surviving_operator_summaries_still_render():
         payload={"phase": "proof", "step": "compile", "status": "running"},
     )
     assert operator_event_summary(progress) == "Progress: proof compile running."
-
-
-# --------------------------------------------------------------------------
-# observability.py — display arms keyed on de-registered event types
-# --------------------------------------------------------------------------
-
-
-def test_the_event_display_kind_arms_for_de_registered_types_are_gone():
-    for event_type in ("qa.verdict_recorded", "task.blocked"):
-        assert event_type not in ALLOWED_EVENT_TYPES
-        assert observability._event_display_kind(event_type, {}) == "event"
-
-
-def test_the_surviving_event_display_kinds_are_untouched():
-    assert observability._event_display_kind("incident.opened", {}) == "blocker"
-    assert observability._event_display_kind("self_test.recorded", {}) == "self_test"
-    assert observability._event_display_kind("run.tool.started", {}) == "tool_call"
-    assert observability._event_display_kind("packet.recorded", {"packet_type": "delivery"}) == "delivery"
-    assert observability._event_display_kind("packet.recorded", {}) == "handoff"
-    assert (
-        observability._event_display_kind("run.progress", {"step": "reasoning_summary"}) == "thinking_summary"
-    )

@@ -372,9 +372,7 @@ def add_config(subs) -> None:
 
 def add_observe(subs) -> None:
     """``hermes harness observe``."""
-    observe = subs.add_parser("observe", help="Show redaction-safe Mission Control observability")
-    observe.add_argument("--json", action="store_true")
-    observe.set_defaults(func=runtime_commands._cmd_observe)
+    observe = subs.add_parser("observe", help="Turn timing evidence")
     observe_subs = observe.add_subparsers(dest="observe_command")
     timing = observe_subs.add_parser(
         "turn-timing",

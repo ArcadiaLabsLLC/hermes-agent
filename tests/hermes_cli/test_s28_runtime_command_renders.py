@@ -87,21 +87,3 @@ def test_status_says_unavailable_when_the_serve_registry_could_not_be_read(
     line = capsys.readouterr().out.strip()
     assert line.endswith("serves=unavailable(PermissionError)")
     assert "serves=0/0" not in line
-
-
-def test_observe_passes_no_literal_fed_parameters(monkeypatch, capsys):
-    observed: dict = {}
-
-    def fake_build_observability(**kwargs):
-        observed.update(kwargs)
-        return {"health": {"status": "healthy"}, "interventions": []}
-
-    monkeypatch.setattr("hermes_cli.harness_parts.runtime_commands.build_observability", fake_build_observability)
-    args = _parser().parse_args(["harness", "observe"])
-
-    assert args.func(args) == 0
-
-    # S56 removed the `worker_sessions=` keyword with the store it fed.
-    assert set(observed) == {"runs", "incidents", "events", "execution_mode"}
-    assert capsys.readouterr().out.strip() == "observability=healthy interventions=0"
-

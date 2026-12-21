@@ -4268,14 +4268,6 @@
           "required": false,
           "type": null
         },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
         "-h": {
           "action": "help",
           "canonical": "--help",
