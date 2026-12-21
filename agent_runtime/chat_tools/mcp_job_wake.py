@@ -224,11 +224,6 @@ def _running_jobs(result: Any) -> list[tuple[str, dict]]:
     return list(unique.values())
 
 
-def _running_job_ids(result: Any) -> list[str]:
-    """Job ids of RUNNING jobs named in ``structuredContent`` or in any JSON text block."""
-    return [job["job_id"] for _key, job in _running_jobs(result)]
-
-
 def _job_facts(server_name: str, job_key: str, job: dict) -> dict:
     """What background work shows about a job, read off its block: label, timing, kind."""
     commit = str(job.get("commit") or "")[:7]

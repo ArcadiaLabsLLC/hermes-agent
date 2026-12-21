@@ -24,8 +24,6 @@ from typing import Any, Callable, Mapping, Optional
 import agent_runtime.chat_tools.mcp_job_wake as mcp_job_wake
 from . import long_tool_calls
 
-__layer__ = "stores"
-
 logger = logging.getLogger(__name__)
 
 __layer__ = "lanes"

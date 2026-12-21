@@ -157,7 +157,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "flutter_build_refusal": "agent_runtime.chat_tools.flutter_build_guard",
     "foreground_watch": "agent_runtime.chat_tools.foreground_watch",
     "forget_launcher_connection": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
-    "FORK_COMPLETION_EVENTS": "agent_runtime.chat_tools.fork_completion_events",
     "format_fork_completion_event": "agent_runtime.chat_tools.fork_completion_events",
     "front_move_line": "agent_runtime.chat_tools.terminal_pinned_hermes",
     "full_tool_description": "agent_runtime.chat_tools.tool_full_descriptions",

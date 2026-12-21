@@ -53,8 +53,6 @@ from typing import Any, Callable, Iterable, Mapping, Optional
 
 from agent_runtime.vocabulary import ProcessIdentity, same_process
 
-__layer__ = "stores"
-
 logger = logging.getLogger(__name__)
 
 EVENT_TYPE = "tool_call_finished"
