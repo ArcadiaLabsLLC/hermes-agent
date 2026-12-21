@@ -117,12 +117,11 @@ Models and reasoning:
   them back.
 
 The surface is exported lazily (PEP 562): upstream's ``agent/`` and ``hermes_cli/`` reach this
-door from modules the provider modules themselves import, so eager imports here would cycle,
-A value
+door from modules the provider modules themselves import, so eager imports here would cycle. A value
 ``"module:attr"`` exports ``attr`` under the key's name.
 """
 
-import importlib
+from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "lanes"
 
@@ -260,15 +259,7 @@ _LAZY_EXPORTS: dict[str, str] = {
 __all__ = sorted(_LAZY_EXPORTS)
 
 
-def __getattr__(name: str):
-    """Resolve and cache a public name on first access (PEP 562)."""
-    target = _LAZY_EXPORTS.get(name)
-    if target is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    module_name, _, attr = target.partition(":")
-    value = getattr(importlib.import_module(module_name), attr or name)
-    globals()[name] = value
-    return value
+__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)
 
 
 def __dir__() -> list[str]:
