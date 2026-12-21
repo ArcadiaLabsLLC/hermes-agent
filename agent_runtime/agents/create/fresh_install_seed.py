@@ -12,8 +12,7 @@ Personas otherwise stay data; this seed is narrow on purpose:
 * it writes REFERENCES (``origin: "eternia"``): the definition and Neko's SOUL are
   read from the build on every load (``agent_runtime.agents.create.bundled_agents``), so a later
   build updates them with no store write;
-* it never overwrites: a ``neko`` profile this seed did not stage keeps Neko out (and
-  its discovered ``profile_neko`` is not folded); placing goes through
+* it never overwrites: a ``neko`` profile this seed did not stage keeps Neko out; placing goes through
   ``bundled_agents.sort_existing.place_shipped`` only once that guard passed;
 * it ships no model and no provider — the user's own sign-in decides those;
 * The persona seed uses the ``base`` profile provisioned by ``harness init``.
