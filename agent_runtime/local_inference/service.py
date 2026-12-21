@@ -2,10 +2,10 @@
 
 ``embed_texts`` answers ``runtime.embed.texts``.
 The model seam is ``loader(spec, folder)``: it answers a runner with ``embed(texts)``, returning unit-length rows.
-The production loader is :func:`agent_runtime.providers.local_inference.runners.load_runner`; tests pass a fake.
+The production loader is :func:`agent_runtime.local_inference.runners.load_runner`; tests pass a fake.
 
 Admission: every load reserves its estimate (:func:`_estimate_bytes`) in the process's one model
-budget (:mod:`agent_runtime.providers.model_admission`) under the spec's ``kind`` (``embed``)
+budget (:mod:`agent_runtime.local_llm.model_admission`) under the spec's ``kind`` (``embed``)
 before it touches memory, and releases it when the runner is dropped. An idle runner is evictable:
 another model's reservation may unload it; a runner mid-call refuses. A reservation that does not
 fit is the ``over_budget`` refusal (code ``conflict``).
@@ -26,14 +26,14 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from agent_runtime.providers.local_inference.models import (
+from agent_runtime.local_inference.models import (
     EMBED_MODELS,
     LocalInferenceRefused,
     LocalModelSpec,
     absent_engine_modules,
     model_folder,
 )
-from agent_runtime.providers.model_admission import AdmissionRefused, ModelAdmission, admission
+from agent_runtime.local_llm import AdmissionRefused, ModelAdmission, admission
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"
@@ -157,7 +157,7 @@ class LocalInferenceService:
                                         **refusal.details) from refusal
         loader = self._loader
         if loader is None:
-            from agent_runtime.providers.local_inference.runners import load_runner as loader
+            from agent_runtime.local_inference.runners import load_runner as loader
         try:
             runner = loader(spec, folder)
         except Exception as exc:  # a load failure is a typed refusal, the class name only

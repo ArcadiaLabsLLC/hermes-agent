@@ -3566,7 +3566,7 @@
     },
     {
       "id": "llama-h-lease-refuses-unload-stop",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager._precheck",
       "operator": "remove-guard",
       "find": "if self.leases and kind in _ROUTER_OPERATIONS:",
@@ -3582,7 +3582,7 @@
     },
     {
       "id": "llama-h-shutdown-refuses-new-ops",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager.close",
       "operator": "weaken-shutdown",
       "find": "            self.closed = True\n            if self.operation",
@@ -3597,7 +3597,7 @@
     },
     {
       "id": "llama-h-failed-replacement-keeps-loaded",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager._load",
       "operator": "weaken-failed",
       "find": "        info = validate_model(Path(model[\"gguf_path\"]))",
@@ -3612,7 +3612,7 @@
     },
     {
       "id": "llama-h-status-carries-no-paths",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager.status",
       "operator": "weaken-status",
       "find": "\"configured\": bool(self.config.get(\"executable_path\")),",
@@ -3627,7 +3627,7 @@
     },
     {
       "id": "llama-h-knobs-applied",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager._load",
       "operator": "weaken-knobs",
       "find": "model.update(load=params[\"load\"], generation=params[\"generation\"])",
@@ -3642,7 +3642,7 @@
     },
     {
       "id": "llama-h-route-is-upstream-llamacpp",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager.runtime",
       "operator": "weaken-route",
       "find": "resolve_runtime_provider(requested=\"llamacpp\")",
@@ -3657,7 +3657,7 @@
     },
     {
       "id": "llama-h-foreign-endpoint-refused",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager.runtime",
       "operator": "remove-guard",
       "find": "if resolved.get(\"base_url\") != base_url:",
@@ -3672,7 +3672,7 @@
     },
     {
       "id": "llama-h-projection-pins-window",
-      "path": "agent_runtime/providers/local_llama/provider.py",
+      "path": "agent_runtime/local_llm/provider.py",
       "symbol": "project_config",
       "operator": "weaken-projection",
       "find": "base_url=runtime[\"base_url\"],\n                 context_length=parameters[\"effective_context_size\"])",
@@ -3705,8 +3705,8 @@
       "path": "agent_runtime/chat_turn/engine/operator_turn_runtime.py",
       "symbol": "_resolve_request_runtime",
       "operator": "weaken-runner",
-      "find": "    if is_local_llama_provider(request.provider):\n            from agent_runtime.providers import resolve_local_llama as resolve",
-      "replace": "    if False:\n            from agent_runtime.providers import resolve_local_llama as resolve",
+      "find": "    if is_local_llama_provider(request.provider):\n            from agent_runtime.local_llm import resolve_local_llama as resolve",
+      "replace": "    if False:\n            from agent_runtime.local_llm import resolve_local_llama as resolve",
       "test": [
         "{python}",
         "-m",
@@ -3717,7 +3717,7 @@
     },
     {
       "id": "llama-h-provider-profile-keyless-chat",
-      "path": "agent_runtime/providers/local_llama/provider.py",
+      "path": "agent_runtime/local_llm/provider.py",
       "symbol": "provider_profile",
       "operator": "weaken-provider",
       "find": "display_name=DISPLAY_NAME, api_mode=\"chat_completions\")",
@@ -3732,7 +3732,7 @@
     },
     {
       "id": "llama-h-log-cursor-forward",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager.logs_get",
       "operator": "weaken-log",
       "find": "rows = candidates[-limit:] if after is None else candidates[:limit]",
@@ -3747,7 +3747,7 @@
     },
     {
       "id": "llama-h-log-credential-redacted",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager._tail_engine_log",
       "operator": "weaken-log",
       "find": "line = line.replace(secret, \"[redacted]\")",
@@ -3762,7 +3762,7 @@
     },
     {
       "id": "llama-h-rescan-adds-once",
-      "path": "agent_runtime/providers/local_llama/engine.py",
+      "path": "agent_runtime/local_llm/engine.py",
       "symbol": "scan",
       "operator": "weaken-rescan",
       "find": " or os.path.normcase(str(path)) in existing:\n            continue",
@@ -3777,7 +3777,7 @@
     },
     {
       "id": "llama-h-shards-complete",
-      "path": "agent_runtime/providers/local_llama/engine.py",
+      "path": "agent_runtime/local_llm/engine.py",
       "symbol": "validate_model",
       "operator": "weaken-shards",
       "find": " or len(split_parts(path) or ()) != count:",
@@ -3792,7 +3792,7 @@
     },
     {
       "id": "llama-h-engine-restart-reload-primary",
-      "path": "agent_runtime/providers/local_llama/engine.py",
+      "path": "agent_runtime/local_llm/engine.py",
       "symbol": "Engine.load",
       "operator": "weaken-engine",
       "find": "        supervisor.primary_model = alias",
@@ -3807,7 +3807,7 @@
     },
     {
       "id": "llama-h-every-verb-registered",
-      "path": "agent_runtime/providers/local_llama/rpc.py",
+      "path": "agent_runtime/local_llm/rpc.py",
       "symbol": "register",
       "operator": "weaken-every",
       "find": "_setup) for suffix, (tier, _fields, _handler) in SETUP.items()]",
@@ -3822,7 +3822,7 @@
     },
     {
       "id": "llama-h-console-tier-enforced",
-      "path": "agent_runtime/providers/local_llama/rpc.py",
+      "path": "agent_runtime/local_llm/rpc.py",
       "symbol": "register",
       "operator": "weaken-console",
       "find": "method(\"runtime.local_llama.\" + suffix, tier=tier)",
@@ -3837,7 +3837,7 @@
     },
     {
       "id": "llama-h-install-lands-in-inventory",
-      "path": "agent_runtime/providers/local_llama/setup.py",
+      "path": "agent_runtime/local_llm/setup.py",
       "symbol": "SetupManager.inventory",
       "operator": "weaken-install",
       "find": "        return rows + [r for r in installed_runtimes() if r[\"executable_path\"] not in known]",
@@ -3867,7 +3867,7 @@
     },
     {
       "id": "llama-h-busy-guard",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager._precheck",
       "operator": "delete-guard",
       "find": "        if self.busy():\n            raise LocalLlamaError(\"operation_busy\", \"A local llama operation is already running\", code=4090)\n",
@@ -3882,7 +3882,7 @@
     },
     {
       "id": "llama-h-quantized-v-needs-flash-attention",
-      "path": "agent_runtime/providers/local_llama/config.py",
+      "path": "agent_runtime/local_llm/config.py",
       "symbol": "validate_parameters",
       "operator": "remove-guard",
       "find": "if load[\"cache_type_v\"] != cache[\"unless\"] and not cache[\"requires\"].items() <= load.items():",
@@ -3897,7 +3897,7 @@
     },
     {
       "id": "llama-offers-config-blocked",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager._precheck",
       "operator": "config-blocked",
       "find": "if self.leases and kind in _ROUTER_OPERATIONS:",
@@ -3912,7 +3912,7 @@
     },
     {
       "id": "llama-offers-submit-bypass",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager.submit",
       "operator": "submit-bypass",
       "find": "self._precheck(kind, params)",
@@ -3927,7 +3927,7 @@
     },
     {
       "id": "llama-offers-replacement-ignored",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager._check_load",
       "operator": "replacement-ignored",
       "find": "if self.loaded and params.get(\"replace_model_id\") != self.loaded:",
@@ -3942,7 +3942,7 @@
     },
     {
       "id": "llama-offers-port-wire-frozen",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager.config_get",
       "operator": "port-wire-frozen",
       "find": "\"constraints\": deepcopy(CONFIG_FIELDS),",
@@ -3957,7 +3957,7 @@
     },
     {
       "id": "llama-offers-port-validator-frozen",
-      "path": "agent_runtime/providers/local_llama/config.py",
+      "path": "agent_runtime/local_llm/config.py",
       "symbol": "validate_config",
       "operator": "port-validator-frozen",
       "find": "_bounded_integer(value[\"port\"], \"port\", CONFIG_FIELDS[\"port\"])",
@@ -3972,7 +3972,7 @@
     },
     {
       "id": "llama-offers-rescan",
-      "path": "agent_runtime/providers/local_llama/manager.py",
+      "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager._precheck",
       "operator": "rescan",
       "find": "if preset is None and \"model_id\" in _OPERATION_FIELDS[kind]:",
@@ -3987,7 +3987,7 @@
     },
     {
       "id": "llama-offers-thinking-frozen",
-      "path": "agent_runtime/providers/local_llama/config.py",
+      "path": "agent_runtime/local_llm/config.py",
       "symbol": "validate_load",
       "operator": "thinking-frozen",
       "find": "if generation[\"thinking\"] not in _GENERATION_FIELDS[\"thinking\"][\"load_values\"]:",
@@ -4002,7 +4002,7 @@
     },
     {
       "id": "llama-h-router-alias-spelling",
-      "path": "agent_runtime/providers/local_llama/__init__.py",
+      "path": "agent_runtime/local_llm/llama_words.py",
       "symbol": "module",
       "operator": "weaken-router",
       "find": "MODEL_ALIAS_PREFIX = \"hermes-local-\"",

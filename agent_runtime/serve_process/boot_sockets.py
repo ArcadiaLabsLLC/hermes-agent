@@ -137,8 +137,8 @@ class SocketBoot:
 
         from agent_runtime.serve_process.reverse_lanes import reverse_handoff
 
-        if runs_here("agent_runtime.providers.local_llama"):
-            from agent_runtime.providers import bind_local_llama
+        if runs_here("agent_runtime.local_llm.manager"):
+            from agent_runtime.local_llm import bind_local_llama
             from agent_runtime.runtime_config import harness_root_config_path
 
             bind_local_llama(self.store_root_path, harness_root_config_path())

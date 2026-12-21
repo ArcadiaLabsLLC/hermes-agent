@@ -26,8 +26,8 @@ import pytest
 import agent_runtime.speech.phonemize as speech_phonemize
 from agent_runtime.speech import SpeechEngines, SpeechService
 from agent_runtime.speech.contract import OUT_CHUNK_BYTES
-from agent_runtime.providers import model_admission
-from agent_runtime.providers.model_admission import AdmissionRefused, ModelAdmission
+from agent_runtime.local_llm import model_admission
+from agent_runtime.local_llm.model_admission import AdmissionRefused, ModelAdmission
 from agent_runtime.serve import RpcContext, handle_request
 
 MiB = 1 << 20

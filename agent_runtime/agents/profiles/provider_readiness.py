@@ -102,7 +102,7 @@ def _provider_issue_cache_clear() -> None:
 
 
 def _is_local_llama(provider) -> bool:
-    from agent_runtime.providers import is_local_llama_provider
+    from agent_runtime.local_llm import is_local_llama_provider
 
     return is_local_llama_provider(provider)
 
@@ -111,7 +111,7 @@ def _reads_local_llama(provider) -> bool:
     """Whether this provider is the local engine and this build carries it (the phone leaves it out)."""
     from agent_runtime.install_roots import runs_here
 
-    return runs_here("agent_runtime.providers.local_llama") and _is_local_llama(provider)
+    return runs_here("agent_runtime.local_llm.manager") and _is_local_llama(provider)
 
 
 def _local_llama_issue(model) -> ReadinessIssue | None:
@@ -120,7 +120,7 @@ def _local_llama_issue(model) -> ReadinessIssue | None:
     Saved local identity is not an API-key credential. Live readiness is checked at the model lease
     boundary; do not hide the configurable agent merely because its local server is off or this
     probe is out of process."""
-    from agent_runtime.providers import local_llama_catalog_visibility as catalog_visibility
+    from agent_runtime.local_llm import local_llama_catalog_visibility as catalog_visibility
 
     if any(row["model_id"] == model and row["selectable"] for row in catalog_visibility()["models"]):
         return None

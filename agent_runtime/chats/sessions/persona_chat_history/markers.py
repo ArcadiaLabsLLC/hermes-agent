@@ -52,9 +52,9 @@ def _is_local_llama_provider(provider: Any) -> bool:
     """``provider`` is the local llama provider's id. The phone wheel ships no
     ``local_llama_adapter`` (it cannot produce that refusal), so it answers False without the import."""
 
-    if not runs_here("agent_runtime.providers.local_llama"):
+    if not runs_here("agent_runtime.local_llm.manager"):
         return False
-    from agent_runtime.providers import LOCAL_LLAMA_PROVIDER_ID as PROVIDER_ID
+    from agent_runtime.local_llm import PROVIDER_ID
 
     return provider == PROVIDER_ID
 

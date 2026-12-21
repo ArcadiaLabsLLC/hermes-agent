@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,1
 Extraction: done (`RT-END-STORE-SPLITS-OUT-RUNTIME-CONFIG-AND-SECRET-FILES`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, store, upstream-doors, vocabulary.
-- Waited on by: command-start, devices, lens, messaging, peer-calls, providers, rpc-methods, serve-process.
+- Waited on by: command-start, devices, lens, local-llm, messaging, peer-calls, providers, rpc-methods, serve-process.
 - Uses (links): vocabulary (2), install-roots (1), store (1), upstream-doors (1).
-- Used by (links): devices (10), peer-calls (6), command-start (5), providers (3), serve-process (3), lens (1), messaging (1), rpc-methods (1).
+- Used by (links): devices (10), peer-calls (6), command-start (5), serve-process (3), local-llm (2), lens (1), messaging (1), providers (1), rpc-methods (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/secret_files/__init__.py` |  |  | 44 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. | command-start, devices, lens, messaging, peer-calls, providers, rpc-methods, serve-process, upstream | agent/ (2), gateway/ (1), hermes_cli/ (8), tools/ (1) |
+| `agent_runtime/secret_files/__init__.py` |  |  | 44 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. | command-start, devices, lens, local-llm, messaging, peer-calls, providers, rpc-methods, serve-process, upstream | agent/ (2), gateway/ (1), hermes_cli/ (8), tools/ (1) |
 | `agent_runtime/secret_files/file_io.py` | typed-outcome reads and writes of per-root store files, secure JSON writes and the store file lock. |  | 232 | good | move whole | rebuilt as a reason table by w1127m-hmdoors-store |  |  |
 | `agent_runtime/secret_files/file_io_windows.py` | narrows a Windows store file's access list (the DACL) to the current user, in-process. |  | 152 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. |  |  |
 | `agent_runtime/secret_files/host_store/__init__.py` |  |  | 21 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. |  |  |

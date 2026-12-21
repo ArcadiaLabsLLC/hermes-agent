@@ -237,7 +237,7 @@ def _local_engine_shipped() -> bool:
     so its scopes and construction arguments are neutral there."""
     from agent_runtime.install_roots import runs_here
 
-    return runs_here("agent_runtime.providers.local_llama")
+    return runs_here("agent_runtime.local_llm.manager")
 
 
 def _local_engine_prewarm_scope(*args: Any, **kwargs: Any):
@@ -245,7 +245,7 @@ def _local_engine_prewarm_scope(*args: Any, **kwargs: Any):
 
     if not _local_engine_shipped():
         return contextlib.nullcontext()
-    from agent_runtime.providers import local_llama_prewarm_scope as prewarm_scope
+    from agent_runtime.local_llm import local_llama_prewarm_scope as prewarm_scope
 
     return prewarm_scope(*args, **kwargs)
 
@@ -253,7 +253,7 @@ def _local_engine_prewarm_scope(*args: Any, **kwargs: Any):
 def _local_engine_construction_kwargs():
     if not _local_engine_shipped():
         return lambda *_args, **_kwargs: {}
-    from agent_runtime.providers import local_llama_construction_kwargs as construction_kwargs
+    from agent_runtime.local_llm import local_llama_construction_kwargs as construction_kwargs
 
     return construction_kwargs
 
@@ -261,9 +261,9 @@ def _resolve_request_runtime(
     request: AgentRunRequest, timing: dict[str, Any] | None = None
 ) -> dict[str, Any]:
     if _local_engine_shipped():
-        from agent_runtime.providers import is_local_llama_provider
+        from agent_runtime.local_llm import is_local_llama_provider
         if is_local_llama_provider(request.provider):
-            from agent_runtime.providers import resolve_local_llama as resolve
+            from agent_runtime.local_llm import resolve_local_llama as resolve
             return resolve(request.model, root=request.runtime_root)
     if not request.provider:
         return {}

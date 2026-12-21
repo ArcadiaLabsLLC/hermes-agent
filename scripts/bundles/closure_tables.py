@@ -64,6 +64,8 @@ FACADE_TABLES = {
     "agent_runtime.peer_calls": "_LAZY_EXPORTS",
     "agent_runtime.chat_tools": "_LAZY_EXPORTS",
     "agent_runtime.providers": "_LAZY_EXPORTS",
+    "agent_runtime.local_llm": "_LAZY_EXPORTS",
+    "agent_runtime.local_inference": "_LAZY_EXPORTS",
     "agent_runtime.install_roots": "_LAZY_EXPORTS",
     "agent_runtime.upstream_doors": "_LAZY_EXPORTS",
     "agent_runtime.vocabulary": "_LAZY_EXPORTS",

@@ -41,7 +41,7 @@ class LocalInferenceRefused(Refusal):
 class LocalModelSpec:
     """One installable local model: the folder's files, the vector width, the token limit.
 
-    ``kind`` is the :data:`agent_runtime.providers.model_admission.KINDS` entry its load reserves under."""
+    ``kind`` is the :data:`agent_runtime.local_llm.model_admission.KINDS` entry its load reserves under."""
 
     model: str
     kind: str

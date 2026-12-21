@@ -2,7 +2,7 @@
 
 A small local ONNX model on the onnxruntime the speech pack already ships: sentence
 embeddings for the Launcher's local semantic index. Registered by `agent_runtime/rpc_methods/local_inference.py`; the work is
-`agent_runtime/providers/local_inference/` (its `__init__` carries the module map). Frames, error codes and
+`agent_runtime/local_inference/` (its `__init__` carries the module map). Frames, error codes and
 the manifest follow [03 — transport and wire](03-transport-and-wire.md). Plan: launcher
 `docs/messaging/planned/LOCAL_SEMANTIC_INDEX_2026-10-27.md` S2 (row `RT-LOCAL-EMBED-TEXTS`).
 
@@ -11,7 +11,7 @@ moving `RPC_CONTRACT_VERSION`.
 
 ## Models: an installed folder, never a download
 
-A model is a row of `EMBED_MODELS` (`agent_runtime/providers/local_inference/models.py`).
+A model is a row of `EMBED_MODELS` (`agent_runtime/local_inference/models.py`).
 The client passes its id as `model` and the absolute `models_dir` it installed into; the folder
 is `<models_dir>/<model>`, **flat**, with exactly these names (the Launcher's catalog entry
 places each file under them):
@@ -35,7 +35,7 @@ Nothing is fetched: a missing folder is `model_missing`, a folder short of a fil
 is `load_failed` with `error_class`.
 
 At most two runners stay loaded (least recently used idle runner dropped). **Every load is
-admitted** by the process's one model budget (`agent_runtime/providers/model_admission.py`, the authority
+admitted** by the process's one model budget (`agent_runtime/local_llm/model_admission.py`, the authority
 behind `runtime.admission.*`) before it touches memory: the runner reserves `2 × the folder's
 file bytes + 64 MiB` in the `ram` pool under kind `embed`, as holder
 `local_inference:<model>:<folder digest>`, and releases it when it is dropped or its load fails.

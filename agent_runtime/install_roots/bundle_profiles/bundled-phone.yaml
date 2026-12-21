@@ -395,7 +395,14 @@ packaging:
     - agent_runtime.rpc_methods.batch
     - agent_runtime.messaging.platforms   # p10-messaging: the bridge part; the headless gateway is never a phone feature
     - agent_runtime.rpc_methods.messaging   # the bridge part's runtime.messaging.* methods
-    - agent_runtime.providers.local_llama
+    # the managed llama; local-llm's memory budget and context-floor exemption ship (speech, embeddings, the floor seams)
+    - agent_runtime.local_llm.binding
+    - agent_runtime.local_llm.config
+    - agent_runtime.local_llm.engine
+    - agent_runtime.local_llm.manager
+    - agent_runtime.local_llm.provider
+    - agent_runtime.local_llm.rpc
+    - agent_runtime.local_llm.setup
     - agent_runtime.speech.service
     - speech.synthesis.local
     - speech.transcription.local

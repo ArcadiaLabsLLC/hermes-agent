@@ -215,8 +215,8 @@ def build_provider_visibility() -> dict:
     _record_visibility_block(payload, "auth_logins", provider_visibility_auth_logins)
     from agent_runtime.install_roots import runs_here
 
-    if runs_here("agent_runtime.providers.local_llama"):
-        from agent_runtime.providers import local_llama_catalog_visibility
+    if runs_here("agent_runtime.local_llm.manager"):
+        from agent_runtime.local_llm import local_llama_catalog_visibility
 
         _record_visibility_block(payload, "local_llama", local_llama_catalog_visibility)
     # The `catalog` block (plan PL-1). Additive and failure-isolated exactly

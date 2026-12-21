@@ -62,7 +62,7 @@ def _local_llama_presets() -> dict[str, str]:
     Upstream's picker row for ``llamacpp`` (``hermes_cli.inventory._local_runtime_row``) knows only the
     staged ``<root>/models/*.gguf``; a preset is the fork adapter's (``llamacpp`` + preset UUID, the id a
     persona stores), so the console offered it from the visibility block and the pick was refused."""
-    from agent_runtime.providers import local_llama_catalog_visibility as catalog_visibility
+    from agent_runtime.local_llm import local_llama_catalog_visibility as catalog_visibility
 
     try:
         block = catalog_visibility()
@@ -73,7 +73,7 @@ def _local_llama_presets() -> dict[str, str]:
 
 
 def _with_local_llama_presets(payload: dict) -> dict:
-    from agent_runtime.providers import LOCAL_LLAMA_PROVIDER_ID as PROVIDER_ID
+    from agent_runtime.local_llm import PROVIDER_ID
 
     presets = _local_llama_presets()
     if not presets:
@@ -96,8 +96,8 @@ def _selected_model(instance, choice: str) -> tuple[str, str, str]:
     from hermes_cli.inventory import build_model_options_payload, load_picker_context
     from hermes_cli.model_switch import switch_model
 
-    from agent_runtime.providers import LOCAL_LLAMA_PROVIDER_ID as PROVIDER_ID
-    from agent_runtime.providers import local_llama_provider_profile as provider_profile
+    from agent_runtime.local_llm import PROVIDER_ID
+    from agent_runtime.local_llm import local_llama_provider_profile as provider_profile
 
     with _model_profile(instance):
         context = load_picker_context()

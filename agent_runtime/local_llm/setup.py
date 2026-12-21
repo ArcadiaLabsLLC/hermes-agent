@@ -28,8 +28,8 @@ from agent_runtime.vocabulary import iso_stamp
 from agent_runtime.secret_files import read_json_object
 from utils import atomic_json_write
 
-from agent_runtime.providers.local_llama import SETUP_SCHEMA
-from agent_runtime.providers.local_llama.config import LocalLlamaError, identifier
+from agent_runtime.local_llm.llama_words import SETUP_SCHEMA
+from agent_runtime.local_llm.config import LocalLlamaError, identifier
 
 __layer__ = "stores"
 

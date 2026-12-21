@@ -25,7 +25,7 @@ def model_api_mode(provider: str | None, model: str | None, profile_api_mode: st
 
 
 def _is_local_llama(provider: str) -> bool:
-    from agent_runtime.providers.local_llama import is_local_llama_provider
+    from agent_runtime.local_llm import is_local_llama_provider
 
     return is_local_llama_provider(provider)
 
@@ -36,8 +36,8 @@ def _provider_profile(provider: str | None):
     from agent_runtime.install_roots import runs_here
 
     # A profile that leaves the local engine out (the phone) has no local llama provider to match.
-    if runs_here("agent_runtime.providers.local_llama") and _is_local_llama(provider):
-        from agent_runtime.providers.local_llama.provider import provider_profile
+    if runs_here("agent_runtime.local_llm.manager") and _is_local_llama(provider):
+        from agent_runtime.local_llm import local_llama_provider_profile as provider_profile
 
         return provider_profile()
     from providers import get_provider_profile

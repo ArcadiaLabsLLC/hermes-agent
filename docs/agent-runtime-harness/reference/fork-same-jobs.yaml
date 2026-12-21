@@ -658,7 +658,7 @@ groups:
     job: Write llama-server's router preset INI.
     keeps: hermes_cli/local_runtime/presets.py (write_presets)
     goes:
-      - "agent_runtime/providers/local_llama/engine.py: write_preset's hand-rendered INI"
+      - "agent_runtime/local_llm/engine.py: write_preset's hand-rendered INI"
     rec: One PresetEntry through write_presets; check the fork's version header first.
   - id: turn-timing-judges
     side: fork

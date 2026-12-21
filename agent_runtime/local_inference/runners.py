@@ -1,6 +1,6 @@
 """The onnxruntime sessions behind the local-inference seam (numpy and Pillow, imported lazily).
 
-Each runner is built from a complete model folder (:func:`agent_runtime.providers.local_inference.models.model_folder`)
+Each runner is built from a complete model folder (:func:`agent_runtime.local_inference.models.model_folder`)
 and answers plain Python lists, so the service above it never imports numpy and tests replace a
 runner with a fake. CPU only, like the speech pack's other engines.
 
@@ -13,8 +13,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.providers.local_inference.models import LocalModelSpec
-from agent_runtime.providers.local_inference.wordpiece import WordPiece
+from agent_runtime.local_inference.models import LocalModelSpec
+from agent_runtime.local_inference.wordpiece import WordPiece
 
 __layer__ = "stores"
 

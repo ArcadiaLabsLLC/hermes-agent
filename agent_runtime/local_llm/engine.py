@@ -30,8 +30,8 @@ import time
 import uuid
 from urllib.parse import quote
 
-from agent_runtime.providers.local_llama import model_alias
-from agent_runtime.providers.local_llama.config import GENERATION_DEFAULTS, LOAD_DEFAULTS, LocalLlamaError
+from agent_runtime.local_llm.llama_words import model_alias
+from agent_runtime.local_llm.config import GENERATION_DEFAULTS, LOAD_DEFAULTS, LocalLlamaError
 
 __layer__ = "stores"
 

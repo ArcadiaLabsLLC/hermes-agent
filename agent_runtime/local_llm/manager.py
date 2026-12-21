@@ -13,12 +13,12 @@ import uuid
 
 from agent_runtime.vocabulary import iso_stamp
 
-from agent_runtime.providers.local_llama import SCHEMA, model_alias
-from agent_runtime.providers.local_llama.config import (
+from agent_runtime.local_llm.llama_words import SCHEMA, model_alias
+from agent_runtime.local_llm.config import (
     CONFIG_FIELDS, ConfigStore, LocalLlamaError, identifier, integer,
     supported_values, validate_config, validate_load,
 )
-from agent_runtime.providers.local_llama.engine import Engine, scan, validate_model
+from agent_runtime.local_llm.engine import Engine, scan, validate_model
 
 __layer__ = "stores"
 
@@ -78,7 +78,7 @@ class LocalLlamaManager:
         self._log_offset = None
         self.closed = False
         self._refresh_unavailable()
-        from agent_runtime.providers.local_llama.setup import SetupManager
+        from agent_runtime.local_llm.setup import SetupManager
         self.setup = SetupManager(self)
 
     def _refresh_unavailable(self):
@@ -325,7 +325,7 @@ class LocalLlamaManager:
 
     def _admit(self, model):
         """Reserve this load in the one model-memory authority (speech and LLMs share it)."""
-        from agent_runtime.providers.model_admission import AdmissionRefused, admission
+        from agent_runtime.local_llm.model_admission import AdmissionRefused, admission
         resource, estimate = _admission_request(model)
         try:
             admission().reserve(_admission_holder(model["model_id"]), kind="llm", resource=resource, bytes=estimate)
@@ -339,7 +339,7 @@ class LocalLlamaManager:
 
     @staticmethod
     def _release_admission(model_id):
-        from agent_runtime.providers.model_admission import admission
+        from agent_runtime.local_llm.model_admission import admission
         admission().release(_admission_holder(model_id))
 
     def _execute(self, kind, params, op):

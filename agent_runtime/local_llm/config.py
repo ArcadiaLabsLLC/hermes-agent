@@ -14,7 +14,7 @@ import uuid
 
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime.providers.local_llama import PROVIDER_ID
+from agent_runtime.local_llm.llama_words import PROVIDER_ID
 
 __layer__ = "stores"
 

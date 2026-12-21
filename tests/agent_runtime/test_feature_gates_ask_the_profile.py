@@ -2,7 +2,7 @@
 
 RT-FU-A-PHONE-RUNS-A-FEATURE-ONLY-WHEN-ITS-PROFILE-SWITCHES-IT-ON: the phone ships switched-off modules kept
 code imports unguarded (pinned: the ``agent_runtime.work.boards`` modules, ``agent_runtime.vocabulary.git_cmd``,
-the batch dispatcher, ``agent_runtime.messaging.platforms``, ``agent_runtime.providers.local_llama``,
+the batch dispatcher, ``agent_runtime.messaging.platforms``, ``agent_runtime.local_llm``,
 ``terminal_backends.process_registry``, ``hermes_cli.local_runtime``), so ``module_presence.shipped`` answers True
 there and every gate that asked it started a feature the phone's profile switches off. ``module_presence.runs_here``
 asks the profile (``installed_profile``, ``models``) first.
@@ -212,7 +212,7 @@ def test_a_phone_has_no_local_engine(monkeypatch, phone):
     import contextlib
 
     from agent_runtime.chat_turn import operator_turn_runtime
-    from agent_runtime.providers import managed_local_floor
+    from agent_runtime.local_llm import managed_local_floor
     from agent_runtime.chats.sessions.persona_chat_history import markers
     from agent_runtime.chat_turn import runner
 
@@ -223,8 +223,8 @@ def test_a_phone_has_no_local_engine(monkeypatch, phone):
 
 
 def test_a_phone_refuses_managed_llama_before_opening_its_binding(monkeypatch, phone):
-    from agent_runtime.providers.local_llama import binding, provider
-    from agent_runtime.providers.local_llama.config import LocalLlamaError
+    from agent_runtime.local_llm import binding, provider
+    from agent_runtime.local_llm.config import LocalLlamaError
 
     def unexpected_binding(**_):
         pytest.fail("managed llama binding ran in the phone profile")

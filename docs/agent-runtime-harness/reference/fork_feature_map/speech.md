@@ -22,11 +22,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-SPEECH-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-SPEECH-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: providers, upstream-doors, vocabulary.
+- Waits on: local-llm, upstream-doors, vocabulary.
 - Waited on by: chat-turn, rpc-methods, serve-process.
-- Uses (links): providers (4), vocabulary (2), upstream-doors (1).
+- Uses (links): local-llm (4), vocabulary (2), upstream-doors (1).
 - Used by (links): chat-turn (1), rpc-methods (1), serve-process (1).
 
 ### Upward edges it owns

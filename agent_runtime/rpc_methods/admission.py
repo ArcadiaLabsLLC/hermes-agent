@@ -33,7 +33,7 @@ REMOTE_PREFIX = "remote:"
 
 
 def _authority():
-    from agent_runtime.providers import admission
+    from agent_runtime.local_llm import admission
 
     return admission()
 

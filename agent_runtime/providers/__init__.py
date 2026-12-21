@@ -116,16 +116,9 @@ Models and reasoning:
 - ``reasoning_control_catalog``: caches the serving catalog's reasoning-effort facts per profile scope and reads
   them back.
 
-Local models:
-
-- ``local_inference/``: text embeddings from a small ONNX model on onnxruntime.
-- ``local_llama/``: the managed local llama: its ``runtime.local_llama.*`` contract over upstream's runtime.
-- ``managed_local_floor``: exempts the managed local llama from the main and auxiliary context-size floors.
-- ``model_admission``: the one memory admission authority that decides whether a local model may load.
-
 The surface is exported lazily (PEP 562): upstream's ``agent/`` and ``hermes_cli/`` reach this
 door from modules the provider modules themselves import, so eager imports here would cycle,
-and a caller that needs one name must not load the local model stacks. A value
+A value
 ``"module:attr"`` exports ``attr`` under the key's name.
 """
 
@@ -140,18 +133,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "APIError": "agent_runtime.providers.sdk_free.client",
     "APITimeoutError": "agent_runtime.providers.sdk_free.client",
     "API_KEY_CONTROL_CHARACTER": "agent_runtime.providers.api_key_check",
-    "AdmissionRefused": "agent_runtime.providers.model_admission",
     "AsyncSdkFreeClient": "agent_runtime.providers.sdk_free.client",
     "CHOSEN_CREDENTIAL_UNUSABLE": "agent_runtime.providers.login_expiry",
     "ChatModelUnsetError": "agent_runtime.providers.dependency_error",
     "DefaultModelRefused": "agent_runtime.providers.default_model",
-    "LOCAL_LLAMA_PROVIDER_ID": "agent_runtime.providers.local_llama:PROVIDER_ID",
-    "LOCAL_LLAMA_METHOD_PARAMS": "agent_runtime.providers.local_llama.rpc:METHOD_PARAMS",
     "LOGIN_EXPIRED_REASON": "agent_runtime.providers.login_expiry",
-    "LocalInferenceRefused": "agent_runtime.providers.local_inference.models",
     "MODEL_ROUTE": "agent_runtime.providers.model_route",
     "MODEL_UNSET_REASON": "agent_runtime.providers.dependency_error",
-    "ModelAdmission": "agent_runtime.providers.model_admission",
     "ModelRoute": "agent_runtime.providers.model_route",
     "never_open_a_browser_here": "agent_runtime.providers.browser_login",
     "NonInteractiveAuthError": "agent_runtime.providers.auth_noninteractive",
@@ -170,10 +158,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SdkFreeClient": "agent_runtime.providers.sdk_free.client",
     "SignInRefused": "agent_runtime.providers.signin",
     "activate_pack": "agent_runtime.providers.packs",
-    "admission": "agent_runtime.providers.model_admission",
     "adopt_keepalive_http_client": "agent_runtime.providers.anthropic_keepalive",
-    "allows_aux_floor": "agent_runtime.providers.managed_local_floor",
-    "allows_main_context": "agent_runtime.providers.managed_local_floor",
     "anthropic_card_status": "agent_runtime.providers.source_card",
     "api_key_refusal": "agent_runtime.providers.api_key_check",
     "assert_provider_health_for_model": "agent_runtime.providers.health",
@@ -181,7 +166,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "sign_in": "agent_runtime.providers.auth_noninteractive",
     "authentication_owner_stamps": "agent_runtime.providers.credentials",
     "benched_entry_ids": "agent_runtime.providers.credential_source",
-    "bind_local_llama": "agent_runtime.providers.local_llama.binding:bind",
     "borrowed_login_fenced": "agent_runtime.providers.credential_source",
     "browser_login_methods": "agent_runtime.providers.browser_login",
     "build_provider_visibility": "agent_runtime.providers.visibility",
@@ -199,14 +183,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "emit_provider_retry_wait": "agent_runtime.providers.retry_wait",
     "execution_model_route": "agent_runtime.providers.model_route",
     "install_provider_dependency": "agent_runtime.providers.dependencies",
-    "is_local_llama_provider": "agent_runtime.providers.local_llama",
     "join_engine_packs": "agent_runtime.providers.packs",
-    "local_inference_service": "agent_runtime.providers.local_inference.service:service",
-    "local_llama_catalog_visibility": "agent_runtime.providers.local_llama.provider:catalog_visibility",
-    "local_llama_construction_kwargs": "agent_runtime.providers.local_llama.provider:construction_kwargs",
-    "local_llama_prewarm_scope": "agent_runtime.providers.local_llama.provider:prewarm_scope",
-    "local_llama_provider_profile": "agent_runtime.providers.local_llama.provider:provider_profile",
-    "local_llama_turn_scope": "agent_runtime.providers.local_llama.provider:turn_scope",
     "memo_auth_reader": "agent_runtime.providers.pool_snapshot",
     "missing_packages_for_model": "agent_runtime.providers.health",
     "missing_sdk": "agent_runtime.providers.sdk_free.client",
@@ -252,13 +229,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "refuse_an_unusable_chosen_credential": "agent_runtime.providers.credential_source",
     "refuse_borrowed_login": "agent_runtime.providers.credential_source",
     "refused_key_error": "agent_runtime.providers.login_expiry",
-    "register_local_llama_rpc": "agent_runtime.providers.local_llama.rpc:register",
     "remember_process_target": "agent_runtime.providers.idle_connection",
     "request_effort": "agent_runtime.providers.effort",
     "reset_outlasts_retries": "agent_runtime.providers.retry_wait",
     "resolve_cache_policy": "agent_runtime.providers.cache_policy",
     "resolve_chosen_anthropic_token": "agent_runtime.providers.anthropic_source",
-    "resolve_local_llama": "agent_runtime.providers.local_llama.provider:resolve",
     "route_persona_cache": "agent_runtime.providers.cache_routing",
     "runtime_health": "agent_runtime.providers.health",
     "safe_provider_retry_wait": "agent_runtime.providers.retry_wait",
@@ -270,7 +245,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "set_key": "agent_runtime.providers.auth_noninteractive",
     "set_agent_profile_model": "agent_runtime.providers.default_model",
     "set_runtime_default_model": "agent_runtime.providers.default_model",
-    "shutdown_local_llama": "agent_runtime.providers.local_llama.binding:shutdown",
     "snapshot_get": "agent_runtime.providers.pool_snapshot",
     "snapshot_put": "agent_runtime.providers.pool_snapshot",
     "supports_browser_login": "agent_runtime.providers.browser_login",

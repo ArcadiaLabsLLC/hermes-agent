@@ -38,9 +38,9 @@ def _local_engine_turn_scope(request: Any):
 
     from agent_runtime.install_roots import runs_here
 
-    if not runs_here("agent_runtime.providers.local_llama"):
+    if not runs_here("agent_runtime.local_llm.manager"):
         return contextlib.nullcontext()
-    from agent_runtime.providers import local_llama_turn_scope as turn_scope
+    from agent_runtime.local_llm import local_llama_turn_scope as turn_scope
 
     return turn_scope(request)
 

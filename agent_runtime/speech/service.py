@@ -17,7 +17,7 @@ import time
 from concurrent.futures import Future
 from typing import Any, Callable
 
-from agent_runtime.providers import ModelAdmission
+from agent_runtime.local_llm import ModelAdmission
 from agent_runtime.speech.contract import SPEECH_CONTRACT
 from agent_runtime.speech.engines import SpeechEngines, configured_paths
 from agent_runtime.speech.models import SpeechModels, which_param

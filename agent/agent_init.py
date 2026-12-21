@@ -12,7 +12,7 @@ from __future__ import annotations
 from agent_runtime.observability import (
     _emit_tool_defs_receipt, init_timing_callback, tool_defs_cache_misses_this_thread as _tool_defs_cache_misses,
 )
-from agent_runtime.providers import allows_main_context
+from agent_runtime.local_llm import allows_main_context
 import logging
 import os
 import re

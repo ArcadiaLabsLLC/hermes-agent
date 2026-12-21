@@ -5,7 +5,7 @@ inference on the desktop; the Launcher samples the voice and owns the speech
 port and UI (launcher `docs/embedded_hermes/planned/ARCHITECTURE_2026-09-28.md`
 §5, §5.1; plan D3 items 1–2). Registered by `agent_runtime/rpc_methods/speech.py`
 and `agent_runtime/rpc_methods/admission.py`; the work is
-`agent_runtime/speech/service.py` and `agent_runtime/providers/model_admission.py`.
+`agent_runtime/speech/service.py` and `agent_runtime/local_llm/model_admission.py`.
 Frames, error codes and the manifest follow
 [03 — transport and wire](03-transport-and-wire.md).
 
@@ -415,7 +415,7 @@ first chunk 0.26–0.28 s for a 3.5 s sentence.
 
 ## Admission — one budget for speech and LLMs
 
-`agent_runtime/providers/model_admission.py` is the process's one authority (§5.1):
+`agent_runtime/local_llm/model_admission.py` is the process's one authority (§5.1):
 
 - **Pools** come from upstream's `hermes_cli.local_runtime.hardware.probe_budget(planning=True)`:
   a discrete card gives `vram` (total minus upstream's desktop margin) and

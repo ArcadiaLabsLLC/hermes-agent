@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import threading
 
-from agent_runtime.providers.local_llama.config import LocalLlamaError
+from agent_runtime.local_llm.config import LocalLlamaError
 
 __layer__ = "stores"
 
@@ -21,7 +21,7 @@ def bind(root: Path, config_path: Path):
 def get_manager(*, root=None, create=True):
     from agent_runtime.install_roots import ensure_install_identity
     from agent_runtime.install_roots import store_root
-    from agent_runtime.providers.local_llama.manager import LocalLlamaManager
+    from agent_runtime.local_llm.manager import LocalLlamaManager
     key = str(Path(root).resolve() if root is not None else store_root().resolve())
     with _lock:
         binding = _bindings.get(key)

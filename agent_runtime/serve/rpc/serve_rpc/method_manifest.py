@@ -103,8 +103,8 @@ def manifest() -> dict[str, Any]:
         from agent_runtime.work import BATCH_METHOD_PARAMS, READ_METHOD_PARAMS as work_params
         WORK_READ_METHOD_PARAMS = {k: v for k, v in {**work_params, **BATCH_METHOD_PARAMS}.items() if k in installed}
     LOCAL_LLAMA_METHOD_PARAMS: dict[str, tuple[str, ...]] = {}
-    if runs_here("agent_runtime.providers.local_llama"):
-        from agent_runtime.providers import LOCAL_LLAMA_METHOD_PARAMS
+    if runs_here("agent_runtime.local_llm.manager"):
+        from agent_runtime.local_llm import LOCAL_LLAMA_METHOD_PARAMS
 
     return {
         "contract": RPC_CONTRACT_VERSION,

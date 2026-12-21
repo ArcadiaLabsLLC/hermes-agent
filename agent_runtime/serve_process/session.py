@@ -277,8 +277,8 @@ class ServeSession(
                 if self.discussion_owner is not None:
                     self.discussion_owner.close()
             finally:
-                if self.local_llama_bound_root is not None and runs_here("agent_runtime.providers.local_llama"):
-                    from agent_runtime.providers import shutdown_local_llama
+                if self.local_llama_bound_root is not None and runs_here("agent_runtime.local_llm.manager"):
+                    from agent_runtime.local_llm import shutdown_local_llama
                     shutdown_local_llama(root=self.local_llama_bound_root)
 
     def _boot_and_serve(self) -> int:

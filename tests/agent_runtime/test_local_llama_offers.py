@@ -5,7 +5,7 @@ The manager, worker and turn lease are real. Only the engine and its endpoint ar
 from copy import deepcopy
 import uuid
 
-from agent_runtime.providers.local_llama.config import CONFIG_FIELDS, default_config
+from agent_runtime.local_llm.config import CONFIG_FIELDS, default_config
 from tests.agent_runtime.test_local_llama_adapter import (
     ENDPOINT, SECRET, call, ready,
     dispatched, fixed_admission, manager,  # fixtures

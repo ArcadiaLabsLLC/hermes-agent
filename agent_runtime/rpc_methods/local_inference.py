@@ -1,6 +1,6 @@
 """``runtime.embed.texts`` — a small local ONNX model on the speech pack.
 
-Translation shims over :mod:`agent_runtime.providers.local_inference.service`; the contract a client
+Translation shims over :mod:`agent_runtime.local_inference.service`; the contract a client
 integrates from is ``docs/agent-runtime-harness/runtime-local-inference-methods.md``. It loads a
 model and spends CPU inference, so it is ``console`` tier and answers on the transport's worker
 lane when it has one.
@@ -24,7 +24,7 @@ __layer__ = "lanes"
 __all__ = ["_runtime_embed_texts"]
 
 def _service():
-    from agent_runtime.providers import local_inference_service as service
+    from agent_runtime.local_inference import local_inference_service as service
 
     return service()
 

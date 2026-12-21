@@ -99,7 +99,7 @@ def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, p
     feed("rows", raw_messages)
     feed("preview", bool(preview))
     feed("redaction", redaction_observe_enabled())
-    feed("llama", runs_here("agent_runtime.providers.local_llama"))
+    feed("llama", runs_here("agent_runtime.local_llm.manager"))
     sources: list[str] = []
     from agent_runtime.chats.sessions import session_store_reads
     if session_store_reads.is_store(session_db):

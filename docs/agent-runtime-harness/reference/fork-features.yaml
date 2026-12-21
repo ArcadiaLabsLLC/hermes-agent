@@ -97,6 +97,8 @@ order:
   - skill-review
   - chat-tools
   - long-tool-calls
+  - local-llm
+  - local-inference
   - providers
   - agents
   - chats
@@ -1185,6 +1187,34 @@ features:
     paths:
       - agent_runtime/skill_review/
 
+  - id: local-llm
+    name: A chat model on this device
+    does: Runs a chat model on this device through the managed llama server, within the memory it may take.
+    layer: L2
+    home: agent_runtime/local_llm/
+    door: agent_runtime/local_llm/__init__.py
+    truth: machine
+    extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
+    calls:
+      - runtime.local_llama.*
+    paths:
+      - agent_runtime/local_llm/
+
+  - id: local-inference
+    name: Small models on this device
+    does: Runs small ONNX models on this device for text embeddings.
+    layer: L2
+    home: agent_runtime/local_inference/
+    door: agent_runtime/local_inference/__init__.py
+    truth: machine
+    extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
+    calls:
+      - runtime.embed.*
+    paths:
+      - agent_runtime/local_inference/
+
   - id: providers
     name: Model providers
     does: >-
@@ -1282,28 +1312,6 @@ features:
           - agent_runtime/providers/default_model.py
           - agent_runtime/providers/cache_policy.py
           - agent_runtime/providers/picker_policy.py
-      # Final feature local-llm (L2): home agent_runtime/local_llm/, door agent_runtime/local_llm/__init__.py with
-      # its door classes; slot: providers' slot, below it (owner ruling 2026-12-20). Its files have not moved yet.
-      - id: providers.local-llm
-        name: A chat model on this device
-        does: Runs a chat model on this device through the managed llama server, within the memory it may take.
-        calls:
-          - runtime.local_llama.*
-        paths:
-          - agent_runtime/providers/local_llama/
-          - agent_runtime/providers/managed_local_floor.py
-          - agent_runtime/providers/model_admission.py
-      # Final feature local-inference (L2): home agent_runtime/local_inference/, door
-      # agent_runtime/local_inference/__init__.py with its door classes; slot: providers' slot, below it, above
-      # local-llm (owner ruling names both below providers; the order between the two is chosen here, no edge either
-      # way). Its files have not moved yet.
-      - id: providers.local-inference
-        name: Small models on this device
-        does: Runs small ONNX models on this device for text embeddings.
-        calls:
-          - runtime.embed.*
-        paths:
-          - agent_runtime/providers/local_inference/
       # Final feature live-turn (L2): home agent_runtime/live_turn/, door agent_runtime/live_turn/__init__.py with
       # its door classes; slot: chat-turn's slot, above it (TARGET_MAP_REVIEW). Its files have not moved yet.
       - id: providers.live-turn

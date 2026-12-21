@@ -120,10 +120,10 @@ def _validated_set_model_request(params: dict) -> dict:
         from providers import get_provider_profile, list_providers
 
         profile = get_provider_profile(provider_raw)
-        from agent_runtime.providers import is_local_llama_provider
+        from agent_runtime.local_llm import is_local_llama_provider
         if is_local_llama_provider(provider_raw):
             # Either id stores ``llamacpp`` (the profile's name); the old id is input only.
-            from agent_runtime.providers import local_llama_provider_profile as provider_profile
+            from agent_runtime.local_llm import local_llama_provider_profile as provider_profile
             profile = provider_profile()
         if profile is None:
             known = sorted({str(item.name) for item in list_providers()})

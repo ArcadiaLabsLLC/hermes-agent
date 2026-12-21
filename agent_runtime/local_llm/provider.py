@@ -16,8 +16,8 @@ KEEP, "configurable floor PR, held") key on exactly that pin.
 from contextlib import contextmanager
 from pathlib import Path
 
-from agent_runtime.providers.local_llama import DISPLAY_NAME, FLOOR_EXEMPTION_REQUESTED_PROVIDER, PROVIDER_ID, is_local_llama_provider
-from agent_runtime.providers.local_llama.config import ConfigStore, LocalLlamaError
+from agent_runtime.local_llm.llama_words import DISPLAY_NAME, FLOOR_EXEMPTION_REQUESTED_PROVIDER, PROVIDER_ID, is_local_llama_provider
+from agent_runtime.local_llm.config import ConfigStore, LocalLlamaError
 
 __layer__ = "stores"
 
@@ -42,9 +42,9 @@ def catalog_visibility():
 def _manager(*, root):
     from agent_runtime.install_roots import runs_here
 
-    if not runs_here("agent_runtime.providers.local_llama"):
+    if not runs_here("agent_runtime.local_llm.manager"):
         raise LocalLlamaError("manager_unavailable", "Local llama is switched off in this bundle", code=-32000)
-    from agent_runtime.providers.local_llama.binding import get_manager
+    from agent_runtime.local_llm.binding import get_manager
 
     return get_manager(root=root, create=False)
 

@@ -1,6 +1,6 @@
 """The two model slots (one STT model, one voice): resolving their paths, their status, load, unload and eviction.
 
-Every load is admitted through the model admission authority (:mod:`agent_runtime.providers.model_admission`),
+Every load is admitted through the model admission authority (:mod:`agent_runtime.local_llm.model_admission`),
 which may evict an IDLE model for another; whether a slot is busy is the service's answer (``busy``). The slots
 and the service's streams share one lock, :attr:`SpeechModels.lock`.
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 import agent_runtime.speech.stt_engines as stt_engines
-from agent_runtime.providers import AdmissionRefused, ModelAdmission, admission
+from agent_runtime.local_llm import AdmissionRefused, ModelAdmission, admission
 from agent_runtime.speech.contract import INPUT_ENCODING, INPUT_SAMPLE_RATE, SpeechRefused
 from agent_runtime.speech.inspection import inspect_stt, inspect_tts, local_path, unavailable
 

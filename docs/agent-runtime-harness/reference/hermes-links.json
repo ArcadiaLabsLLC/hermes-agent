@@ -358,15 +358,11 @@
    ],
    "pushes": []
   },
-  "providers": {
+  "local-llm": {
    "package": "agent_runtime",
-   "module": "agent_runtime.providers",
-   "door": "agent_runtime/providers/__init__.py",
+   "module": "agent_runtime.local_llm",
+   "door": "agent_runtime/local_llm/__init__.py",
    "calls": [
-    "runtime.default_model.get",
-    "runtime.default_model.set",
-    "runtime.embed.texts",
-    "runtime.health",
     "runtime.local_llama.catalog.scan",
     "runtime.local_llama.config.get",
     "runtime.local_llama.config.set",
@@ -386,7 +382,29 @@
     "runtime.local_llama.start",
     "runtime.local_llama.status",
     "runtime.local_llama.stop",
-    "runtime.local_llama.unload",
+    "runtime.local_llama.unload"
+   ],
+   "commands": [],
+   "pushes": []
+  },
+  "local-inference": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.local_inference",
+   "door": "agent_runtime/local_inference/__init__.py",
+   "calls": [
+    "runtime.embed.texts"
+   ],
+   "commands": [],
+   "pushes": []
+  },
+  "providers": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.providers",
+   "door": "agent_runtime/providers/__init__.py",
+   "calls": [
+    "runtime.default_model.get",
+    "runtime.default_model.set",
+    "runtime.health",
     "runtime.persona.instance.set_model",
     "runtime.persona.set_model",
     "runtime.provider.configure",

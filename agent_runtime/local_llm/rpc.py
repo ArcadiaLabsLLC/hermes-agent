@@ -9,9 +9,9 @@ from __future__ import annotations
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 
-from agent_runtime.providers.local_llama.binding import get_manager
-from agent_runtime.providers.local_llama.config import LocalLlamaError
-from agent_runtime.providers.local_llama.manager import _OPERATION_FIELDS
+from agent_runtime.local_llm.binding import get_manager
+from agent_runtime.local_llm.config import LocalLlamaError
+from agent_runtime.local_llm.manager import _OPERATION_FIELDS
 
 __layer__ = "lanes"
 
