@@ -22,7 +22,7 @@ from agent_runtime.prompt_observability.context_store import persist_context_row
 from agent_runtime.realm_kit import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
-from agent_runtime.skills import review_changes
+from agent_runtime.skill_review import review_changes
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, LOCAL_CONSOLE, RpcCaller, bind_persona_turn_agent

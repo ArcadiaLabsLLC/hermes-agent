@@ -1,6 +1,6 @@
 """Skills for every agent: finding, installing, searching and keeping them fresh, resolving each agent's skill
-pointers, a workspace's skills, a realm's folder skills and sharing a local skill into a realm, and the background
-review's skill changes held until you approve them.
+pointers, a workspace's skills, a realm's folder skills and sharing a local skill into a realm. The background
+review's skill changes held until you approve them are ``skill-review`` (``agent_runtime.skill_review``).
 
 The door of the fork feature ``skills``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules, by part:
@@ -40,14 +40,6 @@ Realms and workspaces
 - ``publishability``: whether a skill may leave this machine for a realm (the one share check) and each resolvable
   package's row saying so.
 
-Background review
-- ``review_prompts``: the harness agents' background skill-review prompts.
-- ``review_gate``: the background review never writes a shared skill directly.
-- ``review_pending``: the owner's door onto staged skill writes across the namespace's profiles.
-- ``review_words``: the words the review modules share: the namespace's profile homes, the staged-write refusals,
-  the writes a ``skill_manage`` call makes.
-- ``review_changes``: which chat and turn a background-review skill change came from, and a skill's history.
-
 The surface is served lazily (PEP 562, ``lazy_door``): upstream's ``agent.prompt_builder`` and
 ``tools.skills_tool`` import this door while the modules here import upstream code, so eager submodule
 imports would close an import cycle, and most importers need one module of the twenty-five.
@@ -69,9 +61,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_skills_prompt": "agent_runtime.skills.selection",
     "skills_index_block": "agent_runtime.skills.prompt_index",
     "agent_skill_pointers": "agent_runtime.skills.workspace",
-    "approve_staged": "agent_runtime.skills.review_pending",
     "archive_package": "agent_runtime.skills.install",
-    "arm_review_prompts": "agent_runtime.skills.review_prompts",
     "build_publishability_rows": "agent_runtime.skills.publishability",
     "build_shared_catalog": "agent_runtime.skills.inventory",
     "build_skills_inventory": "agent_runtime.skills.inventory",
@@ -80,7 +70,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "current_skill_pointers": "agent_runtime.skills.pointers",
     "current_skill_runtime_context": "agent_runtime.skills.policy",
     "external_links": "agent_runtime.skills.external_links",
-    "fold_review_timing": "agent_runtime.skills.review_prompts:on_post_tool_call",
     "format_report": "agent_runtime.skills.external_links",
     "harness_required_skills_for_persona": "agent_runtime.skills.install",
     "harness_skill_destination": "agent_runtime.skills.install",
@@ -104,8 +93,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "iter_skill_packages": "agent_runtime.skills.scan",
     "link_shared_skills_into_external_harnesses": "agent_runtime.skills.external_links",
     "LinkReport": "agent_runtime.skills.external_links",
-    "list_changes": "agent_runtime.skills.review_changes",
-    "list_staged": "agent_runtime.skills.review_pending",
     "MAX_DOCUMENT_BYTES": "agent_runtime.skills.inspection",
     "pending_skills_for_next_turn": "agent_runtime.skills.queued",
     "publishability": "agent_runtime.skills.publishability",
@@ -115,8 +102,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REASON_PROFILE_LOCAL_ONLY": "agent_runtime.skills.publishability",
     "REASON_SHARED_ROOT": "agent_runtime.skills.publishability",
     "REASON_UNKNOWN_ROOT": "agent_runtime.skills.publishability",
-    "record_review_skill_change": "agent_runtime.skills.review_changes:on_post_tool_call",
-    "reject_staged": "agent_runtime.skills.review_pending",
     "remove_workspace_skill": "agent_runtime.skills.workspace",
     "REPLACED_ARCHIVE_DIR_NAME": "agent_runtime.skills.install",
     "required_preload_skill_ids": "agent_runtime.skills.pointers",
@@ -127,9 +112,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_skills": "agent_runtime.skills.resolution",
     "revalidate_served_roots": "agent_runtime.skills.root_freshness",
     "REVALIDATE_THREAD_NAME": "agent_runtime.skills.root_freshness",
-    "review_changes": "agent_runtime.skills.review_changes",
-    "review_prompts": "agent_runtime.skills.review_prompts",
-    "review_shared_skill_write": "agent_runtime.skills.review_gate",
     "root_freshness": "agent_runtime.skills.root_freshness",
     "shared_skill_names": "agent_runtime.skills.external_links",
     "skill_frontmatter_runtime_compatibility": "agent_runtime.skills.policy",
@@ -160,8 +142,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SkillGrantRefused": "agent_runtime.skills.refusals",
     "SkillInspectionError": "agent_runtime.skills.inspection",
     "SkillInstallResult": "agent_runtime.skills.install",
-    "SkillPendingError": "agent_runtime.skills.review_words",
-    "SkillPendingRefusal": "agent_runtime.skills.review_words",
     "SkillPreparationEpoch": "agent_runtime.skills.frontmatter",
     "SkillResolutionCandidate": "agent_runtime.skills.resolution",
     "stale_skill": "agent_runtime.skills.freshness",

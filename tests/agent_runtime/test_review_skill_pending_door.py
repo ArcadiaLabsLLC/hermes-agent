@@ -17,7 +17,8 @@ import json
 import pytest
 
 from agent_runtime.install_roots import process_home_scope
-from agent_runtime.skills import SkillPendingError, SkillPendingRefusal, approve_staged, list_staged, reject_staged
+from agent_runtime.skill_review import SkillPendingError, approve_staged, list_staged, reject_staged
+from agent_runtime.skill_review.review_words import SkillPendingRefusal
 from agent_runtime.chats import ArtifactReader
 from agent_runtime.serve import RpcContext
 from agent_runtime.rpc_methods import skills_pending as rpc

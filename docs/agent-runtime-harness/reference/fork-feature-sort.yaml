@@ -1576,11 +1576,11 @@ sorts:
   - paths:
       - agent_runtime/skills/external_links.py
       - agent_runtime/skills/queued.py
-      - agent_runtime/skills/review_prompts.py
-      - agent_runtime/skills/review_changes.py
-      - agent_runtime/skills/review_gate.py
-      - agent_runtime/skills/review_pending.py
-      - agent_runtime/skills/review_words.py
+      - agent_runtime/skill_review/review_prompts.py
+      - agent_runtime/skill_review/review_changes.py
+      - agent_runtime/skill_review/review_gate.py
+      - agent_runtime/skill_review/review_pending.py
+      - agent_runtime/skill_review/review_words.py
       - agent_runtime/skills/activity.py
       - agent_runtime/skills/freshness.py
       - agent_runtime/skills/inspection.py

@@ -81,7 +81,7 @@ def test_the_lens_plugin_registers_its_tools_through_the_door():
 
 
 def test_every_harness_door_name_is_the_runtime_object_it_names():
-    """KILLING MUTATION: point ``fold_turn_outcome`` at ``agent_runtime.skills.review_prompts:on_post_tool_call`` (a
+    """KILLING MUTATION: point ``fold_turn_outcome`` at ``agent_runtime.skill_review.review_prompts:on_post_tool_call`` (a
     collision the renamed entries exist to avoid) -> red."""
     door = importlib.import_module("agent_runtime.plugin_doors.harness")
     assert sorted(door.__all__) == sorted(door.DOOR)

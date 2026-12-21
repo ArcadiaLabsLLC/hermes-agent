@@ -89,6 +89,7 @@ order:
   - flow-charts
   - mcp
   - skills
+  - skill-review
   - chat-tools
   - long-tool-calls
   - providers
@@ -1159,19 +1160,23 @@ features:
       - agent_runtime/skills/
     extraction: RT-PKG-FINDING-INSTALLING-AND-REVIEWING-SKILLS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
-    parts:
-      # Final feature skill-review (L2): home agent_runtime/skill_review/, door
-      # agent_runtime/skill_review/__init__.py with its door classes; slot: skills' slot, above it (MIDSIZE_LOWER:
-      # either order; chosen here). Its files have not moved yet.
-      - id: skills.skill-review
-        name: Skill changes waiting for approval
-        does: Holds a background review's shared-skill write until the owner approves it, with the turn it came from.
-        paths:
-          - agent_runtime/skills/review_changes.py
-          - agent_runtime/skills/review_gate.py
-          - agent_runtime/skills/review_pending.py
-          - agent_runtime/skills/review_prompts.py
-          - agent_runtime/skills/review_words.py
+
+  - id: skill-review
+    name: Skill changes waiting for approval
+    does: Holds a background review's shared-skill write until the owner approves it, with the turn it came from.
+    layer: L2
+    home: agent_runtime/skill_review/
+    door: agent_runtime/skill_review/__init__.py
+    truth: hermes
+    extraction: RT-END-SKILLS-SPLITS-OUT-SKILL-REVIEW
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-SKILLS-SPLITS-OUT-SKILL-REVIEW]
+    calls:
+      - runtime.skills.pending.*
+      - runtime.skills.changes.*
+    commands:
+      - harness skills pending *
+    paths:
+      - agent_runtime/skill_review/
 
   - id: providers
     name: Model providers

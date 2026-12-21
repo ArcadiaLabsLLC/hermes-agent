@@ -14,10 +14,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.skills import review_changes as changes
+from agent_runtime.skill_review import review_changes as changes
 from agent_runtime.vocabulary import bind_persona_turn_agent, current_turn_origin
 from agent_runtime.install_roots import process_home_scope
-from agent_runtime.skills import list_staged, reject_staged
+from agent_runtime.skill_review import list_staged, reject_staged
 from agent_runtime.chats import ArtifactReader
 from agent_runtime.serve import RpcContext
 from agent_runtime.rpc_methods import skills_pending as rpc

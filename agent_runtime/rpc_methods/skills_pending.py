@@ -1,10 +1,10 @@
 """``runtime.skills.pending.list`` / ``.approve`` / ``.reject`` — staged skill writes (RT-REVIEW-STAGED-SKILL-DOOR).
 
 A background review's write to a SHARED skill is staged in the agent profile's
-``pending/skills/`` (:mod:`agent_runtime.skills.review_gate`); these three methods are the
+``pending/skills/`` (:mod:`agent_runtime.skill_review.review_gate`); these three methods are the
 owner's door onto every profile's staged writes from Mission Control. The argv twin is
 ``hermes harness skills pending list|approve|reject``; both call
-:mod:`agent_runtime.skills.review_pending`.
+:mod:`agent_runtime.skill_review.review_pending`.
 
 =========  =====================================================================
 verb       params -> result
@@ -18,7 +18,7 @@ reject     {profile, id} -> {profile, id, rejected: true}
 
 ``list`` rows also carry ``turn`` (the chat and turn the review came from, or null). Beside them,
 ``runtime.skills.changes.list`` (method-lane only) lists applied skill changes with their diffs and
-the review's chat and turn (RT-SKILL-CHANGE-RECORD, ``agent_runtime/skills/review_changes.py``).
+the review's chat and turn (RT-SKILL-CHANGE-RECORD, ``agent_runtime/skill_review/review_changes.py``).
 
 Tier ``console`` for all three: a diff carries skill text, and approve writes the shared
 skill every agent of the account loads. Every refusal carries ``data.reason`` (a
@@ -51,7 +51,7 @@ __all__ = [
 
 @method("runtime.skills.pending.list", tier=TIER_CONSOLE)
 def _runtime_skills_pending_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    from agent_runtime.skills import list_staged
+    from agent_runtime.skill_review import list_staged
 
     profile = (params or {}).get("profile")
     reader = artifact_reader(params or {}, context)
@@ -60,7 +60,7 @@ def _runtime_skills_pending_list(rid: Any, params: dict, context: RpcContext | N
 
 @method("runtime.skills.pending.approve", tier=TIER_CONSOLE)
 def _runtime_skills_pending_approve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    from agent_runtime.skills import approve_staged
+    from agent_runtime.skill_review import approve_staged
 
     params = params or {}
     admin = artifact_reader(params, context).unbounded
@@ -69,7 +69,7 @@ def _runtime_skills_pending_approve(rid: Any, params: dict, context: RpcContext 
 
 @method("runtime.skills.pending.reject", tier=TIER_CONSOLE)
 def _runtime_skills_pending_reject(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    from agent_runtime.skills import reject_staged
+    from agent_runtime.skill_review import reject_staged
 
     params = params or {}
     admin = artifact_reader(params, context).unbounded
@@ -83,9 +83,9 @@ def _runtime_skills_changes_list(rid: Any, params: dict, context: RpcContext | N
     ``{profile?, skill?, chat_session_id?, turn_id?, limit?}`` -> ``{changes: [{profile, entry_id, skill, action,
     actor, at, review, turn: {chat_session_id, turn_id} | null, files, diff, diff_truncated}], staged: [{profile,
     pending_id, skills, action, at, turn, status: pending | approved | rejected | gone}], truncated,
-    profiles_scanned}`` (``agent_runtime.skills.review_changes.list_changes``). Method-lane only.
+    profiles_scanned}`` (``agent_runtime.skill_review.review_changes.list_changes``). Method-lane only.
     """
-    from agent_runtime.skills import list_changes
+    from agent_runtime.skill_review import list_changes
 
     params = params or {}
     keys = ("profile", "skill", "chat_session_id", "turn_id")

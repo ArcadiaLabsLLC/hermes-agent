@@ -12,9 +12,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 72 / 12
 
 Extraction: done (`RT-END-THE-SERVE-ENGINE-AND-THE-RPC-METHODS-ARE-THEIR-OWN-FEATURES`); wave 20 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, build-identity, chat-media, chat-tools, chat-turn, chats, console, devices, discussions, flow-charts, install-roots, lens, messaging, office, project-files, prompt-observability, providers, realm-families, realm-kit, realm-rekey, realm-sync, realms, running-work, serve, skills, speech, store, vocabulary, work, workspace-admin, workspaces.
+- Waits on: agents, build-identity, chat-media, chat-tools, chat-turn, chats, console, devices, discussions, flow-charts, install-roots, lens, messaging, office, project-files, prompt-observability, providers, realm-families, realm-kit, realm-rekey, realm-sync, realms, running-work, serve, skill-review, skills, speech, store, vocabulary, work, workspace-admin, workspaces.
 - Waited on by: serve-process.
-- Uses (links): serve (435), vocabulary (138), chats (100), lens (81), agents (64), chat-turn (40), devices (34), workspaces (33), install-roots (25), work (24), providers (22), workspace-admin (20), chat-media (17), chat-tools (16), office (16), prompt-observability (15), skills (13), realm-families (12), running-work (10), discussions (9), store (8), realm-kit (7), messaging (6), flow-charts (5), project-files (5), console (4), realm-rekey (2), realms (2), build-identity (1), realm-sync (1), speech (1).
+- Uses (links): serve (435), vocabulary (138), chats (100), lens (81), agents (64), chat-turn (40), devices (34), workspaces (33), install-roots (25), work (24), providers (22), workspace-admin (20), chat-media (17), chat-tools (16), office (16), prompt-observability (15), realm-families (12), running-work (10), discussions (9), skills (9), store (8), realm-kit (7), messaging (6), flow-charts (5), project-files (5), console (4), skill-review (4), realm-rekey (2), realms (2), build-identity (1), realm-sync (1), speech (1).
 - Used by (links): serve-process (1).
 
 ### Upward edges it owns
