@@ -136,42 +136,6 @@
  ],
  "copies": [
   {
-   "path": "agent_runtime/running_work/running/builds/detect.py",
-   "lines": 488,
-   "windows": 477,
-   "matched": 8,
-   "share": 0.017,
-   "matched_lines": 19,
-   "ranges": [
-    [
-     578,
-     598
-    ]
-   ],
-   "origin": "hermes_cli/update_lock.py",
-   "origin_revs": [
-    "merge 2aa09594c5",
-    "merge 3c0d1998b8",
-    "v0.22.6",
-    "v0.22.7",
-    "v0.23.0",
-    "v0.23.1",
-    "v0.23.2",
-    "v0.23.3",
-    "v0.23.4",
-    "v0.23.5",
-    "v0.23.6",
-    "v1.0.0",
-    "v1.0.1",
-    "upstream/main"
-   ],
-   "today": "hermes_cli/update_lock.py",
-   "today_share": 1.0,
-   "moved": "",
-   "git_copy": "",
-   "real": false
-  },
-  {
    "path": "hermes_cli/fork_install/install_method.py",
    "lines": 31,
    "windows": 20,
