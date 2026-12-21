@@ -166,6 +166,7 @@ class MapNameTaken(MapDocumentError):
     def __init__(self, held_by: str):
         super().__init__(REFUSAL_NAME_TAKEN, f"another map already holds this name: {held_by}")
         self.held_by = held_by
+        self.data = {"held_by": held_by}
 
 
 class MapPullSummary(DocumentPullSummary):

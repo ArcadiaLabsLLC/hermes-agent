@@ -21,6 +21,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal
 from agent_runtime.workspaces import (
     OVERRIDE_TOGGLE_FILES,
     bound_slot_path,
@@ -48,7 +49,10 @@ REASON_INVALID_REQUEST = "invalid_request"
 REASON_CONTEXT_FILES_INVALID = "context_files_invalid"
 
 
-class SlotAssignmentRefused(ValueError):
+class SlotAssignmentRefused(Refusal, ValueError):
+    wire_codes = dict.fromkeys((REASON_SLOT_NOT_IN_WORKSPACE, REASON_PRIMARY_NOT_ASSIGNED, REASON_CONTEXT_FILES_INVALID),
+                               ERR_INVALID_PARAMS)
+
     def __init__(self, reason: str, detail: str = "") -> None:
         super().__init__(detail or reason)
         self.reason = reason

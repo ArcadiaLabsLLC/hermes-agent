@@ -6,14 +6,11 @@ import threading
 from functools import partial
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
 from agent_runtime.serve import read_flag, read_strings, read_text
 
 from agent_runtime.serve import (
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
     RpcContext,
     defer_or_inline,
     defer_read,
@@ -24,81 +21,14 @@ from agent_runtime.serve import method
 
 __layer__ = "lanes"
 
-__all__ = ["REALM_LANE_ONLY_METHODS", "REALM_METHODS", "REASON_CODES", "operator_realm_row"]
+__all__ = ["REALM_LANE_ONLY_METHODS", "REALM_METHODS", "operator_realm_row"]
 
-#: ``data.reason`` -> JSON-RPC code.
-REASON_CODES: dict[str, int] = {
-    **dict.fromkeys(("invalid_cursor", "invalid_limit"), ERR_INVALID_PARAMS),
-    **dict.fromkeys(("skill_not_found", "realm_not_found", "workspace_not_found", "version_has_no_realm_subtree"),
-                    ERR_NOT_FOUND),
-    **dict.fromkeys(("installation_changed", "stale_revision", "row_changed", "stale_profile_revision",
-                     "target_mismatch", "publish_right_required", "realm_not_cloned", "history_limit_reached",
-                     "skill_stays_local", "skill_name_taken"), ERR_CONFLICT),
-    "invalid_request": ERR_INVALID_PARAMS,
-    "confirmation_required": ERR_INVALID_PARAMS,
-    "not_found": ERR_NOT_FOUND,
-    "version_not_found": ERR_NOT_FOUND,
-    "sync_auth_failed": ERR_CONFLICT,
-    "membership_denied": ERR_CONFLICT,
-    "role_insufficient": ERR_CONFLICT,
-    "sync_conflict": ERR_CONFLICT,
-    "sync_behind": ERR_CONFLICT,
-    "sync_not_adopted": ERR_CONFLICT,
-    # Someone else published first (RT-REALM-PUBLISH-RACE-SAYS-UNREACHABLE): a
-    # precondition the caller can clear by pulling, never a transport failure.
-    "sync_push_rejected": ERR_CONFLICT,
-    "sync_secret_excluded": ERR_CONFLICT,
-    "sync_remote_unreachable": ERR_HANDLER_FAILED,
-    "realm_revoked": ERR_CONFLICT,
-    # A re-join while the local copy's owed re-key cannot run (``realm_rekey_triggers``); retryable.
-    "realm_busy": ERR_CONFLICT,
-    # ``runtime.realm.publishing.push`` with no publishing repository connected (no publishing credential).
-    "publishing_not_connected": ERR_CONFLICT,
-    # ``runtime.realm.publishing.push`` whose folder no longer holds exactly the confirmed ``paths``; ``data.added``
-    # / ``data.removed`` name the difference (RT-REALM-PUBLISHING-PUSH-SENDS-ONLY-THE-CONFIRMED-LIST).
-    "publishing_list_changed": ERR_CONFLICT,
-    # ``runtime.realm.publishing.push`` on a device whose realm sync runs the pure-Python git (a phone): it has no
-    # git program to publish a folder with (RT-PHONE-REALM-PUBLISHING-SAYS-NOT-ON-THIS-DEVICE). Not retryable here.
-    "publishing_not_on_this_device": ERR_CONFLICT,
-}
+class _Refused(Refusal):
+    wire_codes = {"confirmation_required": ERR_INVALID_PARAMS}
 
-
-class _Refused(Exception):
     def __init__(self, reason: str, message: str):
         super().__init__(message)
         self.reason = reason
-
-
-def _refusal(rid: Any, reason: str, message: str, details: dict | None = None, retryable: bool = False) -> dict:
-    data = {"reason": reason, "retryable": bool(retryable), **(details or {})}
-    return err(rid, REASON_CODES.get(reason, ERR_HANDLER_FAILED), message, data)
-
-
-def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
-    """Run one verb and render its typed refusal; anything untyped propagates."""
-    from agent_runtime.skills import SkillGrantRefused
-    from agent_runtime.vocabulary import HarnessLockUnavailable, NotFound
-    from agent_runtime.realm_families import ProfileArtifactResolveError
-    from agent_runtime.realm_kit import RealmSyncError
-    from agent_runtime.realms import RealmSelectionInvalid
-    from agent_runtime.realm_sync import RecordHoldResolveError
-
-    try:
-        return ok(rid, call())
-    except HarnessLockUnavailable:
-        return _refusal(rid, "realm_busy", "Another writer holds this installation.", retryable=True)
-    except SkillGrantRefused as exc:
-        return _refusal(rid, exc.reason.value, exc.message, {"detail": exc.detail} if exc.detail else {})
-    except _Refused as exc:
-        return _refusal(rid, exc.reason, str(exc))
-    except RealmSyncError as exc:
-        return _refusal(rid, exc.code, str(exc), exc.safe_details, exc.retryable)
-    except (ProfileArtifactResolveError, RecordHoldResolveError, RealmSelectionInvalid) as exc:
-        return _refusal(rid, exc.code, str(exc))
-    except NotFound:
-        # Never the store's message: it is the realm JSON's ABSOLUTE PATH, which
-        # the argv lane also keeps off every operator-visible surface.
-        return _refusal(rid, "not_found", "Realm not found.")
 
 
 # ── param readers: ``agent_runtime.serve.rpc.serve_rpc.param_readers``, refusing _Refused("invalid_request") ──
@@ -275,25 +205,20 @@ def _runtime_realm_agent_rekeys_resolve(rid: Any, params: dict, context: RpcCont
         return bad_param(rid, "client_scope")
 
     def answer() -> dict:
-        try:
-            with runtime_resolution_scope():
-                reader = _rekey_reader(context)
-                rows = resolve_agent_rekeys(source, ids, reader=reader)
-                if reader is not None and _rekey_reader(context) != reader:
-                    raise NotFound("resource unavailable")
-                results = []
-                for row in rows:
-                    result = {"requested_id": row.requested_id, "status": row.status.value}
-                    if (copy := row.replacement) is not None:
-                        result.update(realm_id_was=copy.realm_id_was, realm_id=copy.realm_id,
-                                      persona_instance_id_was=copy.persona_instance_id_was,
-                                      persona_instance_id=copy.persona_instance_id, at=copy.at.isoformat())
-                    results.append(result)
-                return ok(rid, {"results": results})
-        except NotFound:
-            return err(rid, ERR_NOT_FOUND, "Resource unavailable.", {"reason": "not_found"})
-        except Exception:
-            return err(rid, ERR_HANDLER_FAILED, "Cannot read realm transitions.", {"reason": "handler_failed"})
+        with runtime_resolution_scope():
+            reader = _rekey_reader(context)
+            rows = resolve_agent_rekeys(source, ids, reader=reader)
+            if reader is not None and _rekey_reader(context) != reader:
+                raise NotFound("resource unavailable")
+            results = []
+            for row in rows:
+                result = {"requested_id": row.requested_id, "status": row.status.value}
+                if (copy := row.replacement) is not None:
+                    result.update(realm_id_was=copy.realm_id_was, realm_id=copy.realm_id,
+                                  persona_instance_id_was=copy.persona_instance_id_was,
+                                  persona_instance_id=copy.persona_instance_id, at=copy.at.isoformat())
+                results.append(result)
+            return ok(rid, {"results": results})
 
     return defer_read(rid, name, context, answer)
 
@@ -304,7 +229,7 @@ def _register(name: str, body: Callable[[dict], dict]) -> None:
         def _answer() -> dict:
             with _REALM_VERB_LOCK:
                 call = partial(body, context=context) if body is not _publishing_push else body
-                return _run_verb(rid, lambda: call(_params(params)))
+                return ok(rid, call(_params(params)))
 
         return defer_or_inline(rid, name, context, _answer)
 

@@ -23,7 +23,7 @@ from enum import StrEnum
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.vocabulary import NotFound
+from agent_runtime.vocabulary import ERR_CONFLICT, NotFound, Refusal
 from agent_runtime.store import workspace_create_lock, workspace_realm_assign_lock
 from agent_runtime.vocabulary import Realm
 from agent_runtime.office import OfficeStore
@@ -45,7 +45,10 @@ class WorkspaceCreationReason(StrEnum):
     TEMPLATE_NOT_FOUND = "template_workspace_not_found"
 
 
-class WorkspaceCreationRefused(ValueError):
+class WorkspaceCreationRefused(Refusal, ValueError):
+    #: A missing realm or template answered a conflict on the creation door, never a missing thing.
+    wire_codes = {"realm_not_found": ERR_CONFLICT, "template_workspace_not_found": ERR_CONFLICT}
+
     def __init__(self, reason: WorkspaceCreationReason):
         self.reason = reason
         super().__init__(reason.value)
@@ -68,10 +71,11 @@ class WorkspaceRealmReason(StrEnum):
     OWNED = "workspace_owned_by_other_realm"
 
 
-class WorkspaceRealmRefused(ValueError):
+class WorkspaceRealmRefused(Refusal, ValueError):
     def __init__(self, reason: WorkspaceRealmReason, *, owner_realm_id: str | None = None):
         self.reason = reason
         self.owner_realm_id = owner_realm_id
+        self.data = {} if owner_realm_id is None else {"owner_realm_id": owner_realm_id}
         super().__init__(reason.value)
 
 

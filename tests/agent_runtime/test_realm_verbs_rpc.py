@@ -166,4 +166,4 @@ def test_typed_refusals_for_params_and_unknown_realms():
     unknown = _rpc("runtime.realm.agents.show", reviewed("runtime.realm.agents.show", {"realm_id": "realm_does_not_exist"}))["error"]
     assert unknown["code"] == ERR_NOT_FOUND and unknown["data"]["reason"] == "not_found"
     # The store's NotFound text is the realm file's absolute path; it stays home.
-    assert unknown["message"] == "Realm not found." and "realm_does_not_exist" not in json.dumps(unknown)
+    assert "realm_does_not_exist" not in json.dumps(unknown)

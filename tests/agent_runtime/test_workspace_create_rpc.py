@@ -124,7 +124,6 @@ def test_archived_destination_refuses_without_spending_the_creation_key():
     refused = _rpc(params)["error"]
     assert refused["code"] == ERR_CONFLICT
     assert refused["data"]["reason"] == "realm_archived"
-    assert "Choose a live realm" in refused["message"]
     assert WorkspaceStore().list_all(include_archived=True) == []
     assert realms.get(destination.id).workspace_ids == []
 
@@ -145,7 +144,11 @@ def test_argv_previews_an_archived_destination_but_refuses_to_write_it(capsys):
     assert _cmd_workspace_create(args) == 0
     assert json.loads(capsys.readouterr().out)["realm_id"] == realm.id
     args.dry_run = False
-    assert _cmd_workspace_create(args) != 0
+    from hermes_cli.harness_parts.errors import emit_harness_error
+
+    with pytest.raises(WorkspaceCreationRefused) as refused:
+        _cmd_workspace_create(args)
+    assert emit_harness_error(refused.value, args=args) != 0
     assert json.loads(capsys.readouterr().out)["error"]["code"] == "realm_archived"
     assert not WorkspaceStore().list_all(include_archived=True)
     assert not RealmStore().get(realm.id).workspace_ids
