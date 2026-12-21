@@ -11,15 +11,8 @@ from __future__ import annotations
 
 from agent_runtime.install_roots import gate_model_download_routes
 from agent_runtime.agents import promote_profile_to_persona
+from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "stores"
 __all__ = ["gate_model_download_routes", "normalize_profile_name", "profile_exists", "promote_profile_to_persona"]
-_PROFILE_NAMES = frozenset({"normalize_profile_name", "profile_exists"})
-
-
-def __getattr__(name: str):
-    if name not in _PROFILE_NAMES:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    from hermes_cli import profiles
-
-    return getattr(profiles, name)
+__getattr__ = lazy_door(__name__, {"normalize_profile_name": "hermes_cli.profiles", "profile_exists": "hermes_cli.profiles"})

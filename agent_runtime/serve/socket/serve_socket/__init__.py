@@ -42,7 +42,7 @@ reject reasons, drain, TLS pin) is documented once, in
 
 from __future__ import annotations
 
-from typing import Any
+from agent_runtime.vocabulary import lazy_door
 
 #: Every exported name and the family it lives in. Resolved on first use (PEP 562), so
 #: importing one family never imports the rest: a phone ships the admit, handshake and
@@ -99,15 +99,8 @@ _FAMILIES = frozenset({"vocabulary", "owner_lock", "hello", "connection", "serve
                        "handshake", "target", "client", "cli_route", "wire"})
 
 
-def __getattr__(name: str) -> Any:
-    from importlib import import_module
-
-    if name in _FAMILIES:
-        return import_module(f"{__name__}.{name}")
-    family = _EXPORTS.get(name)
-    if family is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    return getattr(import_module(f"{__name__}.{family}"), name)
+__getattr__ = lazy_door(__name__, {**{name: f"{__name__}.{family}" for name, family in _EXPORTS.items()},
+                                   **{family: f"{__name__}.{family}" for family in _FAMILIES}})
 
 
 __layer__ = "lanes"

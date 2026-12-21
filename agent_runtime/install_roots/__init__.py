@@ -67,7 +67,7 @@ door at their top while ``agent_runtime`` modules import them, so eager submodul
 import cycle, and most importers need one module of the twenty-odd.
 """
 
-import importlib
+from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "models"
 
@@ -311,15 +311,7 @@ _LAZY_EXPORTS: dict[str, str] = {
 __all__ = sorted(_LAZY_EXPORTS)
 
 
-def __getattr__(name: str):
-    """Resolve a public name from its module on every read (PEP 562).
-
-    Not cached here, so a test that replaces a name on its own module is what every caller of the door gets."""
-    module_name = _LAZY_EXPORTS.get(name)
-    if module_name is None:
-        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-    module = importlib.import_module(module_name)
-    return module if module_name.rpartition(".")[2] == name else getattr(module, name)
+__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)
 
 
 def __dir__() -> list[str]:
