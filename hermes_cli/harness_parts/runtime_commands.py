@@ -25,29 +25,8 @@ __all__ = [
     "_cmd_persona_chat_history",
     "_cmd_persona_instance_chat_bindings",
     "_cmd_status",
-    "_cmd_worktree_reap",
 ]
 
-
-
-def _cmd_worktree_reap(args) -> int:
-    from agent_runtime.running_work import reap_orphan_worktrees
-
-    data = reap_orphan_worktrees(
-        min_age_seconds=int(getattr(args, "min_age_seconds", 3600) or 3600),
-        dry_run=bool(getattr(args, "dry_run", False)),
-    )
-    if getattr(args, "json", False):
-        print(emit_json(data))
-    else:
-        dry_run = bool(data.get("dry_run"))
-        action = "preview: would reap" if dry_run else "reaped"
-        print(f"{action} {len(data.get('reaped') or [])} worktree(s); kept {len(data.get('kept') or [])}")
-        for item in data.get("reaped") or []:
-            captured = f" (diff -> {item['captured_patch']})" if item.get("captured_patch") else ""
-            prefix = "would reap: " if dry_run else ""
-            print(f"  - {prefix}{item['worktree']}{captured}")
-    return 0
 
 
 def _cmd_persona_instance_chat_bindings(args) -> int:

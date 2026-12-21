@@ -266,11 +266,6 @@
    "unit": "agent_runtime/running_work/dispatch/agent_chat/threads.py|agent_chat_threads"
   },
   {
-   "depth": 4,
-   "lines": 109,
-   "unit": "agent_runtime/running_work/dispatch/delivery_directive.py|reap_orphan_worktrees"
-  },
-  {
    "depth": 2,
    "lines": 125,
    "unit": "agent_runtime/running_work/dispatch/delivery_turn.py|format_dispatch_delivery"

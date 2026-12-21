@@ -18,11 +18,6 @@ whose emitters are confirmed LIVE:
 * ``persona_chat.deleted`` — ``_cmd_persona_chat_delete``
   (``hermes_cli/harness_parts/persona_commands.py``), the operator
   chat-delete CLI verb.
-* ``worktree.orphans_reaped`` — ``reap_orphan_worktrees``
-  (``agent_runtime/running_work/dispatch/delivery_directive.py``), the LIVE janitor with two
-  production callers (``harness_doctor`` and the ``worktree reap`` CLI verb);
-  see docs/agent-runtime-harness/archive/2026-08-22-pre-consolidation/delivery-directive.md for the liveness ruling
-  that separates it from that module's residue half.
 
 Each contract below is derived from the ACTUAL emit call, not invented: the
 summary fields are the keys the emitter passes on EVERY emission (append
@@ -53,7 +48,7 @@ from agent_runtime.store import RealmStore
 from hermes_time import now
 
 
-NEWLY_REGISTERED = ("realm.archived", "persona_chat.deleted", "worktree.orphans_reaped")
+NEWLY_REGISTERED = ("realm.archived", "persona_chat.deleted")
 
 STILL_UNREGISTERED = ("worktree.task_reaped", "bundle.worktree_reaped")
 
@@ -73,8 +68,6 @@ LIVE_PAYLOADS = {
         "cleared_bindings": ["personainst_dev_live"],
         "requested_by": "cli",
     },
-    # delivery_directive.py reap_orphan_worktrees
-    "worktree.orphans_reaped": {"reaped_count": 2, "kept_count": 1, "captured": ["patch_a.diff"]},
 }
 
 

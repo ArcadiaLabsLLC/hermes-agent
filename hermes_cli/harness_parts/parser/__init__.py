@@ -53,7 +53,6 @@ from .machine import (
     add_usage,
     add_verify,
     add_work,
-    add_worktree,
 )
 from .persona import add_agent, add_mission_chat, add_persona, add_persona_instance, add_query
 from .scope import add_realm, add_workspace
@@ -98,7 +97,6 @@ PARSER_FAMILIES: Final[tuple[Callable[[object], None], ...]] = (
     add_config,
     add_observe,
     add_contracts,
-    add_worktree,
     add_persona_instance,
     add_query,
     add_agent,

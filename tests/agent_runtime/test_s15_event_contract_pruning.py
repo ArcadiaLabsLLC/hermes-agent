@@ -303,7 +303,8 @@ REMOVED_EVENT_TYPES = frozenset(
 # 67 (RT-END-THE-MISSION-BOARD-IS-DELETED-WHOLE): the nine ``board.*`` contracts de-registered with the board store.
 # 61 (w1220zo-hmdispatch): the six dispatch.* contracts de-registered with the dispatch store, their only emitter.
 # 60 (w1221m-hmsmall): persona_chat.skill_changed de-registered with the review's change record, its only emitter.
-SURVIVING_EVENT_COUNT = 60
+# 59 (w1218yh-hmconn): worktree.orphans_reaped de-registered with the worktree reaper, its only emitter.
+SURVIVING_EVENT_COUNT = 59
 
 
 def test_the_unemittable_event_types_are_no_longer_registered():

@@ -142,7 +142,6 @@ LEDGER: dict[str, str] = {
         "_cmd_persona_instance_steer",
         "_cmd_persona_instance_return_summary",
         # harness_parts/runtime_commands.py
-        "_cmd_worktree_reap",
         "_cmd_health", "_cmd_config",
         # ``_cmd_rebuild_read_model`` / ``_cmd_read_projection`` stood here until
         # Stage 6 (2026-08-22) retired the read_model.db lane with both verbs.

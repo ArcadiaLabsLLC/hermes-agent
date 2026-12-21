@@ -275,7 +275,7 @@ import agent_runtime.build_identity.checkout_probe, agent_runtime.chat_turn.engi
 from agent_runtime.build_identity.build_identity import code_tree_for
 out["code_tree"] = code_tree_for(sys.argv[2]).reason
 for name, call in (("run_git", lambda: agent_runtime.build_identity.checkout_probe.run_git(["status"])),
-                   ("repo_context", lambda: agent_runtime.chat_turn.engine.repo_context._run_git_quiet(sys.argv[2], ["git", "status"]))):
+                   ("repo_context", lambda: agent_runtime.chat_turn.engine.repo_context.run_git(["status"]))):
     try:
         call()
         out[name] = "ran"

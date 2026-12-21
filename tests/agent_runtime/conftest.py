@@ -4,16 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_turn import repo_context as _repo_context
 from agent_runtime.runtime_config import harness_root_config_path
 from agent_runtime.install_roots import get_hermes_head_home
 
 # The serve process registers every RPC family at start-up (``agent_runtime.serve_process`` imports the
 # ``rpc-methods`` feature); tests that call the serve's method lane directly start from the same table.
 import agent_runtime.rpc_methods  # noqa: E402,F401
-
-
-_PRODUCTION_WORKTREE_BASE_DIR = _repo_context._worktree_base_dir
 
 
 # The teardown tripwire that used to live here — a per-test sentinel minted
@@ -232,12 +228,6 @@ def isolate_agent_runtime_root(tmp_path, monkeypatch):
 
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
-    # Structural janitor boundary: no agent-runtime test may discover the
-    # machine-global fallback or a live profile's worktrees by accident. Tests
-    # that exercise explicit bases may still layer their narrower pins on top.
-    monkeypatch.setattr(
-        _repo_context, "_worktree_base_dir", lambda: tmp_path / "worktrees"
-    )
     yield root
 
 
@@ -314,13 +304,6 @@ def assert_root_config_resolution_is_hermetic(tmp_path, _hermetic_environment):
         what="agent_runtime.install_roots.profile_home.get_hermes_head_home()",
     )
     yield
-
-
-@pytest.fixture
-def production_worktree_base_functions():
-    """Explicit opt-in for tests that characterize production base selection."""
-
-    return _PRODUCTION_WORKTREE_BASE_DIR
 
 
 # S7-B RULING-0 COMPAT STRIP (2026-07-16): the ``history_in_frame_config`` and

@@ -306,6 +306,9 @@ TOMBSTONES: tuple[Tombstone, ...] = (
           "DocumentStore compares and writes under its own lock. No detached family checks.",
           "level_expectation_matches", "map_expectation_matches", "prefab_expectation_matches",
           scope=_AR),
+    *rows("s-worktree-reaper", "HEAD", Form.MODULE,
+          "The harness worktree reaper is deleted whole: nothing creates the worktrees it reaped.",
+          "agent_runtime.running_work.dispatch.delivery_directive"),
     *rows("s-held-local", "e46cc69bf97", Form.MODULE,
           "The agents door classifies privacy without boot-time mutation.",
           "agent_runtime.agents.identity.persona_instance_adoption"),
@@ -3566,9 +3569,8 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "HEAD",
         Form.CODE,
         "the run-worktree creator lane had no production caller since S5/S8; "
-        "it lives in tests/_downstream/_seams.py as the constructor the "
-        "worktree suites build real worktrees with, while the reaper "
-        "(remove_orphan_worktree) stays in agent_runtime.chat_turn.engine.repo_context",
+        "it lived in tests/_downstream/_seams.py as the constructor the "
+        "worktree reaper suites built real worktrees with, and went with the reaper",
         "repo_execution_context_for_task",
         "isolated_repo_context_for_run",
         "existing_run_worktrees",

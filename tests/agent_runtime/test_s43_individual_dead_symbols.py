@@ -32,10 +32,6 @@ Deliberate KEEPS on the same lines, each pinned by the negative gate below:
 * ``skill_publishability.REASON_*`` — only the ``PUBLISHABLE_REASONS`` frozenset
   over them is dead.
 * ``cli_format.emit_json`` — the module's whole live surface.
-* ``repo_context``'s worktree trio (``isolated_repo_context_for_run`` /
-  ``_worktree_token`` / ``_ensure_isolated_worktree``) — deliberate
-  regression-test infrastructure (Wave 3 ruling); only the three unused ``_DIFF_*``
-  regexes go.
 * ``role_envelopes``'s store family — untouched; its event-count ruling is still
   pending, so ONLY ``role_envelope_summary`` is cut here.
   **SUPERSEDED 2026-07-31 (S44):** the ruling came back CUT. ``role_envelopes``
@@ -119,13 +115,6 @@ import pytest
 #: module -> names on the SAME module (often the same line) that must survive.
 KEPT = {
     "agent_runtime.vocabulary.serde": ("emit_json",),
-    # The trio moved to the test seam as one unit (owner ruling 2026-09-25,
-    # lane SEAM); the keep holds there.
-    "tests._downstream._seams": (
-        "isolated_repo_context_for_run",
-        "_worktree_token",
-        "_ensure_isolated_worktree",
-    ),
     "agent_runtime.skills.publishability": (
         "REASON_SHARED_ROOT",
         "REASON_PROFILE_LOCAL_ONLY",

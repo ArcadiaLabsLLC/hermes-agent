@@ -6,16 +6,10 @@ S32 (``a54e802cd``) proved that ``persona_runtime``'s three
 whole baseline lane: once ``_attach_repo_baseline`` is gone,
 ``repo_context.capture_repo_baseline`` has no production caller either.
 
-The worktree-creator lane is a separate regression seam and stays whole — since
-2026-09-25 (owner ruling, lane SEAM) whole in ``tests/_downstream/_seams.py``.
+The worktree-creator lane went with the worktree reaper.
 """
 
 from __future__ import annotations
-
-import inspect
-
-from tests._downstream import _seams
-
 
 REMOVED_PERSONA_RUNTIME_SYMBOLS = (
     "_attach_repo_baseline",
@@ -28,22 +22,3 @@ REMOVED_PERSONA_RUNTIME_IMPORTS = (
     "RunStore",
     "capture_repo_baseline",
 )
-
-
-
-
-
-
-
-
-def test_the_worktree_creator_trio_stays_live_as_regression_infrastructure():
-    for name in (
-        "isolated_repo_context_for_run",
-        "_worktree_token",
-        "_ensure_isolated_worktree",
-    ):
-        assert callable(getattr(_seams, name)), name
-
-    source = inspect.getsource(_seams)
-    assert "isolated_repo_context_for_run(" in source
-    assert "_ensure_isolated_worktree(" in source

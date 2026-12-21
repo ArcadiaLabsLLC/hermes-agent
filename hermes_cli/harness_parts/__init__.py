@@ -43,7 +43,7 @@ Verb families (one module each):
 - ``realm_commands``: ``harness realm``: lists, creates, activates and archives realms, and runs realm sync's
   pull, publish, resolve and revert verbs.
 - ``roots_commands``: ``harness roots``: lists, sets and unsets the machine's runtime roots.
-- ``runtime_commands``: the runtime read verbs: status, health, config, contracts dump, worktree reap,
+- ``runtime_commands``: the runtime read verbs: status, health, config, contracts dump,
   instance chat bindings and reconcile, chat history and tool I/O.
 - ``serve_verbs``: ``harness serve``, ``serve connect`` and ``serve recover``: starts the serve with the whole
   command tree, connects to a live one, recovers one.

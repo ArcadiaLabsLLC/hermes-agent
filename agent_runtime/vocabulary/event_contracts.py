@@ -361,18 +361,6 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
         ("persona_id", "from_profile", "to_profile"),
         ("actor",),
     ),
-    # The LIVE orphan-worktree janitor (delivery_directive.reap_orphan_worktrees,
-    # two production callers: harness_doctor and the `worktree reap` CLI verb).
-    # Emitted but never registered, so every destructive reap appended nothing —
-    # the operator lost the only durable record of what was removed. Emitted on
-    # the destructive path only (dry_run previews are write-free), so both counts
-    # are always present; `captured` lists the reap-captured patch filenames and
-    # is bounded to 20 at the emitter. NOT registered alongside it:
-    # worktree.task_reaped and bundle.worktree_reaped, whose emitters sat in the
-    # Task-declared-directive residue half of that module — S24 (354d7555a)
-    # deleted them, so those two stay unregistered permanently rather than
-    # provisionally, and no unemittable-contract debt was created.
-    "worktree.orphans_reaped": EventContract("worktree.orphans_reaped", "Orphan worktrees reaped", ("reaped_count", "kept_count"), ("captured",)),
     # Peer-store mutations (S2c, R-IP12). Every write door in
     # ``gateway_peers`` rides one of these, for the standing store reason: the
     # stream/read-model pipeline is watermark-gated on the EventLog, so an

@@ -642,8 +642,7 @@
    "commands": [
     "harness work cancel",
     "harness work list",
-    "harness work peek",
-    "harness worktree reap"
+    "harness work peek"
    ],
    "pushes": [
     "runtime.operator.conversation.approvals.changed"

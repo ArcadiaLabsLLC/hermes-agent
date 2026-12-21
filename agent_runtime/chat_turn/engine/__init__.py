@@ -121,7 +121,7 @@ budgets it, and pushes when it settles. Its modules:
 - ``prompt_guidance``: Stable downstream tool guidance, independent of upstream prompt layout.
 - ``qa_turn_overrides``: QA-only per-turn limit overrides (RT-QA-TURN-LIMIT-OVERRIDES).
 - ``reply_cut_off``: Whether a reply stopped short, and why: the one typed cut-off fact a chat turn carries.
-- ``repo_context``: The harness worktrees a turn's repo context is cut into and removed from (no module docstring).
+- ``repo_context``: Repo labels and the repo workdir alias a turn's repo context uses.
 - ``resident_chat_agent``: Reset a resident persona chat agent's turn-local state between turns, keeping its
   conversation.
 - ``run_budget``: ONE per-run budget authority — "what bounded this turn?", answered once.

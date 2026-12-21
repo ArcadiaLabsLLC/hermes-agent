@@ -1593,7 +1593,6 @@ features:
           - runtime.work.cancel
         commands:
           - harness work *
-          - harness worktree *
         paths:
           - agent_runtime/running_work/__init__.py
           - agent_runtime/running_work/running/

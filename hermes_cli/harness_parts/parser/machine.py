@@ -40,7 +40,6 @@ __all__ = [
     "add_usage",
     "add_verify",
     "add_work",
-    "add_worktree",
 ]
 
 
@@ -400,24 +399,6 @@ def add_contracts(subs) -> None:
     contracts_dump = contracts_subs.add_parser("dump", help="Dump redaction-safe contract registry")
     contracts_dump.add_argument("--json", action="store_true")
     contracts_dump.set_defaults(func=runtime_commands._cmd_contracts_dump)
-
-
-def add_worktree(subs) -> None:
-    """``hermes harness worktree``."""
-    worktree = subs.add_parser("worktree", help="Manage harness-managed git worktrees")
-    worktree_subs = worktree.add_subparsers(dest="worktree_command", required=True)
-    worktree_reap = worktree_subs.add_parser(
-        "reap",
-        help="Capture-then-reap orphan harness worktrees with no live owner",
-    )
-    worktree_reap.add_argument("--min-age-seconds", type=int, default=3600)
-    worktree_reap.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Preview typed reap/keep decisions without removing worktrees, capturing patches, or emitting events",
-    )
-    worktree_reap.add_argument("--json", action="store_true")
-    worktree_reap.set_defaults(func=runtime_commands._cmd_worktree_reap)
 
 
 def add_install_harness_skills(subs) -> None:

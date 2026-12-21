@@ -122,8 +122,7 @@
         "usage",
         "verify",
         "work",
-        "workspace",
-        "worktree"
+        "workspace"
       ]
     },
     "harness agent": {
@@ -14214,87 +14213,6 @@
           "type": null
         }
       ],
-      "subcommands": []
-    },
-    "harness worktree": {
-      "exclusive_groups": [],
-      "options": {
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "worktree"
-      ],
-      "positionals": [],
-      "subcommands": [
-        "reap"
-      ]
-    },
-    "harness worktree reap": {
-      "exclusive_groups": [],
-      "options": {
-        "--dry-run": {
-          "action": "store_true",
-          "canonical": "--dry-run",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--min-age-seconds": {
-          "action": "store",
-          "canonical": "--min-age-seconds",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": "int"
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "worktree",
-        "reap"
-      ],
-      "positionals": [],
       "subcommands": []
     },
     "profile": {

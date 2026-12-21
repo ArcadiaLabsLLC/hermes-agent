@@ -1852,7 +1852,6 @@ sorts:
       - agent_runtime/running_work/dispatch/agent_chat_dispatch/remote.py
       - agent_runtime/vocabulary/peer_call.py
       - agent_runtime/running_work/dispatch/agent_request_route.py
-      - agent_runtime/running_work/dispatch/delivery_directive.py
       - agent_runtime/running_work/dispatch/dispatch_session_policy.py
       - agent_runtime/vocabulary/peer_dialler.py
       - agent_runtime/running_work/dispatch/relay_policy.py

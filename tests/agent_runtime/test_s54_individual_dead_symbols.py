@@ -82,11 +82,6 @@ which a removal registry can express:
 
 * ``test_the_live_neighbours_survive`` (``KEPT``) is the POSITIVE half; a
   tombstone table has no positive form.
-* ``test_the_repo_context_worktree_lane_is_a_test_seam`` (inverted
-  2026-09-25 from ``..._was_NOT_cut``) and
-  ``test_the_delivery_directive_janitor_still_builds_real_worktrees`` pin where
-  the lane lives now, including the wire from the janitor suite to the
-  constructor in the test seam.
 * ``test_s54_moved_no_event_contract`` is a count pin against S15's single
   authority.
 """
@@ -158,84 +153,6 @@ KEPT = {
 def test_the_live_neighbours_survive(dotted: str):
     module = importlib.import_module(dotted)
     assert [name for name in KEPT[dotted] if not hasattr(module, name)] == []
-
-
-def test_the_repo_context_worktree_lane_is_a_test_seam():
-    """The run-worktree creator lane lives in the test seam, not in production.
-
-    INVERTED 2026-09-25 (owner ruling, lane SEAM). This used to pin the lane
-    PRESENT in ``agent_runtime.chat_turn.engine.repo_context`` (the scout's cut claim that died
-    at S54). The owner ruled it a TEST SEAM as one unit: no production caller
-    since S5/S8, kept only as the constructor the worktree suites build real
-    worktrees with. Both halves are pinned — gone from production, whole in the
-    seam — so neither a resurrection nor a lost regression constructor passes.
-    The reaper the janitor calls stays in production.
-    """
-
-    from agent_runtime.chat_turn import repo_context
-    from tests._downstream import _seams
-
-    lane = (
-        "repo_execution_context_for_task",
-        "isolated_repo_context_for_run",
-        "_worktree_token",
-        "_ensure_isolated_worktree",
-        "existing_run_worktrees",
-        "remove_harness_worktree_for_repo",
-    )
-    assert [name for name in lane if hasattr(repo_context, name)] == []
-    assert [name for name in lane if not callable(getattr(_seams, name, None))] == []
-    assert callable(repo_context.remove_orphan_worktree)
-
-
-def test_the_delivery_directive_janitor_still_builds_real_worktrees(
-    isolate_agent_runtime_root,
-):
-    """The wire, not just the symbol: the janitor suite must still reach the
-    kept constructor. If this import ever dies, the two live-incident
-    regressions died with it.
-
-    REPLACED 2026-08-09. The assertion here used to be::
-
-        assert "worktree" in inspect.getsource(reap_orphan_worktrees)
-
-    which is **permanently green by construction** — the substring ``worktree``
-    is in the function's own ``def`` line, so no edit to its body, however
-    destructive, could ever fail it. That is not a weak test; it is a
-    zero-information assertion sitting where the real one goes, and it read as
-    coverage to every audit that walked past it.
-
-    What the janitor actually has to do is REACH the kept ``repo_context``
-    worktree API. So it is now RUN — ``dry_run=True``, against an isolated root,
-    which inspects and reports without removing anything — and its typed result
-    asserted. A gutted body returns the wrong shape or raises; neither survives
-    this."""
-
-    from pathlib import Path
-
-    source = Path(__file__).resolve().parent.joinpath("test_delivery_directive.py").read_text(encoding="utf-8")
-    assert "isolated_repo_context_for_run" in source
-    from agent_runtime.running_work import delivery_directive
-
-    assert callable(delivery_directive.reap_orphan_worktrees)
-
-    result = delivery_directive.reap_orphan_worktrees(dry_run=True)
-
-    # The typed contract of the janitor — only a body that still walks the
-    # worktree inventory can produce it.
-    assert set(result) == {
-        "reaped",
-        "kept",
-        "capture_dir",
-        "dry_run",
-    }, result
-    assert result["dry_run"] is True, "dry_run must never be silently downgraded"
-    assert isinstance(result["reaped"], list)
-    assert isinstance(result["kept"], list)
-    # The capture directory is where the "nothing is ever deleted with an
-    # uncaptured diff" guarantee lands. A janitor that no longer knows where to
-    # put a patch has lost the protection the two live incidents bought.
-    assert result["capture_dir"].endswith("wt_reaped_patches")
 
 
 def test_s54_moved_no_event_contract():

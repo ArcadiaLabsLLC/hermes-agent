@@ -501,14 +501,6 @@ groups:
     goes:
       - "agent_runtime/rpc_methods/course.py: _text"
     rec: Fold into param_readers, each method keeping its refusal envelope; check Eternia reads no refusal wording.
-  - id: orphan-worktree-janitor
-    side: fork
-    sort: legacy
-    job: Save the diff of harness chat worktrees no open run owns, then remove them.
-    keeps: agent_runtime/chat_turn/engine/repo_context.py (harness_worktree_inventory, remove_orphan_worktree; the reaper moves beside them)
-    goes:
-      - "agent_runtime/running_work/dispatch/delivery_directive.py: whole file (named for the retired delivery-directive contract)"
-    rec: The janitor moves to chat-turn, which owns every fact it reads; the 3600 literal reads install_roots' DEFAULT_WORKTREE_MIN_AGE_SECONDS. The legacy temp base, its include_legacy_temp arm and --include-legacy-temp are deleted (lane w1220s-hmleftovers, no converter).
   - id: agent-working-verdict
     side: fork
     sort: twice

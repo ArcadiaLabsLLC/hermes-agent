@@ -2571,16 +2571,9 @@ derives from the registry rows alone, so registering it would shift
 
 ## 9. Delivery directives — a name that no longer describes a transport
 
-`agent_runtime/running_work/dispatch/delivery_directive.py` is 222 lines with no wire surface. Its
-transport-shaped half — a directive DECLARED on a goal-create request, stored on
-the `Task`, executed at terminal settle by `ArchiveStore.archive_tasks` — went
-with the mission lane; S24 swept the executors, the declaration path, and the
-delivery-time patch capture that had no producer left. What remains is
-`reap_orphan_worktrees` (`:38`), a capture-then-reap janitor driven by
-`hermes harness worktree reap` and `harness doctor --fix`. Nothing is deleted
-with an uncaptured diff: dirty candidates go to `<store_root>/wt_reaped_patches/`
-under collision-proof exclusive-create names (`:162`). One registered event,
-`worktree.orphans_reaped`.
+`delivery_directive.py` is gone: the directive lane went with the mission lane,
+and its last live half, the orphan-worktree reaper (`hermes harness worktree reap`),
+was deleted whole. There is no wire surface here.
 
 ## 10. MCP transport
 
