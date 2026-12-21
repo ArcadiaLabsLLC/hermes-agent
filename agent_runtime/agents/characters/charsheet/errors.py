@@ -1,19 +1,7 @@
 """The typed refusals the charsheet lane raises — the two a caller can act on.
 
-Pure stdlib, and deliberately **not** subclasses of
-:class:`agent_runtime.vocabulary.errors.AgentRuntimeError`. This package is fork-owned but
-lives inside the upstream ``agent`` namespace so it ships with the plain hermes
-wheel, and ``agent_runtime`` does not: it is absent from
-``[tool.setuptools.packages.find].include`` in ``pyproject.toml``, which is the
-packaging boundary :mod:`agent_runtime.agents.characters.charsheet`, :mod:`agent_runtime.agents.characters.charsheet.spec` and
-:mod:`agent_runtime.agents.characters.charsheet.revisions` each record in their own words. An exception
-class that could not be imported by an installed wheel is not a refusal, it is
-an ``ImportError`` at the worst possible moment.
-
-What IS borrowed is the *convention*: a class-level :attr:`code`, spelled the
-same way ``agent_runtime/vocabulary/errors.py`` spells one, and a ``safe_details`` dict for
-the facts a consumer may render. So the refusal reads identically on either
-side of the boundary without the import crossing it.
+A :class:`~agent_runtime.vocabulary.errors.Refusal`, so the serve boundary answers it from its ``code`` and
+``safe_details`` (every charsheet refusal is a -32000: the same command succeeds later, unchanged).
 
 Both refusals are things an operator can act on rather than bugs, which is why
 ``hermes_cli/harness.py``'s ``_CHARACTERS_EXPECTED`` catches this base class:
@@ -24,10 +12,12 @@ rather than on the message text — and never as a traceback.
 
 from __future__ import annotations
 
+from agent_runtime.vocabulary import ERR_HANDLER_FAILED, Refusal
+
 __layer__ = "models"
 
 
-class CharsheetRefusal(RuntimeError):
+class CharsheetRefusal(Refusal, RuntimeError):
     """Base for a charsheet refusal an operator can act on.
 
     ``RuntimeError`` and not ``ValueError`` on purpose. The character verbs
@@ -39,6 +29,7 @@ class CharsheetRefusal(RuntimeError):
     """
 
     code = "charsheet_refused"
+    wire_codes = dict.fromkeys(("charsheet_refused", "draft_busy", "characters_busy", "provider_timeout"), ERR_HANDLER_FAILED)
 
     def __init__(self, message: str, *, safe_details: dict | None = None):
         super().__init__(message)

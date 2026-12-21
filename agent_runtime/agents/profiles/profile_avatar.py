@@ -12,7 +12,7 @@ import re
 from enum import StrEnum
 from pathlib import Path
 
-from agent_runtime.vocabulary import HarnessLockUnavailable
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, HarnessLockUnavailable, Refusal
 from agent_runtime.store import _file_lock
 from agent_runtime.chat_media import MEDIA_TYPES, handle_for_bytes
 from agent_runtime.agents.profiles.profile_context import profile_home_for_token
@@ -33,7 +33,9 @@ class AvatarRefusal(StrEnum):
     UNAVAILABLE = "unavailable"
 
 
-class ProfileAvatarRefused(ValueError):
+class ProfileAvatarRefused(Refusal, ValueError):
+    wire_codes = {"unavailable": ERR_INVALID_PARAMS}
+
     def __init__(self, reason: AvatarRefusal):
         self.reason = reason
         super().__init__(reason.value)

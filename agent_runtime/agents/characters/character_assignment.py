@@ -13,6 +13,8 @@ from enum import StrEnum
 from typing import Any
 import re
 
+from agent_runtime.vocabulary import Refusal
+
 __layer__ = "models"
 
 
@@ -23,7 +25,7 @@ class CharacterAssignmentReason(StrEnum):
     UNKNOWN_VERSION = "unsupported_character_assignment_version"
 
 
-class CharacterAssignmentRefused(ValueError):
+class CharacterAssignmentRefused(Refusal, ValueError):
     def __init__(self, reason: CharacterAssignmentReason, detail: str):
         super().__init__(detail)
         self.reason = reason

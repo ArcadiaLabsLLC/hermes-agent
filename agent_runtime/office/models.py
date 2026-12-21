@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Callable, NamedTuple
 
-from agent_runtime.vocabulary import OfficeActor
+from agent_runtime.vocabulary import OfficeActor, Refusal
 
 __layer__ = "models"
 
@@ -48,13 +48,14 @@ class ActorKind(StrEnum):
     FURNITURE = "furniture"
 
 
-class ActorKindInvalid(ValueError):
+class ActorKindInvalid(Refusal, ValueError):
     """``actor_kind`` is neither ``persona`` nor ``furniture``."""
 
     reason = "actor_kind_invalid"
+    code = "invalid_params"
 
 
-class ActorKindMismatch(ValueError):
+class ActorKindMismatch(Refusal, ValueError):
     """A ``furniture`` payload carries an item that is not a desk: the word cannot carry an agent
     placement."""
 
@@ -355,12 +356,15 @@ class ConflictTeamSide(StrEnum):
         return cls.CHANGED if isinstance(payload.get("remote_actor"), dict) else cls.REMOVED
 
 
-class ConflictReviewChanged(ValueError):
+class ConflictReviewChanged(Refusal, ValueError):
     """The submitted review no longer describes an actionable hold."""
+
+    reason = "stale_review_version"
 
     def __init__(self, current_review_version: str | None):
         super().__init__("Office conflict changed. Review it again.")
         self.current_review_version = current_review_version
+        self.data = {"current_review_version": current_review_version}
 
 
 class ConflictScan(NamedTuple):

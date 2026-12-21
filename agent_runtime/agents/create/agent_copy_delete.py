@@ -49,7 +49,7 @@ from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import persona_records_from_config
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
-from agent_runtime.vocabulary import AgentPersona, PersonaInstance
+from agent_runtime.vocabulary import AgentPersona, PersonaInstance, Refusal
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_assignments.independent import _OWNER_FILE
 from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy
@@ -69,7 +69,7 @@ _RECEIPT = "delete-receipt.json"
 _PROFILE_ARCHIVE = ".retired-independent-agents"
 
 
-class AgentDeleteRefused(ValueError):
+class AgentDeleteRefused(Refusal, ValueError):
     """A typed refusal; ``reason`` is the wire string, ``data`` rides beside it."""
 
     def __init__(self, reason: str, message: str, **data: Any):
