@@ -11,7 +11,7 @@ from typing import Any
 
 from agent_runtime.realms.rekey.realm_rekey_journal import RekeyOwner, require_rekey_access
 
-from agent_runtime.vocabulary import list_envelope, object_envelope, sort_rows
+from agent_runtime.vocabulary import Refusal, list_envelope, object_envelope, sort_rows
 from agent_runtime.install_roots import attach_root_observability
 
 __layer__ = "lanes"
@@ -31,7 +31,7 @@ __all__ = [
 ]
 
 
-class RealmSelectionInvalid(ValueError):
+class RealmSelectionInvalid(Refusal, ValueError):
     """Not exactly one publish-selection mode was given (``invalid_request``)."""
 
     code = "invalid_request"

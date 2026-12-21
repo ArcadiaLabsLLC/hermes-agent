@@ -32,6 +32,7 @@ from hermes_constants import get_default_hermes_root
 from utils import atomic_json_write
 
 from agent_runtime.store import read_versioned_document
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal
 
 __layer__ = "stores"
 
@@ -41,8 +42,10 @@ REASON_SECRET_IN_ENV = "secret_in_env"
 REASON_INVALID_FILL = "invalid_fill"
 
 
-class SlotEnvRefused(ValueError):
+class SlotEnvRefused(Refusal, ValueError):
     """A fill this file will not hold; ``reason`` is the wire word."""
+
+    wire_codes = {REASON_SECRET_IN_ENV: ERR_INVALID_PARAMS}
 
     def __init__(self, reason: str, detail: str = "") -> None:
         super().__init__(detail or reason)

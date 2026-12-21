@@ -5,27 +5,18 @@ Each checks its exact params, calls the door and shapes the answer; a refusal an
 (``invalid_request``, ``workspace_not_found``, ``realm_not_found``, ``realm_not_cloned``, ``skill_not_found``,
 ``skill_stays_local`` with the share check's code in ``error.data.detail``, ``skill_name_taken``,
 ``publish_right_required`` with the realm's publish refusal code in ``error.data.detail``)."""
-from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.serve import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, err, ok, reason_code
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
+from agent_runtime.serve import ERR_INVALID_PARAMS, err, ok
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
 
 
 def _skill_call(rid, params, keys: frozenset[str], call, *, optional: frozenset[str] = frozenset()):
-    from agent_runtime.skills import SkillGrantRefused
-
     if not isinstance(params, dict) or not keys <= set(params) <= keys | optional or not all(
             isinstance(params[key], str) and params[key].strip() for key in keys):
         return err(rid, ERR_INVALID_PARAMS, f"{' and '.join(sorted(keys))} required.", {"reason": "invalid_request"})
-    try:
-        return ok(rid, call())
-    except _Unavailable as exc:
-        return err(rid, ERR_HANDLER_FAILED, "Membership could not be checked; try again.",
-                   {"reason": "membership_unavailable", "id": str(exc)})
-    except SkillGrantRefused as exc:
-        data = {"reason": exc.reason.value, **({"detail": exc.detail} if exc.detail else {})}
-        return err(rid, reason_code(exc.reason.value), exc.message, data)
+    return ok(rid, call())
 
 
 def _workspace_row(answer) -> dict:
@@ -48,7 +39,7 @@ def runtime_workspace_skills_list(rid, params, context=None):
         workspace_id = params["workspace_id"]
         answer = access_check(params, context).workspace(workspace_id)
         if answer is Access.UNKNOWN:
-            return _unavailable(workspace_id)
+            raise _Unavailable(workspace_id)
         # MUTATION: skip this refusal and test_read_accounts' stranger lists another account's workspace skills.
         if answer is not Access.ALLOWED:
             raise SkillGrantRefused(SkillGrantReason.WORKSPACE_NOT_FOUND, "no such workspace")
@@ -75,12 +66,14 @@ _WORKSPACE_SKILL_KEYS, _CREDENTIAL = frozenset({"workspace_id", "skill"}), froze
 _SCOPED = frozenset({"client_scope"})
 
 
-class _Unavailable(Exception):
+class _Unavailable(Refusal):
     """A membership the rule could not check: ``membership_unavailable``, never "not yours"."""
 
+    reason, code = "membership_unavailable", "unavailable"
 
-def _unavailable(key: str):
-    raise _Unavailable(key)
+    def __init__(self, key: str):
+        super().__init__(key)
+        self.data = {"id": key}
 
 
 @method("runtime.workspace.skills.add", tier=TIER_CONSOLE, takes_client_scope=False)
@@ -114,10 +107,10 @@ def runtime_workspace_skills_remove(rid, params, context=None):
 
 def _realm_skill(name, rid, params, context):
     from agent_runtime.serve import defer_or_inline
-    from .realm import _request, _run_verb
+    from .realm import _request
 
     def answer():
-        return _run_verb(rid, lambda: _request(name, params, context=context))
+        return ok(rid, _request(name, params, context=context))
 
     return defer_or_inline(rid, "runtime.realm." + name, context, answer)
 
@@ -126,8 +119,9 @@ def _realm_skill(name, rid, params, context):
 def runtime_realm_skills_list(rid, params, context=None):
     """A realm's folder skills; a realm the reader may not read is answered as an unknown one."""
     from .account_fence import access_check, refusal
-    from agent_runtime.serve import defer_read
-    from .realm import _refusal, _request, _run_verb
+    from agent_runtime.serve import defer_read, refused_frame
+    from agent_runtime.vocabulary import NotFound
+    from .realm import _request
 
     asked = {key: value for key, value in params.items() if key != "client_scope"} if isinstance(params, dict) else params
 
@@ -136,10 +130,10 @@ def runtime_realm_skills_list(rid, params, context=None):
         if isinstance(realm_id, str):
             # MUTATION: skip this fence and test_read_accounts' stranger lists another account's realm skills.
             frame = refusal(rid, access_check(params, context).realm(realm_id), "realm_id", realm_id,
-                            missing=lambda: _refusal(rid, "not_found", "Realm not found."))
+                            missing=lambda: refused_frame(rid, "runtime.realm.skills.list", NotFound("realm")))
             if frame is not None:
                 return frame
-        return _run_verb(rid, lambda: _request("skills.list", asked, context=context))
+        return ok(rid, _request("skills.list", asked, context=context))
 
     return defer_read(rid, "runtime.realm.skills.list", context, answer)
 

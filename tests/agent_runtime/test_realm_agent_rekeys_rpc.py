@@ -125,8 +125,8 @@ def _listed(connection):
 
 
 def _hidden(answer):
-    assert answer.get("error") == {"code": 4001, "message": "Resource unavailable.",
-                                    "data": {"reason": "not_found"}}, answer
+    error = answer.get("error")
+    assert (error["code"], error["data"]) == (4001, {"reason": "not_found"}), answer
     assert "result" not in answer
 
 

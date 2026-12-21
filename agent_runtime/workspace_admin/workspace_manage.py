@@ -18,7 +18,7 @@ from typing import Any
 from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
 from agent_runtime.store import workspace_path
 from agent_runtime.office import office_dir
-from agent_runtime.vocabulary import NotFound, Realm, Workspace, WorkspaceDeleteBlocked
+from agent_runtime.vocabulary import NotFound, Realm, Refusal, Workspace, WorkspaceDeleteBlocked
 from agent_runtime.store import (
     EventLog,
     emit_store_event,
@@ -55,7 +55,7 @@ class WorkspaceManageReason(StrEnum):
     CONFIRM_LEAVE = "workspace_move_confirm_required"
 
 
-class WorkspaceManageRefused(ValueError):
+class WorkspaceManageRefused(Refusal, ValueError):
     def __init__(self, reason: WorkspaceManageReason, **details: str):
         self.reason = reason
         self.details = details

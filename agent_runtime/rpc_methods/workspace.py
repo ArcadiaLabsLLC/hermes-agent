@@ -2,9 +2,9 @@
 assign, the realm move, unarchive, and rename / archive / delete (RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-
 THE-RUNNING-HERMES: the argv verbs' typed twins, one implementation each in ``agent_runtime.workspace_admin.workspace_manage``)."""
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, err, ok, reason_code
+from agent_runtime.serve import ERR_INVALID_PARAMS, err, ok
 from agent_runtime.serve import method
-from agent_runtime.workspace_admin import create_workspace, WorkspaceCreationRefused, WorkspaceCreationReason
+from agent_runtime.workspace_admin import create_workspace
 
 __layer__ = "lanes"
 
@@ -15,10 +15,7 @@ def runtime_conversations_workspace(rid, params, context=None):
 
     if params:
         return err(rid, ERR_INVALID_PARAMS, "No parameters expected.")
-    try:
-        workspace = conversations_workspace()
-    except WorkspaceCreationRefused as exc:
-        return err(rid, ERR_CONFLICT, "The conversations workspace needs attention.", {"reason": exc.reason.value})
+    workspace = conversations_workspace()
     return ok(rid, {"id": workspace.id, "name": workspace.name})
 
 
@@ -33,18 +30,14 @@ def runtime_workspace_create(rid, params, context=None):
     keys = set(params)
     if not _CREATE_REQUIRED <= keys or not keys <= _CREATE_REQUIRED | _CREATE_OPTIONAL:
         return err(rid, ERR_INVALID_PARAMS, "Name and creation key are required.")
-    try:
-        _workspace, row, warnings = create_workspace(
-            params["name"],
-            params["idempotency_key"],
-            realm_id=params.get("realm_id"),
-            template_workspace_id=params.get("template_workspace_id"),
-            copy_scopes=params.get("copy_scopes"),
-            land_in_default=True,
-        )
-    except WorkspaceCreationRefused as exc:
-        code = ERR_INVALID_PARAMS if exc.reason == WorkspaceCreationReason.INVALID else ERR_CONFLICT
-        return err(rid, code, exc.message, {"reason": exc.reason.value})
+    _workspace, row, warnings = create_workspace(
+        params["name"],
+        params["idempotency_key"],
+        realm_id=params.get("realm_id"),
+        template_workspace_id=params.get("template_workspace_id"),
+        copy_scopes=params.get("copy_scopes"),
+        land_in_default=True,
+    )
     return ok(rid, {**row, "warnings": warnings})
 
 
@@ -52,17 +45,11 @@ def runtime_workspace_create(rid, params, context=None):
 def runtime_workspace_assign_realm(rid, params, context=None):
     """Home a realm-less workspace in a realm (RT-WORKSPACE-REALM-ASSIGN-VERB): ``{workspace_id, realm_id}``
     -> the workspace row plus ``assigned`` (false when that realm already owned it whole)."""
-    from agent_runtime.workspace_admin import assign_workspace_realm, WorkspaceRealmRefused
+    from agent_runtime.workspace_admin import assign_workspace_realm
 
     if set(params) != {"workspace_id", "realm_id"}:
         return err(rid, ERR_INVALID_PARAMS, "workspace_id and realm_id are required.", {"reason": "invalid_request"})
-    try:
-        row, assigned = assign_workspace_realm(params["workspace_id"], params["realm_id"])
-    except WorkspaceRealmRefused as exc:
-        data = {"reason": exc.reason.value}
-        if exc.owner_realm_id is not None:
-            data["owner_realm_id"] = exc.owner_realm_id
-        return err(rid, reason_code(exc.reason.value), "The realm assignment was refused.", data)
+    row, assigned = assign_workspace_realm(params["workspace_id"], params["realm_id"])
     return ok(rid, {**row, "assigned": assigned})
 
 
@@ -71,23 +58,11 @@ def _manage(rid, keys, params, call, optional=frozenset()):
     plus its outcome flags, or the typed refusal on ``error.data`` (``reason`` and the refusal's details). A
     realm-sync refusal (the publish gate of a move out of a shared realm) answers the same shape, with
     ``RealmSyncError.code`` as the reason."""
-    from agent_runtime.vocabulary import WorkspaceDeleteBlocked
-    from agent_runtime.realm_kit import RealmSyncError
     from agent_runtime.vocabulary import to_jsonable
-    from agent_runtime.workspace_admin import WorkspaceManageRefused
 
     if not isinstance(params, dict) or not keys <= set(params) <= keys | optional:
         return err(rid, ERR_INVALID_PARAMS, f"{' and '.join(sorted(keys))} required.", {"reason": "invalid_request"})
-    try:
-        row, flags = call()
-    except WorkspaceManageRefused as exc:
-        return err(rid, reason_code(exc.reason.value), "The workspace was not changed.", {"reason": exc.reason.value, **exc.details})
-    except RealmSyncError as exc:
-        return err(rid, ERR_CONFLICT, "The workspace was not changed.",
-                   {"reason": exc.code, "retryable": bool(exc.retryable)})
-    except WorkspaceDeleteBlocked as exc:
-        # A delete guard: ``realm_default_workspace`` (+ ``realm_id``) — the code the argv envelope carries, with its safe details.
-        return err(rid, ERR_CONFLICT, "The workspace was not changed.", {"reason": exc.code, **exc.safe_details})
+    row, flags = call()
     return ok(rid, dict(to_jsonable({**row, **flags})))
 
 

@@ -33,7 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from agent_runtime.vocabulary import canonical_json_sha256
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal, canonical_json_sha256
 from agent_runtime.store import _file_lock, lock_dir, read_sync_baseline, write_sync_baseline
 
 from agent_runtime.realm_kit.models import RealmSyncArtifact
@@ -74,7 +74,7 @@ REFUSAL_MISSING_VERSION = "missing_version"
 REFUSAL_TOO_LARGE = "document_too_large"
 
 
-class DocumentError(ValueError):
+class DocumentError(Refusal, ValueError):
     """A document this runtime refuses to store or publish. Each family raises
     its own subclass (``LevelDocumentError``, ``MapDocumentError``) carrying the
     typed ``code`` every caller spends — the CLI's exit taxonomy, the publish
@@ -85,6 +85,10 @@ class DocumentError(ValueError):
     def __init__(self, code: str, message: str | None = None):
         super().__init__(message or self.messages.get(code, code))
         self.code = code
+
+    @property
+    def wire_code(self) -> int:
+        return ERR_INVALID_PARAMS
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,12 +224,15 @@ def expectation_matches(stored: bytes | None, expect_sha256: str | None, *, prov
 # --- the store door -----------------------------------------------------------
 
 
-class DocumentShaMismatch(Exception):
+class DocumentShaMismatch(Refusal, Exception):
     """The hash observed inside the same critical section as the refused write."""
+
+    reason = "sha256_mismatch"
 
     def __init__(self, current_sha256: str | None):
         super().__init__("the stored document changed")
         self.current_sha256 = current_sha256
+        self.data = {"current_sha256": current_sha256}
 
 
 class DocumentStore:

@@ -296,7 +296,7 @@ def test_a_member_who_may_not_publish_to_the_shared_realm_is_refused_and_nothing
             ({"confirm_leave_realm": shared.id}, "sync_auth_failed"),
             ({"credential": _credential("realm_elsewhere"), "confirm_leave_realm": shared.id}, "sync_auth_failed")):
         error = _move(**move, **extra)["error"]
-        assert (error["data"], error["code"]) == ({"reason": reason, "retryable": False}, 4090), extra
+        assert (error["data"]["reason"], error["data"]["retryable"], error["code"]) == (reason, False, 4090), extra
     stored = realms.get(shared.id)
     assert workspaces.get(workspace.id).realm_id == shared.id
     assert not stored.deleted_workspace_ids
