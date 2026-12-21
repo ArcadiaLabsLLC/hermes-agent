@@ -6,6 +6,8 @@ start, the operator execution), so they name a verb or refuse a request without 
 
 from __future__ import annotations
 
+from agent_runtime.vocabulary import Refusal
+
 __layer__ = "models"
 
 #: The two method names, spelled once so the manifest test, the serve wiring and
@@ -42,8 +44,10 @@ CHAT_TURN_METHODS: tuple[str, ...] = (
 )
 
 
-class ChatTurnInvalid(Exception):
-    """A refusable request. ``reason`` is what the client branches on."""
+class ChatTurnInvalid(Refusal, Exception):
+    """A refusable request. ``reason`` is what the client branches on; always a bad request (-32602)."""
+
+    code = "invalid_params"
 
     def __init__(self, reason: str, message: str):
         super().__init__(message)

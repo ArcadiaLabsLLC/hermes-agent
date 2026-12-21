@@ -21,7 +21,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.chat_turn.locations import chat_turn_reservations_dir, chat_turn_reservation_path
-from agent_runtime.vocabulary import is_hex, read_versioned_receipt
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal, is_hex, read_versioned_receipt
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_turn_reservation_lock
 
@@ -47,8 +47,10 @@ _VALID_STATES = frozenset({STATE_ACCEPTED, STATE_SETTLED, STATE_ALLOCATING})
 MAX_TURN_REQUEST_ID_LENGTH = 200
 
 
-class ChatTurnReservationError(RuntimeError):
+class ChatTurnReservationError(Refusal, RuntimeError):
     """A typed, fail-closed reservation failure. ``code`` is the branch point."""
+
+    wire_codes = {"conversation_identity_required": ERR_INVALID_PARAMS}
 
     def __init__(self, code: str, message: str, *, data: dict | None = None):
         super().__init__(message)

@@ -22,16 +22,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import read_text
-from agent_runtime.serve import (
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
-    ERR_INVALID_PARAMS,
-    RpcContext,
-    defer_read,
-    err,
-    failed_frame,
-    ok,
-)
+from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, defer_read, err, ok
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
@@ -96,10 +87,7 @@ def chat_prompt_context(rid: Any, params: dict, context: RpcContext | None = Non
         if refused is not None:
             return refused
 
-        try:
-            row = load_chat_latest_context_row(persona_instance_id, session_id)
-        except Exception as exc:  # class name only, never the message (a store path rides it)
-            return failed_frame(rid, CHAT_PROMPT_CONTEXT_METHOD, exc)
+        row = load_chat_latest_context_row(persona_instance_id, session_id)
         if row is not None and not artifact_reader(params, context).admits(row.get("session_id")):
             row = None
         row = capture_answer(row, revision, persona_instance_id=persona_instance_id, session_id=session_id)
@@ -114,16 +102,10 @@ def chat_owner_refusal_frame(rid: Any, params: dict, session_id: str) -> dict | 
     """The error frame when the request's ``client_scope`` may not use chat ``session_id``, else ``None``:
     the one owner rule (``persona_chat_history.messages.chat_owner_refusal``) as a reply, 4090
     ``conversation_owner_changed`` for another account's chat. The chat reads and the goal verbs share it."""
-    from agent_runtime.chats import ConversationOwnerError, request_client_scope
-    from agent_runtime.chats import chat_owner_refusal
+    from agent_runtime.chats import chat_owner_refusal, chat_refusal_code, request_client_scope
 
-    try:
-        asker = request_client_scope(params)
-    except ConversationOwnerError as exc:
-        return err(rid, ERR_INVALID_PARAMS, "Invalid conversation owner.", {"reason": exc.reason})
-    row = chat_owner_refusal(session_id, asker)
+    row = chat_owner_refusal(session_id, request_client_scope(params))
     if row is None:
         return None
     reason = str(row["error_kind"])
-    return err(rid, ERR_CONFLICT if reason == "conversation_owner_changed" else ERR_HANDLER_FAILED,
-               row["error"], {"reason": reason})
+    return err(rid, chat_refusal_code(reason), row["error"], {"reason": reason})

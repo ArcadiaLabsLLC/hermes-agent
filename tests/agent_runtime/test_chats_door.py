@@ -25,15 +25,9 @@ def test_the_door_serves_public_specific_names_only_and_every_name_resolves():
 
 
 def test_an_open_chat_refusal_crosses_the_door_as_a_kind_and_the_serve_picks_every_code():
-    from agent_runtime.rpc_methods.chat_refusals import open_chat_refusal_codes
-
     refusal = chats.perform_persona_instance_open_chat({}).refusal
     # MUTATION: re-add `code: int = -32602` to PersonaOpenChatRefusal -> the field set reddens.
     assert {field.name for field in dataclasses.fields(refusal)} == {"error_kind", "message", "data"}
-    # MUTATION: drop KILL_ACTIVE_RETIRED from open_chat_refusal_codes' table -> the missing list reddens.
-    kinds = (chats.INSTALLATION_CHANGED, chats.INVALID_CONVERSATION_OWNER, chats.PERSONA_ID_REQUIRED,
-             chats.KILL_ACTIVE_RETIRED)
-    assert [kind for kind in kinds if kind not in open_chat_refusal_codes()] == []
 
 
 def test_the_upstream_checkpoint_manager_reaches_chats_through_the_door():

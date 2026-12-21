@@ -1,7 +1,6 @@
 """Console history controls: the same exact-conversation RPC boundary."""
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chats import apply_operator_history, preview_operator_history, operator_history_status, operator_history_origin
-from agent_runtime.chats import OperatorConversationRefused
 from agent_runtime.chats import (
     list_operator_checkpoints, preview_operator_checkpoint, restore_operator_checkpoint, operator_checkpoint_status,
     recover_operator_checkpoint,
@@ -126,11 +125,6 @@ def _mutate_off_reader(rid, params, context, operation, mutate):
     def reply():
         try:
             return ok(rid, mutate(params))
-        except OperatorConversationRefused as exc:
-            return err(rid, 4090, "This operation could not be applied.", {"reason": exc.reason})
         except CheckpointStoreBusy:
             return err(rid, 4090, "File history is busy. Try again shortly.", {"reason": "checkpoint_store_busy"})
-        except Exception:
-            return err(rid, -32000, "The operation's outcome could not be confirmed.",
-                       {"reason": "turn_outcome_unknown"})
     return defer_or_inline(rid, operation, context, reply)

@@ -3,7 +3,7 @@ from functools import partial
 
 from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
 
-from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
 from agent_runtime.serve import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_NOT_FOUND, ERR_CONFLICT
 from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve import method
@@ -30,6 +30,8 @@ def _operation(rid, params, context, name, run):
                 return err(rid, 4130, "This information is too large to display.",
                            {"reason": "response_too_large"})
             return ok(rid, result)
+        except Refusal:
+            raise
         except ValueError as exc:
             return err(rid, ERR_INVALID_PARAMS, "Invalid operation parameters.",
                        {"reason": "invalid_parameters", "field": str(exc)})

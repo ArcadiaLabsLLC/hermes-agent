@@ -9,7 +9,7 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 
 from agent_runtime.serve import RpcContext, err, ok
-from agent_runtime.rpc_methods.chat_refusals import chat_turn_refused, open_chat_refused
+from agent_runtime.rpc_methods.chat_refusals import chat_turn_refused
 from agent_runtime.serve import method
 
 
@@ -120,7 +120,7 @@ def _open_chat_request(rid: Any, params: dict, context: RpcContext | None, *, se
     finally:
         reset_launcher_link(link_token)
     if outcome.refusal is not None:
-        return open_chat_refused(rid, outcome.refusal)
+        return err(rid, outcome.refusal.wire_code, outcome.refusal.message, outcome.refusal.data)
     if isinstance(outcome.result.get("chat_row"), dict):
         from agent_runtime.rpc_methods.instance_history import row_readable_by
 

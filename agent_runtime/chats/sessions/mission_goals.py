@@ -13,12 +13,15 @@ from agent_runtime.chats.sessions.episode_marks import mark_lens_episodes
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.upstream_doors import session_db_read_all
+from agent_runtime.vocabulary import Refusal
 from agent_runtime.chats.sessions.persona_chat_session import recorded_chat_holder
 
 __layer__ = "lanes"
 
 
-class MissionRefused(ValueError):
+class MissionRefused(Refusal, ValueError):
+    data = {"complete": False, "fresh": False}
+
     def __init__(self, reason="mission_unavailable", code=4090):
         super().__init__(reason)
         self.reason = reason

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_READ
-from agent_runtime.serve import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_NOT_FOUND, RpcContext, err
+from agent_runtime.serve import ERR_NOT_FOUND, RpcContext, err
 from agent_runtime.serve import method
 from agent_runtime.rpc_methods.read_frames import (
     Refused, bad_param, client_scope_param, detail_read, id_param, list_read, params_refused,
@@ -87,13 +87,12 @@ def _runtime_persona_chat_trace(rid: Any, params: dict, context: RpcContext | No
         return bad_param(rid, "client_scope")
 
     def read() -> dict | None:
-        from agent_runtime.chats import read_owned_persona_chat_trace
+        from agent_runtime.chats import chat_refusal_code, read_owned_persona_chat_trace
 
         trace, refused = read_owned_persona_chat_trace(instance_id, asker)
         if refused is not None:
             reason = str(refused["error_kind"])
-            raise Refused(err(rid, ERR_CONFLICT if reason == "conversation_owner_changed" else ERR_HANDLER_FAILED,
-                               refused["error"], {"reason": reason}))
+            raise Refused(err(rid, chat_refusal_code(reason), refused["error"], {"reason": reason}))
         return trace
 
     return detail_read(rid, context, method_name, "trace", "persona_instance_id", instance_id, read)
