@@ -134,8 +134,8 @@ if TYPE_CHECKING:
     from agent_runtime.chats import ChatPrincipal
 
 from agent_runtime.vocabulary import STDIO_OWNER, AuthorizedCaller, RpcCaller
-from agent_runtime.vocabulary.errors import (ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND,
-                                             Refusal, reason_code)
+from agent_runtime.vocabulary import (ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND,
+                                     Refusal, reason_code)
 
 __layer__ = "models"
 

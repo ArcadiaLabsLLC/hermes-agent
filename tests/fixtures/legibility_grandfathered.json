@@ -62,7 +62,7 @@
   },
   {
    "depth": 4,
-   "lines": 129,
+   "lines": 127,
    "unit": "agent_runtime/chat_turn/engine/chat_turn.py|_perform_chat_turn"
   },
   {
@@ -162,7 +162,7 @@
   },
   {
    "depth": 2,
-   "lines": 122,
+   "lines": 119,
    "unit": "agent_runtime/chats/sessions/persona_open_chat.py|perform_persona_instance_open_chat"
   },
   {
@@ -242,12 +242,7 @@
   },
   {
    "depth": 1,
-   "lines": 113,
-   "unit": "agent_runtime/rpc_methods/level.py|_runtime_level_set"
-  },
-  {
-   "depth": 1,
-   "lines": 106,
+   "lines": 105,
    "unit": "agent_runtime/rpc_methods/office_actor_writes.py|_runtime_office_remove"
   },
   {
@@ -257,7 +252,7 @@
   },
   {
    "depth": 2,
-   "lines": 143,
+   "lines": 139,
    "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_resolve_conflict"
   },
   {

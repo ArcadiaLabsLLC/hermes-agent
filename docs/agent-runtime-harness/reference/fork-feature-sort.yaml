@@ -2248,7 +2248,6 @@ sorts:
       - agent_runtime/rpc_methods/map.py
       - agent_runtime/rpc_methods/media.py
       - agent_runtime/rpc_methods/office_actor_writes.py
-      - agent_runtime/rpc_methods/office_errors.py
       - agent_runtime/rpc_methods/office_read.py
       - agent_runtime/rpc_methods/office_surface_writes.py
       - agent_runtime/rpc_methods/operator_conversation.py

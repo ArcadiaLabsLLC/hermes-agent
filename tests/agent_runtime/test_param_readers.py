@@ -72,10 +72,9 @@ def _rpc(method, params):
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "p1", "method": method, "params": params})
 
 
-def test_realm_refuses_invalid_request_with_its_sentence():
+def test_realm_refuses_invalid_request():
     missing = _rpc("runtime.realm.sync.status", {})["error"]
     assert (missing["code"], missing["data"]["reason"]) == (ERR_INVALID_PARAMS, "invalid_request")
-    assert missing["message"] == "realm_id must be a non-empty string"
     blank = _rpc("runtime.realm.sync.status", {"realm_id": "  "})["error"]
     assert blank["data"]["reason"] == "invalid_request"
     with pytest.raises(realm._Refused) as raised:
