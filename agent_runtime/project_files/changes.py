@@ -21,7 +21,7 @@ import os
 from pathlib import Path
 
 from agent_runtime.project_files.paths import is_never_listed, parse_path
-from agent_runtime.project_files.reader import resolve_within_root
+from agent_runtime.project_files.reader import _canonical_root, resolve_within_root
 from agent_runtime.project_files.replies import page, read_reply
 from agent_runtime.project_files.rules import MAX_ENTRIES, ProjectFileRefusal
 
@@ -29,14 +29,7 @@ __all__ = ["diff", "status"]
 
 
 def _git_root(root: str) -> str:
-    if not isinstance(root, str) or not os.path.isabs(root):
-        raise ProjectFileRefusal("invalid_path", "the root must be an absolute folder")
-    try:
-        actual = os.path.realpath(root, strict=True)
-    except OSError:
-        raise ProjectFileRefusal("not_found", "the root folder is not there") from None
-    if not os.path.isdir(actual):
-        raise ProjectFileRefusal("not_found", "the root is not a folder")
+    actual = _canonical_root(root)
     if not os.path.exists(os.path.join(actual, ".git")):
         raise ProjectFileRefusal("not_a_git_root", "the root is not a git repository")
     return actual

@@ -24,7 +24,6 @@ the peer does not have gets the files, and nothing reads them until it does.
 
 from __future__ import annotations
 
-import hashlib
 from typing import Any
 
 from agent_runtime.install_roots import roots
@@ -40,6 +39,7 @@ from agent_runtime.realm_kit import (
     apply_document_pull,
     document_hash,
     read_document_baseline,
+    stored_sha256,
     update_document_baseline_after_publish,
     validate_document,
 )
@@ -139,7 +139,7 @@ def validate_prefab_document(raw: bytes) -> dict[str, Any]:
 
 def prefab_document_hash(raw: bytes) -> str:
     """Semantic content hash (canonical JSON) — the pull's MERGE key, apart from
-    :func:`stored_prefab_sha256`, the compare-and-set token (maps keep the same
+    :func:`stored_sha256`, the compare-and-set token (maps keep the same
     distinction)."""
 
     return document_hash(PREFAB_FAMILY, raw)
@@ -165,12 +165,6 @@ def apply_prefab_pull(realm_id: str, subtree) -> PrefabPullSummary:
     return apply_document_pull(PREFAB_FAMILY, realm_id, subtree)  # type: ignore[return-value]
 
 
-def stored_prefab_sha256(raw: bytes) -> str:
-    """Hash of the STORED BYTES -- the compare-and-set token."""
-
-    return hashlib.sha256(raw).hexdigest()
-
-
 def prefab_document_row(profile: str, prefab_id: str, raw: bytes | None, *, full: bool = False) -> dict[str, Any]:
     """ONE prefab row for every verb; ``label`` / ``saved_at`` null when the bytes will not parse."""
 
@@ -180,7 +174,7 @@ def prefab_document_row(profile: str, prefab_id: str, raw: bytes | None, *, full
         "prefab_token": roots.safe_path_token(prefab_id),
         "present": raw is not None,
         "bytes": len(raw) if raw is not None else 0,
-        "sha256": stored_prefab_sha256(raw) if raw is not None else None,
+        "sha256": stored_sha256(raw) if raw is not None else None,
         "label": None,
         "saved_at": None,
     }

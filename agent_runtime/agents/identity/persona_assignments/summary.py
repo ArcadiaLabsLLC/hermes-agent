@@ -338,20 +338,7 @@ def persona_instance_tool_detail(
     visibility_persona = persona or profile_visibility_persona(instance, roster)
     if visibility_persona is None:
         return None
-    tool_options = permission_options_for_chat(
-        visibility_persona,
-        session_id=instance.default_chat_session_id,
-        task_id=None,
-        goal_id=instance.goal_id,
-        runtime_root=instance.runtime_root,
-    )
-    # T9b: this on-demand tool detail is the persona instance's operator CHAT
-    # lane — scope the preview to it (see apply_chat_lane_tool_scope).
-    from agent_runtime.chat_tools import apply_chat_lane_tool_scope
-
-    apply_chat_lane_tool_scope(
-        visibility_persona, tool_options, session_id=instance.default_chat_session_id
-    )
+    tool_options = _chat_lane_tool_options(instance, visibility_persona)
     tool_resolution = resolve_tool_visibility(visibility_persona, tool_options)
     return {
         "persona_instance_id": instance_id or instance.id,
