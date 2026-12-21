@@ -27,6 +27,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal
+
 __layer__ = "stores"
 
 __all__ = [
@@ -56,8 +58,12 @@ _RAM_POOL_FRACTION = 0.6
 _MAX_EVICTION_PASSES = 3
 
 
-class AdmissionRefused(Exception):
+class AdmissionRefused(Refusal):
     """A reservation the budget cannot hold. ``reason`` is the closed branch point."""
+
+    wire_codes = dict.fromkeys(
+        ("resource_invalid", "holder_invalid", "kind_invalid", "owner_invalid", "bytes_invalid", "lease_invalid"),
+        ERR_INVALID_PARAMS)
 
     def __init__(self, reason: str, message: str, **details: Any) -> None:
         super().__init__(message)

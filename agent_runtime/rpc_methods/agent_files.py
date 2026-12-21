@@ -51,6 +51,7 @@ from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
 from agent_runtime.serve import (
     ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, defer_or_inline, err, ok,
 )
+from agent_runtime.vocabulary import Refusal
 from agent_runtime.serve import method, publish_params
 
 __layer__ = "lanes"
@@ -86,11 +87,10 @@ AGENT_FILES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 }
 publish_params(AGENT_FILES_METHOD_PARAMS)
 
-_CODES = {"not_found": ERR_NOT_FOUND, "invalid_path": ERR_INVALID_PARAMS, "bad_argument": ERR_INVALID_PARAMS}
 _ID_LIMIT = 256
 
 
-class _Refused(Exception):
+class _Refused(Refusal):
     def __init__(self, code: int, reason: str, detail: str) -> None:
         super().__init__(detail)
         self.code, self.reason, self.detail = code, reason, detail
@@ -129,22 +129,7 @@ def _glob(params: dict) -> str | None:
 
 
 def _file_rpc_answer(rid: Any, params: Any, verb) -> dict:
-    from agent_runtime.agents import AgentNotFound
-    from agent_runtime.project_files import ProjectFileRefusal
-
-    params = params if isinstance(params, dict) else {}
-    try:
-        return ok(rid, verb(params))
-    except _Refused as refused:
-        return err(rid, refused.code, f"The file request was refused: {refused.detail}",
-                   {"reason": refused.reason, "detail": refused.detail})
-    except AgentNotFound as missing:
-        return err(rid, ERR_NOT_FOUND, "No agent by that id on this engine.",
-                   {"reason": "instance_not_found", "detail": str(missing)})
-    except ProjectFileRefusal as refusal:
-        return err(rid, _CODES.get(refusal.code, ERR_HANDLER_FAILED),
-                   f"The file request was refused: {refusal.message}",
-                   {"reason": refusal.code, "detail": refusal.message})
+    return ok(rid, verb(params if isinstance(params, dict) else {}))
 
 
 # The agent's files as one tree (MC-PHONE-FILES-AN-AGENTS-FILES-ARE-SERVED-BY-ITS-ENGINE-AS-ONE-TREE):

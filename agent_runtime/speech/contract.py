@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from agent_runtime.vocabulary import Refusal
+
 __layer__ = "stores"
 
 SPEECH_CONTRACT = 1
@@ -34,7 +36,7 @@ OUT_CHUNK_BYTES = 32 * 1024
 MAX_TEXT_CHARS = 4000
 
 
-class SpeechRefused(Exception):
+class SpeechRefused(Refusal):
     """A request the service will not run. ``code`` is the family, ``reason`` the branch point."""
 
     def __init__(self, reason: str, code: str, message: str = "", **data: Any) -> None:

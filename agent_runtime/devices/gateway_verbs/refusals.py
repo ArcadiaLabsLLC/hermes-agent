@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any, Final
 
+from agent_runtime.vocabulary import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, Refusal
 from agent_runtime.devices.gateway_endpoints import (
     SOURCE_CONFIG,
     SOURCE_LIVE,
@@ -31,7 +32,7 @@ __layer__ = "lanes"
 _RETRYABLE_CODES = frozenset({"runtime_unavailable"})
 
 
-class GatewayVerbRefused(Exception):
+class GatewayVerbRefused(Refusal):
     """One gateway verb's refusal: the family ``code``, the store's ``reason`` (or ``None``), the sentence,
     whether the identical call can succeed later, and the safe details (the raising condition's class name).
 
@@ -46,6 +47,16 @@ class GatewayVerbRefused(Exception):
         self.message = message
         self.retryable = code in _RETRYABLE_CODES
         self.safe_details: dict[str, Any] = {"error_class": error_class}
+
+    @property
+    def wire_code(self) -> int:
+        """A bad payload is ``-32602``, a thing nobody holds ``4001``, any other refusal a ``4090`` conflict."""
+
+        return {"invalid_payload": ERR_INVALID_PARAMS, "not_found": ERR_NOT_FOUND}.get(self.code, ERR_CONFLICT)
+
+    @property
+    def data(self) -> dict:
+        return {"code": self.code}
 
 
 def refused(code: str, reason: str | None, message: str, *, error_class: str = "RuntimeError") -> GatewayVerbRefused:

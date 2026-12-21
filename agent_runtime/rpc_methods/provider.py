@@ -18,19 +18,15 @@ from __future__ import annotations
 import logging
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
 
 from agent_runtime.serve import (
     ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
     RpcContext,
     defer_or_inline,
     err,
-    failed_frame,
     ok,
-    refused_frame,
 )
 from agent_runtime.serve import _text_param
 from agent_runtime.serve import method
@@ -72,24 +68,12 @@ MAX_KEY_CHARS = 4096
 #: The most models.dev ids one ``runtime.provider.models`` call may ask for.
 MAX_CATALOG_IDS = 64
 
-#: Provider refusals that name a bad request rather than a failed operation.
-_INVALID_PARAM_REASONS = frozenset({"provider_unknown", "auth_mode_unsupported", "auth_mode_unknown",
-                                    "base_url_invalid", "source_unsupported", "source_unknown",
-                                    "no_key_var", "empty_secret", "api_key_control_character"})
-
-#: Provider refusals that name an agent this runtime cannot answer for (RT-PROVIDER-USAGE-PER-AGENT-PROFILE).
-_NOT_FOUND_REASONS = frozenset({"agent_unknown", "credential_unknown"})
-
-#: Provider refusals that name a state of the home rather than a bad request.
-_CONFLICT_REASONS = frozenset({"source_absent", "agent_profile_unavailable", "env_token_unknown",
-                               "credential_scope_mismatch", "credential_ambiguous", "credential_locked",
-                               "credential_shared", "no_credential"})
 
 def _refused(rid: Any, method_name: str, reason: str, code: int, message: str = "", **data: Any) -> dict:
     return err(rid, code, message or f"{method_name} refused: {reason}", {"reason": reason, **data})
 
 
-def _failed(rid: Any, method_name: str, exc: BaseException) -> dict:
+def _log_failure(method_name: str, exc: BaseException) -> None:
     # The frame carries the class name only; the serve's own log keeps the traceback, so a
     # handler_failed is never again a failure nobody can read (RT-FU-A-MULTIPLEXED-SERVE-ANSWERS-YOUR-PROVIDER-LIST:
     # the owner's Connections read handler_failed for a day and errors.log held nothing).
@@ -100,7 +84,6 @@ def _failed(rid: Any, method_name: str, exc: BaseException) -> dict:
 
     frames = "".join(traceback.format_list(traceback.extract_tb(exc.__traceback__)))
     logger.error("provider_handler_failed method=%s error_class=%s\n%s", method_name, type(exc).__name__, frames)
-    return failed_frame(rid, method_name, exc)
 
 
 def _stamp(result: dict) -> dict:
@@ -110,9 +93,6 @@ def _stamp(result: dict) -> dict:
 def _answer(rid: Any, method_name: str, work: Callable[[], dict]) -> dict:
     """Run ``work`` and turn every outcome into ONE frame, credential-free."""
     from agent_runtime.install_roots import refresh_home_env
-    from agent_runtime.providers import ProviderRefused
-    from agent_runtime.providers import SignInRefused
-
     from agent_runtime.install_roots import profile_secret_fallback
 
     try:
@@ -130,15 +110,11 @@ def _answer(rid: Any, method_name: str, work: Callable[[], dict]) -> dict:
         with profile_secret_fallback(None):
             result = work()
         return ok(rid, _stamp(result))
-    except SignInRefused as refusal:
-        return refused_frame(rid, method_name, refusal)
-    except ProviderRefused as refusal:
-        code = (ERR_INVALID_PARAMS if refusal.reason in _INVALID_PARAM_REASONS
-                else ERR_NOT_FOUND if refusal.reason in _NOT_FOUND_REASONS
-                else ERR_CONFLICT if refusal.reason in _CONFLICT_REASONS else ERR_HANDLER_FAILED)
-        return _refused(rid, method_name, refusal.reason, code, refusal.message, **refusal.data)
-    except Exception as exc:  # class name only, never the message
-        return _failed(rid, method_name, exc)
+    except Refusal:
+        raise
+    except Exception as exc:  # the boundary answers it by class name only; this logs the frames first
+        _log_failure(method_name, exc)
+        raise
 
 
 def _off_reader(rid: Any, method_name: str, context: RpcContext | None, work: Callable[[], dict]) -> dict:

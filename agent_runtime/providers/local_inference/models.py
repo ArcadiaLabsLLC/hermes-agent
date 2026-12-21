@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.vocabulary import Refusal
+
 __layer__ = "models"
 
 __all__ = [
@@ -28,7 +30,7 @@ __all__ = [
 ENGINE_MODULES = ("onnxruntime", "numpy")
 
 
-class LocalInferenceRefused(Exception):
+class LocalInferenceRefused(Refusal):
     """A request the service will not run. ``code`` is the error family, ``reason`` the branch."""
 
     def __init__(self, reason: str, code: str = "invalid_params", message: str = "", **data: Any) -> None:

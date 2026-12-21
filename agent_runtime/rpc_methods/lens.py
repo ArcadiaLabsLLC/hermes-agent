@@ -144,7 +144,7 @@ all-workspaces read, and the answer these verbs always gave.
 The four ``runtime.lens.recipe.*`` verbs (share a monitor with its workspace, list, withdraw, add
 one as a DRAFT) are ``rpc_methods/lens_recipes.py``'s; their table is in that module.
 
-Every refusal is ONE frame, whichever part of Lens refused (``_lens_call``; row
+Every refusal is ONE frame, whichever part of Lens refused (``LensRefusal``; row
 ``RT-LENS-RPC-REFUSALS-FIVE-EXCEPTION-SHAPES``): ``data: {reason, detail}``. ``reason`` is the
 value of the refusing module's Enum (``WireRefusal``, ``StoreRefusal``, ``OwnerRefusal``,
 ``RecipeRefusal``, ``ArtifactRefusal``); ``detail`` names the field or feed — never a value — and
@@ -157,32 +157,13 @@ from __future__ import annotations
 from typing import Any, Callable
 from functools import wraps
 
-from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok
+from agent_runtime.vocabulary import TIER_CONSOLE, Refusal
+from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, err, ok
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
 
 __all__ = ["_runtime_lens_list"]
-
-#: The error code of each ``lens.wire_value.RefusalKind`` value — the one rule for every Lens verb.
-_REFUSAL_CODES = {"invalid": ERR_INVALID_PARAMS, "not_found": ERR_NOT_FOUND, "conflict": ERR_CONFLICT}
-
-def _lens_call(rid: Any, body: Callable[[], dict]) -> dict:
-    """Run ``body``; turn a Lens refusal — every one is a ``lens.wire_value.LensRefusal`` — into
-    its frame: the error code of its kind (:data:`_REFUSAL_CODES`), its ``summary``, and
-    ``data: {reason, detail}``.
-
-    The caller wraps the result with the visible revision read before execution.
-    """
-    from agent_runtime.lens import LensRefusal
-
-    try:
-        return ok(rid, body())
-    except LensRefusal as exc:
-        return err(rid, _REFUSAL_CODES[exc.kind.value], exc.summary,
-                   {"reason": exc.reason.value, "detail": exc.detail})
-
 
 def _monitor_id(params: dict) -> str:
     from agent_runtime.lens import opaque_id
@@ -192,7 +173,6 @@ def _monitor_id(params: dict) -> str:
 
 def _caller_store(params: dict, context: RpcContext | None):
     """Bind once, including strict methods. Only a proved local caller may act unscoped."""
-    from agent_runtime.chats import ConversationOwnerError
     from agent_runtime.lens import LensOwnerError, LensPrincipal, LensStore, OwnerRefusal
     from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, CALLER_DEVICE
     from agent_runtime.serve import caller_client_scope
@@ -200,11 +180,7 @@ def _caller_store(params: dict, context: RpcContext | None):
     caller = getattr(context, "caller", None)
     if getattr(caller, "kind", None) not in (CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, CALLER_DEVICE):
         raise LensOwnerError(OwnerRefusal.OPERATOR_REQUIRED)
-    try:
-        scope = caller_client_scope(params, caller)
-    except ConversationOwnerError as exc:
-        raise LensOwnerError(OwnerRefusal(exc.reason)) from exc
-    return LensStore(principal=LensPrincipal(scope))
+    return LensStore(principal=LensPrincipal(caller_client_scope(params, caller)))
 
 
 def _scoped(operation):
@@ -218,7 +194,7 @@ def _scoped(operation):
             fields.pop("client_scope", None)
             return operation(store, fields) | {"store_revision": revision}
 
-        return _lens_call(rid, run)
+        return ok(rid, run())
 
     return invoke
 
@@ -380,7 +356,7 @@ def _runtime_lens_fold(store, params: dict) -> dict:
 @method("runtime.lens.subscribe", tier=TIER_CONSOLE)
 def _runtime_lens_subscribe(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """A watch is bound to a verified principal, including on re-subscription."""
-    from agent_runtime.lens import add_lens_change_listener, LensRefusal
+    from agent_runtime.lens import add_lens_change_listener
     from agent_runtime.serve import ERR_HANDLER_FAILED
     from agent_runtime.serve import (
         LENS_SUBSCRIPTIONS, LENS_WATCH_KEY, publish_lens_change,
@@ -395,9 +371,9 @@ def _runtime_lens_subscribe(rid: Any, params: dict, context: RpcContext | None =
         return err(rid, ERR_HANDLER_FAILED, "Lens needs a push channel.", {"reason": "no_push_channel"})
     try:
         store = _caller_store(params, context)
-    except LensRefusal as exc:
+    except Refusal:
         LENS_SUBSCRIPTIONS.unwatch(key, LENS_WATCH_KEY)
-        return err(rid, _REFUSAL_CODES[exc.kind.value], exc.summary, {"reason": exc.reason.value})
+        raise
 
     def emit(frame):
         # Never reveal the home-wide write counter to an account.

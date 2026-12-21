@@ -24,7 +24,6 @@ from agent_runtime.serve import (
 )
 from agent_runtime.serve import method, method_tier, publish_params
 from agent_runtime.serve import (
-    ParamRefused,
     _correlation_id_param,
 )
 
@@ -73,7 +72,7 @@ def _context_frames(reader) -> list[Any]:
         return []
 
 
-def _chat_admits(rid: Any, params: dict) -> tuple[Any, dict | None]:
+def _chat_admits(params: dict) -> Any:
     """The asking account's owner rule over a chat's session id, for the scope to narrow by; ``None``
     for an unscoped caller (this install's own credential naming no account), every chat.
 
@@ -83,16 +82,10 @@ def _chat_admits(rid: Any, params: dict) -> tuple[Any, dict | None]:
     ones admit, another account's do not (row
     ``RT-PKG-A-CHATS-PICTURES-AND-FILES-BY-HANDLE-CHECK-WHICH-ACCOUNT-ASKS``)."""
 
-    from agent_runtime.chats import ConversationOwnerError, request_client_scope
-    from agent_runtime.chats import chat_owner_refusal
+    from agent_runtime.chats import chat_owner_refusal, request_client_scope
 
-    try:
-        asker = request_client_scope(params)
-    except ConversationOwnerError as exc:
-        return None, err(rid, ERR_INVALID_PARAMS, "Invalid conversation owner.", {"reason": exc.reason})
-    if asker is None:
-        return None, None
-    return (lambda session_id: chat_owner_refusal(session_id, asker) is None), None
+    asker = request_client_scope(params)
+    return None if asker is None else lambda session_id: chat_owner_refusal(session_id, asker) is None
 
 
 def _caller_may_write_context_files(context: RpcContext | None) -> bool:
@@ -177,14 +170,9 @@ def _index_answer(rid, params, context):
     from agent_runtime.chat_media import MAX_FETCH_BYTES
     from agent_runtime.devices import build_media_scope
 
-    try:
-        correlation_id = _correlation_id_param(params)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    correlation_id = _correlation_id_param(params)
 
-    chat_admits, refused = _chat_admits(rid, params)
-    if refused is not None:
-        return refused
+    chat_admits = _chat_admits(params)
     reader = artifact_reader(params, context)
     scope = build_media_scope(agent_files=True, reader=reader, context_frames=_context_frames(reader),
                               chat_admits=chat_admits)
@@ -334,10 +322,7 @@ def _get_answer(rid, params, reader, context):
     from agent_runtime.chat_media import MediaRefusal, REASON_HANDLE_INVALID, RemoteMediaArtifact
     from agent_runtime.devices import read_artifact_bytes, resolve_media_handle
 
-    try:
-        correlation_id = _correlation_id_param(params)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    correlation_id = _correlation_id_param(params)
     raw = params.get("handle")
     if raw is None:
         return err(
@@ -347,9 +332,7 @@ def _get_answer(rid, params, reader, context):
             {"reason": REASON_HANDLE_INVALID},
         )
 
-    chat_admits, refused = _chat_admits(rid, params)
-    if refused is not None:
-        return refused
+    chat_admits = _chat_admits(params)
     resolved = resolve_media_handle(raw, reader=reader, context_frames=_context_frames(reader),
                                     resource_id=params.get("resource_id"), chat_admits=chat_admits)
     if isinstance(resolved, MediaRefusal):
@@ -398,10 +381,7 @@ def _context_file_write_answer(rid, params, context):
     from agent_runtime.chat_media import HANDLE_RE, REASON_HANDLE_INVALID
     from agent_runtime.devices import ContextFileRefusal, save_context_file
 
-    try:
-        correlation_id = _correlation_id_param(params)
-    except ParamRefused as refused:
-        return refused.frame(rid)
+    correlation_id = _correlation_id_param(params)
 
     raw = params.get("handle")
     if not isinstance(raw, str) or not HANDLE_RE.match(raw.strip()):

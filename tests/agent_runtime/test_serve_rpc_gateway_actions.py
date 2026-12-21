@@ -98,7 +98,6 @@ def test_gateway_id_with_no_identity_is_the_verbs_not_found(root):
     reply = _rpc("runtime.gateway.id")
     assert reply["error"]["code"] == serve_rpc.ERR_NOT_FOUND
     assert reply["error"]["data"]["code"] == "not_found"
-    assert "install identity" in reply["error"]["message"]
     assert not (root / "gateway" / "install.json").exists(), "a read must never mint"
 
 

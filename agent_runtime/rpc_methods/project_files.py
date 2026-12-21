@@ -17,17 +17,10 @@ Nothing here writes. Every refusal is ``data.reason``, a rule-spec refusal code
 """
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
+from agent_runtime.serve import ok
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
-
-_NOT_FOUND = {"not_found", "not_a_git_root"}
-
-
-def _refused(rid, reason: str, detail: str) -> dict:
-    code = ERR_NOT_FOUND if reason in _NOT_FOUND else ERR_INVALID_PARAMS
-    return err(rid, code, "The project files request was refused.", {"reason": reason, "detail": detail})
 
 
 def _offset(params: dict) -> int:
@@ -50,12 +43,7 @@ def _string(params: dict, name: str) -> str:
 
 def _answered(handler):
     def run(rid, params, context=None):
-        from agent_runtime.project_files import ProjectFileRefusal
-
-        try:
-            return ok(rid, handler(params or {}))
-        except ProjectFileRefusal as exc:
-            return _refused(rid, exc.code, exc.message)
+        return ok(rid, handler(params or {}))
     return run
 
 

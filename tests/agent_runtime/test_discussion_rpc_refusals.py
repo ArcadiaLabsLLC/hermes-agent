@@ -1,7 +1,7 @@
 """Every refusal that reaches the wire carries a reason, never raw text.
 
 ``serve_rpc``'s generic boundary reports an uncaught handler exception as
-``handler_failed`` with ``f"handler error: {exc}"``. Room-store and room-policy
+``handler_failed`` (method and error class only). Room-store and room-policy
 errors are plain ValueError subclasses outside this module's own hierarchy, so
 without an explicit arm they land there: unbranchable for a client and carrying
 whatever the exception happened to say.
@@ -25,6 +25,7 @@ from tests.agent_runtime.test_discussion_runtime import (  # pytest fixture
 pytestmark = pytest.mark.timeout(180)
 
 
+from agent_runtime.serve.rpc.serve_rpc.protocol import handler_failed
 from agent_runtime.vocabulary import STDIO_OWNER
 
 CONTEXT = SimpleNamespace(principal=ChatPrincipal(client_scope="a"*64), caller=STDIO_OWNER, launcher_request=None)
@@ -95,7 +96,10 @@ def test_typed_definition_refusals_are_unchanged_by_the_new_arms(engine, monkeyp
     service, _ctx = engine
     handler = _handlers(service, monkeypatch)["runtime.discussion.table.get"]
 
-    missing = handler(1, {"workspace_id": "ws", "client_scope": "a"*64, "table_id": "absent"}, CONTEXT)
+    try:
+        missing = handler(1, {"workspace_id": "ws", "client_scope": "a"*64, "table_id": "absent"}, CONTEXT)
+    except Exception as exc:
+        missing = handler_failed(1, "runtime.discussion.table.get", exc)
 
     assert missing["error"]["code"] == 4001
     assert missing["error"]["data"]["reason"] == "definition_not_found"

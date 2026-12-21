@@ -15,9 +15,7 @@ from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import (
     RpcContext,
     defer_or_inline,
-    failed_frame,
     ok,
-    refused_frame,
 )
 from agent_runtime.serve import method
 
@@ -28,20 +26,11 @@ __all__ = ["_runtime_text_summarize"]
 _METHOD = "runtime.text.summarize"
 
 
-def _summary_frame(rid: Any, params: Any) -> dict:
-    from agent_runtime.console import SummaryRefused, summarize
-
-    try:
-        return ok(rid, summarize(params))
-    except SummaryRefused as refusal:
-        return refused_frame(rid, _METHOD, refusal)
-    except Exception as exc:  # the class name only: provider text never rides the wire
-        return failed_frame(rid, _METHOD, exc)
-
-
 @method(_METHOD, tier=TIER_CONSOLE)
 def _runtime_text_summarize(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Summarize a window of lines. Params: ``task`` (``message_digest``), ``lines``
     (``[{at, speaker, text}]``), ``max_bullets``, ``locale``. Result:
     ``{contract, text, model, provider, truncated}``."""
-    return defer_or_inline(rid, _METHOD, context, lambda: _summary_frame(rid, params))
+    from agent_runtime.console import summarize
+
+    return defer_or_inline(rid, _METHOD, context, lambda: ok(rid, summarize(params)))

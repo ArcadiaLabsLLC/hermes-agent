@@ -8,33 +8,20 @@ lane when it has one.
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.serve import (
     RpcContext,
     defer_or_inline,
-    failed_frame,
     ok,
-    refused_frame,
 )
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
 
 __all__ = ["_runtime_embed_texts", "_runtime_vision_tag"]
-
-def _inference_frame(rid: Any, method_name: str, run: Callable[[Any], dict], params: Any) -> dict:
-    from agent_runtime.providers import LocalInferenceRefused
-
-    try:
-        return ok(rid, run(params))
-    except LocalInferenceRefused as refusal:
-        return refused_frame(rid, method_name, refusal)
-    except Exception as exc:  # the class name only
-        return failed_frame(rid, method_name, exc)
-
 
 def _service():
     from agent_runtime.providers import local_inference_service as service
@@ -47,7 +34,7 @@ def _runtime_embed_texts(rid: Any, params: dict, context: RpcContext | None = No
     """Embed up to 64 texts. Params: ``model`` (``bge-small-en-v1.5``), ``models_dir``, ``texts``.
     Result: ``{contract, model, dim, encoding, vectors}`` (base64 little-endian float32, unit length)."""
     name = "runtime.embed.texts"
-    return defer_or_inline(rid, name, context, lambda: _inference_frame(rid, name, _service().embed_texts, params))
+    return defer_or_inline(rid, name, context, lambda: ok(rid, _service().embed_texts(params)))
 
 
 @method("runtime.vision.tag", tier=TIER_CONSOLE)
@@ -55,4 +42,4 @@ def _runtime_vision_tag(rid: Any, params: dict, context: RpcContext | None = Non
     """Zero-shot tag one image. Params: ``model`` (``clip-vit-base-patch32``), ``models_dir``,
     ``image`` (base64, at most 2 MiB), ``labels``, ``top_k``. Result: ``{contract, model, scores}``."""
     name = "runtime.vision.tag"
-    return defer_or_inline(rid, name, context, lambda: _inference_frame(rid, name, _service().tag_image, params))
+    return defer_or_inline(rid, name, context, lambda: ok(rid, _service().tag_image(params)))
