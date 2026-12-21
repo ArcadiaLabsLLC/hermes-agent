@@ -17,7 +17,6 @@ offer, the accept and the switch on top of :func:`grant_computer` and :func:`rev
 
 from __future__ import annotations
 
-import hmac
 import secrets
 import threading
 from dataclasses import dataclass
@@ -28,7 +27,7 @@ from agent_runtime.vocabulary import COMPUTER_GRANT_ACCOUNT, COMPUTER_GRANTS
 from agent_runtime.vocabulary import now_iso
 from agent_runtime.devices import clean_machine_id, decode_client_scope, phone_account
 from agent_runtime.devices import gateway_dir
-from agent_runtime.devices import device_verifier, grant_dial_proof_from_verifier, reverse_proof_from_verifier
+from agent_runtime.devices import check_proof, device_verifier, grant_dial_proof_from_verifier, reverse_proof_from_verifier
 from agent_runtime.secret_files import read_json_object as _read_json
 from agent_runtime.secret_files import store_lock as _file_lock
 from agent_runtime.secret_files import write_secure_json as _write_secure
@@ -287,44 +286,26 @@ def lookup_grant(store_root: Path | str, computer_id: Any) -> ReverseGrant | Non
 
 def verify_lane_proof(store_root: Path | str, computer_id: Any, presented: Any, nonce: str, *,
                       lane_id: str) -> ReverseGrant | None:
-    """Constant-time check of a granted computer's hello over a lane. ``None`` refuses.
+    """A granted computer's hello over a lane, on the device ladder (``check_proof``). ``None`` refuses."""
 
-    Fails closed on every missing input, like ``serve_gateway_auth.verify_device_proof``.
-    """
-
-    computer_id = str(computer_id or "").strip()
-    if not computer_id or len(computer_id) > _ID_LIMIT or not nonce or not lane_id:
-        return None
-    if not isinstance(presented, str) or not presented.strip():
-        return None
-    row = _rows(store_root).get(computer_id)
-    grant = _grant_row(computer_id, row) if isinstance(row, dict) else None
-    if grant is None:
-        return None
-    expected = reverse_proof_from_verifier(str(row["verifier"]), nonce, lane_id=lane_id, device_id=computer_id)
-    if not hmac.compare_digest(presented.strip().lower().encode("utf-8", "replace"), expected.encode("ascii")):
-        return None
-    return grant
+    return _proved_grant(store_root, computer_id, presented, nonce, bool(lane_id), lambda verifier, ident:
+                    reverse_proof_from_verifier(verifier, nonce, lane_id=lane_id, device_id=ident))
 
 
 def verify_dial_proof(store_root: Path | str, computer_id: Any, presented: Any, nonce: str, *,
                       port: Any) -> ReverseGrant | None:
-    """Constant-time check of a granted computer's hello on this phone's listener. ``None`` refuses.
+    """A granted computer's hello on this phone's listener (``agent_runtime.peer_calls.pair_call.listener``),
+    on the device ladder. ``None`` refuses."""
 
-    The port is the listener's own (``agent_runtime.peer_calls.pair_call.listener``). Fails closed on every missing
-    input, like :func:`verify_lane_proof`.
-    """
+    return _proved_grant(store_root, computer_id, presented, nonce, type(port) is int, lambda verifier, ident:
+                    grant_dial_proof_from_verifier(verifier, nonce, port=port, computer_id=ident))
 
-    computer_id = str(computer_id or "").strip()
-    if not computer_id or len(computer_id) > _ID_LIMIT or not nonce or type(port) is not int:
+
+def _proved_grant(store_root: Path | str, computer_id: Any, presented: Any, nonce: str, bound: bool,
+             prove: Callable[[str, str], str]) -> ReverseGrant | None:
+    ident = str(computer_id or "").strip()
+    if not bound:
         return None
-    if not isinstance(presented, str) or not presented.strip():
-        return None
-    row = _rows(store_root).get(computer_id)
-    grant = _grant_row(computer_id, row) if isinstance(row, dict) else None
-    if grant is None:
-        return None
-    expected = grant_dial_proof_from_verifier(str(row["verifier"]), nonce, port=port, computer_id=computer_id)
-    if not hmac.compare_digest(presented.strip().lower().encode("utf-8", "replace"), expected.encode("ascii")):
-        return None
-    return grant
+    step, _ident, grant = check_proof(lambda: _rows(store_root), lambda row: _grant_row(ident, row), "verifier",
+                                      prove, ident, presented, nonce)
+    return grant if step == "ok" else None

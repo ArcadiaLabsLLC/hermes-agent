@@ -32,7 +32,6 @@ Pair again rather than Unreachable (row
 
 from __future__ import annotations
 
-import hmac
 import socket
 import threading
 from dataclasses import dataclass
@@ -45,7 +44,7 @@ from agent_runtime.serve import (REJECT_BAD_PROOF, REJECT_DEVICE_ACCOUNT_UNBOUND
                                                    REJECT_REVERSE_LANE_ABSENT, REJECT_REVERSE_LANE_REFUSED)
 from .call import LaneClient, PairCall, _close_quietly
 from .dialer import CallDialer
-from .envelope import ID_PATTERN, MISMATCH_INSTALL, Endpoint, mint_id
+from .envelope import FOREIGN_CREDENTIALS, ID_PATTERN, MISMATCH_INSTALL, Endpoint, mint_id
 from .registry import CallRegistry
 
 __layer__ = "lanes"
@@ -56,8 +55,7 @@ _DIAL_TIMEOUT = 10.0
 _CLIENT_NAME = "hermes-pair-call"
 _ID_LIMIT = 128
 #: The hello fields a lane's caller may not carry: each names another credential or another lane.
-_FOREIGN = ("pairing_code", "peer_code", "peer_install_id", "reverse_lane", "reverse_attach", "pair_call",
-            "call_attach")
+_FOREIGN = (*FOREIGN_CREDENTIALS, "pair_call", "call_attach")
 #: The far device's hello refusals an attach with no call relays in place of ``reverse_lane_absent``: only a
 #: new pairing cures them, and none charges an auth limiter (``bad_proof`` would charge this serve's own,
 #: against its owner's Eternia, so it stays absent).
@@ -139,8 +137,7 @@ def _device_on_lane(root: Path, message: dict[str, Any], nonce: str, binding: La
                     refused: Callable[..., HelloAuthOutcome]) -> HelloAuthOutcome:
     from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL
     from agent_runtime.devices import lookup_device
-    from agent_runtime.devices import call_lane_proof_from_verifier
-    from agent_runtime.devices import read_devices
+    from agent_runtime.devices import call_lane_proof_from_verifier, check_proof, decode_device, read_devices
 
     device_id = str(message.get("device_id") or "").strip()
     row = lookup_device(root, device_id)
@@ -152,16 +149,11 @@ def _device_on_lane(root: Path, message: dict[str, Any], nonce: str, binding: La
     if row.machine_id != binding.far.machine_id:
         # A device of yours, but not on the machine at the other end of THIS call.
         return refused()
-    raw = read_devices(root).get(device_id)
-    verifier = str(raw.get("verifier") or "").strip() if isinstance(raw, dict) else ""
-    presented = message.get("proof")
-    if not verifier or not isinstance(presented, str) or not nonce:
-        return refused()
-    expected = call_lane_proof_from_verifier(verifier, nonce, call_id=binding.call_id, lane_id=binding.lane_id,
-                                             device_id=device_id)
-    if not hmac.compare_digest(presented.strip().lower().encode("utf-8", "replace"), expected.encode("ascii")):
-        return refused()
-    if row.revoked or row.expired:
+    step, _ident, _record = check_proof(
+        lambda: read_devices(root), decode_device, "verifier", lambda verifier, ident: call_lane_proof_from_verifier(
+            verifier, nonce, call_id=binding.call_id, lane_id=binding.lane_id, device_id=ident),
+        device_id, message.get("proof"), nonce)
+    if step != "ok":
         return refused()
     from ..serve_gateway_credentials import admitted_device
 

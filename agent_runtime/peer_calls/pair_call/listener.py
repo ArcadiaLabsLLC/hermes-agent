@@ -30,13 +30,14 @@ from typing import Any, Callable
 from agent_runtime.devices import hello_address_refusal
 from agent_runtime.serve import HelloAuthOutcome
 from agent_runtime.serve import REJECT_BAD_PROOF, REJECT_REVERSE_LANE_REFUSED
+from .envelope import FOREIGN_CREDENTIALS
 
 __layer__ = "lanes"
 
 __all__ = ["GrantListener", "grant_listener_authenticator"]
 
-#: The hello fields that name another credential or another lane: never answered on a phone's listener.
-_FOREIGN = ("pairing_code", "peer_code", "peer_install_id", "reverse_lane", "reverse_attach", "call_attach")
+#: The hello fields never answered on a phone's listener (its hello must carry ``pair_call``).
+_FOREIGN = (*FOREIGN_CREDENTIALS, "call_attach")
 #: Where a phone listens when Eternia names no address: every interface, so a computer on your network reaches it.
 DEFAULT_HOST = "0.0.0.0"
 

@@ -20,7 +20,6 @@ proof bound to the lane id, and mints a ``computer`` caller whose grant
 
 from __future__ import annotations
 
-import re
 import select
 import threading
 import time
@@ -31,6 +30,7 @@ from typing import Any, Callable
 from agent_runtime.devices import hello_address_refusal, install_address
 from ..pair_call.call import _close_quietly
 from ..pair_call.calls import CallWay, PairCalls
+from ..pair_call.envelope import FOREIGN_CREDENTIALS, ID_PATTERN
 from agent_runtime.serve import HelloAuthOutcome
 from agent_runtime.serve import (
     REJECT_BAD_PROOF,
@@ -44,7 +44,6 @@ from . import offer as _offer
 __layer__ = "lanes"
 
 __all__ = [
-    "LANE_ID_PATTERN",
     "MAX_PARKED_LANES",
     "ComputerWay",
     "ReverseLanes",
@@ -52,13 +51,9 @@ __all__ = [
     "lane_authenticator",
 ]
 
-#: A lane id: 32 lowercase hex characters, minted by the phone per dial.
-LANE_ID_PATTERN = re.compile(r"^[0-9a-f]{32}$")
 #: How many phones may hold a parked lane on one computer at once.
 MAX_PARKED_LANES = 16
 _COPY_CHUNK = 65536
-#: The hello fields a computer's hello over a lane may carry besides its id and proof.
-_FOREIGN_CREDENTIALS = ("pairing_code", "peer_code", "peer_install_id", "reverse_lane", "reverse_attach")
 
 
 @dataclass(frozen=True, slots=True)
@@ -101,9 +96,9 @@ def lane_authenticator(
     """The phone's lane admitter's credential check: the grant's lane proof, nothing else."""
 
     def authenticate(message: dict[str, Any], nonce: str, binding: Any) -> HelloAuthOutcome:
-        if not isinstance(binding, str) or not LANE_ID_PATTERN.match(binding):
+        if not isinstance(binding, str) or not ID_PATTERN.match(binding):
             return HelloAuthOutcome(ok=False, reject_reason=REJECT_BAD_PROOF)
-        if any(message.get(name) for name in _FOREIGN_CREDENTIALS):
+        if any(message.get(name) for name in FOREIGN_CREDENTIALS):
             return HelloAuthOutcome(ok=False, reject_reason=REJECT_BAD_PROOF)
         bound = _grants.lookup_grant(store_root, message.get("device_id"))
         if bound is not None:
@@ -162,7 +157,7 @@ class ReverseLanes:
     def park(self, connection: Any, reader: Any, lane_id: str) -> str | None:
         """Hold *connection*'s socket as *connection*'s device's lane. A refusal reason, or None."""
 
-        if not isinstance(lane_id, str) or not LANE_ID_PATTERN.match(lane_id):
+        if not isinstance(lane_id, str) or not ID_PATTERN.match(lane_id):
             return REJECT_REVERSE_LANE_REFUSED
         device_id = str(connection.device_id)
         with self._lock:

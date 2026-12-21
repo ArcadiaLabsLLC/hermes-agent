@@ -28,6 +28,7 @@ __all__ = [
     "MISMATCH_MACHINE",
     "MISMATCH_NAMESPACE",
     "Endpoint",
+    "FOREIGN_CREDENTIALS",
     "address_refusal",
     "emit_quietly",
     "mint_id",
@@ -36,6 +37,10 @@ __all__ = [
 
 #: A call id or a lane id: 32 lowercase hex characters, minted by the side that opens it.
 ID_PATTERN: Final = re.compile(r"^[0-9a-f]{32}$")
+#: The hello fields that name another credential or another lane, refused on every peer-call hello; each
+#: authenticator adds the call fields its own hello may not carry (a reverse lane hands them to its call handoff,
+#: and a listener's hello must carry ``pair_call``).
+FOREIGN_CREDENTIALS: Final = ("pairing_code", "peer_code", "peer_install_id", "reverse_lane", "reverse_attach")
 
 MISMATCH_MACHINE: Final = "pair_call_machine_mismatch"
 MISMATCH_NAMESPACE: Final = "pair_call_namespace_mismatch"

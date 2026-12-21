@@ -95,6 +95,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "call_lane_proof": "agent_runtime.devices.serve_gateway_auth.proof",
     "call_lane_proof_from_verifier": "agent_runtime.devices.serve_gateway_auth.proof",
     "candidate_endpoints": "agent_runtime.devices.gateway_endpoints",
+    "check_proof": "agent_runtime.devices.serve_gateway_auth",
     "classify_dial_error": "agent_runtime.devices.gateway_endpoints",
     "clean_machine_id": "agent_runtime.devices.hello_address",
     "decode_device": "agent_runtime.devices.serve_gateway_auth.store",

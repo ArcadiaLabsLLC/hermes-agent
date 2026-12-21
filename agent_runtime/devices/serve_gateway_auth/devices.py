@@ -82,9 +82,9 @@ def check_proof(
     # Revocation, then expiry, only AFTER the proof: checked first they would let a caller holding
     # nothing probe which ids are revoked or lapsed. A row that is both reports revoked, because an
     # operator's decision outranks a clock.
-    if record.revoked:
+    if getattr(record, "revoked", False):  # a peer-call grant has neither: deleting it is its revoke
         return "revoked", ident, record
-    if record.expired:
+    if getattr(record, "expired", False):
         return "expired", ident, record
     return "ok", ident, record
 
