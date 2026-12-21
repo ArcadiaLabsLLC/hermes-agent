@@ -457,6 +457,7 @@ features:
           - agent_runtime/agents/locations.py
           - agent_runtime/agents/instance_write_spans.py
           - agent_runtime/agents/coordinator_permissions.py
+          - agent_runtime/agents/catalog.py
           - agent_runtime/agents/workspace_scope.py
           - agent_runtime/agents/readiness_demand.py
           - agent_runtime/agents/identity/__init__.py

@@ -22,6 +22,8 @@ Its top-level modules:
 
 - ``agent_create_phases``: sub-phase spans for one ``runtime.agent.create``, as a log receipt; it listens on the
   instance writer's spans and the create part times its own writes with it.
+- ``catalog``: the agents Eternia ships (Base Agent, Neko Mission Lead): their definitions, SOUL files and versions,
+  read from the build.
 - ``coordinator_permissions``: a coordinator persona's self-declared budget, advisory and never authorization.
 - ``instance_write_spans``: the timing spans the instance writer announces, heard only by a listener above it (a
   leaf below both the identity part and the create receipt).
@@ -423,7 +425,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SHEET_FILENAME": "agent_runtime.agents.characters.charsheet.draft.layout",
     "sheet_revision": "agent_runtime.agents.characters.charsheet.draft.installed",
     "SheetSpec": "agent_runtime.agents.characters.charsheet.spec",
-    "shipped_agent": "agent_runtime.agents.create.bundled_agents.catalog",
+    "shipped_agent": "agent_runtime.agents.catalog",
     "shipped_agent_reference": "agent_runtime.agents.create.bundled_agents.resolve",
     "shipped_profile_tokens": "agent_runtime.agents.create.bundled_agents.realm",
     "shipped_reference": "agent_runtime.agents.create.bundled_agents.resolve",

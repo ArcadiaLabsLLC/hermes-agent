@@ -317,7 +317,7 @@ def authorize_placement(params, *, authority, resume=False, live_only=False, ste
     if live_only:
         return
     if params.get("skills") is None and "review" not in params:
-        from agent_runtime.agents.create.bundled_agents.catalog import shipped_agent
+        from agent_runtime.agents.catalog import shipped_agent
         if not (params.get("display_name") and shipped_agent(params["persona_id"])):
             return
     subject = Subject.load(params["persona_id"])

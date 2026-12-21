@@ -28,7 +28,8 @@ from hermes_cli.profiles import get_profile_dir
 from hermes_constants import get_hermes_home
 
 from agent_runtime.agents.create.agent_profile_create import create_agent_profile, free_profile_name
-from agent_runtime.agents.create.bundled_agents import SHIPPED_AGENTS, shipped_soul_for_turn
+from agent_runtime.agents.catalog import SHIPPED_AGENTS
+from agent_runtime.agents.create.bundled_agents import shipped_soul_for_turn
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.store import agent_create_lock
 from agent_runtime.vocabulary import ERR_INVALID_PARAMS, AgentPersona, Refusal

@@ -29,7 +29,7 @@ from typing import Any
 
 from agent_runtime.agents.characters.character_assignment import follows_persona
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents.create.bundled_agents.catalog import DEFINITION_FIELDS, ORIGIN_ETERNIA, ShippedAgent, normalized_soul_sha, shipped_agent
+from agent_runtime.agents.catalog import DEFINITION_FIELDS, ORIGIN_ETERNIA, ShippedAgent, normalized_soul_sha, shipped_agent
 
 __layer__ = "stores"
 

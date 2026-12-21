@@ -974,7 +974,7 @@ sorts:
       - agent_runtime/agents/create/agent_retire.py
       - agent_runtime/agents/profiles/agent_settings_summary.py
       - agent_runtime/agents/create/bundled_agents/__init__.py
-      - agent_runtime/agents/create/bundled_agents/catalog.py
+      - agent_runtime/agents/catalog.py
       - agent_runtime/agents/create/bundled_agents/realm.py
       - agent_runtime/agents/create/bundled_agents/resolve.py
       - agent_runtime/agents/create/bundled_agents/sort_existing.py

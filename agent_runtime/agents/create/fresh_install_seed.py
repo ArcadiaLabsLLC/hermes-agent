@@ -29,7 +29,7 @@ from pathlib import Path
 
 from hermes_cli.profiles import get_profile_dir
 
-from agent_runtime.agents.create.bundled_agents import shipped_agent
+from agent_runtime.agents.catalog import shipped_agent
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.store import agent_create_lock
