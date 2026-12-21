@@ -9,6 +9,7 @@ from uuid import uuid4
 from hermes_yaml import YAMLError
 
 from agent_runtime.store import SETTINGS_PATH, harness_setting
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal
 
 __layer__ = "stores"
 FIELDS = {"mode": "off", "cooldown_seconds": 3}
@@ -20,7 +21,9 @@ INVALID_FIELD = {
 }
 
 
-class SuggestionRefused(ValueError):
+class SuggestionRefused(Refusal, ValueError):
+    wire_codes = {"changes_required": ERR_INVALID_PARAMS, "conversation_identity_required": ERR_INVALID_PARAMS}
+
     def __init__(self, reason: str):
         self.reason = reason
         super().__init__(reason)

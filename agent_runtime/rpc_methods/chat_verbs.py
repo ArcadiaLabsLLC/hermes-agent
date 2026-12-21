@@ -9,9 +9,8 @@ verbatim on success.
 **Refusals.** The row's ``error`` is the message; ``data.reason`` is its
 ``error_kind`` (else its ``reason``, else its ``status``, else
 ``<verb>_refused``); every other key on the row rides ``data`` unchanged —
-``next_expected``, ``lease_owner``, ``rejected_skills``. The code comes from
-:data:`REFUSAL_CODES`; an untyped refusal is the request being wrong
-(``ERR_INVALID_PARAMS``), the ``persona_open_chat`` rule.
+``next_expected``, ``lease_owner``, ``rejected_skills``. The code is
+``chats.chat_refusal_code(reason)``, the one table the open-chat refusals read too.
 
 **Tiers.** All five are ``console``. Four write. History is the one row worth
 arguing: it writes nothing, but it hands back transcript text, and the read tier
@@ -25,22 +24,13 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 
-from agent_runtime.serve import (
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
-    ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
-    RpcContext,
-    err,
-    ok,
-)
+from agent_runtime.serve import RpcContext, err, ok
 from agent_runtime.serve import method
 from agent_runtime.serve import CHAT_VERB_METHOD_PARAMS
 
 __layer__ = "lanes"
 
 __all__ = [
-    "REFUSAL_CODES",
     "_runtime_chat_clarify_dismiss",
     "_runtime_chat_queue_skill",
     "_runtime_chat_turn_audit",
@@ -57,46 +47,6 @@ __all__ = [
     "row_reply",
 ]
 
-#: ``data.reason`` -> JSON-RPC code, for every typed reason the five rows carry.
-REFUSAL_CODES: dict[str, int] = {
-    "content_changed": ERR_CONFLICT,
-    "content_unavailable": ERR_NOT_FOUND,
-    "conversation_owner_changed": ERR_CONFLICT,
-    "invalid_request": ERR_INVALID_PARAMS,
-    "skills_not_loadable": ERR_INVALID_PARAMS,
-    "placement_id_not_discriminable": ERR_INVALID_PARAMS,
-    "placing_door_moved": ERR_INVALID_PARAMS,
-    "chat_is_loaded": ERR_CONFLICT,
-    "invalid_client_scope": ERR_INVALID_PARAMS,
-    "not_found": ERR_NOT_FOUND,
-    "persona_not_found": ERR_NOT_FOUND,
-    "persona_instance_not_found": ERR_NOT_FOUND,
-    "foreign_chat_session": ERR_CONFLICT,
-    "chat_busy": ERR_CONFLICT,
-    "chat_title_unavailable": ERR_CONFLICT,
-    "chat_turn_resolution_mismatch": ERR_CONFLICT,
-    "retired_persona_instance": ERR_CONFLICT,
-    "needs_operator_confirm": ERR_CONFLICT,
-    "chat_session_db_unavailable": ERR_HANDLER_FAILED,
-    "chat_session_persist_failed": ERR_HANDLER_FAILED,
-    "persona_roster_unavailable": ERR_HANDLER_FAILED,
-    "session_db_unavailable": ERR_HANDLER_FAILED,
-    "session_db_read_failed": ERR_HANDLER_FAILED,
-    "chat_scope_unresolved": ERR_HANDLER_FAILED,
-    "chat_scope_mismatch": ERR_CONFLICT,
-    "invalid_history_cursor": ERR_INVALID_PARAMS,
-    "mission_chat_door_unbound": ERR_HANDLER_FAILED,
-    "chat_verb_payload_missing": ERR_HANDLER_FAILED,
-    "clarify_store_unavailable": ERR_HANDLER_FAILED,
-    "invalid_params": ERR_INVALID_PARAMS,
-    "not_a_chat_root": ERR_INVALID_PARAMS,
-    "standing_rule_empty": ERR_INVALID_PARAMS,
-    "standing_rule_too_long": ERR_INVALID_PARAMS,
-    "standing_rule_revision_conflict": ERR_CONFLICT,
-    "standing_rule_unreadable": ERR_HANDLER_FAILED,
-}
-
-
 def row_reply(rid: Any, row: dict, verb: str) -> dict:
     """The argv row as a frame: ``ok`` true is the result, anything else a refusal."""
     if row.get("ok") is True:
@@ -104,7 +54,9 @@ def row_reply(rid: Any, row: dict, verb: str) -> dict:
     reason = str(row.get("error_kind") or row.get("reason") or row.get("status") or f"{verb}_refused")
     data = {key: value for key, value in row.items() if key not in {"ok", "error"}}
     data["reason"] = reason
-    return err(rid, REFUSAL_CODES.get(reason, ERR_INVALID_PARAMS), str(row.get("error") or reason), data)
+    from agent_runtime.chats import chat_refusal_code
+
+    return err(rid, chat_refusal_code(reason), str(row.get("error") or reason), data)
 
 
 def _invalid(rid: Any, verb: str, message: str) -> dict:
@@ -119,24 +71,13 @@ def _caller(context: RpcContext | None):
     return context.caller if context is not None else None
 
 
-def _asker_scope(params: dict) -> tuple[str | None, dict | None]:
-    """The request's checked ``client_scope`` (the dispatcher already held a paired device to its
-    account), or the ``invalid_client_scope`` row."""
-    from agent_runtime.chats import ConversationOwnerError, request_client_scope
-
-    try:
-        return request_client_scope(params), None
-    except ConversationOwnerError as exc:
-        return None, {"ok": False, "error_kind": exc.reason, "error": "client_scope is not an account scope"}
-
-
 @method("runtime.persona.chat.history", tier=TIER_CONSOLE)
 def _runtime_persona_chat_history(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """``harness persona chat history``. Params: ``session_id`` (required),
     ``limit`` (int, clamped 1..40), ``before`` (the previous page's cursor), ``client_scope`` (a
     scoped caller reads its account's chat or an untagged one; another account's is refused
     ``conversation_owner_changed``)."""
-    from agent_runtime.chats import persona_chat_history_page
+    from agent_runtime.chats import persona_chat_history_page, request_client_scope
 
     params = _params(params)
     session_id, limit, before = params.get("session_id"), params.get("limit"), params.get("before")
@@ -147,11 +88,8 @@ def _runtime_persona_chat_history(rid: Any, params: dict, context: RpcContext | 
         or (before is not None and not isinstance(before, str))
     ):
         return _invalid(rid, "history", "session_id (string) is required; limit is an integer, before a string")
-    asker, refused = _asker_scope(params)
-    if refused is not None:
-        return row_reply(rid, refused, "history")
     return row_reply(rid, persona_chat_history_page(session_id.strip(), limit=limit, before=before,
-                                                    client_scope=asker), "history")
+                                                    client_scope=request_client_scope(params)), "history")
 
 
 @method("runtime.persona.chat.queue", tier=TIER_CONSOLE)
@@ -160,7 +98,7 @@ def _runtime_persona_chat_queue(rid: Any, params: dict, context: RpcContext | No
     (required, the chat root), ``client_scope``; any other key is refused. Same tier and owner rule as the
     history read. Answer: ``session_id``, ``root_chat_session_id`` and ``entries``, each ``{position,
     client_message_id, state, queued_at, preview, attachments}`` (``chat_turn.queued_send_listing``)."""
-    from agent_runtime.chats import persona_chat_send_queue
+    from agent_runtime.chats import persona_chat_send_queue, request_client_scope
     from agent_runtime.serve import CHAT_VERB_METHOD_PARAMS
 
     params = _params(params)
@@ -171,10 +109,8 @@ def _runtime_persona_chat_queue(rid: Any, params: dict, context: RpcContext | No
         or not session_id.strip()
     ):
         return _invalid(rid, "queue", "session_id (string) is required; client_scope is the only other key")
-    asker, refused = _asker_scope(params)
-    if refused is not None:
-        return row_reply(rid, refused, "queue")
-    return row_reply(rid, persona_chat_send_queue(session_id.strip(), client_scope=asker), "queue")
+    return row_reply(rid, persona_chat_send_queue(session_id.strip(), client_scope=request_client_scope(params)),
+                     "queue")
 
 
 @method("runtime.persona.chat.history.search", tier=TIER_CONSOLE)
@@ -183,7 +119,7 @@ def _runtime_persona_chat_history_search(rid: Any, params: dict, context: RpcCon
     Params: ``session_id`` and ``query`` (required), ``limit`` (int, clamped 1..20),
     ``before`` (the previous page's ``next_before``), ``client_scope``. Same tier and owner rule as
     the history read."""
-    from agent_runtime.chats import persona_chat_history_search
+    from agent_runtime.chats import persona_chat_history_search, request_client_scope
 
     params = _params(params)
     session_id, query = params.get("session_id"), params.get("query")
@@ -196,11 +132,8 @@ def _runtime_persona_chat_history_search(rid: Any, params: dict, context: RpcCon
         or (before is not None and not isinstance(before, str))
     ):
         return _invalid(rid, "search", "session_id and query (strings) are required; limit is an integer, before a string")
-    asker, refused = _asker_scope(params)
-    if refused is not None:
-        return row_reply(rid, refused, "search")
     return row_reply(rid, persona_chat_history_search(session_id.strip(), query, limit=limit, before=before,
-                                                      client_scope=asker), "search")
+                                                      client_scope=request_client_scope(params)), "search")
 
 
 @method("runtime.persona.instance.create", tier=TIER_CONSOLE)
@@ -258,12 +191,10 @@ def _runtime_chat_queue_skill(rid: Any, params: dict, context: RpcContext | None
     ``session_id``, and ``skills`` (a list) or ``skill`` (one string), all
     required; ``persona_instance_id``; ``client_scope`` (a scoped caller queues only onto a chat
     its account owns or an untagged one)."""
-    from agent_runtime.chats import queue_skills_next_turn
+    from agent_runtime.chats import queue_skills_next_turn, request_client_scope
 
     params = _params(params)
-    asker, refused = _asker_scope(params)
-    if refused is not None:
-        return row_reply(rid, refused, "queue_skill")
+    asker = request_client_scope(params)
     skills, one = params.get("skills"), params.get("skill")
     if (skills is not None and not isinstance(skills, list)) or (one is not None and not isinstance(one, str)):
         return _invalid(rid, "queue_skill", "skills is a list and skill a string")
@@ -322,8 +253,7 @@ def set_chat_standing_rule_method(rid: Any, params: dict, _context: RpcContext |
     ``session_id`` (the chat root), ``text`` (a string, or null to clear), ``expected_revision`` (int >= 0; 0 =
     no rule set yet), ``client_scope`` (optional: a scoped caller sets its account's chat or an untagged one).
     Answers ``{"ok", "session_id", "standing_rule": {"text", "revision"}}``."""
-    from agent_runtime.chats import ConversationOwnerError, StandingRuleRefused, request_client_scope, \
-        set_chat_standing_rule
+    from agent_runtime.chats import request_client_scope, set_chat_standing_rule
 
     params = _params(params)
     session_id, expected = params.get("session_id"), params.get("expected_revision")
@@ -333,16 +263,8 @@ def set_chat_standing_rule_method(rid: Any, params: dict, _context: RpcContext |
         return row_reply(rid, {"ok": False, "error_kind": "invalid_params", "unknown_keys": unknown,
                                "error": "session_id, text and expected_revision are required; no other keys."},
                          "rule_set")
-    try:
-        answer = set_chat_standing_rule(session_id=session_id, text=params["text"], expected_revision=expected,
-                                        client_scope=request_client_scope(params))
-    except ConversationOwnerError as exc:
-        return row_reply(rid, {"ok": False, "error_kind": exc.reason, "error": "Invalid conversation owner."},
-                         "rule_set")
-    except StandingRuleRefused as exc:
-        return row_reply(rid, {"ok": False, "session_id": session_id, "error_kind": exc.reason, "error": str(exc),
-                               **exc.facts}, "rule_set")
-    return ok(rid, answer)
+    return ok(rid, set_chat_standing_rule(session_id=session_id, text=params["text"], expected_revision=expected,
+                                          client_scope=request_client_scope(params)))
 
 
 @method("runtime.persona.chat.content", tier=TIER_CONSOLE)
@@ -359,20 +281,17 @@ def _runtime_chat_turn_audit(rid: Any, params: dict, context: RpcContext | None 
     it hands back commands and paths. Params: ``persona_instance_id`` / ``session_id`` / ``turn_id``
     (one required), ``limit`` (int, clamped 1..200), ``client_scope`` (a scoped caller sees only
     the turns of chats its account may read)."""
-    from agent_runtime.chats import turn_audit
+    from agent_runtime.chats import turn_audit, request_client_scope
 
     params = _params(params)
     limit = params.get("limit")
     if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int)):
         return _invalid(rid, "turn_audit", "limit is an integer")
-    asker, refused = _asker_scope(params)
-    if refused is not None:
-        return row_reply(rid, refused, "turn_audit")
     row = turn_audit(
         persona_instance_id=params.get("persona_instance_id"),
         session_id=params.get("session_id"),
         turn_id=params.get("turn_id"),
         limit=limit,
-        client_scope=asker,
+        client_scope=request_client_scope(params),
     )
     return row_reply(rid, row, "turn_audit")

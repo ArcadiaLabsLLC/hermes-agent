@@ -3,8 +3,8 @@ import logging
 from functools import partial
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.chats import OperatorConversationRefused
-from agent_runtime.agents import OPERATIONS, WRITES, Refusal, SubagentError
+from agent_runtime.vocabulary import Refusal as WireRefusal
+from agent_runtime.agents import OPERATIONS, WRITES, Refusal
 from agent_runtime.agents import inspect_operator
 from agent_runtime.serve import defer_or_inline, err, ok
 from agent_runtime.serve import method
@@ -17,9 +17,8 @@ logger = logging.getLogger(__name__)
 def _subagent_reply(operation, rid, params):
     try:
         return ok(rid, inspect_operator(operation, params))
-    except (OperatorConversationRefused, SubagentError) as exc:
-        logger.info("subagents.%s refused reason=%s", operation, exc.reason)
-        return err(rid, 4090, "This conversation's subagents are unavailable.", {"reason": exc.reason})
+    except WireRefusal:
+        raise
     except Exception:
         reason = Refusal.UNKNOWN if operation in WRITES else Refusal.UNAVAILABLE
         # The wire reply is a fixed refusal, so this line is the only trace of what actually failed.
