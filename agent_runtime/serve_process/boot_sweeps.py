@@ -99,9 +99,6 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
     earned: dict[str, Any] = {}
     if scope_created:
         earned["default_scope_created"] = True
-    # No boot sweep repairs a dead turn any more, so the count Eternia reads is always 0; the key stays until
-    # Eternia drops it.
-    earned["orphaned_turns_repaired"] = 0
     if long_calls_lost:
         earned["long_calls_lost"] = len(long_calls_lost)
     return earned

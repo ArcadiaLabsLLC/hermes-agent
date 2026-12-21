@@ -439,8 +439,7 @@ OS-backed root lease for its entire execution and the kernel releases it when th
 record AND acquirable lease" is proof the turn can no longer settle itself: the chat's history and
 conversation reads (`persona_chat_history.markers.dead_turns_read_as_interrupted`) read such a record as
 `interrupted`, so the first hydrate shows the typed `turn_interrupted` marker, and the chat's next turn writes the flip and closes the
-cut-off transcript (`chat_turn_commit.stream.interrupt_dead_turns`). The ready frame's
-`orphaned_turns_repaired` is always 0 until Eternia drops it. The phase settles the accept receipts a dead
+cut-off transcript (`chat_turn_commit.stream.interrupt_dead_turns`). The phase settles the accept receipts a dead
 owner left (`chat_turn_reservations.repair_orphaned_chat_receipts`), then
 queues the steers a dead turn had accepted as their root's next turn
 (`leftover_steer.requeue_dead_turn_steers`, `05-chat-turn-lane.md`); a boot with no steer ledger imports
