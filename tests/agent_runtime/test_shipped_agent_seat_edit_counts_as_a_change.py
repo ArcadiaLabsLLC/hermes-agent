@@ -18,7 +18,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
-from agent_runtime.agents.create.bundled_agents import catalog
+from agent_runtime.agents import catalog
 from agent_runtime.agents import CharacterAssignmentChange
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import seed_fresh_install_persona
