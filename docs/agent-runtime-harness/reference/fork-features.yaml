@@ -1293,10 +1293,9 @@ features:
       # way). Its files have not moved yet.
       - id: providers.local-inference
         name: Small models on this device
-        does: Runs small ONNX models on this device for text embeddings or image tags.
+        does: Runs small ONNX models on this device for text embeddings.
         calls:
           - runtime.embed.*
-          - runtime.vision.*
         paths:
           - agent_runtime/providers/local_inference/
       # Final feature live-turn (L2): home agent_runtime/live_turn/, door agent_runtime/live_turn/__init__.py with

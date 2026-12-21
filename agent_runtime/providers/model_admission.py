@@ -38,9 +38,9 @@ __all__ = [
 
 #: What a caller asks for. ``vram`` maps to the ``ram`` pool on a shared-memory machine.
 RESOURCES = ("vram", "ram")
-#: ``embed`` / ``vision`` are the small onnxruntime models behind ``runtime.embed.texts`` /
-#: ``runtime.vision.tag`` (:mod:`agent_runtime.providers.local_inference`).
-KINDS = ("stt", "tts", "llm", "embed", "vision")
+#: ``embed`` is the small onnxruntime model behind ``runtime.embed.texts``
+#: (:mod:`agent_runtime.providers.local_inference`).
+KINDS = ("stt", "tts", "llm", "embed")
 OWNERS = ("local", "remote")
 
 #: A remote holder (another process) renews by reserving again; one that stops renewing is

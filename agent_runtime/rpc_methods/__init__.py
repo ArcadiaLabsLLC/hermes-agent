@@ -104,8 +104,7 @@ Modules (verb families and their shared helpers):
 - ``speech``: ``runtime.speech.*``: speech model status, load and unload, streaming recognition, synthesis and
   call settings.
 - ``text``: ``runtime.text.summarize``: one short summary through the user's own auxiliary model.
-- ``local_inference``: ``runtime.embed.texts`` and ``runtime.vision.tag``: text embeddings and image tags from
-  small local ONNX models.
+- ``local_inference``: ``runtime.embed.texts``: text embeddings from a small local ONNX model.
 - ``admission``: ``runtime.admission.*``: lets another Hermes process reserve, release and read the shared
   local-model memory budget.
 - ``health``: ``runtime.health``: the same health block ``harness health`` prints.

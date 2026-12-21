@@ -8,15 +8,6 @@
         "model_quantized.onnx",
         "vocab.txt"
       ]
-    },
-    "clip-vit-base-patch32": {
-      "method": "runtime.vision.tag",
-      "files": [
-        "text_model_quantized.onnx",
-        "vision_model_quantized.onnx",
-        "vocab.json",
-        "merges.txt"
-      ]
     }
   }
 }

@@ -1,7 +1,7 @@
 """The local-inference model folders' file names, pinned for the Launcher (RT-LOCAL-MODEL-FIXTURES-FOR-LAUNCHER).
 
-The Launcher's catalog entries for ``bge-small-en-v1.5`` and ``clip-vit-base-patch32`` place each
-file of a model folder flat under the names :data:`EMBED_MODELS` / :data:`VISION_MODELS` list;
+The Launcher's catalog entries for ``bge-small-en-v1.5`` places each
+file of a model folder flat under the names :data:`EMBED_MODELS` lists;
 a folder short of one is ``model_partial``. ``tests/fixtures/local_inference_model_files.json`` is
 that list as data, and the Launcher mirrors it beside its catalog, so a rename on either side reds
 one of the two gates instead of shipping a catalog that installs an unloadable folder.
@@ -17,10 +17,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_runtime.providers.local_inference.models import EMBED_MODELS, VISION_MODELS
+from agent_runtime.providers.local_inference.models import EMBED_MODELS
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "local_inference_model_files.json"
-_METHODS = (("runtime.embed.texts", EMBED_MODELS), ("runtime.vision.tag", VISION_MODELS))
+_METHODS = (("runtime.embed.texts", EMBED_MODELS),)
 
 
 def _from_tables() -> dict:
@@ -36,6 +36,6 @@ def test_the_fixture_is_the_model_tables():
 
 def test_every_file_is_a_flat_name():
     # A catalog places files flat in ``<models_dir>/<model>``; a separator would name a subfolder.
-    for spec in (*EMBED_MODELS.values(), *VISION_MODELS.values()):
+    for spec in EMBED_MODELS.values():
         assert spec.files and all("/" not in name and "\\" not in name for name in spec.files), spec.model
         assert len(set(spec.files)) == len(spec.files), spec.model

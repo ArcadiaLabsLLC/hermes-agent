@@ -1,8 +1,8 @@
-"""``runtime.embed.texts`` and ``runtime.vision.tag`` — small local ONNX models on the speech pack.
+"""``runtime.embed.texts`` — a small local ONNX model on the speech pack.
 
 Translation shims over :mod:`agent_runtime.providers.local_inference.service`; the contract a client
-integrates from is ``docs/agent-runtime-harness/runtime-local-inference-methods.md``. Both load a
-model and spend CPU inference, so both are ``console`` tier and answer on the transport's worker
+integrates from is ``docs/agent-runtime-harness/runtime-local-inference-methods.md``. It loads a
+model and spends CPU inference, so it is ``console`` tier and answers on the transport's worker
 lane when it has one.
 """
 
@@ -23,7 +23,7 @@ from agent_runtime.serve import method
 
 __layer__ = "lanes"
 
-__all__ = ["_runtime_embed_texts", "_runtime_vision_tag"]
+__all__ = ["_runtime_embed_texts"]
 
 def _inference_frame(rid: Any, method_name: str, run: Callable[[Any], dict], params: Any) -> dict:
     from agent_runtime.providers import LocalInferenceRefused
@@ -49,10 +49,3 @@ def _runtime_embed_texts(rid: Any, params: dict, context: RpcContext | None = No
     name = "runtime.embed.texts"
     return defer_or_inline(rid, name, context, lambda: _inference_frame(rid, name, _service().embed_texts, params))
 
-
-@method("runtime.vision.tag", tier=TIER_CONSOLE)
-def _runtime_vision_tag(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Zero-shot tag one image. Params: ``model`` (``clip-vit-base-patch32``), ``models_dir``,
-    ``image`` (base64, at most 2 MiB), ``labels``, ``top_k``. Result: ``{contract, model, scores}``."""
-    name = "runtime.vision.tag"
-    return defer_or_inline(rid, name, context, lambda: _inference_frame(rid, name, _service().tag_image, params))

@@ -119,7 +119,7 @@ Models and reasoning:
 
 Local models:
 
-- ``local_inference/``: text embeddings and zero-shot image tags from small ONNX models on onnxruntime.
+- ``local_inference/``: text embeddings from a small ONNX model on onnxruntime.
 - ``local_llama/``: the managed local llama: its ``runtime.local_llama.*`` contract over upstream's runtime.
 - ``managed_local_floor``: exempts the managed local llama from the main and auxiliary context-size floors.
 - ``model_admission``: the one memory admission authority that decides whether a local model may load.

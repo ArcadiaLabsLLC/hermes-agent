@@ -1,6 +1,6 @@
 """The local-inference model table and model-folder inspection. No loader, no network.
 
-A model is a ROW in :data:`EMBED_MODELS` or :data:`VISION_MODELS`: its id (what a client passes as
+A model is a ROW in :data:`EMBED_MODELS`: its id (what a client passes as
 ``model``), the files its folder must hold (the names the Launcher's catalog entry places them
 under), its output dimension and its token limit. The folder is ``<models_dir>/<model>``.
 """
@@ -17,7 +17,6 @@ __layer__ = "models"
 __all__ = [
     "EMBED_MODELS",
     "ENGINE_MODULES",
-    "VISION_MODELS",
     "LocalInferenceRefused",
     "LocalModelSpec",
     "absent_engine_modules",
@@ -56,15 +55,6 @@ EMBED_MODELS: dict[str, LocalModelSpec] = {
     "bge-small-en-v1.5": LocalModelSpec(
         model="bge-small-en-v1.5", kind="embed", runner="bert_cls", files=("model_quantized.onnx", "vocab.txt"),
         dim=384, max_tokens=512),
-}
-
-#: ``runtime.vision.tag`` models: Xenova's transformers.js int8 export of openai/clip-vit-base-patch32
-#: (``onnx/text_model_quantized.onnx``, ``onnx/vision_model_quantized.onnx``, ``vocab.json``, ``merges.txt``).
-VISION_MODELS: dict[str, LocalModelSpec] = {
-    "clip-vit-base-patch32": LocalModelSpec(
-        model="clip-vit-base-patch32", kind="vision", runner="clip",
-        files=("text_model_quantized.onnx", "vision_model_quantized.onnx", "vocab.json", "merges.txt"),
-        dim=512, max_tokens=77),
 }
 
 
