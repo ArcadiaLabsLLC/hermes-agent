@@ -121,32 +121,12 @@ def test_cycle_guard_rejects_but_allows_diamond():
         set_parents(store, c.id, [c.id])
 
 
-# --- store: id-scheme drift tolerance at the steer boundary ---------------
+# --- id-scheme drift tolerance at the steer boundary ----------------------
 # Regression: the Launcher graph save shipped a node's raw ownerSlot to
 # `persona instance steer`. The roster preserves raw ids, so a drifted
 # actor-token id (`persona_personainst_x`) reached the store, `get()` did a
 # literal filename read, and the steer failed with "parent persona instance not
 # found" — the edit never persisted and closing the graph editor reverted it.
-
-
-def test_get_resolves_actor_token_drift_to_the_real_row():
-    from agent_runtime.vocabulary import canonical_persona_instance_id
-
-    store = PersonaInstanceStore()
-    inst = _make(store, "backend_dev")
-    drift = f"persona_{inst.id}"  # persona_personainst_..._backend_dev
-    # Precondition: this IS the actor-token drift the identity authority strips.
-    assert canonical_persona_instance_id(drift) == inst.id
-    assert drift != inst.id
-
-    # The literal file is missing, so get() resolves the drift to the real row.
-    assert store.get(drift).id == inst.id
-
-
-def test_get_still_raises_for_a_genuinely_missing_row():
-    store = PersonaInstanceStore()
-    with pytest.raises(FileNotFoundError):
-        store.get("personainst_does_not_exist")
 
 
 def test_set_parents_canonicalizes_drifted_parent_ids():

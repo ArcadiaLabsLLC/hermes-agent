@@ -255,8 +255,8 @@ def _apply_steer_edges(
         # "steered by operator" class of bug — and so the failure names the
         # category error ("not an instance id") rather than a misleading
         # "not found". Actor-token drift (persona_personainst_x) is first
-        # collapsed to its canonical instance shape, which the store lookup
-        # below then resolves to the real row.
+        # collapsed to its canonical instance shape, which is what the store lookup
+        # below reads.
         shaped = canonical_persona_instance_id(token) or token
         if not looks_like_persona_instance_id(shaped):
             raise ValueError(
@@ -264,7 +264,7 @@ def _apply_steer_edges(
                 f"({PERSONA_INSTANCE_ID_PREFIX}*), not a non-instance principal: {token!r}"
             )
         try:
-            parent_instance = store.get(token)
+            parent_instance = store.get(shaped)
         except FileNotFoundError as exc:
             raise SteeringRefused("unknown_instance", f"parent persona instance not found: {token}") from exc
         canonical_parent = parent_instance.id
