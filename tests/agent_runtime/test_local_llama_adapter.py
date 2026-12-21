@@ -512,21 +512,32 @@ def test_an_install_runs_upstreams_installer_and_stays_inactive_until_activated(
     manager.setup.plan({"tag": release["tag"], "release_id": release["release_id"],
                         "variant_id": variant["variant_id"], "destination_parent": str(tmp_path / "absent")})
     manager.config["executable_path"] = None
-    with manager.lock:  # the worker cannot finish (and clear ``active``) before the live operation is held
-        manager.setup.submit("install", {"plan_id": plan["plan_id"], "acknowledged_warning_ids": []})
-        operation = manager.setup.active
+    manager.setup.submit("install", {"plan_id": plan["plan_id"], "acknowledged_warning_ids": []})
     manager.setup.worker.join(5)
-    assert operation["state"] == "succeeded", operation
     status = manager.setup.status()
+    # A finished operation stays readable on setup.status until the next one finishes.
+    installed = status["last_operation"]
+    assert installed["kind"] == "install" and installed["state"] == "succeeded", installed
+    assert installed["result"]["installation_id"] and installed["result"]["activated"] is False
     assert release["tag"] == "b9999"
     assert installs == ["cpu"] and manager.config["executable_path"] is None
     row = next(r for r in status["inventory"] if r["tag"] == release["tag"])
-    with manager.lock:
-        manager.setup.submit("activate", {"installation_id": row["installation_id"]})
-        activation = manager.setup.active
+    assert row["installation_id"] == installed["result"]["installation_id"]
+    manager.setup.submit("activate", {"installation_id": row["installation_id"]})
     manager.setup.worker.join(5)
-    assert activation["state"] == "succeeded", activation
+    activation = manager.setup.status()["last_operation"]
+    assert activation["kind"] == "activate" and activation["state"] == "succeeded", activation
+    assert activation["result"]["installation_id"] == row["installation_id"] and activation["result"]["activated"]
     assert manager.config["executable_path"] == row["executable_path"]
+    # A failed install is read the same way, with its reason.
+    monkeypatch.setattr(binaries, "ensure_engine", lambda *a, **k: (_ for _ in ()).throw(OSError("disk full")))
+    plan = manager.setup.plan({"tag": release["tag"], "release_id": release["release_id"],
+                               "variant_id": variant["variant_id"]})["plan"]
+    manager.setup.submit("install", {"plan_id": plan["plan_id"], "acknowledged_warning_ids": []})
+    manager.setup.worker.join(5)
+    failed = manager.setup.status()["last_operation"]
+    assert failed["state"] == "failed" and failed["error"]["reason"] == "installation_failed", failed
+    assert failed["error"]["message"] and manager.setup.status()["active_operation"] is None
 
 
 # ── the provider is upstream's ``llamacpp``; the retired id is no longer read (h10b-fix) ──

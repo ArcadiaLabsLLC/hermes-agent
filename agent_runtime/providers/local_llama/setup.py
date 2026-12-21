@@ -158,6 +158,8 @@ class SetupManager:
         self.plans, self.validations = {}, {}
         self.cancel_event = threading.Event()
         self.worker, self.active = None, None
+        #: The most recent finished operation, in memory only: a restart forgets it.
+        self.last = None
 
     def envelope(self, **fields):
         return {"schema": SETUP_SCHEMA, "install_id": self.manager.install_id,
@@ -183,7 +185,8 @@ class SetupManager:
             inventory = self.inventory()
             path = self.manager.config.get("executable_path")
             selected = next((r["installation_id"] for r in inventory if r["executable_path"] == path), None)
-            return self.envelope(inventory=inventory, active_installation_id=selected, active_operation=self.active)
+            return self.envelope(inventory=inventory, active_installation_id=selected, active_operation=self.active,
+                                 last_operation=self.last)
 
     def detect(self):
         with self.manager.lock:
@@ -387,7 +390,7 @@ class SetupManager:
         with self.manager.lock:
             op.update(state=state, phase="finished", can_cancel=False, finished_at=iso_stamp(None), result=result, error=error)
             self._persist()
-            self.active = None
+            self.active, self.last = None, op
             self.manager._log("setup " + op["kind"] + ": " + state + (" (" + error["reason"] + ")" if error else ""))
 
     def close(self):
