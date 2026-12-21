@@ -125,7 +125,7 @@ STORE_PLACES: dict[str, PlaceClass] = {
     "patch_diffs_archive": _H, DELETED_ARCHIVE_DIRNAME: _H, "runs": _H, "incidents": _H, "agents": _H,
     # An exact retry returns the original answer, including the ids at that commit.
     "flow_apply_receipts": _H,
-    "migration_backups": _H, REKEY_JOURNAL_DIRNAME: _H, "flow_graphs_stale": _H,
+    REKEY_JOURNAL_DIRNAME: _H, "flow_graphs_stale": _H,
     # A deleted or folded agent's record, filed by when (``agent_copy_delete``, ``bundled_agents.fold_discovered``).
     "agents_archive": _H,
     "snapshot.json": _D, DERIVED_CACHE_DIRNAME: _D, "locks": _D,
@@ -134,13 +134,11 @@ STORE_PLACES: dict[str, PlaceClass] = {
     "mission_chat_turns": _P, "mission_chat_turns_archive": _P, "chat_turn_reservations": _P, "chat_turn_settles": _P,
     "chat_root_send_queue": _P, "session_controls": _P,
     "tool_turn_context": _P, "history_recovery": _P, "chat_head_home.json": _P, "messaging": _P,
-    # A chat moved to another instance of its agent (session -> instance), and the pending approval
-    # requests a dispatch child once left (``approval_relay``, retired 2026-11-21; a folder an older build
-    # wrote may still exist): both are a chat's, so both wait with it.
-    "persona_chat_moves.json": _P, "approval_relay": _P,
+    # A chat moved to another instance of its agent (session -> instance) is a chat's, so it waits with it.
+    "persona_chat_moves.json": _P,
     "events_journal.json": _H, "events_manifest.json": _H, "prompt_observability_catalogs": _H,
     "prompt_observability_index.json": _H, "worktree_events.jsonl": _H, "wt_reaped_patches": _H,
-    "workspace_creates": _H, "projects": _H, "migrations": _H,
+    "workspace_creates": _H, "projects": _H,
     "serve_read_model": _D, "workspace_write_locks": _D, "chat_history_locks": _D,
     # A chat root's lease (``persona_chat_continuity.lease``): a lock rewritten on every turn, never a record.
     "persona_chat_leases": _D,
@@ -392,9 +390,7 @@ def rekey_realm(realm_id: str) -> dict[str, Any]:
             raise KeyError(f"realm {realm_id} owes no re-key")
         if journal["state"] == RekeyState.DONE.value:
             return journal
-        # Only the four fields: a key an older build journaled (``boards``, ``cards``) is not read.
-        mapping = RekeyMap(**{key: journal["map"][key] for key in ("realm_old", "realm_new", "workspaces", "agents")
-                              if key in journal["map"]})
+        mapping = RekeyMap(**journal["map"])
         root = roots.store_root()
         journal = _write_journal({**journal, "state": RekeyState.RUNNING.value, "steps_done": []})
         for name, step in STEPS:
