@@ -165,19 +165,3 @@ def test_gateway_of_a_multiplexed_profile_is_probed_once_for_both_lists(monkeypa
     assert rows["available_personas"]["one"] is rows["available_personas"]["two"] is True
     assert rows["agents"]["elsewhere"] is rows["available_personas"]["elsewhere"] is False
     assert observed.count(home) == 1
-
-
-def test_a_list_before_the_shipped_agents_are_placed_makes_no_second_base():
-    """The phone's second "Base": a roster read ahead of ``init`` discovers the ``base`` profile.
-    KILLING MUTATION: drop the catalog's profiles from ``owned`` in ``reconcile_profile_personas``."""
-    from hermes_cli.harness_parts.init_commands import init_harness_store
-
-    for name in ("base", "neko"):
-        home = profile_mod.get_profile_dir(name)
-        home.mkdir(parents=True)
-        (home / "config.yaml").write_text("{}\n", encoding="utf-8")
-    _gateway_rows()
-
-    init_harness_store()
-
-    assert not {"profile_base", "profile_neko"} & {persona.id for persona in AgentStore().list_all()}

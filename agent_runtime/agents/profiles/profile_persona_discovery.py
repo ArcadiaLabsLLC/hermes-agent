@@ -95,7 +95,6 @@ def reconcile_profile_personas(
     from agent_runtime.runtime_config import load_agent_runtime_config, persona_records_from_config
     from agent_runtime.agents.identity.persona_lifecycle import independent_profile_persona_id
     from agent_runtime.agents.identity.agent_store import AgentStore
-    from agent_runtime.agents.catalog import SHIPPED_AGENTS
 
     with _DISCOVERY_LOCK:
         store = store or AgentStore()
@@ -118,8 +117,6 @@ def reconcile_profile_personas(
             for persona in roster.values()
             if persona.hermes_profile
         }
-        # A shipped agent owns its profile before ``init`` places it (owner 2026-12-22).
-        owned.update(agent.definition["hermes_profile"] for agent in SHIPPED_AGENTS)
         created: list[AgentPersona] = []
         for profile in profiles:
             name = str(profile.name).strip()

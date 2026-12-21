@@ -11,7 +11,7 @@ from agent_runtime.agents.characters.character_assignment_service import (
 from agent_runtime.agents.characters.agent_portrait import write_agent_appearance
 from agent_runtime.agents.create.agent_copy_delete import delete_agent_copy
 from agent_runtime.agents.create.agent_duplicate import AGENT_NAME_LOCK, duplicate_agent, name_is_taken
-from agent_runtime.agents.catalog import SHIPPED_AGENTS
+from agent_runtime.agents.create.bundled_agents.catalog import SHIPPED_AGENTS
 from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.agents.identity.edits.admission import check_review, require_access
 from agent_runtime.agents.identity.edits.contracts import (

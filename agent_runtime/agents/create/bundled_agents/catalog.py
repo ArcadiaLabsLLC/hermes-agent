@@ -43,7 +43,7 @@ DEFINITION_FIELDS: tuple[str, ...] = (
     "include_core_context_files",
 )
 
-_SOULS = Path(__file__).resolve().parent / "create" / "seed_souls"
+_SOULS = Path(__file__).resolve().parent.parent / "seed_souls"
 
 
 def normalized_soul_sha(text: str) -> str:

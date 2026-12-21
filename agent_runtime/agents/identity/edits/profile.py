@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from agent_runtime.agents.characters.character_assignment import effective_assignment
-from agent_runtime.agents.catalog import shipped_agent
+from agent_runtime.agents.create.bundled_agents.catalog import shipped_agent
 from agent_runtime.agents.create.bundled_agents.resolve import shipped_reference
 from agent_runtime.agents.identity.edits.contracts import AgentEditRefused, fingerprint, nonblank, require_shape
 from agent_runtime.agents.identity.edits.instructions import read_instructions

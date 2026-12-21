@@ -496,6 +496,12 @@ def register(ctx) -> None:
     ctx.register_middleware("llm_request", brief_tool_descriptions)
     ctx.register_middleware("tool_request", default_background_notify)
     ctx.register_middleware("llm_execution", time_provider_dispatch)
+    from agent_runtime.plugin_doors.harness import AuthorityAnswerers
+
+    # Eternia's app functions on a session-authority turn: one answerer per chat, held by this registration.
+    answerers = AuthorityAnswerers(ctx)
+    ctx.register_rpc("app_functions.declare", answerers.declare)
+    ctx.register_rpc("app_functions.answer", answerers.answer)
     ctx.register_hook("pre_llm_call", settle_turn_tools)
     ctx.register_hook("pre_tool_call", refuse_tool_call)
     ctx.register_hook("post_api_request", record_usage_ledger_row)

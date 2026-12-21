@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.agents.catalog import ORIGIN_ETERNIA, SHIPPED_AGENTS, shipped_agent
+from agent_runtime.agents.create.bundled_agents.catalog import ORIGIN_ETERNIA, SHIPPED_AGENTS, shipped_agent
 from agent_runtime.agents.create.bundled_agents.resolve import shipped_reference
 
 __layer__ = "stores"

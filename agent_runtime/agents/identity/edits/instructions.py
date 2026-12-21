@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime.agents.catalog import shipped_agent
+from agent_runtime.agents.create.bundled_agents.catalog import shipped_agent
 from agent_runtime.agents.identity.edits.contracts import AgentEditRefused, fingerprint
 from agent_runtime.agents.locations import identity_data_path
 from agent_runtime.store import agent_record_write_lock

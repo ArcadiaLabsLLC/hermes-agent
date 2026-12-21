@@ -12,7 +12,7 @@ from pathlib import Path
 from hermes_cli.profiles_initialization import finish_profile_layout
 
 from agent_runtime.vocabulary import yaml_io
-from agent_runtime.agents.catalog import ShippedAgent
+from agent_runtime.agents.create.bundled_agents.catalog import ShippedAgent
 from agent_runtime.agents.create.bundled_agents.resolve import reference_record
 
 __layer__ = "stores"
