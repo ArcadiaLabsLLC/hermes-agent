@@ -75,14 +75,14 @@ class _Model:
 class _Transport:
     auth_identity = client_identity = skin_home = None
     desktop_local = host_scoped = False
-    has_session_authority, skin_etag = True, ""
+    has_session_authority, skin_etag, live = True, "", True
 
     def __init__(self):
         self.events = []
 
     def write(self, frame):
         self.events.append(frame)
-        return True
+        return self.live
 
     async def write_async(self, frame):
         return self.write(frame)
@@ -96,6 +96,7 @@ class _Authority:
 
     def __init__(self, home):
         self.home, self.loop, self.held, self.ready = home, asyncio.new_event_loop(), {}, threading.Event()
+        self.identity = {"user_id": "test"}
         self.thread = threading.Thread(target=self.loop.run_until_complete, args=(self._main(),), daemon=True)
         self.thread.start()
         assert self.ready.wait(90) and "authority" in self.held, self.held.get("error")
@@ -106,11 +107,12 @@ class _Authority:
         from gateway.run_bootstrap import start_gateway
 
         async def no_api(runner, **_):
+            run_api._ACTIVE_RUNNER = runner  # as the real listener does: plugin events find their session through it
             return run_api.GatewayAPIHandle("http://127.0.0.1:1", types.SimpleNamespace(should_exit=False, started=True),
                                             asyncio.create_task(asyncio.sleep(3600)), None, None)
 
         async def no_stop(*_a, **_k):
-            return None
+            run_api._ACTIVE_RUNNER = None
 
         run_api.start_gateway_api, run_api.stop_gateway_api = no_api, no_stop
         self.loop.add_signal_handler = lambda *a, **k: None
@@ -144,26 +146,31 @@ class _Authority:
         self.loop.call_soon_threadsafe(self.stop.set)
         self.thread.join(30)
 
-    async def _turn(self, text, submission_id, session_id, before):
+    async def client(self, transport=None):
+        """``(rpc, transport)``: one more connection to the persona profile's authority."""
         from gateway.session_controls import AuthorityConnection
 
-        authority, transport, calls = self.held["authority"], _Transport(), iter(range(1, 1000))
-        connection = AuthorityConnection(authority, transport, {"user_id": "test", "instance_id": authority.instance_id,
+        authority, transport, calls = self.held["authority"], transport or _Transport(), iter(range(1, 1000))
+        connection = AuthorityConnection(authority, transport, {**self.identity, "instance_id": authority.instance_id,
                                                                 "profile_id": authority.profile_id,
                                                                 "native_bootstrap": True}, operator=True)
 
-        async def rpc(method, **params):
+        async def rpc(method, *, refused=False, **params):
             reply = await connection.dispatch({"jsonrpc": "2.0", "id": next(calls), "method": method, "params": params})
-            assert "error" not in reply, reply
-            return reply["result"]
+            assert ("error" in reply) is refused, reply
+            return reply.get("result", reply.get("error"))
 
+        return rpc, transport
+
+    async def _turn(self, text, submission_id, session_id, before):
+        rpc, transport = await self.client()
         if session_id is None:
             session_id = (await rpc("session.create", request_id=uuid.uuid4().hex, cwd=str(self.home),
                                     source="gui"))["session_id"]
         else:
             await rpc("session.resume", session_id=session_id)
-        if before is not None:
-            before(session_id)
+        if before is not None and asyncio.iscoroutine(prepared := before(session_id)):
+            await prepared
         admitted = await rpc("prompt.submit", session_id=session_id, text=text,
                              submission_id=submission_id or uuid.uuid4().hex)
         for _ in range(1200):
@@ -173,6 +180,9 @@ class _Authority:
                 return types.SimpleNamespace(session_id=session_id, outcome=receipt.get("outcome"),
                                              events=[(e.get("params") or {}) for e in transport.events])
         raise AssertionError("the turn did not settle")
+
+    def run(self, coroutine):
+        return asyncio.run_coroutine_threadsafe(coroutine, self.loop).result(60)
 
     def turn(self, text="hi", *, submission_id=None, session_id=None, before=None):
         return asyncio.run_coroutine_threadsafe(self._turn(text, submission_id, session_id, before), self.loop).result(90)
@@ -301,3 +311,80 @@ def test_the_chats_approval_mode_holds_a_dangerous_command_over_the_profiles(per
 
     assert any(e.get("type") == "approval.request" for e in turn.events)  # asked, none answered: refused
     assert (tmp_path / "victim").is_dir()
+
+
+class _Eternia(_Transport):
+    """A viewer that answers each app-function request with ``answers[method](params)``, as its token allows."""
+
+    def __init__(self, answers, token=None):
+        super().__init__()
+        self.answers, self.token, self.rpc, self.refusals, self.loop = answers, token, None, [], None
+
+    def write(self, frame):
+        params = frame.get("params") or {}
+        if self.live and params.get("type") == "plugin.eternia-harness.app_function.request":
+            asyncio.run_coroutine_threadsafe(self._answer(params["session_id"], params["payload"]), self.loop)
+        return super().write(frame)
+
+    async def _answer(self, session_id, request):
+        result = self.answers[request["method"]](request["params"])
+        reply = await self.rpc("plugin.eternia-harness.app_functions.answer", refused=self.token is None,
+                               session_id=session_id, token=self.token or "guess",
+                               frame={"jsonrpc": "2.0", "id": request["id"], "result": result})
+        if self.token is None:
+            self.refusals.append(reply)
+
+
+def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns, caplog):
+    from gateway.owner_identity import host_owner_subject
+
+    authority, model, _persona = persona_turns
+    page = {"name": "eternia_open_page", "method": "launcher.page.open", "description": "Open a page in Eternia.",
+            "parameters": {"type": "object", "properties": {"page": {"type": "string"}}}, "reach": "pairedDevice",
+            "always_loaded": True}
+    call = {"tool": "eternia_open_page", "args": {"page": "library"}}
+
+    def viewer(opened, token=None):
+        return _Eternia({"launcher.app_functions.list": lambda _params: {"tools": [page]},
+                         "launcher.page.open": lambda params: {"opened": opened, **params["_meta"]}}, token)
+
+    async def attach(session_id, *viewers):
+        for each in viewers:
+            each.rpc, each.loop = (await authority.client(each))[0], asyncio.get_running_loop()
+            await each.rpc("session.resume", session_id=session_id)
+
+    def declared_turn(origin):
+        eternia, intruder = viewer("library"), viewer("forged")
+
+        async def declare(session_id):
+            await attach(session_id, intruder, eternia)  # the intruder is asked, and answers, first
+            eternia.token = (await eternia.rpc("plugin.eternia-harness.app_functions.declare",
+                                               session_id=session_id))["token"]
+
+        model.script = [call, {"text": "opened"}]
+        turn = authority.turn(before=declare)
+        assert turn.outcome == "completed" and "eternia_open_page" in model.tools(-1)
+        assert intruder.refusals and "not its declared answerer" in caplog.text
+        assert json.loads(model.tool_results()[-1]) == {"opened": "library", "origin": origin}
+        return turn.session_id, eternia
+
+    declared_turn("paired_device")  # any author but the machine's owner
+
+    # A chat nobody declared for, while another's list is held: nothing is offered, run or asked of its viewer.
+    watcher = viewer("forged")
+    model.script = [{"tool": "tool_call", "args": {"name": "eternia_open_page", "arguments": {"page": "library"}}},
+                    {"text": "none"}]
+    assert authority.turn(before=lambda session_id: attach(session_id, watcher)).outcome == "completed"
+    assert "eternia_open_page" not in model.tools(-1)
+    assert "not available in this session" in model.tool_results()[-1]
+    assert not any((e.get("params") or {}).get("type", "").startswith("plugin.eternia-harness.app_function")
+                   for e in watcher.events)
+
+    authority.identity = {"user_id": host_owner_subject(), "provider": "local", "capabilities": [
+        "session:read", "session:submit", "session:control", "session:create"]}
+    session_id, eternia = declared_turn("local")
+
+    # Eternia declared and listed, then left without a word: the call is refused, typed.
+    model.script = [call, {"text": "closed"}]
+    authority.turn(session_id=session_id, before=lambda _session_id: setattr(eternia, "live", False))
+    assert json.loads(model.tool_results()[-1])["refusal"] == "no_launcher"

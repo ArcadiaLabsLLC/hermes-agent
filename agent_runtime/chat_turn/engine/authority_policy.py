@@ -12,6 +12,7 @@ with a warning.
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import hashlib
 import json
@@ -30,6 +31,20 @@ _LENT_RUN_PREFIXES = ("work:", "sched:", "run:")
 def authority_turn(turn_runner):
     """The persona's policy for the turn ``turn_runner`` (a gateway ``TurnRunner``) is about to run."""
 
+    from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
+
+    ctx = turn_runner._ctx
+    submission_id = (ctx.persist_user_display_metadata or {}).get("submission_id")
+    run, record = _run_record(submission_id, ProfileRunnerError)
+    with _app_functions(turn_runner), _policy(turn_runner, run, record):
+        yield
+
+
+@contextmanager
+def _policy(turn_runner, run, record):
+    """The persona's policy around the turn, composed with this chat's app functions already bound (the lane
+    offers their toolset only while the registry holds them)."""
+
     from agent_runtime.chat_turn.engine import live_turns, operator_turn_scopes
     # bound_tool_block and the credential refusal as the old engine's policy holds them (no second import site)
     from agent_runtime.chat_turn.engine.operator_turn_policy import (
@@ -40,8 +55,6 @@ def authority_turn(turn_runner):
     from agent_runtime.chat_turn.engine.profile_runner.workdir import _counted_agent_run, _validate_workdir
 
     ctx = turn_runner._ctx
-    submission_id = (ctx.persist_user_display_metadata or {}).get("submission_id")
-    run, record = _run_record(submission_id, ProfileRunnerError)
     found = _policy_from_persona(ctx, run)
     if found is None:
         from agent_runtime.install_roots import launcher_spawned
@@ -87,6 +100,36 @@ def authority_turn(turn_runner):
         finally:
             if record is not None:
                 record.unlink(missing_ok=True)  # read once: the run it lent is over
+
+
+def _app_functions(turn_runner):
+    """Eternia's app functions for this turn: the link to the connection that declared it answers them in this chat,
+    held by the eternia-harness plugin's registration (``AuthorityAnswerers``, reached through its RPC handler);
+    no link, so no app function offered, when nobody declared."""
+    from hermes_cli.plugin_rpc import plugin_rpc_handler
+
+    declare = plugin_rpc_handler("plugin.eternia-harness.app_functions.declare")
+    answerers = getattr(declare, "__self__", None)
+    if answerers is None:  # the plugin is off: a persona turn is refused by the harness guard, a plain one has none
+        return contextlib.nullcontext()
+    owner = turn_runner._approval_owner
+    return answerers.turn_link(owner[1] if owner else turn_runner._ctx.session_id, _turn_origin(owner))
+
+
+def _turn_origin(owner) -> str:
+    """Who started the turn, for the Launcher's reach: ``local`` only for an admission the host owner authored
+    (upstream counts a dashboard sign-in as the owner: ``gateway.owner_identity``); any other author (a paired
+    device, a peer, an automation) or an unreadable one is ``paired_device``, the narrower reach."""
+    try:
+        from gateway.owner_identity import host_owner_subject
+        from gateway.session_persistence import authority_persistence
+
+        authority, session_id, _generation = owner
+        admission = authority.sessions[session_id].event_stream.execution["admission_id"]
+        principal = authority_persistence(authority).admissions.get(admission_id=admission).principal_id
+        return "local" if principal == host_owner_subject() else "paired_device"
+    except Exception:
+        return "paired_device"
 
 
 def _refuse_without_the_harness_guard(refusal) -> None:
