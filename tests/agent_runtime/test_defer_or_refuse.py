@@ -63,4 +63,5 @@ def test_a_build_that_raises_on_the_worker_still_answers_its_id(monkeypatch):
 
     assert frame["id"] == "r1"
     assert frame["error"]["code"] == -32000
-    assert frame["error"]["data"] == {"reason": "handler_failed", "method": "runtime.chat.goal.status"}
+    assert frame["error"]["data"] == {"reason": "handler_failed", "method": "runtime.chat.goal.status",
+                                     "error_class": "RuntimeError"}

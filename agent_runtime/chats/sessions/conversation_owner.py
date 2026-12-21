@@ -8,10 +8,14 @@ import json
 import re
 from typing import Any, Callable, Iterator, Mapping
 
+from agent_runtime.vocabulary import ERR_HANDLER_FAILED, Refusal
+
 __layer__ = "models"
 
 
-class ConversationOwnerError(ValueError):
+class ConversationOwnerError(Refusal, ValueError):
+    wire_codes = {"conversation_owner_unreadable": ERR_HANDLER_FAILED}
+
     def __init__(self, reason: str):
         self.reason = reason
         super().__init__(reason)
