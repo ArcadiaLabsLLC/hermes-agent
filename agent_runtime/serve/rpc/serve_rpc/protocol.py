@@ -134,6 +134,8 @@ if TYPE_CHECKING:
     from agent_runtime.chats import ChatPrincipal
 
 from agent_runtime.vocabulary import STDIO_OWNER, AuthorizedCaller, RpcCaller
+from agent_runtime.vocabulary.errors import (ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND,
+                                             Refusal, reason_code)
 
 __layer__ = "models"
 
@@ -262,20 +264,6 @@ ERR_INVALID_REQUEST = -32600
 ERR_METHOD_NOT_FOUND = -32601
 
 
-ERR_INVALID_PARAMS = -32602
-
-
-ERR_HANDLER_FAILED = -32000
-
-
-ERR_NOT_FOUND = 4001
-
-
-# Fork-minted; see the module docstring for why the number is 4090 and not the
-# 4002 a first guess reaches for.
-ERR_CONFLICT = 4090
-
-
 def ok(rid: Any, result: dict) -> dict:
     return {"jsonrpc": JSONRPC_VERSION, "id": rid, "result": result}
 
@@ -338,24 +326,10 @@ def is_deferred(frame: Any) -> bool:
     return frame is DEFERRED
 
 
-#: A feature refusal's family word (its ``code``) is its wire code; any other word is a failure.
-_FAMILY_CODES = {"invalid_params": ERR_INVALID_PARAMS, "not_found": ERR_NOT_FOUND, "conflict": ERR_CONFLICT}
+def refused_frame(rid: Any, method_name: str, refusal: Refusal) -> dict:
+    """A feature's typed refusal as its one error frame: its wire code, its reason and its safe data."""
 
-
-def reason_code(reason: str) -> int:
-    """A refusal reason's wire code, read off its spelling: ``invalid_*`` is a bad request (-32602),
-    ``*_not_found`` a missing thing (4001), any other reason a state of the home (4090)."""
-
-    return (ERR_INVALID_PARAMS if reason.startswith("invalid_") else ERR_NOT_FOUND if reason.endswith("_not_found")
-            else ERR_CONFLICT)
-
-
-def refused_frame(rid: Any, method_name: str, refusal: Any, message: str = "") -> dict:
-    """A feature's typed refusal (``reason``, a family word ``code``, ``data``) as one error frame."""
-
-    return err(rid, _FAMILY_CODES.get(getattr(refusal, "code", None), ERR_HANDLER_FAILED),
-               message or f"{method_name} refused: {refusal.reason}",
-               {"reason": refusal.reason, **(getattr(refusal, "data", None) or {})})
+    return err(rid, refusal.wire_code, f"{method_name} refused: {refusal.reason_word}", refusal.wire_data())
 
 
 def failed_frame(rid: Any, method_name: str, exc: BaseException) -> dict:
@@ -366,14 +340,12 @@ def failed_frame(rid: Any, method_name: str, exc: BaseException) -> dict:
 
 
 def handler_failed(rid: Any, method_name: str, exc: BaseException) -> dict:
-    """The one frame for a handler that raised, on the inline lane and the deferred one alike."""
+    """The one frame for a handler that raised, on the inline lane and the deferred one alike: a typed refusal
+    answers its own wire code, any other raise is a failure by its class name only."""
 
-    from agent_runtime.chats import ConversationOwnerError
-
-    if isinstance(exc, ConversationOwnerError):
-        code = ERR_INVALID_PARAMS if exc.reason == "invalid_client_scope" else ERR_CONFLICT
-        return err(rid, code, "Invalid conversation owner.", {"reason": exc.reason})
-    return err(rid, ERR_HANDLER_FAILED, f"handler error: {exc}", {"reason": "handler_failed", "method": method_name})
+    if isinstance(exc, Refusal):
+        return refused_frame(rid, method_name, exc)
+    return failed_frame(rid, method_name, exc)
 
 
 def deferred_reply(

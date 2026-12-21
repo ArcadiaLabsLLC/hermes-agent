@@ -1,9 +1,8 @@
 """The ``data.reason`` vocabulary the METHOD lane's own guards spend (rule 14).
 
 A client branches on ``data.reason`` (see :func:`protocol.err`), so a reason is
-contract, not prose. The reasons a guard in THIS package decides — as opposed to
-the ones a store exception names, which :mod:`office_errors` translates — are
-one closed vocabulary here instead of eight free strings declared beside the
+contract, not prose. The reasons a guard in THIS package decides (not the ones a typed store refusal
+names) are one closed vocabulary here instead of eight free strings declared beside the
 handler that spends them. ``StrEnum`` members ARE their strings: they compare
 equal to, hash like and JSON-encode as the value, so every frame on the wire is
 byte-identical to the one the free strings built.
