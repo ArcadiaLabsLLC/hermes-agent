@@ -123,7 +123,7 @@ def _run_turn_plan(args, turn: ResolvedTurn, session_db, session_db_open_ms, anc
             session_id,
             owner_id=safe_assignment_token(lease_owner_id),
             observer_kind=lease_observer_kind,
-        ), independent_chat_scope(session_db, turn.persona_instance_id, session_id):
+        ), independent_chat_scope(session_db, turn.persona_instance_id, session_id), presence.capture():
             exit_code = _mission_chat_commit_turn(plan, deferred, presence)
     except PersonaChatBusyError as exc:
         return _mission_chat_busy_outcome(

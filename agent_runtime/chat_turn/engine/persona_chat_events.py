@@ -226,6 +226,10 @@ def mission_chat_emit(args, data, plain=None, *, stream=None) -> None:
     # A failed turn says what sending again can do, stamped in place (a sink takes the very dict).
     # MUTATION: drop this and test_turn_retry's failed payload reads no retry answer.
     stamp_retry_answer(data)
+    # The turn's END row carries its outcome fields (``chat_turn_presence``), whoever owns the transport.
+    from agent_runtime.chat_turn.engine.chat_turn_presence import note_terminal_payload
+
+    note_terminal_payload(data)
     sink = getattr(args, "payload_sink", None)
     if callable(sink):
         sink(data)

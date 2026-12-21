@@ -64,8 +64,10 @@ row is gone).
 
 from __future__ import annotations
 
+import contextlib
 import logging
-from contextvars import Context, copy_context
+from collections.abc import Iterator
+from contextvars import Context, ContextVar, copy_context
 from typing import Any
 
 __layer__ = "stores"
@@ -92,6 +94,19 @@ EVENT_TURN_MODEL_ROUTE_CHANGED = "persona_chat.turn_model_route_changed"
 #: "the record is gone" is a different fact from "the state could not be read".
 STATE_ABSENT = "absent"
 
+#: The terminal payload's fields the END row carries, as the turn's settle reads them (``chat_turn_settles``).
+ENDING_FIELDS = ("refusal_class", "fix_hint", "summary", "provider_refusal", "person_row_id", "reply_row_id")
+#: The terminal payload of the turn whose presence is capturing in this context (:meth:`ChatTurnPresence.capture`).
+_TERMINAL: ContextVar[list[dict[str, Any]] | None] = ContextVar("chat_turn_presence_terminal", default=None)
+
+
+def note_terminal_payload(data: Any) -> None:
+    """Hand the turn's terminal payload to the capturing presence; no-op when none is capturing."""
+
+    box = _TERMINAL.get()
+    if box is not None and isinstance(data, dict):
+        box[:] = [dict(data)]
+
 
 def _instance_may_have_changed(persona_instance_id: str) -> None:
     """A turn's start or end may move its agent's working state (``persona_instance_changes``)."""
@@ -111,7 +126,7 @@ class ChatTurnPresence:
     the write-ahead journal record that makes the row real.
     """
 
-    __slots__ = ("_ended", "_identity", "_journal_context", "_running", "_started")
+    __slots__ = ("_ended", "_identity", "_journal_context", "_running", "_started", "_terminal")
 
     def __init__(self) -> None:
         self._identity: dict[str, Any] | None = None
@@ -120,6 +135,18 @@ class ChatTurnPresence:
         self._ended = False
         #: The root this turn holds running in ``chats.chat_turn_started``, until the END call frees it.
         self._running: str | None = None
+        #: The turn's terminal payload (:func:`note_terminal_payload`), read by the END publish.
+        self._terminal: list[dict[str, Any]] = []
+
+    @contextlib.contextmanager
+    def capture(self) -> Iterator[None]:
+        """Collect the terminal payload of the turn run in this context, for the END row."""
+
+        token = _TERMINAL.set(self._terminal)
+        try:
+            yield
+        finally:
+            _TERMINAL.reset(token)
 
     @property
     def started(self) -> bool:
@@ -214,12 +241,22 @@ class ChatTurnPresence:
         }
         landed = self._append(
             EVENT_TURN_ENDED,
-            dict(identity, state=self._journal_state()),
+            dict(identity, state=self._journal_state(), **self._ending()),
         )
         _instance_may_have_changed(identity["persona_instance_id"])
         return landed
 
     # -- internals ---------------------------------------------------------
+
+    def _ending(self) -> dict[str, Any]:
+        """The turn's refusal, hint, summary and row ids, read from its terminal payload as its settle reads them."""
+
+        if not self._terminal:
+            return {}
+        from agent_runtime.chat_turn.engine.chat_turn_settles import outcome_from_payload
+
+        outcome = outcome_from_payload(self._terminal[-1])
+        return {key: value for key in ENDING_FIELDS if (value := getattr(outcome, key)) is not None}
 
     def _journal_state(self) -> str:
         """The journal's own word for where this turn ended up."""

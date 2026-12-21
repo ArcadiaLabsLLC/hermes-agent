@@ -229,3 +229,38 @@ def test_a_torn_line_sealed_into_a_slice_does_not_stop_the_pages_past_it(monkeyp
     assert [event["payload"]["ordinal"] for event in page["events"]] == [1, 2]
     assert page["at_tail"] is True
     assert len(page["skipped"]) == 1
+
+
+def test_a_turns_end_carries_its_refusal_hint_and_row_ids_to_a_cursor_reader():
+    """Eternia reads a turn's ending from ``persona_chat.turn_ended`` by cursor, not the settle push.
+
+    Red when the END row drops the terminal payload's outcome fields (``ChatTurnPresence._ending``) or the
+    contract stops declaring them (``runtime.events.after`` projects undeclared keys away).
+    """
+
+    from argparse import Namespace
+
+    from agent_runtime.chat_turn import ChatTurnPresence
+    from agent_runtime.chat_turn.engine.persona_chat_events import mission_chat_emit
+
+    start = _call()["next_cursor"]
+    presence = ChatTurnPresence()
+    assert presence.publish_started(session_id="root_a", client_message_id="cm_1", turn_id="turn_1",
+                                    persona_id="qa", persona_instance_id="personainst_a",
+                                    active_session_id="root_a")
+    sink: list[dict] = []
+    with presence.capture():
+        mission_chat_emit(Namespace(payload_sink=sink.append), {
+            "ok": False, "error_kind": "provider_refused", "fix_hint": "pick another model",
+            "summary": "the provider refused", "provider_refusal": {"code": "rate_limited"},
+            "person_row_id": "row_p", "reply_row_id": "row_r", "root_chat_session_id": "root_a"})
+    assert presence.publish_ended()
+
+    [ended] = [event for event in _call(cursor=start, types=["persona_chat.turn_ended"])["events"]]
+    payload = ended["payload"]
+    assert {key: payload.get(key) for key in ("refusal_class", "fix_hint", "summary", "person_row_id",
+                                               "reply_row_id")} == {
+        "refusal_class": "provider_refused", "fix_hint": "pick another model", "summary": "the provider refused",
+        "person_row_id": "row_p", "reply_row_id": "row_r"}
+    assert payload["provider_refusal"]["code"] == "rate_limited"
+    assert payload["client_message_id"] == "cm_1" and payload["turn_id"] == "turn_1"
