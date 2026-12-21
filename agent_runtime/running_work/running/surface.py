@@ -235,13 +235,13 @@ from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.running_work.running.lanes_chat_turn import _collect_chat_turns
 from agent_runtime.running_work.running.lanes_delegation import _collect_delegations
 from agent_runtime.running_work.running.lanes_dispatch import _collect_dispatches
-from agent_runtime.running_work.running.lanes_process import _collect_background_tool_calls, _collect_cron, _collect_mcp_jobs, _collect_terminal
+from agent_runtime.running_work.running.lanes_process import _collect_background_tool_calls, _collect_mcp_jobs, _collect_terminal
 from agent_runtime.running_work.running.lanes_messaging import _collect_messaging_turns
 from agent_runtime.running_work.running.lanes_schedule import _collect_scheduled_turns
 from agent_runtime.running_work.running.approval_presence import pending_approvals
 from agent_runtime.running_work.running.ownership import _ambient_context
 from agent_runtime.running_work.running.rows import _source
-from agent_runtime.running_work.running.vocabulary import KIND_CHAT_TURN, KIND_CRON_JOB, KIND_DELEGATION, KIND_DISPATCH, KIND_MCP_JOB, KIND_MESSAGING_TURN, KIND_SCHEDULED_TURN, KIND_TERMINAL, KIND_TOOL_CALL, RUNNING_WORK_KINDS, SOURCE_OK, SOURCE_UNAVAILABLE, STATUS_VALUES
+from agent_runtime.running_work.running.vocabulary import KIND_CHAT_TURN, KIND_DELEGATION, KIND_DISPATCH, KIND_MCP_JOB, KIND_MESSAGING_TURN, KIND_SCHEDULED_TURN, KIND_TERMINAL, KIND_TOOL_CALL, RUNNING_WORK_KINDS, SOURCE_OK, SOURCE_UNAVAILABLE, STATUS_VALUES
 
 __layer__ = "lanes"
 
@@ -265,7 +265,6 @@ _COLLECTORS = (
     (KIND_TOOL_CALL, _collect_background_tool_calls, True),
     (KIND_SCHEDULED_TURN, _collect_scheduled_turns, True),
     (KIND_MESSAGING_TURN, _collect_messaging_turns, True),
-    (KIND_CRON_JOB, _collect_cron, True),
 )
 
 

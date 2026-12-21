@@ -13,17 +13,15 @@ import json
 import os
 import time
 import sqlite3
-from datetime import datetime, timedelta, timezone, UTC
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 
-from types import SimpleNamespace
 
 import pytest
 
 import agent_runtime.running_work as running_work_door
 from agent_runtime.running_work.running import cancel, peek
 from agent_runtime.running_work.running.lanes_delegation import _delegation_status
-from agent_runtime.running_work.running.lanes_process import _cron_owned_here
 from agent_runtime.running_work.running.ownership import _head_home, _owner_of
 from agent_runtime.running_work.running.rows import _iso_from_naive_local, _module, _preview, _stale_thresholds
 from agent_runtime.running_work.running.surface import _COLLECTORS
@@ -31,7 +29,6 @@ from agent_runtime.running_work.running.vocabulary import _MAX_ROWS_PER_SOURCE, 
 from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
 from agent_runtime.running_work import (
     KIND_CHAT_TURN,
-    KIND_CRON_JOB,
     KIND_DELEGATION,
     KIND_TERMINAL,
     RUNNING_WORK_SOURCES,
@@ -62,7 +59,6 @@ def _patch_bound(monkeypatch, name, value):
             running_work_door.rows,
             running_work_door.ownership,
             running_work_door.lanes_process,
-            running_work_door.lanes_cron_ledger,
             running_work_door.lanes_chat_turn,
             running_work_door.lanes_delegation,
             running_work_door.lanes_dispatch,
@@ -1202,116 +1198,6 @@ def test_chat_turn_rows_never_carry_message_content(home, isolate_agent_runtime_
 # --- live-only lanes --------------------------------------------------------
 
 
-@pytest.fixture
-def cron_homes(home, tmp_path, monkeypatch):
-    """The head home plus a default home with one ``profiles/neko``: every store the gateway ticks."""
-
-    import hermes_constants
-
-    default = tmp_path / "default"
-    (default / "profiles" / "neko").mkdir(parents=True)
-    monkeypatch.setattr(hermes_constants, "get_default_hermes_root", lambda: default)
-    return home, default, default / "profiles" / "neko"
-
-
-def _cron_ledger(home, attempts, jobs=()):
-    """A real ``cron/executions.db`` (upstream's own schema) holding ``attempts``."""
-
-    from cron.executions import _initialize_schema
-
-    (home / "cron").mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(home / "cron" / "executions.db")
-    conn.row_factory = sqlite3.Row
-    _initialize_schema(conn)
-    for index, (job_id, pid, started, status) in enumerate(attempts):
-        conn.execute(
-            "INSERT INTO executions (id, job_id, source, process_id, pid, process_started_at, status, claimed_at, started_at)"
-            " VALUES (?, ?, 'tick', 'p', ?, ?, ?, ?, ?)",
-            (f"exec-{index}", job_id, pid, started, status, "2026-11-12T10:00:00+01:00", "2026-11-12T10:00:05+01:00"),
-        )
-    conn.commit()
-    conn.close()
-    (home / "cron" / "jobs.json").write_text(json.dumps({"jobs": [dict(job) for job in jobs]}), encoding="utf-8")
-
-
-def test_a_serve_reads_running_cron_jobs_from_the_schedulers_ledger(cron_homes):
-    """The scheduler runs in the gateway, so the serve reads its durable ledger, not its memory.
-
-    *Killing mutations:* ``_collect_cron`` returns ``unavailable / not_in_process`` again when the
-    scheduler is not here -> the source is not ok; the owner-liveness check is skipped -> the dead
-    owner's attempt shows; only the head home is read -> the profile's run is missing.
-    """
-
-    from gateway.status import get_process_start_time
-
-    head, _default, neko = cron_homes
-    me = os.getpid()
-    _cron_ledger(neko, [("nightly", me, get_process_start_time(me), "running"),
-                        ("orphan", 999_999, 12345, "claimed"),
-                        ("done", me, get_process_start_time(me), "completed")],
-                 jobs=[{"id": "nightly", "name": "Nightly digest"}])
-    _cron_ledger(head, [("unproven", me, None, "claimed")])
-    accountant = ProjectionAccountant("running_work")
-
-    payload = build_running_work(accountant)
-
-    assert payload["sources"][KIND_CRON_JOB] == {"status": SOURCE_OK, "lane": "durable"}
-    cron = {row["label"]: row for row in payload["rows"] if row["kind"] == KIND_CRON_JOB}
-    assert sorted(cron) == ["Nightly digest", "unproven"]
-    assert (cron["Nightly digest"]["status"], cron["Nightly digest"]["pid_verified"]) == (STATUS_RUNNING, True)
-    assert cron["Nightly digest"]["started_at"].startswith("2026-11-12T09:00:05")
-    assert cron["unproven"]["status"] == STATUS_UNKNOWN  # a live pid with no baseline is unproven, not running
-    assert "cron_owner_exited" in accountant.summary()["by_design"]
-    assert KIND_CRON_JOB not in [name for name, entry in payload["sources"].items() if entry["status"] != SOURCE_OK]
-
-
-class _NotTheScheduler:
-    """``cron.scheduler`` imported (``mission_chat_turns`` pulls it in) but never ticked here."""
-
-    @staticmethod
-    def get_running_job_ids():
-        return frozenset()
-
-
-@pytest.mark.parametrize("scheduler", [None, _NotTheScheduler()], ids=["scheduler-absent", "scheduler-resident-not-owner"])
-def test_a_process_that_is_not_the_scheduler_answers_from_the_ledger(cron_homes, monkeypatch, scheduler):
-    """Both "not the scheduler" arms read the ledger: neither is ``unavailable / not_in_process`` any more.
-
-    *Killing mutation:* either arm returns the old ``unavailable / not_in_process`` source.
-    """
-
-    original_module = _module
-    _patch_bound(monkeypatch, "_module",
-                 lambda name: scheduler if name == "cron.scheduler" else original_module(name))
-    head, _default, _neko = cron_homes
-    me = os.getpid()
-    _cron_ledger(head, [("hourly", me, None, "running")])
-
-    payload = build_running_work()
-
-    assert payload["sources"][KIND_CRON_JOB] == {"status": SOURCE_OK, "lane": "durable"}
-    assert [row["label"] for row in payload["rows"] if row["kind"] == KIND_CRON_JOB] == ["hourly"]
-
-
-def test_no_ledger_is_nothing_running_and_reading_creates_nothing(cron_homes):
-    head, default, neko = cron_homes
-
-    source = build_running_work()["sources"][KIND_CRON_JOB]
-
-    assert source == {"status": SOURCE_OK, "lane": "durable"}
-    assert not any((home / "cron").exists() for home in (head, default, neko))
-
-
-def test_an_unreadable_cron_ledger_is_unavailable_not_empty(cron_homes):
-    head, _default, _neko = cron_homes
-    (head / "cron").mkdir()
-    (head / "cron" / "executions.db").write_bytes(b"not a database at all" * 64)
-
-    source = build_running_work()["sources"][KIND_CRON_JOB]
-
-    assert (source["status"], source["reason"], source["detail"]) == (SOURCE_UNAVAILABLE, "ledger_unreadable", "DatabaseError")
-
-
 def test_connected_mcp_transports_are_capabilities_not_running_work(home, monkeypatch):
     """A warm shared transport must not make an idle agent look busy."""
 
@@ -1340,67 +1226,6 @@ def test_connected_mcp_transports_are_capabilities_not_running_work(home, monkey
 
     assert "mcp_server" not in payload["sources"]
     assert all(row["kind"] != "mcp_server" for row in payload["rows"])
-
-
-def test_cron_ownership_requires_more_than_module_residency():
-    """``mission_chat_turns`` imports the scheduler transitively — residency lies."""
-
-    class _Bare:
-        pass
-
-    class _Owner:
-        _parallel_pools = {"home": object()}
-
-    assert _cron_owned_here(_Bare(), set()) is False
-    assert _cron_owned_here(_Owner(), set()) is True
-    # A live running id proves ownership even before any pool is inspected.
-    assert _cron_owned_here(_Bare(), {"job-1"}) is True
-
-
-def test_cron_ownership_reads_the_real_schedulers_pools(monkeypatch):
-    """The door against the REAL ``cron.scheduler``, not a stand-in shaped like
-    what the door expects: the stand-in above stayed green the whole time the
-    door read ``_parallel_pool``, a name the scheduler no longer has.
-
-    *Killing mutation:* the door reads ``_parallel_pool`` again -> the owner arm
-    answers False. *Positive control:* the same module with no pool is False.
-    """
-
-    from cron import scheduler
-
-    monkeypatch.setattr(scheduler, "_parallel_pools", {})
-    monkeypatch.setattr(scheduler, "_parallel_pool_max_workers", {})
-    monkeypatch.setattr(scheduler, "_inflight_home_paths", {})
-    assert _cron_owned_here(scheduler, set()) is False
-    pool = scheduler._get_parallel_pool(1)
-    try:
-        assert _cron_owned_here(scheduler, set()) is True
-    finally:
-        pool.shutdown(wait=False)
-
-
-def test_a_broken_scheduler_is_unreadable_not_someone_elses_process(home, monkeypatch):
-    """"The scheduler broke" and "I am not the scheduler" are different facts.
-
-    Only the first is actionable, and swallowing the exception into the
-    ownership predicate reported it as the second.
-    """
-
-    class _Broken:
-        def get_running_job_ids(self):
-            raise RuntimeError("scheduler exploded")
-
-    _patch_bound(
-        monkeypatch,
-        "_module",
-        lambda name: _Broken() if name == "cron.scheduler" else None,
-    )
-
-    source = build_running_work()["sources"][KIND_CRON_JOB]
-
-    assert source["status"] == SOURCE_UNAVAILABLE
-    assert source["reason"] == "scheduler_unreadable"
-    assert source["detail"] == "RuntimeError"
 
 
 # --- bounded previews -------------------------------------------------------

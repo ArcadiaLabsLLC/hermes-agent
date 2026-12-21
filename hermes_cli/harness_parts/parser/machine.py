@@ -531,7 +531,7 @@ def add_work(subs) -> None:
     work = subs.add_parser("work", help="What is running now: processes, sub-agents, agent requests, chat turns, tool calls (list / peek / cancel). Board tasks are not listed here")
     work_subs = work.add_subparsers(dest="work_command", required=True)
     work_list = work_subs.add_parser("list", help="Everything running now, with per-source health (not board tasks)")
-    work_list.add_argument("--kind", default=None, help="Only rows of this kind (terminal, delegation, chat_turn, mcp_server, cron_job, dispatch)")
+    work_list.add_argument("--kind", default=None, help="Only rows of this kind (terminal, delegation, chat_turn, mcp_server, dispatch)")
     # No `--cursor`/`--since`: this projection is a point-in-time census of what
     # is running NOW, built fresh on every call. There is no page to resume from
     # and no history to filter by, so advertising either would accept a flag and

@@ -22,7 +22,6 @@ PEEK_TAIL_LIMIT = 2048
 KIND_TERMINAL = "terminal"
 KIND_DELEGATION = "delegation"
 KIND_CHAT_TURN = "chat_turn"
-KIND_CRON_JOB = "cron_job"
 #: Detached agent-to-agent dispatches (``agent_chat_send(wait=false)``). Declared in this tuple one wave
 #: BEFORE its producer existed, so the wire vocabulary was complete from the
 #: first landing and no consumer had to re-derive it when the lane arrived.
@@ -42,7 +41,7 @@ KIND_TOOL_CALL = "tool_call"
 KIND_MCP_JOB = "mcp_job"
 #: A scheduler fire (``work_store/serve_scheduler.py``) from the moment it queues on its chat root until
 #: the turn settles — read durably from the send-queue entries whose origin names a schedule
-#: (RT-SCHEDULE-TURN-RUNNING-WORK, RULED 2026-10-18: its own kind, not ``cron_job``).
+#: (RT-SCHEDULE-TURN-RUNNING-WORK, RULED 2026-10-18: its own kind).
 KIND_SCHEDULED_TURN = "scheduled_turn"
 #: A platform message the messaging bridge queued on a bound instance's chat root, until the turn settles —
 #: read durably from the send-queue entries whose origin carries a ``messaging`` block (p10-messaging M4).
@@ -52,7 +51,6 @@ RUNNING_WORK_KINDS = (
     KIND_TERMINAL,
     KIND_DELEGATION,
     KIND_CHAT_TURN,
-    KIND_CRON_JOB,
     KIND_DISPATCH,
     KIND_TOOL_CALL,
     KIND_MCP_JOB,
@@ -68,7 +66,6 @@ RUNNING_WORK_SOURCES = (
     KIND_TERMINAL,
     KIND_DELEGATION,
     KIND_CHAT_TURN,
-    KIND_CRON_JOB,
     KIND_DISPATCH,
     KIND_MCP_JOB,
     KIND_TOOL_CALL,

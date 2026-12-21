@@ -2,7 +2,7 @@
 background processes (durable checkpoint + live registry), MCP background
 jobs (durable checkpoint, owned by the process holding the MCP session),
 promoted long tool calls (durable checkpoint, owned by the process whose worker
-thread runs the call) and cron jobs (live with positive proof the scheduler runs here, else the scheduler's durable ledger)."""
+thread runs the call)."""
 
 from __future__ import annotations
 
@@ -11,11 +11,9 @@ import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.upstream_doors import cron_pools_present
 from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
 
 from agent_runtime.running_work.running.ended import MAX_ENDED_ROWS_PER_LANE, ended_since, mark_ended, terminal_outcome
-from agent_runtime.running_work.running.lanes_cron_ledger import collect_cron_ledger
 from agent_runtime.running_work.running.ownership import _head_home, _owner_of
 from agent_runtime.running_work.running.rows import (
     LanePass,
@@ -30,7 +28,6 @@ from agent_runtime.running_work.running.rows import (
     work_row,
 )
 from agent_runtime.running_work.running.vocabulary import (
-    KIND_CRON_JOB,
     KIND_MCP_JOB,
     KIND_TERMINAL,
     KIND_TOOL_CALL,
@@ -530,94 +527,3 @@ def _collect_terminal(
     """The terminal lane's collector: one :class:`TerminalLane` pass."""
 
     return TerminalLane(now=now, accountant=accountant).collect()
-
-
-def _cron_owned_here(scheduler: Any, running_ids: set) -> bool:
-    """True when the cron scheduler's dispatch machinery lives in THIS process.
-
-    Takes the already-read running ids rather than re-reading them, so a failure
-    to read the scheduler is reported by the CALLER as ``scheduler_unreadable``
-    instead of being swallowed here and rendered as ``not_in_process`` — those
-    are different facts ("the scheduler broke" vs "I am not the scheduler") and
-    only the first is actionable.
-
-    The pools are created lazily by ``_submit_with_guard`` on the first tick and
-    then persist, so their existence is durable proof of ownership for the life
-    of the process — stronger than the running-id set alone, which empties
-    between jobs and would make the lane flicker to ``unavailable`` in the gaps.
-    """
-
-    if running_ids:
-        return True
-    return cron_pools_present(scheduler)
-
-
-def _collect_cron(
-    *, now: float, accountant: ProjectionAccountant | None
-) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Currently-executing cron jobs — live-only, for a structural reason.
-
-    ``scheduler.get_running_job_ids()`` reads a PROCESS-GLOBAL set owned by the
-    scheduler's own thread pool. From any other process it returns an empty
-    frozenset, which would render as "no cron jobs running" — a silent lie
-    about a lane we simply cannot see. Module residency does not rescue this
-    (``mission_chat_turns`` imports the scheduler transitively), so the lane
-    demands positive proof that the scheduler runs HERE: a live running-id, or
-    one of the dispatch pools the ticker creates on its first tick.
-
-    A process that is NOT the scheduler (``harness serve``: cron runs in the gateway) answers from
-    the scheduler's durable ledger instead (:mod:`.lanes_cron_ledger`), so the lane is ``ok`` on
-    evidence rather than ``unavailable / not_in_process`` on every serve frame
-    (RT-RUNNING-WORK-CRON-LANE-ALWAYS-UNAVAILABLE).
-    """
-
-    scheduler = _module("cron.scheduler")
-    if scheduler is None:
-        return collect_cron_ledger(now=now, accountant=accountant)
-    try:
-        running_ids = set(scheduler.get_running_job_ids())
-    except Exception as exc:
-        return [], _source(
-            SOURCE_UNAVAILABLE,
-            lane=LANE_LIVE,
-            reason="scheduler_unreadable",
-            detail=type(exc).__name__,
-        )
-    if not _cron_owned_here(scheduler, running_ids):
-        return collect_cron_ledger(now=now, accountant=accountant)
-
-    labels: dict[str, str] = {}
-    jobs_mod = _module("cron.jobs")
-    if jobs_mod is not None and running_ids:
-        try:
-            for job in jobs_mod.list_jobs(include_disabled=True) or []:
-                if isinstance(job, dict) and job.get("id") in running_ids:
-                    labels[str(job["id"])] = bounded_operator_text(
-                        job.get("name") or job.get("prompt") or job.get("id"), limit=160
-                    )
-        except Exception:
-            # Label enrichment is cosmetic; the running set is the fact.
-            labels = {}
-
-    rows: list[dict[str, Any]] = []
-    for job_id in sorted(running_ids):
-        job_id = bounded_operator_text(job_id, limit=200)
-        if not job_id:
-            continue
-        if accountant is not None:
-            accountant.consider()
-        rows.append(
-            work_row(
-                kind=KIND_CRON_JOB,
-                stable_id=job_id,
-                label=labels.get(job_id) or job_id,
-                status=STATUS_RUNNING,
-                source_lane=LANE_LIVE,
-                progress=_progress(available=False),
-                cancellable=False,
-            )
-        )
-
-    # Already in running-id order; the cap and the count are every lane's.
-    capped = LanePass(now=0.0, accountant=accountant, kind=KIND_CRON_JOB).finish(rows, ordered=False)
-    return capped, _source(SOURCE_OK, lane=LANE_LIVE)

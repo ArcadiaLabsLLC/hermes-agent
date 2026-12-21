@@ -10,7 +10,6 @@
   each turn can be stopped here.
 - ``lanes_dispatch.py``: the detached-dispatch lane: agent-to-agent dispatches still running, read from the
   dispatch store.
-- ``lanes_cron_ledger.py``: the cron lane's durable answer, for a process that is not the scheduler.
 - ``lanes_messaging.py``: the ``messaging_turn`` lane, a platform message from queueing until its turn settles.
 - ``lanes_process.py``: the lanes whose liveness is a process this runtime owns.
 - ``lanes_schedule.py``: the ``scheduled_turn`` lane, a scheduler fire from queueing until its turn settles.
