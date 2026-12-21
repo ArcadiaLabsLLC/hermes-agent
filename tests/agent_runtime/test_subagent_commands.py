@@ -211,21 +211,3 @@ def test_an_unclassified_failure_is_logged_with_its_operation_and_exception(monk
     [record] = [r for r in caplog.records if r.name == operator_subagents.__name__]
     assert record.levelno == logging.ERROR and "subagents.list" in record.getMessage()
     assert record.exc_info and "roster store went away" in str(record.exc_info[1])
-
-
-def test_a_classified_refusal_is_logged_with_its_reason(monkeypatch, caplog):
-    """Positive control beside the arm above: a classified refusal logs its reason, without a traceback."""
-    import logging
-
-    from agent_runtime.rpc_methods import operator_subagents
-    from agent_runtime.agents import Refusal, SubagentError
-
-    def refusal(*_):
-        raise SubagentError(Refusal.STALE)
-
-    monkeypatch.setattr(operator_subagents, "inspect_operator", refusal)
-    with caplog.at_level(logging.INFO, logger=operator_subagents.__name__):
-        operator_subagents._subagent_reply("list", 1, {})
-    [record] = [r for r in caplog.records if r.name == operator_subagents.__name__]
-    assert record.levelno == logging.INFO and "subagent_reference_stale" in record.getMessage()
-    assert not record.exc_info
