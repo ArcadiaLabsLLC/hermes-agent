@@ -429,7 +429,8 @@ def test_a_deferred_handler_fault_is_the_typed_frame_it_would_be_inline(seeded):
 
     assert frame["id"] == "m9"
     assert frame["error"]["code"] == serve_rpc.ERR_HANDLER_FAILED
-    assert frame["error"]["data"] == {"reason": "handler_failed", "method": GET}
+    assert frame["error"]["data"] == {"reason": "handler_failed", "method": GET,
+                                     "error_class": "RuntimeError"}
     # And a body that returns normally is passed through untouched.
     assert serve_rpc.deferred_reply("m9", GET, lambda: {"ok": 1})() == {"ok": 1}
 

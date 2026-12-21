@@ -10,7 +10,6 @@ no names.
 
 Modules (verb families and their shared helpers):
 
-- ``office_errors``: turns store exceptions into JSON-RPC error frames, as data, for the four office write verbs.
 - ``chat_refusals``: a chat turn's and a chat open's refusals on the wire, the serve's JSON-RPC code for each kind.
 - ``account_fence``: declares whose facts every read-tier method answers and hides a workspace's facts from an
   account that may not read that workspace, answering as if missing.

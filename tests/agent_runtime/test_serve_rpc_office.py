@@ -541,8 +541,9 @@ def test_a_raising_handler_becomes_a_typed_error_and_never_reaches_the_loop(monk
 
     error = _reply(out, "boom")["error"]
     assert error["code"] == -32000
-    assert "store on fire" in error["message"]
-    assert error["data"] == {"reason": "handler_failed", "method": "runtime.office.get"}
+    assert "store on fire" not in error["message"]
+    assert error["data"] == {"reason": "handler_failed", "method": "runtime.office.get",
+                             "error_class": "RuntimeError"}
     # Still serving: the argv request behind it landed.
     assert {"id": "after", "event": "exit", "code": 0} in _frames(out)
 
