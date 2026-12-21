@@ -19,7 +19,6 @@ from argparse import Namespace
 from datetime import datetime, timedelta, timezone, UTC
 
 import pytest
-from agent_runtime.chats import persona_chat_session as chat_session
 from tests._downstream.split_package_source import patch_where_bound
 from hermes_cli.harness_parts.persona import (
     inspect_commands,
@@ -38,6 +37,7 @@ from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, apply_instance_model_overrides
 from agent_runtime.agents import PersonaInstanceStore, StaleModelOverrideWrite, persona_instance_summary
 from agent_runtime.agents import AgentStore
+from agent_runtime.agents.profiles.profile_model import effective_model_payload
 
 
 def _persona(persona_id: str = "dev", *, model: str | None = "gpt-test", provider: str | None = "openai-codex",
@@ -323,7 +323,7 @@ def test_chat_effective_model_payload_cascade_tiers():
     cfg = _cfg()
 
     # instance tier beats the profile/default when no chat override
-    selection = chat_session._chat_effective_model_payload(persona=persona, config=cfg, override=None, instance=instance)
+    selection = effective_model_payload(persona=persona, config=cfg, override=None, instance=instance)
     assert selection["effective_model"] == "claude-x"
     assert selection["effective_provider"] == "anthropic"
     assert selection["instance_model"] == "claude-x"
@@ -334,16 +334,16 @@ def test_chat_effective_model_payload_cascade_tiers():
 
     # chat-session override still wins over the instance tier
     override = {"provider": "openrouter", "model": "session-model"}
-    selection = chat_session._chat_effective_model_payload(persona=persona, config=cfg, override=override, instance=instance)
+    selection = effective_model_payload(persona=persona, config=cfg, override=override, instance=instance)
     assert selection["effective_model"] == "session-model"
     assert selection["effective_provider"] == "openrouter"
     assert selection["model_is_default"] is False
 
     # no instance / no override falls through to the profile's model then cfg
-    selection = chat_session._chat_effective_model_payload(persona=persona, config=cfg, override=None, instance=None)
+    selection = effective_model_payload(persona=persona, config=cfg, override=None, instance=None)
     assert selection["effective_model"] == "gpt-test"
     bare = _persona("bare", model=None, provider=None)
-    selection = chat_session._chat_effective_model_payload(persona=bare, config=cfg, override=None, instance=None)
+    selection = effective_model_payload(persona=bare, config=cfg, override=None, instance=None)
     assert selection["effective_model"] == "cfg-default-model"
 
 
@@ -777,7 +777,7 @@ def test_instance_summary_inherits_runtime_default(monkeypatch):
     instance, _ = _two_instances(PersonaInstanceStore(), persona)
     patch_where_bound(monkeypatch, config_module, "load_agent_runtime_config", lambda *a, **k: _cfg())
     summary = persona_instance_summary(instance, persona)
-    selected = chat_session._chat_effective_model_payload(
+    selected = effective_model_payload(
         persona=persona, config=_cfg(), override=None, instance=instance)
     assert (summary["effective_provider"], summary["effective_model"]) == (
         selected["effective_provider"], selected["effective_model"])
@@ -787,23 +787,21 @@ def test_instance_summary_inherits_runtime_default(monkeypatch):
 def test_selection_profile_fallback_and_effort_are_one_authority(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from contextlib import nullcontext
-    from agent_runtime.chats import persona_chat_session as selection
-    from agent_runtime.agents import profile_context
     from agent_runtime.agents.profiles import profile_model
     from agent_runtime.vocabulary import ModelChoice
-    monkeypatch.setattr(profile_context, "persona_profile_context", lambda binding: nullcontext())
+    monkeypatch.setattr(profile_model, "persona_profile_context", lambda binding: nullcontext())
     monkeypatch.setattr(profile_model, "persona_profile_tier", lambda persona: (
         SimpleNamespace(readiness="ready"), ModelChoice(provider="profile-provider", model="profile-model")))
     persona = SimpleNamespace()
     cfg = SimpleNamespace(default_model=None, default_provider=None)
     instance = SimpleNamespace(model=None, provider=None, reasoning_effort="high")
-    result = selection._chat_effective_model_payload(persona=persona, config=cfg,
+    result = effective_model_payload(persona=persona, config=cfg,
         instance=instance, override=None)
     assert result["effective_model"] == "profile-model"
     assert result["effective_provider"] == "profile-provider"
     assert result["effective_reasoning_effort"] == "high"
     assert result["reasoning_effort_source"] == "instance"
-    result = selection._chat_effective_model_payload(persona=persona, config=cfg,
+    result = effective_model_payload(persona=persona, config=cfg,
         instance=instance, override={"model":"session-model"})
     assert result["effective_model"] == "session-model"
 

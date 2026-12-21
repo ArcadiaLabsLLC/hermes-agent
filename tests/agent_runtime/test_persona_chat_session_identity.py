@@ -9,10 +9,8 @@ import pytest
 from agent_runtime.chats import (
     PersonaChatRuntimeRegistry,
 )
-from agent_runtime.chats.sessions.persona_chat_session import (
-    _chat_effective_model_payload,
-    _chat_model_override_from_config,
-)
+from agent_runtime.agents.profiles.profile_model import effective_model_payload
+from agent_runtime.chats.sessions.persona_chat_session import _chat_model_override_from_config
 from tests.agent_runtime.test_mission_chat_turn_context import (
     _Config,
     _build,
@@ -26,7 +24,7 @@ CHOICE = {"provider": "anthropic", "model": "opus", "updated_at": "before"}
 
 def _context(config):
     persona, instance, defaults = _persona(), _instance(), _Config()
-    selection = _chat_effective_model_payload(
+    selection = effective_model_payload(
         persona=persona,
         instance=instance,
         config=defaults,

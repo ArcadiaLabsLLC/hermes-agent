@@ -94,14 +94,13 @@ def persona_instance_mission_fields(instance: PersonaInstance) -> dict[str, Any]
 
 
 def _model_selection(instance: PersonaInstance, visibility_persona: AgentPersona | None) -> dict[str, Any]:
-    """The agent's own next-turn model answer (no chat yet: a draft), through the one resolver every chat reads."""
+    """The agent's own model answer with no chat override (a draft), through the cascade every chat folds."""
 
+    from agent_runtime.agents.profiles.profile_model import effective_model_payload
     from agent_runtime.runtime_config import load_agent_runtime_config
-    from agent_runtime.chats import next_turn_model_selection
 
-    return next_turn_model_selection(
-        session_db=None, session_id=None, persona=visibility_persona, config=load_agent_runtime_config(),
-        instance=instance,
+    return effective_model_payload(
+        persona=visibility_persona, config=load_agent_runtime_config(), override=None, instance=instance,
     )
 
 

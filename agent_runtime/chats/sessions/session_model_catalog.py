@@ -105,7 +105,7 @@ def _choice_efforts(offered: dict, inventory: dict, instance, agent_provider: st
     from agent_runtime.providers import (
         reasoning_capabilities, reasoning_catalog_read, selected_api_mode, turn_api_mode,
     )
-    from agent_runtime.chats.sessions.persona_chat_session import reasoning_effort_label
+    from agent_runtime.agents import reasoning_effort_label
 
     config = load_config_readonly() or {}
     block = config.get("model")

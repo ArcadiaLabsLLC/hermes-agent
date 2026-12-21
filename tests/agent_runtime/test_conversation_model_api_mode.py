@@ -30,11 +30,11 @@ def test_an_override_onto_another_provider_takes_that_providers_api_mode(
 
 
 def test_the_selection_payload_reports_the_override_providers_api_mode():
-    from agent_runtime.chats.sessions.persona_chat_session import _chat_effective_model_payload
+    from agent_runtime.agents.profiles.profile_model import effective_model_payload
 
     instance = SimpleNamespace(provider="anthropic", model="claude-opus-5-5",
                                api_mode="anthropic_messages", reasoning_effort=None)
-    selection = _chat_effective_model_payload(
+    selection = effective_model_payload(
         persona=None, config=SimpleNamespace(default_provider=None, default_model=None),
         override={"provider": "openai-codex", "model": "gpt-6-sol"}, instance=instance)
 
@@ -54,13 +54,13 @@ class _CapturingRunner:
 def test_the_turn_request_runs_a_chat_override_on_the_selected_providers_api_mode(tmp_path, monkeypatch):
     from agent_runtime.agents import GPTPersonaRuntime
 
-    from agent_runtime.chats.sessions.persona_chat_session import _chat_effective_model_payload
+    from agent_runtime.agents.profiles.profile_model import effective_model_payload
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     neko = {persona.id: persona for persona in sample_personas()}["neko_supervisor"]
     instance = SimpleNamespace(provider="anthropic", model="claude-opus-5-5",
                                api_mode="anthropic_messages", reasoning_effort=None)
-    selection = _chat_effective_model_payload(
+    selection = effective_model_payload(
         persona=None, config=SimpleNamespace(default_provider=None, default_model=None),
         override={"provider": "openai-codex", "model": "gpt-6-sol"}, instance=instance)
     runner = _CapturingRunner()

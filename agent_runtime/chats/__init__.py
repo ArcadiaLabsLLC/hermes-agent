@@ -314,8 +314,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "readable_chat_ids": "agent_runtime.chats.sessions.chat_owners",
     "ready_chat": "agent_runtime.chats.sessions.home_next_chat",
     "ready_session_ids_for": "agent_runtime.chats.sessions.home_next_chat",
-    "reasoning_config_for": "agent_runtime.chats.sessions.persona_chat_session",
-    "reasoning_effort_label": "agent_runtime.chats.sessions.persona_chat_session",
     "RECENT_CHATS_LIMIT": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
     "record_lend": "agent_runtime.chats.sessions.conversations.worker_skills",
     "record_wire_boundary_drift": "agent_runtime.chats.sessions.persona_chat_continuity.wire",

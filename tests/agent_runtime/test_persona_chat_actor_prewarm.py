@@ -363,9 +363,9 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
         chat_session_model_config,
     )
     from agent_runtime.chats.sessions.persona_chat_session import (
-        _chat_effective_model_payload,
         _chat_model_override_from_config,
     )
+    from agent_runtime.agents.profiles.profile_model import effective_model_payload
     from agent_runtime.agents import persona_by_id
 
     root, instance, session_db = _live_chat_root()
@@ -384,7 +384,7 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
         native_history=persona_chat_native_history(
             session_db, persona_chat_native_tip(session_db, root)
         ),
-        model_selection=_chat_effective_model_payload(
+        model_selection=effective_model_payload(
             persona=persona,
             config=cfg,
             override=_chat_model_override_from_config(session_model_config),
@@ -449,9 +449,9 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
         chat_session_model_config,
     )
     from agent_runtime.chats.sessions.persona_chat_session import (
-        _chat_effective_model_payload,
         _chat_model_override_from_config,
     )
+    from agent_runtime.agents.profiles.profile_model import effective_model_payload
     from agent_runtime.agents import persona_by_id
 
     root, instance, session_db = _live_chat_root()
@@ -470,7 +470,7 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
             native_history=persona_chat_native_history(
                 session_db, persona_chat_native_tip(session_db, root)
             ),
-            model_selection=_chat_effective_model_payload(
+            model_selection=effective_model_payload(
                 persona=persona,
                 config=cfg,
                 override=_chat_model_override_from_config(session_model_config),
@@ -575,9 +575,9 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
         chat_session_model_config,
     )
     from agent_runtime.chats.sessions.persona_chat_session import (
-        _chat_effective_model_payload,
         _chat_model_override_from_config,
     )
+    from agent_runtime.agents.profiles.profile_model import effective_model_payload
     from agent_runtime.agents import persona_by_id
 
     cfg = load_agent_runtime_config()
@@ -591,7 +591,7 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
             config=cfg,
             session_id=root,
             session_model_config=session_model_config,
-            model_selection=_chat_effective_model_payload(
+            model_selection=effective_model_payload(
                 persona=persona,
                 config=cfg,
                 override=_chat_model_override_from_config(session_model_config),

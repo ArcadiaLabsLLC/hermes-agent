@@ -6,7 +6,7 @@ import pytest
 from agent.reasoning_effort import route_supported_efforts
 from agent_runtime.providers.reasoning import reasoning_capabilities
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
-from agent_runtime.chats.sessions.persona_chat_session import _chat_effective_model_payload
+from agent_runtime.agents.profiles.profile_model import effective_model_payload
 from agent_runtime.providers.reasoning_control_catalog import cached_control_capabilities, record_control_catalog
 from hermes_cli.models_reasoning_caps import _seed_reasoning_caps
 from tests.agent_runtime.test_persona_set_model import _persona, _cfg, _two_instances
@@ -120,8 +120,8 @@ def test_session_override_and_inherited_model_use_the_existing_cascade():
     ])
     persona = replace(_persona(model=None, provider=None), hermes_profile=None)
     cfg = replace(_cfg(), default_model="inherited")
-    inherited = _chat_effective_model_payload(persona=persona, config=cfg, override=None)
-    overridden = _chat_effective_model_payload(persona=persona, config=cfg, override={"model": "chat-override"})
+    inherited = effective_model_payload(persona=persona, config=cfg, override=None)
+    overridden = effective_model_payload(persona=persona, config=cfg, override={"model": "chat-override"})
     assert inherited["reasoning_capabilities"]["levels"] == ["low", "high"]
     assert overridden["reasoning_capabilities"]["levels"] == ["minimal", "max"]
     assert overridden["default_model"] == "inherited"

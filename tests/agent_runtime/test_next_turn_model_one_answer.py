@@ -67,7 +67,7 @@ def _read(db: Sessions, session_id: str | None, **kw) -> dict:
 
 def test_a_dispatched_threads_read_is_the_model_its_turn_runs():
     """*Killing mutation:* ``next_turn_model_selection`` folding the plain cascade
-    (``_chat_effective_model_payload`` over the stored override) -> the read says luna, the turn runs sol."""
+    (``effective_model_payload`` over the stored override) -> the read says luna, the turn runs sol."""
 
     db = Sessions(console=chose("openai-codex", "gpt-6.2-sol"), task=dispatched("console"))
 

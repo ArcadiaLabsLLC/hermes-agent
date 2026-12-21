@@ -14,7 +14,7 @@ import json
 import logging
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.agents import PersonaInstanceStore, personas_equal
+from agent_runtime.agents import PersonaInstanceStore, effective_model_payload, personas_equal
 from agent_runtime.vocabulary import canonical_persona_instance_id, chat_session_owner_instance_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import load_chat_moves
@@ -32,7 +32,6 @@ __all__ = [
     "MODEL_SELECTION_RECEIPT",
     "TURN_EFFORT_RECEIPT",
     "TURN_MODEL_RECEIPT",
-    "_chat_effective_model_payload",
     "_chat_model_override_from_config",
     "explicit_root_owner",
     "persona_chat_bound_owner",
@@ -48,7 +47,6 @@ __all__ = [
     "chat_model_source",
     "log_model_selection",
     "next_turn_model_selection",
-    "reasoning_effort_label",
 ]
 
 
@@ -314,100 +312,6 @@ def _resolve_chat_model_override(
     return _chat_model_override_from_config(model_config)
 
 
-def _chat_effective_model_payload(
-    *,
-    persona,
-    config,
-    override: dict[str, object] | None,
-    instance=None,
-) -> dict[str, object]:
-    """Effective-model cascade for one chat turn.
-
-    Tiers (highest wins): chat-session override > instance override > the agent's
-    profile ``config.yaml`` model (owner 2026-12-20: held once, by the profile) >
-    agent_runtime config default. Reasoning effort cascades the same way: the chat's
-    own effort > the instance's > the profile's. ``default_*`` stays the
-    profile/config tier so the instance tier is reported honestly instead of
-    being folded in silently; ``agent_*`` is what future turns/runs of THIS
-    agent use when no chat override is active.
-    """
-    default_provider = getattr(config, "default_provider", None)
-    default_model = getattr(config, "default_model", None)
-    profile_api_mode = None
-    from agent_runtime.agents import persona_profile_context, persona_profile_tier
-    # An instance whose persona left the roster still gets a summary; it has no
-    # profile to scope into, so only the instance and config tiers apply.
-    binding, profile_choice = persona_profile_tier(persona)
-    chat_effort = (override or {}).get("reasoning_effort")
-    effort = chat_effort or getattr(instance, "reasoning_effort", None)
-    reasoning = None
-    if binding is not None and binding.readiness == "ready":
-        default_model = profile_choice.model or default_model
-        default_provider = profile_choice.provider or default_provider
-        profile_api_mode = profile_choice.api_mode
-        with persona_profile_context(binding):
-            effective_model = ((override or {}).get("model") or getattr(instance, "model", None)
-                               or default_model)
-            reasoning = reasoning_config_for(effort, effective_model)
-    elif effort:
-        from hermes_constants import parse_reasoning_effort
-        reasoning = parse_reasoning_effort(effort)
-    instance_provider = getattr(instance, "provider", None) if instance is not None else None
-    instance_model = getattr(instance, "model", None) if instance is not None else None
-    agent_provider = instance_provider or default_provider
-    agent_model = instance_model or default_model
-    provider = (override or {}).get("provider") or agent_provider
-    model = (override or {}).get("model") or agent_model
-    from agent_runtime.providers import turn_api_mode
-    from agent_runtime.providers import ReasoningCapabilities, reasoning_capabilities
-
-    # The agent tier's api_mode belongs to the agent tier's provider: a chat override onto
-    # another provider derives its own (RT-CONV-MODEL-SELECT-STALE-API-MODE). The run
-    # (``persona_runtime``), the prewarm and the runtime signature read this one answer.
-    tier_api_mode = getattr(instance, "api_mode", None) or profile_api_mode
-    effective_api_mode = turn_api_mode(agent_provider, tier_api_mode, provider, model)
-    capabilities = ReasoningCapabilities(provider, model)
-    if binding is not None and binding.readiness == "ready":
-        with persona_profile_context(binding):
-            from hermes_cli.config import load_config
-
-            profile_config = load_config() or {}
-            model_config = profile_config.get("model") or {}
-            api_mode = turn_api_mode(agent_provider, getattr(instance, "api_mode", None) or (
-                model_config.get("api_mode") if isinstance(model_config, dict) else None), provider, model)
-            capabilities = reasoning_capabilities(
-                provider, model, api_mode=api_mode,
-                default_effort=reasoning_effort_label(reasoning_config_for(None, model)),
-                config=profile_config,
-                base_url=getattr(instance, "base_url", None) or (
-                    model_config.get("base_url") if isinstance(model_config, dict) else None),
-            )
-    elif binding is None:
-        capabilities = reasoning_capabilities(provider, model, api_mode=turn_api_mode(
-            agent_provider, getattr(instance, "api_mode", None), provider, model))
-    return {
-        "default_provider": default_provider,
-        "default_model": default_model,
-        "instance_provider": instance_provider,
-        "instance_model": instance_model,
-        "agent_provider": agent_provider,
-        "agent_model": agent_model,
-        "chat_provider": (override or {}).get("provider"),
-        "chat_model": (override or {}).get("model"),
-        "effective_provider": provider,
-        "effective_model": model,
-        "effective_api_mode": effective_api_mode,
-        "effective_reasoning_effort": reasoning_effort_label(reasoning),
-        "chat_reasoning_effort": chat_effort,
-        "reasoning_effort_source": ("conversation" if chat_effort else "instance" if effort
-                                    else "profile" if reasoning else "default"),
-        "reasoning_capabilities": capabilities.wire(),
-        "model_is_default": not bool(override and ((override.get("provider") or "") or (override.get("model") or ""))),
-        "model_is_instance_override": bool(instance_provider or instance_model),
-        "scope": "mission_control_chat_session",
-    }
-
-
 def chat_model_source(selection: dict[str, object]) -> str:
     """The cascade tier that chose ``effective_model``: override | instance | profile."""
 
@@ -492,7 +396,7 @@ def _fold_turn_model(
     inherited = _predecessor_override(session_db, lineage.get("predecessor_chat_session_id"))
     if inherited is not None:
         override = {**inherited, "reasoning_effort": own_effort or inherited.get("reasoning_effort")}
-    selection = _chat_effective_model_payload(
+    selection = effective_model_payload(
         persona=persona, config=config, override=override, instance=instance,
     )
     if not selection.get("effective_model"):
@@ -501,7 +405,7 @@ def _fold_turn_model(
         dispatcher = _lineage_override(session_db, lineage.get("requested_by_session"), "dispatcher")
         if dispatcher is not None:
             override = {**dispatcher, "reasoning_effort": own_effort}
-            selection = _chat_effective_model_payload(
+            selection = effective_model_payload(
                 persona=persona, config=config, override=override, instance=instance,
             )
     source = (override or {}).get("source")
@@ -567,40 +471,9 @@ def _predecessor_override(session_db, session_id: str | None) -> dict[str, objec
 #: One INFO line per run that holds an agent: the effort its next request
 #: carries, read off the agent itself (so a reused or prewarmed actor whose
 #: config disagrees with ``requested`` shows the disagreement).
-def reasoning_config_for(effort: str | None, model: str | None) -> dict | None:
-    """The instance's effort when given, else the ACTIVE profile's
-    ``agent.reasoning_effort`` (per-model override first) — the chokepoint every
-    upstream surface uses. Read inside the persona's profile scope, so
-    ``load_config`` is that profile's. The resident actor's
-    ``turn_reasoning_config`` and the effective-model payload both resolve here."""
-
-    from hermes_constants import parse_reasoning_effort
-
-    if effort:
-        return parse_reasoning_effort(effort)
-    try:
-        from hermes_cli.config import load_config
-        from hermes_constants import resolve_reasoning_config
-
-        return resolve_reasoning_config(load_config() or {}, model or "")
-    except Exception:
-        _logger.debug("profile reasoning effort unreadable", exc_info=True)
-        return None
-
-
 TURN_EFFORT_RECEIPT = (
     "chat_turn_effort root=%s turn=%s model=%s requested=%s effort=%s source=%s actor=%s"
 )
-
-
-def reasoning_effort_label(config) -> str | None:
-    """``{"enabled": .., "effort": ..}`` as the one word the wire carries; None = no config."""
-
-    if not isinstance(config, dict):
-        return None
-    if config.get("enabled") is False:
-        return "none"
-    return str(config.get("effort") or "") or None
 
 
 def log_model_selection(*, verb: str, target: str | None, scope: str, chosen: str | None,
