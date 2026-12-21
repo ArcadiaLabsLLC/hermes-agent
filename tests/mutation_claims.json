@@ -6415,7 +6415,7 @@
     },
     {
       "id": "acctreads-unplaced-agent-read",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "AccessCheck.placed",
       "operator": "deny-unplaced-to-accounts",
       "find": "            # MUTATION: answer DENIED to an account here and test_read_accounts' member never reads an unplaced agent.\n            return Access.ALLOWED if self.reader.scope and self.intent is not Intent.WRITE else Access.DENIED",
@@ -6685,7 +6685,7 @@
     },
     {
       "id": "acctrule-member-matrix",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "AccessCheck.workspace",
       "operator": "skip-membership",
       "find": "            read = self._scoped(workspace, write=self.write and not archived)\n            if read is not Access.ALLOWED:\n                return read\n",
@@ -6700,7 +6700,7 @@
     },
     {
       "id": "acctrule-archived-write",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "AccessCheck.workspace",
       "operator": "allow-archived-write",
       "find": "        if self.write and archived:\n            return Access.ARCHIVED\n",
@@ -6715,7 +6715,7 @@
     },
     {
       "id": "acctrule-unreachable-is-denied",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "_membership",
       "operator": "fold-unknown-into-denied",
       "find": "return Access.UNKNOWN if getattr(decision, \"code\", None) == \"sync_remote_unreachable\" else Access.DENIED",
@@ -6730,7 +6730,7 @@
     },
     {
       "id": "acctrule-unknown-listing-short",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "account_workspaces",
       "operator": "hide-unknown",
       "find": "        raise WorkspaceAccessUnknown(workspace_id or \"*\")\n",
@@ -6790,7 +6790,7 @@
     },
     {
       "id": "acctreads-homeless-hidden",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "Readable.admits",
       "operator": "list-homeless-only",
       "find": "        return self.homeless and workspace_id not in self.hidden",
@@ -6805,7 +6805,7 @@
     },
     {
       "id": "acctreads-hidden-listed",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "Readable.admits",
       "operator": "list-hidden-as-homeless",
       "find": "        return self.homeless and workspace_id not in self.hidden",
@@ -6850,7 +6850,7 @@
     },
     {
       "id": "acctwrites-account-writes-local",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "AccessCheck.workspace",
       "operator": "allow-account-local-writes",
       "find": "            if self.intent is Intent.WRITE and not self.reader.operator and self._owned_by_no_account(workspace):\n                return Access.DENIED\n",
@@ -6865,7 +6865,7 @@
     },
     {
       "id": "acctwrites-account-writes-unplaced",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "AccessCheck.placed",
       "operator": "allow-account-unplaced-writes",
       "find": "            return Access.ALLOWED if self.reader.scope and self.intent is not Intent.WRITE else Access.DENIED",
@@ -6880,7 +6880,7 @@
     },
     {
       "id": "acctwrites-operator-denied",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "AccessCheck.workspace",
       "operator": "deny-the-operator",
       "find": "        archived = bool(getattr(workspace, \"archived\", False))\n        if not self.reader.unbounded:\n",
@@ -6895,7 +6895,7 @@
     },
     {
       "id": "acctwrites-denied-told-apart",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "AccessCheck.workspace",
       "operator": "tell-denied-write-from-missing",
       "find": "            if self.intent is Intent.WRITE and not self.reader.operator and self._owned_by_no_account(workspace):\n                return Access.DENIED\n",
@@ -6910,7 +6910,7 @@
     },
     {
       "id": "acctwrites-desktop-denied-local",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "AccessCheck.workspace",
       "operator": "deny-the-signed-in-operator",
       "find": "            if self.intent is Intent.WRITE and not self.reader.operator and self._owned_by_no_account(workspace):\n",
@@ -7120,7 +7120,7 @@
     },
     {
       "id": "realmruns-run-intent-asks-pull",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "AccessCheck.__init__",
       "operator": "run-intent-reads-as-read",
       "find": "        self.write = intent is not Intent.READ",
@@ -7135,7 +7135,7 @@
     },
     {
       "id": "realmruns-run-intent-denied-locally",
-      "path": "agent_runtime/workspaces/access.py",
+      "path": "agent_runtime/workspace_access/access.py",
       "symbol": "AccessCheck.workspace",
       "operator": "run-intent-as-write-locally",
       "find": "            if self.intent is Intent.WRITE and not self.reader.operator and self._owned_by_no_account(workspace):",

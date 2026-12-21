@@ -100,7 +100,7 @@ sorts:
     why: "w1220j-hmcuts, the chats graph one way: the operator chat address check and its checked read and write handles, the native store reads (holder, resume tip, archived ids) and the undo record's nouns moved down out of console, history and undo so sessions and redo stop importing them back; one job each"
     by: lane w1220j-hmcuts
   - paths:
-      - agent_runtime/workspaces/access.py
+      - agent_runtime/workspace_access/access.py
       - agent_runtime/agents/identity/__init__.py
       - agent_runtime/realms/membership/skill_repoint.py
     kind: good
@@ -2777,7 +2777,7 @@ sorts:
     by: lane w1219am-hmowners
   - paths:
       - agent_runtime/install_roots/this_address.py
-      - agent_runtime/workspaces/access.py
+      - agent_runtime/workspace_access/access.py
       - agent_runtime/observability/agent_log_files.py
       - agent_runtime/prompt_observability/revision.py
       - agent_runtime/peer_calls/pair_call/changes.py

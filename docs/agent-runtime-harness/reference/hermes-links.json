@@ -419,6 +419,14 @@
     "runtime.provider.signin"
    ]
   },
+  "workspace-access": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.workspace_access",
+   "door": "agent_runtime/workspace_access/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "workspaces": {
    "package": "agent_runtime",
    "module": "agent_runtime.workspaces",

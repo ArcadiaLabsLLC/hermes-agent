@@ -204,7 +204,7 @@ class _Batch:
                  else target["persona_instance_id"])
         canonical, seat = self.index.resolve(asked)
         if self.check is not None:
-            from agent_runtime.workspaces import Access
+            from agent_runtime.workspace_access import Access
 
             answer = self.check.instance(seat)
             if answer is Access.UNKNOWN:

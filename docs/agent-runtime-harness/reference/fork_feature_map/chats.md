@@ -115,9 +115,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-media, chat-tools, install-roots, observability, providers, runtime-config, skills, store, upstream-doors, vocabulary, workspaces.
+- Waits on: agents, chat-media, chat-tools, install-roots, observability, providers, runtime-config, skills, store, upstream-doors, vocabulary, workspace-access, workspaces.
 - Waited on by: chat-turn, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realm-sync, rpc-methods, running-work, serve, serve-process, work, workspace-admin.
-- Uses (links): vocabulary (195), chat-turn (123), upstream-doors (99), agents (94), install-roots (41), chat-tools (25), workspaces (23), store (22), providers (19), running-work (14), skills (9), runtime-config (7), work (7), observability (6), chat-media (3).
+- Uses (links): vocabulary (195), chat-turn (123), upstream-doors (99), agents (94), install-roots (41), chat-tools (25), store (22), workspaces (22), providers (19), running-work (14), skills (9), runtime-config (7), work (7), observability (6), chat-media (3), workspace-access (1).
 - Used by (links): chat-turn (147), rpc-methods (100), agents (56), harness-cli (28), discussions (25), serve (24), devices (12), work (11), serve-process (10), running-work (8), prompt-observability (5), chat-tools (4), lens (3), messaging (3), workspace-admin (2), console (1), realm-sync (1).
 
 ### Upward edges it owns

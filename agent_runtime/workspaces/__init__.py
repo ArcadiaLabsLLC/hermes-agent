@@ -9,7 +9,6 @@ workspaces and realms is ``workspace-admin``'s; a project folder's reader is ``p
 - ``slots/``: the repositories a workspace declares, how this machine clones and sets them up (the fill, the overlay, the
   recipe, the setup runs), the development worktrees cut from a slot, the slots an agent may be assigned and the
   context they load, the git remote door, and the user's line-ending config carried into Hermes's internal git.
-- ``access``: The one account access rule: who may read or change a workspace or a realm, asked by every surface.
 - ``announcements``: the workspace writes that keep no event of their own (slot writes, a workspace's files removed,
   its chats unshared), announced to the store listeners.
 - ``locations``: Names where the workspaces feature keeps its files under the store root: each workspace's slot
@@ -31,15 +30,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_default_file_receipts": "agent_runtime.workspaces.slots.persona_slots",
     "_inside_checkout": "agent_runtime.workspaces.slots.workspace_slots",
     "addressable_roster": "agent_runtime.workspaces.manage.workspace_scope",
-    "account_workspaces": "agent_runtime.workspaces.access",
-    "Access": "agent_runtime.workspaces.access",
-    "AccessCheck": "agent_runtime.workspaces.access",
-    "AccessReader": "agent_runtime.workspaces.access",
-    "Intent": "agent_runtime.workspaces.access",
-    "OPERATOR": "agent_runtime.workspaces.access",
-    "Readable": "agent_runtime.workspaces.access",
-    "WorkspaceAccessUnknown": "agent_runtime.workspaces.access",
-    "workspace_permitted": "agent_runtime.workspaces.access",
     "all_runs": "agent_runtime.workspaces.slots.workspace_slot_runs",
     "apply_slot_env_overlay": "agent_runtime.workspaces.slots.workspace_slot_overlay",
     "artifacts_list": "agent_runtime.workspaces.manage.workspace_categories",

@@ -89,6 +89,7 @@ order:
   - realm-membership
   - office
   - project-files
+  - workspace-access
   - workspaces
   - flow-charts
   - mcp
@@ -1313,6 +1314,19 @@ features:
         paths:
           - agent_runtime/providers/retry_wait.py
 
+  - id: workspace-access
+    name: Who may use a workspace
+    does: >-
+      The one account access rule: who may read or change a workspace or a realm.
+    layer: L2
+    home: agent_runtime/workspace_access/
+    door: agent_runtime/workspace_access/__init__.py
+    truth: hermes
+    extraction: RT-END-WORKSPACES-SPLITS-OUT-WORKSPACE-ACCESS
+    paths:
+      - agent_runtime/workspace_access/
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+
   - id: workspaces
     name: Workspaces
     does: >-
@@ -1356,15 +1370,6 @@ features:
           - agent_runtime/workspaces/announcements.py
           - agent_runtime/workspaces/locations.py
           - agent_runtime/workspaces/slots/
-      # Final feature workspace-access (L2): home agent_runtime/workspace_access/, door
-      # agent_runtime/workspace_access/__init__.py with its door classes; slot: workspaces' slot, lowest
-      # (MIDSIZE_LOWER). Its files have not moved yet.
-      - id: workspaces.workspace-access
-        name: Who may use a workspace
-        does: >-
-          The one account access rule: who may read or change a workspace or a realm.
-        paths:
-          - agent_runtime/workspaces/access.py
 
   - id: project-files
     name: Project folders

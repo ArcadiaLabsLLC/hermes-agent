@@ -33,7 +33,7 @@ def runtime_workspace_skills_list(rid, params, context=None):
     from agent_runtime.skills import SkillGrantReason, SkillGrantRefused, workspace_skills
     from .account_fence import access_check
     from agent_runtime.serve import defer_read
-    from agent_runtime.workspaces import Access
+    from agent_runtime.workspace_access import Access
 
     def call():
         workspace_id = params["workspace_id"]
