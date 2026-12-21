@@ -19,8 +19,6 @@ from agent_runtime.chat_turn.engine.mission_chat_turns.journal import (
 )
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
     MissionChatTurnPersistOutcome,
-    TURN_STATE_EXECUTING,
-    TURN_STATE_PENDING,
 )
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import GPTPersonaRuntime
@@ -79,7 +77,7 @@ class _RunPhases:
 
 
     def _cross_provider_boundary(self) -> None:
-        """Journal ``executing`` with the request fingerprint; only then is the provider submitted."""
+        """Record ``provider_submitted`` with the request fingerprint; only then is the provider submitted."""
 
         stream_emitter = self.stream_emitter
         request_fingerprint = hashlib.sha256(
@@ -97,7 +95,6 @@ class _RunPhases:
             session_id=self.session_id,
             client_message_id=self.client_message_id,
             turn_id=stream_emitter.turn_id,
-            state=TURN_STATE_EXECUTING,
             metadata={
                 "provider_submitted": True,
                 "provider_request_fingerprint": request_fingerprint,
@@ -173,7 +170,7 @@ class _RunPhases:
                 persona_instance_id=self.instance.id,
                 conversation_history=self.native_history,
                 reuse_current_user_message=(
-                    self.journal_state == TURN_STATE_PENDING and bool(self.replay.get("operator"))
+                    self.prior_unsettled and bool(self.replay.get("operator"))
                 ),
                 user_image_paths=getattr(self, "user_image_paths", ()),
                 relay_sender_marker=self.relay_sender_marker,

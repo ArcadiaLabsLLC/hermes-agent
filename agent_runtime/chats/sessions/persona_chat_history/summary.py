@@ -96,7 +96,7 @@ def live_chat_roots() -> frozenset[str]:
 def live_chats() -> LiveChats:
     """Chats the bounded chat read keeps however old: a turn in flight, or a question waiting.
 
-    A turn in flight: any journal record in an in-flight state (``inflight_chat_session_roots``).
+    A turn in flight: any journal record read as in flight (``inflight_turn_rows``).
     A waiting question: a chat whose newest turn asked a question still open and not moved past
     (``clarify_waiting``); its token, the asking turn's id, is kept by chat. Each read fails open to "none" — a pin is a promotion,
     never a gate.
@@ -105,10 +105,10 @@ def live_chats() -> LiveChats:
     roots: set[str] = set()
     waiting: dict[str, str] = {}
     try:
-        from agent_runtime.chat_turn import inflight_chat_session_roots
+        from agent_runtime.chat_turn import inflight_turn_rows
 
         # MUTATION: drop this update and test_an_old_chat_with_a_turn_in_flight_stays_in_the_frame reddens.
-        roots.update(inflight_chat_session_roots())
+        roots.update(row["session_id"] for row in inflight_turn_rows() if row.get("session_id"))
     except Exception:
         pass
     try:

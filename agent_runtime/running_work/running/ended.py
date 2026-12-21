@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any
 
-from agent_runtime.chat_turn import SETTLING_TURN_STATES, TERMINAL_TURN_STATES, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED
+from agent_runtime.chat_turn import TERMINAL_TURN_STATES, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_INTERRUPTED, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED
 from agent_runtime.running_work.running.rows import _iso
 from agent_runtime.running_work.running.vocabulary import (
     FINISHED_RECORD_TTL_SECONDS,
@@ -45,11 +45,9 @@ MAX_ENDED_ROWS_PER_LANE = 50
 #: The kinds whose lanes keep ended rows.
 ENDED_KINDS = frozenset({KIND_CHAT_TURN, KIND_DELEGATION, KIND_TERMINAL})
 
-#: The turn journal's settled states → outcome. ``native_committed`` is a reply that is durable
-#: and only awaits its projection: the work is done.
+#: The turn journal's settled states → outcome.
 OUTCOME_BY_TURN_STATE: Mapping[str, str] = MappingProxyType({
     TURN_STATE_PROJECTED: OUTCOME_SUCCEEDED,
-    TURN_STATE_NATIVE_COMMITTED: OUTCOME_SUCCEEDED,
     TURN_STATE_INTERRUPTED: OUTCOME_STOPPED,
     TURN_STATE_BUDGET_EXHAUSTED: OUTCOME_FAILED,
     TURN_STATE_PROVIDER_REFUSED: OUTCOME_FAILED,
@@ -74,7 +72,7 @@ OUTCOME_BY_COMPLETION_REASON: Mapping[str, str] = MappingProxyType({
 })
 
 #: Every turn state a settled-turn read lists (``mission_chat_turns.reads.settled_turn_rows``).
-ENDED_TURN_STATES = frozenset(TERMINAL_TURN_STATES | SETTLING_TURN_STATES)
+ENDED_TURN_STATES = TERMINAL_TURN_STATES
 if ENDED_TURN_STATES != frozenset(OUTCOME_BY_TURN_STATE):  # a new settled state must name its outcome
     raise RuntimeError("OUTCOME_BY_TURN_STATE does not cover the settled turn states")
 

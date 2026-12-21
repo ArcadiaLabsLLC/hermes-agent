@@ -14,7 +14,7 @@ from tests._downstream.state_db_scope import message_repository
 
 import pytest
 
-from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, transition_mission_chat_turn
+from agent_runtime.chat_turn import transition_mission_chat_turn
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
 
 SESSION = "s-cut-off"
@@ -51,13 +51,12 @@ class _DB:
 
 
 def _reload(stored: list[dict]) -> list[dict]:
-    """A turn the executor left in flight, swept as the boot sweep sweeps it, then reloaded."""
+    """A turn the executor left in flight (no lease holder now), then reloaded."""
 
     transition_mission_chat_turn(
-        session_id=SESSION, client_message_id=TURN, turn_id=TURN, state="pending",
+        session_id=SESSION, client_message_id=TURN, turn_id=TURN, state="executing",
         metadata={"root_chat_session_id": SESSION},
     )
-    assert mark_stale_inflight_turns_interrupted(session_id=SESSION, active_client_message_id=None) == [TURN]
     rows, _status, _unread = _safe_recent_messages(_DB([_OPERATOR, *stored]), session_id=SESSION)
     return rows
 

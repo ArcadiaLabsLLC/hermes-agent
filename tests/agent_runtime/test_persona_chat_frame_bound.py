@@ -17,7 +17,7 @@ import json
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import persona_chat_frame_history
-from agent_runtime.chats import RECENT_CHATS_LIMIT
+from agent_runtime.chats import RECENT_CHATS_LIMIT, persona_chat_root_lease
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
 from tests.agent_runtime.chat_root_helpers import home
 
@@ -80,7 +80,7 @@ def test_every_instances_bound_chat_stays_in_the_frame(isolate_agent_runtime_roo
 
 
 def test_an_old_chat_with_a_turn_in_flight_stays_in_the_frame(isolate_agent_runtime_root):
-    """MUTATION (red recorded 2026-11-22): drop ``roots.update(inflight_chat_session_roots())`` in
+    """MUTATION (red recorded 2026-11-22): drop ``roots.update(row["session_id"] for row in inflight_turn_rows())`` in
     ``live_chat_roots`` -> ``chat_002`` is cut."""
 
     sessions = _chats(30)
@@ -89,7 +89,8 @@ def test_an_old_chat_with_a_turn_in_flight_stays_in_the_frame(isolate_agent_runt
         state="executing", metadata={"root_chat_session_id": "chat_002"},
     )
 
-    kept = _kept([_instance(INSTANCE, "chat_029")], sessions)
+    with persona_chat_root_lease("chat_002"):  # a turn holds the chat, so its record reads executing
+        kept = _kept([_instance(INSTANCE, "chat_029")], sessions)
 
     assert "chat_002" in kept
     assert len(kept) == RECENT_CHATS_LIMIT + 2  # the bound chat and the live one, beside ten

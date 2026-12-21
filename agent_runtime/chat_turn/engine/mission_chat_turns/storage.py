@@ -20,8 +20,6 @@ from agent_runtime.install_roots import roots
 from agent_runtime.store import TURN_JOURNAL_DIRNAME, read_turn_journal as _read_session_map, turn_journal_files as _iter_session_files
 from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
 
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, _record_state
-
 __layer__ = "stores"
 
 
@@ -75,9 +73,8 @@ def _apply_session_turn_cap(
     """Per-session tail bound, applied in place inside the session lock.
 
     Keep the ``_RETENTION_MAX_TURNS_PER_SESSION`` most recent records by
-    ``updated_at``. ``running`` records are never evicted (a live turn must not
-    lose its write-ahead marker) and neither is the record being written, so a
-    session can transiently exceed its bound rather than lose live state.
+    ``updated_at``. The record being written is never evicted (a chat runs one
+    turn at a time, and every write of it is that turn's).
     """
 
     excess = len(session) - _RETENTION_MAX_TURNS_PER_SESSION
@@ -89,10 +86,7 @@ def _apply_session_turn_cap(
             str(message_key),
         )
         for message_key, record in session.items()
-        if not (
-            str(message_key) == str(protected_message)
-            or _record_state(record) in INFLIGHT_TURN_STATES
-        )
+        if str(message_key) != str(protected_message)
     )
     for _, message_key in evictable[:excess]:
         session.pop(message_key, None)
@@ -103,8 +97,8 @@ def _gc_session_files(*, protected_session_key: str | None = None) -> None:
 
     When ``mission_chat_turns/`` exceeds ``_RETENTION_MAX_SESSIONS`` live files,
     move the oldest-updated session files under ``mission_chat_turns_archive/``.
-    Never archives the protected session (the one just written) nor any file
-    holding a ``running`` record (a live concurrent turn). Best-effort by
+    Never archives the protected session (the one just written); a live turn's
+    file is among the newest, never the oldest. Best-effort by
     design: it runs under its own GC lock and probes each candidate's session
     lock non-blocking, so it can never deadlock against a live write and simply
     skips (and retries on the next new-session write) whatever it cannot safely
@@ -137,17 +131,11 @@ def _gc_session_files(*, protected_session_key: str | None = None) -> None:
 
 
 def _archive_if_idle(path: Path) -> bool:
-    """Archive one GC candidate unless it is busy: its session lock is probed
-    NON-blocking (a live write simply wins), and a file holding an in-flight
-    record is never archived. ``True`` only when the file moved."""
+    """Archive one GC candidate unless a write holds it: its session lock is probed
+    NON-blocking (a live write simply wins). ``True`` only when the file moved."""
 
     with try_session_lock(_lock_path_for_session_file(path), timeout_seconds=0.0) as got:
-        if not got:
-            return False
-        session = _read_session_map(path)
-        if any(_record_state(record) in INFLIGHT_TURN_STATES for record in session.values()):
-            return False
-        return _archive_session_file(path)
+        return bool(got) and _archive_session_file(path)
 
 
 # ---------------------------------------------------------------------------

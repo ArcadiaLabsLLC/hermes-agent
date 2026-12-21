@@ -5,7 +5,7 @@ from typing import Any
 
 from agent_runtime.chats import existing_persona_chat_messages
 from agent_runtime.chat_turn import mission_chat_turn_records
-from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
+from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
 from agent_runtime.chat_turn import waiting_clarify_question, waiting_clarify_ticket
 from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.chat_turn import execution_status, operator_execution_reservation
@@ -23,10 +23,8 @@ def read_operator_conversation(params: dict[str, Any], *, can_interrupt: bool = 
     if not history.get("ok"):
         raise OperatorConversationRefused(str(history.get("error_kind") or "history_unavailable"))
     origin_for = _reader(params, history)
-    from agent_runtime.chats import dead_turns_read_as_interrupted
-
-    turns = dead_turns_read_as_interrupted(session, mission_chat_turn_records(session_id=session))
-    active = [turn for turn in turns if turn["state"] in INFLIGHT_TURN_STATES | SETTLING_TURN_STATES]
+    turns = mission_chat_turn_records(session_id=session)
+    active = [turn for turn in turns if turn["state"] in INFLIGHT_TURN_STATES]
     ticket = waiting_clarify_ticket(session)
     requested = params.get("turn_request_id")
     receipt = None

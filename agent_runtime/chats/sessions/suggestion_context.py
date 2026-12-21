@@ -16,7 +16,7 @@ import json
 import time
 
 from agent_runtime.chat_turn import mission_chat_turn_records
-from agent_runtime.chat_turn import TURN_STATE_PROJECTED, INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
+from agent_runtime.chat_turn import TURN_STATE_PROJECTED, INFLIGHT_TURN_STATES
 from agent_runtime.chats.sessions.operator_session_access import operator_session_read, inspection_identity
 from agent_runtime.chat_turn import waiting_clarify_ticket
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import logical_persona_chat_client_message_id, MessageRole
@@ -74,7 +74,7 @@ def suggestion_context(params: dict, *, now: float | None = None) -> dict:
         if waiting_clarify_ticket(params["session_id"]):
             return {"identity": identity, "reason": "manual_confirmation_required"}
         records = mission_chat_turn_records(session_id=params["session_id"])
-        if not records or any(row["state"] in INFLIGHT_TURN_STATES | SETTLING_TURN_STATES for row in records):
+        if not records or any(row["state"] in INFLIGHT_TURN_STATES for row in records):
             return {"identity": identity, "reason": "turn_active"}
         # One indexed native tail, with a hard scan budget independent of chat age.
         raw = _native_tail(db, tip)

@@ -133,12 +133,12 @@ def test_scoped_status_and_attachment_after_lost_ack(tmp_path, monkeypatch):
                    client_scope=ACCOUNT)["messages"] if r.get("client_message_id") == key + ":assistant:1"]
     assert call("message", params, spawn=lambda *args: jobs.append(args))["result"]["accepted"]
     assert len(jobs) == 1
-    for state in ("pending", "executing", "native_committed", "projected"):
+    for state in ("executing", "projected"):
         metadata = {"root_chat_session_id": root}
-        if state == "native_committed":
+        if state == "projected":
             metadata.update(native_committed=True, native_assistant_message_id=reply["id"], stored_reply="same")
         result = transition_mission_chat_turn(session_id=root, client_message_id=key, turn_id="k_0",
-            origin=expected if state == "pending" else None, state=state, metadata=metadata)
+            origin=expected if state == "executing" else None, write_ahead=state == "executing", state=state, metadata=metadata)
         assert result.value == "persisted", (state, result)
     attached = call("read", params)["result"]
     status = call("status", params)["result"]
@@ -202,21 +202,18 @@ def test_cold_join_uses_root_and_native_identity_not_order_or_words(tmp_path, mo
     keys = ("k:0", "k_0")
     for key in keys:
         assert transition_mission_chat_turn(session_id=root, client_message_id=key, turn_id="k_0",
-            origin=_expected(install, root, key), state="pending",
+            origin=_expected(install, root, key), state="executing", write_ahead=True,
             metadata={"root_chat_session_id": root, **({"retry_of": keys[0]} if key == keys[1] else {})}
         ).value == "persisted"
     for key in keys:
         stale = {**_expected(install, root, key), "client_scope": "b" * 64}
         result = transition_mission_chat_turn(session_id=root, client_message_id=key, turn_id="k_0",
-                                              state="pending", origin=stale)
+                                              state="executing", write_ahead=True, origin=stale)
         assert result.value != "persisted"
     for key in reversed(keys):
-        for state in ("executing", "native_committed", "projected"):
-            metadata = {}
-            if state == "native_committed":
-                metadata = {"native_committed": True, "native_assistant_message_id": ids[f"{key}:assistant:1"]}
-            assert transition_mission_chat_turn(session_id=root, client_message_id=key, turn_id="k_0",
-                state=state, metadata=metadata).value == "persisted"
+        metadata = {"native_committed": True, "native_assistant_message_id": ids[f"{key}:assistant:1"]}
+        assert transition_mission_chat_turn(session_id=root, client_message_id=key, turn_id="k_0",
+            state="projected", metadata=metadata).value == "persisted"
     with closing(open_test_store(db_path=home / "state.db")) as db:
         def page(session, **options):
             return persona_chat_session_messages(session_id=session, session_db=db, client_scope=ACCOUNT, **options)

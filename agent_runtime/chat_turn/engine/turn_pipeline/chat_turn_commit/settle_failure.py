@@ -245,7 +245,7 @@ class _FailurePhases:
         return turn_outcome.exit_code
 
     def _projection_failed(self, exc) -> int:
-        """The reply is durable but its projection failed: leave ``native_committed`` for a repair retry."""
+        """The reply is durable but the settle failed: a resend of this id stores it from SessionDB."""
 
         if self.terminal_outcome is not None:
             # The record is already settled; stdout may be mid-write, so a

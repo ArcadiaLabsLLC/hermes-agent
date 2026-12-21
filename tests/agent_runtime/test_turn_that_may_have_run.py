@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import (
-    ChatErrorKind, mark_stale_inflight_turns_interrupted, mission_chat_turn_record,
+    ChatErrorKind, mission_chat_turn_record,
     resolve_mission_chat_turn, transition_mission_chat_turn,
 )
 from agent_runtime.chat_turn.engine.operator_execution import execution_status
@@ -81,8 +81,7 @@ def test_a_turn_killed_mid_tool_keeps_its_facts_and_its_id_never_runs_again(monk
     record = mission_chat_turn_record(session_id=ROOT, client_message_id="cm-1")
     assert (record["state"], record["provider_submitted"]) == ("interrupted", True)
 
-    # A restart's sweep, then a dismiss: the facts and the refusal stay the same.
-    mark_stale_inflight_turns_interrupted(session_id=ROOT, active_client_message_id=None)
+    # A dismiss: the facts and the refusal stay the same.
     assert _assert_refused(handler, capsys, calls)["last_tool"] == facts["last_tool"]
     assert resolve_mission_chat_turn(session_id=ROOT, client_message_id="cm-1", turn_id=record["turn_id"]).value == "persisted"
     _assert_refused(handler, capsys, calls)
@@ -93,11 +92,9 @@ def test_a_turn_killed_mid_tool_keeps_its_facts_and_its_id_never_runs_again(monk
 def test_a_dead_executing_turn_is_settled_interrupted_by_the_resend_that_finds_it(monkeypatch, capsys):
     handler = _install_chat_lane(monkeypatch)
     calls, _ = _provider(monkeypatch, tool=None)
-    for state in ("pending", "executing"):
-        transition_mission_chat_turn(session_id=ROOT, client_message_id="cm-1", turn_id="cm-1", state=state,
-                                     metadata={"root_chat_session_id": ROOT, "provider_submitted": True}
-                                     if state == "executing" else {"root_chat_session_id": ROOT},
-                                     elements=[{"kind": "tool", "name": "terminal", "status": "running"}])
+    transition_mission_chat_turn(session_id=ROOT, client_message_id="cm-1", turn_id="cm-1", state="executing",
+                                 metadata={"root_chat_session_id": ROOT, "provider_submitted": True},
+                                 elements=[{"kind": "tool", "name": "terminal", "status": "running"}])
     code, refusal = _send(handler, capsys)
     assert (code, refusal["error_kind"], refusal["journal_state"]) == (2, "chat_turn_may_have_run", "interrupted")
     assert calls == []
@@ -115,9 +112,8 @@ def test_a_turn_killed_before_its_model_call_says_so_and_may_run_once(monkeypatc
 
     monkeypatch.setattr(commit_run._RunPhases, "_cross_provider_boundary", _dies_at_the_boundary)
     _send(handler, capsys)
-    # Absent, never ``False``, means the model was never called; a restart's sweep keeps it absent.
-    assert left[0]["state"] == "pending" and "provider_submitted" not in left[0]
-    mark_stale_inflight_turns_interrupted(session_id=ROOT, active_client_message_id=None)
+    # Absent, never ``False``, means the model was never called; a later read keeps it absent.
+    assert left[0]["state"] == "executing" and "provider_submitted" not in left[0]
     record = mission_chat_turn_record(session_id=ROOT, client_message_id="cm-1")
     assert "provider_submitted" not in record and calls == []
     monkeypatch.setattr(commit_run._RunPhases, "_cross_provider_boundary", boundary)

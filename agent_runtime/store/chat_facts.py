@@ -46,8 +46,8 @@ CHAT_ROOT_SEND_QUEUE_DIRNAME = "chat_root_send_queue"
 #: (RT-CORE-CACHE-INPUT-FAMILIES): rewritten on every turn and read by no projection section.
 CHAT_TURN_RESERVATIONS_DIRNAME = "chat_turn_reservations"
 
-#: The journal states of a turn in flight (chat-turn's ``INFLIGHT_TURN_STATES``).
-_INFLIGHT = frozenset({"pending", "executing"})
+#: The ended words a turn record stores (chat-turn's ``TERMINAL_TURN_STATES``); a record with none is unsettled.
+_ENDED = frozenset({"projected", "budget_exhausted", "provider_refused", "interrupted"})
 #: An accept receipt's envelope and the states that still claim the instance a first send chose.
 _RECEIPT_SCHEMA_VERSION = 1
 _RECEIPT_STATES = frozenset({"accepted", "settled", "allocating"})
@@ -108,12 +108,17 @@ def last_turn_started_by_instance() -> dict[str, str]:
 
 
 def instances_in_turn() -> frozenset[str]:
-    """The agents with a chat turn in flight now: one journal walk, whatever the number of agents."""
+    """The agents with a chat turn in flight now: one journal walk, whatever the number of agents. A chat's
+    newest record with no ended word is its running turn (a dead one counts until the chat's next turn)."""
 
-    return frozenset(
-        safe_assignment_text(record.get("persona_instance_id"), limit=200)
-        for record in _turn_records() if record.get("state") in _INFLIGHT
-    ) - {""}
+    instances = set()
+    for path in turn_journal_files():
+        records = [record for record in read_turn_journal(path).values() if isinstance(record, dict)]
+        newest = max(records, key=lambda record: str(record.get("started_at") or record.get("updated_at") or ""),
+                     default=None)
+        if newest is not None and newest.get("state") not in _ENDED:
+            instances.add(safe_assignment_text(newest.get("persona_instance_id"), limit=200))
+    return frozenset(instances) - {""}
 
 
 def send_queue_has_entries(root_session_id: str) -> bool:

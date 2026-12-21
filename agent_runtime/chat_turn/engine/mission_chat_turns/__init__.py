@@ -4,8 +4,8 @@ Modules, lowest layer first (no module imports one above it — W0-G6):
 
 Models:
 
-- ``states``: The turn-lifecycle vocabulary: the turn states, lifecycle buckets, decision sets, the transition
-  table with its import-time guard, and ``next_turn_state``, the one transition authority.
+- ``states``: The turn-state words, the turn facts and ``turn_state``, which reads a record's state off its
+  stored ended word or its chat's root lease.
 
 Policy:
 
@@ -19,7 +19,7 @@ Stores:
 
 - ``storage``: The turn store on disk: one file per chat session, its lock, read, write and archive, the
   per-session turn cap and the session-file cleanup.
-- ``journal``: The journal's writes (persist, transition, resolve, stop, mark stale), all through one locked
+- ``journal``: The journal's writes (persist, transition, the active route, resolve, stop), all through one locked
   read-modify-write chokepoint.
 - ``reads``: The journal's reads: a turn's elements, one record, a session's records and the in-flight turn scans.
 """

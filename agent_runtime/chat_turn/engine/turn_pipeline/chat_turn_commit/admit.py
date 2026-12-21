@@ -22,13 +22,8 @@ from agent_runtime.providers import MODEL_UNSET_REASON
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
     INFLIGHT_TURN_STATES,
-    REPLY_RECOVERABLE_TURN_STATES,
-    SETTLING_TURN_STATES,
     TURN_STATE_BUDGET_EXHAUSTED,
-    TURN_STATE_EXECUTING,
     TURN_STATE_INTERRUPTED,
-    TURN_STATE_NATIVE_COMMITTED,
-    TURN_STATE_PENDING,
     TURN_STATE_PROJECTED,
     TURN_STATE_PROVIDER_REFUSED,
 )
@@ -54,10 +49,13 @@ from ..chat_request import (
     retired_persona_instance_payload,
 )
 from agent_runtime.chats import (
+    RetryAdmission,
     requested_chat_model_override,
     persona_chat_native_revision,
     persona_chat_native_tip,
     resolve_turn_model_selection,
+    stored_row_id,
+    verified_turn_account,
 )
 
 __layer__ = "lanes"
@@ -344,86 +342,54 @@ class _AdmitPhases:
         return None
 
     def _read_prior_attempt(self) -> None:
-        """What SessionDB and the turn journal already hold for this id, with the recovery walks applied."""
+        """What SessionDB and the turn journal already hold for this id. This send holds the chat root's
+        lease, so a record with no ended word is a dead executor's: it reads ``interrupted``."""
 
-        session_db = self.session_db
-        session_id = self.session_id
-        client_message_id = self.client_message_id
-        replay = _persona_chat_existing_turn(
-            session_db=session_db,
-            session_id=session_id,
-            client_message_id=client_message_id,
+        self.replay = _persona_chat_existing_turn(
+            session_db=self.session_db,
+            session_id=self.session_id,
+            client_message_id=self.client_message_id,
         )
-        journal = mission_chat_turn_record(
-            session_id=session_id, client_message_id=client_message_id
+        self.journal = mission_chat_turn_record(
+            session_id=self.session_id, client_message_id=self.client_message_id
         ) or {}
-        journal_state = safe_assignment_token(journal.get("state"))
-        # A durable reply already in SessionDB outranks whatever the journal thinks
-        # happened. The recoverable set is the turn store's (a view of its own
-        # transition table), never a literal spelled here — the wall-budget state
-        # was invisible to exactly this kind of inline set until 2026-07-26.
-        if journal_state in REPLY_RECOVERABLE_TURN_STATES and replay.get("assistant"):
-            from agent_runtime.chats import stored_row_id
+        journal_state = safe_assignment_token(self.journal.get("state"))
+        self.prior_unsettled = journal_state in INFLIGHT_TURN_STATES
+        self.journal_state = TURN_STATE_INTERRUPTED if self.prior_unsettled else journal_state
 
-            reply_id = None if replay.get("ambiguous") else stored_row_id(replay["assistant"])
-            recovered_reply = redact_persona_chat_text(
-                replay["assistant"].get("content")
-            )
-            _settled = transition_mission_chat_turn(
-                session_id=session_id,
-                client_message_id=client_message_id,
-                turn_id=journal.get("turn_id") or client_message_id,
-                state=TURN_STATE_NATIVE_COMMITTED,
-                metadata={
-                    "root_chat_session_id": session_id,
-                    "active_session_id": persona_chat_native_tip(
-                        session_db, session_id
-                    ),
-                    "native_revision": persona_chat_native_revision(
-                        session_db, session_id
-                    ),
-                    "native_committed": True,
-                    "stored_reply": recovered_reply,
-                    **({"native_assistant_message_id": reply_id} if reply_id and recovered_reply else {}),
-                },
-                elements=journal.get("elements") or [],
-            )
-            self._route_turn_write(_settled, step="reply_recovery_native_commit")
-            journal = mission_chat_turn_record(
-                session_id=session_id, client_message_id=client_message_id
-            ) or {}
-            journal_state = safe_assignment_token(journal.get("state"))
-        # Settling: the reply is durable, the projection is not. Finish the walk.
-        if journal_state in SETTLING_TURN_STATES:
-            stored_reply = journal.get("stored_reply")
-            if stored_reply is None and replay.get("assistant"):
-                stored_reply = redact_persona_chat_text(
-                    replay["assistant"].get("content")
-                )
-            _settled = transition_mission_chat_turn(
-                session_id=session_id,
-                client_message_id=client_message_id,
-                turn_id=journal.get("turn_id") or client_message_id,
-                state=TURN_STATE_PROJECTED,
-                metadata={
-                    "stored_reply": stored_reply,
-                    "projection_committed": True,
-                },
-                elements=journal.get("elements") or [],
-            )
-            self._route_turn_write(_settled, step="settling_projection_commit")
-            journal = mission_chat_turn_record(
-                session_id=session_id, client_message_id=client_message_id
-            ) or {}
-            journal_state = TURN_STATE_PROJECTED
-        self.replay = replay
-        self.journal = journal
-        self.journal_state = journal_state
+    def _project_transcript_reply(self) -> None:
+        """SessionDB holds this id's reply but the journal does not say so: store it ``projected`` (a reply
+        proven durable wins over any ended word)."""
+
+        session_db, session_id = self.session_db, self.session_id
+        assistant = self.replay["assistant"]
+        reply_id = None if self.replay.get("ambiguous") else stored_row_id(assistant)
+        reply_text = redact_persona_chat_text(assistant.get("content"))
+        _settled = transition_mission_chat_turn(
+            session_id=session_id,
+            client_message_id=self.client_message_id,
+            turn_id=self.journal.get("turn_id") or self.client_message_id,
+            state=TURN_STATE_PROJECTED,
+            metadata={
+                "root_chat_session_id": session_id,
+                "active_session_id": persona_chat_native_tip(session_db, session_id),
+                "native_revision": persona_chat_native_revision(session_db, session_id),
+                "native_committed": True,
+                "projection_committed": True,
+                "stored_reply": reply_text,
+                **({"native_assistant_message_id": reply_id} if reply_id and reply_text else {}),
+                **({} if self.journal else {"pending_user_message": self.message, "provider_submitted": True}),
+            },
+            elements=self.journal.get("elements") or [],
+        )
+        self._route_turn_write(_settled, step="transcript_reply_projected")
+        self.journal = mission_chat_turn_record(
+            session_id=session_id, client_message_id=self.client_message_id
+        ) or {}
+        self.journal_state = TURN_STATE_PROJECTED
 
     def _admit_retry(self) -> int | None:
         """Re-evaluate against all root records inside the execution lease, including queued retries."""
-        from agent_runtime.chats import RetryAdmission
-
         retry_of = safe_assignment_text(getattr(self.args, "retry_of", None), limit=240)
         if not retry_of:
             return None
@@ -506,16 +472,21 @@ class _AdmitPhases:
         """Answer from the prior attempt when it already speaks for this id; ``None`` to run the turn."""
 
         self._read_prior_attempt()
+        projected = self.journal_state == TURN_STATE_PROJECTED and self.journal.get("stored_reply") is not None
+        if self.replay.get("assistant") and not projected:
+            recorded = bool(self.journal)
+            self._project_transcript_reply()
+            if not recorded:
+                return self._replay_from_transcript()
+            projected = True
+        if projected:
+            return self._replay_projected()
         refusal = _SETTLED_REFUSALS.get(self.journal_state)
         if refusal is not None:
             data = refusal(self)
             self._stamp_finalization(data)
             mission_chat_emit(self.args, data)
             return 2
-        if self.journal_state == TURN_STATE_PROJECTED and self.journal.get("stored_reply") is not None:
-            return self._replay_projected()
-        if self.replay.get("assistant"):
-            return self._replay_from_transcript()
         try:
             refuse_rerun(self.journal)
         except ChatTurnReservationError as refusal:
@@ -523,20 +494,8 @@ class _AdmitPhases:
         return None
 
     def _refuse_rerun(self, refusal: ChatTurnReservationError) -> int:
-        """This id's turn may have run and left no reply: settle a dead executor's record, then refuse with its facts."""
+        """This id's turn may have run and left no reply: refuse with its facts."""
 
-        if self.journal_state in INFLIGHT_TURN_STATES:
-            # This send holds the chat root's lease, so the executor that wrote this
-            # record is gone. Settle it to the one terminal state; the transition keeps
-            # every fact it carries (it merges, it never drops a key).
-            _settled = transition_mission_chat_turn(
-                session_id=self.session_id,
-                client_message_id=self.client_message_id,
-                turn_id=self.journal.get("turn_id") or self.client_message_id,
-                state=TURN_STATE_INTERRUPTED,
-            )
-            self._route_turn_write(_settled, step="resend_settle_interrupted")
-            self.journal_state = TURN_STATE_INTERRUPTED
         data = _may_have_run_payload(
             session_id=self.session_id, client_message_id=self.client_message_id,
             turn_id=self.journal.get("turn_id") or self.client_message_id,
@@ -556,7 +515,6 @@ class _AdmitPhases:
         instance = self.instance
         journal = self.journal
         from agent_runtime.agents import install_id
-        from agent_runtime.chats import stored_row_id, verified_turn_account
 
         account = verified_turn_account(session_db, session_id, args)
         output = {}
@@ -612,7 +570,7 @@ class _AdmitPhases:
         return 0
 
     def _replay_from_transcript(self) -> int:
-        """SessionDB holds this id's reply but the journal never recorded it: walk the journal, answer."""
+        """SessionDB holds this id's reply and the journal had no record of it (now stored): answer."""
 
         args = self.args
         session_db = self.session_db
@@ -620,23 +578,7 @@ class _AdmitPhases:
         client_message_id = self.client_message_id
         normalized_persona = self.normalized_persona
         instance = self.instance
-        reply_text = redact_persona_chat_text(
-            self.replay["assistant"].get("content")
-        )
-        for state, metadata, step in (
-            (TURN_STATE_PENDING, {"root_chat_session_id": session_id, "pending_user_message": self.message}, "replay_walk_pending"),
-            (TURN_STATE_EXECUTING, {"provider_submitted": True}, "replay_walk_executing"),
-            (TURN_STATE_NATIVE_COMMITTED, {"native_committed": True, "stored_reply": reply_text}, "replay_walk_native_committed"),
-            (TURN_STATE_PROJECTED, {"projection_committed": True, "stored_reply": reply_text}, "replay_walk_projected"),
-        ):
-            _settled = transition_mission_chat_turn(
-                session_id=session_id,
-                client_message_id=client_message_id,
-                turn_id=client_message_id,
-                state=state,
-                metadata=metadata,
-            )
-            self._route_turn_write(_settled, step=step)
+        reply_text = self.journal.get("stored_reply") or ""
         publish_persona_chat_projection_event(
             session_id=session_id,
             client_message_id=client_message_id,

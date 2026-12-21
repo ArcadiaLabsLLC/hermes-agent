@@ -107,12 +107,10 @@ def test_a_stopped_turn_keeps_the_text_already_written(monkeypatch, isolate_agen
 def test_a_crashed_turns_marker_is_not_called_stopped(monkeypatch, isolate_agent_runtime_root):
     """The twin: an ``interrupted`` record with no ``stopped`` keeps the crash sentence."""
 
-    from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, transition_mission_chat_turn
+    from agent_runtime.chat_turn import transition_mission_chat_turn
 
     transition_mission_chat_turn(
-        session_id=ROOT, client_message_id="cm-crashed", turn_id="cm-crashed", state="pending")
-    assert mark_stale_inflight_turns_interrupted(
-        session_id=ROOT, active_client_message_id="cm-other") == ["cm-crashed"]
+        session_id=ROOT, client_message_id="cm-crashed", turn_id="cm-crashed", state="executing")
     marker = _marker("cm-crashed")
     assert (marker["stopped"], marker["provider_submitted"]) == (False, False)
     assert marker["text"] == TERMINAL_TURN_MARKERS["interrupted"].text

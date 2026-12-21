@@ -8,7 +8,6 @@ import pytest
 
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
 from agent_runtime.chat_turn import reserve_chat_turn
-from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_root_lease
 from tests.agent_runtime.test_operator_conversation_attachment import ask
@@ -93,7 +92,7 @@ def test_model_controls_reuse_session_and_instance_defaults(placed_agent, catalo
     assert stored(params)["client_scope"] == OWNER
 
 
-@pytest.mark.parametrize("protected", ["running", "executing", "native_committed", "accepted", "lease", "question"])
+@pytest.mark.parametrize("protected", ["accepted", "lease", "question"])
 @pytest.mark.parametrize("reset", [False, True])
 def test_model_selection_cannot_change_unsettled_work(placed_agent, catalog, protected, reset):
     params = target(placed_agent["persona_instance_id"])
@@ -104,9 +103,6 @@ def test_model_selection_cannot_change_unsettled_work(placed_agent, catalog, pro
             receipt.mark_accepted({"turn_request_id": "queued"}, request_id="queued")
     elif protected == "question":
         ask(params["session_id"], instance_id=params["persona_instance_id"])
-    elif protected != "lease":
-        persist_mission_chat_turn(session_id=params["session_id"], client_message_id="working",
-            turn_id="working", state=protected, elements=[])
     if protected == "lease":
         with persona_chat_root_lease(params["session_id"]):
             reply = inherit(params) if reset else choose(params)

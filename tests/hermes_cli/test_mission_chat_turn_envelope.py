@@ -279,7 +279,7 @@ def test_a_non_clean_turn_journal_write_is_accounted_for(
 
     def _flaky(*args, **kwargs):
         outcome = real(*args, **kwargs)
-        if kwargs.get("state") == chat_admission.TURN_STATE_NATIVE_COMMITTED:
+        if kwargs.get("state") == chat_admission.TURN_STATE_PROJECTED:
             return MissionChatTurnPersistOutcome.SKIPPED_LOCK_TIMEOUT
         return outcome
 

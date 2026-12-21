@@ -29,10 +29,9 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import vocabulary
-from agent_runtime.chat_turn.engine.mission_chat_turns import states as turn_states
 from agent_runtime.chat_turn import turn_budget
 from agent_runtime import console as runtime_hud
-from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, TERMINAL_TURN_STATES, MissionChatTurnPersistOutcome, resolve_mission_chat_turn, mark_stale_inflight_turns_interrupted, mission_chat_turn_record, transition_mission_chat_turn
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, resolve_mission_chat_turn, mission_chat_turn_record, transition_mission_chat_turn
 from agent_runtime.chat_turn import WallBudgetCheckpoint
 from agent_runtime.chat_turn import TurnBudgetPhase, TurnWallBudget, checkpoint_reserve_seconds, drain_iteration_budget, render_turn_budget_line, resolve_turn_wall_budget, synthesize_checkpoint_summary
 
@@ -391,15 +390,6 @@ def _start_turn(client_message_id: str = _CLIENT) -> None:
             session_id=_SESSION,
             client_message_id=client_message_id,
             turn_id=_TURN,
-            state="pending",
-        )
-        is MissionChatTurnPersistOutcome.PERSISTED
-    )
-    assert (
-        transition_mission_chat_turn(
-            session_id=_SESSION,
-            client_message_id=client_message_id,
-            turn_id=_TURN,
             state="executing",
         )
         is MissionChatTurnPersistOutcome.PERSISTED
@@ -428,30 +418,7 @@ def test_executing_settles_into_budget_exhausted_instead_of_outcome_unknown():
     assert record["budget_summary"].startswith("wall budget 540s")
 
 
-def test_budget_exhausted_is_terminal_and_never_in_flight():
-    assert "budget_exhausted" not in INFLIGHT_TURN_STATES
-    assert "budget_exhausted" in TERMINAL_TURN_STATES
-
-    _start_turn()
-    transition_mission_chat_turn(
-        session_id=_SESSION,
-        client_message_id=_CLIENT,
-        turn_id=_TURN,
-        state="budget_exhausted",
-    )
-    # No repair may reopen it: the next-send / serve-boot sweep flips only
-    # genuinely in-flight corpses.
-    assert (
-        mark_stale_inflight_turns_interrupted(
-            session_id=_SESSION, active_client_message_id="cmid_other"
-        )
-        == []
-    )
-    record = mission_chat_turn_record(session_id=_SESSION, client_message_id=_CLIENT)
-    assert record["state"] == "budget_exhausted"
-
-
-@pytest.mark.parametrize("requested", ["pending", "executing", "interrupted", "projected"])
+@pytest.mark.parametrize("requested", ["executing", "interrupted"])
 def test_budget_exhausted_does_not_resurrect_or_reroute(requested):
     _start_turn()
     transition_mission_chat_turn(
@@ -511,18 +478,8 @@ def test_late_native_commit_after_budget_exhausted_still_wins():
             session_id=_SESSION,
             client_message_id=_CLIENT,
             turn_id=_TURN,
-            state="native_committed",
-            metadata={"native_committed": True, "stored_reply": "late checkpoint"},
-        )
-        is MissionChatTurnPersistOutcome.PERSISTED
-    )
-    assert (
-        transition_mission_chat_turn(
-            session_id=_SESSION,
-            client_message_id=_CLIENT,
-            turn_id=_TURN,
             state="projected",
-            metadata={"projection_committed": True},
+            metadata={"projection_committed": True, "stored_reply": "late checkpoint"},
         )
         is MissionChatTurnPersistOutcome.PERSISTED
     )
@@ -546,14 +503,10 @@ def test_a_new_client_message_id_proceeds_normally_after_a_budget_settle():
             session_id=_SESSION,
             client_message_id="cmid_budget_2",
             turn_id="turn_budget_2",
-            state="pending",
+            state="executing",
         )
         is MissionChatTurnPersistOutcome.PERSISTED
     )
-
-
-def test_budget_exhausted_is_a_recognised_journal_state():
-    assert "budget_exhausted" in turn_states.JOURNAL_TURN_STATES
 
 
 # ---------------------------------------------------------------------------

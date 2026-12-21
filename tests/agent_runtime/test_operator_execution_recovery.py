@@ -165,9 +165,10 @@ def test_running_stop_uses_upstream_scope_and_completion_wins_late_stop(tmp_path
     def dispatch(argv):
         key = argv[argv.index("--client-message-id") + 1]
         persist_mission_chat_turn(session_id=target["session_id"], client_message_id=key,
-                                 turn_id=key, elements=[], state="executing")
+                                 turn_id=key, elements=[], state="executing",
+                                 metadata={"root_chat_session_id": target["session_id"]})
         agent = SimpleNamespace(interrupt=lambda reason: interrupted.append(reason))
-        with _handler(target, key), track_in_interrupt_scope(agent):
+        with persona_chat_root_lease(target["session_id"]), _handler(target, key), track_in_interrupt_scope(agent):
             wrong = lane.rpc(STOP, {**params, "workspace_id": "other"})
             assert wrong["error"]["data"]["reason"] == "workspace_changed"
             assert not interrupted
@@ -191,16 +192,17 @@ def test_restart_cannot_turn_uncertain_execution_into_confirmed_stop(tmp_path, m
     params = {**target, "turn_request_id": "uncertain", "message": "Work"}
     original = OperatorLane(tmp_path / "home", lambda _: 0)
     assert original.rpc(SEND, params)["result"]["accepted"]
-    for state in ("pending", "executing"):
-        assert transition_mission_chat_turn(session_id=target["session_id"], client_message_id="uncertain",
-            turn_id="uncertain", elements=[], state=state) is MissionChatTurnPersistOutcome.PERSISTED
+    assert transition_mission_chat_turn(session_id=target["session_id"], client_message_id="uncertain",
+        turn_id="uncertain", elements=[], state="executing",
+        metadata={"root_chat_session_id": target["session_id"]}) is MissionChatTurnPersistOutcome.PERSISTED
     restarted = OperatorLane(tmp_path / "home", lambda _: 0)
-    result = restarted.rpc(STOP, params)["result"]
-    assert result["outcome"] == "stop_requested" and result["owner_observed"] is False
-    assert read_chat_turn_receipt("uncertain").stop_requested
-    assert restarted.rpc(SEND, params)["result"]["idempotent_replay"]
-    assert restarted.jobs == []
-    assert execution_status(target["session_id"], "uncertain")["outcome"] == "stop_requested"
+    with persona_chat_root_lease(target["session_id"]):  # a turn this lane does not own still runs
+        result = restarted.rpc(STOP, params)["result"]
+        assert result["outcome"] == "stop_requested" and result["owner_observed"] is False
+        assert read_chat_turn_receipt("uncertain").stop_requested
+        assert restarted.rpc(SEND, params)["result"]["idempotent_replay"]
+        assert restarted.jobs == []
+        assert execution_status(target["session_id"], "uncertain")["outcome"] == "stop_requested"
 
 
 def test_admission_and_status_own_observation_guidance(tmp_path, monkeypatch):

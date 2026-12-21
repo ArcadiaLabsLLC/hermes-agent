@@ -293,7 +293,7 @@ class ChatTurnLane(LanePass):
 def root_work(root: str, since: float) -> tuple[float, str | None]:
     """The latest attempt in this goal's lifetime, without the display's retention cutoff."""
     from agent_runtime.chat_turn import (
-        INFLIGHT_TURN_STATES, TURN_STATE_NATIVE_COMMITTED, root_turn_activity,
+        INFLIGHT_TURN_STATES, root_turn_activity,
     )
 
     turns = [(stamp, state) for stamp, state in root_turn_activity(root) if stamp >= since]
@@ -304,8 +304,6 @@ def root_work(root: str, since: float) -> tuple[float, str | None]:
     if len(states) != 1:
         return latest, "unknown"
     state = states.pop()
-    if state == TURN_STATE_NATIVE_COMMITTED:
-        return latest, "finalizing"
     if state in INFLIGHT_TURN_STATES:
         return latest, "running"
     return latest, OUTCOME_BY_TURN_STATE.get(state, "unknown")

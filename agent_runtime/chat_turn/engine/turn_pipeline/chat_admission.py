@@ -18,7 +18,6 @@ from agent_runtime.chat_turn.engine.chat_turn_reservations import ChatTurnReserv
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
     INFLIGHT_TURN_STATES,
     TURN_STATE_INTERRUPTED,
-    TURN_STATE_NATIVE_COMMITTED,
     TURN_STATE_PROJECTED,
 )
 from agent_runtime.chat_turn.engine.message_admission import refuse_rerun
@@ -58,7 +57,7 @@ class BusyOutcome(Enum):
 #: SessionDB holds its reply.
 _BUSY_STATE_CLASSES: Final[tuple[tuple[BusyOutcome, frozenset[str]], ...]] = (
     (BusyOutcome.DUPLICATE_IN_FLIGHT, INFLIGHT_TURN_STATES),
-    (BusyOutcome.REPLAY, frozenset({TURN_STATE_PROJECTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_INTERRUPTED})),
+    (BusyOutcome.REPLAY, frozenset({TURN_STATE_PROJECTED, TURN_STATE_INTERRUPTED})),
 )
 
 

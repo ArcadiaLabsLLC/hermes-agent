@@ -18,7 +18,7 @@ from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.vocabulary import ProjectionAccountant
-from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, mission_chat_turn_elements, mission_chat_turn_record, persist_mission_chat_turn
+from agent_runtime.chat_turn import mission_chat_turn_elements, mission_chat_turn_record, persist_mission_chat_turn
 from agent_runtime.chats import (
     persona_chat_history_summary,
     persona_chat_trace_summary,
@@ -822,9 +822,11 @@ def test_mission_chat_turn_state_persists_empty_marker_and_preserves_state(isola
         turn_id="turn_1",
         elements=[],
         state="executing",
+        metadata={"root_chat_session_id": "s1"},
     )
 
-    record = mission_chat_turn_record(session_id="s1", client_message_id="client_1")
+    with persona_chat_root_lease("s1"):
+        record = mission_chat_turn_record(session_id="s1", client_message_id="client_1")
     assert record["state"] == "executing"
     assert record["elements"] == []
     assert record["updated_at"].endswith("Z")
@@ -842,9 +844,11 @@ def test_mission_chat_turn_state_persists_empty_marker_and_preserves_state(isola
                 "text": "partial",
             }
         ],
+        metadata={"root_chat_session_id": "s1"},
     )
 
-    assert mission_chat_turn_record(session_id="s1", client_message_id="client_1")["state"] == "executing"
+    with persona_chat_root_lease("s1"):
+        assert mission_chat_turn_record(session_id="s1", client_message_id="client_1")["state"] == "executing"
 
 
 def test_mission_chat_turn_defaults_running_and_rejects_invalid_state(isolate_agent_runtime_root):
@@ -862,9 +866,11 @@ def test_mission_chat_turn_defaults_running_and_rejects_invalid_state(isolate_ag
             }
         ],
         state="executing",
+        metadata={"root_chat_session_id": "s1"},
     )
 
-    assert mission_chat_turn_record(session_id="s1", client_message_id="client_1")["state"] == "executing"
+    with persona_chat_root_lease("s1"):
+        assert mission_chat_turn_record(session_id="s1", client_message_id="client_1")["state"] == "executing"
 
     persist_mission_chat_turn(
         session_id="s1",
@@ -877,49 +883,7 @@ def test_mission_chat_turn_defaults_running_and_rejects_invalid_state(isolate_ag
     assert mission_chat_turn_record(session_id="s1", client_message_id="client_bad") is None
 
 
-def test_mission_chat_turn_marks_stale_running_turns_interrupted(isolate_agent_runtime_root):
-    persist_mission_chat_turn(
-        session_id="s1",
-        client_message_id="client_old",
-        turn_id="turn_old",
-        elements=[],
-        state="executing",
-    )
-    persist_mission_chat_turn(
-        session_id="s1",
-        client_message_id="client_active",
-        turn_id="turn_active",
-        elements=[],
-        state="executing",
-    )
-    persist_mission_chat_turn(
-        session_id="s1",
-        client_message_id="client_done",
-        turn_id="turn_done",
-        elements=[],
-        state="projected",
-    )
-    persist_mission_chat_turn(
-        session_id="s2",
-        client_message_id="client_other_session",
-        turn_id="turn_other_session",
-        elements=[],
-        state="executing",
-    )
-
-    flipped = mark_stale_inflight_turns_interrupted(
-        session_id="s1",
-        active_client_message_id="client_active",
-    )
-
-    assert flipped == ["client_old"]
-    assert mission_chat_turn_record(session_id="s1", client_message_id="client_old")["state"] == "interrupted"
-    assert mission_chat_turn_record(session_id="s1", client_message_id="client_active")["state"] == "executing"
-    assert mission_chat_turn_record(session_id="s1", client_message_id="client_done")["state"] == "projected"
-    assert mission_chat_turn_record(session_id="s2", client_message_id="client_other_session")["state"] == "executing"
-
-
-def test_mission_chat_turn_legacy_record_reads_as_completed(isolate_agent_runtime_root):
+def test_mission_chat_turn_legacy_record_without_a_state_reads_as_interrupted(isolate_agent_runtime_root):
     from agent_runtime.chat_turn.engine.mission_chat_turns import storage as turn_storage
 
     store_path = turn_storage._session_file_path("s1")
@@ -931,7 +895,7 @@ def test_mission_chat_turn_legacy_record_reads_as_completed(isolate_agent_runtim
 
     record = mission_chat_turn_record(session_id="s1", client_message_id="client_legacy")
 
-    assert record["state"] == "projected"
+    assert record["state"] == "interrupted"  # no ended word, no lease holder
     assert record["turn_id"] == "turn_legacy"
 
 
@@ -978,17 +942,18 @@ def test_interrupted_turn_synthesis_skips_completed_running_and_answered(isolate
     )
     persist_mission_chat_turn(
         session_id="s1",
-        client_message_id="client_running",
-        turn_id="turn_running",
-        elements=[],
-        state="executing",
-    )
-    persist_mission_chat_turn(
-        session_id="s1",
         client_message_id="client_answered",
         turn_id="turn_answered",
         elements=[],
         state="interrupted",
+    )
+    persist_mission_chat_turn(
+        session_id="s1",
+        client_message_id="client_running",
+        turn_id="turn_running",
+        elements=[],
+        state="executing",
+        metadata={"root_chat_session_id": "s1"},
     )
     db = FakeSessionDB(
         [
@@ -2161,7 +2126,7 @@ def test_curation_reads_each_chats_turn_journal_once(isolate_agent_runtime_root,
     """The turn elements come off the records the curation already read, never a re-read per turn.
 
     MUTATION (red recorded 2026-11-22): ``record = None`` in ``CurationState.turn_elements_for``
-    (the per-turn read back) -> 4 journal reads, not 1.
+    (the per-turn read back) -> 5 journal reads, not 2.
     """
 
     from agent_runtime.chat_turn import reads
@@ -2185,7 +2150,7 @@ def test_curation_reads_each_chats_turn_journal_once(isolate_agent_runtime_root,
     agent_rows = [row for row in rows if row["role"] == "agent"]
     # The same lists the per-turn read returns, on each turn's reply row.
     assert {row["client_message_id"].split(":")[0]: row["turn_elements"] for row in agent_rows} == expected
-    assert calls == ["s1"]
+    assert calls == ["s1", "s1"]  # the memo key's newest-state read, and curation's one read
 
 
 def test_curation_masks_each_row_once(isolate_agent_runtime_root, monkeypatch):

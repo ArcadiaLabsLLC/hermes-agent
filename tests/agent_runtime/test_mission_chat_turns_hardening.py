@@ -20,7 +20,7 @@ import pytest
 
 from agent_runtime.chat_turn.engine.mission_chat_turns import plan_fields as turn_plan_fields, records as turn_records, storage as turn_storage
 from agent_runtime.vocabulary import file_locks
-from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mark_stale_inflight_turns_interrupted, mission_chat_turn_record, next_turn_state, persist_mission_chat_turn, transition_mission_chat_turn
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.chat_turn.engine import chat_frame_emitter
 
 _SEGMENT = {
@@ -34,103 +34,17 @@ _SEGMENT = {
 }
 
 
-# ---------------------------------------------------------------------------
-# W3 — transition table (every cell)
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    ("current", "requested", "expected"),
-    [
-        # An elements-only call preserves the current state.
-        ("interrupted", None, "interrupted"),
-    ],
-)
-def test_next_turn_state_table(current, requested, expected):
-    assert next_turn_state(current, requested) == expected
-
-
-def test_repair_flips_journal_inflight_states_not_terminal_ones():
-    """Live incident 2026-07-25: a killed executor left a journal record at
-    `executing` forever — the `running`-only repair never touched it. The
-    repair must cover every in-flight journal state while settled journal
-    records stay untouched."""
-
-    from agent_runtime.chat_turn import transition_mission_chat_turn
-
-    for message_key, states in (
-        ("m_pending", ("pending",)),
-        ("m_executing", ("pending", "executing")),
-        ("m_committed", ("pending", "executing", "native_committed")),
-    ):
-        for state in states:
-            transition_mission_chat_turn(
-                session_id="s1",
-                client_message_id=message_key,
-                turn_id=message_key,
-                state=state,
-            )
-
-    flipped = mark_stale_inflight_turns_interrupted(
-        session_id="s1",
-        active_client_message_id=None,
-    )
-
-    assert sorted(flipped) == ["m_executing", "m_pending"]
-    for message_key in ("m_pending", "m_executing"):
-        record = mission_chat_turn_record(session_id="s1", client_message_id=message_key)
-        assert record["state"] == "interrupted"
-    committed = mission_chat_turn_record(session_id="s1", client_message_id="m_committed")
-    assert committed["state"] == "native_committed"
-
-
-def test_inflight_session_roots_come_from_record_metadata():
-    from agent_runtime.chat_turn import inflight_chat_session_roots, transition_mission_chat_turn
-
-    transition_mission_chat_turn(
-        session_id="root_chat_a",
-        client_message_id="m1",
-        turn_id="t1",
-        state="pending",
-        metadata={"root_chat_session_id": "root_chat_a"},
-    )
-    transition_mission_chat_turn(
-        session_id="root_chat_a",
-        client_message_id="m1",
-        turn_id="t1",
-        state="executing",
-    )
-    # A fully settled session contributes nothing.
-    transition_mission_chat_turn(
-        session_id="root_chat_b",
-        client_message_id="m1",
-        turn_id="t1",
-        state="pending",
-        metadata={"root_chat_session_id": "root_chat_b"},
-    )
-    for state in ("executing", "native_committed", "projected"):
-        transition_mission_chat_turn(
-            session_id="root_chat_b",
-            client_message_id="m1",
-            turn_id="t1",
-            state=state,
-        )
-
-    assert inflight_chat_session_roots() == ["root_chat_a"]
-
-
-def test_a_reply_recorded_after_a_repair_flip_still_lands_and_keeps_the_facts():
-    for state in ("pending", "executing"):
-        transition_mission_chat_turn(session_id="s1", client_message_id="m1", turn_id="t1", state=state,
-                                     metadata={"provider_submitted": True} if state == "executing" else None)
-    mark_stale_inflight_turns_interrupted(session_id="s1", active_client_message_id="m2")
+def test_a_reply_recorded_after_an_interrupted_settle_still_lands_and_keeps_the_facts():
+    transition_mission_chat_turn(session_id="s1", client_message_id="m1", turn_id="t1", state="executing",
+                                 metadata={"provider_submitted": True})
+    transition_mission_chat_turn(session_id="s1", client_message_id="m1", turn_id="t1", state="interrupted")
 
     outcome = transition_mission_chat_turn(session_id="s1", client_message_id="m1", turn_id="t1",
-                                           state="native_committed", elements=[_SEGMENT])
+                                           state="projected", elements=[_SEGMENT])
 
     assert outcome is MissionChatTurnPersistOutcome.PERSISTED
     record = mission_chat_turn_record(session_id="s1", client_message_id="m1")
-    assert (record["state"], record["provider_submitted"]) == ("native_committed", True)
+    assert (record["state"], record["provider_submitted"]) == ("projected", True)
     assert [item["kind"] for item in record["elements"]] == ["segment"]
 
 
@@ -183,7 +97,7 @@ def test_persist_outcomes_are_typed_and_exhaustive_for_callers():
     )
     # Nothing was written by the rejected/skipped calls above except the last.
     record = mission_chat_turn_record(session_id="s1", client_message_id="m1")
-    assert record["state"] == "executing"
+    assert record["turn_id"] == "t1"
 
 
 # ---------------------------------------------------------------------------
@@ -271,14 +185,6 @@ def test_persist_skips_with_typed_outcome_when_lock_is_held(monkeypatch):
         )
         assert outcome is MissionChatTurnPersistOutcome.SKIPPED_LOCK_TIMEOUT
         assert mission_chat_turn_record(session_id="s1", client_message_id="m1") is None
-        # The opportunistic repair skips silently by design (retries next send).
-        assert (
-            mark_stale_inflight_turns_interrupted(
-                session_id="s1",
-                active_client_message_id="m2",
-            )
-            == []
-        )
     finally:
         file_locks.unlock(handle)
         handle.close()
@@ -330,7 +236,7 @@ def test_lock_on_one_session_never_blocks_another_session(monkeypatch):
             )
             is MissionChatTurnPersistOutcome.PERSISTED
         )
-        assert mission_chat_turn_record(session_id="sess_b", client_message_id="m1")["state"] == "executing"
+        assert mission_chat_turn_record(session_id="sess_b", client_message_id="m1")["turn_id"] == "t1"
     finally:
         file_locks.unlock(handle)
         handle.close()
@@ -503,17 +409,9 @@ def test_an_empty_stored_reply_survives_the_metadata_filter():
         session_id="root_silent",
         client_message_id="m1",
         turn_id="t1",
-        state="pending",
-        metadata={"root_chat_session_id": "root_silent"},
+        state="projected",
+        metadata={"root_chat_session_id": "root_silent", "stored_reply": ""},
     )
-    for state in ("executing", "native_committed"):
-        transition_mission_chat_turn(
-            session_id="root_silent",
-            client_message_id="m1",
-            turn_id="t1",
-            state=state,
-            metadata={"stored_reply": ""},
-        )
 
     record = mission_chat_turn_record(session_id="root_silent", client_message_id="m1")
     assert record["stored_reply"] == ""
@@ -533,7 +431,7 @@ def test_an_unwritten_reply_stays_absent():
         session_id="root_unwritten",
         client_message_id="m1",
         turn_id="t1",
-        state="pending",
+        state="executing",
         metadata={"root_chat_session_id": "root_unwritten"},
     )
 
@@ -552,7 +450,7 @@ def test_an_explicit_none_reply_is_still_an_absence():
         session_id="root_none",
         client_message_id="m1",
         turn_id="t1",
-        state="pending",
+        state="executing",
         metadata={"root_chat_session_id": "root_none", "stored_reply": None},
     )
 
@@ -574,7 +472,7 @@ def test_no_other_text_field_grew_an_empty_value():
         session_id="root_blanks",
         client_message_id="m1",
         turn_id="t1",
-        state="pending",
+        state="executing",
         metadata={
             "root_chat_session_id": "root_blanks",
             "provider_request_id": "",

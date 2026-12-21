@@ -7,10 +7,9 @@ send, but the cut-off turn's user message had no reply, so the model request car
 text and the queued text as ONE user turn ("Repaired 1 message-alternation violations") and the
 model answered the delivery words.
 
-The next turn's start (``chat_turn_commit.stream.interrupt_dead_turns``, under the root lease) flips the
-cut-off turn ``interrupted`` and closes it in the transcript with upstream's own hidden interrupt row;
-upstream's alternation repair is untouched. Until then no boot sweep writes anything: the first hydrate
-reads the dead record as interrupted
+The next turn's start (``chat_turn_commit.stream.close_after_dead_turn``, under the root lease) closes the
+cut-off turn in the transcript with upstream's own hidden interrupt row and writes nothing to the journal;
+upstream's alternation repair is untouched. The dead record always reads as interrupted
 (RT-SM-AN-ORPHANED-TURN-IS-READ-AS-INTERRUPTED-NOT-REPAIRED-BY-A-BOOT-SWEEP).
 """
 
@@ -22,7 +21,7 @@ from persistence.conversation.messages import NewMessage, TranscriptRead
 
 from agent_runtime.chats import SessionDbAccess, open_chat_session_db, resolve_chat_session_scope
 from agent_runtime.chat_turn import mission_chat_turn_record, transition_mission_chat_turn
-from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.stream import interrupt_dead_turns
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.stream import close_after_dead_turn
 from agent_runtime.chats import persona_chat_native_history, persona_chat_native_tip
 
 ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
@@ -47,17 +46,16 @@ def _cut_off_turn(*, tail: list[dict] | None = None) -> None:
             db.messages.append(ROOT, NewMessage.from_live(dict(**row)))
     finally:
         db.close()
-    for state in ("pending", "executing"):
-        transition_mission_chat_turn(session_id=ROOT, client_message_id="cm-cut", turn_id="cm-cut", state=state,
-                                     metadata={"root_chat_session_id": ROOT})
+    transition_mission_chat_turn(session_id=ROOT, client_message_id="cm-cut", turn_id="cm-cut", state="executing",
+                                 metadata={"root_chat_session_id": ROOT})
 
 
-def _next_turn_starts() -> list[str]:
-    """The queued send's turn starts on the freed root: what its start flips (``_write_ahead``)."""
+def _next_turn_starts() -> bool:
+    """The queued send's turn starts on the freed root: whether its start closed a cut-off transcript."""
 
     db = _db()
     try:
-        return interrupt_dead_turns(db, ROOT, "cm-next")
+        return close_after_dead_turn(db, ROOT, "cm-next")
     finally:
         db.close()
 
@@ -75,12 +73,12 @@ def _next_turn_history() -> list[dict]:
 
 
 def test_a_queued_message_run_after_a_restart_reaches_the_model_as_its_own_turn():
-    """KILLING MUTATION (run 2026-12-20): ``interrupt_dead_turns`` without the
+    """KILLING MUTATION (run 2026-12-20): ``close_after_dead_turn`` without the
     ``close_cut_off_transcript(session_db, session_id)`` call -> the history ends in ONE user row holding both texts, red."""
 
     _cut_off_turn()
 
-    assert _next_turn_starts() == ["cm-cut"]
+    assert _next_turn_starts() is True
 
     history = _next_turn_history()
     assert history[-1]["role"] == "user" and history[-1]["content"] == QUEUED
@@ -148,7 +146,7 @@ def test_a_turn_cut_while_its_tool_ran_is_closed_too():
     call = {"id": "call_1", "type": "function", "function": {"name": "terminal", "arguments": "{}"}}
     _cut_off_turn(tail=[{"role": "assistant", "content": "", "tool_calls": [call]}])
 
-    assert _next_turn_starts() == ["cm-cut"]
+    assert _next_turn_starts() is True
 
     history = _next_turn_history()
     repair_message_sequence(None, history)  # the turn's own pre-call repair, as upstream runs it
@@ -158,10 +156,7 @@ def test_a_turn_cut_while_its_tool_ran_is_closed_too():
 
 def test_the_first_hydrate_after_a_restart_shows_the_cut_off_turn_as_interrupted():
     """No boot sweep: before any next turn, a reload reads the dead in-flight record (its lease is free) as the
-    typed ``turn_interrupted`` marker, never a turn still running, and nothing is written.
-
-    KILLING MUTATION (run 2026-12-20): ``markers.dead_turns_read_as_interrupted`` answering ``records``
-    unchanged -> no marker, red."""
+    typed ``turn_interrupted`` marker, never a turn still running, and nothing is written."""
 
     from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
 
@@ -172,4 +167,4 @@ def test_the_first_hydrate_after_a_restart_shows_the_cut_off_turn_as_interrupted
     finally:
         db.close()
     assert [row["client_message_id"] for row in rows if row.get("kind") == "turn_interrupted"] == ["cm-cut"]
-    assert mission_chat_turn_record(session_id=ROOT, client_message_id="cm-cut")["state"] == "executing"
+    assert mission_chat_turn_record(session_id=ROOT, client_message_id="cm-cut")["state"] == "interrupted"

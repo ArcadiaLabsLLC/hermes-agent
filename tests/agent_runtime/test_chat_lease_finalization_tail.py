@@ -354,35 +354,27 @@ def _journal_bytes() -> dict[str, bytes]:
 
 
 def _seed_journal(client_message_id: str, state: str, *, stored_reply=None) -> None:
-    """Walk a journal record to ``state`` through the real transition table."""
+    """Write a journal record: ``executing`` stores no word, ``projected`` is the settle's one write."""
 
-    from agent_runtime.chat_turn import TURN_STATE_EXECUTING, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED, MissionChatTurnPersistOutcome, transition_mission_chat_turn
+    from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, transition_mission_chat_turn
 
-    walk = [TURN_STATE_PENDING, TURN_STATE_EXECUTING, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED]
-    for step in walk[: walk.index(state) + 1]:
-        metadata = {"root_chat_session_id": ROOT}
-        if step == TURN_STATE_EXECUTING:
-            metadata["provider_submitted"] = True
-        if stored_reply is not None and step in (
-            TURN_STATE_NATIVE_COMMITTED,
-            TURN_STATE_PROJECTED,
-        ):
-            metadata["stored_reply"] = stored_reply
-        outcome = transition_mission_chat_turn(
-            session_id=ROOT,
-            client_message_id=client_message_id,
-            turn_id=client_message_id,
-            state=step,
-            metadata=metadata,
-        )
-        assert outcome == MissionChatTurnPersistOutcome.PERSISTED, (
-            f"seeding {client_message_id} -> {step} did not persist: {outcome}"
-        )
+    metadata = {"root_chat_session_id": ROOT, "provider_submitted": True}
+    if stored_reply is not None:
+        metadata["stored_reply"] = stored_reply
+    outcome = transition_mission_chat_turn(
+        session_id=ROOT,
+        client_message_id=client_message_id,
+        turn_id=client_message_id,
+        state=state,
+        metadata=metadata,
+    )
+    assert outcome == MissionChatTurnPersistOutcome.PERSISTED, (
+        f"seeding {client_message_id} -> {state} did not persist: {outcome}"
+    )
 
 
-@pytest.mark.parametrize("state", ["pending", "executing"])
 def test_a_duplicate_of_the_running_turn_is_not_chat_busy(
-    monkeypatch, capsys, isolate_agent_runtime_root, state
+    monkeypatch, capsys, isolate_agent_runtime_root
 ):
     """The whole incident, at the seam that caused it.
 
@@ -392,7 +384,7 @@ def test_a_duplicate_of_the_running_turn_is_not_chat_busy(
     """
 
     _install_chat_lane(monkeypatch)
-    _seed_journal("cm-inflight", state)
+    _seed_journal("cm-inflight", "executing")
     before = _journal_bytes()
 
     with persona_chat_root_lease(ROOT, owner_id="the-running-turn", observer_kind="cli"):
@@ -411,7 +403,7 @@ def test_a_duplicate_of_the_running_turn_is_not_chat_busy(
     assert refusal["chat_busy"] is False
     assert "turn_resolution_required" not in refusal
     assert refusal["client_message_id"] == "cm-inflight"
-    assert refusal["journal_state"] == state
+    assert refusal["journal_state"] == "executing"
     assert _journal_bytes() == before, (
         "the busy seam WROTE to the turn journal. It runs outside the lease it "
         "just failed to acquire, against a root another turn is actively "
@@ -462,9 +454,8 @@ def test_a_busy_root_running_a_DIFFERENT_message_is_still_chat_busy(
     assert frames[-1]["chat_busy"] is True
 
 
-@pytest.mark.parametrize("state", ["native_committed", "projected"])
 def test_a_duplicate_of_an_ANSWERED_turn_replays_read_only(
-    monkeypatch, capsys, isolate_agent_runtime_root, state
+    monkeypatch, capsys, isolate_agent_runtime_root
 ):
     """The convergence loop's landing: the reply is served while the root is busy.
 
@@ -475,7 +466,7 @@ def test_a_duplicate_of_an_ANSWERED_turn_replays_read_only(
     """
 
     _install_chat_lane(monkeypatch)
-    _seed_journal("cm-answered", state, stored_reply="the recorded reply")
+    _seed_journal("cm-answered", "projected", stored_reply="the recorded reply")
     before = _journal_bytes()
 
     with persona_chat_root_lease(ROOT, owner_id="a-later-turn", observer_kind="cli"):
@@ -485,7 +476,7 @@ def test_a_duplicate_of_an_ANSWERED_turn_replays_read_only(
     assert frames[-1]["ok"] is True
     assert frames[-1]["idempotent_replay"] is True
     assert frames[-1]["reply"] == "the recorded reply"
-    assert frames[-1]["journal_state"] == state
+    assert frames[-1]["journal_state"] == "projected"
     assert _journal_bytes() == before, (
         "the read-only replay branch wrote to the turn journal while another "
         "turn held the chat root — an unleased write against a live root"
@@ -498,10 +489,7 @@ def test_a_busy_resend_of_a_turn_that_may_have_run_is_refused_read_only(
     """Another turn holds the root: the same never-re-run rule answers, never a queue slot."""
 
     _install_chat_lane(monkeypatch)
-    _seed_journal("cm-unknown", "executing")
-    from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted
-
-    mark_stale_inflight_turns_interrupted(session_id=ROOT, active_client_message_id=None)
+    _seed_journal("cm-unknown", "interrupted")
     before = _journal_bytes()
 
     with persona_chat_root_lease(ROOT, observer_kind="cli"):

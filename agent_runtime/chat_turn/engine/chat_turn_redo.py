@@ -11,13 +11,10 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import TURN_STATE_PROJECTED
 from agent_runtime.vocabulary import safe_assignment_text
 
 __layer__ = "policy"
-
-#: The journal states of a turn that delivered its reply (settling included: the reply is durable).
-DELIVERED_TURN_STATES = frozenset({TURN_STATE_PROJECTED, TURN_STATE_NATIVE_COMMITTED})
 
 #: The redo's provider and model, stamped on its write-ahead record and echoed on its reply row.
 TURN_MODEL_FIELDS = ("turn_provider", "turn_model")
@@ -32,7 +29,7 @@ def latest_delivered_turn(records: Iterable[Mapping[str, Any]], *, current: str)
 
     ``records`` is the chat's journal in start order (``mission_chat_turn_records``)."""
     delivered = [_cid(record) for record in records
-                 if record.get("state") in DELIVERED_TURN_STATES and _cid(record) != current]
+                 if record.get("state") == TURN_STATE_PROJECTED and _cid(record) != current]
     return delivered[-1] if delivered else None
 
 
@@ -43,6 +40,6 @@ def redone_message_ids(records: Iterable[Mapping[str, Any]], *, current: str, cu
     for record in records:
         origin = safe_assignment_text(record.get("retry_of"), limit=240)
         if (origin and record.get("turn_model") and _cid(record) != current
-                and record.get("state") in DELIVERED_TURN_STATES):
+                and record.get("state") == TURN_STATE_PROJECTED):
             redone.add(origin)
     return redone

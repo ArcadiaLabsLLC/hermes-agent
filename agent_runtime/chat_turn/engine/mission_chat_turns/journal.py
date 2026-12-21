@@ -1,8 +1,9 @@
-"""The journal's five writes — persist, transition, resolve, stop, mark stale.
+"""The journal's writes: persist, transition, the active route, resolve, stop.
 
-Every write goes through ``_mutate_session``, the ONE write chokepoint: the
-session's lock held for the whole read-modify-write, the turn cap applied, and a
-lock timeout returned as a typed outcome instead of a hang.
+Every write goes through ``_mutate_session``, the ONE write chokepoint: the session's lock held for the
+whole read-modify-write, the turn cap applied, and a lock timeout returned as a typed outcome instead of a
+hang. A record stores a state word only when its turn ended (``states``); a running turn's record carries
+none, and its state is read off the chat's root lease (``records._safe_record``), never written.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_ENDED_AT_KEY, _safe_elements
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import safe_journal_metadata
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES, INFLIGHT_TURN_STATES, TURN_STATE_PENDING, JOURNAL_TURN_STATES, TurnResolution, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, _JOURNAL_TRANSITIONS, MissionChatTurnPersistOutcome, _record_state, _safe_turn_state, next_turn_state
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, TERMINAL_TURN_STATES, TURN_STATE_INTERRUPTED, TURN_STATE_PROJECTED, MissionChatTurnPersistOutcome, TurnResolution, _record_state
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _apply_session_turn_cap, _gc_session_files, _read_session_map, _session_file_path, _session_lock_path, _write_session_file, try_session_lock
 
 __layer__ = "stores"
@@ -39,8 +40,8 @@ def persist_mission_chat_turn(
     message_key = safe_assignment_text(client_message_id, limit=240)
     if not session_key or not message_key:
         return MissionChatTurnPersistOutcome.SKIPPED_NO_KEYS
-    requested_state = _safe_turn_state(state) if state is not None else None
-    if state is not None and requested_state is None:
+    requested_state = _requested_word(state)
+    if requested_state is False:
         return MissionChatTurnPersistOutcome.REJECTED_INVALID_STATE
     if state is None and not elements:
         return MissionChatTurnPersistOutcome.SKIPPED_EMPTY_LEGACY
@@ -51,9 +52,7 @@ def persist_mission_chat_turn(
 
     def _mutate(session: dict[str, Any]) -> tuple[bool, MissionChatTurnPersistOutcome]:
         existing = session.get(message_key)
-        resolved_state = next_turn_state(_record_state(existing), requested_state)
-        if resolved_state is None:
-            return False, MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
+        resolved_state = requested_state or _record_state(existing)
         # C8 turn-start anchor: stamped ONCE at write-ahead (the moment the turn
         # begins) and carried unchanged through every later flush/terminal
         # persist, so replay can order turns by when they STARTED instead of
@@ -68,12 +67,13 @@ def persist_mission_chat_turn(
         if write_ahead and not started_at:
             started_at = now_iso_micro()
         prior = dict(existing) if isinstance(existing, dict) else {}
+        prior.pop("state", None)
         session[message_key] = {
             **stamps,
             **prior,
             "schema_version": TURN_RECORD_SCHEMA_VERSION,
             "turn_id": safe_assignment_token(turn_id) or safe_assignment_token(message_key),
-            "state": resolved_state,
+            **({"state": resolved_state} if resolved_state else {}),
             "updated_at": now_iso_micro(),
             **({"started_at": started_at} if started_at else {}),
             "elements": safe_elements,
@@ -106,63 +106,80 @@ def _turn_stamps(session_key: str, message_key: str, turn_id: str | None,
     return {**({"address": str(address)} if address is not None else {}), "ran_by": ran_by()}
 
 
+def _requested_word(state: str | None) -> str | None | bool:
+    """The ended word a write asks to store: ``None`` for no word (a running turn's word is never stored),
+    ``False`` for a word that is not a turn state."""
+
+    if state is None:
+        return None
+    word = safe_assignment_token(state)
+    if word in TERMINAL_TURN_STATES:
+        return word
+    return None if word in INFLIGHT_TURN_STATES else False
+
+
 def transition_mission_chat_turn(
     *,
     session_id: str | None,
     client_message_id: str | None,
     turn_id: str | None,
-    state: str,
+    state: str | None = None,
     metadata: dict[str, Any] | None = None,
     elements: list[dict[str, Any]] | None = None,
     started_at: str | None = None,
     origin: dict[str, str] | None = None,
+    write_ahead: bool = False,
 ) -> MissionChatTurnPersistOutcome:
-    """Durably advance the exactly-once persona-chat journal.
+    """Write a turn's record: its facts, and its ended word when ``state`` names one.
 
-    The record is keyed by stable root plus client id and also carries the turn
-    id.  Invalid/backwards transitions fail closed; callers may safely repeat a
-    transition to its current state after a crash.
-
-    ``started_at`` is the turn's admission instant (``chat_turn_commit/turn_record.py``): the
-    record's FIRST write stamps it as the turn's start; absent, that write's own clock does.
-    A record that already has a start keeps it.
+    An ended record takes only the same word again (a repeated settle) or ``projected`` (a reply proven
+    durable wins); the write-ahead of a resend (``write_ahead``) re-opens an ``interrupted`` one, whose
+    model never ran (resend admission refuses every id that may have). ``origin`` (the sender
+    evidence) rides only a write-ahead. ``started_at`` is the turn's admission instant
+    (``chat_turn_commit/turn_record.py``): the record's FIRST write stamps it as the turn's start.
     """
 
     session_key = safe_assignment_text(session_id, limit=240)
     message_key = safe_assignment_text(client_message_id, limit=240)
-    requested = _safe_turn_state(state)
+    requested = _requested_word(state)
     if not session_key or not message_key:
         return MissionChatTurnPersistOutcome.SKIPPED_NO_KEYS
-    if requested not in JOURNAL_TURN_STATES:
+    if requested is False:
         return MissionChatTurnPersistOutcome.REJECTED_INVALID_STATE
     stamps = _turn_stamps(session_key, message_key, turn_id, metadata)  # outside the lock; cached per process
 
     def _mutate(session: dict[str, Any]) -> tuple[bool, MissionChatTurnPersistOutcome]:
         existing = session.get(message_key)
-        current = _record_state(existing) if isinstance(existing, dict) else None
-        if requested not in _JOURNAL_TRANSITIONS.get(current, set()):
+        ended = _record_state(existing)
+        reopens = write_ahead and ended == TURN_STATE_INTERRUPTED and requested is None
+        if ended and not reopens and requested not in (ended, TURN_STATE_PROJECTED):
             return False, MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
         now_iso = now_iso_micro()
         record = {**stamps, **existing} if isinstance(existing, dict) else dict(stamps)
+        if requested is None:
+            record.pop("state", None)
+            record.pop(TURN_ENDED_AT_KEY, None)
+        if write_ahead:
+            # A resend's run starts again, so its record is the chat's newest (``reads._newest_key``).
+            record.pop("started_at", None)
         # Only admission may supply sender evidence. Never backfill from a replaying reader.
         if origin is not None:
             from agent_runtime.chat_turn.engine.mission_chat_turns.records import operator_origin
 
             installation, account = origin.get("install_id"), origin.get("client_scope")
             prior = record.get("execution_install"), record.get("execution_account")
-            if (requested != TURN_STATE_PENDING
+            if (not write_ahead
                     or origin != operator_origin(installation, account, session_key, turn_id, message_key)
                     or (existing and prior != (installation, account))):
                 return False, MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
             record.update(execution_install=installation, execution_account=account)
         if not record.get("started_at"):
-            # MUTATION: stamp ``now_iso`` here regardless and test_turn_record's journal case reddens.
             record["started_at"] = safe_assignment_text(started_at, limit=80) or now_iso
         record.update(
             {
                 "schema_version": TURN_RECORD_SCHEMA_VERSION,
                 "turn_id": safe_assignment_token(turn_id) or safe_assignment_token(message_key),
-                "state": requested,
+                **({"state": requested} if requested else {}),
                 "updated_at": now_iso,
             }
         )
@@ -185,13 +202,11 @@ def transition_mission_chat_turn(
 def record_active_model_route(
     *, session_id: str, client_message_id: str, turn_id: str, route: ModelRoute,
 ) -> bool:
-    """Write the active route only on its existing executing turn, without moving the turn clock."""
+    """Write the active route only on its running turn's record, without moving the turn clock."""
 
     def _mutate(session: dict[str, Any]) -> tuple[bool, bool]:
         record = session.get(client_message_id)
-        if not isinstance(record, dict) or record.get("turn_id") != turn_id:
-            return False, False
-        if _record_state(record) != TURN_STATE_EXECUTING:
+        if not isinstance(record, dict) or record.get("turn_id") != turn_id or _record_state(record):
             return False, False
         if record.get(ACTIVE_MODEL_ROUTE) == route:
             return False, True  # the previous append may have failed
@@ -210,6 +225,9 @@ def resolve_mission_chat_turn(
     resolution_actor: str | None = None,
     resolution_reason: str | None = None,
 ) -> MissionChatTurnPersistOutcome:
+    """Dismiss an interrupted turn's notice. The caller holds the chat's root lease, so a record with no
+    ended word is a dead turn's and is stored ``interrupted`` with the resolution."""
+
     session_key = safe_assignment_text(session_id, limit=240)
     message_key = safe_assignment_text(client_message_id, limit=240)
     exact_turn = safe_assignment_token(turn_id)
@@ -221,7 +239,7 @@ def resolve_mission_chat_turn(
         if not isinstance(existing, dict):
             return False, MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
         if (
-            _record_state(existing) not in action.states
+            (_record_state(existing) or TURN_STATE_INTERRUPTED) not in action.states
             or safe_assignment_token(existing.get("turn_id")) != exact_turn
         ):
             return False, MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
@@ -234,13 +252,8 @@ def resolve_mission_chat_turn(
                 "updated_at": now_iso_micro(),
                 "resolved_at": now_iso_micro(),
                 "resolution": action.value,
-                "resolution_actor": safe_assignment_text(
-                    resolution_actor, limit=160
-                )
-                or "operator",
-                "resolution_reason": safe_assignment_text(
-                    resolution_reason, limit=320
-                )
+                "resolution_actor": safe_assignment_text(resolution_actor, limit=160) or "operator",
+                "resolution_reason": safe_assignment_text(resolution_reason, limit=320)
                 or f"explicit {action.value}",
             }
         )
@@ -265,11 +278,9 @@ def stop_mission_chat_turn(
 ) -> MissionChatTurnPersistOutcome:
     """Settle THIS turn as stopped: ``interrupted`` with ``stopped: True`` (RT-STOPPED-TURN-SETTLES-AS-A-REPLY).
 
-    Called by the turn's own executor when the run returned interrupted (an operator Stop
-    reached the agent's interrupt seam), so nothing is ambiguous and nothing needs resolving.
-    ``interrupted`` is the state every reader already treats as "cut off before a reply was
-    recorded" (the ``turn_interrupted`` marker, ``retry_of``, running work); ``stopped`` is what
-    tells it apart from a crash. Only an in-flight record is flipped: a settled one is refused.
+    Called by the turn's own executor when the run returned interrupted (an operator Stop reached the
+    agent's interrupt seam). ``stopped`` is what tells it apart from a crash. Only a record with no ended
+    word is settled: an ended one is refused.
     """
 
     session_key = safe_assignment_text(session_id, limit=240)
@@ -279,7 +290,7 @@ def stop_mission_chat_turn(
 
     def _mutate(session: dict[str, Any]) -> tuple[bool, MissionChatTurnPersistOutcome]:
         existing = session.get(message_key)
-        if not isinstance(existing, dict) or _record_state(existing) not in INFLIGHT_TURN_STATES:
+        if not isinstance(existing, dict) or _record_state(existing):
             return False, MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
         record = dict(existing)
         record.update(
@@ -303,67 +314,12 @@ def stop_mission_chat_turn(
     )
 
 
-def mark_stale_inflight_turns_interrupted(
-    *,
-    session_id: str | None,
-    active_client_message_id: str | None,
-) -> list[str]:
-    """Flip a session's dead in-flight turn records to ``interrupted``.
-
-    Callers MUST guarantee no live executor on the session: hold its root
-    lease (``persona_chat_root_lease`` — held for a native turn's entire
-    execution and released by the kernel when the executor dies), or run from
-    a lane that already serializes sends per session. Under that guarantee
-    every OTHER in-flight record —
-    journal ``pending``/``executing`` as much as legacy
-    ``running`` — is a corpse that can no longer settle itself (live incident
-    2026-07-25: a reaped Launcher took its serve child down mid-turn and the
-    QA relay record froze at ``executing`` forever, a permanently "running"
-    console). ``interrupted`` is the one repair state the history projection
-    renders as a typed ``turn_interrupted`` marker row. Only ``state`` and
-    ``updated_at`` change: the record's facts (``provider_submitted``, its tool
-    elements, ``stopped``) are what the executor wrote and stay as they are.
-    """
-
-    session_key = safe_assignment_text(session_id, limit=240)
-    active_key = safe_assignment_text(active_client_message_id, limit=240)
-    if not session_key:
-        return []
-
-    def _mutate(session: dict[str, Any]) -> tuple[bool, list[str]]:
-        flipped: list[str] = []
-        now_iso = now_iso_micro()
-        for message_key, record in session.items():
-            safe_key = safe_assignment_text(message_key, limit=240)
-            if not safe_key or safe_key == active_key or not isinstance(record, dict):
-                continue
-            if _record_state(record) not in INFLIGHT_TURN_STATES:
-                continue
-            record["state"] = TURN_STATE_INTERRUPTED
-            record["updated_at"] = now_iso
-            flipped.append(safe_key)
-        return bool(flipped), flipped
-
-    # Lock timeout returns [] — this repair is opportunistic by design
-    # (repair-on-next-write); the next send in the session retries it.
-    return _mutate_session(
-        session_key,
-        _mutate,
-        timeout_result=[],
-        protected_message=active_key,
-    )
-
-
 def _stamp_endings(session: dict[str, Any], before: dict[str, str | None]) -> None:
-    """``ended_at``: the write that moves a record into a terminal state stamps it with that write's own
-    clock (its ``updated_at``), whichever of the five writes it was. A repeated terminal write never moves
-    it; a settled turn reopened by a proven reply (``budget_exhausted`` -> ``native_committed``) is stamped
-    again when it settles again."""
+    """``ended_at``: the write that first stores a record's ended word stamps it with that write's own
+    clock (its ``updated_at``). A repeated ended write never moves it."""
 
     for key, record in session.items():
-        # MUTATION: drop the ``before`` check and test_turn_record_counts_and_span's stamp moves on a re-settle.
-        if (isinstance(record, dict) and _record_state(record) in TERMINAL_TURN_STATES
-                and before.get(key) not in TERMINAL_TURN_STATES):
+        if isinstance(record, dict) and _record_state(record) and not before.get(key):
             record[TURN_ENDED_AT_KEY] = record.get("updated_at") or now_iso_micro()
 
 

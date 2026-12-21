@@ -174,7 +174,7 @@ def test_the_refused_turn_record_carries_the_block_through_the_real_write_path()
     ``transition_mission_chat_turn`` and reads it back off the store.
     """
 
-    from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_EXECUTING, TURN_STATE_PENDING, TURN_STATE_PROVIDER_REFUSED, mission_chat_turn_record, transition_mission_chat_turn
+    from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_EXECUTING, TURN_STATE_PROVIDER_REFUSED, mission_chat_turn_record, transition_mission_chat_turn
 
     now = time.time()
     block = ProviderRefusal(
@@ -186,14 +186,13 @@ def test_the_refused_turn_record_carries_the_block_through_the_real_write_path()
         model="gpt-5.6-luna",
     ).as_dict(now=now)
 
-    for state in (TURN_STATE_PENDING, TURN_STATE_EXECUTING):
-        transition_mission_chat_turn(
-            session_id="s_refused",
-            client_message_id="m",
-            turn_id="m",
-            state=state,
-            metadata={"provider_submitted": state == TURN_STATE_EXECUTING},
-        )
+    transition_mission_chat_turn(
+        session_id="s_refused",
+        client_message_id="m",
+        turn_id="m",
+        state=TURN_STATE_EXECUTING,
+        metadata={"provider_submitted": True},
+    )
     outcome = transition_mission_chat_turn(
         session_id="s_refused",
         client_message_id="m",

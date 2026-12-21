@@ -150,7 +150,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "current_chat_principal": "agent_runtime.chats.sessions.conversation_owner",
     "current_chat_session_writer_owner": "agent_runtime.chats.sessions.chat_session_writer",
     "current_tool_execution_scope": "agent_runtime.chats.sessions.persona_chat_continuity.lease",
-    "dead_turns_read_as_interrupted": "agent_runtime.chats.sessions.persona_chat_history.markers",
     "declared_chat_head_home": "agent_runtime.chats.sessions.chat_head_records",
     "DECLARED_HEAD_HOME_KEY": "agent_runtime.chats.sessions.chat_head_records",
     "DEFAULT_PERSONA_CHAT_MESSAGE_TAIL": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",

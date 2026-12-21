@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from agent_runtime.chat_turn import (
-    DELIVERED_TURN_STATES, INFLIGHT_TURN_STATES,
+    INFLIGHT_TURN_STATES, TURN_STATE_PROJECTED,
     latest_delivered_turn, operator_files, operator_images,
 )
 from agent_runtime.chats.sessions.chat_activity import reserve_chat_read_revision
@@ -400,8 +400,8 @@ class RetryAdmission:
             if successors:
                 return _RetryDecision(reason="superseded")
             action = "retry"
-        elif state in DELIVERED_TURN_STATES:
-            if successors & DELIVERED_TURN_STATES:
+        elif state == TURN_STATE_PROJECTED:
+            if TURN_STATE_PROJECTED in successors:
                 return _RetryDecision(reason="superseded")
             if target != self.latest:
                 return _RetryDecision(reason="not_latest")

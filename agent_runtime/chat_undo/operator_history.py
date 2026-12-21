@@ -24,7 +24,7 @@ from agent_runtime.chats import OperatorConversationRefused, inspection_identity
 from agent_runtime.chat_turn import waiting_clarify_ticket
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chat_turn import mission_chat_turn_records
-from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
+from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
 from agent_runtime.chats import require_not_cancelled
 
 __layer__ = "lanes"
@@ -57,7 +57,7 @@ def require_history_idle(params):
     pending = pending_history_operation(session)
     if pending is not None and pending != params.get("operation_id"):
         raise OperatorConversationRefused("history_recovery_required")
-    protected = INFLIGHT_TURN_STATES | SETTLING_TURN_STATES
+    protected = INFLIGHT_TURN_STATES
     if (any(turn["state"] in protected for turn in mission_chat_turn_records(session_id=session))
             or unsettled_chat_receipts(set(_scopes(params)), peer_prefix=PEER_REQUESTED_BY_PREFIX)
             or waiting_clarify_ticket(session)):

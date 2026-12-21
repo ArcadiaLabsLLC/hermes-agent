@@ -12,7 +12,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
+from agent_runtime.chat_turn import transition_mission_chat_turn
 from tests.agent_runtime.test_operator_conversation_attachment import ask
 from agent_runtime.chats import suggestion_context
 from agent_runtime.chat_views import validate_operator_conversation
@@ -48,11 +48,9 @@ def native(tmp_path, monkeypatch):
                 platform_message_id="message:assistant:0", role="assistant", content="Here is the explanation."
             ),
         )
-    persist_mission_chat_turn(session_id=session, client_message_id="message", turn_id="turn", state="pending",
-        write_ahead=True, elements=[], metadata={"pending_user_message": "Explain [foo].\n[Image attached: /private/image.png]"})
-    for state, metadata in [("executing", {}), ("native_committed", {"stored_reply": "Here is the explanation.", "native_committed": True}),
-                            ("projected", {"projection_committed": True})]:
-        transition_mission_chat_turn(session_id=session, client_message_id="message", turn_id="turn", state=state, elements=[], metadata=metadata)
+    transition_mission_chat_turn(session_id=session, client_message_id="message", turn_id="turn", state="projected", elements=[],
+        metadata={"pending_user_message": "Explain [foo].\n[Image attached: /private/image.png]",
+                  "stored_reply": "Here is the explanation.", "native_committed": True, "projection_committed": True})
     target = dict(install_id=install, workspace_id="ws", persona_id="builder", persona_instance_id=instance,
         session_id=session, client_scope=scope)
     return home, target

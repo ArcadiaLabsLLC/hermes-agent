@@ -167,19 +167,17 @@ def test_competing_resends_share_one_accept(chat):
 
 def test_a_turn_that_may_have_run_refuses_its_id_typed_through_repair_and_dismiss(chat):
     """RPC revision 22: the never-re-run rule lives in this admission seam, so the RPC lane says what argv says."""
-    from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, resolve_mission_chat_turn
+    from agent_runtime.chat_turn import resolve_mission_chat_turn
     from agent_runtime.chat_turn import transition_mission_chat_turn
 
     root, send, workers = chat
     _accepted(send)
-    for state in ("pending", "executing"):
-        transition_mission_chat_turn(session_id=root, client_message_id="lost", turn_id="lost", state=state,
-                                     metadata={"provider_submitted": True} if state == "executing" else None,
-                                     elements=[{"kind": "tool", "id": "t1", "turn_id": "lost", "seq": 1, "name": "terminal", "status": "running"}])
+    transition_mission_chat_turn(session_id=root, client_message_id="lost", turn_id="lost", state="executing",
+                                 metadata={"provider_submitted": True},
+                                 elements=[{"kind": "tool", "id": "t1", "turn_id": "lost", "seq": 1, "name": "terminal", "status": "running"}])
     assert send()["result"]["idempotent_replay"] is True
     chat_turn_reservation_path(turn_request_digest("lost")).unlink()
     for repair in (lambda: None,
-                   lambda: mark_stale_inflight_turns_interrupted(session_id=root, active_client_message_id=None),
                    lambda: resolve_mission_chat_turn(session_id=root, client_message_id="lost", turn_id="lost")):
         repair()
         reply = send()

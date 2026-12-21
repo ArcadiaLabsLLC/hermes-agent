@@ -1,7 +1,8 @@
 """The journal's reads — one element list, one record, a session's records, the in-flight scans.
 
 Read-only: each goes through ``records._safe_record`` / ``_safe_elements`` so a
-caller sees the bounded projection, never raw journal contents.
+caller sees the bounded projection, never raw journal contents, and every record's
+``state`` read off its ended word or its chat's root lease (``states.turn_state``).
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from typing import Any, Callable
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements, _safe_record
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, _record_state
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, _record_state, turn_state
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _iter_session_files, _read_session, _read_session_map
 
 __layer__ = "stores"
@@ -56,10 +57,11 @@ def mission_chat_turn_record(
     message_key = safe_assignment_text(client_message_id, limit=240)
     if not session_key or not message_key:
         return None
-    record = _read_session(session_key).get(message_key)
+    session = _read_session(session_key)
+    record = session.get(message_key)
     if not isinstance(record, dict):
         return None
-    return _safe_record(record, client_message_id=message_key,
+    return _safe_record(record, client_message_id=message_key, root_busy=_busy_if(message_key == _newest_key(session), record),
                         origin_for=origin_for if message_key == client_message_id else None)
 
 
@@ -75,13 +77,14 @@ def mission_chat_turn_records(
     if not isinstance(raw_session, dict):
         return []
     records: list[dict[str, Any]] = []
+    newest = _newest_key(raw_session)
     for message_key, record in raw_session.items():
         if not isinstance(record, dict):
             continue
         safe_key = safe_assignment_text(message_key, limit=240)
         if not safe_key:
             continue
-        safe_record = _safe_record(record, client_message_id=safe_key,
+        safe_record = _safe_record(record, client_message_id=safe_key, root_busy=_busy_if(message_key == newest, record),
                                    origin_for=origin_for if message_key == safe_key else None)
         if safe_record is not None:
             records.append(safe_record)
@@ -103,21 +106,46 @@ def _replay_key(record: dict[str, Any], message_key: str) -> tuple[str, str]:
     return (str(record.get("started_at") or record.get("updated_at") or ""), message_key)
 
 
+def _root_busy(record: dict[str, Any]) -> bool:
+    """Whether a turn holds the record's chat root lease now; a probe that fails reads as busy."""
+
+    root = safe_assignment_text(record.get("root_chat_session_id") or record.get("active_session_id"), limit=240)
+    if not root:
+        return False
+    try:
+        from agent_runtime.chats import chat_root_is_busy
+
+        return chat_root_is_busy(root, probe_owner="journal-read")
+    except Exception:
+        return True
+
+
+def _busy_if(newest: bool, record: dict[str, Any]) -> Callable[[], bool] | None:
+    """The lease probe for the chat's newest record, else none (an older record is never a running turn's)."""
+    return (lambda: _root_busy(record)) if newest else None
+
+
+def _newest_key(session: dict[str, Any]) -> str | None:
+    """The key of the chat's newest record in replay order: the only one a running turn can own."""
+    newest = _newest_of(session)
+    return newest[0] if newest else None
+
+
 def _newest_of(session: dict[str, Any], *, settled: bool = False) -> tuple[str, dict[str, Any]] | None:
     rows = [(key, record) for key, record in session.items()
-            if isinstance(record, dict) and not (settled and _record_state(record) in INFLIGHT_TURN_STATES)]
+            if isinstance(record, dict) and not (settled and not _record_state(record))]
     return max(rows, key=lambda row: _replay_key(row[1], str(row[0]))) if rows else None
 
 
 def newest_mission_chat_turn_record(*, session_id: str | None, settled: bool = False) -> dict[str, Any] | None:
     """The chat's newest turn record (replay order), bounded and safe, else ``None``.
 
-    ``settled``: the newest turn not in flight, i.e. the one before the turn being run now."""
+    ``settled``: the newest turn that stored an ended word, i.e. the one before the turn being run now."""
 
     session_key = safe_assignment_text(session_id, limit=240)
     newest = _newest_of(_read_session(session_key), settled=settled) if session_key else None
     safe_key = safe_assignment_text(newest[0], limit=240) if newest else None
-    return _safe_record(newest[1], client_message_id=safe_key) if safe_key else None
+    return _safe_record(newest[1], client_message_id=safe_key, root_busy=_busy_if(True, newest[1])) if safe_key else None
 
 
 def newest_turn_record_per_chat(*, strict: bool = False) -> list[dict[str, Any]]:
@@ -131,7 +159,7 @@ def newest_turn_record_per_chat(*, strict: bool = False) -> list[dict[str, Any]]
     for path in _iter_session_files():
         newest = _newest_of(_read_session_map(path, strict=strict))
         safe_key = safe_assignment_text(newest[0], limit=240) if newest else None
-        record = _safe_record(newest[1], client_message_id=safe_key) if safe_key else None
+        record = _safe_record(newest[1], client_message_id=safe_key, root_busy=_busy_if(True, newest[1])) if safe_key else None
         root = safe_assignment_text(newest[1].get("root_chat_session_id") or newest[1].get("active_session_id"),
                                     limit=240) if newest else None
         if record is not None and root:
@@ -146,11 +174,12 @@ def turn_record_by_client_message_id(client_message_id: str | None) -> dict[str,
     if not message_key:
         return None
     for path in _iter_session_files():
-        record = _read_session_map(path).get(message_key)
+        session = _read_session_map(path)
+        record = session.get(message_key)
         if not isinstance(record, dict):
             continue
         root = safe_assignment_text(record.get("root_chat_session_id") or record.get("active_session_id"), limit=240)
-        safe = _safe_record(record, client_message_id=message_key)
+        safe = _safe_record(record, client_message_id=message_key, root_busy=_busy_if(message_key == _newest_key(session), record))
         if safe is not None and root:
             return {**safe, "session_id": root}
     return None
@@ -164,52 +193,13 @@ def is_turn_message(message_id: str, client_message_ids: frozenset[str]) -> bool
     )
 
 
-def inflight_chat_session_roots() -> list[str]:
-    """Root chat session ids of sessions holding at least one in-flight record.
-
-    Read-only scan feeding the serve-boot orphan sweep. The root id comes from
-    record metadata (``root_chat_session_id``, then ``active_session_id``) —
-    the session file stem is a one-way digest and cannot be reversed, so a
-    record that predates the metadata stays invisible here and keeps relying
-    on the next-send repair. Torn/unreadable files are skipped; the sweep is
-    best-effort and retries on the next boot.
-    """
-
-    roots: list[str] = []
-    seen: set[str] = set()
-    for path in _iter_session_files():
-        for record in _read_session_map(path).values():
-            if not isinstance(record, dict):
-                continue
-            if _record_state(record) not in INFLIGHT_TURN_STATES:
-                continue
-            root = safe_assignment_text(
-                record.get("root_chat_session_id") or record.get("active_session_id"),
-                limit=240,
-            )
-            if root and root not in seen:
-                seen.add(root)
-                roots.append(root)
-    return roots
-
-
 def inflight_turn_rows() -> list[dict[str, Any]]:
     """Every in-flight turn RECORD across every session, bounded and safe.
 
-    ``inflight_chat_session_roots`` answers "which sessions owe a sweep?" — a
-    set of ids. The ``running_work`` projection asks a different question:
-    "which turns are in flight right now, and since when?", which needs the
-    records themselves. Deriving that from the roots is not possible: the
-    session FILE stem is a one-way digest of the session KEY, while the root id
-    lives in record metadata and the two are not interchangeable, so a caller
-    holding only a root cannot get back to the records it came from.
-
-    Same scan discipline as the roots walk: read-only, torn/unreadable files
-    skipped, every record passed through ``_safe_record`` so callers see the
-    bounded, redaction-safe projection rather than raw journal contents. The
-    ``session_id`` carried on each row is the record's own root/active id — the
-    same field the roots walk reads — so a record predating that metadata
-    reports an empty session rather than a fabricated one.
+    Read-only, torn/unreadable files skipped, every record passed through
+    ``_safe_record``. The ``session_id`` carried on each row is the record's own
+    root/active id, so a record predating that metadata reports an empty session
+    rather than a fabricated one.
 
     Ordered by turn start (``started_at``, falling back to ``updated_at``) so
     the oldest in-flight work sorts first, matching the C8 replay ordering
@@ -217,7 +207,8 @@ def inflight_turn_rows() -> list[dict[str, Any]]:
     """
 
     return sorted(
-        _projected_turn_rows(lambda record: _record_state(record) in INFLIGHT_TURN_STATES),
+        (row for row in _projected_turn_rows(lambda record: not _record_state(record))
+         if row.get("state") in INFLIGHT_TURN_STATES),
         key=lambda item: (
             str(item.get("started_at") or item.get("updated_at") or ""),
             str(item.get("client_message_id") or ""),
@@ -234,13 +225,16 @@ def root_turn_activity(root: str) -> list[tuple[float, str]]:
     from agent_runtime.vocabulary import parse_iso_utc
 
     activity = []
-    for record in _read_session_map(_session_file_path(root), strict=True).values():
+    session = _read_session_map(_session_file_path(root), strict=True)
+    newest = _newest_key(session)
+    for key, record in session.items():
         if not isinstance(record, dict) or record.get("root_chat_session_id", root) != root:
             raise ValueError("invalid turn record")
         started = parse_iso_utc(record.get("started_at") or record.get("updated_at") or "")
         if started is None:
             raise ValueError("invalid turn time")
-        activity.append((started.timestamp(), record["state"]))
+        activity.append((started.timestamp(), _record_state(record) or turn_state(
+            record, root_busy=key == newest and _root_busy(record))))
     return activity
 
 
@@ -259,19 +253,17 @@ def running_work_turn_rows(
 
     from agent_runtime.vocabulary import parse_iso_utc
 
-    def _keep(record: dict[str, Any]) -> bool:
-        state = _record_state(record)
-        if state in INFLIGHT_TURN_STATES:
-            return True
-        if state not in settled_states:
-            return False
-        stamp = parse_iso_utc(safe_assignment_text(record.get("updated_at"), limit=80))
+    def _recent(row: dict[str, Any]) -> bool:
+        stamp = parse_iso_utc(safe_assignment_text(row.get("updated_at"), limit=80))
         return stamp is not None and stamp.timestamp() >= settled_since
 
     inflight: list[dict[str, Any]] = []
     settled: list[dict[str, Any]] = []
-    for row in _projected_turn_rows(_keep):
-        (inflight if row.get("state") in INFLIGHT_TURN_STATES else settled).append(row)
+    for row in _projected_turn_rows(lambda record: _record_state(record) in settled_states | {None}):
+        if row.get("state") in INFLIGHT_TURN_STATES:
+            inflight.append(row)
+        elif row.get("state") in settled_states and _recent(row):
+            settled.append(row)
     inflight.sort(key=lambda item: (str(item.get("started_at") or item.get("updated_at") or ""),
                                     str(item.get("client_message_id") or "")))
     settled.sort(key=lambda item: (str(item.get("updated_at") or ""), str(item.get("client_message_id") or "")),
@@ -284,7 +276,9 @@ def _projected_turn_rows(keep) -> list[dict[str, Any]]:
 
     rows: list[dict[str, Any]] = []
     for path in _iter_session_files():
-        for message_key, record in _read_session_map(path).items():
+        session = _read_session_map(path)
+        newest = _newest_key(session)
+        for message_key, record in session.items():
             if not isinstance(record, dict):
                 continue
             if not keep(record):
@@ -292,7 +286,7 @@ def _projected_turn_rows(keep) -> list[dict[str, Any]]:
             safe_key = safe_assignment_text(message_key, limit=240)
             if not safe_key:
                 continue
-            safe_record = _safe_record(record, client_message_id=safe_key)
+            safe_record = _safe_record(record, client_message_id=safe_key, root_busy=_busy_if(message_key == newest, record))
             if safe_record is None:
                 continue
             # Elements are the turn's projected message content; the projection
@@ -317,11 +311,13 @@ def all_mission_chat_turn_records() -> list[dict[str, Any]]:
 
     rows: list[dict[str, Any]] = []
     for path in _iter_session_files():
-        for message_key, record in _read_session_map(path).items():
+        session = _read_session_map(path)
+        newest = _newest_key(session)
+        for message_key, record in session.items():
             if not isinstance(record, dict):
                 continue
             safe_key = safe_assignment_text(message_key, limit=240)
-            safe = _safe_record(record, client_message_id=safe_key) if safe_key else None
+            safe = _safe_record(record, client_message_id=safe_key, root_busy=_busy_if(message_key == newest, record)) if safe_key else None
             if safe is not None:
                 rows.append(safe)
     return rows

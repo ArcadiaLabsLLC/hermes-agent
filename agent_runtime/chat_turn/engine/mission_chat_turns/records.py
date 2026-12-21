@@ -17,9 +17,7 @@ from agent_runtime.vocabulary import (
 )
 
 from agent_runtime.chat_turn.engine.tool_call_outcome import carried_tool_outcome
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
-    TERMINAL_TURN_STATES, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, _record_state,
-)
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import TURN_STATE_PROJECTED, _record_state, turn_state
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import safe_journal_metadata
 from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import safe_exit_code, safe_file_label, safe_plan_progress, safe_todo_state
 from agent_runtime.vocabulary import (
@@ -63,12 +61,18 @@ def _safe_record(
     *,
     client_message_id: str,
     origin_for=None,
+    root_busy: Callable[[], bool] | None = None,
 ) -> dict[str, Any] | None:
+    """The bounded read of one record. ``root_busy`` probes the chat's root lease; the reads pass it for the
+    chat's newest record only (a chat runs one turn at a time), so an older one with no ended word reads
+    ``interrupted``."""
+
     turn_id = safe_assignment_token(record.get("turn_id")) or safe_assignment_token(client_message_id)
     if not turn_id:
         return None
     started_at = safe_assignment_text(record.get("started_at"), limit=80)
-    state = _record_state(record)
+    ended = _record_state(record)
+    state = ended or turn_state(record, root_busy=root_busy is not None and root_busy())
     elements = _safe_elements(record.get("elements"))
     safe = {
         "client_message_id": client_message_id,
@@ -78,18 +82,14 @@ def _safe_record(
         # C8 turn-start anchor (write-ahead stamp). Absent on pre-C8 records —
         # consumers fall back to `updated_at`, never fabricate a start.
         **({"started_at": started_at} if started_at else {}),
-        # The settle stamp the journal wrote when the record turned terminal (``journal._stamp_endings``); null
-        # while the turn runs. MUTATION: drop the state check and test_turn_record_counts_and_span's reopened
-        # record answers a stamp.
-        TURN_ENDED_AT_KEY: (safe_assignment_text(record.get(TURN_ENDED_AT_KEY), limit=80) or None)
-        if state in TERMINAL_TURN_STATES else None,
+        # The settle stamp the turn's settle wrote with its ended word; null while no ended word is stored.
+        TURN_ENDED_AT_KEY: (safe_assignment_text(record.get(TURN_ENDED_AT_KEY), limit=80) or None) if ended else None,
         "elements": elements,
         TURN_COUNTS_KEY: _counted(elements),
     }
     safe.update(safe_journal_metadata(record))
     # The execution audience is private journal evidence. General projections never get it.
-    if (origin_for and record.get("native_committed") is True
-            and record.get("state") in (TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED)
+    if (origin_for and record.get("native_committed") is True and ended == TURN_STATE_PROJECTED
             and safe.get("native_assistant_message_id")
             and safe["native_assistant_message_id"] == record.get("native_assistant_message_id")):
         installation, account, root = origin_for

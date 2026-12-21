@@ -18,14 +18,12 @@ from agent_runtime.chat_turn.engine.mission_chat_steer import start_active_missi
 from agent_runtime.chat_turn.engine.chat_turn_redo import TURN_MODEL_FIELDS
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import STEER_OF_FIELD, safe_steer_of
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal import (
-    mark_stale_inflight_turns_interrupted,
     persist_mission_chat_turn,
     transition_mission_chat_turn,
 )
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
-    MissionChatTurnPersistOutcome,
-    TURN_STATE_PENDING,
-)
+from agent_runtime.chat_turn.engine.mission_chat_turns.reads import newest_mission_chat_turn_record
+from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_ENDED_AT_KEY
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import MissionChatTurnPersistOutcome
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.observability import begin_turn_attempts
 from agent_runtime.providers import execution_model_route
@@ -42,29 +40,22 @@ from ..chat_history_writes import (
 
 
 __layer__ = "lanes"
-__all__ = ["_StreamPhases", "interrupt_dead_turns"]
+__all__ = ["_StreamPhases", "close_after_dead_turn"]
 
 logger = logging.getLogger(__name__)
 
 
-def interrupt_dead_turns(session_db, session_id: str, client_message_id: str) -> list[str]:
-    """A turn's start, under its root's lease: every OTHER in-flight record is a dead turn's.
+def close_after_dead_turn(session_db, session_id: str, client_message_id: str) -> bool:
+    """A turn's start, under its root's lease: when the chat's newest other turn never stored an ended word,
+    its executor died, so the cut-off transcript is closed before this turn's own message lands
+    (``chat_history_writes.close_cut_off_transcript``) and that message reaches the model as a turn of its own.
+    Nothing is written to the dead turn's record: it reads as interrupted (``states.turn_state``)."""
 
-    Each is flipped ``interrupted`` and, when any was, the cut-off transcript is closed before this turn's
-    own message lands (``chat_history_writes.close_cut_off_transcript``, through the turn's own ``session_db``), so that message reaches the model as a turn of
-    its own. This is the write a boot sweep used to make; it now waits for the chat's next turn
-    (RT-SM-AN-ORPHANED-TURN-IS-READ-AS-INTERRUPTED-NOT-REPAIRED-BY-A-BOOT-SWEEP), and until then the
-    history reads the dead record as interrupted. Returns the flipped client message ids.
-    """
-
-    flipped = mark_stale_inflight_turns_interrupted(
-        session_id=session_id,
-        active_client_message_id=client_message_id,
-    )
-    if flipped:
-        # MUTATION: drop this call and test_queued_message_after_restart_is_its_own_turn reddens.
-        close_cut_off_transcript(session_db, session_id)
-    return flipped
+    newest = newest_mission_chat_turn_record(session_id=session_id)
+    if newest is None or newest.get("client_message_id") == client_message_id or newest.get(TURN_ENDED_AT_KEY):
+        return False
+    # MUTATION: drop this call and test_queued_message_after_restart_is_its_own_turn reddens.
+    return close_cut_off_transcript(session_db, session_id)
 
 
 def _steer_hot_window(window, payload) -> None:
@@ -209,7 +200,7 @@ class _StreamPhases:
         session_id = self.session_id
         client_message_id = self.client_message_id
         stream_emitter = self.stream_emitter
-        interrupt_dead_turns(self.session_db, session_id, client_message_id)
+        close_after_dead_turn(self.session_db, session_id, client_message_id)
         # Marked BEFORE the write it names, on purpose: the write-ahead record
         # is the first durable trace of this turn, and it has to be able to
         # describe its own admission. Every phase mark that names a PERSIST is
@@ -223,7 +214,7 @@ class _StreamPhases:
             session_id=session_id,
             client_message_id=client_message_id,
             turn_id=stream_emitter.turn_id,
-            state=TURN_STATE_PENDING,
+            write_ahead=True,
             elements=stream_emitter.elements,
             # The turn's start is its admission (``turn_record``), not this write's own clock.
             started_at=self.turn_record.started_at,
@@ -257,9 +248,7 @@ class _StreamPhases:
         # never publishing at all. Gated on the record actually persisting for
         # the same reason: a skipped or rejected journal write leaves nothing for
         # the projection to carry, and announcing it would be a claim about a row
-        # that is not there. (Such a turn never runs: the provider boundary's
-        # ``executing`` transition has no ``pending`` record to advance and
-        # fails it.) An append that FAILS is retried at the provider boundary.
+        # that is not there. An append that FAILS is retried at the provider boundary.
         if self.write_ahead_outcome is MissionChatTurnPersistOutcome.PERSISTED:
             stream_emitter.start(self.origin)
             self._publish_start()

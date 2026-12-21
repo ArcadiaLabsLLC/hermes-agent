@@ -346,14 +346,14 @@ def test_a_pre_boundary_failure_is_retryable_on_the_same_id(
 
     The boundary is the ``executing`` journal transition, not the provider call
     — everything from that transition on counts as submitted. Failing the
-    pre-turn repair sweep puts the failure unambiguously on the near side.
+    pre-turn dead-turn close puts the failure unambiguously on the near side.
     """
 
     _seed(monkeypatch, _wall_budget_provider(_WALL_BUDGET))
     monkeypatch.setattr(
         commit_stream,
-        "mark_stale_inflight_turns_interrupted",
-        lambda **kwargs: (_ for _ in ()).throw(RuntimeError("sweep exploded")),
+        "close_after_dead_turn",
+        lambda *args: (_ for _ in ()).throw(RuntimeError("dead-turn close exploded")),
     )
     code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("pre_boundary_turn")))
     payload = json.loads(capsys.readouterr().out)

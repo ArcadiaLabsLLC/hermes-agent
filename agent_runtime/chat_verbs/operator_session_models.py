@@ -16,7 +16,7 @@ from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.chats import require_session_owner
 from agent_runtime.providers import credential_pool_snapshot
 from agent_runtime.chat_turn import mission_chat_turn_records
-from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
+from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
 from agent_runtime.chats import OperatorConversationRefused, operator_session_writer
 from agent_runtime.chat_views import inspection_persona, inspect_operator_settings, operator_session_read
 from agent_runtime.agents import PersonaInstanceStore
@@ -239,7 +239,7 @@ def operator_selected_model_facts(params: dict) -> dict:
 
 
 def _require_idle(session_id: str) -> None:
-    protected = INFLIGHT_TURN_STATES | SETTLING_TURN_STATES
+    protected = INFLIGHT_TURN_STATES
     if (any(turn["state"] in protected for turn in mission_chat_turn_records(session_id=session_id))
             or unsettled_chat_receipts(session_id)
             or waiting_clarify_ticket(session_id)):

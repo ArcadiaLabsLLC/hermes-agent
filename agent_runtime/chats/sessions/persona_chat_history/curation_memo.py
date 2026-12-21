@@ -81,7 +81,7 @@ _CURATION_MEMO = _CurationMemo(_CURATION_MEMO_CHATS)
 def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, preview: bool) -> tuple[bytes, bool] | None:
     """``(digest, preview)`` over everything :func:`_safe_curated_messages` reads, or ``None`` (no memo)."""
 
-    from agent_runtime.chat_turn import session_journal_bytes
+    from agent_runtime.chat_turn import newest_mission_chat_turn_record, session_journal_bytes
     from agent_runtime.runtime_config import redaction_observe_enabled
     from agent_runtime.chats.sessions.persona_chat_history.history_evidence import history_source_sessions
     from agent_runtime.install_roots import runs_here
@@ -100,6 +100,8 @@ def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, p
     feed("preview", bool(preview))
     feed("redaction", redaction_observe_enabled())
     feed("llama", runs_here("agent_runtime.local_llm.manager"))
+    # The newest record with no ended word reads ``executing`` or ``interrupted`` off the chat's root lease.
+    feed("newest", (newest_mission_chat_turn_record(session_id=session_key) or {}).get("state"))
     sources: list[str] = []
     from agent_runtime.chats.sessions import session_store_reads
     if session_store_reads.is_store(session_db):

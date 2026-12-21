@@ -6305,21 +6305,6 @@
       ]
     },
     {
-      "id": "rev22-repair-erases-facts",
-      "path": "agent_runtime/chat_turn/engine/mission_chat_turns/journal.py",
-      "symbol": "mark_stale_inflight_turns_interrupted",
-      "operator": "repair-drops-provider-submitted",
-      "find": "            record[\"state\"] = TURN_STATE_INTERRUPTED\n",
-      "replace": "            record[\"state\"] = TURN_STATE_INTERRUPTED\n            record.pop(\"provider_submitted\", None)\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_chat_turn_continuity.py::test_a_turn_that_may_have_run_refuses_its_id_typed_through_repair_and_dismiss"
-      ]
-    },
-    {
       "id": "rev22-write-ahead-claims-a-model-call",
       "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/stream.py",
       "symbol": "_StreamPhases._write_ahead",

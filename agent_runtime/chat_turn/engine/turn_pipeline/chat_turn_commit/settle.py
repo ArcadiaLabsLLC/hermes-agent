@@ -26,7 +26,6 @@ from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import T
 from agent_runtime.chat_turn.engine.mission_chat_workdir_words import TURN_WORKDIR_KEY as MISSION_CHAT_TURN_WORKDIR_KEY
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
     MissionChatTurnPersistOutcome,
-    TURN_STATE_NATIVE_COMMITTED,
     TURN_STATE_PROJECTED,
 )
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
@@ -123,7 +122,9 @@ class _SettlePhases:
         return budget_metadata
 
     def _commit_native(self) -> None:
-        """The reply is durable in SessionDB: journal it ``native_committed``. Marks ``native_committed``."""
+        """The reply is durable in SessionDB: store the turn ``projected``, its one settle write. Marks
+        ``native_committed`` and ``projected``. Written before clarify's callback, so a crash cannot lose a
+        committed clarify question."""
 
         session_db = self.session_db
         session_id = self.session_id
@@ -157,24 +158,27 @@ class _SettlePhases:
             )
         self.turn_phases.mark("native_committed")
         route = self.transport_attempts.reply_route if self.transport_attempts is not None else None
-        _settled = transition_mission_chat_turn(
+        # What the turn left behind (agent_runtime.chat_turn.record.turn_outcome); absent when the runner folded nothing.
+        turn_outcome = getattr(self.chat_result, "turn_outcome", None)
+        self.turn_phases.mark("projected")
+        _settled = self.terminal_outcome = transition_mission_chat_turn(
             session_id=session_id,
             client_message_id=self.client_message_id,
             turn_id=stream_emitter.turn_id,
-            state=TURN_STATE_NATIVE_COMMITTED,
+            state=TURN_STATE_PROJECTED,
             elements=stream_emitter.elements,
             metadata={
                 MISSION_CHAT_TURN_PHASES_KEY: self.turn_phases.snapshot(),
+                "projection_committed": True,
+                **dict(getattr(self.chat_result, "reasoning_window", None) or {}),
+                **({MISSION_CHAT_TURN_OUTCOME_KEY: turn_outcome} if turn_outcome is not None else {}),
+                # Provider tokens (RT-TURN-RECORD-USAGE); absent when the runner reported none.
+                **({TURN_USAGE_KEY: usage} if (usage := turn_usage_block(self.chat_result)) else {}),
                 "root_chat_session_id": session_id,
                 "active_session_id": active_session_id,
-                "continuity_runtime": (
-                    runtime_registry.observation(session_id, owning_process=True)
-                    if runtime_registry is not None
-                    else {
-                        "runtime_state": "unknown",
-                        "runtime_observer_id": "external_cli",
-                    }
-                ),
+                "continuity_runtime": (runtime_registry.observation(session_id, owning_process=True)
+                                       if runtime_registry is not None
+                                       else {"runtime_state": "unknown", "runtime_observer_id": "external_cli"}),
                 "native_revision": native_revision,
                 "native_committed": True,
                 **({"native_assistant_message_id": row_id}
@@ -187,24 +191,9 @@ class _SettlePhases:
                 # A reply hermes stopped continuing at its limit, on the record a reload reads.
                 **self._cut_off_block(),
                 **run_budget_block,
-                # The runner's per-run timing breakdown, riding the SAME persist as
-                # the run-budget block above and bounded by the same store-side
-                # sanitizer (`mission_chat_turns.safe_turn_profile_timing`: `*_ms`
-                # ints, `resident_actor_reused`, `resident_rebuild_*`, nothing
-                # else). The phase block spans profile bootstrap in ONE number
-                # (`write_ahead → agent_ready`); this says which part of it was
-                # runtime resolution, MCP admission, or agent construction, so a
-                # prep-cost remedy has a before/after receipt on the record instead
-                # of a log-grep. Absent when the runner reported nothing — an empty
-                # dict would claim an accounting nobody took.
-                **(
-                    {MISSION_CHAT_TURN_PROFILE_TIMING_KEY: dict(self.profile_timing)}
-                    if self.profile_timing
-                    else {}
-                ),
-                # Where the turn ran: the runner's workdir receipt, on the DISK record only
-                # (`mission_chat_turns.safe_turn_workdir` bounds it; the terminal frame and the
-                # history rows a Look device reads never carry it — it is an absolute local path).
+                # The runner's per-run timing breakdown (``safe_turn_profile_timing``); absent when none.
+                **({MISSION_CHAT_TURN_PROFILE_TIMING_KEY: dict(self.profile_timing)} if self.profile_timing else {}),
+                # Where the turn ran: on the DISK record only, never on a frame or history row (a local path).
                 **self._workdir_block(),
             },
         )
@@ -370,7 +359,7 @@ class _SettlePhases:
         }
 
     def _project(self) -> int:
-        """Settle clarify, journal ``projected``, emit the terminal frame. Marks ``projected``."""
+        """Settle clarify, emit the terminal frame."""
 
         _persona_chat_fault_injection("after_native_commit")
         clarify_request = self._settle_clarify()
@@ -392,31 +381,7 @@ class _SettlePhases:
             row_ids=self.stored_row_ids,
             origin=data.get("origin"),
         )
-        self.turn_phases.mark("projected")
-        # What the turn left behind (agent_runtime.chat_turn.record.turn_outcome), on the terminal
-        # record only; absent when the runner folded nothing.
         turn_outcome = getattr(self.chat_result, "turn_outcome", None)
-        self.terminal_outcome = transition_mission_chat_turn(
-            session_id=self.session_id,
-            client_message_id=self.client_message_id,
-            turn_id=stream_emitter.turn_id,
-            elements=stream_emitter.elements,
-            state=TURN_STATE_PROJECTED,
-            metadata={
-                # The complete block, on the terminal record. Every earlier
-                # persist carried a prefix of it; this is the one a latency
-                # audit reads.
-                MISSION_CHAT_TURN_PHASES_KEY: self.turn_phases.snapshot(),
-                "projection_committed": True,
-                "stored_reply": reply_text,
-                "active_session_id": self.active_session_id,
-                "native_revision": self.native_revision,
-                **dict(getattr(self.chat_result, "reasoning_window", None) or {}),
-                **({MISSION_CHAT_TURN_OUTCOME_KEY: turn_outcome} if turn_outcome is not None else {}),
-                # Provider tokens (RT-TURN-RECORD-USAGE); absent when the runner reported none.
-                **({TURN_USAGE_KEY: usage} if (usage := turn_usage_block(self.chat_result)) else {}),
-            },
-        )
         if isinstance(turn_outcome, dict):
             _log_turn_outcome(stream_emitter.turn_id, turn_outcome)
         if self.terminal_outcome is not MissionChatTurnPersistOutcome.PERSISTED:

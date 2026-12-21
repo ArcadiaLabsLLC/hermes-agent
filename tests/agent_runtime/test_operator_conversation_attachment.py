@@ -48,12 +48,11 @@ def ask(session_id, question="Which branch?", choices=(), *, instance_id=None, t
     from agent_runtime.chats import ChatActivity, tell_chat_activity
 
     token = token or f"agent-chat-send-{uuid.uuid4().hex[:12]}"
-    for state in ("pending", "executing", "native_committed", "projected"):
-        transition_mission_chat_turn(
-            session_id=session_id, client_message_id=token, turn_id=token, state=state,
-            metadata={"root_chat_session_id": session_id, "persona_instance_id": instance_id,
-                      **({"auxiliary_result": {"clarify": {"question": question, "choices": list(choices)}},
-                          "requested_by": requested_by} if state == "native_committed" else {})})
+    transition_mission_chat_turn(
+        session_id=session_id, client_message_id=token, turn_id=token, state="projected",
+        metadata={"root_chat_session_id": session_id, "persona_instance_id": instance_id,
+                  "auxiliary_result": {"clarify": {"question": question, "choices": list(choices)}},
+                  "requested_by": requested_by})
     tell_chat_activity(session_id, ChatActivity.ASKED, instance_id)
     return token
 
@@ -69,7 +68,8 @@ def test_attach_reuses_history_questions_and_send_owner_across_profiles(tmp_path
     ticket = ask(a["session_id"], instance_id=a["persona_instance_id"])
     assert call("read", a)["result"]["clarify_token"] == ticket
     persist_mission_chat_turn(session_id=a["session_id"], client_message_id="old-turn",
-        turn_id="old-turn", state="executing", elements=[{"kind": "segment", "text": "Partial"}])
+        turn_id="old-turn", state="executing", elements=[{"kind": "segment", "text": "Partial"}],
+        metadata={"root_chat_session_id": a["session_id"]})
     with persona_chat_root_lease(a["session_id"]):  # a live turn holds the root lease for its whole run
         attached = call("read", a)
     assert "result" in attached, attached

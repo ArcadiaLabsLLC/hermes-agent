@@ -360,7 +360,7 @@ def close_cut_off_transcript(session_db, root_session_id: str, *, tool_result: s
 
     RT-FU-A-QUEUED-MESSAGE-RUN-AFTER-A-RESTART-IS-ANSWERED-AS-ITSELF (review w1118a.58 D9). A serve
     stopped mid-turn leaves the turn's user message (and any tool rows) with no reply. The journal
-    record is flipped ``interrupted`` above, but the transcript still ends on that user message, so
+    record reads ``interrupted``, but the transcript still ends on that user message, so
     the next message — a send queued behind the cut-off turn — reached the model merged into it by
     upstream's alternation repair and was answered as the cut-off message. This appends the
     row upstream itself appends when its own interrupt cuts a turn
@@ -368,8 +368,8 @@ def close_cut_off_transcript(session_db, root_session_id: str, *, tool_result: s
     a neutral label on the wire), after a result for each tool call the turn left unanswered
     (:func:`_closing_rows`); upstream's repair is not touched.
 
-    ``session_db`` is the next turn's own, open for writing. Called at that turn's start, under the root's lease (no live executor), only after its
-    start flipped a dead turn ``interrupted`` (``chat_turn_commit.stream.interrupt_dead_turns``).
+    ``session_db`` is the next turn's own, open for writing. Called at that turn's start, under the root's lease (no live executor), only when
+    the chat's newest other turn never settled (``chat_turn_commit.stream.close_after_dead_turn``).
     A transcript that already ends on a reply is left as it is. Best-effort: ``False`` when
     nothing was written, never a raise into the turn.
     """
