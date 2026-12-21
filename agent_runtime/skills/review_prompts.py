@@ -13,8 +13,7 @@ attributes "so per-agent overrides work" (``agent.background_review.spawn_backgr
 reads ``getattr(agent, name)`` at spawn). :func:`arm_review_prompts` sets the two skill-bearing
 overrides on a persona-turn agent:
 
-* the always-write push is cut (:data:`PUSH_CUTS`; :func:`remaining_push` names any upstream
-  sentence a merge added back), and
+* the always-write push is cut (:data:`PUSH_CUTS`), and
 * a verifiable-claims rule plus this turn's **measured** tool timings are appended, so any cost,
   duration, count or "fast" a review writes comes from the runtime's clock, never a tool's output.
 
@@ -31,7 +30,7 @@ from typing import Any
 __layer__ = "policy"
 __all__ = [
     "PUSH_CUTS", "VERIFIABLE_CLAIMS_BLOCK", "arm_review_prompts", "harness_review_prompts",
-    "on_post_tool_call", "remaining_push", "timings_block",
+    "on_post_tool_call", "timings_block",
 ]
 
 #: Upstream's always-write sentences and what a harness agent reads instead.
@@ -53,9 +52,6 @@ PUSH_CUTS: tuple[tuple[str, str], ...] = (
      "If nothing stands out on either, say 'Nothing to save.' and stop."),
 )
 
-#: Phrases that mean upstream's push survived (a merge reworded a cut sentence).
-_PUSH_MARKERS = ("Be ACTIVE", "missed learning opportunity", "should NOT be the default", "as a default")
-
 VERIFIABLE_CLAIMS_BLOCK = (
     "\n\nVerifiable claims (this harness): a cost, a duration, a count, or a 'fast' / 'slow' / "
     "'takes a few seconds' claim may go into a skill ONLY from the measured timings listed below — "
@@ -69,11 +65,6 @@ _TIMINGS_TOP = 12
 _LEDGER_MAX = 200
 _COMMAND_LIMIT = 160
 _LEDGER_ATTR = "_hermes_review_tool_timings"
-
-
-def remaining_push(prompt: str) -> list[str]:
-    """The upstream push phrases still in ``prompt`` (empty for a correctly derived override)."""
-    return [marker for marker in _PUSH_MARKERS if marker in prompt]
 
 
 def _upstream_prompts(agent: Any = None) -> tuple[str, str]:

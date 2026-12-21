@@ -22,10 +22,13 @@ from agent_runtime.skills import review_shared_skill_write
 def test_the_harness_prompts_cut_upstreams_push_and_add_the_claims_rule():
     from agent.background_review import _COMBINED_REVIEW_PROMPT, _SKILL_REVIEW_PROMPT
 
-    assert review_prompts.remaining_push(_SKILL_REVIEW_PROMPT)
-    assert review_prompts.remaining_push(_COMBINED_REVIEW_PROMPT)
+    def pushes(prompt):
+        return [m for m in ("Be ACTIVE", "missed learning opportunity", "should NOT be the default", "as a default")
+                if m in prompt]
+
+    assert pushes(_SKILL_REVIEW_PROMPT) and pushes(_COMBINED_REVIEW_PROMPT)
     for prompt in review_prompts.harness_review_prompts():
-        assert review_prompts.remaining_push(prompt) == []
+        assert pushes(prompt) == []
         assert review_prompts.VERIFIABLE_CLAIMS_BLOCK in prompt
         assert "Nothing to save." in prompt
 
