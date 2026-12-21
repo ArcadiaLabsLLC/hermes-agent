@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any
+from sqlite_support import read_only_db_uri
 from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
 from agent_runtime.running_work.running.vocabulary import OUTCOME_LOST
 from agent_runtime.running_work.running.ended import (
@@ -157,7 +158,7 @@ class DelegationLane(LanePass):
         """The in-flight rows, read-only, or a typed ``unavailable`` source entry."""
 
         try:
-            conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
+            conn = sqlite3.connect(read_only_db_uri(db_path), uri=True, timeout=5)
         except Exception as exc:
             return [], _store_unreadable(exc)
         try:
@@ -188,7 +189,7 @@ class DelegationLane(LanePass):
         """Delegations that settled inside the retention window, newest first (D2); fail-safe: none."""
 
         try:
-            conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=5)
+            conn = sqlite3.connect(read_only_db_uri(db_path), uri=True, timeout=5)
         except Exception:
             return []
         try:

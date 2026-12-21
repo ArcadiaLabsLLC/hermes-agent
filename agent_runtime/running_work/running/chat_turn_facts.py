@@ -12,6 +12,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
+from sqlite_support import read_only_db_uri
+
 from agent_runtime.running_work.running.rows import _module, bounded_operator_text, work_id_of
 from agent_runtime.running_work.running.vocabulary import KIND_DISPATCH, STATE_DB_FILENAME
 
@@ -118,7 +120,7 @@ def _titles_in(db_path: Path, session_ids: list[str]) -> dict[str, str]:
     if not db_path.exists():
         return {}
     try:
-        conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=2)
+        conn = sqlite3.connect(read_only_db_uri(db_path), uri=True, timeout=2)
     except Exception:
         return {}
     try:

@@ -842,6 +842,21 @@ def test_durable_delegation_rows_declare_progress_unavailable(home):
     }
 
 
+def test_a_home_path_holding_hash_and_question_mark_still_reads_its_delegations(tmp_path, monkeypatch):
+    # Kills: reverting lanes_delegation.read_durable to f"file:{db_path}?mode=ro" (the URI truncates at
+    # the "#"/"?" and opens nothing, so the projection answers no rows).
+    head = tmp_path / "ho#me?x"
+    head.mkdir()
+    _patch_bound(monkeypatch, "_head_home", lambda: (head, "test_home"))
+    _seed_delegation_db(
+        head, [("del-odd", "sess", "sess", "running", 1_800_000_000.0, os.getpid(), _self_start_time(), "{}")]
+    )
+
+    rows = _rows_of_kind(build_running_work(), KIND_DELEGATION)
+
+    assert [row["work_id"] for row in rows] == ["delegation:del-odd"]
+
+
 def test_a_state_db_without_the_table_is_a_store_with_no_delegations(home):
     """A store predating the table holds zero delegations — `ok`, not blind.
 
