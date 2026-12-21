@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.store import workspace_path
-from agent_runtime.vocabulary import stripped_str
+from agent_runtime.vocabulary import Refusal, stripped_str
 from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_NOT_FOUND, err
 from agent_runtime.serve.rpc.serve_rpc.reasons import RpcRefusal
 
@@ -101,15 +101,16 @@ def updated_by_invalid(rid: Any) -> dict:
 CORRELATION_ID_INVALID_REASON = RpcRefusal.CORRELATION_ID_INVALID
 
 
-class ParamRefused(Exception):
+class ParamRefused(Refusal):
     """A parameter that failed boundary validation: its sentence and its reason.
 
     ONE exception for every reader here (it replaced ``_CorrelationIdRefused``
     and ``_LevelExpectationRefused``, the same three lines spelled twice). The
-    handler adds the keys its own refusals always carry and answers
-    :meth:`frame` — ``-32602`` with ``data.reason`` from the closed
-    :class:`RpcRefusal` vocabulary.
+    serve boundary answers it ``-32602`` with ``data.reason`` from the closed
+    :class:`RpcRefusal` vocabulary; :meth:`frame` stays for a handler that adds keys.
     """
+
+    code = ERR_INVALID_PARAMS
 
     def __init__(self, message: str, reason: RpcRefusal) -> None:
         super().__init__(message)

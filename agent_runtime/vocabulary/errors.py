@@ -1,12 +1,68 @@
 
 __layer__ = "models"
 
-class AgentRuntimeError(Exception):
-    """Base class for agent runtime harness errors."""
+#: The wire codes a refusal answers: JSON-RPC's bad argument and failure, the fork's missing thing and conflict.
+ERR_INVALID_PARAMS = -32602
+ERR_HANDLER_FAILED = -32000
+ERR_NOT_FOUND = 4001
+ERR_CONFLICT = 4090
+_FAMILY_CODES = {"invalid_params": ERR_INVALID_PARAMS, "not_found": ERR_NOT_FOUND, "conflict": ERR_CONFLICT,
+                 "unavailable": ERR_HANDLER_FAILED, "handler_failed": ERR_HANDLER_FAILED}
+
+
+def reason_code(reason: str) -> int:
+    """A reason's wire code read off its spelling: ``invalid_*`` a bad argument (-32602), ``not_found`` or
+    ``*_not_found`` a missing thing (4001), any other a conflict with stored state (4090)."""
+
+    if reason.startswith("invalid_"):
+        return ERR_INVALID_PARAMS
+    return ERR_NOT_FOUND if reason == "not_found" or reason.endswith("_not_found") else ERR_CONFLICT
+
+
+class Refusal(Exception):
+    """A feature's typed refusal, answering one wire code everywhere: the RPC's error frame and the CLI's exit family
+    both read :attr:`wire_code`. An int ``code`` or a family word ``code`` is the code; else the class's
+    ``wire_codes`` row for its reason; else the reason's spelling (:func:`reason_code`)."""
+
+    wire_codes: dict[str, int] = {}
+
+    @property
+    def reason_word(self) -> str:
+        word = getattr(self, "reason", None) or getattr(self, "code", None) or type(self).__name__
+        return str(getattr(word, "value", word))
+
+    @property
+    def wire_code(self) -> int:
+        code = getattr(self, "code", None)
+        if isinstance(code, int) and not isinstance(code, bool):
+            return code
+        if isinstance(code, str) and code in _FAMILY_CODES:
+            return _FAMILY_CODES[code]
+        word = self.reason_word
+        return self.wire_codes.get(word, reason_code(word))
+
+    def wire_data(self) -> dict:
+        """``reason``, then ``detail`` and ``retryable`` when set, then the refusal's own safe data."""
+
+        data: dict = {"reason": self.reason_word}
+        for key in ("detail", "retryable"):
+            if getattr(self, key, None) is not None:
+                data[key] = getattr(self, key)
+        for key in ("data", "details", "safe_details"):
+            if isinstance(getattr(self, key, None), dict):
+                data.update(getattr(self, key))
+        return data
+
+
+class AgentRuntimeError(Refusal):
+    """Base class for agent runtime harness errors; each subclass's ``code`` is its reason word."""
 
 
 class StoreCorrupt(AgentRuntimeError):
     """Raised when persisted JSON cannot be decoded into the expected model."""
+
+    code = "store_corrupt"
+    wire_codes = {"store_corrupt": ERR_HANDLER_FAILED}
 
 
 
@@ -16,13 +72,20 @@ class StoreCorrupt(AgentRuntimeError):
 class NotFound(AgentRuntimeError):
     """Raised when a persisted runtime entity cannot be found."""
 
+    code = "not_found"
+
 
 class AlreadyExists(AgentRuntimeError):
     """Raised when creating an entity that already exists."""
 
+    code = "already_exists"
+
 
 class EventPayloadTooLarge(AgentRuntimeError):
     """Raised when an event payload exceeds the Stage 1 JSONL budget."""
+
+    code = "event_payload_too_large"
+    wire_codes = {"event_payload_too_large": ERR_INVALID_PARAMS}
 
 
 class StaleRevision(AgentRuntimeError):
@@ -32,6 +95,8 @@ class StaleRevision(AgentRuntimeError):
     replay (or surface the conflict). Replaying the same ``--idempotency-key``
     never raises this — it returns the recorded result.
     """
+
+    code = "stale_revision"
 
 
 class ArchiveUnreadable(AgentRuntimeError):
@@ -51,6 +116,8 @@ class ArchiveUnreadable(AgentRuntimeError):
     """
 
     code = "archive_unreadable"
+    wire_codes = {"archive_unreadable": ERR_HANDLER_FAILED, "actors_unreadable": ERR_HANDLER_FAILED,
+                  "persona_instances_unreadable": ERR_HANDLER_FAILED}
 
 
 class ActorsUnreadable(ArchiveUnreadable):
@@ -125,6 +192,8 @@ class SyncConflict(AgentRuntimeError):
     """Raised when an office row is under an unresolved realm-sync conflict, or a
     conflict-resolution verb targets a row that has none."""
 
+    code = "sync_conflict"
+
 
 class ProbeIsolationViolation(AgentRuntimeError):
     """Raised when a run that demanded an isolated probe root would touch the live store.
@@ -133,6 +202,9 @@ class ProbeIsolationViolation(AgentRuntimeError):
     resolved runtime root must be a dedicated ``agent-runtime-probe-*`` temp dir won via
     the env layer, so a probe can never persist persona instances into the live store.
     """
+
+    reason = "probe_isolation_violation"
+    wire_codes = {"probe_isolation_violation": ERR_HANDLER_FAILED}
 
 
 class WorkspaceDeleteBlocked(AgentRuntimeError):
@@ -177,6 +249,8 @@ class WorkspaceUnresolved(AgentRuntimeError):
     vocabularies for one contract, noticed only when a third site copies the
     wrong one.
     """
+
+    wire_codes = {"workspace_unresolved": ERR_NOT_FOUND}
 
     def __init__(
         self,
