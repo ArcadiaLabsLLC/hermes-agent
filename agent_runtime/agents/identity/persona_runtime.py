@@ -164,13 +164,11 @@ class GPTPersonaRuntime:
         with attended_turn(turn.attended), slot_env_scope(turn.slot_bindings, workdir.path if workdir.grounded else None), launcher_invocation(
                 "operator", turn.chat_root, turn.turn_id, origin=turn.operator_origin,
                 persona_instance_id=turn.persona_instance_id, profile=lane.binding.hermes_profile):
-            return self._runner.run(AgentRunRequest(
-                **self._model_fields(turn, lane),
-                **_lane_fields(turn, lane),
-                **_session_fields(turn),
-                **_budget_fields(turn),
-                **_prompt_fields(turn, lane, prompt),
-            ))
+            return self._runner.run(self._request(turn, lane, prompt))
+
+    def _request(self, turn: MissionChatTurn, lane: MissionChatLane, prompt: MissionChatPrompt) -> AgentRunRequest:
+        return AgentRunRequest(**self._model_fields(turn, lane), **_lane_fields(turn, lane), **_session_fields(turn),
+                               **_budget_fields(turn), **_prompt_fields(turn, lane, prompt))
 
     def _model_fields(self, turn: MissionChatTurn, lane: MissionChatLane) -> dict:
         """The request's profile, provider, model, API mode and reasoning effort."""
@@ -183,6 +181,31 @@ class GPTPersonaRuntime:
             "api_mode": turn.api_mode_override,
             "reasoning_effort": turn.reasoning_effort,
         }
+
+
+def profile_persona_request(home: Path, message: str, *, default_provider: str | None, default_model: str | None,
+                            max_wall_seconds: float | None = None, **turn_fields) -> tuple[ProfileAgentRunner, AgentRunRequest] | None:
+    """``(runner, request)`` the chat lane composes for the persona whose profile home is ``home``, for a turn
+    another engine runs (the session authority's policy door, ``agent_runtime.chat_turn``): the same lane, prompt,
+    refusals and the persona's own wall, API-call and token budgets. None when no persona owns ``home``; two
+    personas on one profile is no single policy, refused."""
+
+    from agent_runtime.agents.identity.agent_store import AgentStore
+
+    here = home.resolve()
+    personas = [p for p in AgentStore().list_all()
+                if p.hermes_profile and (own := resolve_persona_profile(p).profile_home) and own.resolve() == here]
+    if not personas:
+        return None
+    if len(personas) > 1:
+        raise ValueError(f"Agents {', '.join(sorted(p.id for p in personas))} share this profile, so no one "
+                         "agent's rules govern its turn.")
+    persona = personas[0]
+    runtime = GPTPersonaRuntime(default_provider=default_provider, default_model=default_model)
+    turn = MissionChatTurn(
+        persona=persona, message=message, max_api_calls=persona.max_api_calls, max_total_tokens=persona.max_total_tokens,
+        max_wall_seconds=persona.max_wall_seconds if max_wall_seconds is None else max_wall_seconds, **turn_fields)
+    return runtime._runner, runtime._request(turn, runtime._set_up_lane(turn), _assemble_prompt(turn))
 
 
 def _turn_workdir(turn: MissionChatTurn) -> MissionChatWorkdir:

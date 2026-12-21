@@ -1,0 +1,303 @@
+"""A persona's turn on upstream's session authority runs under the fork's turn policy, and is refused when a rule
+cannot hold (``agent_runtime.chat_turn.authority_turn``, entered by the seam in ``TurnRunner.run_sync``).
+
+Every case is a REAL authority turn: a sessions-only gateway started in this process at the install root, a
+``prompt.submit`` on the persona profile's authority, the gateway's own turn runner and a real ``AIAgent`` against a
+loopback OpenAI-compatible model whose replies the test scripts.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import dataclasses
+import hashlib
+import json
+import threading
+import time
+import types
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import pytest
+
+
+class _Model:
+    """Scripted chat-completions endpoint: each request pops one reply (text, a tool call, or a slow text)."""
+
+    def __init__(self):
+        self.script, self.requests = [], []
+        model = self
+
+        class _Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if not body.get("tools"):  # the gateway's side calls (title): not the turn
+                    return self._send("application/json", json.dumps({"choices": [{"index": 0, "finish_reason": "stop",
+                        "message": {"role": "assistant", "content": "title"}}], "id": "c", "model": "m"}).encode())
+                else:
+                    model.requests.append(body)
+                    step = model.script.pop(0) if model.script else {"text": "done"}
+                    time.sleep(step.get("sleep", 0))
+                    reply, finish = {"role": "assistant", "content": step.get("text", "")}, "stop"
+                    if "tool" in step:
+                        reply["tool_calls"] = [{"index": 0, "id": f"call_{len(model.requests)}", "type": "function",
+                                                "function": {"name": step["tool"], "arguments": json.dumps(step["args"])}}]
+                        finish = "tool_calls"
+                usage = {"prompt_tokens": 10, "completion_tokens": 4, "total_tokens": 14}
+                chunks = [{"choices": [{"index": 0, "delta": reply, "finish_reason": None}]},
+                          {"choices": [{"index": 0, "delta": {}, "finish_reason": finish}], "usage": usage}]
+                payload = ("".join("data: " + json.dumps({"id": "c", "object": "chat.completion.chunk", "created": 1,
+                                                          "model": "m", **c}) + "\n\n" for c in chunks)
+                           + "data: [DONE]\n\n").encode()
+                self._send("text/event-stream", payload)
+
+            def _send(self, mime, payload):
+                self.send_response(200)
+                self.send_header("Content-Type", mime)
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.base_url = f"http://127.0.0.1:{self.server.server_port}/v1"
+
+    def tools(self, index=0):
+        return {tool["function"]["name"] for tool in self.requests[index].get("tools") or ()}
+
+    def tool_results(self):
+        return [m["content"] for body in self.requests for m in body["messages"] if m.get("role") == "tool"]
+
+
+class _Transport:
+    auth_identity = client_identity = skin_home = None
+    desktop_local = host_scoped = False
+    has_session_authority, skin_etag = True, ""
+
+    def __init__(self):
+        self.events = []
+
+    def write(self, frame):
+        self.events.append(frame)
+        return True
+
+    async def write_async(self, frame):
+        return self.write(frame)
+
+    def close(self):
+        pass
+
+
+class _Authority:
+    """A sessions-only gateway at the install root, on its own loop thread; ``turn`` runs one prompt.submit."""
+
+    def __init__(self, home):
+        self.home, self.loop, self.held, self.ready = home, asyncio.new_event_loop(), {}, threading.Event()
+        self.thread = threading.Thread(target=self.loop.run_until_complete, args=(self._main(),), daemon=True)
+        self.thread.start()
+        assert self.ready.wait(90) and "authority" in self.held, self.held.get("error")
+
+    async def _main(self):
+        import gateway.run as gateway_run
+        import gateway.run_api as run_api
+        from gateway.run_bootstrap import start_gateway
+
+        async def no_api(runner, **_):
+            return run_api.GatewayAPIHandle("http://127.0.0.1:1", types.SimpleNamespace(should_exit=False, started=True),
+                                            asyncio.create_task(asyncio.sleep(3600)), None, None)
+
+        async def no_stop(*_a, **_k):
+            return None
+
+        run_api.start_gateway_api, run_api.stop_gateway_api = no_api, no_stop
+        self.loop.add_signal_handler = lambda *a, **k: None
+        init = gateway_run.GatewayRunner.__init__
+
+        def held_init(runner, *a, **k):
+            self.held["runner"] = runner
+            return init(runner, *a, **k)
+
+        gateway_run.GatewayRunner.__init__ = held_init
+        task = asyncio.ensure_future(start_gateway(sessions_only=True))
+        try:
+            for _ in range(1200):
+                await asyncio.sleep(0.05)
+                runner = self.held.get("runner")
+                if task.done():
+                    self.held["error"] = task.exception() if not task.cancelled() else "cancelled"
+                    break
+                if (getattr(runner, "session_runtime_descriptor", None) or {}).get("state") == "ready":
+                    self.held["authority"] = next(a for a in runner.session_authorities
+                                                  if str(a.profile_id) == str(self.home))
+                    break
+        finally:
+            gateway_run.GatewayRunner.__init__ = init
+            self.ready.set()
+        self.stop = asyncio.Event()
+        await self.stop.wait()
+        await asyncio.wait_for(self.held["runner"].stop(), 15)
+
+    def close(self):
+        self.loop.call_soon_threadsafe(self.stop.set)
+        self.thread.join(30)
+
+    async def _turn(self, text, submission_id, session_id, before):
+        from gateway.session_controls import AuthorityConnection
+
+        authority, transport, calls = self.held["authority"], _Transport(), iter(range(1, 1000))
+        connection = AuthorityConnection(authority, transport, {"user_id": "test", "instance_id": authority.instance_id,
+                                                                "profile_id": authority.profile_id,
+                                                                "native_bootstrap": True}, operator=True)
+
+        async def rpc(method, **params):
+            reply = await connection.dispatch({"jsonrpc": "2.0", "id": next(calls), "method": method, "params": params})
+            assert "error" not in reply, reply
+            return reply["result"]
+
+        if session_id is None:
+            session_id = (await rpc("session.create", request_id=uuid.uuid4().hex, cwd=str(self.home),
+                                    source="gui"))["session_id"]
+        else:
+            await rpc("session.resume", session_id=session_id)
+        if before is not None:
+            before(session_id)
+        admitted = await rpc("prompt.submit", session_id=session_id, text=text,
+                             submission_id=submission_id or uuid.uuid4().hex)
+        for _ in range(1200):
+            await asyncio.sleep(0.05)
+            receipt = await rpc("prompt.receipt", session_id=session_id, admission_id=admitted["admission_id"])
+            if receipt["status"] in ("terminal", "unknown"):
+                return types.SimpleNamespace(session_id=session_id, outcome=receipt.get("outcome"),
+                                             events=[(e.get("params") or {}) for e in transport.events])
+        raise AssertionError("the turn did not settle")
+
+    def turn(self, text="hi", *, submission_id=None, session_id=None, before=None):
+        return asyncio.run_coroutine_threadsafe(self._turn(text, submission_id, session_id, before), self.loop).result(90)
+
+
+@pytest.fixture
+def persona_turns(tmp_path, monkeypatch, request):
+    """``(authority, model, persona)``: persona ``neko`` owns profile ``neko``, served by a real authority; an
+    indirect parameter is more of the profile's config."""
+    from hermes_cli.profiles import create_profile, get_profile_dir
+
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.vocabulary import AgentPersona
+
+    root = tmp_path / "install"
+    root.mkdir()
+    for key, value in {"HERMES_HOME": root, "HERMES_AGENT_RUNTIME_ROOT": tmp_path / "store",
+                       "NO_PROXY": "127.0.0.1,localhost", "HERMES_DISABLE_LAZY_INSTALLS": "1",
+                       "HERMES_KANBAN_DISPATCH_IN_GATEWAY": "0"}.items():
+        monkeypatch.setenv(key, str(value))
+    monkeypatch.delenv("HERMES_LAUNCHER_SPAWNED", raising=False)
+    model = _Model()
+    create_profile("neko", no_alias=True, no_skills=True)
+    home = get_profile_dir("neko")
+    (home / "config.yaml").write_text(
+        f"model:\n  provider: custom\n  base_url: {model.base_url}\n  default: test-model\n  api_key: k\n"
+        "  context_length: 128000\nagent:\n  reasoning_effort: high\n" + getattr(request, "param", ""), encoding="utf-8")
+    persona = AgentPersona(id="neko", display_name="Neko", role="agent", hermes_profile="neko")
+    AgentStore().save(persona)
+    authority = _Authority(home)
+    yield authority, model, persona
+    authority.close()
+    model.server.shutdown()
+
+
+def test_a_persona_turn_runs_under_its_persona_and_profile(persona_turns):
+    authority, model, _persona = persona_turns
+
+    assert authority.turn("hello").outcome == "completed"
+
+    assert "Neko" in model.requests[0]["messages"][0]["content"]  # the persona's system prompt, not the gateway's
+    assert model.requests[0]["reasoning_effort"] == "high"  # the persona profile's effort reaches the model
+
+
+def test_a_read_only_chat_is_offered_and_runs_no_writing_tool(persona_turns, tmp_path):
+    from agent_runtime.chat_tools import ChatToolPermissionStore
+
+    authority, model, _persona = persona_turns
+    model.script = [{"tool": "write_file", "args": {"path": str(tmp_path / "made.txt"), "content": "x"}},
+                    {"tool": "terminal", "args": {"command": f"touch {tmp_path / 'made.txt'}"}}]
+
+    authority.turn(before=lambda sid: ChatToolPermissionStore().set(persona_id="neko", session_id=sid,
+                                                                     mode="read_only", reason="test"))
+
+    assert not {"write_file", "terminal", "patch"} & model.tools()
+    assert not (tmp_path / "made.txt").exists()
+
+
+def test_a_persona_turn_past_its_budget_or_wall_fails_and_a_lent_run_keeps_its_folder(persona_turns, tmp_path, caplog):
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.install_roots import roots
+
+    authority, model, persona = persona_turns
+    records = roots.store_root() / "run_records"
+    records.mkdir(parents=True)
+
+    def lend(submission_id, **record):
+        path = records / (hashlib.sha256(submission_id.encode()).hexdigest() + ".json")
+        path.write_text(json.dumps({"submission_id": submission_id, **record}), encoding="utf-8")
+        return path
+
+    AgentStore().save(dataclasses.replace(persona, max_api_calls=1))  # the post-run budget: one API call
+    model.script = [{"tool": "read_file", "args": {"path": str(records)}}, {"text": "read it"}]
+    assert authority.turn().outcome == "failed"
+    AgentStore().save(persona)
+    walled = lend("work:row:1", max_wall_seconds=2)
+    model.script = [{"sleep": 5, "text": "late"}]
+    assert authority.turn(submission_id="work:row:1").outcome == "failed"
+    assert not walled.exists()  # read once
+    (tmp_path / "wd").mkdir()
+    (tmp_path / "wd" / "marker.txt").write_text("in the lent folder", encoding="utf-8")
+    lend("work:row:2", workdir=str(tmp_path / "wd"))
+    model.script = [{"tool": "read_file", "args": {"path": "marker.txt"}}]
+    assert authority.turn(submission_id="work:row:2").outcome == "completed"
+    assert "in the lent folder" in model.tool_results()[-1]
+    assert "api_calls=2/1" in caplog.text and "wall_seconds=2" in caplog.text
+
+
+def test_a_turn_no_one_persona_governs_is_refused_before_the_model(persona_turns, monkeypatch, caplog):
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.vocabulary import AgentPersona
+
+    authority, model, _persona = persona_turns
+
+    assert authority.turn(submission_id="work:row:9").outcome == "failed"  # a lent run with no record
+    AgentStore().save(AgentPersona(id="mimi", display_name="Mimi", role="agent", hermes_profile="neko"))
+    assert authority.turn().outcome == "failed"  # two personas share the profile
+    for agent in ("mimi", "neko"):
+        AgentStore().save(AgentPersona(id=agent, display_name=agent, role="agent", hermes_profile=None))
+    monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
+    assert authority.turn().outcome == "failed"  # no persona owns it, under the launcher
+    assert model.requests == []
+    for refused in ("work:row:9 lent no record", "mimi, neko share this profile", "No agent owns this profile"):
+        assert refused in caplog.text
+    monkeypatch.delenv("HERMES_LAUNCHER_SPAWNED")
+    assert authority.turn().outcome == "completed"  # plain hermes outside the launcher is unaffected
+
+
+@pytest.mark.parametrize("persona_turns", ["plugins:\n  disabled: [eternia-harness]\n"], indirect=True)
+def test_a_persona_turn_is_refused_while_the_harness_plugin_is_off(persona_turns, caplog):
+    authority, model, _persona = persona_turns
+
+    assert authority.turn().outcome == "failed"
+    assert model.requests == [] and "tool guard is not loaded" in caplog.text
+
+
+@pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: 'off'\n  timeout: 1\n"], indirect=True)
+def test_the_chats_approval_mode_holds_a_dangerous_command_over_the_profiles(persona_turns, tmp_path):
+    from agent_runtime.chats import SessionControlStore
+
+    authority, model, _persona = persona_turns
+    (tmp_path / "victim").mkdir()
+    model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {tmp_path / 'victim'}"}}]
+
+    turn = authority.turn(before=lambda sid: SessionControlStore().update(sid, "approval_mode", "manual"))
+
+    assert any(e.get("type") == "approval.request" for e in turn.events)  # asked, none answered: refused
+    assert (tmp_path / "victim").is_dir()

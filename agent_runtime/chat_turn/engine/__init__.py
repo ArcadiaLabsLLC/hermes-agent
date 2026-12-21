@@ -11,6 +11,8 @@ budgets it, and pushes when it settles. Its modules:
 - ``prewarmed_system_prompt``: The system prompt a chat-actor prewarm builds, and the first turn that adopts it.
 - ``agent_commit_attribution``: Name the agent and turn on every commit a persona turn makes (RT-AGENT-COMMIT-
   ATTRIBUTION).
+- ``authority_policy``: The fork's turn policy around a persona's turn on upstream's session authority, entered by
+  the one seam in ``TurnRunner.run_sync``; refuses whatever it cannot govern.
 - ``background_completion``: Background-process completion policy the eternia-harness plugin applies at spawn.
 - ``chat_frame_emitter``: Writes the protocol-v2 frames a chat turn streams: the one frame writer, turn start and
   end, the pre-trace ack and the progress dispatch, composed from the three parts below.

@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 __layer__ = "lanes"
 
-__all__ = ["open_owned_session", "adopt_actor", "acquire_session"]
+__all__ = ["open_owned_session", "bind_turn_rules", "adopt_actor", "acquire_session"]
 
 
 def open_owned_session(turn: OperatorTurn) -> Any:
@@ -42,19 +42,26 @@ def open_owned_session(turn: OperatorTurn) -> Any:
     return agent
 
 
+def bind_turn_rules(turn: OperatorTurn, agent: Any) -> None:
+    """The chat's standing rule and speed on ``agent`` for this turn (the old engine's actor and a session
+    authority's agent alike)."""
+
+    from agent_runtime.chats import bind_standing_rule
+
+    # MUTATION: drop this call and the warm-agent rule rows redden.
+    bind_standing_rule(agent, turn.request.root_chat_session_id)
+    apply_chat_speed(turn, agent)
+
+
 def adopt_actor(turn: OperatorTurn, agent: Any) -> None:
     """The engine's turn runs on ``agent``, the chat's actor: refresh it for this turn. The effort, the
     speed and the chat's standing rule are per TURN, not per actor: every turn converses through here, on a
     newly built actor and on a reused (prewarmed or resident) one alike."""
 
-    from agent_runtime.chats import bind_standing_rule
-
     turn.agent = agent
     _prepare_resident_persona_chat_agent(agent, turn.turn_state)
-    # MUTATION: drop this call and the warm-agent rule rows redden.
-    bind_standing_rule(agent, turn.request.root_chat_session_id)
     agent.reasoning_config = turn.reasoning_kwargs.get("reasoning_config")
-    apply_chat_speed(turn, agent)
+    bind_turn_rules(turn, agent)
     # A turn the engine started for this chat (an inline delivery) acquired nothing: it found the actor.
     turn.timing.setdefault("resident_actor_reused", 1)
 

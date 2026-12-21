@@ -1,7 +1,7 @@
 {
-  "measured_at": "2026-12-20",
+  "measured_at": "2026-12-21",
   "base": "364f658202",
-  "files": 220,
+  "files": 221,
   "deleted_lines": 790,
   "heavy": 1,
   "reasons": [
@@ -1810,6 +1810,21 @@
       },
       "reason": "A shrink: the fork's tests in upstream test files move to *_downstream.py siblings; an upstream test the fork's code makes false takes a strict _fork_replaces row, a POSIX-shaped one a Windows-only skip naming its fork copy, and the runner tests' fork line (copying scripts/_fork_runner.py) becomes a fork_files_travel companion of scripts/run_tests_parallel.py. The resume test e4e0857975 edited takes the host_disk_room mark. Left in tests/: conftest.py, _fixtures/env_filter.py, _fixtures/live_system_guard.py and fixtures/resolution_allowlist.json (no fork seam; ledger reasons unchanged).",
       "owner_ruling": "2026-12-20 \u00b7 owner go in the coordinator session for lane w1220r-hmfootprint (brief _w1217k/briefs/hm_footprint.md): take fork code back out of upstream files so they return to upstream bytes; every slice lowers the ledger and none raises it"
+    },
+    {
+      "change": "RT-END-A-PERSONA-TURN-ON-THE-SESSION-AUTHORITY-RUNS-UNDER-THE-FORK-POLICY-AND-FAILS-CLOSED",
+      "before": {
+        "files": 220,
+        "deleted_lines": 790,
+        "heavy": 1
+      },
+      "after": {
+        "files": 221,
+        "deleted_lines": 790,
+        "heavy": 1
+      },
+      "reason": "the persona's turn policy on a session-authority turn: two lines enter the fork's authority_turn door after bind_turn_workspace; leave with the cut-over's seam removals",
+      "owner_ruling": "2026-12-21 \u00b7 front door (FRONT_DOOR_RULINGS.md, Route D accepted; design section 3 seam)"
     }
   ]
 }

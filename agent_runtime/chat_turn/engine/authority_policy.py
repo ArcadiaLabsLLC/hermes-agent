@@ -1,0 +1,262 @@
+"""The fork's turn policy around a turn on upstream's session authority: one seam in
+``gateway/run_turn_runner.py::TurnRunner.run_sync`` enters :func:`authority_turn`.
+
+A turn in a profile one persona owns runs under the request that persona's chat lane composes
+(``GPTPersonaRuntime.mission_chat_request``): tool scope and block, MCP admission, approval scope, the
+workspace, root and profile scopes, the credential refusal, the persona's system prompt, standing rule and
+skills, the chat's speed and root, the wall and checkpoint, and the post-run API-call and token budgets. The
+reasoning effort stays the gateway's: a typed session ``/reasoning``, else the persona profile's own
+(``gateway.session_policy``). Whatever cannot hold refuses the turn before a model call; no rule is skipped
+with a warning.
+"""
+
+from __future__ import annotations
+
+import functools
+import hashlib
+import json
+import os
+from contextlib import contextmanager
+from pathlib import Path
+
+__layer__ = "lanes"
+__all__ = ["authority_turn"]
+
+#: A submission named for a lent run (Work row, schedule, run): its sender wrote a run record first.
+_LENT_RUN_PREFIXES = ("work:", "sched:", "run:")
+
+
+@contextmanager
+def authority_turn(turn_runner):
+    """The persona's policy for the turn ``turn_runner`` (a gateway ``TurnRunner``) is about to run."""
+
+    from agent_runtime.chat_turn.engine import live_turns, operator_turn_scopes
+    # bound_tool_block and the credential refusal as the old engine's policy holds them (no second import site)
+    from agent_runtime.chat_turn.engine.operator_turn_policy import (
+        OperatorTurn, bound_tool_block, refuse_an_unusable_chosen_credential)
+    from agent_runtime.chat_turn.engine.operator_turn_runtime import _blocked_tool_names_for_run, _enabled_toolsets_for_run
+    from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
+    from agent_runtime.chat_turn.engine.profile_runner.status import _binding_for_profile
+    from agent_runtime.chat_turn.engine.profile_runner.workdir import _counted_agent_run, _validate_workdir
+
+    ctx = turn_runner._ctx
+    submission_id = (ctx.persist_user_display_metadata or {}).get("submission_id")
+    run, record = _run_record(submission_id, ProfileRunnerError)
+    found = _policy_from_persona(ctx, run)
+    if found is None:
+        from agent_runtime.install_roots import launcher_spawned
+
+        if launcher_spawned(os.environ):  # owner 2026-12-21 (Q4): plain hermes outside the launcher is unaffected
+            raise ProfileRunnerError("No agent owns this profile, so Eternia runs no turn in it.")
+        yield
+        return
+    runner, request = found
+    _validate_workdir(request.workdir)
+    binding = _binding_for_profile(request.profile)
+    if binding.readiness != "ready":
+        raise ProfileRunnerError(binding.summary)
+    turn = OperatorTurn(runner, binding, request)
+    typed, composed = ctx.message, request.user_message
+    turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
+    with _counted_agent_run(), operator_turn_scopes.scopes(turn, "converse") as scope:
+        _refuse_without_the_harness_guard(ProfileRunnerError)
+        turn.mcp_scope = scope
+        refuse_an_unusable_chosen_credential(request)
+        turn.prepare(turn.ledger)
+        blocked = _blocked_tool_names_for_run(request)
+        turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)
+        if turn.toolsets is not None and "bot_room" in (ctx.enabled_toolsets or ()):
+            turn.toolsets = [*turn.toolsets, "bot_room"]  # a hosted room member keeps the room's own tools
+        ctx.enabled_toolsets = turn.toolsets
+        # Union: what the authority already took away (a room's clarify) stays away.
+        ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ())}) or None
+        scope.enter_context(bound_tool_block(blocked, session_ids=(ctx.session_id, request.session_id)))
+        scope.enter_context(live_turns.live_turn(
+            turn_id=request.turn_id or "", session_id=ctx.session_id or "",
+            persona_instance_id=request.persona_instance_id or "", agent=None, request=request))
+        ctx.AIAgent = functools.partial(_policy_agent, turn, blocked)
+        run_conversation = turn_runner._run_conversation_with_approval
+
+        def with_policy(agent, *args):
+            with _door(turn, agent), _run_folder(ctx.session_key, request.workdir):
+                return run_conversation(agent, *args)
+
+        try:
+            with _swapped(turn_runner, "_run_conversation_with_approval", with_policy):
+                yield
+        finally:
+            if record is not None:
+                record.unlink(missing_ok=True)  # read once: the run it lent is over
+
+
+def _refuse_without_the_harness_guard(refusal) -> None:
+    """The eternia-harness plugin's ``refuse_tool_call`` must be a registered ``pre_tool_call`` callback of the
+    profile this turn runs in: without it the tool block, the config-write, Lens, skill-write, generated-tree,
+    build and spawn-pause guards would all be open."""
+
+    from hermes_cli import plugins
+
+    plugins.has_hook("pre_tool_call")  # discovers this home's plugins first
+    if not any(getattr(callback, "__name__", "") == "refuse_tool_call"
+               and "eternia_harness" in str(getattr(callback, "__module__", ""))
+               for callback in plugins.iter_hook_callbacks("pre_tool_call")):
+        raise refusal("The eternia-harness plugin's tool guard is not loaded in this profile, so its agent's "
+                      "turn is refused. Turn the eternia-harness plugin back on.")
+
+
+@contextmanager
+def _swapped(owner, name, value):
+    """``owner.name`` is ``value`` inside; the previous instance attribute (or none) after."""
+
+    had, before = name in vars(owner), vars(owner).get(name)
+    setattr(owner, name, value)
+    try:
+        yield
+    finally:
+        if had:
+            setattr(owner, name, before)
+        else:
+            delattr(owner, name)
+
+
+@contextmanager
+def _run_folder(session_key, workdir):
+    """The chat's recorded shell folder is this run's for the run, and put back before it is saved."""
+    if workdir is None:
+        yield
+        return
+    from tools.terminal_tool import clear_session_cwd, get_session_cwd, record_session_cwd
+
+    before = get_session_cwd(session_key)
+    record_session_cwd(session_key, str(workdir))
+    try:
+        yield
+    finally:
+        record_session_cwd(session_key, before) if before else clear_session_cwd(session_key)
+
+
+def _policy_agent(turn, blocked, **kwargs):
+    """The gateway's own agent arguments under the operator lane's construction policy."""
+    from agent_runtime.chat_turn.engine.operator_agent_build import build_agent
+    from agent_runtime.chat_turn.engine.operator_gateway_door import refuse_an_unshipped_transport
+
+    request = turn.request
+    kwargs.update(skip_context_files=request.skip_context_files, skip_memory=request.skip_memory,
+                  load_soul_identity=False, blocked_tool_names=blocked, max_iterations=request.max_iterations,
+                  cache_scope_id=request.cache_scope_id)
+    if turn.toolsets is not None:  # nothing between the seam and here may widen the scope
+        kwargs["enabled_toolsets"] = [t for t in kwargs.get("enabled_toolsets") or () if t in turn.toolsets]
+    if request.chat_lane_defer_tools:
+        kwargs["chat_lane_defer_tools"] = list(request.chat_lane_defer_tools)
+    agent = build_agent(turn.runner._agent_factory, **kwargs)
+    refuse_an_unshipped_transport(agent)
+    return agent
+
+
+def _heard(turn, agent):
+    """The policy's callbacks (wall gate, live-turn registry, trace) beside the gateway's own on each event."""
+    own = {}
+    for name in ("status_callback", "tool_progress_callback", "tool_start_callback", "tool_complete_callback"):
+        mine, theirs = turn.turn_state.get(name), getattr(agent, name, None)
+        if mine is None:
+            continue
+        own[name] = theirs
+
+        def both(*args, _mine=mine, _theirs=theirs, **kwargs):
+            _mine(*args, **kwargs)
+            return _theirs(*args, **kwargs) if callable(_theirs) else None
+
+        if hasattr(mine, "receipt"):
+            both.receipt = mine.receipt
+        setattr(agent, name, both)
+    if turn.request.clarify_callback is not None:  # an unattended turn's non-blocking capture
+        own["clarify_callback"], agent.clarify_callback = agent.clarify_callback, turn.request.clarify_callback
+    return own
+
+
+@contextmanager
+def _door(turn, agent):
+    """This turn's ``agent.run_conversation``: the policy's converse around the gateway's own call, then the
+    post-run budgets."""
+    from agent_runtime.chat_turn.engine.operator_turn_actor import bind_turn_rules
+    from agent_runtime.chat_turn.engine.operator_turn_agent import bind_chat_root
+    from agent_runtime.chat_turn.engine.operator_turn_conversation import converse_under_wall, converse_unbounded
+    from agent_runtime.chat_turn.engine.operator_turn_policy import prepare_persona_skill_prompt
+    from agent_runtime.chat_turn.engine.operator_turn_runtime import _notify_agent_ready
+    from agent_runtime.chat_turn.engine.profile_runner.budget import _emit_budget_pressure_warning, _enforce_result_budgets
+    from agent_runtime.chat_turn.engine.profile_runner.mcp_lane import _steer_mcp_admission_notice
+    from agent_runtime.chat_turn.engine.profile_runner.runner import _normalize_result
+    from agent_runtime.vocabulary import positive_float
+
+    original, request = agent.run_conversation, turn.request
+    gateway: dict = {}
+
+    @functools.wraps(original)
+    def run_conversation(user_message=None, **kwargs):
+        if gateway.get("inside"):  # the policy's own call: the gateway's arguments plus the persona's system message
+            return original(gateway["message"], **{**gateway["kwargs"], "system_message": request.system_message})
+        # The policy's per-turn tail (skill preload, HUD) reaches the model only: the stored row keeps the typed text.
+        tail = turn.tail if isinstance(user_message, str) else ""
+        if tail:
+            kwargs.setdefault("persist_user_message", user_message)
+        gateway.update(message=user_message + tail if tail else user_message, kwargs=kwargs, inside=True)
+        callbacks = {}
+        try:
+            turn.agent = agent
+            bind_turn_rules(turn, agent)
+            bind_chat_root(turn)
+            if request.scoped_skill_index:
+                prepare_persona_skill_prompt(agent, system_message=request.system_message,
+                                             conversation_history=kwargs.get("conversation_history"))
+            _steer_mcp_admission_notice(agent, request, turn.admission_outcome)
+            callbacks = _heard(turn, agent)
+            wall, cleanup = positive_float(request.max_wall_seconds), _notify_agent_ready(request, agent)
+            raw = (converse_unbounded(turn, cleanup) if wall is None else converse_under_wall(turn, wall, cleanup))[0]
+            result = _normalize_result(raw, agent=agent)
+            _emit_budget_pressure_warning(result, request)
+            _enforce_result_budgets(result, request, ledger=turn.ledger)
+            return raw
+        finally:
+            for name, own in callbacks.items():
+                setattr(agent, name, own)
+            gateway["inside"] = False
+
+    with _swapped(agent, "run_conversation", run_conversation):
+        yield
+
+
+def _run_record(submission_id, refusal):
+    """What the sender (timing engine, Eternia) lent this ONE run, written before its submit, and its path.
+    A lent run whose record is missing is refused: it would otherwise run in the wrong folder."""
+    if not str(submission_id or "").startswith(_LENT_RUN_PREFIXES):
+        return {}, None
+    from agent_runtime.install_roots import roots
+
+    path = roots.store_root() / "run_records" / (hashlib.sha256(submission_id.encode()).hexdigest() + ".json")
+    if not path.is_file():
+        raise refusal(f"The run {submission_id} lent no record of its folder and limits, so it is refused.")
+    return json.loads(path.read_text(encoding="utf-8")), path
+
+
+def _policy_from_persona(ctx, run):
+    """``(runner, request)`` for the persona whose profile this turn runs in, composed by its chat lane, with what
+    a lent run lent it; None when no persona owns the profile."""
+    from hermes_constants import get_hermes_home
+
+    from agent_runtime.agents import profile_persona_request
+
+    sid, model = ctx.session_id, (ctx.user_config or {}).get("model")
+    model = model if isinstance(model, dict) else {"default": model}
+    found = profile_persona_request(
+        get_hermes_home(), ctx.message, default_provider=model.get("provider"), default_model=model.get("default"),
+        session_id=sid, root_chat_session_id=sid, client_message_id=str(ctx.inbound_message_id or ""),
+        turn_id=str(ctx.inbound_message_id or ""), max_wall_seconds=run.get("max_wall_seconds"),
+        preloaded_skill_prompt=run.get("skill_prompt"))
+    if found is None:
+        return None
+    runner, request = found
+    if run.get("workdir"):
+        request.workdir = Path(run["workdir"])
+    if not run.get("unattended"):
+        request.clarify_callback = None  # the authority's own clarify round trip
+    return runner, request
