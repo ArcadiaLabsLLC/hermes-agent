@@ -124,12 +124,15 @@ def test_an_operator_turn_leaves_the_store_homes_config_alone(tmp_path):
 def test_the_gateways_own_goal_continuation_is_delivered_like_a_claimed_completion(monkeypatch, _fresh_repeats):
     # Red when ``_gateway_turn`` answers the gateway's goal continuation with an empty turn: upstream's
     # judge ran on the turn before and the continuation is the chat's next turn, so it is delivered.
+    # Red too when the repeat breaker counts it: the same continuation every pass is the goal's own turn budget's.
     agent, delivered = _operator_door(monkeypatch, "sid-gc", "root-gc", lambda: {"final_response": "ok"})
+    monkeypatch.setattr(operator_gateway_door, "_is_goal_continuation", lambda actor, a, text: True)
 
-    result = agent.run_conversation("[Continuing toward your standing goal]", conversation_history=[{"r": 1}])
+    passes = operator_harness_notice._REPEAT_LIMIT + 1
+    results = [agent.run_conversation("[Continuing toward your standing goal]") for _ in range(passes)]
 
-    assert delivered == ["[Continuing toward your standing goal]"]
-    assert result == {"final_response": "ok"}
+    assert delivered == ["[Continuing toward your standing goal]"] * passes
+    assert results[-1] == {"final_response": "ok"}
 
 
 def test_a_completion_the_gateway_claims_is_delivered_as_an_operator_turn(monkeypatch):
@@ -496,6 +499,7 @@ def _operator_door(monkeypatch, sid, root, result_of_turn):
     peer = operator_gateway_records._StorePeer(None)
     operator_gateway_door._install_door(agent, sid, peer)
     agent._operator_gateway_actor = operator_gateway_session._SessionActor(sid, agent.session_id, peer, root)
+    monkeypatch.setattr(operator_gateway_door, "_is_goal_continuation", lambda actor, a, text: False)
     from agent_runtime.running_work import forge
 
     delivered = []

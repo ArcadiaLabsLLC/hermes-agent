@@ -226,6 +226,16 @@ def _empty_turn(kwargs: dict) -> dict:
             "messages": list(history) if isinstance(history, list) else []}
 
 
+def _is_goal_continuation(actor: Any, agent: Any, text: str) -> bool:
+    from hermes_cli.goals import GoalManager
+
+    from agent_runtime.install_roots import process_home_scope
+
+    with process_home_scope(actor.home):
+        prompt = GoalManager(str(getattr(agent, "session_id", "") or actor.key)).next_continuation_prompt()
+    return bool(prompt) and prompt.strip() == text.strip()
+
+
 def _deliver(agent: Any, actor: Any, text: str, kwargs: dict) -> Any:
     import uuid
 
@@ -237,7 +247,8 @@ def _deliver(agent: Any, actor: Any, text: str, kwargs: dict) -> Any:
     if owner is None:
         logger.warning("operator_gateway_notice_unowned root=%s: no persona instance owns the chat", actor.root)
         return _empty_turn(kwargs)
-    if _repeat_refused(actor.root, text):
+    # Upstream's goal continuation repeats its prompt every pass and is bounded by the goal's own turn budget.
+    if not _is_goal_continuation(actor, agent, text) and _repeat_refused(actor.root, text):
         logger.warning("operator_gateway_notice_loop_broken root=%s chars=%d: the same delivery reached the chat "
                        "%d times in %.0fs; not run again", actor.root, len(text), _REPEAT_LIMIT, _REPEAT_WINDOW_SECONDS)
         return _empty_turn(kwargs)
