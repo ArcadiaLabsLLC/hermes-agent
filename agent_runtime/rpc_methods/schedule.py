@@ -14,34 +14,22 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import (
-    ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, defer_or_refuse, err, ok,
-)
+from agent_runtime.serve import defer_or_refuse, ok
 from agent_runtime.serve import method
-from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work import OPS
 
 __layer__ = "lanes"
-__all__ = ["REFUSAL_CODES", "SCHEDULE_METHOD_PREFIX", "SCHEDULE_OPS"]
+__all__ = ["SCHEDULE_METHOD_PREFIX", "SCHEDULE_OPS"]
 
 SCHEDULE_METHOD_PREFIX = "runtime.schedule."
 SCHEDULE_OPS = tuple(OPS)
-REFUSAL_CODES: dict[Reason, int] = {Reason.INVALID: ERR_INVALID_PARAMS, Reason.SCHEDULE_INVALID: ERR_INVALID_PARAMS,
-                                    Reason.SCHEDULE_NOT_FOUND: ERR_NOT_FOUND}
 
 
 def _schedule_reply(rid: Any, op: str, params: dict) -> dict:
     from agent_runtime.work import ServeTickScheduler, execute, scheduler_hooks
 
-    try:
-        # The arm pins a task's note: a hook the boards hand in.
-        return ok(rid, execute(op, params, armed_by="operator", scheduler=ServeTickScheduler(**scheduler_hooks())))
-    except WorkRefused as refusal:
-        return err(rid, REFUSAL_CODES.get(refusal.reason, ERR_CONFLICT), "This schedule request could not be accepted.",
-                   {"reason": refusal.reason.value, "detail": refusal.detail})
-    except Exception:
-        return err(rid, ERR_HANDLER_FAILED, "The schedules could not be read or written.",
-                   {"reason": "schedule_unavailable"})
+    # The arm pins a task's note: a hook the boards hand in.
+    return ok(rid, execute(op, params, armed_by="operator", scheduler=ServeTickScheduler(**scheduler_hooks())))
 
 
 def _schedule_method(op: str):

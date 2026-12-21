@@ -3,8 +3,7 @@
 Each method checks nothing of its own: it calls the work door's ``batch_request`` (authorize, scope, run;
 ``work/boards/batch/requests.py``) and shapes a refusal. Console tier, deferred through ``spawn_reply`` (every
 call reads or writes git). Scope is the Work scope: ``install_id`` plus the opaque ``owner``
-(``work.model.WorkScope``). A refusal is error 4090 ``{"reason", "detail"}`` with a ``work_store.reasons.Reason``
-word. Every reply carries ``version`` and ``install_id``. Params beyond scope: ``status`` ``batch_id?``; ``land``
+(``work.model.WorkScope``). A refusal answers its own wire code with ``{"reason", "detail"}``, a ``work_store.reasons.Reason`` word. Every reply carries ``version`` and ``install_id``. Params beyond scope: ``status`` ``batch_id?``; ``land``
 and ``approve`` ``batch_id`` (the task's row id).
 """
 
@@ -23,13 +22,10 @@ __all__ = ["register"]
 def _batch_reply(rid: Any, operation: str, params: Mapping[str, Any], context: Any) -> dict[str, Any]:
     try:
         return ok(rid, batch_request(operation, params, context.authority))
-    except WorkRefused as refusal:
-        return err(rid, 4090, "This batch request could not be accepted.",
-                   {"reason": refusal.reason.value, "detail": refusal.detail})
+    except WorkRefused:
+        raise
     except (KeyError, TypeError, ValueError):
         return err(rid, -32602, "Invalid batch request.", {"reason": Reason.INVALID.value})
-    except Exception:
-        return err(rid, -32000, "The batch outcome could not be verified.", {"reason": Reason.UNKNOWN.value})
 
 
 def _batch_method(operation: str) -> Callable[[Any, dict, Any], dict]:

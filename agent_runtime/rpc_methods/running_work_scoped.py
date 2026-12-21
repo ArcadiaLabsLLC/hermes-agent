@@ -30,7 +30,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import read_text
-from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, defer_read, err, failed_frame, ok
+from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, defer_read, err, ok
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
@@ -44,9 +44,9 @@ def _refuse(key: str, sentence: str) -> ValueError:
     return ValueError(key)
 
 
-def _invalid(rid: Any, field: str, **data: Any) -> dict:
+def _invalid(rid: Any, field: str) -> dict:
     return err(rid, ERR_INVALID_PARAMS, "Invalid operation parameters.",
-               {"reason": "invalid_parameters", "field": field, **data})
+               {"reason": "invalid_parameters", "field": field})
 
 
 @method(RUNNING_WORK_SCOPED_METHOD, tier=TIER_CONSOLE, takes_client_scope=False)
@@ -72,14 +72,8 @@ def running_work_scoped(rid: Any, params: dict, context: RpcContext | None = Non
 
     def answer() -> dict:
         from agent_runtime.running_work import running_work_in_scope
-        from agent_runtime.running_work import UnknownWorkKind
 
-        try:
-            return ok(rid, running_work_in_scope(scope=scope, kind=values["kind"] or "",
-                                                 since_revision=values["since_revision"] or ""))
-        except UnknownWorkKind as exc:
-            return _invalid(rid, "kind", supported=exc.supported)
-        except Exception as exc:  # class name only, never the message
-            return failed_frame(rid, RUNNING_WORK_SCOPED_METHOD, exc)
+        return ok(rid, running_work_in_scope(scope=scope, kind=values["kind"] or "",
+                                             since_revision=values["since_revision"] or ""))
 
     return defer_read(rid, RUNNING_WORK_SCOPED_METHOD, context, answer)

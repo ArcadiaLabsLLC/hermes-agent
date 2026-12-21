@@ -39,19 +39,14 @@ def test_three_console_methods_deferred(monkeypatch):
         assert replies.pop()()["result"] == {"v": 1} and calls[-1] == operation
 
 
-def test_a_refusal_carries_its_reason_and_a_crash_leaks_nothing(monkeypatch):
+def test_a_refusal_carries_its_reason(monkeypatch):
     def refuse(*_args, **_kwargs):
         raise WorkRefused(Reason.LANDING_IN_PROGRESS, "TASK-A")
     monkeypatch.setattr(batch_rpc, "batch_request", refuse)
-    reply = batch_rpc._batch_reply("r", "land", {}, RpcContext(caller=STDIO_OWNER))
-    assert reply["error"]["code"] == 4090
-    assert reply["error"]["data"] == {"reason": "landing_in_progress", "detail": "TASK-A"}
-
-    def crash(*_args, **_kwargs):
-        raise RuntimeError("private token")
-    monkeypatch.setattr(batch_rpc, "batch_request", crash)
-    reply = batch_rpc._batch_reply("r", "status", {}, RpcContext(caller=STDIO_OWNER))
-    assert reply["error"]["data"]["reason"] == "work_outcome_unknown" and "private" not in str(reply)
+    with pytest.raises(WorkRefused) as refused:
+        batch_rpc._batch_reply("r", "land", {}, RpcContext(caller=STDIO_OWNER))
+    assert refused.value.wire_code == 4090
+    assert refused.value.wire_data() == {"reason": "landing_in_progress", "detail": "TASK-A"}
 
 
 @pytest.fixture
