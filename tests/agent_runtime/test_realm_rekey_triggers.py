@@ -197,31 +197,17 @@ def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_p
     assert "realm_rekey_ms" in marks
 
 
-def test_the_serve_runs_it_when_its_last_turn_ends_and_on_its_tick(tmp_path):
-    """Mutations: drop ``register_turn_idle_listener`` -> nothing runs when the turn ends (the tick is an hour
-    away), red; drop the ``_loop`` body's ``_run_idle`` -> the second realm is never re-keyed, red."""
+def test_the_serve_runs_it_when_its_last_turn_ends(tmp_path):
+    """Mutation: drop ``register_turn_idle_listener`` -> nothing runs when the turn ends, red."""
     realm, _first, _second, _head = _left_realm(tmp_path)
     owe_rekey(realm.id, reason="membership_left")
-    stop = threading.Event()
     try:
-        triggers.start_rekey_ticker(stop_event=stop, interval_s=3600.0)
+        triggers.listen_for_idle_rekeys()
         with turn_activity.admitted_turn("turn_1"):
             time.sleep(0.2)
             assert _state(realm.id) == RekeyState.OWED.value
         _wait_done(realm.id)
     finally:
-        stop.set()
-        turn_activity._ACTIVITY.idle_listeners.discard(triggers._on_turn_idle)
-
-    other = RealmStore().create(name="Other", server_id="srv_other", realm_id="realm_other")
-    WorkspaceStore().create(name="Theirs", realm_id=other.id)
-    owe_rekey(other.id, reason="membership_left")
-    stop = threading.Event()
-    try:
-        triggers.start_rekey_ticker(stop_event=stop, interval_s=0.05)
-        _wait_done(other.id)
-    finally:
-        stop.set()
         turn_activity._ACTIVITY.idle_listeners.discard(triggers._on_turn_idle)
 
 

@@ -7,7 +7,8 @@ running, from three triggers:
 
 * **the leave and idle** — :func:`run_owed_rekeys` tries every journal that is ``owed`` or ``running``: at
   once when the member leaves (``realm_verbs.realm_mark_revoked``), whenever the serve's last turn ends
-  (``turn_activity``'s idle boundary) and every :data:`TICK_SECONDS` (:func:`start_rekey_ticker`);
+  (``turn_activity``'s idle boundary, :func:`listen_for_idle_rekeys`); a Work run is its agent's chat turn, so
+  its end is that boundary too;
 * **serve start** — the boot sweeps call it before the socket accepts and before the read model is first
   built, so a restarted serve never shows the old ids;
 * **a re-join** — :func:`make_way_for_rejoin` runs it first for every granted realm, or refuses the adopt
@@ -39,17 +40,16 @@ __layer__ = "lanes"
 __all__ = [
     "REALM_BUSY_CODE",
     "RETRY_AFTER_MS",
-    "TICK_SECONDS",
     "RekeyAttempt",
     "RekeyBusy",
     "RekeyTrigger",
     "busy_fact",
     "finish_rekey_or_refuse",
+    "listen_for_idle_rekeys",
     "make_way_for_rejoin",
     "pending_rekeys",
     "run_owed_rekeys",
     "set_serve_liveness",
-    "start_rekey_ticker",
     "try_rekey",
 ]
 
@@ -57,7 +57,6 @@ logger = logging.getLogger(__name__)
 
 #: The ``RealmSyncError.code`` a re-join answers while an owed re-key cannot run. Retryable.
 REALM_BUSY_CODE = "realm_busy"
-TICK_SECONDS = 20.0
 
 
 class RekeyBusy(str, Enum):
@@ -83,7 +82,7 @@ RETRY_AFTER_MS: dict[RekeyBusy, int] = {
     RekeyBusy.RENAME_BLOCKED: 15_000, RekeyBusy.SERVE: 5_000,
 }
 _PENDING = frozenset({RekeyState.OWED.value, RekeyState.RUNNING.value})
-#: One re-key attempt at a time in this process: the tick, the idle boundary and a re-join may meet.
+#: One re-key attempt at a time in this process: the idle boundary and a re-join may meet.
 _ATTEMPT_GATE = threading.Lock()
 
 
@@ -279,19 +278,10 @@ def _on_turn_idle() -> None:
         threading.Thread(target=_run_idle, name="harness-realm-rekey-idle", daemon=True).start()
 
 
-def start_rekey_ticker(*, stop_event: threading.Event, interval_s: float = TICK_SECONDS, home: Any = None) -> threading.Thread:
-    """The serve's idle trigger: the turn-idle boundary, and a tick every ``interval_s`` until ``stop_event``
-    (a Work run ending is no turn boundary). ``home`` is the serve's request home."""
+def listen_for_idle_rekeys(*, home: Any = None) -> None:
+    """The serve's idle trigger: every owed re-key is tried when the serve's last turn ends. ``home`` is the
+    serve's request home."""
     from agent_runtime.chat_turn import register_turn_idle_listener
 
     _SERVE_HOME[0] = home
     register_turn_idle_listener(_on_turn_idle)
-
-    def _loop() -> None:
-        while not stop_event.wait(interval_s):
-            if pending_rekeys():
-                _run_idle()
-
-    thread = threading.Thread(target=_loop, name="harness-realm-rekey-tick", daemon=True)
-    thread.start()
-    return thread

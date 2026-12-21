@@ -73,7 +73,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RevertAction": "agent_runtime.realms.revert.realm_revert_decision",
     "run_owed_rekeys": "agent_runtime.realms.rekey.realm_rekey_triggers",
     "set_serve_liveness": "agent_runtime.realms.rekey.realm_rekey_triggers",
-    "start_rekey_ticker": "agent_runtime.realms.rekey.realm_rekey_triggers",
+    "listen_for_idle_rekeys": "agent_runtime.realms.rekey.realm_rekey_triggers",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)
