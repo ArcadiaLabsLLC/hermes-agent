@@ -44,6 +44,7 @@ from agent_runtime.workspaces.announcements import SLOTS_WRITTEN
 from agent_runtime.workspaces.locations import workspace_slots_dir, workspace_slots_path
 from agent_runtime.store import workspace_path
 from agent_runtime.install_roots import ROOT_NAME_RE
+from agent_runtime.vocabulary import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, Refusal
 from agent_runtime.workspaces.slots.workspace_slot_recipe import text_carries_credential, url_carries_credential
 
 __layer__ = "stores"
@@ -72,8 +73,16 @@ REASON_CLONE_URL_CARRIES_CREDENTIAL = "clone_url_carries_credential"
 _CLONE_URL_RE = re.compile(r"^(https?://\S+|ssh://\S+|[\w.-]+@[\w.-]+:\S+)$")
 
 
-class SlotRefused(ValueError):
+class SlotRefused(Refusal, ValueError):
     """A slot request this store will not apply; ``reason`` is the wire word."""
+
+    wire_codes = {
+        **dict.fromkeys(("recipe_in_repository", "unknown_step", "clone_url_carries_credential", "step_not_runnable",
+                         "slot_has_repository", "unknown_category", "guidance_too_long",
+                         "category_not_source_controlled"), ERR_INVALID_PARAMS),
+        **dict.fromkeys(("recipe_blank", "no_script", "slot_not_declared"), ERR_NOT_FOUND),
+        **dict.fromkeys(("realm_publish_denied", "git_unavailable"), ERR_HANDLER_FAILED),
+    }
 
     def __init__(self, reason: str, detail: str = "") -> None:
         super().__init__(detail or reason)

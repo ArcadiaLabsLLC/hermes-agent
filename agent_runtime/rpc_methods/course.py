@@ -6,7 +6,7 @@ OBJECT, schema v1, passed inline by the caller exactly as ``runtime.realm.sync.*
 ``course_authoring.parse_credential``, held for the call only and never echoed.
 
 **Refusals.** ``data.reason`` is a ``course_authoring.CourseRefusal`` value; the JSON-RPC code is
-:data:`REASON_CODES`'s. **Tier: ``console``** — every verb reaches a git host under a credential. Course verbs
+the refusal's own (``CourseRefused.wire_code``). **Tier: ``console``** — every verb reaches a git host under a credential. Course verbs
 run off the reader loop and one at a time (:data:`agent_runtime.work.course.course_authoring.VERB_LOCK`): two verbs never share a clone at once.
 
 Params per verb: :data:`agent_runtime.serve.rpc.serve_rpc.twin_params.COURSE_METHOD_PARAMS`.
@@ -18,38 +18,12 @@ from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.work import VERB_LOCK, CourseRefusal, CourseRefused
-from agent_runtime.serve import (
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
-    ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
-    RpcContext,
-    defer_or_inline,
-    err,
-    ok,
-)
+from agent_runtime.serve import RpcContext, defer_or_inline, ok
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
 
-__all__ = ["COURSE_METHODS", "REASON_CODES"]
-
-#: ``data.reason`` -> JSON-RPC code; a reason not listed answers ``ERR_HANDLER_FAILED``.
-REASON_CODES: dict[CourseRefusal, int] = {
-    CourseRefusal.INVALID_REQUEST: ERR_INVALID_PARAMS,
-    CourseRefusal.CREDENTIAL_INVALID: ERR_INVALID_PARAMS,
-    CourseRefusal.CREDENTIAL_EXPIRED: ERR_CONFLICT,
-    CourseRefusal.SUBJECT_MISMATCH: ERR_CONFLICT,
-    CourseRefusal.NOT_CHECKED_OUT: ERR_NOT_FOUND,
-    CourseRefusal.URL_MISMATCH: ERR_CONFLICT,
-    CourseRefusal.BRANCH_DIVERGED: ERR_CONFLICT,
-    CourseRefusal.PATH_INVALID: ERR_INVALID_PARAMS,
-    CourseRefusal.NOTHING_TO_COMMIT: ERR_CONFLICT,
-    CourseRefusal.HOST_UNSUPPORTED: ERR_CONFLICT,
-    CourseRefusal.PR_NOT_PERMITTED: ERR_CONFLICT,
-    CourseRefusal.BRANCH_NOT_PUSHED: ERR_CONFLICT,
-}
-
+__all__ = ["COURSE_METHODS"]
 
 def _credential(params: dict):
     from agent_runtime.work import parse_credential
@@ -120,12 +94,8 @@ _COURSE_VERB_LOCK = VERB_LOCK  # shared with the persona tools (``agent_runtime.
 
 
 def _course_reply(rid: Any, body: Callable[[dict], dict], params: Any) -> dict:
-    try:
-        with _COURSE_VERB_LOCK:
-            return ok(rid, body(params if isinstance(params, dict) else {}))
-    except CourseRefused as exc:
-        data = {"reason": exc.reason.value, "retryable": exc.reason is CourseRefusal.CREDENTIAL_EXPIRED}
-        return err(rid, REASON_CODES.get(exc.reason, ERR_HANDLER_FAILED), str(exc), data)
+    with _COURSE_VERB_LOCK:
+        return ok(rid, body(params if isinstance(params, dict) else {}))
 
 
 def _register_course_verb(name: str, body: Callable[[dict], dict]) -> None:

@@ -9,7 +9,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 
-from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok, reason_code
+from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok
 from agent_runtime.serve import method
 
 __layer__ = "lanes"
@@ -145,8 +145,7 @@ def _scope_use(rid: Any, params: dict, key: str, activate: Any) -> dict:
         row = activate(scope_id, issued_at=issued_at)
     except NotFound:
         entity = key.removesuffix("_id")
-        return err(rid, ERR_NOT_FOUND, f"{entity} not found: {scope_id}",
-                   {"reason": f"{entity}_not_found", key: scope_id})
+        return err(rid, ERR_NOT_FOUND, f"{entity} not found", {"reason": f"{entity}_not_found"})
     result = dict(to_jsonable(row))
     correlation_id = params.get("correlation_id")
     if isinstance(correlation_id, str) and correlation_id.strip():
@@ -168,30 +167,22 @@ def _runtime_realm_set_default(
     ``agent_runtime.workspace_admin.default_realm.set_default_realm``. It moves no active pointer.
     """
 
-    from agent_runtime.workspace_admin import DefaultRealmRefused, default_realm_row
+    from agent_runtime.workspace_admin import default_realm_row
     from agent_runtime.vocabulary import to_jsonable
 
     if not isinstance(params, dict) or set(params) != {"realm_id"}:
         return err(rid, ERR_INVALID_PARAMS, "realm_id is required.", {"reason": "invalid_request"})
-    try:
-        row = default_realm_row(params["realm_id"])
-    except DefaultRealmRefused as exc:
-        return err(rid, reason_code(exc.reason.value), "The default realm was not changed.", {"reason": exc.reason.value})
-    return ok(rid, dict(to_jsonable(row)))
+    return ok(rid, dict(to_jsonable(default_realm_row(params["realm_id"]))))
 
 
 def _realm_manage(rid: Any, params: dict, verb: Any, context: RpcContext | None) -> dict:
     """One realms manage verb (``archive_realm`` / ``unarchive_realm``): exactly ``realm_id``; the full realm row
     plus ``changed``, or the typed refusal on ``error.data`` (``reason`` and the refusal's details)."""
-    from agent_runtime.workspace_admin import RealmManageRefused
     from agent_runtime.vocabulary import to_jsonable
 
     if not isinstance(params, dict) or set(params) != {"realm_id"}:
         return err(rid, ERR_INVALID_PARAMS, "realm_id is required.", {"reason": "invalid_request"})
-    try:
-        row, changed = verb(params["realm_id"])
-    except RealmManageRefused as exc:
-        return err(rid, reason_code(exc.reason.value), "The realm was not changed.", {"reason": exc.reason.value, **exc.details})
+    row, changed = verb(params["realm_id"])
     from agent_runtime.rpc_methods.realm import operator_realm_row
 
     return ok(rid, dict(to_jsonable({**operator_realm_row(row, context), "changed": changed})))
@@ -210,16 +201,12 @@ def _runtime_realm_create(
     blank name. Not replay-fenced, like the argv verb: a client sends it once (``neverAfterDispatch``).
     """
 
-    from agent_runtime.workspace_admin import RealmManageRefused, create_realm
+    from agent_runtime.workspace_admin import create_realm
     from agent_runtime.vocabulary import to_jsonable
 
     if not isinstance(params, dict) or set(params) != {"name"}:
         return err(rid, ERR_INVALID_PARAMS, "A realm name is required.", {"reason": "invalid_request"})
-    try:
-        row = create_realm(params["name"])
-    except RealmManageRefused:
-        return err(rid, ERR_INVALID_PARAMS, "A realm name is required.", {"reason": "invalid_request"})
-    return ok(rid, dict(to_jsonable(row)))
+    return ok(rid, dict(to_jsonable(create_realm(params["name"]))))
 
 
 @method("runtime.realm.archive", tier=TIER_CONSOLE, takes_client_scope=False)

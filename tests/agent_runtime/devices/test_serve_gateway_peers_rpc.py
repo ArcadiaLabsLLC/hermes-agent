@@ -112,7 +112,9 @@ def _call(method: str, params: dict | None = None, *, sink=None, caller=None):
         emit=sink,
         caller=caller if caller is not None else serve_rpc.STDIO_OWNER,
     )
-    return serve_rpc._METHODS[method]("r-1", params or {}, context)
+    return serve_rpc.handle_request(
+        {"jsonrpc": "2.0", "id": "r-1", "method": method, "params": params or {}}, context
+    )
 
 
 # ── the row ──────────────────────────────────────────────────────────────────

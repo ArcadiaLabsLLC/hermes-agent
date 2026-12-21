@@ -28,6 +28,8 @@ import time
 from collections.abc import Iterator
 from pathlib import Path
 
+from agent_runtime.vocabulary.errors import Refusal
+
 if os.name == "nt":  # pragma: no cover - platform split, both sides exercised in CI
     import msvcrt
 
@@ -89,8 +91,11 @@ def try_lock_exclusive(handle) -> None:
         raise
 
 
-class HarnessLockUnavailable(RuntimeError):
+class HarnessLockUnavailable(Refusal, RuntimeError):
     """:func:`hold_file_lock` ran out of time: another holder kept the lock past the deadline."""
+
+    reason = "realm_busy"
+    retryable = True
 
 
 class HarnessLockReentered(HarnessLockUnavailable):
