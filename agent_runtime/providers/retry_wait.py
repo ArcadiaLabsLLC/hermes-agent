@@ -99,17 +99,30 @@ def emit_provider_retry_wait(
     attempt: Any,
     max_attempts: Any,
 ) -> None:
-    """Send the retry wait to the run's receipt door. Best-effort: an instrument never fails a turn."""
+    """Send the retry wait to the run's receipt door, and to the chat's viewers as the plugin event
+    ``plugin.eternia-harness.retry_wait`` (``{wait_seconds, attempt, max_attempts, code}``, ``code`` the
+    refusal's reason, else the classified error's). Best-effort: an instrument never fails a turn."""
 
     try:
-        callback = agent_receipt_callback(agent)
-        if callback is None:
-            return
         payload = provider_retry_wait_payload(
             classified, error_context, wait_seconds=wait_seconds, attempt=attempt, max_attempts=max_attempts,
         )
-        if payload is not None:
+        if payload is None:
+            return
+        callback = agent_receipt_callback(agent)
+        if callback is not None:
             callback(payload)
+        session_id = getattr(agent, "session_id", None)
+        if isinstance(session_id, str) and session_id:
+            from hermes_cli.plugin_events import emit_plugin_session_event
+
+            from agent_runtime.runtime_config import PLUGIN_ID
+
+            emit_plugin_session_event(PLUGIN_ID, session_id, "retry_wait", {
+                "wait_seconds": payload["retry_in_seconds"], "attempt": payload["attempt"],
+                "max_attempts": payload["max_attempts"],
+                "code": (payload.get("provider_refusal") or {}).get("reason")
+                or getattr(getattr(classified, "reason", None), "value", None)})
     except Exception:
         return
 

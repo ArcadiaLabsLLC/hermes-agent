@@ -11,6 +11,7 @@ Upstream code, the serve's ``runtime.speech.*`` methods and every other fork fea
 - ``recognition``: streaming recognition over pushed PCM: streams, partials and the final text.
 - ``synthesis``: text to speech on the loaded voice, pushed as PCM chunks.
 - ``spoken_reply``: visible chat text prepared for speech, independent of inference.
+- ``spoken_turn``: a persona turn's reply as ``spoken_sentence`` events, the last one ``final``.
 - ``engines``: the real engines behind one seam, and the user's speech config.
 - ``stt_engines``: the two ONNX STT engines (Whisper, Parakeet TDT), which one a model folder names, and their
   chunked decoders.
@@ -35,6 +36,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SpeechRefused": "agent_runtime.speech.contract",
     "SpeechService": "agent_runtime.speech.service",
     "SpokenReply": "agent_runtime.speech.spoken_reply",
+    "finish_spoken_turn": "agent_runtime.speech.spoken_turn",
+    "hear_spoken_delta": "agent_runtime.speech.spoken_turn",
+    "open_spoken_turn": "agent_runtime.speech.spoken_turn",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

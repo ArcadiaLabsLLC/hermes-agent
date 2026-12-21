@@ -76,6 +76,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "format_report": "agent_runtime.observability.turn_timing_census",
     "init_timing_callback": "agent_runtime.observability.agent_init",
     "install_stream_observers": "agent_runtime.observability.codex_stream",
+    "on_stream_delta": "agent_runtime.observability.codex_stream",
     "install_request_client_trace": "agent_runtime.observability.transport_phase_trace",
     "install_transport_phase_trace": "agent_runtime.observability.transport_phase_trace",
     "join_token": "agent_runtime.observability.correlation_acceptance",

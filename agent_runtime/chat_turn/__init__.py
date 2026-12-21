@@ -28,6 +28,10 @@ __layer__ = "stores"
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "authority_turn": "agent_runtime.chat_turn.engine.authority_policy",
+    "forget_turn_facts": "agent_runtime.chat_turn.engine.authority_turn_facts",
+    "read_turn_facts": "agent_runtime.chat_turn.engine.authority_turn_facts",
+    "record_turn_facts": "agent_runtime.chat_turn.engine.authority_turn_facts",
+    "tool_extra": "agent_runtime.chat_turn.engine.profile_runner.tool_payloads",
     "cancel_peer_turn": "agent_runtime.chat_turn.engine.peer_turn_cancel",
     "arm_summary_usage": "agent_runtime.chat_turn.record.summary_call_usage",
     "attribute_commits": "agent_runtime.chat_turn.engine.agent_commit_attribution",

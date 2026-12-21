@@ -245,6 +245,9 @@ def settle_turn_tools(session_id=None, **_context):
 
     agent = current_persona_turn_agent()
     if agent is not None:
+        from agent_runtime.plugin_doors.harness import open_spoken_turn, redact_persona_chat_text
+
+        open_spoken_turn(agent, redact_persona_chat_text)  # its reply's sentences count from 0
         settle_turn_tool_form(agent, blocked=blocked_tools_for(session_id or getattr(agent, "session_id", None)))
         from agent_runtime.plugin_doors.harness import arm_review_prompts
 
@@ -408,6 +411,65 @@ def record_turn_outcome(**kwargs):
     finish_tool_call(kwargs.get("tool_call_id"), kwargs.get("status"))  # a Lens act call's receipt: ran | failed
 
 
+def _session_stream(ctx):
+    """The plugin's live extras on a chat's own replayable stream (``plugin.eternia-harness.<event>``), beside
+    upstream's events: each hook here closes over ``ctx`` (``ctx.emit_to_session`` reads the plugin's own profile)."""
+
+    def after_tool_call(tool_name=None, args=None, result=None, tool_call_id="", session_id="", **context):
+        """``post_tool_call`` (one callback): the turn-outcome fold, then what the console shows beyond
+        ``tool.complete``, joined to it by ``tool_call_id``."""
+        from agent_runtime.plugin_doors.harness import tool_extra
+
+        record_turn_outcome(tool_name=tool_name, args=args, result=result, tool_call_id=tool_call_id,
+                            session_id=session_id, **context)
+        extra = tool_extra(tool_name, args, result) if session_id and tool_call_id else None
+        if extra:
+            ctx.emit_to_session(session_id, "tool.extra", {"tool_call_id": tool_call_id, **extra})
+
+    def speak(session_id, payload):
+        ctx.emit_to_session(session_id, "spoken_sentence", payload)
+
+    def hear_stream_delta(session_id="", delta=None, iteration=0, kind="text", **context):
+        """``on_stream_delta`` (armed only while a persona turn runs, one callback): the stream receipt's
+        observer, then the reply's finished sentences."""
+        from agent_runtime.plugin_doors.harness import current_persona_turn_agent, hear_spoken_delta, on_stream_delta
+
+        on_stream_delta(session_id=session_id, delta=delta, iteration=iteration, kind=kind, **context)
+        agent = current_persona_turn_agent()
+        if agent is not None and session_id == agent.session_id:
+            hear_spoken_delta(agent, delta, iteration=iteration, kind=kind, emit=speak)
+
+    def after_llm_call(**kwargs):
+        """``post_llm_call`` (one callback): the Console's turn capture, then the reply's last sentences, the last
+        one ``final``, before ``message.complete``."""
+        from agent_runtime.plugin_doors.harness import current_persona_turn_agent, finish_spoken_turn
+
+        keep_console_turn(**kwargs)
+        session_id, assistant_response = kwargs.get("session_id"), kwargs.get("assistant_response")
+        agent = current_persona_turn_agent()
+        if agent is not None and session_id == agent.session_id:  # a subagent's finish is not the persona's
+            finish_spoken_turn(agent, assistant_response, emit=speak)
+
+    return after_tool_call, hear_stream_delta, after_llm_call
+
+
+def turn_facts_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.turn_facts {session_id, submission_ids?}`` -> ``{facts: [line, ...]}``, the chat's
+    turn facts for a reload. The gateway has already checked that the connection may control that chat."""
+    from agent_runtime.plugin_doors.harness import read_turn_facts
+
+    if not session_id:
+        raise ValueError("turn_facts reads one chat: pass its session_id")
+    return {"facts": read_turn_facts(session_id, params.get("submission_ids"))}
+
+
+def forget_turn_facts(**kwargs):
+    """``on_session_delete``: a deleted chat's turn facts go with it."""
+    from agent_runtime.plugin_doors.harness import forget_turn_facts as _forget
+
+    _forget(**kwargs)
+
+
 # Process-env defaults (kanban claim TTL, lazy installs) are NOT written here: plugin code
 # writes no process env, because discovery runs at unpredictable points in any process.
 # The serve and the conversation-worker composer apply
@@ -437,8 +499,11 @@ def register(ctx) -> None:
     ctx.register_hook("pre_llm_call", settle_turn_tools)
     ctx.register_hook("pre_tool_call", refuse_tool_call)
     ctx.register_hook("post_api_request", record_usage_ledger_row)
-    ctx.register_hook("post_llm_call", keep_console_turn)
-    ctx.register_hook("post_tool_call", record_turn_outcome)
+    after_tool_call, hear_stream_delta, after_llm_call = _session_stream(ctx)
+    ctx.register_hook("post_llm_call", after_llm_call)
+    ctx.register_hook("post_tool_call", after_tool_call)
+    ctx.register_hook("on_session_delete", forget_turn_facts)
+    ctx.register_rpc("turn_facts", turn_facts_rpc)
     from agent_runtime.plugin_doors.harness import classify_challenge_refusal
 
     # A 403 challenge page, typed (transport_mismatch / upstream_blocked) and named by its path.
@@ -447,7 +512,7 @@ def register(ctx) -> None:
     # registered one makes upstream treat EVERY agent in the process as a stream consumer.
     from agent_runtime.plugin_doors.harness import install_stream_observers
 
-    install_stream_observers(ctx.register_hook)
+    install_stream_observers(ctx.register_hook, hear_stream_delta)
     ctx.register_hook("transform_tool_result", skill_view_result)
     ctx.register_hook("transform_tool_result", terminal_block_result)
     ctx.register_hook("transform_tool_result", terminal_timeout_result)

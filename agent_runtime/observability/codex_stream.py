@@ -221,14 +221,16 @@ def _write_receipt(agent: Any, stream: _OpenStream) -> None:
 
 
 _ARM_LOCK = threading.Lock()
-_ARM: dict[str, Any] = {"register_hook": None, "turns": 0, "leases": []}
+_ARM: dict[str, Any] = {"register_hook": None, "delta": None, "turns": 0, "leases": []}
 
 
-def install_stream_observers(register_hook: Callable[[str, Callable[..., Any]], Any]) -> None:
-    """The plugin's ``ctx.register_hook``, kept for the persona lane to arm with; nothing
-    is registered here. A reload hands a fresh one; turns already armed keep their leases."""
+def install_stream_observers(register_hook: Callable[[str, Callable[..., Any]], Any],
+                             delta: Callable[..., Any] | None = None) -> None:
+    """The plugin's ``ctx.register_hook``, kept for the persona lane to arm with, and the plugin's own
+    ``on_stream_delta`` observer, armed in place of :func:`on_stream_delta` (it calls that first); nothing is
+    registered here. A reload hands fresh ones; turns already armed keep their leases."""
     with _ARM_LOCK:
-        _ARM["register_hook"] = register_hook
+        _ARM["register_hook"], _ARM["delta"] = register_hook, delta
 
 
 @contextmanager
@@ -238,7 +240,8 @@ def stream_observers_armed() -> Iterator[None]:
         _ARM["turns"] += 1
         if _ARM["turns"] == 1 and _ARM["register_hook"] is not None:
             register = _ARM["register_hook"]
-            for name, observer in (("on_stream_start", on_stream_start), ("on_stream_delta", on_stream_delta),
+            for name, observer in (("on_stream_start", on_stream_start),
+                                   ("on_stream_delta", _ARM["delta"] or on_stream_delta),
                                    ("on_stream_end", on_stream_end)):
                 try:
                     _ARM["leases"].append(register(name, observer))
@@ -266,7 +269,7 @@ def reset_for_tests() -> None:
         _STREAMS.clear()
         _CLOSED.clear()
     with _ARM_LOCK:
-        leases, _ARM["leases"], _ARM["turns"], _ARM["register_hook"] = _ARM["leases"], [], 0, None
+        leases, _ARM["leases"], _ARM["turns"], _ARM["register_hook"], _ARM["delta"] = _ARM["leases"], [], 0, None, None
     for lease in leases:
         getattr(lease, "dispose", lambda: None)()
 

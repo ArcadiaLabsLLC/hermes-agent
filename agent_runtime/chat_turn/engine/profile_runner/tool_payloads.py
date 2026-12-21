@@ -41,6 +41,7 @@ __all__ = [
     "_terminal_timeout_seconds",
     "_todo_items_from",
     "todo_plan_progress",
+    "tool_extra",
     "_todo_state_payload",
     "_tool_finished_payload",
     "_tool_started_payload",
@@ -157,6 +158,39 @@ def _tool_finished_payload(
         result=result,
     )
     return payload
+
+
+def tool_extra(tool_name: str | None, args: Any, result: Any) -> dict[str, Any]:
+    """What the operator console shows of a finished call beyond upstream's ``tool.complete``: the foreground
+    terminal deadline, the dispatch target, the patch grammar, the changed paths and the plan's count. Empty for
+    a call with none of them. Reads only: no diff artifact is written here."""
+
+    if isinstance(result, str):
+        try:
+            result = json.loads(result)
+        except ValueError:
+            pass
+    extra: dict[str, Any] = {}
+    timeout_seconds = _terminal_timeout_seconds(tool_name, args)
+    if timeout_seconds is not None:
+        extra["timeout_seconds"] = timeout_seconds
+    target = _agent_chat_dispatch_fields(tool_name, args).get("dispatch_target")
+    if target:
+        extra["dispatch_target"] = target
+    normalized_tool = (tool_name or "").lower()
+    if normalized_tool in {"patch", "apply_patch"}:
+        extra["patch_mode"] = _patch_mode_token(normalized_tool, args)
+        paths = operator_relative_paths(_candidate_file_values(result, None) or _patch_paths_from_invocation(args))
+    elif normalized_tool in {"write_file", "edit_file", "file.write", "file.edit"}:
+        paths = operator_relative_paths(_candidate_file_values(result, args))
+    else:
+        paths = None
+    if paths:
+        extra["changed_paths"] = paths
+    plan_progress = todo_plan_progress(_todo_state_payload(tool_name, result, args))
+    if plan_progress is not None:
+        extra["plan_progress"] = plan_progress
+    return extra
 
 
 #: The finished call's outcome words: the status pair plus ``timed_out``, which

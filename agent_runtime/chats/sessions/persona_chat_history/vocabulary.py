@@ -162,14 +162,17 @@ def runtime_notice(text: str, *, title: str, code: str):
 
 
 def steer_runtime_notice(agent: Any, text: str, *, title: str, code: str) -> bool:
-    """Steer a harness notice into the turn ``agent`` runs. False when the agent takes no steer or the steer
-    failed: a notice never fails a turn."""
+    """Steer a harness notice into the turn ``agent`` runs and keep it (the latest per code) for that turn's
+    facts line (``agent_runtime.chat_turn.record_turn_facts`` takes them). False when the agent takes no steer
+    or the steer failed: a notice never fails a turn."""
 
     steer = getattr(agent, "steer", None)
     if not callable(steer):
         return False
     try:
         steer(runtime_notice(text, title=title, code=code))
+        kept = getattr(agent, "_turn_runtime_notices", None) or {}
+        setattr(agent, "_turn_runtime_notices", {**kept, code: {"code": code, "title": title, "text": text}})
     except Exception:
         return False
     return True
