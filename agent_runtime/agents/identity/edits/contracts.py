@@ -5,10 +5,12 @@ import hashlib
 import json
 from enum import StrEnum
 
+from agent_runtime.vocabulary import Refusal
+
 __layer__ = "policy"
 
 
-class AgentEditRefused(Exception):
+class AgentEditRefused(Refusal, Exception):
     def __init__(self, reason, code=4090, **details):
         self.reason = str(reason)
         self.code = code

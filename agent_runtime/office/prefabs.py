@@ -28,6 +28,7 @@ import hashlib
 from typing import Any
 
 from agent_runtime.install_roots import roots
+from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal
 from agent_runtime.office.locations import prefab_baseline_path, prefab_conflicts_root, prefab_conflict_path
 from agent_runtime.office.locations import prefab_shelves_root, prefabs_root, prefab_path
 from agent_runtime.realm_kit import (
@@ -197,20 +198,27 @@ def prefab_document_row(profile: str, prefab_id: str, raw: bytes | None, *, full
     return row
 
 
-class PrefabLabelTaken(Exception):
+class PrefabLabelTaken(Refusal, Exception):
     """Another prefab on the shelf already holds this document's label (``held_by`` names it)."""
+
+    code = REFUSAL_LABEL_TAKEN
+    wire_codes = {REFUSAL_LABEL_TAKEN: ERR_INVALID_PARAMS}
 
     def __init__(self, held_by: str) -> None:
         super().__init__(f"another prefab on this shelf already holds this label: {held_by}")
         self.held_by = held_by
+        self.data = {"held_by": held_by}
 
 
-class PrefabShaMismatch(Exception):
+class PrefabShaMismatch(Refusal, Exception):
     """The stored prefab is not the one a compare-and-set write was based on."""
+
+    reason = "sha256_mismatch"
 
     def __init__(self, current_sha256: str | None) -> None:
         super().__init__("the stored prefab is not the one this write was based on")
         self.current_sha256 = current_sha256
+        self.data = {"current_sha256": current_sha256}
 
 
 class PrefabStore:

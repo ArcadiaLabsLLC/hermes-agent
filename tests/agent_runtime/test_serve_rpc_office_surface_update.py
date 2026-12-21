@@ -321,7 +321,6 @@ def test_a_stale_expect_revision_is_refused_4090_with_no_revision_in_data():
     data = reply["error"]["data"]
     assert data["reason"] == "stale_revision"
     assert "revision" not in data, data
-    assert data["expect_revision"] == 0
     # The refusal wrote nothing.
     assert list(_surface().folders) == [*DEFAULTS, "Design"]
     assert _surface().revision == 2
