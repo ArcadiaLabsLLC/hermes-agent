@@ -20,7 +20,6 @@ roots_commands = lazy_module("hermes_cli.harness_parts.roots_commands")
 runtime_commands = lazy_module("hermes_cli.harness_parts.runtime_commands")
 usage_commands = lazy_module("hermes_cli.harness_parts.usage.commands")
 verify_commands = lazy_module("hermes_cli.harness_parts.verify_commands")
-builds_commands = lazy_module("hermes_cli.harness_parts.builds_commands")
 observe_commands = lazy_module("hermes_cli.harness_parts.observe_commands")
 work_commands = lazy_module("hermes_cli.harness_parts.work_commands")
 settle_commands = lazy_module("hermes_cli.harness_parts.serve_settle_commands")
@@ -28,7 +27,6 @@ serve_verbs = lazy_module("hermes_cli.harness_parts.serve_verbs")
 
 __layer__ = "wiring"
 __all__ = [
-    "add_builds",
     "add_config",
     "add_contracts",
     "add_gateway",
@@ -530,7 +528,7 @@ def add_work(subs) -> None:
     # (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS). `list`/`peek` are strictly
     # read-only; `cancel` is a stage42 mutation verb and carries the confirm +
     # replay guards.
-    work = subs.add_parser("work", help="What is running now: processes, builds, sub-agents, agent requests, chat turns, tool calls (list / peek / cancel). Board tasks are not listed here")
+    work = subs.add_parser("work", help="What is running now: processes, sub-agents, agent requests, chat turns, tool calls (list / peek / cancel). Board tasks are not listed here")
     work_subs = work.add_subparsers(dest="work_command", required=True)
     work_list = work_subs.add_parser("list", help="Everything running now, with per-source health (not board tasks)")
     work_list.add_argument("--kind", default=None, help="Only rows of this kind (terminal, delegation, chat_turn, mcp_server, cron_job, dispatch)")
@@ -547,11 +545,6 @@ def add_work(subs) -> None:
     # Peek answers about ONE row, so nothing to sort, page or bound.
     _add_stage42_global_args(work_peek)
     work_peek.set_defaults(func=work_commands._cmd_work_peek)
-    work_restart = work_subs.add_parser("restart", help="Stop a build if it is running, then re-run it (slot environment under a bound slot)")
-    work_restart.add_argument("work_id", help="A build's work id from `harness work list`, e.g. build:detected:4120-1337")
-    work_restart.add_argument("--issued-at", dest="issued_at", default=None, help="ISO-8601 issue timestamp; a restart issued before the build started is superseded")
-    _add_stage42_global_args(work_restart)
-    work_restart.set_defaults(func=work_commands._cmd_work_restart)
     work_cancel = work_subs.add_parser("cancel", help="Stop one thing that is running now, through its owning subsystem")
     work_cancel.add_argument("work_id", help="Running-now id from `harness work list` (a board task id is not one)")
     work_cancel.add_argument("--reason", default="operator_cancel", help="Recorded interrupt reason")
@@ -564,14 +557,3 @@ def add_work(subs) -> None:
         work_cancel, controls=frozenset({"dry_run", "yes"})
     )
     work_cancel.set_defaults(func=work_commands._cmd_work_cancel)
-
-
-def add_builds(subs) -> None:
-    """``hermes harness builds`` — the announced-build registry (build plan §2)."""
-    builds = subs.add_parser("builds", help="The announced-build registry (where build writers announce)")
-    builds_subs = builds.add_subparsers(dest="builds_command", required=True)
-    registry_path = builds_subs.add_parser(
-        "registry-path", help="Print the directory a build writer announces into (read-only)"
-    )
-    _add_stage42_global_args(registry_path)
-    registry_path.set_defaults(func=builds_commands._cmd_builds_registry_path)

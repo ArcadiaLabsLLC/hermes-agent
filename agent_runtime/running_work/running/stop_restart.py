@@ -1,5 +1,5 @@
-"""The operator's Stop and Restart of a running row: the row a verb issued at a moment is aimed at (the replay
-guard), ``stop_running`` and ``restart_running``."""
+"""The operator's Stop of a running row: the row a verb issued at a moment is aimed at (the replay
+guard) and ``stop_running``."""
 
 from __future__ import annotations
 
@@ -8,15 +8,12 @@ from typing import Any
 
 from agent_runtime.running_work.running.cancel import cancel_work
 from agent_runtime.running_work.running.surface import find_work_row
-from agent_runtime.running_work.running.vocabulary import KIND_BUILD
 
 __layer__ = "lanes"
 
 __all__ = [
-    "RESTART_UNSUPPORTED",
     "TARGET_NOT_FOUND",
     "TARGET_SUPERSEDED",
-    "restart_running",
     "stop_running",
     "target_work_row",
 ]
@@ -60,14 +57,13 @@ def _cancel_is_superseded(issued_at: str, started_at: str) -> bool:
     return issued_epoch is not None and started_epoch is not None and issued_epoch < started_epoch
 
 
-#: Why a Stop or Restart names no row it may act on (``refused``'s ``code``).
+#: Why a Stop names no row it may act on (``refused``'s ``code``).
 TARGET_NOT_FOUND = "not_found"
 TARGET_SUPERSEDED = "stale_revision"
-RESTART_UNSUPPORTED = "restart_unsupported"
 
 
 def target_work_row(work_id: str, issued_at: str = "") -> tuple[dict[str, Any] | None, str]:
-    """The running row a Stop or Restart issued at ``issued_at`` is aimed at, and ``""``; or why it names none:
+    """The running row a Stop issued at ``issued_at`` is aimed at, and ``""``; or why it names none:
     :data:`TARGET_NOT_FOUND` (row ``None``), or :data:`TARGET_SUPERSEDED` with the row it would have hit (the
     replay guard, :func:`_cancel_is_superseded`). The one check the console methods and the argv verb share."""
 
@@ -91,17 +87,3 @@ def stop_running(work_id: str, *, issued_at: str = "", reason: str = "operator_c
     if refused:
         return _refused(refused, work_id, row)
     return cancel_work(row["work_id"], reason=reason)
-
-
-def restart_running(work_id: str, *, issued_at: str = "") -> dict[str, Any]:
-    """Restart the build ``work_id`` names (``runtime.work.restart``): ``builds.control.restart_build``'s answer,
-    or ``status: refused`` with a :func:`target_work_row` code or :data:`RESTART_UNSUPPORTED` (not a build)."""
-
-    from agent_runtime.running_work.running.builds.control import restart_build
-
-    row, refused = target_work_row(work_id, issued_at)
-    if refused:
-        return _refused(refused, work_id, row)
-    if row.get("kind") != KIND_BUILD:
-        return _refused(RESTART_UNSUPPORTED, work_id, row)
-    return restart_build(row)

@@ -3,7 +3,7 @@ RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START; plan ``docs/agent-runtime-harness/planned/
 
 The realm is the census test's: real stores, a bare team repository, a real leave, a local-era sync. The busy
 facts are the real ones (an admitted turn, a live Work turn on the send queue, the workspace-writer lock, a rename the
-OS refuses); a build and a second serve are stood in at the one function that lists them. Killing mutations
+OS refuses); a second serve is stood in at the one function that lists them. Killing mutations
 are named per test."""
 import threading
 import time
@@ -38,7 +38,7 @@ def _work_run(workspace_id: str) -> str:
     return root
 
 
-def test_an_owed_rekey_waits_for_a_turn_a_work_run_a_build_and_another_serve_then_runs(tmp_path, monkeypatch):
+def test_an_owed_rekey_waits_for_a_turn_a_work_run_and_another_serve_then_runs(tmp_path, monkeypatch):
     """Mutations: drop ``_a_turn_is_running`` from BUSY_FACTS -> the re-key runs under an admitted turn, red;
     read Work runs of every workspace (drop ``record.workspace_id in workspaces``) -> the neighbour's run holds
     this realm, red; drop the
@@ -60,15 +60,8 @@ def test_an_owed_rekey_waits_for_a_turn_a_work_run_a_build_and_another_serve_the
     send_queue.remove(mine, "msg")
     send_queue.remove(theirs, "msg")
 
-    from agent_runtime.running_work import sweep
     from agent_runtime.install_roots import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN
     import agent_runtime.install_roots.serve_listing as listing
-
-    rows = [{"work_id": "build:detected:1", "kind": "build", "workspace_id": first.id, "outcome": None}]
-    monkeypatch.setattr(sweep, "build_rows", lambda _now: rows)
-    assert triggers.try_rekey(realm.id).busy is RekeyBusy.BUILD
-    rows[0]["workspace_id"] = neighbour.id
-    assert triggers.busy_fact(read_rekey_journal(realm.id)["map"]) is None
 
     import os
 
@@ -189,12 +182,10 @@ def test_an_argv_child_with_no_serve_probe_never_rekeys_and_waits_for_the_serve(
 def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_path, monkeypatch):
     """Mutation: drop the ``run_owed_rekeys`` call from ``boot_sweeps.run_boot_sweeps`` -> the realm still
     holds its old id after the boot sweeps, red."""
-    from agent_runtime.running_work import sweep
     from agent_runtime.serve_process.boot_sweeps import run_boot_sweeps
 
     realm, _first, _second, _extra, _head = _left_realm(tmp_path)
     owed = owe_rekey(realm.id, reason="membership_left")
-    monkeypatch.setattr(sweep, "boot_builds", lambda: None)
     triggers.set_serve_liveness(None)  # the boot binds it (mutation: drop that bind -> busy ``serve``, red)
     marks: list[str] = []
 

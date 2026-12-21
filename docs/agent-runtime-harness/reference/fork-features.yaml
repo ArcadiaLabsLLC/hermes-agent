@@ -1117,6 +1117,7 @@ features:
           - agent_runtime/chat_tools/terminal_*.py
           - agent_runtime/chat_tools/terminal_envelope/
           - agent_runtime/chat_tools/bash_resolution_memo.py
+          - agent_runtime/chat_tools/flutter_argv.py
           - agent_runtime/chat_tools/flutter_build_guard.py
           - agent_runtime/chat_tools/foreground_watch.py
       - id: chat-tools.file-tools
@@ -1703,12 +1704,11 @@ features:
       - id: running-work.running
         name: What is running now
         does: >-
-          Running work of every kind: its rows, owners, lanes, cancel, restart.
+          Running work of every kind: its rows, owners, lanes, cancel.
         calls:
           - runtime.work.running.*
           - runtime.work.background.*
           - runtime.work.cancel
-          - runtime.work.restart
           - runtime.work.dispatches.*
         commands:
           - harness work *
@@ -1731,17 +1731,6 @@ features:
           - agent_runtime/running_work/dispatch/dispatch_store/
           - agent_runtime/running_work/dispatch/relay_policy.py
           - agent_runtime/running_work/dispatch/target_policy.py
-      # Final feature builds (L2): home agent_runtime/builds/, door agent_runtime/builds/__init__.py with its door
-      # classes; slot: below chat-tools, above board (owner ruling on MIDSIZE_UPPER question 2). Its files have not
-      # moved yet.
-      - id: running-work.builds
-        name: App builds on this machine
-        does: >-
-          Knows the app builds running on this machine: finds each one, keeps their registry, stops or restarts one.
-        commands:
-          - harness builds *
-        paths:
-          - agent_runtime/running_work/running/builds/
       # Final feature dispatch-delivery (L2): home agent_runtime/dispatch_delivery/, door
       # agent_runtime/dispatch_delivery/__init__.py with its door classes; slot: dispatch's slot, above it
       # (MIDSIZE_UPPER; owner: the queued-send runner stays here for the move). Its files have not moved yet.

@@ -43,7 +43,7 @@ Extraction: done (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 - Waits on: install-roots, observability, realm-kit, store, vocabulary.
 - Waited on by: agents, chat-turn, chats, console, devices, discussions, flow-charts, harness-cli, messaging, phone, prompt-observability, realm-families, realm-sync, realms, rpc-methods, running-work, work, workspace-admin.
 - Uses (links): store (24), realm-kit (19), vocabulary (19), install-roots (15), observability (1).
-- Used by (links): work (43), rpc-methods (37), realm-families (31), chats (23), workspace-admin (19), agents (15), discussions (13), running-work (11), harness-cli (10), chat-turn (9), flow-charts (7), realm-sync (4), console (3), devices (2), realms (2), messaging (1), phone (1), prompt-observability (1).
+- Used by (links): work (43), rpc-methods (37), realm-families (31), chats (23), workspace-admin (19), agents (15), discussions (13), harness-cli (10), chat-turn (9), flow-charts (7), realm-sync (4), console (3), running-work (3), devices (2), realms (2), messaging (1), phone (1), prompt-observability (1).
 
 ### Upward edges it owns
 

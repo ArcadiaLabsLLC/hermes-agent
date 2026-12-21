@@ -1523,6 +1523,7 @@ sorts:
       - agent_runtime/chat_tools/chat_lane_tool_form.py
       - agent_runtime/chat_tools/chat_lane_toolsets.py
       - agent_runtime/chat_tools/coordinator_permissions.py
+      - agent_runtime/chat_tools/flutter_argv.py
       - agent_runtime/chat_tools/flutter_build_guard.py
       - agent_runtime/chat_tools/generated_tree_teach.py
       - agent_runtime/chat_tools/harness_toolset.py
@@ -1909,22 +1910,10 @@ sorts:
       - agent_runtime/running_work/dispatch/target_policy.py
       - agent_runtime/running_work/running/__init__.py
       - agent_runtime/running_work/running/approval_presence.py
-      - agent_runtime/running_work/running/build_rows.py
-      - agent_runtime/running_work/running/builds/__init__.py
-      - agent_runtime/running_work/running/builds/control.py
-      - agent_runtime/running_work/running/builds/detect.py
-      - agent_runtime/running_work/running/builds/flutter_argv.py
-      - agent_runtime/running_work/running/builds/history.py
-      - agent_runtime/running_work/running/builds/liveness.py
-      - agent_runtime/running_work/running/builds/recognizer_flutter.py
-      - agent_runtime/running_work/running/builds/registry.py
-      - agent_runtime/running_work/running/sweep.py
       - agent_runtime/vocabulary/build_unknowns.py
-      - agent_runtime/running_work/running/builds/vocabulary.py
       - agent_runtime/running_work/running/cancel.py
       - agent_runtime/running_work/running/chat_turn_facts.py
       - agent_runtime/running_work/running/ended.py
-      - agent_runtime/running_work/running/lanes_build.py
       - agent_runtime/running_work/running/lanes_chat_turn.py
       - agent_runtime/running_work/running/lanes_cron_ledger.py
       - agent_runtime/running_work/running/lanes_delegation.py
@@ -2492,7 +2481,6 @@ sorts:
       - hermes_cli/data/plugin_api_fork.json
       - hermes_cli/harness_parts/agent_commands.py
       - hermes_cli/harness_parts/board.py
-      - hermes_cli/harness_parts/builds_commands.py
       - hermes_cli/harness_parts/chat_turn_argv.py
       - hermes_cli/harness_parts/flow_commands.py
       - hermes_cli/harness_parts/gateway_commands/__init__.py

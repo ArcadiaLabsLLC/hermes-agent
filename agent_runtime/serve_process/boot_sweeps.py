@@ -107,12 +107,6 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
     set_serve_liveness(lambda: another_serve_is_live(roots.store_root()))
     _run_owed_rekeys()
     mark("realm_rekey_ms")
-    # Builds (build plan §2, §5, §7): this process owns the detected-build scan, exports
-    # HERMES_BUILD_REGISTRY_DIR for its children and sweeps expired records; the build tick is a
-    # background worker (``BackgroundWorkers._start_background_workers``).
-    from agent_runtime.running_work import boot_builds
-
-    boot_builds()
     earned: dict[str, Any] = {}
     if scope_created:
         earned["default_scope_created"] = True

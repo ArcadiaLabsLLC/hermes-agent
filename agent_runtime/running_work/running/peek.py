@@ -4,11 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.running_work.running.builds.registry import BuildLogRefused, build_log_tail
-from agent_runtime.running_work.running.builds.vocabulary import SOURCE_AGENT, SOURCE_ANNOUNCED, TAIL_SOURCE_TERMINAL
 from agent_runtime.running_work.running.rows import _module, bounded_operator_text, _strip_ansi
 from agent_runtime.running_work.running.surface import find_work_row, split_work_id
-from agent_runtime.running_work.running.vocabulary import KIND_BUILD, KIND_TERMINAL, KIND_TOOL_CALL, PEEK_TAIL_LIMIT, REASON_NOT_IN_PROCESS
+from agent_runtime.running_work.running.vocabulary import KIND_TERMINAL, KIND_TOOL_CALL, PEEK_TAIL_LIMIT, REASON_NOT_IN_PROCESS
 
 __layer__ = "lanes"
 
@@ -106,36 +104,6 @@ def _peek_terminal(payload: dict[str, Any], session_id: str) -> dict[str, Any]:
     return payload
 
 
-def _peek_build(payload: dict[str, Any], row: dict[str, Any], stable: str) -> dict[str, Any]:
-    """A build's output, by source: an agent build IS a terminal process, so its buffer;
-    an announced build's writer-declared ``log_path`` tail (else the record's own ``tail``);
-    a detected build has no output hermes can see. ``tail_source`` names which was read."""
-
-    source, _sep, ident = stable.partition(":")
-    if source == SOURCE_AGENT:
-        payload["tail_source"] = TAIL_SOURCE_TERMINAL
-        return _peek_terminal(payload, ident)
-    if source != SOURCE_ANNOUNCED:
-        payload["tail_reason"] = "no_output_stream"
-        return payload
-    from agent_runtime.running_work.running.builds.control import announced_record
-
-    record = announced_record(row)
-    if record is None:
-        payload["tail_reason"] = "build_record_unreadable"
-        return payload
-    try:
-        text, truncated, origin = build_log_tail(record, limit=PEEK_TAIL_LIMIT)
-    except BuildLogRefused as refused:
-        payload["tail_reason"] = str(refused)
-        return payload
-    payload["tail_source"] = origin
-    payload["tail_available"] = True
-    payload["tail"] = _peek_tail(_strip_ansi(text))
-    payload["truncated"] = truncated
-    return payload
-
-
 def _live_tool_call(row: dict[str, Any]) -> Any:
     """The ``LiveToolCall`` a ``tool_call`` row names, or None when not live here."""
 
@@ -177,5 +145,4 @@ def _peek_tool_call(payload: dict[str, Any], row: dict[str, Any]) -> dict[str, A
 _PEEKERS = {
     KIND_TERMINAL: lambda payload, row, stable: _peek_terminal(payload, stable),
     KIND_TOOL_CALL: lambda payload, row, stable: _peek_tool_call(payload, row),
-    KIND_BUILD: lambda payload, row, stable: _peek_build(payload, row, stable),
 }

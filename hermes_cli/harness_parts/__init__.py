@@ -25,7 +25,6 @@ Verb families (one module each):
   the providers door and prints one JSON line.
 - ``board``: ``harness board``: lists, shows, creates and edits Mission Boards and their cards through the
   board store.
-- ``builds_commands``: ``harness builds``: prints the path of the announced-build registry file.
 - ``flow_commands``: ``harness flow set``, ``show`` and ``list``: stores Eternia's agent-map document and
   re-steers the existing instances it names.
 - ``gateway_identity_commands``: ``harness gateway id`` and ``rename``: shows and renames this install's
@@ -61,7 +60,7 @@ Verb families (one module each):
   the pending-skill RPCs.
 - ``verify_commands``: ``harness verify``: runs status, snapshot and config as child commands, the focused
   runtime tests and git state into one verification packet.
-- ``work_commands``: ``harness work``: lists, peeks at, cancels and restarts the work running right now.
+- ``work_commands``: ``harness work``: lists, peeks at and cancels the work running right now.
 - ``workspace_commands``: ``harness workspace``: lists, creates, deletes, renames, archives and activates
   workspaces, moves them between realms and edits their agent roster.
 - ``workspace_slots_commands``: ``harness workspace slots``: the argv mirror of the repo-slot RPCs (show,

@@ -7,7 +7,6 @@
   "chat-tools|chat-turn": 10,
   "chat-tools|chats": 4,
   "chat-tools|console": 1,
-  "chat-tools|running-work": 2,
   "chat-turn|lens": 1,
   "chat-turn|running-work": 20,
   "chats|chat-turn": 123,
@@ -125,8 +124,7 @@
   "agent_runtime/upstream_doors/subagents.py|agent.subagents.config|_get_orchestrator_enabled",
   "agent_runtime/upstream_doors/subagents.py|agent.subagents.config|_get_worktree_isolation",
   "agent_runtime/upstream_doors/subagents.py|agent.subagents.config|_load_config",
-  "agent_runtime/upstream_doors/subagents.py|agent.subagents.spawn|_child_compression_cap_tokens",
-  "agent_runtime/upstream_doors/tool_guards.py|terminal_backends.process_registry.ProcessRegistry|_terminate_host_pid"
+  "agent_runtime/upstream_doors/subagents.py|agent.subagents.spawn|_child_compression_cap_tokens"
  ],
  "private_upstream_imports": [
   "agent_runtime/upstream_doors/agent_loop.py|agent.auxiliary_client|_compression_threshold_for_model",
@@ -249,7 +247,6 @@
   "chat-tools|chat-turn": 10,
   "chat-tools|chats": 4,
   "chat-tools|console": 1,
-  "chat-tools|running-work": 2,
   "chat-turn|agents": 56,
   "chat-turn|chat-tools": 24,
   "chat-turn|chats": 151,

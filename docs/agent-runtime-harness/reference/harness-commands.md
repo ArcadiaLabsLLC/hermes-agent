@@ -184,10 +184,7 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness work](#hermes-harness-work)
 - [hermes harness work list](#hermes-harness-work-list)
 - [hermes harness work peek](#hermes-harness-work-peek)
-- [hermes harness work restart](#hermes-harness-work-restart)
 - [hermes harness work cancel](#hermes-harness-work-cancel)
-- [hermes harness builds](#hermes-harness-builds)
-- [hermes harness builds registry-path](#hermes-harness-builds-registry-path)
 - [hermes harness pets](#hermes-harness-pets)
 - [hermes harness pets gallery](#hermes-harness-pets-gallery)
 - [hermes harness pets install](#hermes-harness-pets-install)
@@ -216,10 +213,10 @@ before changing state. Alias paths share the canonical command's flags.
 
 ```text
 usage: hermes harness [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color] [--fields FIELDS]
-                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters} ...
+                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,pets,characters} ...
 
 positional arguments:
-  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters}
+  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,pets,characters}
     execution-identity  Identify this Hermes installation without starting a service
     auth                Connect a provider without a terminal prompt
     init                Initialize the harness store
@@ -264,9 +261,8 @@ positional arguments:
                         Install versioned Harness skills into configured persona profiles
     serve               Persistent NDJSON bridge: dispatch harness argv requests in one warm process
                         (Mission Control serve lane), on stdio and on the per-root localhost socket
-    work                What is running now: processes, builds, sub-agents, agent requests, chat
-                        turns, tool calls (list / peek / cancel). Board tasks are not listed here
-    builds              The announced-build registry (where build writers announce)
+    work                What is running now: processes, sub-agents, agent requests, chat turns, tool
+                        calls (list / peek / cancel). Board tasks are not listed here
     pets                Mission Control Petdex bridge
     characters          Mission Control character-sheet bridge (8-way sheets + QA)
 
@@ -3644,18 +3640,16 @@ options:
 ## hermes harness work
 
 ```text
-usage: hermes harness work [-h] {list,peek,restart,cancel} ...
+usage: hermes harness work [-h] {list,peek,cancel} ...
 
 positional arguments:
-  {list,peek,restart,cancel}
-    list                Everything running now, with per-source health (not board tasks)
-    peek                Bounded read-only look at one item's recent output/progress
-    restart             Stop a build if it is running, then re-run it (slot environment under a
-                        bound slot)
-    cancel              Stop one thing that is running now, through its owning subsystem
+  {list,peek,cancel}
+    list              Everything running now, with per-source health (not board tasks)
+    peek              Bounded read-only look at one item's recent output/progress
+    cancel            Stop one thing that is running now, through its owning subsystem
 
 options:
-  -h, --help            show this help message and exit
+  -h, --help          show this help message and exit
 ```
 
 ## hermes harness work list
@@ -3697,28 +3691,6 @@ options:
   --fields FIELDS
 ```
 
-## hermes harness work restart
-
-```text
-usage: hermes harness work restart [-h] [--issued-at ISSUED_AT] [-o {json,table,yaml,wide}] [--json]
-                                   [-q] [--no-color] [--fields FIELDS]
-                                   work_id
-
-positional arguments:
-  work_id               A build's work id from `harness work list`, e.g. build:detected:4120-1337
-
-options:
-  -h, --help            show this help message and exit
-  --issued-at ISSUED_AT
-                        ISO-8601 issue timestamp; a restart issued before the build started is
-                        superseded
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-```
-
 ## hermes harness work cancel
 
 ```text
@@ -3743,34 +3715,6 @@ options:
   --fields FIELDS
   --dry-run
   --yes, -y
-```
-
-## hermes harness builds
-
-```text
-usage: hermes harness builds [-h] {registry-path} ...
-
-positional arguments:
-  {registry-path}
-    registry-path  Print the directory a build writer announces into (read-only)
-
-options:
-  -h, --help       show this help message and exit
-```
-
-## hermes harness builds registry-path
-
-```text
-usage: hermes harness builds registry-path [-h] [-o {json,table,yaml,wide}] [--json] [-q]
-                                           [--no-color] [--fields FIELDS]
-
-options:
-  -h, --help            show this help message and exit
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
 ```
 
 ## hermes harness pets

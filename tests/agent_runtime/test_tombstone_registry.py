@@ -3795,30 +3795,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         scope=("tools.registry",),
     ),
     *rows(
-        # Lane w1015e-fh-h (2026-10-15): dead-code row 'the post-v0.21.6 census slice' —
-        # 14 names with no reference outside their definition.
-        "s-1015e-fh",
-        "HEAD",
-        Form.ATTR,
-        "the post-v0.21.6 census (queue-sweep L5.17): no reference anywhere out"
-        "side its definition, re-verified by git grep -w at deletion (lane w1015e-fh-h)",
-        "writer_registry_dir",
-        scope=("agent_runtime.running_work.running.builds.registry",),
-    ),
-    *rows(
-        "s-1015e-fh",
-        "HEAD",
-        Form.ATTR,
-        "the post-v0.21.6 census (queue-sweep L5.17): no reference anywhere out"
-        "side its definition, re-verified by git grep -w at deletion (lane w1015e-fh-h)",
-        "BUILD_TAIL_SOURCES",
-        "RESERVED_TOOLCHAINS",
-        "RECORD_STATUSES",
-        "RECORD_STOP_MODES",
-        "RECORD_RESTART_MODES",
-        scope=("agent_runtime.running_work.running.builds.vocabulary",),
-    ),
-    *rows(
         "s-1015e-fh",
         "HEAD",
         Form.ATTR,
@@ -3957,15 +3933,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
     *rows(
         "s-h5-deadcode",
         "HEAD",
-        Form.ATTR,
-        "census re-run 2026-10-16 (lane h5-deadcode): the writer status word no "
-        "reader or writer spells; unreferenced anywhere",
-        "RECORD_STATUS_FINISHED",
-        scope=("agent_runtime.running_work.running.builds.vocabulary",),
-    ),
-    *rows(
-        "s-h5-deadcode",
-        "HEAD",
         Form.CLASS_ATTR,
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
@@ -4027,15 +3994,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "s-h5-deadcode",
         "HEAD",
         Form.ATTR,
-        "plan l5-17-test-only-names bucket D: production code with no production "
-        "caller, deleted with its tests (lane h5-deadcode)",
-        "recognize_transcript",
-        scope=("agent_runtime.running_work.running.builds.recognizer_flutter",),
-    ),
-    *rows(
-        "s-h5-deadcode",
-        "HEAD",
-        Form.ATTR,
         "plan l5-17-test-only-names bucket D: no entry point ever pinned its "
         "lane; the pin and its dead precedence arm are deleted, tests label the "
         "lane through HERMES_ENTRY_POINT_LANE (lane h5-deadcode)",
@@ -4080,17 +4038,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "assert colours against it (lane h5-deadcode)",
         "palette_colors",
         scope=("agent_runtime.agents.characters.charsheet.palette",),
-    ),
-    *rows(
-        "s-h5-deadcode",
-        "HEAD",
-        Form.ATTR,
-        "plan l5-17-test-only-names bucket D: hermes ships only the registry "
-        "READER; the writer's temp-then-rename helper moved to "
-        "tests/agent_runtime/_build_rows_fixture.py, which writes the goldens "
-        "with it (lane h5-deadcode)",
-        "write_record",
-        scope=("agent_runtime.running_work.running.builds.registry",),
     ),
     *rows(
         "s-r-deadcode",

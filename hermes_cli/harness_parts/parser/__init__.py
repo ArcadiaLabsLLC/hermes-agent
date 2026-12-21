@@ -10,7 +10,7 @@ its ``func=`` handlers BY NAME through ``lazy`` — the tree imports no handler)
 
 - ``machine``: adds the machine-level verbs: init, roots, gateway, status, providers, usage,
   health, verify, config, observe, contracts, worktree, install-harness-skills, serve (with its lazy
-  trampolines), work and builds.
+  trampolines) and work.
 - ``scope``: adds the workspace and realm verbs, with realm sync and the realm skill and agent selections.
 - ``auth``: adds ``harness auth``: connect a provider by key or sign-in without a terminal prompt.
 - ``surfaces``: adds the Mission Control surface verbs: flow, skills, prompt-context, board, office, level
@@ -39,7 +39,6 @@ from .auth import add_auth
 from .characters import add_characters, add_pets
 from .common_args import _add_stage42_global_args
 from .machine import (
-    add_builds,
     add_config,
     add_contracts,
     add_gateway,
@@ -108,7 +107,6 @@ PARSER_FAMILIES: Final[tuple[Callable[[object], None], ...]] = (
     add_install_harness_skills,
     add_serve,
     add_work,
-    add_builds,
     add_pets,
     add_characters,
 )

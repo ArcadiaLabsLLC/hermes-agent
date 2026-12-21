@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from typing import Any
 from agent_runtime.vocabulary import parse_iso_utc
 from agent_runtime.vocabulary import ProjectionAccountant
-from agent_runtime.running_work.running.builds.vocabulary import OUTCOME_LOST
+from agent_runtime.running_work.running.vocabulary import OUTCOME_LOST
 from agent_runtime.running_work.running.chat_turn_facts import (
     _chat_titles,
     _checking_runs,

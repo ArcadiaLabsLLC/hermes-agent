@@ -16,7 +16,7 @@ running, from three triggers:
 
 What makes it wait is one of :class:`RekeyBusy`, read in :func:`busy_fact`. Turns are counted serve-wide (no
 run body has a cwd or an open file under a folder about to be renamed — what makes Windows safe); Work runs
-and builds only for the workspaces of the map. While it runs it holds ``profile_runner``'s workspace-writer
+only for the workspaces of the map. While it runs it holds ``profile_runner``'s workspace-writer
 lock, so no run body starts. A step the OS refuses (a folder another program holds open) leaves the journal
 ``running`` with the step named and reads as ``rename_blocked``; the next trigger runs it again.
 
@@ -27,7 +27,6 @@ from __future__ import annotations
 import json
 import logging
 import threading
-import time
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable
@@ -66,7 +65,6 @@ class RekeyBusy(str, Enum):
 
     TURN = "turn"
     WORK_RUN = "work_run"
-    BUILD = "build"
     RENAME_BLOCKED = "rename_blocked"
     #: Asked of an argv child while a serve is live on this store: the serve runs it.
     SERVE = "serve"
@@ -81,7 +79,7 @@ class RekeyTrigger(str, Enum):
 
 #: How long a client waits before asking again, by what is running.
 RETRY_AFTER_MS: dict[RekeyBusy, int] = {
-    RekeyBusy.TURN: 5_000, RekeyBusy.WORK_RUN: 30_000, RekeyBusy.BUILD: 30_000,
+    RekeyBusy.TURN: 5_000, RekeyBusy.WORK_RUN: 30_000,
     RekeyBusy.RENAME_BLOCKED: 15_000, RekeyBusy.SERVE: 5_000,
 }
 _PENDING = frozenset({RekeyState.OWED.value, RekeyState.RUNNING.value})
@@ -153,24 +151,17 @@ def _a_work_run_is_open(workspaces: set[str]) -> bool:
     return any(run.workspace_id in workspaces for run in live_runs())
 
 
-def _a_build_is_running(workspaces: set[str]) -> bool:
-    from agent_runtime.running_work import build_rows
-
-    return any(row.get("workspace_id") in workspaces and row.get("outcome") is None for row in build_rows(time.time()))
-
-
 #: The busy facts, in the order they are asked. Each takes the workspace ids of the map (old and new).
 BUSY_FACTS: tuple[tuple[RekeyBusy, Callable[[set[str]], bool]], ...] = (
     (RekeyBusy.SERVE, _another_serve_is_live),
     (RekeyBusy.TURN, _a_turn_is_running),
     (RekeyBusy.WORK_RUN, _a_work_run_is_open),
-    (RekeyBusy.BUILD, _a_build_is_running),
 )
 
 
 def busy_fact(mapping: dict[str, Any]) -> RekeyBusy | None:
     """What is running that the re-key of ``mapping`` must wait for, or ``None``. A fact that cannot be asked
-    (a bundle that ships no Work or no builds) is not busy: the rename itself still refuses a folder in use."""
+    (a bundle that ships no Work) is not busy: the rename itself still refuses a folder in use."""
     workspaces = {*(mapping.get("workspaces") or {}), *(mapping.get("workspaces") or {}).values()}
     for fact, holds in BUSY_FACTS:
         try:
@@ -290,7 +281,7 @@ def _on_turn_idle() -> None:
 
 def start_rekey_ticker(*, stop_event: threading.Event, interval_s: float = TICK_SECONDS, home: Any = None) -> threading.Thread:
     """The serve's idle trigger: the turn-idle boundary, and a tick every ``interval_s`` until ``stop_event``
-    (a Work run or a build ending is no turn boundary). ``home`` is the serve's request home."""
+    (a Work run ending is no turn boundary). ``home`` is the serve's request home."""
     from agent_runtime.chat_turn import register_turn_idle_listener
 
     _SERVE_HOME[0] = home

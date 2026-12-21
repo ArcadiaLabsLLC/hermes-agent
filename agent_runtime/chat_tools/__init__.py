@@ -50,6 +50,7 @@ The agent's terminal
 - ``bash_resolution_memo``: remembers the resolved bash so a command does not probe for it again.
 - ``flutter_build_guard``: refuses an agent's ``flutter build`` that would collide with the operator's running
   Eternia build.
+- ``flutter_argv``: which ``flutter`` command a shell line runs, and where (``cd`` segments move the directory).
 - ``foreground_watch``: the read-only registry of the terminal tool's running foreground commands.
 
 Tool permissions and approvals

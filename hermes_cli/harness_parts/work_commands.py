@@ -20,7 +20,6 @@ __all__ = [
     "_cmd_work_cancel",
     "_cmd_work_list",
     "_cmd_work_peek",
-    "_cmd_work_restart",
     "_work_cancel_outcome",
     "_work_target_details",
 ]
@@ -233,37 +232,3 @@ def _cmd_work_cancel(args) -> int:
     if outcome.envelope is not None:
         emit_envelope(outcome.envelope, args=args, default_output="json")
     return outcome.exit_code
-
-
-def _cmd_work_restart(args) -> int:
-    """``harness work restart`` — the argv mirror of ``runtime.work.restart`` (build plan §7).
-
-    The same decision as the method, one call: ``running_work.restart_running`` (the row, the shared
-    ``issued_at`` replay guard, a build only, then ``builds.control.restart_build``). No confirmation: a detected build restarts through
-    the same path as every row (owner call 2) — the row already shows what it will run.
-    """
-
-    from agent_runtime.install_roots import attach_root_observability
-    from agent_runtime.running_work import TARGET_SUPERSEDED, restart_running
-
-    work_id = str(getattr(args, "work_id", "") or "")
-    issued_at = str(getattr(args, "issued_at", None) or "").strip()
-    result = restart_running(work_id, issued_at=issued_at)
-    if result.get("status") == "refused":
-        # A superseded restart says so; any other refusal (no such row, not a build) is "no running build".
-        stale = result.get("code") == TARGET_SUPERSEDED
-        reason = "stale_revision" if stale else "not_found"
-        envelope = error_envelope(
-            reason,
-            "restart was issued before this build started; superseded" if stale else "no running build with that id",
-            safe_details={"work_id": work_id, "issued_at": issued_at} if stale else {"work_id": work_id},
-        )
-        emit_envelope(attach_root_observability(envelope), args=args, default_output="json")
-        return ERROR_EXIT_CODES[reason]
-    if result.get("status") != "restarted":
-        envelope = error_envelope("invalid_payload", f"restart refused: {result.get('detail') or result.get('code')}",
-                                   safe_details={"work_id": work_id, "code": result.get("code"), "detail": result.get("detail")})
-        emit_envelope(attach_root_observability(envelope), args=args, default_output="json")
-        return ERROR_EXIT_CODES.get("invalid_payload", 1)
-    emit_envelope(attach_root_observability(object_envelope("work_restart", result)), args=args, default_output="json")
-    return 0

@@ -210,7 +210,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "subagent_uses_compute": "agent_runtime.upstream_doors.subagents",
     "subagent_visible_records": "agent_runtime.upstream_doors.subagents",
     "terminal_foreground_timeouts": "agent_runtime.upstream_doors.tool_guards",
-    "terminate_host_pid": "agent_runtime.upstream_doors.tool_guards",
     "tool_registry_generation": "agent_runtime.upstream_doors.tool_guards",
     "tui_claim_parked_notifications": "agent_runtime.upstream_doors.tui_sessions",
     "tui_unhold_parked_notifications": "agent_runtime.upstream_doors.tui_sessions",

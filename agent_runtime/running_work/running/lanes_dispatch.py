@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 from agent_runtime.vocabulary import ProjectionAccountant, same_process
-from agent_runtime.running_work.running.builds.vocabulary import OUTCOME_LOST
+from agent_runtime.running_work.running.vocabulary import OUTCOME_LOST
 from agent_runtime.running_work.running.ended import (
     MAX_ENDED_ROWS_PER_LANE,
     OUTCOME_BY_DISPATCH_STATE,

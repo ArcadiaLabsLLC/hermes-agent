@@ -7,7 +7,7 @@ from typing import Any
 from agent_runtime.running_work.running.ended import is_ended
 from agent_runtime.running_work.running.rows import _module, bounded_operator_text
 from agent_runtime.running_work.running.surface import find_work_row, split_work_id
-from agent_runtime.running_work.running.vocabulary import KIND_BUILD, KIND_CHAT_TURN, KIND_DELEGATION, KIND_DISPATCH, KIND_TERMINAL, KIND_TOOL_CALL, KILL_NOT_FOUND, REASON_NOT_IN_PROCESS
+from agent_runtime.running_work.running.vocabulary import KIND_CHAT_TURN, KIND_DELEGATION, KIND_DISPATCH, KIND_TERMINAL, KIND_TOOL_CALL, KILL_NOT_FOUND, REASON_NOT_IN_PROCESS
 
 __layer__ = "lanes"
 
@@ -251,13 +251,6 @@ def _cancel_tool_call(work_id: str, row: dict[str, Any], *, reason: str) -> dict
     }
 
 
-def _cancel_build(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
-    """A build: the source's own seam (``builds.control.stop_build``), every refusal typed."""
-    from agent_runtime.running_work.running.builds.control import stop_build
-
-    return stop_build(row, reason=reason)
-
-
 def _cancel_dispatch(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
     """A dispatch: ``agent_chat_dispatch.request_cancel`` in the process that supervises it.
 
@@ -326,6 +319,5 @@ _CANCELLERS = {
     KIND_TERMINAL: _cancel_terminal,
     KIND_DELEGATION: _cancel_delegation,
     KIND_TOOL_CALL: _cancel_tool_call_arm,
-    KIND_BUILD: _cancel_build,
     KIND_DISPATCH: _cancel_dispatch,
 }

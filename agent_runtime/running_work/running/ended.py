@@ -5,11 +5,10 @@ RT-FU-RUNNING-WORK-KEEPS-ENDED-AGENT-WORK-FOR-A-WHILE (review w1118a.58 D2): a c
 request (dispatch), a delegation or a background terminal that ended stays on the projection
 for :data:`ENDED_RETENTION_SECONDS` — status ``completed`` (it finished) or ``error`` (it failed,
 was stopped or was lost), its ``outcome`` and ``finished_at``, never a Stop — so Eternia's
-Finished section reads one answer that survives an Eternia restart, the way an ended build
-already does. The runtime is the one place that knows a row ended and how; a row that merely
+Finished section reads one answer that survives an Eternia restart. The runtime is the one place that knows a row ended and how; a row that merely
 vanishes cannot say stopped from done.
 
-The outcome words are the build row's (``builds.vocabulary``): one vocabulary for "how did
+The outcome words are ``running.vocabulary``'s: one vocabulary for "how did
 this end" on the whole wire. Each lane reads its own store's words through one table here.
 """
 
@@ -19,29 +18,33 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any
 
-from agent_runtime.running_work.running.builds.vocabulary import (
+from agent_runtime.running_work.dispatch.dispatch_store.models import STATE_CANCELLED, STATE_COMPLETED, STATE_ERROR, STATE_UNKNOWN
+from agent_runtime.chat_turn import SETTLING_TURN_STATES, TERMINAL_TURN_STATES, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_COMPLETED, TURN_STATE_FAILED, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED
+from agent_runtime.running_work.running.rows import _iso
+from agent_runtime.running_work.running.vocabulary import (
     FINISHED_RECORD_TTL_SECONDS,
+    KIND_CHAT_TURN,
+    KIND_DELEGATION,
+    KIND_DISPATCH,
+    KIND_TERMINAL,
     OUTCOME_FAILED,
     OUTCOME_LOST,
     OUTCOME_STOPPED,
     OUTCOME_SUCCEEDED,
+    STATUS_COMPLETED,
+    STATUS_ERROR,
 )
-from agent_runtime.running_work.dispatch.dispatch_store.models import STATE_CANCELLED, STATE_COMPLETED, STATE_ERROR, STATE_UNKNOWN
-from agent_runtime.chat_turn import SETTLING_TURN_STATES, TERMINAL_TURN_STATES, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_COMPLETED, TURN_STATE_FAILED, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED
-from agent_runtime.running_work.running.rows import _iso
-from agent_runtime.running_work.running.vocabulary import KIND_CHAT_TURN, KIND_DELEGATION, KIND_DISPATCH, KIND_TERMINAL, STATUS_COMPLETED, STATUS_ERROR
 
 __layer__ = "policy"
 
 
-#: How long ended agent work stays listed: the same window a finished build record keeps
-#: (``builds.vocabulary.FINISHED_RECORD_TTL_SECONDS``, 30 min) — one number for "recently ended".
+#: How long ended agent work stays listed (``vocabulary.FINISHED_RECORD_TTL_SECONDS``, 30 min).
 ENDED_RETENTION_SECONDS = FINISHED_RECORD_TTL_SECONDS
 #: Per-lane bound on ended rows, newest first, so ended work never crowds running work out of
 #: the lane's own cap (``vocabulary._MAX_ROWS_PER_SOURCE``).
 MAX_ENDED_ROWS_PER_LANE = 50
 
-#: The kinds whose lanes keep ended rows (a build keeps its own, through its registry's expiry).
+#: The kinds whose lanes keep ended rows.
 ENDED_KINDS = frozenset({KIND_CHAT_TURN, KIND_DISPATCH, KIND_DELEGATION, KIND_TERMINAL})
 
 #: The turn journal's settled states → outcome. ``native_committed`` is a reply that is durable

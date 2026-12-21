@@ -629,17 +629,14 @@
     "runtime.work.background.promote",
     "runtime.work.cancel",
     "runtime.work.dispatches.settled",
-    "runtime.work.restart",
     "runtime.work.running.list",
     "runtime.work.running.peek",
     "runtime.work.running.scoped"
    ],
    "commands": [
-    "harness builds registry-path",
     "harness work cancel",
     "harness work list",
     "harness work peek",
-    "harness work restart",
     "harness worktree reap"
    ],
    "pushes": [

@@ -194,14 +194,3 @@ def test_the_walk_sees_a_global_rebind_and_a_mutated_container_but_not_a_constan
         "def read(k):\n    return _TABLE[k], _NAMES[0]\n"
     )
     assert process_globals(source) == {"_ENABLED", "_CACHE", "_SEEN", "_QUEUE"}
-
-
-def test_a_declared_global_is_not_in_the_census():
-    """Runtime arm: builds.detect rebinds _ENABLED and declares it, so it is absent;
-    a module with the same shape and no declaration would be present."""
-
-    path = "agent_runtime/running_work/running/builds/detect.py"
-    source = (probe.ROOT / path).read_text(encoding="utf-8")
-    assert "_ENABLED" in process_globals(source)
-    assert "agent_runtime.running_work.running.builds.detect:_ENABLED" in _declared(path, source)
-    assert f"{path}|_ENABLED" not in census()

@@ -197,10 +197,6 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
       lanes_dispatch.py lanes   the detached-dispatch lane: DispatchLane
       chat_turn_facts.py lanes  what a chat-turn row reads beside the journal (titles, steer,
                                 plan, run pass, the request a turn serves)
-      build_rows.py     policy  the ``build`` row: BuildFacts -> work_row + every build key (§1 of
-                                the build plan), the status derived from liveness + outcome once
-      lanes_build.py    lanes   BuildLane: terminal -> build reclassification in place, the
-                                announced registry, the detected sub-source
       lanes_schedule.py lanes   ScheduledTurnLane: a scheduler fire, read from the send-queue
                                 entries whose origin names a schedule (RT-SCHEDULE-TURN-RUNNING-WORK)
       lanes_messaging.py lanes  MessagingTurnLane: a platform message, read from the send-queue
@@ -209,7 +205,7 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
                                 running_work_listing, find_work_row, split_work_id
       peek.py           lanes   peek_work: the bounded read-only look at one row, by kind
       cancel.py         lanes   cancel_work: the interrupt seam each kind's cancel goes to
-      stop_restart.py   lanes   target_work_row (the replay guard), stop_running, restart_running
+      stop_restart.py   lanes   target_work_row (the replay guard), stop_running
       promote.py        lanes   promote_to_background
       settled_dispatches.py lanes  the settled agent requests since a revision, lean
                                 (``runtime.work.dispatches.settled``)
@@ -238,7 +234,6 @@ from typing import Any
 
 from agent_runtime.vocabulary import ProjectionAccountant
 
-from agent_runtime.running_work.running.lanes_build import _collect_builds
 from agent_runtime.running_work.running.lanes_chat_turn import _collect_chat_turns
 from agent_runtime.running_work.running.lanes_delegation import _collect_delegations
 from agent_runtime.running_work.running.lanes_dispatch import _collect_dispatches
@@ -248,7 +243,7 @@ from agent_runtime.running_work.running.lanes_schedule import _collect_scheduled
 from agent_runtime.running_work.running.approval_presence import pending_approvals
 from agent_runtime.running_work.running.ownership import _ambient_context
 from agent_runtime.running_work.running.rows import _source
-from agent_runtime.running_work.running.vocabulary import KIND_BUILD, KIND_CHAT_TURN, KIND_CRON_JOB, KIND_DELEGATION, KIND_DISPATCH, KIND_MCP_JOB, KIND_MESSAGING_TURN, KIND_SCHEDULED_TURN, KIND_TERMINAL, KIND_TOOL_CALL, RUNNING_WORK_KINDS, SOURCE_OK, SOURCE_UNAVAILABLE, STATUS_VALUES
+from agent_runtime.running_work.running.vocabulary import KIND_CHAT_TURN, KIND_CRON_JOB, KIND_DELEGATION, KIND_DISPATCH, KIND_MCP_JOB, KIND_MESSAGING_TURN, KIND_SCHEDULED_TURN, KIND_TERMINAL, KIND_TOOL_CALL, RUNNING_WORK_KINDS, SOURCE_OK, SOURCE_UNAVAILABLE, STATUS_VALUES
 
 __layer__ = "lanes"
 
@@ -272,8 +267,6 @@ _COLLECTORS = (
     (KIND_TOOL_CALL, _collect_background_tool_calls, True),
     (KIND_SCHEDULED_TURN, _collect_scheduled_turns, True),
     (KIND_MESSAGING_TURN, _collect_messaging_turns, True),
-    # AFTER the terminal lane: it reclassifies the frame's terminal rows in place.
-    (KIND_BUILD, _collect_builds, True),
     (KIND_CRON_JOB, _collect_cron, True),
 )
 
@@ -299,9 +292,6 @@ def build_running_work(
 
     for name, collector, takes_now in _COLLECTORS:
         kwargs: dict[str, Any] = {"now": now, "accountant": accountant} if takes_now else {"accountant": accountant}
-        if getattr(collector, "takes_frame_rows", False):
-            # The build lane edits the frame so far IN PLACE (terminal → build), one producer step.
-            kwargs["frame_rows"] = rows
         try:
             lane_rows, source = collector(**kwargs)
         except Exception as exc:  # a lane must never break the frame

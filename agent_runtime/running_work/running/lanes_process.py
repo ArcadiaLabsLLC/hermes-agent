@@ -339,7 +339,6 @@ class McpJobLane(LanePass):
         entries, refusal = _read_checkpoint(head / _MCP_JOBS_FILENAME)
         if refusal is not None:
             return [], refusal
-        self.folded = _folded_mcp_jobs(head, self.now)
         self.checkpoint = _same_file_key(head / _MCP_JOBS_FILENAME)
         rows = [row for row in map(self.durable_row, entries) if row is not None]
         return self.finish(rows), _source(SOURCE_OK, lane=LANE_DURABLE)
@@ -354,10 +353,6 @@ class McpJobLane(LanePass):
             return None
         self.consider()
         stable_id = f"{server}:{job_id}"
-        if (server, job_id) in getattr(self, "folded", ()):
-            # Build plan §8: an announced build names this MCP job; its build row IS this job.
-            self.drop("folded_into_build", entity_id=stable_id, detail="an announced build carries this job", by_design=True)
-            return None
         if self.expired(entry, stable_id):
             return None
         written_for = entry.get("checkpoint")
@@ -422,18 +417,6 @@ def _mcp_job_extra(entry: dict[str, Any]) -> dict[str, Any]:
         "outcome": outcome or None,
         "finished_at": _iso(entry.get("finished_at")),
     }
-
-
-def _folded_mcp_jobs(head: Path, now: float) -> set[tuple[str, str]]:
-    """``(server, job_id)`` of every announced build naming an MCP job (build plan §8's dedupe key)."""
-
-    try:
-        from agent_runtime.running_work.running.builds.registry import mcp_job_keys
-        from agent_runtime.running_work.running.vocabulary import BUILD_REGISTRY_DIRNAME
-
-        return mcp_job_keys(head / BUILD_REGISTRY_DIRNAME, now=now)
-    except Exception:  # an unreadable registry folds nothing; the build lane says why
-        return set()
 
 
 def _whole(value: Any) -> int | None:

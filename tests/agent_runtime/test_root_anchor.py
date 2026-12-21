@@ -17,7 +17,6 @@ from __future__ import annotations
 
 import io
 import json
-import threading
 
 import pytest
 
@@ -684,9 +683,6 @@ def _serve_frames(root_anchor) -> list[dict]:
     out = io.StringIO()
     requests = iter([json.dumps({"op": "shutdown"}) + "\n"])
     assert serve_loop(requests, out, dispatch=lambda argv: 0, root_anchor=root_anchor) == 0
-    # The serve's build tick ends with the serve (MUTATION: start it on its own Event() in
-    # ``BackgroundWorkers._start_build_tick`` and this reddens).
-    assert not [t for t in threading.enumerate() if t.name == "build-sweep"], "the build tick outlived its serve"
     return [json.loads(line) for line in out.getvalue().splitlines() if line]
 
 

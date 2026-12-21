@@ -17,7 +17,6 @@ __all__ = [
     "looks_like_help_or_version_command",
     "strip_quotes",
     "terminal_foreground_timeouts",
-    "terminate_host_pid",
     "tool_registry_generation",
     "valid_approval_modes",
 ]
@@ -47,18 +46,6 @@ def terminal_foreground_timeouts(terminal: object) -> tuple[int, int]:
     Widening candidate: publish ``terminal_tool.effective_foreground_timeout()``."""
     config = terminal._get_env_config()
     return int(config["timeout"]), int(terminal.FOREGROUND_MAX_TIMEOUT)
-
-
-def terminate_host_pid(pid: int, expected_start: int | None) -> None:
-    """``terminal_backends.process_registry.ProcessRegistry._terminate_host_pid`` — the
-    identity-verified tree-kill, read by the build sweep and build control
-    (``agent_runtime/running_work/running/builds``). Held widening row
-    (ruling Q7, ``upstream-footprint-ledger.md``): publish
-    ``ProcessRegistry.terminate_host_pid``. Raises what the upstream helper
-    raises; the caller is best-effort by contract."""
-    from terminal_backends.process_registry import ProcessRegistry
-
-    ProcessRegistry._terminate_host_pid(int(pid), expected_start)
 
 
 def ensure_terminal_env_bridged() -> None:

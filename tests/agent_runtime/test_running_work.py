@@ -67,7 +67,6 @@ def _patch_bound(monkeypatch, name, value):
             running_work_door.lanes_chat_turn,
             running_work_door.lanes_delegation,
             running_work_door.lanes_dispatch,
-            running_work_door.lanes_build,
             running_work_door.surface,
             peek,
             cancel,
@@ -230,7 +229,6 @@ def test_with_no_explicit_head_both_sides_fall_back_to_the_ambient_home(
         ambient / "processes.json",
         ambient / "mcp_jobs.json",
         ambient / "tool_calls.json",
-        ambient / "builds",
         ambient / "state.db",
     )
     assert _head_home_provenance() == "ambient_home"
@@ -1582,7 +1580,6 @@ def test_store_paths_are_the_single_authority_the_serve_cache_fingerprints(home)
         home / "processes.json",
         home / "mcp_jobs.json",
         home / "tool_calls.json",
-        home / "builds",
         home / "state.db",
     )
 
@@ -2530,62 +2527,6 @@ def test_the_owner_lookup_is_memoized_per_build_not_per_process(home, monkeypatc
     build_running_work()
 
     assert calls == [_OWNED_ROOT, _OWNED_ROOT]
-
-
-# --- the build lane (build plan §1, §8 — row H4) ------------------------------
-
-
-def test_a_terminal_build_is_reclassified_in_place_and_counted_once(home):
-    """One producer step: the build row REPLACES the terminal row, so counts never double,
-    and the replacement is accounted ``reclassified_build`` (by design) with the books
-    reconciling — considered minus dropped equals included."""
-
-    from agent_runtime.vocabulary import ProjectionAccountant
-
-    started = _self_start_time()
-    _write_checkpoint(home, [
-        {"session_id": "sess_build", "command": "flutter build windows --release", "cwd": str(home),
-         "pid": os.getpid(), "host_start_time": started, "started_at": time.time() - 30},
-        {"session_id": "sess_git", "command": "git status", "cwd": str(home),
-         "pid": os.getpid(), "host_start_time": started, "started_at": time.time() - 5},
-    ])
-    accountant = ProjectionAccountant("running_work")
-    payload = build_running_work(accountant)
-    by_id = {row["work_id"]: row for row in payload["rows"]}
-    assert "terminal:sess_build" not in by_id
-    build = by_id["build:agent:sess_build"]
-    assert (build["kind"], build["origin_work_id"], build["target"], build["mode"]) == (
-        "build", "terminal:sess_build", "windows", "release")
-    assert by_id["terminal:sess_git"]["kind"] == "terminal"  # positive control: not a build, untouched
-    assert payload["counts"]["total"] == 2
-    summary = accountant.summary()
-    assert "reclassified_build" in summary["by_design"]
-    assert summary["considered"] - summary["dropped"] == summary["included"]
-
-
-def test_an_announced_build_folds_its_mcp_job_row(home):
-    from tests.agent_runtime._build_rows_fixture import new_record, write_record
-
-    started = _self_start_time()
-    now = time.time()
-    job = {"server": "launcher_qa", "job_id": "qb-1", "status": "running", "pid": os.getpid(),
-           "host_start_time": started, "started_at": now - 10, "expires_at": now + 600, "label": "QA build",
-           "job_kind": "qa_build", "session_key": ""}
-    (home / "mcp_jobs.json").write_text(json.dumps([job]), encoding="utf-8")
-    assert [row["work_id"] for row in _rows_of_kind(build_running_work(), "mcp_job")] == ["mcp_job:launcher_qa:qb-1"]
-    write_record(home / "builds", new_record(job_id="qb-1", started_at=now - 10, heartbeat_at=now,
-                                             writer={"pid": os.getpid(), "host_start_time": started},
-                                             mcp_job={"server": "launcher_qa", "job_id": "qb-1"}))
-    payload = build_running_work()
-    assert _rows_of_kind(payload, "mcp_job") == []
-    [build] = _rows_of_kind(payload, "build")
-    assert build["work_id"] == "build:announced:qb-1" and build["mcp_job"]["job_id"] == "qb-1"
-
-
-def test_the_build_source_reports_three_sub_healths_and_the_detect_cost(home):
-    source = build_running_work()["sources"]["build"]
-    assert source["status"] == "ok" and set(source["sub"]) == {"agent", "announced", "detected"}
-    assert {"scan_ms", "processes_examined", "candidates", "budget_ms"} <= set(source["sub"]["detected"])
 
 
 def test_background_work_homes_walks_head_and_every_profile(tmp_path, monkeypatch):

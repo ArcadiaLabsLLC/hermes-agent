@@ -6,8 +6,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.running_work.running.vocabulary import BUILD_REGISTRY_DIRNAME
-
 from agent_runtime.running_work.running.rows import bounded_operator_text
 from agent_runtime.running_work.running.vocabulary import _CHECKPOINT_FILENAME, _MCP_JOBS_FILENAME, STATE_DB_FILENAME, _TOOL_CALLS_FILENAME
 
@@ -57,8 +55,7 @@ def running_work_store_paths() -> tuple[Path, ...]:
     Exported because the serve read-model cache must fingerprint exactly these
     files: all of them mutate with NO EventLog event (an MCP job binding or finishing
     rewrites ``mcp_jobs.json``; a long tool call's promotion or finish rewrites ``tool_calls.json``; a background process starting or
-    exiting rewrites the checkpoint; a writer announcing a build rewrites its record
-    under the ``builds/`` registry directory; a delegation dispatch/finalize writes
+    exiting rewrites the checkpoint; a delegation dispatch/finalize writes
     ``async_delegations``), so without a stat the 20s cache would keep serving a
     HUD claiming three processes are running for twenty seconds after they all
     exited — and, worse, claiming nothing is running for twenty seconds after an
@@ -76,7 +73,6 @@ def running_work_store_paths() -> tuple[Path, ...]:
         head / _CHECKPOINT_FILENAME,
         head / _MCP_JOBS_FILENAME,
         head / _TOOL_CALLS_FILENAME,
-        head / BUILD_REGISTRY_DIRNAME,
         head / STATE_DB_FILENAME,
     )
 

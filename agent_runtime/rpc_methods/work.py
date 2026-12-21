@@ -1,20 +1,18 @@
-"""``runtime.work.cancel`` / ``runtime.work.restart`` — Stop and Restart as direct methods (OWNER call 3);
+"""``runtime.work.cancel`` — Stop as a direct method (OWNER call 3);
 ``runtime.work.background.promote`` — Send to background (RT-LONG-TOOL-CALLS-BACKGROUND).
 
-**These three act on what is RUNNING NOW, not on board tasks** (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS,
+**These two act on what is RUNNING NOW, not on board tasks** (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS,
 owner 2026-11-12: "Task" for a board item, "Running now" for what is executing). They share the
 ``runtime.work.`` prefix with the Task methods (``agent_runtime/rpc_methods/work_tasks.py``: ``runtime.work.list``,
 ``.claim``, ``.done`` … — rows of a workspace board) only by history. Their ``work_id`` is a running-now
-id (``<kind>:<id>`` from the ``running_work`` projection — ``terminal:``, ``build:``, ``delegation:``,
+id (``<kind>:<id>`` from the ``running_work`` projection — ``terminal:``, ``delegation:``,
 ``chat_turn:``, ``tool_call:``); a Task is named by ``(slot, ID)``. The id spaces are disjoint and each
 method takes only its own kind, so the words in every message below say "running".
 
-Plan ``docs/agent-runtime-harness/archive/build-running-work-2026-10-04.md`` §7. Each is the
-SAME decision the argv verb reaches (``harness work cancel`` / ``harness work restart``):
-``running_work.stop_running`` and ``running_work.restart_running``, behind the ONE ``issued_at``
-replay guard both doors share (``running_work.target_work_row``) — a command
-issued before this work started cannot have been aimed at it. ``console`` tier. A detected
-build's Restart takes no confirm parameter: the row already shows what it will run (call 2).
+Plan ``docs/agent-runtime-harness/archive/build-running-work-2026-10-04.md`` §7. Cancel is the
+SAME decision the argv verb reaches (``harness work cancel``): ``running_work.stop_running``, behind the
+``issued_at`` replay guard both doors share (``running_work.target_work_row``) — a command
+issued before this work started cannot have been aimed at it. ``console`` tier.
 """
 
 from agent_runtime.vocabulary import TIER_CONSOLE
@@ -28,11 +26,10 @@ __layer__ = "lanes"
 _CANCEL_ACCEPTED = frozenset({"ok", "cancelled", "cancel_requested"})
 
 
-#: A refused Stop or Restart: ``code`` -> (error, message).
+#: A refused Stop: ``code`` -> (error, message).
 _REFUSALS = {
     "not_found": (ERR_NOT_FOUND, "Nothing running now has that id (a task id is not a running-now id)."),
     "stale_revision": (ERR_CONFLICT, "Issued before this work started; superseded."),
-    "restart_unsupported": (ERR_CONFLICT, "Only a build can be restarted."),
 }
 
 
@@ -46,8 +43,6 @@ def _work_id(rid, params):
 def _refused_target(rid, result):
     code = result["code"]
     error, message = _REFUSALS[code]
-    if code == "restart_unsupported":
-        return err(rid, error, message, {"reason": code})
     data = {"reason": code, "work_id": result["work_id"]}
     if code == "stale_revision":
         data["started_at"] = result.get("started_at")
@@ -70,23 +65,6 @@ def _runtime_work_cancel(rid, params, context=None):
         return ok(rid, result)
     return err(rid, ERR_CONFLICT, "What is running could not be stopped.",
                {"reason": result.get("code") or "cancel_failed", "detail": result.get("detail") or ""})
-
-
-@method("runtime.work.restart", tier=TIER_CONSOLE)
-def _runtime_work_restart(rid, params, context=None):
-    from agent_runtime.running_work import restart_running
-
-    params = params or {}
-    work_id, refusal = _work_id(rid, params)
-    if refusal is not None:
-        return refusal
-    result = restart_running(work_id, issued_at=str(params.get("issued_at") or ""))
-    if result.get("status") == "refused":
-        return _refused_target(rid, result)
-    if result.get("status") == "restarted":
-        return ok(rid, result)
-    return err(rid, ERR_CONFLICT, "The build could not be restarted.",
-               {"reason": result.get("detail") or result.get("code") or "restart_failed", "code": result.get("code")})
 
 
 @method("runtime.work.background.promote", tier=TIER_CONSOLE)

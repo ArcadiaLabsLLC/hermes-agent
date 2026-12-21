@@ -41,10 +41,6 @@ KIND_TOOL_CALL = "tool_call"
 #: a tool result names it until its finish wake is settled. Written by ``agent_runtime/chat_tools/mcp_job_wake.py``
 #: to :data:`_MCP_JOBS_FILENAME`; read durably, like the terminal checkpoint.
 KIND_MCP_JOB = "mcp_job"
-#: A build — agent-started (a terminal row the Flutter recognizer reclassifies), announced
-#: by its own writer into the build registry, or detected under a bound repo slot
-#: (plan ``docs/agent-runtime-harness/archive/build-running-work-2026-10-04.md`` §1).
-KIND_BUILD = "build"
 #: A scheduler fire (``work_store/serve_scheduler.py``) from the moment it queues on its chat root until
 #: the turn settles — read durably from the send-queue entries whose origin names a schedule
 #: (RT-SCHEDULE-TURN-RUNNING-WORK, RULED 2026-10-18: its own kind, not ``cron_job``).
@@ -75,7 +71,6 @@ RUNNING_WORK_KINDS = (
     KIND_DISPATCH,
     KIND_TOOL_CALL,
     KIND_MCP_JOB,
-    KIND_BUILD,
     KIND_SCHEDULED_TURN,
     KIND_MESSAGING_TURN,
 )
@@ -92,7 +87,6 @@ RUNNING_WORK_SOURCES = (
     KIND_DISPATCH,
     KIND_MCP_JOB,
     KIND_TOOL_CALL,
-    KIND_BUILD,
     KIND_SCHEDULED_TURN,
     KIND_MESSAGING_TURN,
 )
@@ -169,5 +163,10 @@ REGISTRY_EXITED = "exited"
 DELEGATION_STATE_FINALIZING = "finalizing"
 KILL_NOT_FOUND = "not_found"
 
-#: ``<background-work home>/builds/`` — beside ``processes.json`` and ``mcp_jobs.json``.
-BUILD_REGISTRY_DIRNAME = "builds"
+#: How a piece of work ended: the one set of outcome words on the whole wire.
+OUTCOME_SUCCEEDED = "succeeded"
+OUTCOME_FAILED = "failed"
+OUTCOME_STOPPED = "stopped"
+OUTCOME_LOST = "lost"
+#: How long ended agent work stays listed (30 min), the one number for "recently ended".
+FINISHED_RECORD_TTL_SECONDS = 30 * 60
