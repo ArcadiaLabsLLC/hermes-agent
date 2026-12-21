@@ -1,8 +1,7 @@
 """The serve's records on disk: its registry row, the boot prunes, its stderr log and its end reason.
 
 In boot order (``ServeSession._boot_and_serve``): the row is written, the ``--service`` stderr log
-is armed, the stale rows are pruned, the end-reason recorder is armed beside its own prune and the
-revoked-device prune. :func:`unregister_row` takes the row back on every clean exit. Everything here
+is armed, the stale rows are pruned, the end-reason recorder is armed beside its own prune. :func:`unregister_row` takes the row back on every clean exit. Everything here
 is best effort: bookkeeping must never be the thing that fails a boot or an exit.
 """
 
@@ -24,7 +23,6 @@ __layer__ = "lanes"
 __all__ = [
     "arm_end_reason",
     "open_service_stderr_log",
-    "prune_revoked_devices",
     "prune_stale_rows",
     "register_row",
     "unregister_row",
@@ -125,24 +123,6 @@ def arm_end_reason(shell: Any, store_root: Path | None, *, record: bool, boot_id
     atexit.register(recorder.write)
     best_effort(lambda: shell.prune_ended(store_root))
     return recorder
-
-
-def prune_revoked_devices(store_root: Path | None) -> None:
-    """RL-23: delete revoked device rows past their retention, on every boot.
-
-    Not gated on the end-reason flag: the device store is the root's however the runtime was
-    started. Only revoked rows past the retention are candidates, so a live credential never is.
-    """
-
-    if store_root is None:
-        return
-
-    def _prune() -> None:
-        from agent_runtime.devices import prune_revoked_devices as _prune_revoked
-
-        _prune_revoked(store_root)
-
-    best_effort(_prune)
 
 
 def unregister_row(shell: Any, store_root: Path | None, *, log: Log, boot_id: str, reason: str) -> None:

@@ -137,7 +137,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "peer_store_path": "agent_runtime.devices.gateway_peers",
     "peer_store_revision": "agent_runtime.devices.gateway_peers",
     "peer_store_root": "agent_runtime.devices.gateway_targets",
-    "prune_revoked_devices": "agent_runtime.devices.serve_gateway_auth",
     "read_artifact_bytes": "agent_runtime.devices.media_handles.scope",
     "read_certificate": "agent_runtime.devices.gateway_tls",
     "read_chat_lane_tail": "agent_runtime.devices.peer_directory",

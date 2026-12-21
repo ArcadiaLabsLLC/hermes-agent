@@ -475,7 +475,7 @@ def test_devices_list_shows_a_paired_device_and_never_its_credential(capsys):
     assert "verifier" not in json.dumps(payload)
 
 
-def test_revoke_refuses_the_device_and_keeps_the_row(capsys):
+def test_revoke_refuses_the_device_and_deletes_its_row(capsys):
     from agent_runtime.devices.serve_gateway_auth import (
         DeviceCredential,
         lookup_device,
@@ -495,10 +495,8 @@ def test_revoke_refuses_the_device_and_keeps_the_row(capsys):
     # attached right now, is the gap between what they think they did and what
     # happened.
     assert payload["takes_effect"] == "next_handshake"
-    assert lookup_device(roots.store_root(), credential.device_id).revoked is True
-    # …and the row survives, so an audit can tell "thrown out" from "never
-    # paired".
-    assert _run(capsys, "devices", "list")[1]["count"] == 1
+    assert lookup_device(roots.store_root(), credential.device_id) is None
+    assert _run(capsys, "devices", "list")[1]["count"] == 0
 
 
 def test_the_device_half_reports_an_unwritable_store_as_its_own_reason(

@@ -1,4 +1,4 @@
-"""The paired-device rows: list, look up, verify a hello's proof, note seen, revoke, prune.
+"""The paired-device rows: list, look up, verify a hello's proof, note seen, revoke.
 
 Part of the :mod:`agent_runtime.devices.serve_gateway_auth` layout; the package docstring is the design.
 """
@@ -6,12 +6,10 @@ Part of the :mod:`agent_runtime.devices.serve_gateway_auth` layout; the package 
 from __future__ import annotations
 
 import hmac
-import time
 from pathlib import Path
 from typing import Any
 
 from agent_runtime.vocabulary import iso_stamp as _iso
-from agent_runtime.vocabulary import stamp_passed as _stamp_passed
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.vocabulary import os_error_reason as _os_reason
 from .proof import proof_from_verifier
@@ -22,7 +20,6 @@ from .records import (
     AUTH_OK,
     AUTH_REVOKED,
     AUTH_UNKNOWN_DEVICE,
-    REVOKED_ROW_RETENTION_SECONDS,
     DeviceAuth,
     DeviceRecord,
     StoreRefusal,
@@ -36,14 +33,8 @@ __layer__ = "stores"
 
 
 def list_devices(store_root: Path | str) -> list[DeviceRecord]:
-    """Every paired device, revoked ones included, oldest first.
-
-    Revoked rows are KEPT and shown. A revocation that deleted the row would
-    make "this device was never paired" and "this device was thrown out" the
-    same answer, and the second one is the one an operator auditing a lost phone
-    needs. It also keeps the device id from being re-minted onto a different
-    device, which would make a stale log line name the wrong hardware.
-    """
+    """Every paired device, oldest first. A revoke deletes its row, so a row still marked revoked
+    is one written before that rule; it is listed as it reads."""
 
     rows = read_devices(store_root)
     records = [record for record in (decode_device(row) for row in rows.values()) if record]
@@ -152,7 +143,8 @@ def note_device_seen(
 def revoke_device(
     store_root: Path | str, device_id: str, *, now: float | None = None
 ) -> DeviceRecord | StoreRefusal:
-    """Mark a device revoked. Idempotent; the row is kept (see :func:`list_devices`)."""
+    """Revoke a device: its row is deleted in this write, so its next hello is refused as unknown.
+    Answers the row as it was, marked revoked."""
 
     device_id = str(device_id or "").strip()
     if not device_id:
@@ -165,69 +157,11 @@ def revoke_device(
                 return StoreRefusal(
                     "unknown_device", f"no device {device_id!r} is paired with this root"
                 )
-            if not row.get("revoked"):
-                row["revoked"] = True
-                row["revoked_at"] = _iso(now)
-                write_devices(store_root, rows)
-            record = decode_device(row)
+            del rows[device_id]
+            write_devices(store_root, rows)
+            record = decode_device({**row, "revoked": True, "revoked_at": row.get("revoked_at") or _iso(now)})
             if record is None:  # pragma: no cover - a row we just wrote
                 return StoreRefusal("store_corrupt", "the device row will not decode")
             return record
     except (OSError, HarnessLockUnavailable) as exc:
         return StoreRefusal(_os_reason(exc), str(exc))
-
-
-def prune_revoked_devices(
-    store_root: Path | str,
-    *,
-    retention_seconds: int = REVOKED_ROW_RETENTION_SECONDS,
-    now: float | None = None,
-) -> dict[str, Any]:
-    """Delete revoked rows whose ``revoked_at`` is older than the retention.
-
-    The floor under RL-23's supersession, and it is needed because that rule
-    turns every re-pair into a kept row: without a floor, a launcher that
-    re-pairs on a backoff writes a permanent line per attempt. Called once at
-    serve boot, beside the ``serve_instances`` prunes and for the same reason
-    they run there — a boot is a WRITE moment, and a read must not destroy the
-    evidence it reports.
-
-    Three things it will not do, each a fail-safe direction rather than an
-    optimisation:
-
-    * **A live row is never a candidate**, at any age. Age is not a revocation;
-      a credential nobody threw out is one somebody is still using.
-    * **An unreadable ``revoked_at`` is kept.** ``stamp_passed`` reads a stamp it
-      cannot parse as "not yet", and this call inherits that — a clock this build
-      cannot read must not authorise a delete.
-    * **It never raises.** A bookkeeping sweep that could fail a boot would be a
-      worse defect than the growth it exists to bound.
-    """
-
-    stamp = now if now is not None else time.time()
-    cutoff = stamp - max(0, int(retention_seconds))
-    deleted: list[str] = []
-    try:
-        with store_lock(store_root):
-            rows = read_devices(store_root)
-            for device_id, row in list(rows.items()):
-                if not isinstance(row, dict) or not row.get("revoked"):
-                    continue
-                if not _stamp_passed(row.get("revoked_at"), now=cutoff):
-                    continue
-                del rows[device_id]
-                deleted.append(str(device_id))
-            if deleted:
-                write_devices(store_root, rows)
-            return {
-                "deleted": deleted,
-                "deleted_count": len(deleted),
-                "kept_count": len(rows),
-            }
-    except (OSError, HarnessLockUnavailable) as exc:
-        return {
-            "deleted": [],
-            "deleted_count": 0,
-            "kept_count": 0,
-            "error": _os_reason(exc),
-        }

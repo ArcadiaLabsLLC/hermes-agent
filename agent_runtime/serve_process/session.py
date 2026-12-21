@@ -37,7 +37,6 @@ from agent_runtime.serve_process.boot_greeting import GreetingBlocks, read_greet
 from agent_runtime.serve_process.boot_records import (
     arm_end_reason,
     open_service_stderr_log,
-    prune_revoked_devices,
     prune_stale_rows,
     register_row,
 )
@@ -302,8 +301,7 @@ class ServeSession(
         return self._serve_until_eof()
 
     def _write_records(self) -> None:
-        """The registry row, the service stderr log, the row prune, the end-reason recorder and the
-        revoked-device prune, in that order (``boot_records`` says why each sits where it does)."""
+        """The registry row, the service stderr log, the row prune and the end-reason recorder, in that order (``boot_records`` says why each sits where it does)."""
 
         root = self.store_root_path
         self.instance_block = register_row(
@@ -321,7 +319,6 @@ class ServeSession(
             self.original_stderr = self.service_stderr_log
         prune_stale_rows(self.shell, root, log=self._service_log, boot_id=self.boot_id)
         self.end_reason = arm_end_reason(self.shell, root, record=self.record_end_reason, boot_id=self.boot_id)
-        prune_revoked_devices(root)
         self.timeline.mark("service_foundations_ms")
 
     def _announce_ready(self, earned: dict[str, Any]) -> None:

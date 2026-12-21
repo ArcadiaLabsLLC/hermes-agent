@@ -30,7 +30,6 @@ from .proof import device_verifier
 from .records import (
     DEFAULT_DEVICE_TIER,
     DEVICE_TOKEN_BYTES,
-    REVOKED_SUPERSEDED,
     DeviceCredential,
     PairingCode,
     StoreRefusal,
@@ -134,7 +133,9 @@ def redeem_pairing_code(
             name = clean_name(device_name) or clean_name(matched.get("name")) or device_id
             rows = read_devices(store_root)
             account_device_id = clean_name(matched.get("for_device_id")) or None
-            _supersede_account_rows(rows, account_device_id, device_id, stamp)
+            if account_device_id:  # RL-23: the new row replaces every row of the same account device
+                rows = {key: row for key, row in rows.items()
+                        if not isinstance(row, dict) or row.get("account_device_id") != account_device_id}
             rows[device_id] = _device_row(device_id, name, token, matched, account_device_id, bound_machine, stamp)
             write_devices(store_root, rows)
             return _issued(device_id, token, DEFAULT_DEVICE_TIER, name, rows[device_id])
@@ -312,23 +313,6 @@ def _pending_extra(
         **({"device_kind": kind, "bound_instances": list(bound)} if kind == DEVICE_KIND_CHANNEL else {}),
         "client_scope": client_scope,
     }
-
-
-def _supersede_account_rows(rows: dict[str, Any], account_device_id: str | None, device_id: str, stamp: float) -> None:
-    """RL-23: one live row per account device. Every live row of the same account device is revoked as
-    superseded by ``device_id``, in the same write as the new row, so no reader sees two live credentials
-    for one device. Skipped with no account device id: an unlabelled row is attributable to nobody. A
-    revocation, not a delete, so an audit tells "superseded on the 5th" from "never paired"."""
-
-    if not account_device_id:
-        return
-    for prior in rows.values():
-        if not isinstance(prior, dict) or prior.get("revoked") or prior.get("account_device_id") != account_device_id:
-            continue
-        prior["revoked"] = True
-        prior["revoked_at"] = _iso(stamp)
-        prior["revoked_reason"] = REVOKED_SUPERSEDED
-        prior["superseded_by"] = device_id
 
 
 def _device_row(

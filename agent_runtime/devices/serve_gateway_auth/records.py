@@ -95,20 +95,6 @@ AUTH_EXPIRED = "device_expired"
 #: introduced — which is exactly the one that should not outlive its errand.
 CREDENTIAL_TTL_SECONDS_INTRODUCED = 30 * 86400
 
-#: Why a row was revoked, when this module revoked it rather than an operator
-#: (RL-23). The only value today: the far launcher redeemed a NEW code for the
-#: same ``account_device_id``, so the old credential is superfluous rather than
-#: compromised. An operator's ``harness gateway revoke`` still writes no reason
-#: at all, and that absence is the reading — nobody automated it.
-REVOKED_SUPERSEDED = "superseded"
-
-#: How long a REVOKED row is kept before the boot prune removes it — thirty
-#: days, the same span as an introduced credential and for a related reason: the
-#: row's remaining job is to answer "why did my Mac stop connecting", and after a
-#: month nobody is asking. A LIVE row is never a candidate at any age, and a row
-#: whose ``revoked_at`` will not parse is kept (:func:`prune_revoked_devices`).
-REVOKED_ROW_RETENTION_SECONDS = 30 * 86400
-
 #: The one tier a paired device holds: full control. R11 ruled that the operator
 #: standing at the console IS the account-auth trace, and the view-only ``read``
 #: pairing level was removed (owner 2026-11-23, "No, remove it"; hermes row
@@ -209,7 +195,7 @@ class DeviceRecord:
     #: (R-IP14, one bookkeeping) — and nothing authenticates against it.
     account_device_id: str | None = None
     #: Why this row was revoked, when the runtime revoked it rather than an
-    #: operator: :data:`REVOKED_SUPERSEDED`, or ``None`` for every hand-run
+    #: operator: ``superseded`` on a row written before a replacing redeem deleted it, or ``None`` for every hand-run
     #: ``harness gateway revoke`` and every row written before RL-23.
     revoked_reason: str | None = None
     #: The credential that replaced this one, when :attr:`revoked_reason` is

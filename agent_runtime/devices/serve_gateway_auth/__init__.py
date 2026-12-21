@@ -23,17 +23,12 @@ Two files, both under ``<store_root>/gateway/`` beside ``install.json``:
   against it (:class:`DeviceRecord`).
 
   **One live row per account device** (RL-23). A redeem scoped to an
-  ``account_device_id`` revokes every non-revoked row carrying the same label,
-  in the same write, stamping ``revoked_reason: "superseded"`` and
-  ``superseded_by: <the new device id>`` on each — two additive fields, absent
-  on every row written before the rule and absent on every hand-run revoke.
-  Before it, a launcher re-pairing on a backoff minted a live credential per
+  ``account_device_id`` deletes every row carrying the same label, in the same
+  write. Before it, a launcher re-pairing on a backoff minted a live credential per
   attempt: five rows on one machine for one far device, fourteen on the other
   side. An UNLABELLED row supersedes nothing, because an unlabelled row is
-  attributable to nobody. The old credential's next hello answers
-  ``device_revoked`` — the honest word — and
-  :func:`prune_revoked_devices` removes revoked rows thirty days after their
-  ``revoked_at``, at serve boot, never a live one.
+  attributable to nobody. ``harness gateway revoke`` deletes its row in the same
+  write too, so a replaced or revoked credential's next hello is refused as unknown.
 
   **``expires_at`` is S2's one new credential rule** (R-IP15 as amended).
   ``None`` means never, and that is what every manual ``harness gateway pair``
@@ -160,7 +155,7 @@ from __future__ import annotations
 # The layout (FH-SERVE-GATEWAY-AUTH-OVER-CEILING): one module per responsibility, this package
 # the one public door — every caller keeps importing from ``agent_runtime.devices.serve_gateway_auth``.
 from ..gateway_pairing_codes import CODE_ALPHABET, CODE_LENGTH, CODE_TTL_SECONDS, LOCKOUT_SECONDS, MAX_FAILED_REDEEMS, MAX_PENDING_CODES
-from .devices import check_proof, list_devices, lookup_device, note_device_seen, prune_revoked_devices, revoke_device, verify_device_proof
+from .devices import check_proof, list_devices, lookup_device, note_device_seen, revoke_device, verify_device_proof
 from .pairing import mint_pairing_code, redeem_pairing_code
 from .proof import device_proof, device_verifier, keyed_proof
 from .records import (
@@ -178,8 +173,6 @@ from .records import (
     GATEWAY_PROOF_ALGORITHM,
     GATEWAY_PROOF_CONTRACT,
     PAIRING_STORE_FILENAME,
-    REVOKED_ROW_RETENTION_SECONDS,
-    REVOKED_SUPERSEDED,
     DeviceAuth,
     DeviceCredential,
     DeviceRecord,
@@ -211,8 +204,6 @@ __all__ = [
     "MAX_FAILED_REDEEMS",
     "MAX_PENDING_CODES",
     "PAIRING_STORE_FILENAME",
-    "REVOKED_ROW_RETENTION_SECONDS",
-    "REVOKED_SUPERSEDED",
     "DeviceAuth",
     "DeviceCredential",
     "DeviceRecord",
@@ -228,7 +219,6 @@ __all__ = [
     "mint_pairing_code",
     "note_device_seen",
     "pairing_store_path",
-    "prune_revoked_devices",
     "read_pairing",
     "redeem_pairing_code",
     "revoke_device",
