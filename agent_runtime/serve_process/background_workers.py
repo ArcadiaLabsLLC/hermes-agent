@@ -86,10 +86,10 @@ class BackgroundWorkers:
 
         stop, home = self.liveness_stop, self.serve_request_home
 
-        def _rekey_ticker() -> None:
-            from agent_runtime.realms import start_rekey_ticker
+        def _rekey_on_idle() -> None:
+            from agent_runtime.realm_rekey import listen_for_idle_rekeys
 
-            self.rekey_ticker_thread = start_rekey_ticker(stop_event=stop, home=home)
+            listen_for_idle_rekeys(home=home)
 
         def _work_engine() -> None:
             from agent_runtime.serve_process.queued_turns import start_serve_work_engine
@@ -102,7 +102,7 @@ class BackgroundWorkers:
 
             return start_queued_send_runner(stop_event=stop, home=home, policy=queued_turn_runner_policy(self))
 
-        start_or_warn(_rekey_ticker, "realm re-key ticker did not start; an owed re-key waits for the next serve start")
+        start_or_warn(_rekey_on_idle, "realm re-key idle trigger did not start; an owed re-key waits for the next serve start")
         start_or_warn(_work_engine, "work engine did not start; a claim is refused door_unbound until the next serve")
         self.queued_send_runner = start_or_warn(
             _queued_send_runner,
@@ -128,11 +128,11 @@ class BackgroundWorkers:
         wake = getattr(self, "settle_wake", None)
         if wake is not None:
             wake.set()
-        # The re-key ticker and the schedule ticker sleep on ``liveness_stop`` itself, so they end at once; they are
+        # The schedule ticker sleeps on ``liveness_stop`` itself, so it ends at once; it is
         # joined like the rest (RT-SM-THE-LOOP-DEFECTS-THE-DAEMON-SWEEP-SAW-ARE-SETTLED, defect 3).
         threads = [getattr(self, name, None) for name in (
             "settle_pusher_thread",
-            "default_model_reconcile_thread", "rekey_ticker_thread", "scheduler_thread")]
+            "default_model_reconcile_thread", "scheduler_thread")]
         runner = getattr(self, "queued_send_runner", None)
         if runner is not None:
             from agent_runtime.chat_turn import wake_queued_send_runner

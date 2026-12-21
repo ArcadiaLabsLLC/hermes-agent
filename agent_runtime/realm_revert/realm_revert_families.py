@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.revert.realm_revert_decision import (
+from agent_runtime.realm_revert.realm_revert_decision import (
     DELETED_BY_THE_TEAM_FAMILIES,
     NO_LOCAL_ARCHIVE_FAMILIES,
     OUTCOME_ARCHIVED_LOCAL_ONLY,
@@ -20,11 +20,18 @@ from agent_runtime.realms.revert.realm_revert_decision import (
     RevertDecision,
     SkillAtCommit,
 )
-from agent_runtime.realms.revert.realm_revert_level import apply_level, level_content_hash, read_level_upstream, refuse_level_door
-from agent_runtime.realms.revert.realm_revert_writes import (
+from agent_runtime.realm_revert.realm_revert_level import apply_level, level_content_hash, read_level_upstream, refuse_level_door
+from agent_runtime.realm_revert.realm_revert_writes import (
+    _apply_flow_graph,
+    _apply_office_actor,
+    _apply_office_surface,
     _apply_persona_def,
+    _apply_persona_instance,
     _apply_skill,
-    _apply_store_row,
+    _hash_flow_graph,
+    _hash_office_actor,
+    _hash_office_surface,
+    _hash_persona_definition,
     _refuse_flow_graph,
     instance_baseline_after_revert,
 )
@@ -235,8 +242,10 @@ class FamilyArm:
     ``upstream_lookup``: the last-pulled subtree's reader, ``(upstream, container, key)``;
     ``baseline``: which baseline sidecar records the family's rows (:func:`realm_revert._baseline_io`), ``None``
     for a family that keeps none (the skill family: git's ``HEAD`` is its baseline);
-    ``apply``: the one store write a decided revert makes; ``refuse_door``: the family's
-    OWN admission door where the pull holds one (``None`` = the shared ``refuse_entity``).
+    ``apply``: the one store write a decided revert makes, ``(item, entity, action, *, office_store, realm_id)``;
+    ``content_hash``: the post-write baseline hash, ``(item, *, office_store, realm_id)``, ``None`` for a family
+    that keeps no baseline; ``refuse_door``: the family's OWN admission door where the pull holds one (``None`` =
+    the shared ``refuse_entity``).
     A new drift family is a new row here; ``tests/agent_runtime/test_realm_revert.py``
     reds while ``store_drift`` can emit a family this table has no row for.
     """
@@ -245,9 +254,8 @@ class FamilyArm:
     upstream_lookup: Callable[[Upstream, str, str], tuple[Any, bool]]
     baseline: str | None
     apply: Callable[..., None]
+    content_hash: Callable[..., str] | None
     refuse_door: Callable[[str, Any], Any] | None = None
-    #: The post-write baseline hash, ``(item, realm_id)``; ``None`` = ``realm_revert_writes._current_content_hash``.
-    content_hash: Callable[[StoreDriftItem, str | None], str] | None = None
 
 
 #: Rows before containers, and the CANVAS after the agents it binds. A restored
@@ -267,30 +275,32 @@ class FamilyArm:
 #: that folder, so no other family's write can change what a skill row reverts
 #: to, and no skill write changes another family's hash.
 FAMILY_ARMS: dict[str, FamilyArm] = {
-    SyncFamily.OFFICE_ACTOR: FamilyArm(0, Upstream._office_actor, "office", _apply_store_row),
+    SyncFamily.OFFICE_ACTOR: FamilyArm(0, Upstream._office_actor, "office", _apply_office_actor, _hash_office_actor),
     SyncFamily.PERSONA_INSTANCE: FamilyArm(
-        0, lambda up, _container, key: up._instance(key), "instances", _apply_store_row,
-        _refuse_persona_instance_door, instance_baseline_after_revert,
+        0, lambda up, _container, key: up._instance(key), "instances", _apply_persona_instance,
+        instance_baseline_after_revert, _refuse_persona_instance_door,
     ),
     SyncFamily.SKILL: FamilyArm(
-        0, lambda up, _container, key: up._skill(key), None, _apply_skill, _skill_door
+        0, lambda up, _container, key: up._skill(key), None, _apply_skill, None, _skill_door
     ),
     SyncFamily.PERSONA_DEFINITION: FamilyArm(
         0, lambda up, _container, key: up._persona_def(key), "persona_defs", _apply_persona_def,
-        _refuse_persona_def_door,
+        _hash_persona_definition, _refuse_persona_def_door,
     ),
-    SyncFamily.OFFICE_SURFACE: FamilyArm(1, Upstream._office_surface, "office", _apply_store_row),
+    SyncFamily.OFFICE_SURFACE: FamilyArm(
+        1, Upstream._office_surface, "office", _apply_office_surface, _hash_office_surface
+    ),
     SyncFamily.FLOW_GRAPH: FamilyArm(
-        2, lambda up, _container, key: up._flow_graph(key), "flow_graphs", _apply_store_row,
-        _refuse_flow_graph_door,
+        2, lambda up, _container, key: up._flow_graph(key), "flow_graphs", _apply_flow_graph,
+        _hash_flow_graph, _refuse_flow_graph_door,
     ),
     SyncFamily.LEVEL: FamilyArm(
-        0, Upstream._level, "levels", apply_level, refuse_level_door,
-        lambda item, _realm_id: level_content_hash(item),
+        0, Upstream._level, "levels", apply_level, lambda item, **_stores: level_content_hash(item),
+        refuse_level_door,
     ),
     SyncFamily.LENS_RECIPE: FamilyArm(
-        0, Upstream._lens_recipe, "lens_recipes", apply_lens_recipe, refuse_lens_recipe_door,
-        lambda item, _realm_id: lens_recipe_content_hash(item),
+        0, Upstream._lens_recipe, "lens_recipes", apply_lens_recipe,
+        lambda item, **_stores: lens_recipe_content_hash(item), refuse_lens_recipe_door,
     ),
 }
 #: The revert-addressable families and their sort bands, read off the table.

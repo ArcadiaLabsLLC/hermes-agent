@@ -48,9 +48,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, chat-media, chat-tools, chats, console, install-roots, mcp, observability, providers, skills, speech, store, upstream-doors, vocabulary, workspaces.
-- Waited on by: discussions, harness-cli, lens, messaging, prompt-observability, realms, rpc-methods, running-work, serve, serve-process, work, workspace-admin.
+- Waited on by: discussions, harness-cli, lens, messaging, prompt-observability, realm-rekey, rpc-methods, running-work, serve, serve-process, work, workspace-admin.
 - Uses (links): vocabulary (199), chats (151), agents (56), install-roots (37), providers (35), chat-tools (24), store (22), running-work (18), skills (17), observability (16), upstream-doors (16), workspaces (9), console (6), mcp (5), chat-media (4), lens (1), speech (1).
-- Used by (links): chats (123), running-work (52), rpc-methods (48), serve-process (45), agents (35), harness-cli (29), work (18), serve (12), chat-tools (10), lens (8), prompt-observability (8), realms (6), providers (5), discussions (4), workspace-admin (3), messaging (2).
+- Used by (links): chats (123), running-work (52), rpc-methods (48), serve-process (45), agents (35), harness-cli (29), work (18), serve (12), chat-tools (10), lens (8), prompt-observability (8), realm-rekey (6), providers (5), discussions (4), workspace-admin (3), messaging (2).
 
 ### Upward edges it owns
 
@@ -62,7 +62,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_turn/__init__.py` |  | engine | 633 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agents, chat-tools, chats, discussions, harness-cli, lens, messaging, plugin-doors, prompt-observability, providers, realms, rpc-methods, running-work, serve, serve-process, upstream, work, workspace-admin | agent/ (5), terminal_backends/ (1), tui_gateway/ (4) |
+| `agent_runtime/chat_turn/__init__.py` |  | engine | 633 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agents, chat-tools, chats, discussions, harness-cli, lens, messaging, plugin-doors, prompt-observability, providers, realm-rekey, rpc-methods, running-work, serve, serve-process, upstream, work, workspace-admin | agent/ (5), terminal_backends/ (1), tui_gateway/ (4) |
 | `agent_runtime/chat_turn/engine/__init__.py` |  | turn-engine | 166 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/engine/agent_commit_attribution.py` | Name the agent and turn on every commit a persona turn makes (RT-AGENT-COMMIT- ATTRIBUTION). | turn-engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/background_completion.py` | Background-process completion policy the eternia-harness plugin applies at spawn. | turn-engine | 30 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

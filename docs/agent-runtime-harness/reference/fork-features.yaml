@@ -106,6 +106,9 @@ order:
   - phone
   - realm-families
   - realm-sync
+  - realm-rekey
+  - realm-revert
+  - realm-publishing
   - realms
   - prompt-observability
   - serve
@@ -1534,6 +1537,46 @@ features:
     paths:
       - agent_runtime/realm_sync/
 
+  - id: realm-rekey
+    name: Re-keying a realm
+    does: Gives a realm that turned local its own keys, agents and commit.
+    layer: L2
+    home: agent_runtime/realm_rekey/
+    door: agent_runtime/realm_rekey/__init__.py
+    truth: backend
+    extraction: RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING]
+    calls:
+      - runtime.realm.agent_rekeys.resolve
+    paths:
+      - agent_runtime/realm_rekey/
+
+  - id: realm-revert
+    name: Reverting to the realm's version
+    does: Puts unpublished local changes back to the realm's version.
+    layer: L2
+    home: agent_runtime/realm_revert/
+    door: agent_runtime/realm_revert/__init__.py
+    truth: backend
+    extraction: RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING]
+    commands:
+      - harness realm sync revert
+    paths:
+      - agent_runtime/realm_revert/
+
+  - id: realm-publishing
+    name: Publishing a folder
+    does: Puts a ready-made folder on the web.
+    layer: L2
+    home: agent_runtime/realm_publishing/
+    door: agent_runtime/realm_publishing/__init__.py
+    truth: backend
+    extraction: RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING]
+    paths:
+      - agent_runtime/realm_publishing/
+
   - id: realms
     name: Belonging to a realm
     does: >-
@@ -1544,46 +1587,12 @@ features:
     truth: backend
     extraction: RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
-    parts:
-      - id: realms.membership
-        name: Realm membership
-        does: >-
-          Adopting the realms the backend grants you, leaving one, which agents and skills a realm shares, and
-          the reviewed requests every realm verb goes through.
-        calls:
-          - runtime.realm.*
-        commands:
-          - harness realm *
-        paths:
-          - agent_runtime/realms/__init__.py
-          - agent_runtime/realms/membership/
-      # Final feature realm-rekey (L2): home agent_runtime/realm_rekey/, door agent_runtime/realm_rekey/__init__.py
-      # with its door classes; slot: realms' slot, lowest (MIDSIZE_LOWER). Its files have not moved yet.
-      - id: realms.realm-rekey
-        name: Re-keying a realm
-        does: Gives a realm that turned local its own keys, agents, commit.
-        calls:
-          - runtime.realm.agent_rekeys.resolve
-        paths:
-          - agent_runtime/realms/rekey/
-      # Final feature realm-revert (L2): home agent_runtime/realm_revert/, door
-      # agent_runtime/realm_revert/__init__.py with its door classes; slot: realms' slot (MIDSIZE_LOWER). Its files
-      # have not moved yet.
-      - id: realms.realm-revert
-        name: Reverting to the realm's version
-        does: Puts unpublished local changes back to the realm's version.
-        commands:
-          - harness realm sync revert
-        paths:
-          - agent_runtime/realms/revert/
-      # Final feature realm-publishing (L2): home agent_runtime/realm_publishing/, door
-      # agent_runtime/realm_publishing/__init__.py with its door classes; slot: realms' slot, below realms
-      # (MIDSIZE_LOWER). Its files have not moved yet.
-      - id: realms.realm-publishing
-        name: Publishing a folder
-        does: Puts a ready-made folder on the web.
-        paths:
-          - agent_runtime/realms/publishing/
+    calls:
+      - runtime.realm.*
+    commands:
+      - harness realm *
+    paths:
+      - agent_runtime/realms/
 
   - id: flow-charts
     name: Flow charts

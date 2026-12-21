@@ -500,7 +500,7 @@ def test_notify_realm_published_raises_on_rejection(monkeypatch):
 
 
 def test_only_a_verified_owner_refresh_stamps_an_existing_grant(isolate_agent_runtime_root, monkeypatch):
-    from agent_runtime.realms.rekey import realm_rekey_journal as journal
+    from agent_runtime.realm_rekey import realm_rekey_journal as journal
     from utils import atomic_json_write
 
     monkeypatch.setattr(realm_membership_module, "_request_json", lambda *a, **kw: (200, {"items": _adopt_items()}))

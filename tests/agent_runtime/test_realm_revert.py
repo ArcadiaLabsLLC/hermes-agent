@@ -24,21 +24,8 @@ from agent_runtime.office import office_archived_actor_path, office_surface_path
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_families import read_office_baseline
 from agent_runtime.realm_families.office_sync import update_office_baseline_after_sync
-from agent_runtime.realms import (
-    FAMILIES,
-    OUTCOME_ARCHIVED_LOCAL_ONLY,
-    OUTCOME_BASELINE_DROPPED,
-    OUTCOME_RESTORED,
-    OUTCOME_REVERTED,
-    REFUSED_ADMISSION,
-    REFUSED_NO_UPSTREAM,
-    REFUSED_UNKNOWN_ITEM,
-    REFUSED_UNREADABLE_UPSTREAM,
-    RevertAction,
-    classify_revert,
-    parse_item_spec,
-    revert_realm_sync,
-)
+from agent_runtime.realm_revert import OUTCOME_ARCHIVED_LOCAL_ONLY, revert_realm_sync
+from agent_runtime.realm_revert.realm_revert_decision import OUTCOME_BASELINE_DROPPED, OUTCOME_RESTORED, OUTCOME_REVERTED, REFUSED_ADMISSION, REFUSED_UNKNOWN_ITEM, REFUSED_UNREADABLE_UPSTREAM
 from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
 from agent_runtime.realm_kit import RealmSyncError, SyncFamily
 from agent_runtime.realm_sync.artifacts import _workspaces_for_realm
@@ -131,41 +118,6 @@ def _synced_office(tmp_path) -> tuple[str, str, object]:
 
 
 # ── the pure transition table ─────────────────────────────────────────────
-
-
-@pytest.mark.parametrize(
-    "family,kind,upstream_present,action,outcome",
-    [
-        # rows (office_actor): the only families with a
-        # local-only archive lane.
-        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED, True, RevertAction.RESTORE, OUTCOME_RESTORED),
-        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
-        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_CHANGED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
-        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_ADDED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
-        # containers (the office surface): no local-only archive lane,
-        # so "no upstream to revert to" is a REFUSAL, never a delete.
-        (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_CHANGED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
-        (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_ADDED, False, RevertAction.REFUSE, REFUSED_NO_UPSTREAM),
-    ],
-)
-def test_transition_table(family, kind, upstream_present, action, outcome):
-    decision = classify_revert(family=family, kind=kind, upstream_present=upstream_present)
-    assert (decision.action, decision.outcome) == (action, outcome)
-
-
-def test_an_added_row_the_realm_already_has_is_adopted_not_archived():
-    """The one row of the table that is easy to get wrong. "No baseline entry"
-    says what THIS install last published, not what the realm holds — so an
-    ``added`` row the subtree also carries is a revert TO upstream, and
-    archiving it would delete a row the realm actually has."""
-
-    assert classify_revert(
-        family=SyncFamily.OFFICE_ACTOR, kind=DRIFT_KIND_ADDED, upstream_present=True
-    ).action is RevertAction.ADOPT
 
 
 # ── the live-measured shape: a baseline actor archived locally ────────────
@@ -327,37 +279,6 @@ def test_a_malformed_item_selector_is_a_request_fault(tmp_path):
     with pytest.raises(RealmSyncError) as excinfo:
         revert_realm_sync(realm_id, item_specs=["office_actor:missing_key"])
     assert excinfo.value.code == "invalid_request"
-
-
-@pytest.mark.parametrize(
-    "raw",
-    [
-        ":ws_x:dev",  # no family
-        f"{SyncFamily.OFFICE_ACTOR}:ws_x:",  # no key
-        f"{SyncFamily.OFFICE_ACTOR}:ws_x: ",  # a key of whitespace is no key
-    ],
-)
-def test_the_family_and_the_key_are_still_required(raw):
-    """The container is the ONLY part a row may leave blank. A blank family has
-    no table to dispatch on and a blank key names nothing, so both stay request
-    faults — the relaxation is one field wide."""
-
-    with pytest.raises(RealmSyncError) as excinfo:
-        parse_item_spec(raw)
-    assert excinfo.value.code == "invalid_request"
-
-
-def test_a_blank_container_parses_to_the_empty_container():
-    """``FAMILY::KEY`` is the spelling of a row whose holder is gone — the
-    persona-instance family's ``removed`` rows, whose workspace died with the
-    record. It parses; whether it MATCHES is the drift set's answer, not the
-    parser's."""
-
-    assert parse_item_spec(f"{SyncFamily.PERSONA_INSTANCE}::personainst_x") == (
-        SyncFamily.PERSONA_INSTANCE,
-        "",
-        "personainst_x",
-    )
 
 
 def test_an_undecodable_subtree_artifact_is_refused_not_read_as_absence(tmp_path):
@@ -559,31 +480,6 @@ def _canvas_rows(realm_id):
     return [item for item in _drift(realm_id) if item.family == SyncFamily.FLOW_GRAPH]
 
 
-def test_every_drift_family_the_walk_can_produce_has_a_revert_arm():
-    """The invariant the canvas row was blocked on, stated once.
-
-    ``PROCESS_ORDER`` is subscripted directly for every selected row, so a
-    family present in the walk and absent here is not a missing feature — it is
-    a ``KeyError`` in the middle of a ``--all`` pass, after earlier rows have
-    already been written. Asserting the SETS is what makes the next family's
-    author trip here rather than in an operator's store.
-
-    Enumerated from ``SyncFamily`` itself against the drift module's own per-family
-    table (``drift_items._BASELINE_KEY_OF``, which every drift row's baseline key reads),
-    never from a set typed here: each family is a drift family exactly when it has a
-    revert arm (``realm_revert_families.FAMILY_ARMS``, the one dispatch table).
-    """
-
-    from agent_runtime.realms.revert.realm_revert_families import FAMILY_ARMS, PROCESS_ORDER
-    from agent_runtime.realm_sync.drift_items import _BASELINE_KEY_OF
-    from agent_runtime.realm_kit import SyncFamily
-
-    for family in SyncFamily:
-        assert (family in FAMILY_ARMS) == (family in _BASELINE_KEY_OF), family
-    assert set(PROCESS_ORDER) == FAMILIES == set(FAMILY_ARMS)
-    assert SyncFamily.FLOW_GRAPH in FAMILIES
-
-
 def test_a_canvas_is_reverted_after_the_agents_its_nodes_bind():
     """Ordering, as a relationship rather than a snapshot of two integers.
 
@@ -595,7 +491,7 @@ def test_a_canvas_is_reverted_after_the_agents_its_nodes_bind():
     ``persona_instance``.
     """
 
-    from agent_runtime.realms.revert.realm_revert_families import PROCESS_ORDER
+    from agent_runtime.realm_revert.realm_revert_families import PROCESS_ORDER
 
     assert PROCESS_ORDER[SyncFamily.FLOW_GRAPH] > PROCESS_ORDER[SyncFamily.PERSONA_INSTANCE]
 

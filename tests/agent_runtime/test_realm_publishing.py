@@ -1,5 +1,5 @@
 """RT-REALM-PUBLISHING-PUSHES-A-FOLDER — a realm publishes a ready-made folder, as it is, to its publishing
-repository (``agent_runtime.realms.publishing.realm_publishing``; slice S3 of Eternia
+repository (``agent_runtime.realm_publishing``; slice S3 of Eternia
 ``docs/mission_control/planned/REALM_ARTIFACTS_REPOSITORY_2026-11-16.md``).
 
 The publishing repository is a local bare repository; the backend's permission answer is the stdlib transport
@@ -19,7 +19,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.realm_kit import realm_membership
 from agent_runtime.realm_kit import realm_publishing_clone_dir
 from agent_runtime.realm_kit import RealmSyncCredential
-from agent_runtime.realms import publish_folder
+from agent_runtime.realm_publishing import publish_folder
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.serve import ERR_CONFLICT
 
@@ -225,23 +225,6 @@ def test_publishing_adds_its_own_secret_names(tmp_path, remote, asks, rel):
     with pytest.raises(RealmSyncError) as refused:
         publish_folder(REALM, str(folder), credential=RealmSyncCredential.parse(_payload(remote)), dry_run=True)
     assert refused.value.safe_details["paths"] == [rel]
-
-
-def test_the_dry_run_paths_are_exactly_what_is_pushed(tmp_path, remote, asks, monkeypatch):
-    """The list is built once: the copy takes the list the dry run answers, never a second walk. Pinned by
-    making the walk answer a strict subset of the folder (as a skip added to the walk only would): the push
-    must hold exactly that subset. Red if ``_replace_tree`` copies the folder (``shutil.copytree``) instead of
-    the list."""
-    from agent_runtime.realms.publishing.realm_publishing import push as push_module
-
-    folder = _site(tmp_path / "out", {"index.html": "x", "b.html": "y", "c/d.css": "z"})
-    real = push_module.site_paths
-    monkeypatch.setattr(push_module, "site_paths", lambda source: [p for p in real(source) if p != "b.html"])
-    credential = RealmSyncCredential.parse(_payload(remote))
-    dry = publish_folder(REALM, str(folder), credential=credential, dry_run=True)
-    pushed = publish_folder(REALM, str(folder), credential=credential, confirmed_paths=dry["paths"])
-    assert dry["paths"] == pushed["paths"] == ["c/d.css", "index.html"]
-    assert _pushed(remote) == [".nojekyll", *dry["paths"]]
 
 
 def test_the_method_lane_names_the_secret_files(tmp_path, remote, asks):

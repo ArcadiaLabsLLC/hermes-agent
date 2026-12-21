@@ -15,9 +15,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 32 / 5,
 Extraction: done; wave 5 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, store, vocabulary.
-- Waited on by: agents, harness-cli, lens, office, project-files, realm-families, realm-sync, realms, rpc-methods, skills, work, workspace-admin, workspaces.
+- Waited on by: agents, harness-cli, lens, office, project-files, realm-families, realm-publishing, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, skills, work, workspace-admin, workspaces.
 - Uses (links): vocabulary (21), install-roots (11), store (8).
-- Used by (links): realm-sync (168), realms (117), realm-families (99), workspaces (19), lens (17), office (15), rpc-methods (13), agents (7), harness-cli (6), work (6), skills (4), workspace-admin (4), project-files (1).
+- Used by (links): realm-sync (168), realm-families (99), realms (58), realm-rekey (23), realm-revert (23), workspaces (19), lens (17), office (15), realm-publishing (13), rpc-methods (13), agents (7), harness-cli (6), work (6), skills (4), workspace-admin (4), project-files (1).
 
 ### Upward edges it owns
 
@@ -29,7 +29,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/realm_kit/__init__.py` |  |  | 275 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, harness-cli, lens, office, project-files, realm-families, realm-sync, realms, rpc-methods, skills, work, workspace-admin, workspaces |  |
+| `agent_runtime/realm_kit/__init__.py` |  |  | 275 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, harness-cli, lens, office, project-files, realm-families, realm-publishing, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, skills, work, workspace-admin, workspaces |  |
 | `agent_runtime/realm_kit/agent_selection.py` | which agent definitions a realm publishes: its required and selected agents, published where the local catalog has them and missing where it does not. |  | 36 | not sorted yet |  |  |  |  |
 | `agent_runtime/realm_kit/document_family.py` | the whole-document synced family (levels, maps): one class merging one stored document per entity three ways. |  | 594 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_kit/families.py` | the one synced-family vocabulary and the table mapping each path to its family, kind, destination and applier. |  | 388 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |

@@ -3,7 +3,7 @@
 Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §3, §4. A realm whose server the
 member left is to sit BESIDE the fresh copy a re-join pulls, so the local copy needs a realm id and workspace ids
 the team's copy does not publish. Nothing else in the tree renames a realm or a workspace. The leave
-owes it (``realm_leave.make_realm_local`` calls :func:`owe_rekey`); ``agent_runtime.realms.rekey.realm_rekey_triggers`` is
+owes it (``realm_leave.make_realm_local`` calls :func:`owe_rekey`); ``agent_runtime.realm_rekey.realm_rekey_triggers`` is
 the one caller of :func:`rekey_realm` — at the leave, when the serve is idle, at serve start, before a re-join.
 
 * :data:`STORE_PLACES` puts every top-level entry of the store root in one :class:`PlaceClass`. MOVES is the
@@ -18,17 +18,15 @@ the one caller of :func:`rekey_realm` — at the leave, when the serve is idle, 
   a prefix of another id is never hit.
 * :func:`leftover_ids` is the census: where an old id still shows under the store root, by place class.
 
-* The agents are ``agent_runtime.realms.rekey.realm_rekey_agents`` (the ``agents`` step, first): the team's agents park, the
+* The agents are ``agent_runtime.realm_rekey.realm_rekey_agents`` (the ``agents`` step, first): the team's agents park, the
   local copy gets new ones of the same personas, and the generic steps re-point desks, flow graphs, schedules
   and open Work claims at them.
 
-* Git is ``agent_runtime.realms.rekey.realm_rekey_git`` (the ``git`` step, after the rename): worktrees found again, and one
+* Git is ``agent_runtime.realm_rekey.realm_rekey_git`` (the ``git`` step, after the rename): worktrees found again, and one
   new commit in the workspace's own brain; history is never rewritten.
 
-* What is not JSON under the store root is ``agent_runtime.realms.rekey.realm_rekey_outside`` (the ``outside`` step): the
+* What is not JSON under the store root is ``agent_runtime.realm_rekey.realm_rekey_outside`` (the ``outside`` step): the
   machine's slot files, Lens watches, the local sync repository (the realm's skills folder moves with it).
-
-:data:`OWED_HANDLERS` is empty: every MOVES place has its step.
 """
 from __future__ import annotations
 
@@ -55,18 +53,17 @@ from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME, 
 from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realm_kit import RekeyState, read_rekey_journal, rekey_journal_path, rekeyed_from
-from agent_runtime.realms.rekey.realm_rekey_journal import clear_rekey_owner, rekey_owner
-from agent_runtime.realms.rekey.realm_rekey_text import rewrite_json, token_pattern
-from agent_runtime.realms.rekey.realm_rekey_git import LANE_WORKTREES_DIRNAME, step_git
-from agent_runtime.realms.rekey.realm_rekey_outside import step_outside
+from agent_runtime.realm_rekey.realm_rekey_journal import clear_rekey_owner, rekey_owner
+from agent_runtime.realm_rekey.realm_rekey_text import rewrite_json, token_pattern
+from agent_runtime.realm_rekey.realm_rekey_git import LANE_WORKTREES_DIRNAME, step_git
+from agent_runtime.realm_rekey.realm_rekey_outside import step_outside
 from agent_runtime.realm_kit import PARKED_DIRNAME, REKEY_JOURNAL_DIRNAME
-from agent_runtime.realms.rekey.realm_rekey_agents import agent_forms, agent_name_forms, agents_of, fresh_agent_id, step_agents
+from agent_runtime.realm_rekey.realm_rekey_agents import agent_forms, agent_name_forms, agents_of, fresh_agent_id, step_agents
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.store import emit_store_event
 
 __layer__ = "lanes"
 __all__ = [
-    "OWED_HANDLERS",
     "STORE_PLACES",
     "PlaceClass",
     "RekeyMap",
@@ -125,7 +122,7 @@ STORE_PLACES: dict[str, PlaceClass] = {
     "patch_diffs_archive": _H, DELETED_ARCHIVE_DIRNAME: _H, "runs": _H, "incidents": _H, "agents": _H,
     # An exact retry returns the original answer, including the ids at that commit.
     "flow_apply_receipts": _H,
-    "migration_backups": _H, REKEY_JOURNAL_DIRNAME: _H, "flow_graphs_stale": _H,
+    REKEY_JOURNAL_DIRNAME: _H, "flow_graphs_stale": _H,
     # A deleted or folded agent's record, filed by when (``agent_copy_delete``, ``bundled_agents.fold_discovered``).
     "agents_archive": _H,
     "snapshot.json": _D, DERIVED_CACHE_DIRNAME: _D, "locks": _D,
@@ -134,13 +131,11 @@ STORE_PLACES: dict[str, PlaceClass] = {
     "mission_chat_turns": _P, "mission_chat_turns_archive": _P, "chat_turn_reservations": _P, "chat_turn_settles": _P,
     "chat_root_send_queue": _P, "session_controls": _P,
     "tool_turn_context": _P, "history_recovery": _P, "chat_head_home.json": _P, "messaging": _P,
-    # A chat moved to another instance of its agent (session -> instance), and the pending approval
-    # requests a dispatch child once left (``approval_relay``, retired 2026-11-21; a folder an older build
-    # wrote may still exist): both are a chat's, so both wait with it.
-    "persona_chat_moves.json": _P, "approval_relay": _P,
+    # A chat moved to another instance of its agent (session -> instance) is a chat's, so it waits with it.
+    "persona_chat_moves.json": _P,
     "events_journal.json": _H, "events_manifest.json": _H, "prompt_observability_catalogs": _H,
     "prompt_observability_index.json": _H, "worktree_events.jsonl": _H, "wt_reaped_patches": _H,
-    "workspace_creates": _H, "projects": _H, "migrations": _H,
+    "workspace_creates": _H, "projects": _H,
     "serve_read_model": _D, "workspace_write_locks": _D, "chat_history_locks": _D,
     # A chat root's lease (``persona_chat_continuity.lease``): a lock rewritten on every turn, never a record.
     "persona_chat_leases": _D,
@@ -148,9 +143,6 @@ STORE_PLACES: dict[str, PlaceClass] = {
     "maps": _I, "prefabs": _I, "courses": _I, "queued_skills": _I, "skill_lends": _I, "tool_permissions.json": _I,
     "launcher_supervision": _I, "operator_files": _I, "persona_instance_aliases.json": _I, "wt": _I,
 }
-#: MOVES places no step rewrites yet, and the row that owes each. Empty since the ``outside`` step; the
-#: leave owes a re-key only while it stays empty (pinned).
-OWED_HANDLERS: dict[str, str] = {}
 
 
 def _under_work(parts: tuple[str, ...]) -> tuple[str, ...]:
@@ -275,7 +267,7 @@ def _git_tree_roots(root: Path) -> set[Path]:
 
 def _moves_files(root: Path) -> list[Path]:
     """Every entry of a MOVES place, deepest first, so a rename never invalidates a path still to visit.
-    What sits INSIDE a git working tree is left to the step that commits it (OWED_HANDLERS); the tree's own
+    What sits INSIDE a git working tree is left to the step that commits it (``git``); the tree's own
     folder moves with its workspace."""
     trees = _git_tree_roots(root)
     found = [
@@ -392,9 +384,7 @@ def rekey_realm(realm_id: str) -> dict[str, Any]:
             raise KeyError(f"realm {realm_id} owes no re-key")
         if journal["state"] == RekeyState.DONE.value:
             return journal
-        # Only the four fields: a key an older build journaled (``boards``, ``cards``) is not read.
-        mapping = RekeyMap(**{key: journal["map"][key] for key in ("realm_old", "realm_new", "workspaces", "agents")
-                              if key in journal["map"]})
+        mapping = RekeyMap(**journal["map"])
         root = roots.store_root()
         journal = _write_journal({**journal, "state": RekeyState.RUNNING.value, "steps_done": []})
         for name, step in STEPS:
@@ -421,8 +411,10 @@ def rekey_realm(realm_id: str) -> dict[str, Any]:
 
 
 def _sqlite_text(path: Path) -> str:
+    from sqlite_support import read_only_db_uri
+
     try:
-        with sqlite3.connect(f"file:{path}?mode=ro", uri=True) as connection:
+        with sqlite3.connect(read_only_db_uri(path), uri=True) as connection:
             return "\n".join(connection.iterdump())
     except sqlite3.Error:
         return ""

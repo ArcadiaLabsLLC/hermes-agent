@@ -315,8 +315,8 @@ groups:
     goes:
       - "agent_runtime/realm_sync/drift_items.py: _BASELINE_KEY_OF"
       - "agent_runtime/realm_sync/drift.py: DRIFT_WALKS"
-      - "agent_runtime/realms/revert/realm_revert_families.py: FAMILY_ARMS"
-      - "agent_runtime/realms/revert/realm_revert.py: _baseline_io"
+      - "agent_runtime/realm_revert/realm_revert_families.py: FAMILY_ARMS"
+      - "agent_runtime/realm_revert/realm_revert.py: _baseline_io"
     rec: >-
       Counts part done (lane w1219aw-hmjobmap): store_drift_family_counts and LEVEL_DRIFT_COUNTS live in
       realm_sync/drift_counts.py. One table is a redesign, not a fold: families.py sits below the revert package,

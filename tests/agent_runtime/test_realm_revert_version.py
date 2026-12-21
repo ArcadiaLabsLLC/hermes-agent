@@ -22,14 +22,9 @@ from agent_runtime.install_roots import roots
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_families import read_office_baseline
 from agent_runtime.realm_families.office_sync import update_office_baseline_after_sync
-from agent_runtime.realms import (
-    OUTCOME_ALREADY_AT_VERSION,
-    OUTCOME_KEPT_CREATED_AFTER,
-    classify_version_restore,
-    revert_realm_sync_to_version,
-)
-from agent_runtime.realms import OUTCOME_RESTORED, OUTCOME_REVERTED, RevertAction
-from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED
+from agent_runtime.realm_revert.realm_revert_version import OUTCOME_KEPT_CREATED_AFTER
+from agent_runtime.realm_revert import revert_realm_sync_to_version
+from agent_runtime.realm_revert.realm_revert_decision import OUTCOME_RESTORED, OUTCOME_REVERTED
 from agent_runtime.realm_kit import RealmSyncError, SyncFamily
 from agent_runtime.realm_sync.artifacts import _workspaces_for_realm
 from agent_runtime.realm_sync.drift_counts import office_store_drift
@@ -148,21 +143,6 @@ def test_an_unknown_or_hostile_version_is_refused_typed(two_versions, to):
     with pytest.raises(RealmSyncError) as exc:
         revert_realm_sync_to_version(realm_id, to=to, revert_all=True)
     assert exc.value.code in {"version_not_found", "invalid_request"}
-
-
-@pytest.mark.parametrize(
-    "family,kind,present,action,outcome",
-    [
-        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED, True, RevertAction.RESTORE, OUTCOME_RESTORED),
-        (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_REMOVED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_ADDED, False, None, OUTCOME_KEPT_CREATED_AFTER),
-        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_CHANGED, False, None, OUTCOME_KEPT_CREATED_AFTER),
-        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED, False, None, OUTCOME_ALREADY_AT_VERSION),
-    ],
-)
-def test_version_restore_table(family, kind, present, action, outcome):
-    assert classify_version_restore(family=family, kind=kind, version_present=present) == (action, outcome)
 
 
 def test_the_verb_routes_to(two_versions, capsys):

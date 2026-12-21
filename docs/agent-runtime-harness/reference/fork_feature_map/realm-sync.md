@@ -23,9 +23,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 16 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, chat-media, chats, flow-charts, install-roots, lens, office, realm-families, realm-kit, skills, store, vocabulary, work, workspace-admin, workspaces.
-- Waited on by: harness-cli, prompt-observability, realms, rpc-methods.
+- Waited on by: harness-cli, prompt-observability, realm-publishing, realm-revert, realms, rpc-methods.
 - Uses (links): realm-kit (168), realm-families (78), vocabulary (47), store (46), install-roots (15), agents (13), lens (13), office (13), workspaces (4), flow-charts (3), skills (2), workspace-admin (2), chat-media (1), chats (1), work (1).
-- Used by (links): realms (54), harness-cli (8), prompt-observability (2), rpc-methods (2).
+- Used by (links): realms (28), realm-revert (24), harness-cli (8), prompt-observability (2), realm-publishing (2), rpc-methods (2).
 
 ### Upward edges it owns
 
@@ -37,7 +37,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/realm_sync/__init__.py` |  |  | 164 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | harness-cli, prompt-observability, realms, rpc-methods |  |
+| `agent_runtime/realm_sync/__init__.py` |  |  | 164 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | harness-cli, prompt-observability, realm-publishing, realm-revert, realms, rpc-methods |  |
 | `agent_runtime/realm_sync/adoption.py` | answers whether this machine's store has adopted what its sync clone holds, so stale store copies never publish. |  | 72 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_sync/artifacts.py` | the one pass answering what this realm publishes, across every family. |  | 576 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_sync/drift.py` | walks every family for unpublished local changes. |  | 444 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |

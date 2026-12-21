@@ -488,7 +488,7 @@ def serve_liveness_bound():
     serve's boot binds it (``set_serve_liveness``); unbound, every re-key waits for a serve."""
 
     from agent_runtime.install_roots import roots
-    from agent_runtime.realms import set_serve_liveness
+    from agent_runtime.realm_rekey import set_serve_liveness
     from agent_runtime.install_roots import another_serve_is_live
 
     set_serve_liveness(lambda: another_serve_is_live(roots.store_root()))

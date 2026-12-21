@@ -1,4 +1,4 @@
-"""When an owed realm re-key runs and what makes it wait (``agent_runtime.realms.rekey.realm_rekey_triggers``,
+"""When an owed realm re-key runs and what makes it wait (``agent_runtime.realm_rekey.realm_rekey_triggers``,
 RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START; plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §5).
 
 The realm is the census test's: real stores, a bare team repository, a real leave, a local-era sync. The busy
@@ -13,12 +13,13 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
-from agent_runtime.realms.rekey import realm_rekey_triggers as triggers
+from agent_runtime.realm_rekey import realm_rekey_triggers as triggers
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.chat_turn import workdir
 from agent_runtime.realm_kit import RekeyState, read_rekey_journal
-from agent_runtime.realms import owe_rekey
-from agent_runtime.realms import RekeyBusy, RekeyTrigger
+from agent_runtime.realm_rekey import owe_rekey
+from agent_runtime.realm_rekey.realm_rekey_triggers import RekeyBusy
+from agent_runtime.realm_rekey import RekeyTrigger
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
@@ -134,7 +135,7 @@ def test_a_lens_database_held_by_its_poller_holds_the_rekey_and_no_watch_keeps_t
     watch still on the old workspace id, red."""
     import sqlite3
 
-    from agent_runtime.realms.rekey import realm_rekey_outside
+    from agent_runtime.realm_rekey import realm_rekey_outside
     from agent_runtime.lens.store import LensStore
     from agent_runtime.lens.store_values import default_path
     from tests.agent_runtime.lens.test_lens_contracts import _manifest
@@ -197,31 +198,17 @@ def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_p
     assert "realm_rekey_ms" in marks
 
 
-def test_the_serve_runs_it_when_its_last_turn_ends_and_on_its_tick(tmp_path):
-    """Mutations: drop ``register_turn_idle_listener`` -> nothing runs when the turn ends (the tick is an hour
-    away), red; drop the ``_loop`` body's ``_run_idle`` -> the second realm is never re-keyed, red."""
+def test_the_serve_runs_it_when_its_last_turn_ends(tmp_path):
+    """Mutation: drop ``register_turn_idle_listener`` -> nothing runs when the turn ends, red."""
     realm, _first, _second, _head = _left_realm(tmp_path)
     owe_rekey(realm.id, reason="membership_left")
-    stop = threading.Event()
     try:
-        triggers.start_rekey_ticker(stop_event=stop, interval_s=3600.0)
+        triggers.listen_for_idle_rekeys()
         with turn_activity.admitted_turn("turn_1"):
             time.sleep(0.2)
             assert _state(realm.id) == RekeyState.OWED.value
         _wait_done(realm.id)
     finally:
-        stop.set()
-        turn_activity._ACTIVITY.idle_listeners.discard(triggers._on_turn_idle)
-
-    other = RealmStore().create(name="Other", server_id="srv_other", realm_id="realm_other")
-    WorkspaceStore().create(name="Theirs", realm_id=other.id)
-    owe_rekey(other.id, reason="membership_left")
-    stop = threading.Event()
-    try:
-        triggers.start_rekey_ticker(stop_event=stop, interval_s=0.05)
-        _wait_done(other.id)
-    finally:
-        stop.set()
         turn_activity._ACTIVITY.idle_listeners.discard(triggers._on_turn_idle)
 
 

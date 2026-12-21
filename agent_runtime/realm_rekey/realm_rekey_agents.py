@@ -5,7 +5,7 @@ identity and its chats are named after it, so the team's agents cannot follow th
 (``persona_instances_parked/<old realm>/``, the row moved whole — never a retire, whose tombstone would stop a
 re-join's pull bringing the agent back) and the local copy gets a new agent of the same persona for each, minted
 through the door a first-time joiner's pull uses (``PersonaInstanceStore.replicate_instance``: the definition
-copied, the runtime state born fresh, an empty chat). ``agent_runtime.realms.rekey.realm_rekey`` owns the map, the journal
+copied, the runtime state born fresh, an empty chat). ``agent_runtime.realm_rekey.realm_rekey`` owns the map, the journal
 and the order; this module is its ``agents`` step. The restore a re-join runs before its pull is the pull's own
 (``persona_instance_sync.pull.restore_parked_agents``).
 

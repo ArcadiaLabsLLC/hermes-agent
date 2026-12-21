@@ -44,9 +44,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, realm-kit, store, vocabulary.
-- Waited on by: agents, harness-cli, realm-families, realm-sync, realms, rpc-methods, work, workspace-admin.
+- Waited on by: agents, harness-cli, realm-families, realm-rekey, realm-revert, realm-sync, rpc-methods, work, workspace-admin.
 - Uses (links): vocabulary (59), realm-kit (15), store (15), install-roots (2).
-- Used by (links): rpc-methods (24), agents (15), realm-sync (13), harness-cli (6), realm-families (6), realms (6), workspace-admin (3), work (1).
+- Used by (links): rpc-methods (24), agents (15), realm-sync (13), harness-cli (6), realm-families (6), realm-revert (4), workspace-admin (3), realm-rekey (2), work (1).
 
 ### Upward edges it owns
 
@@ -58,13 +58,13 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/office/__init__.py` |  |  | 155 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, harness-cli, realm-families, realm-sync, realms, rpc-methods, work, workspace-admin |  |
+| `agent_runtime/office/__init__.py` |  |  | 155 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, harness-cli, realm-families, realm-rekey, realm-revert, realm-sync, rpc-methods, work, workspace-admin |  |
 | `agent_runtime/office/actor_writes.py` | the actor write lane: upsert (``ActorUpsert``), remove (archive-never-delete), and restore. |  | 579 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/adoption.py` | realm-sync adoption: take a peer's surface and a peer's actor, the tombstone fence excepted. |  | 189 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/archive.py` | archival: orphaned surfaces, the actors of a retired instance, the one lock-held actor archive. |  | 386 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/changes.py` | who hears that a workspace's office moved: the listener list every office write calls. |  | 50 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/conflicts.py` | sync conflicts on office actors: scan the sidecars, resolve one, and the write-path guard. |  | 324 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
-| `agent_runtime/office/defaults.py` | pure helpers for the Mission Office domain: the default surface factory, the content hash, constants. |  | 252 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | realm-families, realm-sync, realms |  |
+| `agent_runtime/office/defaults.py` | pure helpers for the Mission Office domain: the default surface factory, the content hash, constants. |  | 252 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | realm-families, realm-revert, realm-sync |  |
 | `agent_runtime/office/files.py` | the one place a surface, a live actor or an archived actor is written to disk, and ``read_actor_dir``. |  | 162 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/guards.py` | the tombstone (archived-actor) fence for a local write. |  | 70 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/layout_policy.py` | where a placement goes when nobody pointed at the floor. |  | 320 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |

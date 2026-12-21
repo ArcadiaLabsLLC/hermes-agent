@@ -222,7 +222,7 @@ def _rekey_reader(context: RpcContext | None):
     from agent_runtime.devices import lookup_device, peer_store_root
     from agent_runtime.install_roots import read_install_identity
     from agent_runtime.install_roots import roots
-    from agent_runtime.realms import RekeyOwner
+    from agent_runtime.realm_rekey import RekeyOwner
     from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, NotFound
 
     caller = (context or RpcContext()).caller
@@ -254,7 +254,7 @@ def _runtime_realm_agent_rekeys_resolve(rid: Any, params: dict, context: RpcCont
     """Resolve prior placements on this install. Hidden and unknown resources have the same refusal."""
     from agent_runtime.agents import MAX_RESOLVE_IDS
     from agent_runtime.install_roots import roots, runtime_resolution_scope
-    from agent_runtime.realms import resolve_agent_rekeys
+    from agent_runtime.realm_rekey import resolve_agent_rekeys
     from agent_runtime.vocabulary import NotFound, looks_like_persona_instance_id
     from agent_runtime.rpc_methods.read_frames import ID_LIMIT, bad_param, client_scope_param, params_refused
 

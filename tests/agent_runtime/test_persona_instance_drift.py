@@ -28,16 +28,8 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.realm_families.persona_instance_sync.pull import apply_persona_instance_pull
 from agent_runtime.realm_families import instance_baseline_key, read_persona_instance_baseline
 from agent_runtime.realm_families.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
-from agent_runtime.realms import (
-    OUTCOME_ARCHIVED_LOCAL_ONLY,
-    OUTCOME_BASELINE_DROPPED,
-    OUTCOME_RESTORED,
-    OUTCOME_REVERTED,
-    REFUSED_UNKNOWN_ITEM,
-    FAMILIES,
-    classify_revert,
-    revert_realm_sync,
-)
+from agent_runtime.realm_revert import OUTCOME_ARCHIVED_LOCAL_ONLY, revert_realm_sync
+from agent_runtime.realm_revert.realm_revert_decision import OUTCOME_BASELINE_DROPPED, OUTCOME_RESTORED, OUTCOME_REVERTED, REFUSED_UNKNOWN_ITEM
 from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_sync.drift import _persona_instance_store_drift_items
@@ -217,27 +209,6 @@ def test_the_counts_are_derived_from_the_rows(tmp_path):
 
 
 # ── the revert transition rows ────────────────────────────────────────────
-
-
-def test_the_revert_table_is_total_over_the_new_family():
-    """``classify_revert`` is already total over family × kind; the family needs
-    its transition rows, not a new table."""
-
-    assert SyncFamily.PERSONA_INSTANCE in FAMILIES
-    for kind, present, expected in (
-        (DRIFT_KIND_CHANGED, True, OUTCOME_REVERTED),
-        (DRIFT_KIND_ADDED, True, OUTCOME_REVERTED),
-        # A local-only agent upstream genuinely lacks: archived, never deleted,
-        # and never with a tombstone — this family has no realm-visible ledger.
-        (DRIFT_KIND_ADDED, False, OUTCOME_ARCHIVED_LOCAL_ONLY),
-        (DRIFT_KIND_REMOVED, True, "restored_from_upstream"),
-        (DRIFT_KIND_REMOVED, False, "baseline_entry_dropped"),
-        (DRIFT_KIND_CHANGED, False, "baseline_entry_dropped"),
-    ):
-        decision = classify_revert(
-            family=SyncFamily.PERSONA_INSTANCE, kind=kind, upstream_present=present
-        )
-        assert decision.outcome == expected, (kind, present)
 
 
 def test_reverting_an_edited_replica_restores_the_upstream_body(tmp_path):

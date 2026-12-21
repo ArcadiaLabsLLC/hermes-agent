@@ -18,7 +18,7 @@ from agent_runtime.vocabulary import Event, Realm
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.realm_kit import RealmSyncCredential, fetch_realm_grants
-from agent_runtime.realms.rekey.realm_rekey_journal import RekeyOwner, bind_rekey_owner, clear_rekey_owner, confirm_adoption
+from agent_runtime.realm_rekey import RekeyOwner, bind_rekey_owner, clear_rekey_owner, confirm_adoption
 
 __layer__ = "stores"
 

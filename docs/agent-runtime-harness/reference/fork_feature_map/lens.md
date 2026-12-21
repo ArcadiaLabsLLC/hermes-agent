@@ -51,9 +51,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-LENS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, chat-media, chat-tools, chat-turn, chats, install-roots, realm-kit, store, upstream-doors, vocabulary.
-- Waited on by: plugin-doors, realm-sync, realms, rpc-methods, serve-process.
+- Waited on by: plugin-doors, realm-rekey, realm-revert, realm-sync, rpc-methods, serve-process.
 - Uses (links): realm-kit (17), store (10), vocabulary (9), chat-turn (8), chat-tools (7), chats (3), agents (2), install-roots (2), upstream-doors (2), chat-media (1).
-- Used by (links): rpc-methods (84), realm-sync (13), plugin-doors (7), realms (7), serve-process (4), chat-turn (1).
+- Used by (links): rpc-methods (84), realm-sync (13), plugin-doors (7), realm-rekey (6), serve-process (4), chat-turn (1), realm-revert (1).
 
 ### Upward edges it owns
 
@@ -65,7 +65,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/lens/__init__.py` |  |  | 211 | good | move whole | Used by the Lens poller, forge and store, ported from Companion with plans named in each docstring, no second copy found, no design fault (source readers are a table, rules evaluate through a table, the plugin dir is read by the plugin loader and listed in plugin_uses.json, so plugin.yaml is not dead). | chat-turn, plugin-doors, realm-sync, realms, rpc-methods, serve-process |  |
+| `agent_runtime/lens/__init__.py` |  |  | 211 | good | move whole | Used by the Lens poller, forge and store, ported from Companion with plans named in each docstring, no second copy found, no design fault (source readers are a table, rules evaluate through a table, the plugin dir is read by the plugin loader and listed in plugin_uses.json, so plugin.yaml is not dead). | chat-turn, plugin-doors, realm-rekey, realm-revert, realm-sync, rpc-methods, serve-process |  |
 | `agent_runtime/lens/act.py` | judges each mutating tool call of an act turn against the monitor's rules: run, refuse or ask the owner. |  | 278 | good | move whole | Used by the Lens poller, forge and store, ported from Companion with plans named in each docstring, no second copy found, no design fault (source readers are a table, rules evaluate through a table, the plugin dir is read by the plugin loader and listed in plugin_uses.json, so plugin.yaml is not dead). |  |  |
 | `agent_runtime/lens/act_tools.py` | lists an act monitor's actions its persona's chat cannot reach, so the gap is shown instead of silent. |  | 72 | good | move whole | Used by the Lens poller, forge and store, ported from Companion with plans named in each docstring, no second copy found, no design fault (source readers are a table, rules evaluate through a table, the plugin dir is read by the plugin loader and listed in plugin_uses.json, so plugin.yaml is not dead). |  |  |
 | `agent_runtime/lens/artifacts.py` | what an Episode's turn left behind: its folder, the receipt's file and image lists, and the read door. |  | 189 | good | move whole | Used by the Lens poller, forge and store, ported from Companion with plans named in each docstring, no second copy found, no design fault (source readers are a table, rules evaluate through a table, the plugin dir is read by the plugin loader and listed in plugin_uses.json, so plugin.yaml is not dead). |  |  |

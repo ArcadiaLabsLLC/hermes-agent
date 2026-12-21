@@ -24,7 +24,7 @@ from agent_runtime.realm_families import (
     write_persona_instance_baseline,
 )
 from agent_runtime.realm_families.persona_instance_sync.sidecars import write_dropped_steering_ledger
-from agent_runtime.realms import revert_realm_sync
+from agent_runtime.realm_revert import revert_realm_sync
 from agent_runtime.realm_sync import DRIFT_KIND_CHANGED
 from agent_runtime.realm_kit import SyncFamily
 from tests.agent_runtime.test_persona_instance_drift import (
