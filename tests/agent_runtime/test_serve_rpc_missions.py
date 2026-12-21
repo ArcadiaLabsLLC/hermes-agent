@@ -112,10 +112,6 @@ def test_live_goal_loop_and_running_work(placed_agent):
         return read()["items"][0]["phase"]
 
     assert phase() == "unknown"
-    bound = chat_goal.GoalBinding(sid, "run", (), checking_since=goal.state.created_at + 1)
-    chat_goal.bind(bound)
-    assert phase() == "in_progress"
-    chat_goal.unbind(sid)
     goal.state.last_verdict = "blocked"
     goal.pause("judge")
     assert phase() == "blocked"
@@ -339,12 +335,11 @@ def test_two_heads_same_title_distinct_roots_one_shared_membership(heads):
     assert reason(rpc(client_scope=OWNER)) == "mission_unavailable"
 
 
-def test_bad_journal_and_binding_refuse_a_complete_answer(placed_agent):
+def test_bad_journal_refuses_a_complete_answer(placed_agent):
     from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _session_file_path
-    from agent_runtime.chat_turn import chat_goal_binding_path
 
     sid = arm(placed_agent)
-    for source in (_session_file_path(sid), chat_goal_binding_path(sid)):
+    for source in (_session_file_path(sid),):
         source.parent.mkdir(exist_ok=True, parents=True)
         source.write_text("{", encoding="utf8")
         assert reason(rpc(client_scope=OWNER)) == "mission_unavailable"

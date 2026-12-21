@@ -30,8 +30,7 @@ class _Instances:
 
 
 def _fire() -> dict:
-    executor = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, **_: ROOT, wake=lambda: None,
-                                   workdir_of=lambda instance: None)
+    executor = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, **_: ROOT, wake=lambda: None)
     scheduler = ServeTickScheduler(executor=executor, machine=lambda: "machine-a", clock=lambda: T0)
     scheduler.arm("standup", Trigger.at_utc(T0), PersonaPrompt("inst-1", "Stand-up: what moved?"))
     [receipt] = scheduler.tick(T0)

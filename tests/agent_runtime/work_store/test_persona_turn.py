@@ -196,24 +196,6 @@ def test_a_turn_that_ran_out_of_time_says_so_instead_of_no_work_report():
     assert plain.per_row[REF].cause == "" and "work_report" in plain.per_row[REF].reason
 
 
-def test_an_until_done_run_queues_on_the_pass_budget_and_a_single_turn_run_on_the_lane_default(no_direct_turns):
-    """RT-UNTIL-DONE-PASS-FOUR-MINUTE-CLOCK (owner 2026-11-12): 30 minutes per pass. The first turn's
-    arguments are the template of every continuation, so the budget queued here is each pass's."""
-
-    from agent_runtime.chat_turn import chat_goal
-    from agent_runtime.work import goal_turns
-    from tests.agent_runtime.work_store.contract_fakes import FakeGoals
-
-    assert goal_turns.pass_max_seconds() == 1800.0
-    executor, _ = _executor(goals=FakeGoals(), workdir_of=lambda instance: None)
-    single = executor.start(_assignment(request_id="single-run"))
-    assert send_queue.find(ROOT, single.client_message_id).args["max_seconds"] == 240.0
-    send_queue.remove(ROOT, single.client_message_id)
-    run = executor.start(_assignment(request_id="goal-run", goal_mode=GoalMode.UNTIL_DONE))
-    assert send_queue.find(ROOT, run.client_message_id).args["max_seconds"] == 1800.0
-    assert chat_goal.binding(ROOT).turn_args["max_seconds"] == 1800.0
-
-
 def test_a_refused_turn_fails_with_its_refusal_and_a_foreign_send_is_not_reported():
     executor, _ = _executor()
     told = []
@@ -275,8 +257,7 @@ def test_start_queues_the_assignments_skills_on_the_root_and_refuses_an_unloadab
     run = executor.start(_assignment(skills=("git-workflow", "eternia/qa")))
     assert calls == [{"persona_id": "neko", "session_id": ROOT, "persona_instance_id": "inst-1",
                       "skills": ["git-workflow", "eternia/qa"]}]
-    origin = send_queue.find(ROOT, run.client_message_id).args[send_queue.ORIGIN_ARG]
-    assert origin["skills"] == ["git-workflow", "eternia/qa"]
+    assert send_queue.find(ROOT, run.client_message_id) is not None
 
     def unloadable(**kwargs):
         return {"ok": False, "error_kind": "skills_not_loadable", "rejected_skills": {"ghost": "not_found"}}
@@ -293,20 +274,3 @@ def test_start_queues_the_assignments_skills_on_the_root_and_refuses_an_unloadab
     executor, _ = _executor(root="persona_chat_root_plain", queue_skills=queue_skills)
     executor.start(_assignment(request_id="plain"))
     assert calls == []
-
-
-def test_an_until_done_continuation_requeues_the_runs_lent_skills():
-    """p10-work S1: queued skills last one turn, so every continuation of a lending run queues them again."""
-
-    from agent_runtime.chat_turn import chat_goal
-    from agent_runtime.skills import pending_skills_for_next_turn
-    from agent_runtime.work import goal_turns
-
-    args = {"persona_id": "neko", "persona_instance_id": "inst-1",
-            send_queue.ORIGIN_ARG: {"work": "r1", goal_turns.SKILLS_ORIGIN: ["git-workflow"]}}
-    bound = chat_goal.GoalBinding(ROOT, "r1", (), args, goal_turns.first_cmid("r1"))
-    goal_turns._requeue_skills(bound)
-    assert pending_skills_for_next_turn(persona_id="neko", session_id=ROOT) == ["git-workflow"]
-    plain = chat_goal.GoalBinding("persona_chat_plain", "r2", (), {"persona_id": "neko"}, goal_turns.first_cmid("r2"))
-    goal_turns._requeue_skills(plain)
-    assert pending_skills_for_next_turn(persona_id="neko", session_id="persona_chat_plain") == []

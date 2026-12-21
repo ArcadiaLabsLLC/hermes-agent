@@ -3,7 +3,7 @@
 This module holds the caller, :func:`run_turn`; the rest of the turn lives in its sibling modules:
 ``operator_gateway_records`` (the shared records and lock), ``operator_gateway_door`` (the gateway's seams:
 ``construct``, ``pin_session``, the turn door, ``inline_turn``), ``operator_gateway_session`` (the store's gateway and
-the chat's session actor, ``open_actor``), ``operator_gateway_goal`` (``EngineJudgedGoal``, ``release_turn``) and
+the chat's session actor, ``open_actor``), ``operator_gateway_goal`` (``release_turn``) and
 ``operator_harness_notice`` (harness notices and the delivery repeat breaker).
 
 Row ``RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT``; plan
@@ -31,8 +31,7 @@ The caller (:func:`run_turn`) acquires the chat's actor (the resident registry s
 is built), submits an empty-text turn to the session (the agent writes the turn's user row, one
 transcript), and waits for the door to hand back the turn's ``(raw result, agent, timing)`` or its
 exception. A turn the gateway starts by itself on an operator session reaches the door with no pending
-operator turn: its goal continuation runs nothing (the gateway judged; the operator settle continues,
-``operator_gateway_goal.EngineJudgedGoal``), and a completion its notification poller claimed is delivered as an
+operator turn: its goal continuation, or a completion its notification poller claimed, is delivered as an
 operator turn of the chat, run inline on this session's agent (``operator_gateway_door.inline_turn``).
 """
 
@@ -41,7 +40,7 @@ from __future__ import annotations
 from collections import deque
 from typing import Any
 
-from agent_runtime.chat_turn.engine.operator_gateway_goal import _goal_mark, _last_turn, _unreleased
+from agent_runtime.chat_turn.engine.operator_gateway_goal import _unreleased
 from agent_runtime.chat_turn.engine.operator_gateway_records import _lock, _StorePeer, _Turn
 from agent_runtime.chat_turn.engine.operator_gateway_session import _gateway_call
 
@@ -64,15 +63,11 @@ def run_turn(execution: Any, agent: Any) -> tuple[Any, Any, dict]:
     # No text of its own: the gateway writes no submit row, the door supplies the composed message,
     # and the agent writes the turn's user row as the operator lane always has (one transcript).
     turn = _Turn(execution, "", agent=agent, home=actor.home)
-    turn.goal_before = _goal_mark(actor.home, getattr(agent, "session_id", None))
-    root = execution.request.root_chat_session_id
     cmid = execution.request.client_message_id
     with _lock:
         if actor.closed or actor.peer.closed:
             raise ProfileRunnerError("the chat's gateway session is gone")
         actor.peer.pending.setdefault(actor.sid, deque()).append(turn)
-        if root:
-            _last_turn[root] = turn
         if cmid:
             _unreleased[str(cmid)] = turn
         else:

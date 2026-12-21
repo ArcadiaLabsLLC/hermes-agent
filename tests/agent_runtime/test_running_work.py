@@ -1094,8 +1094,7 @@ def test_inflight_chat_turns_are_listed_with_their_owner(home, isolate_agent_run
     # No reply this process can reach: the row must not advertise a Stop it cannot honestly perform.
     assert rows[0]["cancellable"] is False
     # RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM: while the reply's stop handle is here, the
-    # row offers the conversation's Stop. Mutation: the row's cancellable reads ``bool(run_pass)`` alone
-    # (the projection as it was) -> red.
+    # row offers the conversation's Stop.
     from types import SimpleNamespace
 
     from agent_runtime.chat_turn import turn_stop_handle
@@ -1625,48 +1624,6 @@ def test_peek_never_marks_output_consumed(home):
     # as "produced no output".
     assert payload["tail_available"] is False
     assert payload["tail_reason"] in {"not_in_process", "session_not_in_registry"}
-
-
-def _until_done_pass(turn_id="turn-goal", cmid="work-run-1"):
-    from agent_runtime.chat_turn import chat_goal
-    from agent_runtime.chat_turn import persist_mission_chat_turn
-
-    persist_mission_chat_turn(session_id="chat-sess-goal", client_message_id=cmid, turn_id=turn_id, elements=None,
-                              state="executing", write_ahead=True,
-                              metadata={"persona_instance_id": "personainst_neko",
-                                        "root_chat_session_id": "chat-sess-goal"})
-    chat_goal.bind(chat_goal.GoalBinding("chat-sess-goal", "run-1", (), {}, "work-run-1", turns=2))
-
-
-def test_a_pass_of_an_until_done_run_says_its_pass_and_can_be_stopped(home, isolate_agent_runtime_root):
-    """RT-WORK-CLAIM-RUNS-UNTIL-DONE: the run's row carries ``goal: {pass, max_passes}`` and is cancellable.
-    Killing mutation: ``turn_row`` drops ``**run_pass`` → no ``goal`` on the row, red."""
-
-    _until_done_pass()
-    [row] = _rows_of_kind(build_running_work(), KIND_CHAT_TURN)
-    assert row["goal"] == {"pass": 3, "max_passes": 250} and row["work_request"] == "run-1"  # upstream DEFAULT_MAX_TURNS
-    assert row["cancellable"] is True
-
-
-def test_stop_on_an_until_done_pass_marks_the_whole_run_stopping_and_interrupts_the_turn(
-        home, isolate_agent_runtime_root):
-    """Killing mutation: ``goal_turns.stop_from_conversation`` never binds ``stopping`` → the pass's settle asks
-    the judge and the run goes on, red."""
-
-    from agent_runtime.chat_turn import chat_goal
-    from agent_runtime.chat_turn import live_turn
-
-    _until_done_pass()
-    elsewhere = cancel_work("chat_turn:turn-goal")
-    assert elsewhere["status"] == "cancel_requested" and elsewhere["ends"] == "after_pass"
-    assert elsewhere["stopped"] == "work_run" and elsewhere["work_request"] == "run-1"
-    assert chat_goal.binding("chat-sess-goal").stopping is True
-    interrupts = []
-    agent = SimpleNamespace(interrupt=lambda: interrupts.append(1))
-    with live_turn(turn_id="turn-goal", session_id="chat-sess-goal", persona_instance_id="personainst_neko",
-                   agent=agent):
-        here = cancel_work("chat_turn:turn-goal")
-    assert here["status"] == "cancelled" and here["ends"] == "now" and interrupts == [1]
 
 
 def test_cancel_of_a_reply_this_process_does_not_run_is_refused_as_owned_elsewhere(home, isolate_agent_runtime_root):

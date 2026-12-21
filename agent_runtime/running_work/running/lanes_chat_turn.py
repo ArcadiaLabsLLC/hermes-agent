@@ -4,18 +4,15 @@
 from __future__ import annotations
 
 from agent_runtime.providers import ACTIVE_MODEL_ROUTE, MODEL_ROUTE
-from collections.abc import Mapping
 from typing import Any
 from agent_runtime.vocabulary import parse_iso_utc
 from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.running_work.running.vocabulary import OUTCOME_LOST
 from agent_runtime.running_work.running.chat_turn_facts import (
     _chat_titles,
-    _checking_runs,
     _dispatch_parent,
     _plan_progress,
     _promotable,
-    _run_pass,
     _takes_steer,
     _turn_quiet,
 )
@@ -40,8 +37,6 @@ from agent_runtime.running_work.running.rows import (
     work_row,
 )
 from agent_runtime.running_work.running.vocabulary import (
-    CHECKING_TITLE,
-    PHASE_CHECKING,
     KIND_CHAT_TURN,
     KIND_TOOL_CALL,
     LANE_DURABLE,
@@ -128,8 +123,6 @@ class ChatTurnLane(LanePass):
         for record in settled:
             if isinstance(record, dict):
                 self.turn_row(record, ended=True)
-        for bound in _checking_runs():
-            self.checking_row(bound)
         self.attach_titles()
         return self.finish(self.rows), _source(SOURCE_OK, lane=self.lane)
 
@@ -171,9 +164,6 @@ class ChatTurnLane(LanePass):
         if instance_id and owner_instance and owner_instance != instance_id:
             owner_persona = ""
         instance = instance_id or owner_instance
-        # A pass of an UNTIL_DONE Work run says which pass it is, and its Stop (``runtime.work.cancel``)
-        # ends the whole run (RT-WORK-CLAIM-RUNS-UNTIL-DONE); any other chat turn is unchanged.
-        run_pass = {} if ended else _run_pass(session_id, record.get("client_message_id"))
         route = record.get(MODEL_ROUTE if ended else ACTIVE_MODEL_ROUTE)
         row = work_row(
             kind=KIND_CHAT_TURN,
@@ -192,12 +182,12 @@ class ChatTurnLane(LanePass):
             ),
             progress=_progress(available=False),
             # The conversation's Stop, through ``cancel_work`` (RT-STOP-REACHES-EVERY-RUNNING-REPLY-
-            # THROUGH-ONE-SEAM): offered for a Work pass (it ends the run) and for any reply this
-            # process can reach now — never advertised for one it cannot.
-            cancellable=bool(run_pass) or (not ended and _stoppable_here(turn_id)),
+            # THROUGH-ONE-SEAM): offered for any reply this process can reach now — never advertised for one
+            # it cannot.
+            cancellable=not ended and _stoppable_here(turn_id),
             # Whether a steer sent now lands in THIS turn — the steer door's own read, so the client
             # never infers it from the turn's kind or its id (a Work turn takes one, a forged one not).
-            extra={"title": "", "current_tool": None, **run_pass,
+            extra={"title": "", "current_tool": None,
                    **({MODEL_ROUTE: route} if route else {}),
                    "steerable": not ended and _takes_steer(session_id, record.get("client_message_id")),
                    # D12: who asked and the folder are known only where the turn runs
@@ -213,41 +203,6 @@ class ChatTurnLane(LanePass):
                        started=started.timestamp() if started is not None else None)
         elif state in self.running_states:
             self.enrich_live(row, turn_id)
-
-    def checking_row(self, bound: Any) -> None:
-        """An until-done run checking a pass that ended: it holds its chat, so it is listed as running.
-
-        No turn is in the journal then — the pass ended and the next is not queued — yet the pass's queue
-        entry holds the root while the goal judge's model call runs (``goal_turns._checked``), and a message
-        sent meanwhile waits behind it. Listed as the run's pass (``work_request`` / ``goal``, the same Stop
-        that ends the whole run), titled for what it does, taking no steer: there is no turn to steer
-        (RT-CHAT-HELD-BETWEEN-UNTIL-DONE-PASSES-LISTS-NOTHING-RUNNING).
-        """
-
-        self.consider()
-        args = bound.turn_args if isinstance(bound.turn_args, Mapping) else {}
-        session_id = bounded_operator_text(bound.root_session_id, limit=240)
-        owner_persona, owner_instance = _owner_of(session_id, memo=self.owners)
-        instance = bounded_operator_text(args.get("persona_instance_id"), limit=200) or owner_instance
-        from agent_runtime.chat_turn import MAX_PASSES
-
-        self.rows.append(work_row(
-            kind=KIND_CHAT_TURN,
-            stable_id=bounded_operator_text(bound.cmid, limit=200),
-            label=self.named(instance) or instance or session_id,
-            status=STATUS_RUNNING,
-            source_lane=LANE_DURABLE,
-            persona_id=owner_persona,
-            persona_instance_id=instance,
-            session_id=session_id,
-            started_at=_iso(bound.checking_since),
-            elapsed_seconds=elapsed_seconds(bound.checking_since, now=self.now),
-            progress=_progress(available=False),
-            cancellable=True,
-            extra={"title": CHECKING_TITLE, "current_tool": None, "phase": PHASE_CHECKING,
-                   "work_request": bound.request_id,
-                   "goal": {"pass": bound.turns + 1, "max_passes": MAX_PASSES}, "steerable": False},
-        ))
 
     def enrich_live(self, row: dict[str, Any], turn_id: str) -> None:
         """The executing process's view of the turn; nothing when it runs elsewhere."""
@@ -356,13 +311,10 @@ class ChatTurnLane(LanePass):
 def root_work(root: str, since: float) -> tuple[float, str | None]:
     """The latest attempt in this goal's lifetime, without the display's retention cutoff."""
     from agent_runtime.chat_turn import (
-        INFLIGHT_TURN_STATES, TURN_STATE_NATIVE_COMMITTED, chat_goal, root_turn_activity,
+        INFLIGHT_TURN_STATES, TURN_STATE_NATIVE_COMMITTED, root_turn_activity,
     )
 
-    bound = chat_goal.binding(root, strict=True)
     turns = [(stamp, state) for stamp, state in root_turn_activity(root) if stamp >= since]
-    if bound and bound.checking_since and bound.checking_since >= since:
-        return bound.checking_since, "running"
     if not turns:
         return since, None
     latest = max(stamp for stamp, _ in turns)

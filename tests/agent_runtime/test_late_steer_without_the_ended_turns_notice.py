@@ -62,7 +62,8 @@ def checkpoint_opened(monkeypatch) -> threading.Event:
 def _a_work_turn_held_across_its_checkpoint(chat, model, checkpoint_opened) -> tuple[str, Running]:
     instance, root = chat
     args = _turn_args(PersonaInstanceStore().get(instance), root, WORK_TURN, "Tidy the meadow.",
-                      "work:BATCH-Q44PM7:L1", max_seconds=62.0)
+                      "work:BATCH-Q44PM7:L1")
+    args.max_seconds = 62.0
     entry, _position, _replay = send_queue.enqueue(root, WORK_TURN, send_queue.persistable_args(args))
     turn = Running(lambda: chat_root_send_runner._run_entry(entry, chat_root_send_runner.RunnerPolicy()))
     assert model.entered.wait(60), "the Work turn never reached the model"

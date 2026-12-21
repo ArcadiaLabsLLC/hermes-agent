@@ -44,14 +44,12 @@ class _Turn:
     #: Set when the gateway has finished the turn, its goal judge included (its ``session.info``).
     settled: threading.Event = field(default_factory=threading.Event)
     #: Set when the operator lane has settled the turn (:func:`release_turn`): the gateway's goal judge
-    #: waits for it, so a judge always reads a settled turn and the chat lists what is checking.
+    #: waits for it, so a judge always reads a settled turn.
     released: threading.Event = field(default_factory=threading.Event)
     outcome: tuple | None = None
     error: BaseException | None = None
     agent: Any = None
     home: Path | None = None
-    #: The chat's goal as the turn found it: the judge ran on this turn when it moved.
-    goal_before: tuple | None = None
 
 
 _building: ContextVar[_Build | None] = ContextVar("operator_gateway_build", default=None)

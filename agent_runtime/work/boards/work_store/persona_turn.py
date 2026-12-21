@@ -14,20 +14,20 @@ marks its own row with its row tool (owner ruling 2026-12-20). A batch lane's en
 with no question is ``FAILED``. ``stop`` removes a send that has not begun and waits on a running turn (RULED
 on ``RT-DISPATCH-B2-BATCH``).
 
-``goal_mode=UNTIL_DONE`` (dispatcher B3): ``start`` sets a goal on the root and binds the root to the
-run (``goal_turns.arm_run``); every terminal settle on a bound root goes to ``goal_turns.after_turn``,
-which continues the run as further queued sends until upstream's gates and judge end it.
+``goal_mode=UNTIL_DONE`` (dispatcher B3): ``start`` sets the row's goal on the root (``goal_turns.arm``) and
+queues the first turn; upstream's goal manager judges each turn and sends the next until its gates and judge
+end it.
 
 A settle is routed by its origin's KIND through one table (:class:`OriginKind`, RT-SEND-ORIGIN-KIND-TABLE,
-p10-messaging §3 M3): ``work`` reports the run, ``goal`` is the root's chat goal, and a lane registers its
-own kind (:meth:`PersonaTurnExecutor.register_origin_listener`; the messaging bridge's ``messaging``).
+p10-messaging §3 M3): ``work`` reports the run, and a lane registers its own kind
+(:meth:`PersonaTurnExecutor.register_origin_listener`; the messaging bridge's ``messaging``).
 Pinned by ``tests/agent_runtime/work_store/test_origin_listener_table.py`` and
 ``tests/agent_runtime/messaging/test_bridge_inbound.py``.
 
 ``Assignment.skills`` (a row's ``skills:`` segment, p10-work S1): before anything is armed or queued the
 skills are queued for the run's turn on the root (``chats.sessions.queue_skill.queue_skills_next_turn``, the
 ``runtime.chat.queue_skill`` row); one unloadable skill refuses the run ``skills_not_loadable`` with nothing
-enqueued. The origin carries them, so every ``UNTIL_DONE`` continuation re-queues them (``goal_turns``).
+enqueued.
 """
 
 from __future__ import annotations
@@ -41,8 +41,6 @@ from enum import StrEnum
 from types import SimpleNamespace
 from typing import Any, NamedTuple
 
-from agent_runtime.chat_turn import chat_goal
-from agent_runtime.chat_turn import chat_goal_loop
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import outcome_from_payload, read_settle, settle_id_for
@@ -50,8 +48,8 @@ from agent_runtime.chat_turn import RUN_WORKDIR_ARG
 from agent_runtime.work.boards.work_store import goal_turns
 from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store.executor import (
-    OPERATOR_STOP_REASON, REPEATS_ORIGIN_KEY, WORKSPACE_ORIGIN_KEY, Assignment, Brief, ExecutorKind, GoalMode, Outcome, RowEnding, Run, RunStatus, StopReason,
-    Verdict,
+    OPERATOR_STOP_REASON, REPEATS_ORIGIN_KEY, WORKSPACE_ORIGIN_KEY, Assignment, Brief, ExecutorKind, GoalMode, Outcome,
+    RowEnding, Run, RunStatus, StopReason, Verdict,
 )
 from agent_runtime.work.boards.work_store.grammar import RowRef
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
@@ -140,9 +138,8 @@ class OriginKind(StrEnum):
 
 #: The origin field naming its kind. An entry queued before the field existed is read by its legacy shape.
 ORIGIN_KIND_KEY = "kind"
-#: The root's own arms: on a root bound to an ``UNTIL_DONE`` run the goal hook replaces them; a registered
-#: kind (a platform reply) is still told.
-_ROOT_ARMS = frozenset({OriginKind.WORK, OriginKind.GOAL})
+#: The executor's own arm; a lane may not register it.
+_ROOT_ARMS = frozenset({OriginKind.WORK})
 
 OriginListener = Callable[[send_queue.QueuedSend, int, "dict | None"], None]
 
@@ -178,12 +175,6 @@ def instance_runs_here(runtime_root: str) -> bool:
     return bool(str(runtime_root or "").strip()) and _norm(runtime_root) == _norm(roots.store_root())
 
 
-def _engine_judged_goals(root: str) -> Any:
-    from agent_runtime.chat_turn import engine_judged_goals
-
-    return engine_judged_goals(root)
-
-
 def _run_id(root: str, cmid: str) -> str:
     return f"{root}/{cmid}"
 
@@ -203,7 +194,6 @@ class PersonaTurnExecutor:
         root_of: Callable[..., str | None] | None = None,
         draining: Callable[[], bool] = lambda: False,
         goals: Callable[[str], Any] | None = None,
-        workdir_of: Callable[[Any], str | None] | None = None,
         queue_skills: Callable[..., dict] | None = None,
     ) -> None:
         self._enqueue = enqueue
@@ -212,13 +202,11 @@ class PersonaTurnExecutor:
         self._instances = instances
         self._root_of = root_of
         self._draining = draining
-        # The chat's goal, judged by the turn engine's one goal loop (``operator_gateway_turn``).
-        self._goals = goals or _engine_judged_goals
-        self._workdir_of = workdir_of or _persona_workdir
+        # The chat's goal (upstream's goal manager in the chat's store), set by an until-done row.
+        self._goals = goals
         self._queue_skills = queue_skills
         self._callbacks: list[Callable[[Run, Outcome], None]] = []
-        self._origin_listeners: dict[OriginKind, OriginListener] = {
-            OriginKind.WORK: self._work_settled, OriginKind.GOAL: self._goal_settled}
+        self._origin_listeners: dict[OriginKind, OriginListener] = {OriginKind.WORK: self._work_settled}
 
     # ── the seams, resolved on first use (the serve builds this before the door is bound) ──
 
@@ -290,25 +278,17 @@ class PersonaTurnExecutor:
             raise WorkRefused(refusal, a.persona_instance_id)
         instance = self._instance(a.persona_instance_id)
         root = self._root(instance) or self._open(instance, a.request_id)
-        cmid = goal_turns.first_cmid(a.request_id)
-        until_done = a.goal_mode is GoalMode.UNTIL_DONE
+        cmid = f"work-{a.request_id}"
         origin = {**dict(origin), "owner": None, "gateway": False, ORIGIN_KIND_KEY: OriginKind.WORK.value,
-                  "work": a.request_id,
-                  "rows": [ref.items() for ref in a.rows], "goal": until_done,
-                  **({goal_turns.SKILLS_ORIGIN: list(a.skills)} if a.skills else {})}
+                  "work": a.request_id, "rows": [ref.items() for ref in a.rows]}
         if a.skills:
             self._lend(instance, root, a)
-        # An until-done run's turn args are the template of every later pass (``goal_turns._send_pass``),
-        # so the pass budget set here is each pass's (RT-UNTIL-DONE-PASS-FOUR-MINUTE-CLOCK).
-        # MUTATION: pass ``None`` here and test_persona_turn's "an until-done pass runs on the pass
-        # budget" reddens.
-        turn = _turn_args(instance, root, cmid, message or render_brief(a), f"work:{a.request_id}",
-                          max_seconds=goal_turns.pass_max_seconds() if until_done else None)
+        turn = _turn_args(instance, root, cmid, message or render_brief(a), f"work:{a.request_id}")
         if workdir:
             setattr(turn, RUN_WORKDIR_ARG, workdir)
         args = send_queue.persistable_args(turn, origin=origin)
-        if until_done:
-            goal_turns.arm_run(root, a, args, cwd=workdir or self._workdir_of(instance), goals=self._goals)
+        if a.goal_mode is GoalMode.UNTIL_DONE:
+            goal_turns.arm(root, a, **({"goals": self._goals} if self._goals else {}))
         entry, _position, _replay = self._enqueue(root, cmid, args)
         (self._wake or _wake_runner)()
         receipts.emit("work.exec_start", run_id=_run_id(root, cmid), request_id=a.request_id,
@@ -335,7 +315,7 @@ class PersonaTurnExecutor:
         """Queue ``message`` as one turn of the instance's chat root — a scheduled ``PersonaPrompt`` (B4).
 
         :meth:`queue_inbound` with the scheduler's cmid (``schedule-<request_id>``) and requester; its settle
-        is the root's chat goal's, reporting to no Work run.
+        reports to no Work run.
         """
 
         return self.queue_inbound(persona_instance_id, message, request_id=request_id, origin=origin,
@@ -368,9 +348,6 @@ class PersonaTurnExecutor:
 
     def status(self, run_id: str) -> RunStatus:
         root, _sep, cmid = run_id.partition("/")
-        bound = chat_goal.binding(root)
-        if bound is not None and goal_turns.first_cmid(bound.request_id) == cmid:
-            return goal_turns.run_status(bound)
         if read_settle(settle_id_for(root, cmid)) is not None:
             return RunStatus.SETTLED
         entry = send_queue.find(root, cmid)
@@ -380,12 +357,8 @@ class PersonaTurnExecutor:
 
     def stop(self, run_id: str, reason: StopReason) -> dict[str, Any]:
         root, _sep, cmid = run_id.partition("/")
-        bound = chat_goal.binding(root)
-        if bound is not None and goal_turns.first_cmid(bound.request_id) == cmid:
-            stopped = goal_turns.stop_run(bound, goals=self._goals)
-        else:
-            entry = send_queue.find(root, cmid)
-            stopped = entry is not None and entry.state == send_queue.STATE_QUEUED and send_queue.remove(root, cmid)
+        entry = send_queue.find(root, cmid)
+        stopped = entry is not None and entry.state == send_queue.STATE_QUEUED and send_queue.remove(root, cmid)
         detail = "" if stopped else "the turn ends on its own"
         return receipts.emit("work.exec_stop", run_id=run_id, reason=StopReason(reason).value, stopped=bool(stopped),
                              detail=detail)
@@ -412,21 +385,11 @@ class PersonaTurnExecutor:
     # ── the runner's hook ────────────────────────────────────────────────
 
     def settled(self, entry: send_queue.QueuedSend, exit_code: int, payload: dict | None) -> None:
-        """``RunnerPolicy.on_settle``: a queued send ended; route it by its origin's kind.
-
-        On a root bound to an ``UNTIL_DONE`` run every settle — the run's own or an operator's, queued or
-        direct (:func:`goal_turns.direct_entry`) — is the goal's after-turn hook; the run is reported only
-        when the hook ends it, and a registered kind (a platform reply) is told as well. On any other root
-        the kind's listener alone hears it; a kind nobody registered falls to the root's chat goal.
-        """
+        """``RunnerPolicy.on_settle``: a queued send ended; the listener of its origin's kind hears it (a kind
+        nobody registered, an operator's own send, is upstream's chat goal's alone)."""
 
         kind = origin_kind(entry.args.get(send_queue.ORIGIN_ARG))
-        bound = chat_goal.binding(entry.root_session_id)
-        if bound is not None:
-            self._bound_settled(bound, entry, payload)
-            listener = None if kind in _ROOT_ARMS else self._origin_listeners.get(kind)
-        else:
-            listener = self._origin_listeners.get(kind) or self._origin_listeners[OriginKind.GOAL]
+        listener = self._origin_listeners.get(kind)
         if listener is None:
             return
         if kind in _ROOT_ARMS:
@@ -437,16 +400,6 @@ class PersonaTurnExecutor:
         except Exception:
             logger.warning("the %s settle listener failed on %s", kind.value, entry.client_message_id, exc_info=True)
 
-    def _bound_settled(self, bound: Any, entry: send_queue.QueuedSend, payload: dict | None) -> None:
-        ending = goal_turns.after_turn(bound, entry, payload, goals=self._goals, enqueue=self._enqueue,
-                                       wake=self._wake or _wake_runner, parse_report=parse_work_report)
-        if ending is not None:
-            rows = tuple(RowRef(*row) for row in bound.rows)
-            outcome = Outcome(ending.verdict, {ref: ending for ref in rows},
-                              report=str((payload or {}).get("reply") or "")[-_REPORT_TAIL:])
-            self._report(bound.request_id, bound.root_session_id, goal_turns.first_cmid(bound.request_id),
-                         entry.queued_at, rows, outcome)
-
     def _work_settled(self, entry: send_queue.QueuedSend, exit_code: int, payload: dict | None) -> None:
         origin = entry.args.get(send_queue.ORIGIN_ARG) or {}
         if origin.get(WORKSPACE_ORIGIN_KEY):
@@ -455,39 +408,6 @@ class PersonaTurnExecutor:
         rows = tuple(ref for ref in map(RowRef.of, origin.get("rows") or []) if ref is not None)
         self._report(str(origin.get("work")), entry.root_session_id, entry.client_message_id, entry.queued_at, rows,
                      outcome_of(exit_code, payload, rows))
-
-    def _goal_settled(self, entry: send_queue.QueuedSend, _exit_code: int, payload: dict | None) -> None:
-        chat_goal_loop.after_turn(entry, payload, goals=self._goals, enqueue=self._enqueue,
-                                  wake_runner=self._wake or _wake_runner)
-
-    def direct_settled(self, root: str, cmid: str, exit_code: int, payload: dict | None,
-                       args_of: Callable[[], Mapping[str, Any]]) -> None:
-        """The serve's direct-turn settle: a send that ran outside the queue reaches :meth:`settled` once.
-
-        Only a root with a goal (a bound run, or an active chat goal) pays for ``args_of`` — the parse of
-        the turn's argv its continuation would be queued from.
-        """
-
-        if chat_goal.binding(root) is None and not self._goals(root).is_active():
-            return
-        self.settled(goal_turns.direct_entry(root, cmid, args_of()), exit_code, payload)
-
-    def wake_parked(self) -> int:
-        """The serve's waker for a judge ``wait`` (``goal_turns.wake_parked``), run on the engine's tick."""
-
-        # MUTATION: drop this call and test_until_done_conversation_stop's between-passes row reddens.
-        self._end_stopped()
-        return goal_turns.wake_parked(goals=self._goals, enqueue=self._enqueue, wake=self._wake or _wake_runner)
-
-    def _end_stopped(self) -> None:
-        """A run told to stop while no pass of it was on its root ends here (``goal_turns.end_stopped``)."""
-
-        for bound in chat_goal.bindings():
-            ending = goal_turns.end_stopped(bound, goals=self._goals)
-            if ending is not None:
-                rows = tuple(RowRef(*row) for row in bound.rows)
-                self._report(bound.request_id, bound.root_session_id, goal_turns.first_cmid(bound.request_id), "",
-                             rows, Outcome(ending.verdict, {ref: ending for ref in rows}))
 
     def _report(self, request_id: str, root: str, cmid: str, queued_at: str, rows: tuple[RowRef, ...],
                 outcome: Outcome) -> None:
@@ -529,7 +449,7 @@ def outcome_of(exit_code: int, payload: dict | None, rows: tuple[RowRef, ...]) -
 
 @dataclass(frozen=True)
 class LiveRun:
-    """One claimed row's run as the chat holds it: a queued or running Work turn, or an until-done goal binding."""
+    """One claimed row's run as the chat holds it: a queued or running Work turn."""
 
     workspace_id: str
     request_id: str
@@ -548,9 +468,8 @@ def _rows(raw: Any) -> tuple[RowRef, ...]:
 
 
 def live_runs() -> list[LiveRun]:
-    """Every claimed row's run alive on this machine, read where it lives: the send queue's Work entries, then the goal
-    bindings of until-done runs (a run between passes has no entry). A batch lane's turns name no workspace here
-    and are not row runs."""
+    """Every claimed row's run alive on this machine, read where it lives: the send queue's Work entries. A batch
+    lane's turns name no workspace here and are not row runs."""
 
     found: dict[str, LiveRun] = {}
     for entry in send_queue.entries_from(WORKSPACE_ORIGIN_KEY):
@@ -560,22 +479,7 @@ def live_runs() -> list[LiveRun]:
             found.setdefault(request, LiveRun(str(origin[WORKSPACE_ORIGIN_KEY]), request, _rows(origin.get("rows")),
                                               entry.root_session_id, entry.client_message_id,
                                               bool(origin.get(REPEATS_ORIGIN_KEY))))
-    for bound in chat_goal.bindings():
-        origin = dict(bound.turn_args or {}).get(send_queue.ORIGIN_ARG) or {}
-        if isinstance(origin, Mapping) and origin.get(WORKSPACE_ORIGIN_KEY) and bound.request_id not in found:
-            found[bound.request_id] = LiveRun(str(origin[WORKSPACE_ORIGIN_KEY]), bound.request_id,
-                                              tuple(RowRef(*row) for row in bound.rows), bound.root_session_id,
-                                              bound.cmid or f"work-{bound.request_id}",
-                                              bool(origin.get(REPEATS_ORIGIN_KEY)))
     return list(found.values())
-
-
-def _persona_workdir(instance: Any) -> str | None:
-    """Where the instance's persona works — the cwd its goal gates run in."""
-
-    from agent_runtime.chat_turn import mission_chat_workdir_for_persona
-
-    return mission_chat_workdir_for_persona(SimpleNamespace(id=instance.persona_id)).path
 
 
 def _wake_runner() -> None:
@@ -584,12 +488,9 @@ def _wake_runner() -> None:
     wake_queued_send_runner()
 
 
-def _turn_args(instance: Any, root: str, cmid: str, message: str, requested_by: str, *,
-               max_seconds: float | None = None) -> SimpleNamespace:
-    """The namespace ``dispatch_delivery.forge.forge_delivery_turn`` builds, carrying ``message``.
-
-    ``max_seconds`` is the turn's stated wall budget; ``None`` is the lane default for an unattended turn.
-    """
+def _turn_args(instance: Any, root: str, cmid: str, message: str, requested_by: str) -> SimpleNamespace:
+    """The namespace ``dispatch_delivery.forge.forge_delivery_turn`` builds, carrying ``message``, on the lane
+    default wall budget for an unattended turn."""
 
     from agent_runtime.store import mission_chat_default_max_seconds
 
@@ -598,6 +499,6 @@ def _turn_args(instance: Any, root: str, cmid: str, message: str, requested_by: 
         new_session=False, task_id=None, goal_id=None, title=None, message=message, provider=None,
         model=None, use_agent_default=False, surface_prompt="", intent_hint="chat",
         requested_by=requested_by, client_message_id=cmid, stream=False,
-        max_seconds=float(max_seconds or mission_chat_default_max_seconds()), json=True, requested_by_session=root,
+        max_seconds=float(mission_chat_default_max_seconds()), json=True, requested_by_session=root,
         relay_chain=[], relay_deadline_epoch=None,
     )

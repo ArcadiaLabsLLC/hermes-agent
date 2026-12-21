@@ -20,7 +20,6 @@ budgets it, and pushes when it settles. Its modules:
 - ``chat_frame_tools``: A chat turn's tool elements: the started and finished tool frames and the pairing of a finish
   with its start.
 - ``chat_goal``: The goal door — upstream's ``GoalManager`` on a persona chat root (dispatcher plan §5, stage B3).
-- ``chat_goal_loop``: A chat's standing goal, continued turn by turn: the one loop, for any chat.
 - ``chat_observation_policy``: Hermes-owned guidance for observing admitted work and retrying a busy root.
 - ``chat_root_send_queue``: Operator sends accepted while their chat root was busy, run in arrival order.
 - ``chat_root_send_runner``: The serve's queued-send runner: run each idle root's waiting send, record its settle.
@@ -129,8 +128,6 @@ budgets it, and pushes when it settles. Its modules:
   conversation.
 - ``run_budget``: ONE per-run budget authority — "what bounded this turn?", answered once.
 - ``run_context``: The run's context-local process facts: what a turn used to publish through ``os.environ``.
-- ``run_pass_hooks``: What a Work run says about a chat turn that is one of its passes, bound at the process start
-  and asked by Stop and the execution status.
 - ``surface_prompt_note``: A changed surface prompt reaches the model on its own turn (RT-SURFACE-INSTRUCTIONS-FROZEN-
   AT-A-CHATS-FIRST-TURN).
 - ``thinking_echo``: The reply echo: a thinking summary that only repeats the reply it came with is not reasoning.

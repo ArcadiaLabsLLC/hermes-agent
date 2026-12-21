@@ -66,7 +66,7 @@ def execution_status(session_id: str, turn_id: str, *, stop: bool = False, origi
     elif journal is None and receipt.state == STATE_SETTLED:
         outcome = "stopped" if receipt.exit_code == 130 else "finished"
     else:
-        outcome = "stop_requested" if receipt.stop_requested or _run_pass_stopping(session_id, turn_id) else "unsettled"
+        outcome = "stop_requested" if receipt.stop_requested else "unsettled"
     timing = left_behind = None
     if (not receipt.is_new and journal is not None
             and journal.get("client_message_id") == str(turn_id).strip()
@@ -87,14 +87,6 @@ def execution_status(session_id: str, turn_id: str, *, stop: bool = False, origi
             **({"left_behind": left_behind} if left_behind is not None else {}),
             "admitted": not receipt.is_new, "stop_requested": receipt.stop_requested,
             **chat_observation_guidance(terminal=outcome in {"stopped", "finished"})}
-
-
-def _run_pass_stopping(session_id: str, turn_id: str) -> bool:
-    """The turn is a pass of an until-done Work run that has been told to stop (it holds no receipt to say so)."""
-
-    from agent_runtime.chat_turn.engine.run_pass_hooks import run_pass_stopping
-
-    return run_pass_stopping(session_id, str(turn_id or ""))
 
 
 def _journal_by_turn_id(session_id: str, turn_id: str) -> dict | None:

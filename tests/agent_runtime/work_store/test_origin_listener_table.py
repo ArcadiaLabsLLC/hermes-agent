@@ -1,7 +1,7 @@
 """RT-SEND-ORIGIN-KIND-TABLE (p10-messaging §3 M3): ``PersonaTurnExecutor.settled`` routes a settle by its
 origin's KIND through one listener table, not by probing the origin's shape.
 
-The send queue is the real one on this test's isolated home; the goal arms are recorded.
+The send queue is the real one on this test's isolated home; the listeners are recorded.
 """
 
 from __future__ import annotations
@@ -10,11 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import chat_goal
-from agent_runtime.chat_turn import chat_goal_loop
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.work import goal_turns
 from agent_runtime.work import (
     ORIGIN_KIND_KEY, OriginKind, PersonaTurnExecutor, origin_kind,
 )
@@ -28,10 +25,8 @@ class _Instances:
 
 
 @pytest.fixture
-def arms(monkeypatch):
+def arms():
     told: list[tuple[str, str]] = []
-    monkeypatch.setattr(chat_goal_loop, "after_turn",
-                        lambda entry, payload, **_: told.append(("goal", entry.client_message_id)))
     executor = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, **_: ROOT, wake=lambda: None)
     executor.on_settle(lambda run, outcome: told.append(("work", run.request_id)))
     executor.register_origin_listener(OriginKind.MESSAGING,
@@ -46,37 +41,19 @@ def _settle(executor, cmid, origin):
 
 
 def test_origin_kind_routes_by_table(arms):
-    """Killing mutation: ``settled`` routes every non-``work`` origin to the goal arm (today's ladder) →
-    the ``messaging`` settle reaches ``chat_goal_loop.after_turn`` and not its listener → red."""
     executor, told = arms
     _settle(executor, "msg-telegram-1", {ORIGIN_KIND_KEY: "messaging", "messaging": {"platform": "telegram"}})
     assert told == [("messaging", "msg-telegram-1")]
 
 
-def test_legacy_origins_keep_their_arms(arms):
+def test_legacy_origins_keep_their_arm(arms):
     executor, told = arms
     _settle(executor, "work-rid-1", {"work": "rid-1", "rows": []})  # queued before ``kind`` existed
     _settle(executor, "schedule-f1", {"owner": None, "gateway": False, "schedule": "standup"})
     _settle(executor, "operator-1", None)
     _settle(executor, "odd-1", {ORIGIN_KIND_KEY: "carrier-pigeon"})
-    assert told == [("work", "rid-1"), ("goal", "schedule-f1"), ("goal", "operator-1"), ("goal", "odd-1")]
+    assert told == [("work", "rid-1")]
     assert origin_kind({"work": "x"}) is OriginKind.WORK and origin_kind("junk") is OriginKind.GOAL
-
-
-def test_an_unregistered_kind_falls_to_the_goal_arm(arms):
-    executor, told = arms
-    executor.unregister_origin_listener(OriginKind.MESSAGING)
-    _settle(executor, "msg-telegram-2", {ORIGIN_KIND_KEY: "messaging"})
-    assert told == [("goal", "msg-telegram-2")]
-
-
-def test_a_bound_root_runs_the_goal_hook_and_still_tells_a_registered_kind(arms, monkeypatch):
-    executor, told = arms
-    monkeypatch.setattr(chat_goal, "binding", lambda root: SimpleNamespace(root_session_id=root))
-    monkeypatch.setattr(goal_turns, "after_turn", lambda bound, entry, payload, **_: told.append(("bound", "")))
-    _settle(executor, "msg-telegram-3", {ORIGIN_KIND_KEY: "messaging"})
-    _settle(executor, "operator-2", None)
-    assert told == [("bound", ""), ("messaging", "msg-telegram-3"), ("bound", "")]
 
 
 def test_the_root_arms_cannot_be_replaced_and_a_failing_listener_is_contained(arms):

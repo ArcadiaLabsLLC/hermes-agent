@@ -10,7 +10,6 @@ import pytest
 
 from agent_runtime.chat_turn import (
     operator_gateway_door,
-    operator_gateway_goal,
     operator_gateway_records,
     operator_gateway_session,
     operator_harness_notice,
@@ -122,32 +121,15 @@ def test_an_operator_turn_leaves_the_store_homes_config_alone(tmp_path):
     assert after == before
 
 
-def test_the_gateways_own_goal_continuation_runs_nothing_on_an_operator_chat(monkeypatch):
-    # Red when ``_is_goal_continuation`` is dropped from ``_gateway_turn``: the gateway's follow-up would
-    # then be delivered as a second turn, and the goal would continue twice (the operator settle
-    # continues it once, from the engine's decision).
-    ran = []
-
-    class Agent:
-        session_id = "s1"
-
-        def run_conversation(self, *args, **kwargs):
-            ran.append(args)
-            return {"final_response": "ran"}
-
-    agent = Agent()
-    peer = operator_gateway_records._StorePeer(None)
-    operator_gateway_door._install_door(agent, "sid-1", peer)
-    agent._operator_gateway_actor = operator_gateway_session._SessionActor("sid-1", "s1", peer, "root-1")
-    monkeypatch.setattr(operator_gateway_door, "_is_goal_continuation", lambda actor, a, text: True)
-    delivered = []
-    monkeypatch.setattr(operator_gateway_door, "_deliver", lambda *a, **k: delivered.append(a) or {"x": 1})
+def test_the_gateways_own_goal_continuation_is_delivered_like_a_claimed_completion(monkeypatch, _fresh_repeats):
+    # Red when ``_gateway_turn`` answers the gateway's goal continuation with an empty turn: upstream's
+    # judge ran on the turn before and the continuation is the chat's next turn, so it is delivered.
+    agent, delivered = _operator_door(monkeypatch, "sid-gc", "root-gc", lambda: {"final_response": "ok"})
 
     result = agent.run_conversation("[Continuing toward your standing goal]", conversation_history=[{"r": 1}])
 
-    assert ran == [] and delivered == []
-    assert result["interrupted"] is True and result["final_response"] == ""
-    assert result["messages"] == [{"r": 1}]
+    assert delivered == ["[Continuing toward your standing goal]"]
+    assert result == {"final_response": "ok"}
 
 
 def test_a_completion_the_gateway_claims_is_delivered_as_an_operator_turn(monkeypatch):
@@ -163,7 +145,6 @@ def test_a_completion_the_gateway_claims_is_delivered_as_an_operator_turn(monkey
     peer = operator_gateway_records._StorePeer(None)
     operator_gateway_door._install_door(agent, "sid-2", peer)
     agent._operator_gateway_actor = operator_gateway_session._SessionActor("sid-2", "s2", peer, "root-2")
-    monkeypatch.setattr(operator_gateway_door, "_is_goal_continuation", lambda actor, a, text: False)
     delivered = []
 
     def deliver(a, actor, text, kwargs):
@@ -178,40 +159,9 @@ def test_a_completion_the_gateway_claims_is_delivered_as_an_operator_turn(monkey
     assert result == {"final_response": "delivered"}
 
 
-def _judged_turn(before, after, monkeypatch):
-    turn = operator_gateway_records._Turn(execution=None, text="")
-    turn.agent = type("A", (), {"session_id": "tip"})()
-    turn.goal_before = before
-    turn.settled.set()
-    monkeypatch.setitem(operator_gateway_goal._last_turn, "root-j", turn)
-    monkeypatch.setattr(operator_gateway_goal, "_goal_mark", lambda home, key: after)
-
-    class _Goal:
-        state = None
-
-    from agent_runtime.chat_turn import chat_goal
-
-    monkeypatch.setattr(chat_goal, "manager", lambda root: _Goal())
-    return operator_gateway_goal.EngineJudgedGoal("root-j").evaluate_after_turn("reply")
-
-
-def test_the_settle_reads_the_engines_judgement_and_never_judges_again(monkeypatch):
-    # Red when ``evaluate_after_turn`` stops comparing the goal before and after the turn
-    # (``after[:2] == turn.goal_before[:2]`` dropped): an unjudged turn would then read the previous
-    # turn's ``continue`` and continue the goal a second time.
-    unjudged = _judged_turn((1, 10.0, "active", "continue", "r"), (1, 10.0, "active", "continue", "r"), monkeypatch)
-    assert unjudged["should_continue"] is False and unjudged["verdict"] == "waiting"
-
-    judged = _judged_turn((1, 10.0, "active", "continue", "r"), (2, 20.0, "active", "continue", "more"), monkeypatch)
-    assert judged["should_continue"] is True and judged["reason"] == "more"
-
-    done = _judged_turn((2, 20.0, "active", "continue", "r"), (3, 30.0, "done", "done", "finished"), monkeypatch)
-    assert done["should_continue"] is False and done["status"] == "done"
-
-
 def test_the_gateway_turn_waits_for_the_operator_settle_before_it_judges():
     # Red when the door stops waiting on ``turn.released`` (the gateway's judge then reads a turn the
-    # operator lane has not settled, and a Work run's checking mark races it).
+    # operator lane has not settled).
     class Agent:
         session_id = "s3"
 
@@ -546,7 +496,6 @@ def _operator_door(monkeypatch, sid, root, result_of_turn):
     peer = operator_gateway_records._StorePeer(None)
     operator_gateway_door._install_door(agent, sid, peer)
     agent._operator_gateway_actor = operator_gateway_session._SessionActor(sid, agent.session_id, peer, root)
-    monkeypatch.setattr(operator_gateway_door, "_is_goal_continuation", lambda actor, a, text: False)
     from agent_runtime.running_work import forge
 
     delivered = []

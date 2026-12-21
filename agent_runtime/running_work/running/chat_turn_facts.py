@@ -60,28 +60,6 @@ def _takes_steer(session_id: str, client_message_id: Any) -> bool:
         return False
 
 
-def _checking_runs() -> list[Any]:
-    """``chat_goal.bindings`` that are checking a pass (``checking_since``), fail-safe: unreadable is none."""
-
-    try:
-        from agent_runtime.chat_turn import bindings
-
-        return [bound for bound in bindings() if bound.checking_since]
-    except Exception:
-        return []
-
-
-def _run_pass(session_id: str, client_message_id: Any) -> dict[str, Any]:
-    """``chat_goal.run_pass``, fail-safe: a binding that cannot be read leaves the row a plain chat turn."""
-
-    try:
-        from agent_runtime.chat_turn import run_pass
-
-        return run_pass(session_id, client_message_id)
-    except Exception:
-        return {}
-
-
 def _promotable(turn_id: str, call_id: str) -> bool:
     """A long-call bracket holds this call and has not promoted it yet (``agent_runtime/chat_tools/long_tool_calls.py``)."""
 

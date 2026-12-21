@@ -133,7 +133,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "peek_work": "agent_runtime.running_work.running.peek",
     "PEER_DIAL_TIMEOUT_SECONDS": "agent_runtime.running_work.dispatch.agent_chat_dispatch.remote",
     "pending_deliveries": "agent_runtime.running_work.dispatch.dispatch_store.db",
-    "PHASE_CHECKING": "agent_runtime.running_work.running.vocabulary",
     "process_presence": "agent_runtime.running_work.running.process_presence",
     "PROCESS_PRESENCE_EVENT_TYPES": "agent_runtime.running_work.running.process_presence",
     "promote_to_background": "agent_runtime.running_work.running.promote",

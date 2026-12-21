@@ -47,8 +47,7 @@ A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 - ``schedule_tool``: ``schedule_manage``, the opt-in ``schedule`` toolset's one tool (B4).
 - ``persona_turn``: ``PersonaTurnExecutor`` — a claimed row as one queued chat turn of the claiming instance.
 - ``until_done``: a claim's kept ``goal_mode``, and what "done" is judged against (the task's text and tests).
-- ``goal_turns``: an until-done Work run arming its chat's standing goal and judging each finished turn as done,
-  blocked or stopped.
+- ``goal_turns``: an until-done Work row sets its chat's goal; upstream's goal manager runs it.
 - ``engine``: row turns — a claimed row's turn starts (``start_row_turn``, ``fire_row``) and the live runs read
   from the chat queues; no records, no tick, no write-back.
 """

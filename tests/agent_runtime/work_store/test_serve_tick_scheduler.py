@@ -63,8 +63,7 @@ class _Clock:
 
 def _scheduler(**kw):
     clock = kw.pop("clock", _Clock())
-    executor = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, **_: ROOT, wake=lambda: None,
-                                   workdir_of=lambda instance: None)
+    executor = PersonaTurnExecutor(instances=_Instances(), root_of=lambda store, **_: ROOT, wake=lambda: None)
     kw.setdefault("machine", lambda: "machine-a")
     return ServeTickScheduler(executor=executor, clock=clock, **kw), clock
 

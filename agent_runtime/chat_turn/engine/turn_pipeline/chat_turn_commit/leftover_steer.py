@@ -100,17 +100,6 @@ _CHAT_CHOICES = ("provider", "model", "use_agent_default", "surface_prompt", "in
 _UNKNOWN_SENDER = {"owner": None, "gateway": False}
 
 
-def _is_until_done_send(send_args: dict) -> bool:
-    """A pass of an until-done Work run: its origin says ``goal`` (``work_store/persona_turn.py::start_from``).
-
-    On its root every turn's settle feeds the run's after-turn hook, so a late steer there is part of the run
-    by design and keeps the pass's send.
-    """
-
-    origin = send_args.get(ORIGIN_ARG)
-    return is_work_requester(send_args.get("requested_by")) and isinstance(origin, dict) and bool(origin.get("goal"))
-
-
 def _operators_own_send(send_args: dict, *, sender: dict | None) -> dict:
     """The send ``runtime.chat.message`` would have queued for the operator on this chat, message aside.
 
@@ -160,14 +149,13 @@ def _next_turn_send(send_args: dict, *, session_id: str, text: str, next_id: str
     """The ONE writer of a ``steer-next-…`` send: ``text`` as the root's next turn, naming ``ids``.
 
     ``send_args`` is the persisted send of the turn the steer was typed at, ``sender`` the origin of the
-    first steer it delivers (``None``: not known). An until-done pass's send is kept — the late steer is a
-    turn of the run. Any other turn's — an operator's own, a one-shot or wave-lane Work turn — is replaced
-    by the operator's own send from ``sender`` (owner ruling 2026-11-12, :func:`_operators_own_send`).
+    first steer it delivers (``None``: not known). The turn's send — an operator's own or a Work turn — is
+    replaced by the operator's own send from ``sender`` (owner ruling 2026-11-12, :func:`_operators_own_send`).
     """
 
-    # MUTATION: keep ``dict(send_args)`` for an operator's turn and test_late_steer_is_an_ordinary_message
-    # reddens (the first message's picture, file, skill and voice label; the first sender's device).
-    persisted = dict(send_args) if _is_until_done_send(send_args) else _operators_own_send(send_args, sender=sender)
+    # MUTATION: keep ``dict(send_args)`` and test_late_steer_is_an_ordinary_message reddens (the first
+    # message's picture, file, skill and voice label; the first sender's device).
+    persisted = _operators_own_send(send_args, sender=sender)
     # The same root, as a plain follow-up: never a new thread, a clarify answer, a
     # retry, a title or a second use of the first send's idempotency key.
     persisted.update(

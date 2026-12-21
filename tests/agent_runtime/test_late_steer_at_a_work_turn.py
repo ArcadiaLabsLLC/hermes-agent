@@ -10,8 +10,8 @@ work report). Reproduced here by lane w1112b-hm-rejoin4b (55ca79e8ba) and put to
 
 RULED 2026-11-12 (owner: "it should be an ordinary chat message"): for a one-shot and a wave-lane Work run the
 late steer runs next as the operator's own chat turn — what ``runtime.chat.message`` would have queued at that
-moment. The run is reported ended ONCE, as it ended. An until-done run's late steer stays a turn of the run
-(there every turn of the bound chat feeds the run's after-turn hook, by design).
+moment. The run is reported ended ONCE, as it ended. An until-done run's late steer is the same: upstream's
+goal manager judges the chat's turns itself.
 
 Whole turns (``held_model_turn``): a Work turn — hand-queued as ``PersonaTurnExecutor.start_from`` queues it,
 and (the wave-lane test) queued BY ``start_from`` the way ``BatchLaneExecutor.start`` calls it, with the lane's
@@ -24,7 +24,6 @@ ledger sweep, the serve boot's) are read at the queue entry they write — the e
 Killing mutations (each run, seen red, restored — recorded in the commit body):
 * ``_next_turn_send`` keeps ``dict(send_args)`` for every turn → the one-shot, wave-lane, ledger-sweep and boot
   tests red (requester, budget, origin, working folder; the run reported ended twice);
-* ``_is_until_done_send`` drops its ``goal`` term → the until-done test red;
 * ``_operators_own_send`` keeps the run's ``max_seconds`` → the parser-agreement test and the one-shot test red.
 """
 
@@ -68,7 +67,7 @@ LATE_TURN = "steer-next-" + STEER_ID
 WORK_BUDGET = 1234.0
 ROW = RowRef("repo", "queue.md", "RT-A")
 #: The origin ``PersonaTurnExecutor.start_from`` writes on a Work run's queued send.
-WORK_ORIGIN = {"owner": None, "gateway": False, "kind": "work", "work": REQUEST, "rows": [ROW.items()], "goal": False}
+WORK_ORIGIN = {"owner": None, "gateway": False, "kind": "work", "work": REQUEST, "rows": [ROW.items()]}
 #: The origin of a send whose sender has no live connection: an ordinary message's, naming no run.
 OPERATOR_ORIGIN = {"owner": None, "gateway": False}
 
@@ -117,7 +116,8 @@ def test_a_late_steer_at_a_work_turn_runs_next_as_the_operators_own_message(chat
     policy = chat_root_send_runner.RunnerPolicy(on_settle=executor.settled)
 
     args = _turn_args(PersonaInstanceStore().get(instance), root, WORK_TURN, "Tidy the meadow.",
-                      f"work:{REQUEST}", max_seconds=WORK_BUDGET)
+                      f"work:{REQUEST}")
+    args.max_seconds = WORK_BUDGET
     entry, _position, _replay = send_queue.enqueue(
         root, WORK_TURN, send_queue.persistable_args(args, origin=WORK_ORIGIN))
     work_turn = Running(lambda: chat_root_send_runner._run_entry(entry, policy))
@@ -169,7 +169,8 @@ def test_a_steer_late_for_the_late_turn_is_the_next_ordinary_turn(chat, model):
     reported = _reports(executor)
     policy = chat_root_send_runner.RunnerPolicy(on_settle=executor.settled, stream=_screen)
     args = _turn_args(PersonaInstanceStore().get(instance), root, WORK_TURN, "Tidy the meadow.",
-                      f"work:{REQUEST}", max_seconds=WORK_BUDGET)
+                      f"work:{REQUEST}")
+    args.max_seconds = WORK_BUDGET
     entry, _position, _replay = send_queue.enqueue(
         root, WORK_TURN, send_queue.persistable_args(args, origin=WORK_ORIGIN))
     work_turn = Running(lambda: chat_root_send_runner._run_entry(entry, policy))
@@ -220,7 +221,6 @@ def test_a_late_steer_at_a_wave_lanes_turn_does_not_run_in_the_lanes_folder_or_w
     # The premise: the lane's turn is queued with all of it.
     assert entry.args[RUN_WORKDIR_ARG] == str(lane_folder)
     assert entry.args[send_queue.ORIGIN_ARG]["batch_lane"] == "L1"
-    assert entry.args[send_queue.ORIGIN_ARG]["skills"] == ["lane-skill"]
 
     lane_turn = Running(lambda: chat_root_send_runner._run_entry(entry, policy))
     assert model.entered.wait(60), "the lane's turn never reached the model"
@@ -294,20 +294,6 @@ def test_a_dead_work_turns_steer_is_queued_at_boot_as_the_operators_own_message(
 
     _assert_the_operators_own_send(send_queue.find(ROOT, "steer-next-cm-steer-orphan").args,
                                    "this was typed before the crash", "cm-steer-orphan")
-
-
-def test_a_late_steer_at_an_until_done_run_stays_a_turn_of_the_run():
-    """Left as it was (the ruling): on a chat bound to an until-done run every turn feeds the run's hook."""
-
-    send = {"persona_id": "p", "persona_instance_id": "personainst_1", "requested_by": f"work:{REQUEST}",
-            "max_seconds": WORK_BUDGET, send_queue.ORIGIN_ARG: dict(WORK_ORIGIN, goal=True)}
-
-    late = leftover_steer._next_turn_send(send, session_id="root", text="one more thing", next_id=LATE_TURN,
-                                          ids=[STEER_ID])
-
-    assert late["requested_by"] == f"work:{REQUEST}" and late["max_seconds"] == WORK_BUDGET
-    assert late[send_queue.ORIGIN_ARG] == dict(WORK_ORIGIN, goal=True)
-    assert late["message"] == "one more thing" and late["steer_of"] == [STEER_ID]
 
 
 def test_the_operators_own_send_is_what_the_real_parser_gives_the_apps_message():

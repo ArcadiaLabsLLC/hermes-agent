@@ -152,7 +152,7 @@ def _serve_start(monkeypatch) -> list[str]:
     from agent_runtime.serve_process import queued_turns
 
     started: list[str] = []
-    monkeypatch.setattr(persona_turn, "PersonaTurnExecutor", lambda **_: SimpleNamespace(wake_parked=lambda: None))
+    monkeypatch.setattr(persona_turn, "PersonaTurnExecutor", lambda **_: SimpleNamespace())
     monkeypatch.setattr(queued_turns, "_build_batch_dispatcher", lambda session: started.append("batch"))
     def step(name):
         def run(session=None, *a, **k):

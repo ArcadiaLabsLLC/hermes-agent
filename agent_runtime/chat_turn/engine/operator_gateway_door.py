@@ -3,8 +3,8 @@
 Holds :func:`construct` (the gateway's agent build for an operator session) with the transport guard
 :func:`refuse_an_unshipped_transport`; :func:`pin_session` (before each turn); ``_install_door``, which wraps the
 agent's ``run_conversation`` so the turn's policy runs around the real call; and the turns the gateway starts by
-itself on an operator chat (``_gateway_turn``: a goal continuation runs nothing, a claimed completion is delivered
-and run inline, :func:`inline_turn`).
+itself on an operator chat (``_gateway_turn``: a goal continuation or a claimed completion is delivered and run
+inline, :func:`inline_turn`).
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from agent_runtime.vocabulary import register_process_state
-from agent_runtime.chat_turn.engine.operator_gateway_goal import RELEASE_WAIT_SECONDS, _mark_checking
+from agent_runtime.chat_turn.engine.operator_gateway_goal import RELEASE_WAIT_SECONDS
 from agent_runtime.chat_turn.engine.operator_gateway_records import (
     _building,
     _lock,
@@ -179,7 +179,6 @@ def _install_door(agent: Any, sid: str, peer: _StorePeer) -> None:
                 turn.done.set()
                 raise
             drop_harness_steer(turn.outcome[0], sid)
-            _mark_checking(turn)
             _expect_settle(peer, sid, turn)
             turn.done.set()
             if not turn.released.wait(RELEASE_WAIT_SECONDS):
@@ -204,15 +203,10 @@ _inline_turn: ContextVar[_Inline | None] = ContextVar("operator_gateway_inline_t
 
 
 def _gateway_turn(agent: Any, sid: str, args: tuple, kwargs: dict) -> Any:
-    """A turn the gateway started by itself on an operator chat.
-
-    * Its goal continuation: the chat's goal loop is the gateway's (its judge ran on the turn before),
-      and the operator lane turns the decision into its next turn, a queued send with the turn's own
-      arguments (``work_store.goal_turns``). This turn runs nothing: an interrupted, empty turn, which
-      the gateway neither judges nor records.
-    * A completion the gateway's notification poller claimed for the chat (the one completion drain):
-      delivered as an operator turn of the chat, through the mission-chat door like any delivery
-      (``dispatch_delivery.forge``), and run right here, on this session's agent (:func:`inline_turn`).
+    """A turn the gateway started by itself on an operator chat: its goal continuation (upstream's judge ran on
+    the turn before) or a completion its notification poller claimed for the chat (the one completion drain).
+    Either is delivered as an operator turn of the chat, through the mission-chat door like any delivery
+    (``dispatch_delivery.forge``), and run right here, on this session's agent (:func:`inline_turn`).
     """
 
     text = args[0] if args else kwargs.get("user_message")
@@ -221,8 +215,7 @@ def _gateway_turn(agent: Any, sid: str, args: tuple, kwargs: dict) -> Any:
         # A harness notice is never a message to the chat: it belongs to the turn that raised it.
         logger.warning("operator_gateway_notice_dropped sid=%s: a harness notice is never delivered as a turn", sid)
         return _empty_turn(kwargs)
-    if actor is None or not isinstance(text, str) or _is_goal_continuation(actor, agent, text):
-        logger.info("operator_gateway_followup sid=%s: continued by the operator lane", sid)
+    if actor is None or not isinstance(text, str):
         return _empty_turn(kwargs)
     return _deliver(agent, actor, text, kwargs)
 
@@ -231,16 +224,6 @@ def _empty_turn(kwargs: dict) -> dict:
     history = kwargs.get("conversation_history")
     return {"final_response": "", "interrupted": True, "completed": False,
             "messages": list(history) if isinstance(history, list) else []}
-
-
-def _is_goal_continuation(actor: Any, agent: Any, text: str) -> bool:
-    from hermes_cli.goals import GoalManager
-
-    from agent_runtime.install_roots import process_home_scope
-
-    with process_home_scope(actor.home):
-        prompt = GoalManager(str(getattr(agent, "session_id", "") or actor.key)).next_continuation_prompt()
-    return bool(prompt) and prompt.strip() == text.strip()
 
 
 def _deliver(agent: Any, actor: Any, text: str, kwargs: dict) -> Any:

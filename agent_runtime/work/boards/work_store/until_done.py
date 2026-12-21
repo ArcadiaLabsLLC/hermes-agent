@@ -1,11 +1,11 @@
 """A persona claim that asks its run to keep going until the task is done (``RT-WORK-CLAIM-RUNS-UNTIL-DONE``).
 
 Owner ruling 2026-11-12 on ``EterniaLauncher`` row ``COMP-WORK-V1-DECIDE-GOAL-MODE``: "it should keep going
-till it judges that the users intent is complete" — at most :data:`chat_goal.MAX_PASSES` passes, 30 minutes
-per pass (``goal_turns.pass_max_seconds``), a visible Stop, done judged against the task's text and its tests.
+till it judges that the users intent is complete" — at most :data:`chat_goal.MAX_PASSES` passes of upstream's
+goal manager, done judged against the task's text and its tests.
 
 Two things live here, each read by one caller. The claim's goal mode is no file of its own: the claim starts its
-turn at once and hands the mode to it (``engine.start_row_turn``; it rides the run's goal binding after that).
+turn at once and hands the mode to it (``engine.start_row_turn``, which sets the chat's goal).
 
 * **What done means.** :func:`objective` is the task's title and body, the goal the judge reads;
   :func:`gate_commands` are the test commands the body names — every code span on a line that starts

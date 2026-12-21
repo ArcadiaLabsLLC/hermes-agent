@@ -105,7 +105,7 @@ def _start_work_engine(monkeypatch, present) -> list[str]:
     monkeypatch.setattr(module_presence, "shipped", probe)
     monkeypatch.setattr(loop_tool_lifecycles, "shipped", probe)
     monkeypatch.setattr(persona_turn, "PersonaTurnExecutor",
-                        lambda **_: SimpleNamespace(wake_parked=lambda: None))
+                        lambda **_: SimpleNamespace())
     monkeypatch.setattr(queued_turns, "_build_batch_dispatcher", lambda session: started.append("batch"))
     def step(name):
         def run(session=None, *a, **k):

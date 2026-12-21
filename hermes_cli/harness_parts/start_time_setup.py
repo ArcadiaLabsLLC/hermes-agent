@@ -142,21 +142,17 @@ _TURN_ENDED = _late("agent_runtime.chats", "export_after_turn")
 def wire_chat_core_hooks() -> None:
     """The chat core's hooks into the features above it, each the upper side subscribing at the process start
     (the chat core's cut lane, row ``RT-PKG-THE-CHAT-CORE-IMPORTS-NO-FEATURE-ABOVE-IT``): a raised approval reaches
-    running work's section; a chat's head is read off the agents' instance store; Stop and the execution status
-    ask a Work run about its passes; a gateway-claimed completion is delivered through dispatch's forge; the turn
-    pipeline reads the delivery drain's liveness; an accepted send takes Home's ready chat; a turn's end exports a
-    shared chat. Idempotent."""
+    running work's section; a chat's head is read off the agents' instance store; a gateway-claimed completion is
+    delivered through dispatch's forge; the turn pipeline reads the delivery drain's liveness; an accepted send
+    takes Home's ready chat; a turn's end exports a shared chat. Idempotent."""
 
     from agent_runtime.chat_turn import (
         add_send_accepted_listener, add_turn_ended_listener, bind_delivery_drain, bind_gateway_delivery,
-        bind_run_passes,
     )
     from agent_runtime.chats import add_approval_raised_listener, bind_chat_head_instances
 
     add_approval_raised_listener(_APPROVAL_RAISED)
     bind_chat_head_instances(_persona_instances, _late("agent_runtime.vocabulary", "chat_session_owner_instance_id"))
-    bind_run_passes(stop=_late("agent_runtime.work", "stop_from_conversation"),
-                    stopping=_late("agent_runtime.work", "stopping_pass"))
     bind_gateway_delivery(owner_of=_late("agent_runtime.running_work", "sender_persona"),
                           forge=_late("agent_runtime.running_work", "forge_delivery_turn"))
     bind_delivery_drain(_late("agent_runtime.running_work", "delivery_drain_is_live"))

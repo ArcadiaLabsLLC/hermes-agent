@@ -19,7 +19,7 @@ Killing mutations (reds recorded in the commit body):
 * ``live_turns.turn_stop_handle`` binds the scope it was started under instead of its own → the relay rows
   red (the lead's work is stopped with its helper's reply) and the operator-send rows red;
 * ``running_work.cancel._cancel_chat_turn`` answers ``cancel_unsupported`` for any reply that is not a Work
-  pass (the door as it was) → every Activity row but the Work pass red.
+  turn (the door as it was) → every Activity row red.
 """
 
 from __future__ import annotations
@@ -27,13 +27,11 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_token
-from agent_runtime.work import first_cmid
 from agent_runtime.work.boards.work_store.persona_turn import _turn_args
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, Running, operator_call, operator_params, operator_turn
 from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
@@ -111,8 +109,7 @@ def _schedule_fire(chat):
 
 
 def _work_pass(chat):
-    cmid = first_cmid(REQUEST)
-    chat_goal.bind(chat_goal.GoalBinding(chat.root, REQUEST, (), {}, cmid, turns=0))
+    cmid = f"work-{REQUEST}"
     return cmid, _from_queue(chat, cmid, f"work:{REQUEST}"), None
 
 
@@ -203,8 +200,7 @@ def stop_the_reply(chat, model, starter: str, door: str) -> None:
 
     answer = DOORS[door](chat, cmid)
 
-    expected = {"outcome": "stop_requested", "owner_observed": True, "ends": "now",
-                "stopped": "work_run" if starter == "Work pass" else "turn"}
+    expected = {"outcome": "stop_requested", "owner_observed": True, "ends": "now", "stopped": "turn"}
     assert {key: answer.get(key) for key in SAME} == expected, answer
     turn.join(30)  # the model is still held: only the Stop can have ended the reply
     assert not model.release.is_set()

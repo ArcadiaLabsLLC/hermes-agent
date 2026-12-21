@@ -96,36 +96,11 @@ def _work_settled(session: Any, entry: Any, exit_code: int, payload: dict | None
         executor.settled(entry, exit_code, payload)
 
 
-#: How often the runner's pass wakes the parked chat goals (a judge ``wait`` whose barrier may have lifted).
-PARKED_GOAL_WAKE_SECONDS = 15.0
-
-
-def _parked_goal_waker(session: Any) -> Any:
-    """The parked-goal waker (``PersonaTurnExecutor.wake_parked``) on the queued-send runner's pass, at most every
-    :data:`PARKED_GOAL_WAKE_SECONDS` (RT-SM-THE-WORK-TICKS-RIDERS-GET-A-HOME-OR-GO-WITH-THE-TICK: it rode the Work
-    engine's tick, which is gone). The last wake time lives in this closure, never in a module."""
-
-    import time
-
-    last = [float("-inf")]
-
-    def wake() -> None:
-        executor = getattr(session, "work_executor", None)
-        now = time.monotonic()
-        if executor is None or now - last[0] < PARKED_GOAL_WAKE_SECONDS:
-            return
-        last[0] = now
-        executor.wake_parked()
-
-    return wake
-
-
 def queued_turn_runner_policy(session: Any) -> Any:
     """The runner policy a serve starts its queued-send runner with.
 
     ``on_settle`` hands every terminal settle to the serve's Work executor when one was built
-    (:func:`start_serve_work_engine`); it reads ``session.work_executor`` at settle time. ``on_pass`` wakes the
-    parked chat goals (:func:`_parked_goal_waker`).
+    (:func:`start_serve_work_engine`); it reads ``session.work_executor`` at settle time.
     """
 
     from agent_runtime.chat_turn import RunnerPolicy
@@ -133,7 +108,6 @@ def queued_turn_runner_policy(session: Any) -> Any:
     return RunnerPolicy(
         stream=lambda entry: _queued_turn_stream(session, entry),
         on_settle=lambda entry, exit_code, payload: _work_settled(session, entry, exit_code, payload),
-        on_pass=_parked_goal_waker(session),
     )
 
 

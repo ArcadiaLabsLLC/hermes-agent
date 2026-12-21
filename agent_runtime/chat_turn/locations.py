@@ -1,5 +1,5 @@
 """Where a chat turn keeps its files under the store root: accept receipts, settle-push records, the busy-root send
-queue, goal bindings and parks, each chat's scratch folder, the steer inboxes and the patch diffs.
+queue, each chat's scratch folder, the steer inboxes and the patch diffs.
 """
 
 from __future__ import annotations
@@ -13,10 +13,6 @@ __layer__ = "models"
 __all__ = [
     "chat_folder",
     "CHAT_FOLDERS_DIRNAME",
-    "chat_goal_binding_path",
-    "chat_goal_bindings_dir",
-    "chat_goal_park_path",
-    "chat_goal_parks_dir",
     "chat_root_send_queue_dir",
     "chat_turn_reservation_path",
     "chat_turn_reservations_dir",
@@ -90,31 +86,6 @@ def chat_root_send_queue_dir() -> Path:
     the entry is deleted once its turn has run and its settle is recorded.
     """
     return install_roots.store_root() / "chat_root_send_queue"
-
-
-def chat_goal_bindings_dir() -> Path:
-    """Which Work run owns a chat root's goal (``chat_goal.GoalBinding``), one JSON file per root.
-
-    The goal itself lives in upstream's SessionDB (``hermes_cli.goals.save_goal``); this records only
-    the run it belongs to, so the after-turn hook can continue or settle it after a restart.
-    """
-    return install_roots.store_root() / "chat_goal_bindings"
-
-
-def chat_goal_binding_path(root_session_id: str) -> Path:
-    return chat_goal_bindings_dir() / f"{install_roots.safe_path_token(root_session_id)}.json"
-
-
-def chat_goal_parks_dir() -> Path:
-    """The chat goals no Work run owns that the judge parked on ``wait`` (``chat_goal.ChatGoalPark``).
-
-    One JSON file per root: the settled turn's arguments the serve's waker forges the continuation from.
-    """
-    return install_roots.store_root() / "chat_goal_parks"
-
-
-def chat_goal_park_path(root_session_id: str) -> Path:
-    return chat_goal_parks_dir() / f"{install_roots.safe_path_token(root_session_id)}.json"
 
 
 def chat_folder(instance_id: str, session_id: str, *, root: Path | None = None) -> Path:

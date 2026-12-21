@@ -454,8 +454,7 @@ def test_a_lane_turn_whose_worktree_is_gone_is_refused_not_grounded_on_the_ladde
 def test_the_persona_turn_carries_the_lane_brief_and_workdir(tmp_path):
     instances = SimpleNamespace(get=lambda _id: SimpleNamespace(id="inst-a", persona_id="neko",
                                                                runtime_root=str(roots.store_root())))
-    turns = PersonaTurnExecutor(instances=instances, root_of=lambda store, **_: "root-lane", wake=lambda: None,
-                                workdir_of=lambda _instance: None)
+    turns = PersonaTurnExecutor(instances=instances, root_of=lambda store, **_: "root-lane", wake=lambda: None)
     a = Assignment((RowRef("hermes", "q.md", "RT-A"),), "inst-a", Brief(title="t", objective="o"), "BATCH-X:L1")
     run = turns.start_from(a, {"batch_lane": "L1"}, message="the lane brief", workdir=str(tmp_path))
     entry = send_queue.find("root-lane", run.client_message_id)

@@ -37,13 +37,7 @@ def _goal_reply(rid: Any, op: str, params: dict) -> dict:
     if session_id and (refused := chat_owner_refusal_frame(rid, params, session_id)) is not None:
         return refused
     try:
-        reply = execute(op, params, refused=lambda kind, detail: WorkRefused(Reason(kind), detail))
-        if op in (GoalOp.PAUSE, GoalOp.CLEAR):
-            from agent_runtime.work import stop_with_goal
-
-            # MUTATION: drop this call and test_chat_goal_rpc's pause-stops-the-run row reddens.
-            stop_with_goal(str(params.get("session_id")))
-        return ok(rid, reply)
+        return ok(rid, execute(op, params, refused=lambda kind, detail: WorkRefused(Reason(kind), detail)))
     except WorkRefused as refusal:
         return err(rid, REFUSAL_CODES.get(refusal.reason, ERR_CONFLICT), "This goal request could not be accepted.",
                    {"reason": refusal.reason.value, "detail": refusal.detail})

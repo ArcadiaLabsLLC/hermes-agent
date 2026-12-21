@@ -11,7 +11,7 @@ row is read from ``build_running_work`` (what the snapshot section and the ``run
 a steer sent through ``submit_mission_chat_steer``.
 
 Killing mutations (reds recorded in the commit body):
-* ``turn_row`` writes ``steerable: False`` always → the Work, until-done and operator tests red;
+* ``turn_row`` writes ``steerable: False`` always → the Work and operator tests red;
 * ``turn_takes_steer`` drops the "is it THIS turn" comparison → the stale-turn test red;
 * ``submit_mission_chat_steer``'s admission keeps a read of its own that ignores the record's state
   (``_read_json(...) is None``) → the agreement test red (a refused steer left in the inbox, where the
@@ -27,7 +27,6 @@ import threading
 
 import pytest
 
-from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_turn import mission_chat_steer
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
@@ -94,22 +93,6 @@ def test_a_wave_lanes_work_turn_says_steerable_and_takes_the_steer(chat, model):
     # The turn is over: no row, and a steer is refused.
     assert _rows(root) == []
     assert _refused_no_turn(_steer(root, "steer-2"))
-
-
-def test_an_until_done_pass_says_steerable_and_takes_the_steer(chat, model):
-    instance, root = chat
-    cmid = "work-ws_x:repo:RT-A:2026-11-12:a0dccc"
-    chat_goal.bind(chat_goal.GoalBinding(root, "run-1", (), {}, cmid, turns=0))
-    turn = _queued(instance, root, cmid, "work:ws_x:repo:RT-A:2026-11-12:a0dccc")
-    assert model.entered.wait(60), "the pass never reached the model"
-
-    [row] = _rows(root)
-    ack = _steer(root)
-
-    assert row["steerable"] is True and row["work_request"] == "run-1", row
-    assert _accepted(ack), ack
-    model.release.set()
-    turn.join(60)
 
 
 def test_an_operators_streaming_send_says_steerable_and_takes_the_steer(chat, model):

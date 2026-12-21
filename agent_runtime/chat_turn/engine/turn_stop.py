@@ -1,7 +1,7 @@
 """Stop on a running reply, ONE function for every door and every starter (``RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM``).
 
 A reply is started by many hands: the operator's send (admitted by the serve), a send that waited on its
-busy chat (the queued-send runner), a schedule's fire, a Work pass, a goal's next turn, a lens episode, a
+busy chat (the queued-send runner), a schedule's fire, a claimed row, a goal's next turn, a lens episode, a
 relay from another agent, an agent request's answer or a sub-agent's result coming back. Every one of them runs through the mission-chat
 turn handler, and the handler registers ONE stop handle for the turn when it starts
 (:func:`agent_runtime.chat_turn.engine.live_turns.turn_stop_handle`, upstream's ``InterruptScope``). Stop reaches a reply
@@ -10,18 +10,16 @@ through that handle, whoever started it, and two doors call this one function:
 * the conversation's Stop (``runtime.operator.conversation.stop`` → :func:`stop_operator_execution`);
 * the Activity cancel of a chat-turn row (``runtime.work.cancel`` → ``running_work.cancel``).
 
-Both doors hand in how the turn's dispatches are cancelled (``running_work.cancel_turn_dispatches``), and a
-Work run answers for its passes through ``run_pass_hooks``, so Stop imports neither feature above it.
+Both doors hand in how the turn's dispatches are cancelled (``running_work.cancel_turn_dispatches``), so Stop
+imports no feature above it. Stop on a goal's turn stops that turn only; upstream's goal resumes after the next
+prompt.
 
 Every step below applies to every turn; none asks who started it:
 
-1. the run the turn is a pass of is told to stop (``goal_turns.stop_from_conversation``, through
-   ``run_pass_hooks.stop_run_pass``; a turn that is
-   no pass of a run answers None and nothing is marked) — Stop on a pass of an until-done run ends the run;
-2. a reply still waiting in its conversation's send queue is told to stop when it starts: its stop handle
+1. a reply still waiting in its conversation's send queue is told to stop when it starts: its stop handle
    is cancelled as it registers, and upstream's scope interrupts the agent the moment it joins, so the reply
    settles ``stopped`` through its own path (the settle, the queue entry, the Work engine's ``settled``);
-3. a running reply is stopped through its stop handle (and its agent's own interrupt).
+2. a running reply is stopped through its stop handle (and its agent's own interrupt).
 
 The answer is one vocabulary, :class:`TurnStop`, which each door spells in its own envelope.
 """
@@ -34,7 +32,7 @@ from dataclasses import dataclass, field
 __layer__ = "lanes"
 
 __all__ = [
-    "ENDS_AFTER_PASS", "ENDS_NOW", "CancelDispatches", "TurnStop", "helper_ended_by_its_delegation",
+    "ENDS_NOW", "CancelDispatches", "TurnStop", "helper_ended_by_its_delegation",
     "keep_cleared_interrupt_reason", "stop_operator_execution", "stop_turn", "stopped_by_the_person",
 ]
 
@@ -44,8 +42,6 @@ CancelDispatches = Callable[..., list[dict]]
 
 #: The reply ends now: it was interrupted here, or will be the moment it begins.
 ENDS_NOW = "now"
-#: A Work pass running where this process cannot reach it: it ends the run when it settles.
-ENDS_AFTER_PASS = "after_pass"
 
 
 @dataclass(frozen=True)
@@ -56,17 +52,13 @@ class TurnStop:
     turn_id: str
     owner_observed: bool
     ends: str
-    #: ``work_run`` when the turn was a pass of an until-done run (the whole run stops), else ``turn``.
-    stopped: str = "turn"
-    work_request: str = ""
     dependent_dispatches: list[dict] = field(default_factory=list)
 
     def block(self) -> dict:
         """The fields both doors carry, spelled once."""
 
         return {"outcome": "stop_requested", "stop_requested": True, "owner_observed": self.owner_observed,
-                "ends": self.ends, "stopped": self.stopped,
-                **({"work_request": self.work_request} if self.work_request else {}),
+                "ends": self.ends, "stopped": "turn",
                 "dependent_dispatches": list(self.dependent_dispatches)}
 
 
@@ -81,40 +73,28 @@ def stop_turn(session_id: str, turn_id: str, *, reason: str, cancel_dispatches: 
     """
 
     from agent_runtime.chat_turn.engine.live_turns import stop_live_turn, stop_when_started
-    from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES
     from agent_runtime.vocabulary import safe_assignment_token
-    from agent_runtime.chat_turn.engine.run_pass_hooks import stop_run_pass
 
     session, named = str(session_id or ""), str(turn_id or "").strip()
     if not session or not safe_assignment_token(named):
         return None
     record = _journal(session, named)
-    cmid = str((record or {}).get("client_message_id") or named)
     live_id = str((record or {}).get("turn_id") or safe_assignment_token(named))
-    run = stop_run_pass(session, cmid)
     reached = stop_live_turn(live_id, session_id=session, reason=reason, any_session=scope_checked)
     waiting = False
     if not reached and _waiting(session, live_id):
         waiting = stop_when_started(live_id, session_id=session)
         # It started between the two reads: its handle is there now, so it is stopped as a running reply.
         reached = not waiting and stop_live_turn(live_id, session_id=session, reason=reason, any_session=scope_checked)
-    if run is None and not waiting and not reached:
+    if not waiting and not reached:
         return None
-    bound, pass_running = run if run is not None else (None, False)
-    # A pass still running that this process could not reach (its record says so) ends the run at its settle.
-    unsettled = record is not None and record.get("state") not in TERMINAL_TURN_STATES
-    ends = ENDS_AFTER_PASS if bound is not None and (pass_running or unsettled) and not (reached or waiting) \
-        else ENDS_NOW
-    return TurnStop(turn_id=named, owner_observed=bool(reached or waiting), ends=ends,
-                    stopped="work_run" if bound is not None else "turn",
-                    work_request=bound.request_id if bound is not None else "",
+    return TurnStop(turn_id=named, owner_observed=True, ends=ENDS_NOW,
                     dependent_dispatches=cancel_dispatches(session, live_id, reason=reason))
 
 
 def _journal(session: str, named: str) -> dict | None:
     """The turn's journal record, named by its client message id or by its turn id (the running-work row's
-    spelling); None when this conversation has none. It joins the two names: the run's pass is known by the
-    first, the live registry by the second."""
+    spelling); None when this conversation has none. The live registry knows the turn by its turn id."""
 
     from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record, mission_chat_turn_records
     from agent_runtime.vocabulary import safe_assignment_token
