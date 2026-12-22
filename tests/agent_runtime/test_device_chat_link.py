@@ -93,7 +93,10 @@ class _Link:
                 await asyncio.sleep(0.05)
 
         self.authority.run(settled())
-        return [told["params"] for event in self.transport.events if (told := self.gate.tell(event))]
+        return self.heard()
+
+    def heard(self):
+        return [told["params"] for event in list(self.transport.events) if (told := self.gate.tell(event))]
 
 
 @pytest.mark.timeout(180)  # a real gateway start and two turns
@@ -111,7 +114,14 @@ def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_pa
     picture = phone.ask("image.attach_bytes", session_id=chat, content_base64=_PNG, filename="a.png")
     assert phone.ask("prompt.submit", session_id=chat, text="look", submission_id="p1",
                      attachments=[{"path": str(tmp_path / "x.png"), "mime": "image/png"}]) == "invalid_params"
-    events = phone.turn(chat, text="look", attachments=[{"path": picture["path"], "mime": picture["mime"]}])
+    phone.turn(chat, text="look", attachments=[{"path": picture["path"], "mime": picture["mime"]}])
+
+    def running():
+        return {(event["payload"].get("running"), event["payload"].get("execution_generation"))
+                for event in phone.heard() if event["type"] == "session.info"}
+
+    wait_until(lambda: {(True, 2), (False, 2)} <= running(), what="word that the second turn began and ended", timeout=30)
+    events = phone.heard()
     opened = phone.ask("session.resume", session_id=chat)
     replayed = phone.ask("session.events.since", session_id=chat, last_sequence=0, replay_epoch=opened["replay_epoch"])
 
@@ -120,7 +130,6 @@ def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_pa
     told = [event["payload"] for event in events if event["type"] == "session.info"]
     assert ["look"] in [[row["text"] for row in info.get("pending", ())] for info in told]
     assert any(event["type"] == PLUGIN + "spoken_sentence" and event["payload"]["final"] for event in events)
-    assert {(True, 2), (False, 2)} <= {(info.get("running"), info.get("execution_generation")) for info in told}
     # The chunks and the spoken sentences go as the model writes them, as this serve's own do; everything that holds
     # the whole reply is masked.
     parts = {"message.delta", PLUGIN + "spoken_sentence"}
