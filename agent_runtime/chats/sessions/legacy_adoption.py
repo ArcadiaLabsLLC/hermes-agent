@@ -15,6 +15,7 @@ from agent_runtime.agents import profile_agent
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_record import agent_chat_sql, chat_in
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
+from agent_runtime.chats.sessions.persona_chat_session import chat_model_override_from_config, chat_session_model_config
 from agent_runtime.upstream_doors import session_db_read_all
 
 __layer__ = "lanes"
@@ -52,10 +53,40 @@ def adopt_chat(profile_home: Path, session_id: str) -> bool:
                 key = f"goal:{item}"
                 if store.state_meta.get(key) is None and (goal := donor.state_meta.get(key)) is not None:
                     store.state_meta.set(key, goal)
+            _keep_its_model_rule(donor, head, session_id)
             moved = adopt_session_lineage(store, donor, session_id)
             if not moved["adopted"]:
                 raise ChatNotAdopted(f"{session_id}: {moved.get('error') or moved.get('errors')}")
     return True
+
+
+def _keep_its_model_rule(donor: Any, head: Path, session_id: str) -> None:
+    """Record, where upstream's adoption reads it, what the chat's next message runs on: the model picked for this
+    chat, else its agent's current one. Unmarked, upstream freezes the route that last billed the chat, and refuses to
+    open one that names no model. Written on the head's rows before they move, so a move cut short repeats it."""
+
+    from agent_runtime.runtime_config import load_agent_runtime_config
+    from agent_runtime.store import chat_root_config_lock
+    from persistence.conversation.sessions import ReplaceSessionConfig
+
+    pick = chat_model_override_from_config(chat_session_model_config(donor, session_id)) or {}
+    if pick.get("model"):
+        mark, model = {}, pick["model"]
+        if pick["provider"]:
+            mark["gateway_runtime"] = {"provider": pick["provider"], "model": model}
+        if pick["reasoning_effort"]:
+            mark["reasoning_config"] = {"enabled": True, "effort": pick["reasoning_effort"]}
+    else:
+        # The name only lets upstream open the chat; a chat that follows its agent never runs on it.
+        mark, model = {"follow_profile_config": True}, load_agent_runtime_config(head / "config.yaml").default_model
+    with chat_root_config_lock(session_id):
+        for item in donor.lineage.chain(session_id):
+            row = donor.sessions.get(item)
+            name = model if pick.get("model") or not row.model else None
+            donor.sessions.replace_session_config(
+                item, ReplaceSessionConfig(model_config={**(row.model_config or {}), **mark}, model=name or None))
+            if pick.get("model"):  # the endpoint that billed the last reply is not the pick's
+                donor.usage.set_billing_route(item, provider=pick["provider"] or "", base_url="")
 
 
 def adopt_legacy_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any]:

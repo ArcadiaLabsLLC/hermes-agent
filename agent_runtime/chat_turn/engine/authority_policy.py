@@ -105,7 +105,7 @@ def _policy(turn_runner, run, record, lent, seen):
         scope.enter_context(live_turns.live_turn(
             turn_id=request.turn_id or "", session_id=ctx.session_id or "",
             persona_instance_id=request.persona_instance_id or "", agent=None, request=request))
-        ctx.AIAgent = functools.partial(_policy_agent, turn, blocked)
+        ctx.AIAgent = functools.partial(_policy_agent, turn, blocked, seen)
         run_conversation = turn_runner._run_conversation_with_approval
 
         def with_policy(agent, *args):
@@ -303,15 +303,17 @@ def _run_folder(session_key, workdir):
         record_session_cwd(session_key, before) if before else clear_session_cwd(session_key)
 
 
-def _policy_agent(turn, blocked, **kwargs):
+def _policy_agent(turn, blocked, seen, **kwargs):
     """The gateway's own agent arguments under the operator lane's construction policy."""
     from agent_runtime.chat_turn.engine.operator_agent_build import build_agent
     from agent_runtime.chat_turn.engine.operator_gateway_door import refuse_an_unshipped_transport
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 
     if not kwargs.get("model"):  # a chat frozen with no model: never an empty id to the provider
-        raise ProfileRunnerError("No model is chosen for this chat, so nothing was sent. Choose a model for the "
-                                 "chat or its agent, then send the message again.")
+        text = ("No model is chosen for this chat, so nothing was sent. Choose a model for the chat or its agent, "
+                "then send the message again.")
+        seen["notice"] = {"code": "model_unset", "title": text, "text": text}
+        raise ProfileRunnerError(text)
     request = turn.request
     kwargs.update(skip_context_files=request.skip_context_files, skip_memory=request.skip_memory,
                   load_soul_identity=False, blocked_tool_names=blocked, max_iterations=request.max_iterations,

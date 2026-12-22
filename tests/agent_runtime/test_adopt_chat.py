@@ -87,3 +87,55 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
         assert "result" in _call("runtime.persona.chat.get", session_id=session_id, client_scope=MINE)
         assert _reason(_call("runtime.persona.chat.get", session_id=session_id, client_scope=OTHER)) \
             == "session_not_found"
+
+
+@pytest.mark.timeout(180)  # a real gateway start and four turns
+def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_rule(tmp_path, monkeypatch):
+    """Base names no model: its chats run the install's, except one a person picked a model for."""
+    from agent_runtime.chats import adopt_chat
+    from gateway.owner_identity import host_owner_subject
+    from hermes_cli.harness_parts.init_commands import init_harness_store
+    from hermes_cli.profiles import get_profile_dir
+    from persistence.conversation.messages import NewMessage
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+    from tests.agent_runtime.test_authority_turn_policy import _Authority, _install, _Model, _signed_in
+    from tests.fixtures.storage_seed import seed_session
+
+    head, model = _install(tmp_path, monkeypatch), _Model()
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
+    (head / "config.yaml").write_text(
+        _signed_in(model) + f"providers:\n  other:\n    base_url: {model.base_url}\n    api_key: k\n", encoding="utf-8")
+    init_harness_store()
+    home, seat = get_profile_dir("base"), mint_instance("base").id
+    gone = "http://127.0.0.1:9/v1"  # the endpoint that billed the last reply, which serves nothing now
+    pick = {"mission_control_chat_model_override": {"provider": "other", "model": "picked", "source": "operator"}}
+    with open_persistence(profile_scope(home=head)) as db:
+        def older(number, *, root=None, billed=None, **config):
+            chat = f"persona_chat_{seat}_0123456789{number:02d}"
+            seed_session(db, chat, "persona_chat", parent_session_id=root, model=billed, model_config={
+                "client_scope": MINE, "persona_id": "base", "persona_instance_id": seat,
+                "mission_chat_root_id": root or chat, **config})
+            db.messages.append(chat, NewMessage(role="user", content=f"part {number}"))
+            if billed:
+                db.usage.set_billing_route(chat, provider="custom", base_url=gone)
+            return chat
+
+        chats = {"never answered": older(1), "answered": older(2, billed="old-model"),
+                 "picked": older(3, billed="picked", **pick), "compressed": older(4, billed="old-model")}
+        db.sessions.end(chats["compressed"], "compression")
+        older(5, root=chats["compressed"], billed="old-model")
+    authority = _Authority(home)
+    authority.identity = {"provider": "local", "user_id": host_owner_subject()}
+    try:
+        ran = {}
+        for name, chat in chats.items():
+            assert adopt_chat(home, chat)
+            assert authority.turn("go on", session_id=chat).outcome == "completed", name
+            ran[name] = model.requests[-1]["model"]
+        assert ran == {"never answered": "test-model", "answered": "test-model", "picked": "picked",
+                       "compressed": "test-model"}
+        assert "part 5" in str(model.requests[-1]["messages"])
+    finally:
+        authority.close()
+        model.server.shutdown()

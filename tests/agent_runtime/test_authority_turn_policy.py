@@ -171,7 +171,7 @@ class _Authority:
             session_id = (await rpc("session.create", request_id=uuid.uuid4().hex, cwd=str(self.home),
                                     source="gui", follow_profile_config=True))["session_id"]
         else:
-            await rpc("session.resume", session_id=session_id)
+            session_id = (await rpc("session.resume", session_id=session_id))["session_id"]  # a compressed chat's last part
         if before is not None and asyncio.iscoroutine(prepared := before(session_id)):
             await prepared
         admitted = await rpc("prompt.submit", session_id=session_id, text=text,
@@ -254,6 +254,14 @@ def test_a_shipped_agent_that_names_no_model_answers_on_the_installs(tmp_path, m
         (root / "config.yaml").write_text(_signed_in(model).replace("test-model", "other-model"), encoding="utf-8")
         assert authority.turn("again", session_id=first.session_id).outcome == "completed"
         assert model.requests[-1]["model"] == "other-model"  # the chat follows a later change, as today
+        asked = len(model.requests)
+
+        async def frozen():  # a client that does not ask the chat to follow its agent
+            rpc, _ = await authority.client()
+            return (await rpc("session.create", request_id="frozen", cwd=str(authority.home), source="gui"))["session_id"]
+
+        refused = authority.turn("hello", session_id=authority.run(frozen()))
+        assert "No model is chosen for this chat" in str(refused.events) and len(model.requests) == asked
     finally:
         authority.close()
         model.server.shutdown()
