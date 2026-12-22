@@ -15,7 +15,6 @@ SAME decision the argv verb reaches (``harness work cancel``): ``running_work.st
 issued before this work started cannot have been aimed at it. ``console`` tier.
 """
 
-import functools
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
@@ -43,16 +42,10 @@ def _work_id(rid, params):
 
 
 def seen_by(context):
-    """What a paired account may see of the running work: the rows of the chats its chat list would show it. None for
-    this computer's own console, which sees every row."""
-    from agent_runtime.chats import account_reads_chat
+    """What the caller may see of the running work (``running_work.rows_seen_by``)."""
+    from agent_runtime.running_work import rows_seen_by
 
-    principal = context.principal if context is not None else None
-    if principal is None:
-        return None
-    # One answer per chat and per call.
-    reads = functools.cache(lambda session: account_reads_chat(session, principal.client_scope))
-    return lambda row: reads((row.get("owner") or {}).get("session_id") or "")
+    return rows_seen_by(context.principal if context is not None else None)
 
 
 def _hidden(rid, context, work_id):

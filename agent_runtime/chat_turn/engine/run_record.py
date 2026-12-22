@@ -22,7 +22,7 @@ from typing import Any, NamedTuple
 from agent_runtime.chat_turn.engine.authority_client import AuthorityClient
 
 __layer__ = "lanes"
-__all__ = ["LentRun", "lent_runs", "lent_skills_prompt", "run_record_path", "submit_lent_run", "take_spent"]
+__all__ = ["LentRun", "end_the_runs_goal", "lent_runs", "lent_skills_prompt", "run_record_path", "submit_lent_run", "take_spent"]
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +36,7 @@ class LentRun(NamedTuple):
     root_session_id: str
     submission_id: str
     origin: dict[str, Any]
+    by_goal: bool = False  # its own turn is over: the chat's goal carries it on
 
     @property
     def run_id(self) -> str:
@@ -109,8 +110,41 @@ def lent_runs(origin_key: str) -> list[LentRun]:
     """The runs alive on their chats' owners whose origin names ``origin_key``: queued, running, or carried on by the
     goal they were sent for. One that cannot be read counts as alive: what asks is about to start another."""
 
-    return [LentRun(note["root_session_id"], note["submission_id"], note["origin"])
-            for path, note in _notes() if note["origin"].get(origin_key) and _alive(path, note)]
+    return [LentRun(note["root_session_id"], note["submission_id"], note["origin"], held == _BY_GOAL)
+            for path, note in _notes() if note["origin"].get(origin_key) and (held := _alive(path, note))]
+
+
+def end_the_runs_goal(client: AuthorityClient, session_id: str, submission_id: str, *, automated: bool) -> None:
+    """A person stopped a turn of this chat: when it was a lent run's, its own or (``automated``) one its goal sent,
+    the goal goes too, or the next message in the chat would set the run off again. A goal a person set stays."""
+
+    from persistence_assembly import open_persistence_reader
+
+    for _path, note in _notes():
+        if note["root_session_id"] == session_id and note["goal"] and (automated or note["submission_id"] == submission_id):
+            with open_persistence_reader(note["home"]) as db:
+                active = _goal_is_active(db, note)
+            if active:
+                client.clear_goal(Path(note["home"]), session_id)
+
+
+#: What :func:`_alive` says of a run whose own turn is over.
+_BY_GOAL = "goal"
+#: How a message left the queue without a turn of its own.
+_NO_TURN = frozenset({"cancelled", "rejected", "steered", "steering"})
+
+
+def _goal_is_active(db: Any, note: dict[str, Any]) -> bool:
+    held = json.loads(db.state_meta.get(f"goal:{note['root_session_id']}") or "{}")
+    return held.get("status") == "active" and held.get("goal") == note["goal"]
+
+
+def _goal_goes_on(db: Any, session_id: str) -> bool:
+    """Whether an active goal sends the chat's next turn by itself: upstream judges it after a reply, and leaves it
+    alone after a turn that was stopped, failed or lost, until somebody writes."""
+
+    sent = [row for row in db.admissions.list(session_id=session_id, pending_only=False) if row.outcome not in _NO_TURN]
+    return bool(sent) and (sent[-1].status in ("queued", "started") or sent[-1].outcome == "completed")
 
 
 def _notes() -> list[tuple[Path, dict[str, Any]]]:
@@ -123,7 +157,7 @@ def _notes() -> list[tuple[Path, dict[str, Any]]]:
     return found
 
 
-def _alive(path: Path, note: dict[str, Any]) -> bool:
+def _alive(path: Path, note: dict[str, Any]) -> bool | str:
     """Whether the run goes on, by its admission in the chat's own store; the note of one that ended is dropped."""
 
     from persistence_assembly import open_persistence_reader
@@ -138,10 +172,10 @@ def _alive(path: Path, note: dict[str, Any]) -> bool:
             if any(row.status == "unknown" for row in sent):
                 return False  # its owner died with it: never run again, and settled by the next run of the chat
             # MUTATION: drop the goal and test_the_switch_alone's run reads over while its goal still works it.
-            if sent and note["goal"]:
-                held = json.loads(db.state_meta.get(f"goal:{note['root_session_id']}") or "{}")
-                if held.get("status") == "active" and held.get("goal") == note["goal"]:
-                    return True
+            if sent and note["goal"] and _goal_is_active(db, note):
+                # Its note stays while the goal does: a later message in the chat may set it going again.
+                # MUTATION: answer _BY_GOAL whatever ended last and a run whose owner died is running for good.
+                return _BY_GOAL if _goal_goes_on(db, note["root_session_id"]) else False
     except Exception:
         logger.warning("whether the run %s goes on cannot be read; counted as running", note["submission_id"], exc_info=True)
         return True

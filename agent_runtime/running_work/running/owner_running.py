@@ -19,12 +19,13 @@ from agent_runtime.store import OwnerChat, OwnerWork, chat_of_session_key, owner
 from agent_runtime.vocabulary import safe_assignment_token
 
 __layer__ = "stores"
-__all__ = ["OwnerTurn", "chats_a_turn_ended_in", "owner_turns", "recorded_agent"]
+__all__ = ["OwnerTurn", "chats_a_turn_ended_in", "ended_owner_turns", "owner_turns", "recorded_agent"]
 
 
 @dataclass(frozen=True, slots=True)
 class OwnerTurn:
-    """``turn_id`` is the submission id its message carries (the admission's own where that is no plain word)."""
+    """``turn_id`` is the submission id its message carries (the admission's own where that is no plain word, as
+    ``work:…``); ``submission_id`` that id as it was sent."""
 
     chat: OwnerChat
     session_id: str
@@ -35,6 +36,55 @@ class OwnerTurn:
     title: str = ""
     route: dict[str, str] | None = None
     started: float | None = None
+    submission_id: str = ""
+    automated: bool = False  # the owner sent it itself: a goal's next turn, a finished process
+
+
+def ended_owner_turns(*, since: float, limit: int) -> list[tuple[OwnerTurn, str, float]]:
+    """``(turn, how it ended, when)`` of the owner's turns that ended after ``since``, newest first, ``limit`` at most:
+    read off its admissions, so an owner that is gone or was started again says the same. A turn that answered several
+    messages is the first one's. A store that does not read answers nothing."""
+
+    from agent_runtime.store import owner_homes
+
+    ended: list[tuple[OwnerTurn, str, float]] = []
+    for home in owner_homes():
+        try:
+            with _store(home) as conn:
+                ended += _ended_in(conn, home, since, limit)
+        except (OSError, ValueError, sqlite3.Error):
+            continue
+    return sorted(ended, key=lambda item: item[2], reverse=True)[:limit]
+
+
+def _ended_in(conn: Any, home: Path, since: float, limit: int) -> list[tuple[OwnerTurn, str, float]]:
+    turns = {}
+    for chat, epoch, generation, *turn in conn.execute(
+            "SELECT target_session_id, owner_epoch, generation, admission_id, request_id, principal_id, "
+            "COALESCE(outcome, status), transcript_mark FROM session_admissions WHERE status IN ('terminal','unknown') "
+            "AND transcript_mark IS NOT NULL AND intent='queue' ORDER BY seq DESC LIMIT ?", (limit,)):
+        turns[chat, epoch, generation] = turn  # the first message of a turn is the last one read
+    ended = []
+    for (chat, _, _), (admission, request, principal, outcome, mark) in turns.items():
+        # The turn's rows: from where it was claimed to where the chat's next one was.
+        rows = ("FROM messages WHERE session_id=?1 AND id>?2 AND id<=COALESCE((SELECT MIN(transcript_mark) FROM "
+                "session_admissions WHERE target_session_id=?1 AND transcript_mark>?2), 9e18) ORDER BY id ")
+        last = conn.execute(f"SELECT timestamp {rows} DESC LIMIT 1", (chat, mark)).fetchone()
+        if last is None or last[0] < since:
+            continue
+        first = conn.execute(f"SELECT timestamp {rows} LIMIT 1", (chat, mark)).fetchone()
+        title, config = conn.execute("SELECT title, model_config FROM sessions WHERE id=?", (chat,)).fetchone()
+        config = _stamp(config)
+        ended.append((OwnerTurn(
+            OwnerChat(home.name, home, chat), str(config.get("mission_chat_root_id") or chat),
+            request if safe_assignment_token(request) == request else admission, admission,
+            str(config.get("persona_instance_id") or ""), str(config.get("persona_id") or ""), title or "",
+            started=first[0], submission_id=request, automated=_sent_by_the_owner(principal)), outcome, last[0]))
+    return ended
+
+
+def _sent_by_the_owner(principal: str) -> bool:
+    return principal.startswith("automation:")
 
 
 def owner_turns() -> tuple[tuple[OwnerTurn, ...], bool]:
@@ -102,7 +152,7 @@ def _turn(chat: OwnerChat, at: int) -> OwnerTurn:
             row = conn.execute("SELECT title, model_config FROM sessions WHERE id=?", (chat.session_id,)).fetchone()
             # Messages that waited together run as one turn: the first names it, to the owner and to the app.
             # MUTATION: take the newest and the row of such a turn matches no message and no Stop.
-            merged = conn.execute("SELECT admission_id, request_id, transcript_mark FROM session_admissions WHERE "
+            merged = conn.execute("SELECT admission_id, request_id, transcript_mark, principal_id FROM session_admissions WHERE "
                                   "target_session_id=? AND status='started' ORDER BY seq", (chat.session_id,)).fetchall()
             turn = merged[0] if merged else None
             first = conn.execute("SELECT timestamp FROM messages WHERE session_id=? AND id>? ORDER BY id LIMIT 1",
@@ -116,9 +166,10 @@ def _turn(chat: OwnerChat, at: int) -> OwnerTurn:
     route = {"provider": provider, "model": chat.model} if provider and ran.get("model") == chat.model else None
     admission = turn[0] if turn else ""
     # A notice merged ahead of a person's message has no plain word for its id.
-    request = next((sent for _, sent, _ in merged if sent and safe_assignment_token(sent) == sent), "")
+    request = next((sent for _, sent, *_ in merged if sent and safe_assignment_token(sent) == sent), "")
     return OwnerTurn(
         chat, str(config.get("mission_chat_root_id") or chat.session_id),
         request or admission or chat.session_id,
         admission, str(config.get("persona_instance_id") or ""), str(config.get("persona_id") or ""),
-        str((row and row[0]) or ""), route, first[0] if first else counted)
+        str((row and row[0]) or ""), route, first[0] if first else counted,
+        str(turn[1]) if turn else "", bool(merged) and all(_sent_by_the_owner(sent[3]) for sent in merged))
