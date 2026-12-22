@@ -22,14 +22,6 @@ def test_the_door_serves_public_specific_names_only_and_every_name_resolves():
         getattr(chats, name)
 
 
-def test_an_open_chat_refusal_crosses_the_door_as_a_kind_and_the_serve_picks_every_code():
-    import dataclasses
-
-    refusal = chats.perform_persona_instance_open_chat({}).refusal
-    # MUTATION: re-add `code: int = -32602` to PersonaOpenChatRefusal -> the field set reddens.
-    assert {field.name for field in dataclasses.fields(refusal)} == {"error_kind", "message", "data"}
-
-
 def test_the_upstream_checkpoint_manager_reaches_chats_through_the_door():
     from agent.checkpoints import manager
 
@@ -37,13 +29,3 @@ def test_the_upstream_checkpoint_manager_reaches_chats_through_the_door():
     assert manager._agent_write_evidence is chats.agent_write_evidence
     # MUTATION: drop ReviewedRestoreMixin from CheckpointManager's bases -> the subclass assert reddens.
     assert issubclass(manager.CheckpointManager, chats.ReviewedRestoreMixin)
-
-
-def test_the_cli_reads_the_doors_own_chat_model_override():
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_request
-
-    # MUTATION: define a local `requested_chat_model_override` in chat_request.py -> the identity assert reddens.
-    assert chat_request.requested_chat_model_override is chats.requested_chat_model_override
-    # MUTATION: add `_requested_chat_model_override = requested_chat_model_override` -> the name list reddens.
-    assert [name for name in vars(chat_request) if "requested_chat_model_override" in name] == [
-        "requested_chat_model_override"]

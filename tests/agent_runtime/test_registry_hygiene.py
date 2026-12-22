@@ -10,7 +10,6 @@ agent-construction chokepoint are the deregistration mechanism.
 from __future__ import annotations
 
 from agent_runtime.agents import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, blocked_tool_names_with_registry_hygiene
-from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 from tools.toolsets import resolve_toolset
 
 
@@ -79,37 +78,3 @@ def test_helper_unions_hygiene_and_preserves_requested_blocks():
     assert result[0] == "custom_block"
     assert result.count("kanban_show") == 1
     assert REGISTRY_HYGIENE_BLOCKED_TOOLS.issubset(set(result))
-
-
-class _CapturingAgent:
-    """Minimal fake agent that records the kwargs it was constructed with."""
-
-    last_kwargs: dict | None = None
-
-    def __init__(self, **kwargs):
-        _CapturingAgent.last_kwargs = kwargs
-        self.session_id = kwargs.get("session_id") or "session_hygiene"
-        self.provider = kwargs.get("provider")
-        self.model = kwargs.get("model")
-        self.base_url = None
-        self.tools = []
-
-    def run_conversation(self, user_message, system_message=None, task_id=None):
-        return {
-            "final_response": "ok",
-            "session_id": self.session_id,
-            "messages": [],
-            "api_calls": 1,
-            "total_tokens": 1,
-        }
-
-
-def test_profile_runner_blocks_kanban_feishu_on_the_worker_lane_shape():
-    # A request with blocked_tool_names=[] is the worker / root-node lane shape
-    # (node_tools.py / root_node_engine.py). The chokepoint must still block the
-    # hygiene set so those lanes cannot resolve kanban / feishu either.
-    ProfileAgentRunner(agent_factory=_CapturingAgent).run(
-        AgentRunRequest(root_chat_session_id="chat-run-112", profile=None, blocked_tool_names=[], user_message="hi")
-    )
-    blocked = set(_CapturingAgent.last_kwargs["blocked_tool_names"])
-    assert REGISTRY_HYGIENE_BLOCKED_TOOLS.issubset(blocked)

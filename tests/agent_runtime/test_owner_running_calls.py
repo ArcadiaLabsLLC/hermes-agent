@@ -17,7 +17,7 @@ import pytest
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.test_authority_chat_verbs import CONVERSATION, MINE, OTHER, _reason, chat  # noqa: F401  (fixture)
+from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER, _reason, chat  # noqa: F401  (fixture)
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
 
 CANCEL, PROMOTE, PEEK = "runtime.work.cancel", "runtime.work.background.promote", "runtime.work.running.peek"
@@ -43,8 +43,7 @@ class _Desk:
 
     def ask(self, method, caller=LOCAL_CONSOLE, **params):
         late = []
-        context = RpcContext(caller=caller, spawn_reply=lambda reply: late.append(reply()) or True,
-                             interrupt_operator=lambda *_: False)
+        context = RpcContext(caller=caller, spawn_reply=lambda reply: late.append(reply()) or True)
         reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, context)
         return late[0] if late else reply
 
@@ -137,22 +136,6 @@ def test_messages_that_waited_together_are_one_row_named_by_the_first(desk):
     for turn in (first, *waiting):
         turn.join(30)
         assert not turn.is_alive()
-
-
-def test_the_chats_own_stop_reaches_the_owners_reply_and_says_when_it_was_too_late(desk):
-    turn = desk.send({"sleep": 20, "text": "too late"})
-    [reply] = _until(lambda: desk.rows("chat_turn"))
-    named = {**desk.chat, "turn_request_id": reply["work_id"].partition(":")[2]}
-    stop = CONVERSATION + "stop"
-    assert _reason(desk.ask(stop, **named, client_scope=OTHER)) == "conversation_owner_changed"
-    assert desk.rows("chat_turn")
-    told = desk.ask(stop, **named, client_scope=MINE)["result"]
-    assert (told["outcome"], told["owner_observed"], told["stopped"]) == ("stop_requested", True, "turn")
-    turn.join(15)
-    assert not turn.is_alive()
-    assert desk.ask(stop, **named, client_scope=MINE)["result"]["outcome"] == "finished"
-    assert _reason(desk.ask(stop, **{**named, "turn_request_id": "never-was"}, client_scope=MINE)) \
-        == "execution_not_admitted"
 
 
 @pytest.fixture

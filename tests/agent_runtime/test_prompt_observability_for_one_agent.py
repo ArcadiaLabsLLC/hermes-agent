@@ -10,11 +10,11 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from agent_runtime.prompt_observability.agent_section import prompt_observability_section
-from agent_runtime import prompt_observability as po
 from agent_runtime.serve import RpcContext
 from agent_runtime.rpc_methods import console_operations as rpc
 from agent_runtime.serve import method_tier
 from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
+from tests.agent_runtime.chat_seed import old_prompt_row
 
 
 def _persona(persona_id: str):
@@ -48,7 +48,7 @@ def test_one_agent_builds_only_that_agents_row(isolate_agent_runtime_root):
 
 def test_one_agents_read_loads_no_other_lanes_persisted_row(isolate_agent_runtime_root):
     # A legacy row keyed by its session alone: live for whichever build counts that session as live.
-    po.persist_prompt_observability_context({
+    old_prompt_row({
         "context_id": "ctx_dev_turn",
         "persona_id": "dev",
         "session_id": "sess_dev",

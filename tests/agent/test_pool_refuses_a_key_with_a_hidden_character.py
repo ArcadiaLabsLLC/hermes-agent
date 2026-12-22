@@ -86,25 +86,3 @@ def test_a_run_that_found_no_credential_names_the_refused_key(monkeypatch):
     good = _pool(_row(GOOD))
     monkeypatch.setattr("agent.credential_pool.load_pool", lambda p: good)
     assert refused_key_error(AuthError("No Anthropic credentials found."), "anthropic") is None
-
-
-def test_the_runner_raises_the_named_refusal_in_place_of_the_bare_failure(tmp_path, monkeypatch):
-    """MUTATION (kill): drop the ``refused_key_error`` arm in ``ProfileAgentRunner._run`` — red."""
-    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
-    from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError
-    from hermes_cli.auth_constants import AuthError
-
-    class Boom:
-        def __init__(self, *a, **k):
-            raise AuthError("No Anthropic credentials found.")
-
-    pool = _pool(_row(BAD))
-    pool.select()
-    monkeypatch.setattr("agent.credential_pool.load_pool", lambda p: pool)
-    monkeypatch.setattr("agent_runtime.chat_turn.engine.operator_turn_policy.OperatorTurn.acquire",
-                        lambda self: (_ for _ in ()).throw(AuthError("No Anthropic credentials found.")))
-    with pytest.raises(NamedProviderNotConfiguredError) as excinfo:
-        ProfileAgentRunner(agent_factory=Boom).run(AgentRunRequest(
-            profile=None, user_message="hi", provider="anthropic", runtime_root=tmp_path,
-            root_chat_session_id="chat-pool-key"))
-    assert excinfo.value.credentials_reason == "api_key_control_character"

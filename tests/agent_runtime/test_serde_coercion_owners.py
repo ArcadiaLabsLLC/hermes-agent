@@ -1,11 +1,5 @@
-"""The coercion owners (program rule 15): ``serde.safe_text`` / ``safe_block`` /
-``safe_int`` / ``positive_int`` and ``clock.elapsed_ms``.
-
-Lane H2 folded the mission-chat stream's private copies (``_safe_stream_text``,
-``_safe_stream_block``, ``_safe_exit_code_value``, ``_elapsed_ms``,
-``_positive_int_or_zero``) and ``mission_chat_turns._safe_block_text`` into
-these. No test pinned the copies' contracts — a whitespace-collapsing
-``safe_block`` passed every stream test — so the owners are pinned here.
+"""The coercion owners (program rule 15): ``serde.safe_text`` / ``safe_int`` /
+``positive_int`` and ``clock.elapsed_ms``.
 """
 
 from __future__ import annotations
@@ -21,13 +15,6 @@ def test_safe_text_is_one_bounded_line_or_none():
     assert serde.safe_text("abcdef", limit=3) == "abc"
     assert serde.safe_text("   ", limit=10) is None
     assert serde.safe_text(None, limit=10) is None
-
-
-def test_safe_block_keeps_lines_and_marks_a_cut():
-    block = "key: 1\r\nother: 2\rlast\x00x"
-    assert serde.safe_block(block, limit=100) == "key: 1\nother: 2\nlast x"
-    assert serde.safe_block("abcdef", limit=3) == "abc\n…(rest truncated)…"
-    assert serde.safe_block("  \n ", limit=10) is None
 
 
 def test_safe_int_coerces_or_answers_none():

@@ -71,47 +71,6 @@ def _stored_block() -> str:
     return _delivery_block().replace("The id of their question:", "clarify_token:")
 
 
-def _history_of(content: str):
-    from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
-    from agent_runtime.running_work import build_harness_delivery_marker
-    from tests.agent_runtime.chat_history_fakes import FakeSessionDB
-
-    db = FakeSessionDB([{
-        "id": "m1", "role": "user", "content": content,
-        "finish_reason": build_harness_delivery_marker(
-            "dispatch-abc123", True, None, "persona_chat_personainst_qa_a", "QA Agent A"),
-        "platform_message_id": "dispatch-delivery-dispatch-abc123",
-        "created_at": "2026-11-12T00:00:00Z",
-    }])
-    rows, _status, _unread = _safe_recent_messages(db, session_id="persona_chat_personainst_base_abc123def456")
-    return [row for row in rows if row.get("platform_message_id", row.get("id")) and "text" in row]
-
-
-@pytest.mark.parametrize("ticket", [TOKEN, "clarif...7f38"], ids=["whole", "cut-before-b636d3b44b"])
-def test_delivered_question_is_shown_in_history(ticket):
-    """KILLING MUTATION: ``has_text_secret_assignment`` treats a ticket value as a secret
-    (``return True`` in place of its ``continue``) -> the row reads "Message hidden by redaction
-    boundary", red (run 2026-11-12)."""
-
-    block = _stored_block().replace(TOKEN, ticket)
-    rows = _history_of(block)
-    assert len(rows) == 1
-    assert rows[0]["redaction_status"] == "safe"
-    assert "Blue or green?" in rows[0]["text"] and f"clarify_token: {ticket}" in rows[0]["text"]
-
-
-@pytest.mark.parametrize("secret_line", [
-    "api_key=sk-abcdefghijklmnopqrstuvwx",
-    f"clarify_token={TOKEN},password=hunter2hunter2",
-], ids=["beside", "glued"])
-def test_a_real_secret_in_a_delivered_question_still_hides_it(secret_line):
-    rows = _history_of(_delivery_block() + "\n" + secret_line)
-    assert len(rows) == 1
-    assert rows[0]["redaction_status"] == "redacted"
-    assert "Blue or green?" not in rows[0]["text"] and "hunter2" not in rows[0]["text"]
-    assert "sk-abc" not in rows[0]["text"]
-
-
 def test_the_conversation_lane_keeps_the_question_line_and_masks_a_secret_line():
     from agent_runtime.chats.console.operator_channels.vocabulary import safe_conversation_text
 

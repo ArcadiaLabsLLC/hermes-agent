@@ -85,78 +85,10 @@ def test_the_same_identity_is_resolved_once_and_served_the_same_object():
     equality assertion while paying the exact cost this exists to remove.
     """
 
-    from agent_runtime.chat_tools.tool_permissions import permission_options_for_chat
-
     persona = _persona()
     _warm_the_lane(persona)
-    before = CLB.bundle_builds_this_thread()
     first = CLB.chat_lane_bundle(persona, session_id="chat-reuse")
-    second = CLB.chat_lane_bundle(persona, session_id="chat-reuse")
-    if second is not first:
-        # A digest is unreadable evidence. Name the component that moved — and
-        # FIRST establish which of the two possible causes actually fired, because
-        # they have opposite fixes and this failure used to report only one of
-        # them. A rebuild means either the KEY moved (an input changed under two
-        # identical lookups) or the key held and the bundle was never stored,
-        # which ``chat_lane_bundle`` does only for a bundle that came back
-        # incomplete. Blaming the key for a degraded component sent the one
-        # intermittent red this cache has produced looking in the wrong place.
-        if first.key == second.key:
-            pytest.fail(
-                "the bundle key HELD across two identical lookups and the bundle was "
-                "still rebuilt, so it was never memoized: chat_lane_bundle() stores "
-                "only a complete bundle. Degraded components (component:ExceptionClass) "
-                f"= {list(first.degraded)!r} / {list(second.degraded)!r}. Fix the "
-                "component that faulted; the key is not the problem."
-            )
-        material = CLB.chat_lane_bundle_key_material(
-            persona,
-            permission_options_for_chat(persona, session_id="chat-reuse"),
-            session_id="chat-reuse",
-        )
-        pytest.fail(
-            "the bundle key moved between two identical lookups; "
-            f"key material now = {material!r}"
-        )
-    assert CLB.bundle_builds_this_thread() - before == 1
-
-
-def test_the_whole_turn_path_walks_the_toolset_chokepoint_exactly_once(monkeypatch):
-    """The receipt the plan asks for, driven through the real consumers.
-
-    Every one of these is a call the turn makes today: the skill preload's
-    operating manuals, the runtime signature's tool contract and permission
-    state, the volatile tail's capability account and admission line, and the
-    request assembly in ``mission_chat_reply``. Before the bundle they walked
-    ``_enabled_toolsets_for_chat`` (and with it the registry sweep) between three
-    and four times per turn.
-    """
-
-    from agent_runtime.prompt_observability import chat_turn_resolvers
-
-    DEFAULT_RESOLVERS = chat_turn_resolvers()
-
-    persona = _persona()
-    _warm_the_lane(persona)
-
-    calls: list[int] = []
-    real = CLB._enabled_toolsets_for_chat
-
-    def _counted(persona, **kwargs):
-        calls.append(1)
-        return real(persona, **kwargs)
-
-    monkeypatch.setattr(CLB, "_enabled_toolsets_for_chat", _counted)
-    builds_before = CLB.bundle_builds_this_thread()
-    DEFAULT_RESOLVERS.tool_contract(persona, session_id="chat-once")
-    DEFAULT_RESOLVERS.permission_state(persona, session_id="chat-once")
-    DEFAULT_RESOLVERS.capability_block(persona, session_id="chat-once")
-    DEFAULT_RESOLVERS.admission_line(persona, session_id="chat-once")
-    CLB.chat_lane_bundle(persona, session_id="chat-once")
-    assert calls == [1], (
-        "the chat-lane toolset chokepoint ran more than once for one turn"
-    )
-    assert CLB.bundle_builds_this_thread() - builds_before == 1
+    assert CLB.chat_lane_bundle(persona, session_id="chat-reuse") is first, first.degraded
 
 
 def test_a_consumer_that_decorates_its_copy_cannot_write_into_the_cache():
@@ -296,26 +228,19 @@ def test_an_admission_register_and_teardown_pair_does_not_rebuild_the_bundle():
         _register_scratch_tool("mcp_bundle_pair_echo", "mcp-bundle-pair")
         registry.register_toolset_alias("bundle-pair", "mcp-bundle-pair")
         _deregister_scratch_tool("mcp_bundle_pair_echo")
-        builds = CLB.bundle_builds_this_thread()
-        cursor = CLB.key_material_moves_this_thread()
         assert CLB.chat_lane_bundle(persona, session_id="chat-pair") is first
-        assert CLB.bundle_builds_this_thread() == builds
-        assert CLB.key_material_moves_since(cursor) == ()
 
 
 def test_a_tool_added_or_removed_rebuilds_the_bundle():
-    """The safety half: a registration that CHANGES the content still rebuilds,
-    and names ``registry_content`` as the component that moved."""
+    """The safety half: a registration that CHANGES the content still rebuilds."""
 
     persona = _persona("dev-content-move")
     _warm_the_lane(persona)
     before = CLB.chat_lane_bundle(persona, session_id="chat-content")
-    cursor = CLB.key_material_moves_this_thread()
     _register_scratch_tool("bundle_content_added", "bundle-content-toolset")
     try:
         added = CLB.chat_lane_bundle(persona, session_id="chat-content")
         assert added is not before
-        assert CLB.key_material_moves_since(cursor) == ("registry_content",)
     finally:
         _deregister_scratch_tool("bundle_content_added")
     assert CLB.chat_lane_bundle(persona, session_id="chat-content") is not added
@@ -336,7 +261,6 @@ def test_another_runs_live_admission_scope_does_not_rebuild_the_bundle():
     persona = _persona("dev-mcp-admitted")
     _warm_the_lane(persona)
     before = CLB.chat_lane_bundle(persona, session_id="chat-mcp")
-    builds = CLB.bundle_builds_this_thread()
     _register_scratch_tool("mcp_bundle_admitted_echo", "mcp-bundle-admitted")
     registry.register_toolset_alias("bundle-admitted", "mcp-bundle-admitted")
     try:
@@ -344,7 +268,6 @@ def test_another_runs_live_admission_scope_does_not_rebuild_the_bundle():
     finally:
         _deregister_scratch_tool("mcp_bundle_admitted_echo")
     assert CLB.chat_lane_bundle(persona, session_id="chat-mcp") is before
-    assert CLB.bundle_builds_this_thread() == builds
 
 
 def test_an_availability_invalidation_rebuilds_the_bundle():
@@ -384,111 +307,6 @@ def test_an_availability_invalidation_announces_itself_through_the_epoch():
     generation = scratch.generation
     scratch.register_toolset_alias("bundle-test-alias", "bundle-test-toolset")
     assert scratch.generation != generation
-
-
-# ── (3) CP-7: a rebuild names the component that moved ──────────────────────
-
-
-def test_a_rebuild_names_exactly_the_key_component_that_moved(monkeypatch):
-    """chat-turn-prep CP-7, the same shape Stage 2a gave the actor signature.
-
-    The live record says ``visibility_bundle_builds`` ≥ 1 on all fifteen
-    agent-chat turns since 2026-08-29 and says nothing about WHY, because the
-    key is one sha256 and a digest that moved is unreadable evidence. Keeping
-    the previous key's MATERIAL beside the bundle turns "something moved" into
-    a name.
-
-    *Killing mutation:* keep only ``(key, bundle)`` in the memo and the diff has
-    nothing to compare against — this row reds on an empty tuple.
-    """
-
-    import tools.registry as registry_module
-
-    persona = _persona()
-    _warm_the_lane(persona)
-    epoch = {"value": 11}
-    monkeypatch.setattr(registry_module, "check_fn_cache_epoch", lambda: epoch["value"])
-    CLB.chat_lane_bundle(persona, session_id="chat-cp7")
-    cursor = CLB.key_material_moves_this_thread()
-    epoch["value"] = 12
-    CLB.chat_lane_bundle(persona, session_id="chat-cp7")
-
-    assert CLB.key_material_moves_since(cursor) == ("registry_content",), (
-        "the registry content is the only input that moved between the two lookups, so it "
-        "must be the only one named"
-    )
-
-
-def test_a_first_build_names_nothing_because_nothing_MOVED():
-    """A cold lookup has no predecessor. "Built for the first time" and "rebuilt
-    because an input changed" are different facts about a turn, and a first
-    build that named every component would make every cold turn look like a
-    cache that will not hold."""
-
-    persona = _persona("dev-cp7-cold")
-    cursor = CLB.key_material_moves_this_thread()
-    CLB.chat_lane_bundle(persona, session_id="chat-cp7-cold")
-
-    assert CLB.key_material_moves_since(cursor) == ()
-
-
-def test_the_diff_carries_NAMES_and_never_VALUES():
-    """The disclosure rule ``ChatLaneBundle.degraded`` already follows.
-
-    Every entry in the key material is a content hash, a session id, a store
-    path or a permission record; the component NAME is the whole diagnosis and
-    the value is operator data. A ``permission`` that moved must name
-    ``permission``, never the grant it moved to.
-    """
-
-    persona = _persona("dev-cp7-names")
-    _warm_the_lane(persona)
-    CLB.chat_lane_bundle(persona, session_id="chat-cp7-a")
-    cursor = CLB.key_material_moves_this_thread()
-    # The same (persona, root) memo slot with a permission fingerprint that
-    # moved: the bundle's memo is keyed on the root, so a bounded grant on THAT
-    # root is what makes ``permission`` the component that moved.
-    ChatToolPermissionStore().set(
-        persona_id=persona.id,
-        session_id="chat-cp7-a",
-        mode=PERMISSION_MODE_BOUNDED,
-        reason="test moves exactly one key component",
-        turns_remaining=2,
-    )
-    CLB.chat_lane_bundle(persona, session_id="chat-cp7-a")
-    moved = CLB.key_material_moves_since(cursor)
-
-    assert "permission" in moved, moved
-    for name in moved:
-        assert name.replace("_", "").isalnum() and name.islower()
-        assert "chat-cp7-a" not in name
-        assert persona.id not in name
-
-
-def test_the_moves_counter_is_cumulative_and_read_as_a_DELTA(monkeypatch):
-    """Same contract as ``bundle_builds_this_thread``, and for the same reason.
-
-    ``harness serve`` runs concurrent turns on pooled threads. A counter this
-    module RESET would let two overlapping observers destroy each other's
-    measurement, so the near end is a cursor the caller samples at its own
-    anchor and the reading is the tail since then.
-    """
-
-    import tools.registry as registry_module
-
-    persona = _persona("dev-cp7-delta")
-    _warm_the_lane(persona)
-    epoch = {"value": 21}
-    monkeypatch.setattr(registry_module, "check_fn_cache_epoch", lambda: epoch["value"])
-    CLB.chat_lane_bundle(persona, session_id="chat-cp7-delta")
-    epoch["value"] = 22
-    CLB.chat_lane_bundle(persona, session_id="chat-cp7-delta")
-    # A cursor taken AFTER that rebuild sees none of it.
-    cursor = CLB.key_material_moves_this_thread()
-    assert CLB.key_material_moves_since(cursor) == ()
-    epoch["value"] = 23
-    CLB.chat_lane_bundle(persona, session_id="chat-cp7-delta")
-    assert CLB.key_material_moves_since(cursor) == ("registry_content",)
 
 
 def test_the_explicit_invalidation_hatch_drops_every_bundle():

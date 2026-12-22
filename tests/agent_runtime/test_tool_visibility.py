@@ -10,7 +10,6 @@ from agent_runtime.chat_tools.tool_visibility import (
 from agent_runtime.vocabulary import PERMISSION_MODE_PROFILE_DEFAULT, PERMISSION_MODE_UNBOUNDED
 from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore, permission_options_for_chat
-from agent_runtime.chat_turn import persist_tool_turn_actual
 
 
 def _persona(persona_id: str):
@@ -231,122 +230,6 @@ def test_expired_permission_record_falls_back_to_the_runtime_default(tmp_path):
     record = store.get(persona_id=persona.id, session_id="session_expired")
     assert record.expired is True
     assert record.source.endswith(":expired")
-
-
-def test_turn_tool_context_loads_last_actual_tool_schema(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    persona = _persona("dev")
-
-    persist_tool_turn_actual(
-        persona_id=persona.id,
-        session_id="session_actual",
-        task_id="task_actual",
-        goal_id="goal_actual",
-        turn_id="turn_actual",
-        model_input={
-            "enabled_toolsets": ["file"],
-            "blocked_tool_names": [],
-            "tool_schema": {
-                "schema_version": 1,
-                "kind": "actual_model_tools",
-                "final_model_tools": ["read_file", "write_file"],
-                "tool_count": 2,
-            },
-        },
-    )
-
-    context = turn_tool_context_for_persona(
-        persona,
-        ToolVisibilityOptions(session_id="session_actual"),
-    )
-
-    assert context["last_actual"]["turn_id"] == "turn_actual"
-    assert context["last_actual"]["final_model_tools"] == ["read_file", "write_file"]
-    assert context["history"][0]["tool_count"] == 2
-
-
-def test_turn_tool_context_does_not_persist_requested_blocked_tool_names(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    persona = _persona("dev")
-
-    persist_tool_turn_actual(
-        persona_id=persona.id,
-        session_id="session_blocked_names",
-        turn_id="turn_blocked_names",
-        model_input={
-            "enabled_toolsets": ["file"],
-            "blocked_tool_names": ["kanban_complete", "terminal"],
-            "tool_schema": {
-                "schema_version": 1,
-                "kind": "actual_model_tools",
-                "final_model_tools": ["read_file"],
-                "tool_count": 1,
-                "blocked_tool_names": ["kanban_complete", "terminal"],
-            },
-        },
-    )
-
-    context = turn_tool_context_for_persona(
-        persona,
-        ToolVisibilityOptions(session_id="session_blocked_names"),
-    )
-
-    assert "blocked_tool_names" not in context["last_actual"]
-    assert "blocked_tool_names" not in context["last_actual"]["tool_schema"]
-
-
-def test_turn_tool_context_never_labels_another_session_as_last_actual(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    persona = _persona("dev")
-
-    persist_tool_turn_actual(
-        persona_id=persona.id,
-        session_id="session_other",
-        turn_id="turn_other",
-        model_input={
-            "tool_schema": {
-                "schema_version": 1,
-                "kind": "actual_model_tools",
-                "final_model_tools": ["read_file"],
-                "tool_count": 1,
-            },
-        },
-    )
-
-    context = turn_tool_context_for_persona(
-        persona,
-        ToolVisibilityOptions(session_id="session_current"),
-    )
-
-    assert context["last_actual"] is None
-    assert context["last_actual_session_match"] is False
-    assert context["latest_persona_actual"]["session_id"] == "session_other"
-
-
-def test_turn_tool_context_keeps_exact_session_and_latest_persona_provenance_separate(
-    tmp_path, monkeypatch
-):
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    persona = _persona("dev")
-    for session_id, turn_id in (
-        ("session_current", "turn_current"),
-        ("session_newer", "turn_newer"),
-    ):
-        persist_tool_turn_actual(
-            persona_id=persona.id,
-            session_id=session_id,
-            turn_id=turn_id,
-            model_input={"tool_schema": {"final_model_tools": ["read_file"]}},
-        )
-
-    context = turn_tool_context_for_persona(
-        persona,
-        ToolVisibilityOptions(session_id="session_current"),
-    )
-
-    assert context["last_actual"]["session_id"] == "session_current"
-    assert context["last_actual_session_match"] is True
-    assert context["latest_persona_actual"]["session_id"] == "session_newer"
 
 
 def test_scoped_context_partitions_session_withheld_policy_and_excluded_toolsets():

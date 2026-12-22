@@ -14,21 +14,10 @@ Absent usage -> the fields are ABSENT everywhere; a reported zero stays ``0``.
 
 from __future__ import annotations
 
-import json
 from types import SimpleNamespace
 
-import pytest
 
-from agent_runtime.store import EventLog
-from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.chat_views import operator_channel_summary
-from agent_runtime.chat_turn import AgentRunResult
 from agent_runtime.observability import StreamGapReceipt, TurnReasoning, bind_turn_reasoning, observe_stream_event
-from tests.agent_runtime.persona_samples import sample_personas
-
-SESSION = "persona_chat_personainst_dev_think_tokens"
-TURN = "think-tokens-turn"
-
 
 # --------------------------------------------------------------------------- #
 # 1. The receipt window -> the turn tally                                      #
@@ -96,131 +85,6 @@ def test_no_reported_count_is_absent_and_a_reported_zero_is_zero():
         _request(agent, clock, reasoning=0, gap_s=0.1)
     assert tally.fields() == {"reasoning_tokens": 0, "reasoning_ms": 100}
     assert TurnReasoning().fields() == {}
-
-
-# --------------------------------------------------------------------------- #
-# 2. persona_runtime -> the stored Thinking row -> history replay              #
-# --------------------------------------------------------------------------- #
-def _thinking(text):
-    return {"type": "run.progress", "phase": "thinking_process", "step": "reasoning_summary",
-            "status": "running", "summary": "Agent thinking process updated", "reasoning_summary": text}
-
-
-class _ThinkingRunner:
-    """Streams two Thinking summaries through the REAL progress chain, then reports usage."""
-
-    def __init__(self, reasoning_window):
-        self.reasoning_window = reasoning_window
-
-    def run(self, request):
-        for text in ("Reading the probe doc.", "Probe verified; replying."):
-            request.progress_callback(_thinking(text))
-        return AgentRunResult(
-            final_response="ok", session_id=SESSION, provider="openai-codex", model="gpt-5.5",
-            base_url=None, messages=[], reasoning_window=dict(self.reasoning_window),
-        )
-
-
-def _instance():
-    return PersonaInstance(
-        id="personainst_neko", persona_id="neko_supervisor", role="supervisor", display_name="Dev",
-        runtime_root="test-runtime", mode="chat", default_chat_session_id=SESSION,
-        updated_at="2026-10-06T00:00:00Z",
-    )
-
-
-def _run_persona_turn(reasoning_window):
-    from agent_runtime.agents import GPTPersonaRuntime
-    from agent_runtime.chats import persona_chat_trace_summary
-
-    persona = {p.id: p for p in sample_personas()}["neko_supervisor"]
-    runtime = GPTPersonaRuntime(default_provider="openai-codex", default_model="gpt-5.5",
-                                agent_runner=_ThinkingRunner(reasoning_window))
-    runtime.mission_chat_reply(persona, "hello", permission_session_id=SESSION, turn_id=TURN)
-    log = EventLog()
-    trace = persona_chat_trace_summary(persona_instances=[_instance()], event_log=log)
-    channels = operator_channel_summary(persona_instances=[_instance()], persona_chat_history=[],
-                                        persona_chat_trace=trace)
-    stored = [entry for row in trace for entry in row["entries"] if entry.get("reasoning_summary")]
-    replay = [message for channel in channels for message in channel["conversation"]["messages"]
-              if message["kind"] == "thinking_summary"]
-    return trace, stored, replay
-
-
-_COUNTS = ("reasoning_tokens", "reasoning_ms")
-
-
-def test_the_stored_thinking_rows_and_their_replay_carry_the_turn_counts(isolate_agent_runtime_root):
-    trace, stored, replay = _run_persona_turn({"reasoning_tokens": 42, "reasoning_ms": 1500})
-    assert [e["reasoning_summary"] for e in stored] == ["Reading the probe doc.", "Probe verified; replying."]
-    assert [{k: e.get(k) for k in _COUNTS} for e in stored] == [{"reasoning_tokens": 42, "reasoning_ms": 1500}] * 2
-    assert [{k: m.get(k) for k in _COUNTS} for m in replay] == [{"reasoning_tokens": 42, "reasoning_ms": 1500}] * 2
-    # The carrier event is folded, never a row of its own.
-    entries = [entry for row in trace for entry in row["entries"]]
-    assert all(entry.get("reasoning_summary") for entry in entries if "reasoning_tokens" in entry)
-
-
-def test_a_reported_zero_reaches_the_row_as_zero(isolate_agent_runtime_root):
-    _, stored, replay = _run_persona_turn({"reasoning_tokens": 0, "reasoning_ms": 80})
-    assert [m.get("reasoning_tokens") for m in replay] == [0, 0]
-    assert [e.get("reasoning_ms") for e in stored] == [80, 80]
-
-
-def test_absent_usage_leaves_the_fields_absent(isolate_agent_runtime_root):
-    _trace, stored, replay = _run_persona_turn({})
-    assert len(stored) == 2 and len(replay) == 2
-    for row in stored + replay:
-        assert not set(_COUNTS) & set(row)
-
-
-# --------------------------------------------------------------------------- #
-# 3. The handler: turn.end frame, chat.final and the durable turn record       #
-# --------------------------------------------------------------------------- #
-def _provider(reasoning_window):
-    class _Provider:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def mission_chat_reply(self, *args, **kwargs):
-            stream = kwargs.get("stream_callback")
-            if stream is not None:
-                stream("hello world")
-            return SimpleNamespace(final_response="hello world", input_tokens=1, output_tokens=2,
-                                   total_tokens=3, latency_ms=4, profile_timing={}, raw={},
-                                   reasoning_window=dict(reasoning_window))
-
-    return _Provider
-
-
-def _drive_handler(monkeypatch, capsys, reasoning_window, turn_id):
-    from tests.hermes_cli.test_mission_chat_budget_payload import _seed
-    from tests.hermes_cli.test_mission_chat_turn_phases import _args, _record_on_disk
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
-    from tests.chat_turn_request import unserved_turn
-
-    _seed(monkeypatch, _provider(reasoning_window))
-    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(turn_id, stream=True))) == 0
-    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.startswith("{")]
-    frames = {frame.get("type"): frame for frame in lines}
-    return frames["turn.end"], frames["chat.final"], _record_on_disk
-
-
-def test_turn_end_chat_final_and_the_turn_record_carry_the_counts(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    turn_end, final, record_on_disk = _drive_handler(
-        monkeypatch, capsys, {"reasoning_tokens": 42, "reasoning_ms": 1500}, "think-tokens-live")
-    assert {k: turn_end.get(k) for k in _COUNTS} == {"reasoning_tokens": 42, "reasoning_ms": 1500}
-    assert {k: final.get(k) for k in _COUNTS} == {"reasoning_tokens": 42, "reasoning_ms": 1500}
-    record = record_on_disk(isolate_agent_runtime_root, "think-tokens-live")
-    assert {k: record.get(k) for k in _COUNTS} == {"reasoning_tokens": 42, "reasoning_ms": 1500}
-
-
-def test_without_usage_the_frames_and_record_carry_no_counts(monkeypatch, capsys, isolate_agent_runtime_root):
-    turn_end, final, record_on_disk = _drive_handler(monkeypatch, capsys, {}, "think-tokens-none")
-    record = record_on_disk(isolate_agent_runtime_root, "think-tokens-none")
-    for row in (turn_end, final, record):
-        assert not set(_COUNTS) & set(row)
 
 
 def test_generic_provider_usage_reports_reasoning_without_fabricating_time():

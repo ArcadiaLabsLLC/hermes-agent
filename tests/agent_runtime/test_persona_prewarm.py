@@ -34,12 +34,10 @@ the key evicted below precisely because re-probing it costs a ``return True``.
 
 from __future__ import annotations
 
-import time
 
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chat_turn import persona_prewarm
 from tests.agent_runtime.office_seed import seed_workspace_record
 
 WORKSPACE = "ws_persona_prewarm_test"
@@ -63,21 +61,6 @@ def _create(persona_id: str, placement_id: str, rid: str = "c1") -> dict:
             },
         }
     )
-
-
-def _drained(timeout: float = 20.0) -> None:
-    """Block until the worker has finished every queued warm.
-
-    Raises rather than looping into pytest-timeout, so a wedged worker names
-    itself instead of arriving as a bare 30 s cap.
-    """
-
-    worker = persona_prewarm._PREWARMS.worker
-    if not worker.join(timeout):
-        raise AssertionError(
-            "the prewarm worker never drained: still warming "
-            f"{sorted(worker.pending())}"
-        )
 
 
 @pytest.fixture
@@ -213,167 +196,8 @@ def test_a_create_resolves_tool_visibility_without_probing_anything(
 # -- the pacing receipt (W2-H3) ----------------------------------------------
 
 
-def test_the_warm_fills_the_exact_toolset_key_the_create_reads(
-    persona_factory, tmp_path, monkeypatch
-):
-    """The scope application inside ``warm_persona_memos`` is key ALIGNMENT.
-
-    Measured 2026-08-22: the module's original claim ("warming without it
-    primes nothing the create reads") was false in every dimension that was
-    checked — the expensive inputs are process/callable-keyed and warm either
-    way, and a per-session BOUNDED record can never reach this pair
-    (``ChatToolPermissionStore.get`` answers ``None`` for the warm's
-    ``session_id=None`` and for a create's fresh session alike). Under the
-    UNBOUNDED runtime default even the ``(toolsets, blocked)`` name-cache key
-    coincides, so no gate can hold the claim there — this test measured that
-    too (a deleted scope call stayed green under the default posture).
-
-    The configuration where the call IS load-bearing is an install whose
-    RUNTIME DEFAULT is the bounded posture (root ``config.yaml``
-    ``default_mode: profile_default`` — install-level, so it governs both the
-    warm and the create, unlike session records). There the chat-lane cost cut
-    makes the scoped key genuinely different from the unscoped neighbour, and
-    a warm without the scope application fills the wrong one. This gate pins
-    exactly that: under a bounded runtime default, a create-shaped resolve
-    after a warm takes CACHE HITS ONLY on ``cached_tool_names_for_toolsets``.
-    Remove ``apply_chat_lane_tool_scope`` from the warm and this reds.
-    """
-
-    import textwrap
-
-    from agent_runtime.chat_tools import tool_names, tool_visibility
-    from agent_runtime.store import clear_parse_cache
-    from agent_runtime.chat_tools.chat_lane_bundle import apply_chat_lane_tool_scope
-    from agent_runtime.chat_tools.tool_permissions import permission_options_for_chat
-
-    root = tmp_path / "hermes-root"
-    root.mkdir(parents=True, exist_ok=True)
-    (root / "config.yaml").write_text(
-        textwrap.dedent(
-            """
-            agent_runtime:
-              tool_permissions:
-                default_mode: profile_default
-            """
-        ),
-        encoding="utf-8",
-    )
-    monkeypatch.setenv("HERMES_HOME", str(root))
-    clear_parse_cache()
-
-    persona = persona_factory("prewarm_keyalign")
-    persona_prewarm.warm_persona_memos(persona)
-
-    # The create's shape: a freshly minted session id, which has no permission
-    # record — the same runtime-default posture the warm's ``None`` resolves.
-    fresh_session = "persona_chat_personainst_prewarm_keyalign_fresh01"
-    options = permission_options_for_chat(persona, session_id=fresh_session)
-    apply_chat_lane_tool_scope(persona, options, session_id=fresh_session)
-
-    before = tool_names.cached_tool_names_for_toolsets.cache_info()
-    tool_visibility.resolve_tool_visibility(persona, options)
-    after = tool_names.cached_tool_names_for_toolsets.cache_info()
-
-    assert after.misses == before.misses, (
-        "under the bounded runtime default, the create-shaped resolve MISSED "
-        f"the toolset-name key after a warm: misses {before.misses} -> "
-        f"{after.misses} — the warm filled the unscoped neighbour instead of "
-        "the key the create reads"
-    )
-    assert after.hits > before.hits, (
-        "the create-shaped resolve never consulted the toolset-name cache — "
-        "this gate would be vacuous; find where the resolve reads names"
-    )
-
-
 # -- a live chat turn goes first (w1122e-homeslow-rt) -------------------------
 #
 # Covers ``persona_prewarm._warm_one`` / ``_wait_out_live_turns`` / ``_live_turn`` and the
 # idle-listener registration. Owner's box 2026-11-22: a warm pass started a second after
 # a send ran beside the turn and its ``write_ahead -> agent_ready`` took 8,071 ms.
-
-
-def _record_warms(patch, started: list):
-    def _warm(persona):
-        started.append(time.monotonic())
-
-    patch.setattr(persona_prewarm, "warm_persona_memos", _warm)
-
-
-def _queue_warm(persona_id: str) -> None:
-    persona_prewarm._PREWARMS.worker.request(persona_id, payload=object())
-
-
-def test_a_warm_queued_during_an_admitted_turn_waits_for_the_turn_to_end(caplog):
-    """MUTATION: ``waited_ms = 0`` in place of ``_wait_out_live_turns()`` in ``_warm_one`` -> red
-    (the warm runs while the turn is admitted). Recorded red 2026-11-22."""
-
-    import logging
-
-    from agent_runtime.chat_turn import turn_activity
-
-    started: list[float] = []
-    with pytest.MonkeyPatch.context() as patch:
-        _record_warms(patch, started)
-        with caplog.at_level(logging.INFO, logger=persona_prewarm.__name__):
-            with turn_activity.admitted_turn("t-live"):
-                _queue_warm("yield_admitted")
-                time.sleep(0.4)
-                assert started == [], "the warm ran beside an admitted turn"
-                ended = time.monotonic()
-            _drained()
-    assert len(started) == 1 and started[0] >= ended
-    deferred = [r.getMessage() for r in caplog.records if r.getMessage().startswith("persona_prewarm deferred ")]
-    assert len(deferred) == 1 and deferred[0].startswith("persona_prewarm deferred persona=yield_admitted waited_ms=")
-
-
-def test_a_warm_waits_for_an_accepted_turn_that_has_not_anchored_yet():
-    """MUTATION: ``_live_turn`` reads only ``chat_turns_admitted()`` -> red (the accept-to-anchor
-    window, where the serve has the turn but no handler yet, is unguarded). Recorded red 2026-11-22."""
-
-    from agent_runtime.chat_turn import turn_activity
-
-    started: list[float] = []
-    with pytest.MonkeyPatch.context() as patch:
-        _record_warms(patch, started)
-        accepted = turn_activity.AcceptedTurn("req-accepted")
-        try:
-            _queue_warm("yield_accepted")
-            time.sleep(0.4)
-            assert started == [], "the warm ran beside an accepted turn"
-        finally:
-            accepted.release()
-        _drained()
-    assert len(started) == 1
-
-
-def test_the_turn_s_idle_boundary_wakes_a_deferred_warm_without_the_recheck():
-    """MUTATION: drop ``register_turn_idle_listener(_turns_idle.set)`` -> red (the warm sleeps the
-    whole 30 s recheck and ``_drained`` gives up at 5 s). Recorded red 2026-11-22."""
-
-    from agent_runtime.chat_turn import turn_activity
-
-    started: list[float] = []
-    with pytest.MonkeyPatch.context() as patch:
-        _record_warms(patch, started)
-        patch.setattr(persona_prewarm, "TURN_IDLE_RECHECK_SECONDS", 30.0)
-        with turn_activity.admitted_turn("t-idle"):
-            _queue_warm("yield_idle_signal")
-            time.sleep(0.3)  # the worker is inside its wait now
-        _drained(timeout=5.0)
-    assert len(started) == 1
-
-
-def test_a_warm_with_no_turn_in_flight_starts_at_once_and_logs_no_deferral(caplog):
-    """Positive control for the three above: the same queue with no turn runs straight through."""
-
-    import logging
-
-    started: list[float] = []
-    with pytest.MonkeyPatch.context() as patch:
-        _record_warms(patch, started)
-        with caplog.at_level(logging.INFO, logger=persona_prewarm.__name__):
-            _queue_warm("no_turn")
-            _drained()
-    assert len(started) == 1
-    assert not [r for r in caplog.records if r.getMessage().startswith("persona_prewarm deferred ")]

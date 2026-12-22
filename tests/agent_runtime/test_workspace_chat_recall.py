@@ -5,9 +5,6 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
-import sys
-import textwrap
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -105,72 +102,28 @@ def test_with_the_switch_on_the_shared_hit_appears_labelled_by_its_author(world)
     assert scroll["mode"] == "scroll" and scroll["messages"][0]["id"] == anchor
 
 
-def test_a_workspace_whose_chats_stop_sharing_drops_out_of_recall(world):
-    _recall(True)
-    set_category(world.workspace_id, "chats", slot="launcher", subpath=None, shared=False,
-                 issued_at="2026-10-29T11:00:00+00:00")
-    assert [r["session_id"] for r in _search(world, query="pineapple")["results"]] == ["own_old"]
-
-
-@pytest.mark.parametrize(("recall_enabled", "sharing"), [(True, True), (False, True), (True, False)])
-def test_operator_turn_recalls_only_the_instances_enabled_workspace(world, tmp_path, recall_enabled, sharing):
-    """Read the tool results the next model request actually receives on an operator turn."""
-    from hermes_constants import get_hermes_home
-    from tests.e2e.core.history._helpers import NO_BACKGROUND_REVIEW, OFFLINE_CONFIG
-    from tests.fakes.fake_llm_provider import FakeLLMServer, Text, ToolCall, write_hermes_home
-
+def test_another_workspaces_shared_chat_is_never_found_or_read(world, tmp_path):
+    """Killing mutation: ``recall_session_search`` reads any workspace's store a link names."""
     other = WorkspaceStore().create(name="Other team").id
-    declare(other, [{"name": "other", "repo": {"clone_url": "https://example.com/other.git"}}],
-            issued_at=T0, machine="m")
+    declare(other, [{"name": "other", "repo": {"clone_url": "https://example.com/other.git"}}], issued_at=T0, machine="m")
     set_category(other, "chats", slot="other", subpath=None, shared=True, issued_at=T0)
     folder = tmp_path / "other-chats" / "other_session"
     folder.mkdir(parents=True)
     (folder / "other-machine.base.jsonl").write_text(json.dumps({
         "turn_uid": "u2", "seq": 1, "role": "user", "ts": 101.0, "content": "pineapple orchard schedule",
-        "author": {"persona_instance_id": "other_teammate", "machine_id": "other-machine"},
-    }) + "\n", encoding="utf-8")
+        "author": {"persona_instance_id": "other_teammate", "machine_id": "other-machine"}}) + "\n", encoding="utf-8")
     assert fold_shared_chat_folder(other, folder.parent)["sessions"] == ["other_session"]
-    _recall(recall_enabled)
-    if not sharing:
-        set_category(world.workspace_id, "chats", slot="launcher", subpath=None, shared=False,
-                     issued_at="2026-10-29T11:00:00+00:00")
-    link = f"@workspace:{world.workspace_id}/chat_s"
-    script = [
-        ToolCall("session_search", {"query": "pineapple"}),
-        ToolCall("session_search", {"session_id": link}, parallel=[
-            ("session_search", {"session_id": f"@workspace:{other}/other_session"}),
-        ]),
-        Text("Finished searching."),
-    ]
-    with FakeLLMServer(script) as provider:
-        write_hermes_home(get_hermes_home(), provider.base_url, extra_config=OFFLINE_CONFIG + NO_BACKGROUND_REVIEW)
-        # A real operator turn starts the process-wide gateway and its worker pools.
-        # Run it in its own process, inheriting this test's isolated home and runtime root.
-        subprocess.run([sys.executable, "-c", textwrap.dedent("""\
-            from agent_runtime.vocabulary import AgentPersona
-            from agent_runtime.agents.identity.persona_runtime import GPTPersonaRuntime
+    _recall(True)
+    refused = _search(world, session_id=f"@workspace:{other}/other_session")
+    assert refused["success"] is False and other in refused["error"]
+    assert "orchard" not in json.dumps([refused, _search(world, query="pineapple")])
 
-            persona = AgentPersona(id="dev", role="dev", display_name="Me")
-            turn = GPTPersonaRuntime().mission_chat_reply(
-                persona, "Search the older chats.", session_id="cur", turn_id="t-recall",
-                persona_instance_id="personainst_me", provider_override="custom",
-                model_override="fake-model", api_mode_override="chat_completions",
-            )
-            assert turn.final_response == "Finished searching.", turn.final_response
-        """)], cwd=REPO, timeout=60, check=True)
-        replies = [json.loads(message["content"]) for message in provider.main_requests()[-1]["messages"]
-                   if message["role"] == "tool"]
-    discovered, shared, outside = replies
-    assert outside["success"] is False and other in outside["error"]
-    assert "orchard schedule" not in json.dumps(replies)
-    if not (recall_enabled and sharing):
-        assert [hit["session_id"] for hit in discovered["results"]] == ["own_old"]
-        assert shared["success"] is False and "pineapple deploy runbook" not in json.dumps(replies)
-        return
-    assert [hit["session_id"] for hit in discovered["results"]] == ["own_old", "chat_s"]
-    assert discovered["results"][1]["link"] == link
-    assert discovered["results"][1]["shared_from"]["author"] == "Alice"
-    assert shared["messages"][0]["content"] == "the pineapple deploy runbook"
+
+def test_a_workspace_whose_chats_stop_sharing_drops_out_of_recall(world):
+    _recall(True)
+    set_category(world.workspace_id, "chats", slot="launcher", subpath=None, shared=False,
+                 issued_at="2026-10-29T11:00:00+00:00")
+    assert [r["session_id"] for r in _search(world, query="pineapple")["results"]] == ["own_old"]
 
 
 def test_no_module_but_the_fold_and_recall_opens_the_shared_stores():
@@ -195,7 +148,6 @@ def test_the_agents_registered_tool_call_recalls_across_the_enabled_stores(world
 
     Positive control: with the switch off the same call answers the own store only.
     """
-    import tools.session_search_tool
     from tools.registry import registry
 
     handler = registry.get_entry("session_search", scope=None).handler

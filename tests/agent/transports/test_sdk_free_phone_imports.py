@@ -3,7 +3,7 @@
 A fresh interpreter makes ``openai``, ``anthropic``, ``jiter``, ``pydantic`` and
 ``pydantic_core`` unimportable (as on a phone, where they are not packaged), switches
 ``agent.provider_sdks`` and ``tui_gateway.pydantic_contracts`` off, and then imports the
-client chokepoints, the auxiliary client and the in-process worker's contract readers, builds
+client chokepoints, the auxiliary client and the gateway's contract readers, builds
 a client on each wire and answers a contract question. This is the runtime proof behind the
 profile gate's static one (``scripts/bundle_profile_gate.py`` no longer reports
 ``provider_sdk``): a guarded import site the gate accepts must also be a site that RUNS.
@@ -53,7 +53,6 @@ CHILD = textwrap.dedent('''
     from agent.agent_runtime_helpers import create_openai_client
     from agent.anthropic_adapter import build_anthropic_client
     from agent.auxiliary_client import _create_openai_client, _to_async_client
-    from agent_runtime.chats.sessions.conversations import in_process_peer
     from agent_runtime.install_roots import gateway_contracts as registry
     import tui_gateway.server
 
@@ -67,7 +66,6 @@ CHILD = textwrap.dedent('''
         "aux": type(aux).__name__,
         "aux_async": type(_to_async_client(aux, "m")[0]).__name__,
         "unknown_key": registry.validate_params(registry.METHODS["session.create"], {"zz_unknown": 1})[1],
-        "admits_profile": in_process_peer._admits_profile("session.create"),
     }
     out["loaded"] = sorted(m for m in sys.modules if m.split(".")[0] in BLOCKED and not is_shim(sys.modules[m]))
     out["shim"] = sorted(m for m in sys.modules if is_shim(sys.modules[m]))
@@ -108,4 +106,3 @@ def test_the_phone_path_runs_without_any_sdk_or_pydantic(tmp_path):
     assert (out["codex"], out["anthropic"], out["aux"], out["aux_async"]) == (
         "SdkFreeClient", "SdkFreeAnthropicClient", "SdkFreeClient", "AsyncSdkFreeClient")
     assert "zz_unknown: Extra inputs are not permitted" in out["unknown_key"]
-    assert out["admits_profile"] is True

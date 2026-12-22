@@ -27,7 +27,6 @@ from agent_runtime.running_work import (
     coerce_optional_flag,
     derive_dispatch_title,
     resolve_dispatch_session_decision,
-    session_established_payload,
     superseded_session_id,
 )
 
@@ -254,33 +253,6 @@ def test_malformed_policy_degrades_instead_of_failing_the_turn():
 
 
 # ── the envelope block ──────────────────────────────────────────────────────
-
-
-def test_envelope_reports_the_outcome_and_the_reason_separately():
-    # A sticky send to a teammate who has never chatted DOES mint — the reason
-    # stays honest about the decision that was made.
-    decision = resolve_dispatch_session_decision(new_session=False, policy=STICKY)
-    payload = session_established_payload(decision, fresh=True, predecessor_session_id=None)
-    assert payload == {
-        "fresh": True,
-        "reason": REASON_STICKY_DEFAULT,
-        "predecessor_session_id": None,
-    }
-
-
-def test_predecessor_is_carried_only_by_a_fresh_thread():
-    decision = resolve_dispatch_session_decision(policy=NEW_PER_DISPATCH)
-    fresh = session_established_payload(
-        decision, fresh=True, predecessor_session_id="persona_chat_personainst_qa_aaaaaaaaaaaa"
-    )
-    assert fresh["predecessor_session_id"] == "persona_chat_personainst_qa_aaaaaaaaaaaa"
-    # A continuation has no predecessor — it IS the predecessor.
-    continued = session_established_payload(
-        resolve_dispatch_session_decision(new_session=False),
-        fresh=False,
-        predecessor_session_id="persona_chat_personainst_qa_aaaaaaaaaaaa",
-    )
-    assert continued["predecessor_session_id"] is None
 
 
 def test_a_session_is_never_its_own_predecessor():

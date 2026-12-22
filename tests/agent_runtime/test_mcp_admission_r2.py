@@ -76,7 +76,6 @@ def _cfg(**kwargs) -> types.SimpleNamespace:
 
 
 def _bind_profile(monkeypatch, profile_home):
-    from agent_runtime.agents import profile_context
     from agent_runtime.install_roots import PersonaProfileBinding
 
     binding = lambda persona: PersonaProfileBinding(  # one-line stub
@@ -420,7 +419,6 @@ def test_a_missing_warm_seam_fails_closed(monkeypatch, clean_registry, warm_laun
     registered before.
     """
 
-    from tools.mcp.models import get_runtime_store
     from agent_runtime.mcp.admission.transport import _default_registrar
 
     from tools.mcp import handlers as registration
@@ -945,142 +943,38 @@ def test_the_mission_chat_line_never_fails_a_turn(qa_profile, monkeypatch):
 # ── the runner's lifecycle wiring ───────────────────────────────────────────
 
 
-class _SteerRecordingAgent:
-    steers: list[str] = []
+@pytest.mark.parametrize("fails", [False, True])
+def test_a_turns_admitted_servers_are_released_when_it_ends_or_fails(monkeypatch, fails):
+    """A scope that outlives a crashed turn is what the next agent's turn must not find.
 
-    def __init__(self, **kwargs):
-        self.session_id = kwargs.get("session_id") or "session_r2"
-        self.provider = kwargs.get("provider")
-        self.model = kwargs.get("model")
-        self.base_url = None
-        self.tools = []
-
-    def steer(self, text: str) -> bool:
-        _SteerRecordingAgent.steers.append(text)
-        return True
-
-    def run_conversation(self, user_message, system_message=None, task_id=None):
-        return {
-            "final_response": "ok",
-            "session_id": self.session_id,
-            "messages": [],
-            "api_calls": 1,
-            "total_tokens": 1,
-        }
-
-
-class _RaisingAgent(_SteerRecordingAgent):
-    def run_conversation(self, user_message, system_message=None, task_id=None):
-        raise RuntimeError("the model blew up mid-turn")
-
-
-def _admitted_request(**kwargs):
-    from agent_runtime.chat_turn import AgentRunRequest
-
-    admission = McpAdmission(
-        lane=LANE_MISSION_CHAT,
-        role="qa",
-        permission_mode="profile_default",
-        enabled=True,
-        requested=("launcher_qa",),
-        server_names=("launcher_qa",),
-        server_configs={"launcher_qa": {"command": "noop"}},
-    )
-    kwargs.setdefault("root_chat_session_id", "chat-mcp-r2")
-    return AgentRunRequest(
-        profile=None, user_message="hi", mcp_admission=admission, **kwargs
-    )
-
-
-@pytest.fixture
-def torn_down(monkeypatch):
-    """Record what the runner handed to its end-of-run release, without touching the registry.
-
-    D1.01 (owner ruling 2026-10-10): the runner RELEASES the run's budget and keeps the
-    resident scope; the release still runs on both the completed and the raised path."""
+    Mutation: drop ``turn.mcp_scope.callback`` from ``admit_mcp`` -> red."""
+    from contextlib import ExitStack
 
     import agent_runtime.mcp.admission as mcp_admission
+    from agent_runtime.chat_turn import AgentRunRequest
+    from agent_runtime.chat_turn.engine.operator_turn_bounds import admit_mcp
+    from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner
     from agent_runtime.mcp.admission.outcomes import McpTeardownOutcome
 
-    seen: list[tuple[str, ...]] = []
-
-    def _record(servers, **_kwargs):
-        seen.append(tuple(servers))
-        return McpTeardownOutcome(servers=tuple(servers))
-
-    patch_where_bound(monkeypatch, mcp_admission, "release_mcp_admission", _record)
-    return seen
-
-
-def _stub_admission(monkeypatch, outcome: McpAdmissionOutcome) -> list:
-    """Stub the admission; the list it returns grows by one per admission the run made."""
-    from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner
-
-    admitted: list = []
-
-    def _admit(self, request, timing, **_kwargs):
-        admitted.append(outcome.admitted)
-        return outcome
-
-    monkeypatch.setattr(ProfileAgentRunner, "_admit_mcp_servers", _admit)
-    return admitted
-
-
-def test_the_runner_tears_the_scope_down_when_the_run_completes(monkeypatch, torn_down):
-    from agent_runtime.chat_turn import ProfileAgentRunner
-
-    admitted = _stub_admission(monkeypatch, McpAdmissionOutcome(attempted=True, admitted=("launcher_qa",)))
-
-    ProfileAgentRunner(agent_factory=_SteerRecordingAgent).run(_admitted_request())
-
-    # Every admission is released: the session's build and the turn on the engine each admit.
-    assert admitted and torn_down == admitted
-
-
-def test_the_runner_tears_the_scope_down_when_the_run_raises(monkeypatch, torn_down):
-    """The raised path is the one that would leak.
-
-    An admitted scope that survives a crashed turn is exactly the residue the
-    next persona's run must not be able to observe.
-    """
-
-    from agent_runtime.chat_turn import ProfileAgentRunner
-
-    admitted = _stub_admission(monkeypatch, McpAdmissionOutcome(attempted=True, admitted=("launcher_qa",)))
-
-    with pytest.raises(Exception):
-        ProfileAgentRunner(agent_factory=_RaisingAgent).run(_admitted_request())
-
-    # Every admission is released, the raised turn's included.
-    assert admitted and torn_down == admitted
-
-
-def test_a_run_that_admitted_nothing_tears_nothing_down(monkeypatch, torn_down):
-    from agent_runtime.chat_turn import ProfileAgentRunner
-
-    _stub_admission(monkeypatch, McpAdmissionOutcome(attempted=True))
-
-    ProfileAgentRunner(agent_factory=_SteerRecordingAgent).run(_admitted_request())
-
-    assert torn_down == []
-
-
-def test_the_steer_backstop_fires_only_on_a_degraded_execution(monkeypatch, torn_down):
-    from agent_runtime.chat_turn import ProfileAgentRunner
-
-    _SteerRecordingAgent.steers = []
-    _stub_admission(monkeypatch, McpAdmissionOutcome(attempted=True, admitted=("launcher_qa",)))
-    ProfileAgentRunner(agent_factory=_SteerRecordingAgent).run(_admitted_request())
-
-    assert _SteerRecordingAgent.steers == []
-
-    _SteerRecordingAgent.steers = []
-    _stub_admission(monkeypatch, _timed_out_outcome())
-    ProfileAgentRunner(agent_factory=_SteerRecordingAgent).run(_admitted_request())
-
-    assert len(_SteerRecordingAgent.steers) == 1
-    assert MCP_ADMISSION_TIMEOUT in _SteerRecordingAgent.steers[0]
-    assert _SteerRecordingAgent.steers[0].startswith("[harness] ")
+    released: list = []
+    patch_where_bound(monkeypatch, mcp_admission, "release_mcp_admission",
+                      lambda servers, **_kw: released.append(tuple(servers)) or McpTeardownOutcome(servers=tuple(servers)))
+    monkeypatch.setattr(ProfileAgentRunner, "_admit_mcp_servers",
+                        lambda *_a, **_kw: McpAdmissionOutcome(attempted=True, admitted=("launcher_qa",)))
+    admission = McpAdmission(lane=LANE_MISSION_CHAT, role="qa", permission_mode="profile_default", enabled=True,
+                             requested=("launcher_qa",), server_names=("launcher_qa",),
+                             server_configs={"launcher_qa": {"command": "noop"}})
+    turn = types.SimpleNamespace(request=AgentRunRequest(profile=None, user_message="hi", mcp_admission=admission),
+                                 runner=ProfileAgentRunner(), timing={})
+    try:
+        with ExitStack() as turn.mcp_scope:
+            admit_mcp(turn)
+            assert released == []
+            if fails:
+                raise RuntimeError("the model blew up mid-turn")
+    except RuntimeError:
+        assert fails
+    assert released == [("launcher_qa",)]
 
 
 # ── §D3: a PARTIAL admission names both halves ──────────────────────────────

@@ -195,19 +195,6 @@ def test_an_owner_that_does_not_answer_is_said_never_shown_as_nothing_running(mo
     assert (source["status"], source["reason"]) == ("unavailable", "session_owner_silent")
 
 
-def test_a_turn_the_journal_and_the_session_owner_both_know_is_one_row(monkeypatch, tmp_path):
-    import agent_runtime.chat_turn as chat_turn
-    from agent_runtime.running_work import build_running_work
-    from agent_runtime.store import OwnerChat, OwnerWork
-
-    record = {"turn_id": "t1", "session_id": "chat-1", "state": "executing", "started_at": "2026-12-21T10:00:00Z"}
-    monkeypatch.setattr(chat_turn, "running_work_turn_rows", lambda **_: ([record], []), raising=False)
-    monkeypatch.setattr("agent_runtime.running_work.running.owner_running.owner_work", lambda: OwnerWork(
-        tuple(OwnerChat("neko", tmp_path, session) for session in ("chat-1", "chat-2"))))
-    # MUTATION: skip ``told`` and chat-1 is there twice.
-    assert sorted(row["owner"]["session_id"] for row in build_running_work()["rows"]) == ["chat-1", "chat-2"]
-
-
 @pytest.mark.timeout(120)  # a real gateway start and two turns
 def test_a_secret_in_a_reply_is_masked_where_it_is_spoken_saved_and_listed(persona_turns, chat):  # noqa: F811
     from persistence_assembly import open_persistence_reader

@@ -12,7 +12,7 @@ Three defects, one incident:
    the sidecar stamp and the monitor, so the runtime answered
    ``drain_in_progress`` for 115 minutes with ``deadline_holds=0``.
 3. A serve that did NOT own the socket lane still ran the store-writing
-   queued-send runner beside the owner.
+   pass over what is owed beside the owner.
 
 Each is driven through ``serve_loop`` with the real socket lane over the
 isolated runtime root — the faithful harness the lane rule asks for: the lock
@@ -107,12 +107,11 @@ def test_eof_releases_the_lane_and_row_while_a_worker_is_still_stuck(monkeypatch
         release.set()
 
 
-def test_eof_still_waits_for_a_chat_turn_past_the_deadline(monkeypatch):
-    """Positive control on the bound: a chat turn HOLDS the join, as it holds a drain.
+def test_eof_still_waits_for_a_long_run_past_the_deadline(monkeypatch):
+    """Positive control on the bound: a long run HOLDS the join, as it holds a drain.
 
-    Without it the bounded join would be a recycle of a recording turn by
-    another name. *Killing mutation:* drop the ``held`` re-arm in
-    ``_join_pool_within_exit_deadline`` — the turn is abandoned with exit 3.
+    MUTATION: drop the ``held`` re-arm in ``_join_pool_within_exit_deadline`` — the run is
+    abandoned with exit 3.
     """
 
     monkeypatch.setattr(serve_module.drain, "_DRAIN_EXIT_DEADLINE_SECONDS", 0.2)
@@ -125,12 +124,12 @@ def test_eof_still_waits_for_a_chat_turn_past_the_deadline(monkeypatch):
         return 0
 
     with running_serve(dispatch=_dispatch, hard_exit=exits.append) as handle:
-        handle.pipe.send({"id": "turn-1", "argv": ["harness", "mission-chat", "message", "hi"]})
+        handle.pipe.send({"id": "make-1", "argv": ["harness", "characters", "rows", "--draft", "d1"]})
         assert started.wait(WAIT)
         handle.pipe.close()
         assert _lane_is_free(10.0)
         time.sleep(1.0)  # five deadlines
-        assert exits == [] and handle.thread.is_alive(), "a chat turn was cut at the bound"
+        assert exits == [] and handle.thread.is_alive(), "a long run was cut at the bound"
         release.set()
         handle.thread.join(WAIT)
         assert handle.code == 0 and exits == []
@@ -168,7 +167,7 @@ def test_eof_join_reads_an_emptied_in_flight_set_as_drained(monkeypatch):
         return 0
 
     with running_serve(dispatch=_dispatch, hard_exit=exits.append) as handle:
-        handle.pipe.send({"id": "turn-1", "argv": ["harness", "mission-chat", "message", "hi"]})
+        handle.pipe.send({"id": "make-1", "argv": ["harness", "characters", "rows", "--draft", "d1"]})
         assert started.wait(WAIT)
         handle.pipe.close()
         assert _lane_is_free(10.0)
@@ -285,20 +284,20 @@ def test_a_drain_whose_monitor_never_runs_is_ended_by_the_deadline_watchdog(monk
         release.set()
 
 
-# ── 3. only the socket owner runs the store-writing queued-send runner ─────
+# ── 3. only the socket owner runs the store-writing pass over what is owed ─────
 
 
 @pytest.fixture
-def runner_starts(monkeypatch):
-    import agent_runtime.chat_turn as chat_turn
+def pass_starts(monkeypatch):
+    from agent_runtime.serve_process import owed_pass
 
     calls: list[int] = []
-    monkeypatch.setattr(chat_turn, "start_queued_send_runner", lambda **kwargs: calls.append(1))
+    monkeypatch.setattr(owed_pass, "start_owed_pass", lambda **kwargs: calls.append(1))
     return calls
 
 
-def test_a_serve_that_lost_the_lane_runs_no_queued_send_runner(runner_starts):
-    """*Killing mutation:* drop the ``_another_serve_owns_this_root`` gate — 1 start."""
+def test_a_serve_that_lost_the_lane_settles_nothing_that_is_owed(pass_starts):
+    """MUTATION: drop the ``_another_serve_owns_this_root`` gate — 1 start."""
 
     root = _store_root()
     incumbent = SocketOwnerLock(root)
@@ -316,17 +315,17 @@ def test_a_serve_that_lost_the_lane_runs_no_queued_send_runner(runner_starts):
                 if row.get("event") == "stderr" and "owner_workers_skipped" in (row.get("line") or "")
             ])
             assert skipped, "the skip must be on the service log, not silent"
-            assert runner_starts == []
+            assert pass_starts == []
     finally:
         incumbent.release()
 
 
-def test_the_owner_still_runs_the_queued_send_runner(runner_starts):
+def test_the_owner_settles_what_is_owed(pass_starts):
     """Positive control: the same capture sees the owner's start."""
 
     with running_serve() as handle:
         assert handle.ready["socket"]["outcome"] == "listening"
-        assert _wait_until(lambda: list(runner_starts)) == [1]
+        assert _wait_until(lambda: list(pass_starts)) == [1]
 
 
 def test_a_shutdown_order_with_a_stuck_worker_is_bounded_too(monkeypatch):

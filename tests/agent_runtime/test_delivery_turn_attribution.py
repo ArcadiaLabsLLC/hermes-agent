@@ -1,239 +1,49 @@
 """A delivered result must not read as something the operator typed.
 
-A dispatch delivery is forged into the SENDER's own chat session as a
-``role="user"`` row. At rest that is byte-identical to a message the operator
-wrote, so without a marker every consumer attributes the harness's work to the
-human — the exact defect the relay lane already paid for once, one lane over.
-
-These tests pin the whole chain end to end, because the two halves being
-individually correct is precisely what the relay sender-attribution regression
-proved is not enough: marker in, marker out, typed kind, typed facts.
+A result written into the asking chat before the session owner ran it is a ``role="user"`` row whose ``finish_reason``
+is its marker: ``harness_delivery:<dispatch>:<flag>:<state>``. A row of that time still reads as a delivery, and what
+Eternia draws of any delivery is typed facts, never its prose.
 """
 
 from __future__ import annotations
 
-from agent_runtime.running_work.dispatch import relay_policy as dispatch_delivery
+import pytest
+
 from agent_runtime.chat_views.history_messages import _conversation_history_message
 from agent_runtime.chats import (
     PERSONA_HARNESS_DELIVERY_KIND,
     PERSONA_RELAYED_MESSAGE_KIND,
 )
-from agent_runtime.running_work import (
-    build_harness_delivery_marker,
-    build_relay_sender_marker,
-    parse_harness_delivery_marker,
-    parse_relay_sender_marker,
-)
-from tests._downstream.split_package_source import patch_where_bound
+from agent_runtime.running_work import parse_harness_delivery_marker, parse_relay_sender_marker
 
 
-# ---------------------------------------------------------------------------
-# the marker — one build/parse authority
-# ---------------------------------------------------------------------------
+def test_a_stored_marker_says_which_request_and_how_it_ended():
+    origin = parse_harness_delivery_marker("harness_delivery:dispatch-abc123:1:error")
 
-
-def test_a_delivery_marker_round_trips_every_fact():
-    marker = build_harness_delivery_marker("dispatch-abc123", True, "error")
-
-    origin = parse_harness_delivery_marker(marker)
-
-    assert origin is not None
-    assert origin.dispatch_id == "dispatch-abc123"
-    assert origin.notify_operator is True
-    assert origin.state == "error"
+    assert (origin.dispatch_id, origin.notify_operator, origin.state) == ("dispatch-abc123", True, "error")
+    assert origin.target_session_id is None
 
 
 def test_a_marker_with_no_state_segment_never_claims_success():
     """Every row a pre-outcome build wrote. `unknown` is the only honest read."""
 
-    origin = parse_harness_delivery_marker("harness_delivery:dispatch-abc123:1")
-
-    assert origin.state == "unknown"
+    assert parse_harness_delivery_marker("harness_delivery:dispatch-abc123:1").state == "unknown"
 
 
-def test_requested_by_carries_the_outcome_too():
-    origin = dispatch_delivery.parse_delivery_requested_by(
-        dispatch_delivery.delivery_requested_by(
-            "dispatch-abc123", notify_operator=False, state="error"
-        )
-    )
-
-    assert origin.state == "error"
-    assert origin.notify_operator is False
-
-
-def test_a_bare_provenance_reports_an_unknown_outcome():
-    assert (
-        dispatch_delivery.parse_delivery_requested_by("harness-delivery").state
-        == "unknown"
-    )
-
-
-def test_an_unflagged_delivery_is_still_a_delivery():
-    """The kind is load-bearing on its own; the flag only gates notification."""
-
-    origin = parse_harness_delivery_marker(
-        build_harness_delivery_marker("dispatch-abc123", False)
-    )
-
-    assert origin is not None
-    assert origin.notify_operator is False
-
-
-def test_a_corrupt_flag_is_read_as_not_flagged():
+@pytest.mark.parametrize("stored", ["harness_delivery:d1:0", "harness_delivery:d1:", "harness_delivery:d1",
+                                    "harness_delivery:d1:yes"])
+def test_a_corrupt_flag_is_read_as_not_flagged(stored):
     """Notifying on an unreadable marker would manufacture operator interrupts."""
 
-    assert parse_harness_delivery_marker("harness_delivery:d1:").notify_operator is False
-    assert parse_harness_delivery_marker("harness_delivery:d1").notify_operator is False
-    assert parse_harness_delivery_marker("harness_delivery:d1:yes").notify_operator is False
+    assert parse_harness_delivery_marker(stored).notify_operator is False
 
 
 def test_the_two_marker_vocabularies_never_answer_for_each_other():
     """A delivery is not a relay: no agent sent it and none may be named."""
 
-    delivery = build_harness_delivery_marker("dispatch-abc123", True)
-    relay = build_relay_sender_marker("dev", "personainst_dev")
-
-    assert parse_relay_sender_marker(delivery) is None
-    assert parse_harness_delivery_marker(relay) is None
-    # And neither claims an ordinary finish_reason.
-    for value in (None, "", "stop", "pre_trace_ack", 17):
+    assert parse_relay_sender_marker("harness_delivery:dispatch-abc123:1") is None
+    for value in ("relay_from:dev:personainst_dev", None, "", "stop", "pre_trace_ack", 17):
         assert parse_harness_delivery_marker(value) is None
-
-
-# ---------------------------------------------------------------------------
-# requested_by provenance — the road from the forge to the handler
-# ---------------------------------------------------------------------------
-
-
-def test_requested_by_carries_the_dispatch_identity_to_the_handler():
-    value = dispatch_delivery.delivery_requested_by("dispatch-abc123", notify_operator=True)
-
-    assert value.startswith(dispatch_delivery.DELIVERY_REQUESTED_BY)
-    origin = dispatch_delivery.parse_delivery_requested_by(value)
-    assert origin.dispatch_id == "dispatch-abc123"
-    assert origin.notify_operator is True
-
-
-def test_a_bare_harness_delivery_provenance_still_reads_as_a_delivery():
-    """Rows a pre-attribution build stamped are deliveries and must render so.
-
-    They simply carry no dispatch id and no flag — an honest partial, never a
-    fall-through into "the operator typed this"."""
-
-    origin = dispatch_delivery.parse_delivery_requested_by("harness-delivery")
-
-    assert origin is not None
-    assert origin.dispatch_id is None
-    assert origin.notify_operator is False
-
-
-def test_every_other_provenance_is_left_alone():
-    for value in (None, "", "cli", "operator", "coordinator:neko", "agent:sess-1", 3):
-        assert dispatch_delivery.parse_delivery_requested_by(value) is None
-
-
-# ---------------------------------------------------------------------------
-# the handler seam — the one site that types the persisted row
-# ---------------------------------------------------------------------------
-
-
-def _marker_for(requested_by):
-    """What the old engine writes on the row; every test that asks goes with it."""
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
-
-    class _Store:
-        def list_all(self):
-            return []
-
-    return chat_history_writes._resolve_relay_sender_marker(
-        requested_by, instance_store=_Store(), relay_chain_in=()
-    )
-
-
-def test_the_handler_types_a_delivery_row_with_the_delivery_marker():
-    marker = _marker_for(
-        dispatch_delivery.delivery_requested_by("dispatch-abc123", notify_operator=True)
-    )
-
-    origin = parse_harness_delivery_marker(marker)
-    assert origin.dispatch_id == "dispatch-abc123"
-    assert origin.notify_operator is True
-
-
-def test_the_handler_still_leaves_operator_sends_unmarked():
-    """Byte-identical persistence for every send that is not machine-origin."""
-
-    for value in (None, "", "cli", "operator", "coordinator:neko"):
-        assert _marker_for(value) is None
-
-
-# ---------------------------------------------------------------------------
-# the read side — finish_reason marker becomes a typed history row
-# ---------------------------------------------------------------------------
-
-
-def test_the_read_side_types_a_delivery_row_and_leaves_the_others_alone():
-    from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
-    from tests.agent_runtime.chat_history_fakes import FakeSessionDB
-
-    db = FakeSessionDB(
-        [
-            {
-                "id": "m1",
-                "role": "user",
-                "content": "[BACKGROUND DISPATCH COMPLETE — dispatch-abc123]",
-                "finish_reason": build_harness_delivery_marker(
-                    "dispatch-abc123", True, None, "persona_chat_personainst_dev_b", "Dev"
-                ),
-                "platform_message_id": "dispatch-delivery-dispatch-abc123",
-                "created_at": "2026-08-03T00:00:00Z",
-            },
-            {
-                "id": "m2",
-                "role": "user",
-                "content": "From Neko: status?",
-                "finish_reason": build_relay_sender_marker("neko", "personainst_neko"),
-                "platform_message_id": "cm-relay-1",
-                "created_at": "2026-08-03T00:01:00Z",
-            },
-            {
-                "id": "m3",
-                "role": "user",
-                "content": "Operator: ping",
-                "platform_message_id": "cm-op-1",
-                "created_at": "2026-08-03T00:02:00Z",
-            },
-        ]
-    )
-
-    rows, status, _unread = _safe_recent_messages(
-        db, session_id="persona_chat_personainst_qa_abc123def456"
-    )
-
-    assert status == "safe"
-    delivered = [row for row in rows if row.get("kind") == PERSONA_HARNESS_DELIVERY_KIND]
-    assert len(delivered) == 1
-    assert delivered[0]["role"] == "operator"
-    assert delivered[0]["delivery_dispatch_id"] == "dispatch-abc123"
-    assert delivered[0]["delivery_notify_operator"] is True
-    assert delivered[0]["delivery_target_session_id"] == "persona_chat_personainst_dev_b"
-    assert delivered[0]["delivery_target_name"] == "Dev"
-    # A delivery is NOT a relay and must not acquire a sending agent.
-    assert "relay_sender_persona_id" not in delivered[0]
-
-    relayed = [row for row in rows if row.get("kind") == PERSONA_RELAYED_MESSAGE_KIND]
-    assert len(relayed) == 1
-    assert relayed[0]["relay_sender_persona_id"] == "neko"
-
-    plain = [row for row in rows if row.get("client_message_id") == "cm-op-1"]
-    assert len(plain) == 1
-    assert "kind" not in plain[0]
-
-
-# ---------------------------------------------------------------------------
-# the projection — what the launcher actually receives
-# ---------------------------------------------------------------------------
 
 
 def _project(row):
@@ -300,33 +110,6 @@ def test_a_delivery_serves_its_target_thread_in_the_block():
     assert message["delivery"]["target_name"] == "Dev: Backend"
 
 
-def test_the_target_thread_survives_forge_to_marker_to_row():
-    """The whole chain: requested_by -> handler marker -> parsed origin. A colon
-    inside a name or a session id must not shift any segment."""
-
-    marker = _marker_for(
-        dispatch_delivery.delivery_requested_by(
-            "dispatch-abc123",
-            notify_operator=True,
-            state="error",
-            target_session_id="persona_chat:dev:b",
-            target_name="Dev: Backend",
-        )
-    )
-
-    origin = parse_harness_delivery_marker(marker)
-    assert (origin.dispatch_id, origin.notify_operator, origin.state) == ("dispatch-abc123", True, "error")
-    assert origin.target_session_id == "persona_chat:dev:b"
-    assert origin.target_name == "Dev: Backend"
-
-
-def test_a_delivery_with_no_target_thread_keeps_its_old_marker_bytes():
-    assert build_harness_delivery_marker("dispatch-abc123", True, "error") == (
-        "harness_delivery:dispatch-abc123:1:error"
-    )
-    assert parse_harness_delivery_marker("harness_delivery:dispatch-abc123:1:error").target_session_id is None
-
-
 def test_an_unflagged_delivery_says_so_explicitly():
     """Absence would be indistinguishable from an older producer's silence."""
 
@@ -363,20 +146,6 @@ def test_a_relayed_message_keeps_its_own_attribution():
     assert message["kind"] == PERSONA_RELAYED_MESSAGE_KIND
     assert message["actor_persona_id"] == "dev"
     assert "delivery" not in message
-
-
-def test_the_handler_carries_the_outcome_into_the_typed_marker():
-    """The seam the whole outcome fix rides: forge -> requested_by -> marker."""
-
-    marker = _marker_for(
-        dispatch_delivery.delivery_requested_by(
-            "dispatch-abc123", notify_operator=True, state="error"
-        )
-    )
-
-    origin = parse_harness_delivery_marker(marker)
-    assert origin.state == "error"
-    assert origin.notify_operator is True
 
 
 def test_a_failed_delivery_projects_its_failure(monkeypatch):
@@ -433,28 +202,6 @@ def test_the_reader_parts_are_the_reply_question_and_error_without_the_instructi
     assert delivery_reader_parts("From Neko: status?") is None
 
 
-def test_the_history_read_carries_the_reader_parts_to_the_console():
-    from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
-    from tests.agent_runtime.chat_history_fakes import FakeSessionDB
-
-    db = FakeSessionDB([{
-        "id": "m1", "role": "user", "content": _forged_block(reply="It is blue."),
-        "finish_reason": build_harness_delivery_marker(
-            "dispatch-abc123", True, None, "persona_chat_personainst_dev_b", "Dev"),
-        "platform_message_id": "dispatch-delivery-dispatch-abc123",
-        "created_at": "2026-11-12T00:00:00Z",
-    }])
-    rows, _status, _unread = _safe_recent_messages(db, session_id="persona_chat_personainst_qa_abc123def456")
-    delivered = [row for row in rows if row.get("kind") == PERSONA_HARNESS_DELIVERY_KIND]
-    assert delivered[0]["delivery_reader"]["reply"] == "It is blue."
-
-    message = _project(_history_row(kind=PERSONA_HARNESS_DELIVERY_KIND, delivery_dispatch_id="dispatch-abc123",
-                                    delivery_reader=delivered[0]["delivery_reader"]))
-    assert message["delivery"]["reader"] == {"reply": "It is blue.", "question": "", "choices": [], "error": ""}
-    assert "reader" not in _project(_history_row(kind=PERSONA_HARNESS_DELIVERY_KIND,
-                                                 delivery_dispatch_id="dispatch-abc123"))["delivery"]
-
-
 def test_the_console_reads_a_delivered_questions_long_choice_whole():
     """RT-FU-A-QUESTIONS-CHOICE-TEXT-IS-CUT-AT-300-CHARACTERS-WHEN-ITS-TURN-IS-RECORDED: a choice the
     clarify tool accepted reaches the console whole. MUTATION: bound the reader's choices at 300 again
@@ -464,57 +211,3 @@ def test_the_console_reads_a_delivered_questions_long_choice_whole():
     message = _project(_history_row(kind=PERSONA_HARNESS_DELIVERY_KIND, delivery_dispatch_id="dispatch-abc123",
                                     delivery_reader={"reply": "", "question": "Which?", "choices": [long_choice]}))
     assert message["delivery"]["reader"]["choices"] == [long_choice]
-
-
-# ---------------------------------------------------------------------------
-# RT-FU-A-STOPPED-REQUESTS-RESULT-NAMES-NO-AGENT (review w1118a.58 D5)
-# ---------------------------------------------------------------------------
-# Seen live 2026-11-20 (w1118a-mclive): Neko's request to Base, stopped before Base replied, came
-# back as "Your teammate's work was stopped"; its marker was ``harness_delivery:dispatch-…:0:cancelled``
-# — the target's name was dropped because no thread had opened.
-
-
-def test_a_stopped_request_with_no_thread_still_names_its_target_to_the_console(monkeypatch):
-    """The drain's own ``requested_by`` → the handler's marker → the history row → the console block.
-
-    KILLING MUTATION (run 2026-11-20): ``delivery_segments`` appends the thread and the name only when a
-    thread is known (the old ``if (target_session_id or "").strip():``) -> ``target_name`` is ``None`` and
-    the console falls back to "Your teammate", red.
-    """
-
-    from agent_runtime.running_work import dispatch_target_name
-    from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
-    from tests.agent_runtime.chat_history_fakes import FakeSessionDB
-
-    row = {"dispatch_id": "dispatch-2b1a0ea3f539", "state": "cancelled", "target_session_id": "",
-           "target_instance_id": "personainst_base"}
-    from agent_runtime.agents import persona_assignments as assignments
-
-    patch_where_bound(monkeypatch, assignments, "persona_instance_display_name",
-                        lambda handle: "Base" if handle == "personainst_base" else "")
-    name = dispatch_target_name(row)
-    marker = _marker_for(dispatch_delivery.delivery_requested_by(
-        row["dispatch_id"], notify_operator=False, state=row["state"],
-        target_session_id=row["target_session_id"], target_name=name))
-    assert marker == "harness_delivery:dispatch-2b1a0ea3f539:0:cancelled::Base"
-
-    db = FakeSessionDB([{
-        "id": "m1", "role": "user", "content": "[BACKGROUND DISPATCH CANCELLED]", "finish_reason": marker,
-        "platform_message_id": "dispatch-delivery-dispatch-2b1a0ea3f539", "created_at": "2026-11-20T00:00:00Z",
-    }])
-    rows, _status, _unread = _safe_recent_messages(db, session_id="persona_chat_personainst_neko_abc123def456")
-    delivered = next(item for item in rows if item.get("kind") == PERSONA_HARNESS_DELIVERY_KIND)
-    message = _project(_history_row(
-        kind=PERSONA_HARNESS_DELIVERY_KIND, delivery_dispatch_id=delivered["delivery_dispatch_id"],
-        delivery_state=delivered["delivery_state"],
-        delivery_target_session_id=delivered["delivery_target_session_id"],
-        delivery_target_name=delivered["delivery_target_name"]))
-    assert message["delivery"]["target_name"] == "Base"
-    assert message["delivery"]["target_session_id"] == ""
-    assert message["delivery"]["state"] == "cancelled"
-
-
-def test_a_delivery_with_neither_thread_nor_name_keeps_its_old_bytes():
-    assert dispatch_delivery.delivery_requested_by("dispatch-abc123", state="cancelled", target_name="") == (
-        "harness-delivery:dispatch-abc123:0:cancelled"
-    )

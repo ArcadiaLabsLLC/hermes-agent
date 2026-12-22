@@ -20,7 +20,6 @@ from agent_runtime.work import Reason, WorkRefused
 from tests.agent_runtime.chat_seed import agent_with_profile
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
-ROOT = "persona_chat_root_work"
 REF = RowRef("repo", "Repo_Brain/20 — Active Initiatives/q.md", "RT-A")
 ROW = "- **`RT-A` — fix the thing** · `docs/plan.md` · READY 2026-10-18 · **TAKEN 2026-10-18 persona:inst-1**"
 
@@ -41,80 +40,6 @@ def _instance(instance_id="inst-1", *, runtime_root=None):
 def _assignment(request_id="ws:repo:RT-A:2026-10-18:abc", **kw):
     brief = Brief(title="fix the thing", objective="Make it work.", inputs=(ROW, "`docs/plan.md`"))
     return Assignment((REF,), kw.pop("persona_instance_id", "inst-1"), brief, request_id, **kw)
-
-
-def _executor(monkeypatch, *instances, root=ROOT, **kw):
-    from tests.agent_runtime.work_engine_support import queue_on
-
-    woken = queue_on(monkeypatch, lambda store, **_: root)
-    return PersonaTurnExecutor(instances=_Instances(*(instances or (_instance(),))), **kw), woken
-
-
-@pytest.fixture
-def no_direct_turns(monkeypatch):
-    """A Work run never runs a turn itself: the door's turn must not be called by ``start``."""
-    from agent_runtime.chat_turn import mission_chat_door
-
-    def refuse(args):
-        raise AssertionError("start ran a chat turn directly instead of queueing it")
-
-    monkeypatch.setattr(mission_chat_door, "run_mission_chat_turn", refuse)
-
-
-def test_start_enqueues_on_the_instance_root_with_a_work_origin_and_wakes(no_direct_turns, monkeypatch):
-    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-
-    executor, woken = _executor(monkeypatch)
-    run = executor.start_from(_assignment(), {})
-    cmid = run.run_id.partition("/")[2]
-
-    entry = send_queue.find(ROOT, cmid)
-    assert entry is not None and entry.state == send_queue.STATE_QUEUED
-    assert cmid == "work-ws:repo:RT-A:2026-10-18:abc" and run.run_id == f"{ROOT}/{cmid}"
-    origin = entry.args[send_queue.ORIGIN_ARG]
-    assert origin["work"] == "ws:repo:RT-A:2026-10-18:abc"
-    assert origin["rows"] == [[REF.slot, REF.note, REF.id]]
-    assert entry.args["persona_instance_id"] == "inst-1" and entry.args["session_id"] == ROOT
-    assert entry.args["new_session"] is False and entry.args["requested_by"].startswith("work:")
-    assert ROW in entry.args["message"]
-    assert woken == [True]
-    # Exactly one Run per request id: a second start converges on the same entry.
-    again = executor.start_from(_assignment(), {})
-    assert again.run_id == run.run_id and again.replay and len(send_queue._entries(ROOT)) == 1
-
-
-def _open_chat_verb_contract(args):
-    """``persona.instance.open_chat``'s argument rules (``open_chat.open_persona_chat``): a mint
-    (``new_session``) takes no ``session_id``; a rebind needs one."""
-
-    if args.new_session:
-        if args.session_id:
-            return 2, {"ok": False, "error": "session_id must be omitted when new_session is true"}, None
-        return 0, {"ok": True, "session_id": "persona_chat_opened", "new_session": True}, None
-    if not args.session_id:
-        return 2, {"ok": False, "error": "session_id is required"}, None
-    return 0, {"ok": True, "session_id": args.session_id}, None
-
-
-def test_no_root_opens_a_chat_through_the_door(no_direct_turns, monkeypatch):
-    """RT-WORK-LANE-NO-CHAT-ROOT-REFUSED: an instance that has never chatted mints its own root (and selects it);
-    ``new_session=False`` with no ``session_id`` was refused by the verb on every tick and the lane sat CLAIMED.
-    Killing mutation: ``_open`` back to ``new_session=False`` -> refused ``persona_unavailable``, red."""
-
-    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-
-    opened: list[SimpleNamespace] = []
-
-    def open_chat(args):
-        opened.append(args)
-        return _open_chat_verb_contract(args)
-
-    executor, _ = _executor(monkeypatch, root=None, open_chat=open_chat)
-    run = executor.start_from(_assignment(), {})
-    assert run.run_id.startswith("persona_chat_opened/")
-    assert opened[0].persona_instance_id == "inst-1"
-    assert opened[0].new_session is True and opened[0].session_id is None and opened[0].select_session is True
-    assert send_queue.find("persona_chat_opened", run.run_id.partition("/")[2]) is not None
 
 
 def test_a_missing_agent_one_of_another_machine_and_a_drain_are_refused_with_nothing_sent(recorded_owner):  # noqa: F811

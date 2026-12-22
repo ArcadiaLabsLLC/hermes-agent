@@ -91,21 +91,6 @@ def test_an_old_chat_with_a_turn_in_flight_stays_in_the_frame(isolate_agent_runt
     assert len(kept) == RECENT_CHATS_LIMIT + 2  # the bound chat and the live one, beside ten
 
 
-def test_an_old_chat_with_a_waiting_question_stays_in_the_frame(isolate_agent_runtime_root):
-    """MUTATION (red recorded 2026-11-22): make the open-question arm in ``live_chats`` never
-    true -> ``chat_003`` is cut."""
-
-    from tests.agent_runtime.chat_seed import ask
-
-    sessions = _chats(30)
-    ask("chat_003", "Which branch?")
-
-    kept = _kept([_instance(INSTANCE, "chat_029")], sessions)
-
-    assert "chat_003" in kept
-    assert len(kept) == RECENT_CHATS_LIMIT + 2
-
-
 def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtime_root):
     """60 chats, the instance bound to the OLDEST: one page of 40 and the pin, not every page.
 

@@ -10,14 +10,13 @@ with their Hermes profiles: placement refuses an agent whose profile is gone (``
 
 from __future__ import annotations
 
-import json
-
 import pytest
 
 from agent_runtime.agents import persona_instances_dir
 from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import persona_instance_id_for
+from tests.agent_runtime.asking_agent import asker, recorded_owner  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.usefixtures(
     "isolate_agent_runtime_root", "persisted_persona_samples", "bundled_persona_profiles")
@@ -75,22 +74,13 @@ def test_an_agents_send_to_an_unplaced_persona_is_refused():
     assert _stored_ids() == before  # an agent's send never places
 
 
-def test_an_agents_send_is_refused_in_the_sending_turn(monkeypatch):
-    """Through ``agent_chat_send``: admission asks the turn's resolver, so the refusal comes back now."""
-    from agent_runtime.running_work import relay_policy
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
-    from tools.agent_chat_tool import agent_chat_send
-
+def test_an_agents_send_is_refused_in_the_sending_turn(asker):  # noqa: F811
+    """Through ``agent_chat_send``: the refusal is the tool's own answer, and nothing is opened or sent."""
     ensure_default_scope(boot=True)
-    seen = []
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", lambda args: seen.append(args) or 0)
-    token = relay_policy.RELAY_CHAIN.set(("personainst_qa",))
-    try:
-        data = json.loads(agent_chat_send(target=DEV, message="hi"))
-    finally:
-        relay_policy.RELAY_CHAIN.reset(token)
+    before = _stored_ids()
+    data = asker.send(DEV)
     assert (data["ok"], data["error_kind"]) == (False, "no_instance_in_scope")
-    assert seen == []
+    assert asker.sent_nothing() and _stored_ids() == before
 
 
 def test_reading_the_addressable_roster_writes_no_row():

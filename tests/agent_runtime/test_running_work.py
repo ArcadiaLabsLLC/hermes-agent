@@ -13,7 +13,7 @@ import json
 import os
 import time
 import sqlite3
-from contextlib import ExitStack, closing
+from contextlib import closing
 from datetime import datetime, timedelta, UTC
 from pathlib import Path
 
@@ -28,7 +28,6 @@ from agent_runtime.running_work.running.ownership import _head_home, _owner_of
 from agent_runtime.running_work.running.rows import _iso_from_naive_local, _module, _preview
 from agent_runtime.running_work.running.surface import _COLLECTORS
 from agent_runtime.running_work.running.vocabulary import _MAX_ROWS_PER_SOURCE, LANE_DURABLE, PEEK_TAIL_LIMIT
-from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
 from agent_runtime.running_work import (
     KIND_CHAT_TURN,
@@ -74,13 +73,6 @@ def _patch_bound(monkeypatch, name, value):
     assert hits, f"no running_work module binds {name}"
     for module in hits:
         monkeypatch.setattr(module, name, value)
-
-
-@pytest.fixture
-def held():
-    """Root leases taken for the test: a turn reads running only while its chat's lease is held."""
-    with ExitStack() as stack:
-        yield stack
 
 
 @pytest.fixture
@@ -1072,80 +1064,6 @@ def test_a_live_delegation_row_reports_the_status_its_quiet_time_earns(home, mon
 # --- chat-turn lane ---------------------------------------------------------
 
 
-def test_inflight_chat_turns_are_listed_with_their_owner(home, isolate_agent_runtime_root, held):
-    from agent_runtime.chat_turn import persist_mission_chat_turn
-
-    held.enter_context(persona_chat_root_lease("chat-sess-1"))
-    persist_mission_chat_turn(
-        session_id="chat-sess-1",
-        client_message_id="cmid-1",
-        turn_id="turn-1",
-        elements=None,
-        state="executing",
-        write_ahead=True,
-        metadata={
-            "persona_instance_id": "personainst_neko",
-            "root_chat_session_id": "chat-sess-1",
-        },
-    )
-
-    rows = _rows_of_kind(build_running_work(), KIND_CHAT_TURN)
-
-    assert [row["work_id"] for row in rows] == ["chat_turn:turn-1"]
-    assert rows[0]["status"] == STATUS_RUNNING
-    assert rows[0]["owner"]["persona_instance_id"] == "personainst_neko"
-    assert rows[0]["owner"]["session_id"] == "chat-sess-1"
-    assert rows[0]["started_at"]
-    # No reply this process can reach: the row must not advertise a Stop it cannot honestly perform.
-    assert rows[0]["cancellable"] is False
-    # RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM: while the reply's stop handle is here, the
-    # row offers the conversation's Stop.
-    from types import SimpleNamespace
-
-    from agent_runtime.chat_turn import turn_stop_handle
-
-    with turn_stop_handle(SimpleNamespace(client_message_id="turn-1", session_id="chat-sess-1")):
-        [live] = _rows_of_kind(build_running_work(), KIND_CHAT_TURN)
-    assert live["cancellable"] is True
-
-
-def test_a_settled_chat_turn_is_not_running_work(home, isolate_agent_runtime_root):
-    from agent_runtime.chat_turn import persist_mission_chat_turn
-
-    persist_mission_chat_turn(
-        session_id="chat-sess-2",
-        client_message_id="cmid-2",
-        turn_id="turn-2",
-        elements=None,
-        state="executing",
-        write_ahead=True,
-    )
-    persist_mission_chat_turn(
-        session_id="chat-sess-2",
-        client_message_id="cmid-2",
-        turn_id="turn-2",
-        elements=None,
-        state="interrupted",
-    )
-
-    # Kept for a while as ENDED work (RT-FU-RUNNING-WORK-KEEPS-ENDED-AGENT-WORK-FOR-A-WHILE), never running.
-    rows = _rows_of_kind(build_running_work(), KIND_CHAT_TURN)
-    assert [(row["status"], row["outcome"], row["cancellable"]) for row in rows] == [("error", "stopped", False)]
-
-
-def test_a_turn_that_may_have_run_is_not_running_work(home, isolate_agent_runtime_root):
-    # Its executor is gone: ``interrupted`` is settled whatever its facts say (RPC revision 22).
-    from agent_runtime.chat_turn import transition_mission_chat_turn
-
-    for state in ("executing", "interrupted"):
-        transition_mission_chat_turn(session_id="chat-sess-3", client_message_id="cmid-3", turn_id="turn-3",
-                                     state=state, metadata={"provider_submitted": True} if state == "executing" else None)
-
-    rows = _rows_of_kind(build_running_work(), KIND_CHAT_TURN)
-
-    assert STATUS_RUNNING not in [row["status"] for row in rows]
-
-
 def _chat(session, instance="personainst_neko"):
     with closing(chat_store()) as db:
         stored_chat(db, session, "neko", persona_instance_id=instance)
@@ -1447,30 +1365,6 @@ def test_peek_never_marks_output_consumed(home):
     # as "produced no output".
     assert payload["tail_available"] is False
     assert payload["tail_reason"] in {"not_in_process", "session_not_in_registry"}
-
-
-def test_cancel_of_a_reply_this_process_does_not_run_is_refused_as_owned_elsewhere(
-        home, isolate_agent_runtime_root, held):
-    """RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM: a chat turn's cancel is the conversation's Stop,
-    so a reply with no stop handle here answers ``cancel_unavailable`` (owned elsewhere), not ``cancel_unsupported``."""
-
-    from agent_runtime.chat_turn import persist_mission_chat_turn
-
-    held.enter_context(persona_chat_root_lease("chat-sess-cancel"))
-    persist_mission_chat_turn(
-        session_id="chat-sess-cancel",
-        client_message_id="cmid-c",
-        turn_id="turn-c",
-        elements=None,
-        state="executing",
-        write_ahead=True,
-        metadata={"root_chat_session_id": "chat-sess-cancel"},
-    )
-
-    result = cancel_work("chat_turn:turn-c")
-
-    assert result["status"] == "error"
-    assert result["code"] == "cancel_unavailable"
 
 
 def test_cancel_reports_not_found_for_unknown_work(home):
@@ -1976,32 +1870,6 @@ def test_the_owner_lookup_is_memoized_per_build_not_per_process(home, monkeypatc
     build_running_work()
 
     assert calls == [_OWNED_ROOT, _OWNED_ROOT]
-
-
-def test_background_work_homes_walks_head_and_every_profile(tmp_path, monkeypatch):
-    """The long-call boot sweep's one authority (RT-LONG-CALL-WAKE-LOST-ON-RESTART): the head home
-    first, then every profile home, each once; a profile that cannot resolve is skipped."""
-
-    from hermes_cli import profiles
-
-    from agent_runtime.running_work import background_work_homes
-
-    root = tmp_path / "root"
-    root.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(root))
-    monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
-    dirs = {"default": root, "alice": root / "profiles" / "alice", "bob": root / "profiles" / "bob"}
-
-    def profile_dir(name):
-        if name not in dirs:
-            raise ValueError(name)
-        return dirs[name]
-
-    monkeypatch.setattr(profiles, "list_profile_names", lambda: ["default", "alice", "broken", "bob"])
-    monkeypatch.setattr(profiles, "get_profile_dir", profile_dir)
-
-    assert background_work_homes() == [root, dirs["alice"], dirs["bob"]]
-
 
 
 # --- ended agent work stays listed for a while (RT-FU-RUNNING-WORK-KEEPS-ENDED-AGENT-WORK-FOR-A-WHILE) ---

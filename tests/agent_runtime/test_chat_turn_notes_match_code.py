@@ -17,17 +17,6 @@ def _text(relative: str) -> str:
     return (ROOT / relative).read_text(encoding="utf-8")
 
 
-def test_the_runtime_notes_describe_the_session_id_and_history_the_caller_passes():
-    """Killing mutation: restore "passes ``session_id=None``" / "baked into the message" in either file -> red."""
-
-    caller = _text("agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py")
-    assert "session_id=self.active_session_id," in caller and "conversation_history=self.native_history," in caller
-    for relative in ("agent_runtime/agents/identity/persona_runtime.py", "agent_runtime/chat_turn/engine/profile_runner/models.py"):
-        notes = _text(relative)
-        assert "session_id=None" not in notes, relative
-        assert "baked into the" not in notes and "baked in by" not in notes, relative
-
-
 def test_the_canon_docs_opening_sentence_is_whole():
     """Killing mutation: move a ``###`` section back between "sits under" and "## Open rows" -> red."""
 

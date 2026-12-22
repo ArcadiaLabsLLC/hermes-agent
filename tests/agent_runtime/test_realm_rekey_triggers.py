@@ -202,31 +202,11 @@ def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_p
     assert "realm_rekey_ms" in marks
 
 
-def test_the_serve_runs_it_when_its_last_turn_ends(tmp_path):
-    """The old engine's own turn, which goes with it. Mutation: drop ``register_turn_idle_listener`` -> nothing runs
-    when the turn ends, red."""
-    from agent_runtime.chat_turn import turn_activity
-
-    realm, _first, _second, _head = _left_realm(tmp_path)
-    owe_rekey(realm.id, reason="membership_left")
-    try:
-        triggers.listen_for_idle_rekeys()
-        with turn_activity.admitted_turn("turn_1"):
-            time.sleep(0.2)
-            assert _state(realm.id) == RekeyState.OWED.value
-        _wait_done(realm.id)
-    finally:
-        turn_activity._ACTIVITY.idle_listeners.discard(triggers._on_turn_idle)
-
-
 @pytest.mark.parametrize("kind", ["chat", "delegation"])  # an agent's turn; a helper that runs on after one
 def test_what_ends_on_the_session_owner_lets_it_run_with_no_client_connected(tmp_path, monkeypatch, recorded_owner, kind):
-    """Mutation: drop ``retry_owed_rekeys`` from the serve's pass (``queued_turns``) -> nobody tries again, red."""
-    from types import SimpleNamespace
-
-    from agent_runtime.chat_turn import start_queued_send_runner, turn_activity
+    """Mutation: drop ``retry_owed_rekeys`` from the serve's pass (``owed_pass._pass``) -> nobody tries again, red."""
     from agent_runtime.chats import chat_session_db_path
-    from agent_runtime.serve_process.queued_turns import queued_turn_runner_policy
+    from agent_runtime.serve_process.owed_pass import start_owed_pass
     from tests.agent_runtime.chat_seed import chat_store, stored_chat
 
     home, chat = Path(chat_session_db_path()).parent, "persona_chat_neko"
@@ -235,18 +215,17 @@ def test_what_ends_on_the_session_owner_lets_it_run_with_no_client_connected(tmp
     monkeypatch.setitem(triggers.RETRY_AFTER_MS, RekeyBusy.TURN, 200)
     realm, _first, _second, _head = _left_realm(tmp_path)
     owe_rekey(realm.id, reason="membership_left")
+    monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)  # started by hand: only the serve knows its head home
     recorded_owner.start(chat, kind=kind)
     stop = threading.Event()
     try:
-        triggers.listen_for_idle_rekeys()
-        start_queued_send_runner(stop_event=stop, policy=queued_turn_runner_policy(SimpleNamespace()))
+        start_owed_pass(stop_event=stop, home=home, head_home=home)
         time.sleep(2.5)
         assert _state(realm.id) == RekeyState.OWED.value
         recorded_owner.end(chat)
         _wait_done(realm.id)
     finally:
         stop.set()
-        turn_activity._ACTIVITY.idle_listeners.discard(triggers._on_turn_idle)
 
 
 def _wait_done(realm_id: str) -> None:

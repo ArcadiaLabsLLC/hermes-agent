@@ -172,30 +172,6 @@ def test_a_bare_persona_that_resolves_onto_the_sender_is_refused_now(asker):  # 
     assert asker.sent_nothing()
 
 
-def test_admission_and_the_turn_refuse_with_the_same_words():
-    """One resolver: the refusal admission returns is the turn handler's own payload, for the cycle
-    only the instance resolution finds (a bare ``dev`` landing on the speaking ``DEV`` placement).
-    Killing mutation: ``admit_turn_target`` rewords ``bind_turn``'s refusal (a second judge's words)
-    -> the texts part, red."""
-
-    from types import SimpleNamespace
-
-    from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn, run_turn_target
-
-    fields = dict(persona_id="dev", persona_instance_id=None, session_id=None,
-                  clarify_token=None, requested_by_session=None, relay_chain=[DEV])
-    admitted = run_turn_target(SimpleNamespace(**fields))
-    turn_args = SimpleNamespace(
-        **fields, message="hi", new_session=None, task_id=None, goal_id=None, title=None, provider=None,
-        model=None, use_agent_default=False, surface_prompt="", intent_hint="chat",
-        requested_by="agent-chat-relay", client_message_id="agent-relay-parity", stream=False,
-        max_seconds=60.0, json=True, relay_deadline_epoch=None,
-    )
-    exit_code, turn = run_mission_chat_turn(turn_args, request=TurnRequest.unserved())
-    assert exit_code == 2 and admitted["ok"] is False and turn["persona_instance_id"] == DEV
-    assert (admitted["error_kind"], admitted["error"]) == (turn["error_kind"], turn["error"])
-
-
 def _ensure_hidden_copies(store, personas, **_):
     from agent_runtime.agents import is_independent_agent_persona, is_runtime_persona
 

@@ -351,7 +351,7 @@ def test_the_phones_kept_pty_and_psutil_import_sites_are_guarded_or_answered():
     from pathlib import Path
 
     from agent_runtime.install_roots import load_profile
-    from scripts.bundle_profile_closure import _imports, stand_in_answered
+    from scripts.bundle_profile_closure import stand_in_answered
 
     root = Path(__file__).resolve().parents[2]
     kinds = {kind for kind, _ in [(f["kind"], f["subject"]) for f in
@@ -359,11 +359,6 @@ def test_the_phones_kept_pty_and_psutil_import_sites_are_guarded_or_answered():
     assert "process" not in kinds
     phone = load_profile("bundled-phone")
     assert stand_in_answered(phone, {"psutil": [{"dotted": "psutil", "guarded": False}]}) == {"psutil": ["psutil"]}
-    for rel in ("agent_runtime/discussions/native.py", "agent_runtime/chats/sessions/conversations/native_peer.py"):
-        module = rel[:-3].replace("/", ".")
-        unguarded = [line for dotted, _eager, guarded, line in _imports(root / rel, module, False)
-                     if dotted == "psutil" and not guarded]
-        assert unguarded == [], (rel, unguarded)
 
 
 def test_a_pin_the_packager_ships_in_the_forced_tree_is_answered_from_its_plan(tmp_path):

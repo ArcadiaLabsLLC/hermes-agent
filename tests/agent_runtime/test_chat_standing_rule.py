@@ -1,26 +1,20 @@
 """A chat's standing rule: set and cleared by ``runtime.persona.chat.rule.set``, read on
-``runtime.operator.conversation.controls``, kept by a move and a rewind, dropped by a branch, put on every turn's agent
-(``operator_turn_actor.adopt_actor``, cold and warm alike) and heard only by the chat's owner.
+``runtime.operator.conversation.controls``, kept by a move and a rewind, dropped by a branch, sent to the model with every turn and heard only by the chat's owner.
 
 Row RT-PKG-EVERY-TURN-USES-THE-CHATS-CURRENT-STANDING-RULE. Killing mutations (each seen red) are named on the lines
-they guard in ``chats/sessions/chat_standing_rule.py``, ``chats/history/operator_history.py`` and
-``chat_turn/engine/operator_turn_actor.py``.
+they guard in ``chats/sessions/chat_standing_rule.py`` and ``chats/history/operator_history.py``.
 """
 
 from __future__ import annotations
 
 import json
 from contextlib import closing
-from copy import deepcopy
-from types import SimpleNamespace
-from unittest.mock import Mock
 
 import pytest
 
 from agent_runtime.upstream_doors import session_record_row, transcript_rows
 from agent_runtime.serve import serve_rpc, release_all
-from agent_runtime.chats import PersonaChatRuntimeRegistry, default_persona_session_db
-from agent_runtime.chat_turn import AgentRunRequest, OperatorTurn, operator_turn_actor
+from agent_runtime.chats import default_persona_session_db
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.test_operator_session_inspection import inspect
 from tests.agent_runtime.test_operator_session_controls import chat  # noqa: F401
@@ -28,6 +22,10 @@ from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, create
 from tests.agent_runtime.placed_agent import chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
+from tests.agent_runtime.persona_instance_mint import mint_instance
+from tests.agent_runtime.test_authority_turn_account import _made
+from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.test_authority_turn_requester import _owner
 from tests.agent_runtime.chat_seed import call as history_call
 from tests.agent_runtime.chat_seed import fixture as attachment_fixture
 
@@ -92,36 +90,21 @@ def test_a_branch_starts_without_the_rule_and_a_rewind_keeps_it(tmp_path, monkey
             assert len(transcript_rows(db, target["session_id"])) == 10
 
 
-def _turn(registry, root, factory):
-    request = AgentRunRequest(profile=None, root_chat_session_id=root, session_id=root,
-                              persona_chat_runtime_registry=registry, persona_chat_runtime_signature="context",
-                              persona_chat_native_revision="revision")
-    turn = OperatorTurn(None, None, request)
-    turn.runtime = deepcopy({"provider": "custom", "model": "model"})
-    turn.open_session = factory
-    operator_turn_actor.acquire_session(turn)
-    operator_turn_actor.adopt_actor(turn, turn.agent)  # the turn's converse step, before any model request
-    return turn
-
-
-def test_every_turn_cold_or_warm_carries_the_current_rule_and_a_clear_leaves_nothing(placed_agent):  # noqa: F811
-    root = create(placed_agent, "turns")
-    with closing(default_persona_session_db()) as db:
-        factory = Mock(side_effect=lambda: SimpleNamespace(close=Mock(), _session_db=db,
-                                                           ephemeral_system_prompt=None))
-        registry = PersonaChatRuntimeRegistry()
-        _set(root, "Rule one", 0, client_scope=OWNER)
-        cold = _turn(registry, root, factory)
-        assert cold.timing["resident_actor_reused"] == 0
-        assert cold.agent.ephemeral_system_prompt == "Rule one"
-        _set(root, "Rule two", 1, client_scope=OWNER)
-        warm = _turn(registry, root, factory)
-        assert warm.agent is cold.agent and warm.timing["resident_actor_reused"] == 1
-        assert warm.agent.ephemeral_system_prompt == "Rule two"
-        _set(root, None, 2, client_scope=OWNER)
-        cleared = _turn(registry, root, factory)
-        assert cleared.agent is cold.agent and cleared.agent.ephemeral_system_prompt is None
-        assert factory.call_count == 1
+@pytest.mark.timeout(180)  # a real gateway start and a turn per rule
+def test_every_turns_request_carries_the_current_rule_and_a_clear_leaves_nothing(persona_turns, monkeypatch, tmp_path):  # noqa: F811
+    """What the model is sent, on the first turn and on each later one of the same agent. MUTATION: drop
+    ``bind_standing_rule`` in ``bind_turn_rules`` → no rule is sent; keep the last value when the rule is ``None`` →
+    the cleared one still is."""
+    authority, model, persona = persona_turns
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path / "install"))
+    authority.identity = _owner()
+    chat, rules = authority.run(_made(authority, mint_instance(persona).id, OWNER)), ("RULE-ONE", "RULE-TWO", None)
+    for revision, rule in enumerate(rules):
+        assert "result" in (reply := _set(chat, rule, revision, client_scope=OWNER)), reply
+        assert authority.turn("hello", session_id=chat).outcome == "completed"
+        sent = json.dumps(model.requests[-1]["messages"])
+        assert [each for each in rules if each and each in sent] == ([rule] if rule else [])
+    assert len(model.requests) == 3
 
 
 def test_a_rule_change_is_heard_only_by_the_chats_owner(placed_agent):  # noqa: F811

@@ -1,7 +1,7 @@
 """``runtime.prompt_context.chat``: Eternia reads one chat's current prompt context with one call.
 
-Driven through the serve dispatcher (the frame Eternia sends) over rows written by the one
-persist chokepoint, so the answer is what the context breakdown gets, with no snapshot frame.
+Driven through the serve dispatcher (the frame Eternia sends) over rows as the old
+engine stored them, so the answer is what the context breakdown gets, with no snapshot frame.
 """
 
 from __future__ import annotations
@@ -12,18 +12,15 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.prompt_observability import prompt_observability_dir
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import UNKNOWN_CALLER
-from agent_runtime.prompt_observability.context_store import persist_context_row
 from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext
+from tests.agent_runtime.chat_seed import old_prompt_row
 
 METHOD = "runtime.prompt_context.chat"
 
 
 def _persist(context_id: str, instance: str, session: str, used: int) -> None:
-    persist_context_row(
-        {"context_id": context_id, "persona_instance_id": instance, "persona_id": "neko_supervisor",
-         "session_id": session, "context_budget": {"used_tokens": used}},
-        store_catalog=lambda ref, rows: None,
-    )
+    old_prompt_row({"context_id": context_id, "persona_instance_id": instance, "persona_id": "neko_supervisor",
+                    "session_id": session, "context_budget": {"used_tokens": used}})
 
 
 def _call(params: dict, context: RpcContext | None = None) -> dict:

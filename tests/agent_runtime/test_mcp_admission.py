@@ -700,8 +700,7 @@ def test_an_admitted_manual_loads_on_demand_not_in_the_preload(qa_profile, monke
     """Owner ruling L1.13 (2026-10-10): the admitted surface's manual is read with
     ``skill_view`` when a turn needs it, never preloaded into every chat.
 
-    Drives the REAL resolvers (only ``consume_queued_skills`` is stubbed — it is
-    a store mutation) for a persona that is admitted ``launcher_qa`` AND granted
+    Drives the REAL resolvers for a persona that is admitted ``launcher_qa`` AND granted
     its manual, so the manual is exactly what the old merge would have added.
     The positive control is the bundle's ``operating_skills``: the same persona
     still resolves the manual there, which is what keeps it in the skill index.
@@ -712,23 +711,17 @@ def test_an_admitted_manual_loads_on_demand_not_in_the_preload(qa_profile, monke
     from agent_runtime.prompt_observability import chat_turn_resolvers
 
     _enable_root_admission(monkeypatch)
-    resolvers = dataclasses.replace(
-        chat_turn_resolvers(), consume_queued_skills=lambda **_kwargs: []
-    )
-
     preload = skill_preload._resolve_skill_preload(
         persona=_qa_with_manual(),
         session_id="chat-admitted-manual-missing",
         native_history=[],
-        resolvers=resolvers,
+        resolvers=chat_turn_resolvers(),
     )
 
     assert chat_lane_bundle.mission_chat_operating_skills(
         _qa_with_manual(), session_id=None
     ) == ["launcher-mcp-operations"]
-    assert "launcher-mcp-operations" not in preload.required
-    assert "launcher-mcp-operations" not in preload.missing
-    assert "launcher-mcp-operations" not in preload.loaded
+    assert "launcher-mcp-operations" not in preload
 
 
 def test_a_non_qa_persona_resolves_the_same_surfaces_manual(qa_profile, monkeypatch):

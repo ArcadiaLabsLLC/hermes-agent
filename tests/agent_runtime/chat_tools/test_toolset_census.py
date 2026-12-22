@@ -127,38 +127,3 @@ def test_the_serve_entry_point_wires_the_real_census(monkeypatch):
 
     assert serve_mod._cmd_serve(SimpleNamespace(ndjson=True, pool_size=1, no_socket=True)) == 0
     assert captured.get("toolset_census") is log_serve_toolset_census
-
-
-def test_the_census_runs_last_on_the_one_prewarm_thread():
-    """After the provider warmup has discovered the plugins, so the census reads a
-    populated registry. Positive control: the census alone still gets a thread.
-
-    *Killing mutation:* move ``toolset_census`` ahead of ``self.actor_prewarm``
-    in the prewarm worker's step tuple."""
-
-    import io
-    import threading
-
-    from agent_runtime.serve_process import serve_loop
-
-    order: list[str] = []
-    done = threading.Event()
-    serve_loop(
-        iter(['{"id":"1","op":"shutdown"}']),
-        io.StringIO(),
-        dispatch=lambda argv: 0,
-        provider_prewarm=lambda: order.append("provider"),
-        actor_prewarm=lambda: order.append("actor"),
-        toolset_census=lambda: (order.append("census"), done.set()),
-    )
-    assert done.wait(10)
-    assert order == ["provider", "actor", "census"]
-
-    alone = threading.Event()
-    serve_loop(
-        iter(['{"id":"1","op":"shutdown"}']),
-        io.StringIO(),
-        dispatch=lambda argv: 0,
-        toolset_census=alone.set,
-    )
-    assert alone.wait(10)

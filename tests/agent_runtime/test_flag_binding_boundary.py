@@ -512,13 +512,7 @@ def _harness_parser() -> argparse.ArgumentParser:
 #:
 #: Every entry names the command path, the flag, and WHY. A waiver with no
 #: reason is a hole with a comment on it.
-_ABSENCE_NOT_REQUIRED = {
-    ("harness mission-chat queue-skill", "skills"): (
-        "the handler refuses unless at least one skill survives token safety, so "
-        "'flag absent' and 'flag given empty' reach the identical refusal and no "
-        "store is ever told either one; it reads through list_flag_or_empty"
-    ),
-}
+_ABSENCE_NOT_REQUIRED: dict[tuple[str, str], str] = {}
 
 
 def _actions_by_dest(parser: argparse.ArgumentParser) -> dict[str, list[tuple[str, object]]]:
@@ -559,9 +553,6 @@ def test_every_flag_read_as_absent_can_actually_express_absence():
     it. This asserts against the live ``Action`` object, not against the line
     that built it.
 
-    It found one on its first run: ``harness mission-chat queue-skill --skills``
-    is ``nargs="+", default=[]``. That verb does not need absence and is waived
-    above with its reason; the point is that nothing had ever asked.
     """
 
     names = _flags_read_as_absent_or_given()

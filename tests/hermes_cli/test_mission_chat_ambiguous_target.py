@@ -1,33 +1,18 @@
-"""Ambiguous-target refusal at the mission-chat chokepoint.
+"""An agent's send to a bare persona id that names two copies is refused with both.
 
 A BARE persona id (``dev``) names a persona, not an instance. When the persona
 runs more than one live instance and the caller pinned none, the omitted-session
 default resolver silently threads the message onto the canonical primary and
 drops it for every sibling (live 2026-07-19: bare ``qa`` with two live ``qa``
-instances landed only in ``personainst_qa``). The handler evaluates
-``agent_runtime.running_work.dispatch.target_policy`` at the SAME canonical persona chokepoint the
-relay guard uses, so every transport (in-process tool, CLI, serve) gets the same
-typed ``ambiguous_target`` refusal — while an already-disambiguated call (an
-explicit ``personainst_*`` target, a ``persona_instance_id``, or a caller-chosen
-session id, as the operator console always sends) keeps reaching each sibling.
+instances landed only in ``personainst_qa``).
 """
 
 from __future__ import annotations
 from agent_runtime.chats import add_instance
 
-import argparse
 import json
-import uuid
 
-from hermes_cli.harness_parts.parser import build_parser
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
-
-
-def _parser():
-    p = argparse.ArgumentParser()
-    subs = p.add_subparsers(dest="command")
-    build_parser(subs)
-    return p
 
 
 def _seed_two_instances(monkeypatch, tmp_path, persona="dev"):
@@ -64,141 +49,14 @@ def _seed_two_instances(monkeypatch, tmp_path, persona="dev"):
     return store
 
 
-def _send(monkeypatch, tmp_path, capsys, *extra, seed=True):
-    if seed:
-        _seed_two_instances(monkeypatch, tmp_path)
-    else:
-        monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    args = _parser().parse_args(
-        [
-            "harness",
-            "mission-chat",
-            "message",
-            "--persona",
-            "dev",
-            "--message",
-            "hi",
-            "--json",
-            *extra,
-        ]
-    )
-    exit_code = args.func(args)
-    return exit_code, capsys.readouterr().out
-
-
-def _emitted_error_kinds(out):
-    kinds = []
-    for line in out.splitlines():
-        line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            kinds.append(json.loads(line).get("error_kind"))
-        except json.JSONDecodeError:
-            continue
-    return kinds
-
-
 # --------------------------------------------------------------------------- #
 # Refusal: bare persona id + more than one live instance                      #
 # --------------------------------------------------------------------------- #
 
 
-def test_bare_persona_two_instances_is_refused_with_both_candidates(tmp_path, monkeypatch, capsys):
-    exit_code, out = _send(monkeypatch, tmp_path, capsys)
-    data = json.loads(out)
-    assert exit_code == 2
-    assert data["ok"] is False
-    assert data["execution_state"] == "rejected"
-    assert data["error_kind"] == "ambiguous_target"
-    assert data["persona_id"] == "dev"
-    handles = {c["persona_instance_id"] for c in data["candidates"]}
-    # The two PLACEMENTS are the candidates; the plumbing canonical row is
-    # shadowed out (placements shadow canonical), so it is never offered.
-    assert handles == {"personainst_dev_agent_2", "personainst_dev_agent_3"}
-    assert "personainst_dev" not in handles
-    # display_name travels alongside the handle so the caller can pick the right one.
-    assert all(c.get("display_name") for c in data["candidates"])
-    # The error text names the addressable @handles.
-    assert "@personainst_dev_agent_2" in data["error"]
-
-
-def test_refusal_in_relay_context_carries_the_relay_chain(tmp_path, monkeypatch, capsys):
-    exit_code, out = _send(
-        monkeypatch, tmp_path, capsys, "--relay-chain", "neko_supervisor"
-    )
-    data = json.loads(out)
-    assert exit_code == 2
-    assert data["error_kind"] == "ambiguous_target"
-    # Same envelope shape as the relay refusals: the chain (this turn's speaker
-    # appended) rides the typed refusal.
-    assert data["relay_chain"] == ["neko_supervisor", "dev"]
-
-
 # --------------------------------------------------------------------------- #
 # Not refused: the caller already disambiguated, or there is only one instance #
 # --------------------------------------------------------------------------- #
-
-
-def test_single_live_instance_is_not_refused(tmp_path, monkeypatch, capsys):
-    # No sibling added → only the canonical personainst_dev exists. The bare
-    # persona id must resolve exactly as before (the common case).
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    try:
-        _, out = _send(monkeypatch, tmp_path, capsys, seed=False)
-    except Exception:
-        return  # runtime plumbing absent past the guard — acceptable; guard didn't fire
-    assert "ambiguous_target" not in _emitted_error_kinds(out)
-
-
-def test_instance_handle_target_is_never_refused_for_ambiguity(tmp_path, monkeypatch, capsys):
-    _seed_two_instances(monkeypatch, tmp_path)
-    args = _parser().parse_args(
-        [
-            "harness",
-            "mission-chat",
-            "message",
-            "--persona",
-            "personainst_dev_agent_2",
-            "--message",
-            "hi",
-            "--json",
-        ]
-    )
-    try:
-        args.func(args)
-    except Exception:
-        return  # proceeded past the guard into model plumbing — the guard didn't fire
-    assert "ambiguous_target" not in _emitted_error_kinds(capsys.readouterr().out)
-
-
-def test_operator_console_session_reaches_both_instances_without_refusal(tmp_path, monkeypatch, capsys):
-    # The operator console binds each chat to an instance-bearing session id
-    # (persona_chat_<instance>_<12 hex>). A caller-chosen session id is
-    # unambiguous — the send threads onto THAT conversation — so it must never
-    # trip the refusal, for the primary OR the sibling.
-    _seed_two_instances(monkeypatch, tmp_path)
-    for handle in ("personainst_dev", "personainst_dev_agent_2"):
-        session_id = f"persona_chat_{handle}_{uuid.uuid4().hex[:12]}"
-        args = _parser().parse_args(
-            [
-                "harness",
-                "mission-chat",
-                "message",
-                "--persona",
-                "dev",
-                "--session-id",
-                session_id,
-                "--message",
-                "hi",
-                "--json",
-            ]
-        )
-        try:
-            args.func(args)
-        except Exception:
-            continue  # past the guard into model plumbing — the guard didn't fire
-        assert "ambiguous_target" not in _emitted_error_kinds(capsys.readouterr().out)
 
 
 # --------------------------------------------------------------------------- #
@@ -269,79 +127,6 @@ def _seed_dev_scoped(monkeypatch, tmp_path, placements, *, active="ws_home"):
             display_name=placement_id,
         )
     return store
-
-
-def _run_bare_dev(capsys, *extra, persona="dev"):
-    """Run a bare mission-chat send and return stdout, tolerating the model
-    plumbing that runs past an ALLOWED guard (the guard emits before it)."""
-    args = _parser().parse_args(
-        [
-            "harness",
-            "mission-chat",
-            "message",
-            "--persona",
-            persona,
-            "--message",
-            "hi",
-            "--json",
-            *extra,
-        ]
-    )
-    try:
-        args.func(args)
-    except Exception:
-        pass
-    return capsys.readouterr().out
-
-
-def test_bare_persona_out_of_scope_siblings_are_not_counted(tmp_path, monkeypatch, capsys):
-    # Two dev placements, both in OTHER workspaces than the active one. Only the
-    # runtime-global canonical personainst_dev is in scope → single target → the
-    # bare persona id resolves cleanly, no ambiguous_target.
-    _seed_dev_scoped(
-        monkeypatch,
-        tmp_path,
-        [("dev_far_1_agent_1", "ws_far_1"), ("dev_far_2_agent_1", "ws_far_2")],
-        active="ws_home",
-    )
-    out = _run_bare_dev(capsys)
-    assert "ambiguous_target" not in _emitted_error_kinds(out)
-
-
-def test_bare_persona_two_in_scope_duplicates_still_refused_with_only_those(tmp_path, monkeypatch, capsys):
-    # TWO dev placements in the active workspace + one in another workspace. Both
-    # active-workspace placements are in scope and shadow the plumbing canonical
-    # row → genuinely ambiguous → refused, and the out-of-scope placement is NOT a
-    # candidate. Two PLACEMENTS (not canonical + one placement, which would
-    # auto-route) are what keeps this ambiguous under "placements shadow canonical".
-    _seed_dev_scoped(
-        monkeypatch,
-        tmp_path,
-        [("dev_agent_2", "ws_home"), ("dev_agent_3", "ws_home"), ("dev_far_agent_1", "ws_far")],
-        active="ws_home",
-    )
-    out = _run_bare_dev(capsys)
-    data = json.loads(out)
-    assert data["error_kind"] == "ambiguous_target"
-    handles = {c["persona_instance_id"] for c in data["candidates"]}
-    assert handles == {"personainst_dev_agent_2", "personainst_dev_agent_3"}
-    # The shadowed canonical row and the out-of-scope placement are both excluded.
-    assert "personainst_dev" not in handles
-    assert "personainst_dev_far_agent_1" not in handles
-
-
-def test_explicit_handle_targeting_out_of_scope_instance_is_allowed(tmp_path, monkeypatch, capsys):
-    # Even with two in-scope duplicates (which make a BARE persona ambiguous),
-    # naming an out-of-workspace instance by its explicit @handle is caller-
-    # pinned and must never be refused for ambiguity.
-    _seed_dev_scoped(
-        monkeypatch,
-        tmp_path,
-        [("dev_agent_2", "ws_home"), ("dev_far_agent_1", "ws_far")],
-        active="ws_home",
-    )
-    out = _run_bare_dev(capsys, persona="personainst_dev_far_agent_1")
-    assert "ambiguous_target" not in _emitted_error_kinds(out)
 
 
 def test_sender_session_scopes_candidates_to_sender_workspace(tmp_path, monkeypatch):

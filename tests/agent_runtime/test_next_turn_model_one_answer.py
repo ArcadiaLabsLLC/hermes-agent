@@ -19,7 +19,6 @@ from types import SimpleNamespace
 from persistence.core.errors import AuthorityRefusal
 
 from agent_runtime.chats import (
-    resolve_turn_model_selection,
     next_turn_model_selection,
 )
 from agent_runtime.chats.sessions.persona_chat_session import (
@@ -57,49 +56,13 @@ def chose(provider: str, model: str) -> dict:
     return {_CHAT_MODEL_OVERRIDE_CONFIG_KEY: {"provider": provider, "model": model}}
 
 
-def dispatched(predecessor: str) -> dict:
-    return {"_dispatched_from": {"predecessor_chat_session_id": predecessor}}
-
-
 #: The helper as seen live: its instance carries luna, its console chat was switched to sol.
 HELPER = SimpleNamespace(model="gpt-6-luna-900k", provider="openai-codex", reasoning_effort=None, api_mode=None)
-
-
-def _turn(db: Sessions, session_id: str) -> dict:
-    return resolve_turn_model_selection(session_db=db, session_id=session_id, requested_override=None,
-                                         persona=None, config=CONFIG, instance=HELPER)
 
 
 def _read(db: Sessions, session_id: str | None, **kw) -> dict:
     return next_turn_model_selection(session_db=db, session_id=session_id, persona=None, config=CONFIG,
                                      instance=HELPER, **kw)
-
-
-def test_a_dispatched_threads_read_is_the_model_its_turn_runs():
-    """*Killing mutation:* ``next_turn_model_selection`` folding the plain cascade
-    (``effective_model_payload`` over the stored override) -> the read says luna, the turn runs sol."""
-
-    db = Sessions(console=chose("openai-codex", "gpt-6.2-sol"), task=dispatched("console"))
-
-    read = _read(db, "task")
-    ran = _turn(db, "task")
-
-    assert read["effective_model"] == ran["effective_model"] == "gpt-6.2-sol"
-    assert read["model_source"] == ran["model_source"] == "dispatch_predecessor"
-
-
-def test_a_lead_reads_the_model_a_dispatch_would_run_before_it_is_sent():
-    """The thread a dispatch mints does not exist yet; its lineage is passed instead.
-
-    *Killing mutation:* ignore ``dispatched_from`` (read the lineage off the session only) -> the preview
-    says the instance's luna while the minted thread runs sol."""
-
-    db = Sessions(console=chose("openai-codex", "gpt-6.2-sol"))
-
-    preview = _read(db, None, dispatched_from={"predecessor_chat_session_id": "console"})
-    db.rows["minted"] = {"model_config": json.dumps(dispatched("console"))}
-
-    assert preview["effective_model"] == _turn(db, "minted")["effective_model"] == "gpt-6.2-sol"
 
 
 def test_reading_writes_nothing_and_a_plain_chat_reads_its_own_tiers():

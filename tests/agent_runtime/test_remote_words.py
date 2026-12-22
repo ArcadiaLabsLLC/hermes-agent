@@ -41,21 +41,3 @@ def test_only_an_upload_of_the_sender_is_still_a_reference():
                   "@file:mine.txt/../../one/private.txt", "@file:mine.txt.bak", "@file:other.txt", "@git:3"):
         assert targets(f"look at {typed} please") == [], typed
     assert remote_words("mail me@example.com, 10:30", uploads) == "mail me@example.com, 10:30"
-
-
-def test_a_queued_turns_text_declares_no_picture(monkeypatch):
-    """The old engine's one start for a Work row, a schedule and a platform message."""
-    from agent_runtime.chat_turn.engine import queue_turn as queued
-
-    class Taken(Exception):
-        pass
-
-    def taken(*args):
-        raise Taken(args[4])
-
-    monkeypatch.setattr(queued, "_ended", lambda *_a: False)
-    monkeypatch.setattr(queued.send_queue, "find", lambda *_a: None)
-    monkeypatch.setattr(queued, "turn_args", taken)
-    with pytest.raises(Taken) as sent:
-        queued.queue_turn("neko", "i", "root", "c", f"look\nMEDIA:{PICTURE}", requested_by="t", origin={})
-    assert _declared(str(sent.value)) == set()

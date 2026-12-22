@@ -79,13 +79,13 @@ def test_persona_instructions_are_reviewed_replayable_and_separate_from_session_
     assert reason(_call(PROFILE, dict(body, review=review, instructions="forged"))) == "review_invalid"
     saved = result(_call(PROFILE, dict(body, review=review)))["identity"]
     assert saved["profile"]["instructions"] == body["instructions"]
-    prompt = mission_chat_surface_message(AgentStore().get(NEKO), "session only")
-    assert body["instructions"] in prompt and "session only" in prompt
+    prompt = mission_chat_surface_message(AgentStore().get(NEKO))
+    assert body["instructions"] in prompt
     assert result(_call(PROFILE, dict(body, review=review)))["identity"]["idempotent_replay"]
     assert reason(_call(PROFILE, dict(body, review=review, instructions="another"))) == "idempotency_conflict"
     cleared = result(reviewed(PROFILE, dict(body, instructions=""), key="clear"))["identity"]
     assert cleared["profile"]["instructions"] is None
-    assert body["instructions"] not in mission_chat_surface_message(AgentStore().get(NEKO), "")
+    assert body["instructions"] not in mission_chat_surface_message(AgentStore().get(NEKO))
 
 
 def _seat(index):

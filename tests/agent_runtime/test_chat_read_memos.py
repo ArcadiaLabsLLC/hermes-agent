@@ -79,35 +79,3 @@ def test_an_operator_rows_envelopes_are_parsed_once_and_each_reader_gets_its_own
     assert first[1] == second[1] and first[1] is not None
     assert first[1] is not second[1]
     assert len(parsed) == 1
-
-
-def test_turns_with_no_record_read_the_chats_journal_once(isolate_agent_runtime_root, monkeypatch):
-    """MUTATION (red recorded 2026-11-23): call ``mission_chat_turn_elements`` per turn in
-    ``CurationState.turn_elements_for`` -> one journal read per turn."""
-
-    from agent_runtime.chat_turn import persist_mission_chat_turn, reads
-    from agent_runtime.chats import CurationState
-
-    for turn in (1, 2, 3):
-        persist_mission_chat_turn(
-            session_id="s1", client_message_id=f"client_{turn}", turn_id=f"turn_{turn}",
-            elements=[{"kind": "segment", "id": f"seg_{turn}", "turn_id": f"turn_{turn}", "seq": 1,
-                       "seg_type": "answer", "text": f"Answer {turn}."}],
-        )
-    expected = [reads.mission_chat_turn_elements(session_id="s1", client_message_id=f"client_{turn}")
-                for turn in (1, 2, 3)]
-    calls: list[str] = []
-    real = reads._read_session
-
-    def counting(session_key):
-        calls.append(session_key)
-        return real(session_key)
-
-    monkeypatch.setattr(reads, "_read_session", counting)
-    # No records in hand: every turn falls through to the journal.
-    state = CurationState(session_id="s1", turn_records=[], turn_records_by_message={})
-
-    got = [state.turn_elements_for(f"client_{turn}") for turn in (1, 2, 3)]
-
-    assert got == expected and all(got)
-    assert calls == ["s1"]

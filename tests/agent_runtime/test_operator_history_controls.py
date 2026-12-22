@@ -1,8 +1,8 @@
 """History edits against actual scoped SQLite stores and the serve dispatcher."""
 
-from agent_runtime.upstream_doors import conversation_messages, session_record_row, transcript_rows
+from agent_runtime.upstream_doors import session_record_row, transcript_rows
 from persistence.conversation.sessions import NewSession
-from persistence.conversation.messages import ConversationRequest, NewMessage, TranscriptRead, TranscriptView
+from persistence.conversation.messages import NewMessage, TranscriptRead, TranscriptView
 from contextlib import closing
 import json
 
@@ -89,9 +89,6 @@ def test_repeated_sibling_branches_allocate_native_titles_and_replay(tmp_path, m
 
 def test_rewind_archives_instead_of_deleting_and_receipt_survives_restart(tmp_path, monkeypatch):
     target, before, _, request = setup(tmp_path, monkeypatch, "rewind")
-    from agent_runtime.chats import persona_chat_native_revision
-    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
-        old_revision = persona_chat_native_revision(db, target["session_id"])
     result = call("history.apply", request)
     assert "result" in result, result
     assert result["result"]["draft"] == before[10]["content"]
@@ -101,7 +98,6 @@ def test_rewind_archives_instead_of_deleting_and_receipt_survives_restart(tmp_pa
             before
         )
         assert session_record_row(db, target["session_id"])["rewind_count"] == 1
-        assert persona_chat_native_revision(db, target["session_id"]) != old_revision
     assert call("history.apply", request)["result"]["replayed"]
     altered = call("history.apply", {**request, "row_id": before[8]["id"]})
     assert altered["error"]["data"]["reason"] == "operation_payload_changed"
@@ -134,30 +130,6 @@ def test_native_branch_revision_pin_is_checked_inside_writer(tmp_path):
                 operation_receipt=("receipt", "{}"), model_config={}, title="Branch")
         assert session_record_row(db, "child") is None
         assert db.state_meta.get("receipt") is None
-
-
-def test_rewind_rehydrates_the_warm_actor_from_retained_native_history(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-    from agent_runtime.chats import PersonaChatRuntimeRegistry
-    from agent_runtime.chats import persona_chat_native_revision
-
-    target, before, _, request = setup(tmp_path, monkeypatch, "rewind")
-    registry = PersonaChatRuntimeRegistry()
-    session = target["session_id"]
-    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
-        def acquire():
-            return registry.acquire(root_session_id=session, active_session_id=session,
-                signature="unchanged-settings", revision=persona_chat_native_revision(db, session),
-                factory=lambda: SimpleNamespace(history=conversation_messages(db, session, ConversationRequest())))
-
-        warm, _, _, _ = acquire()
-        assert len(warm.agent.history) == len(before)
-        assert "result" in call("history.apply", request)
-        fresh, reused, reason, _ = acquire()
-        assert not reused and reason == "disk_revision_changed"
-        assert fresh.agent is not warm.agent
-        assert [row["content"] for row in fresh.agent.history] == [row["content"] for row in before[:10]]
-    registry.close()
 
 
 def test_rewind_writer_race_is_a_definite_refusal_with_no_archival(tmp_path, monkeypatch):

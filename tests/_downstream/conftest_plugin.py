@@ -536,8 +536,7 @@ def _reset_snapshot_catalog_memos():
     """Every declared process-global state starts each test the way a fresh import left it.
 
     A fork module that keeps state for the whole process (the skill-catalog and
-    profile-template memos, the chat-lane bundle, the resident-chat registry, the
-    idle keeper) declares its reset beside the global with
+    profile-template memos, the chat-lane bundle) declares its reset beside the global with
     ``agent_runtime.vocabulary.process_state.register_process_state``; this fixture runs them
     all (plan ``process-global-state-reset-2026-10-15.md`` S1). A new leak is
     retired by a declaration in the owning module, never by a line here. Only
@@ -550,11 +549,6 @@ def _reset_snapshot_catalog_memos():
     from agent_runtime.vocabulary import reset_all_process_state
 
     reset_all_process_state()
-    yield
-    # The idle keeper's thread must not outlive the test that armed it.
-    keeper_module = sys.modules.get("agent_runtime.chat_turn.engine.idle_turn_keeper")
-    if keeper_module is not None:
-        keeper_module.stop()
 
 
 @pytest.fixture(autouse=True)
@@ -1146,10 +1140,7 @@ def _mission_chat_door_bound(_reset_snapshot_catalog_memos):
     ``persona instance create`` and the turn's context resolvers
     (``bind_turn_resolvers``). A test process has no registration, so they are
     bound here the same way, after the process-state reset, which unbinds them.
-    The turn itself needs no binding: the door runs the pipeline's handler,
-    looked up at call time, so a test's stub on
-    ``chat_turn_message._cmd_mission_chat_message`` reaches it. The chat core's hooks into the features above
-    it are wired the same way (``wire_chat_core_hooks``, from ``install_harness_globals``)."""
+    The chat core's hooks into the features above it are wired the same way (``wire_chat_core_hooks``, from ``install_harness_globals``)."""
     from agent_runtime.chat_turn import mission_chat_slots
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
     from hermes_cli.harness_parts.start_time_setup import wire_chat_core_hooks

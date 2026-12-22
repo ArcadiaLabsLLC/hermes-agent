@@ -10,9 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.install_roots import roots
 from agent_runtime.chats import default_persona_session_db
-from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 from agent_runtime.chats import SessionControlStore
 from agent_runtime.chats import apply_session_speed, resolved_session_controls, speed_options
 from agent_runtime.agents import AgentStore
@@ -20,7 +18,6 @@ from agent_runtime.chats import persona_chat_root_lease
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
 from agent_runtime.vocabulary import UNKNOWN_CALLER
 from tests.agent_runtime.placed_agent import PERSONA, qa_persona, placed_agent, chat_head, OWNER, OTHER  # noqa: F401  (fixtures)
-from tests.agent_runtime.test_profile_runner import FakeAgent
 from tests.waiting import wait_until
 
 
@@ -111,59 +108,6 @@ def test_speed_is_route_and_transport_specific_and_normal_clears_paid_overrides(
     apply_session_speed(agent, resolved_session_controls("speed-chat", provider="openai", model="gpt-6.1-sol"))
     assert agent.service_tier is None
     assert agent.request_overrides == {"temperature": .2}
-
-
-@pytest.mark.parametrize("choice,approved", [("once", True), ("deny", False)])
-def test_real_runner_waits_for_exact_owner_approval_then_honors_the_answer(chat, monkeypatch, choice, approved):
-    from agent_runtime.chat_turn import operator_turn_runtime as execute
-    from approval.gate import check_all_command_guards, unregister_gateway_notify
-
-    SessionControlStore().update(chat["session_id"], "approval_mode", "manual")
-    SessionControlStore().update(chat["session_id"], "service_tier", "priority")
-    monkeypatch.setattr(execute, "_resolve_request_runtime", lambda request, timing: {
-        "provider": "openai", "model": "gpt-6.1-sol", "base_url": "https://api.openai.com/v1"})
-
-    class GuardAgent(FakeAgent):
-        def __init__(self, **kwargs):
-            super().__init__(**kwargs)
-            self.base_url = "https://api.openai.com/v1"
-
-        def run_conversation(self, user_message, system_message=None, task_id=None):
-            verdict = check_all_command_guards("git reset --hard", "local")
-            return {"final_response": "finished", "session_id": self.session_id,
-                    "guard": verdict, "service_tier": self.service_tier,
-                    "request_overrides": self.request_overrides}
-
-    runner = ProfileAgentRunner(agent_factory=GuardAgent)
-    request = AgentRunRequest(profile=None, provider="openai", model="gpt-6.1-sol",
-        root_chat_session_id=chat["session_id"], tool_execution_scope_id=chat["session_id"],
-        runtime_root=roots.store_root(), user_message="guarded-action")
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(runner.run, request)
-        try:
-            approvals = wait_until(lambda: inspect("approvals", chat).get("result", {}).get("approvals"),
-                what="runner's native approval queue")
-            assert not future.done()
-            approval = approvals[0]
-            assert approval["command"] == "git reset --hard"
-            assert {row["id"] for row in approval["choices"]} == {"once", "deny"}
-            foreign = inspect("approval.respond", {**chat, "client_scope": OTHER,
-                "approval_id": approval["id"], "choice": "once"})
-            assert "error" in foreign
-            assert not future.done()
-            wrong = inspect("approval.respond", {**chat, "approval_id": "stale", "choice": "once"})
-            assert wrong["error"]["data"]["reason"] == "approval_expired"
-            reply = inspect("approval.respond", {**chat, "approval_id": approval["id"], "choice": choice})
-            assert reply["result"]["accepted"] is True
-            result = future.result(timeout=10)
-            assert result.raw["guard"]["approved"] is approved
-            assert result.raw["service_tier"] == "priority"
-            assert result.raw["request_overrides"]["service_tier"] == "priority"
-            assert inspect("approvals", chat)["result"]["approvals"] == []
-            replay = inspect("approval.respond", {**chat, "approval_id": approval["id"], "choice": choice})
-            assert replay["error"]["data"]["reason"] == "approval_expired"
-        finally:
-            unregister_gateway_notify(chat["session_id"])
 
 
 def test_off_keeps_native_hardline_and_deny_rule_floors():

@@ -18,7 +18,6 @@ from agent_runtime.chat_turn.engine.operator_turn_agent import build_turn_state
 from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
 from agent_runtime.chat_media import digests
-from agent_runtime.prompt_observability.context_store import persist_context_row
 from agent_runtime.realm_membership import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
@@ -29,6 +28,7 @@ from persistence.conversation.sessions import NewSession
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime import test_agent_files as project
 from tests.agent_runtime.chat_seed import fixture
+from tests.agent_runtime.chat_seed import old_prompt_row
 
 A, B = "a" * 64, "b" * 64
 INDEX, GET, WRITE = "runtime.media.index", "runtime.media.get", "runtime.media.context_file.write"
@@ -70,9 +70,8 @@ def address(row):
 
 
 def context(name, session, files, instance="personainst_builder"):
-    persist_context_row(dict(context_id=name, session_id=session, persona_instance_id=instance, profile="default",
-                             context_files=[{"path": str(path), "included": True} for path in files]),
-                        store_catalog=lambda ref, items: None)
+    old_prompt_row(dict(context_id=name, session_id=session, persona_instance_id=instance, profile="default",
+                        context_files=[{"path": str(path), "included": True} for path in files]))
 
 
 def patch(session, body=BODY):
@@ -295,7 +294,7 @@ def test_bound_credential_missing_or_wrong_scope_never_authorizes(shared, member
 
 
 def test_catalog_requires_visible_context_and_valid_bytes(shared):
-    prompt_observability.persist_prompt_observability_context({
+    old_prompt_row({
         "session_id": shared[0], "persona_instance_id": "personainst_builder", "context_id": "private",
         "accessible_skills": [{"name": "private-skill"}],
     })
@@ -322,7 +321,7 @@ def test_the_signed_in_desktop_reads_a_chats_evidence_as_its_account(shared):
         request = dict(jsonrpc="2.0", id=1, method=method, params=dict(params, client_scope=account))
         return serve_rpc.handle_request(request, RpcContext(caller=LOCAL_CONSOLE))
 
-    prompt_observability.persist_prompt_observability_context({
+    old_prompt_row({
         "session_id": a, "persona_instance_id": "personainst_builder", "context_id": "private",
         "accessible_skills": [{"name": "private-skill"}],
     })

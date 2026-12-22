@@ -47,7 +47,7 @@ def test_the_harness_serve_verb_hands_its_own_parser_to_its_serve(monkeypatch):
     assert seen["builder"] is harness_parser.build_parser
 
 
-def test_a_phone_serve_after_a_desktop_serve_parses_with_its_own_two_verbs():
+def test_a_phone_serve_after_a_desktop_serve_parses_no_verb():
     """Each serve's argv lane parses with the tree ITS entry handed in. The process-wide binding this
     replaced let the first serve's tree win: a phone serve started in a process whose desktop serve
     had bound the whole tree skipped its own (``if not harness_parser_bound()``) and parsed every verb.
@@ -69,8 +69,6 @@ def test_a_phone_serve_after_a_desktop_serve_parses_with_its_own_two_verbs():
     assert desktop.argv_lane.parser().parse_args(["harness", "status"]).func
     with pytest.raises(SystemExit):
         phone.argv_lane.parser().parse_args(["harness", "status"])
-    assert phone.argv_lane.parser().parse_args(
-        ["harness", "mission-chat", "message", "--persona", "p", "--message", "hi"]).func
 
 
 def test_the_serve_runs_with_the_cli_pieces_its_entry_handed_in(isolate_agent_runtime_root):

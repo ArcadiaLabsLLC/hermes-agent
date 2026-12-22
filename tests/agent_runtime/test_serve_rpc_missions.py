@@ -10,7 +10,6 @@ import pytest
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_views import mission_list
-from agent_runtime.chats.sessions import mission_goals
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve import RpcContext, serve_rpc
@@ -90,22 +89,6 @@ def test_suppress_foreign_and_share_untagged(placed_agent):
     assert len(result(rpc())["items"]) == 3
 
 
-@pytest.mark.parametrize("failure", [ValueError("invalid session journal"), PermissionError()])
-def test_read_failure_never_returns_empty(placed_agent, monkeypatch, failure):
-    """A turn journal that cannot be read (torn file, denied directory) cannot certify no question waits."""
-    from agent_runtime.chat_turn.engine.mission_chat_turns import reads
-
-    arm(placed_agent)
-
-    def unreadable(*, strict=False):
-        raise failure
-
-    monkeypatch.setattr(reads, "newest_turn_record_per_chat", unreadable)
-    response = rpc(client_scope=OWNER)
-    assert "result" not in response
-    assert response["error"]["data"] == {"reason": "mission_unavailable", "complete": False, "fresh": False}
-
-
 def test_a_session_owner_that_does_not_answer_is_no_empty_list(placed_agent, recorded_owner):  # noqa: F811
     """What waits and what runs is the owner's to say: silent, the list says it does not know, and answers again after."""
     sid = arm(placed_agent)
@@ -134,33 +117,6 @@ def test_live_goal_loop_and_running_work(placed_agent):
     assert phase() == "unknown"
     goal.mark_done("success")
     assert phase() == "ready"
-
-
-def test_running_attempt_failure_death_and_stop(placed_agent):
-    from agent_runtime.chat_turn import persist_mission_chat_turn
-    from agent_runtime.chats import persona_chat_root_lease
-
-    sid = arm(placed_agent)
-
-    def transition(turn, state, expected, **facts):
-        persist_mission_chat_turn(session_id=sid, turn_id=turn, client_message_id=turn,
-                                  state=state, elements=[], write_ahead=True,
-                                  metadata={"root_chat_session_id": sid, **facts})
-        item, = read()["items"]
-        assert item["phase"] == expected
-        return item
-
-    with persona_chat_root_lease(sid):  # as a running turn holds it
-        transition("t1", "executing", "in_progress")
-        transition("t1", "provider_refused", "failed")
-        transition("t2", "executing", "in_progress")
-    # The same record with no turn holding the chat: its process died, and a person is asked to look.
-    item, = read()["items"]
-    assert (item["phase"], item["needs_attention"], item["next_action"]) == ("failed", True, "open_console")
-    transition("t3", "interrupted", "failed")  # a run that raised with no reply
-    transition("t4", "interrupted", "unknown", stopped=True)  # the person's own Stop is no failure
-    chat_goal.manager(sid).mark_done("done")
-    assert read()["items"][0]["phase"] == "ready"
 
 
 def test_a_turn_that_died_with_the_session_owner_reads_failed(placed_agent):
@@ -409,17 +365,6 @@ def test_two_heads_same_title_distinct_roots_one_shared_membership(isolate_agent
     assert (items[bobs]["agent_count"], items[alices]["agent_count"]) == (0, 2)
     assert items[alices]["target"]["persona_instance_id"] == agents[0].id
     assert items[alices]["target"]["session_id"] == alices
-
-
-def test_bad_journal_refuses_a_complete_answer(placed_agent):
-    from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _session_file_path
-
-    sid = arm(placed_agent)
-    for source in (_session_file_path(sid),):
-        source.parent.mkdir(exist_ok=True, parents=True)
-        source.write_text("{", encoding="utf8")
-        assert reason(rpc(client_scope=OWNER)) == "mission_unavailable"
-        source.unlink()
 
 
 @pytest.mark.parametrize("params", [{"all_accounts": True}, {"mode": "exact"}, {"limit": True},

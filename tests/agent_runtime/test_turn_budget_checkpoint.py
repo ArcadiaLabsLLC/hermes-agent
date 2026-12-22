@@ -11,8 +11,6 @@ Coverage:
 
 * threshold math — 60s floor, 15% proportional term, the working-window cap
   that keeps a tiny budget from opening the checkpoint at t=0;
-* the relay clamp — a hop never outlives the shared chain deadline, never drops
-  below the per-hop minimum, and the TARGET sees the shared remaining budget;
 * the loop gate — under threshold the checkpoint engages, nudges, and stops new
   tool work, all exactly once and without interrupting the agent;
 * the state machine — ``budget_exhausted`` is terminal, is never in-flight,
@@ -31,11 +29,9 @@ import pytest
 from agent_runtime import vocabulary
 from agent_runtime.chat_turn import turn_budget
 from agent_runtime import console as runtime_hud
-from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, resolve_mission_chat_turn, mission_chat_turn_record, transition_mission_chat_turn
 from agent_runtime.chat_turn import WallBudgetCheckpoint
-from agent_runtime.chat_turn import TurnBudgetPhase, TurnWallBudget, checkpoint_reserve_seconds, drain_iteration_budget, render_turn_budget_line, resolve_turn_wall_budget, synthesize_checkpoint_summary
+from agent_runtime.chat_turn import TurnBudgetPhase, TurnWallBudget, checkpoint_reserve_seconds, drain_iteration_budget, render_turn_budget_line, resolve_turn_wall_budget
 
-_MIN_RELAY = 10.0
 
 
 # ---------------------------------------------------------------------------
@@ -108,93 +104,14 @@ def test_seconds_until_checkpoint_is_clamped_at_zero():
 
 
 # ---------------------------------------------------------------------------
-# Relay clamp / shared deadline
+# What the agent is told
 # ---------------------------------------------------------------------------
-
-
-def test_root_turn_mints_its_own_deadline():
-    budget = resolve_turn_wall_budget(
-        max_seconds=540.0, min_relay_seconds=_MIN_RELAY, now=1_000.0
-    )
-    assert budget.total_seconds == pytest.approx(540.0)
-    assert budget.deadline_epoch == pytest.approx(1_540.0)
-    assert budget.shared is False
-
-
-def test_relay_hop_is_clamped_to_the_inherited_chain_deadline():
-    # Caller minted a 540s window and already burned 400s of it. A hop asking
-    # for the full 540 may only have the 140 that remain on the SHARED clock.
-    budget = resolve_turn_wall_budget(
-        max_seconds=540.0,
-        relay_deadline_epoch=1_540.0,
-        relay_chain=("neko", "dev"),
-        min_relay_seconds=_MIN_RELAY,
-        now=1_400.0,
-    )
-    assert budget.total_seconds == pytest.approx(140.0)
-    assert budget.deadline_epoch == pytest.approx(1_540.0)
-    assert budget.shared is True
-    assert budget.relay_chain == ("neko", "dev")
-
-
-def test_relay_hop_never_drops_below_the_per_hop_minimum():
-    budget = resolve_turn_wall_budget(
-        max_seconds=540.0,
-        relay_deadline_epoch=1_002.0,
-        min_relay_seconds=_MIN_RELAY,
-        now=1_000.0,
-    )
-    assert budget.total_seconds == pytest.approx(_MIN_RELAY)
-
-
-def test_relay_hop_keeps_its_own_smaller_ask():
-    budget = resolve_turn_wall_budget(
-        max_seconds=60.0,
-        relay_deadline_epoch=1_540.0,
-        min_relay_seconds=_MIN_RELAY,
-        now=1_000.0,
-    )
-    assert budget.total_seconds == pytest.approx(60.0)
-
-
-def test_relay_target_hud_line_names_the_shared_clock_and_the_remaining_budget():
-    budget = resolve_turn_wall_budget(
-        max_seconds=540.0,
-        relay_deadline_epoch=1_540.0,
-        relay_chain=("neko", "dev"),
-        min_relay_seconds=_MIN_RELAY,
-        now=1_400.0,
-    )
-    line = render_turn_budget_line(budget, now=1_400.0)
-    assert "~140s left" in line
-    assert "SAME clock" in line
-    # The reserve is advertised so the agent can plan to land before it
-    # (140s inherited -> max(60, 21) = 60s reserve, under the 110s cap).
-    assert budget.reserve_seconds == pytest.approx(60.0)
-    assert "under 60s left" in line
-    hud = budget.hud_block(now=1_400.0)
-    assert hud["remaining_seconds"] == pytest.approx(140.0)
-    assert hud["shared"] is True
-    assert hud["relay_chain"] == ["neko", "dev"]
-    assert hud["phase"] == TurnBudgetPhase.NORMAL.value
-
-
-def test_root_hud_line_does_not_claim_a_shared_clock():
-    budget = resolve_turn_wall_budget(
-        max_seconds=240.0, min_relay_seconds=_MIN_RELAY, now=1_000.0
-    )
-    line = render_turn_budget_line(budget, now=1_000.0)
-    assert "this turn only" in line
-    assert "SAME clock" not in line
-    assert render_turn_budget_line(None) == ""
 
 
 def test_the_budget_line_carries_facts_only():
     """Owner ruling L2.12 (2026-10-10): the volatile tail states the clock and the
     reserve's effect, never advice on spending it; every byte rides history."""
-    budget = resolve_turn_wall_budget(
-        max_seconds=240.0, min_relay_seconds=_MIN_RELAY, now=1_000.0
-    )
+    budget = resolve_turn_wall_budget(max_seconds=240.0, now=1_000.0)
     assert render_turn_budget_line(budget, now=1_000.0) == (
         "- Wall budget: ~240s left of 240s (this turn only). With under 60s left the "
         "harness stops new tool calls and asks you for a final checkpoint reply."
@@ -379,136 +296,6 @@ def test_drain_iteration_budget_is_tolerant_of_foreign_agents():
 # ---------------------------------------------------------------------------
 
 
-_SESSION = "chat_budget_session"
-_CLIENT = "cmid_budget_1"
-_TURN = "turn_budget_1"
-
-
-def _start_turn(client_message_id: str = _CLIENT) -> None:
-    assert (
-        transition_mission_chat_turn(
-            session_id=_SESSION,
-            client_message_id=client_message_id,
-            turn_id=_TURN,
-            state="executing",
-        )
-        is MissionChatTurnPersistOutcome.PERSISTED
-    )
-
-
-def test_executing_settles_into_budget_exhausted_instead_of_outcome_unknown():
-    _start_turn()
-    outcome = transition_mission_chat_turn(
-        session_id=_SESSION,
-        client_message_id=_CLIENT,
-        turn_id=_TURN,
-        state="budget_exhausted",
-        metadata={
-            "budget_exhausted": True,
-            "budget_trigger": turn_budget.CHECKPOINT_TRIGGER_TOOL_GATE,
-            "budget_summary": "wall budget 540s; 0s remaining",
-        },
-    )
-    assert outcome is MissionChatTurnPersistOutcome.PERSISTED
-
-    record = mission_chat_turn_record(session_id=_SESSION, client_message_id=_CLIENT)
-    assert record["state"] == "budget_exhausted"
-    assert record["budget_exhausted"] is True
-    assert record["budget_trigger"] == turn_budget.CHECKPOINT_TRIGGER_TOOL_GATE
-    assert record["budget_summary"].startswith("wall budget 540s")
-
-
-@pytest.mark.parametrize("requested", ["executing", "interrupted"])
-def test_budget_exhausted_does_not_resurrect_or_reroute(requested):
-    _start_turn()
-    transition_mission_chat_turn(
-        session_id=_SESSION,
-        client_message_id=_CLIENT,
-        turn_id=_TURN,
-        state="budget_exhausted",
-    )
-    assert (
-        transition_mission_chat_turn(
-            session_id=_SESSION,
-            client_message_id=_CLIENT,
-            turn_id=_TURN,
-            state=requested,
-        )
-        is MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
-    )
-    record = mission_chat_turn_record(session_id=_SESSION, client_message_id=_CLIENT)
-    assert record["state"] == "budget_exhausted"
-
-
-def test_budget_exhausted_requires_no_turn_resolve():
-    # ``turn-resolve --action abandon`` exists only for the genuinely ambiguous
-    # ``outcome_unknown``; a budget-settled turn must not be resolvable, and must
-    # not need to be.
-    _start_turn()
-    transition_mission_chat_turn(
-        session_id=_SESSION,
-        client_message_id=_CLIENT,
-        turn_id=_TURN,
-        state="budget_exhausted",
-    )
-    assert (
-        resolve_mission_chat_turn(
-            session_id=_SESSION,
-            client_message_id=_CLIENT,
-            turn_id=_TURN,
-            resolution_actor="operator",
-        )
-        is MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
-    )
-
-
-def test_late_native_commit_after_budget_exhausted_still_wins():
-    # Legacy-interrupted convention: a reply proven durable AFTER the record was
-    # settled must never be lost to the settle.
-    _start_turn()
-    transition_mission_chat_turn(
-        session_id=_SESSION,
-        client_message_id=_CLIENT,
-        turn_id=_TURN,
-        state="budget_exhausted",
-        metadata={"budget_exhausted": True},
-    )
-    assert (
-        transition_mission_chat_turn(
-            session_id=_SESSION,
-            client_message_id=_CLIENT,
-            turn_id=_TURN,
-            state="projected",
-            metadata={"projection_committed": True, "stored_reply": "late checkpoint"},
-        )
-        is MissionChatTurnPersistOutcome.PERSISTED
-    )
-    record = mission_chat_turn_record(session_id=_SESSION, client_message_id=_CLIENT)
-    assert record["state"] == "projected"
-    assert record["stored_reply"] == "late checkpoint"
-    # Provenance survives: the reply was a budget checkpoint, not a full answer.
-    assert record["budget_exhausted"] is True
-
-
-def test_a_new_client_message_id_proceeds_normally_after_a_budget_settle():
-    _start_turn()
-    transition_mission_chat_turn(
-        session_id=_SESSION,
-        client_message_id=_CLIENT,
-        turn_id=_TURN,
-        state="budget_exhausted",
-    )
-    assert (
-        transition_mission_chat_turn(
-            session_id=_SESSION,
-            client_message_id="cmid_budget_2",
-            turn_id="turn_budget_2",
-            state="executing",
-        )
-        is MissionChatTurnPersistOutcome.PERSISTED
-    )
-
-
 # ---------------------------------------------------------------------------
 # HUD lane — volatile budget rides every delivery, churns no revision
 # ---------------------------------------------------------------------------
@@ -579,8 +366,3 @@ def test_resolve_situational_hud_carries_the_budget_for_operator_parity():
 # ---------------------------------------------------------------------------
 # Synthesized summary when not even the final call fits
 # ---------------------------------------------------------------------------
-
-
-def test_synthesized_summary_is_honest_when_nothing_ran():
-    summary = synthesize_checkpoint_summary(None, tool_names=[])
-    assert "No tool call completed" in summary
