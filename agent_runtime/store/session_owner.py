@@ -4,16 +4,22 @@ On upstream's session authority a chat's turn runs in the owner process, so noth
 from disk says it runs. The owner's own ``active-work`` control verb does, in a few milliseconds; nothing is
 stored here and nothing watches. No owner runs nothing. An owner that holds its lock but gives no answer (starting,
 stopping, stuck) reads ``answered=False``, and a guard takes that as busy.
+
+A phone's app is the owner itself, in this very process and with no control socket: its serve names it here
+(:func:`owner_runs_here`), and what would ask or dial an owner asks that object (:func:`owner_in_this_process`).
 """
 
 from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, NamedTuple, Protocol
+
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "models"
-__all__ = ["OwnerChat", "OwnerWork", "chat_of_session_key", "owner_homes", "owner_profile_home", "owner_work"]
+__all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "owner_homes", "owner_in_this_process",
+           "owner_profile_home", "owner_runs_here", "owner_work"]
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +29,35 @@ _TURN_KINDS = frozenset({"chat", "session", "managed", "side_agent"})
 _OTHER_KINDS = frozenset({"delegation", "cron", "api", "deferred"})
 #: The units a turn left running behind it, and the key each is named by.
 _BACKGROUND_IDS = {"delegation": "delegation_id", "process": "process_id"}
+
+
+class OwnerHere(Protocol):
+    """The session owner a phone's app runs in its own process: ``(gateway, its event loop)``."""
+
+    def running(self) -> tuple[Any, Any] | None: ...
+
+    def start(self) -> tuple[Any, Any]:
+        """Started when none runs, once however many ask; raises ``GatewayUnavailableError``."""
+
+    def dial(self, subject: str) -> Any:
+        """A connection to it acting for ``subject``: lines in by ``send``, out by iterating, ended by ``close``."""
+
+
+_here: OwnerHere | None = None
+
+
+def owner_runs_here(owner: OwnerHere | None) -> None:
+    """This process runs its chats itself, in ``owner``; None: no longer. Start-up wiring of a phone's serve."""
+
+    global _here
+    _here = owner
+
+
+def owner_in_this_process() -> OwnerHere | None:
+    return _here
+
+
+register_process_state(__name__, lambda: owner_runs_here(None), holds=("_here",))
 
 
 class OwnerChat(NamedTuple):
@@ -59,10 +94,15 @@ def owner_work(root: Path | None = None) -> OwnerWork:
 
     try:
         from gateway.control_socket import query_gateway_control_checked
+        from gateway.run_active_work_verb import active_work_verb
         from hermes_cli.gateway_runtime import discover_gateway_endpoint
         from hermes_constants import get_default_hermes_root, get_hermes_home
 
         root = root or get_default_hermes_root(home=get_hermes_home())
+        if _here is not None:
+            # MUTATION: ask the control socket and a phone's list, approvals and idle read an owner that never answers.
+            running = _here.running()
+            return OwnerWork() if running is None else _read(root, active_work_verb(*running)({})["active_work"])
         if not (root / "gateway.lock").exists():  # no owner ever started here
             return OwnerWork()
         answer, reached = query_gateway_control_checked(root, "active-work", timeout=_ANSWER_WITHIN_S)

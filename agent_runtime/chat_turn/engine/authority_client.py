@@ -4,7 +4,8 @@ a schedule, a Lens episode.
 - ``AuthorityClient(gateway, loop)`` in the process that runs the gateway (the gateway itself, the phone's app):
   each call is one in-process ``AuthorityConnection``, no socket.
 - ``AuthorityClient()`` anywhere else (serve on desktop): upstream's own Python client, which starts the root's
-  sessions-only owner when none runs, takes a ticket from it and dials it.
+  sessions-only owner when none runs, takes a ticket from it and dials it. In a phone's app, whose owner is this very
+  process (``store.owner_in_this_process``), it is the first kind, and starts that owner instead.
 
 A submit names the ``subject`` its turn acts for, and that decides how far the turn's app tools reach
 (``authority_policy._turn_origin``): the machine's owner (``gateway.owner_identity.host_owner_subject``) gets the
@@ -223,20 +224,26 @@ class AuthorityClient:
         from gateway.owner_identity import host_owner_subject
         from gateway.session_identity import parse_authenticated_subject
 
+        from agent_runtime.store import owner_in_this_process
+
         owner = host_owner_subject()
         subject = owner if subject is None else subject  # a receipt or a settle starts no turn: the owner's own call
         if subject != owner and parse_authenticated_subject(subject) is None:
             raise ValueError("a turn acts for this machine's owner or an auth:v1:[provider, issuer, user] subject")
 
+        gateway, loop = self._gateway, self._loop
+        if gateway is None and (here := owner_in_this_process()) is not None:
+            gateway, loop = here.start()
+
         async def call():
-            async with (_dialed(Path(profile_home), None if subject == owner else subject) if self._gateway is None
-                        else _in_process(self._gateway, Path(profile_home), subject, answers)) as (rpc, events):
+            async with (_dialed(Path(profile_home), None if subject == owner else subject) if gateway is None
+                        else _in_process(gateway, Path(profile_home), subject, answers)) as (rpc, events):
                 return await verb(rpc, functools.partial(_next_event, events))
 
-        if self._loop is None:
+        if loop is None:
             # Its own context: the profile override below ends with the call.
             return contextvars.copy_context().run(asyncio.run, call())
-        return asyncio.run_coroutine_threadsafe(asyncio.wait_for(call(), timeout), self._loop).result()
+        return asyncio.run_coroutine_threadsafe(asyncio.wait_for(call(), timeout), loop).result()
 
 
 @asynccontextmanager

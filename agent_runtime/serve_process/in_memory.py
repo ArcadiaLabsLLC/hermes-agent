@@ -62,6 +62,7 @@ from agent_runtime.serve_process.argv_lane import ServeHarness
 from agent_runtime.serve_process.embedded_authority import EmbeddedAuthority, is_authority_line
 from agent_runtime.serve_process.session import serve_loop
 from agent_runtime.serve_process.shell import EmbeddedShell
+from agent_runtime.store import owner_runs_here
 from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
@@ -361,6 +362,7 @@ class EmbeddedServe:
         from agent_runtime.install_roots import namespace_stamp
 
         _SERVING_NAMESPACE[:] = [namespace_stamp()] if namespace_stamp() else []
+        owner_runs_here(self._authority)
         self._thread = start_serve_thread(self._run, name="hermes-embedded-serve")
 
     def _run(self) -> None:
@@ -379,6 +381,7 @@ class EmbeddedServe:
             self._pipe.write_line(line)
 
     def close(self) -> None:
+        owner_runs_here(None)
         self._authority.close()
         self._pipe.close()
 
