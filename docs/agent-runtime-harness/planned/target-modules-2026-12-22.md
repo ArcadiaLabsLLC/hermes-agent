@@ -22,8 +22,8 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 |---|---|---|---:|---|---|
 | 1 | upstream-doors | Reaches the private names inside upstream Hermes | 2.5 | providers 42, chats 22, chat-history 20, harness-cli 19 +37 | as it is |
 | 2 | vocabulary | Holds the words every feature shares | 7.9 | rpc-methods 137, agents 106, harness-cli 87, turn-run 72 +76 | as it is |
-| 3 | install-roots | Knows where this install keeps its files | 5.6 | harness-cli 58, namespace-admin 49, serve-process 37, agents 28 +67 | as it is |
-| 4 | **namespace-admin** | Makes or removes a namespace | 1.4 | serve-process 4, harness-cli 4, project-files 2, command-start 2 +1 | now |
+| 3 | install-roots | Knows where this install keeps its files | 5.8 | harness-cli 58, namespace-admin 49, serve-process 37, agents 28 +67 | as it is |
+| 4 | **namespace-admin** | Makes or removes a namespace | 1.2 | serve-process 4, harness-cli 4, project-files 2, command-start 2 +1 | now |
 | 5 | build-identity | Says which build is running | 1.4 | harness-cli 5, serve-process 4, serve 3, chat-tools 1 +4 | as it is |
 | 6 | runtime-config | Reads the harness's settings | 2.0 | harness-cli 12, agents 11, chat-tools 8, agent-requests 8 +27 | as it is |
 | 7 | store | Keeps the runtime's record files | 4.0 | realm-sync 44, agent-lifecycle 25, workspace-admin 23, agents 20 +43 | as it is |
@@ -140,12 +140,12 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 ## The cuts
 | # | Cut | Step |
 |---|---|---|
-| 1 | `personas.py`: the role words (`AgentRole`, `coerce_agent_role`, `role_from_persona`, `role_or_attr`) to vocabulary | now |
-| 2 | `hud/capability.py`: `resolve_capability_block` with its helpers, and `capability_account.py`, to chat-tools; the two render functions stay with the HUD | now |
+| 1 | `personas.py`: the role words (`AgentRole`, `coerce_agent_role`, `role_from_persona`, `role_or_attr`) deleted; vocabulary has one reader, `persona_role` | landed |
+| 2 | `hud/capability.py`: `resolve_capability_block` with its helpers to `chat_tools/capability_block.py` (pure), `capability_account.py` (reads stores) to chat-tools; the two render functions stay with the HUD | landed |
 | 3 | `chat_tools/turn_grant.py`: `ended_grant` to tool-guards | 1 |
 | 4 | `devices/gateway_endpoints/candidates.py`: the socket owner is handed in; then the four `install_roots/serve_*` files go to serve | 1 |
 | 5 | `persona_runtime.py`: `agent_home`, `profile_agent`, `profile_seats` to agents | 2 |
-| 6 | `running/rows.py`: `bounded_operator_text` to chat-turn | 2 |
+| 6 | `running/rows.py`: `bounded_operator_text` to vocabulary (`redaction.py`): it only masks and shortens text | landed |
 | 7 | `operator_channels/instances.py`: `split_operator_channel_id` to chats | 2 |
 | 8 | `agent_requests/ending.py`: the list of running work is handed in | 2 |
 | 9 | `persona_assignments/summary.py`: the lean row stays in agents, the tool half goes to agent-views | 3 |
@@ -185,7 +185,8 @@ whole. Eternia's capability map gets its map-only commit after each.
 Files not named stay in their feature. `CS` = `chats/sessions`, `E` = `chat_turn/engine`, `PA` = `agents/identity/persona_assignments`, all under
 `agent_runtime/`. Each file has one home; "whole" means every file directly in the folder that H6 leaves.
 
-- **namespace-admin** (8): install_roots/{namespace_admin, namespace_config_guard, namespace_manifest}; install_roots/namespace_seed/ (whole)
+- **namespace-admin** (7): install_roots/{namespace_admin, namespace_config_guard}; install_roots/namespace_seed/ (whole). `namespace_manifest.py` stays in install-roots:
+  Eternia's bundle packager (`scripts/ci/bundled_hermes/store_epoch.py`) runs it by that path, and build-identity reads it too
 - **chat-media** (3): E/{operator_files, operator_images, operator_message}
 - **chat-turn** (2): CS/persona_chat_history/vocabulary; running_work/dispatch/relay_policy
 - **provider-connections** (14): providers/{anthropic_keepalive, cache_routing, connection_target, idle_connection, keep_warm, pool_verify, preconnect, stream_reuse}; providers/sdk_free/ (whole)
