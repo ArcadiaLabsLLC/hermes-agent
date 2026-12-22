@@ -12,3 +12,14 @@ Fork-owned; `tests/AGENTS.md` is upstream's and is not read (owner 2026-10-16). 
 - Deleting a public name adds a row to `tests/agent_runtime/test_tombstone_registry.py`.
 - A gate test lands with its killing mutation named and its red recorded in the commit body.
 - Wait on events or `tests.waiting.wait_until`; never a wall-clock sleep.
+- **Every test is checked for speed and optimised hard, new ones above all** (owner 2026-12-22:
+  "all tests especially new need to be checked for optimization issues and be aggresively optimised").
+  Before a new or changed test lands, time it (`--durations=10`) and look for the usual waste: set-up built
+  again for each case that could be shared; real waiting (a sleep, a timer, a timeout waited out); a real
+  process, server, install or git call where a recorded answer proves the same; a boot or import the case
+  does not need; the whole tree walked or parsed by one test alone; more data or cases than the effect needs.
+  Fix it in the same change. A slow test met elsewhere is fixed there if small, else filed as a row.
+  Speed never comes from checking less: the test keeps its verdict and still goes red on its breakage,
+  security and timing tests included. Never raise a time limit to hide a slow test, and never call a time-out
+  load without timing the file on a quiet box. A hand-back names the seconds of each new or changed test
+  file, before and after.

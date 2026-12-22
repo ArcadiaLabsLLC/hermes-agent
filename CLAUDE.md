@@ -61,6 +61,8 @@ Which tests exist (owner 2026-12-20, carrying Eternia's IMPLEMENTATION_DISCIPLIN
   consumer or security test covers the effect it checked; if none does, write that one test.
 - **Few test lines.** Breaking cases share one setup, no case another test already covers. A hand-back names,
   per new test file, the consumer use it covers and its line count.
+- **Fast tests.** Every new or changed test is timed and optimised hard before it lands, never by checking less
+  or raising a limit (`tests/CLAUDE.md`).
 
 ## Design rules (owner 2026-12-20)
 
