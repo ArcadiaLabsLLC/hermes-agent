@@ -23,7 +23,7 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 | 1 | upstream-doors | Reaches the private names inside upstream Hermes | 2.5 | providers 42, chats 22, chat-history 20, harness-cli 19 +37 | as it is |
 | 2 | vocabulary | Holds the words every feature shares | 7.9 | rpc-methods 137, agents 106, harness-cli 87, turn-run 72 +76 | as it is |
 | 3 | install-roots | Knows where this install keeps its files | 5.8 | harness-cli 58, namespace-admin 49, serve-process 37, agents 28 +67 | as it is |
-| 4 | **namespace-admin** | Makes or removes a namespace | 1.2 | serve-process 4, harness-cli 4, project-files 2, command-start 2 +1 | now |
+| 4 | **namespace-admin** | Makes or removes a namespace | 1.2 | serve-process 4, harness-cli 4, project-files 2, command-start 2 +1 | landed |
 | 5 | build-identity | Says which build is running | 1.4 | harness-cli 5, serve-process 4, serve 3, chat-tools 1 +4 | as it is |
 | 6 | runtime-config | Reads the harness's settings | 2.0 | harness-cli 12, agents 11, chat-tools 8, agent-requests 8 +27 | as it is |
 | 7 | store | Keeps the runtime's record files | 4.0 | realm-sync 44, agent-lifecycle 25, workspace-admin 23, agents 20 +43 | as it is |
@@ -44,15 +44,15 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 | 22 | chat-turn | Keeps the facts of one chat turn | 5.5 | turn-run 68, chat-history 32, running-work 26, agent-requests 20 +15 | step 2 |
 | 23 | local-llm | Runs a chat model on this device | 2.1 | turn-run 15, chat-verbs 12, speech 4, local-inference 3 +8 | as it is |
 | 24 | local-inference | Runs small ONNX models on this device | 0.5 | rpc-methods 1 | as it is |
-| 25 | **provider-connections** | Keeps the connection to a model provider | 2.9 | phone 5, turn-run 2, providers 2 | now |
+| 25 | **provider-connections** | Keeps the connection to a model provider | 2.9 | phone 5, turn-run 2, providers 2 | landed |
 | 26 | providers | Decides which sign-in and model a turn runs on | 8.2 | rpc-methods 19, harness-cli 13, turn-run 9, agents 5 +10 | as it is |
 | 27 | chats | Keeps saved chats: which store, whose, masked on the way in | 4.3 | chat-history 69, chat-binding 46, rpc-methods 31, chat-verbs 20 +29 | step 4 |
-| 28 | **subagents** | Shows, steers or stops the child runs an agent starts | 1.4 | chat-verbs 19, rpc-methods 3, console 1, serve-methods 1 | now |
-| 29 | **characters** | Draws a character sheet | 9.5 | rpc-methods 9, harness-cli 1 | now |
+| 28 | **subagents** | Shows, steers or stops the child runs an agent starts | 1.4 | chat-verbs 19, rpc-methods 3, console 1, serve-methods 1 | landed |
+| 29 | **characters** | Draws a character sheet | 9.5 | rpc-methods 9, harness-cli 1 | landed |
 | 30 | agents | Knows who each agent is | 8.0 | agent-lifecycle 153, agent-views 61, agent-edits 61, harness-cli 50 +31 | step 3 |
 | 31 | **agent-readiness** | Says whether an agent can run here | 0.9 | agent-views 3, chat-tools 1, harness-cli 1 | step 1 |
 | 32 | **tool-guards** | Stops a terminal or file call that must not run | 3.0 | chat-tools 8, turn-run 2, turn-context 1 | step 1 |
-| 33 | **app-functions** | Offers Eternia's app functions to agents as tools | 0.9 | serve-process 12, chat-tools 8, discussions 6, rpc-methods 6 +2 | now |
+| 33 | **app-functions** | Offers Eternia's app functions to agents as tools | 0.9 | serve-process 12, chat-tools 8, discussions 6, rpc-methods 6 +2 | landed |
 | 34 | chat-tools | Decides which tools a chat has | 8.4 | agent-views 17, turn-run 14, turn-context 11, harness-cli 9 +8 | step 1 |
 | 35 | long-tool-calls | Carries a tool call that outlives its turn | 1.0 | turn-requests 5, running-work 1, serve-process 1 | as it is |
 | 36 | **turn-requests** | Asks the session owner for a turn | 1.5 | agent-requests 33, work 14, messaging 7, rpc-methods 7 +15 | step 2 |
@@ -66,7 +66,7 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 | 44 | **agent-lifecycle** | Changes which agents exist | 5.8 | agent-edits 9, harness-cli 9, rpc-methods 5, agent-requests 3 +3 | step 3 |
 | 45 | **agent-edits** | Applies a reviewed change to an agent | 1.7 | rpc-methods 4, harness-cli 4 | step 3 |
 | 46 | devices | Pairs your devices with this one | 9.0 | peer-calls 65, harness-cli 39, rpc-methods 29, agent-requests 23 +6 | as it is |
-| 47 | **device-media** | Fetches chat media from a paired device | 1.0 | rpc-methods 7 | now |
+| 47 | **device-media** | Fetches chat media from a paired device | 1.0 | rpc-methods 7 | landed |
 | 48 | console | Drafts a short text with your own model | 1.0 | rpc-methods 4, serve-process 1 | as it is |
 | 49 | speech | Turns speech into text and back | 2.5 | rpc-methods 2, serve-process 1 | step 2 |
 | 50 | **turn-context** | Builds what the model is told for one turn | 3.0 | turn-run 14, prompt-observability 9, harness-cli 4, running-work 1 | step 2 |
@@ -166,8 +166,8 @@ step 3, does. New names re-key rows in the gate, so compare sums (runbook, "A sp
 
 | Step | What | Loop sites | Against the order |
 |---|---|---:|---:|
-| today | | 707 | 196 |
-| now | characters, subagents, namespace-admin, provider-connections, device-media, app-functions. No file of these is on H6's list | 687 | 196 |
+| before | | 707 | 196 |
+| landed 2026-12-22 | characters, subagents, namespace-admin, provider-connections, device-media, app-functions, with cuts 1, 2 and 6 (counted, 27bab83f5f1; the rows below are simulated and get a recount after H6's first slice) | 675 | 191 |
 | H6 | the old chat engine goes | 380 | 108 |
 | 1 | agent-readiness, tool-guards, the toolset files to chat-tools, serve-methods | 377 | 100 |
 | 2 | turn-run, turn-context, turn-requests out of chat-turn, together with `running_work/dispatch/` into agent-requests | 363 | 65 |
