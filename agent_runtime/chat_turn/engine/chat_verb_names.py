@@ -57,6 +57,10 @@ SCHEDULE_ORIGIN_KEY = "schedule"
 #: serve's idle-drain hold read the entries that name it.
 MESSAGING_ORIGIN_KEY = "messaging"
 
+#: The one refusal for a peer's ``clarify_token`` this install will not take: unknown, or not that
+#: peer's. One kind for both, so a peer cannot tell whether a ticket exists (review w1127m.47).
+CLARIFY_TOKEN_FOREIGN = "clarify_token_foreign"
+
 
 class ChatTurnInvalid(Refusal, Exception):
     """A refusable request. ``reason`` is what the client branches on; always a bad request (-32602)."""
