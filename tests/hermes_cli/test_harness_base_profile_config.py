@@ -38,10 +38,18 @@ def test_init_seeds_the_served_root_and_repeated_init_preserves_edits(tmp_path, 
     assert donor.read_text(encoding="utf-8") == "# Other root's config\n"
     original = b"# Keep this comment\nagent_runtime: {redaction_mode: strict}\n"
     config.write_bytes(original)
-    mtime = config.stat().st_mtime_ns
     assert _init(capsys)[0] == 0
-    assert config.read_bytes() == original
-    assert config.stat().st_mtime_ns == mtime
+    # The one key the edited file never answered is added below it (owner 2026-12-22, Q3: an agent's question waits
+    # for the person); not a byte of what was there changes.
+    filled = original + b"agent:\n  clarify_timeout: 0\n"
+    assert config.read_bytes() == filled
+    # A file that answers it, by the seed or by the person, is not written at all.
+    for answered in (filled, original + b"agent: {clarify_timeout: 45}\n"):
+        config.write_bytes(answered)
+        mtime = config.stat().st_mtime_ns
+        assert _init(capsys)[0] == 0
+        assert config.read_bytes() == answered
+        assert config.stat().st_mtime_ns == mtime
 
 
 @pytest.mark.parametrize("prior", ["# Preserve me\ncustom: 42\n", "broken: [\n"])
