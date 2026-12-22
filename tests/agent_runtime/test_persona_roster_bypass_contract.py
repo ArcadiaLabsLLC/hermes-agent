@@ -227,8 +227,14 @@ def _resolver_for(argument: ast.AST | None, owner: ast.AST | None) -> str:
 
 def _enumerate_persona_callers() -> set[tuple[str, str, str]]:
     found: set[tuple[str, str, str]] = set()
+    # A call is matched by the name it is spelled with, so a file that does not hold one of the names has none:
+    # only the few that do are parsed (the whole tree took over 30 s).
+    names = [name.encode() for name in PERSONA_TAKING_ENTRY_POINTS]
     for package in SCANNED_PACKAGES:
         for path in sorted((REPO_ROOT / package).rglob("*.py")):
+            source = path.read_bytes()
+            if not any(name in source for name in names):
+                continue
             tree = _tree_index.parsed(str(path))
             owners = _owners(tree)
             for node in ast.walk(tree):
