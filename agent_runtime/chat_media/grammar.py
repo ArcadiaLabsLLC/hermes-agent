@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 
-__layer__ = "stores"
+__layer__ = "models"
 
 __all__ = [
     "ABSOLUTE_PATH_RE",

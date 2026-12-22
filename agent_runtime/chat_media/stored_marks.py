@@ -18,7 +18,7 @@ from typing import Any, NamedTuple
 
 from .grammar import ABSOLUTE_PATH_RE, MEDIA_DECLARATION_PREFIX
 
-__layer__ = "stores"
+__layer__ = "models"
 
 __all__ = ["StoredAttachment", "outward_preview", "outward_text", "shown_message", "split_attached_block",
            "typed_and_attached"]
