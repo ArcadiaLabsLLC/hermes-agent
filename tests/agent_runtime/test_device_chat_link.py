@@ -558,7 +558,7 @@ def test_unpairing_access_off_and_a_gone_owner_each_end_a_live_link(gateway_on, 
     phone, tablet = _pair(MINE), _pair(OTHER)
     with running_serve() as serve:
         with device_client(serve, phone) as (connection, hello):
-            assert hello["gateway_frames"] == 1
+            assert hello["gateway_frames"] == 1 and hello["session_owner_chats"] is True
             _ask(connection)
             assert _until(connection, "gw")["gw"]["error"]["data"]["reason"] == "profile_not_available"
             owner = dialed.get(timeout=20)
@@ -583,7 +583,7 @@ def test_unpairing_access_off_and_a_gone_owner_each_end_a_live_link(gateway_on, 
 def test_a_computer_before_the_switch_has_no_chat_link(gateway_on, dialed, monkeypatch):  # noqa: F811
     monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS")
     with running_serve() as serve, device_client(serve, _pair(MINE)) as (connection, hello):
-        assert "gateway_frames" not in hello
+        assert "gateway_frames" not in hello and hello["session_owner_chats"] is False
         _ask(connection)
         assert "gw" not in connection.read_frame() and dialed.empty()
 

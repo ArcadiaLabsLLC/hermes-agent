@@ -63,7 +63,8 @@ before any hermes module imports:
 - **Chats on the session owner.** `HERMES_SESSION_OWNER_CHATS=1` in the environment a process was started with (never a
   `.env` or config line) says the Eternia that spawned it runs its own chats there
   (`install_roots.session_owner_chats`). Only then does `hello_ok` carry `gateway_frames: 1` to a paired device and does the serve take its `gw`
-  frames, whose first one for a profile settles that profile's old chats.
+  frames, whose first one for a profile settles that profile's old chats. `hello_ok` says which way the serve was started
+  in `session_owner_chats`, so an Eternia replaces a kept serve that was started without it.
 - **Stamp.** The owner record, the `serve_instances` row, the `ready` frame, every service-log line and
   receipt line carry `namespace` (`""` for the base root).
 - **`hermes namespace probe | list | seed | reset | delete`** (`hermes_cli.namespace_cmd`,

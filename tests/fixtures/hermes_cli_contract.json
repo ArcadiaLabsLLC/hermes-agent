@@ -11421,6 +11421,14 @@
     "harness update apply": {
       "exclusive_groups": [],
       "options": {
+        "--end-replies": {
+          "action": "store_true",
+          "canonical": "--end-replies",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
         "--expected-branch": {
           "action": "store",
           "canonical": "--expected-branch",
