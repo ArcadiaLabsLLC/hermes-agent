@@ -36,8 +36,6 @@ from agent.conversation_loop import (
     _emit_conversation_timing,
     _restore_or_build_system_prompt,
 )
-from agent_runtime.chat_turn import safe_turn_profile_timing
-from agent_runtime.chat_turn.engine.profile_runner.status import _profile_status_callback
 from agent_runtime.observability import ReceiptSink
 
 _RESTORE_KEY = "conversation_system_prompt_restore_ms"
@@ -314,6 +312,8 @@ class TestTheReceiptsReachTheDurableRecord:
 
     @staticmethod
     def _chain():
+        from agent_runtime.chat_turn.engine.profile_runner.status import _profile_status_callback
+
         timing: dict = {}
         request = types.SimpleNamespace(progress_callback=None)
         return timing, _profile_status_callback(request, timing)
@@ -326,6 +326,8 @@ class TestTheReceiptsReachTheDurableRecord:
         _emit_conversation_timing(agent, "turn_context", time.perf_counter())
 
         assert "profile_conversation_turn_context_ms" in timing
+        from agent_runtime.chat_turn import safe_turn_profile_timing
+
         block = safe_turn_profile_timing(timing)
         assert block is not None
         assert "profile_conversation_turn_context_ms" in block
@@ -342,6 +344,8 @@ class TestTheReceiptsReachTheDurableRecord:
         )
 
         assert f"profile_{_RESTORE_KEY}" in timing
+        from agent_runtime.chat_turn import safe_turn_profile_timing
+
         block = safe_turn_profile_timing(timing)
         assert block is not None
         assert f"profile_{_RESTORE_KEY}" in block
@@ -355,6 +359,8 @@ class TestTheReceiptsReachTheDurableRecord:
         )
 
         assert "profile_agent_init_tool_defs_build_ms" in timing
+        from agent_runtime.chat_turn import safe_turn_profile_timing
+
         block = safe_turn_profile_timing(timing)
         assert block is not None
         assert "profile_agent_init_tool_defs_build_ms" in block
@@ -366,6 +372,8 @@ class TestTheReceiptsReachTheDurableRecord:
         _emit_conversation_timing(
             MagicMock(status_callback=sink), "turn_context", time.perf_counter()
         )
+        from agent_runtime.chat_turn import safe_turn_profile_timing
+
         block = safe_turn_profile_timing(timing)
         assert block is not None
         for never_emitted in (

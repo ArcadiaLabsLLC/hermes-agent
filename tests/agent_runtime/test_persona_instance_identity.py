@@ -22,7 +22,6 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import canonical_persona_instance_id, persona_instance_id_for
 from agent_runtime.agents import identity_aliases_for_rows
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.agents.identity.persona_assignments.repair import repair_missing_chat_session_bindings
 
 
 def _seed_row(
@@ -185,6 +184,8 @@ def _bind(instance_id: str, *, persona_id: str, session_id: str, mode: str = "ch
 
 
 def test_repair_missing_chat_session_bindings_clears_only_the_dangling_pointer():
+    from agent_runtime.agents.identity.persona_assignments.repair import repair_missing_chat_session_bindings
+
     _bind("personainst_gone", persona_id="dev", session_id="persona_chat_gone")
     _bind("personainst_live", persona_id="backend_dev", session_id="persona_chat_live")
     store = PersonaInstanceStore()
@@ -219,6 +220,8 @@ def test_repair_missing_chat_session_bindings_clears_only_the_dangling_pointer()
 
 
 def test_repair_missing_chat_session_bindings_dry_run_writes_nothing():
+    from agent_runtime.agents.identity.persona_assignments.repair import repair_missing_chat_session_bindings
+
     _bind("personainst_gone", persona_id="dev", session_id="persona_chat_gone")
     store = PersonaInstanceStore()
 
@@ -241,6 +244,8 @@ def test_repair_missing_chat_session_bindings_dry_run_writes_nothing():
 
 
 def test_repair_missing_chat_session_bindings_ignores_blank_legacy_pointers():
+    from agent_runtime.agents.identity.persona_assignments.repair import repair_missing_chat_session_bindings
+
     instance = _bind("personainst_blank", persona_id="dev", session_id="")
     store = PersonaInstanceStore()
 
@@ -268,6 +273,8 @@ def test_repair_missing_chat_session_bindings_repairs_a_stored_mission_row():
     """A dangling pointer on a not-yet-archived mission row is stale like any other.
     Kill-mutation: skip mission rows in ``repair_missing_chat_session_bindings``
     → the pointer survives, red."""
+    from agent_runtime.agents.identity.persona_assignments.repair import repair_missing_chat_session_bindings
+
     _bind(
         "personainst_worker",
         persona_id="dev",
@@ -285,6 +292,8 @@ def test_repair_missing_chat_session_bindings_repairs_a_stored_mission_row():
 
 
 def test_repair_missing_chat_session_bindings_refuses_on_blind_database():
+    from agent_runtime.agents.identity.persona_assignments.repair import repair_missing_chat_session_bindings
+
     _bind("personainst_gone", persona_id="dev", session_id="persona_chat_gone")
     store = PersonaInstanceStore()
 
@@ -316,6 +325,8 @@ def test_repair_skips_when_head_home_is_not_authoritative(monkeypatch):
     profile home probes that profile's (populated!) database and reads every
     operator chat as absent — the live 2026-07-25 reconcile cleared 10 live
     bindings exactly this way. Fail closed with a typed skip instead."""
+
+    from agent_runtime.agents.identity.persona_assignments.repair import repair_missing_chat_session_bindings
 
     from agent_runtime.chats.sessions import chat_session_db
 

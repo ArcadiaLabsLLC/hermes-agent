@@ -6,7 +6,6 @@ import time
 
 import pytest
 
-from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, classify_turn_failure
 from agent_runtime.providers import AMBIGUOUS_400_FAILURE_REASONS, PROVIDER_REFUSAL_STATUS_CODES, ProviderRefusal, provider_refusal_verdict
 from agent_runtime.providers import safe_provider_refusal
 from agent_runtime.chat_turn import ProfileRunnerError
@@ -145,6 +144,8 @@ def test_the_live_429_settles_terminal_instead_of_outcome_unknown():
     ``chat_turn_may_have_run``, which the launcher renders as the
     abandon-and-resend banner.
     """
+
+    from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, classify_turn_failure
 
     now = time.time()
     exc = ProfileRunnerError("Reworded failure", provider_error=dict(LIVE_CONTEXT, reset_at=now + 10_800))

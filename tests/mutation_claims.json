@@ -4284,7 +4284,7 @@
         "-q",
         "-p",
         "no:cacheprovider",
-        "tests/agent_runtime/test_observability_door.py::test_request_sent_runs_the_turns_held_persist_then_its_held_title_upgrade"
+        "tests/agent_runtime/test_observability_door.py::test_request_sent_starts_the_turns_held_title_upgrade"
       ]
     },
     {

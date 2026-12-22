@@ -9,23 +9,18 @@ Plan: ``docs/agent-runtime-harness/archive/prompt-surface-2026-10-05.md``.
 * S6 — the cache scope is the persona INSTANCE (ruling R5): two chats of one
   instance route to one bucket, two instances never share one.
 
-The prewarm and its first turn derive both S3 and S6 values through the same
-helpers, so they agree; the end-to-end check rides the real prewarm assembly.
+Each turn here is composed as the session owner's is (``profile_persona_request``).
 """
 
 from __future__ import annotations
-from agent_runtime.prompt_observability import chat_turn_resolvers
-
 
 import pytest
 
 from agent_runtime.providers.cache_routing import apply_persona_cache_routing, persona_cache_scope_id
 from agent_runtime.chat_tools import compact_skill_categories
 from agent_runtime.chat_turn import LEAN_OPERATIVE_RULES, mission_chat_operative_rules
-from agent_runtime.agents import GPTPersonaRuntime
-from agent_runtime.chat_turn import AgentRunResult
+from agent_runtime.agents import profile_persona_request
 from tests._downstream.split_package_source import patch_where_bound
-from tests.agent_runtime.persona_samples import sample_personas
 
 # ── S3 ──────────────────────────────────────────────────────────────────────
 
@@ -57,20 +52,19 @@ def test_the_scope_is_the_instance_and_falls_back_to_the_chat():
     assert persona_cache_scope_id("  ", "chat-a") == "chat-a"
 
 
-def _turn_request(persona, *, instance_id: str, chat: str):
-    captured = {}
+@pytest.fixture
+def turn_request(persisted_persona_samples, bundled_persona_profiles):
+    """The request the session owner's turn of the agent QA is run with."""
+    from hermes_cli.profiles import get_profile_dir
 
-    class CapturingRunner:
-        def run(self, request):
-            captured["request"] = request
-            return AgentRunResult(final_response="ok", session_id=chat, provider="openai-codex",
-                                  model="gpt-5.5", base_url=None, messages=[])
+    def compose(*, instance_id: str, chat: str):
+        _runner, request, invocation = profile_persona_request(
+            get_profile_dir("qa"), "hi", default_provider="openai-codex", default_model="gpt-5.5", session_id=chat,
+            root_chat_session_id=chat, permission_session_id=chat, turn_id=f"turn-{chat}", persona_instance_id=instance_id)
+        invocation.close()
+        return request
 
-    GPTPersonaRuntime(
-        default_provider="openai-codex", default_model="gpt-5.5", agent_runner=CapturingRunner()
-    ).mission_chat_reply(persona, "hi", session_id=None, permission_session_id=chat,
-                         turn_id=f"turn-{chat}", persona_instance_id=instance_id)
-    return captured["request"]
+    return compose
 
 
 def _headers(scope):
@@ -83,18 +77,14 @@ def _headers(scope):
     return observability
 
 
-def test_two_chats_of_one_instance_share_a_bucket_and_two_instances_never_do(tmp_path, monkeypatch):
-    """Positive control (CHANGE commit): plant ``cache_scope_id=perm_session_id`` back in
-    ``persona_runtime.mission_chat_reply`` -> the first assertion reds."""
+def test_two_chats_of_one_instance_share_a_bucket_and_two_instances_never_do(turn_request):
+    """Killing mutation: ``cache_scope_id`` the chat's own id in ``persona_runtime._session_fields``."""
 
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    neko = next(p for p in sample_personas() if p.id == "neko_supervisor")
+    first = turn_request(instance_id="personainst_qa_1", chat="chat-1")
+    second = turn_request(instance_id="personainst_qa_1", chat="chat-2")
+    other = turn_request(instance_id="personainst_other_1", chat="chat-3")
 
-    first = _turn_request(neko, instance_id="personainst_neko_1", chat="chat-1")
-    second = _turn_request(neko, instance_id="personainst_neko_1", chat="chat-2")
-    other = _turn_request(neko, instance_id="personainst_other_1", chat="chat-3")
-
-    assert first.cache_scope_id == second.cache_scope_id == "persona_chat:personainst_neko_1"
+    assert first.cache_scope_id == second.cache_scope_id == "persona_chat:personainst_qa_1"
     assert other.cache_scope_id != first.cache_scope_id
     one, two, three = (_headers(r.cache_scope_id) for r in (first, second, other))
     assert one["session_header_fingerprint"] == two["session_header_fingerprint"]
@@ -103,10 +93,10 @@ def test_two_chats_of_one_instance_share_a_bucket_and_two_instances_never_do(tmp
     assert one["prompt_cache_key_fingerprint"] == three["prompt_cache_key_fingerprint"]
 
 
-def test_the_turn_carries_the_persona_index_skills():
-    neko = next(p for p in sample_personas() if p.id == "neko_supervisor")
-    request = _turn_request(neko, instance_id="personainst_neko_1", chat="chat-1")
-    assert request.scoped_skill_index and request.skills == neko.skills
+def test_the_turn_carries_the_persona_index_skills(turn_request, persisted_persona_samples):
+    [qa] = [persona for persona in persisted_persona_samples if persona.id == "qa"]
+    request = turn_request(instance_id="personainst_qa_1", chat="chat-1")
+    assert qa.skills and request.scoped_skill_index and request.skills == qa.skills
 
 
 def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled_persona_profiles, monkeypatch):
@@ -114,6 +104,7 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
     message through the turn's own helpers — flag off and flag on."""
 
     from agent_runtime.chat_turn.warmup import chat_actor_first_turn_request
+    from agent_runtime.prompt_observability import chat_turn_resolvers
     from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.agents import mission_chat_surface_message

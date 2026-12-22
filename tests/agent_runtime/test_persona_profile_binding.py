@@ -15,7 +15,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.agents import BUSY_LIVE_BINDING, REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, rebind_persona_profile
+from agent_runtime.agents import REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, rebind_persona_profile
 from agent_runtime.realm_sync import resolve_realm_sync_artifacts
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore
@@ -124,7 +124,8 @@ def test_rebind_refuses_while_a_turn_is_in_flight_and_writes_nothing(profiles, m
         rebind_persona_profile("widget", profile="beta", realm_artifacts=resolve_realm_sync_artifacts)
 
     assert excinfo.value.code == "instances_busy"
-    assert excinfo.value.details["busy_instances"][0]["reason"] == BUSY_LIVE_BINDING
+    assert [(row["persona_instance_id"], row["reason"]) for row in excinfo.value.details["busy_instances"]] == [
+        ("personainst_widget_agent_bbb", "live_binding")]
     assert _store_bytes() == before  # a busy row blocks the whole operation
 
 

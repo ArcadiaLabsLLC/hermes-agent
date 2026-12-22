@@ -52,16 +52,13 @@ def test_has_secret_value_reads_values_not_words():
 
 
 def test_a_tool_target_is_shortened_once_and_a_generated_tree_path_is_a_label():
-    """RT-TOOL-TARGET-DOUBLE-SHORTENED: the operator target and the progress sink no longer
-    each cut the path — the transcript read ``……/web-counter`` for ``/ref/examples/web-counter/``."""
+    """RT-TOOL-TARGET-DOUBLE-SHORTENED: a target the producer shortened is left as it is by the next mask — the
+    transcript read ``……/web-counter`` for ``/ref/examples/web-counter/``."""
     from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _safe_operator_target
-    from agent_runtime.agents import safe_progress_payload
 
     def shown(path):
         target = _safe_operator_target({"path": path})
-        summary = safe_progress_payload(
-            "run.tool.started", {"summary": f"Started tool read_file: {target}"})["summary"]
-        return target, summary
+        return target, mask_local_paths(f"Started tool read_file: {target}")
 
     assert shown("/ref/examples/web-counter/") == (
         "/ref/examples/web-counter", "Started tool read_file: /ref/examples/web-counter")

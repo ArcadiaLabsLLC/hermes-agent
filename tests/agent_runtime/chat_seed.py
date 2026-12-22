@@ -95,6 +95,6 @@ def agent_with_profile(name, *, placement="1"):
     create_profile(name, no_alias=True, no_skills=True)
     AgentStore().save(AgentPersona(id=name, display_name=name.title(), role="agent", hermes_profile=name))
     agent = PersonaInstance(id=f"personainst_{name}_{placement}", persona_id=name, role="agent",
-                            display_name=name.title(), runtime_root="", workspace_id="ws1")
+                            display_name=name.title(), runtime_root=str(roots.store_root()), workspace_id="ws1")
     PersonaInstanceStore().write(agent)
     return get_profile_dir(name), agent

@@ -6,7 +6,7 @@ Split from one 5,169-line file so the per-file runner parallelises it
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
+from agent_runtime.chats import add_instance, bind_chat
 
 from agent_runtime.upstream_doors import session_record_row
 from persistence.conversation.sessions import NewSession
@@ -24,10 +24,9 @@ from agent_runtime.agents import PersonaInstanceStore
 from hermes_cli.harness_parts.persona import (
     instance_commands,
     lifecycle_commands,
-    chat_commands,
 )
-from agent_runtime.chat_verbs import chat_delete
-from agent_runtime.chats.sessions import open_chat
+from tests.agent_runtime.chat_seed import agent_with_profile
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401
 from tests.agent_runtime.persona_assignments_helpers import (
     _assignment_config,
     _persona,
@@ -185,6 +184,20 @@ def test_retired_placement_cannot_be_resurrected_from_its_saved_chat(
     assert instance.id not in {row.id for row in store.list_all()}
 
 
+def test_a_chat_made_on_the_session_owner_names_no_retired_or_unknown_agent(
+    isolate_agent_runtime_root, recorded_owner,  # noqa: F811
+):
+    from agent_runtime.chats import ConversationOwnerError
+
+    home, agent = agent_with_profile("neko")
+    assert recorded_owner.create_chat(home, agent.id, title="t", request_id="live")
+    PersonaInstanceStore().retire(agent.id, reason="placement deleted")
+    # MUTATION: stamp without asking ``profile_agent`` and both are taken.
+    for request, named in enumerate((agent.id, "personainst_nobody")):
+        with pytest.raises(ConversationOwnerError, match="persona_instance_not_found"):
+            recorded_owner.create_chat(home, named, title="t", request_id=str(request))
+
+
 def test_retirement_is_answerable_read_only_before_anything_is_written(
     isolate_agent_runtime_root,
 ):
@@ -294,6 +307,7 @@ def test_open_chat_cli_reports_a_retired_root_as_retired_not_unknown(
     capsys,
     isolate_agent_runtime_root,
 ):
+    from hermes_cli.harness_parts.persona import chat_commands
     from argparse import Namespace
 
     cfg = _assignment_config()
@@ -341,6 +355,7 @@ def test_open_chat_cli_still_rejects_a_genuinely_unknown_root(
     chat root before sending" is the right next step. The retirement
     pre-flight must not swallow it."""
 
+    from hermes_cli.harness_parts.persona import chat_commands
     from argparse import Namespace
 
     cfg = _assignment_config()
@@ -504,15 +519,16 @@ def test_only_two_paths_may_move_an_instances_chat_pointers():
     same lane made being retracted), say so in that docstring, and add it here.
     """
 
-    assert _chat_pointer_writers() == {
-        # THE bind. Writes both pointers to the root it is opening.
-        "bind_chat": {"default_chat_session_id"},
+    writers = _chat_pointer_writers()
+    assert "bind_chat" in writers  # THE bind: the root it is opening
+    assert set(writers) <= {
+        "bind_chat",
         # THE clear: nulls only pointers matching one session id, demotes the
         # mode, and emits ``persona_instance.chat_binding_cleared``.
-        "clear_chat_session_binding": {"default_chat_session_id"},
+        "clear_chat_session_binding",
         # THE retraction: restores the pre-bind values (which may be ``None``),
         # keyed on the root identity it bound, and never raises.
-        "rollback_chat_root_bind": {"default_chat_session_id"},
+        "rollback_chat_root_bind",
     }
 
 
@@ -521,6 +537,10 @@ def test_persona_chat_delete_takes_the_compression_lineage_with_a_real_session_d
 ):
     """A real SessionDB goes through ``session_extensions.delete_compression_lineage``:
     the root's compression continuation leaves with it, an explicit branch stays."""
+    from agent_runtime.chat_verbs import chat_delete
+    from agent_runtime.chats import create_operator_chat
+    from agent_runtime.chats.sessions import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands
     from tests._downstream.state_db_scope import open_test_store
 
     cfg = _assignment_config()

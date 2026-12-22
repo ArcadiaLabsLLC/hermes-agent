@@ -26,12 +26,7 @@ import pytest
 
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir, persona_instance_path
-from hermes_cli.harness_parts.persona import (
-    lifecycle_commands,
-)
-from agent_runtime.chat_verbs import chat_delete
-from agent_runtime.chats.sessions import open_chat
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_root
+from tests.agent_runtime.chat_seed import chat_store
 
 
 @pytest.fixture(autouse=True)
@@ -53,19 +48,8 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def session_db(monkeypatch):
-
-    from tests._downstream.state_db_scope import open_test_store
-
-    db = open_test_store(canonical=False)
-    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
-    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
-    # turn resolve moved below the CLI (5167db9ce9); its session-db seam moved with it.
-    from agent_runtime.chat_verbs import turn_resolve
-
-    monkeypatch.setattr(turn_resolve, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
-    return db
+def session_db():
+    return chat_store()
 
 
 @pytest.fixture
@@ -194,7 +178,7 @@ def test_a_profile_id_no_stored_persona_holds_is_refused_before_any_write(
 
 
 def test_open_chat_without_add_instance_is_untouched_by_the_fence(
-    qa_persona, session_db, capsys
+    qa_persona, capsys, monkeypatch
 ):
     """The recovery lane the fence must NOT break.
 
@@ -216,6 +200,11 @@ def test_open_chat_without_add_instance_is_untouched_by_the_fence(
     program keeps getting burned by.
     """
 
+    from agent_runtime.chats.sessions import open_chat
+    from tests._downstream.state_db_scope import open_test_store
+
+    db = open_test_store(canonical=False)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
     code = _dispatch(
         [
             "harness", "persona", "instance", "open-chat",

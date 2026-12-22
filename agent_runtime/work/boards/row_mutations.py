@@ -128,7 +128,8 @@ def _refuse_a_start(turns: Any, workspace_id: str, instance: str) -> None:
 def start_claimed(turns: Any, workspace_id: str, writer: Any, refs: list[RowRef], *, persona: str,
                   goal_mode: str, claim_request: str) -> None:
     """Start the turn of each row just claimed for ``persona`` (``engine.start_row_turn``), read from the writer's
-    worktree; a start refused after the write releases that row (the claim never stands without its turn)."""
+    worktree; a start refused after the write releases that row (the claim never stands without its turn). One that
+    may have gone out (``work_outcome_unknown``) keeps it until the serve knows (``engine.settle_runs``)."""
 
     targets = RowTargets(board_rows(replace(writer.board, read_root=writer.worktree)))
     for ref in refs:
@@ -139,6 +140,9 @@ def start_claimed(turns: Any, workspace_id: str, writer: Any, refs: list[RowRef]
             turns.start(workspace_id, row, writer, persona=persona,
                            claim_request=f"{claim_request}:{ref.id}" if len(refs) > 1 else claim_request,
                            goal_mode=goal_mode)
-        except WorkRefused:
+        except WorkRefused as refusal:
+            # MUTATION: release on every refusal and test_a_row_whose_start_is_not_known's second claim gets the row too.
+            if refusal.reason is Reason.UNKNOWN:
+                raise
             writer.apply(RowOp(ref, Op.RELEASE, row.taken.who, f"{claim_request}:{ref.id}:unstarted", {}))
             raise

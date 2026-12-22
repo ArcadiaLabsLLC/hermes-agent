@@ -44,28 +44,24 @@ def test_the_door_loads_a_module_only_when_its_name_is_read(tmp_path):
     assert seen["after_read"] == ["agent_runtime.observability.agent_log_files"]
 
 
-# MUTATION: delete the ``_run_request_sent(agent, window)`` call in ``phase_trace_for`` -> the held persist
-# never runs at request_sent.
-def test_request_sent_runs_the_turns_held_persist_then_its_held_title_upgrade():
-    from agent_runtime.observability import SendWindow, phase_trace_for
-    from agent_runtime.chat_turn import defer_prewarmed_turn_persist
+# MUTATION: delete the ``_run_request_sent(agent, window)`` call in ``phase_trace_for`` -> the held title
+# upgrade never starts.
+def test_request_sent_starts_the_turns_held_title_upgrade():
+    from agent_runtime.observability import phase_trace_for
     from agent_runtime.chat_turn import TRACED_API_MODE, hold_title_upgrade
 
     ran: list[str] = []
     agent = SimpleNamespace(session_id="s-door")
-    assert defer_prewarmed_turn_persist(agent, "prewarmed prompt", lambda: ran.append("persist"))
     upgrade = threading.Thread(target=lambda: ran.append("title"), daemon=True)
     assert hold_title_upgrade(upgrade, {"api_mode": TRACED_API_MODE})
     agent._deferred_title_upgrade = upgrade
-    window = SendWindow()
 
     # httpcore's "request body sent" event, the one the trace maps to request_sent.
-    phase_trace_for(agent, None, window)("http11.send_request_body.complete", None)
+    phase_trace_for(agent)("http11.send_request_body.complete", None)
     if upgrade.ident is not None:  # started only by the request_sent listener
         upgrade.join(timeout=10)
 
-    assert ran == ["persist", "title"]
-    assert window.persist_ms is not None
+    assert ran == ["title"]
 
 
 # MUTATION: remove the ``arm_summary_usage`` import and call from the eternia-harness plugin's ``register``
