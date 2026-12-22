@@ -107,3 +107,27 @@ def test_a_refused_disband_ends_the_run_and_start_up_retries_it(tmp_path, monkey
                                 (run["run_id"],)).fetchone() is not None
     finally:
         restarted.close()
+
+
+def test_a_run_whose_room_was_closed_before_the_crash_is_ended_at_start_up(tmp_path):
+    """MUTATION: answer False from ``DiscussionService._room_disbanded`` and the run stays in ``ending``."""
+    service = _service(tmp_path)
+    try:
+        run = _settled_run(service)
+
+        def crash(*_args, **_kwargs):
+            raise _Crash()
+
+        service.runs.end = crash
+        with pytest.raises(_Crash):
+            command(service, run, "end")
+        assert _room(service, run["run_id"]).get("disbanded_at") is not None
+        assert service.runs.get(run["run_id"])["phase"] == "ending"
+    finally:
+        service.close()
+
+    restarted = _service(tmp_path)
+    try:
+        wait_until(lambda: restarted.runs.get(run["run_id"])["phase"] == "ended", timeout=10)
+    finally:
+        restarted.close()
