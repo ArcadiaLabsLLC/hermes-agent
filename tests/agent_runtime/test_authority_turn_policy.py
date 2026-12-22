@@ -376,6 +376,25 @@ def test_a_turn_no_one_persona_governs_is_refused_before_the_model(persona_turns
     assert authority.turn().outcome == "completed"  # plain hermes outside the launcher is unaffected
 
 
+def test_a_chat_nobody_stamped_runs_no_turn_under_the_launcher(persona_turns, monkeypatch):
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+
+    authority, model, persona = persona_turns
+    monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
+    seat = mint_instance(persona).id
+
+    refused = authority.turn()
+    assert refused.outcome == "failed" and model.requests == []
+    assert "chat_without_owner" in str(refused.events) and "records no agent or account" in str(refused.events)
+
+    async def stamp(session_id):
+        rpc, _ = await authority.client()
+        await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=session_id, persona_instance_id=seat,
+                  client_scope=None)
+
+    assert authority.turn(before=stamp).outcome == "completed"
+
+
 @pytest.mark.parametrize("persona_turns", ["plugins:\n  disabled: [eternia-harness]\n"], indirect=True)
 def test_a_persona_turn_is_refused_while_the_harness_plugin_is_off(persona_turns, caplog):
     authority, model, _persona = persona_turns

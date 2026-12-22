@@ -72,6 +72,14 @@ def _withhold_toolsets(ctx):
         ctx.user_config = {**config, "agent": {**section, "disabled_toolsets": withheld}}
 
 
+def _refuse(seen, code, text):
+    """End the turn before its model is asked, for a reason the chat shows."""
+    from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
+
+    seen["notice"] = {"code": code, "title": text, "text": text}
+    raise ProfileRunnerError(text)
+
+
 @contextmanager
 def _policy(turn_runner, run, record, lent, seen):
     """The persona's policy around the turn, composed with this chat's app functions already bound (the lane
@@ -88,7 +96,8 @@ def _policy(turn_runner, run, record, lent, seen):
     from agent_runtime.chat_turn.engine.profile_runner.status import _binding_for_profile
     from agent_runtime.chat_turn.engine.profile_runner.workdir import _counted_agent_run, _validate_workdir
     from agent_runtime.chat_turn.engine.submission_lends import lent_text
-    from agent_runtime.chats import chat_in
+    from agent_runtime.chats import chat_in, unstamped_chat
+    from agent_runtime.install_roots import launcher_spawned
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
 
@@ -99,17 +108,16 @@ def _policy(turn_runner, run, record, lent, seen):
     found = _policy_from_persona(ctx, run, chat.instance_id if chat is not None else None,
                                  _turn_account(store, ctx.session_id, run), _folder_is_chosen(store, chat))
     if found is None:
-        from agent_runtime.install_roots import launcher_spawned
-
         # Owner 2026-12-21 (Q4): a person's plain hermes outside the launcher is unaffected; a lent run is not theirs.
         # MUTATION: drop the record and test_a_turn_no_one_persona_governs' Work run is run without its agent's rules.
         if launcher_spawned(os.environ) or record is not None:
-            text = "No agent owns this profile, so Eternia runs no turn in it."
-            seen["notice"] = {"code": "profile_without_agent", "title": text, "text": text}
-            raise ProfileRunnerError(text)
+            _refuse(seen, "profile_without_agent", "No agent owns this profile, so Eternia runs no turn in it.")
         seen["plain"] = True
         yield
         return
+    # MUTATION: drop this and test_a_chat_nobody_stamped_runs_no_turn_under_the_launcher reaches the model.
+    if launcher_spawned(os.environ) and unstamped_chat(ctx.session_id):
+        _refuse(seen, "chat_without_owner", "This chat records no agent or account, so its turn is refused.")
     runner, request, invocation = found
     _validate_workdir(request.workdir)
     binding = _binding_for_profile(request.profile)
@@ -405,10 +413,8 @@ def _policy_agent(turn, blocked, seen, **kwargs):
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 
     if not kwargs.get("model"):  # a chat frozen with no model: never an empty id to the provider
-        text = ("No model is chosen for this chat, so nothing was sent. Choose a model for the chat or its agent, "
-                "then send the message again.")
-        seen["notice"] = {"code": "model_unset", "title": text, "text": text}
-        raise ProfileRunnerError(text)
+        _refuse(seen, "model_unset", "No model is chosen for this chat, so nothing was sent. Choose a model for the "
+                "chat or its agent, then send the message again.")
     request = turn.request
     kwargs.update(skip_context_files=request.skip_context_files, skip_memory=request.skip_memory,
                   load_soul_identity=False, blocked_tool_names=blocked, max_iterations=request.max_iterations,
