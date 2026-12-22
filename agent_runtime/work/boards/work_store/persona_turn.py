@@ -167,7 +167,7 @@ class PersonaTurnExecutor:
                                    persona_instance_id=instance.id, skills=list(a.skills))
         if not reply.get("ok"):
             rejected = dict(reply.get("rejected_skills") or {})
-            raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, ", ".join(sorted(rejected)) or str(reply.get("error") or ""),
+            raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, str(reply.get("error") or ", ".join(sorted(rejected))),
                               data={"rejected_skills": rejected})
 
     def submit_from(self, client: AuthorityClient, a: Assignment, origin: Mapping[str, Any], *,
@@ -255,11 +255,10 @@ class PersonaTurnExecutor:
     def profile_home(self, persona_instance_id: str) -> Path | None:
         """The home of the agent's own profile; None when it has none, or is not here."""
 
-        from agent_runtime.agents import AgentStore
-        from agent_runtime.install_roots import resolve_persona_profile
+        from agent_runtime.agents import agent_home
 
         instance = self._instance(persona_instance_id)
-        return None if instance is None else resolve_persona_profile(AgentStore().get(instance.persona_id)).profile_home
+        return None if instance is None else agent_home(instance.persona_id)
 
     def submit_from_person(self, client: AuthorityClient, persona_instance_id: str, message: str, *, subject: str,
                            submission_id: str, turn_author: dict[str, Any],
@@ -285,10 +284,10 @@ class PersonaTurnExecutor:
         if not a.skills:
             return None
         from agent_runtime.chat_turn import lent_skills_prompt
-        from agent_runtime.chats import rejected_chat_skills
+        from agent_runtime.chats import rejected_chat_skills, skills_refusal
 
-        if rejected := rejected_chat_skills(list(a.skills)):
-            raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, ", ".join(sorted(rejected)), data={"rejected_skills": rejected})
+        if rejected := rejected_chat_skills(list(a.skills), home):
+            raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, skills_refusal(rejected), data={"rejected_skills": rejected})
         try:
             return lent_skills_prompt(home, root, list(a.skills))
         except ValueError as exc:

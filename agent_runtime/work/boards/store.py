@@ -204,12 +204,11 @@ LEND_MODES = {
 }
 
 
-def lend_skills(scope, params, actor, *, context=None, rejected=None):
+def lend_skills(scope, params, actor, *, context=None, check=lambda row, skills: None):
     """Lend skills to whoever works a row (``mode: lend``, the union) or take them back (``revoke``).
 
-    Every lent slug is resolved and compatibility-checked first (``rejected``: slug list -> {slug: reason},
-    the ``runtime.chat.queue_skill`` check the service hands in); one unloadable skill refuses the whole call
-    ``skills_not_loadable`` with nothing written. The set is the row's ``skills:`` segment (p10-work S1).
+    Every lent slug is checked first (``check``: the service's, of the row and the slugs); one unloadable skill
+    refuses the whole call ``skills_not_loadable`` with nothing written. The set is the row's ``skills:`` segment (p10-work S1).
     """
 
     mode = params.get("mode", "lend")
@@ -217,12 +216,11 @@ def lend_skills(scope, params, actor, *, context=None, rejected=None):
     if mode not in LEND_MODES or not isinstance(asked, list) or not asked:
         raise WorkRefused(Reason.INVALID, "skills is a non-empty list and mode is lend | revoke")
     asked = list(dict.fromkeys(text(skill, maximum=128) for skill in asked))
-    refused = (rejected or (lambda skills: {}))(asked) if mode == "lend" else {}
-    if refused:
-        raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, ", ".join(sorted(refused)), data={"rejected_skills": refused})
     view = synced(scope.workspace_id)
     board = _view_board(view, params.get("slot"))
     row = _target(board, params)
+    if mode == "lend":
+        check(row, asked)
     held = list(row.skills) if row is not None else []
     writer, receipt = _row_write(scope, params, Op.SET_SKILLS, _writer_who(params, actor),
                                  {"skills": LEND_MODES[mode](held, asked)}, context=context)

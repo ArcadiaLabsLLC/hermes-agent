@@ -385,7 +385,7 @@ def test_lend_skills_unions_and_revoke_differences_through_the_writer(work, monk
     from agent_runtime.chats import queue_skill
 
     monkeypatch.setattr(queue_skill, "rejected_chat_skills",
-                        lambda skills: {s: "not_found" for s in skills if s.startswith("ghost")})
+                        lambda skills, home: {s: "not_found" for s in skills if s.startswith("ghost")})
     task_id = start(work)["task"]["id"]
     where = {"slot": "brain", "task_id": task_id}
     lent = call(work, "lend_skills", request_id="l1", skills=["git-workflow", "eternia/qa"], **where)
@@ -397,13 +397,37 @@ def test_lend_skills_unions_and_revoke_differences_through_the_writer(work, monk
     with pytest.raises(WorkRefused) as ghost:
         rpc._work_reply("r", "lend_skills", {**work.scope, "request_id": "l4", "skills": ["ghost-1"], **where},
                         minted("runtime.work.lend_skills", caller=STDIO_OWNER))
-    assert ghost.value.wire_data() == {"reason": "skills_not_loadable", "detail": "ghost-1",
+    assert ghost.value.wire_data() == {"reason": "skills_not_loadable", "detail": "ghost-1 cannot be loaded: not_found",
                                       "rejected_skills": {"ghost-1": "not_found"}}
     gone = call(work, "lend_skills", request_id="l5", skills=["eternia/qa"], mode="revoke", **where)["task"]
     assert gone["skills"] == [] and "skills:" not in gone["raw"]
     with pytest.raises(WorkRefused) as bad:
         call(work, "lend_skills", request_id="l6", skills=["x"], mode="borrow", **where)
     assert bad.value.reason is Reason.INVALID
+
+
+def test_a_lend_is_checked_for_the_rows_agent_and_before_there_is_one_for_any_agent_here(work, monkeypatch):
+    from pathlib import Path
+
+    from agent_runtime import agents
+    from agent_runtime.chats import queue_skill
+    from tests.agent_runtime.persona_instance_mint import mint_placed_instance
+
+    first, _second = (mint_placed_instance(persona, workspace_id=work.ws).id for persona in ("neko", "qa"))
+    monkeypatch.setattr(agents, "agent_home", Path)
+    monkeypatch.setattr(queue_skill, "rejected_chat_skills",
+                        lambda skills, home: {s: "no" for s in skills if not s.startswith(home.name)})
+    where = {"slot": "brain", "task_id": start(work)["task"]["id"]}
+
+    def refused(request_id, *skills):
+        with pytest.raises(WorkRefused) as refusal:
+            call(work, "lend_skills", request_id=request_id, skills=list(skills), **where)
+        return set(refusal.value.data["rejected_skills"])
+
+    assert refused("l1", "neko-a", "qa-a", "nobodys") == {"nobodys"}
+    call(work, "assign", request_id="a1", assignee=f"persona:{first}", **where)
+    # MUTATION: ask every agent of the workspace whoever has the row, and its run refuses what the lend took.
+    assert refused("l2", "neko-a", "qa-a") == {"qa-a"}
 
 
 # ── the general todo: the personal board and the agent view (plan general-todo-2026-10-25 §2.2) ──
