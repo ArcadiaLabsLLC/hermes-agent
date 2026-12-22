@@ -14,6 +14,8 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
   author, and for an ``other`` the id its principal proves. A turn the gateway started itself (finished background
   work, a goal round) is ``automatic``: it has no submission, and ``submission_id`` is its row's ``message_id``.
 - ``voice_turn``: true when the person said the message aloud, off its admission; absent when it was typed.
+- ``turn_model``: the model asked for with this one message, off its admission (Answer again with another model);
+  absent otherwise. ``model`` is what answered, a fallback too.
 - ``run_budget``: the run's budget accounting (:func:`.run_budget.safe_accounting_block`), its trip
   included; None when the turn ran under no budget.
 - ``checkpoint``: the wall checkpoint's summary when it engaged, else None.
@@ -28,7 +30,7 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
 - ``notices``: the harness notices steered into the turn (``code``, ``title``, ``text``).
 
 It is a fact log, not state: nothing reads it to decide what runs. The ``turn_facts`` RPC reads it back for a
-reload, and answers a waiting or running message with its ids, its origin and whether it was spoken, off its admission; the plugin's ``on_session_delete`` removes it with its chat (an archived chat keeps it).
+reload, and answers a waiting or running message with its ids, its origin and what was asked with it, off its admission; the plugin's ``on_session_delete`` removes it with its chat (an archived chat keeps it).
 """
 
 from __future__ import annotations
@@ -98,7 +100,7 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
     accounting = turn.ledger.accounting() if turn is not None else {"budgets": []}
     agent = getattr(turn, "agent", None)
     line = {
-        "v": 1, "session_id": session_id, "submission_id": ids[0], "submission_ids": ids, "origin": origin, **_spoken(ctx),
+        "v": 1, "session_id": session_id, "submission_id": ids[0], "submission_ids": ids, "origin": origin, **_asked_with(_with_admissions(lambda held: held.get(admission_id=str(ctx.inbound_message_id or "")))),
         "run_budget": safe_accounting_block(accounting) if accounting["budgets"] else None,
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
         **(getattr(turn, "answered", None) or {}),
@@ -268,15 +270,15 @@ def _settled_origin(ctx: Any, submission_id: str) -> dict[str, Any]:
     return _origin(submission_id, row.principal_id if row is not None else "", admission_author.get())
 
 
-def _spoken(ctx: Any) -> dict[str, bool]:
-    return _said_aloud(_with_admissions(lambda held: held.get(admission_id=str(ctx.inbound_message_id or ""))))
+def _asked_with(row: Any) -> dict[str, Any]:
+    """``voice_turn`` and ``turn_model`` of an admission. Messages that ran as one turn were all spoken or all typed, and
+    one with a model of its own runs alone (``gateway.session_queue_batch``)."""
 
-
-def _said_aloud(row: Any) -> dict[str, bool]:
-    """Of an admission; messages that ran as one turn were all spoken or all typed (``gateway.session_queue_batch``)."""
-
+    payload = row.payload if row is not None else {}
+    model = ((payload.get("cli_turn_v1") or {}).get("model_override") or {}).get("model")
     # MUTATION: answer {} and test_a_spoken_message_says_so's reopened chat shows it as typed.
-    return {"voice_turn": True} if row is not None and (row.payload.get("surface_v1") or {}).get("voice_turn") else {}
+    return {**({"voice_turn": True} if (payload.get("surface_v1") or {}).get("voice_turn") else {}),
+            **({"turn_model": model} if model else {})}
 
 
 def _origin(submission_id: str, principal: str, author: Any) -> dict[str, Any]:
@@ -353,7 +355,7 @@ def _unfinished(session_id: str) -> list[dict[str, Any]]:
         author = next((held["turn_author"] for held in row.payload.values()
                        if isinstance(held, dict) and held.get("turn_author")), None)
         lines.append({"v": 1, "session_id": session_id, "submission_id": row.request_id,
-                      "submission_ids": [row.request_id], "origin": _origin(row.request_id, row.principal_id, author), **_said_aloud(row)})
+                      "submission_ids": [row.request_id], "origin": _origin(row.request_id, row.principal_id, author), **_asked_with(row)})
     return lines
 
 

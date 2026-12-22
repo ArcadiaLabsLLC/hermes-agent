@@ -119,6 +119,8 @@ def test_a_turns_facts_name_what_answered(served):
         "reasoning_effort: high", "api_max_retries: 1") + "fallback_providers:\n  - {provider: custom, model: backup-model, "
         f"base_url: '{model.base_url}', api_key: k}}\n", encoding="utf-8")
     turn("the model is down", session_id=chat)
+    # MUTATION: name what answered and the fallback's reply reads as one the person asked another model for.
+    assert not [line for line in _reload(authority, chat) if "turn_model" in line]
 
     named = ("model", "provider", "reasoning_effort", "reasoning_tokens")
     lines = [tuple(line.get(key) for key in named) for line in _reload(authority, chat)]
@@ -160,6 +162,18 @@ def test_a_turns_facts_keep_what_it_cost_and_left_behind(served, tmp_path):
 
     assert all("status" in line["usage"]["cost"] for line in authority.run(priced()))
     assert "cost" not in first["usage"]
+
+
+def test_a_model_picked_for_one_answer_is_named(served):
+    authority, turn, _model = served
+    chat = turn("hello").session_id
+    redone = turn("hello", session_id=chat, model_override={"model": "picked", "provider": "custom"})
+    turn("and on", session_id=chat)
+
+    first, picked, after = _reload(authority, chat)
+    assert (picked["turn_model"], picked["model"]) == ("picked", "picked")
+    assert [event["payload"]["turn_model"] for event in redone.events if event.get("type") == _FACTS] == ["picked"]
+    assert "turn_model" not in first and "turn_model" not in after and after["model"] == "test-model"
 
 
 def test_a_spoken_message_says_so_while_it_runs_and_once_reopened(served):
