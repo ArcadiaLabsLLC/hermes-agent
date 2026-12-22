@@ -217,9 +217,9 @@ def _inspect(operation: str, snapshot: dict, skill_id: str | None, child: dict |
 
 
 def _lent_to_child(child: dict) -> tuple[str, ...]:
-    from agent_runtime.agents import child_target, lent_to
+    from agent_runtime.agents import skill_lends
 
-    return lent_to(child_target(str(child["subagent_id"])))
+    return skill_lends.lent_to(skill_lends.child_target(str(child["subagent_id"])))
 
 
 def lend_request(params: dict) -> tuple[list[str], str, str]:
@@ -264,7 +264,7 @@ def lend_announcement(mode: str, skills: list[str]) -> str:
 
 
 class LendRejected(Refusal, ValueError):
-    """``skills_not_loadable``: a lent skill does not resolve; ``rejected`` maps each to why. Nothing written."""
+    """``skills_not_loadable``: a lent skill does not load; ``rejected`` maps each to why. Nothing written."""
 
     reason = "skills_not_loadable"
     wire_codes = {reason: ERR_INVALID_PARAMS}
@@ -308,6 +308,7 @@ def _announce(params: dict, request_id: str, mode: str, skills: list[str]) -> bo
 def lend_method(rid, params):
     """``eternia.skills.lend``: lend skills to (or revoke them from) the child the address names."""
     from agent_runtime.agents import SubagentError
+    from agent_runtime.chats.sessions import queue_skill
 
     if all(params.get(key) is None for key in CHILD_PARAMS):
         return _skills_invalid(rid, f"lend names a child (owner_scope, worker_generation, child_ref); a task's is {_TASK_HALF}")
@@ -323,7 +324,7 @@ def lend_method(rid, params):
             target, lent = record_lend(child, skills, mode, owner_session=str(params["session_id"]))
         steered = _announce(params, request_id, mode, skills)
     except LendRejected as exc:
-        return _skills_error(rid, 4090, "One or more skills are not loadable.",
+        return _skills_error(rid, 4090, queue_skill.skills_refusal(exc.rejected),
                              {"reason": exc.reason, "rejected_skills": exc.rejected})
     except SubagentError as exc:
         return _subagent_refusal(rid, exc)

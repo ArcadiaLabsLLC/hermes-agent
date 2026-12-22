@@ -223,11 +223,22 @@ def profile_persona_request(home: Path, message: str, *, default_provider: str |
         return runtime._runner, request, held.pop_all()
 
 
+def agent_home(persona_id: str) -> Path | None:
+    """The home of the agent's own profile, where its turns run and its skills load; None for an unknown agent or one
+    with no profile of its own."""
+
+    from agent_runtime.agents.identity.agent_store import AgentStore
+
+    try:
+        return resolve_persona_profile(AgentStore().get(persona_id)).profile_home
+    except NotFound:
+        return None
+
+
 def profile_agent(home: Path, instance_id: object, *, retired: bool = False) -> tuple[str, str] | None:
     """``(persona id, canonical instance id)`` of the agent ``instance_id`` names when its persona owns the profile at
     ``home``; None for an unknown instance or agent, or another profile's. ``retired``: an instance retired since counts."""
 
-    from agent_runtime.agents.identity.agent_store import AgentStore
     from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
@@ -237,10 +248,7 @@ def profile_agent(home: Path, instance_id: object, *, retired: bool = False) -> 
         found = instance_id, row
     if found is None:
         return None
-    try:
-        own = resolve_persona_profile(AgentStore().get(found[1].persona_id)).profile_home
-    except NotFound:
-        return None
+    own = agent_home(found[1].persona_id)
     return (found[1].persona_id, found[0]) if own is not None and own.resolve() == home.resolve() else None
 
 

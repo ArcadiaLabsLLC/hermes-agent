@@ -76,7 +76,7 @@ def queued(monkeypatch) -> list:
     from agent_runtime.chats import queue_skill
 
     seen: list = []
-    monkeypatch.setattr(queue_skill, "rejected_chat_skills", lambda names: {})
+    monkeypatch.setattr(queue_skill, "rejected_chat_skills", lambda names, home: {})
     monkeypatch.setattr(skills, "queue_skills_for_next_turn", lambda **kw: seen.append(kw) or {"skills": kw["skills"]})
     return seen
 
