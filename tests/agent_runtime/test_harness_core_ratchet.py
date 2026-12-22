@@ -29,7 +29,7 @@ import textwrap
 import pytest
 
 from agent_runtime.store import clear_parse_cache
-from agent_runtime.agents import declared_lane_toolsets, effective_toolsets
+from agent_runtime.chat_tools import declared_lane_toolsets, effective_toolsets
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 from tests.agent_runtime.persona_samples import sample_personas
 
@@ -190,7 +190,7 @@ def test_no_hygiene_name_is_even_a_candidate_any_more():
     """Before A1 these 17 were withheld on EVERY turn — resolved as candidates by
     ``all_registered_toolsets()`` and then blocked. Now they are not declared."""
 
-    from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
+    from agent_runtime.chat_tools import REGISTRY_HYGIENE_BLOCKED_TOOLS
 
     preview = _preview(_persona("qa"))
 
@@ -224,7 +224,7 @@ def test_a_declaration_that_names_the_hygiene_toolsets_brings_the_17_back(
     declaration.
     """
 
-    from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
+    from agent_runtime.chat_tools import REGISTRY_HYGIENE_BLOCKED_TOOLS
 
     declaring_profile(
         """

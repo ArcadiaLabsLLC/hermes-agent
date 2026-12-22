@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents import DeclarationIssueKind
+from agent_runtime.chat_tools import DeclarationIssueKind
 
 _KIND = DeclarationIssueKind.ROOT_ONLY_KNOB_IN_PROFILE_CONFIG
 
@@ -52,7 +52,7 @@ def _neko() -> AgentPersona:
 
 
 def _issues(persona: AgentPersona):
-    from agent_runtime.agents import declared_lane_toolsets
+    from agent_runtime.chat_tools import declared_lane_toolsets
 
     return [issue for issue in declared_lane_toolsets(persona).issues if issue.kind is _KIND]
 

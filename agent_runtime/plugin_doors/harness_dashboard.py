@@ -10,7 +10,7 @@ store replaced on that module is the one the route asks. Published in ``hermes_c
 from __future__ import annotations
 
 from agent_runtime.install_roots import gate_model_download_routes
-from agent_runtime.agents import promote_profile_to_persona
+from agent_runtime.chat_tools import promote_profile_to_persona
 from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "stores"

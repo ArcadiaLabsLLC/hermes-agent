@@ -172,7 +172,7 @@ def _home_agent_toolsets() -> list[str]:
     """The toolsets Home's agent declares (``readiness_demand``'s one ordering); none without one."""
 
     from agent_runtime.agents import is_runtime_persona
-    from agent_runtime.agents import effective_toolsets
+    from agent_runtime.chat_tools import effective_toolsets
     from agent_runtime.agents import home_agent_persona_id
     from agent_runtime.agents import AgentStore
 

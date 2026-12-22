@@ -47,14 +47,6 @@ Words
 - ``sync_merge``: The one three-way pull classifier (local, remote, baseline) and the archived-ledger merges every
   synced family shares.
 
-Toolset words
-- ``harness_toolset``: ``harness_core``, the one toolset an Eternia persona profile declares.
-- ``toolset_names``: a declaration's toolset names, composites expanded, and every known toolset name.
-- ``toolset_manifest``: answers which toolset a builtin tool is in, and which tools a toolset holds, from the
-  committed manifest without importing tool code.
-- ``toolset_manifest.json``: the generated manifest of every builtin tool name and its toolset
-  (``scripts/dump_toolset_manifest.py``).
-
 The event log's words
 - ``event_contracts``: Which event types the log accepts and the summary fields each must carry, with the
   catalogue's hash.
@@ -471,14 +463,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "UNKNOWN_WRITER_UNIDENTIFIED": "agent_runtime.vocabulary.build_unknowns",
     "UnknownsIndex": "agent_runtime.vocabulary.build_unknowns",
     "redact_evidence": "agent_runtime.vocabulary.build_unknowns",
-    "builtin_tool_names_for_toolsets": "agent_runtime.vocabulary.toolset_manifest",
-    "builtin_toolset_for_tool": "agent_runtime.vocabulary.toolset_manifest",
-    "builtin_toolset_names": "agent_runtime.vocabulary.toolset_manifest",
-    "ensure_harness_core": "agent_runtime.vocabulary.harness_toolset",
-    "expand_toolset_names": "agent_runtime.vocabulary.toolset_names",
-    "known_toolset_names": "agent_runtime.vocabulary.toolset_names",
-    "MCP_TOOLSET_PREFIX": "agent_runtime.vocabulary.toolset_names",
-    "unknown_toolset_names": "agent_runtime.vocabulary.toolset_names",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

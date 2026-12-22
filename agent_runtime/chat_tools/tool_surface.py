@@ -211,7 +211,7 @@ class ToolSurface:
     ) -> ToolSurface:
         """This surface with the run's block applied: a blocked name leaves every other state."""
 
-        from agent_runtime.agents import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS
+        from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS
 
         block = frozenset(str(n) for n in blocked_tool_names or () if n)
         rows = [
@@ -253,7 +253,7 @@ def _registered_toolset(name: str) -> str | None:
     """The toolset a tool REGISTERS into (manifest for builtins, the live registry otherwise)."""
 
     from tools.registry import registry
-    from agent_runtime.vocabulary import builtin_toolset_for_tool
+    from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_for_tool
 
     toolset = builtin_toolset_for_tool(name)
     if toolset is None:
@@ -292,7 +292,7 @@ def requested_tool_names(
     """
 
     from tools import toolsets
-    from agent_runtime.vocabulary import ensure_harness_core
+    from agent_runtime.chat_tools.harness_toolset import ensure_harness_core
 
     ensure_harness_core()
     names: set[str] = set()

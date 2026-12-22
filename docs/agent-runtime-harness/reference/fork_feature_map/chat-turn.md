@@ -36,7 +36,7 @@ Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); w
 
 - Waits on: agents, app-functions, build-identity, chat-media, chat-tools, chats, console, install-roots, local-llm, long-tool-calls, mcp, observability, provider-connections, providers, runtime-config, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: agent-requests, chat-undo, chat-verbs, chat-views, course, discussions, harness-cli, lens, messaging, prompt-observability, public-access, realm-rekey, rpc-methods, running-work, serve, serve-process, work, work-schedules.
-- Uses (links): vocabulary (152), chats (56), agents (38), install-roots (32), chat-tools (20), local-llm (15), skills (14), store (14), providers (13), upstream-doors (13), observability (8), runtime-config (8), console (6), workspaces (6), chat-media (5), long-tool-calls (5), mcp (5), provider-connections (5), running-work (5), app-functions (1), build-identity (1).
+- Uses (links): vocabulary (152), chats (56), agents (37), install-roots (32), chat-tools (21), local-llm (15), skills (14), store (14), providers (13), upstream-doors (13), observability (8), runtime-config (8), console (6), workspaces (6), chat-media (5), long-tool-calls (5), mcp (5), provider-connections (5), running-work (5), app-functions (1), build-identity (1).
 - Used by (links): chats (56), agent-requests (37), agents (22), work (18), serve-process (17), running-work (16), rpc-methods (14), chat-views (12), harness-cli (8), prompt-observability (8), chat-tools (7), messaging (7), lens (6), serve (6), discussions (3), work-schedules (3), chat-undo (2), chat-verbs (2), course (1), public-access (1), realm-rekey (1).
 
 ### Upward edges it owns

@@ -23,7 +23,7 @@
   {
    "depth": 2,
    "lines": 127,
-   "unit": "agent_runtime/agents/profiles/persona_profiles.py|declared_lane_toolsets"
+   "unit": "agent_runtime/chat_tools/persona_profiles.py|declared_lane_toolsets"
   },
   {
    "depth": 1,

@@ -15,7 +15,7 @@ Extraction: done (`RT-END-STORE-SPLITS-OUT-RUNTIME-CONFIG-AND-SECRET-FILES`); wa
 - Waits on: install-roots, vocabulary.
 - Waited on by: agents, characters, chat-tools, chat-turn, chat-undo, chat-verbs, chat-views, chats, console, devices, discussions, harness-cli, lens, local-llm, mcp, messaging, providers, realm-families, realm-sync, rpc-methods, running-work, serve-process, store, work-schedules.
 - Uses (links): vocabulary (22), install-roots (4).
-- Used by (links): agents (26), harness-cli (12), chat-turn (8), chat-tools (7), providers (7), running-work (6), chats (4), devices (3), messaging (3), chat-verbs (2), chat-views (2), console (2), lens (2), mcp (2), realm-sync (2), rpc-methods (2), serve-process (2), store (2), characters (1), chat-undo (1), discussions (1), local-llm (1), realm-families (1), work-schedules (1).
+- Used by (links): agents (23), harness-cli (12), chat-tools (10), chat-turn (8), providers (7), running-work (6), chats (4), devices (3), messaging (3), chat-verbs (2), chat-views (2), console (2), lens (2), mcp (2), realm-sync (2), rpc-methods (2), serve-process (2), store (2), characters (1), chat-undo (1), discussions (1), local-llm (1), realm-families (1), work-schedules (1).
 
 ### Upward edges it owns
 

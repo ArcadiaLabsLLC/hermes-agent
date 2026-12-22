@@ -8,8 +8,8 @@ import pytest
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents import validate_toolsets
-from agent_runtime.agents import effective_toolsets
+from agent_runtime.chat_tools import validate_toolsets
+from agent_runtime.chat_tools import effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
 from hermes_cli.harness_parts import init_commands
 from hermes_cli.harness_parts import workspace_commands

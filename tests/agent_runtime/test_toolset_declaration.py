@@ -31,8 +31,8 @@ import pytest
 
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.store import clear_parse_cache
-from agent_runtime.agents import HARNESS_LANE_DEFAULT_TOOLSETS, TOOLSET_SOURCE_LANE_DEFAULT, TOOLSET_SOURCE_PROFILE_CONFIG, TOOLSET_SOURCE_PROFILE_CONFIG_UNREADABLE, TOOLSET_SOURCE_PROFILE_UNRESOLVED, DeclarationIssueKind
-from agent_runtime.agents import declared_lane_toolsets, effective_toolsets
+from agent_runtime.chat_tools import HARNESS_LANE_DEFAULT_TOOLSETS, TOOLSET_SOURCE_LANE_DEFAULT, TOOLSET_SOURCE_PROFILE_CONFIG, TOOLSET_SOURCE_PROFILE_CONFIG_UNREADABLE, TOOLSET_SOURCE_PROFILE_UNRESOLVED, DeclarationIssueKind
+from agent_runtime.chat_tools import declared_lane_toolsets, effective_toolsets
 
 
 HARNESS_CORE_MEMBERS = [
@@ -289,7 +289,7 @@ def test_the_declaration_read_never_imports_model_tools(tmp_path):
     code = (
         "import sys\n"
         "from agent_runtime.vocabulary import AgentPersona\n"
-        "from agent_runtime.agents.profiles.persona_profiles import declared_lane_toolsets\n"
+        "from agent_runtime.chat_tools.persona_profiles import declared_lane_toolsets\n"
         "persona = AgentPersona(id='dev', display_name='dev', role='dev',\n"
         "    hermes_profile='gpt-launcher')\n"
         "declaration = declared_lane_toolsets(persona)\n"
