@@ -10,6 +10,7 @@ import time
 
 import pytest
 
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import ASK, REPLY, _Script
 from tests.agent_runtime.test_authority_turn_policy import _signed_in
 
@@ -104,10 +105,7 @@ def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_se
     a.process.wait()
     a.start()
 
-    end = time.monotonic() + 120
-    while not script.heard(REPLY):
-        assert time.monotonic() < end, [m["content"] for body in script.model.requests for m in body["messages"][1:]][-6:]
-        time.sleep(0.5)
+    wait_for(lambda: script.heard(REPLY), 120, interval=0.5, what="the reply in the sender's chat")
     time.sleep(8)  # two more passes of the serve
     asked = [body for body in script.heard(ASK) if "You dispatched" not in json.dumps(body["messages"][-1])]
     assert (len(asked), len(script.heard(REPLY))) == (1, 1)
@@ -118,9 +116,8 @@ def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_se
         fact = json.loads(path.read_text().splitlines()[-1])
         return fact["origin"].get("sender", {}).get("id"), fact["session_id"]
 
-    while last_turn(a, "neko") != (f"agent:{installs[1]}", chat):
-        assert time.monotonic() < end, last_turn(a, "neko")
-        time.sleep(0.5)
+    wait_for(lambda: last_turn(a, "neko") == (f"agent:{installs[1]}", chat), 120, interval=0.5,
+             what="the reply's own turn facts")
     assert last_turn(b, "mika")[0] == f"agent:{installs[0]}"
     assert not list((a.root / "run_records").glob("[!.]*"))  # nothing owed; a killed write may leave its .tmp
 
@@ -140,15 +137,11 @@ def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_se
     script.on("light a lamp", tool="clarify", sleep=6, args={"questions": [{"question": "Which lamp?"}]})
     code, output = a.python(_TELL, "neko", "ask about the lamp")
     assert code == 0, output
-    end = time.monotonic() + 90
-    while not (sent := re.findall(r'dispatch_id\W+(dispatch-\w+)', json.dumps(script.model.requests))):
-        assert time.monotonic() < end
-        time.sleep(0.2)
+    sent = wait_for(lambda: re.findall(r'dispatch_id\W+(dispatch-\w+)', json.dumps(script.model.requests)), 90,
+                    interval=0.2, what="the request's handle")
     token = f"dispatch:{installs[0]}:{sent[0]}"
     script.on("Which lamp?", tool="agent_chat_send", args={"target": there, "message": "the red one", "clarify_token": token})
-    while not (answered := script.heard("the red one")):
-        assert time.monotonic() < end, [m["content"] for body in script.model.requests for m in body["messages"][1:]][-6:]
-        time.sleep(0.5)
+    answered = wait_for(lambda: script.heard("the red one"), 90, interval=0.5, what="the answer in the question's thread")
     assert "light a lamp" in json.dumps(answered[0]["messages"][:-1])
     code, output = b.python("import sys\nfrom agent_runtime.chat_turn.engine.chat_turn import peer_clarify_token\n"
                             "print(peer_clarify_token(sys.argv[1], peer_install_id='install_other'))", token)
@@ -163,10 +156,7 @@ def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_se
     script.on("wipe the folder", tool="terminal", args={"command": f"rm -rf {folder}"})
     code, output = a.python(_TELL, "neko", "tidy up")
     assert code == 0, output
-    end = time.monotonic() + 60
-    while _last_json(b.python(_WAITING)[1])["asked"] != ["approval"]:
-        assert time.monotonic() < end and folder.exists()
-        time.sleep(0.5)
+    wait_for(lambda: _last_json(b.python(_WAITING)[1])["asked"] == ["approval"], 60, interval=0.5, what="the approval")
     assert folder.exists()
 
     # And its sender stops it there.
@@ -175,8 +165,5 @@ def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_se
                             "agent_chat_dispatch, install_owner_route\ninstall_owner_route(agent_requests)\n"
                             "print(agent_chat_dispatch.request_cancel(sys.argv[1])['outcome'])", sent)
     assert code == 0 and "stopping" in output, output
-    end = time.monotonic() + 60
-    while not script.heard("stopped before it replied"):
-        assert time.monotonic() < end, [m["content"] for body in script.model.requests for m in body["messages"][1:]][-6:]
-        time.sleep(0.5)
+    wait_for(lambda: script.heard("stopped before it replied"), 60, interval=0.5, what="the stop told to the sender")
     assert folder.exists() and _last_json(b.python(_WAITING)[1])["asked"] == []

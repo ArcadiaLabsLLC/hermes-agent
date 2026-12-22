@@ -14,6 +14,7 @@ import pytest
 
 from agent_runtime.chat_turn import AuthorityClient
 from gateway.owner_identity import host_owner_subject
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_authority_turn_policy import _signed_in, persona_turns  # noqa: F401 (the fixture)
@@ -87,12 +88,17 @@ def _serve(until, script, seconds=60):
     """The serve's pass, about as often as the serve makes it, until ``until()``."""
     from agent_runtime.agent_requests import settle_requests
 
-    end = time.monotonic() + seconds
-    while not (found := until()):
-        assert time.monotonic() < end, [m.get("content") for body in script.model.requests for m in body["messages"][1:]][-6:]
+    def a_pass():
+        if found := until():
+            return found
         settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs))
-        time.sleep(0.3)
-    return found
+        return None
+
+    try:
+        return wait_for(a_pass, seconds, interval=0.3)
+    except AssertionError as late:
+        said = [m.get("content") for body in script.model.requests for m in body["messages"][1:]][-6:]
+        raise AssertionError(f"{late}; the model last read {said}") from None
 
 
 def _admitted(home, submission_id):

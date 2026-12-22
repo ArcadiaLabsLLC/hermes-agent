@@ -636,19 +636,19 @@ def test_what_waited_is_shown_until_it_was(persona_turns, older):  # noqa: F811
 
 def test_a_page_of_old_chats_never_waits_for_a_running_one(two_stores, monkeypatch):
     """The page goes on to the chats behind it; opening the running one by name is refused soon."""
-    import time
-
     from agent_runtime.chats import PersonaChatBusyError, adopt_chat, persona_chat_root_lease
     from agent_runtime.chats.sessions.legacy_adoption import adopt_legacy_chats_rpc
 
     _head, home, chats = two_stores
     monkeypatch.setenv("HERMES_HOME", str(home))
     with persona_chat_root_lease(chats[1]):
-        started = time.monotonic()
+        waited = [0.0]  # what the calls themselves wait, on a clock that only their waiting moves
+        monkeypatch.setattr("agent_runtime.chats.sessions.legacy_adoption.time", types.SimpleNamespace(
+            monotonic=lambda: waited[0], sleep=lambda seconds: waited.append(waited.pop() + seconds)))
         # MUTATION: count the busy one and the page moves nothing.
         assert adopt_legacy_chats_rpc({"limit": 1}) == {
             "adopted": [chats[0]], "waiting": {chats[1]: "session_busy"}, "left": 2}
         with pytest.raises(PersonaChatBusyError):
             adopt_chat(home, chats[1])
-        assert time.monotonic() - started < 6  # the backup of the first call is in it
+        assert waited[0] < 2  # both calls together; a move that goes on is waited for five times as long
     assert adopt_legacy_chats_rpc({"limit": 1})["adopted"] == [chats[1]]

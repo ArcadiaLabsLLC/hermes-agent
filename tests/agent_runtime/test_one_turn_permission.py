@@ -11,6 +11,7 @@ import uuid
 
 import pytest
 
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 - an agent's older chats in the chat head
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 from tests.agent_runtime.test_authority_turn_requester import _PEER, _owner
@@ -116,10 +117,7 @@ def test_a_turn_no_person_sent_neither_uses_nor_spends_the_grant(grants):
     assert authority.turn("start it", session_id=chat).outcome == "completed"
     assert _offered(model) and left(chat) == ("profile_default", 0)
     allow(chat)
-    deadline = time.monotonic() + 40
-    while "ended" not in json.dumps(model.requests[-1]["messages"][-1]) and time.monotonic() < deadline:
-        time.sleep(0.2)
-    assert "ended" in json.dumps(model.requests[-1]["messages"][-1])
+    wait_for(lambda: "ended" in json.dumps(model.requests[-1]["messages"][-1]), 40, interval=0.2, what="the result's turn")
     assert not _offered(model) and left(chat) == ("unbounded", 1)
 
 
