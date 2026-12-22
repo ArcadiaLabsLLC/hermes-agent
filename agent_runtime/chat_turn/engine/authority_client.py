@@ -77,7 +77,22 @@ class AuthorityClient:
         return self._run(profile_home, lambda rpc: rpc(
             "session.resume", session_id=session_id, omit_messages=True))["prompts"]
 
-    def _run(self, profile_home: Path, verb, subject: str | None = None) -> dict[str, Any]:
+    def answer_approval(self, profile_home: Path, session_id: str, prompt_id: str, choice: str) -> bool:
+        """Answer the approval ``prompt_id`` and no other, as the machine's owner; False when it no longer waits."""
+
+        async def verb(rpc):
+            chat = await rpc("session.resume", session_id=session_id, omit_messages=True)
+            for prompt in chat["prompts"]:
+                # MUTATION: drop the id and a late answer settles whatever the agent asked next.
+                if (prompt["kind"], prompt["prompt_id"]) == ("approval", prompt_id):
+                    return await rpc("approval.respond", session_id=session_id, prompt_id=prompt["prompt_id"],
+                                     choice=choice, execution_generation=prompt["execution_generation"])
+            return {}
+
+        return self._run(profile_home, verb, approves=True).get("status") == "resolved"
+
+    def _run(self, profile_home: Path, verb, subject: str | None = None, *,
+             approves: bool = False) -> dict[str, Any]:
         from gateway.owner_identity import host_owner_subject
         from gateway.session_identity import parse_authenticated_subject
 
@@ -88,7 +103,7 @@ class AuthorityClient:
 
         async def call():
             async with (_dialed(Path(profile_home), None if subject == owner else subject) if self._gateway is None
-                        else _in_process(self._gateway, Path(profile_home), subject)) as rpc:
+                        else _in_process(self._gateway, Path(profile_home), subject, approves)) as rpc:
                 return await verb(rpc)
 
         if self._loop is None:
@@ -114,7 +129,8 @@ async def _dialed(profile_home: Path, subject: str | None):
 
 
 @asynccontextmanager
-async def _in_process(gateway: Any, profile_home: Path, subject: str):
+async def _in_process(gateway: Any, profile_home: Path, subject: str, approves: bool = False):
+    """``approves``: only the call that carries a person's answer may settle an approval; a sender never does."""
     from gateway.session_controls import AuthorityConnection
     from hermes_cli.gateway_client import rpc_error
     from hermes_constants import profile_name_for_home
@@ -124,7 +140,8 @@ async def _in_process(gateway: Any, profile_home: Path, subject: str):
     connection = AuthorityConnection(primary, _Unwatched(), {
         "user_id": subject, "provider": "local", "profile_id": primary.profile_id,
         "instance_id": primary.instance_id, "native_bootstrap": True, "profile_scope": "host",
-        "capabilities": ["session:create", "session:read", "session:submit", "session:control"]}, operator=True)
+        "capabilities": ["session:create", "session:read", "session:submit", "session:control",
+                         *(("session:approve",) if approves else ())]}, operator=True)
     profile = profile_name_for_home(profile_home)
 
     async def rpc(method: str, **params: Any) -> dict[str, Any]:

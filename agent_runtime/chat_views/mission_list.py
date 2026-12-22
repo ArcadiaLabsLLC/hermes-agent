@@ -39,12 +39,14 @@ def _digest(*parts):
 def _waiting(sessions):
     from agent_runtime.chat_turn import open_clarify_tickets
     from agent_runtime.chats import pending_session_approvals
+    from agent_runtime.store import owner_work
 
     try:
         tickets = open_clarify_tickets(strict=True)  # an unreadable journal cannot certify no questions
     except (OSError, ValueError):
         raise MissionRefused() from None
     waiting = {sid for sid in sessions if pending_session_approvals(sid)}
+    waiting.update(chat.session_id for chat in owner_work().chats if chat.waiting and chat.session_id in sessions)
     waiting.update(ticket["chat_session_id"] for ticket in tickets if ticket["chat_session_id"] in sessions)
     return waiting
 

@@ -261,6 +261,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "peer_chat_selection": "agent_runtime.chats.sessions.conversation_access",
     "pending_history_operation": "agent_runtime.chats.history.history_recovery",
     "pending_history_record": "agent_runtime.chats.history.history_recovery",
+    "approval_row": "agent_runtime.chats.sessions.session_controls",
     "pending_session_approvals": "agent_runtime.chats.sessions.session_controls",
     "perform_persona_instance_open_chat": "agent_runtime.chats.sessions.persona_open_chat",
     "persisted_persona_instance_id": "agent_runtime.chats.sessions.persona_chat_history.history_rows",

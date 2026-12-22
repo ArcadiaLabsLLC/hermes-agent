@@ -261,18 +261,24 @@ def apply_session_speed(agent, controls: dict) -> None:
 _CHOICE_LABELS = {"once": "Allow once", "deny": "Deny"}
 
 
-def pending_session_approvals(session_id: str) -> list[dict]:
+def approval_row(request_id: str, command: str | None, description: str | None, expires_at: str | None) -> dict:
+    """One pending approval as every approvals read answers it, its text redacted."""
     from agent.redact import redact_sensitive_text
+
+    return {"id": request_id,
+            "command": redact_sensitive_text(str(command or ""), force=True),
+            "description": redact_sensitive_text(str(description or "Approval required"), force=True),
+            "expires_at": expires_at,
+            "choices": [{"id": choice, "label": _CHOICE_LABELS[choice]} for choice in APPROVAL_CHOICES]}
+
+
+def pending_session_approvals(session_id: str) -> list[dict]:
     from approval.gate import list_gateway_approvals
 
     # The serve's own queue holds every request of this chat, an agent request's turn included.
     rows = list_gateway_approvals(session_id)
-    return [{"id": row["request_id"],
-             "command": redact_sensitive_text(str(row.get("command") or ""), force=True),
-             "description": redact_sensitive_text(str(row.get("description") or "Approval required"), force=True),
-             "expires_at": approval_expires_at(session_id, row["request_id"]),
-             "choices": [{"id": choice, "label": _CHOICE_LABELS[choice]} for choice in APPROVAL_CHOICES]}
-            for row in rows]
+    return [approval_row(row["request_id"], row.get("command"), row.get("description"),
+                         approval_expires_at(session_id, row["request_id"])) for row in rows]
 
 
 #: An agent request target's chat root -> the ROOT lead chat it acts for, as its latest turn found it.

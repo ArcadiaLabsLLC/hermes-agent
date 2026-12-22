@@ -18,7 +18,9 @@ from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.agents import PersonaInstanceStore, persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chats import SessionControlStore
-from agent_runtime.chats import APPROVAL_CHOICES, pending_session_approvals, resolved_session_controls
+from agent_runtime.chats import APPROVAL_CHOICES, approval_row, pending_session_approvals, resolved_session_controls
+from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.store import OwnerChat, owner_work
 
 __layer__ = "lanes"
 
@@ -74,7 +76,22 @@ def _approval_rows(instance, root: str) -> list[dict]:
     persona = inspection_persona(instance, load_agent_runtime_config())
     binding = resolve_persona_profile(persona)
     with persona_profile_context(binding, runtime_root=roots.store_root()):
-        return pending_session_approvals(root)
+        return pending_session_approvals(root) or _owner_approvals(root)
+
+
+def _chats_waiting_on_the_owner() -> list[OwnerChat]:
+    """The chats whose turn the session owner says waits for a person; an owner that does not answer is no "none"."""
+    work = owner_work()
+    if not work.answered:
+        raise OperatorConversationRefused("approval_inventory_unavailable")
+    return [chat for chat in work.chats if chat.waiting]
+
+
+def _owner_approvals(root: str) -> list[dict]:
+    """The approvals the session owner holds for the chat ``root``. It names no deadline: ``expires_at`` is None."""
+    return [approval_row(prompt["prompt_id"], prompt["command"], prompt["description"], None)
+            for chat in _chats_waiting_on_the_owner() if chat.session_id == root
+            for prompt in AuthorityClient().prompts(chat.home, root) if prompt["kind"] == "approval"]
 
 
 def _read_candidate(root: str, install: str, account: str) -> list[dict] | None:
@@ -113,6 +130,9 @@ def _install_approvals(params: dict) -> dict:
     revision = reserve_chat_read_revision()
     try:
         rows = collect_pending_approvals(lambda root: _read_candidate(root, install, account))
+        told = {row["session_id"] for row in rows}
+        rows += [{"session_id": root, **row} for root in {chat.session_id for chat in _chats_waiting_on_the_owner()} - told
+                 for row in _read_candidate(root, install, account) or ()]
     except Exception as exc:
         # A partial result would make waiting work disappear from Home.
         raise OperatorConversationRefused("approval_inventory_unavailable") from exc
@@ -134,8 +154,11 @@ def respond_operator_approval(params: dict) -> dict:
     if not isinstance(request_id, str) or not request_id or choice not in APPROVAL_CHOICES:
         raise OperatorConversationRefused("invalid_approval_response")
     with operator_session_read(params) as (_, session):
-        # Every turn of the chat runs in this process, so its queue is the one to answer.
-        if resolve_gateway_approval(params["session_id"], choice, request_id=request_id) != 1:
+        root = params["session_id"]
+        # A turn of this process waits in its own queue, a turn of the session owner in the owner's.
+        if resolve_gateway_approval(root, choice, request_id=request_id) != 1 and not any(
+                AuthorityClient().answer_approval(chat.home, root, request_id, choice)
+                for chat in _chats_waiting_on_the_owner() if chat.session_id == root):
             raise OperatorConversationRefused("approval_expired")
         return {**inspection_identity(params, session.owner), "approval_id": request_id,
                 "choice": choice, "accepted": True}

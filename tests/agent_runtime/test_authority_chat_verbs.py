@@ -5,6 +5,8 @@ A real authority makes and stamps the chat and runs its turn; the verbs are driv
 
 from __future__ import annotations
 
+import threading
+import time
 import uuid
 
 import pytest
@@ -106,3 +108,43 @@ def test_a_new_chat_answers_its_account_and_refuses_every_other(persona_turns, c
         assert "result" in _call(method, **params, client_scope=MINE), method
         assert _reason(_call(method, **params, client_scope=OTHER)) in (
             "conversation_owner_changed", "session_not_found"), method
+
+
+@pytest.mark.timeout(180)  # a real gateway start and two turns
+@pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 60\n"], indirect=True)
+def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
+        persona_turns, chat, monkeypatch, tmp_path):  # noqa: F811
+    from agent_runtime.chat_verbs import operator_session_controls
+    from agent_runtime.store import owner_work
+
+    authority, model, _persona = persona_turns
+    client = operator_session_controls.AuthorityClient(authority.held["runner"], authority.loop)  # no socket to dial here
+    monkeypatch.setattr(operator_session_controls, "AuthorityClient", lambda: client)
+    install = {"scope": "install", "install_id": chat["install_id"]}
+    victim = tmp_path / "victim"
+    victim.mkdir()
+    model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {victim}"}}, {"text": "ok"}]
+    turn = threading.Thread(target=authority.turn, kwargs={"session_id": chat["session_id"]})
+    turn.start()
+    deadline = time.monotonic() + 60
+    while not any(running.waiting for running in owner_work().chats) and time.monotonic() < deadline:
+        time.sleep(0.05)
+
+    read, respond = CONVERSATION + "approvals", CONVERSATION + "approval.respond"
+    [waiting] = _call(read, **chat, client_scope=MINE)["result"]["approvals"]
+    assert "victim" in waiting["command"] and [choice["id"] for choice in waiting["choices"]] == ["once", "deny"]
+    [listed] = _call(read, **install, client_scope=MINE)["result"]["approvals"]
+    assert (listed["id"], listed["session_id"]) == (waiting["id"], chat["session_id"])
+
+    # Another account sees and answers nothing.
+    assert _reason(_call(read, **chat, client_scope=OTHER)) == "conversation_owner_changed"
+    assert _call(read, **install, client_scope=OTHER)["result"]["approvals"] == []
+    answer = {**chat, "approval_id": waiting["id"], "choice": "once"}
+    assert _reason(_call(respond, **answer, client_scope=OTHER)) == "conversation_owner_changed"
+    # An answer to an earlier request never settles the one that waits now.
+    assert _reason(_call(respond, **{**answer, "approval_id": "earlier"}, client_scope=MINE)) == "approval_expired"
+    assert [row["id"] for row in _call(read, **chat, client_scope=MINE)["result"]["approvals"]] == [waiting["id"]]
+
+    assert _call(respond, **{**answer, "choice": "deny"}, client_scope=MINE)["result"]["accepted"]
+    turn.join(60)
+    assert victim.is_dir() and _call(read, **chat, client_scope=MINE)["result"]["approvals"] == []
