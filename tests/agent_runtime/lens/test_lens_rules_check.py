@@ -1,7 +1,7 @@
 """The monitor's rules decide whether an investigate turn runs (row ``RT-LENS-RULES-CHECK-BEFORE-INVESTIGATE``,
 ``agent_runtime/lens/rules_check.py``, design ``planned/lens-act-and-safe-investigate.md`` §2, decisions 2–3).
 
-The exit door's own harness (``test_lens_exit_door.py``: a fake mission-chat handler, a fixed clock, the
+The exit door's own harness (``test_lens_exit_door.py``: a recorded session owner, a fixed clock, the
 test's isolated ``HERMES_HOME``); the guardian's one call is ``conftest.GuardianFake``.
 
 Gates and their killing mutations (each red recorded in the row's commit):
@@ -54,7 +54,7 @@ def test_rules_that_forbid_the_investigation_stop_the_turn(door, guardian):
     guardian.answer = "deny"
     store = _armed(_monitor())
 
-    assert _forge().tick() == ["notified_by_rules"]
+    assert _forge(door).tick() == ["notified_by_rules"]
 
     assert door.calls == [] and door.opener.calls == []
     receipt = _receipt(store)
@@ -62,7 +62,7 @@ def test_rules_that_forbid_the_investigation_stop_the_turn(door, guardian):
         "notified_by_rules", "notified_by_rules", "none")
     assert (receipt["rules_verdict"], receipt["decided_by"], receipt["rules_check_tokens"]) == ("deny", "rules", 212)
     assert receipt["budget"]["tokens_used"] == 212  # the check's spend counts toward the day with no turn
-    assert _forge().tick() == [] and len(guardian.calls) == 1  # settled: never checked or forged again
+    assert _forge(door).tick() == [] and len(guardian.calls) == 1  # settled: never checked or forged again
 
 
 @pytest.mark.parametrize("answer", ["escalate", RuntimeError("provider down"), "MAYBE"])
@@ -75,7 +75,7 @@ def test_an_unsure_or_failed_check_means_no_investigation(door, guardian, answer
     if answer == "MAYBE":  # the real guardian maps an unknown word to escalate; the Lens side must too
         assert check_investigate(guidance="x", monitor_name="m", fired=[], turns_left_today={}).verdict is (
             RulesVerdict.ESCALATE)
-    assert _forge().tick() == ["notified_by_rules"]
+    assert _forge(door).tick() == ["notified_by_rules"]
     assert door.calls == []
     assert _receipt(store)["rules_verdict"] == "escalate"
 
@@ -86,14 +86,14 @@ def test_a_check_the_door_cannot_run_forges_nothing(door):
 
     store = _armed(_monitor())
 
-    assert LensForge(clock=lambda: T0, check=broken).tick() == ["notified_by_rules"]
+    assert LensForge(clock=lambda: T0, forge=door.forge, check=broken).tick() == ["notified_by_rules"]
     assert door.calls == [] and _receipt(store)["rules_verdict"] == "escalate"
 
 
 def test_rules_that_allow_it_let_the_turn_run_and_the_receipt_says_so(door, guardian):
     store = _armed(_monitor())
 
-    assert _forge().tick() == ["forged"]
+    assert _forge(door).tick() == ["forged"]
 
     assert len(door.calls) == 1
     receipt = _receipt(store)
@@ -107,7 +107,7 @@ def test_the_effective_rules_are_trusted_and_what_fired_is_fenced(door, guardian
     _armed(_monitor())
     set_workspace_guidance(LensStore(), None, "Investigate cpu only on weekdays.")
 
-    _forge().tick()
+    _forge(door).tick()
 
     [(system, user)] = guardian.calls
     assert system.endswith("Investigate cpu only on weekdays.") and SHIPPED_GUIDANCE not in system
@@ -122,7 +122,7 @@ def test_a_monitors_own_rules_win_over_the_workspace_default(door, guardian):
     _armed(manifest)
     set_workspace_guidance(LensStore(), None, "Investigate everything.")
 
-    _forge().tick()
+    _forge(door).tick()
 
     assert guardian.calls[0][0].endswith("Never investigate status.")
 
@@ -141,7 +141,7 @@ def test_a_planted_closing_tag_cannot_leave_the_fence():
 def test_a_capped_or_notify_episode_pays_no_check(door, guardian, manifest, outcome):
     _armed(manifest)
 
-    assert _forge().tick() == [outcome]
+    assert _forge(door).tick() == [outcome]
     assert guardian.calls == [] and door.calls == []
 
 
@@ -149,8 +149,8 @@ def test_a_digest_is_one_check_and_its_denial_settles_every_member(door, guardia
     guardian.answer = "deny"
     store = _armed(_with(_monitor(), digest_window_ms=60_000), 1, 2, 3)
 
-    LensForge(clock=lambda: T0).tick()
-    assert LensForge(clock=lambda: T0 + timedelta(seconds=60)).tick() == ["notified_by_rules"]
+    _forge(door).tick()
+    assert _forge(door, T0 + timedelta(seconds=60)).tick() == ["notified_by_rules"]
 
     assert len(guardian.calls) == 1 and door.calls == []
     assert guardian.calls[0][1].count('"rule_id": "cpu_hot"') == 3

@@ -27,9 +27,7 @@ from datetime import timedelta
 import pytest
 
 from test_lens_act import _act, _actions, hooks
-from test_lens_exit_door import T0, _armed, _episode, _rpc, door
-
-from agent_runtime.lens.trigger import LensForge
+from test_lens_exit_door import T0, _armed, _episode, _forge, _rpc, door
 
 RESTART = {"command": "systemctl restart api"}
 
@@ -66,10 +64,6 @@ def _script(door, hooks, monkeypatch, *, first, follow_up=()):
     return seen
 
 
-def _forge(at=T0):
-    return LensForge(clock=lambda: at)
-
-
 def _proposal() -> dict:
     return next(a for a in _actions() if a["result"] in ("proposed", "approved", "denied", "expired"))
 
@@ -78,14 +72,14 @@ def test_an_approval_runs_the_call_once_in_a_follow_up_turn_of_the_same_chat(doo
     store = _armed(_act(("write_file",)))  # terminal is not listed: a proposal
     seen = _script(door, hooks, monkeypatch, first=[("terminal", RESTART)],
                    follow_up=[("terminal", RESTART), ("terminal", RESTART)])
-    assert _forge().tick() == ["forged"]
+    assert _forge(door).tick() == ["forged"]
     proposal = _proposal()
     assert (proposal["result"], proposal["expires_ms"]) == ("proposed", proposal["created_ms"] + 86_400_000)
 
     answered = _rpc("runtime.lens.proposal.answer", {"action_id": proposal["action_id"], "decision": "approve"})
     assert answered["result"]["result"] == "approved" and answered["result"]["expires_ms"] is None
 
-    assert _forge().tick() == ["follow_up_forged"]
+    assert _forge(door).tick() == ["follow_up_forged"]
     first, follow = door.calls
     assert follow.session_id == first.session_id and len(door.opener.calls) == 1  # the Episode's own chat
     assert follow.client_message_id == f"{first.client_message_id}:approved:{proposal['action_id']}"
@@ -96,21 +90,19 @@ def test_an_approval_runs_the_call_once_in_a_follow_up_turn_of_the_same_chat(doo
     assert [(a["tool"], a["decided_by"], a["why"], a["verdict"]) for a in ran] == [
         ("terminal", "owner", "owner_approved", None)]
     assert _proposal()["follow_up_turn_id"] == follow.client_message_id
-    assert _forge().tick() == [] and len(door.calls) == 2  # never forged twice
+    assert _forge(door).tick() == [] and len(door.calls) == 2  # never forged twice
     assert store.receipt(_episode(1).id)["budget"]["tokens_used"] == 212  # the investigate check; fake turns spend 0
 
 
 def test_a_follow_ups_spend_adds_to_the_episodes(door, hooks, monkeypatch, guardian):
-    from agent_runtime.chat_turn import turn_token_budget as ttb
+    from agent_runtime.chat_turn import armed_budget
 
     store = _armed(_act(("write_file",)))
     _script(door, hooks, monkeypatch, first=[("terminal", RESTART)])
-    _forge().tick()
+    _forge(door).tick()
     _rpc("runtime.lens.proposal.answer", {"action_id": _proposal()["action_id"], "decision": "approve"})
-    original = ttb.TurnTokenBudget.summary  # the follow-up turn spends 500 tokens
-    monkeypatch.setattr(ttb.TurnTokenBudget, "summary",
-                        lambda self: {**original(self), "tokens_used": self.tokens + 500, "calls_used": self.calls + 2})
-    assert _forge().tick() == ["follow_up_forged"]
+    door.during = lambda turn: armed_budget(turn.client_message_id).charge(500, calls=2)
+    assert _forge(door).tick() == ["follow_up_forged"]
 
     assert store.receipt(_episode(1).id)["budget"]["tokens_used"] == 212 + 500
 
@@ -118,29 +110,29 @@ def test_a_follow_ups_spend_adds_to_the_episodes(door, hooks, monkeypatch, guard
 def test_a_denial_runs_nothing_and_an_answer_is_given_once(door, hooks, monkeypatch, guardian):
     _armed(_act(("write_file",)))
     _script(door, hooks, monkeypatch, first=[("terminal", RESTART)])
-    _forge().tick()
+    _forge(door).tick()
     action_id = _proposal()["action_id"]
 
     assert _rpc("runtime.lens.proposal.answer", {"action_id": action_id, "decision": "deny"})["result"]["result"] == (
         "denied")
     again = _rpc("runtime.lens.proposal.answer", {"action_id": action_id, "decision": "approve"})["error"]
     assert again["data"]["reason"] == "proposal_settled"
-    assert _forge().tick() == [] and len(door.calls) == 1
+    assert _forge(door).tick() == [] and len(door.calls) == 1
 
 
 def test_an_unanswered_proposal_expires_after_a_day(door, hooks, monkeypatch, guardian):
     _armed(_act(("write_file",)))
     _script(door, hooks, monkeypatch, first=[("terminal", RESTART)])
-    _forge().tick()
+    _forge(door).tick()
 
-    assert _forge(T0 + timedelta(hours=23)).tick() == []
+    assert _forge(door, T0 + timedelta(hours=23)).tick() == []
     from agent_runtime.lens import store_actions
     from agent_runtime.lens.store_values import to_ms
 
     monkeypatch.setattr(store_actions, "wall_ms", lambda: to_ms(T0 + timedelta(hours=25)))  # before any tick
     late = _rpc("runtime.lens.proposal.answer", {"action_id": _proposal()["action_id"], "decision": "approve"})
     assert late["error"]["data"]["reason"] == "proposal_settled"
-    assert _forge(T0 + timedelta(hours=24)).tick() == ["proposal_expired"]
+    assert _forge(door, T0 + timedelta(hours=24)).tick() == ["proposal_expired"]
 
     proposal = _proposal()
     assert (proposal["result"], proposal["expires_ms"]) == ("expired", None)
@@ -151,7 +143,7 @@ def test_an_unanswered_proposal_expires_after_a_day(door, hooks, monkeypatch, gu
 def test_only_a_proposal_can_be_answered(door, hooks, monkeypatch, guardian):
     _armed(_act(("write_file",)))
     _script(door, hooks, monkeypatch, first=[("write_file", {"path": "x"})])  # approved by the rules, ran
-    _forge().tick()
+    _forge(door).tick()
     [ran] = _actions()
 
     for action_id in (ran["action_id"], "lens-action-unknown"):
