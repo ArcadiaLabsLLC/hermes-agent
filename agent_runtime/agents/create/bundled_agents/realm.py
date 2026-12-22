@@ -21,7 +21,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.agents.catalog import ORIGIN_ETERNIA, SHIPPED_AGENTS, shipped_agent
-from agent_runtime.agents.create.bundled_agents.resolve import shipped_reference
+from agent_runtime.agents.shipped_records import shipped_reference
 
 __layer__ = "stores"
 
@@ -31,7 +31,6 @@ __all__ = [
     "is_reference_body",
     "is_shipped_id",
     "is_shipped_profile_path",
-    "place_if_missing",
     "reference_body",
     "shipped_profile_tokens",
     "withheld_row",
@@ -100,23 +99,3 @@ def is_shipped_profile_path(rel: str) -> bool:
     else:
         return False
     return home in shipped_profile_tokens()
-
-
-def place_if_missing(persona_id: str, *, dry_run: bool) -> bool:
-    """Add the shipped reference when this install has no agent under ``persona_id``.
-
-    A realm's seats may sit at a shipped agent the member's install never held
-    (an install whose own ``neko`` profile keeps Neko out at init). Returns whether one was (or, dry,
-    would be) added.
-    """
-
-    from agent_runtime.agents.identity.roster import ensure_persisted_personas
-    from agent_runtime.agents.identity.agent_store import AgentStore
-    from agent_runtime.agents.create.bundled_agents.sort_existing import place_shipped
-
-    shipped = shipped_agent(persona_id)
-    if shipped is None or any(persona.id == persona_id for persona in ensure_persisted_personas()):
-        return False
-    if not dry_run:
-        place_shipped(shipped, AgentStore())
-    return True

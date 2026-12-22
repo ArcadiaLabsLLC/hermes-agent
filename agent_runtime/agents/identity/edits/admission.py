@@ -1,36 +1,23 @@
 """One review and execution policy for profile changes, including definition file handles."""
 from __future__ import annotations
 
-from agent_runtime.agents.look.character_assignment import CharacterAssignmentChange
+from agent_runtime.agents.character_choice import CharacterAssignmentChange
 from agent_runtime.agents.create.agent_duplicate import name_is_taken
-from agent_runtime.agents.create.agent_create.request import AGENT_PLACE_METHOD_PARAMS
 from agent_runtime.agents.identity.edits.contracts import (
     ART, BODIES, EDIT_METHOD_PARAMS, SETTINGS, AgentEditRefused, Edit, fingerprint, nonblank, require_shape,
 )
 from agent_runtime.agents.identity.edits.instructions import validate_instructions
+from agent_runtime.agents.identity.edits.placement_check import (
+    PLACE_PARAMS, check_place, decision, placement_revision, require_access, require_subject, settle_review,
+)
 from agent_runtime.agents.identity.edits.profile import Subject
-from agent_runtime.agents.identity.edits.receipts import issue, principal, verified
+from agent_runtime.agents.identity.edits.receipts import issue, principal
 from agent_runtime.vocabulary import InstanceKind
 from agent_runtime.agents.profiles.profile_avatar import portrait_png
-from agent_runtime.chats import request_client_scope
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.vocabulary import TIER_CONSOLE, authority_refusal
 
 __layer__ = "lanes"
 _PREVIEW = "runtime.agent.edit.preview"
-_ACTIONS = {Edit.DUPLICATE: "copy", Edit.DELETE: "delete", Edit.PLACE: "place"}
-_COPYABLE = {Edit.PROFILE, Edit.INSTANCE, Edit.SKILLS, Edit.CONTEXT, Edit.CHARACTER, Edit.APPEARANCE}
-
-
-def require_access(method, authority, params):
-    """*authority* is the serve's ``AuthorizedCaller``, asked again for *method*; the request's client scope after."""
-    # MUTATION: skip this check and test_a_guarded_agent_verb_refuses_a_call_with_no_serve_authority sees an edit
-    # preview answered with no authority.
-    if authority_refusal(authority, method=method, tier=TIER_CONSOLE) is not None:
-        raise AgentEditRefused("scope_denied")
-    scope = request_client_scope(params)
-    principal(authority, scope)
-    return scope
 
 
 def _check_art(method, params, subject):
@@ -99,20 +86,6 @@ def _check_duplicate(params, subject):
     return set()
 
 
-def _check_place(params, subject):
-    from agent_runtime.agents.create.agent_create.request import normalize_agent_create
-    from agent_runtime.agents.create.agent_create.outcome import AgentCreateInvalid
-    try:
-        request = normalize_agent_create(params, persona=subject.persona)
-    except AgentCreateInvalid as exc:
-        raise AgentEditRefused(exc.reason, -32602) from exc
-    fields = {"skills"} if request.skills is not None else set()
-    name = request.display_name
-    if name and name.casefold() != subject.persona.display_name.casefold():
-        fields.add("display_name")
-    return fields
-
-
 def _check_delete(params):
     if not isinstance(params.get("correlation_id"), (str, type(None))):
         raise AgentEditRefused("invalid_params", -32602)
@@ -142,22 +115,20 @@ _VALIDATORS = {
     Edit.AVATAR: lambda _, params, subject: _check_avatar(params, subject),
     Edit.FILE: lambda _, params, subject: _check_file(params, subject),
     Edit.DELETE: lambda _, params, subject: _check_delete(params),
-    Edit.PLACE: lambda _, params, subject: _check_place(params, subject),
+    Edit.PLACE: lambda _, params, subject: check_place(params, subject),
     Edit.DUPLICATE: lambda _, params, subject: _check_duplicate(params, subject),
 }
 
 
-_REVIEW_PARAMS = {**BODIES, Edit.PLACE: set(AGENT_PLACE_METHOD_PARAMS) - {"client_scope", "review"}}
+_REVIEW_PARAMS = {**BODIES, Edit.PLACE: PLACE_PARAMS}
 _SCOPES = {Edit.INSTANCE: "instance", Edit.FILE: "profile", Edit.AVATAR: "profile"}
 _FLEXIBLE = ART | {Edit.DUPLICATE}
 
 
 def validate_intent(method, params, subject, profile, *, scope):
-    require_shape(params, _REVIEW_PARAMS[method])
-    if method not in {Edit.AVATAR, Edit.FILE, Edit.INSTANCE} and params.get("persona_id") != subject.persona.id:
-        raise AgentEditRefused("target_mismatch")
-    if method not in _FLEXIBLE and subject.kind != _SCOPES.get(method, "persona"):
-        raise AgentEditRefused("field_scope_invalid", -32602)
+    require_subject(params, subject, _REVIEW_PARAMS[method],
+                    kind=None if method in _FLEXIBLE else _SCOPES.get(method, "persona"),
+                    names_persona=method not in {Edit.AVATAR, Edit.FILE, Edit.INSTANCE})
     fields = _VALIDATORS[method](method, params, subject)
     if method == Edit.INSTANCE and "goal_id" in fields:
         from agent_runtime.chats import MissionRefused, require_mission_goal
@@ -173,33 +144,6 @@ def validate_intent(method, params, subject, profile, *, scope):
         if all(params.get(k) == current.get(k) for k in ("mode", "asset_reference")):
             fields.discard("character")
     return fields
-
-
-def decision(method, subject, profile, fields):
-    offer = profile["actions"][_ACTIONS.get(method, "edit")]
-    reason = offer["reason"]
-    copyable = method in _COPYABLE and profile["actions"]["copy"]["allowed"]
-    if reason:
-        if reason == "persona_not_persisted" and copyable:
-            return "copy_required", reason, ["independent_copy", "cancel"], []
-        return "refuse", reason, ["cancel"], []
-    impact = profile["impact"]
-    if not impact["known"]:
-        return "refuse", "impact_unknown", ["cancel"], []
-    warnings = []
-    if any(profile["fields"].get(field, {}).get("reset_on_update") for field in fields):
-        warnings.append("shipped_update_reset")
-    if impact["affects_other_realms"]:
-        warnings.append("shared_across_realms")
-    if impact["affects_other_personas"]:
-        warnings.append("shared_profile")
-    if method == Edit.DUPLICATE and subject.instance:
-        warnings.append("move_instance_with_chats")
-    choices = ["as_asked"]
-    if copyable and warnings:
-        choices.append("independent_copy")
-    choices.append("cancel")
-    return ("confirm" if warnings else "allow"), next(iter(warnings), None), choices, warnings
 
 
 def _check_copy(plan, choices, subject, params):
@@ -229,15 +173,9 @@ def _check_copy(plan, choices, subject, params):
             raise AgentEditRefused("position_invalid", -32602)
 
 
-def _placement_revision(subject, params, profile):
-    # A first seat legitimately adds its own realm to the inventory. Only an
-    # owned, inserted reservation can resume against this narrower proof.
-    workspace = WorkspaceStore().get(params["workspace_id"])
-    if workspace.archived or params.get("realm_id", workspace.realm_id) != workspace.realm_id:
-        raise AgentEditRefused("workspace_realm_mismatch")
-    return fingerprint([subject.target, profile["skills"], profile["display_name"], profile["fields"],
-                        profile["context"], profile["instructions"], profile["assignment"], profile["avatar_handle"],
-                        subject.shipped.version if subject.shipped else None, workspace.id, workspace.realm_id])
+def check_review(method, params, subject, profile, authority, scope, review, *, ticket=None):
+    fields = validate_intent(method, params, subject, profile, scope=scope)
+    return settle_review(method, params, subject, profile, authority, scope, review, fields, ticket=ticket)
 
 
 def preview_agent_edit(params, *, authority):
@@ -271,55 +209,8 @@ def preview_agent_edit(params, *, authority):
         _check_copy(plan, choices, subject, intent["params"])
     if status == "copy_required" and plan is None:
         return answer
-    placement = _placement_revision(subject, intent["params"], profile) if method == Edit.PLACE else None
+    placement = placement_revision(subject, intent["params"], profile) if method == Edit.PLACE else None
     token, expires = issue({"placement": placement, "actor": principal(authority, scope), "target": subject.target,
                             "revision": profile["revision"], "intent": fingerprint(intent),
                             "choices": ["independent_copy" if plan else "as_asked"], "copy": plan})
     return {**answer, "review_token": token, "expires_at": expires}
-
-
-def check_review(method, params, subject, profile, authority, scope, review, *, ticket=None, resume=False):
-    fields = validate_intent(method, params, subject, profile, scope=scope)
-    status, reason, choices, _ = decision(method, subject, profile, fields)
-    if status == "refuse":
-        raise AgentEditRefused(reason)
-    if review is None:
-        if status != "allow":
-            raise AgentEditRefused("review_required", decision=status, warning=reason)
-        return fields
-    ticket = ticket or verified(review)
-    if ticket["actor"] != principal(authority, scope) or ticket["target"] != subject.target:
-        raise AgentEditRefused("target_mismatch")
-    if ticket["intent"] != fingerprint({"method": method, "params": params}):
-        raise AgentEditRefused("review_invalid")
-    stale = ticket["revision"] != profile["revision"]
-    if method == Edit.PLACE:
-        mismatch = ticket["placement"] != _placement_revision(subject, params, profile)
-        stale = mismatch or (stale and not resume)
-    if stale or review["choice"] not in choices:
-        raise AgentEditRefused("review_stale")
-    return fields
-
-
-def authorize_placement(params, *, authority, resume=False, live_only=False, step=False):
-    """The place admission. *step* is a place that is a step of an already-decided call (``place_agent_seat``):
-    no call check, the target checks only, with *authority* (the outer call's, or none for a runtime step) kept
-    for the review's actor."""
-    from agent_runtime.agents.identity.actions import action_target_refusal, authorize_action_ids
-    if step:
-        scope = request_client_scope(params)
-        reason = action_target_refusal("place", params["persona_id"], client_scope=scope)
-    else:
-        scope = require_access(Edit.PLACE, authority, params)
-        reason = authorize_action_ids("place", params["persona_id"], authority=authority, client_scope=scope)
-    if reason:
-        raise AgentEditRefused(reason)
-    if live_only:
-        return
-    if params.get("skills") is None and "review" not in params:
-        from agent_runtime.agents.catalog import shipped_agent
-        if not (params.get("display_name") and shipped_agent(params["persona_id"])):
-            return
-    subject = Subject.load(params["persona_id"])
-    body = {k: v for k, v in params.items() if k not in {"review", "client_scope"}}
-    check_review(Edit.PLACE, body, subject, subject.profile(authority, scope), authority, scope, params.get("review"), resume=resume)

@@ -238,7 +238,7 @@ def retire_replica(
         # (RT-RETIRED-AGENT-RECORD-SAYS-WHO-REMOVED-IT).
         "requested_by": REALM_SYNC_ACTOR,
         "activity": removal_activity(
-            REALM_SYNC_ACTOR, agent_name=instance.display_name, workspace_id=instance.workspace_id
+            REALM_SYNC_ACTOR, agent_name=instance.display_name, workspace_id=instance.workspace_id, store=store
         ),
     }
     if realm_id:

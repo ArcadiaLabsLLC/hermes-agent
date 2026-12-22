@@ -3,8 +3,8 @@
 The door of the fork feature ``agents``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
 
-- ``look/``: which character and portrait an agent wears: the portrait assets and the character assignment values and
-  commands. Drawing a character sheet and the pets are the feature ``characters``.
+- ``look/``: which character and portrait an agent wears: the portrait assets, whose choice counts and
+  the commands that save one. Drawing a character sheet and the pets are the feature ``characters``.
 - ``create/``: makes, copies and retires agents, and the agents that ship with Eternia: the one create sequence, the
   bundled agents read from the build, the duplicate, copy-delete and retire verbs, the fresh-install seed, the persona
   seed defaults for a bound profile and the seed SOULs.
@@ -18,6 +18,8 @@ only the names in ``__all__``; the modules here import one another, never this d
 
 Its top-level modules:
 
+- ``character_choice``: what a choice of character or portrait is on an agent's or instance's record; both stores ask it.
+- ``shipped_records``: how a record that references a shipped agent reads, shows and counts as locally changed.
 - ``agent_create_phases``: sub-phase spans for one ``runtime.agent.create``, as a log receipt; it listens on the
   instance writer's spans and the create part times its own writes with it.
 - ``catalog``: the agents Eternia ships (Base Agent, Neko Mission Lead): their definitions, SOUL files and versions,
@@ -41,8 +43,8 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "REALM_SYNC_ACTOR": "agent_runtime.agents.identity.request_actor",
-    "removal_activity": "agent_runtime.agents.identity.request_actor",
+    "REALM_SYNC_ACTOR": "agent_runtime.agents.identity.actor_words",
+    "removal_activity": "agent_runtime.agents.identity.actor_words",
     "_validate_no_steering_cycle": "agent_runtime.agents.identity.persona_assignments.steering",
     "home_agent_persona_id": "agent_runtime.agents.readiness_demand",
     "mark_readied": "agent_runtime.agents.readiness_demand",
@@ -52,7 +54,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "recorded_readied": "agent_runtime.agents.readiness_demand",
     "ExactInstances": "agent_runtime.agents.identity.targets",
     "install_id": "agent_runtime.agents.identity.targets",
-    "resolve_agent_targets": "agent_runtime.agents.identity.targets",
+    "resolve_agent_targets": "agent_runtime.agents.identity.target_replies",
     "action_target_refusal": "agent_runtime.agents.identity.actions",
     "authorize_action_ids": "agent_runtime.agents.identity.actions",
     "agent_action_facts": "agent_runtime.agents.identity.actions",
@@ -145,10 +147,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "binding_files": "agent_runtime.agents.profiles.profile_rebind_report",
     "blocked_tool_names": "agent_runtime.agents.identity.personas",
     "BUSY_LIVE_BINDING": "agent_runtime.agents.profiles.instance_busy",
-    "CharacterAssignmentChange": "agent_runtime.agents.look.character_assignment",
-    "CharacterAssignmentReason": "agent_runtime.agents.look.character_assignment",
-    "CharacterAssignmentRefused": "agent_runtime.agents.look.character_assignment",
-    "CharacterAssignmentReplication": "agent_runtime.agents.look.character_assignment",
+    "CharacterAssignmentChange": "agent_runtime.agents.character_choice",
+    "CharacterAssignmentReason": "agent_runtime.agents.character_choice",
+    "CharacterAssignmentRefused": "agent_runtime.agents.character_choice",
+    "CharacterAssignmentReplication": "agent_runtime.agents.character_choice",
     "CHAT_BINDING_CLEARED_REASON_DELETED": "agent_runtime.agents.identity.persona_assignments.vocabulary",
     "CHAT_BINDING_CLEARED_REASON_MOVED": "agent_runtime.agents.identity.persona_assignments.vocabulary",
     "chat_session_held_by": "agent_runtime.agents.identity.persona_assignments.chat_moves",
@@ -203,7 +205,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "offered": "agent_runtime.agents.identity.roster_reach",
     "offered_persona_instances": "agent_runtime.agents.identity.persona_assignments.roster",
     "opened_instance_identity": "agent_runtime.agents.identity.instance_selection",
-    "OPERATOR_ACTOR": "agent_runtime.agents.identity.request_actor",
+    "OPERATOR_ACTOR": "agent_runtime.agents.identity.actor_words",
     "perform_agent_create": "agent_runtime.agents.create.agent_create.perform",
     "perform_agent_place": "agent_runtime.agents.create.agent_create.perform",
     "place_agent_seat": "agent_runtime.agents.create.agent_create.perform",
@@ -244,15 +246,15 @@ _LAZY_EXPORTS: dict[str, str] = {
     "personas": "agent_runtime.agents.identity.personas",
     "personas_equal": "agent_runtime.agents.identity.persona_assignments.lookups",
     "PHASE_ORDER": "agent_runtime.agents.agent_create_phases",
-    "place_if_missing": "agent_runtime.agents.create.bundled_agents.realm",
+    "place_if_missing": "agent_runtime.agents.create.bundled_agents.sort_existing",
     "placed_persona_instance_ids": "agent_runtime.agents.identity.persona_instance_prune_rules",
     "placed_instance_for": "agent_runtime.agents.identity.persona_assignments.lookups",
     "placement_slot_for": "agent_runtime.agents.create.agent_create.phases",
     "placing_door_moved": "agent_runtime.agents.create.agent_create.outcome",
     "PLACING_DOORS": "agent_runtime.agents.create.agent_create.outcome",
     "prepare_instance_catalog": "agent_runtime.agents.identity.instance_catalog",
-    "prepare_save": "agent_runtime.agents.create.bundled_agents.resolve",
-    "preserve_character_assignment": "agent_runtime.agents.look.character_assignment",
+    "prepare_save": "agent_runtime.agents.create.bundled_agents.update",
+    "preserve_character_assignment": "agent_runtime.agents.character_choice",
     "profile_context": "agent_runtime.agents.profiles.profile_context",
     "profile_readiness": "agent_runtime.agents.profiles.profile_readiness",
     "profile_readiness_for_persona": "agent_runtime.agents.profiles.profile_readiness",
@@ -277,7 +279,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "repair_missing_chat_session_bindings": "agent_runtime.agents.identity.persona_assignments.repair",
     "REFERENCE_BODY": "agent_runtime.agents.create.bundled_agents.realm",
     "reference_body": "agent_runtime.agents.create.bundled_agents.realm",
-    "reference_record": "agent_runtime.agents.create.bundled_agents.resolve",
+    "reference_record": "agent_runtime.agents.shipped_records",
     "REGISTRY_HYGIENE_BLOCKED_TOOLS": "agent_runtime.agents.identity.personas",
     "request_actor": "agent_runtime.agents.identity.request_actor:request_actor",
     "require_known_persona": "agent_runtime.agents.create.agent_create.roster",
@@ -306,14 +308,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "detach_parents": "agent_runtime.agents.identity.persona_assignments.steering",
     "remove_parent": "agent_runtime.agents.identity.persona_assignments.steering",
     "shipped_agent": "agent_runtime.agents.catalog",
-    "shipped_agent_reference": "agent_runtime.agents.create.bundled_agents.resolve",
+    "shipped_agent_reference": "agent_runtime.agents.shipped_records",
     "shipped_profile_tokens": "agent_runtime.agents.create.bundled_agents.realm",
-    "shipped_soul_for_turn": "agent_runtime.agents.create.bundled_agents.resolve",
+    "shipped_soul_for_turn": "agent_runtime.agents.shipped_records",
     "StaleModelOverrideWrite": "agent_runtime.agents.identity.persona_assignments.errors",
     "STATE_DONE": "agent_runtime.agents.create.agent_create_reservations",
     "STATE_PLACED": "agent_runtime.agents.create.agent_create_reservations",
     "STATE_ROLLED_BACK": "agent_runtime.agents.create.agent_create_reservations",
-    "sync_shipped_agents": "agent_runtime.agents.create.bundled_agents.resolve",
+    "sync_shipped_agents": "agent_runtime.agents.create.bundled_agents.update",
     "timed_create_subphase": "agent_runtime.agents.agent_create_phases",
     "timed_span": "agent_runtime.agents.instance_write_spans",
     "TOOLSET_SOURCE_LANE_DEFAULT": "agent_runtime.agents.identity.personas",
@@ -323,7 +325,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ToolsetDeclaration": "agent_runtime.agents.identity.personas",
     "turn_provider_model": "agent_runtime.agents.identity.persona_runtime",
     "unreachable_reason": "agent_runtime.agents.identity.roster_reach",
-    "validate_character_record": "agent_runtime.agents.look.character_assignment",
+    "validate_character_record": "agent_runtime.agents.character_choice",
     "validate_toolsets": "agent_runtime.agents.identity.personas",
     "verify_instance_install": "agent_runtime.agents.identity.instance_selection",
     "WITHHELD_REASON": "agent_runtime.agents.create.bundled_agents.realm",

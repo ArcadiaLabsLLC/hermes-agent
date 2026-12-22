@@ -488,6 +488,8 @@ features:
           - agent_runtime/agents/instance_write_spans.py
           - agent_runtime/agents/coordinator_permissions.py
           - agent_runtime/agents/catalog.py
+          - agent_runtime/agents/shipped_records.py
+          - agent_runtime/agents/character_choice.py
           - agent_runtime/agents/workspace_scope.py
           - agent_runtime/agents/readiness_demand.py
           - agent_runtime/agents/identity/__init__.py
@@ -511,6 +513,7 @@ features:
           - agent_runtime/agents/identity/instance_catalog.py
           - agent_runtime/agents/identity/instance_selection.py
           - agent_runtime/agents/identity/request_actor.py
+          - agent_runtime/agents/identity/actor_words.py
           - agent_runtime/agents/identity/account_name.py
           - agent_runtime/agents/identity/seat_follow.py
           - agent_runtime/agents/identity/roster_reach.py
@@ -587,12 +590,15 @@ features:
           - agent_runtime/agents/create/bundled_agents/sort_existing.py
           - agent_runtime/agents/create/fresh_install_seed.py
           - agent_runtime/agents/identity/actions.py
+          - agent_runtime/agents/create/agent_delete_plan.py
           - agent_runtime/agents/identity/edits/admission.py
+          - agent_runtime/agents/identity/edits/placement_check.py
           - agent_runtime/agents/identity/edits/apply.py
           - agent_runtime/agents/identity/edits/copy.py
           - agent_runtime/agents/identity/edits/profile.py
           - agent_runtime/agents/identity/edits/settings.py
           - agent_runtime/agents/identity/impact.py
+          - agent_runtime/agents/identity/target_replies.py
           - agent_runtime/agents/identity/persona_assignments/detail.py
           - agent_runtime/agents/identity/persona_assignments/independent.py
           - agent_runtime/agents/identity/persona_templates/listing.py

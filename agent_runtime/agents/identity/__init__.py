@@ -16,6 +16,7 @@
 - ``instance_catalog.py``: the client-neutral projection of the persona-instance directory.
 - ``instance_selection.py``: verifies the installation before an explicitly selected instance opens.
 - ``request_actor.py``: who asked for an agent-lifecycle write: the one actor every retire, removal and placement records.
+- ``actor_words.py``: how a record names the actor of a write, and the sentence a removal's record carries.
 - ``account_name.py``: the signed-in Eternia account's name, for the ``{user}`` placeholder in an agent's prompt text.
 - ``seat_follow.py``: a seat's office placement and chats name the agent its instance record names.
 - ``roster_reach.py``: the roster offers only agents a message can reach.
@@ -27,6 +28,7 @@
   refusal read.
 - ``targets.py``: resolves typed agent targets on one install to exactly one reachable record, refusing a sibling or
   a borrowed chat.
+- ``target_replies.py``: answers an exact target request, one proven list row for each target.
 - ``install_fallback.py``: an agent whose profile names no fallback models has the ones saved at its install.
 - ``agent_store.py``: reads an agent record, laying a shipped agent's definition over it, and is its one writer.
 - ``roster.py``: reads the persona roster: the persisted persona store merged over the config records, and each

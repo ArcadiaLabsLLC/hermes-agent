@@ -13,7 +13,7 @@ from agent_runtime.agents.identity.persona_assignments.errors import PersonaInst
 from agent_runtime.agents.identity.persona_assignments.retire_archive import _archive_instance_row, new_retire_batch_dir
 from agent_runtime.agents.identity.persona_assignments.retire_office import _archive_office_placements
 from agent_runtime.agents.identity.persona_assignments.retire_receipt import _write_retire_receipt
-from agent_runtime.agents.identity.request_actor import removal_activity, request_actor
+from agent_runtime.agents.identity.actor_words import named_actor, removal_activity
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 if TYPE_CHECKING:
@@ -95,9 +95,9 @@ def retire(
     safe_reason = safe_assignment_text(reason, limit=240) or "placement removed"
     # Never null (RT-RETIRED-AGENT-RECORD-SAYS-WHO-REMOVED-IT, review w1118a.53 D9): a retire
     # nobody named an actor for records ``unknown``, and the record says so in words.
-    normalized_requested_by = request_actor(requested_by)
+    normalized_requested_by = named_actor(requested_by)
     activity = removal_activity(
-        normalized_requested_by, agent_name=instance.display_name, workspace_id=instance.workspace_id
+        normalized_requested_by, agent_name=instance.display_name, workspace_id=instance.workspace_id, store=store
     )
     payload: dict[str, Any] = {
         "reason": safe_reason,

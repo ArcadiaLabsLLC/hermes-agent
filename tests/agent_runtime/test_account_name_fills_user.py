@@ -132,7 +132,7 @@ def test_a_backup_of_the_namespace_root_leaves_the_name_file_out(tmp_path):
 def test_a_profile_holding_the_soul_before_the_placeholder_is_not_a_local_edit(tmp_path, monkeypatch):
     """An install seeded before ``{user}`` keeps getting the build's SOUL, not its stale copy."""
 
-    from agent_runtime.agents.create.bundled_agents import resolve
+    from agent_runtime.agents import shipped_records
 
     before = catalog.shipped_agent("neko_supervisor").soul_text().replace(
         "the right hand of {user}", "the right hand of the person you work with").replace(
@@ -141,10 +141,10 @@ def test_a_profile_holding_the_soul_before_the_placeholder_is_not_a_local_edit(t
         "when {user} asks for it", "when they ask for it")
     soul = tmp_path / "SOUL.md"
     soul.write_text(before, encoding="utf-8")
-    monkeypatch.setattr(resolve, "_profile_soul_path", lambda shipped: soul)
+    monkeypatch.setattr(shipped_records, "_profile_soul_path", lambda shipped: soul)
 
     # MUTATION: drop `earlier_soul_sha256=(…)` from Neko's catalog entry -> red.
-    assert resolve._soul_edited(catalog.shipped_agent("neko_supervisor")) is False
+    assert shipped_records._soul_edited(catalog.shipped_agent("neko_supervisor")) is False
 
 
 def test_the_prompt_view_counts_the_soul_as_the_turn_pastes_it(name_file):

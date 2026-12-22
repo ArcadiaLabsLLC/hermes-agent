@@ -25,7 +25,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.agents.locations import persona_instances_dir, persona_instance_path
-from agent_runtime.agents.look.character_assignment import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
+from agent_runtime.agents.character_choice import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
 from agent_runtime.store import agent_record_write_lock
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance

@@ -13,12 +13,13 @@ from agent_runtime.agents.create.agent_copy_delete import delete_agent_copy
 from agent_runtime.agents.create.agent_duplicate import AGENT_NAME_LOCK, duplicate_agent, name_is_taken
 from agent_runtime.agents.catalog import SHIPPED_AGENTS
 from agent_runtime.agents.identity.agent_store import AgentStore
-from agent_runtime.agents.identity.edits.admission import check_review, require_access
+from agent_runtime.agents.identity.edits.admission import check_review
 from agent_runtime.agents.identity.edits.contracts import (
     BODIES, PROFILE_WRITES, SETTINGS, AgentEditRefused, Edit, nonblank, require_shape,
 )
 from agent_runtime.agents.identity.edits.copy import copy_target, retarget
 from agent_runtime.agents.identity.edits.instructions import save_instructions
+from agent_runtime.agents.identity.edits.placement_check import require_access
 from agent_runtime.agents.identity.edits.profile import Subject, exact_instance
 from agent_runtime.agents.identity.edits.receipts import EditReceipt, guard_preimage, principal, verified
 from agent_runtime.agents.identity.request_actor import request_actor
@@ -197,7 +198,7 @@ def _commit_section(method, body, review, ticket, receipt, authority, scope, exp
             return _SECTIONS[method].save(body, None, authority)
         raise
     if method == Edit.DELETE:
-        from agent_runtime.agents.create.agent_copy_delete import _delete_plan
+        from agent_runtime.agents.create.agent_delete_plan import _delete_plan
         _delete_plan(subject.persona.id)
     # identity-edits serializes the whole operation. Settings can be no-ops,
     # and a reviewed copy must compare its source before creating anything.
@@ -262,7 +263,7 @@ def _settle_section(method, subject, fields, result, receipt, authority, scope, 
 
 
 def _definition_tokens(path):
-    from agent_runtime.agents.create.bundled_agents.resolve import _profile_soul_path
+    from agent_runtime.agents.shipped_records import _profile_soul_path
 
     if path.name.casefold() != "soul.md":
         return set(), set()

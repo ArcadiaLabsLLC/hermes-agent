@@ -5929,7 +5929,7 @@
     },
     {
       "id": "identity20-ignore-changed-seats",
-      "path": "agent_runtime/agents/create/bundled_agents/resolve.py",
+      "path": "agent_runtime/agents/shipped_records.py",
       "symbol": "is_locally_changed",
       "operator": "ignore-changed-seats",
       "find": "return any(_seat_changes(seat, shipped) for seat in seats if seat.persona_id == persona.id)",
@@ -6428,10 +6428,10 @@
     },
     {
       "id": "acctreads-exact-target-unfenced",
-      "path": "agent_runtime/agents/identity/targets.py",
+      "path": "agent_runtime/agents/identity/target_replies.py",
       "symbol": "_Batch.resolve",
       "operator": "resolve-unreadable",
-      "find": "            if answer is not Access.ALLOWED:\n                raise TargetRefused(_Status.MISSING, \"instance_not_found\")\n",
+      "find": "            if answer is not Access.ALLOWED:\n                raise TargetRefused(TargetStatus.MISSING, \"instance_not_found\")\n",
       "replace": "",
       "test": [
         "{python}",
