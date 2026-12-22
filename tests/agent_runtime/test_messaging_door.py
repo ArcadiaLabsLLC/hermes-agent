@@ -52,7 +52,7 @@ def test_a_bundle_without_the_bridge_still_gets_the_gateway_names(bundle_without
     )
 
     assert explicit_profile_arg(profile="default") == "--profile default"
-    assert channel_target_refusal(object(), "runtime.chat.message", {}) is None  # not a channel caller
+    assert channel_target_refusal(object(), "runtime.channel.message", {}) is None  # not a channel caller
     assert issubclass(ManagedPythonUnavailable, RuntimeError)
     assert all(callable(f) for f in (emit_gateway_home_receipt, resolve_managed_python))
     with pytest.raises(ImportError):

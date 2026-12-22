@@ -59,7 +59,7 @@ def test_a_deferred_reply_names_its_origin_on_its_slow_line(caplog):
         with caplog.at_level(logging.INFO, logger=POOL_LOGGER):
             pool.submit(release.wait, 30, label="argv:holder")
             with origin_scope(origin_token({"origin": ORIGIN})):
-                build = deferred_reply("req-1", "runtime.operator.conversation.read", lambda: {"ok": True})
+                build = deferred_reply("req-1", "runtime.operator.conversation.list", lambda: {"ok": True})
             assert ArgvLanes._spawn_reply(lanes, sink, build)
             threading.Timer(SHARED_LANE_SLOW_MS / 1000 + 0.2, release.set).start()
             assert sink.arrived.wait(30)
@@ -67,7 +67,7 @@ def test_a_deferred_reply_names_its_origin_on_its_slow_line(caplog):
         release.set()
         pool.shutdown()
     slow = [_fields(r.getMessage()) for r in caplog.records if r.getMessage().startswith("shared_lane_slow")]
-    read = [line for line in slow if line["label"] == "runtime.operator.conversation.read"]
+    read = [line for line in slow if line["label"] == "runtime.operator.conversation.list"]
     assert read and read[0]["origin"] == "act-7f3a/conversationInbox/user:open-home", slow
     assert [line["origin"] for line in slow if line["label"] == "argv:holder"] in ([], [NO_ORIGIN])
 

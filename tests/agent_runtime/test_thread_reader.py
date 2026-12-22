@@ -65,6 +65,16 @@ def test_a_thread_is_read_as_its_words(chat):
     assert read_thread(root, session_db=db, query="hunter2")["hits"] == []  # what is masked is not found either
 
 
+def test_words_that_only_name_the_attached_block_stay_whole(chat):
+    from agent_runtime.chats import read_thread
+    from persistence.conversation.messages import NewMessage
+
+    root, db = chat
+    typed = "it says\n\n--- Attached Context ---\n\nand then stops"
+    db.messages.append(f"{root}_2", NewMessage(role="user", content=typed))
+    assert read_thread(root, session_db=db, limit=1)["messages"][0]["text"] == typed
+
+
 def test_a_thread_that_was_not_read_never_reads_as_an_empty_one(chat):
     from agent_runtime.chats import read_thread
 

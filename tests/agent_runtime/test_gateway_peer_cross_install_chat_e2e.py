@@ -7,38 +7,13 @@ separate CLI invocations, same reason for processes over threads (a runtime root
 resolves from a process-global environment, so two serve loops in one
 interpreter would answer for whichever booted last).
 
-What is REAL here
------------------
+What is REAL here: two installs that cannot see each other's disk, paired through both halves of the Stage 6 ceremony;
+B's agent routed on A by its address, against A's OWN ``peers.json``; ``peer.agent_chat.execute`` dialled A→B over B's
+gateway listener, and the turn's own frames read back on the same socket to their exit.
 
-* Two installs that cannot see each other's disk, paired through both halves of
-  the Stage 6 ceremony.
-* An agent's address on install B routed on install A against A's OWN
-  ``peers.json``: the machine the ceremony bound, in A's own namespace.
-* ``peer.agent_chat.execute`` dialled A→B over B's gateway listener with the
-  credential the ceremony minted, authorized on B as caller kind ``peer``, and
-  ACCEPTED — then the turn's own frames read back on the same socket to their
-  exit, and the ``--json`` payload parsed out of them by the remote leg's own
-  ``parse_reply_payload``.
-* B answering out of ITS OWN roster. The two roots are fresh, so the persona
-  named does not exist on B and B refuses — which is the proof that matters
-  here: the argv reached B's real mission-chat handler, in B's runtime, and was
-  answered by B's state rather than by anything install A said.
-* The edge staying exactly two verbs wide: ``runtime.chat.message`` — the
-  console door onto the same service — is refused to a peer.
-* The deterministic class, against a revoked edge: refused before a row exists.
-
-What is NOT real, and named rather than implied
------------------------------------------------
-
-1. **One machine.** Every listener binds loopback. Stage 1's gap, inherited
-   unchanged — a config VALUE, not different code, but "install A reached
-   install B across a LAN" stays unproven.
-2. **No model turn on B.** The two roots are empty, and running a real persona
-   turn would need a provider this suite does not have. So what is proven is
-   that the turn reached B's mission-chat handler and was answered by B's own
-   admission — not that an agent on B composed a reply. The answer's delivery
-   into A's chat is read up to the forge's arguments (the message the sender's
-   chat gets); the forged turn itself is the delivery lane's own suites'.
+What is not: one machine, every listener on loopback; and no model turn on B, whose roster is empty, so what is proven is
+that the request reached B and was answered by B's own state. An agent's reply across the edge is
+``test_agent_messages_between_two_computers``'s.
 """
 
 from __future__ import annotations
@@ -228,6 +203,11 @@ def _bound_machine(a, b) -> str:
     return peers[b.ready["install"]["install_id"]]["machine_id"]
 
 
+@pytest.fixture
+def on_the_session_owner(monkeypatch):
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")  # each install's processes start with this environment
+
+
 @_REAL_CHILD_SPAWN
 @pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
 def test_a_chat_turn_crosses_an_operator_approved_install_edge(two_installs):
@@ -347,12 +327,13 @@ def test_a_chat_turn_crosses_an_operator_approved_install_edge(two_installs):
 
 @_REAL_CHILD_SPAWN
 @pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_a_revoked_edge_is_refused_before_a_row_exists(two_installs):
-    """The deterministic class. A revocation is one-sided, so this is A's own
-    row being cut — and the send is refused at resolution, which is what makes
-    it cost no attempt."""
+def test_a_request_crosses_the_edge_and_nothing_else_does_until_it_is_revoked(on_the_session_owner, two_installs):
+    """While chats run on the session owner. B answers out of its own roster (it has no ``dev``), the edge carries no
+    console verb, and nothing printed holds its secret. A revocation is one-sided, so this is A's own row being cut:
+    the send is refused at resolution, which is what makes it cost no attempt."""
 
     a, b = two_installs
+    a_id, b_id = (install.ready["install"]["install_id"] for install in (a, b))
 
     _c, minted, _o = a.cli("gateway", "peers", "pair")
     code, _joined, output = b.cli(
@@ -361,17 +342,29 @@ def test_a_revoked_edge_is_refused_before_a_row_exists(two_installs):
     assert code == 0, output
     b_machine = _bound_machine(a, b)
 
-    code, revoked, output = a.cli(
-        "gateway", "peers", "revoke", b.ready["install"]["install_id"]
-    )
+    def asked(request_id, method):
+        code, output = a.python(_EXECUTE_SOURCE, b_machine, request_id, method)
+        assert code == 0, output
+        return _last_json(output), output
+
+    answer, told = asked("agent-dispatch-dispatch-accept00", "peer.agent_chat.execute")
+    assert answer["resolved"]["install_id"] == answer["hello_install"] == b_id != a_id
+    ack, payload = answer["ack"]["result"], answer["payload"]
+    assert (ack["accepted"], ack["peer"], ack["idempotent_replay"]) == (True, a_id, False)
+    assert (answer["exit_code"], payload["ok"], payload["error_kind"]) == (2, False, "unsupported_persona"), answer
+    assert payload["error"] == "unknown persona dev"
+
+    refused, told_too = asked("agent-dispatch-dispatch-accept02", "runtime.persona.chat.rule.set")
+    data = refused["ack"]["error"]["data"]
+    assert (data["reason"], data["caller"]) == ("scope_denied", "peer")
+    verifier = json.loads((a.root / "gateway" / "peers.json").read_bytes().decode("utf-8"))["peers"][b_id]["secret_verifier"]
+    assert verifier and verifier not in told + told_too
+
+    code, revoked, output = a.cli("gateway", "peers", "revoke", b_id)
     assert code == 0, output
     assert revoked["revoked"] is True
 
-    code, output = a.python(
-        _EXECUTE_SOURCE, b_machine, "agent-dispatch-dispatch-accept03", "peer.ping"
-    )
-    assert code == 0, output
-    answer = _last_json(output)
+    answer, _output = asked("agent-dispatch-dispatch-accept03", "peer.ping")
     assert answer["refused"]["reason"] == "peer_revoked"
     # …and B is still up, so this is a verdict about the ROW rather than about
     # reachability — which is the distinction R8 rests on.

@@ -1,6 +1,6 @@
 """The manifest's ``params`` block names exactly the keys each h-twins verb reads (owner ruling L4.22).
 
-``runtime.health``, the six chat-family twins and the eight ``runtime.realm.*``
+``runtime.health``, the chat-family twins and the nine ``runtime.realm.*``
 twins ignore unknown keys by contract, so a client can only tell "honoured"
 from "ignored" by the published list. Each verb runs here against a mapping
 that records every key it asks for, with its one implementation patched out,
@@ -9,8 +9,6 @@ and the published list must equal what it asked.
 
 from __future__ import annotations
 
-from contextlib import nullcontext
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -35,54 +33,69 @@ class _RecordingParams(dict):
         self.asked.add(key)
         return super().get(key, default)
 
-    # A handler that reads a key's value only when it is named (``params["client_scope"]`` behind an
-    # ``in``, as ``runtime.chat.turn.resolve`` does since 9c21ff1c6184) asks for it too. A bare ``in``
-    # is not a read: ``runtime.persona.instance.create`` probes keys it refuses, and those are unpublished.
+    # A handler that reads a key's value only when it is named (``params["text"]`` behind an ``in``, as
+    # ``runtime.persona.chat.rule.set`` does) asks for it too. A bare ``in`` is not a read: it may probe a key it refuses.
     def __getitem__(self, key):
         self.asked.add(key)
         return super().__getitem__(key)
-
-
-_EVERY_VALUE: dict[str, Any] = {
-    "action": "dismiss", "add_instance": False, "agents": None, "all": False, "before": None,
-    "clarify_token": "clarify-0123456789ab", "client_message_id": "c1", "client_scope": "a" * 64, "credential": None, "display_name": "D", "dry_run": False, "expected_revision": 0,
-    "independent_agent": False, "items": None, "key": "k", "limit": 5, "none": False,
-    "persona_id": "neko", "persona_instance_id": "pi_1", "placement_id": None, "realm_id": "r1",
-    "reason": None, "requested_by": None, "server_id": None, "session_id": "s1", "skill": "sk",
-    "skills": None, "sort": None, "source_instance_id": None, "take": "local", "text": "Answer in French.", "title": "T", "to": None, "turn_id": "t1",
-    "workspace": False, "workspace_id": None, "yes": True,
-}
 
 
 def _row(*_args: Any, **_kwargs: Any) -> dict:
     return {"ok": True}
 
 
-def test_all_twenty_two_are_published_sorted():
+RULE_SET = "runtime.persona.chat.rule.set"
+#: Verbs of the old chat engine; they go with it.
+OLD_ENGINE_TWINS = (
+    "runtime.chat.clarify.dismiss", "runtime.chat.queue_skill", "runtime.chat.turn.resolve", "runtime.chat.turn_audit",
+    "runtime.persona.chat.archive", "runtime.persona.chat.delete", "runtime.persona.chat.history",
+    "runtime.persona.chat.queue", "runtime.persona.chat.rename", "runtime.persona.chat.unarchive",
+    "runtime.persona.instance.create",
+)
+
+
+def test_every_twin_is_published_sorted():
     published = serve_rpc.manifest()["params"]
     rows = {**HEALTH_METHOD_PARAMS, **CHAT_VERB_METHOD_PARAMS, **REALM_METHOD_PARAMS}
-    assert len(rows) == 22
-    assert set(REALM_METHOD_PARAMS) == set(REALM_METHODS)
+    assert set(rows) - set(OLD_ENGINE_TWINS) == {"runtime.health", RULE_SET, *REALM_METHODS}
+    assert set(REALM_METHOD_PARAMS) == set(REALM_METHODS) and len(REALM_METHODS) == 9
     for name, keys in rows.items():
         assert name in serve_rpc.registry._METHODS
         assert published[name] == list(keys) == sorted(keys)
 
 
-@pytest.mark.parametrize("name", sorted(CHAT_VERB_METHOD_PARAMS))
+def test_the_standing_rule_publishes_exactly_the_keys_it_reads(monkeypatch):
+    import agent_runtime.chats as chats_door
+
+    monkeypatch.setattr(chats_door, "set_chat_standing_rule", _row)
+    recorder = _RecordingParams({"client_scope": "a" * 64, "expected_revision": 0, "session_id": "s1",
+                                 "text": "Answer in French."})
+    reply = serve_rpc.registry._METHODS[RULE_SET]("r", recorder)
+    assert reply.get("result") == {"ok": True}, reply
+    assert sorted(recorder.asked) == list(CHAT_VERB_METHOD_PARAMS[RULE_SET])
+
+
+@pytest.mark.parametrize("name", OLD_ENGINE_TWINS)
 def test_a_chat_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+
     from agent_runtime.chats import queue_skill
     from agent_runtime.chat_verbs import clarify_dismiss, turn_resolve
     from agent_runtime.chat_verbs import archive, chat_delete, door, rename
     from agent_runtime.chat_views import audit, history
 
+    values = {
+        "action": "dismiss", "before": None, "clarify_token": "clarify-0123456789ab", "client_message_id": "c1",
+        "client_scope": "a" * 64, "display_name": "D", "limit": 5, "persona_id": "neko", "persona_instance_id": "pi_1",
+        "reason": None, "requested_by": None, "session_id": "s1", "skill": "sk", "skills": None, "title": "T",
+        "turn_id": "t1",
+    }
     monkeypatch.setattr(door, "run_cli_chat_verb", _row)
     # The delete is the chats feature's own sequence (c0ca08e8ea), no longer the CLI verb door.
     monkeypatch.setattr(chat_delete, "delete_chat", lambda _ask: (0, _row(), ""))
     monkeypatch.setattr(history, "persona_chat_history_page", _row)
     monkeypatch.setattr(history, "persona_chat_send_queue", _row)
-    import agent_runtime.chats as chats_door
-
-    monkeypatch.setattr(chats_door, "set_chat_standing_rule", _row)
     monkeypatch.setattr(turn_resolve, "resolve_chat_turn", _row)
     monkeypatch.setattr(queue_skill, "queue_skills_next_turn", _row)
     monkeypatch.setattr(audit, "turn_audit", _row)
@@ -90,7 +103,7 @@ def test_a_chat_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
     monkeypatch.setattr(rename, "saved_chat", lambda *_args, **_kwargs: nullcontext(SimpleNamespace(db=None)))
     monkeypatch.setattr(rename, "_write_title", _row)
     monkeypatch.setattr(clarify_dismiss, "dismiss_clarify_question", _row)
-    recorder = _RecordingParams({key: _EVERY_VALUE[key] for key in CHAT_VERB_METHOD_PARAMS[name]})
+    recorder = _RecordingParams({key: values[key] for key in CHAT_VERB_METHOD_PARAMS[name]})
     reply = serve_rpc.registry._METHODS[name]("r", recorder)
     assert reply.get("result") == {"ok": True}, reply
     assert sorted(recorder.asked) == list(CHAT_VERB_METHOD_PARAMS[name])
