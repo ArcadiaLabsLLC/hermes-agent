@@ -5,8 +5,8 @@
       "path": "agent_runtime/rpc_methods/agent.py",
       "symbol": "_runtime_agent_create",
       "operator": "bypass-roster-check-with-object",
-      "find": "    outcome = perform_agent_create(\n        params, caller=context.caller if context is not None else None\n    )",
-      "replace": "    outcome = perform_agent_create(\n        params, persona=object(), caller=context.caller if context is not None else None\n    )",
+      "find": "    outcome = perform_agent_create(\n        params, authority=context.authority if context is not None else None\n    )",
+      "replace": "    outcome = perform_agent_create(\n        params, persona=object(), authority=context.authority if context is not None else None\n    )",
       "test": [
         "{python}",
         "-m",
@@ -35,7 +35,7 @@
       "path": "hermes_cli/fork_install/boot_clock.py",
       "symbol": "import_tax_segments/main_import_ms",
       "operator": "stamp-a-plausible-constant",
-      "find": "        segments[\"main_import_ms\"] = _ms(MAIN_IMPORT_COMPLETED - MAIN_IMPORT_STARTED)",
+      "find": "        segments[\"main_import_ms\"] = _ms(completed - started)",
       "replace": "        segments[\"main_import_ms\"] = 0",
       "test": [
         "{python}",
@@ -50,8 +50,8 @@
       "path": "hermes_cli/fork_install/boot_clock.py",
       "symbol": "import_tax_segments/absence",
       "operator": "absence-becomes-zero",
-      "find": "    if BYTECODE_SWEEP_MS is not None:\n        segments[\"bytecode_sweep_ms\"] = int(BYTECODE_SWEEP_MS)",
-      "replace": "    segments[\"bytecode_sweep_ms\"] = int(BYTECODE_SWEEP_MS or 0)",
+      "find": "    if marks[\"BYTECODE_SWEEP_MS\"] is not None:\n        segments[\"bytecode_sweep_ms\"] = int(marks[\"BYTECODE_SWEEP_MS\"])",
+      "replace": "    segments[\"bytecode_sweep_ms\"] = int(marks[\"BYTECODE_SWEEP_MS\"] or 0)",
       "test": [
         "{python}",
         "-m",
@@ -699,11 +699,11 @@
     },
     {
       "id": "d1-wire-refusal-loses-its-pinned-reason",
-      "path": "agent_runtime/rpc_methods/office_actor_writes.py",
-      "symbol": "_upsert_actor_archived",
+      "path": "agent_runtime/vocabulary/errors.py",
+      "symbol": "ActorArchived",
       "operator": "collapse-refusal-reason",
-      "find": "            \"reason\": \"actor_archived\",\n            \"workspace_id\": scope.workspace_id,\n            \"actor_key\": details[\"actor_key\"],",
-      "replace": "            \"reason\": \"stale_revision\",\n            \"workspace_id\": scope.workspace_id,\n            \"actor_key\": details[\"actor_key\"],",
+      "find": "    code = \"actor_archived\"",
+      "replace": "    code = \"stale_revision\"",
       "test": [
         "{python}",
         "-m",
@@ -897,8 +897,8 @@
       "path": "agent_runtime/skills/install.py",
       "symbol": "harness_skill_hash_states",
       "operator": "skip-the-absent-case",
-      "find": "        if not source.exists():\n            states.append(HarnessSkillHashState(name, SKILL_HASH_NO_SOURCE))\n        elif not destination.exists():\n            states.append(HarnessSkillHashState(name, SKILL_HASH_NOT_INSTALLED))",
-      "replace": "        if not source.exists() or not destination.exists():\n            continue",
+      "find": "        if not harness_skill_source(name).exists():\n            states.append(HarnessSkillHashState(name, SKILL_HASH_NO_SOURCE))\n        elif (installed := installed_harness_skill_hash(name)) is None:\n            states.append(HarnessSkillHashState(name, SKILL_HASH_NOT_INSTALLED))",
+      "replace": "        if not harness_skill_source(name).exists() or (installed := installed_harness_skill_hash(name)) is None:\n            continue",
       "test": [
         "{python}",
         "-m",
@@ -1400,7 +1400,7 @@
       "path": "hermes_cli/harness_parts/office.py",
       "symbol": "_office_surface_row",
       "operator": "print-the-conflict-keys-without-their-provenance",
-      "find": "        row[\"conflict_guessed_keys\"] = summary[\"conflict_guessed_keys\"]\n",
+      "find": "        row[\"conflict_guessed_keys\"] = list(conflicts.guessed_keys)\n",
       "replace": "",
       "test": [
         "{python}",
@@ -1670,8 +1670,8 @@
       "path": "agent_runtime/realm_kit/persona_instance_contract.py",
       "symbol": "PERSONA_INSTANCE_LOCAL_ONLY_KEYS",
       "operator": "reclassify-a-local-only-field-as-travelling",
-      "find": "        \"current_chat_goal\",\n        \"current_task_id\",\n",
-      "replace": "        \"current_task_id\",\n",
+      "find": "        \"current_chat_goal\",\n        \"display_name_custom\",\n",
+      "replace": "        \"display_name_custom\",\n",
       "test": [
         "{python}",
         "-m",
@@ -1985,7 +1985,7 @@
       "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "_retire_replicas_for_removed_desks",
       "operator": "never-retire-the-replica",
-      "find": "        try:\n            store.retire_replica(actor_key, reason=\"remote_removed\", realm_id=realm_id)",
+      "find": "        try:\n            retire_replica(store, actor_key, reason=\"remote_removed\", realm_id=realm_id)",
       "replace": "        try:\n            pass",
       "test": [
         "{python}",
@@ -2227,8 +2227,8 @@
       "path": "agent/conversation_loop.py",
       "symbol": "_run_conversation_turn",
       "operator": "unwire-call-site-timing",
-      "find": "    _emit_conversation_timing(agent, \"turn_context\", _turn_context_started,",
-      "replace": "    _noop_conversation_timing(agent, \"turn_context\", _turn_context_started,",
+      "find": "    emit_turn_context_timing(agent, _turn_context_started)",
+      "replace": "    pass",
       "test": [
         "{python}",
         "-m",
@@ -2498,7 +2498,7 @@
       "path": "agent_runtime/devices/media_proxy.py",
       "symbol": "fetch_remote_artifact",
       "operator": "drop-content-verification",
-      "find": "    if grammar.handle_for_bytes(answer) != artifact.handle:\n",
+      "find": "    if handle_for_bytes(answer) != artifact.handle:\n",
       "replace": "    if False:\n",
       "test": [
         "{python}",
@@ -3233,7 +3233,7 @@
       "path": "agent_runtime/serve/rpc/serve_rpc/protocol.py",
       "symbol": "deferred_reply",
       "operator": "drop-worker-boundary",
-      "find": "            return err(\n                rid,\n                ERR_HANDLER_FAILED,\n                f\"handler error: {exc}\",\n                {\"reason\": \"handler_failed\", \"method\": method_name},\n            )\n",
+      "find": "            return handler_failed(rid, method_name, exc)\n",
       "replace": "            raise\n",
       "test": [
         "{python}",
@@ -3552,7 +3552,7 @@
     {
       "id": "cxr3-codex-readiness-asks-the-store-before-the-pool",
       "path": "agent_runtime/providers/probes.py",
-      "symbol": "_codex_credentials_resolvable_now",
+      "symbol": "codex_credentials_resolvable_read_only",
       "operator": "invert-source-order",
       "find": "    entry = _load_pool(\"openai-codex\").peek()\n    if entry is not None and (\n        getattr(entry, \"runtime_api_key\", None)\n        or getattr(entry, \"access_token\", None)\n    ):\n        return True\n    return auth_ext.codex_auth_store_credentials_present()",
       "replace": "    if auth_ext.codex_auth_store_credentials_present():\n        return True\n    entry = _load_pool(\"openai-codex\").peek()\n    return bool(\n        entry is not None\n        and (\n            getattr(entry, \"runtime_api_key\", None)\n            or getattr(entry, \"access_token\", None)\n        )\n    )",
@@ -3915,7 +3915,7 @@
       "path": "agent_runtime/local_llm/manager.py",
       "symbol": "LocalLlamaManager.submit",
       "operator": "submit-bypass",
-      "find": "self._precheck(kind, params)",
+      "find": "self._precheck(kind, params, resident=resident)",
       "replace": "None",
       "test": [
         "{python}",
@@ -4207,8 +4207,8 @@
       "path": "agent_runtime/chats/sessions/chat_bind.py",
       "symbol": "create_operator_chat",
       "operator": "drop-scope-on-operator-chat",
-      "find": "            display_name=display_name,\n            client_scope=client_scope,\n        ),",
-      "replace": "            display_name=display_name,\n        ),",
+      "find": "display_name=display_name, client_scope=client_scope,",
+      "replace": "display_name=display_name,",
       "test": [
         "{python}",
         "-m",
@@ -5764,11 +5764,11 @@
     },
     {
       "id": "discussions-h17-untyped-refusal",
-      "path": "agent_runtime/discussions/run_values.py",
-      "symbol": "discussion_refusal",
+      "path": "agent_runtime/vocabulary/errors.py",
+      "symbol": "reason_code",
       "operator": "untyped-refusal",
-      "find": "code = 4001",
-      "replace": "code = 4090",
+      "find": "    return ERR_NOT_FOUND if reason == \"not_found\" or reason.endswith(\"_not_found\") else ERR_CONFLICT",
+      "replace": "    return ERR_CONFLICT",
       "test": [
         "{python}",
         "-m",
@@ -5779,8 +5779,8 @@
     },
     {
       "id": "discussions-h17-no-field",
-      "path": "agent_runtime/discussions/run_values.py",
-      "symbol": "discussion_refusal",
+      "path": "agent_runtime/discussions/definitions.py",
+      "symbol": "DiscussionRefusal.wire_data",
       "operator": "no-field",
       "find": "data[\"field\"] = field",
       "replace": "pass",
