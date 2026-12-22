@@ -624,7 +624,13 @@ def background_call_rpc(params, *, session_id=None, **_context):
 
 
 def mark_compaction(session_id="", **_hook):
-    """``post_compaction``: the summary the compressor wrote for the model is marked before anyone reads it."""
+    """``post_compaction``: the summary the compressor wrote for the model is marked before anyone reads it. In the
+    owner only: a worker's store is the owner's, and it may not open it itself (agent chats run in the owner)."""
+    from agent.runtime_session_store import is_worker_process
+
+    # MUTATION: drop this and test_worker_rotation_adoption finds the worker holding the store.
+    if is_worker_process():
+        return
     from hermes_constants import get_hermes_home
     from persistence_assembly import open_persistence, profile_scope
 
@@ -672,10 +678,12 @@ def register(ctx) -> None:
     # load happens wherever discovery first runs (a chat's close included); the process entry runs those.
     install_harness_globals()
     from agent_runtime.plugin_doors.harness import (
-        hold_other_shells, leave_remote_writes_to_the_owners_answer, mask_settled_inputs, settle_lost_automation)
+        hold_other_shells, leave_remote_writes_to_the_owners_answer, mask_settled_inputs, quicken_owner_start,
+        settle_lost_automation)
 
     hold_other_shells()  # an agent without the shell gets none through Codex or a language server
     leave_remote_writes_to_the_owners_answer()
+    quicken_owner_start()  # what one profile's start costs is paid again for each agent
     settle_lost_automation()  # a chat owner's start ends the automated messages the last one lost, so their chats go on
     mask_settled_inputs()  # a message whose turn ended keeps no secret its sender typed
     ctx.register_system_prompt_section("eternia-harness.tool-guidance", render_tool_guidance)
