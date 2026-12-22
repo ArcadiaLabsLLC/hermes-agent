@@ -21,6 +21,7 @@ from agent_runtime.chats.sessions.episode_marks import owner_row
 
 __layer__ = "lanes"
 __all__ = ["STAMP_KEYS", "readable_chats_rpc", "readable_profile_chats", "stamp_chat_owner", "unstamped_chat"]
+__all__ = ["STAMP_KEYS", "archived_chats_rpc", "readable_chats_rpc", "readable_profile_chats", "stamp_chat_owner"]
 
 STAMP_KEYS = ("client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id")
 
@@ -70,6 +71,33 @@ def readable_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any
         raise ValueError("chat_owner.readable names the chats it asks about: session_ids")
     readable = readable_profile_chats(_profile_home(), ids, client_scope=_named_account(params))
     return {"session_ids": [item for item in ids if item in readable]}
+
+
+def archived_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any]:
+    """RPC ``chat_owner.archived {client_scope, limit?, cursor?}`` -> ``{sessions, next_cursor}``: this profile's
+    chats a person archived that the account may read, latest activity first. ``client_scope`` is always named; null
+    is signed out. The idle sweep's own archive, hidden rows and internal sources (``tool``) are not chats here."""
+
+    from persistence.conversation.sessions import INTERNAL_LISTING_SOURCES, SessionOrder, SessionQuery, SessionWindow
+    from persistence_assembly import open_persistence_reader
+
+    scope = _named_account(params)
+    limit, cursor = params.get("limit", 200), params.get("cursor")
+    if type(limit) is not int or not 1 <= limit <= 200 or not (cursor is None or str(cursor).isdecimal()):
+        raise ValueError("chat_owner.archived takes limit 1-200 and the cursor it answered")
+    home, start = _profile_home(), int(cursor or 0)
+    query = SessionQuery(archived_only=True, exclude_sources=INTERNAL_LISTING_SOURCES, order=SessionOrder.LAST_ACTIVE)
+    with open_persistence_reader(home) as db:
+        entries = [entry for entry in db.sessions.list_sessions(query, SessionWindow(limit=None), compact_rows=True)
+                   if not (entry.session.hidden or entry.session.auto_archived)]
+    # MUTATION: page before this filter and a page is short of the rows another account hides.
+    readable = readable_profile_chats(home, [entry.session.session_id for entry in entries], client_scope=scope)
+    rows = [{"session_id": entry.session.session_id, "title": entry.session.title or "",
+             "preview": entry.preview or None, "message_count": entry.session.message_count,
+             "started_at": entry.session.started_at, "last_active_at": entry.last_active}
+            for entry in entries if entry.session.session_id in readable]
+    end = start + limit
+    return {"sessions": rows[start:end], "next_cursor": str(end) if end < len(rows) else None}
 
 
 def readable_profile_chats(home: Path, session_ids: Iterable[str], *, client_scope: str | None) -> frozenset[str]:

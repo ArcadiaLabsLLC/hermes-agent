@@ -493,6 +493,14 @@ def readable_chats_rpc(params, **_context):
     return _readable(params)
 
 
+def archived_chats_rpc(params, **_context):
+    """``plugin.eternia-harness.chat_owner.archived {client_scope, limit?, cursor?}``: the chats a person archived
+    that the account may read."""
+    from agent_runtime.plugin_doors.harness import archived_chats_rpc as _archived
+
+    return _archived(params)
+
+
 def forget_turn_facts(**kwargs):
     """``on_session_delete``: a deleted chat's turn facts go with it."""
     from agent_runtime.plugin_doors.harness import forget_turn_facts as _forget
@@ -534,6 +542,7 @@ def register(ctx) -> None:
     ctx.register_rpc("app_functions.answer", answerers.answer)
     ctx.register_rpc("chat_owner.stamp", stamp_chat_owner_rpc)
     ctx.register_rpc("chat_owner.readable", readable_chats_rpc)
+    ctx.register_rpc("chat_owner.archived", archived_chats_rpc)
     # The skills and course grant Eternia lends one message's turn, held here until that turn takes them.
     ctx.register_rpc("submission.lend", SubmissionLends(_loadable_skills, _course_grant).lend)
     ctx.register_hook("pre_llm_call", settle_turn_tools)

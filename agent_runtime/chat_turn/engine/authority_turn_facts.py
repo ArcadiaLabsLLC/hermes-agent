@@ -15,7 +15,7 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
 - ``notices``: the harness notices steered into the turn (``code``, ``title``, ``text``).
 
 It is a fact log, not state: nothing reads it to decide what runs. The ``turn_facts`` RPC reads it back for a
-reload; the plugin's ``on_session_delete`` removes it with its chat.
+reload; the plugin's ``on_session_delete`` removes it with its chat (an archived chat keeps it).
 """
 
 from __future__ import annotations
@@ -119,9 +119,12 @@ def read_turn_facts(session_id: str, submission_ids: Any = None) -> list[dict[st
     return lines
 
 
-def forget_turn_facts(session_id: str = "", deleted_ids: Any = None, **_hook: Any) -> None:
-    """``on_session_delete``: the deleted chats' facts go with them."""
+def forget_turn_facts(session_id: str = "", deleted_ids: Any = None, reason: str = "", **_hook: Any) -> None:
+    """``on_session_delete``: the deleted chats' facts go with them. An archive fires the same event and keeps them:
+    the chat comes back."""
 
+    if reason == "archive":
+        return
     for sid in deleted_ids if isinstance(deleted_ids, (list, tuple)) else [session_id]:
         path = _facts_path(str(sid or ""))
         if path is not None:

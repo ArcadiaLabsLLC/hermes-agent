@@ -9,7 +9,7 @@ import pytest
 
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 
-STAMP, READABLE = ("plugin.eternia-harness.chat_owner." + verb for verb in ("stamp", "readable"))
+STAMP, READABLE, ARCHIVED = ("plugin.eternia-harness.chat_owner." + verb for verb in ("stamp", "readable", "archived"))
 MINE, OTHER = "a" * 64, "b" * 64
 
 
@@ -104,3 +104,41 @@ def test_a_continuation_stays_its_accounts(persona_turns, seat):  # noqa: F811
         for chat in moved_to:
             assert chat_owner_refusal(chat, OTHER, session_db=db)["error_kind"] == "conversation_owner_changed"
     assert readable_profile_chats(authority.home, moved_to, client_scope=MINE) == frozenset(moved_to)
+
+
+@pytest.mark.timeout(120)  # a real gateway start and a turn
+def test_an_archived_chat_is_listed_to_its_account_and_keeps_its_turn_facts(persona_turns, seat):  # noqa: F811
+    authority, _model, _persona = persona_turns
+
+    async def stamp(session_id):
+        rpc, _ = await authority.client()
+        await rpc(STAMP, session_id=session_id, persona_instance_id=seat, client_scope=MINE)
+
+    session_id = authority.turn("hello", before=stamp).session_id
+
+    async def archive_and_list():
+        rpc, _ = await authority.client()
+        await rpc("session.resume", session_id=session_id)
+
+        async def mutate(operation, payload):
+            revision = (await rpc("session.resume", session_id=session_id))["revision"]
+            await rpc("session.mutate", session_id=session_id, request_id=uuid.uuid4().hex,
+                      expected_revision=revision, operation=operation, payload=payload)
+
+        async def listed(**who):
+            return [row["session_id"] for row in (await rpc(ARCHIVED, **who))["sessions"]]
+
+        async def facts():
+            return (await rpc("plugin.eternia-harness.turn_facts", session_id=session_id))["facts"]
+
+        before = await facts()
+        assert before and await listed(client_scope=MINE) == []
+        await mutate("archive", {"archived": True})
+        assert await facts() == before
+        assert await listed(client_scope=MINE) == [session_id] == await listed(client_scope=None)
+        assert await listed(client_scope=OTHER) == []
+        await rpc(ARCHIVED, refused=True)  # no account named
+        await mutate("archive", {"archived": False})
+        assert await listed(client_scope=MINE) == [] and await facts() == before
+
+    authority.run(archive_and_list())

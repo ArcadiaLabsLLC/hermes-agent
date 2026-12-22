@@ -40,6 +40,7 @@ DOOR: dict[str, str] = {
     "AuthorityAnswerers": "agent_runtime.chat_tools",
     "profile_agent": "agent_runtime.agents",
     "readable_chats_rpc": "agent_runtime.chats",
+    "archived_chats_rpc": "agent_runtime.chats",
     "stamp_chat_owner": "agent_runtime.chats",
     "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools",
     "classify_terminal_block": "agent_runtime.chat_tools",
