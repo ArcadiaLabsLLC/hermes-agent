@@ -47,7 +47,14 @@ def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_tur
         terminal = (await rpc("session.create", request_id=uuid.uuid4().hex, source="cli"))["session_id"]
         return mine, unstamped, terminal
 
+    async def signed_out():
+        rpc, _ = await authority.client()
+        made = (await rpc("session.create", request_id=uuid.uuid4().hex, source="gui"))["session_id"]
+        await rpc(STAMP, session_id=made, persona_instance_id=seat, client_scope=None)
+        return made
+
     mine, unstamped, terminal = authority.run(made())
+    unowned = authority.run(signed_out())
     authority.turn("hello", session_id=mine)  # the turn's own config writes leave the stamp
     authority.turn("hello", session_id=unstamped)
 
@@ -55,10 +62,10 @@ def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_tur
         rpc, _ = await authority.client()
         # a chat already used is nobody's to take
         await rpc(STAMP, refused=True, session_id=unstamped, persona_instance_id=seat, client_scope=OTHER)
-        return [(await rpc(READABLE, session_ids=[unstamped, terminal, mine, "gone"], client_scope=who))["session_ids"]
+        return [(await rpc(READABLE, session_ids=[unstamped, terminal, mine, unowned, "gone"], client_scope=who))["session_ids"]
                 for who in (MINE, OTHER, None)]
 
-    assert authority.run(after()) == [[mine], [], [mine]]
+    assert authority.run(after()) == [[mine, unowned], [unowned], [unowned]]
     with open_persistence_reader(authority.home) as db:
         assert chat_owner_refusal(mine, MINE, session_db=db) is None
         assert chat_owner_refusal(mine, OTHER, session_db=db)["error_kind"] == "conversation_owner_changed"
@@ -155,8 +162,8 @@ def test_an_archived_chat_is_listed_to_its_account_and_keeps_its_turn_facts(pers
         assert before and await listed(client_scope=MINE) == []
         await mutate("archive", {"archived": True})
         assert await facts() == before
-        assert await listed(client_scope=MINE) == [session_id] == await listed(client_scope=None)
-        assert await listed(client_scope=OTHER) == []
+        assert await listed(client_scope=MINE) == [session_id]
+        assert await listed(client_scope=OTHER) == [] == await listed(client_scope=None)
         await rpc(ARCHIVED, refused=True)  # no account named
         await mutate("archive", {"archived": False})
         assert await listed(client_scope=MINE) == [] and await facts() == before
