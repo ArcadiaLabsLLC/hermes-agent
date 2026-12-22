@@ -235,3 +235,25 @@ def test_a_stop_of_either_turn_ends_the_request_and_says_so(start_owner, two):  
     [dispatch] = [request_of(entry)["dispatch_id"] for entry in in_flight_requests()]
     _serve(lambda: not in_flight_requests(), script, 15)  # before the target's own answer
     assert _admitted(homes["mika"], f"dispatch:{dispatch}")[0].outcome in ("interrupted", "cancelled")
+
+
+def test_a_request_and_an_answer_of_one_agent_that_wait_together_are_two_messages(start_owner, two):  # noqa: F811
+    from agent_runtime.agent_requests.on_owner import _here
+    from agent_runtime.chat_turn import submit_lent_run
+
+    start_owner()
+    script, chat, tell, homes = two
+    script.on("take your time", sleep=5, text="done")
+    root = chat("neko", MINE)
+    tell("neko", root, "take your time")
+    subject, author = _here("personainst_mika_1")
+    submit_lent_run(AuthorityClient(), homes["neko"], root, "please count", subject=subject, submission_id="dispatch:1",
+                    turn_author=author)
+    for number, text in enumerate(("I counted", "and again")):
+        AuthorityClient().submit(homes["neko"], root, text, subject=subject, submission_id=f"delivery:{number}",
+                                 turn_author=author)
+
+    _serve(lambda: script.heard("and again"), script)
+    [asked], [answered] = script.heard("please count"), script.heard("and again")
+    assert "I counted" not in json.dumps(asked["messages"][-1])
+    assert "I counted" in json.dumps(answered["messages"][-1])  # two of one kind go on as one, as upstream has it

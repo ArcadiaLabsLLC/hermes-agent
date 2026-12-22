@@ -54,9 +54,15 @@ class AuthorityClient:
                turn_author: dict[str, Any]) -> dict[str, Any]:
         """Queue ``text`` as one turn of the chat ``session_id`` of the profile at ``profile_home``; its receipt
         (``admission_id``, ``status``, ``outcome``, ``execution_generation``). A busy chat queues it in upstream's
-        order; a distinct ``turn_author`` keeps it out of every other sender's turn."""
+        order; a distinct ``turn_author`` keeps it out of every other sender's turn, and the kind its
+        ``submission_id`` opens with (``dispatch:``, ``delivery:``) out of the same sender's of another kind."""
+
+        kind, named, _rest = submission_id.partition(":")
 
         async def verb(rpc):
+            if named:  # upstream joins what waits, and never two clients' messages
+                # MUTATION: skip this and test_a_request_and_an_answer_of_one_agent finds both in one message.
+                await rpc("client.capabilities", client={"name": f"eternia-{kind}"})
             await rpc("session.resume", session_id=session_id, omit_messages=True)  # a submit needs a subscription
             return await rpc("prompt.submit", session_id=session_id, text=text, submission_id=submission_id,
                              turn_author=turn_author)
@@ -286,7 +292,8 @@ async def _in_process(gateway: Any, profile_home: Path, subject: str, answers: b
 
     primary, calls, events = gateway.session_authority, itertools.count(1), asyncio.Queue()
     # A native client's host ticket, less what a sender never does (``create`` also opens an old chat).
-    connection = AuthorityConnection(primary, _Heard(events), {
+    heard = _Heard(events)
+    connection = AuthorityConnection(primary, heard, {
         "user_id": subject, "provider": "local", "profile_id": primary.profile_id,
         "instance_id": primary.instance_id, "native_bootstrap": True, "profile_scope": "host",
         "capabilities": ["session:create", "session:read", "session:submit", "session:control",
@@ -297,6 +304,9 @@ async def _in_process(gateway: Any, profile_home: Path, subject: str, answers: b
     async def rpc(method: str, **params: Any) -> dict[str, Any]:
         if serving is None:
             raise GatewayUnavailableError("the gateway does not serve this profile", "not_served", "profile_mismatch")
+        if method == "client.capabilities":  # upstream's socket answers it before the session owner
+            heard.client_identity = params["client"]
+            return {}
         reply = await serving.dispatch({"jsonrpc": "2.0", "id": next(calls), "method": method, "params": params})
         if "error" in reply:
             raise rpc_error(reply["error"])
@@ -310,6 +320,8 @@ async def _in_process(gateway: Any, profile_home: Path, subject: str, answers: b
 
 class _Heard:
     """The in-process connection's transport: its frames wait on the caller's queue, which ends with the connection."""
+
+    client_identity: dict[str, Any] | None = None
 
     def __init__(self, events: asyncio.Queue) -> None:
         self._events, self._loop = events, asyncio.get_running_loop()
