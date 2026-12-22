@@ -71,8 +71,11 @@ def suggestion_context(params: dict, *, now: float | None = None) -> dict:
         current = session_record_row(db, tip)
         if current is None or _session_turn_is_active(db, params["session_id"]):
             return {"identity": identity, "reason": "turn_active"}
-        if waiting_clarify_ticket(params["session_id"]):
-            return {"identity": identity, "reason": "manual_confirmation_required"}
+        try:
+            if waiting_clarify_ticket(params["session_id"]):
+                return {"identity": identity, "reason": "manual_confirmation_required"}
+        except OSError:  # the session owner does not say whether a question waits
+            return {"identity": identity, "reason": "context_unavailable"}
         records = mission_chat_turn_records(session_id=params["session_id"])
         if not records or any(row["state"] in INFLIGHT_TURN_STATES for row in records):
             return {"identity": identity, "reason": "turn_active"}
