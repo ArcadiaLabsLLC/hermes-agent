@@ -56,6 +56,7 @@ logger = logging.getLogger(__name__)
 __all__ = [
     "APP_FUNCTIONS_TOOLSET",
     "CALL_TIMEOUT_SECONDS",
+    "FOLLOW_METHOD",
     "LIST_METHOD",
     "LIST_TIMEOUT_SECONDS",
     "ORIGIN_LOCAL",
@@ -84,6 +85,9 @@ __all__ = [
 APP_FUNCTIONS_TOOLSET = "launcher_app_functions"
 #: The discovery request; its result is ``{"tools": [entry, ...]}``.
 LIST_METHOD = "launcher.app_functions.list"
+#: ``{profile, session_id}``: open the chat on the session owner and answer its app functions there; the reply comes
+#: once it does. Asked before a paired device's turn: the owner asks only an Eternia that declared the chat.
+FOLLOW_METHOD = "launcher.chat.follow"
 #: Every app-function method lives under this namespace on the Launcher.
 METHOD_PREFIX = "launcher."
 ORIGIN_LOCAL = "local"
@@ -119,7 +123,7 @@ class LauncherLink:
         if invocation and (invocation["channel"] != "operator" or "turn_request_id" in invocation):
             params["_meta"]["invocation"] = dict(invocation)
         return CLIENT_REQUESTS.request(self.sink, method, params,
-            timeout=LIST_TIMEOUT_SECONDS if method == LIST_METHOD else CALL_TIMEOUT_SECONDS)
+            timeout=LIST_TIMEOUT_SECONDS if method in (LIST_METHOD, FOLLOW_METHOD) else CALL_TIMEOUT_SECONDS)
 
 
 _link: contextvars.ContextVar[LauncherLink | None] = contextvars.ContextVar(

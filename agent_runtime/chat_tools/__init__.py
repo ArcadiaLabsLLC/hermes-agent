@@ -132,6 +132,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "default_permission_mode": "agent_runtime.chat_tools.permission_default",
     "denotes_same_file": "agent_runtime.chat_tools.path_identity",
     "device_local_launcher_link": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
+    "FOLLOW_METHOD": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "direct_describe_defs": "agent_runtime.chat_tools.tool_describe",
     "drop_blocked_request_tools": "agent_runtime.chat_tools.tool_blocks",
     "DROP_KIND_SKILL": "agent_runtime.chat_tools.chat_lane_toolsets",
