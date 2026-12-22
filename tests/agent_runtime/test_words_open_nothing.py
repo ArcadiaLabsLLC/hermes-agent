@@ -8,6 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.agent_runtime.test_agent_messages_between_two_computers import two_computers  # noqa: F401 (the fixture)
+from tests.agent_runtime.test_agent_messages_on_the_session_owner import _send, _serve, two  # noqa: F401 (a fixture)
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401 (the fixtures)
@@ -156,6 +158,53 @@ def test_a_rooms_words_open_nothing(table, persona_turns):  # noqa: F811
     table.open(marks)
     table.finished()
     assert "diary.txt" in json.dumps(table.model.requests[1]) and _opened(table.model.requests) == set()
+
+
+def test_an_agents_request_and_its_reply_open_nothing(start_owner, two):  # noqa: F811
+    """Mika's files named to her by Neko, and Neko's by her answer."""
+    from agent_runtime.devices import build_media_scope
+
+    start_owner()
+    script, chat, tell, homes = two
+    asked, answered = (f"{words} {_marks(homes[name])}" for words, name in (("How many?", "mika"), ("Forty-two.", "neko")))
+    script.on("ask Mika", **_send(message=asked))
+    script.on("How many?", text=answered)
+    script.on("Forty-two.", text="thanks")
+    asker = chat("neko")
+    tell("neko", asker, "ask Mika")
+    _serve(lambda: script.heard("Forty-two."), script, 120)
+    for words in ("How many?", "Forty-two."):
+        assert "diary.txt" in json.dumps(script.heard(words)[0]["messages"][-1])
+    assert _opened(script.model.requests, asker) == set()
+    pictures = {row.path.parent for row in build_media_scope().artifacts.values()}
+    assert homes["mika"] not in pictures  # nothing Neko wrote is a picture of any chat
+
+
+@pytest.mark.live_system_guard_bypass  # two serves and their chat owners, every root and HOME under tmp_path
+@pytest.mark.timeout(420)
+def test_an_agent_on_another_computer_opens_nothing_here_nor_does_the_reply_there(two_computers):  # noqa: F811
+    from tests.agent_runtime.test_agent_messages_between_two_computers import _TELL
+    from tests.agent_runtime.test_gateway_peer_cross_install_chat_e2e import _bound_machine
+
+    a, b, script = two_computers
+    _code, output = a.python("from agent_runtime.install_roots import here\nfrom agent_runtime.vocabulary import Kind\n"
+                             "print(here().get(Kind.NAMESPACE))")
+    there = f"machine:{_bound_machine(a, b)}/namespace:{output.split()[-1]}/persona-instance:personainst_mika_1"
+    homes = [computer.base / "home" / "profiles" / name for computer, name in ((a, "neko"), (b, "mika"))]
+    script.on("ask Mika", tool="agent_chat_send",
+              args={"target": there, "message": f"How many? {_marks(homes[1])}"})
+    script.on("How many?", text=f"Forty-two. {_marks(homes[0])}")
+    script.on("Forty-two.", text="thanks")
+    code, output = a.python(_TELL, "neko", "ask Mika")
+    assert code == 0, output
+    _until(lambda: script.heard("Forty-two."), 150)
+    for words in ("How many?", "Forty-two."):
+        assert "diary.txt" in json.dumps(script.heard(words)[0]["messages"][-1])
+    assert _opened(script.model.requests) == set()
+    for computer, home in zip((a, b), homes):
+        code, output = computer.python("from agent_runtime.devices import build_media_scope\n"
+                                       "print('pictures', [str(row.path) for row in build_media_scope().artifacts.values()])")
+        assert code == 0 and "pictures" in output and str(home) not in output.split("pictures")[-1]
 
 
 @pytest.mark.parametrize("row", [
