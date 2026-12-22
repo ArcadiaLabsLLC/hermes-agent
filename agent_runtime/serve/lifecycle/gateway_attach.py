@@ -9,6 +9,7 @@ control socket: one socket may run every persona of the root, and the other root
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,8 @@ from agent_runtime.serve.lifecycle.owner_change import OwnerRefused, current_own
 
 __layer__ = "lanes"
 __all__ = ["SessionOwnerUnavailable", "attach_session_owner"]
+
+logger = logging.getLogger(__name__)
 
 #: Upstream's single-use ticket lives 30 s (``gateway.control_socket``); the mint answers the token alone.
 TICKET_EXPIRES_IN_SECONDS = 30
@@ -84,6 +87,8 @@ def _host_ticket(home: Path, subject: str | None = None) -> tuple[Any, str]:
                 raise SessionOwnerUnavailable("draining", exc.reason, str(exc)) from exc
     if not attachable(found):
         raise SessionOwnerUnavailable(found.state, found.reason_code or "not_ready", found.detail)
+    if found.state == "ready":
+        _serve_every_profile(home)
     try:
         if subject is None:
             return found.endpoint, mint_ticket(owner_home, found.endpoint, scope="host")
@@ -92,6 +97,29 @@ def _host_ticket(home: Path, subject: str | None = None) -> tuple[Any, str]:
         raise SessionOwnerUnavailable("inaccessible", "ticket_unavailable", exc.detail or exc.reason) from exc
     except (DiscoveryError, OSError, ValueError) as exc:
         raise SessionOwnerUnavailable("inaccessible", "ticket_unavailable", type(exc).__name__) from exc
+
+
+def _serve_every_profile(home: Path) -> None:
+    """Have the owner of ``home``'s root serve each profile it does not know yet. It lists ``profiles/`` as it starts:
+    the note of one made before it could answer is lost, and its own next look is half a minute away."""
+    from gateway.control_socket import identify_gateway, rescan_gateway_profiles
+    from hermes_cli.profiles import profiles_to_serve
+    from hermes_constants import get_default_hermes_root
+
+    root = get_default_hermes_root(home=home)
+    said = identify_gateway(root)
+    if said is None:
+        return
+    served, parked = {each["home"] for each in said.get("served_profiles") or ()}, said.get("parked_profiles") or {}
+    # MUTATION: leave this out and test_a_new_agent_answers_its_first_message is refused as profile_mismatch.
+    try:
+        missing = [name for name, its in profiles_to_serve(multiplex=True)
+                   if str(its.resolve()) not in served and name not in parked]
+    except OSError:
+        return logger.warning("which profiles the session owner lacks could not be read", exc_info=True)
+    if missing:
+        answer = rescan_gateway_profiles(root) or {}
+        logger.info("the session owner did not know %s yet: now serving %s", missing, answer.get("added"))
 
 
 def _ticket_for(home: Path, endpoint: Any, subject: str) -> str:

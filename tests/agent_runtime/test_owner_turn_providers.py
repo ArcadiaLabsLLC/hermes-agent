@@ -72,7 +72,9 @@ def two(persona_turns):  # noqa: F811
 # MUTATION: let the profile's entry win over the install's of the same name and every case asks the profile's address.
 @pytest.mark.parametrize("how, own", [("inline", True), ("key_env", True), ("pool", True), ("inline", "copied")])
 def test_the_installs_provider_is_asked_with_the_installs_key(two, how, own):
-    """``copied``: the profile holds what copying an agent leaves in the copy's, the entry without its key."""
+    """``copied``: the profile holds what copying an agent leaves in the copy's, the entry without its key. A key changed
+    between two messages is used by the next. MUTATION: leave the key out of ``_agent_config_signature`` and the pool's
+    old one is asked with again, red."""
     from agent_runtime.agents.identity.persona_assignments.independent import _carried_model_config
 
     authority, model, installs, profiles, save = two
@@ -84,6 +86,13 @@ def test_the_installs_provider_is_asked_with_the_installs_key(two, how, own):
     turn = authority.turn("hello")
     assert (turn.outcome, installs, profiles) == ("completed", ["Bearer installs-key"] * len(installs), [])
     assert installs and model.requests[0]["model"] == "my-model"
+
+    installs.clear()
+    for held in (Path(os.environ["HERMES_HOME"]) / name for name in ("config.yaml", ".env", "auth.json")):
+        if held.exists():
+            held.write_text(held.read_text(encoding="utf-8").replace("installs-key", "new-key"), encoding="utf-8")
+    assert authority.turn("and again", session_id=turn.session_id).outcome == "completed"
+    assert set(installs) == {"Bearer new-key"} and profiles == []
 
 
 def _pick(authority, chat, provider, **refused):
