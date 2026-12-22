@@ -15,7 +15,8 @@ queued for the run's turn on the root (``chats.queue_skills_next_turn``); one un
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -166,6 +167,12 @@ class PersonaTurnExecutor:
         """:meth:`start_from` on the session authority: the brief as one lent turn of its agent's home chat,
         under the row's own author; its run id. The cut-over puts it in that method's place."""
 
+        with _answered():
+            return self._submit_from(client, a, workdir)
+
+    def _submit_from(self, client: AuthorityClient, a: Assignment, workdir: str | None) -> str:
+        from hermes_cli.gateway_client import GatewayRPCError
+
         home, root = self._ready_on(client, a.persona_instance_id, a.request_id)
         skills = self._lent_skills(home, root, a)
         keeps_going = a.goal_mode is GoalMode.UNTIL_DONE
@@ -177,7 +184,7 @@ class PersonaTurnExecutor:
         try:
             run_id = _submit(client, home, root, render_brief(a), author, author, a.brief.title,
                              workdir=workdir, skill_prompt=skills)
-        except WorkRefused:
+        except GatewayRPCError:  # refused: no run will come; any other failure is sent again under the same id
             if keeps_going:
                 client.clear_goal(home, root)
             raise
@@ -227,8 +234,9 @@ class PersonaTurnExecutor:
         """A schedule's prompt on the session authority: ``message`` verbatim as one lent turn of the agent's home
         chat, one admission per ``fire_id``. The cut-over puts it in :meth:`queue_message`'s place."""
 
-        home, root = self._ready_on(client, persona_instance_id, fire_id)
-        return _submit(client, home, root, message, f"sched:{fire_id}", f"schedule:{fire_id}", key)
+        with _answered():
+            home, root = self._ready_on(client, persona_instance_id, fire_id)
+            return _submit(client, home, root, message, f"sched:{fire_id}", f"schedule:{fire_id}", key)
 
     def queue_message(self, persona_instance_id: str, message: str, *, request_id: str, origin: Mapping[str, Any],
                       cmid_prefix: str, requested_by: str) -> Any:
@@ -240,22 +248,38 @@ class PersonaTurnExecutor:
                           requested_by=requested_by, origin=dict(origin))
 
 
+#: An owner's refusals that pass by themselves: it is stopping, or its store is busy.
+_FOR_NOW = frozenset({"runtime_draining", "runtime_retired", "storage_unavailable"})
+
+
+@contextmanager
+def _answered() -> Iterator[None]:
+    """The chat owner's failures as ``WorkRefused``. ``work_unavailable`` (nothing was sent) and
+    ``work_outcome_unknown`` pass by themselves, and the same request again is the same run; any other is for good."""
+
+    from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError
+
+    try:
+        yield
+    except GatewayRPCError as refusal:
+        reason = Reason.UNAVAILABLE if str(refusal) in _FOR_NOW else Reason.PERSONA_UNAVAILABLE
+        raise WorkRefused(reason, f"the chat's owner refused the turn: {refusal}") from refusal
+    except GatewayUnavailableError as down:
+        raise WorkRefused(Reason.UNAVAILABLE, f"no chat owner answers: {down}") from down
+    except (GatewayClientError, TimeoutError) as lost:
+        raise WorkRefused(Reason.UNKNOWN, f"the chat's owner did not answer: {lost}") from lost
+
+
 def _submit(client: AuthorityClient, home: Path, root: str, message: str, submission_id: str, author_id: str,
             author_name: str, **lent: Any) -> str:
-    """One lent turn as this machine's owner, under an author of its own, so no two sends share a turn. The owner's
-    refusal is a ``WorkRefused``; no owner to dial, or an answer that never came, is raised as it is: a schedule
-    stays due and its next tick sends the same id."""
+    """One lent turn as this machine's owner, under an author of its own, so no two sends share a turn."""
 
     from gateway.owner_identity import host_owner_subject
-    from hermes_cli.gateway_client import GatewayRPCError
 
     from agent_runtime.chat_turn import submit_lent_run
 
-    try:
-        submit_lent_run(client, home, root, message, subject=host_owner_subject(), submission_id=submission_id,
-                        turn_author={"id": author_id, "name": author_name, "is_bot": True}, **lent)
-    except GatewayRPCError as refusal:
-        raise WorkRefused(Reason.PERSONA_UNAVAILABLE, f"the chat's owner refused the turn: {refusal}") from refusal
+    submit_lent_run(client, home, root, message, subject=host_owner_subject(), submission_id=submission_id,
+                    turn_author={"id": author_id, "name": author_name, "is_bot": True}, **lent)
     return f"{root}/{submission_id}"
 
 

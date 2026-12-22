@@ -253,7 +253,7 @@ def test_a_scheduled_task_whose_row_is_gone_removes_its_schedule(board):
 
 
 def test_a_scheduled_task_whose_board_cannot_be_read_keeps_its_schedule(board):
-    """A sync refusal is that fire's refusal, never "the row is gone".
+    """A sync refusal holds the fire, never "the row is gone".
     Killing mutation: ``_find_row`` ignores ``view.refused`` → the fire reads ``row_gone`` and abandons, red."""
 
     from agent_runtime.work import schedule_store
@@ -261,7 +261,7 @@ def test_a_scheduled_task_whose_board_cannot_be_read_keeps_its_schedule(board):
     _writer, boards, executor, scheduler, (t1, _t2, _t3) = _task_schedule(board, _row("RT-S"))
     boards["sync"] = lambda ws: Synced([], {}, False, {"repo": WorkRefused(Reason.UNAVAILABLE, "fetch failed")})
     [fire] = scheduler.tick(t1)
-    assert fire["kind"] == "schedule.fire" and fire["refused"] == Reason.UNAVAILABLE.value
+    assert fire["kind"] == "schedule.queued" and fire["reason"] == Reason.UNAVAILABLE.value  # due until it reads
     assert [r.key for r in schedule_store.load_all()] == ["nightly"] and executor.started == []
 
 

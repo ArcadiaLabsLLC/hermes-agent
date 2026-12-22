@@ -121,6 +121,26 @@ def test_a_busy_root_holds_the_fire_behind_the_running_turn():
     assert schedule_store.load_all() == []  # AT is one-shot
 
 
+@pytest.mark.parametrize("trigger", [Trigger.at_utc(T0), Trigger.every(5)], ids=["once", "repeating"])
+def test_a_fire_refused_for_now_stays_due_under_its_own_id_and_one_refused_for_good_stays_visible(trigger):
+    calls = []
+    answers = [WorkRefused(Reason.UNAVAILABLE, "stopping"), WorkRefused(Reason.UNAVAILABLE, "stopping"),
+               WorkRefused(Reason.PERSONA_UNAVAILABLE, "gone")]
+
+    def door(ref, persona, request_id, *args, **kwargs):
+        calls.append(request_id)
+        raise answers.pop(0)
+
+    scheduler, _ = _scheduler(start_row=door)
+    scheduler.arm("job", trigger, RunTask("ws-1", "repo", "RT-N", "inst-1", note="q.md"))
+    first, second, last = (scheduler.tick(T0 + timedelta(minutes=5 + n)) for n in range(3))
+    assert [r["kind"] for r in first] == ["schedule.queued"] and second == []  # still due, said once
+    assert len(calls) == 3 and len(set(calls)) == 1  # each try is the same run
+    assert last[0]["refused"] == "persona_unavailable"
+    assert schedule_store.load_one("job").enabled is (trigger.kind.value != "at")
+    assert schedule_store.last_result("job")["detail"] == "persona_unavailable: gone"
+
+
 def test_tick_fires_nothing_once_the_drain_begins():
     draining = {"on": True}
     scheduler, _ = _scheduler(can_dispatch=lambda: not draining["on"])

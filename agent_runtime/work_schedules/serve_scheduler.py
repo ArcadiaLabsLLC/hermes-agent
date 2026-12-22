@@ -40,6 +40,9 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
   ``agent_runtime.scheduler.max_parallel``, read each tick (default 4, ``0`` unlimited); a due fire
   over the cap stays due, logs ``schedule.queued`` once, and its ``schedule.fire`` carries ``waited_s``
   (RT-D5 by construction).
+* **A refused fire is never lost** (coordinator 2026-12-21). One refused for now (:data:`_FOR_NOW`: a drain, a chat
+  owner that does not answer) stays due under the same fire id, so the next tick's try is the same run. One refused
+  for good is that fire's ``last_result``; a schedule with no fire left after it stays, paused, instead of going.
 * **WHEN_IDLE** is the Launcher's ``AfterReplyScheduler`` rule: the root reads idle (no turn holds its lease,
   nothing queued on it) on ``settle_ticks`` consecutive ticks, else it gives up after 15 minutes
   (``schedule.abandoned``).
@@ -81,6 +84,8 @@ MAX_COUNTED_SLOTS = 1000
 #: The send-queue origin key a scheduled fire carries (the ``scheduled_turn`` lane reads it).
 ORIGIN_KEY = send_queue.SCHEDULE_ORIGIN_KEY
 _ONE_SHOT = frozenset({TriggerKind.AT, TriggerKind.WHEN_IDLE})
+#: Refusals that pass by themselves: the fire waits for the next tick.
+_FOR_NOW = frozenset({Reason.DRAIN_BEGUN, Reason.UNAVAILABLE, Reason.UNKNOWN, Reason.INDEX_LOCKED, Reason.PUSH_CONTENDED})
 #: ``last_result.detail`` of a skipped fire, by why it was skipped.
 _SKIP_RUNNING = "the task's last run was still going"
 _SKIP_WAITS = "the task is waiting on your answer"
@@ -306,7 +311,7 @@ class ServeTickScheduler:
             flying, cap = self._in_flight(), self._cap()
             for record in sorted(due, key=lambda r: (r.next_fire or now, r.key)):
                 if cap and flying >= cap:
-                    out += self._hold(record, now, cap)
+                    out += self._hold(record, now, Reason.CAP_REACHED, max_parallel=cap)
                     continue
                 out += self._fire(record, now)
                 flying += 1
@@ -346,13 +351,14 @@ class ServeTickScheduler:
         schedule_store.save(record)
         return record
 
-    def _hold(self, record: ScheduleRecord, now: datetime, cap: int) -> list[dict[str, Any]]:
+    @staticmethod
+    def _hold(record: ScheduleRecord, now: datetime, reason: Reason, **why: Any) -> list[dict[str, Any]]:
         if record.held_since is not None:
             return []
         schedule_store.save(record.evolve(held_since=now))
         return [receipts.emit("schedule.queued", key=record.key, trigger=record.trigger.kind.value,
                               next_fire=record.next_fire, action=type(record.action).__name__,
-                              reason=Reason.CAP_REACHED.value, max_parallel=cap)]
+                              reason=reason.value, **why)]
 
     @staticmethod
     def _ended(record: ScheduleRecord, next_fire: datetime | None, now: datetime) -> bool:
@@ -377,6 +383,11 @@ class ServeTickScheduler:
             result, refused = self._fires[type(record.action)](record, _per_fire(record), fire_id, origin), None
         except WorkRefused as refusal:
             result, refused = {}, refusal
+        # MUTATION: drop this and test_serve_tick_scheduler's fire refused for now is lost.
+        if refused is not None and refused.reason in _FOR_NOW:
+            if record.held_since is None:
+                schedule_store.write_result(record.key, "refused", at=now, detail=f"{refused.reason.value}: {refused.detail}")
+            return self._hold(record, now, refused.reason, detail=refused.detail)
         if refused is not None and refused.reason is Reason.ROW_GONE and isinstance(record.action, RunTask):
             # The task was closed or deleted: nothing is left to run, on this fire or any later one.
             schedule_store.remove(record.key)
@@ -414,8 +425,8 @@ class ServeTickScheduler:
                                     detail=None if refused is None else refused.detail)
         # Terminal cleanup would erase the refusal with the record. Keep it visible
         # and paused, without retrying a one-shot or running past the end date.
-        if (refused is not None and refused.reason in (Reason.ROW_CHANGED, Reason.SCHEDULE_INVALID)
-                and (nxt is None or self._ended(after, nxt, now))):
+        # MUTATION: remove the record here and test_serve_tick_scheduler's refused one-shot is gone.
+        if refused is not None and (nxt is None or self._ended(after, nxt, now)):
             schedule_store.save(after.evolve(enabled=False, next_fire=None))
             return [receipt]
         if nxt is None:
