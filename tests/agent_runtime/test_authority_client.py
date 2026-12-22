@@ -19,6 +19,8 @@ from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError
 from tests.agent_runtime import test_authority_turn_policy as policy
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
 
+pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway
+
 WORK = {"id": "work:row", "name": "Row", "is_bot": True}
 DAILY = {"id": "schedule:daily", "name": "Daily", "is_bot": True}
 
@@ -103,7 +105,6 @@ def start_owner(tmp_path, monkeypatch):
         child.wait()
 
 
-@pytest.mark.timeout(180)  # two cold starts of a real gateway
 def test_a_killed_owners_turn_is_unknown_and_never_run_again(start_owner, persona_turns):  # noqa: F811
     from hermes_cli.gateway_client import connect_gateway
     from hermes_constants import set_hermes_home_override
@@ -140,3 +141,39 @@ def test_a_killed_owners_turn_is_unknown_and_never_run_again(start_owner, person
     assert settled["status"] == "terminal" and settled["outcome"] != "completed"
     time.sleep(1)
     assert len(model.requests) == 1  # asked once, before the kill, whatever was sent again
+
+
+def test_a_lent_run_gets_its_folder_and_skills_once_and_a_refused_one_leaves_no_record(persona_turns, tmp_path):  # noqa: F811
+    from agent_runtime.chat_turn import lent_skills_prompt, submit_lent_run
+    from agent_runtime.install_roots import roots
+
+    authority, model, _persona = persona_turns
+    client, home = AuthorityClient(authority.held["runner"], authority.loop), authority.home
+    authority.identity = {"user_id": host_owner_subject(), "provider": "local", "capabilities": [
+        "session:read", "session:submit", "session:control", "session:create"]}
+    session_id = authority.turn("hello").session_id
+    records = roots.store_root() / "run_records"
+    skill = home / "skills" / "greeter"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("---\nname: greeter\ndescription: greets\n---\nBow before you speak.\n",
+                                    encoding="utf-8")
+    (tmp_path / "wd").mkdir()
+    (tmp_path / "wd" / "marker.txt").write_text("in the lent folder", encoding="utf-8")
+    model.script = [{"tool": "read_file", "args": {"path": "marker.txt"}}, {"text": "done"}]
+
+    def lend(session, submission_id):
+        return submit_lent_run(client, home, session, "Tidy up.", subject=host_owner_subject(),
+                               submission_id=submission_id, turn_author=WORK, workdir=str(tmp_path / "wd"),
+                               skill_prompt=lent_skills_prompt(home, session, ["greeter"]))
+
+    sent = lend(session_id, "work:row:1")
+    assert _wait(client, home, session_id, sent["admission_id"], "terminal")["outcome"] == "completed"
+    asked = [m["content"] for m in model.requests[1]["messages"] if m["role"] == "user"][-1]
+    assert asked.startswith("Tidy up.") and "Bow before you speak." in asked
+    assert "in the lent folder" in model.tool_results()[-1]
+    assert lend(session_id, "work:row:1")["status"] == "terminal"  # sent again after it ended: nothing runs
+    with pytest.raises(GatewayRPCError):
+        lend("no-such-chat", "work:row:2")
+    with pytest.raises(ValueError, match="not loadable"):
+        lent_skills_prompt(home, session_id, ["no-such-skill"])
+    assert list(records.iterdir()) == [] and len(model.requests) == 3

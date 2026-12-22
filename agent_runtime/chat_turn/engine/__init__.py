@@ -133,6 +133,8 @@ budgets it, and pushes when it settles. Its modules:
   conversation.
 - ``run_budget``: ONE per-run budget authority — "what bounded this turn?", answered once.
 - ``run_context``: The run's context-local process facts: what a turn used to publish through ``os.environ``.
+- ``run_record``: What a sender lends one run on the session authority (folder, skills, wall): written before its
+  submit, taken back when the run will not read it.
 - ``surface_prompt_note``: A changed surface prompt reaches the model on its own turn (RT-SURFACE-INSTRUCTIONS-FROZEN-
   AT-A-CHATS-FIRST-TURN).
 - ``thinking_echo``: The reply echo: a thinking summary that only repeats the reply it came with is not reasoning.
