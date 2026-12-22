@@ -46,10 +46,9 @@ __layer__ = "models"
 ENV = "HERMES_NAMESPACE"
 DIR_ENV = "HERMES_NAMESPACES_DIR"
 LAUNCHER_ENV = "HERMES_LAUNCHER_SPAWNED"
-#: ``1`` from an Eternia whose own chats run on the session owner; one that has not switched sets nothing. Read once,
-#: here: this module is imported before any ``.env`` or config an agent can write is put into the environment.
+#: ``1`` from an Eternia whose own chats run on the session owner; one that has not switched sets nothing. A
+#: launch-only name (``namespace_bootstrap.apply_cli_namespace``): no ``.env`` or config line can set it.
 SESSION_OWNER_CHATS_ENV = "HERMES_SESSION_OWNER_CHATS"
-_SESSION_OWNER_CHATS = os.environ.get(SESSION_OWNER_CHATS_ENV) == "1"
 #: How THIS process reached its namespace (``env`` | ``argv`` | ``active-file``) — exported for children.
 SOURCE_ENV = "HERMES_NAMESPACE_SOURCE"
 #: What KIND of namespace it is, which only the launcher knows (RT-NAMESPACE-ORIGIN, naming map ruling 2):
@@ -355,7 +354,7 @@ def session_owner_chats() -> bool:
     """THE switch of the chat cut-over: whether this install's Eternia chats on the session owner, by the environment
     this process was started with (a serve hands it to the owner it starts). Off, nothing settles an old chat for the
     owner or sends a turn to it."""
-    return _SESSION_OWNER_CHATS
+    return os.environ.get(SESSION_OWNER_CHATS_ENV) == "1"
 
 
 def requested_origin(env: Mapping[str, str]) -> str | None:

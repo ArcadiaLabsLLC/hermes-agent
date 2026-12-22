@@ -331,7 +331,7 @@ def dialed(monkeypatch):
         return owner
 
     monkeypatch.setattr(gateway_attach, "dial_session_owner", dial)
-    monkeypatch.setattr("agent_runtime.install_roots.namespace_layout._SESSION_OWNER_CHATS", True)
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     return owners
 
 
@@ -375,7 +375,7 @@ def test_unpairing_access_off_and_a_gone_owner_each_end_a_live_link(gateway_on, 
 
 @pytest.mark.timeout(120)
 def test_a_computer_before_the_switch_has_no_chat_link(gateway_on, dialed, monkeypatch):  # noqa: F811
-    monkeypatch.setattr("agent_runtime.install_roots.namespace_layout._SESSION_OWNER_CHATS", False)
+    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS")
     with running_serve() as serve, device_client(serve, _pair(MINE)) as (connection, hello):
         assert "gateway_frames" not in hello
         _ask(connection)

@@ -288,6 +288,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "QA_PREFIX": "agent_runtime.install_roots.namespace_layout",
     "ROOT_BUDGET": "agent_runtime.install_roots.namespace_layout",
     "Reason": "agent_runtime.install_roots.namespace_layout",
+    "SESSION_OWNER_CHATS_ENV": "agent_runtime.install_roots.namespace_layout",
     "SOURCE_ENV": "agent_runtime.install_roots.namespace_layout",
     "STORE_DIRNAME": "agent_runtime.install_roots.namespace_layout",
     "base_root": "agent_runtime.install_roots.namespace_layout",
