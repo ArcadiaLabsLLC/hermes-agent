@@ -81,9 +81,6 @@ class ExecutionContext(NativeContext):
         else:
             scope = None
         metadata = {"root_chat_session_id": args.session_id}
-        for state in ("pending", "executing"):
-            assert transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
-                turn_id=args.client_message_id, state=state, metadata=metadata) == MissionChatTurnPersistOutcome.PERSISTED
         if self.failure or (scope is not None and scope.reason):
             state = "interrupted" if scope is not None and scope.reason else "failed"
             transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
@@ -94,7 +91,7 @@ class ExecutionContext(NativeContext):
         metadata.update(native_committed=True, stored_reply="Need your choice" if question else "A considered reply.",
                         auxiliary_result={"clarify": question})
         assert transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
-            turn_id=args.client_message_id, state="native_committed", metadata=metadata) == MissionChatTurnPersistOutcome.PERSISTED
+            turn_id=args.client_message_id, state="projected", metadata=metadata) == MissionChatTurnPersistOutcome.PERSISTED
         if self.lose_callback:
             raise RuntimeError("transport vanished after native commit")
         args.payload_sink({"ok": True, "reply": metadata["stored_reply"]})
