@@ -99,6 +99,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "base": "agent_runtime.store.base",
     "batch_landing_lock": "agent_runtime.store.locks",
     "board_lock": "agent_runtime.store.locks",
+    "workspace_writer_lock": "agent_runtime.store.locks",
     "CachedEventLog": "agent_runtime.store.cached_event_log",
     "CORRELATION_ID_KEY": "agent_runtime.store.correlation_ids",
     "CORRELATION_ID_MAX_LEN": "agent_runtime.store.correlation_ids",

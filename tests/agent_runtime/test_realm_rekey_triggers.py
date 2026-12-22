@@ -15,7 +15,7 @@ pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
 from agent_runtime.realm_rekey import realm_rekey_triggers as triggers
 from agent_runtime.chat_turn import turn_activity
-from agent_runtime.chat_turn import workdir
+from agent_runtime.store import workspace_writer_lock
 from agent_runtime.realm_kit import RekeyState, read_rekey_journal
 from agent_runtime.realm_rekey import owe_rekey
 from agent_runtime.realm_rekey.realm_rekey_triggers import RekeyBusy
@@ -78,7 +78,7 @@ def test_an_owed_rekey_waits_for_a_turn_a_work_run_and_another_serve_then_runs(t
     held, release = threading.Event(), threading.Event()
 
     def _restore() -> None:  # an operator checkpoint restore: holds the workspace-writer lock from its thread
-        with workdir.WORKDIR_LOCK:
+        with workspace_writer_lock():
             held.set()
             release.wait(10)
 

@@ -12,6 +12,7 @@ from threading import Condition, Lock, RLock, get_ident, local
 from time import monotonic
 
 from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
+from agent_runtime.vocabulary import HarnessLockUnavailable
 
 __layer__ = "stores"
 
@@ -19,7 +20,6 @@ __all__ = [
     "_ACTIVE_RUNS",
     "_ACTIVE_RUNS_LOCK",
     "_PROCESS_HOME",
-    "WORKDIR_LOCK",
     "_agent_workdir",
     "_counted_agent_run",
     "_posix_process_home",
@@ -96,24 +96,24 @@ def _agent_workdir(workdir: Path | None):
         reset_terminal_scope(token)
 
 
-# The workspace writer's lock, no longer a whole-run lock (run-serialization S5,
-# 2026-10-16). Until S5 every run held it for its whole body, because
-# ``persona_profile_context`` and ``_agent_workdir`` rewrote process-global env and
-# cwd; S2-S4 moved all of that into the run's context, so a run now passes through
-# it once at entry (:func:`_workspace_turnstile`) and holds :func:`root_run_lock`
-# instead. Its remaining holders are the operator workspace writers
-# (``operator_checkpoints.restore_operator_checkpoint``,
-# ``operator_checkpoints.workspace_writer``): they take it non-blocking, refuse while
-# ``agent_runs_in_flight()`` is non-zero, and while they hold it no run body starts.
-WORKDIR_LOCK = RLock()
+#: How long a starting run waits for a workspace writer: a restore takes seconds.
+WRITER_WAIT_SECONDS = 10.0
 
 
 @contextmanager
 def _workspace_turnstile():
-    """Pass through ``WORKDIR_LOCK`` once: a run never STARTS while a workspace writer holds it."""
+    """Pass once through the workspace writer's lock (``store.workspace_writer_lock``): a run never STARTS while files
+    or ids are rewritten under it, whichever process writes. It waits :data:`WRITER_WAIT_SECONDS`, then is refused.
+    The writers (a checkpoint restore, an undo, a realm re-key) hold it for the write and refuse while a run is in
+    flight."""
 
-    with WORKDIR_LOCK:
-        pass
+    from agent_runtime.store import workspace_writer_lock
+
+    try:
+        with workspace_writer_lock(wait_seconds=WRITER_WAIT_SECONDS):
+            pass
+    except HarnessLockUnavailable as exc:
+        raise ProfileRunnerError("Eternia is changing files right now. Send the message again in a moment.") from exc
     yield
 
 

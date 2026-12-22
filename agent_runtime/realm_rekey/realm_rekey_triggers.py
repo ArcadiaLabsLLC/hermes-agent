@@ -17,7 +17,7 @@ running, from three triggers:
 
 What makes it wait is one of :class:`RekeyBusy`, read in :func:`busy_fact`. Turns are counted serve-wide (no
 run body has a cwd or an open file under a folder about to be renamed — what makes Windows safe); Work runs
-only for the workspaces of the map. While it runs it holds ``profile_runner``'s workspace-writer
+only for the workspaces of the map. While it runs it holds the store's workspace-writer
 lock, so no run body starts. A step the OS refuses (a folder another program holds open) leaves the journal
 ``running`` with the step named and reads as ``rename_blocked``; the next trigger runs it again.
 
@@ -175,29 +175,31 @@ def busy_fact(mapping: dict[str, Any]) -> RekeyBusy | None:
 def try_rekey(realm_id: str) -> RekeyAttempt:
     """Run, or finish, the owed re-key of ``realm_id`` (its id BEFORE the re-key) if nothing is running.
     A realm that owes none answers at once; a busy one answers why and is left as it was."""
-    from agent_runtime.chat_turn import WORKDIR_LOCK
+    from contextlib import ExitStack
+
+    from agent_runtime.store import workspace_writer_lock
+    from agent_runtime.vocabulary import HarnessLockUnavailable
     from agent_runtime.realm_rekey.realm_rekey import rekey_realm
     from agent_runtime.realm_rekey.realm_rekey_agents import RekeyAgentBusy
 
-    with _ATTEMPT_GATE:
+    with _ATTEMPT_GATE, ExitStack() as held:
         journal = read_rekey_journal(realm_id)
         if journal is None or journal.get("state") not in _PENDING:
             return RekeyAttempt(realm_id, journal)
-        if not WORKDIR_LOCK.acquire(blocking=False):  # a workspace writer (a checkpoint restore, an undo) holds it
-            return RekeyAttempt(realm_id, journal, RekeyBusy.TURN)
         try:
-            busy = busy_fact(journal["map"])
-            if busy is None:
-                try:
-                    return RekeyAttempt(realm_id, rekey_realm(realm_id))
-                except RekeyAgentBusy:
-                    busy = RekeyBusy.TURN
-                except OSError:
-                    busy = RekeyBusy.RENAME_BLOCKED
-                    logger.warning("realm re-key of %s: a step was refused by the OS; it is tried again", realm_id, exc_info=True)
-            return RekeyAttempt(realm_id, read_rekey_journal(realm_id), busy)
-        finally:
-            WORKDIR_LOCK.release()
+            held.enter_context(workspace_writer_lock())
+        except HarnessLockUnavailable:  # a workspace writer (a checkpoint restore, an undo) or a starting run
+            return RekeyAttempt(realm_id, journal, RekeyBusy.TURN)
+        busy = busy_fact(journal["map"])
+        if busy is None:
+            try:
+                return RekeyAttempt(realm_id, rekey_realm(realm_id))
+            except RekeyAgentBusy:
+                busy = RekeyBusy.TURN
+            except OSError:
+                busy = RekeyBusy.RENAME_BLOCKED
+                logger.warning("realm re-key of %s: a step was refused by the OS; it is tried again", realm_id, exc_info=True)
+        return RekeyAttempt(realm_id, read_rekey_journal(realm_id), busy)
 
 
 def run_owed_rekeys(trigger: RekeyTrigger) -> list[RekeyAttempt]:

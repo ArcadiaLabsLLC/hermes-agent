@@ -13,7 +13,7 @@ import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chat_turn import WORKDIR_LOCK
+from agent_runtime.store import workspace_writer_lock
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.devices.hello_address import hello_fields
 from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
@@ -144,7 +144,7 @@ def test_persisted_leave_restart_rejoin_and_repeat(gateway_on, monkeypatch, tmp_
         for path in (tmp_path / "alice" / "clone-srv_team" / "realms").rglob("*"):
             if path.is_file():
                 assert SCOPE.encode() not in path.read_bytes()
-        with WORKDIR_LOCK:
+        with workspace_writer_lock():
             assert _leave(connection)["rekey"] == "owed"
             assert _rows(connection) == [{"status": "pending", "requested_id": LEAD}]
     with _remote(phone) as (connection, handle):
@@ -177,7 +177,7 @@ def test_persisted_leave_restart_rejoin_and_repeat(gateway_on, monkeypatch, tmp_
         with loopback_client(handle) as operator:
             server = _rpc(operator, "runtime.realm.get", {"realm_id": SOURCE})["result"]["realm"]
             assert server["rekeyed_from"] is None
-        with WORKDIR_LOCK:
+        with workspace_writer_lock():
             assert _leave(connection)["rekey"] == "owed"
             assert _rows(connection) == [{"status": "pending", "requested_id": LEAD}]
     with _remote(phone) as (connection, _):
