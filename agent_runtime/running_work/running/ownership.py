@@ -3,6 +3,8 @@ store paths (the ONE authority), the session owner (rule 5) and the ambient bloc
 
 from __future__ import annotations
 
+from collections.abc import Callable
+import functools
 from pathlib import Path
 from typing import Any
 
@@ -201,3 +203,16 @@ def _ambient_context() -> dict[str, str]:
         "home_provenance": provenance,
         "home_name": head.name if head is not None else "",
     }
+
+
+def rows_seen_by(principal: Any) -> Callable[[dict[str, Any]], bool] | None:
+    """What a paired account (a call's ``ChatPrincipal``) may see of the running work: the rows of the chats its chat
+    list would show it. None for this computer's own console, which has no principal and sees every row."""
+
+    from agent_runtime.chats import account_reads_chat
+
+    if principal is None:
+        return None
+    # One answer per chat and per call.
+    reads = functools.cache(lambda session: account_reads_chat(session, principal.client_scope))
+    return lambda row: reads((row.get("owner") or {}).get("session_id") or "")

@@ -50,8 +50,14 @@ def turn_on_the_owner(session: str, turn_id: str) -> OwnerTurn | None:
 def stop_on_the_owner(session: str, turn_id: str) -> bool:
     """Stop the turn ``turn_id`` the session owner runs in this chat; False when it runs no such turn any more."""
 
-    turn = turn_on_the_owner(session, turn_id)
-    return turn is not None and owner_client().stop(turn.chat.home, turn.chat.session_id, turn.admission_id)
+    from agent_runtime.chat_turn import end_the_runs_goal
+
+    turn, client = turn_on_the_owner(session, turn_id), owner_client()
+    if turn is None or not client.stop(turn.chat.home, turn.chat.session_id, turn.admission_id):
+        return False
+    # MUTATION: leave the goal and test_a_run_that_keeps_going's chat is still busy with it.
+    end_the_runs_goal(client, session, turn.submission_id, automated=turn.automated)
+    return True
 
 
 def stop_call(turn: OwnerTurn, call_id: str) -> bool:
