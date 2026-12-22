@@ -5,6 +5,7 @@ The turn is a real one on a sessions-only gateway; the guards ask that gateway o
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 
@@ -312,6 +313,40 @@ def test_a_turn_whose_owner_died_ends_for_its_listeners(monkeypatch):
     assert look(OwnerWork()) == []
     assert look(OwnerWork()) == [("before", "turn_ended"), ("heard", "turn_ended")]
     assert look(OwnerWork()) == []
+
+
+def test_an_unattended_question_waits_until_the_person_moves_on(persona_turns, monkeypatch):  # noqa: F811
+    """A schedule's or Work's turn asks nobody live: its chat waits like one whose agent asks now, until somebody writes
+    in it or the person writes in the agent's current chat."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_turn.engine import authority_client
+    from agent_runtime.chat_turn.engine.run_record import run_record_path
+    from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
+    from tests.agent_runtime.test_authority_given import _chat, _seat
+
+    authority, model, persona = persona_turns
+    client = authority_client.AuthorityClient(authority.held["runner"], authority.loop)
+    monkeypatch.setattr(authority_client, "AuthorityClient", lambda: client)
+    agent = _seat(persona, None)
+    asking, current = _chat(authority, agent), _chat(authority, agent)
+
+    def ask(number):
+        record = run_record_path(f"sched:{number}")
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_text(json.dumps({"submission_id": f"sched:{number}", "unattended": True}), encoding="utf-8")
+        model.script = [{"tool": "clarify", "args": {"questions": [{"question": "Which?", "choices": ["a", "b"]}]}},
+                        {"text": "Which?"}]
+        assert authority.turn(session_id=asking, submission_id=f"sched:{number}").outcome == "completed"
+        assert live_chats().waiting == {asking: f"sched:{number}"}
+
+    ask(1)
+    authority.turn("b", session_id=asking)
+    assert not live_chats().waiting
+    ask(2)
+    PersonaInstanceStore().patch_fields(agent, default_chat_session_id=current)
+    assert live_chats().waiting
+    authority.turn("something else", session_id=current)
+    assert not live_chats().waiting
 
 
 def test_a_shared_chat_goes_on_updating_the_workspace(two_nekos, team):  # noqa: F811
