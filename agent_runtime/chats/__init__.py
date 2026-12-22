@@ -256,6 +256,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "order_transcript_rows": "agent_runtime.chats.sessions.transcript_order",
     "OwnedResidentActor": "agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry",
     "owner_admits": "agent_runtime.chats.sessions.conversation_owner",
+    "chat_is_held": "agent_runtime.chats.sessions.continuation_owner",
     "owner_row": "agent_runtime.chats.sessions.episode_marks",
     "page_chat_trace_by_turn": "agent_runtime.chats.sessions.persona_chat_history.trace_journal",
     "PAYLOAD_COLUMNS": "agent_runtime.chats.sessions.session_lineage_stamp",
