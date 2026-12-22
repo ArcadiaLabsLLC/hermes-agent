@@ -75,7 +75,7 @@ NEVER_PROMOTE = frozenset({
 })
 CHECKPOINT_FILENAME = "tool_calls.json"
 ROW_RUNNING, ROW_READY, ROW_FAILED, ROW_CANCELLED = "running", "ready", "failed", "cancelled"
-LOST_RESULT = ("The runtime restarted while this call ran; its result was never produced. "
+LOST_RESULT = ("The runtime restarted before this call's result reached you. "
                "Re-issue the call if you still need it.")
 _RESULT_CHARS = 12000
 _LABEL_CHARS = 160

@@ -10,7 +10,8 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
   what follows it) as far as the admission's proven principal may send one: a person's own computer or phone is
   ``user`` whatever it named the message, and anyone else's plain message is ``other``. A relayed agent request is
   ``agent``; a delivered agent result is ``delivery``, its ``ref`` the dispatch id. ``sender`` is the admission's
-  author, and for an ``other`` the id its principal proves.
+  author, and for an ``other`` the id its principal proves. A turn the gateway started itself (finished background
+  work, a goal round) is ``automatic``: it has no submission, and ``submission_id`` is its row's ``message_id``.
 - ``run_budget``: the run's budget accounting (:func:`.run_budget.safe_accounting_block`), its trip
   included; None when the turn ran under no budget.
 - ``checkpoint``: the wall checkpoint's summary when it engaged, else None.
@@ -70,12 +71,19 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
     session_id = _chat_root(str(ctx.session_id or ""))
     ids = _submission_ids(ctx)
     path = _facts_path(session_id)
-    if path is None or not ids:
+    if path is None:
+        return None
+    if ids:
+        origin = _settled_origin(ctx, ids[0])
+    # MUTATION: write no line and test_each_kind_of_background_work's chat cannot say its wakes were automatic.
+    elif automatic := _automatic(session_id, str(ctx.inbound_message_id or "")):
+        ids, origin = [automatic], {"kind": "automatic", "ref": automatic}
+    else:
         return None
     checkpoint = getattr(turn, "wall_checkpoint", None)
     accounting = turn.ledger.accounting() if turn is not None else {"budgets": []}
     line = {
-        "v": 1, "session_id": session_id, "submission_id": ids[0], "submission_ids": ids, "origin": _settled_origin(ctx, ids[0]),
+        "v": 1, "session_id": session_id, "submission_id": ids[0], "submission_ids": ids, "origin": origin,
         "run_budget": safe_accounting_block(accounting) if accounting["budgets"] else None,
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
         **(getattr(turn, "answered", None) or {}),
@@ -127,6 +135,12 @@ def _take_notices(agent: Any) -> list[dict[str, str]]:
     if kept:
         setattr(agent, _NOTICES_ATTR, {})
     return list(kept.values())
+
+
+def _automatic(session_id: str, message_id: str) -> str:
+    """``message_id``, which the turn's row carries too, when the gateway admitted the turn itself; else ``""``."""
+    rows = _with_admissions(lambda held: held.match(session_id=session_id, request_id=message_id)) or ()
+    return message_id if any(row.principal_id.startswith("automation:") for row in rows) else ""
 
 
 def _settled_origin(ctx: Any, submission_id: str) -> dict[str, Any]:

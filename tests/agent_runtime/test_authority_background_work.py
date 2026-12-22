@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import threading
 import time
 import types
 
@@ -35,7 +36,7 @@ def _told(model, words):
     return len(heard())
 
 
-@pytest.mark.timeout(280)  # a real gateway start, eight turns and four waits
+@pytest.mark.timeout(280)  # a real gateway start, twelve turns and six waits
 def test_each_kind_of_background_work_tells_a_closed_chat_once(persona_turns, monkeypatch):  # noqa: F811
     from agent_runtime.long_tool_calls import long_tool_calls, mcp_job_wake
     from tools.registry import registry
@@ -60,23 +61,46 @@ def test_each_kind_of_background_work_tells_a_closed_chat_once(persona_turns, mo
     assert _told(model, "Its result:\\nthe-slow-file") == 1
 
     def starts_a_job(*_args, **kwargs):  # as ``tools/mcp/handlers.py`` does around a server's answer
-        answer = json.dumps({"job": {"job_id": "7", "status": "running"}})
+        answer = json.dumps({"job": {"job_id": job, "status": "running"}})
         mcp_job_wake.observe_call_result(
             "builder", types.SimpleNamespace(content=[types.SimpleNamespace(text=answer)]), mcp_job_wake.routing_for_call(kwargs))
         return answer
 
+    def ends(words):
+        assert mcp_job_wake.on_log_notification("builder", types.SimpleNamespace(logger="", data={
+            "event": "job_finished", "job_id": job, "message": words}))
+
     monkeypatch.setattr(read, "handler", starts_a_job)
+    job = "7"
     asks("job", "read_file", path=config)
-    assert mcp_job_wake.on_log_notification("builder", types.SimpleNamespace(logger="", data={
-        "event": "job_finished", "job_id": "7", "message": "the-job is built"}))
+    ends("the-job is built")
     assert _told(model, "the-job is built") == 1
+
+    job = "8"  # both again, ending while the chat answers something else
+    asks("second job", "read_file", path=config)
+    monkeypatch.setattr(read, "handler", lambda *_a, **_k: time.sleep(2) or "a-busy-file")
+    asks("second call", "read_file", path=config)
+    model.script = [{"text": "a long answer", "sleep": 6}]
+    busy = threading.Thread(target=authority.turn, args=("tell me",), kwargs={"session_id": chat})
+    busy.start()
+    ends("a-busy-job")
+    assert (_told(model, "a-busy-file"), _told(model, "a-busy-job")) == (1, 1)
+    busy.join(30)
 
     async def opened():
         rpc, _ = await authority.client()
-        return (await rpc("session.resume", session_id=chat))["messages"]
+        facts = await rpc("plugin.eternia-harness.turn_facts", session_id=chat)
+        return (await rpc("session.resume", session_id=chat))["messages"], facts["facts"]
 
-    said = [row["content"] for row in authority.run(opened()) if row["role"] == "user"]
-    assert all(any(words in text for text in said) for words in ("the-command", "the-slow-file", "the-job is built"))
+    rows, facts = authority.run(opened())
+    said = {row["message_id"]: row["content"] for row in rows if row["role"] == "user"}
+    idle = ("Output:\nthe-command", "ASYNC DELEGATION", "the-slow-file", "the-job is built")
+    told = "".join(said.values())  # a result that waited beside the person's message is told inside their turn
+    assert all(told.count(words) == 1 for words in (*idle, "a-busy-file", "a-busy-job")), told
+    automatic = "".join(said[line["submission_id"]] for line in facts if line["origin"]["kind"] == "automatic")
+    assert all(words in automatic for words in idle), automatic
+    assert not [row for path in (long_tool_calls.CHECKPOINT_FILENAME, mcp_job_wake.CHECKPOINT_FILENAME)
+                for row in json.loads((authority.home / path).read_text(encoding="utf-8"))]  # nothing left to tell
 
 
 @pytest.mark.timeout(180)  # a real gateway start and three turns
@@ -91,13 +115,14 @@ def test_work_lost_with_its_process_tells_its_chat_when_the_gateway_takes_over(p
     route = authority.held["authority"].sessions[chat].route
     lost = {"status": "running", "session_key": route, "parent_session_id": chat, "started_at": time.time() - 60,
             "expires_at": time.time() + 3600, "pid": 4194303 + 77, "host_start_time": 1}  # a pid no host hands out
-    for filename, row in ((long_tool_calls.CHECKPOINT_FILENAME, {"handle": "bg:1", "tool_name": "slow"}),
-                          (mcp_job_wake.CHECKPOINT_FILENAME, {"server": "builder", "job_id": "7"})):
-        (authority.home / filename).write_text(json.dumps([{**lost, **row}]), encoding="utf-8")
+    for _again in range(2):  # the second time, as if the process had died between telling the chat and clearing the row
+        for filename, row in ((long_tool_calls.CHECKPOINT_FILENAME, {"handle": "bg:1", "tool_name": "slow"}),
+                              # MUTATION: take over running rows alone and a job that had ended is never told.
+                              (mcp_job_wake.CHECKPOINT_FILENAME, {"server": "builder", "job_id": "7", "status": "ready"})):
+            (authority.home / filename).write_text(json.dumps([{**lost, **row}]), encoding="utf-8")
+        with process_home_scope(authority.home):  # what a starting gateway asks for each profile it serves
+            restore_undelivered_completions(process_registry.completion_queue)
 
-    with process_home_scope(authority.home):  # what a starting gateway asks for each profile it serves
-        restore_undelivered_completions(process_registry.completion_queue)
-
-    # MUTATION: drop the sweep in agent/subagents/background.py and neither is ever told.
-    assert _told(model, "Background tool call slow (bg:1) finished (lost)") == 1
-    assert _told(model, "MCP server builder job 7 finished (lost)") == 1
+        # MUTATION: drop the sweep in agent/subagents/background.py and neither is ever told.
+        assert _told(model, "Background tool call slow (bg:1) finished (lost)") == 1
+        assert _told(model, "MCP server builder job 7 finished (lost)") == 1
