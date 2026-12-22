@@ -256,9 +256,13 @@ def answered_with(agent: Any, raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def _reply_added(raw: dict[str, Any]) -> dict[str, str]:
-    """``reply_added``: upstream words it after the reply is stored (``agent.turn_finalizer``)."""
+    """``reply_added``: upstream words it after the reply is stored (``agent.turn_finalizer``), and never on an
+    interrupted turn, whose ``final_response`` may be the engine's account of where the stop landed."""
     from agent_runtime.vocabulary import scrub_secret_values
 
+    # MUTATION: skip this and test_a_stopped_turn's chat reads "Operation interrupted: …" as the agent's words.
+    if raw.get("interrupted"):
+        return {}
     said, last = raw.get("final_response"), (raw.get("messages") or [{}])[-1]
     kept = (last.get("content") if last.get("role") == "assistant" else "") or ""
     kept = "" if kept == "(empty)" else kept  # what upstream stores for a reply of no words
