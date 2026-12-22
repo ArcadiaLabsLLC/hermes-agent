@@ -154,7 +154,9 @@ def test_flag_off_admits_nothing(qa_profile):
     assert admission.enabled is False
     assert admission.server_names == ()
     assert [row["code"] for row in admission.denial_rows()] == [MCP_ADMISSION_DISABLED]
-    assert admission.denied[0].fix_hint
+    # The hint names the key the config is read by; a person who follows it must get the servers.
+    # MUTATION: spell it ``agent_runtime.mcp.admission.enabled`` again and this reddens.
+    assert "agent_runtime.mcp_admission.enabled: true" in admission.denied[0].fix_hint
 
 
 def test_flag_off_is_the_default_config():

@@ -90,7 +90,7 @@ def _in_flight_denial(names: Sequence[str], *, verb: str, consequence: str) -> M
             f"{consequence}"
         ),
         fix_hint=(
-            "Bounded by agent_runtime.mcp.admission.connect_timeout_seconds. The "
+            "Bounded by agent_runtime.mcp_admission.connect_timeout_seconds. The "
             "next run's toolset scope still refuses any MCP toolset it was not "
             "admitted, so this is residue, not exposure."
         ),

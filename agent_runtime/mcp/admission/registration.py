@@ -287,7 +287,7 @@ class Admission:
                     "to take instead — report that plainly and finish without it rather "
                     "than improvising a second lane. If the "
                     "server is slow to start, start it before the turn rather than raising "
-                    "agent_runtime.mcp.admission.connect_timeout_seconds into the turn budget."
+                    "agent_runtime.mcp_admission.connect_timeout_seconds into the turn budget."
                 ),
             )
             for name in self.admission.server_names

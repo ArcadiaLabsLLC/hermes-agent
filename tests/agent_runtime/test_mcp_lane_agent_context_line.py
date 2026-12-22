@@ -2,7 +2,7 @@
 
 G5, the flag-off blind spot. ``mcp_lane`` made the harness lane's MCP drop TYPED
 for the OPERATOR (``requirement_failures``), and the admission design's §D3 gave
-the AGENT its own line — but only when ``agent_runtime.mcp.admission.enabled``
+the AGENT its own line — but only when ``agent_runtime.mcp_admission.enabled``
 is true. The flag is false in every deployment today, so a persona whose
 declared server is dark on this lane got a tool list with no
 ``mcp__<server>__*`` entries and no explanation, while the operator's preview
