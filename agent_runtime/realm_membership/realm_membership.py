@@ -132,7 +132,8 @@ class RealmSyncCredential:
         # Only the operator-configured credential file can attest its account.
         # A device's inline credential, URL or claimed member id grants no file access.
         if expected_scope is not None and (not isinstance(raw, dict) or raw.get("client_scope") != expected_scope):
-            raise RealmSyncError("sync_auth_failed", "No credential bound to this account.")
+            raise RealmSyncError("sync_auth_failed", "No credential bound to this account.",
+                                 safe_details={"bound_to": "another_account"})
         return cls.parse(raw)
 
     def is_expired(self) -> bool:

@@ -20,18 +20,24 @@ for agent files and flow charts):
   pull reads its discussions but places none and starts or commands no run (:attr:`Intent.RUN`). The answer is
   :attr:`Access.ALLOWED`, :attr:`Access.DENIED` or :attr:`Access.UNKNOWN` (the backend could not be asked), and
   UNKNOWN is never folded into DENIED: a list says it is incomplete, a single read says membership is
-  unavailable.
-* A workspace in an **archived realm**, and the archived realm itself, stay the unscoped operator's alone, as
-  before the merge.
+  unavailable. With no usable credential there is nobody to ask: :attr:`Access.UNPROVEN`, which a single read
+  answers as DENIED and a list as incomplete.
+* This namespace's **own account** (:attr:`AccessReader.own`) needs no asking: what this computer holds is that
+  account's, so its phone and its other computers reach every workspace and realm here as its console does (owner
+  ruling 2026-12-21: a phone and a desktop reach a namespace by the same path). Changing what no account owns stays
+  the operator's, and a run in a server realm is refused where the backend answers that the account may only pull.
+* A workspace in an **archived realm**, and the archived realm itself, stay the unscoped operator's and the own
+  account's.
 * Chats and discussions keep their own owner rule for their RECORDS (``chats.owner_admits``); this rule is
   only about the workspace they sit in, asked with the operation's :class:`Intent`: READ to read, RUN to place a
   discussion record or start or command a run (the workspace's agents set working), WRITE to change the
   workspace's own content. RUN is READ in a workspace no account owns (every paired account starts runs in a local
   instance) and WRITE's membership in a server realm (``publish``); an archived workspace refuses it as a write.
 
-A **reader** carries two facts (:class:`AccessReader`): ``operator``, a fact about the caller's authenticated
+A **reader** carries three facts (:class:`AccessReader`): ``operator``, a fact about the caller's authenticated
 connection (this computer's own console or pipe; never a paired device, never a parameter), and ``scope``, the
-account it names (``None`` for none). The operator naming no account is :attr:`AccessReader.unbounded`: it
+account it names (``None`` for none), and ``own``, whether that account is proven to be the one this namespace
+belongs to (``devices.on_own_account``, never the call's say). The operator naming no account is :attr:`AccessReader.unbounded`: it
 reads and changes every workspace. Naming an account, it answers by that account, as any account does, and
 keeps one power of its own: it changes what no account owns (revision 24). ``chats.ArtifactReader`` is the
 reader the serve builds (``rpc_methods/chat_prompt_context.py::artifact_reader``); this install's own code (the
@@ -72,9 +78,19 @@ class Access(StrEnum):
     DENIED = "denied"
     #: Membership could not be checked (the backend unreachable, a store unreadable): never DENIED.
     UNKNOWN = "unknown"
+    #: No credential here can ask the backend about this account: refused as :attr:`DENIED` is, but a list that left
+    #: it out is not complete.
+    UNPROVEN = "unproven"
     #: A write to an archived workspace, answered only to a caller that may read it.
     ARCHIVED = "archived"
     MISSING = "missing"
+
+    @property
+    def unasked(self) -> bool:
+        """The membership was never answered, so a list that leaves the thing out may not say it is complete."""
+
+        # MUTATION: drop UNPROVEN and test_paired_account_reads' list with no credential says it is complete.
+        return self in (Access.UNKNOWN, Access.UNPROVEN)
 
 
 class Intent(StrEnum):
@@ -94,10 +110,12 @@ class WorkspaceAccessUnknown(LookupError):
 
 @dataclass(frozen=True, slots=True)
 class AccessReader:
-    """Who asks: the account it names (*scope*) and whether its connection is this computer's operator."""
+    """Who asks: the account it names (*scope*), whether its connection is this computer's operator, and whether that
+    account is proven to be this namespace's *own*."""
 
     scope: str | None
     operator: bool
+    own: bool = False
 
     @property
     def unbounded(self) -> bool:
@@ -112,7 +130,7 @@ OPERATOR = AccessReader(None, True)
 @dataclass(frozen=True, slots=True)
 class Readable:
     """What one reader may read of one kind (workspaces, or realms): ``ids`` (``None`` for the operator: every one)
-    and whether any answer was :attr:`Access.UNKNOWN` (a list built from ``ids`` is then incomplete). For workspaces,
+    and whether any answer was never given (:attr:`Access.unasked`; a list built from ``ids`` is then incomplete). For workspaces,
     ``hidden`` holds the existing ones it may not read and ``homeless`` says whether it reads a thing placed in no
     workspace, or in one since deleted (:meth:`AccessCheck.placed`)."""
 
@@ -164,7 +182,9 @@ class AccessCheck:
         archived = bool(getattr(workspace, "archived", False))
         if not self.reader.unbounded:
             # MUTATION: return ALLOWED here and test_workspace_access_rule's member matrix reddens.
-            read = self._scoped(workspace, write=self.write and not archived)
+            # MUTATION: drop the own arm and test_paired_account_reads' phone loses the shared workspace.
+            answer = self._own if self.reader.own else self._scoped
+            read = answer(workspace, write=self.write and not archived)
             if read is not Access.ALLOWED:
                 return read
             # MUTATION: drop this arm and test_workspace_access_rule's account writes a local workspace.
@@ -186,7 +206,7 @@ class AccessCheck:
                 return Access.MISSING
             if realm is _UNREADABLE:
                 return Access.UNKNOWN
-        if self.reader.unbounded:
+        if self.reader.unbounded or self.reader.own:
             return Access.ALLOWED
         if not self.reader.scope or realm.archived:
             return Access.DENIED
@@ -256,7 +276,18 @@ class AccessCheck:
         """No account owns the workspace: it sits in no realm, or in one with no server (asked once the realm read)."""
 
         realm = self._realm(workspace.realm_id) if workspace.realm_id else None
-        return realm is None or not realm.server_id
+        return realm is None or (realm is not _UNREADABLE and not realm.server_id)
+
+    def _own(self, workspace: Any, *, write: bool) -> Access:
+        """The namespace's own account reaches all this computer holds, unasked. Setting a server realm's agents working
+        keeps its own ruling (a member who may only pull runs nothing there) wherever somebody can answer it."""
+
+        if self.intent is not Intent.RUN or not write or self._owned_by_no_account(workspace):
+            return Access.ALLOWED
+        realm = self._realm(workspace.realm_id)
+        answer = Access.UNKNOWN if realm is _UNREADABLE else self._member(realm, write=True)
+        # MUTATION: answer ALLOWED always and test_discussion_realm_runs' own pull-only member starts a room.
+        return Access.ALLOWED if answer is Access.UNPROVEN else answer
 
     def _scoped(self, workspace: Any, *, write: bool) -> Access:
         if not self.reader.scope:
@@ -289,7 +320,7 @@ class AccessCheck:
 
 def _readable(answers: dict[str, Access], *, homeless: bool = False) -> Readable:
     allowed = frozenset(key for key, answer in answers.items() if answer is Access.ALLOWED)
-    return Readable(allowed, any(answer is Access.UNKNOWN for answer in answers.values()),
+    return Readable(allowed, any(answer.unasked for answer in answers.values()),
                     frozenset(answers) - allowed, homeless)
 
 
@@ -315,16 +346,19 @@ def _membership(realm: Any, scope: str, *, write: bool) -> Access:
         try:
             credential = load_realm_sync_credential(expected_scope=scope)
             provider = select_membership_provider(realm, credential)
-        except RealmSyncError:
-            # No credential bound to this account, or one for another subject: no membership to prove.
-            return Access.DENIED
+        except RealmSyncError as exc:
+            # A credential another account's sign-in put here: no membership to prove. None, or one for another
+            # realm: nobody to ask.
+            return Access.DENIED if exc.safe_details.get("bound_to") == "another_account" else Access.UNPROVEN
         decision = provider.authorize(realm, "publish" if write else "pull")
     except Exception:
         return Access.UNKNOWN
     if decision.allowed:
         return Access.ALLOWED
     # MUTATION: answer DENIED here and test_workspace_access_rule's unreachable backend reads as denied.
-    return Access.UNKNOWN if getattr(decision, "code", None) == "sync_remote_unreachable" else Access.DENIED
+    # ``sync_auth_failed``: the credential is another realm's or expired, so the backend was not asked.
+    return {"sync_remote_unreachable": Access.UNKNOWN, "sync_auth_failed": Access.UNPROVEN}.get(
+        getattr(decision, "code", None), Access.DENIED)
 
 
 def workspace_permitted(workspace_id: str | None, reader: Any, *, intent: Intent = Intent.READ) -> bool:

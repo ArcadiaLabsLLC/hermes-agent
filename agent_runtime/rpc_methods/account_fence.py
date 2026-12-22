@@ -182,8 +182,7 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True):
     dotted for a nested one). A paired caller's call on a SERVER realm's workspace, realm or agent then runs only if
     its account may ``publish`` that realm now, asked of THE access rule; else it answers as a missing thing does,
     before any param is judged. The proof is this install's own credential: one sent inline names the server that
-    vouches for it, so it proves nothing here. What no account owns is unchanged by this: any paired account. A caller
-    on this namespace's own account is answered as this computer's own Eternia is (:func:`_on_this_account`)."""
+    vouches for it, so it proves nothing here. What no account owns is unchanged by this: any paired account."""
 
     def declare(handler):
         @functools.wraps(handler)
@@ -193,15 +192,17 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True):
             if context is None or is_machine_owner(context.caller) or not isinstance(params, dict) or not when(params):
                 return handler(rid, params, context)
             named = [(key.rpartition(".")[2], *found) for key in keys for found in _server_realms(key, params)]
-            if not named or _on_this_account(context):
+            if not named:
                 return handler(rid, params, context)
 
             def answer() -> dict:
                 from agent_runtime.workspace_access import AccessCheck, AccessReader, Intent
 
                 # The dispatcher's checked account: a strict verb is handed no ``client_scope`` param.
-                scope = context.principal.client_scope if context.principal is not None else None
-                check = AccessCheck(AccessReader(scope, False), intent=Intent.WRITE)
+                asker = context.principal
+                reader = AccessReader(None, False) if asker is None else AccessReader(
+                    asker.client_scope, False, asker.own)
+                check = AccessCheck(reader, intent=Intent.WRITE)
                 # MUTATION: skip this loop and test_paired_account_writes' stranger changes another account's realm.
                 for key, value, realm in named:
                     frame = refusal(rid, check.realm(realm), key, value)
@@ -216,37 +217,6 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True):
         return fenced
 
     return declare
-
-
-def _on_this_account(context: RpcContext) -> bool:
-    """Whether the caller is proven to be on the account this namespace belongs to, asked offline of what its pairing
-    stored, never of the call or the hello. The account's Eternia pairs only a device it reads in its own account's
-    device list, through ``runtime.gateway.introduce`` (this computer's console alone): the row then holds that
-    device's account id, its machine and the account. A code typed at ``harness gateway pair`` stores no account id
-    and proves nothing. Only an account's namespace (its Developer Edition sandbox too) has one account, so the base
-    root and a profile's never answer yes; nor does one whose introduced devices name two accounts, since which is
-    its own cannot be told. A phone's grant to a computer is held to the phone's live sign-in."""
-
-    from agent_runtime.devices import list_devices, own_namespace, peer_store_root
-    from agent_runtime.install_roots import namespace_kind
-    from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, COMPUTER_GRANT_ACCOUNT, DEVICE_KIND_DEVICE
-
-    caller, principal = context.caller, context.principal
-    scope = principal.client_scope if principal is not None else None
-    # MUTATION: skip this and test_paired_account_writes' base-root device changes the realm unasked.
-    if not scope or namespace_kind(own_namespace()) not in ("account", "account-sandbox"):
-        return False
-    if caller.kind == CALLER_COMPUTER:
-        current = principal.computer_grant_current
-        return caller.computer_grant == COMPUTER_GRANT_ACCOUNT and current is not None and current()
-    if caller.kind != CALLER_DEVICE or caller.device_kind != DEVICE_KIND_DEVICE:
-        return False
-    introduced = [row for row in list_devices(peer_store_root()) if row.account_device_id and row.machine_id]
-    # MUTATION: drop this and the test's namespace holding two accounts' devices lets either change the realm.
-    if {row.client_scope for row in introduced} != {scope}:
-        return False
-    return any(row.device_id == caller.device_id and row.machine_id == caller.machine_id
-               and row.kind == DEVICE_KIND_DEVICE and not row.revoked and not row.expired for row in introduced)
 
 
 def _server_realms(key: str, params: dict) -> list[tuple[Any, Any]]:
@@ -338,11 +308,14 @@ def readable_placements(result: Any, check) -> Any:
     if not isinstance(result, dict) or check.reader.unbounded:
         return result
     unknown: list[str] = []
+    unasked = False
 
     def keep(workspace_id: Any) -> bool:
         if not isinstance(workspace_id, str) or not workspace_id:
             return False  # placed nowhere: the operator's alone
+        nonlocal unasked
         answer = check.workspace(workspace_id)
+        unasked |= answer.unasked
         if answer is Access.UNKNOWN:
             unknown.append(workspace_id)
         return answer is Access.ALLOWED
@@ -363,7 +336,7 @@ def readable_placements(result: Any, check) -> Any:
         answer["unlisted_instances"] = [row for row in answer["unlisted_instances"]
                                         if isinstance(row, dict) and keep(row.get("workspace_id"))]
     if listing:
-        answer["complete"] = not unknown
+        answer["complete"] = not unasked
     elif unknown:
         raise WorkspaceAccessUnknown(unknown[0])
     return answer

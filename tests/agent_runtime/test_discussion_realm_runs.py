@@ -117,3 +117,45 @@ def test_a_paired_account_still_runs_in_a_local_instance(realm):
     run, refused = _start(service, PULLER, "local")
     assert refused is None and run["workspace_id"] == "ws"
     wait_until(lambda: context.calls)
+
+
+@pytest.fixture
+def own(realm, monkeypatch):
+    """The namespace belongs to PULLER's account: the one its introduced device names."""
+    from agent_runtime.devices import own_account
+
+    monkeypatch.setattr(own_account, "_introduced", lambda: [SimpleNamespace(client_scope=PULLER, device_id="phone")])
+    return realm
+
+
+def test_the_namespaces_own_account_runs_in_a_realm_nobody_here_can_ask_about(own, monkeypatch):
+    from agent_runtime import realm_membership
+    from agent_runtime.realm_kit import RealmSyncError
+    from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
+
+    def nobody(realm_row, scope):
+        raise RealmSyncError("sync_auth_failed", "no credential")
+
+    monkeypatch.setattr(realm_membership, "select_membership_provider", nobody)
+    service, context, _ = own
+    assert _start(service, PUSHER, "other") == (None, "workspace_not_found")
+    run, refused = _start(service, PULLER, "mine")
+    assert refused is None and run["workspace_id"] == "ws"
+    # MUTATION (``native_context.run_reader``): answer ``own`` False and the admitted run takes no turn.
+    wait_until(lambda: context.calls)
+    # A device that states the same account unproven (a typed code) reaches neither the run nor the workspace.
+    typed = RpcContext(discussions=lambda: service, connection_key="typed", caller=RpcCaller(
+        kind=CALLER_DEVICE, device_id="typed", device_tier="console", device_kind="device", transport="gateway"))
+    monkeypatch.setattr("agent_runtime.serve.rpc.serve_rpc.caller_scope.device_identity", lambda _id: ("typed", PULLER))
+    for operation, params in (("run.get", {"run_id": run["run_id"]}), ("table.list", {}), ("roster", {"purpose": "room"})):
+        reply = handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.discussion." + operation,
+                                "params": {"workspace_id": "ws", **params}}, typed)
+        assert reply["error"]["data"]["reason"] == "workspace_not_found", operation
+
+
+def test_the_own_account_the_backend_holds_to_pull_still_runs_nothing(own):
+    service, _, _ = own
+    # MUTATION (``AccessCheck._own``): answer ALLOWED always and the pull-only member's own computer starts a run.
+    assert _start(service, PULLER, "puller") == (None, "workspace_not_found")
+    listed, refused = _call(service, "table.list", PULLER)
+    assert refused is None and listed["records"] == []

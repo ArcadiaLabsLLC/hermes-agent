@@ -125,6 +125,7 @@ class DeviceGate:
         """The profile's home and its agents in a workspace this account may read; a profile with none is not named."""
 
         from agent_runtime.agents import profile_seats
+        from agent_runtime.devices import on_own_account
         from agent_runtime.workspace_access import Access, AccessCheck, AccessReader
         from hermes_cli.profiles import get_profile_dir
 
@@ -132,7 +133,7 @@ class DeviceGate:
             home = Path(get_profile_dir(profile)) if isinstance(profile, str) and profile else None
         except ValueError:
             home = None
-        check = AccessCheck(AccessReader(scope=self.scope, operator=False))
+        check = AccessCheck(AccessReader(self.scope, False, on_own_account(self._caller, self.scope)))
         # MUTATION: keep every seat and test_another_accounts_chat_and_agent_are_refused opens a workspace not its own.
         seats = [] if home is None else [seat for seat in profile_seats(home)
                                          if check.instance(seat) is Access.ALLOWED]

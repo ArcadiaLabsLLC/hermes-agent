@@ -13,7 +13,7 @@ class _Replayed(Exception):
     """A concurrent request already won the G9 command key."""
 
 
-def _member_model_binding(service, run, member):
+def _member_model_binding(service, run, member, own):
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.agents import effective_workspace_id
 
@@ -23,7 +23,7 @@ def _member_model_binding(service, run, member):
     instance = PersonaInstanceStore().get(member["instance_id"])
     placement = effective_workspace_id(instance, active_workspace_id=None)
     owner = room_client_scope(run)
-    if placement and placement not in service.context.authorized_workspaces(owner_reader(owner), workspace_id=placement):
+    if placement and placement not in service.context.authorized_workspaces(owner_reader(owner, own), workspace_id=placement):
         raise DiscussionError("scope_denied")
     return dict(install_id=member["install_id"], persona_id=member["persona_id"],
                 persona_instance_id=member["instance_id"], session_id=member["session_id"],
@@ -50,7 +50,7 @@ def member_models(service, params, actor, *, select=False, granted, reader):
     if member is None:
         raise DiscussionError("member_not_found")
     with service.context.scope():
-        target = _member_model_binding(service, run, member)
+        target = _member_model_binding(service, run, member, reader.own)
         try:
             if select:
                 receipt = _select(service, params, signature, run, member, target, granted, reader)
@@ -58,7 +58,7 @@ def member_models(service, params, actor, *, select=False, granted, reader):
             result = service.executions.for_run(run).member_model(member, target)
             current = service.runs.get(rid, params["workspace_id"])
             expect_run_revision(current, run["revision"])
-            if not granted() or _member_model_binding(service, current, member) != target:
+            if not granted() or _member_model_binding(service, current, member, reader.own) != target:
                 raise DiscussionError("scope_denied")
             return {"member_id": mid, "run_revision": run["revision"], "read_revision": result["read_revision"],
                     "facts": _with_context_fill(service, result["facts"], member)}
@@ -75,12 +75,12 @@ def _select(service, params, signature, run, member, target, granted, reader):
     def claim():
         nonlocal claimed
         from .definition_rpc import workspace_access
-        workspace_access(service.context, run["workspace_id"], owner_reader(run["owner_scope"]), write=True)
+        workspace_access(service.context, run["workspace_id"], owner_reader(run["owner_scope"], reader.own), write=True)
         # The agent's default lives in its own record, its workspace's content: write intent, the caller's reader.
         # MUTATION: drop this arm and test_discussion_instance_models' account saves a local agent's default.
         if scope == "agent_default" and not service.context.agent_writable(reader, target["workspace_id"]):
             raise DiscussionError("scope_denied")
-        if _member_model_binding(service, run, member) != target:
+        if _member_model_binding(service, run, member, reader.own) != target:
             raise DiscussionError("profile_binding_changed")
         with service._lock:
             if not service.accepting:

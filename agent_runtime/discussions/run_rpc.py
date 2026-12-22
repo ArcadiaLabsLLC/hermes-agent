@@ -30,16 +30,16 @@ def _list(service, params, account_access, reader):
         limit=params.get("limit", 50), after=params.get("after"))
 
 
-def _start(service, params, actor_id, granted):
+def _start(service, params, actor_id, granted, own):
     return {"run": service.begin(params["workspace_id"], params["table_id"],
         expect_revision=params["expect_revision"], key=params["idempotency_key"],
-        topic=params["topic"], actor_id=actor_id, client_scope=params.get("client_scope"), granted=granted)}
+        topic=params["topic"], actor_id=actor_id, client_scope=params.get("client_scope"), granted=granted, own=own)}
 
 
-def _start_room(service, params, actor_id, granted):
+def _start_room(service, params, actor_id, granted, own):
     return {"run": service.begin_room(params["workspace_id"], params["spec"],
         key=params["idempotency_key"], topic=params["topic"], actor_id=actor_id,
-        client_scope=params.get("client_scope"), granted=granted)}
+        client_scope=params.get("client_scope"), granted=granted, own=own)}
 
 
 _CATALOG_READS = {"active": _active, "list": _list}
@@ -48,7 +48,7 @@ _STARTS = {"start_room": _start_room, "start": _start}
 
 def execute_run(service, action, params, actor_id, *, account_access, granted, reader):
     if start := _STARTS.get(action):
-        return start(service, params, actor_id, granted)
+        return start(service, params, actor_id, granted, reader.own)
     if action == "get":
         return service.view(params["workspace_id"], params["run_id"],
                             since_seq=params.get("since_seq", 0), limit=params.get("limit", 100),

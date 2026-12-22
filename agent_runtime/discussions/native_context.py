@@ -18,12 +18,21 @@ from .app_functions import DiscussionAppFunctions
 __layer__ = "lanes"  # runs a member's turn through the chat-turn door (a lane)
 
 
-def owner_reader(owner):
+def owner_reader(owner, own):
     """The workspace rule's reader for a discussion's records: the account that owns them, never the operator. A
     discussion sits in a workspace (read intent; run intent to place or run it) and is its owner's, not the
-    workspace's own content."""
+    workspace's own content. *own* is the asking request's proof that this is the namespace's own account
+    (``AccessReader.own``)."""
     from agent_runtime.workspace_access import AccessReader
-    return AccessReader(owner, False)
+    return AccessReader(owner, False, own)
+
+
+def run_reader(owner):
+    """:func:`owner_reader` for work an admitted run does later (a turn, an invitation), with no caller left to prove
+    anything: its owner is the namespace's own account while the devices introduced here still name that account. Never
+    a request's reader: a device paired with a typed code may state the same account unproven."""
+    from agent_runtime.devices import namespace_account
+    return owner_reader(owner, bool(owner) and namespace_account() == owner)
 
 
 def _placement_visible(instance, workspace, visible):
@@ -142,8 +151,8 @@ class NativeContext:
             raise DiscussionError("profile_unavailable", instance_id=member["instance_id"])
         return home
 
-    def room_resolver(self, owner):
-        visible = {k: w for k, w in self.authorized_workspaces(owner_reader(owner)).items() if not w.archived}
+    def room_resolver(self, reader):
+        visible = {k: w for k, w in self.authorized_workspaces(reader).items() if not w.archived}
 
         def resolve(ref, workspace_id):
             return self.resolve_room(ref, workspace_id, visible=visible)

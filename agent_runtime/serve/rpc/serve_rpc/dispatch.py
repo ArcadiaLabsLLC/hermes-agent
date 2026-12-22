@@ -6,6 +6,7 @@ runs the handler.
 from __future__ import annotations
 
 import functools
+from functools import partial
 from dataclasses import replace
 from typing import Any
 
@@ -195,14 +196,16 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
 def _authenticated_request(context: RpcContext, name: str, params: dict) -> tuple[RpcContext, dict]:
     """Resolve authority once, including for strict verbs. Wire scopes can only narrow a request."""
     from agent_runtime.chats import ChatPrincipal, ConversationOwnerError, checked_client_scope
+    from agent_runtime.devices import on_own_account
     from agent_runtime.serve.rpc.serve_rpc.caller_scope import caller_client_scope
 
     caller = context.caller
     kind = getattr(caller, "kind", None)
     from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER
     if name.startswith("runtime.discussion.") and kind in {CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER}:
-        return replace(context, principal=ChatPrincipal(client_scope=caller_client_scope(params, caller),
-                                                        operator=True)), params
+        scope = caller_client_scope(params, caller)
+        return replace(context, principal=ChatPrincipal(
+            client_scope=scope, operator=True, proves_own=partial(on_own_account, caller, scope))), params
     if kind == CALLER_PEER:
         if not caller.peer_install_id:
             raise ConversationOwnerError("peer_install_unknown")
@@ -213,7 +216,8 @@ def _authenticated_request(context: RpcContext, name: str, params: dict) -> tupl
             raise ConversationOwnerError("device_account_unbound")
         bound = binding.scope_for(caller.computer_id, caller.computer_grant)
         scope = checked_client_scope(params, bound, device=True)
-        principal = ChatPrincipal(client_scope=scope, computer_grant_current=binding.current)
+        principal = ChatPrincipal(client_scope=scope, computer_grant_current=binding.current,
+                                  proves_own=partial(on_own_account, caller, scope, grant_current=binding.current))
         emit = context.emit
         if emit is not None:
             def deliver(frame):
@@ -223,7 +227,7 @@ def _authenticated_request(context: RpcContext, name: str, params: dict) -> tupl
             context = replace(context, emit=deliver)
     elif kind == CALLER_DEVICE:
         scope = caller_client_scope(params, caller)
-        principal = ChatPrincipal(client_scope=scope)
+        principal = ChatPrincipal(client_scope=scope, proves_own=partial(on_own_account, caller, scope))
     else:
         return context, params
     # Existing verbs which declare client_scope receive the checked projection too.
