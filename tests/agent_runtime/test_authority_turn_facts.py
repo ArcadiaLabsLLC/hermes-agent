@@ -126,6 +126,42 @@ def test_a_turns_facts_name_what_answered(served):
                      ("backup-model", "custom", None, None)]
 
 
+def test_a_turns_facts_keep_what_it_cost_and_left_behind(served, tmp_path):
+    from agent_runtime.install_roots import roots
+
+    authority, turn, model = served
+    key = "sk-ant-api03-" + "tY9P" * 12
+    model.script = [{"tool": "terminal", "args": {"command": f"python -m pytest --version {key}"}},
+                    {"tool": "write_file", "args": {"path": str(tmp_path / "made.txt"), "content": "x"}},
+                    {"text": "one", "prompt_tokens": 100}, {"text": "two"}]
+    chat = turn("test it").session_id
+    turn("again", session_id=chat)
+    records = roots.store_root() / "run_records"
+    records.mkdir(parents=True, exist_ok=True)
+    (records / (hashlib.sha256(b"work:row:1").hexdigest() + ".json")).write_text(
+        json.dumps({"submission_id": "work:row:1", "max_wall_seconds": 3}), encoding="utf-8")
+    model.script = [{"tool": "terminal", "args": {"command": "true"}, "prompt_tokens": 50}, {"text": "late", "sleep": 8}]
+    assert turn("too slow", submission_id="work:row:1", session_id=chat).outcome == "failed"
+
+    first, second, cut_off = _reload(authority, chat)
+    # MUTATION: read it off the turn's result and one its time limit cut off, which has none, costs nothing.
+    assert (cut_off["usage"]["api_calls"], cut_off["usage"]["input_tokens"]) == (1, 50)
+    # MUTATION: read the agent's own counters and the second turn costs the whole chat.
+    assert [(line["usage"]["api_calls"], line["usage"]["input_tokens"], line["usage"]["total_tokens"], line["usage"]["model"])
+            for line in (first, second)] == [(3, 120, 132, "test-model"), (1, 10, 14, "test-model")]
+    left = first["turn_outcome"]
+    assert [row["path"] for row in left["files"]] == [str(tmp_path / "made.txt")] and "turn_outcome" not in second
+    # MUTATION: keep the command as it ran and the key it was given stays in this file.
+    assert len(left["tests"]) == 1 and "pytest" in left["tests"][0]["command"] and key not in str(first)
+
+    async def priced():
+        rpc, _ = await authority.client()
+        return (await rpc("plugin.eternia-harness.turn_facts", session_id=chat, priced=True))["facts"]
+
+    assert all("status" in line["usage"]["cost"] for line in authority.run(priced()))
+    assert "cost" not in first["usage"]
+
+
 def test_a_reopened_chat_knows_how_far_its_plan_is(served):
     authority, turn, model = served
     steps = [{"id": str(n), "content": f"step {n}", "status": status}

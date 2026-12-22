@@ -482,13 +482,14 @@ def test_only_a_paired_device_has_a_chat_link():
 @pytest.mark.timeout(180)  # a real gateway start
 def test_a_device_is_told_of_no_agent_it_may_not_read(persona_turns, seat, monkeypatch):  # noqa: F811
     """In a turn's facts as they come, in a reload's and in a replay: which agent wrote is named to an account that may
-    read that agent; to another, that an agent wrote."""
+    read that agent; to another, that an agent wrote. What a turn spent is told to neither."""
     authority, _model, _persona = persona_turns
     phone, facts = _Link(authority, MINE), PLUGIN + "turn.facts"
     chat = phone.chat(seat)
     lines = [{"v": 1, "submission_id": f"dispatch:{n}", "origin": {"kind": "agent", "ref": str(n), "sender": {
-        "id": f"agent:{agent}", "name": agent}}} for n, agent in enumerate((seat, "personainst_of_another"))]
-    seen = [lines[0], {**lines[1], "origin": {"kind": "agent", "ref": "1"}}]
+        "id": f"agent:{agent}", "name": agent}}, "usage": {"billed_lanes": [{"account_id": "work"}]}} for n, agent in enumerate((seat, "personainst_of_another"))]
+    kept = [{key: value for key, value in line.items() if key != "usage"} for line in lines]
+    seen = [kept[0], {**kept[1], "origin": {"kind": "agent", "ref": "1"}}]
 
     events = [{"type": facts, "session_id": chat, "payload": line} for line in lines]
     assert [phone.gate.tell({"method": "event", "params": event})["params"]["payload"] for event in events] == seen
