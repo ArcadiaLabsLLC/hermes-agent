@@ -48,14 +48,15 @@ def _wait(client, home, session_id, admission_id, *statuses):
 
 def test_each_sender_gets_its_own_turn_once_and_only_the_owners_reach_is_local(persona_turns, monkeypatch):  # noqa: F811
     from agent_runtime.chat_turn.engine import authority_policy
+    from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 
     authority, model, _persona = persona_turns
     client, home = AuthorityClient(authority.held["runner"], authority.loop), authority.home
     authority.identity = {"user_id": host_owner_subject(), "provider": "local", "capabilities": [
         "session:read", "session:submit", "session:control", "session:create"]}
     session_id = authority.turn("hello").session_id
-    reach, turn_origin = [], authority_policy._turn_origin
-    monkeypatch.setattr(authority_policy, "_turn_origin", lambda owner: reach.append(turn_origin(owner)) or reach[-1])
+    reach, requester = [], authority_policy._turn_requester
+    monkeypatch.setattr(authority_policy, "_turn_requester", lambda owner: reach.append(requester(owner)) or reach[-1])
     model.script = [{"sleep": 2, "text": "first"}]
 
     def submit(n, author=WORK, text=None, subject=host_owner_subject()):
@@ -74,7 +75,7 @@ def test_each_sender_gets_its_own_turn_once_and_only_the_owners_reach_is_local(p
     assert _wait(client, home, session_id, other["admission_id"], "terminal")["outcome"] == "completed"
     asked = [[m["content"] for m in body["messages"] if m["role"] == "user"][-1] for body in model.requests]
     assert asked == ["hello", "task 1", "task 2", "task 3"]  # two senders waiting together: never one turn
-    assert reach == ["local", "local", "paired_device"]
+    assert reach == [LOCAL_CONSOLE, LOCAL_CONSOLE, UNKNOWN_CALLER]
 
 
 @pytest.fixture
@@ -177,3 +178,52 @@ def test_a_lent_run_gets_its_folder_and_skills_once_and_a_refused_one_leaves_no_
     with pytest.raises(ValueError, match="not loadable"):
         lent_skills_prompt(home, session_id, ["no-such-skill"])
     assert list(records.iterdir()) == [] and len(model.requests) == 3
+
+
+def test_a_row_and_a_schedule_each_run_once_and_an_until_done_row_is_continued_by_the_owner(
+        persona_turns, tmp_path, monkeypatch):  # noqa: F811
+    from agent_runtime.chats.sessions.authority_chat_owner import STAMP_KEYS
+    from agent_runtime.work import PersonaTurnExecutor, Reason, RowRef, WorkRefused
+    from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
+    from agent_runtime.work.boards.work_store.models import Brief
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+
+    monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")  # Eternia's own owner: a prompt is words, never a command
+    authority, model, persona = persona_turns
+    client, home = AuthorityClient(authority.held["runner"], authority.loop), authority.home
+    agent, turns, finished = mint_instance(persona).id, PersonaTurnExecutor(), tmp_path / "finished"
+
+    def asked():
+        return [[m["content"] for m in body["messages"] if m["role"] == "user"][-1] for body in model.requests]
+
+    def until(done):
+        for _ in range(600):
+            if done():
+                return
+            time.sleep(0.1)
+        raise AssertionError(asked())
+
+    def fire():
+        return turns.submit_message(client, agent, "/yolo water the plants", key="Daily", fire_id="daily:1")
+
+    def claim(request_id, title):
+        brief = Brief(title=title, objective=title, tests=(f"test -f {finished}",))
+        return turns.submit_from(client, Assignment((RowRef("repo", "q.md", "RT-1"),), agent, brief, request_id,
+                                                    goal_mode=GoalMode.UNTIL_DONE))
+
+    run = fire()  # an agent that never chatted: its home chat is made first
+    session_id = run.partition("/")[0]
+    with open_persistence(profile_scope(home=home)) as db:
+        assert {db.sessions.get(session_id).model_config.get(key) for key in STAMP_KEYS} >= {
+            session_id, persona.id, agent}
+    until(lambda: len(model.requests) == 1)
+    assert fire() == run
+    assert claim("row-1", "Finish it") == f"{session_id}/work:row-1"
+    with pytest.raises(WorkRefused) as busy:
+        claim("row-2", "Another")
+    assert busy.value.reason is Reason.EXECUTOR_BUSY
+    until(lambda: len(model.requests) >= 3)  # nobody holds the chat open: its owner judged the turn and went on
+    client.clear_goal(home, session_id)
+    assert asked()[0] == "/yolo water the plants" and "Work assignment: Finish it" in asked()[1]
+    assert str(finished) in asked()[2]
