@@ -17,10 +17,11 @@ from collections.abc import Iterable, Mapping
 from typing import Any
 
 from agent_runtime.chats.sessions.conversation_owner import UNSTAMPED
+from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.upstream_doors import session_record_row
 
 __layer__ = "stores"
-__all__ = ["settle_owner_facts"]
+__all__ = ["chat_is_held", "settle_owner_facts"]
 
 _FACTS = ("client_scope", "lens_monitor_id", "mission_chat_root_id", "peer_install_id", "persona_id",
           "persona_instance_id")
@@ -48,6 +49,23 @@ def settle_owner_facts(db: Any, rows: Iterable[dict]) -> None:
         elif facts is None or _made_on_the_authority(row):
             # MUTATION: drop the flag and test_a_new_chat_is_stamped_once's unstamped chat is every account's.
             row[UNSTAMPED] = True
+
+
+def chat_is_held(db: Any, session_id: str) -> bool:
+    """Whether an agent, an account, a paired install or a monitor holds the chat, by its own row or one it continues:
+    its owner facts, or the label of a chat the fork minted, which may carry no fact. A row that is gone or does not
+    read counts as held."""
+
+    seen: set[str] = set()
+    while session_id:
+        row = None if session_id in seen else session_record_row(db, session_id)
+        config = None if row is None else _row_metadata(row)
+        if config is None or _OWNING & config.keys() or row.get("source") == PERSONA_CHAT_SESSION_SOURCE:
+            return True
+        seen.add(session_id)
+        # MUTATION: stop at the first row and test_a_chat_that_continues_an_agents_or_does_not_read_is_held reddens.
+        session_id = next((config[key] for key in _ORIGINS if config.get(key)), row.get("parent_session_id"))
+    return False
 
 
 def _origin_facts(db: Any, row: Mapping[str, Any], config: Mapping[str, Any]) -> dict[str, Any] | None:
