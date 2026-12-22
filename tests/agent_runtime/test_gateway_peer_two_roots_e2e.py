@@ -443,38 +443,6 @@ def _json_line(output: str) -> dict:
 # ══ S2 / S2b / S2c acceptance, across the same two real installs ═════════════
 
 
-#: The catalog makes dev known. The explicit placement below makes it addressable.
-_PERSONA_CONFIG = b"""agent_runtime:
-  personas:
-    dev:
-      display_name: Dev
-      role: dev
-      provider: custom:held
-      model: test-model
-      api_mode: chat_completions
-"""
-
-
-@pytest.fixture
-def peer_model():
-    from contextlib import closing
-    from tests.agent_runtime.held_model_turn import HeldModel
-
-    with closing(HeldModel()) as model:
-        model.hold = False
-        model.reply = lambda body: ("green on both lanes", "stop")
-        yield model
-
-
-def _seed_persona(install: _Install, model) -> None:
-    """Keep the install's loopback gateway and send its model requests to the test server."""
-    home = install.base / "home"
-    config = home / "config.yaml"
-    gateway = config.read_bytes()
-    model.configure(home)
-    config.write_bytes(gateway + b"\n" + config.read_bytes() + b"\n" + _PERSONA_CONFIG)
-
-
 #: Only the real peer connection can establish the owner. Wait for the worker's
 #: exit, since an accepted request alone says nothing about the saved thread.
 _PEER_TURN_SOURCE = """
@@ -497,30 +465,6 @@ with closing(connection):
     result = remote._remote_reply_payload(connection, ack["result"]["request_id"])
     assert result and result["code"] == 0 and result["payload"] and result["payload"]["ok"], result
     print(json.dumps({"peer": ack["result"]["peer"], "session_id": result["payload"]["session_id"]}))
-"""
-
-#: A real thread in the same lane with no peer owner must remain local.
-_LOCAL_THREAD_SOURCE = """
-import json, secrets, sys
-from contextlib import closing
-from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
-from persistence.conversation.messages import NewMessage
-
-session_id = "persona_chat_" + sys.argv[1] + "_" + secrets.token_hex(6)
-with closing(default_persona_session_db()) as db:
-    assert ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id="dev")
-    db.messages.append(session_id, NewMessage(role="user", content="private local message"))
-print(json.dumps({"session_id": session_id}))
-"""
-
-#: Place the agent on THIS install: nothing mints a hidden copy of every agent any more
-#: (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT), so the roster lists what is placed:
-#: a runtime-global placement, in reach from every scope.
-_PLACE_SOURCE = """
-from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import add_instance
-
-add_instance(PersonaInstanceStore(), persona_id="dev", placement_id="dev_agent_1")
 """
 
 #: Dialled from A with A's own peer row: one JSON-RPC call, one reply printed.
@@ -720,14 +664,24 @@ def test_a_peer_code_scoped_to_one_install_is_refused_to_any_other_on_the_wire(t
 
 @_REAL_CHILD_SPAWN
 @pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(tmp_path, peer_model):
-    """A creates a thread on B and reads it back. C is paired too, but cannot read A's thread."""
+def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(tmp_path):
+    """A creates a thread on B, whose chats run on its session owner, and reads it back. C is paired too, but cannot
+    read A's thread, and nobody reads the one a person of B wrote."""
+    from tests.agent_runtime.test_agent_messages_between_two_computers import _END_OWNER, _SEAT, _TELL
+    from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
+    from tests.agent_runtime.test_authority_turn_policy import _Model, _signed_in
+
     a, b, c = (_Install(name, tmp_path / name.lower()) for name in "ABC")
-    _seed_persona(b, peer_model)
+    model = _Model()
+    _Script(model).on("how did the build go?", text="green on both lanes")
+    for install in (a, b, c):
+        install.env.update(HERMES_SESSION_OWNER_CHATS="1", NO_PROXY="127.0.0.1,localhost",
+                           HERMES_DISABLE_LAZY_INSTALLS="1", HERMES_KANBAN_DISPATCH_IN_GATEWAY="0")
+    # In no workspace: in reach from every scope, so B's roster lists it.
+    code, output = b.python(_SEAT.replace('workspace_id="ws1"', "workspace_id=None"), "dev", _signed_in(model))
+    assert code == 0, output
     boot_together([a, b, c])
     try:
-        code, output = b.python(_PLACE_SOURCE)
-        assert code == 0, output
         for caller in (a, c):
             code, minted, output = b.cli("gateway", "peers", "pair")
             assert code == 0, output
@@ -787,9 +741,9 @@ def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(tmp_path, p
         ]
         assert result["peer"] == a.ready["install"]["install_id"]
 
-        code, output = b.python(_LOCAL_THREAD_SOURCE, row["handle"])
+        code, output = b.python(_TELL, "dev", "private local message")
         assert code == 0, output
-        local_id = _json_line(output)["session_id"]
+        local_id = _json_line(output)["chat"]
         for caller, session_id in (
             (c, created["session_id"]),
             (a, local_id),
@@ -823,6 +777,8 @@ def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(tmp_path, p
         }
     finally:
         stop_together([a, b, c])
+        b.python(_END_OWNER)
+        model.server.shutdown()
 
 
 @_REAL_CHILD_SPAWN
