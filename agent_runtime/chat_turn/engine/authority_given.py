@@ -61,22 +61,40 @@ def given_to_turn(given: TurnGiven, persona: Any, instance: Any, *, root: str, t
     return {"workdir": context.workdir, "workspace_agents_content": context.workspace_agents_content}
 
 
+#: What Eternia's chat shows, on a computer and a phone. Upstream's own text for its app also names what is not here
+#: (its preview pane and inline widgets, math, callouts, Markdown images), in the same sentences as the rest.
+APP_HINT = (
+    "Eternia app chat (computer or phone). Markdown renders: headings, lists, quotes, tables, code blocks, bold, italic, "
+    "inline code and links; not math, callouts or Markdown images. To show a local file, write MEDIA:/absolute/path/to/file "
+    "alone on its own line: an image appears in the chat, a document as a card that opens."
+)
+
+
+@contextlib.contextmanager
 def own_character() -> Any:
     """The scope of an agent's turn in which upstream adds no coding brief ("You are a coding agent pairing with the
-    user") and no nudge that goes with it because the agent's folder is a repository: it keeps its own character there.
-    ``agent.coding_context`` in its profile or the install, when set, stands."""
+    user") and no nudge that goes with it because the agent's folder is a repository, and tells it of our app and not
+    of its own. ``agent.coding_context`` and ``platform_hints.desktop`` in its profile or the install, when set, stand
+    (an ``append`` is added to our text)."""
 
     from agent_runtime.install_roots import readonly_section_scope
     from hermes_cli.config_store import ConfigLayer, ConfigStore, OnReadError
     from hermes_constants import get_default_hermes_root, get_hermes_home
 
     home = get_hermes_home()
-    written = (ConfigStore.for_home(place).read(ConfigLayer.RAW, on_error=OnReadError.EMPTY)
-               for place in (home, get_default_hermes_root(home=home)))
-    named = [(config.get("agent") or {}).get("coding_context") for config in written]
+    written = [ConfigStore.for_home(place).read(ConfigLayer.RAW, on_error=OnReadError.EMPTY)
+               for place in (home, get_default_hermes_root(home=home))]
+
+    def named(section, key, default):
+        return next((value for config in written if (value := (config.get(section) or {}).get(key)) is not None), default)
+
     # MUTATION: answer "auto" and test_an_agent_in_a_repository_keeps_its_own_character is told it is a coding agent.
-    mode = next((mode for mode in named if mode is not None), "off")
-    return readonly_section_scope("agent", lambda section: {**section, "coding_context": mode})
+    mode, hint = named("agent", "coding_context", "off"), named("platform_hints", "desktop", {})
+    hint = {"replace": APP_HINT, **(hint if isinstance(hint, dict) else {"append": hint})}
+    # MUTATION: drop the second scope and test_an_agent_is_told_what_our_app_shows reads of a preview pane.
+    with (readonly_section_scope("agent", lambda section: {**section, "coding_context": mode}),
+          readonly_section_scope("platform_hints", lambda section: {**section, "desktop": hint})):
+        yield
 
 
 def _as_sent(history: Iterable[Any]) -> list[dict[str, Any]]:

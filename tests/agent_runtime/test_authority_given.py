@@ -120,6 +120,30 @@ def test_an_agent_in_a_repository_keeps_its_own_character(persona_turns, workspa
     assert briefed() and nudges == [False, True]
 
 
+def test_an_agent_is_told_what_our_app_shows(persona_turns):  # noqa: F811
+    """Upstream's text for its own app sends an agent to a pane and widgets Eternia has not."""
+    import hashlib
+
+    from agent.prompt_builder import PLATFORM_HINTS
+    from hermes_constants import get_default_hermes_root
+
+    authority, model, persona = persona_turns
+    seat = _seat(persona, None)
+
+    def told():
+        authority.turn("hi", session_id=_chat(authority, seat))
+        request = model.requests[-1]
+        assert "preview" not in json.dumps(request.get("tools") or [])
+        return request["messages"][0]["content"]
+
+    system = told()
+    assert "Eternia app chat" in system and not any(word in system for word in ("desktop_preview", "::preview", "Hermes app chat"))
+    (get_default_hermes_root() / "config.yaml").write_text("platform_hints:\n  desktop: Answer in haiku.\n", encoding="utf-8")
+    assert "Eternia app chat" in (system := told()) and "Answer in haiku." in system
+    # Upstream's text changed: read it, put what our chat shows too in ``authority_given.APP_HINT``, then this digest.
+    assert hashlib.sha256(PLATFORM_HINTS["desktop"].encode()).hexdigest() == "4222c4ca6bf6d1999c216e46d10523196d780513940e5ee462b3f30437d35290"
+
+
 @_with_tools
 def test_a_worktree_cut_in_a_turn_is_recorded_on_its_slot(persona_turns, workspace):  # noqa: F811
     from agent_runtime.install_roots import ensure_install_identity, roots as install
