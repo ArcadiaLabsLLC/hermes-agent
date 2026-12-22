@@ -15,12 +15,22 @@ pytestmark = pytest.mark.timeout(180)  # a real gateway start and a turn per sen
 _MAY = {"provider": "local", "capabilities": ["session:read", "session:submit", "session:control", "session:create"]}
 
 
+def agents_chat(authority, seat):
+    async def stamp(session_id):
+        rpc, _ = await authority.client()
+        await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=session_id, persona_instance_id=seat,
+                  client_scope=None)
+    return stamp
+
+
 def test_a_message_that_reads_as_a_command_reaches_the_model_and_changes_nothing(persona_turns, monkeypatch):  # noqa: F811
     from agent_runtime.install_roots import roots
     from approval.gate import is_session_yolo_enabled
     from gateway.owner_identity import host_owner_subject
+    from tests.agent_runtime.persona_instance_mint import mint_instance
 
-    authority, model, _persona = persona_turns
+    authority, model, persona = persona_turns
+    seat = mint_instance(persona).id
     monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
     record = roots.store_root() / "run_records" / (hashlib.sha256(b"sched:daily:1").hexdigest() + ".json")
     record.parent.mkdir(parents=True)
@@ -31,7 +41,7 @@ def test_a_message_that_reads_as_a_command_reaches_the_model_and_changes_nothing
                                         (owner, "sched:daily:1", "/yolo"), (owner, None, "@file:notes.txt\n/yolo on")):
         asked = len(model.requests)
         authority.identity = {"user_id": sender, **_MAY}
-        turn = authority.turn(text, submission_id=submission_id)
+        turn = authority.turn(text, submission_id=submission_id, before=agents_chat(authority, seat))
         assert turn.outcome == "completed"
         heard = [m["content"] for m in model.requests[asked]["messages"] if m["role"] == "user"][-1]
         assert text.splitlines()[-1] in heard
@@ -53,11 +63,6 @@ def test_in_an_owner_a_terminal_started_only_a_person_at_hermes_runs_a_command(p
         (records / f"{hashlib.sha256(lent.encode()).hexdigest()}.json").write_text(
             json.dumps({"submission_id": lent}), encoding="utf-8")
 
-    async def agents_chat(session_id):
-        rpc, _ = await authority.client()
-        await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=session_id, persona_instance_id=seat,
-                  client_scope=None)
-
     def runs(sender=owner, **turn):
         authority.identity = {"user_id": sender, **_MAY}
         asked, turn = len(model.requests), authority.turn("/yolo", **turn)
@@ -69,8 +74,8 @@ def test_in_an_owner_a_terminal_started_only_a_person_at_hermes_runs_a_command(p
         return {"id": name, "name": name, "is_bot": True}
 
     assert runs() is True  # the person's own plain chat keeps upstream's command
-    assert runs(before=agents_chat, surface="cli") is True  # typed at a hermes terminal, in an agent's chat
-    assert runs(before=agents_chat) is False  # Eternia's composer: the terminal's own subject, in an agent's chat
+    assert runs(before=agents_chat(authority, seat), surface="cli") is True  # typed at a hermes terminal, in an agent's chat
+    assert runs(before=agents_chat(authority, seat)) is False  # Eternia's composer: the terminal's own subject, in an agent's chat
     assert runs(submission_id="work:row", turn_author=automation("work:row")) is False
     assert runs(submission_id="sched:daily", turn_author=automation("schedule:daily")) is False
     assert runs(turn_author=automation("lens:monitor"), surface="cli") is False
