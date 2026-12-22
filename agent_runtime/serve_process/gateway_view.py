@@ -23,7 +23,8 @@ __all__ = ["device_event", "device_refusal", "device_result", "device_rows"]
 #: An event joins only by an edit here. ``app_function.request`` never does: it carries this computer's app calls.
 DEVICE_EVENTS = frozenset({
     "approval.cancelled", "approval.request", "approval.settled", "clarify.request", "clarify.settled", "error",
-    "message.complete", "message.delta", "message.interim", "message.start", "reasoning.available", "reasoning.delta",
+    "message.complete", "message.delta", "message.interim", "message.start", "prompt.suggestion",
+    "reasoning.available", "reasoning.delta",
     "session.info", "session.replay_gap", "session.title", "session.updated", "session.usage", "status.update",
     "subagent.complete",
     "thinking.delta", "todo.updated", "tool.complete", "tool.generating", "tool.progress", "tool.start",
@@ -55,8 +56,8 @@ _REPLY = frozenset({
     "admission_id", "archived", "attached", "authority_epoch", "branched_session_id", "bytes", "count", "deleted",
     "detached", "events", "execution_generation", "execution_state", "facts", "gap", "held", "info", "input_id",
     "last_sequence", "lent", "message_count", "messages", "messages_omitted", "mime", "model", "name", "next_cursor",
-    "operation", "outcome", "pending", "prompts", "provider", "providers", "queue_held", "reasoning", "ref_text",
-    "replay_epoch", "replayed", "resumed",
+    "operation", "outcome", "pending", "prompts", "provider", "providers", "queue_held", "reason", "reasoning",
+    "ref_text", "replay_epoch", "replayed", "resumed", "submission_id",
     "revision", "running", "scope", "sequence", "session_id", "session_ids", "sessions", "snapshot_required", "status",
     "stored_session_id", "subscription_id", "target_session_id", "title", "todo_state", "voice_stopped",
     "others", "question", "unreadable", "waited",
@@ -260,8 +261,8 @@ def _output(name: Any, raw: Any) -> str:
 #: How each event's payload is shown; one not here goes as it is, without :data:`_NEVER`.
 _SHOWN = {
     **dict.fromkeys(("tool.start", "tool.complete"), _tool),
-    **dict.fromkeys((
-        "message.complete", "message.interim", "reasoning.available", PLUGIN + "spoken_sentence"), _masked),
+    **dict.fromkeys(("message.complete", "message.interim", "prompt.suggestion", "reasoning.available",
+                     PLUGIN + "spoken_sentence"), _masked),
     **dict.fromkeys(("approval.request", "clarify.request"), lambda payload: _masked(_only(payload, _ASKED))),
     "message.start": _said,
     # The queue, and whether a turn runs, come in this event alone.

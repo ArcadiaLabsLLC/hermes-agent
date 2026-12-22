@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any
 
 __layer__ = "lanes"
-__all__ = ["forget_turn_facts", "read_turn_facts", "record_turn_facts"]
+__all__ = ["forget_turn_facts", "own_message", "read_turn_facts", "record_turn_facts"]
 
 logger = logging.getLogger(__name__)
 
@@ -66,8 +66,7 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
     from agent_runtime.chat_turn.engine.run_budget import safe_accounting_block
 
     session_id = str(ctx.session_id or "")
-    metadata = ctx.persist_user_display_metadata or {}
-    ids = [str(i) for i in (metadata.get("submission_ids") or [metadata.get("submission_id")]) if i]
+    ids = _submission_ids(ctx)
     path = _facts_path(session_id)
     if path is None or not ids:
         return None
@@ -84,6 +83,23 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
         out.write(json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n")
     emit_plugin_session_event(PLUGIN_ID, session_id, _FACTS_EVENT, line)
     return line
+
+
+def own_message(ctx: Any) -> str | None:
+    """The submission this computer's person or a paired device's wrote for this turn; None when anything it answers
+    came from something or someone else, or that cannot be told."""
+
+    ids = _submission_ids(ctx)
+    try:
+        return ids[0] if ids and all(_settled_origin(ctx, one)["kind"] == "user" for one in ids) else None
+    except Exception:
+        logger.warning("who sent the turn of session %s cannot be told", ctx.session_id, exc_info=True)
+        return None
+
+
+def _submission_ids(ctx: Any) -> list[str]:
+    metadata = ctx.persist_user_display_metadata or {}
+    return [str(i) for i in (metadata.get("submission_ids") or [metadata.get("submission_id")]) if i]
 
 
 def _take_notices(agent: Any) -> list[dict[str, str]]:

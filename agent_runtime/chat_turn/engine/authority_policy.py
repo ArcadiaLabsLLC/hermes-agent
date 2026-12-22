@@ -78,6 +78,8 @@ def _policy(turn_runner, run, record, lent, seen):
     offers their toolset only while the registry holds them)."""
 
     from agent_runtime.chat_turn.engine import live_turns, operator_turn_scopes
+    from agent_runtime.chat_turn.engine.authority_turn_facts import own_message
+    from agent_runtime.chat_turn.engine.owner_suggestions import suggestion_after
     # bound_tool_block and the credential refusal as the old engine's policy holds them (no second import site)
     from agent_runtime.chat_turn.engine.operator_turn_policy import (
         OperatorTurn, bound_tool_block, refuse_an_unusable_chosen_credential)
@@ -143,7 +145,8 @@ def _policy(turn_runner, run, record, lent, seen):
         run_conversation = turn_runner._run_conversation_with_approval
 
         def with_policy(agent, *args):
-            with _door(turn, agent), _run_folder(ctx.session_key, request.workdir, lent=bool(run.get("workdir"))):
+            with (_door(turn, agent), _run_folder(ctx.session_key, request.workdir, lent=bool(run.get("workdir"))),
+                  suggestion_after(agent, chat.root["id"] if chat else ctx.session_id, own_message(ctx))):
                 return run_conversation(agent, *args)
 
         with _swapped(turn_runner, "_run_conversation_with_approval", with_policy):

@@ -96,6 +96,12 @@ DOOR: dict[str, str] = {
     "classify_challenge_refusal": "agent_runtime.providers",
     "request_effort": "agent_runtime.providers",
     "keep_turn_capture": "agent_runtime.console",
+    "open_chat": "agent_runtime.chats",
+    "recorded_chat_head_home": "agent_runtime.chats",
+    "SuggestionSettings": "agent_runtime.console",
+    "suggestion_failure_reason": "agent_runtime.console",
+    "keep_owner_capture": "agent_runtime.chat_turn",
+    "request_suggestion": "agent_runtime.chat_turn",
     # the chat's turn facts and live extras on the session authority's stream
     "read_turn_facts": "agent_runtime.chat_turn",
     "forget_turn_facts": "agent_runtime.chat_turn",

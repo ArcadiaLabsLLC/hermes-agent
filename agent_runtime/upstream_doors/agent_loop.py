@@ -12,6 +12,7 @@ __all__ = [
     "dispatch_streams",
     "load_openai_cls",
     "main_model_and_provider",
+    "offer_next_prompt",
     "sanitize_surrogates",
 ]
 
@@ -61,3 +62,9 @@ def load_openai_cls() -> type:
     from agent.process_bootstrap import _load_openai_cls
 
     return _load_openai_cls()
+
+
+def offer_next_prompt(agent, capture) -> None:
+    """Put *capture* where ``agent.prompt_suggestion.take_capture`` finds it: the session's owner predicts from it once
+    the chat is idle. Upstream's ``capture_after_turn`` leaves out a chat's first reply and a model on this machine."""
+    agent._prompt_suggestion_capture = capture

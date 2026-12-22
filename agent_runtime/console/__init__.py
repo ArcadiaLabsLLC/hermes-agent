@@ -49,6 +49,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SuggestionRefused": "agent_runtime.console.drafts.settings",
     "SuggestionSettings": "agent_runtime.console.drafts.settings",
     "SuggestionStore": "agent_runtime.console.drafts.store",
+    "suggestion_failure_reason": "agent_runtime.console.drafts.settings",
     "summarize": "agent_runtime.console.drafts.text_summary",
     "SummaryRefused": "agent_runtime.console.drafts.text_summary",
     "text_summary": "agent_runtime.console.drafts.text_summary",

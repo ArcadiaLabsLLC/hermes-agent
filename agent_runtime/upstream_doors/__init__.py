@@ -147,6 +147,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "load_openai_cls": "agent_runtime.upstream_doors.agent_loop",
     "looks_like_help_or_version_command": "agent_runtime.upstream_doors.tool_guards",
     "main_model_and_provider": "agent_runtime.upstream_doors.agent_loop",
+    "offer_next_prompt": "agent_runtime.upstream_doors.agent_loop",
     "mcp_key_name": "agent_runtime.upstream_doors.mcp_client",
     "mcp_register_server_tools": "agent_runtime.upstream_doors.mcp_client",
     "mcp_resolve_server_key": "agent_runtime.upstream_doors.mcp_client",

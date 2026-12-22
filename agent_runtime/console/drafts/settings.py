@@ -29,6 +29,27 @@ class SuggestionRefused(Refusal, ValueError):
         super().__init__(reason)
 
 
+def suggestion_failure_reason(exc):
+    """Classify public exception facts, never parse or return provider text."""
+    from httpx import TimeoutException
+
+    classifiers = {
+        SuggestionRefused: lambda error: error.reason,
+    }
+    for kind, classify in classifiers.items():
+        if isinstance(exc, kind):
+            return classify(exc)
+    reason = {401: "auth", 403: "auth", 429: "rate_limit"}.get(getattr(exc, "status_code", None))
+    if reason:
+        return reason
+    cause = exc
+    for _ in range(4):
+        if isinstance(cause, (TimeoutError, TimeoutException)):
+            return "timeout"
+        cause = getattr(cause, "__cause__", None)
+    return "provider"
+
+
 @contextmanager
 def suggestion_home(home: Path):
     """Settings and chat reads in the suggestion home's scope, never a persona's projected config. The draft

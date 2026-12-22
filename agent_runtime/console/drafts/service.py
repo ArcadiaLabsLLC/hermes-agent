@@ -17,7 +17,9 @@ from uuid import uuid4
 from agent_runtime.vocabulary import TIER_CONSOLE, authority_refusal
 from agent_runtime.chats import suggestion_context
 from agent_runtime.console.drafts.turn_captures import predict_draft, watch_chats
-from agent_runtime.console.drafts.settings import SuggestionRefused, SuggestionSettings, suggestion_home
+from agent_runtime.console.drafts.settings import (
+    SuggestionRefused, SuggestionSettings, suggestion_failure_reason, suggestion_home,
+)
 from agent_runtime.console.drafts.store import SuggestionStore, attempt_key
 from agent_runtime.agents import OPERATOR_IDENTITY_PARAMS
 
@@ -28,27 +30,6 @@ logger = logging.getLogger(__name__)
 SETTINGS_PREFIX = "runtime.console_suggestions.settings"
 CHAT_PREFIX = "runtime.operator.conversation.suggestions"
 IDENTITY_KEYS = OPERATOR_IDENTITY_PARAMS
-
-
-def suggestion_failure_reason(exc):
-    """Classify public exception facts, never parse or return provider text."""
-    from httpx import TimeoutException
-
-    classifiers = {
-        SuggestionRefused: lambda error: error.reason,
-    }
-    for kind, classify in classifiers.items():
-        if isinstance(exc, kind):
-            return classify(exc)
-    reason = {401: "auth", 403: "auth", 429: "rate_limit"}.get(getattr(exc, "status_code", None))
-    if reason:
-        return reason
-    cause = exc
-    for _ in range(4):
-        if isinstance(cause, (TimeoutError, TimeoutException)):
-            return "timeout"
-        cause = getattr(cause, "__cause__", None)
-    return "provider"
 
 
 @dataclass

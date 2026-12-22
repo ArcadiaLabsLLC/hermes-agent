@@ -60,6 +60,7 @@ DEVICE_VERBS: Mapping[str, DeviceVerb] = MappingProxyType({
     PLUGIN + "chat_owner.waited": _verb(TIER_READ, "client_scope"),
     PLUGIN + "chat_owner.waited_shown": _verb(TIER_CONSOLE, "client_scope", "ids"),
     PLUGIN + "turn_facts": _verb(TIER_READ, "submission_ids"),
+    PLUGIN + "suggestion.request": _verb(TIER_CONSOLE),
     "session.transcript": _verb(TIER_READ, "cursor", "limit", "order", "subagent_id"),
     "subagent.list": _verb(TIER_READ),
     "subagent.tail": _verb(TIER_READ, "subagent_id"),

@@ -15,7 +15,7 @@ Extraction: done; wave 4 of the [extraction order](../fork-feature-map.md#extrac
 - Waits on: install-roots, vocabulary.
 - Waited on by: agents, chat-turn, chats, devices, lens, prompt-observability, realm-families, realm-sync, rpc-methods, serve-process, shared-chats.
 - Uses (links): vocabulary (2), install-roots (1).
-- Used by (links): devices (33), rpc-methods (17), chat-turn (5), shared-chats (5), agents (4), chats (4), serve-process (2), lens (1), prompt-observability (1), realm-families (1), realm-sync (1).
+- Used by (links): devices (33), rpc-methods (17), chat-turn (5), chats (5), shared-chats (5), agents (4), serve-process (2), lens (1), prompt-observability (1), realm-families (1), realm-sync (1).
 
 ### Upward edges it owns
 

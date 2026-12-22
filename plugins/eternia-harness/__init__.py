@@ -391,10 +391,20 @@ def generated_tree_result(**kwargs):
 
 
 def keep_console_turn(**kwargs):
-    """``post_llm_call`` hook: a watched persona chat's finished turn, kept for its Console draft."""
-    from agent_runtime.plugin_doors.harness import keep_turn_capture
+    """``post_llm_call`` hook: a persona chat's finished turn, kept for its next-message suggestion."""
+    from agent_runtime.plugin_doors.harness import keep_owner_capture, keep_turn_capture
 
-    keep_turn_capture(**kwargs)
+    if not keep_owner_capture(_suggestion_setting, **kwargs):
+        keep_turn_capture(**kwargs)
+
+
+def _suggestion_setting():
+    """The suggestion setting Eternia writes, off when it does not read. It is in the chat head's config, whose place
+    the serve recorded: inside a turn the ambient home is the agent's own profile."""
+    from agent_runtime.plugin_doors.harness import SuggestionSettings, recorded_chat_head_home
+
+    head = recorded_chat_head_home()
+    return SuggestionSettings(head).read() if head is not None else {"mode": "off"}
 
 
 def record_usage_ledger_row(**kwargs):
@@ -482,6 +492,24 @@ def turn_facts_rpc(params, *, session_id=None, **_context):
     if not session_id:
         raise ValueError("turn_facts reads one chat: pass its session_id")
     return {"facts": read_turn_facts(session_id, params.get("submission_ids"))}
+
+
+def request_suggestion_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.suggestion.request {session_id}`` -> ``{text, submission_id}`` or ``{reason}``: the
+    next message the model expects, asked for by a person. The gateway checked that the connection may control the chat."""
+    import logging
+
+    from agent_runtime.plugin_doors.harness import open_chat, request_suggestion, suggestion_failure_reason
+
+    if not session_id:
+        raise ValueError("a suggestion is asked for in one chat: pass its session_id")
+    with open_chat(session_id) as (chat, _store):
+        root = chat.root["id"]
+    try:
+        return request_suggestion(root, _suggestion_setting())
+    except Exception as exc:
+        logging.getLogger(__name__).info("a suggestion asked for in %s failed (%s)", root, type(exc).__name__)
+        return {"reason": suggestion_failure_reason(exc)}
 
 
 def stamp_chat_owner_rpc(params, *, session_id=None, **_context):
@@ -659,6 +687,7 @@ def register(ctx) -> None:
     ctx.register_rpc("running.turns", running_turns_rpc)
     ctx.register_rpc("running.stop_call", stop_call_rpc)
     ctx.register_rpc("running.background_call", background_call_rpc)
+    ctx.register_rpc("suggestion.request", request_suggestion_rpc)
     from agent_runtime.plugin_doors.harness import classify_challenge_refusal
 
     # A 403 challenge page, typed (transport_mismatch / upstream_blocked) and named by its path.
