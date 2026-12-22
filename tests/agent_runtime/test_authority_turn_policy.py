@@ -48,7 +48,8 @@ class _Model:
                         reply["tool_calls"] = [{"index": 0, "id": f"call_{len(model.requests)}", "type": "function",
                                                 "function": {"name": step["tool"], "arguments": json.dumps(step["args"])}}]
                         finish = "tool_calls"
-                usage = {"prompt_tokens": 10, "completion_tokens": 4, "total_tokens": 14}
+                asked = step.get("prompt_tokens", 10)
+                usage = {"prompt_tokens": asked, "completion_tokens": 4, "total_tokens": asked + 4}
                 chunks = [{"choices": [{"index": 0, "delta": reply, "finish_reason": None}]},
                           {"choices": [{"index": 0, "delta": {}, "finish_reason": finish}], "usage": usage}]
                 payload = ("".join("data: " + json.dumps({"id": "c", "object": "chat.completion.chunk", "created": 1,

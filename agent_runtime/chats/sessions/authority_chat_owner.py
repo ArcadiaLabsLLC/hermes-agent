@@ -4,33 +4,40 @@ and read back through the one owner rule (``conversation_owner``).
 ``session.create`` takes neither, so whoever made the chat stamps it at once, in the authority's own process
 (``plugin.eternia-harness.chat_owner.stamp``): Eternia for its own chats with its signed-in account, the serve's relay
 for a paired device's with the account the pairing bound, never one the device sent. The stamp is the four keys an
-agent's chat has always carried in ``model_config`` (:data:`STAMP_KEYS`). A chat nobody stamped is no account's and runs no turn (:func:`unstamped_chat`); a branch, a
-reset or a compressed continuation is its origin's (``continuation_owner``) and takes no stamp of its own.
+agent's chat has always carried in ``model_config`` (:data:`STAMP_KEYS`). A chat nobody stamped is no account's
+and runs no turn (:func:`unstamped_chat`); a branch, a reset or a compressed continuation is its origin's
+(``continuation_owner``). A branch outlives its origin, so its client stamps it too, with the facts it already reads as
+its own.
 """
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.chats.sessions.chat_owners import readable_chat_ids
 from agent_runtime.chats.sessions.conversation_owner import (
-    UNSTAMPED, ConversationOwnerError, client_scope as account_digest, require_session_owner, session_client_scope)
+    UNSTAMPED, ConversationOwnerError, client_scope as account_digest, owner_admits, require_session_owner,
+    session_client_scope)
 from agent_runtime.chats.sessions.episode_marks import owner_row
+from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE
 
 __layer__ = "lanes"
-__all__ = ["STAMP_KEYS", "readable_chats_rpc", "readable_profile_chats", "stamp_chat_owner", "unstamped_chat"]
-__all__ = ["STAMP_KEYS", "archived_chats_rpc", "readable_chats_rpc", "readable_profile_chats", "stamp_chat_owner"]
+__all__ = ["STAMP_KEYS", "archived_chats_rpc", "readable_chats_rpc", "readable_profile_chats", "stamp_chat_owner",
+           "unstamped_chat"]
 
 STAMP_KEYS = ("client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id")
+#: A delegated helper's rows and an agent run's scratch ones carry its agent but are no chat of the person's.
+_HELPER_SOURCES = frozenset({"subagent", PERSONA_CHAT_SCRATCH_SOURCE})
 
 
 def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
                      agent: tuple[str, str] | None) -> dict[str, Any]:
     """RPC ``chat_owner.stamp {session_id, persona_instance_id, client_scope}`` -> the stamp. Only a chat with no
-    message and no owner takes one; the same stamp again answers it; any other is refused. ``agent``: the
-    ``(persona id, instance id)`` the asked instance is in this profile (``agents.profile_agent``)."""
+    message and no owner takes one, or a branch its origin's own; the same stamp again answers it; any other is refused.
+    ``agent``: the ``(persona id, instance id)`` the asked instance is in this profile (``agents.profile_agent``)."""
 
     from persistence_assembly import open_persistence, profile_scope
 
@@ -53,10 +60,12 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
         held = {key: config.get(key) for key in STAMP_KEYS}
         if held == stamp:
             return {"session_id": session_id, **stamp}
+        settled = _metadata(row)
+        branch = bool(config.get("_branched_from")) and {key: settled.get(key) for key in STAMP_KEYS} == stamp
         # Using an untagged chat never tags it (``require_session_owner``): only a new one is stamped.
         # MUTATION: drop this and test_authority_chat_owner's used chat is taken by whoever stamps it.
-        if any(held.values()) or row.get("message_count") or (
-                row.get(UNSTAMPED) is not True and session_client_scope(row)):
+        if not branch and (any(held.values()) or row.get("message_count") or (
+                row.get(UNSTAMPED) is not True and session_client_scope(row))):
             raise ConversationOwnerError("conversation_owner_changed")
         db.sessions.patch_model_config(session_id, {key: value for key, value in stamp.items() if value})
     return {"session_id": session_id, **stamp}
@@ -101,16 +110,41 @@ def archived_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any
 
 
 def readable_profile_chats(home: Path, session_ids: Iterable[str], *, client_scope: str | None) -> frozenset[str]:
-    """The chats of the profile at ``home`` that ``client_scope`` may read under the one owner rule: its account's and
-    the untagged ones, never a Lens Episode's, a paired install's or one whose row does not read. A continuation
-    is judged with the chat it continues, so one that lost its stamp is no more open than its root."""
+    """The chats of the profile at ``home`` that ``client_scope`` may read, as today's account chat list shows them:
+    an agent's chats alone (an external gateway's among them), never a terminal's, a schedule's, a helper's or a
+    scratch one; then the one owner rule: its account's and the untagged ones, never a Lens Episode's, a paired
+    install's or one whose row does not read. A continuation is judged with the chat it continues."""
 
     from persistence_assembly import open_persistence_reader
 
     with open_persistence_reader(home) as db:
         roots = {item: next(iter(db.lineage.lineage(item)), item) for item in {*session_ids} if item}
-        readable = readable_chat_ids({*roots, *roots.values()}, client_scope=client_scope, session_db=db)
-    return frozenset(item for item, root in roots.items() if item in readable and root in readable)
+        open_ = {item for item in {*roots, *roots.values()} if _listed(owner_row(db, item), client_scope)}
+    return frozenset(item for item, root in roots.items() if item in open_ and root in open_)
+
+
+def _listed(row: dict[str, Any] | None, scope: str | None) -> bool:
+    if row is None:
+        return False
+    source, config = row.get("source"), _metadata(row)
+    # MUTATION: answer True for any source and test_a_new_chat_is_stamped_once's terminal chat is listed.
+    if source != PERSONA_CHAT_SESSION_SOURCE and (source in _HELPER_SOURCES or not config.get("persona_instance_id")):
+        return False
+    try:
+        return owner_admits(session_client_scope(row), scope)
+    except ConversationOwnerError:
+        return False
+
+
+def _metadata(row: dict[str, Any]) -> dict[str, Any]:
+    """The row's metadata with what the owner check settled into it; empty when it does not read."""
+
+    config = row.get("model_config") or {}
+    try:
+        config = json.loads(config) if isinstance(config, str) else config
+    except ValueError:
+        return {}
+    return config if isinstance(config, dict) else {}
 
 
 def unstamped_chat(session_id: str) -> bool:

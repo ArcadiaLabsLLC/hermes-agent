@@ -44,9 +44,10 @@ def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_tur
         for verb, named in ((STAMP, {"session_id": unstamped, "persona_instance_id": seat}),
                             (READABLE, {"session_ids": [mine]})):
             await rpc(verb, refused=True, **named)  # the account left out is an error, not "signed out"
-        return mine, unstamped
+        terminal = (await rpc("session.create", request_id=uuid.uuid4().hex, source="cli"))["session_id"]
+        return mine, unstamped, terminal
 
-    mine, unstamped = authority.run(made())
+    mine, unstamped, terminal = authority.run(made())
     authority.turn("hello", session_id=mine)  # the turn's own config writes leave the stamp
     authority.turn("hello", session_id=unstamped)
 
@@ -54,10 +55,10 @@ def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_tur
         rpc, _ = await authority.client()
         # a chat already used is nobody's to take
         await rpc(STAMP, refused=True, session_id=unstamped, persona_instance_id=seat, client_scope=OTHER)
-        return [(await rpc(READABLE, session_ids=[unstamped, mine, "gone"], client_scope=who))["session_ids"]
-                for who in (MINE, OTHER)]
+        return [(await rpc(READABLE, session_ids=[unstamped, terminal, mine, "gone"], client_scope=who))["session_ids"]
+                for who in (MINE, OTHER, None)]
 
-    assert authority.run(after()) == [[mine], []]
+    assert authority.run(after()) == [[mine], [], [mine]]
     with open_persistence_reader(authority.home) as db:
         assert chat_owner_refusal(mine, MINE, session_db=db) is None
         assert chat_owner_refusal(mine, OTHER, session_db=db)["error_kind"] == "conversation_owner_changed"
@@ -104,6 +105,25 @@ def test_a_continuation_stays_its_accounts(persona_turns, seat):  # noqa: F811
         for chat in moved_to:
             assert chat_owner_refusal(chat, OTHER, session_db=db)["error_kind"] == "conversation_owner_changed"
     assert readable_profile_chats(authority.home, moved_to, client_scope=MINE) == frozenset(moved_to)
+    branch = moved_to[0]
+
+    async def deleted():
+        rpc, _ = await authority.client()
+        await rpc(STAMP, refused=True, session_id=branch, persona_instance_id=seat, client_scope=OTHER)
+        await rpc(STAMP, session_id=branch, persona_instance_id=seat, client_scope=MINE)
+        opened = await rpc("session.resume", session_id=root)
+        second = (await rpc("session.mutate", session_id=root, request_id=uuid.uuid4().hex, payload={},
+                            operation="branch", expected_revision=opened["revision"],
+                            expected_generation=opened["execution_generation"]))["branched_session_id"]
+        opened = await rpc("session.resume", session_id=root)
+        await rpc("session.mutate", session_id=root, request_id=uuid.uuid4().hex, payload={}, operation="delete",
+                  expected_revision=opened["revision"], expected_generation=opened["execution_generation"])
+        return second
+
+    orphan = authority.run(deleted())  # its origin is gone, and it was never stamped: nobody's, never everybody's
+    assert readable_profile_chats(authority.home, [branch, orphan], client_scope=MINE) == frozenset({branch})
+    with open_persistence_reader(authority.home) as db:
+        assert chat_owner_refusal(orphan, OTHER, session_db=db)["error_kind"] == "conversation_owner_changed"
 
 
 @pytest.mark.timeout(120)  # a real gateway start and a turn
@@ -142,3 +162,31 @@ def test_an_archived_chat_is_listed_to_its_account_and_keeps_its_turn_facts(pers
         assert await listed(client_scope=MINE) == [] and await facts() == before
 
     authority.run(archive_and_list())
+
+
+@pytest.mark.timeout(180)
+@pytest.mark.parametrize("persona_turns", ["compression:\n  in_place: false\n"], indirect=True)
+def test_a_chat_compressed_in_the_middle_of_a_reply_stays_its_accounts(persona_turns, seat):  # noqa: F811
+    from agent_runtime.chats import chat_owner_refusal, readable_profile_chats
+    from persistence_assembly import open_persistence_reader
+
+    authority, model, _persona = persona_turns
+
+    async def made():
+        rpc, _ = await authority.client()
+        made = (await rpc("session.create", request_id=uuid.uuid4().hex, source="gui"))["session_id"]
+        await rpc(STAMP, session_id=made, persona_instance_id=seat, client_scope=MINE)
+        return made
+
+    root = authority.run(made())
+    for text in range(8):
+        assert authority.turn(f"message {text} " + "word " * 4000, session_id=root).outcome == "completed"
+    with open_persistence_reader(authority.home) as db:
+        assert db.lineage.tip(root) == root
+    model.script = [{"tool": "read_file", "args": {"path": str(authority.home / "config.yaml")}, "prompt_tokens": 120000}]
+    assert authority.turn("go on", session_id=root).outcome == "completed"  # its tool call leaves the model full
+    with open_persistence_reader(authority.home) as db:
+        tip = db.lineage.tip(root)
+        assert tip != root, "no turn compressed the chat"
+        assert chat_owner_refusal(tip, OTHER, session_db=db)["error_kind"] == "conversation_owner_changed"
+    assert readable_profile_chats(authority.home, [tip], client_scope=MINE) == frozenset({tip})

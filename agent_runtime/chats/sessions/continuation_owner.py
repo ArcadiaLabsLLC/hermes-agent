@@ -4,9 +4,10 @@ authority that nobody stamped is nobody's.
 Upstream makes three kinds of continuation without the owner facts: a ``/compress`` that starts a new row, a branch
 and a reset each write only ``_compressed_from`` / ``_branched_from`` / ``_reset_from``. Read alone such a row is
 untagged, open to every account. :func:`settle_owner_facts` gives it, as read, the facts of the nearest chat before
-it that has any. No row is rewritten. A chat ``session.create`` made and no client stamped
-(``authority_chat_owner``) is flagged :data:`~agent_runtime.chats.sessions.conversation_owner.UNSTAMPED`, which the
-owner rule reads as operator-only. A chat the person's own terminal opened is no agent's and stays as it is.
+it that has any; one whose origin is gone or does not read is nobody's, never untagged. No row is rewritten. A chat
+``session.create`` made and no client stamped (``authority_chat_owner``) is flagged
+:data:`~agent_runtime.chats.sessions.conversation_owner.UNSTAMPED`, which the owner rule reads as
+operator-only. A chat the person's own terminal opened is no agent's and stays as it is.
 """
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ def settle_owner_facts(db: Any, rows: Iterable[dict]) -> None:
     """Fill each ownerless row, in place, from the chat it continues, else flag one nobody stamped."""
 
     for row in rows:
-        config = _config(row)
+        config = _row_metadata(row)
         if config is None or _OWNING & config.keys():
             continue
         facts = _origin_facts(db, row, config)
@@ -44,22 +45,25 @@ def settle_owner_facts(db: Any, rows: Iterable[dict]) -> None:
             # MUTATION: skip this and test_a_continuation_stays_its_accounts loses the branch for its own account.
             merged = {**config, **facts}
             row["model_config"] = json.dumps(merged) if isinstance(row.get("model_config"), str) else merged
-        elif _made_on_the_authority(row):
+        elif facts is None or _made_on_the_authority(row):
             # MUTATION: drop the flag and test_a_new_chat_is_stamped_once's unstamped chat is every account's.
             row[UNSTAMPED] = True
 
 
-def _origin_facts(db: Any, row: Mapping[str, Any], config: Mapping[str, Any]) -> dict[str, Any]:
+def _origin_facts(db: Any, row: Mapping[str, Any], config: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The owner facts of the nearest chat ``row`` continues: empty when none has any, None when a link is missing."""
+
     seen, branch = {row.get("id")}, None
     while (origin := next((config[key] for key in _ORIGINS if config.get(key)), row.get("parent_session_id"))):
         if origin in seen:
-            break
+            return None
         seen.add(origin)
         if branch is None and config.get("_branched_from"):
             branch = row.get("id")
         row = session_record_row(db, origin)
-        if row is None or (config := _config(row)) is None:
-            break
+        if row is None or (config := _row_metadata(row)) is None:
+            # MUTATION: answer {} and test_a_continuation_stays_its_accounts reads the orphan as anyone's.
+            return None
         if _OWNING & config.keys():
             facts = {key: config[key] for key in _FACTS if config.get(key) is not None}
             return {**facts, "mission_chat_root_id": branch} if branch else facts
@@ -71,7 +75,7 @@ def _made_on_the_authority(row: Mapping[str, Any]) -> bool:
     return chat.startswith(_AUTHORITY_CHAT) and row.get("source") not in _TERMINAL_SOURCES
 
 
-def _config(row: Any) -> Mapping[str, Any] | None:
+def _row_metadata(row: Any) -> Mapping[str, Any] | None:
     """The row's metadata; None when it does not read, which the owner rule refuses by itself."""
 
     config = row.get("model_config") if isinstance(row, Mapping) else None
