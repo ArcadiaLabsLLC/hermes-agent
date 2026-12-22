@@ -2,7 +2,7 @@
 from tests.serve_authority import minted
 import pytest
 
-from agent_runtime import chats
+from agent_runtime import chat_views, chats
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.work import Reason, WorkRefused, conversation_targets
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
@@ -24,7 +24,7 @@ def test_target_binds_source_account_queue_and_instance(work, monkeypatch):
     directory = [dict(source, openable=True), dict(chat(bob, "session-b"), openable=True),
                  dict(chat(alice, "private"), openable=False)]
     seen = []
-    monkeypatch.setattr(chats, "validate_operator_conversation", lambda ref: seen.append(ref))
+    monkeypatch.setattr(chat_views, "validate_operator_conversation", lambda ref: seen.append(ref))
     monkeypatch.setattr(chats, "list_instance_conversations", lambda params: {"conversations": directory,
                                                                            "next_cursor": None})
     def page(**params):
@@ -98,7 +98,7 @@ def test_real_session_directory_only_routes_the_signed_in_accounts_chat(placed_a
     rpc("runtime.work.create_brain", **scope, request_id="provision")
     source = dict(kind="operator", session_id=ours, workspace_id=WORKSPACE, persona_id=PERSONA,
                   persona_instance_id=placed_agent["persona_instance_id"])
-    chats.validate_operator_conversation({**source, **scope})
+    chat_views.validate_operator_conversation({**source, **scope})
     method = "runtime.operator.conversation.targets"
     refused = rpc(method, **scope, conversation=dict(source, session_id=foreign))
     assert refused["error"]["data"]["reason"] == "work_owner_changed"
