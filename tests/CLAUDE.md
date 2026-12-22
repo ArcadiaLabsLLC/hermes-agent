@@ -23,6 +23,12 @@ Fork-owned; `tests/AGENTS.md` is upstream's and is not read (owner 2026-10-16). 
   security and timing tests included. Never raise a time limit to hide a slow test, and never call a time-out
   load without timing the file on a quiet box. A hand-back names the seconds of each new or changed test
   file, before and after.
+- A new test has a strict speed limit (owner 2026-12-22: "any new test added gets timed and gets a strict
+  speed limit"): **2 s for one test, 15 s for all tests of one new file**, its own set-up counted, compile
+  and process start not, timed alone. A slower one does not land. Tests that need a real serve or session
+  owner share one start for the file. One that truly cannot be faster says on itself why, its time and its
+  own limit, and the hand-back names it first. The limit is for new tests and for tests a change rewrites;
+  older ones over it are filed or fixed, slowest first.
 - **Every test run has a short cutoff** (owner 2026-12-22: "tests need to be run with reasonably short cutoff timers so it's not hanging forever after a lane write code that hangs by accident").
   The 30 s per test (set in `tests/_downstream/conftest_plugin.py`) and the 300 s per file stay on; never pass a
   longer `--timeout` or `--file-timeout` for a whole run. Every
