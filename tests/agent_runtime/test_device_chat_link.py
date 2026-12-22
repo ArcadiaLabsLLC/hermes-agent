@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import queue
+import threading
 import uuid
 
 import pytest
@@ -251,17 +252,24 @@ def test_a_device_opens_an_old_chat_first(persona_turns, older, monkeypatch):  #
 
 
 @pytest.mark.timeout(180)  # a real gateway start and a turn with a helper
-def test_a_device_reaches_only_its_own_chats_helpers(persona_turns, seat):  # noqa: F811
+def test_a_device_reaches_only_its_own_chats_helpers(persona_turns, seat, monkeypatch):  # noqa: F811
+    from agent.subagents.child_run import _ChildRun
+
     authority, model, _persona = persona_turns
     phone, tablet = _Link(authority, MINE), _Link(authority, OTHER)
     chat, others = phone.chat(seat), tablet.chat(seat)
     model.script = [{"tool": "delegate_task", "args": {"goal": "look around", "context": "x"}},
                     {"text": "looking", "sleep": 15}, {"text": "looking", "sleep": 15}]  # still running when asked
+    begins, seed = threading.Event(), _ChildRun.seed_workspace
+    monkeypatch.setattr(_ChildRun, "seed_workspace", lambda run: (seed(run), begins.wait(60))[0])
     phone.ask("prompt.submit", session_id=chat, text="go", submission_id="s1")
     (row,) = wait_until(lambda: phone.ask("subagent.list", session_id=chat)["subagents"], what="the running helper")
     helper = row["subagent_id"]
-    wait_until(lambda: isinstance(phone.ask("session.transcript", session_id=chat, subagent_id=helper), dict),
-               what="the helper's own transcript")
+    # Listed, and its record does not hold its own id yet: it opens, empty, and is nobody else's.
+    assert phone.ask("session.transcript", session_id=chat, subagent_id=helper)["running"] is True
+    assert tablet.ask("session.transcript", session_id=others, subagent_id=helper) == "not_found"
+    begins.set()
+    wait_until(lambda: phone.ask("session.transcript", session_id=chat, subagent_id=helper)["rows"], what="its words")
 
     assert tablet.ask("subagent.list", session_id=others)["subagents"] == []
     assert tablet.ask("subagent.list", session_id=chat) == "conversation_owner_changed"

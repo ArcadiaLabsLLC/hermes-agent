@@ -61,6 +61,8 @@ class DeviceGate:
         self._waiting: dict[Path, frozenset[str]] = {}
         #: The chats known to be open to the owner, so to a device (:meth:`_open_as_computer`).
         self._opened: set[str] = set()
+        #: ``(chat, helper)`` pairs this link was shown. A starting helper's record names its chat before its own id.
+        self._helpers: set[tuple[str, str]] = set()
         #: Chat -> the connection of this computer's Eternia last asked to follow it.
         self._followed: dict[str, Any] = {}
         #: What this link uploaded: the file's name -> the owner's staging path, which the device never learns.
@@ -186,7 +188,9 @@ class DeviceGate:
             raise _Refused("conversation_owner_changed")
         if chat in self._waiting[home]:
             raise _Refused("session_busy", retryable=True)
-        if verb in HELPERS and not self._reaches(home, params.get("subagent_id")):
+        helper = params.get("subagent_id")
+        # MUTATION: drop the shown pairs and test_a_device_reaches_only_its_own_chats_helpers cannot open one that starts.
+        if verb in HELPERS and (chat, str(helper)) not in self._helpers and not self._reaches(home, helper):
             raise _Refused("not_found", field="subagent_id")
         return chat
 
@@ -358,9 +362,11 @@ class DeviceGate:
         mine = self._readable(home, [str(row.get("session_id")) for row in rows])
         return {**result, "sessions": [row for row in rows if row.get("session_id") in mine]}
 
-    def _helped(self, home: Path, _chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
-        return {**result, "subagents": [row for row in _rows(result.get("subagents")) if self._reaches(
-            home, row.get("child_session_id") or row.get("subagent_id"))]}
+    def _helped(self, home: Path, chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
+        rows = [row for row in _rows(result.get("subagents")) if self._reaches(
+            home, row.get("child_session_id") or row.get("subagent_id"))]
+        self._helpers.update((str(chat), str(row.get("subagent_id"))) for row in rows)
+        return {**result, "subagents": rows}
 
     def _attached(self, _home: Path, _chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
         path = str(result.get("path") or "")
