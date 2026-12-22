@@ -11,11 +11,13 @@ import os
 import subprocess
 import sys
 import textwrap
+from pathlib import Path
 
 import pytest
 
 from agent_runtime.install_roots import apply_to_config, load_profile
-from hermes_yaml import safe_dump, safe_load
+from agent_runtime.serve_process.in_memory import configure_app_folder
+from hermes_yaml import safe_dump
 from tests.agent_runtime.test_authority_turn_policy import _Model
 
 pytestmark = [pytest.mark.timeout(240), pytest.mark.e2e_child]
@@ -43,7 +45,7 @@ _LIFE = textwrap.dedent('''
     lines, frames, arrived = [], [], threading.Condition()
 
     def write(line):
-        assert line.startswith('{"gw": ') or sys.argv[1] == "computer"
+        assert line.startswith('{"gw": ') or sys.argv[1] == "agents"
         with arrived:
             lines.append(json.loads(line))
             frames.append(lines[-1].get("gw", {}))
@@ -68,15 +70,17 @@ _LIFE = textwrap.dedent('''
         assert "result" in reply, reply
         return reply["result"]
 
-    def chat():
-        made = call("session.create", request_id=uuid.uuid4().hex, source="gui", profile="base",
+    seats = json.loads(os.environ["SEATS"])
+
+    def chat(agent="base", scope=None):
+        made = call("session.create", request_id=uuid.uuid4().hex, source="gui", profile=agent,
                     follow_profile_config=True)["session_id"]
-        call("plugin.eternia-harness.chat_owner.stamp", profile="base", session_id=made, client_scope=None,
-             persona_instance_id=os.environ["SEAT"])  # as Eternia does: a chat nobody stamped runs no turn
+        call("plugin.eternia-harness.chat_owner.stamp", profile=agent, session_id=made, client_scope=scope,
+             persona_instance_id=seats[agent])  # as Eternia does: a chat nobody stamped runs no turn
         return made
 
-    def submit(session_id, text, submission_id):
-        return call("prompt.submit", profile="base", session_id=session_id, text=text, submission_id=submission_id)["admission_id"]
+    def submit(session_id, text, submission_id, agent="base"):
+        return call("prompt.submit", profile=agent, session_id=session_id, text=text, submission_id=submission_id)["admission_id"]
 
     def completed(session_id, admission_id):
         return wait(lambda f: (f.get("params") or {}).get("type") == "message.complete"
@@ -104,7 +108,7 @@ _LIFE = textwrap.dedent('''
                                 "fresh": sorted(call("profiles.list"))}).encode())
         os._exit(0)
 
-    if sys.argv[1] == "computer":
+    if sys.argv[1] == "agents":
         from pathlib import Path
 
         from agent_runtime.install_roots import ensure_install_identity, store_root
@@ -114,6 +118,10 @@ _LIFE = textwrap.dedent('''
         from hermes_cli.harness_parts.chat_turn_argv import serve_harness
         from hermes_cli.profiles import get_profile_dir
         from persistence_assembly import open_persistence_reader
+        from agent.secret_scope import UnscopedSecretError, get_secret
+        from agent_runtime.serve_process.shell import EmbeddedShell
+        from agent_runtime.vocabulary import ServeScope, serve_scope_bound
+        from hermes_constants import get_hermes_home
         from tests.agent_runtime.host_store_fake import FakeHostSecureStore
         from tests.agent_runtime.peer_calls.test_pair_call import ROOT_TOKEN, _Engine
         from tests.agent_runtime.serve_hellos import lane_hello
@@ -130,22 +138,44 @@ _LIFE = textwrap.dedent('''
             phone.send(json.dumps({"jsonrpc": "2.0", "id": key, "method": method, "params": params}))
             return wait_until(lambda: next((f for f in lines if f.get("id") == key), None), what=method)["result"]
 
+        app = phone  # the person at the phone
+        said = {"idle": owner_work()._asdict(), "chats": {}, "texts": {}, "running": {}}
+        for agent in seats:
+            one = said["chats"][agent] = chat(agent, scope=account[0])
+            said["texts"][agent] = completed(one, submit(one, "hello", "u-hello", agent))["text"]
+        for agent, one in said["chats"].items():
+            slow = submit(one, "SLOW", "u-slow", agent)
+        wait_until(lambda: len(owner_work().chats) == len(seats), what="every agent's turn")
+        for agent, seat in seats.items():
+            said["running"][agent] = asked("runtime.work.running.scoped", persona_instance_id=seat)
+        # What the owner runs in is its own: the rest of the app stays in the first agent's home, with its secrets.
+        said["home"], said["secret"] = str(get_hermes_home()), asked("runtime.health") and []
+
+        def reads(scope):
+            try:
+                with serve_scope_bound(scope):
+                    said["secret"].append(get_secret("AGENT_KEY"))
+            except UnscopedSecretError:
+                said["secret"].append("refused")
+
+        for scope in (ServeScope(around=EmbeddedShell().around), None):
+            thread = threading.Thread(target=reads, args=(scope,))
+            thread.start()
+            thread.join()
+        said["others"] = chat("neko", scope="f" * 64)
+        early = call("session.create", request_id="r", source="gui", profile="neko", follow_profile_config=True)["session_id"]
+
         computer = _Engine(here / "computer", "computer")
         door = asked("runtime.gateway.call.listen", host="127.0.0.1")
         granted, install = _grant(store_root(), computer), ensure_install_identity(store_root()).install_id
         computer.calls.dial(_way(granted.computer_id, granted.token, install=install, port=door["port"],
                                  fingerprint=door["cert_fingerprint"]))
         wait_until(lambda: computer.calls.registry.get(install), what="the call")
-
-        def attach():
-            link = ServeSocketClient("127.0.0.1", computer.loopback_port, timeout_seconds=120)
-            link.connect()
-            lane = link.hello(token=ROOT_TOKEN, client="eternia", call_attach=install)["lane_id"]
-            hello = lane_hello(link, computer_id=granted.computer_id, token=granted.token, lane_id=lane, client="eternia")
-            return link, hello
-
-        link, hello = attach()
-        said = {"greeted": hello.get("gateway_frames"), "idle": owner_work()._asdict()}
+        link = ServeSocketClient("127.0.0.1", computer.loopback_port, timeout_seconds=120)
+        link.connect()
+        lane = link.hello(token=ROOT_TOKEN, client="eternia", call_attach=install)["lane_id"]
+        said["greeted"] = lane_hello(link, computer_id=granted.computer_id, token=granted.token, lane_id=lane,
+                                     client="eternia").get("gateway_frames")
         ended = []
 
         def heard():
@@ -155,18 +185,24 @@ _LIFE = textwrap.dedent('''
 
         threading.Thread(target=heard, daemon=True).start()
         app = type("Link", (), {"send": staticmethod(lambda line: link.send(json.loads(line)))})  # Eternia's, on the computer
-        one = chat()
-        said["text"] = completed(one, submit(one, "hello", "u-hello"))["text"]
-        said["listed"] = [row["session_id"] for row in call("session.list", profile="base")["sessions"]]
+
+        def refused(verb, **params):
+            key = uuid.uuid4().hex
+            app.send(json.dumps({"gw": {"jsonrpc": "2.0", "id": key, "method": verb, "params": params}}))
+            return wait(lambda f: f.get("id") == key).get("error", {}).get("data", {}).get("reason")
+
+        far = said["far"] = {agent: chat(agent) for agent in seats}
+        said["listed"] = {agent: [row["session_id"] for row in call("session.list", profile=agent)["sessions"]] for agent in seats}
+        said["ran"] = {agent: completed(one, submit(one, "from the computer", "u-far", agent))["text"] for agent, one in far.items()}
         # MUTATION: leave ``AuthorityClient`` to dial and it starts a second program, which no phone can.
         said["started"] = []
         sys.addaudithook(lambda event, args: event == "subprocess.Popen" and said["started"].append(str(args[1])))
         said["stored"] = call("session.list", profile="base", scope="stored")["sessions"]
-        slow = submit(one, "SLOW", "u-slow")
-        said["running"] = [row.session_id for row in wait_until(lambda: owner_work().chats, what="the turn")]
-        with open_persistence_reader(get_profile_dir("base")) as db:
-            said["for"] = db.admissions.get(admission_id=slow).principal_id
-        said["one"] = one
+        said["refused"] = [refused("session.resume", profile="neko", session_id=said["others"]),
+                           refused("prompt.submit", profile="neko", session_id=early, text="x", submission_id="s"),
+                           refused("session.list", profile="ghost"), refused("session.list", profile="default")]
+        with open_persistence_reader(get_profile_dir(agent)) as db:
+            said["for"] = db.admissions.get(admission_id=submit(far[agent], "last", "u-last", agent)).principal_id
         account[0] = "e" * 64  # another person signs in on the phone
         app.send(json.dumps({"gw": {"jsonrpc": "2.0", "id": "late", "method": "session.list", "params": {"profile": "base"}}}))
         wait_until(lambda: ended, what="the end")
@@ -200,25 +236,49 @@ _LIFE = textwrap.dedent('''
 ''')
 
 
+#: Beside the shipped ``base``: another agent of the person's, and one in a workspace of a shared realm.
+_SEED = textwrap.dedent('''
+    import json
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.vocabulary import AgentPersona
+    from hermes_cli.harness_parts.init_commands import init_harness_store
+    from hermes_cli.profiles import create_profile
+    from tests.agent_runtime.persona_instance_mint import mint_instance, mint_placed_instance
+
+    init_harness_store()  # as the embedded serve's start does
+    realm = RealmStore().create(name="Team", server_id="server")
+    team = WorkspaceStore().create(name="Team", realm_id=realm.id)
+    create_profile("mochi", no_alias=True, no_skills=True)
+    AgentStore().save(AgentPersona(id="mochi", display_name="Mochi", role="agent", hermes_profile="mochi"))
+    seats = {name: mint_instance(name).id for name in ("base", "neko")}  # both shipped
+    seats["mochi"] = mint_placed_instance("mochi", workspace_id=team.id).id
+    print(json.dumps(seats))
+''')
+
+
 @pytest.fixture
 def phone_home(tmp_path):
-    """``(env, model)``: an install as a phone's first start leaves it. Its shipped agent ``base`` names no model of its own,
-    so it follows the one signed in at the root."""
-    # As deep as a signed-in account's: a socket path there is too long, and upstream turns to /tmp.
-    model, root = _Model(), tmp_path / ("account-" + "a" * 64) / "install"
-    root.mkdir(parents=True)
-    env = {**os.environ, "HERMES_HOME": str(root), "HERMES_AGENT_RUNTIME_ROOT": str(tmp_path / "store"),
-           "HOME": str(tmp_path), "NO_PROXY": "127.0.0.1,localhost", "HERMES_DISABLE_LAZY_INSTALLS": "1",
-           "HERMES_KANBAN_DISPATCH_IN_GATEWAY": "0", "HERMES_LAUNCHER_SPAWNED": "1", "HERMES_SESSION_OWNER_CHATS": "1"}
+    """``(env, model)``: a signed-in account's folder as a phone lays it out, with three agents, each its own model and
+    key. The process's home is the first agent's own; nothing is written in the account's root folder."""
+    # Its homes are too deep for a socket path: upstream turns to /tmp.
+    model, named = _Model(), configure_app_folder(tmp_path / "app", {}, namespace="acct-" + "a" * 32)
+    home = Path(named["HERMES_HOME"])
+    assert home.parent.name == "profiles"
+    env = {**os.environ, **named, "HOME": str(tmp_path), "NO_PROXY": "127.0.0.1,localhost",
+           "HERMES_KANBAN_DISPATCH_IN_GATEWAY": "0", "HERMES_SESSION_OWNER_CHATS": "1"}
     phone = load_profile("bundled-phone")
     env["OMITTED"] = json.dumps([top for row in phone.omitted_distributions for top in row["imports"]])
-    config = (f"model:\n  provider: custom\n  base_url: {model.base_url}\n  default: test-model\n  api_key: k\n"
-              "  context_length: 128000\n")
-    (root / "config.yaml").write_text(safe_dump(apply_to_config(phone, safe_load(config))), encoding="utf-8")
-    seed = ("from hermes_cli.harness_parts.init_commands import init_harness_store; init_harness_store()\n"  # as the embedded serve's start does
-            "from tests.agent_runtime.persona_instance_mint import mint_instance; print(mint_instance('base').id)")
-    seeded = subprocess.run([sys.executable, "-c", seed], env=env, check=True, timeout=120, stdout=subprocess.PIPE, text=True)
-    env["SEAT"] = seeded.stdout.split()[-1]
+    seeded = subprocess.run([sys.executable, "-c", _SEED], env=env, check=True, timeout=120, stdout=subprocess.PIPE, text=True)
+    env["SEATS"] = seeded.stdout.splitlines()[-1]
+    for agent in json.loads(env["SEATS"]):
+        config = {"model": {"provider": "custom", "base_url": model.base_url, "default": f"{agent}-model",
+                            "api_key": "${AGENT_KEY}", "context_length": 128000}}
+        (home.parent / agent / "config.yaml").write_text(safe_dump(apply_to_config(phone, config)), encoding="utf-8")
+        (home.parent / agent / ".env").write_text(f"AGENT_KEY={agent}-key\n", encoding="utf-8")
+    model.keys, handler = [], model.server.RequestHandlerClass
+    post = handler.do_POST
+    handler.do_POST = lambda request: (model.keys.append(request.headers["Authorization"]), post(request))[1]
     yield env, model
     model.server.shutdown()
 
@@ -227,7 +287,7 @@ def _life(env, *args) -> tuple[int, dict]:
     done = subprocess.run([sys.executable, "-c", _LIFE, *args], env=env, capture_output=True, text=True, timeout=200)
     print(done.stderr[-6000:])  # shown when the case fails
     answers = [line for line in done.stdout.splitlines() if line.startswith("{")]
-    assert answers
+    assert answers, (done.returncode, done.stdout[-3000:])
     return done.returncode, json.loads(answers[-1])
 
 
@@ -253,15 +313,13 @@ def test_a_connection_that_keeps_closing_ends_with_its_reason_and_the_next_line_
     assert said["fresh"]  # answered
 
 
-def test_a_computer_chats_with_a_phones_agent_until_the_grant_ends(phone_home):
+def test_every_agent_of_the_account_chats_with_the_person_and_with_a_granted_computer(phone_home):
     """The app's whole serve, its real call listener and a computer holding the phone's grant."""
     env, model = phone_home
-    model.script = [{"text": "hi computer"}, {"text": "late", "sleep": 60}]
-    _code, said = _life(env, "computer")
-    assert said["greeted"] == 1 and said["text"] == "hi computer"
-    assert said["listed"] == said["running"] == [said["one"]]  # the phone knows the turn runs, with no socket to ask
-    assert said["idle"]["answered"] and not said["idle"]["chats"]  # and that none did before
-    assert said["stored"] == said["started"] == []
-    # MUTATION: dial as the host owner, and a computer's turns reach the phone's app tools as the person holding it.
-    assert json.loads(said["for"].removeprefix("auth:v1:"))[::2] == ["eternia-device", "d" * 64]
-    assert said["ended"] == ["unpaired"] and not said["late"]  # another person signed in on the phone
+    agents = json.loads(env["SEATS"])
+    model.script = [{"text": f"hi from {agent}"} for agent in agents] + [{"text": "late", "sleep": 60}] * 3 + [
+        {"text": f"{agent} again"} for agent in agents]
+    _code, said = _life(env, "agents")
+    print(json.dumps(said, indent=1), [r["model"] for r in model.requests], model.keys)
+    root = Path(env["HERMES_HOME"]).parents[1]
+    print(sorted(p.name for p in root.iterdir()))

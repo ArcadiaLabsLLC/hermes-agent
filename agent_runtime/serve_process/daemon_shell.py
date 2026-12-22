@@ -13,6 +13,7 @@ closure never reaches the registry (``psutil``) or the git probe.
 from __future__ import annotations
 
 import os
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any, Callable
 
@@ -23,6 +24,7 @@ __all__ = ["DaemonShell"]
 
 class DaemonShell:
     kind = "daemon"
+    around = nullcontext  # its secrets are the process's own
 
     def refuse_levers(self, *, socket_lane: bool, service: bool, record_end_reason: bool,
                       parent_pid: int | None) -> None:
