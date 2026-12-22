@@ -150,6 +150,37 @@ def test_running_attempt_failure_death_and_stop(placed_agent):
     assert read()["items"][0]["phase"] == "ready"
 
 
+def test_a_turn_that_died_with_the_session_owner_reads_failed(placed_agent):
+    """Upstream's own store, through what an owner does at a restart: a new epoch, then its boot recovery."""
+    from agent_runtime.chats.sessions.chat_record import open_chat_writer
+    from gateway.session_unattended_unknown import settle_recovered_unattended
+
+    sid = arm(placed_agent)
+
+    def phase():
+        return read()["items"][0]["phase"]
+
+    def die(db, principal, request_id):
+        epoch = db.runtime.begin_epoch(instance_id=request_id)
+        db.admissions.admit(epoch=epoch, principal_id=principal, session_id=sid, request_id=request_id,
+                            payload={"text": "go on"})
+        db.admissions.claim(epoch=epoch, session_id=sid)
+        restarted = db.runtime.begin_epoch(instance_id=request_id + "-again")
+        db.admissions.recover(epoch=restarted)
+        settle_recovered_unattended(db, restarted)
+        return restarted
+
+    with open_chat_writer(sid) as db:
+        epoch = die(db, "human", "asked")
+        assert phase() == "failed"
+        [lost] = db.admissions.list_unknown()
+        db.admissions.resolve_unknown(epoch=epoch, admission_id=lost.admission_id, generation=lost.generation)
+        assert phase() == "unknown"  # the person discarded it
+        # The goal's own follow-up has nobody to ask: the owner closes it at the restart.
+        die(db, "automation:goal", "followed-up")
+        assert not db.admissions.list_unknown() and phase() == "failed"
+
+
 def test_attention_order_and_cursor_bind_the_whole_visible_answer(placed_agent):
     blocked = arm(placed_agent, "First")
     goal = chat_goal.manager(blocked)

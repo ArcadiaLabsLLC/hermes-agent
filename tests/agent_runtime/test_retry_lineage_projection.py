@@ -26,7 +26,7 @@ def _seed_turn(cmid: str, state: str, **metadata) -> None:
         turn_id=cmid,
         elements=[],
         state=state,
-        metadata=metadata or None,
+        metadata={"root_chat_session_id": SESSION, **metadata},
     )
 
 
@@ -141,8 +141,8 @@ def test_a_successor_beyond_the_page_prevents_another_retry(isolate_agent_runtim
 
 
 def test_failed_redo_restores_the_original_but_a_running_one_does_not(isolate_agent_runtime_root):
-    _seed_turn("older", "completed")
-    _seed_turn("latest", "native_committed")
+    _seed_turn("older", "projected")
+    _seed_turn("latest", "projected")
     _seed_turn("bad", "interrupted", retry_of="latest", turn_model="other")
     rows = [_reply("older", "old"), _reply("latest", "good")]
     def offers():
@@ -150,7 +150,8 @@ def test_failed_redo_restores_the_original_but_a_running_one_does_not(isolate_ag
     assert offers()["older"]["reason"] == "not_latest"
     assert offers()["latest"]["action"] == "redo_on_model"
     _seed_turn("lost", "executing", retry_of="latest", turn_model="other")
-    assert offers()["latest"]["reason"] == "in_flight"
+    with persona_chat_root_lease(SESSION):  # as the running turn holds it
+        assert offers()["latest"]["reason"] == "in_flight"
 
 
 def test_no_positive_action_without_evidence_or_media(isolate_agent_runtime_root):

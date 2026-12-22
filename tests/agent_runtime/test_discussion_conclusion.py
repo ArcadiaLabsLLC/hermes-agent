@@ -6,6 +6,7 @@ import pytest
 from agent_runtime.discussions import DefinitionError
 from agent_runtime.discussions import DiscussionService
 from agent_runtime.chat_turn import transition_mission_chat_turn
+from agent_runtime.chats import persona_chat_root_lease
 from tests.agent_runtime.test_discussion_runtime import engine, room_timings, wait_until, settled, command
 from tests.agent_runtime.test_native_discussion_room import spec
 
@@ -86,13 +87,16 @@ def test_conclusion_approval_survives_owner_reconstruction_and_answers_exact_tur
         if "scheduled final synthesis" not in args.message:
             return ctx.model(args)
         ctx.calls.append(args)
-        metadata = {"root_chat_session_id": args.session_id}
-        metadata.update(native_committed=True, stored_reply="Choose a conclusion format.",
-            auxiliary_result={"clarify": {"question": "Brief or detailed?", "choices": ["Brief", "Detailed"]}})
-        transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
-            turn_id=args.client_message_id, state="projected", metadata=metadata)
-        args.payload_sink({"ok": True, "reply": metadata["stored_reply"]})
-        return 0
+        with persona_chat_root_lease(args.session_id):
+            metadata = {"root_chat_session_id": args.session_id}
+            transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
+                turn_id=args.client_message_id, state="executing", metadata=metadata)
+            metadata.update(native_committed=True, stored_reply="Choose a conclusion format.",
+                auxiliary_result={"clarify": {"question": "Brief or detailed?", "choices": ["Brief", "Detailed"]}})
+            transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
+                turn_id=args.client_message_id, state="projected", metadata=metadata)
+            args.payload_sink({"ok": True, "reply": metadata["stored_reply"]})
+            return 0
     ctx.invoke = invoke
     run = start(service)
     question = wait_until(lambda: next((t for t in service.view("ws", run["run_id"])["tasks"] if t["question"]), None))

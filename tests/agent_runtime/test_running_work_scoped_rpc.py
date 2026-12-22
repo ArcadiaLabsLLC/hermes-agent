@@ -7,8 +7,11 @@ a running turn, an ended one (kept a while, with its outcome) and another worksp
 
 from __future__ import annotations
 
+from contextlib import ExitStack
+
 import pytest
 
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import UNKNOWN_CALLER
@@ -27,9 +30,10 @@ def _call(params: dict | None = None, context: RpcContext | None = None) -> dict
                                     context=context)
 
 
-def _turn(instance: str, session: str, turn: str) -> None:
+def _turn(held: ExitStack, instance: str, session: str, turn: str) -> None:
     from agent_runtime.chat_turn import persist_mission_chat_turn
 
+    held.enter_context(persona_chat_root_lease(session))  # a running turn holds its chat's root lease
     persist_mission_chat_turn(session_id=session, client_message_id=turn, turn_id=turn, elements=None,
                               state="executing", write_ahead=True,
                               metadata={"persona_instance_id": instance, "root_chat_session_id": session})
@@ -38,9 +42,8 @@ def _turn(instance: str, session: str, turn: str) -> None:
 def _end(session: str, turn: str) -> None:
     from agent_runtime.chat_turn import persist_mission_chat_turn
 
-    for state in ("native_committed", "projected"):
-        persist_mission_chat_turn(session_id=session, client_message_id=turn, turn_id=turn, elements=None,
-                                  state=state)
+    persist_mission_chat_turn(session_id=session, client_message_id=turn, turn_id=turn, elements=None,
+                              state="projected")
 
 
 @pytest.fixture
@@ -52,14 +55,16 @@ def home(tmp_path, monkeypatch, isolate_agent_runtime_root):
             monkeypatch.setattr(module, "_head_home", lambda: (head, "test_home"))
     monkeypatch.setattr(lanes_chat_turn, "_chat_titles", lambda ids: {})
     monkeypatch.setattr(RowContext, "_read_workspace", lambda self, handle: (WORKSPACES.get(handle), None))
+    with ExitStack() as held:
+        yield held
 
 
 @pytest.fixture
 def turns(home):
-    _turn("inst-a", "chat-a", "turn-a-running")
-    _turn("inst-a", "chat-a-old", "turn-a-ended")
+    _turn(home, "inst-a", "chat-a", "turn-a-running")
+    _turn(home, "inst-a", "chat-a-old", "turn-a-ended")
     _end("chat-a-old", "turn-a-ended")
-    _turn("inst-b", "chat-b", "turn-b-running")
+    _turn(home, "inst-b", "chat-b", "turn-b-running")
 
 
 def _ids(reply: dict) -> list[str]:
@@ -125,7 +130,7 @@ def test_a_workspace_holds_the_work_its_agents_own(home, monkeypatch):
 
 def test_with_no_scope_only_the_five_newest_answer(home):
     for index in range(7):
-        _turn("inst-b", f"chat-{index}", f"turn-{index}")
+        _turn(home, "inst-b", f"chat-{index}", f"turn-{index}")
     rows = _call()["result"]["rows"]
     assert len(rows) == 5
     every = sorted((row["started_at"] for row in _call({"workspace_id": "ws-b"})["result"]["rows"]), reverse=True)
@@ -176,9 +181,9 @@ def agent_request(home, monkeypatch):
     from agent_runtime.running_work import dispatch_turn_request_id
 
     target = dispatch_turn_request_id("req-1")
-    _turn("inst-a", "chat-a", "turn-a-running")
-    _turn("inst-b", "chat-b-for-a", target)
-    _turn("inst-b", "chat-b", "turn-b-running")
+    _turn(home, "inst-a", "chat-a", "turn-a-running")
+    _turn(home, "inst-b", "chat-b-for-a", target)
+    _turn(home, "inst-b", "chat-b", "turn-b-running")
 
     def requests(*, now, accountant):
         return [work_row(kind="dispatch", stable_id="req-1", label="ask inst-b", status="running",

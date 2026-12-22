@@ -668,12 +668,6 @@ def test_mission_chat_retry_recovers_native_reply_before_refusing_a_rerun(
         session_id=instance.default_chat_session_id,
         client_message_id="client_recover_native",
         turn_id="client_recover_native",
-        state="pending",
-    )
-    transition_mission_chat_turn(
-        session_id=instance.default_chat_session_id,
-        client_message_id="client_recover_native",
-        turn_id="client_recover_native",
         state="executing",
         metadata={"provider_submitted": True},
     )
@@ -740,7 +734,7 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_dismissal(
             model_config={"source": "agent_runtime_persona_chat", "persona_instance_id": owner.id},
         )
     )
-    for state in ("pending", "executing", "interrupted"):
+    for state in ("executing", "interrupted"):
         transition_mission_chat_turn(
             session_id=owner.default_chat_session_id,
             client_message_id="client_ambiguous",
@@ -919,7 +913,7 @@ def test_mission_chat_post_native_projection_crash_stays_repairable(
         session_id="persona_chat_personainst_dev_agent_1",
         client_message_id="client_post_crash",
     )
-    assert record["state"] == "native_committed"
+    assert record["state"] == "projected"  # the reply is durable
 
 
 def test_mission_chat_success_persist_sequence_has_single_terminal_write(

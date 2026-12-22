@@ -381,6 +381,7 @@ class _SettlePhases:
             row_ids=self.stored_row_ids,
             origin=data.get("origin"),
         )
+        self.stream_finished = True
         turn_outcome = getattr(self.chat_result, "turn_outcome", None)
         if isinstance(turn_outcome, dict):
             _log_turn_outcome(stream_emitter.turn_id, turn_outcome)

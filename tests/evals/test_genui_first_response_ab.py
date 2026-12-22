@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_runtime.chats import persona_chat_root_lease
 from evals import genui_first_response_ab as ab
 
 ANSWER_TABLE = "| | Python | Rust |\n|---|---|---|\n| Speed | ok | fast |"
@@ -50,7 +51,7 @@ def _write_turn(home: Path, session_id: str, elements: list[dict], *, state: str
     with ab._home_scope(home, None):
         persist_mission_chat_turn(session_id=session_id, client_message_id=message_id, turn_id=turn_id,
                                   elements=elements, state="executing", write_ahead=True,
-                                  metadata={"persona_instance_id": instance_id})
+                                  metadata={"persona_instance_id": instance_id, "root_chat_session_id": session_id})
         if state != "executing":
             persist_mission_chat_turn(session_id=session_id, client_message_id=message_id, turn_id=turn_id,
                                       elements=elements, state=state)
@@ -122,7 +123,8 @@ def test_create_without_document_id_is_not_a_hit(home: Path) -> None:
 
 def test_inflight_turn_is_not_settled(home: Path) -> None:
     _write_turn(home, "s-run", HIT, state="executing")
-    outcome = ab.read_turn(home, "s-run", "cm1")
+    with ab._home_scope(home, None), persona_chat_root_lease("s-run"):  # the serve's running turn
+        outcome = ab.read_turn(home, "s-run", "cm1")
     assert outcome is not None and not outcome.settled
 
 

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chats import is_auxiliary_chat
+from agent_runtime.chats import is_auxiliary_chat, persona_chat_root_lease
 from agent_runtime.discussions import NativeContext
 from agent_runtime.discussions import DiscussionError
 from agent_runtime.discussions import DiscussionService
@@ -80,22 +80,25 @@ class ExecutionContext(NativeContext):
                     time.sleep(.01)
         else:
             scope = None
-        metadata = {"root_chat_session_id": args.session_id}
-        if self.failure or (scope is not None and scope.reason):
-            state = "interrupted" if scope is not None and scope.reason else "failed"
-            transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
-                turn_id=args.client_message_id, state=state, metadata=metadata)
-            return 1
-        first = sum(call.session_id == args.session_id for call in self.calls) == 1
-        question = {"question": "Which option?", "choices": ["A", "B"]} if self.clarify and first else None
-        metadata.update(native_committed=True, stored_reply="Need your choice" if question else "A considered reply.",
-                        auxiliary_result={"clarify": question})
-        assert transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
-            turn_id=args.client_message_id, state="projected", metadata=metadata) == MissionChatTurnPersistOutcome.PERSISTED
-        if self.lose_callback:
-            raise RuntimeError("transport vanished after native commit")
-        args.payload_sink({"ok": True, "reply": metadata["stored_reply"]})
-        return 0
+        with persona_chat_root_lease(args.session_id):  # a real turn holds it for its whole run
+            metadata = {"root_chat_session_id": args.session_id}
+            assert transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
+                turn_id=args.client_message_id, state="executing", metadata=metadata) == MissionChatTurnPersistOutcome.PERSISTED
+            if self.failure or (scope is not None and scope.reason):
+                if scope is not None and scope.reason:
+                    transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
+                        turn_id=args.client_message_id, state="interrupted", metadata=metadata)
+                return 1
+            first = sum(call.session_id == args.session_id for call in self.calls) == 1
+            question = {"question": "Which option?", "choices": ["A", "B"]} if self.clarify and first else None
+            metadata.update(native_committed=True, stored_reply="Need your choice" if question else "A considered reply.",
+                            auxiliary_result={"clarify": question})
+            assert transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
+                turn_id=args.client_message_id, state="projected", metadata=metadata) == MissionChatTurnPersistOutcome.PERSISTED
+            if self.lose_callback:
+                raise RuntimeError("transport vanished after native commit")
+            args.payload_sink({"ok": True, "reply": metadata["stored_reply"]})
+            return 0
 
 
 # One engine per test, on purpose (lane SUITE2, 2026-09-24): this is an

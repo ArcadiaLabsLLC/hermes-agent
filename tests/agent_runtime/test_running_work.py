@@ -13,6 +13,7 @@ import json
 import os
 import time
 import sqlite3
+from contextlib import ExitStack
 from datetime import datetime, timedelta, UTC
 from pathlib import Path
 
@@ -25,6 +26,7 @@ from agent_runtime.running_work.running.ownership import _head_home, _owner_of
 from agent_runtime.running_work.running.rows import _iso_from_naive_local, _module, _preview
 from agent_runtime.running_work.running.surface import _COLLECTORS
 from agent_runtime.running_work.running.vocabulary import _MAX_ROWS_PER_SOURCE, LANE_DURABLE, PEEK_TAIL_LIMIT
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
 from agent_runtime.running_work import (
     KIND_CHAT_TURN,
@@ -70,6 +72,13 @@ def _patch_bound(monkeypatch, name, value):
     assert hits, f"no running_work module binds {name}"
     for module in hits:
         monkeypatch.setattr(module, name, value)
+
+
+@pytest.fixture
+def held():
+    """Root leases taken for the test: a turn reads running only while its chat's lease is held."""
+    with ExitStack() as stack:
+        yield stack
 
 
 @pytest.fixture
@@ -1061,9 +1070,10 @@ def test_a_live_delegation_row_reports_the_status_its_quiet_time_earns(home, mon
 # --- chat-turn lane ---------------------------------------------------------
 
 
-def test_inflight_chat_turns_are_listed_with_their_owner(home, isolate_agent_runtime_root):
+def test_inflight_chat_turns_are_listed_with_their_owner(home, isolate_agent_runtime_root, held):
     from agent_runtime.chat_turn import persist_mission_chat_turn
 
+    held.enter_context(persona_chat_root_lease("chat-sess-1"))
     persist_mission_chat_turn(
         session_id="chat-sess-1",
         client_message_id="cmid-1",
@@ -1105,7 +1115,7 @@ def test_a_settled_chat_turn_is_not_running_work(home, isolate_agent_runtime_roo
         client_message_id="cmid-2",
         turn_id="turn-2",
         elements=None,
-        state="pending",
+        state="executing",
         write_ahead=True,
     )
     persist_mission_chat_turn(
@@ -1125,7 +1135,7 @@ def test_a_turn_that_may_have_run_is_not_running_work(home, isolate_agent_runtim
     # Its executor is gone: ``interrupted`` is settled whatever its facts say (RPC revision 22).
     from agent_runtime.chat_turn import transition_mission_chat_turn
 
-    for state in ("pending", "executing", "interrupted"):
+    for state in ("executing", "interrupted"):
         transition_mission_chat_turn(session_id="chat-sess-3", client_message_id="cmid-3", turn_id="turn-3",
                                      state=state, metadata={"provider_submitted": True} if state == "executing" else None)
 
@@ -1173,11 +1183,12 @@ def test_a_lane_ships_its_rows_oldest_first(home):
     assert [row["work_id"] for row in rows] == ["terminal:sess-older", "terminal:sess-newer"]
 
 
-def test_chat_turn_rows_never_carry_message_content(home, isolate_agent_runtime_root):
+def test_chat_turn_rows_never_carry_message_content(home, isolate_agent_runtime_root, held):
     """The HUD needs identity + timing; chat text has no reader on this wire."""
 
     from agent_runtime.chat_turn import persist_mission_chat_turn
 
+    held.enter_context(persona_chat_root_lease("chat-sess-4"))
     persist_mission_chat_turn(
         session_id="chat-sess-4",
         client_message_id="cmid-4",
@@ -1185,6 +1196,7 @@ def test_chat_turn_rows_never_carry_message_content(home, isolate_agent_runtime_
         elements=[{"kind": "text", "text": "a secret plan"}],
         state="executing",
         write_ahead=True,
+        metadata={"root_chat_session_id": "chat-sess-4"},
     )
 
     rows = _rows_of_kind(build_running_work(), KIND_CHAT_TURN)
@@ -1448,12 +1460,14 @@ def test_peek_never_marks_output_consumed(home):
     assert payload["tail_reason"] in {"not_in_process", "session_not_in_registry"}
 
 
-def test_cancel_of_a_reply_this_process_does_not_run_is_refused_as_owned_elsewhere(home, isolate_agent_runtime_root):
+def test_cancel_of_a_reply_this_process_does_not_run_is_refused_as_owned_elsewhere(
+        home, isolate_agent_runtime_root, held):
     """RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM: a chat turn's cancel is the conversation's Stop,
     so a reply with no stop handle here answers ``cancel_unavailable`` (owned elsewhere), not ``cancel_unsupported``."""
 
     from agent_runtime.chat_turn import persist_mission_chat_turn
 
+    held.enter_context(persona_chat_root_lease("chat-sess-cancel"))
     persist_mission_chat_turn(
         session_id="chat-sess-cancel",
         client_message_id="cmid-c",
@@ -1461,6 +1475,7 @@ def test_cancel_of_a_reply_this_process_does_not_run_is_refused_as_owned_elsewhe
         elements=None,
         state="executing",
         write_ahead=True,
+        metadata={"root_chat_session_id": "chat-sess-cancel"},
     )
 
     result = cancel_work("chat_turn:turn-c")
@@ -2030,14 +2045,9 @@ def test_a_settled_turn_stays_listed_with_its_outcome_then_leaves(home, isolate_
 
     for cmid, final in (("cmid-done", "projected"), ("cmid-stop", "interrupted"), ("cmid-fail", "provider_refused")):
         persist_mission_chat_turn(session_id="chat-sess-e", client_message_id=cmid, turn_id=cmid, elements=None,
-                                  state="pending", write_ahead=True,
+                                  state="executing", write_ahead=True,
                                   metadata={"persona_instance_id": "personainst_neko",
                                             "root_chat_session_id": "chat-sess-e"})
-        persist_mission_chat_turn(session_id="chat-sess-e", client_message_id=cmid, turn_id=cmid, elements=None,
-                                  state="executing")
-        if final == "projected":
-            persist_mission_chat_turn(session_id="chat-sess-e", client_message_id=cmid, turn_id=cmid,
-                                      elements=None, state="native_committed")
         if final == "interrupted":  # an operator Stop's own settle (a journal write cannot reach it)
             stop_mission_chat_turn(session_id="chat-sess-e", client_message_id=cmid, turn_id=cmid)
         else:

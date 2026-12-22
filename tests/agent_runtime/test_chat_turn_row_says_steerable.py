@@ -12,7 +12,7 @@ a steer sent through ``submit_mission_chat_steer``.
 
 Killing mutations (reds recorded in the commit body):
 * ``turn_row`` writes ``steerable: False`` always → the Work and operator tests red;
-* ``turn_takes_steer`` drops the "is it THIS turn" comparison → the stale-turn test red;
+* ``turn_takes_steer`` drops the "is it THIS turn" comparison → no test here: a crashed turn is no running row;
 * ``submit_mission_chat_steer``'s admission keeps a read of its own that ignores the record's state
   (``_read_json(...) is None``) → the agreement test red (a refused steer left in the inbox, where the
   root's next watcher would take it; the wait loop's second read alone still answers ``no_active_turn``);
@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+from contextlib import ExitStack
 
 import pytest
 
@@ -36,6 +37,7 @@ from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
 from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.running_work import build_running_work
 from agent_runtime.running_work import KIND_CHAT_TURN
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import stream as turn_run
@@ -195,6 +197,12 @@ def _dead_pid() -> int:
     return child.pid
 
 
+@pytest.fixture
+def held():
+    with ExitStack() as leases:
+        yield leases
+
+
 @pytest.mark.parametrize("active", [
     None,
     {"execution_state": "completed", "client_message_id": "turn-1"},
@@ -202,12 +210,13 @@ def _dead_pid() -> int:
     {"execution_state": "active", "client_message_id": "turn-1", "pid": "mine"},
     {"execution_state": "active", "client_message_id": "turn-1"},
 ])
-def test_the_row_and_the_steer_door_never_disagree(isolate_agent_runtime_root, active):
+def test_the_row_and_the_steer_door_never_disagree(isolate_agent_runtime_root, held, active):
     """Every state the steer watcher's record can be in: the row says ``steerable`` exactly when the door
     would not refuse ``no_active_turn``. (No watcher thread runs here, so an admitted steer times out waiting
     for its ack — admitted is what is read.)"""
 
     root = "chat-sess-agree"
+    held.enter_context(persona_chat_root_lease(root))  # as the running turn holds it
     _write_ahead(root, "turn-1")
     if active is not None:
         record = dict(active)
@@ -229,11 +238,12 @@ def test_the_row_and_the_steer_door_never_disagree(isolate_agent_runtime_root, a
                                 and active.get("pid") != "dead")
 
 
-def test_a_stale_turns_row_is_not_steerable_while_the_roots_live_turn_is(isolate_agent_runtime_root):
-    """A crashed turn's record still in flight beside the root's live one: the steer goes to the live turn,
-    so only that turn's row says it takes one."""
+def test_a_crashed_turn_is_no_running_row_beside_the_roots_live_one(isolate_agent_runtime_root, held):
+    """A crashed turn's record beside the root's live one: the steer goes to the live turn, the only one listed
+    as running."""
 
     root = "chat-sess-stale"
+    held.enter_context(persona_chat_root_lease(root))
     _write_ahead(root, "turn-crashed")
     _write_ahead(root, "turn-live")
     path = mission_chat_steer._active_path(roots.store_root(), root)
@@ -243,4 +253,4 @@ def test_a_stale_turns_row_is_not_steerable_while_the_roots_live_turn_is(isolate
 
     said = {row["work_id"]: row["steerable"] for row in _rows(root)}
 
-    assert said == {"chat_turn:turn-crashed": False, "chat_turn:turn-live": True}
+    assert said == {"chat_turn:turn-live": True}

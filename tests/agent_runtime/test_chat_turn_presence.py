@@ -157,7 +157,7 @@ def test_the_end_publish_carries_the_journal_state(isolate_agent_runtime_root):
         session_id=SESSION,
         client_message_id=CLIENT_MESSAGE_ID,
         turn_id=TURN_ID,
-        state="pending",
+        state="executing",
         elements=[],
         metadata={"root_chat_session_id": SESSION, "persona_instance_id": INSTANCE},
     )
@@ -166,7 +166,7 @@ def test_the_end_publish_carries_the_journal_state(isolate_agent_runtime_root):
     assert len(rows) == 1
     # READ from the store at publish time, not passed in: the state the wire
     # reports and the state the projection will report are the same read.
-    assert rows[0].payload["state"] == "pending"
+    assert rows[0].payload["state"] == "interrupted"  # it left with no ended word and no lease
     assert rows[0].payload["client_message_id"] == CLIENT_MESSAGE_ID
 
 

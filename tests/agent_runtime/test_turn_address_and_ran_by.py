@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pytest
 
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.vocabulary import address as addr
 from agent_runtime.build_identity import run_provenance
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, transition_mission_chat_turn
@@ -50,23 +51,24 @@ def test_what_is_not_an_address_refuses(text):
 
 def test_a_turn_record_carries_its_address_and_ran_by_from_its_first_write(monkeypatch):
     monkeypatch.setattr(run_provenance, "_cached", {"edition": "developer", "commit": "a" * 40, "code_tree": "b" * 40})
-    transition_mission_chat_turn(
-        session_id="chat_root_1", client_message_id="cm_1", turn_id="turn_1", state="pending",
-        metadata={"persona_instance_id": "personainst_neko", "root_chat_session_id": "chat_root_1"})
-    record = mission_chat_turn_record(session_id="chat_root_1", client_message_id="cm_1")
-    parsed = addr.parse(record["address"])
-    assert parsed.get("persona-instance") == "personainst_neko"
-    assert parsed.get("chat") == "chat_root_1" and parsed.get("turn") == "turn_1"
-    assert parsed.get("machine").startswith("mach_") and parsed.get("namespace")
-    assert record["ran_by"] == {"edition": "developer", "commit": "a" * 40, "code_tree": "b" * 40}
-    # A later write by another build keeps the stamp of the process that STARTED the turn.
-    monkeypatch.setattr(run_provenance, "_cached", {"edition": "bundled", "commit": "c" * 40, "code_tree": None})
-    outcome = transition_mission_chat_turn(session_id="chat_root_1", client_message_id="cm_1", turn_id="turn_1",
-                                           state="executing", metadata={})
-    assert outcome is MissionChatTurnPersistOutcome.PERSISTED  # the second write happened
-    again = mission_chat_turn_record(session_id="chat_root_1", client_message_id="cm_1")
-    assert again["state"] == "executing"
-    assert again["address"] == record["address"] and again["ran_by"]["edition"] == "developer"
+    with persona_chat_root_lease("chat_root_1"):  # the turn is running while its root lease is held
+        transition_mission_chat_turn(
+            session_id="chat_root_1", client_message_id="cm_1", turn_id="turn_1", state="executing",
+            metadata={"persona_instance_id": "personainst_neko", "root_chat_session_id": "chat_root_1"})
+        record = mission_chat_turn_record(session_id="chat_root_1", client_message_id="cm_1")
+        parsed = addr.parse(record["address"])
+        assert parsed.get("persona-instance") == "personainst_neko"
+        assert parsed.get("chat") == "chat_root_1" and parsed.get("turn") == "turn_1"
+        assert parsed.get("machine").startswith("mach_") and parsed.get("namespace")
+        assert record["ran_by"] == {"edition": "developer", "commit": "a" * 40, "code_tree": "b" * 40}
+        # A later write by another build keeps the stamp of the process that STARTED the turn.
+        monkeypatch.setattr(run_provenance, "_cached", {"edition": "bundled", "commit": "c" * 40, "code_tree": None})
+        outcome = transition_mission_chat_turn(session_id="chat_root_1", client_message_id="cm_1", turn_id="turn_1",
+                                               state="executing", metadata={})
+        assert outcome is MissionChatTurnPersistOutcome.PERSISTED  # the second write happened
+        again = mission_chat_turn_record(session_id="chat_root_1", client_message_id="cm_1")
+        assert again["state"] == "executing"
+        assert again["address"] == record["address"] and again["ran_by"]["edition"] == "developer"
 
 
 def test_ran_by_keeps_only_its_three_shapes():

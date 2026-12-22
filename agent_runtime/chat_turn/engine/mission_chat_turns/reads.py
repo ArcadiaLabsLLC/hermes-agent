@@ -13,7 +13,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements, _safe_record
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, TURN_FACT_STOPPED, TurnResolution, _record_state, turn_state
-from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _iter_session_files, _read_session, _read_session_map
+from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _iter_session_files, _read_session, _read_session_map, _root_busy
 
 __layer__ = "stores"
 
@@ -104,20 +104,6 @@ def mission_chat_turn_records(
 def _replay_key(record: dict[str, Any], message_key: str) -> tuple[str, str]:
     """The order :func:`mission_chat_turn_records` replays in: turn start, else settle time, then id."""
     return (str(record.get("started_at") or record.get("updated_at") or ""), message_key)
-
-
-def _root_busy(record: dict[str, Any]) -> bool:
-    """Whether a turn holds the record's chat root lease now; a probe that fails reads as busy."""
-
-    root = safe_assignment_text(record.get("root_chat_session_id") or record.get("active_session_id"), limit=240)
-    if not root:
-        return False
-    try:
-        from agent_runtime.chats import chat_root_is_busy
-
-        return chat_root_is_busy(root, probe_owner="journal-read")
-    except Exception:
-        return True
 
 
 def _busy_if(newest: bool, record: dict[str, Any]) -> Callable[[], bool] | None:

@@ -12,6 +12,7 @@ from agent_runtime.chats.sessions.chat_record import agent_chat_sql, chat_holder
 from agent_runtime.chats.sessions.conversation_owner import owner_admits, session_client_scope
 from agent_runtime.chats.sessions.episode_marks import mark_lens_episodes
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats.sessions.session_store_reads import persona_chat_native_tip
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.upstream_doors import session_db_read_all
 from agent_runtime.vocabulary import Refusal
@@ -39,6 +40,7 @@ class Root:
     raw: str
     goal: Any
     archived: bool
+    lost_turn: bool  # its last turn died with the session owner's process (:func:`_lost_turn`)
 
 
 # One join per distinct head. A goal without a listed, stamped root is not a navigation target.
@@ -81,7 +83,7 @@ class _Roster:
             raise MissionRefused()
         return agent
 
-    def mission(self, row, owner, workspace, include_cleared):
+    def mission(self, db, row, owner, workspace, include_cleared):
         from agent_runtime.chat_turn import chat_goal
 
         sid = row["id"]
@@ -116,7 +118,22 @@ class _Roster:
         for member in assigned:
             self.live(member)
         archived = retired or place.archived or bool(row["archived"] and not row["auto_archived"])
-        return Root(sid, owner, wid, seat.persona_id, holder, assigned, row["value"], goal, archived)
+        return Root(sid, owner, wid, seat.persona_id, holder, assigned, row["value"], goal, archived,
+                    _lost_turn(db, sid))
+
+
+def _lost_turn(db, session_id):
+    """Whether the chat's last turn died with the session owner's process, off upstream's own records: a person's
+    message waits as ``unknown`` until they decide; a goal's own follow-up is closed at the restart with a notice."""
+    from agent.turn_failure_copy import AUTOMATION_INTERRUPTED_NOTICE
+
+    if session_db_read_all(db, "SELECT 1 FROM session_admissions WHERE target_session_id=? AND status='unknown' LIMIT 1",
+                           (session_id,)):
+        return True
+    last = session_db_read_all(db, "SELECT content FROM messages WHERE session_id=? AND active=1 AND role NOT IN "
+                               "('session_meta','system') ORDER BY id DESC LIMIT 1",
+                               (persona_chat_native_tip(db, session_id),))
+    return bool(last) and last[0]["content"] == AUTOMATION_INTERRUPTED_NOTICE
 
 
 def roots(scope, *, workspace=None, session=None, include_cleared=False):
@@ -138,7 +155,7 @@ def _collect_roots(found, db, roster, scope, workspace, session, include_cleared
         owner = session_client_scope(row)
         if not owner_admits(owner, scope):
             continue
-        root = roster.mission(row, owner, workspace, include_cleared)
+        root = roster.mission(db, row, owner, workspace, include_cleared)
         if root is None:
             continue
         if root.session in found:

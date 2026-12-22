@@ -1619,8 +1619,8 @@ a pulse of `attention`, `active`, `unknown`, `ready` or `empty`.
 Each item carries `install_id`, `workspace_id`, `mission_id`, `item_revision`, `title`, `agent_count`,
 `phase`, numeric `urgency` (zero first), `needs_attention`, `next_action` and `target`.
 The live goal, its running attempt, questions, approvals and linked agents determine the phase.
-Urgency increases in priority from ready to unknown, finalizing, in progress, blocked, failed and
-awaiting input. The last three require attention. Unknown has null attention and no action.
+Urgency increases in priority from ready (6) to unknown (5), in progress (3), blocked, failed and
+awaiting input (0); 4 is unused. A turn that died, on either engine, is failed; one a person stopped is unknown. The last three require attention. Unknown has null attention and no action.
 For `open_console`, the target repeats both scope IDs and gives the exact `persona_id`,
 `persona_instance_id` and root `session_id`. Never move a chat or pick another seat.
 An archived or retired destination yields `none` and null target.

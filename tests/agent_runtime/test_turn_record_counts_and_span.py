@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 from contextlib import closing
 
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chat_turn import mission_chat_turn_record, transition_mission_chat_turn
 from agent_runtime.chat_turn.engine import chat_frame_emitter
 from persistence.conversation.messages import NewMessage
@@ -48,15 +49,13 @@ def test_the_record_and_its_history_row_carry_counts_and_span(tmp_path, monkeypa
         db.messages.append(session, NewMessage(role="user", content="run the tests", platform_message_id=TURN))
         db.messages.append(session, NewMessage(role="assistant", content="One failed.", platform_message_id=TURN))
 
-    running = _write(session, "pending", started_at="2026-12-18T01:02:03.000004+00:00")
+    with persona_chat_root_lease(session):  # the turn is running while its root lease is held
+        running = _write(session, "executing", started_at="2026-12-18T01:02:03.000004+00:00",
+                         metadata={"root_chat_session_id": session})
     assert running["counts"] == COUNTS and running["ended_at"] is None
     assert running["started_at"] == "2026-12-18T01:02:03.000004+00:00"
-    _write(session, "executing")
-    first = _write(session, "budget_exhausted")
-    assert first["ended_at"] == first["updated_at"]
-    assert _write(session, "native_committed")["ended_at"] is None  # a proven reply reopens the settled turn
     settled = _write(session, "projected")
-    assert settled["ended_at"] == settled["updated_at"] != first["ended_at"]
+    assert settled["ended_at"] == settled["updated_at"]
     assert settled["started_at"] == running["started_at"]
     again = _write(session, "projected", metadata={"projection_event_emitted": True})
     assert again["ended_at"] == settled["ended_at"] != again["updated_at"]

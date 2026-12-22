@@ -161,7 +161,7 @@ def _interrupted_turn(db):
             model_config={"source": "agent_runtime_persona_chat", "persona_instance_id": owner.id},
         )
     )
-    for state in ("pending", "executing", "interrupted"):
+    for state in ("executing", "interrupted"):
         transition_mission_chat_turn(session_id=owner.default_chat_session_id, client_message_id="c1", turn_id="c1", state=state)
     return owner, foreign
 
@@ -232,7 +232,7 @@ def _state(session, client):
 
 def test_abandon_is_refused_and_touches_nothing(chat_db):
     # RPC revision 22 retired ``abandon``: no state needs an operator to resolve it, and no alias stands in.
-    owner, _, session = _turn(chat_db, "c2", ("pending", "executing", "interrupted"))
+    owner, _, session = _turn(chat_db, "c2", ("executing", "interrupted"))
     for action in ("abandon", "ABANDON", None):
         error = _rpc("runtime.chat.turn.resolve", _by_sender(session, owner.id, "c2", action=action))["error"]
         assert error["data"]["reason"] == "invalid_request", action
@@ -242,8 +242,8 @@ def test_abandon_is_refused_and_touches_nothing(chat_db):
 
 def test_an_interrupted_turn_is_dismissed_by_the_senders_id_alone(chat_db):
     # A stopped turn, and one a repair settled (the facts differ, the action does not).
-    owner, _, session = _turn(chat_db, "c3", ("pending", "executing"), stop=True)
-    for state in ("pending", "executing", "interrupted"):
+    owner, _, session = _turn(chat_db, "c3", ("executing",), stop=True)
+    for state in ("executing", "interrupted"):
         transition_mission_chat_turn(session_id=session, client_message_id="c9", turn_id="run-c9", state=state)
     for client in ("c3", "c9"):
         assert _state(session, client) == "interrupted"
@@ -253,11 +253,16 @@ def test_an_interrupted_turn_is_dismissed_by_the_senders_id_alone(chat_db):
         assert record["state"] == "interrupted" and record["resolution"] == "dismiss"
 
 
-def test_a_turn_in_a_non_resolvable_state_refuses_without_turn_id(chat_db):
-    owner, _, session = _turn(chat_db, "c4", ("pending", "executing"))
-    error = _rpc("runtime.chat.turn.resolve", _by_sender(session, owner.id, "c4"))["error"]
-    assert error["data"]["reason"] == "chat_turn_resolution_mismatch" and "turn_id" not in error["data"]
-    assert _state(session, "c4") == "executing"
+def test_a_running_turn_is_not_dismissed(chat_db):
+    from agent_runtime.chats import persona_chat_root_lease
+
+    owner, _, session = _turn(chat_db, "c4", ())
+    transition_mission_chat_turn(session_id=session, client_message_id="c4", turn_id="run-c4", state="executing",
+                                 metadata={"root_chat_session_id": session})
+    with persona_chat_root_lease(session):  # as the running turn holds it
+        error = _rpc("runtime.chat.turn.resolve", _by_sender(session, owner.id, "c4"))["error"]
+        assert error["data"]["reason"] == "chat_busy" and "turn_id" not in error["data"]
+        assert _state(session, "c4") == "executing"
 
 
 def test_an_id_with_no_journal_record_refuses_and_touches_nothing(chat_db):
@@ -280,7 +285,7 @@ def test_an_id_with_no_journal_record_refuses_and_touches_nothing(chat_db):
 
 
 def test_a_given_turn_id_must_still_be_the_turns_own(chat_db):
-    owner, _, session = _turn(chat_db, "c6", ("pending", "executing", "interrupted"))
+    owner, _, session = _turn(chat_db, "c6", ("executing", "interrupted"))
     for wrong in ("c6", "run-c1", "", None, "run-c6 ", ".run-c6", ["run-c6"]):
         error = _rpc("runtime.chat.turn.resolve", _by_sender(session, owner.id, "c6", turn_id=wrong))["error"]
         assert error["data"]["reason"] == "chat_turn_resolution_mismatch", wrong
@@ -290,7 +295,7 @@ def test_a_given_turn_id_must_still_be_the_turns_own(chat_db):
 
 
 def test_a_foreign_instance_without_turn_id_is_still_fenced(chat_db):
-    owner, foreign, session = _turn(chat_db, "c7", ("pending", "executing", "interrupted"))
+    owner, foreign, session = _turn(chat_db, "c7", ("executing", "interrupted"))
     error = _rpc("runtime.chat.turn.resolve", _by_sender(session, foreign.id, "c7"))["error"]
     assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "foreign_chat_session"
     assert mission_chat_turn_record(session_id=session, client_message_id="c7").get("resolution") is None
@@ -308,7 +313,7 @@ def test_a_busy_chat_refuses_resolution_by_sender_id(chat_db):
 
 
 def test_the_argv_twin_resolves_by_the_senders_id_alone(chat_db, capsys):
-    owner, _, session = _turn(chat_db, "c8", ("pending", "executing", "interrupted"))
+    owner, _, session = _turn(chat_db, "c8", ("executing", "interrupted"))
     args = SimpleNamespace(json=True, turn_id=None, reason=None, **_by_sender(session, owner.id, "c8"))
     assert chat_tickets_commands._cmd_mission_chat_turn_resolve(args) == 0
     assert json.loads(capsys.readouterr().out)["turn_id"] == "run-c8"

@@ -13,6 +13,7 @@ import pytest
 
 from agent_runtime.chat_turn import live_turns
 from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import _TODO_STATE_MAX_CONTENT
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.running_work import KIND_CHAT_TURN, build_running_work, lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_process, ownership
 from tools.todo_tool import TodoStore
 
@@ -40,6 +41,8 @@ def journal(tmp_path, monkeypatch, isolate_agent_runtime_root):
         write_ahead=True,
         metadata={"persona_instance_id": INSTANCE, "root_chat_session_id": SESSION},
     )
+    with persona_chat_root_lease(SESSION):  # a running turn holds its chat's root lease
+        yield
 
 
 class _Agent:

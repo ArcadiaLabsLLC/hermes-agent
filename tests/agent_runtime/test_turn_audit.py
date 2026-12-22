@@ -20,11 +20,11 @@ def _seed(session_id, message_id, *, instance, elements, metadata=None):
     meta = {"persona_instance_id": instance, "root_chat_session_id": session_id}
     elements = [{**element, "turn_id": message_id, "id": f"{message_id}_{element['id']}"} for element in elements]
     persist_mission_chat_turn(session_id=session_id, client_message_id=message_id, turn_id=message_id,
-                              elements=[], state="pending", write_ahead=True, metadata=meta)
+                              elements=[], state="executing", write_ahead=True, metadata=meta)
     transition_mission_chat_turn(session_id=session_id, client_message_id=message_id, turn_id=message_id,
                                  elements=[], state="executing")
     transition_mission_chat_turn(session_id=session_id, client_message_id=message_id, turn_id=message_id,
-                                 elements=elements, state="native_committed", metadata={**meta, **(metadata or {})})
+                                 elements=elements, state="projected", metadata={**meta, **(metadata or {})})
 
 
 # Mutation: drop the ``worktree`` arm of ``_git_changes`` -> no worktree row; drop the

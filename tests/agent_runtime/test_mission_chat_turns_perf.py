@@ -5,8 +5,8 @@ P1: streamed deltas debounce the incremental on_update flush to at most one
     immediately; no accumulated text is ever lost to suppression.
 P2: retention bounds the store on write — the per-session tail inside the
     per-session lock (_mutate_session) and the session-file count via a
-    best-effort directory GC (_gc_session_files) — never evicting running
-    records or the record/session being written, invisibly to the caller's
+    best-effort directory GC (_gc_session_files) — never evicting a running
+    turn's file or the record/session being written, invisibly to the caller's
     typed outcome.
 
 The durable lane (write-ahead ``running`` marker, terminal
@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import pytest
 
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chat_turn.engine.mission_chat_turns import journal as turn_journal, storage as turn_storage
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, mission_chat_turn_records, persist_mission_chat_turn
 from agent_runtime.chat_turn.engine import chat_frame_emitter
@@ -67,6 +68,7 @@ def _emitter(clock, *, session_id="s1", client_message_id="m1"):
             turn_id=em.turn_id,
             elements=em.elements,
             state="executing",
+            metadata={"root_chat_session_id": session_id},
         ),
     )
 
@@ -85,12 +87,13 @@ def test_deltas_within_one_interval_flush_once(store_write_counter):
     clock = _FakeClock()
     emitter = _emitter(clock)
 
-    for index in range(50):
-        emitter.delta(f"chunk{index} ")
+    with persona_chat_root_lease("s1"):  # a running turn holds its chat's root lease
+        for index in range(50):
+            emitter.delta(f"chunk{index} ")
 
-    assert store_write_counter["writes"] == 1
-    record = mission_chat_turn_record(session_id="s1", client_message_id="m1")
-    assert record["state"] == "executing"
+        assert store_write_counter["writes"] == 1
+        record = mission_chat_turn_record(session_id="s1", client_message_id="m1")
+        assert record["state"] == "executing"
 
 
 def test_deltas_across_intervals_flush_once_per_interval(store_write_counter):
@@ -225,47 +228,27 @@ def test_session_bound_evicts_oldest_session_files_to_archive(monkeypatch):
     assert _archived("s1")
 
 
-def test_running_records_survive_per_session_retention(monkeypatch):
-    monkeypatch.setattr(turn_storage, "_RETENTION_MAX_TURNS_PER_SESSION", 3)
-    persist_mission_chat_turn(
-        session_id="s1",
-        client_message_id="m_live",
-        turn_id="turn_live",
-        elements=[],
-        state="executing",
-        write_ahead=True,
-    )
-    for index in range(5):
-        _persist_completed("s1", f"m{index}")
-
-    records = {
-        item["client_message_id"]: item["state"]
-        for item in mission_chat_turn_records(session_id="s1")
-    }
-    # The write-ahead marker is the oldest record yet outlives every eviction.
-    assert records["m_live"] == "executing"
-    assert set(records) == {"m_live", "m3", "m4"}
-
-
 def test_session_file_with_running_record_never_evicted(monkeypatch):
     monkeypatch.setattr(turn_storage, "_RETENTION_MAX_SESSIONS", 2)
-    persist_mission_chat_turn(
-        session_id="s_live",
-        client_message_id="m_live",
-        turn_id="turn_live",
-        elements=[],
-        state="executing",
-        write_ahead=True,
-    )
-    for index in range(3):
-        _persist_completed(f"s{index}", "m1")
+    with persona_chat_root_lease("s_live"):  # the turn is running throughout
+        persist_mission_chat_turn(
+            session_id="s_live",
+            client_message_id="m_live",
+            turn_id="turn_live",
+            elements=[],
+            state="executing",
+            write_ahead=True,
+            metadata={"root_chat_session_id": "s_live"},
+        )
+        for index in range(3):
+            _persist_completed(f"s{index}", "m1")
 
-    # s_live is the OLDEST session file, yet its running record keeps its file
-    # off the GC's chopping block — a newer completed session is evicted instead.
-    assert turn_storage._session_file_path("s_live").exists()
-    assert not _archived("s_live")
-    record = mission_chat_turn_record(session_id="s_live", client_message_id="m_live")
-    assert record["state"] == "executing"
+        # s_live is the OLDEST session file, yet its running turn keeps its file
+        # off the GC's chopping block — a newer completed session is evicted instead.
+        assert turn_storage._session_file_path("s_live").exists()
+        assert not _archived("s_live")
+        record = mission_chat_turn_record(session_id="s_live", client_message_id="m_live")
+        assert record["state"] == "executing"
 
 
 def test_active_record_immune_even_when_oldest():

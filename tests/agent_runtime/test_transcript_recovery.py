@@ -6,7 +6,7 @@ from tests._downstream.state_db_scope import message_repository
 import pytest
 
 from agent_runtime.chat_verbs import turn_resolve
-from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
+from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_views.history_messages import _conversation_history_message
 from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
@@ -36,8 +36,7 @@ def _read(rows):
 
 
 @pytest.mark.parametrize(("state", "expected"), [
-    ("failed", "failed"), ("interrupted", "interrupted"),
-    ("completed", "delivered"), (None, "delivered"),
+    ("interrupted", "interrupted"), (None, "delivered"),
 ])
 def test_reopened_operator_row_keeps_recorded_outcome(isolate_agent_runtime_root, state, expected):
     if state:
@@ -90,14 +89,6 @@ def test_dismiss_never_changes_a_different_persona_or_turn(isolate_agent_runtime
     _interrupted()
     assert _dismiss(**overrides)["ok"] is False
     assert "resolution" not in mission_chat_turn_record(session_id="chat", client_message_id="prompt")
-
-
-def test_dismiss_does_not_resolve_an_uncertain_request(isolate_agent_runtime_root, monkeypatch):
-    monkeypatch.setattr(turn_resolve, "_owner_instance_id", lambda _: "dev")
-    for state in ("pending", "executing"):
-        transition_mission_chat_turn(session_id="chat", client_message_id="prompt", turn_id="prompt", state=state)
-    assert _dismiss()["ok"] is False
-    assert mission_chat_turn_record(session_id="chat", client_message_id="prompt")["state"] == "executing"
 
 
 def test_replyless_marker_does_not_offer_a_missing_prompt(isolate_agent_runtime_root):

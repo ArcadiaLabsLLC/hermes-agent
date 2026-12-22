@@ -247,8 +247,8 @@ class _FailurePhases:
     def _projection_failed(self, exc) -> int:
         """The reply is durable but the settle failed: a resend of this id stores it from SessionDB."""
 
-        if self.terminal_outcome is not None:
-            # The record is already settled; stdout may be mid-write, so a
+        if self.stream_finished:
+            # The turn's end was already told; stdout may be mid-write, so a
             # second JSON object would corrupt the contract. Crash honestly.
             # (Called from inside the ``except`` that caught it, so a bare
             # ``raise`` re-raises the handled exception with its traceback.)

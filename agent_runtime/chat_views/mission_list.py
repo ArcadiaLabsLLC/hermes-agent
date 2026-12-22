@@ -75,8 +75,9 @@ def _mission_item(root: Root, install, scope, waiting, running):
     from agent_runtime.running_work import root_work
 
     stamp, work = root_work(root.session, root.goal.created_at)
-    # A turn on the session owner is in no journal of ours; it is the chat's newest whatever the journal holds.
-    phase = _phase(root.goal, "running" if running else work, waiting)
+    # A turn on the session owner is in no journal of ours: the owner says it runs, its record that it was lost.
+    # MUTATION: drop ``lost_turn`` and a turn that died with the owner's process reads unknown.
+    phase = _phase(root.goal, "running" if running else "failed" if root.lost_turn else work, waiting)
     destination = {"install_id": install, "workspace_id": root.workspace}
     target = None
     if phase != "unknown" and not root.archived:

@@ -18,7 +18,9 @@ from typing import Any, Iterator
 
 from agent_runtime.install_roots import roots
 from agent_runtime.store import TURN_JOURNAL_DIRNAME, read_turn_journal as _read_session_map, turn_journal_files as _iter_session_files
-from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
+from agent_runtime.vocabulary import LockUnavailable, safe_assignment_text, try_lock_exclusive, unlock
+
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import _record_state
 
 __layer__ = "stores"
 
@@ -97,8 +99,8 @@ def _gc_session_files(*, protected_session_key: str | None = None) -> None:
 
     When ``mission_chat_turns/`` exceeds ``_RETENTION_MAX_SESSIONS`` live files,
     move the oldest-updated session files under ``mission_chat_turns_archive/``.
-    Never archives the protected session (the one just written); a live turn's
-    file is among the newest, never the oldest. Best-effort by
+    Never archives the protected session (the one just written) nor a running
+    turn's file. Best-effort by
     design: it runs under its own GC lock and probes each candidate's session
     lock non-blocking, so it can never deadlock against a live write and simply
     skips (and retries on the next new-session write) whatever it cannot safely
@@ -130,12 +132,29 @@ def _gc_session_files(*, protected_session_key: str | None = None) -> None:
         return
 
 
+def _root_busy(record: dict[str, Any]) -> bool:
+    """Whether a turn holds the record's chat root lease now; a probe that fails reads as busy."""
+
+    root = safe_assignment_text(record.get("root_chat_session_id") or record.get("active_session_id"), limit=240)
+    if not root:
+        return False
+    try:
+        from agent_runtime.chats import chat_root_is_busy
+
+        return chat_root_is_busy(root, probe_owner="journal-read")
+    except Exception:
+        return True
+
+
 def _archive_if_idle(path: Path) -> bool:
-    """Archive one GC candidate unless a write holds it: its session lock is probed
-    NON-blocking (a live write simply wins). ``True`` only when the file moved."""
+    """Archive one GC candidate unless it is busy: its session lock is probed NON-blocking (a live write simply
+    wins), and the file of a running turn stays, however long its tool has been silent. ``True`` only when the
+    file moved."""
 
     with try_session_lock(_lock_path_for_session_file(path), timeout_seconds=0.0) as got:
-        return bool(got) and _archive_session_file(path)
+        return bool(got) and not any(
+            _root_busy(record) for record in _read_session_map(path).values() if _record_state(record) is None
+        ) and _archive_session_file(path)
 
 
 # ---------------------------------------------------------------------------

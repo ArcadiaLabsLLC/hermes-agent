@@ -131,7 +131,7 @@ def _settle(
         client_message_id=client_message_id,
         turn_id=turn_id,
         elements=[],
-        state="pending",
+        state="executing",
         write_ahead=True,
     )
     transition_mission_chat_turn(
@@ -172,7 +172,7 @@ def test_an_untripped_turn_records_its_headroom(isolate_agent_runtime_root):
     record = _settle(
         session_id="s-untripped",
         client_message_id="client_untripped",
-        state="native_committed",
+        state="projected",
         metadata={"native_committed": True, "stored_reply": "ok", **metadata},
     )
 
@@ -232,7 +232,7 @@ def test_the_block_survives_the_rest_of_the_journal_walk(isolate_agent_runtime_r
     _settle(
         session_id="s-walk",
         client_message_id="client_walk",
-        state="native_committed",
+        state="projected",
         metadata={"native_committed": True, "stored_reply": "ok", **metadata},
     )
 
@@ -275,7 +275,7 @@ def test_a_turn_that_declared_no_budget_records_an_empty_ledger_not_absence(
     record = _settle(
         session_id="s-none",
         client_message_id="client_none",
-        state="native_committed",
+        state="projected",
         metadata={
             "native_committed": True,
             "stored_reply": "ok",
@@ -292,7 +292,7 @@ def test_an_older_record_is_never_backfilled(isolate_agent_runtime_root):
     record = _settle(
         session_id="s-legacy",
         client_message_id="client_legacy",
-        state="native_committed",
+        state="projected",
         metadata={"native_committed": True, "stored_reply": "ok"},
     )
     assert ACCOUNTING_KEY not in record
@@ -303,7 +303,7 @@ def test_a_non_block_is_dropped_rather_than_stored(isolate_agent_runtime_root, j
     record = _settle(
         session_id=f"s-junk-{abs(hash(str(junk)))}",
         client_message_id="client_junk",
-        state="native_committed",
+        state="projected",
         metadata={"native_committed": True, ACCOUNTING_KEY: junk},
     )
     assert ACCOUNTING_KEY not in record
@@ -323,7 +323,7 @@ def test_a_hostile_block_is_bounded_but_not_reshaped(isolate_agent_runtime_root)
     record = _settle(
         session_id="s-hostile",
         client_message_id="client_hostile",
-        state="native_committed",
+        state="projected",
         metadata={"native_committed": True, ACCOUNTING_KEY: hostile},
     )
 
@@ -367,7 +367,7 @@ def test_the_reply_row_carries_the_block(isolate_agent_runtime_root):
     _settle(
         session_id="s-projected",
         client_message_id="client_projected",
-        state="native_committed",
+        state="projected",
         metadata={"native_committed": True, "stored_reply": "ok", **metadata},
     )
 
@@ -442,7 +442,7 @@ def test_the_projection_never_writes_the_journal_it_reads(isolate_agent_runtime_
     _settle(
         session_id="s-readonly",
         client_message_id="client_readonly",
-        state="native_committed",
+        state="projected",
         metadata={
             "native_committed": True,
             "stored_reply": "ok",

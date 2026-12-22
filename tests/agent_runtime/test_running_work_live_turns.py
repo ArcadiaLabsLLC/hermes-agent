@@ -28,6 +28,7 @@ from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.chat_turn import live_turns
 from agent_runtime.running_work.running import chat_turn_facts
 from agent_runtime.agents import persona_assignments
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.running_work import (
     KIND_CHAT_TURN,
     KIND_TOOL_CALL,
@@ -74,6 +75,8 @@ def journal(tmp_path, monkeypatch, isolate_agent_runtime_root):
         write_ahead=True,
         metadata={"persona_instance_id": INSTANCE, "root_chat_session_id": SESSION},
     )
+    with persona_chat_root_lease(SESSION):  # a running turn holds its chat's root lease
+        yield
 
 
 class _Agent:

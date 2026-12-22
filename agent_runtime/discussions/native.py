@@ -145,6 +145,8 @@ class NativeTurns:
             return {"stage": "terminal", "receipt": {
                 "status": "settled", "text": record.get("stored_reply", ""),
                 "settlement_id": current["native_id"], "message_id": current["native_id"]}}
+        if record is not None and record.get("ended_at") is None and self.is_live(current):
+            return None  # The record stores no end: the worker that ran the turn says how it went.
         if record is not None and record.get("state") in {"interrupted", "failed", "budget_exhausted"}:
             return {"stage": "terminal", "receipt": {
                 "status": "cancelled" if record["state"] == "interrupted" else "failed",
