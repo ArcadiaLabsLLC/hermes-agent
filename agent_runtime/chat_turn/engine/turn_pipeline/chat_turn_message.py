@@ -12,8 +12,12 @@ entry, the plan run under the chat-root lease and the deferred tail.
 
 from __future__ import annotations
 
+from agent_runtime.chat_turn.engine.chat_root_send_queue import ON_THE_SESSION_OWNER
 from agent_runtime.chat_turn.engine.chat_turn_presence import ChatTurnPresence
+from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn.engine.persona_chat_events import mission_chat_emit
 from agent_runtime.chat_turn.engine.turn_request import turn_request_of
+from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.chats import (
     current_chat_session_writer_owner,
     with_chat_session_writer_owner,
@@ -51,6 +55,13 @@ __all__ = [
 @_within_admitted_turn
 @with_chat_session_writer_owner
 def _cmd_mission_chat_message(args) -> int:
+    # MUTATION: drop this and test_no_route_starts_an_old_engine_turn's message runs beside the owner's.
+    if session_owner_chats():
+        mission_chat_emit(args, {
+            "ok": False, "capability_id": "mission.chat.message", "execution_state": ExecutionState.REJECTED,
+            "error_kind": ChatErrorKind.CHAT_ON_SESSION_OWNER, "error": ON_THE_SESSION_OWNER,
+            "session_id": getattr(args, "session_id", None)})
+        return 2
     anchor = anchor_turn(args)
     try:
         turn = resolve_turn_target(args, anchor)
