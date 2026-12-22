@@ -2,13 +2,14 @@
 unless the setting AND the token say otherwise.
 
 The transport is a fake (``TRANSPORTS`` row swapped; never the network); the binding/operator/credential stores,
-the send queue and the harness config are the real ones on this test's isolated home. The last test runs the
+the kept messages and the harness config are the real ones on this test's isolated home. The last test runs the
 real ``serve_loop`` in service mode (the harness of ``test_serve_service_mode.py``) and drains it over the socket.
 """
 
 from __future__ import annotations
 
 import threading
+import time
 from queue import Queue
 from types import SimpleNamespace
 
@@ -23,7 +24,6 @@ from agent_runtime.messaging import Platform
 from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.messaging import LaneReason, LaneState, MessagingLane, start_messaging_bridge
 from agent_runtime.messaging import InboundMessage, MessageRef, SendResult
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from tests.waiting import wait_until
 
@@ -143,12 +143,13 @@ def test_a_missing_token_is_reported_never_raised(built):
         serve_lane._current = monkey_current
 
 
-def test_drain_stops_polling(built, caplog):
+def test_drain_stops_polling(built, monkeypatch):
     """Killing mutation: ``_wanted`` ignores ``drain_state`` → the transport is never stopped and an update
-    the poller still holds is queued as a turn after the drain began → red.
+    the poller still holds is kept for a turn after the drain began → red.
 
-    The bridge outlives the polling: a turn already queued still sends its reply (``lane.settled``) until
-    ``liveness_stop``, when the bridge stops."""
+    The bridge outlives the polling: a turn already sent still answers until ``liveness_stop``, when the bridge
+    stops."""
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     credentials.set_token(TG, TOKEN)
     OperatorStore().allow(Operator(TG, "42", "Max", "test", "2026-10-19T00:00:00+00:00"))
     _enable()
@@ -162,17 +163,26 @@ def test_drain_stops_polling(built, caplog):
     lane.tick()
     assert not transport.polling
     assert _lane_word(lane) == (LaneState.DRAINING.value, LaneReason.DRAINING.value)
-    caplog.clear()
     transport.deliver("hello after the drain")  # an update the long poll was already holding
-    assert '"kind": "messaging.inbound"' not in caplog.text and transport.sent == []
-    queued, _, _ = send_queue.enqueue("persona_chat_root_tg", "msg-telegram-1", {send_queue.ORIGIN_ARG: {
-        "kind": "messaging", "messaging": {"platform": "telegram", "chat_id": "-1001", "thread_id": None}}})
-    lane.settled(queued, 0, {"reply": "still answered"})
+    turns = lane._running[TG].bridge._on_the_owner
+    assert turns.notes() == [] and transport.sent == []
+
+    def answered(text):
+        """What the owner answered one message with, for the bridge to send."""
+        turns._dir().mkdir(parents=True, exist_ok=True)
+        turns._write(turns._dir() / "7.json", {
+            "state": "reply", "at": time.time_ns(), "persona_instance_id": "inst-alice", "submission_id": "msg:telegram:7",
+            "chat_id": "-1001", "thread_id": None, "message_id": "7", "update_id": 7, "reply": text})
+
+    answered("still answered")
+    wait_until(lambda: transport.sent, what="the reply sent while draining")
     assert [text for _chat, text in transport.sent] == ["still answered"]
 
     session.liveness_stop.set()
     lane.close()
-    lane.settled(queued, 0, {"reply": "after the bridge stopped"})
+    answered("after the bridge stopped")
+    turns._wake.set()
+    assert not turns._thread.is_alive()
     assert [text for _chat, text in transport.sent] == ["still answered"]
 
 
@@ -221,10 +231,10 @@ def test_a_service_serve_runs_the_lane_and_a_socket_drain_stops_it(built):
 
 def test_the_tick_follows_a_root_the_launcher_moved(built, monkeypatch):
     """A launcher ``/new`` re-points the instance's chat root; no platform message arrives. Killing mutation:
-    drop the ``approvals.refresh()`` arm from ``_reconcile`` → the notifier stays on the old root → red."""
+    drop the ``approvals.refresh()`` arm from ``_reconcile`` → the cards stay on the old root → red."""
     from agent_runtime.messaging import Binding, BindingStore
-    from agent_runtime.chats import approval_notifiers
 
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     credentials.set_token(TG, TOKEN)
     _enable()
     roots = {"current": "persona_chat_root_before"}
@@ -237,11 +247,11 @@ def test_the_tick_follows_a_root_the_launcher_moved(built, monkeypatch):
     lane = MessagingLane(session)
     try:
         lane.tick()
-        assert "persona_chat_root_before" in approval_notifiers.roots()
+        cards = lane._running[TG].bridge.approvals
+        assert set(cards._roots) == {"persona_chat_root_before"}
         roots["current"] = "persona_chat_root_after"  # the launcher's /new
         lane.tick()
-        assert "persona_chat_root_after" in approval_notifiers.roots()
-        assert "persona_chat_root_before" not in approval_notifiers.roots()
+        assert set(cards._roots) == {"persona_chat_root_after"}
     finally:
         lane.close()
 
