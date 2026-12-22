@@ -792,7 +792,6 @@ Process-dock product-half recurrence, 2026-10-08 GenUI qualification: `tests/gat
 
 
 ## Filed on arrival — 2026-11-20 (lane w1120a-slotrules: a red the prepush met)
-- **`FH-FU-A-PAIRED-DEVICE-CAN-OPEN-MEDIA-FROM-ITS-OWN-REMOTE-THREAD` — A paired device can open media from its own remote thread** · group: hermes-test-isolation · from: `TASK-HERMES-TEST-ISOLATION` · reproduced 2026-12-14 by w1214a-five on Windows with `--confirm-red` against `0b91c6f8f2` and separately at `1c0125c6b01`. `test_a_device_on_A_opens_a_picture_that_exists_only_on_B` in `tests/agent_runtime/test_gateway_peer_cross_install_media_e2e.py` gets no result for `get_0`. The fixture seeds a live log and completion. Verify the refusal and the authenticated source thread before changing expectations. · done when: the entitled device fetches the exact bytes over the paired edge, another principal cannot fetch them and revocation still refuses · reviewed 2026-12-21 w1224.1 (worse than written: a picture only a paired computer holds can no longer be opened since 3dca7c4bf6f) · READY 2026-12-14
 
 ## Filed on arrival — 2026-11-21 (lane w1118a-switch: a prepush overrun)
 
