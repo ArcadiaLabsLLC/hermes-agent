@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 __layer__ = "models"
-__all__ = ["OwnerChat", "OwnerWork", "chat_of_session_key", "owner_profile_home", "owner_work"]
+__all__ = ["OwnerChat", "OwnerWork", "chat_of_session_key", "owner_homes", "owner_profile_home", "owner_work"]
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +108,13 @@ def owner_profile_home(profile: str) -> Path:
     from hermes_constants import get_default_hermes_root, get_hermes_home
 
     return _home(get_default_hermes_root(home=get_hermes_home()), profile)
+
+
+def owner_homes() -> list[Path]:
+    """The home of every profile that has a chat store."""
+    from hermes_cli.profiles import get_profile_dir, list_profile_names
+
+    return [home for name in list_profile_names() if ((home := Path(get_profile_dir(name))) / "state.db").is_file()]
 
 
 def _home(root: Path, profile: str) -> Path:

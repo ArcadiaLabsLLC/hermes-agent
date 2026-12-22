@@ -207,6 +207,15 @@ def test_running_work_shows_the_promoted_call_as_a_cancellable_tool_call(queue_r
     _wait_event(queue_registry)
 
 
+def test_a_stop_left_on_a_thread_number_does_not_end_the_next_call_on_it():
+    call = long_tool_calls._Call(handle="bg:next", tool_name="slow", args_key="", routing={}, turn_id="t", call_id="c",
+                                 label="")
+    _interrupt.set_interrupt(True)  # what a Stop that came too late leaves on the number
+    # MUTATION: drop the worker's first clear and the call starts stopped.
+    long_tool_calls._work(call, _interrupt.is_interrupted)
+    assert call.result is False
+
+
 # ── the boot sweep (RT-LONG-CALL-WAKE-LOST-ON-RESTART) ───────────────────────
 
 _DEAD_PID = 4194303 + 77  # above any pid the host hands out

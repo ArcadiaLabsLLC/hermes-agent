@@ -57,10 +57,12 @@ def seen_by(context):
 
 def _hidden(rid, context, work_id):
     """The refusal of a row the caller's account may not see, as of one that is not there; None when it may."""
-    from agent_runtime.running_work import find_work_row
+    from agent_runtime.running_work import ended_on_the_owner, find_work_row
 
     # MUTATION: answer None and a paired device stops another account's reply by its id.
     if (sees := seen_by(context)) is None or ((row := find_work_row(work_id)) is not None and sees(row)):
+        return None
+    if row is None and ended_on_the_owner(work_id, sees) is not None:
         return None
     return _refused_target(rid, {"code": "not_found", "work_id": work_id})
 
@@ -85,7 +87,7 @@ def _runtime_work_cancel(rid, params, context=None):
     if (hidden := _hidden(rid, context, work_id)) is not None:
         return hidden
     result = stop_running(work_id, issued_at=str(params.get("issued_at") or ""),
-                          reason=str(params.get("reason") or "operator_cancel"))
+                          reason=str(params.get("reason") or "operator_cancel"), sees=seen_by(context))
     if result.get("status") == "refused":
         return _refused_target(rid, result)
     if result.get("status") in _CANCEL_ACCEPTED:

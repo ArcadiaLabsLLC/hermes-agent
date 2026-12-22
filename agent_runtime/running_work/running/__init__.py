@@ -13,6 +13,8 @@
 - ``lanes_messaging.py``: the ``messaging_turn`` lane, a platform message from queueing until its turn settles.
 - ``lanes_process.py``: the lanes whose liveness is a process this runtime owns.
 - ``lanes_schedule.py``: the ``scheduled_turn`` lane, a scheduler fire from queueing until its turn settles.
+- ``owner_calls.py``: what the serve asks the session owner of its turns: their tool calls, the Stop of one or of the
+  reply, and "Send to background".
 - ``owner_running.py``: the turns the session owner runs now, each with what its chat's own row says of it.
 - ``ownership.py``: who owns what (the head home, the store paths, PID identity, the session owner).
 - ``peek.py``: a bounded read-only look at what one piece of running work is doing, by kind.

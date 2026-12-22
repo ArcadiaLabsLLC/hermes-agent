@@ -49,7 +49,6 @@
         "register_command",
         "register_hook",
         "state:_hook_owners",
-        "state:_hooks",
         "state:_plugin_commands"
       ],
       "toolsets": []
@@ -60,12 +59,14 @@
         "register_cli_command",
         "register_hook",
         "register_middleware",
+        "register_rpc",
         "register_system_prompt_section",
         "state:_aux_tasks",
         "state:_cli_commands",
         "state:_hook_owners",
         "state:_hooks",
         "state:_middleware",
+        "state:_plugin_rpc_methods",
         "state:_system_prompt_sections"
       ],
       "toolsets": [

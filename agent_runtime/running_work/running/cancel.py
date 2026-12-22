@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.running_work.running.ended import is_ended
+from agent_runtime.running_work.running.owner_calls import (
+    owner_client, ran_on_the_owner, stop_background_call, stop_call, stop_on_the_owner, turn_on_the_owner)
 from agent_runtime.running_work.running.rows import _module, bounded_operator_text
 from agent_runtime.running_work.running.surface import find_work_row, split_work_id
 from agent_runtime.running_work.running.vocabulary import KIND_CHAT_TURN, KIND_DELEGATION, KIND_DISPATCH, KIND_TERMINAL, KIND_TOOL_CALL, KILL_NOT_FOUND, REASON_NOT_IN_PROCESS
 
 __layer__ = "lanes"
 
-__all__ = ["cancel_turn_dispatches", "cancel_work"]
+__all__ = ["cancel_turn_dispatches", "cancel_work", "ended_on_the_owner"]
 
 
 def _delegation_owned_here(mod: Any, delegation_id: str) -> bool:
@@ -165,18 +168,33 @@ def _stopped_by_the_owner(work_id: str, kind: str, stable: str) -> dict[str, Any
         chat = dict(owner_work().background).get(stable)
         if chat is None:
             return None
-        client = _owner_client()
+        client = owner_client()
         stop = client.stop_process if kind == KIND_TERMINAL else client.stop_helper
         stopped = stop(chat.home, chat.session_id, stable)
     except Exception as exc:
         return {"status": "error", "code": "cancel_failed", "work_id": work_id, "detail": type(exc).__name__}
-    return {"status": "cancelled", "code": "", "work_id": work_id, "kind": kind} if stopped else None
+    # It was the owner's a moment ago and is not any more.
+    return {"status": "cancelled", "code": "", "work_id": work_id, "kind": kind} if stopped else _already_over(work_id, kind)
 
 
-def _owner_client() -> Any:
-    from agent_runtime.chat_turn import AuthorityClient
+def _already_over(work_id: str, kind: str) -> dict[str, Any]:
+    """The Stop came after the end, in a dispatch's own word for it (``_DISPATCH_CANCEL_ANSWERED``)."""
 
-    return AuthorityClient()
+    return {"status": "ok", "outcome": "already_finished", "work_id": work_id, "kind": kind}
+
+
+def ended_on_the_owner(work_id: str, sees: Callable[[dict[str, Any]], bool] | None = None) -> dict[str, Any] | None:
+    """The answer to a Stop of a reply or one of its commands that no row names any more, when the session owner ran it
+    to its end; None when nothing says so. ``sees``: a paired account's rule, asked of the chat."""
+
+    kind, stable = split_work_id(work_id)
+    turn_id, _, call_id = stable.partition(":") if kind == KIND_TOOL_CALL else (stable, "", "")
+    if kind not in (KIND_CHAT_TURN, KIND_TOOL_CALL) or (kind == KIND_TOOL_CALL and not call_id):
+        return None
+    chats = ran_on_the_owner(turn_id, call_id)
+    # MUTATION: skip ``sees`` and a paired device learns that another account's turn ran.
+    seen = any(sees is None or sees({"owner": {"session_id": chat}}) for chat in chats)
+    return _already_over(work_id, kind) if seen else None
 
 
 def _cancel_chat_turn(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
@@ -195,22 +213,12 @@ def _cancel_chat_turn(work_id: str, kind: str, stable: str, row: dict[str, Any],
 
     session = str((row.get("owner") or {}).get("session_id") or "")
     stop = stop_turn(session, stable, reason=reason, cancel_dispatches=cancel_turn_dispatches,
-                     on_owner=lambda: _stop_on_the_owner(session, stable))
+                     on_owner=lambda: stop_on_the_owner(session, stable))
     if stop is None:
-        return {"status": "error", "code": "cancel_unavailable", "work_id": work_id, "kind": kind,
+        return ended_on_the_owner(work_id) or {"status": "error", "code": "cancel_unavailable", "work_id": work_id, "kind": kind,
                 "detail": REASON_NOT_IN_PROCESS, "owning_lane": "serve"}
     return {"status": "cancelled" if stop.owner_observed else "cancel_requested", "code": "", "work_id": work_id,
             "kind": kind, **stop.block()}
-
-
-def _stop_on_the_owner(session: str, turn_id: str) -> bool:
-    """Stop the turn ``turn_id`` the session owner runs in this chat; False when it runs no such turn any more."""
-
-    from agent_runtime.running_work.running.owner_running import owner_turns
-
-    turn = next((turn for turn in owner_turns()[0]
-                 if (turn.session_id, turn.turn_id) == (session, turn_id) and turn.admission_id), None)
-    return turn is not None and _owner_client().stop(turn.chat.home, turn.chat.session_id, turn.admission_id)
 
 
 def cancel_turn_dispatches(session_id: str, turn_id: str, *, reason: str = "operator_stop") -> list[dict]:
@@ -232,11 +240,18 @@ def _cancel_tool_call_arm(work_id: str, kind: str, stable: str, row: dict[str, A
 def _cancel_background_tool_call(work_id: str, handle: str) -> dict[str, Any]:
     """A promoted long tool call: its worker's interrupt bit, in the process running it."""
 
+    from agent_runtime.running_work.running.lanes_process import background_call_session_key
+
     lane = _module("agent_runtime.long_tool_calls.long_tool_calls")
-    if lane is None:
-        return {"status": "error", "code": "not_owned_here", "work_id": work_id, "kind": KIND_TOOL_CALL,
-                "detail": "this process does not run that call"}
-    answer = lane.cancel(handle)
+    answer = lane.cancel(handle) if lane is not None else {
+        "status": "error", "code": "not_owned_here", "detail": "this process does not run that call"}
+    if answer.get("code") == "not_owned_here" and (key := background_call_session_key(handle)).startswith("agent:"):
+        try:
+            if not stop_background_call(key, handle):
+                return _already_over(work_id, KIND_TOOL_CALL)
+            answer = {"status": "cancel_requested", "code": "", "handle": handle}
+        except Exception as exc:
+            answer = {"status": "error", "code": "cancel_failed", "detail": type(exc).__name__}
     return {**answer, "work_id": work_id, "kind": KIND_TOOL_CALL}
 
 
@@ -253,14 +268,23 @@ def _cancel_tool_call(work_id: str, row: dict[str, Any], *, reason: str) -> dict
     from agent_runtime.chat_turn import interrupt_tool_call
 
     parent = str(row.get("parent_work_id") or "")
-    if not interrupt_tool_call(parent.partition(":")[2], row.get("tool_call_id"), reason=reason):
-        return {
-            "status": "error",
-            "code": "cancel_unavailable",
-            "work_id": work_id,
-            "detail": REASON_NOT_IN_PROCESS,
-            "owning_lane": "serve",
-        }
+    turn_id, call_id = parent.partition(":")[2], str(row.get("tool_call_id") or "")
+    if not interrupt_tool_call(turn_id, call_id, reason=reason):
+        turn = turn_on_the_owner(str((row.get("owner") or {}).get("session_id") or ""), turn_id)
+        try:
+            stopped = turn is not None and stop_call(turn, call_id)
+        except Exception as exc:
+            return {"status": "error", "code": "cancel_failed", "work_id": work_id, "detail": type(exc).__name__}
+        if turn is not None and not stopped:
+            return _already_over(work_id, KIND_TOOL_CALL)
+        if not stopped:
+            return ended_on_the_owner(work_id) or {
+                "status": "error",
+                "code": "cancel_unavailable",
+                "work_id": work_id,
+                "detail": REASON_NOT_IN_PROCESS,
+                "owning_lane": "serve",
+            }
     return {
         "status": "cancelled",
         "code": "",

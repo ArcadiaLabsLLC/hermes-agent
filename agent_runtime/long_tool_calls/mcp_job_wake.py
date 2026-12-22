@@ -91,8 +91,9 @@ class WakeRowStore:
     two instances.
     """
 
-    def __init__(self, event_type: str, key: Callable[[Mapping[str, Any]], Any]) -> None:
-        self.event_type, self._key = event_type, key
+    def __init__(self, event_type: str, key: Callable[[Mapping[str, Any]], Any],
+                 words: Callable[[Mapping[str, Any]], str]) -> None:
+        self.event_type, self._key, self._words = event_type, key, words
         self.lock = threading.Lock()
         self.live: OrderedDict = OrderedDict()
         self.rows: OrderedDict = OrderedDict()
@@ -124,13 +125,17 @@ class WakeRowStore:
                 "pid": pid, "host_start_time": start, "checkpoint": str(routing.get("checkpoint") or "")}
 
     def wake(self, identity: str, routing: Mapping[str, Any], **fields: Any) -> dict:
-        """Queue the wake on ``process_registry.completion_queue``, the queue every drain reads; returns it.
+        """Queue the wake on ``process_registry.completion_queue``, the queue every drain reads, or hand it
+        to the session owner when the chat is one it runs here (``owner_wake``); returns it.
 
         *identity* is the drains' per-event key; the routing proves the owner the way a terminal's does."""
+        from agent_runtime.long_tool_calls.owner_wake import tell_the_owners_chat
         from terminal_backends.process_registry import process_registry
         event = {"type": self.event_type, "session_id": identity,
                  **{k: str(routing.get(k) or "") for k in ROUTE_KEYS}, **fields}
-        process_registry.completion_queue.put(event)
+        # MUTATION: always queue it and a chat on the session owner never hears its background call finished.
+        if not tell_the_owners_chat(event, self._words(event), self.settle):
+            process_registry.completion_queue.put(event)
         return event
 
     def settle(self, evt: Any) -> bool:
@@ -182,7 +187,8 @@ def redacted(text: str) -> str:
 
 
 #: The process's MCP job wakes: the MCP call result, the log notification and the settle all meet here.
-JOB_WAKES = WakeRowStore(EVENT_TYPE, lambda e: (str(e.get("server") or ""), str(e.get("job_id") or "")))
+JOB_WAKES = WakeRowStore(EVENT_TYPE, lambda e: (str(e.get("server") or ""), str(e.get("job_id") or "")),
+                         lambda e: format_job_finished(e))
 register_process_state(__name__, JOB_WAKES.clear, holds=("JOB_WAKES",))
 
 

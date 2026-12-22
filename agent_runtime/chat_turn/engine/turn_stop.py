@@ -117,14 +117,17 @@ def _waiting(session: str, live_id: str) -> bool:
                for entry in send_queue.entries(session))
 
 
-def stop_operator_execution(session_id: str, turn_id: str, *, cancel_dispatches: CancelDispatches) -> dict:
+def stop_operator_execution(session_id: str, turn_id: str, *, cancel_dispatches: CancelDispatches,
+                            on_owner: Callable[[], bool] | None = None,
+                            ended_on_owner: Callable[[], bool] | None = None) -> dict:
     """The conversation's Stop: :func:`stop_turn`, in the execution door's envelope.
 
     One path for every reply, whoever started it (``RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM``).
     An admitted send's receipt is the only thing told first: it records the stop durably (a send still
     waiting on the serve's pool reads it when it starts, ``operator_interrupt_scope``) and proves the turn is
     this conversation's. A turn with no receipt that names no reply of this conversation is refused
-    ``execution_not_admitted``, as before. Moved here from ``operator_execution``, which the agent run reads
+    ``execution_not_admitted``, as before. ``on_owner`` stops one the session owner runs (:func:`stop_turn`);
+    ``ended_on_owner`` says the owner ran it to its end, so the Stop came too late (``outcome: finished``). Moved here from ``operator_execution``, which the agent run reads
     from below this stop control.
     """
 
@@ -135,8 +138,11 @@ def stop_operator_execution(session_id: str, turn_id: str, *, cancel_dispatches:
     admitted = reservations.read_chat_turn_receipt(key) is not None
     status = operator_execution.execution_status(session_id, turn_id, stop=True) if admitted else None
     stop = stop_turn(session_id, key, reason="operator_stop", cancel_dispatches=cancel_dispatches,
-                     scope_checked=admitted)
+                     scope_checked=admitted, on_owner=on_owner)
     if status is None:
+        if stop is None and ended_on_owner is not None and ended_on_owner():
+            return {"turn_request_id": turn_id, "admitted": False, "outcome": "finished", "stop_requested": False,
+                    **chat_observation_guidance(terminal=True)}
         if stop is None:
             raise reservations.ChatTurnReservationError("execution_not_admitted", "This turn has no admission receipt.")
         return {"turn_request_id": turn_id, "admitted": False, **stop.block(),

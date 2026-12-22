@@ -120,6 +120,9 @@ def _policy(turn_runner, run, record, lent, seen):
         turn.live = scope.enter_context(live_turns.live_turn(
             turn_id=request.turn_id or "", session_id=ctx.session_id or "",
             persona_instance_id=request.persona_instance_id or "", agent=None, request=request))
+        if turn.live is not None:
+            owner = turn_runner._approval_owner
+            turn.live.owner_chat = (owner[1] if owner else ctx.session_id) or ""
         ctx.AIAgent = functools.partial(_policy_agent, turn, blocked, seen)
         run_conversation = turn_runner._run_conversation_with_approval
 

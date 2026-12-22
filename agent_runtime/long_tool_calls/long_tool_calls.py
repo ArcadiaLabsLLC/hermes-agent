@@ -113,7 +113,8 @@ class _Call:
 
 
 #: Bracketed calls (``live``) and the rows of promoted ones, keyed by handle; a row outlives its call until settled.
-_STORE = WakeRowStore(EVENT_TYPE, lambda e: str(e.get("handle") or ""))
+_STORE = WakeRowStore(EVENT_TYPE, lambda e: str(e.get("handle") or ""),
+                      lambda e: format_tool_call_finished(e))
 register_process_state(__name__, _STORE.clear, holds=("_STORE",))
 
 
@@ -205,14 +206,14 @@ def _work(call: _Call, run: Callable[[], Any]) -> None:
     # own ``_note_worker`` comes after ``start()``, and a worker scheduled first beat with the
     # call still joined to the starter's thread (no MCP progress, no foreground) —
     # FH-CHAT-TOOL-PROGRESS-BUNDLE-LEAK.
+    # A thread's number is given again: a Stop that reached the last one with it too late must not end this call.
+    _clear_interrupt(threading.get_ident())
     call.worker_tid = threading.get_ident()
     _note_worker(call)
     try:
         result = run()
     except BaseException as exc:  # the dispatch normalizes; this is the last guard
         result = json.dumps({"error": f"Tool execution failed: {type(exc).__name__}: {exc}"})
-    finally:
-        _clear_interrupt(call.worker_tid)
     with _STORE.lock:
         call.result = result
         call.done.set()
@@ -226,6 +227,7 @@ def _work(call: _Call, run: Callable[[], Any]) -> None:
                 row.update(status=outcome, finished_at=wall, elapsed_ms=_elapsed_ms(call),
                            expires_at=wall + _FINISHED_TTL_S)
                 _STORE.write_locked(row["checkpoint"])
+    _clear_interrupt(call.worker_tid)  # after the call left ``live``, where a Stop finds it
     if promoted:
         event = _STORE.wake(f"tool_call:{call.handle}", call.routing, handle=call.handle, tool=call.tool_name,
                             outcome=_outcome(call, result), elapsed_ms=_elapsed_ms(call),
@@ -287,6 +289,13 @@ def promotable_handle(turn_id: str, call_id: str) -> Optional[str]:
     return None
 
 
+def chat_key_of_handle(handle: str) -> str:
+    """The session key of the chat whose call ``handle`` runs here; ``""`` for none."""
+    with _STORE.lock:
+        call = _STORE.live.get(handle)
+        return str(call.routing.get("session_key") or "") if call is not None else ""
+
+
 def cancel(handle: str) -> dict:
     """Cancel a promoted call: the worker's interrupt bit (cooperative). Typed answer, never raises."""
     with _STORE.lock:
@@ -294,14 +303,13 @@ def cancel(handle: str) -> dict:
         if call is None or not call.promoted:
             return {"status": "error", "code": "not_owned_here", "detail": "no background call with that handle runs here"}
         call.cancel_requested = True
-        tid = call.worker_tid
+        if call.worker_tid is not None:  # under the lock: the worker leaves ``live`` before it clears its bit
+            from tools import context as _interrupt
+            _interrupt.set_interrupt(True, call.worker_tid, reason="operator_cancel")
         row = _STORE.rows.get(call.handle)
         if row is not None:
             row["cancel_requested"] = True
             _STORE.write_locked(row["checkpoint"])
-    if tid is not None:
-        from tools import context as _interrupt
-        _interrupt.set_interrupt(True, tid, reason="operator_cancel")
     _receipt("cancel_requested", call, reason="operator")
     return {"status": "cancel_requested", "code": "", "handle": call.handle}
 
