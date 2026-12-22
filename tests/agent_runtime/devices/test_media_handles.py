@@ -14,7 +14,9 @@ import hashlib
 import pytest
 
 from agent_runtime.chat_media import artifacts, declarations, digests, grammar, mint
-from agent_runtime.devices.media_handles.scope import build_media_scope, read_artifact_bytes, resolve_handle
+from agent_runtime.device_media.media_handles.scope import (
+    build_media_scope, read_artifact_bytes, resolve_handle,
+)
 from tests._downstream.state_db_scope import seed_chat_message
 
 

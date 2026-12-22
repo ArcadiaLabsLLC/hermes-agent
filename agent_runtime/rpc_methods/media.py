@@ -58,7 +58,7 @@ __all__ = [
 # story of this family: what comes back is a string the caller already rendered
 # from a message it was already allowed to read, so it discloses nothing new;
 # what goes in is `sha256:<64 hex>` and is refused by a regex before this
-# process constructs a ``Path``. See ``agent_runtime/devices/media_handles/``.
+# process constructs a ``Path``. See ``agent_runtime/device_media/media_handles/``.
 
 
 def _context_frames(reader) -> list[Any]:
@@ -169,7 +169,7 @@ def _runtime_media_index(
 def _index_answer(rid, params, context):
     from agent_runtime.chat_media import MAX_FETCH_BYTES
     from agent_runtime.chat_turn import far_pictures
-    from agent_runtime.devices import build_media_scope
+    from agent_runtime.device_media import build_media_scope
 
     correlation_id = _correlation_id_param(params)
 
@@ -213,7 +213,7 @@ def _proxied_media_get(rid: Any, resolved: Any, correlation_id: Any, context: Rp
     # the reply's shape changes, which is the point: a device cannot tell a
     # proxied artifact from a local one and has nothing to do differently
     # if it could.
-    from agent_runtime.devices import fetch_remote_artifact
+    from agent_runtime.device_media import fetch_remote_artifact
 
     def _proxied() -> dict:
         return _media_get_frame(
@@ -288,7 +288,7 @@ def _runtime_media_get(
     **The proxy arm (Stage P4, ruling R-P3).** A handle that resolves to a
     :class:`~agent_runtime.chat_media.artifacts.RemoteMediaArtifact` — an artifact a
     paired install minted for a cross-install reply forged into this install's
-    chat — is fetched through ``agent_runtime.devices.media_proxy``: one dial, the bytes
+    chat — is fetched through ``agent_runtime.device_media.media_proxy``: one dial, the bytes
     verified against the handle, cached by content address, served in a reply
     shaped exactly like a local one. The client cannot tell, and has nothing it
     would do differently if it could.
@@ -322,7 +322,7 @@ def _runtime_media_get(
 def _get_answer(rid, params, reader, context):
     from agent_runtime.chat_media import MediaRefusal, REASON_HANDLE_INVALID, RemoteMediaArtifact
     from agent_runtime.chat_turn import far_pictures
-    from agent_runtime.devices import read_artifact_bytes, resolve_media_handle
+    from agent_runtime.device_media import read_artifact_bytes, resolve_media_handle
 
     correlation_id = _correlation_id_param(params)
     raw = params.get("handle")
@@ -369,7 +369,7 @@ def _runtime_media_context_file_write(
     Result: ``{contract, handle, previous_handle, size_bytes, correlation_id?}`` — ``handle`` is the
     saved file's new handle, so the device's next save is not stale.
 
-    The stale check, what may be written and how are ``devices.save_context_file``'s.
+    The stale check, what may be written and how are ``device_media.save_context_file``'s.
 
     Console tier is necessary. Profile changes require the local operator.
     Scoped project saves require the originating chat and live read and
@@ -383,7 +383,7 @@ def _runtime_media_context_file_write(
 def _context_file_write_answer(rid, params, context):
     from agent_runtime.agents import agent_file_handles
     from agent_runtime.chat_media import HANDLE_RE, REASON_HANDLE_INVALID
-    from agent_runtime.devices import ContextFileRefusal, save_context_file
+    from agent_runtime.device_media import ContextFileRefusal, save_context_file
 
     correlation_id = _correlation_id_param(params)
 

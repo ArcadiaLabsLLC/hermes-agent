@@ -8,7 +8,7 @@ transport would stamp. Every test runs in the ``tests/agent_runtime`` conftest's
 
 Killing mutations (each red seen 2026-11-22):
 
-* ``devices.save_context_file`` (the verb's door): resolve against a scope built once and
+* ``device_media.save_context_file`` (the verb's door): resolve against a scope built once and
   cached, and the stale-handle test saves over the newer file (the save test's second save is
   refused too);
 * the same door: drop its ``agent_file_handles.context_file_writable`` check (the predicate the

@@ -176,14 +176,14 @@
    "unit": "agent_runtime/console/hud/hud.py|render_situational_hud_block"
   },
   {
+   "depth": 4,
+   "lines": 103,
+   "unit": "agent_runtime/device_media/media_handles/scope.py|build_media_scope"
+  },
+  {
    "depth": 3,
    "lines": 147,
    "unit": "agent_runtime/devices/gateway_peers/ceremony.py|redeem_peer_code"
-  },
-  {
-   "depth": 4,
-   "lines": 103,
-   "unit": "agent_runtime/devices/media_handles/scope.py|build_media_scope"
   },
   {
    "depth": 3,

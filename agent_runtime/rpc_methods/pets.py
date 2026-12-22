@@ -7,7 +7,7 @@ no argv lane to it, so its Agent Console showed initials for every remote compan
 
 The bytes ride the reply rather than a ``runtime.media.get`` handle because the media
 scope is DERIVED from chat logs and admits no registration
-(``agent_runtime/devices/media_handles/``); a thumbnail is a few KB. The handle is
+(``agent_runtime/device_media/media_handles/``); a thumbnail is a few KB. The handle is
 ``media_handles.grammar.handle_for_bytes`` of exactly those bytes, so the launcher files them in
 its content-addressed media cache under the same contract as the media lane.
 

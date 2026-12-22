@@ -3,7 +3,7 @@ declare a file, and minting a reply's declared files into handles.
 
 The door of the fork feature ``chat-media``, ordered below ``agents``, ``chats`` and ``devices``: those features
 name a picture by its handle and mint a reply's handles from here, and the devices feature builds a media scope,
-resolves a handle and fetches a paired install's bytes on top of it (``agent_runtime.devices.media_handles``).
+resolves a handle and fetches a paired install's bytes on top of it (``agent_runtime.device_media.media_handles``).
 Upstream code, the serve's RPC methods and every other fork feature import only the names in ``__all__``; the
 modules here import one another, never this door. Its modules, lowest first:
 
@@ -16,7 +16,7 @@ modules here import one another, never this door. Its modules, lowest first:
 - ``mint``: one declared path to an artifact, and the handles one reply mints.
 
 Why a handle and never a path, and the image and size bounds, are argued once in
-``agent_runtime/devices/media_handles/__init__.py``.
+``agent_runtime/device_media/media_handles/__init__.py``.
 """
 
 from agent_runtime.vocabulary import lazy_door

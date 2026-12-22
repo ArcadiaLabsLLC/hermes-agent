@@ -238,7 +238,7 @@ groups:
     side: fork
     sort: legacy
     job: Keep old import paths answering after a move.
-    keeps: agent_runtime/vocabulary/sync_merge.py, agent_runtime/work/boards/work_store/reasons.py, agent_runtime/devices/media_cache.py
+    keeps: agent_runtime/vocabulary/sync_merge.py, agent_runtime/work/boards/work_store/reasons.py, agent_runtime/device_media/media_cache.py
     goes: []
     rec: >-
       Done: board_sync's BoardPullAction, BoardPullDecision and classify_board_pull aliases are gone (lane

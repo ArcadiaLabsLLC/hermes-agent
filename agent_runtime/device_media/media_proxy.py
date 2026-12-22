@@ -136,7 +136,7 @@ def fetch_remote_artifact(
     refused" would be proving the listener; the wire itself is proven by the
     two-roots acceptance, once, against real serves.
 
-    Returns the bytes, or a :class:`~agent_runtime.devices.MediaRefusal`
+    Returns the bytes, or a :class:`~agent_runtime.chat_media.MediaRefusal`
     whose reason is one of :data:`REASON_PEER_UNREACHABLE`,
     :data:`REASON_PEER_REFUSED`,
     ``REASON_UNKNOWN_HANDLE`` (the bytes did not hash to the name)
@@ -216,7 +216,7 @@ def fetch_remote_artifact(
 def _dial_peer(peer_install_id: str):
     from agent_runtime.vocabulary import dial_installed_peer
 
-    from .gateway_targets import peer_store_root
+    from agent_runtime.devices import peer_store_root
 
     connection, hello = dial_installed_peer(
         peer_store_root(),

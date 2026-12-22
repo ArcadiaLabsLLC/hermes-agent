@@ -256,7 +256,7 @@ def test_an_unknown_caller_is_refused_at_the_CHOKEPOINT_before_any_scan(
     def _explode(*args, **kwargs):  # pragma: no cover - must never be reached
         raise AssertionError("a refused caller reached the derivation")
 
-    monkeypatch.setattr("agent_runtime.devices.media_handles.scope.build_media_scope", _explode)
+    monkeypatch.setattr("agent_runtime.device_media.media_handles.scope.build_media_scope", _explode)
 
     reply = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "m1", "method": method, "params": {}},

@@ -107,6 +107,7 @@ order:
   - agents
   - chats
   - devices
+  - device-media
   - console
   - speech
   - chat-turn
@@ -1813,8 +1814,8 @@ features:
   - id: devices
     name: Your devices together
     does: >-
-      Lets your other devices and installs pair with this one, see what it lets them see, hear what changed
-      here and fetch each other's media.
+      Lets your other devices and installs pair with this one, see what it lets them see and hear what changed
+      here.
     layer: L2
     home: agent_runtime/devices/
     door: agent_runtime/devices/__init__.py
@@ -1859,14 +1860,20 @@ features:
           - agent_runtime/devices/gateway_announce.py
           - agent_runtime/devices/gateway_targets.py
           - agent_runtime/devices/gateway_capabilities.py
-      - id: devices.media
-        name: Media across devices
-        does: Chat media scopes over content handles, fetched and cached from a paired install.
-        calls:
-          - runtime.media.*
-        paths:
-          - agent_runtime/devices/media_*.py
-          - agent_runtime/devices/media_handles/
+
+  - id: device-media
+    name: Media across devices
+    does: Chat media scopes over content handles, fetched and cached from a paired install.
+    layer: L2
+    home: agent_runtime/device_media/
+    door: agent_runtime/device_media/__init__.py
+    truth: hermes
+    extraction: RT-END-SIX-PARTS-THAT-SHARE-NO-IMPORTS-WITH-THEIR-FEATURE-MOVE-OUT
+    calls:
+      - runtime.media.*
+    paths:
+      - agent_runtime/device_media/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: phone
     name: Hermes on a phone

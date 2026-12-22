@@ -13,7 +13,7 @@ from tests.agent_runtime.test_agent_messages_between_two_computers import _TELL,
 #: What the pictures of this install are to an account, on a disk that does not hold them.
 _PICTURES = """
 import base64, hashlib, json, sys
-from agent_runtime.devices.media_handles import scope
+from agent_runtime.device_media.media_handles import scope
 from agent_runtime import rpc_methods
 from agent_runtime.serve import handle_request
 scope.artifact_for = lambda reference, **_kind: None

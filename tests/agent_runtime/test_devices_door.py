@@ -19,13 +19,13 @@ PEER = RpcCaller(kind=CALLER_PEER, connection_key="c1", transport=TRANSPORT_GATE
 
 @pytest.mark.parametrize(("method", "caller"), [("runtime.media.get", STDIO_OWNER), ("peer.media.get", PEER)])
 def test_a_path_shaped_handle_is_refused_before_this_install_scans_its_disk(method, caller, monkeypatch):
-    """Killing mutation: drop the grammar check at the top of ``devices.resolve_media_handle`` -> the
+    """Killing mutation: drop the grammar check at the top of ``device_media.resolve_media_handle`` -> the
     scope is derived for a path (``resolve_handle`` would still refuse it, after the scan), red."""
 
     def _explode(*_args, **_kwargs):  # pragma: no cover - must never be reached
         raise AssertionError("a path-shaped handle reached the scope derivation")
 
-    monkeypatch.setattr("agent_runtime.devices.media_handles.scope.build_media_scope", _explode)
+    monkeypatch.setattr("agent_runtime.device_media.media_handles.scope.build_media_scope", _explode)
     reply = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "m1", "method": method, "params": {"handle": "/etc/passwd"}},
         serve_rpc.RpcContext(caller=caller, transport=TRANSPORT_GATEWAY),

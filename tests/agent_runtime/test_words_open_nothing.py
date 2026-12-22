@@ -34,7 +34,7 @@ def _marks(home):
 
 
 def _opened(requests, *chats):
-    from agent_runtime.devices import build_media_scope
+    from agent_runtime.device_media import build_media_scope
 
     asked = json.dumps(requests).replace("\\ud83d\\udcc1", "listing")
     found = {word for word in ("heron words", "listing", "Attached Context", "Context Warnings") if word in asked}
@@ -121,7 +121,7 @@ def test_a_tools_output_opens_nothing_alone_or_beside_a_persons_message(owner_ch
 def test_a_stored_message_is_not_read_for_files_again(owner_chat):
     """What an earlier turn, an old chat or a summary holds is history: only the picture lines still count, and not in
     a notice's row, a steer's or a summary."""
-    from agent_runtime.devices import build_media_scope
+    from agent_runtime.device_media import build_media_scope
     from persistence.conversation.messages import NewMessage
     from persistence_assembly import open_persistence, profile_scope
 
@@ -162,7 +162,7 @@ def test_a_rooms_words_open_nothing(table, persona_turns):  # noqa: F811
 
 def test_an_agents_request_and_its_reply_open_nothing(start_owner, two):  # noqa: F811
     """Mika's files named to her by Neko, and Neko's by her answer."""
-    from agent_runtime.devices import build_media_scope
+    from agent_runtime.device_media import build_media_scope
 
     start_owner()
     script, chat, tell, homes = two
@@ -202,7 +202,7 @@ def test_an_agent_on_another_computer_opens_nothing_here_nor_does_the_reply_ther
         assert "diary.txt" in json.dumps(script.heard(words)[0]["messages"][-1])
     assert _opened(script.model.requests) == set()
     for computer, home in zip((a, b), homes):
-        code, output = computer.python("from agent_runtime.devices import build_media_scope\n"
+        code, output = computer.python("from agent_runtime.device_media import build_media_scope\n"
                                        "print('pictures', [str(row.path) for row in build_media_scope().artifacts.values()])")
         assert code == 0 and "pictures" in output and str(home) not in output.split("pictures")[-1]
 

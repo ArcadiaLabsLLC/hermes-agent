@@ -128,7 +128,7 @@ def write_cached_bytes(handle: str, data: bytes, *, root: Path | None = None) ->
 
 def _peer_store_root() -> Path | None:
     try:
-        from .gateway_targets import peer_store_root
+        from agent_runtime.devices import peer_store_root
 
         return peer_store_root()
     except Exception:  # pragma: no cover - defensive; the cache must never raise

@@ -1,13 +1,13 @@
 """Chat media as CONTENT HANDLES, so a remote client stops needing our paths.
 
-The part of the fork feature ``devices`` that builds a media scope over chat media named by content. The handle
+The part of the fork feature ``device-media`` that builds a media scope over chat media named by content. The handle
 grammar, the artifact nouns, the declarations, the digest memo and the mint sit below agents, chats and devices in
 the fork feature ``chat-media`` (``agent_runtime/chat_media/``). Its modules, by job:
 - ``remote``: stored cross-install completions to the remote half of a scope.
 - ``scope``: deriving the scope, resolving a handle against it, reading the bytes.
 - ``save``: saving a person's edit to a context file back by the handle it was read at.
 
-Other features reach these names only through ``agent_runtime.devices``; this ``__init__`` exports nothing.
+Other features reach these names only through ``agent_runtime.device_media``; this ``__init__`` exports nothing.
 
 Gateway Stage 8. Everything a paired device can already read about a chat turn
 it can read except one thing: the pictures. An image reaches an operator as a

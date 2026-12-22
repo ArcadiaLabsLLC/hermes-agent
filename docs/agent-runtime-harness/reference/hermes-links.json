@@ -986,10 +986,7 @@
     "runtime.gateway.peers.revoke",
     "runtime.gateway.peers.roster",
     "runtime.gateway.peers.subscribe",
-    "runtime.gateway.turn_token",
-    "runtime.media.context_file.write",
-    "runtime.media.get",
-    "runtime.media.index"
+    "runtime.gateway.turn_token"
    ],
    "commands": [
     "harness gateway devices list",
@@ -1008,6 +1005,18 @@
     "runtime.gateway.peers.changed",
     "runtime.office.patch"
    ]
+  },
+  "device-media": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.device_media",
+   "door": "agent_runtime/device_media/__init__.py",
+   "calls": [
+    "runtime.media.context_file.write",
+    "runtime.media.get",
+    "runtime.media.index"
+   ],
+   "commands": [],
+   "pushes": []
   },
   "phone": {
    "package": "agent_runtime",

@@ -1927,7 +1927,7 @@ before the process constructs a `Path`, so there is no traversal surface — the
 is no step that turns caller input into a path. A handle resolves only by
 LOOKUP in a set the server enumerated itself.
 
-**The scope is DERIVED, never registered** (`agent_runtime/devices/media_handles/`).
+**The scope is DERIVED, never registered** (`agent_runtime/device_media/media_handles/`).
 It is rebuilt per call from the saved chats in the session store (every chat head's
 newest messages that declare media). There is no
 handle registry to drift, and the per-file digest memo is keyed on

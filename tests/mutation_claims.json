@@ -2450,7 +2450,7 @@
     },
     {
       "id": "p4-peer-media-type-is-taken-on-trust",
-      "path": "agent_runtime/devices/media_handles/remote.py",
+      "path": "agent_runtime/device_media/media_handles/remote.py",
       "symbol": "_remote_artifact_for",
       "operator": "trust-remote-field",
       "find": "    media_type = MEDIA_TYPES.get(extension(reference))\n",
@@ -2465,7 +2465,7 @@
     },
     {
       "id": "p4-remote-fold-admits-a-row-with-no-peer-to-ask",
-      "path": "agent_runtime/devices/media_handles/remote.py",
+      "path": "agent_runtime/device_media/media_handles/remote.py",
       "symbol": "remote_artifacts_from_completions",
       "operator": "drop-guard",
       "find": "        if not peer_install_id:\n",
@@ -2495,7 +2495,7 @@
     },
     {
       "id": "p4-proxy-serves-whatever-the-peer-returned",
-      "path": "agent_runtime/devices/media_proxy.py",
+      "path": "agent_runtime/device_media/media_proxy.py",
       "symbol": "fetch_remote_artifact",
       "operator": "drop-content-verification",
       "find": "    if handle_for_bytes(answer) != artifact.handle:\n",
@@ -2510,7 +2510,7 @@
     },
     {
       "id": "p4-proxy-dials-even-when-it-holds-the-bytes",
-      "path": "agent_runtime/devices/media_proxy.py",
+      "path": "agent_runtime/device_media/media_proxy.py",
       "symbol": "fetch_remote_artifact",
       "operator": "drop-cache-read",
       "find": "    cached = media_cache.read_cached_bytes(artifact.handle, root=store_root)\n",
@@ -2525,7 +2525,7 @@
     },
     {
       "id": "p4-cache-serves-a-tampered-entry",
-      "path": "agent_runtime/devices/media_cache.py",
+      "path": "agent_runtime/device_media/media_cache.py",
       "symbol": "read_cached_bytes",
       "operator": "drop-content-verification",
       "find": "    if handle_for_bytes(data) != handle.strip():\n",

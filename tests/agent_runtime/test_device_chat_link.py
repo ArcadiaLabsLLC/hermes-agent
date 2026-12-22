@@ -147,7 +147,7 @@ def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_pa
 @pytest.mark.timeout(180)  # a real gateway start and one turn
 def test_a_device_is_shown_how_a_call_ended_and_opens_its_diff(persona_turns, seat, tmp_path):  # noqa: F811
     """Live, replayed and reopened alike: the exit code, the time limit, the failure, the files and the diff."""
-    from agent_runtime.devices import build_media_scope
+    from agent_runtime.device_media import build_media_scope
     from agent_runtime.chats import ArtifactReader
 
     authority, model, _persona = persona_turns
@@ -415,7 +415,7 @@ def test_a_device_reaches_only_its_own_chats_helpers(persona_turns, seat, monkey
 
 @pytest.mark.timeout(180)  # a real gateway start and its turns
 def test_a_device_names_no_file_of_this_computer(persona_turns, seat):  # noqa: F811
-    from agent_runtime.devices import build_media_scope
+    from agent_runtime.device_media import build_media_scope
 
     authority, model, _persona = persona_turns
     phone, tablet = _Link(authority, MINE), _Link(authority, OTHER)

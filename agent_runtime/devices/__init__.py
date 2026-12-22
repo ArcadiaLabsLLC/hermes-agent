@@ -1,4 +1,4 @@
-"""Your devices together: pairing them with this install, the installs they pair with, and their media.
+"""Your devices together: pairing them with this install, and the installs they pair with.
 
 The door of the fork feature ``devices``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules, by part:
@@ -26,12 +26,6 @@ Paired installs
 - ``gateway_verbs/``: the gateway verbs both doors run (``introduce``, ``peers join``, ``peers revoke``, ``devices
   list``), each answering its envelope or raising ``GatewayVerbRefused``, and the refusal taxonomy they share.
 
-Media across devices
-- ``media_handles/``: chat media scopes: deriving one, resolving a handle against it, remote rows and the context-file
-  save, over ``chat_media``'s handle grammar and mint.
-- ``media_proxy``: fetching one artifact's bytes from a paired install, verified.
-- ``media_cache``: the proxy cache for cross-install media.
-
 The surface is exported lazily (PEP 562, :func:`agent_runtime.vocabulary.lazy_doors.lazy_door`): the serve, its socket and
 the agent-chat tools import this door while device modules import them, so eager submodule imports here would close
 an import cycle. A name is resolved from its module on every read, so a test that replaces a name on its own module
@@ -47,10 +41,7 @@ __layer__ = "models"
 
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
-    "MAX_REMOTE_COMPLETIONS": "agent_runtime.devices.media_handles.remote",
     "CREDENTIAL_TTL_SECONDS_INTRODUCED": "agent_runtime.devices.serve_gateway_auth",
-    "ContextFileRefusal": "agent_runtime.devices.media_handles.save",
-    "ContextFileSaved": "agent_runtime.devices.media_handles.save",
     "DIAL_LOCAL_POLICY": "agent_runtime.devices.gateway_endpoints",
     "DIAL_UNREACHABLE": "agent_runtime.devices.gateway_endpoints",
     "DeviceCredential": "agent_runtime.devices.serve_gateway_auth",
@@ -90,7 +81,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "announce_to_peers": "agent_runtime.devices.gateway_announce",
     "answer_address_refusal": "agent_runtime.devices.hello_address",
     "apply_peer_announce": "agent_runtime.devices.gateway_peers",
-    "build_media_scope": "agent_runtime.devices.media_handles.scope",
     "cache_peer_hello": "agent_runtime.devices.gateway_peers",
     "cache_peer_roster": "agent_runtime.devices.gateway_peers",
     "call_lane_proof": "agent_runtime.devices.serve_gateway_auth.proof",
@@ -108,7 +98,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "dial_host": "agent_runtime.devices.gateway_endpoints",
     "drop_session_remote_callers": "agent_runtime.devices.gateway_access",
     "ensure_certificate": "agent_runtime.devices.gateway_tls",
-    "fetch_remote_artifact": "agent_runtime.devices.media_proxy",
     "gateway_access_allowed": "agent_runtime.devices.gateway_access",
     "gateway_listen_config": "agent_runtime.devices.gateway_endpoints.candidates",
     "grant_dial_proof": "agent_runtime.devices.serve_gateway_auth.proof",
@@ -141,26 +130,21 @@ _LAZY_EXPORTS: dict[str, str] = {
     "peer_store_path": "agent_runtime.devices.gateway_peers",
     "peer_store_revision": "agent_runtime.devices.gateway_peers",
     "peer_store_root": "agent_runtime.devices.gateway_targets",
-    "read_artifact_bytes": "agent_runtime.devices.media_handles.scope",
     "read_certificate": "agent_runtime.devices.gateway_tls",
     "read_chat_lane_tail": "agent_runtime.devices.peer_directory",
     "read_devices": "agent_runtime.devices.serve_gateway_auth.store",
     "read_peer_cache": "agent_runtime.devices.gateway_peers",
     "read_peer_directory": "agent_runtime.devices.serve_gateway_peers_rpc",
-    "read_peer_media": "agent_runtime.devices.media_handles.scope",
     "receive_peer_announce": "agent_runtime.devices.gateway_announce",
     "record_peer": "agent_runtime.devices.gateway_peers",
     "redeem_pairing_code": "agent_runtime.devices.serve_gateway_auth",
     "redeem_peer_code": "agent_runtime.devices.gateway_peers",
     "resolve_far_target_scope": "agent_runtime.devices.peer_directory",
-    "resolve_handle": "agent_runtime.devices.media_handles.scope",
     "resolve_install_ref": "agent_runtime.devices.gateway_targets",
-    "resolve_media_handle": "agent_runtime.devices.media_handles.scope",
     "reverse_lane_proof": "agent_runtime.devices.serve_gateway_auth.proof",
     "reverse_proof_from_verifier": "agent_runtime.devices.serve_gateway_auth.proof",
     "revoke_device": "agent_runtime.devices.serve_gateway_auth",
     "revoke_peer": "agent_runtime.devices.gateway_peers",
-    "save_context_file": "agent_runtime.devices.media_handles.save",
     "verified_gateway_tls": "agent_runtime.devices.gateway_tls",
     "server_ssl_context": "agent_runtime.devices.gateway_tls",
     "read_gateway_boot_setting": "agent_runtime.devices.gateway_listen_setting",

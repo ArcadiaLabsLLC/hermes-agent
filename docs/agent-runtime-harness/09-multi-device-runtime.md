@@ -234,7 +234,7 @@ by its rules) and `peer.thread.read` (a far thread by `session_id`), both
 surfaced through the `agent_chat_installs` / `agent_chat_open` /
 `agent_chat_threads` tools. Media: a reply's `MEDIA:` line names bytes the far
 install holds, so the handle is minted THERE and fetched by `peer.media.get`
-through `agent_runtime/devices/media_proxy.py`, which re-hashes before serving (P4).
+through `agent_runtime/device_media/media_proxy.py`, which re-hashes before serving (P4).
 Known gap, unchanged: A→B→A across two installs is a fresh chain root on B and
 is not detected as a cycle.
 
