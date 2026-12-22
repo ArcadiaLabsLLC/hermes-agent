@@ -71,7 +71,7 @@ def _channel(account, **signed_in):
 
 
 def test_another_accounts_chat_never_rides_the_agents_channel(agent):
-    """MUTATION (``listing._as_read_by``): return the roster unchanged and the other account reads the chat's id,
+    """MUTATION (``listing.as_read_by``): return the roster unchanged and the other account reads the chat's id,
     its title and its trace through the channel."""
 
     target = agent(OWNER)
@@ -86,7 +86,7 @@ def test_another_accounts_chat_never_rides_the_agents_channel(agent):
 
 @pytest.mark.parametrize("owner,reader", [(OWNER, OWNER), (None, OTHER)], ids=["own", "untagged"])
 def test_its_own_and_an_untagged_chat_still_ride_the_channel(agent, owner, reader):
-    """MUTATION (``listing._as_read_by``): drop every bound chat for an account and these channels lose theirs."""
+    """MUTATION (``listing.as_read_by``): drop every bound chat for an account and these channels lose theirs."""
 
     target = agent(owner)
     listed, detail = _channel(reader)

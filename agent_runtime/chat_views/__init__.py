@@ -49,6 +49,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_chat_send_queue": "agent_runtime.chat_views.history",
     "persona_chat_tool_io": "agent_runtime.chat_views.history",
     "price_turn_usage": "agent_runtime.chat_views.audit",
+    "as_read_by": "agent_runtime.chat_views.listing",
     "read_operator_channel": "agent_runtime.chat_views.listing",
     "read_operator_channel_list": "agent_runtime.chat_views.listing",
     "read_operator_conversation": "agent_runtime.chat_views.operator_conversation",

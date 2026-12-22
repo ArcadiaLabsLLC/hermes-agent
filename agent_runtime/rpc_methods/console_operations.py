@@ -81,6 +81,7 @@ def _permission_subject(subject):
 
 def _permission(params, preview):
     from agent_runtime import chat_tools
+    from agent_runtime.chats import chat_owner_refusal
 
     for key in ("persona_id", "session_id"):
         _console_text(params, key, required=True)
@@ -91,6 +92,9 @@ def _permission(params, preview):
     for key in ("ttl_seconds", "turns"):
         if params.get(key) is not None and (type(params[key]) is not int or params[key] < 1):
             raise ValueError(key)
+    # MUTATION: skip this and test_a_device_reaches_only_its_accounts_chats raises the rights on another account's chat.
+    if (refusal := chat_owner_refusal(params["session_id"], params.get("client_scope"))) is not None:
+        return refusal
     persona, refusal = _permission_subject(params["persona_id"])
     if refusal is not None:
         return refusal

@@ -15,6 +15,7 @@ from agent_runtime.build_identity import execution_identity
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, CALLER_PEER
 
 from agent_runtime.serve.authorization.authority import authorize
+from agent_runtime.serve.authorization.callers import CONSOLE_KINDS
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
@@ -201,8 +202,11 @@ def _authenticated_request(context: RpcContext, name: str, params: dict) -> tupl
 
     caller = context.caller
     kind = getattr(caller, "kind", None)
-    from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER
-    if name.startswith("runtime.discussion.") and kind in {CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER}:
+    if kind not in CONSOLE_KINDS:
+        # Only this computer's own console reads every account's chats; anyone else is answered as if they never asked.
+        # MUTATION: list the kinds that may not and test_only_the_console_lists_every_accounts_chats reddens.
+        params = {key: value for key, value in params.items() if key != "all_accounts"}
+    elif name.startswith("runtime.discussion."):
         scope = caller_client_scope(params, caller)
         return replace(context, principal=ChatPrincipal(
             client_scope=scope, operator=True, proves_own=partial(on_own_account, caller, scope))), params

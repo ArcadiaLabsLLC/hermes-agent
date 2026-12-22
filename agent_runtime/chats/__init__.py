@@ -440,6 +440,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "validated_chat_mint_key": "agent_runtime.chats.sessions.persona_chat_mints",
     "VerbAnswer": "agent_runtime.chats.sessions.open_chat",
     "verified_turn_account": "agent_runtime.chats.sessions.persona_chat_history.messages",
+    "mission_as_read_by": "agent_runtime.chats.sessions.mission_goals",
     "visible_goal_ids": "agent_runtime.chats.sessions.mission_goals",
     "WIRE_BOUNDARY": "agent_runtime.chats.sessions.persona_chat_continuity.wire",
     "WireBoundaryRow": "agent_runtime.chats.sessions.persona_chat_continuity.wire",

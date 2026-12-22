@@ -124,6 +124,9 @@ def delete_chat(ask: DeleteChatAsk) -> VerbAnswer:
         session_row = owner_row(session_db, session_id)
     except Exception:
         session_row = None
+        if ask.client_scope is not None:  # its account could not be read, so it is not known to be the asker's
+            return _refused({"ok": False, "session_id": session_id, "error_kind": ChatErrorKind.CHAT_SESSION_DB_UNAVAILABLE,
+                             "error": "This conversation's owner could not be checked."})
     if owner_instance is None and session_row is None:
         return _not_found(session_id)
     # Archive's order: not found, then the account, then the persona fence. A scoped caller never deletes another

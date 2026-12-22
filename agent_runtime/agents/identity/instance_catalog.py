@@ -39,11 +39,13 @@ class InstanceCatalogUnavailable(Refusal, ValueError):
         return str(self)
 
 
-def prepare_instance_catalog(seated: Callable[[str], frozenset[str] | None] = lambda _install_id: None) -> dict:
+def prepare_instance_catalog(seated: Callable[[str], frozenset[str] | None] = lambda _install_id: None,
+                             as_read: Callable[[list], list] = list) -> dict:
     """Discover profiles and list the install's instances without starting work (no hidden copy is made).
 
     *seated* answers an install's instances seated in a running room, or ``None`` when it cannot say;
-    the RPC door passes the discussion run store's answer (a lane, above this store)."""
+    the RPC door passes the discussion run store's answer (a lane, above this store), and with *as_read* the roster
+    as the asking account reads it (``chat_views.as_read_by``)."""
     install_id = read_install_identity(roots.store_root()).install_id
     if not install_id:
         raise InstanceCatalogUnavailable("installation_unavailable")
@@ -59,7 +61,7 @@ def prepare_instance_catalog(seated: Callable[[str], frozenset[str] | None] = la
         {**_project(instance, personas.get(instance.persona_id), install_id),
          "last_used_at": last_used.get(instance.id),
          "in_running_group_chat": None if seated_ids is None else instance.id in seated_ids}
-        for instance in _read_instances(store)
+        for instance in as_read(_read_instances(store))
     ]}
 
 

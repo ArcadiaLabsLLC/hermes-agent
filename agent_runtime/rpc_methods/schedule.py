@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import defer_or_refuse, ok
+from agent_runtime.serve import ERR_CONFLICT, defer_or_refuse, err, ok
 from agent_runtime.serve import method
 from agent_runtime.work_schedules import OPS
 
@@ -26,9 +26,15 @@ SCHEDULE_OPS = tuple(OPS)
 
 
 def _schedule_reply(rid: Any, op: str, params: dict) -> dict:
+    from agent_runtime.chats import chat_owner_refusal
     from agent_runtime.work import scheduler_hooks
     from agent_runtime.work_schedules import ServeTickScheduler, execute
 
+    trigger = params.get("trigger") if op == "arm" else None
+    root = trigger.get("root") if isinstance(trigger, dict) else None
+    # A schedule that waits for a chat to go idle says when it does.
+    if root and (refusal := chat_owner_refusal(str(root), params.get("client_scope"))) is not None:
+        return err(rid, ERR_CONFLICT, refusal["error"], {"reason": refusal["error_kind"]})
     # The arm pins a task's note: a hook the boards hand in.
     return ok(rid, execute(op, params, armed_by="operator", scheduler=ServeTickScheduler(**scheduler_hooks())))
 

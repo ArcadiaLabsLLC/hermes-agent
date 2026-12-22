@@ -35,12 +35,17 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
     A row names the instance (``instance_id``, ``persona_id``, ``display_name``, ``workspace_id``), its
     profile and availability, its use facts (``last_used_at``, ``in_running_group_chat``) and its mission
     (``state``, ``goal_id``, ``current_chat_goal``, the frame summary row's own values)."""
+    from functools import partial
+
     from agent_runtime.agents import prepare_instance_catalog, enrich_agent_read
+    from agent_runtime.chat_views import as_read_by
     from agent_runtime.serve import ERR_INVALID_PARAMS
 
     if set(params) - {"client_scope"}:
         return err(rid, ERR_INVALID_PARAMS, "Invalid directory parameters.")
-    catalog = prepare_instance_catalog(seated=_running_group_chat_seats)
+    # MUTATION: drop ``as_read`` and test_a_device_reaches_only_its_accounts_chats reads another account's goal.
+    catalog = prepare_instance_catalog(seated=_running_group_chat_seats,
+                                       as_read=partial(as_read_by, client_scope=params.get("client_scope")))
     return ok(rid, enrich_agent_read(catalog, authority=getattr(context, "authority", None), client_scope=params.get("client_scope")))
 
 

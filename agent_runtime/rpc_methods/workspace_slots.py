@@ -45,10 +45,13 @@ def _guarded(handler):
 @method("runtime.workspace.slots.show", tier=TIER_CONSOLE)
 @_guarded
 def _slots_show(params):
+    from agent_runtime.chats import readable_chat_ids
     from agent_runtime.prompt_observability import load_workspace_agents_context
     from agent_runtime.workspace_admin import show
 
-    return show(_workspace(params), load=load_workspace_agents_context)
+    answer = show(_workspace(params), load=load_workspace_agents_context)
+    readable = readable_chat_ids(answer["shared_chats"], client_scope=params.get("client_scope"))
+    return {**answer, "shared_chats": sorted(readable)}
 
 
 @method("runtime.workspace.slots.declare", tier=TIER_CONSOLE)

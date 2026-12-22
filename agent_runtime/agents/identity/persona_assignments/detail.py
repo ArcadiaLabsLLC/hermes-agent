@@ -96,7 +96,7 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
         # reddens even if all three session aliases are redacted. Tool context also names its session.
         root = instance.default_chat_session_id
         if root and root not in readable_chat_ids([root], client_scope=client_scope):
-            instance = replace(instance, default_chat_session_id=None)
+            instance = replace(instance, default_chat_session_id=None, current_chat_goal=None, goal_id=None)
         persona = personas_by_id.get(str(getattr(instance, "persona_id", "") or ""))
         detail = persona_instance_tool_detail(instance, persona, roster=ensure_persisted_personas,
                                               instance_id=instance_id)

@@ -124,7 +124,7 @@ class Subject:
     def profile(self, authority, scope, *, facts=None):
         """The profile as *authority* (the serve's ``AuthorizedCaller``) is offered it."""
         from agent_runtime.agents.identity.actions import agent_action_facts
-        from agent_runtime.chats import visible_goal_ids
+        from agent_runtime.chats import mission_as_read_by
         if facts is None:
             facts = agent_action_facts(self.persona, self.instance, authority=authority,
                                        client_scope=scope, kind=self.kind)
@@ -136,8 +136,7 @@ class Subject:
         assignment = (seat or persona).character_assignment
         profile = {
             "target": self.target, "display_name": (seat or persona).display_name,
-            "persona_display_name": persona.display_name, "current_chat_goal": seat.current_chat_goal if seat else None,
-            "goal_id": next(iter(visible_goal_ids([seat.goal_id], scope)), None) if seat else None,
+            "persona_display_name": persona.display_name, **mission_as_read_by(seat, scope),
             "instructions": read_instructions(persona),
             "skills": {"mode": mode, "pointers": _skills(direct), "effective": _skills(effective)},
             "context": {"core_context_files": persona.include_core_context_files,

@@ -9,6 +9,7 @@ from typing import Any
 from agent_runtime.agents import ExactInstances, PersonaInstanceStore, install_id
 from agent_runtime.chats.sessions import chat_heads
 from agent_runtime.chats.sessions.chat_record import agent_chat_sql, chat_holder, open_chat_stores
+from agent_runtime.chats.sessions.chat_owners import readable_chat_ids
 from agent_runtime.chats.sessions.conversation_owner import owner_admits, session_client_scope
 from agent_runtime.chats.sessions.episode_marks import mark_lens_episodes
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
@@ -181,6 +182,15 @@ def visible_goal_ids(ids, scope):
         return wanted.intersection(roots(scope))
     except Exception:
         return frozenset()
+
+
+def mission_as_read_by(seat, scope):
+    """The agent's ``goal_id`` and ``current_chat_goal`` as the account *scope* reads them: the text is its loaded
+    chat's, told only to an account that may read that chat."""
+    chat = seat.default_chat_session_id if seat else None
+    told = seat and (not chat or readable_chat_ids([chat], client_scope=scope))
+    return {"goal_id": next(iter(visible_goal_ids([seat.goal_id], scope)), None) if seat else None,
+            "current_chat_goal": seat.current_chat_goal if told else None}
 
 
 def require_mission_goal(goal_id, scope, *, previous=None):

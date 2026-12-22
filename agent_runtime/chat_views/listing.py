@@ -100,7 +100,7 @@ def read_operator_channels(
     instances = list(persona_instances)
     omitted: set[str] = set()
     with chat_list_session_db(session_db) as db:
-        instances = _as_read_by(instances, client_scope, db)
+        instances = as_read_by(instances, client_scope)
         history = persona_chat_frame_history(
             persona_instances=instances,
             session_db=db,
@@ -124,7 +124,7 @@ def read_operator_channels(
     )
 
 
-def _as_read_by(instances: list, client_scope: str | None, session_db: Any) -> list:
+def as_read_by(instances: list, client_scope: str | None) -> list:
     """The roster as *client_scope* reads it: an agent whose bound chat the owner rule does not open to that
     account keeps no chat (no bound chat, so no trace, and none of that chat's goal), as if it had none."""
 
