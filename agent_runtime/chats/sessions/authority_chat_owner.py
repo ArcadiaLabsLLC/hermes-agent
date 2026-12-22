@@ -113,7 +113,9 @@ def readable_profile_chats(home: Path, session_ids: Iterable[str], *, client_sco
     """The chats of the profile at ``home`` that ``client_scope`` may read, as today's account chat list shows them:
     an agent's chats alone (an external gateway's among them), never a terminal's, a schedule's, a helper's or a
     scratch one; then the one owner rule: its account's and the untagged ones, never a Lens Episode's, a paired
-    install's or one whose row does not read. A continuation is judged with the chat it continues."""
+    install's or one whose row does not read. None is a person signed out, who is shown only the chats that record no
+    account: what a list shows, not a security boundary (whoever asks holds this computer's own access, and
+    ``owner_admits`` reads None as its operator). A continuation is judged with the chat it continues."""
 
     from persistence_assembly import open_persistence_reader
 
@@ -131,7 +133,9 @@ def _account_chat_listed(row: dict[str, Any] | None, scope: str | None) -> bool:
     if source != PERSONA_CHAT_SESSION_SOURCE and (source in _HELPER_SOURCES or not config.get("persona_instance_id")):
         return False
     try:
-        return owner_admits(session_client_scope(row), scope)
+        owner = session_client_scope(row)
+        # MUTATION: ask owner_admits alone and test_a_new_chat_is_stamped_once lists an account's chat signed out.
+        return owner is None if scope is None else owner_admits(owner, scope)
     except ConversationOwnerError:
         return False
 
