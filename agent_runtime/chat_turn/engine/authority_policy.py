@@ -590,7 +590,7 @@ def _door(turn, agent, ctx):
     """This turn's ``agent.run_conversation``: the policy's converse around the gateway's own call, then the
     post-run budgets."""
     from agent_runtime.chat_turn.engine.authority_given import (
-        carry_turn_note, drop_turn_note, refresh_changed_instructions)
+        carry_turn_note, drop_turn_note, notices_of_this_turn, refresh_changed_instructions)
     from agent_runtime.chat_turn.engine.authority_turn_facts import answered_with, own_words
     from agent_runtime.chat_turn.engine.operator_turn_agent import bind_turn_rules
     from agent_runtime.chat_turn.engine.operator_turn_agent import bind_chat_root
@@ -602,7 +602,6 @@ def _door(turn, agent, ctx):
     from agent_runtime.chat_turn.engine.profile_runner.runner import _normalize_result
     from agent_runtime.chat_turn.engine.submission_lends import LendUnread
     from agent_runtime.chat_media import split_attached_block
-    from agent_runtime.chats import notices_of_this_turn
     from agent_runtime.vocabulary import positive_float
 
     original, request = agent.run_conversation, turn.request

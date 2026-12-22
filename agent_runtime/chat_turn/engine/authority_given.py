@@ -16,7 +16,8 @@ from dataclasses import dataclass, replace
 from typing import Any, Iterable
 
 __layer__ = "lanes"
-__all__ = ["TurnGiven", "carry_turn_note", "drop_turn_note", "given_to_turn", "own_character", "refresh_changed_instructions"]
+__all__ = ["TurnGiven", "carry_turn_note", "drop_turn_note", "given_to_turn", "notices_of_this_turn", "own_character",
+           "refresh_changed_instructions"]
 
 _BLOCK_ENDS = ("</runtime_context>", "</skill_preload>")
 
@@ -146,3 +147,19 @@ def refresh_changed_instructions(agent: Any, system_message: str) -> None:
     # MUTATION: return here and test_a_changed_instruction_file_is_read_at_the_next_turn reads the old one.
     if stored and system_message.strip() not in stored and (store := agent_session_store(agent)) is not None:
         store.sessions.request_prompt_refresh(agent.session_id)
+
+
+@contextlib.contextmanager
+def notices_of_this_turn(agent: Any):
+    """The harness notices steered into ``agent`` meanwhile end with this turn: one no tool result took to the model is
+    taken back by its ticket. Without one upstream hands it on as the chat's next message, a paid turn that raises the
+    notice again and whose answer the person gets for their own. What a person steered carries no such ticket."""
+
+    tickets: list[str] = []
+    agent._turn_notice_tickets = tickets
+    try:
+        yield
+    finally:
+        agent._turn_notice_tickets = None
+        for ticket in tickets:
+            agent.withdraw_steer(ticket)
