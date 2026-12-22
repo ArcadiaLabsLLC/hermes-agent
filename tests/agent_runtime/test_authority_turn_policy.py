@@ -164,7 +164,7 @@ class _Authority:
 
         return rpc, transport
 
-    async def _turn(self, text, submission_id, session_id, before):
+    async def _turn(self, text, submission_id, session_id, before, submit):
         rpc, transport = await self.client()
         if session_id is None:
             session_id = (await rpc("session.create", request_id=uuid.uuid4().hex, cwd=str(self.home),
@@ -174,7 +174,7 @@ class _Authority:
         if before is not None and asyncio.iscoroutine(prepared := before(session_id)):
             await prepared
         admitted = await rpc("prompt.submit", session_id=session_id, text=text,
-                             submission_id=submission_id or uuid.uuid4().hex)
+                             submission_id=submission_id or uuid.uuid4().hex, **submit)
         for _ in range(1200):
             await asyncio.sleep(0.05)
             receipt = await rpc("prompt.receipt", session_id=session_id, admission_id=admitted["admission_id"])
@@ -186,8 +186,8 @@ class _Authority:
     def run(self, coroutine):
         return asyncio.run_coroutine_threadsafe(coroutine, self.loop).result(60)
 
-    def turn(self, text="hi", *, submission_id=None, session_id=None, before=None):
-        return asyncio.run_coroutine_threadsafe(self._turn(text, submission_id, session_id, before), self.loop).result(90)
+    def turn(self, text="hi", *, submission_id=None, session_id=None, before=None, **submit):
+        return asyncio.run_coroutine_threadsafe(self._turn(text, submission_id, session_id, before, submit), self.loop).result(90)
 
 
 @pytest.fixture

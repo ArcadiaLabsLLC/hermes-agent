@@ -20,7 +20,7 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 - **operator-turn** (One agent turn on upstream's engine): Runs one agent turn on upstream's engine under Eternia's per-turn policy.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 93 / 19,418; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 93 / 19,421; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.home.next_chat.ensure`: hermes-connection.conversations
@@ -53,7 +53,7 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 - Waits on: agents, chat-media, chat-tools, install-roots, local-llm, observability, providers, runtime-config, skills, store, upstream-doors, vocabulary, workspace-access, workspaces.
 - Waited on by: chat-turn, chat-undo, chat-verbs, chat-views, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realm-families, rpc-methods, running-work, serve, serve-process, shared-chats, work, work-schedules.
 - Uses (links): vocabulary (173), upstream-doors (86), agents (85), chat-turn (65), install-roots (26), store (22), chat-tools (15), providers (10), running-work (10), skills (6), runtime-config (3), workspaces (2), chat-media (1), local-llm (1), observability (1), workspace-access (1).
-- Used by (links): chat-turn (148), chat-verbs (95), chat-views (74), chat-undo (60), agents (52), rpc-methods (51), discussions (23), harness-cli (23), serve (21), devices (12), running-work (10), work (9), serve-process (7), prompt-observability (5), shared-chats (5), chat-tools (4), lens (3), messaging (2), console (1), realm-families (1), work-schedules (1).
+- Used by (links): chat-turn (148), chat-verbs (95), chat-views (74), chat-undo (60), rpc-methods (54), agents (52), discussions (23), harness-cli (23), serve (21), devices (12), running-work (10), work (9), serve-process (7), prompt-observability (5), shared-chats (5), chat-tools (4), lens (3), messaging (2), console (1), realm-families (1), work-schedules (1).
 
 ### Upward edges it owns
 
@@ -132,7 +132,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/sessions/persona_chat_history/history_rows.py` | reads the roster's SessionDB rows: the chat session list, one session's row and the fields it shows. | chat-lists | 537 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_history/markers.py` | adds the synthetic rows for a turn that ended without a reply (terminal and silent markers) and orders them in the transcript. | chat-history | 335 | good | move whole | Words a never-left turn's marker from one failure-reason table; one job, no ladder. |  |  |
 | `agent_runtime/chats/sessions/persona_chat_history/media_messages.py` | reads the saved chats' messages that declare media, newest first, from every chat head. | chat-history | 49 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/chats/sessions/persona_chat_history/messages.py` | answers one chat's curated transcript with an honest read status, after checking the caller owns it. | chat-history | 592 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
+| `agent_runtime/chats/sessions/persona_chat_history/messages.py` | answers one chat's curated transcript with an honest read status, after checking the caller owns it. | chat-history | 595 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py` | strips the composed runtime and skill envelopes from operator text for display, keeping its media markers. | chat-history | 59 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_history/role_curators.py` | the per-role steps of curating one stored row, one curator per transcript role. | chat-history | 327 | good | move whole | One curator per message role, in one table. |  |  |
 | `agent_runtime/chats/sessions/persona_chat_history/search.py` | finds a chat's messages matching a query without loading its whole history. | chat-history | 121 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
