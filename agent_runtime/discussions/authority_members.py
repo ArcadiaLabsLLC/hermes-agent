@@ -10,6 +10,7 @@ Unwired until the cut-over: ``DiscussionService(..., authority=AuthorityClient(.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import threading
 from concurrent.futures import Future
@@ -62,6 +63,9 @@ class AuthorityExecution:
         self._lock = threading.Lock()
         self._turns: dict[tuple[str, str, int], _Turn] = {}
         self._closed = False
+        #: Old chats this process has seen in their own profile's store, and with the person's model pick.
+        self._moved: set[str] = set()
+        self._carried: set[str] = set()
         self.turns = self  # ``RoomCommands`` answers approvals through ``execution.turns``
 
     # -- the member's chat
@@ -87,8 +91,56 @@ class AuthorityExecution:
 
         self.runs.set_member_session(run["run_id"], member["member_id"], self._ask(member, verb))
 
+    def _home(self, member):
+        """The profile home the member's chat is in. One from before the cut-over may still lie in the chat head's
+        store: it moves here with its words and its account when it is first used."""
+        from agent_runtime.chats import adopt_chat
+
+        home = self.context.member_home(member)
+        if _from_before(member) and member["session_id"] not in self._moved:
+            try:
+                with self.context.scope():
+                    adopt_chat(home, member["session_id"])
+            except RuntimeError as exc:  # a turn holds it, or its rows did not all arrive: the old copy stands
+                raise DiscussionError("conversation_busy") from exc
+            self._moved.add(member["session_id"])
+        return home
+
+    def _carry_pick(self, member) -> None:
+        """The model and effort a person picked for the member before the cut-over, set once on its chat: nothing has
+        changed or run there yet. A pick that no longer resolves is refused by name, never swapped for another."""
+        from hermes_cli.gateway_client import GatewayRPCError
+        from persistence_assembly import open_persistence_reader
+
+        from agent_runtime.chats import chat_model_override_from_config, chat_session_model_config
+
+        if not _from_before(member) or member["session_id"] in self._carried:
+            return
+        with open_persistence_reader(self._home(member)) as db:
+            pick = chat_model_override_from_config(chat_session_model_config(db, member["session_id"])) or {}
+        route = {key: pick[key] for key in ("provider", "model") if pick.get(key)}
+        effort = pick.get("reasoning_effort")
+        change = (("model", {**route, **({"reasoning": effort} if effort else {})}) if route.get("model")
+                  else ("reasoning", {"effort": effort}))
+
+        async def verb(rpc, _next):
+            chat = await rpc("session.resume", session_id=member["session_id"], omit_messages=True)
+            if chat["revision"] or chat["execution_generation"]:
+                return
+            changed = await _mutate(rpc, chat, f"discussion-carried:{member['member_id']}", *change)
+            if changed.get("status") == "confirmation_required":  # the person runs on it already: their yes stands
+                await _mutate(rpc, chat, f"discussion-carried:{member['member_id']}", change[0],
+                              {**change[1], "confirm": changed["confirm"]})
+
+        if route.get("model") or effort:
+            try:
+                self._ask(member, verb)
+            except GatewayRPCError as exc:
+                raise DiscussionError(str(exc)) from exc
+        self._carried.add(member["session_id"])
+
     def _ask(self, member, verb, *, answers: bool = False) -> Any:
-        return self.client.converse(self.context.member_home(member), verb, answers=answers)
+        return self.client.converse(self._home(member), verb, answers=answers)
 
     # -- the member's model: the session's own, read and changed through ``session.mutate``
 
@@ -96,6 +148,8 @@ class AuthorityExecution:
         from agent_runtime.agents import PersonaInstanceStore
         from agent_runtime.chat_verbs import authority_model_facts
 
+        with contextlib.suppress(DiscussionError):  # a pick that is gone still leaves the menu to pick another
+            self._carry_pick(member)
         info = self._ask(member, lambda rpc, _next: rpc(
             "session.resume", session_id=member["session_id"], omit_messages=True))["info"]
         agent = PersonaInstanceStore().get(target["persona_instance_id"])
@@ -118,9 +172,7 @@ class AuthorityExecution:
 
         async def verb(rpc, _next):
             chat = await rpc("session.resume", session_id=member["session_id"], omit_messages=True)
-            return await rpc("session.mutate", session_id=member["session_id"], request_id=f"discussion-model:{key}",
-                             expected_revision=chat["revision"], expected_generation=chat["execution_generation"],
-                             operation=operation, payload=payload)
+            return await _mutate(rpc, chat, f"discussion-model:{key}", operation, payload)
 
         try:
             changed = self._ask(member, verb)
@@ -163,13 +215,20 @@ class AuthorityExecution:
                 raise DiscussionError("runtime_stopping")
             if (turn := self._turns.get(key)) is not None:
                 return turn
-        if (refused := self._refused(run, member)) is not None:
+        refused, home = self._refused(run, member), None
+        if refused is None:
+            try:
+                home = self._home(member)
+                self._carry_pick(member)
+            except DiscussionError as exc:
+                refused = {"status": "failed", "text": "", "error": exc.reason}
+        if refused is not None:
             turn = _Turn()
             turn.receipt, turn.stopped = refused, True
             if on_terminal is not None:
                 on_terminal(refused)
             return turn
-        home, launcher = self.context.member_home(member), self.context.launcher.request_for(run["run_id"], key[1])
+        launcher = self.context.launcher.request_for(run["run_id"], key[1])
         with self._lock:
             if (turn := self._turns.get(key)) is not None:
                 return turn
@@ -188,6 +247,9 @@ class AuthorityExecution:
         async def verb(rpc, next_event):
             session = member["session_id"]
             snapshot = await rpc("session.resume", session_id=session, omit_messages=True)
+            if (on_terminal is None and _from_before(member) and not snapshot["pending"]
+                    and not snapshot["execution_generation"]):
+                return {"outcome": "lost"}  # the old engine's turn ended with it; asking again could do its work twice
             token = (await rpc(_PLUGIN + "app_functions.declare", session_id=session))["token"] if launcher else None
             turn.admission = await rpc(
                 "prompt.submit", session_id=session, text=prompt, submission_id=submission_id(key),
@@ -399,6 +461,11 @@ class AuthorityMemberRPC(NativeSessionRPC):
         return {"interrupted": False}  # asked, not done: the room waits for the turn's own end
 
 
+def _from_before(member) -> bool:
+    """Whether the old engine made the member's chat: it named one after its agent, the authority never does."""
+    return member["session_id"].startswith(f"persona_chat_{member['instance_id']}_")
+
+
 def submission_id(key: tuple[str, str, int]) -> str:
     """The one id a room task's attempt is admitted under, however often it is sent."""
     return f"discussion:{key[0]}:" + digest({"task": key[1], "generation": key[2]})[:32]
@@ -419,6 +486,11 @@ def _receipt(admission: Mapping[str, Any]) -> dict[str, Any]:
     # "lost": the word the room has always used for a turn that died with its process.
     return {"status": "failed", "text": "", "error": "indeterminate_outcome_explicitly_abandoned" if outcome == "lost"
             else "Native turn " + str(outcome)}
+
+
+async def _mutate(rpc, chat, request_id, operation, payload) -> dict[str, Any]:
+    return await rpc("session.mutate", session_id=chat["session_id"], request_id=request_id, operation=operation,
+                     expected_revision=chat["revision"], expected_generation=chat["execution_generation"], payload=payload)
 
 
 async def _answer_app_function(rpc, session_id, token, launcher, request) -> None:
