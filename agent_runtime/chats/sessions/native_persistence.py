@@ -12,9 +12,6 @@ def project_native_message(agent, msg, content, msg_idx):
         **msg,
         "content": content,
         "tool_calls": msg.get("tool_calls") if isinstance(msg.get("tool_calls"), list) else None,
-        "root_chat_session_id": agent._persona_chat_root_session_id,
-        "client_message_id": agent._persona_chat_client_message_id,
-        "turn_id": agent._persona_chat_turn_id,
     })
     record_wire_boundary_drift(bound)
     msg.clear()

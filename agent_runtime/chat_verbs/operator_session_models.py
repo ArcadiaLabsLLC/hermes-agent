@@ -22,6 +22,7 @@ from agent_runtime.chats import OperatorConversationRefused, operator_session_wr
 from agent_runtime.chat_views import inspection_persona, inspect_operator_settings, operator_session_read
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import waiting_clarify_ticket
+from agent_runtime.store import owner_runs_chat
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats import chat_model_override_from_config, persist_chat_model_override, chat_session_model_config, log_model_selection
 from agent_runtime.agents import persona_profile_context
@@ -292,7 +293,7 @@ def _require_idle(session_id: str) -> None:
     protected = INFLIGHT_TURN_STATES
     if (any(turn["state"] in protected for turn in mission_chat_turn_records(session_id=session_id))
             or unsettled_chat_receipts(session_id)
-            or waiting_clarify_ticket(session_id)):
+            or waiting_clarify_ticket(session_id) or owner_runs_chat(session_id)):
         raise OperatorConversationRefused("conversation_busy")
 
 

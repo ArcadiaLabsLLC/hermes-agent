@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "models"
 __all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "owner_homes", "owner_in_this_process",
-           "owner_profile_home", "owner_runs_here", "owner_work"]
+           "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_work"]
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +113,17 @@ def owner_work(root: Path | None = None) -> OwnerWork:
     except Exception:
         logger.warning("the session owner's work could not be read; counted as busy", exc_info=True)
     return OwnerWork(answered=False)
+
+
+def owner_runs_chat(session_id: str) -> bool:
+    """Whether a turn of the chat ``session_id`` may be running on the session owner; never while chats run on the
+    serve's own engine."""
+    from agent_runtime.install_roots import session_owner_chats
+
+    if not session_owner_chats():
+        return False
+    work = owner_work()
+    return not work.answered or any(chat.session_id == session_id for chat in work.chats)
 
 
 def _read(root: Path, units: list[dict[str, Any]]) -> OwnerWork:
