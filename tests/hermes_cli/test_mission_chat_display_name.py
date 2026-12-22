@@ -7,9 +7,10 @@ read "QA Agent" instead of "QA Agent (2)". The "(2)" is load-bearing (the
 launcher conversational fold keys on persona+displayName), so the clobber folded
 a sibling onto the primary's console channel.
 
-The fix: ``open_chat`` has one ``display_name``, and it names a seat only when that
-bind makes it (a held seat keeps its name; a rename is a reviewed edit). This AST
-guard pins that the send path hands its name through that one parameter.
+The fix: the bind (``chats.sessions.chat_bind.bind_chat``) has one ``display_name``, and it
+names a seat only when that bind makes it (a held seat keeps its name; a rename is a
+reviewed edit). This AST guard pins that the send path hands its name through that one
+parameter.
 """
 
 import ast
@@ -30,26 +31,26 @@ def _func(name: str) -> ast.FunctionDef:
     raise AssertionError(f"{name} not found in the persona package")
 
 
-def _open_chat_calls(func: ast.FunctionDef) -> list[ast.Call]:
+def _bind_chat_calls(func: ast.FunctionDef) -> list[ast.Call]:
     calls = []
     for node in ast.walk(func):
         if not isinstance(node, ast.Call):
             continue
         callee = node.func
         name = callee.id if isinstance(callee, ast.Name) else getattr(callee, "attr", None)
-        if name == "open_chat":
+        if name == "bind_chat":
             calls.append(node)
     return calls
 
 
-def test_send_path_open_chat_passes_default_display_name_not_authoritative():
-    # ``open_chat`` is a durable write, so it moved into the sole writer when
+def test_send_path_bind_chat_passes_default_display_name_not_authoritative():
+    # ``bind_chat`` is a durable write, so it moved into the sole writer when
     # the turn body was split (2026-07-31).
-    calls = _open_chat_calls(_func("_mission_chat_commit_turn"))
-    assert calls, "the mission-chat send path no longer binds a chat session via open_chat"
+    calls = _bind_chat_calls(_func("_mission_chat_commit_turn"))
+    assert calls, "the mission-chat send path no longer binds a chat session via bind_chat"
     for call in calls:
         keywords = {kw.arg for kw in call.keywords}
         assert "display_name" in keywords, (
-            "the send path must hand the persona default to open_chat's display_name, "
+            "the send path must hand the persona default to bind_chat's display_name, "
             "which names only a seat this bind makes and never renames a held one"
         )
