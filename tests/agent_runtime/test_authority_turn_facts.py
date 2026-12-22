@@ -126,6 +126,32 @@ def test_a_turns_facts_name_what_answered(served):
                      ("backup-model", "custom", None, None)]
 
 
+def test_a_reopened_chat_knows_how_far_its_plan_is(served):
+    authority, turn, model = served
+    steps = [{"id": str(n), "content": f"step {n}", "status": status}
+             for n, status in ((1, "completed"), (2, "in_progress"), (3, "pending"))]
+    model.script = [{"tool": "todo_list", "args": {"todos": steps}}, {"text": "paused"}, {"text": "hello"},
+                    {"tool": "todo_list", "args": {"todos": []}}, {"text": "cleared"}]
+    first = turn("make a plan")
+    turn("a word between", session_id=first.session_id)
+
+    planned, plain = _reload(authority, first.session_id)
+    [live] = [event["payload"]["plan_progress"] for event in first.events
+              if event.get("type") == "plugin.eternia-harness.tool.extra"]
+    assert planned["plan_progress"] == live == {"done": 1, "total": 3, "current": "step 2", "current_index": 2}
+    assert "plan_progress" not in plain
+    turn("drop it", session_id=first.session_id)
+    assert _reload(authority, first.session_id)[-1]["plan_progress"] is None
+
+
+def test_an_outsiders_delivery_names_no_chat(monkeypatch):
+    from agent_runtime.chat_turn.engine import authority_turn_facts as facts
+
+    monkeypatch.setattr(facts, "_chat_that_answered", lambda ref: "chat-of-" + ref)
+    assert "session_id" not in facts._origin("delivery:d1", "auth:v1:" + json.dumps(["x", "y", "z"]), None)
+    assert facts._origin("delivery:d1", "auth:v1:" + json.dumps(["eternia-agent", "i", "a"]), None)["session_id"] == "chat-of-d1"
+
+
 def test_the_spoken_sentences_end_on_one_final_before_the_reply(served):
     _authority, turn, model = served
     model.script = [{"text": "First thought. Second thought! A third one?"}]

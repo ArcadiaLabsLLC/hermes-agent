@@ -101,6 +101,7 @@ DOOR: dict[str, str] = {
     "SuggestionSettings": "agent_runtime.console",
     "suggestion_failure_reason": "agent_runtime.console",
     "keep_owner_capture": "agent_runtime.chat_turn",
+    "note_plan_call": "agent_runtime.chat_turn",
     "request_suggestion": "agent_runtime.chat_turn",
     # the chat's turn facts and live extras on the session authority's stream
     "read_turn_facts": "agent_runtime.chat_turn",

@@ -373,7 +373,7 @@ def _activity(agent: Any) -> tuple[int | None, float | None]:
     )
 
 
-def _todo_items_of(agent: Any) -> tuple[dict[str, Any], ...] | None:
+def todo_items_of(agent: Any) -> tuple[dict[str, Any], ...] | None:
     """The agent's todo items off its own store (``AIAgent._todo_store``), else None.
 
     ``TodoStore.read`` returns copies, so the reader never holds the writer's dicts."""
@@ -424,7 +424,7 @@ def live_turn_view(turn_id: str | None) -> LiveTurn | None:
         started_at=turn.started_at,
         api_calls=api_calls,
         seconds_since_activity=quiet,
-        plan=_todo_items_of(turn.agent),
+        plan=todo_items_of(turn.agent),
         workdir=turn.workdir,
         asked_by_marker=turn.asked_by_marker,
         tools=tuple(

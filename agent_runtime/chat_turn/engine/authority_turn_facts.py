@@ -9,7 +9,8 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
 - ``origin``: who sent the turn: ``kind``, ``ref`` and ``sender``. The kind is the submission id's prefix (``ref``
   what follows it) as far as the admission's proven principal may send one: a person's own computer or phone is
   ``user`` whatever it named the message, and anyone else's plain message is ``other``. A relayed agent request is
-  ``agent``; a delivered agent result is ``delivery``, its ``ref`` the dispatch id. ``sender`` is the admission's
+  ``agent``; a delivered agent result is ``delivery``, its ``ref`` the dispatch id and its ``session_id`` the first id
+  of the chat the result was written in (absent for a paired install's, whose chat is not here). ``sender`` is the admission's
   author, and for an ``other`` the id its principal proves. A turn the gateway started itself (finished background
   work, a goal round) is ``automatic``: it has no submission, and ``submission_id`` is its row's ``message_id``.
 - ``run_budget``: the run's budget accounting (:func:`.run_budget.safe_accounting_block`), its trip
@@ -17,6 +18,8 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
 - ``checkpoint``: the wall checkpoint's summary when it engaged, else None.
 - ``model``, ``provider``, ``reasoning_effort``, ``reasoning_tokens``: what answered, and this turn's thinking tokens
   (:func:`answered_with`); absent when no model answered.
+- ``plan_progress``: where the plan stood when the turn ended, in the shape ``tool.extra`` brings it live; only on a
+  turn that called ``todo_list``, and None when it left no plan. The chat's newest line with the key is its plan now.
 - ``notices``: the harness notices steered into the turn (``code``, ``title``, ``text``).
 
 It is a fact log, not state: nothing reads it to decide what runs. The ``turn_facts`` RPC reads it back for a
@@ -32,7 +35,7 @@ from pathlib import Path
 from typing import Any
 
 __layer__ = "lanes"
-__all__ = ["answered_with", "forget_turn_facts", "own_message", "own_words", "read_turn_facts", "record_turn_facts"]
+__all__ = ["answered_with", "forget_turn_facts", "note_plan_call", "own_message", "own_words", "read_turn_facts", "record_turn_facts"]
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +50,8 @@ _FACTS_EVENT = "turn.facts"
 #: The agent attribute the turn's steered notices wait on, the latest per code: the one
 #: ``agent_runtime.chats.steer_runtime_notice`` writes.
 _NOTICES_ATTR = "_turn_runtime_notices"
+#: The agent attribute that says its running turn called ``todo_list``.
+_PLAN_ATTR = "_turn_called_todo_list"
 
 
 def record_turn_facts(ctx: Any, turn: Any, notice: dict[str, str] | None = None) -> dict[str, Any] | None:
@@ -82,18 +87,45 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
         return None
     checkpoint = getattr(turn, "wall_checkpoint", None)
     accounting = turn.ledger.accounting() if turn is not None else {"budgets": []}
+    agent = getattr(turn, "agent", None)
     line = {
         "v": 1, "session_id": session_id, "submission_id": ids[0], "submission_ids": ids, "origin": origin,
         "run_budget": safe_accounting_block(accounting) if accounting["budgets"] else None,
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
         **(getattr(turn, "answered", None) or {}),
-        "notices": [*_take_notices(getattr(turn, "agent", None)), *([notice] if notice else [])],
+        **_plan_of_the_turn(agent),
+        "notices": [*_take_notices(agent), *([notice] if notice else [])],
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as out:
         out.write(json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n")
     emit_plugin_session_event(PLUGIN_ID, session_id, _FACTS_EVENT, line)
     return line
+
+
+def note_plan_call(tool_name: Any = None, session_id: Any = None, **_context: Any) -> None:
+    """``post_tool_call``: the running turn called ``todo_list``; a helper's own list is not the chat's plan."""
+    from agent_runtime.vocabulary import current_persona_turn_agent
+
+    agent = current_persona_turn_agent()
+    if tool_name == "todo_list" and agent is not None and session_id == agent.session_id:
+        setattr(agent, _PLAN_ATTR, True)
+
+
+def _plan_of_the_turn(agent: Any) -> dict[str, Any]:
+    from agent_runtime.chat_turn.engine.live_turns import todo_items_of
+    from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import safe_plan_progress
+    from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import todo_plan_progress
+    from agent_runtime.vocabulary import scrub_secret_values
+
+    # MUTATION: answer for every turn and test_a_reopened_chat_knows_how_far_its_plan_is's plain turn carries a plan.
+    if not getattr(agent, _PLAN_ATTR, False):
+        return {}
+    setattr(agent, _PLAN_ATTR, False)
+    plan = todo_plan_progress(todo_items_of(agent))
+    if plan and plan["current"]:  # this file is kept
+        plan["current"] = scrub_secret_values(plan["current"])
+    return {"plan_progress": safe_plan_progress(plan)}
 
 
 def own_message(ctx: Any) -> str | None:
@@ -178,7 +210,7 @@ def _settled_origin(ctx: Any, submission_id: str) -> dict[str, Any]:
 
 def _origin(submission_id: str, principal: str, author: Any) -> dict[str, Any]:
     from agent_runtime.chat_turn.engine.admission_sender import principal_caller
-    from agent_runtime.vocabulary import CALLER_UNKNOWN, LENS_CALLER, LOCAL_CONSOLE
+    from agent_runtime.vocabulary import AGENT_CALLER, CALLER_UNKNOWN, LENS_CALLER, LOCAL_CONSOLE
     from gateway.session_identity import parse_authenticated_subject
 
     prefix, _, ref = submission_id.partition(":")
@@ -196,7 +228,27 @@ def _origin(submission_id: str, principal: str, author: Any) -> dict[str, Any]:
         sender = {"id": (parse_authenticated_subject(principal) or ("", "", None))[2], "name": sender.get("name")}
     if any(sender.values()):
         origin["sender"] = sender
+    # MUTATION: skip the caller and test_an_outsiders_delivery_names_no_chat learns where another agent works.
+    if kind == "delivery" and caller == AGENT_CALLER and (chat := _chat_that_answered(ref)):
+        origin["session_id"] = chat
     return origin
+
+
+def _chat_that_answered(dispatch_id: str) -> str:
+    """The first id of the chat here that took the request ``dispatch_id``; ``""`` when none did."""
+    from persistence_assembly import open_persistence_reader
+
+    from agent_runtime.store import owner_homes
+
+    for home in owner_homes():
+        try:
+            with open_persistence_reader(home) as db:
+                if rows := db.admissions.match(request_id=f"dispatch:{dispatch_id}"):
+                    chat = rows[-1].target_session_id
+                    return next(iter(db.lineage.lineage(chat)), chat)
+        except Exception:
+            logger.warning("the chats of %s cannot be read for a result's origin", home, exc_info=True)
+    return ""
 
 
 def _with_admissions(read: Any) -> Any:

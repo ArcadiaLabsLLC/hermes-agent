@@ -135,6 +135,7 @@ def test_a_request_and_its_reply_are_each_one_message_by_the_agent_that_wrote_it
         lines = (homes[name] / "turn_facts" / f"{submission.target_session_id}.jsonl").read_text().splitlines()
         origin = json.loads(lines[-1])["origin"]
         assert (origin["kind"], origin["sender"]["id"]) == (kind, f"agent:personainst_{by}_1")
+    assert origin["session_id"] == sent.target_session_id  # where the reply's card opens
 
 
 def test_a_request_never_loops_reaches_only_its_accounts_chats_and_waits_its_turn(start_owner, two):  # noqa: F811

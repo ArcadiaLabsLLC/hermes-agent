@@ -426,10 +426,11 @@ def record_usage_ledger_row(**kwargs):
 def record_turn_outcome(**kwargs):
     """``post_tool_call`` hook: a terminal call or file write folds into a bound persona turn's outcome,
     and every call's measured ``duration_ms`` into the turn's review timings (``agent_runtime.skill_review.review_prompts``)."""
-    from agent_runtime.plugin_doors.harness import finish_tool_call, fold_review_timing, fold_turn_outcome
+    from agent_runtime.plugin_doors.harness import finish_tool_call, fold_review_timing, fold_turn_outcome, note_plan_call
 
     fold_turn_outcome(**kwargs)
     fold_review_timing(**kwargs)
+    note_plan_call(**kwargs)
     finish_tool_call(kwargs.get("tool_call_id"), kwargs.get("status"))  # a Lens act call's receipt: ran | failed
 
 

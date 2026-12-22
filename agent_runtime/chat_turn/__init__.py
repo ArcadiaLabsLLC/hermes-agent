@@ -356,6 +356,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RetryAdvice": "agent_runtime.chat_turn.engine.mission_chat_outcome",
     "stamp_retry_answer": "agent_runtime.chat_turn.engine.mission_chat_outcome",
     "keep_owner_capture": "agent_runtime.chat_turn.engine.owner_suggestions",
+    "note_plan_call": "agent_runtime.chat_turn.engine.authority_turn_facts",
     "request_suggestion": "agent_runtime.chat_turn.engine.owner_suggestions",
     "request_chat_actor_prewarm": "agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm",
     "start_chat_actor_prewarm": "agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm",
