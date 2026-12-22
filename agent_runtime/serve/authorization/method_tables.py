@@ -148,6 +148,9 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
     {
         "runtime.workspace.use",
         "runtime.realm.use",
+        # What this computer's account may publish, as its own Eternia read it: a device or a peer that could say it
+        # would grant itself the right.
+        "runtime.realm.rights.set",
         "runtime.gateway.peers.subscribe",
         "runtime.gateway.peers.list",
         "runtime.gateway.peers.roster",

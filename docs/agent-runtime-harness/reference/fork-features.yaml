@@ -1421,6 +1421,8 @@ features:
     door: agent_runtime/realm_membership/__init__.py
     truth: backend
     extraction: RT-END-REALM-KIT-SPLITS-OUT-REALM-GIT-AND-REALM-MEMBERSHIP
+    calls:
+      - runtime.realm.rights.set
     paths:
       - agent_runtime/realm_membership/
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]

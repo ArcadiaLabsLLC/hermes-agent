@@ -393,6 +393,7 @@
     "runtime.realm.list",
     "runtime.realm.publishing.push",
     "runtime.realm.revoked",
+    "runtime.realm.rights.set",
     "runtime.realm.set_default",
     "runtime.realm.skills.list",
     "runtime.realm.skills.share",
@@ -1496,6 +1497,10 @@
       "reason",
       "server_name"
     ],
+    "runtime.realm.rights.set": [
+      "client_scope",
+      "rights"
+    ],
     "runtime.realm.skills.list": [
       "client_scope",
       "expected_binding",
@@ -1890,7 +1895,7 @@
     "read_only",
     "unbounded"
   ],
-  "revision": 25,
+  "revision": 27,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",
@@ -2257,6 +2262,7 @@
     "runtime.realm.list": "read",
     "runtime.realm.publishing.push": "console",
     "runtime.realm.revoked": "console",
+    "runtime.realm.rights.set": "console",
     "runtime.realm.set_default": "console",
     "runtime.realm.skills.list": "read",
     "runtime.realm.skills.share": "console",
