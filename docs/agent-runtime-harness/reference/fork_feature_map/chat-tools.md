@@ -29,7 +29,7 @@ Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND
 
 - Waits on: build-identity, install-roots, mcp, runtime-config, skills, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chat-undo, chat-views, chats, console, discussions, harness-cli, lens, rpc-methods, serve-process, shared-chats.
-- Uses (links): vocabulary (63), mcp (26), agents (22), install-roots (20), chat-turn (7), runtime-config (7), skills (7), upstream-doors (7), chats (4), build-identity (1).
+- Uses (links): vocabulary (65), mcp (26), agents (20), install-roots (20), chat-turn (7), runtime-config (7), skills (7), upstream-doors (7), chats (4), build-identity (1).
 - Used by (links): chat-turn (25), serve-process (25), agents (19), rpc-methods (16), chats (15), harness-cli (8), lens (7), discussions (6), chat-views (4), chat-undo (2), console (2), shared-chats (1).
 
 ### Upward edges it owns

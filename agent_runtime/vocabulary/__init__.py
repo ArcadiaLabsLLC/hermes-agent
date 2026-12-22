@@ -33,7 +33,7 @@ Words
   chat session, without reading any store.
 - ``instance_kind``: What kind of seat an instance is (placed, a profile's own channel, the retired hidden copy), read
   from its id and its agent, and whether it is machine-local.
-- ``persona_records``: The agent records: a persona, an instance of it (with its id shape, mode and model overrides) and
+- ``persona_records``: The agent records: a persona (with its role), an instance of it (with its id shape, mode and model overrides) and
   an assignment.
 - ``place_records``: The workspace and realm records, with a realm's skill tombstones, workspace lifts and publish
   modes.
@@ -120,6 +120,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "address": "agent_runtime.vocabulary.address",
     "AddressError": "agent_runtime.vocabulary.address",
     "AgentPersona": "agent_runtime.vocabulary.persona_records",
+    "AgentRole": "agent_runtime.vocabulary.persona_records",
     "AgentRuntimeError": "agent_runtime.vocabulary.errors",
     "allowed_event_types": "agent_runtime.vocabulary.event_contracts",
     "AlreadyExists": "agent_runtime.vocabulary.errors",
@@ -166,6 +167,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ClientRequestFailed": "agent_runtime.vocabulary.client_requests",
     "clip_display_text": "agent_runtime.vocabulary.redaction",
     "clock": "agent_runtime.vocabulary.clock",
+    "coerce_agent_role": "agent_runtime.vocabulary.persona_records",
     "COMPUTER_GRANT_ACCOUNT": "agent_runtime.vocabulary.callers",
     "COMPUTER_GRANTS": "agent_runtime.vocabulary.callers",
     "contract_hash": "agent_runtime.vocabulary.event_contracts",
@@ -366,6 +368,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ROUTE_MACHINE_UNPROVEN": "agent_runtime.vocabulary.callers",
     "RpcCaller": "agent_runtime.vocabulary.callers",
     "retry_sync_on_sharing_violation": "agent_runtime.vocabulary.uv_retry",
+    "role_from_persona": "agent_runtime.vocabulary.persona_records",
+    "role_or_attr": "agent_runtime.vocabulary.persona_records",
     "run_git": "agent_runtime.vocabulary.git_cmd",
     "RUNTIME_CONTEXT_CODEC": "agent_runtime.vocabulary.row_envelopes",
     "runtime_context_delivery": "agent_runtime.vocabulary.row_envelopes",

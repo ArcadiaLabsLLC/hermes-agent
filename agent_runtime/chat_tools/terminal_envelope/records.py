@@ -231,7 +231,7 @@ def scope_for_persona(
 ) -> TerminalEnvelopeScope:
     """Build the run scope from a persona. Never raises on a odd role value."""
 
-    from agent_runtime.agents import role_or_attr
+    from agent_runtime.vocabulary import role_or_attr
 
     role = role_or_attr(persona)
     return TerminalEnvelopeScope(

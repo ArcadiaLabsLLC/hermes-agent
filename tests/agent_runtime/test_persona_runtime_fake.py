@@ -976,7 +976,7 @@ def test_profile_role_sentinel_resolves_to_supervisor_capabilities():
     # A synthetic operator-channel persona built from a raw Hermes profile carries
     # the "profile" role sentinel. It must resolve (not raise 'profile' is not a
     # valid AgentRole) and intersect down to its own configured toolsets.
-    from agent_runtime.agents import AgentRole, coerce_agent_role, role_from_persona
+    from agent_runtime.vocabulary import AgentRole, coerce_agent_role, role_from_persona
     from agent_runtime.agents import effective_toolsets
     from agent_runtime.vocabulary import AgentPersona
 

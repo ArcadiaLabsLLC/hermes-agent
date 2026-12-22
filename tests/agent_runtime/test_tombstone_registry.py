@@ -2652,10 +2652,10 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "authority and retired the compiled role constants. Rowed as scoped "
         "CLASS_ATTR because the bare names DEV / QA are un-rowable — they are "
         "ordinary words that appear throughout live code",
-        "personas.AgentRole.ALICE_SUPERVISOR",
-        "personas.AgentRole.DEV",
-        "personas.AgentRole.QA",
-        scope=("agent_runtime.agents.identity",),
+        "persona_records.AgentRole.ALICE_SUPERVISOR",
+        "persona_records.AgentRole.DEV",
+        "persona_records.AgentRole.QA",
+        scope=("agent_runtime.vocabulary",),
     ),
     *rows(
         "s65",
