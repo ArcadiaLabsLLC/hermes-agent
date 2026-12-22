@@ -2646,16 +2646,12 @@ TOMBSTONES: tuple[Tombstone, ...] = (
     *rows(
         "s65",
         "05798135e",
-        Form.CLASS_ATTR,
-        "THE CAMPAIGN'S CENTRAL CUT, previously with no resurrection guard: "
+        Form.ATTR,
         "S61/S64 made SOUL/profile/persona configuration the sole behavioral "
-        "authority and retired the compiled role constants. Rowed as scoped "
-        "CLASS_ATTR because the bare names DEV / QA are un-rowable — they are "
-        "ordinary words that appear throughout live code",
-        "personas.AgentRole.ALICE_SUPERVISOR",
-        "personas.AgentRole.DEV",
-        "personas.AgentRole.QA",
-        scope=("agent_runtime.agents.identity",),
+        "authority: a role is the text an agent's record holds, never a compiled "
+        "constant. The class went whole with its last member on 2026-12-22",
+        "AgentRole",
+        scope=("agent_runtime.agents.identity.personas", "agent_runtime.vocabulary.persona_records"),
     ),
     *rows(
         "s65",

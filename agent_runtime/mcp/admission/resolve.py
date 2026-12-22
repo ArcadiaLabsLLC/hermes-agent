@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping, Sequence
 
-from agent_runtime.vocabulary import positive_float
+from agent_runtime.vocabulary import persona_role, positive_float
 
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial
 from agent_runtime.mcp.vocabulary import LANE_MISSION_CHAT, MCP_ADMISSION_DISABLED, MCP_OPERATING_SKILLS, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, _DEFAULT_CONNECT_TIMEOUT_SECONDS, MCP_TOOLSET_PREFIX, logger
@@ -82,12 +82,7 @@ class Resolution:
         self.config = admission_config(cfg)
         self.lane = str(lane or "").strip()
         self.permission_mode = str(permission_mode or "profile_default").strip() or "profile_default"
-        # ``coerce_agent_role`` returns a plain ``str`` for anything outside the
-        # one-member ``AgentRole`` enum, whose only member (``pm``) is mothballed,
-        # so ``.value`` was the branch that could not be taken and the ``except``
-        # labelled "defensive" was the live path. ``str()`` covers both: a StrEnum
-        # stringifies to its own value.
-        self.role = str(getattr(persona, "role", None) or "").strip()
+        self.role = persona_role(persona)
         self.requested = tuple(_requested_servers(persona))
         self.timeout = (
             positive_float(getattr(self.config, "connect_timeout_seconds", None))

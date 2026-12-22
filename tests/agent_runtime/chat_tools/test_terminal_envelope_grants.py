@@ -894,16 +894,24 @@ def test_a_grant_for_a_hard_floor_class_is_a_typed_issue_that_grants_nothing(mon
     ]
 
 
-def test_role_or_attr_reads_the_role_vocabulary_and_never_raises():
-    """The one owner both envelope callers (``scope_for_persona``, the HUD's
-    capability account) read: the role vocabulary's spelling (whitespace
-    trimmed by the coercion), and an empty role — never a raise — for a persona
-    that carries none."""
+def test_an_unreadable_role_is_empty_text_and_is_granted_nothing():
+    """The run scope and the capability account read one role: the record's text, trimmed. A record that holds
+    none, or whose role cannot be read, gives an empty role, never a raise, and an empty role holds no grant."""
 
-    import types
+    from agent_runtime.chat_tools.terminal_envelope import scope_for_persona
 
-    from agent_runtime.agents import role_or_attr
+    class Unreadable:
+        @property
+        def role(self):
+            raise RuntimeError("unreadable record")
 
-    assert role_or_attr(types.SimpleNamespace(role=" dev ")) == "dev"
-    assert role_or_attr(types.SimpleNamespace()) == ""
+    granted = _cfg(dev={LANE_MISSION_CHAT: [NETWORK_EGRESS]})
+
+    def classes(record):
+        role = scope_for_persona(record).role
+        return role, resolve_terminal_envelope_grants(role=role, lane=LANE_MISSION_CHAT, cfg=granted).classes
+
+    assert classes(types.SimpleNamespace(role=" dev ")) == ("dev", frozenset({NETWORK_EGRESS}))
+    for record in (types.SimpleNamespace(), types.SimpleNamespace(role=None), None, Unreadable()):
+        assert classes(record) == ("", frozenset())
 

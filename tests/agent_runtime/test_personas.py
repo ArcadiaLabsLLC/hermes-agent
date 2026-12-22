@@ -2,7 +2,7 @@ import pytest
 from dataclasses import replace
 
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents import AgentRole, PERSONA_BLOCKED_TOOLS, validate_toolsets
+from agent_runtime.agents import PERSONA_BLOCKED_TOOLS, validate_toolsets
 from agent_runtime.vocabulary import AutonomyLevel
 from agent_runtime.agents import declared_lane_toolsets, effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
@@ -10,9 +10,9 @@ from tests.agent_runtime.persona_samples import sample_personas
 
 def persona(role):
     return AgentPersona(
-        id=role.value,
-        display_name=role.value,
-        role=role.value,
+        id=role,
+        display_name=role,
+        role=role,
     )
 
 
@@ -24,7 +24,7 @@ def test_role_tokens_do_not_filter_configured_toolsets():
     answers the bound profile's declaration (``declared_lane_toolsets``).
     """
 
-    pm = persona(AgentRole.PM)
+    pm = persona("pm")
 
     assert validate_toolsets(["file", "terminal", "code_execution", "todo"]) == [
         "file", "terminal", "code_execution", "todo",
@@ -64,18 +64,10 @@ def test_explicit_persona_samples_are_valid():
     assert effective_toolsets(backend_dev) == effective_toolsets(dev)
 
 
-def test_pm_role_remains_available_for_explicit_legacy_configuration():
-    pm = persona(AgentRole.PM)
-
-    # The legacy role still resolves as data (this is the subject); its declared
-    # capability comes from the profile lane default.
-    assert declared_lane_toolsets(pm).source == "profile_unresolved"
-
-
 def test_autonomy_is_typed_by_the_enum():
     """Two members, and every constructor lands on the enum."""
     assert [level.value for level in AutonomyLevel] == ["propose_only", "autonomous"]
-    stored = persona(AgentRole.PM)
+    stored = persona("dev")
     assert stored.autonomy is AutonomyLevel.PROPOSE_ONLY
     for raw, level in (("propose_only", AutonomyLevel.PROPOSE_ONLY), ("autonomous", AutonomyLevel.AUTONOMOUS)):
         assert replace(stored, autonomy=raw).autonomy is level

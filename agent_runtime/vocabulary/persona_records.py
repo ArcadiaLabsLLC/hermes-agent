@@ -346,9 +346,16 @@ def apply_instance_model_overrides(
 
 
 # Synthetic operator-channel personas built from a raw Hermes profile carry the
-# "profile" role sentinel (see ``agent_runtime.agents.persona_by_id``). They are not
-# a typed mission slot, so it is not a real ``AgentRole`` — passing it straight into
-# ``AgentRole(...)`` raises ``'profile' is not a valid AgentRole`` and kills the whole
-# operator chat turn. Unknown roles remain data and ``validate_toolsets`` applies
-# no role-specific ceiling.
+# "profile" role sentinel (see ``agent_runtime.agents.persona_by_id``). A role is data:
+# ``validate_toolsets`` applies no role-specific ceiling.
 PROFILE_ROLE_SENTINEL = "profile"
+
+
+def persona_role(persona: object) -> str:
+    """The role text *persona*'s record holds, trimmed; ``""`` (which no grant names) when it holds none or
+    cannot be read. Never raises."""
+
+    try:
+        return str(getattr(persona, "role", "") or "").strip()
+    except Exception:
+        return ""

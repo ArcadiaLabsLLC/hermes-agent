@@ -974,13 +974,9 @@ def test_mission_chat_reply_honors_include_profile_memory(tmp_path, monkeypatch)
 
 def test_profile_role_sentinel_resolves_to_supervisor_capabilities():
     # A synthetic operator-channel persona built from a raw Hermes profile carries
-    # the "profile" role sentinel. It must resolve (not raise 'profile' is not a
-    # valid AgentRole) and intersect down to its own configured toolsets.
-    from agent_runtime.agents import AgentRole, coerce_agent_role, role_from_persona
+    # the "profile" role sentinel. It must resolve down to its own configured toolsets.
     from agent_runtime.agents import effective_toolsets
-    from agent_runtime.vocabulary import AgentPersona
-
-    assert coerce_agent_role("profile") == "profile"
+    from agent_runtime.vocabulary import AgentPersona, persona_role
 
     profile = AgentPersona(
         id="profile_alice",
@@ -989,7 +985,7 @@ def test_profile_role_sentinel_resolves_to_supervisor_capabilities():
         hermes_profile="alice",
     )
 
-    assert role_from_persona(profile) == "profile"
+    assert persona_role(profile) == "profile"
     # No ceiling intersects anything — and since S0a the lane reads the bound
     # PROFILE's declaration rather than this field, so what has to hold is that
     # the sentinel role resolves and the declaration answers for it.
@@ -1002,8 +998,8 @@ def test_profile_role_sentinel_resolves_to_supervisor_capabilities():
 
 def test_mission_chat_reply_runs_for_profile_persona(tmp_path, monkeypatch):
     # Regression: the operator chat path (mission_chat_reply -> toolset/blocked
-    # resolution -> role_from_persona) used to raise "'profile' is not a valid
-    # AgentRole" for every profile persona, killing the whole turn before the model.
+    # resolution) used to refuse the "profile" role of every profile persona, killing
+    # the whole turn before the model.
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     from agent_runtime.vocabulary import AgentPersona
 
