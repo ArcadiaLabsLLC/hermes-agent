@@ -13,6 +13,7 @@ from collections.abc import Iterable
 from contextlib import closing
 
 from agent_runtime.agents.catalog import shipped_agent
+from agent_runtime.agents.identity.persona_assignments.retired_ids import hidden_copy_agent
 from agent_runtime.agents.locations import agent_path, persona_instance_path
 from agent_runtime.store import OwnerChat, instances_in_turn, owner_work
 from agent_runtime.vocabulary import PersonaInstance, read_json
@@ -29,13 +30,14 @@ def agents_in_turn(instances: Iterable[PersonaInstance]) -> frozenset[str]:
     return instances_in_turn() | {instance.id for instance in instances if chats and _runs(instance, chats)}
 
 
-def agent_in_turn(instance: PersonaInstance) -> bool:
-    """Whether ``instance`` may have a turn in flight: what a guard asks, so an owner that does not answer is yes."""
+def agent_in_turn(instance: PersonaInstance, *, but_in: str | None = None) -> bool:
+    """Whether ``instance`` may have a turn in flight: what a guard asks, so an owner that does not answer is yes.
+    ``but_in``: a chat whose own turn on the session owner does not count."""
 
     if instance.id in instances_in_turn():
         return True
     work = owner_work()
-    return not work.answered or _runs(instance, work.chats)
+    return not work.answered or _runs(instance, tuple(chat for chat in work.chats if chat.session_id != but_in))
 
 
 def _runs(instance: PersonaInstance, chats: tuple[OwnerChat, ...]) -> bool:
@@ -50,7 +52,7 @@ def _runs(instance: PersonaInstance, chats: tuple[OwnerChat, ...]) -> bool:
 
 
 def _named_agent(chat: OwnerChat) -> str | None:
-    """The agent the chat's own row names, None when it names none that is here."""
+    """The agent the chat's own row names, None when it names none that is here. An agent's bare name is no copy's."""
 
     from sqlite_support import read_only_db_uri
 
@@ -58,7 +60,9 @@ def _named_agent(chat: OwnerChat) -> str | None:
         with closing(sqlite3.connect(read_only_db_uri(chat.home / "state.db"), uri=True, timeout=1.0)) as conn:
             row = conn.execute("SELECT model_config FROM sessions WHERE id=?", (chat.session_id,)).fetchone()
         named = json.loads(row[0] or "{}").get("persona_instance_id") if row else None
-        return named if isinstance(named, str) and named and persona_instance_path(named).is_file() else None
+        # MUTATION: ask the record alone and test_an_old_chat_on_a_bare_name finds the idle copy busy with its own turn.
+        return named if isinstance(named, str) and named and (
+            persona_instance_path(named).is_file() or hidden_copy_agent(named)) else None
     except (OSError, ValueError, AttributeError, sqlite3.Error):
         return None
 

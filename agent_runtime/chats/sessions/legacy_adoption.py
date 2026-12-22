@@ -19,7 +19,7 @@ from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.agents import profile_agent
+from agent_runtime.agents import PersonaInstanceStore, agent_home
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_record import (
     SETTLED_MARK, agent_chat_sql, chat_holder, chat_in, recorded_chat_holder, row_metadata)
@@ -210,7 +210,6 @@ def _keep_new_chats_here(home: Path, *, agent: str | None = None, left: Collecti
     agents had one (``chat_head_kind`` null or ``process``) names the head, and an older engine goes on writing there.
     ``agent``: that one alone, and the head is asked; else ``left``, the agents the caller found chats of there."""
 
-    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
     head = chat_session_db.chat_session_db_path().parent
@@ -473,20 +472,15 @@ def _legacy_chats(home: Path) -> tuple[dict[str, str], list[str]]:
 
 
 def _runs_here(home: Path, instance_id: str | None) -> bool | None:
-    """Whether the agent, live or retired, runs in the profile at *home*; None when its record does not read."""
-
-    from agent_runtime.agents import PersonaInstanceStore
+    """Whether the agent *instance_id* is, or was, a copy of runs in the profile at *home*; None when nobody can say
+    which one does: no agent is named, its record does not read or is gone, or the agent has no profile."""
 
     try:
-        if profile_agent(home, instance_id, retired=True) is not None:
-            return True
-        if instance_id:
-            PersonaInstanceStore().get(instance_id)  # the list leaves out a record that does not read
-    except FileNotFoundError:
-        return False
+        # MUTATION: answer False for an agent nobody can name and test_no_old_chat_is_left_out_in_silence reddens.
+        own = agent_home(agent) if (agent := PersonaInstanceStore().holder_agent(instance_id)) else None
     except (OSError, ValueError):
         return None
-    return False
+    return None if own is None else _same_home(own, home)
 
 
 def _unsettled(home: Path, session_id: str | None = None) -> list[str]:

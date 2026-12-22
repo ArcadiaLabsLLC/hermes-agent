@@ -542,6 +542,14 @@ def stamp_chat_owner_rpc(params, *, session_id=None, **_context):
                             agent=profile_agent(get_hermes_home(), params.get("persona_instance_id")))
 
 
+def move_chat_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.chat_owner.move {session_id, persona_instance_id, client_scope}``: the saved chat
+    becomes the current one of that copy of its agent."""
+    from agent_runtime.plugin_doors.harness import move_chat_rpc as _move
+
+    return _move(params, session_id=session_id)
+
+
 def readable_chats_rpc(params, **_context):
     """``plugin.eternia-harness.chat_owner.readable {session_ids, client_scope}``: which of them the account may read."""
     from agent_runtime.plugin_doors.harness import readable_chats_rpc as _readable
@@ -669,7 +677,7 @@ def forget_turn_facts(**kwargs):
 def _register_chat_owner_rpcs(ctx) -> None:
     """Whose a chat is, and what the switch to the session owner left of it."""
     for verb, handler in (
-        ("stamp", stamp_chat_owner_rpc), ("readable", readable_chats_rpc), ("archived", archived_chats_rpc),
+        ("stamp", stamp_chat_owner_rpc), ("move", move_chat_rpc), ("readable", readable_chats_rpc), ("archived", archived_chats_rpc),
         ("adopt", adopt_legacy_chats_rpc), ("waited", waited_messages_rpc), ("waited_shown", waited_shown_rpc),
     ):
         ctx.register_rpc(f"chat_owner.{verb}", handler)

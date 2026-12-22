@@ -724,6 +724,7 @@ features:
           Puts a chat's root in place: mints it once, or re-homes a saved chat on another instance of its agent.
         paths:
           - agent_runtime/chats/sessions/chat_bind.py
+          - agent_runtime/chats/sessions/current_chat.py
           - agent_runtime/chats/sessions/persona_chat_move.py
           - agent_runtime/chats/sessions/persona_chat_root_mint.py
       # Final feature chat-goals (L2): home agent_runtime/chat_goals/, door agent_runtime/chat_goals/__init__.py

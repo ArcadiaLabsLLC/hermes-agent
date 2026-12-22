@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.serve_process.gateway_verbs import (
-    PLUGIN, ATTACHES, DEVICE_VERBS, DROPPED, HELPERS, LISTS, MUTATIONS, STAMPS, WRITES, DeviceVerb)
+    PLUGIN, ATTACHES, DEVICE_VERBS, DROPPED, HELPERS, LISTS, MOVES, MUTATIONS, STAMPS, WRITES, DeviceVerb)
 from agent_runtime.serve_process.gateway_view import device_event, device_refusal, device_result
 from agent_runtime.vocabulary import CALLER_COMPUTER
 
@@ -312,6 +312,7 @@ class DeviceGate:
     def _stamps(self, params: dict[str, Any], seats: list[Any]) -> None:
         from agent_runtime.agents import instance_for_id
 
+        # MUTATION: drop it and test_a_device_moves_its_own_chat_alone puts one on a copy its account may not read.
         if instance_for_id(params.get("persona_instance_id"), seats) is None:
             raise _Refused("profile_not_available")
 
@@ -459,7 +460,8 @@ class DeviceGate:
 
 
 #: What a verb's parameters must hold, and what the gate says of them itself, before the owner gets them.
-_ASKS = {"session.create": DeviceGate._creates, STAMPS: DeviceGate._stamps, "session.mutate": DeviceGate._changes,
+_ASKS = {"session.create": DeviceGate._creates, STAMPS: DeviceGate._stamps, MOVES: DeviceGate._stamps,
+         "session.mutate": DeviceGate._changes,
          "file.attach": DeviceGate._attaches, **dict.fromkeys(WRITES, DeviceGate._writes)}
 #: What happens here just before the owner gets the verb.
 _FIRST = {"session.resume": DeviceGate._hear, "prompt.submit": DeviceGate._follow_here}

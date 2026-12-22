@@ -247,7 +247,7 @@ def test_a_finished_chat_the_old_engine_left_hidden_is_shown_once(tmp_path, monk
             assert db.sessions.get(again).hidden  # hidden since: by a person, and it stays so
 
 
-def _old_chat(home, seat, number, *, persona="neko", turns=1, **kept):
+def _old_chat(home, seat, number, *, persona="neko", turns=1, account=MINE, **kept):
     """An old engine's chat in the store at *home*, with *turns* questions and answers."""
     from persistence.conversation.messages import NewMessage
     from persistence_assembly import open_persistence, profile_scope
@@ -256,7 +256,7 @@ def _old_chat(home, seat, number, *, persona="neko", turns=1, **kept):
     chat = f"persona_chat_{seat}_{number:012d}"
     with open_persistence(profile_scope(home=home)) as db:
         seed_session(db, chat, "agent_runtime_persona_chat", model_config={
-            "source": "agent_runtime_persona_chat", "client_scope": MINE, "persona_id": persona,
+            "source": "agent_runtime_persona_chat", "client_scope": account, "persona_id": persona,
             "persona_instance_id": seat, "mission_chat_root_id": chat}, **kept)
         for turn in range(turns):
             db.messages.append(chat, NewMessage(role="user", content=f"question {turn}"))

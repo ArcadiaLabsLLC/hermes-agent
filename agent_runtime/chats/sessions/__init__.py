@@ -54,6 +54,8 @@ Opening, moving and listing chats:
 - ``session_controls.py``: decides a conversation's approval and speed policy (pending approvals, expiry, speed
   options) and routes approvals to off-desktop notifiers.
 - ``session_control_store.py``: stores a conversation's settings apart from the native session metadata.
+- ``current_chat.py``: makes the chat a person opens or writes in its agent's current one, moving it onto that copy of
+  the agent first when another one, or the agent's bare name, has it.
 - ``persona_chat_move.py``: moves a saved chat to another instance of its agent, the one rebind owner.
 - ``home_next_chat.py``: keeps Home's one ready next chat warm so a first message starts at once, and promotes
   it on send.

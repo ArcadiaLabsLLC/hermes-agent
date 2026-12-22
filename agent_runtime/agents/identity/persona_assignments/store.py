@@ -192,9 +192,10 @@ class PersonaInstanceStore:
         return self.scan_all().instances
 
     @staticmethod
-    def turn_in_flight(instance: PersonaInstance) -> bool:
-        """Whether a chat turn of this agent is in flight: the guard every retire, delete, park and repair asks."""
-        return agent_in_turn(instance)
+    def turn_in_flight(instance: PersonaInstance, *, but_in: str | None = None) -> bool:
+        """Whether a chat turn of this agent is in flight, in a chat other than ``but_in``: the guard every retire,
+        delete, park, repair and move asks."""
+        return agent_in_turn(instance, but_in=but_in)
 
     #: The agents a list or a working light shows with a turn in flight, among those it is given.
     agents_in_turn = staticmethod(agents_in_turn)
@@ -285,6 +286,10 @@ class PersonaInstanceStore:
 
     def retired_instance_row(self, persona_instance_id: str | None) -> PersonaInstance | None:
         return retired_ids.retired_instance_row(self, persona_instance_id)
+
+    #: The agent whose old hidden copy an id names, and the agent whose chat an id holds, gone ones too.
+    hidden_copy_agent = staticmethod(retired_ids.hidden_copy_agent)
+    holder_agent = retired_ids.holder_agent
 
     def update_profile(self, persona_instance_id: str, **fields) -> PersonaInstance:
         return profile_writes.update_profile(self, persona_instance_id, **fields)

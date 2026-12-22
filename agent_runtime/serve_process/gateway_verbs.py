@@ -16,7 +16,7 @@ from types import MappingProxyType
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 
 __layer__ = "models"
-__all__ = ["ATTACHES", "DEVICE_VERBS", "DROPPED", "HELPERS", "LISTS", "MUTATIONS", "PLUGIN", "STAMPS", "WRITES",
+__all__ = ["ATTACHES", "DEVICE_VERBS", "DROPPED", "HELPERS", "LISTS", "MOVES", "MUTATIONS", "PLUGIN", "STAMPS", "WRITES",
            "DeviceVerb"]
 
 PLUGIN = "plugin.eternia-harness."
@@ -41,6 +41,7 @@ def _verb(tier: str, *params: str, chat: bool = True) -> DeviceVerb:
 ATTACHES = frozenset({"file.attach", "image.attach_bytes", "media.attach_bytes"})
 WRITES = frozenset({"prompt.submit", "prompt.replace_queued", "session.steer"})
 STAMPS = PLUGIN + "chat_owner.stamp"
+MOVES = PLUGIN + "chat_owner.move"
 #: They name one delegated helper of the chat (``chats.account_reaches_helper``).
 HELPERS = frozenset({"session.transcript", "subagent.interrupt", "subagent.steer", "subagent.tail"})
 #: Taken off a device's frame, not refused: the socket's own identity says who sent it, and from a device it is words.
@@ -71,6 +72,7 @@ DEVICE_VERBS: Mapping[str, DeviceVerb] = MappingProxyType({
     # endpoint are never a device's.
     "session.create": _verb(TIER_CONSOLE, "follow_profile_config", "model", "request_id", "source", chat=False),
     STAMPS: _verb(TIER_CONSOLE, "client_scope", "persona_instance_id"),
+    MOVES: _verb(TIER_CONSOLE, "client_scope", "persona_instance_id"),
     "session.mutate": _verb(TIER_CONSOLE, "expected_generation", "expected_revision", "operation", "payload",
                             "request_id"),
     "prompt.submit": _verb(TIER_CONSOLE, "attachments", "interrupted", "model_override", "submission_id", "text",

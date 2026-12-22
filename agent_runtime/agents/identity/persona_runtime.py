@@ -250,17 +250,14 @@ def agent_home(persona_id: str) -> Path | None:
         return None
 
 
-def profile_agent(home: Path, instance_id: object, *, retired: bool = False) -> tuple[str, str] | None:
+def profile_agent(home: Path, instance_id: object) -> tuple[str, str] | None:
     """``(persona id, canonical instance id)`` of the agent ``instance_id`` names when its persona owns the profile at
-    ``home``; None for an unknown instance or agent, or another profile's. ``retired``: an instance retired since counts."""
+    ``home``; None for an unknown or retired instance, an unknown agent, or another profile's."""
 
     from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
-    store = PersonaInstanceStore()
-    found = instance_for_id(instance_id, store.list_all()) if isinstance(instance_id, str) else None
-    if found is None and retired and (row := store.retired_instance_row(instance_id)) is not None:
-        found = instance_id, row
+    found = instance_for_id(instance_id, PersonaInstanceStore().list_all()) if isinstance(instance_id, str) else None
     if found is None:
         return None
     own = agent_home(found[1].persona_id)

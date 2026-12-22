@@ -1,6 +1,7 @@
 """Which instance ids are retired: the bulk retired-id set, the per-id tombstone
-predicate (absence of a live row plus a ``*_retire`` archive row), and the row a
-retired instance had, read back from its tombstone.
+predicate (absence of a live row plus a ``*_retire`` archive row), the row a
+retired instance had, read back from its tombstone, and whose the chat of an
+instance that is gone is.
 """
 
 from __future__ import annotations
@@ -10,7 +11,9 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Iterator
 
-from agent_runtime.vocabulary import PersonaInstance, safe_assignment_token
+from agent_runtime.agents.locations import agent_path
+from agent_runtime.vocabulary import (
+    PERSONA_INSTANCE_ID_PREFIX, InstanceKind, PersonaInstance, safe_assignment_token)
 from agent_runtime.vocabulary import canonical_chat_instance_id
 from agent_runtime.agents.identity.persona_assignments.retire_archive import (
     _retire_archive_batches,
@@ -23,6 +26,8 @@ if TYPE_CHECKING:
 __layer__ = "stores"
 
 __all__ = [
+    "hidden_copy_agent",
+    "holder_agent",
     "instance_resolves",
     "retired_instance_archive_path",
     "retired_instance_row",
@@ -173,3 +178,37 @@ def retired_instance_row(
             "retired instance archive %s could not be read", archive, exc_info=True
         )
         return None
+
+
+def hidden_copy_agent(holder_id: str | None) -> str | None:
+    """The agent whose old hidden copy ``personainst_<persona>`` *holder_id* names; ``None`` for any other id, also of
+    an agent there is no more. A chat held by that bare id is that agent's by construction (RT-FU-A-CHAT-OPENED-ON-AN-
+    AGENTS-BARE-NAME-NO-LONGER-MAKES-A-HELD-ROW). Asked only where no row is under the id: a profile's own channel keeps
+    its row."""
+
+    agent = (holder_id or "").removeprefix(PERSONA_INSTANCE_ID_PREFIX)
+    if agent == holder_id or InstanceKind.of(holder_id or "", agent) is not InstanceKind.RESERVED_CHANNEL:
+        return None
+    # MUTATION: answer None and test_a_saved_chat_on_an_agents_bare_name_replaces_the_idle_instances_chat reddens.
+    return agent if agent_path(agent).is_file() else None
+
+
+def holder_agent(store: PersonaInstanceStore, holder_id: str | None) -> str | None:
+    """The agent whose chat *holder_id* holds, THE one rule: its live row's, else its retirement archive's (D13), else
+    the one its bare id names (:func:`hidden_copy_agent`). ``None`` when nobody can say. Raises ``OSError`` or
+    ``ValueError`` for a row that does not read. Never the transcript's own ``persona_id``: the instance store stays
+    the one authority for an instance's agent."""
+
+    from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id
+
+    if not holder_id:
+        return None
+    if (live := instance_for_id(holder_id, store.list_all())) is not None:
+        return live[1].persona_id
+    try:
+        store.get(holder_id)  # the list leaves out a row that does not read
+    except FileNotFoundError:
+        pass
+    if (retired := retired_instance_row(store, holder_id)) is not None:
+        return retired.persona_id
+    return hidden_copy_agent(holder_id)

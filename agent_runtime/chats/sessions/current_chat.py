@@ -1,0 +1,93 @@
+"""An agent's current chat follows the person: the one its schedules, Work runs and messaging apps go on in."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.chats.sessions.chat_bind import bind_chat
+from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
+
+__layer__ = "lanes"
+__all__ = ["make_current", "move_chat_rpc"]
+
+logger = logging.getLogger(__name__)
+
+
+def make_current(chat: Any) -> None:
+    """Make ``chat`` (a ``ChatRecord``) its agent's current one, for the person's message in it. One held by an agent's
+    bare name moves onto a copy of that agent first (:func:`_move_onto_a_copy`). A chat that is current already costs
+    one small read, and nothing raises: the caller is the person's own turn, and their message goes first."""
+
+    if chat is None or chat.instance_id is None:
+        return
+    root = str(chat.root["id"])
+    try:
+        store = PersonaInstanceStore()
+        try:
+            agent = store.get(chat.instance_id)
+        except FileNotFoundError:
+            if (persona_id := store.hidden_copy_agent(chat.instance_id)) is None:
+                raise
+            return _move_onto_a_copy(store, root, persona_id)
+        if agent.default_chat_session_id != root:
+            bind_chat(store, persona_id=agent.persona_id, persona_instance_id=agent.id, session_id=root)
+    except Exception:  # a removed agent's chat, a record that does not read
+        logger.warning("chat %s was not made its agent's current one", chat.session_id, exc_info=True)
+
+
+def _move_onto_a_copy(store: PersonaInstanceStore, root: str, persona_id: str) -> None:
+    """Chat *root*, held by the bare name of *persona_id*, becomes the chat of an idle copy of that agent in the Default
+    workspace, in place of the one that copy had, else of a copy placed there (owner 2026-11-22)."""
+
+    from agent_runtime.chats.sessions.chat_record import open_chat_writer
+    from agent_runtime.chats.sessions.persona_chat_move import move_chat
+    from agent_runtime.chats.sessions.staff import reuse_or_place
+
+    placed, refusal = reuse_or_place(persona_id)
+    if placed is None:
+        logger.warning("chat %s stays under %s's bare name: %s", root, persona_id, refusal)
+        return
+    with open_chat_writer(root) as db:
+        move_chat(session_db=db, session_id=root, to_instance_id=placed, requested_by="operator", store=store,
+                  in_its_turn=True)
+
+
+def move_chat_rpc(params: dict[str, Any], *, session_id: str | None = None, **_context: Any) -> dict[str, Any]:
+    """RPC ``chat_owner.move {session_id, persona_instance_id, client_scope}`` -> ``{session_id, persona_instance_id}``:
+    the saved chat becomes the current one of that copy of its own agent, moved there when another copy, a removed one
+    or the agent's bare name has it (``persona_chat_move``). Asked at each opening, so the copy's own current chat costs
+    three small reads and changes nothing.
+
+    Refused, everything as it was: another account's chat, one whose owner does not read, and for a signed-out caller
+    (``client_scope`` null) any account's; another agent's copy or one that is gone; ``chat_busy`` while a reply runs in
+    the chat; ``persona_instance_busy`` while the copy replies in another chat, which stays its current one."""
+
+    from agent_runtime.chats.sessions.authority_chat_owner import _named_account
+    from agent_runtime.chats.sessions.chat_record import ChatNotFound, open_chat, open_chat_writer
+    from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError
+    from agent_runtime.chats.sessions.persona_chat_move import ChatMoveRefused, move_chat
+
+    scope, store = _named_account(params), PersonaInstanceStore()
+    try:
+        with open_chat(str(session_id or "")) as (chat, _store):
+            # MUTATION: drop it and test_a_chat_moves_for_its_own_account_alone moves the other account's chat.
+            if chat.require_owner(scope) not in (scope, None):
+                raise ConversationOwnerError("conversation_owner_changed")
+        root = str(chat.root["id"])
+        try:
+            copy = store.get(str(params.get("persona_instance_id") or ""))
+        except (OSError, ValueError):
+            raise ConversationOwnerError("persona_instance_not_found") from None
+        if chat.instance_id != copy.id or copy.default_chat_session_id != root:
+            # MUTATION: drop it and test_a_running_reply_keeps_its_chat_and_its_copy's copy loses the chat it replies in.
+            if store.turn_in_flight(copy, but_in=root):
+                raise ConversationOwnerError("persona_instance_busy")
+            with open_chat_writer(root) as db:
+                move_chat(session_db=db, session_id=root, to_instance_id=copy.id, requested_by="operator", store=store)
+    except (ChatNotFound, ChatMoveRefused) as refused:
+        raise ConversationOwnerError(getattr(refused, "reason", None) or str(refused.error_kind)) from refused
+    except PersonaChatBusyError as busy:
+        raise ConversationOwnerError("chat_busy") from busy
+    return {"session_id": root, "persona_instance_id": copy.id}

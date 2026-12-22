@@ -1249,6 +1249,7 @@ sorts:
       - agent_runtime/chats/sessions/persona_chat_durability.py
       - agent_runtime/chats/sessions/persona_chat_identity.py
       - agent_runtime/chats/sessions/persona_chat_mints.py
+      - agent_runtime/chats/sessions/current_chat.py
       - agent_runtime/chats/sessions/persona_chat_move.py
       - agent_runtime/chats/sessions/persona_chat_session.py
       - agent_runtime/chats/sessions/chat_model_override.py

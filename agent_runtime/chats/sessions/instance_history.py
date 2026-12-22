@@ -22,6 +22,7 @@ from agent_runtime.chats.sessions.persona_chat_history.chat_list import chat_lis
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row, _model_config
 from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
 from agent_runtime.agents import effective_workspace_id
+from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
 from agent_runtime.chat_tools import ChatToolPermissionStore, permission_options_for_subject
 
 __layer__ = "lanes"
@@ -268,6 +269,8 @@ def _project_instance_history(db, raw, instances, install_id, *, asker, retired=
         instance.persona_id if instance else archived.persona_id if archived else "unknown")
     row = chat_history_row(raw, persona_id=persona_id, instance_id=instance_id,
                        session_id=raw["id"], session_db=db, message_tail=1)
+    # MUTATION: leave ``bare`` out of the row and test_an_old_chat_on_a_bare_name's chat cannot be opened from the list.
+    bare = instance is None and archived is None and PersonaInstanceStore.hidden_copy_agent(instance_id) == persona_id
     # A retired holder's row keeps the workspace and name its instance had, from the archive: a
     # client then lists it where the chat lived and under its name (read live 2026-11-22: with no
     # workspace a "This workspace" list hid it and showed a stale copy that could not open).
@@ -275,11 +278,13 @@ def _project_instance_history(db, raw, instances, install_id, *, asker, retired=
     # test_a_retired_holders_chat_says_so_in_the_directory reddens.
     holder = instance or archived
     row.update(install_id=install_id, persona_instance_id=instance_id,
-               workspace_id=effective_workspace_id(holder, active_workspace_id=None) if holder else None,
+               # An agent's bare name was never in a workspace: its chat goes on in the Default one (``current_chat``).
+               workspace_id=effective_workspace_id(holder, active_workspace_id=None) if holder else
+               DEFAULT_WORKSPACE_ID if bare else None,
                display_name=holder.display_name if holder else None,
                available=instance is not None and instance.persona_id == persona_id,
                # MUTATION: answer False here and test_a_retired_holders_chat_says_so_in_the_directory reddens.
-               holder_retired=archived is not None and archived.persona_id == persona_id,
+               holder_retired=bare or archived is not None and archived.persona_id == persona_id,
                openable=_openable(raw, asker),
                # MUTATION: stamp None here and test_the_account_list_says_which_chat_waits_on_your_answer reddens.
                clarify_token=live.waiting.get(raw["id"]),

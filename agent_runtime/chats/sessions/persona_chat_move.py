@@ -30,19 +30,19 @@ field back, so a half move never strands the chat.
 
 from __future__ import annotations
 
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass
 from typing import Any
 
 from hermes_time import now
 
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.vocabulary import InstanceKind
 from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, personas_equal
-from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import record_chat_move, restore_chat_move
 from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED
 from agent_runtime.chats.sessions.chat_bind import bind_chat
+from agent_runtime.chats.sessions.chat_list_moves import announce_saved_chat_move
 from agent_runtime.chats.sessions.persona_chat_session import persona_chat_session_owner, chat_session_model_config
 
 __layer__ = "lanes"
@@ -81,8 +81,6 @@ def _write_move_owner(session_db: Any, session_id: str, owner: dict[str, Any]) -
     CURRENT ``model_config`` under the root's config lock, and answer what they were before, for a rollback.
     Taken inside the move's chat-root lease (lease -> config): every other key (the standing rule, the model
     override) is the one stored now, never a copy read before another writer's change."""
-    from persistence.conversation.sessions import ReplaceSessionConfig
-
     from agent_runtime.store import chat_root_config_lock
     from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
     from agent_runtime.upstream_doors import session_record_row, session_store
@@ -91,38 +89,19 @@ def _write_move_owner(session_db: Any, session_id: str, owner: dict[str, Any]) -
         recorded_client_scope(session_record_row(session_db, session_id) or {})  # one that does not read is refused
         config = chat_session_model_config(session_db, session_id)
         before = {key: config.get(key) for key in owner}
-        for key, value in owner.items():
-            if value is None:
-                config.pop(key, None)
-            else:
-                config[key] = value
-        session_store(session_db).sessions.replace_session_config(
-            session_id, ReplaceSessionConfig(model_config=config))
+        # The move's keys alone: the session owner writes others in the same row while the chat's turn runs.
+        session_store(session_db).sessions.patch_model_config(session_id, owner)
     return before
 
 
 def _holder_agent(store: PersonaInstanceStore, holder_id: str) -> str | None:
-    """The agent of the instance holding the chat: its live row, else its retirement archive (D13).
-
-    A retired instance's chats stay its agent's, so they can move onto another
-    instance of that agent; the instance store stays the one authority for an
-    instance's agent (never the transcript's own ``persona_id``)."""
+    """``PersonaInstanceStore.holder_agent``: a retired instance's chats stay its agent's, and so do those of an agent's bare name,
+    so they can move onto another instance of that agent. ``None`` when nobody can say or its record does not read."""
 
     try:
-        return store.get(holder_id).persona_id
-    except Exception:
-        retired = store.retired_instance_row(holder_id)
-    if retired is not None:
-        return retired.persona_id
-    # A chat held by an agent's bare id (its old hidden copy ``personainst_<persona>``, no row under it) is
-    # that agent's by construction: the open of such a chat moves it onto the agent's placed instance
-    # (RT-FU-A-CHAT-OPENED-ON-AN-AGENTS-BARE-NAME-NO-LONGER-MAKES-A-HELD-ROW). A profile's own channel
-    # keeps its row, so it never reaches here.
-    # MUTATION: drop this arm and test_a_saved_chat_on_an_agents_bare_name_replaces_the_idle_instances_chat reddens.
-    agent = holder_id.removeprefix(PERSONA_INSTANCE_ID_PREFIX)
-    if agent != holder_id and InstanceKind.of(holder_id, agent) is InstanceKind.RESERVED_CHANNEL:
-        return agent
-    return None
+        return store.holder_agent(holder_id)
+    except (OSError, ValueError):
+        return None
 
 
 @contextmanager
@@ -158,6 +137,7 @@ def move_chat(
     correlation_id: str | None = None,
     store: PersonaInstanceStore | None = None,
     staffing_held: bool = False,
+    in_its_turn: bool = False,
 ) -> ChatMoved:
     """Bind the saved chat *session_id* onto *to_instance_id*, moving it off its holder.
 
@@ -168,7 +148,8 @@ def move_chat(
     A move off one instance onto another holds both agents' staffing fences (``store.agent_staffing_locks``,
     sorted) and then both instances' chat locks (sorted), so it never races a first send's choice or mint on
     either (RT-PKG-THE-FIRST-SEND-REUSES-OR-PLACES-ONE-INSTANCE-ONCE). *staffing_held*: the caller (a first
-    send, an open that chose the target) already holds the fences.
+    send, an open that chose the target) already holds the fences. *in_its_turn*: the caller is the chat's own turn on
+    the session owner, before its model is asked, so no other turn is in the chat and it is not refused as busy.
     """
 
     from agent_runtime.chat_turn import ChatErrorKind
@@ -184,10 +165,7 @@ def move_chat(
             f"chat {session!r} has no owning instance to move it from",
             next_expected="open a server-minted chat root",
         )
-    try:
-        target = store.get(target_id)
-    except Exception:
-        target = None
+    target = _live_instance_row(store, target_id)
     if target is None:
         # The bind would mint a row; a move only ever lands on a live instance.
         archive = store.retired_instance_archive_path(target_id)
@@ -213,7 +191,7 @@ def move_chat(
         return ChatMoved(instance=bound, moved_from=None)
 
     with _move_locks(store, holder_id, target, staffing_held=staffing_held), \
-            chat_at_rest(session, owner_id=requested_by, observer_kind="move"):
+            nullcontext() if in_its_turn else chat_at_rest(session, owner_id=requested_by, observer_kind="move"):
         config = chat_session_model_config(session_db, session)
         moves = list(config.get(_MOVES_CONFIG_KEY) or []) if isinstance(config.get(_MOVES_CONFIG_KEY), list) else []
         moves.append({"from": holder_id, "to": target.id, "at": now().isoformat()})
@@ -233,10 +211,7 @@ def move_chat(
             finally:
                 restore_chat_move(session, previous_entry)
             raise
-    try:
-        holder = store.get(holder_id)
-    except Exception:
-        holder = None
+    holder = _live_instance_row(store, holder_id)
     if holder is not None:
         store.clear_chat_session_binding(
             holder, session_id=session, reason=CHAT_BINDING_CLEARED_REASON_MOVED
@@ -252,4 +227,6 @@ def move_chat(
             "requested_by": safe_assignment_token(requested_by) or None,
         },
     )
+    # MUTATION: tell nobody and test_a_chat_moves_for_its_own_account_alone's other window hears nothing.
+    announce_saved_chat_move(session_db, session, "moved")
     return ChatMoved(instance=bound, moved_from=holder_id)
