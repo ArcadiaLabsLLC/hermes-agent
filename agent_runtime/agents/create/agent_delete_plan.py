@@ -14,7 +14,7 @@ from typing import Any
 from hermes_cli.profiles import get_profile_dir
 
 from agent_runtime.agents.create.bundled_agents.realm import is_shipped_id, shipped_profile_tokens
-from agent_runtime.agents.create.bundled_agents.resolve import shipped_reference
+from agent_runtime.agents.shipped_records import shipped_reference
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy
 from agent_runtime.agents.identity.roster import ensure_persisted_personas

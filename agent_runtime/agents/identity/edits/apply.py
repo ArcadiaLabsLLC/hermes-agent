@@ -263,7 +263,7 @@ def _settle_section(method, subject, fields, result, receipt, authority, scope, 
 
 
 def _definition_tokens(path):
-    from agent_runtime.agents.create.bundled_agents.resolve import _profile_soul_path
+    from agent_runtime.agents.shipped_records import _profile_soul_path
 
     if path.name.casefold() != "soul.md":
         return set(), set()

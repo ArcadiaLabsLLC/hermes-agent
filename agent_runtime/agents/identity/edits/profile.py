@@ -6,7 +6,7 @@ from typing import Any
 
 from agent_runtime.agents.character_choice import effective_assignment
 from agent_runtime.agents.catalog import shipped_agent
-from agent_runtime.agents.create.bundled_agents.resolve import shipped_reference
+from agent_runtime.agents.shipped_records import shipped_reference
 from agent_runtime.agents.identity.edits.contracts import AgentEditRefused, fingerprint, nonblank, require_shape
 from agent_runtime.agents.identity.edits.instructions import read_instructions
 from agent_runtime.agents.identity.roster import ensure_persisted_personas

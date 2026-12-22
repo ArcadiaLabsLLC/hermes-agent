@@ -10,7 +10,7 @@ from collections import defaultdict
 from typing import Any
 
 from agent_runtime.agents.create.agent_delete_plan import DeleteInventory
-from agent_runtime.agents.create.bundled_agents import shipped_reference
+from agent_runtime.agents.shipped_records import shipped_reference
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_kit import realm_agent_selection
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance

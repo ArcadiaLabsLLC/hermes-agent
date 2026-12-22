@@ -13,7 +13,7 @@ from hermes_cli.profiles_initialization import finish_profile_layout
 
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.agents.catalog import ShippedAgent, shipped_agent
-from agent_runtime.agents.create.bundled_agents.resolve import reference_record
+from agent_runtime.agents.shipped_records import reference_record
 
 __layer__ = "stores"
 

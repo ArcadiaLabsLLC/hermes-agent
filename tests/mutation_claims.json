@@ -5929,7 +5929,7 @@
     },
     {
       "id": "identity20-ignore-changed-seats",
-      "path": "agent_runtime/agents/create/bundled_agents/resolve.py",
+      "path": "agent_runtime/agents/shipped_records.py",
       "symbol": "is_locally_changed",
       "operator": "ignore-changed-seats",
       "find": "return any(_seat_changes(seat, shipped) for seat in seats if seat.persona_id == persona.id)",

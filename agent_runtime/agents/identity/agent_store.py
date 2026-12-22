@@ -11,7 +11,8 @@ from agent_runtime.agents.character_choice import (
     CharacterAssignmentReplication,
     preserve_character_assignment,
 )
-from agent_runtime.agents.create.bundled_agents.resolve import prepare_save, resolve_record
+from agent_runtime.agents.create.bundled_agents.update import prepare_save
+from agent_runtime.agents.shipped_records import resolve_record
 from agent_runtime.agents.locations import agents_dir, agent_path
 from agent_runtime.store import (
     EventLog,
@@ -96,7 +97,7 @@ class AgentStore:
         return persona
 
     # A record that references a shipped agent loads with the build's definition
-    # (``bundled_agents.resolve``): the one read every roster consumer goes through.
+    # (``shipped_records``): the one read every roster consumer goes through.
     def get(self, persona_id: str) -> AgentPersona:
         return resolve_record(_read_model(AgentPersona, agent_path(persona_id)))
 

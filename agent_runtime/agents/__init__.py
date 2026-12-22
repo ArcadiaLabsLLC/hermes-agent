@@ -3,8 +3,8 @@
 The door of the fork feature ``agents``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
 
-- ``look/``: which character and portrait an agent wears: the portrait assets and the character assignment values and
-  commands. Drawing a character sheet and the pets are the feature ``characters``.
+- ``look/``: which character and portrait an agent wears: the portrait assets, whose choice counts and
+  the commands that save one. Drawing a character sheet and the pets are the feature ``characters``.
 - ``create/``: makes, copies and retires agents, and the agents that ship with Eternia: the one create sequence, the
   bundled agents read from the build, the duplicate, copy-delete and retire verbs, the fresh-install seed, the persona
   seed defaults for a bound profile and the seed SOULs.
@@ -18,6 +18,8 @@ only the names in ``__all__``; the modules here import one another, never this d
 
 Its top-level modules:
 
+- ``character_choice``: what a choice of character or portrait is on an agent's or instance's record; both stores ask it.
+- ``shipped_records``: how a record that references a shipped agent reads, shows and counts as locally changed.
 - ``agent_create_phases``: sub-phase spans for one ``runtime.agent.create``, as a log receipt; it listens on the
   instance writer's spans and the create part times its own writes with it.
 - ``catalog``: the agents Eternia ships (Base Agent, Neko Mission Lead): their definitions, SOUL files and versions,
@@ -251,7 +253,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "placing_door_moved": "agent_runtime.agents.create.agent_create.outcome",
     "PLACING_DOORS": "agent_runtime.agents.create.agent_create.outcome",
     "prepare_instance_catalog": "agent_runtime.agents.identity.instance_catalog",
-    "prepare_save": "agent_runtime.agents.create.bundled_agents.resolve",
+    "prepare_save": "agent_runtime.agents.create.bundled_agents.update",
     "preserve_character_assignment": "agent_runtime.agents.character_choice",
     "profile_context": "agent_runtime.agents.profiles.profile_context",
     "profile_readiness": "agent_runtime.agents.profiles.profile_readiness",
@@ -277,7 +279,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "repair_missing_chat_session_bindings": "agent_runtime.agents.identity.persona_assignments.repair",
     "REFERENCE_BODY": "agent_runtime.agents.create.bundled_agents.realm",
     "reference_body": "agent_runtime.agents.create.bundled_agents.realm",
-    "reference_record": "agent_runtime.agents.create.bundled_agents.resolve",
+    "reference_record": "agent_runtime.agents.shipped_records",
     "REGISTRY_HYGIENE_BLOCKED_TOOLS": "agent_runtime.agents.identity.personas",
     "request_actor": "agent_runtime.agents.identity.request_actor:request_actor",
     "require_known_persona": "agent_runtime.agents.create.agent_create.roster",
@@ -306,14 +308,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "detach_parents": "agent_runtime.agents.identity.persona_assignments.steering",
     "remove_parent": "agent_runtime.agents.identity.persona_assignments.steering",
     "shipped_agent": "agent_runtime.agents.catalog",
-    "shipped_agent_reference": "agent_runtime.agents.create.bundled_agents.resolve",
+    "shipped_agent_reference": "agent_runtime.agents.shipped_records",
     "shipped_profile_tokens": "agent_runtime.agents.create.bundled_agents.realm",
-    "shipped_soul_for_turn": "agent_runtime.agents.create.bundled_agents.resolve",
+    "shipped_soul_for_turn": "agent_runtime.agents.shipped_records",
     "StaleModelOverrideWrite": "agent_runtime.agents.identity.persona_assignments.errors",
     "STATE_DONE": "agent_runtime.agents.create.agent_create_reservations",
     "STATE_PLACED": "agent_runtime.agents.create.agent_create_reservations",
     "STATE_ROLLED_BACK": "agent_runtime.agents.create.agent_create_reservations",
-    "sync_shipped_agents": "agent_runtime.agents.create.bundled_agents.resolve",
+    "sync_shipped_agents": "agent_runtime.agents.create.bundled_agents.update",
     "timed_create_subphase": "agent_runtime.agents.agent_create_phases",
     "timed_span": "agent_runtime.agents.instance_write_spans",
     "TOOLSET_SOURCE_LANE_DEFAULT": "agent_runtime.agents.identity.personas",
