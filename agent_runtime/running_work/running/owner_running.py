@@ -20,7 +20,8 @@ from agent_runtime.running_work.running.rows import bounded_operator_text
 from agent_runtime.store import OwnerChat, OwnerWork, chat_of_session_key, owner_profile_home, owner_work, turn_name
 
 __layer__ = "stores"
-__all__ = ["OwnerTurn", "chats_a_turn_ended_in", "ended_owner_turns", "owner_turns", "recorded_agent", "told_apart"]
+__all__ = ["OwnerTurn", "chats_a_turn_ended_in", "ended_owner_turns", "owner_turns", "recorded_agent",
+           "sent_admission", "told_apart"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,6 +125,21 @@ def recorded_agent(session_key: str) -> tuple[str, str] | None:
         return None
     named = str(config.get("persona_id") or ""), str(config.get("persona_instance_id") or "")
     return named if all(named) else None
+
+
+def sent_admission(session_id: str, submission_id: str) -> tuple[Path, str] | None:
+    """``(home, admission id)`` of the message the chat got as ``submission_id``, waiting, running or over; None while
+    its owner does not have it."""
+
+    from agent_runtime.store import owner_homes
+
+    for home in owner_homes():
+        with _store(home) as conn:
+            row = conn.execute("SELECT admission_id FROM session_admissions WHERE target_session_id=? AND request_id=?",
+                               (session_id, submission_id)).fetchone()
+        if row is not None:
+            return home, row[0]
+    return None
 
 
 def chats_a_turn_ended_in(turn_id: str) -> tuple[str, ...]:

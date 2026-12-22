@@ -17,7 +17,7 @@ from typing import Any
 
 from agent_runtime.messaging.locations import messaging_turns_dir
 from agent_runtime.messaging.upstream_gateway.gateway_channel import channel_session_key
-from agent_runtime.vocabulary import CHANNEL_SUBJECT_PROVIDER
+from agent_runtime.vocabulary import CHANNEL_SUBJECT_PROVIDER, iso_timestamp
 
 __layer__ = "lanes"
 __all__ = ["ChannelTurnRefused", "channel_turn"]
@@ -70,6 +70,8 @@ def channel_turn(*, device_id: str, name: str, client_scope: str | None, instanc
             turns.submit_from_person(
                 client, instance_id, message, submission_id=submission_id,
                 subject="auth:v1:" + json.dumps([CHANNEL_SUBJECT_PROVIDER, "", device_id], separators=(",", ":")),
+                origin={"messaging": {"platform": name, "chat_id": channel_key, "thread_id": None},
+                        "queued_at": iso_timestamp(time.time())},
                 turn_author={"id": mine + turn_id, "name": f"{sender} ({name})" if sender else name},
                 open_chat=lambda: _conversation(
                     client, home, instance_id, channel_session_key(device_id, channel_key), channel_key=channel_key,

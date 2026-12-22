@@ -226,3 +226,30 @@ def test_messages_that_waited_together_are_answered_once(chat):
         time.sleep(0.5)
     _until(lambda: not chat.bridge._on_the_owner.notes())
     assert [text for text in _texts(chat) if "Queued" not in text] == ["one", "two", "three"]
+
+
+def test_a_linked_apps_message_is_running_work_and_its_stop_lets_the_next_one_go(chat, monkeypatch):
+    """While it waits and while it runs, each stopped alone. Mutations: submit it with no ``origin``; leave its canceller
+    out of ``_CANCELLERS``; hold the queue behind it, and the last one is never answered."""
+    from agent_runtime.running_work import KIND_MESSAGING_TURN, build_running_work
+    from agent_runtime.running_work.running import cancel
+
+    monkeypatch.setattr(cancel, "owner_client", lambda: chat.client)  # this owner opens no socket to dial
+
+    def rows():
+        return [row for row in build_running_work()["rows"] if row["kind"] == KIND_MESSAGING_TURN]
+
+    chat.model.script = [{"sleep": 60, "text": "late"}, {"text": "third"}]
+    _say(chat, "first")
+    _until(lambda: chat.model.requests)
+    for text in ("second", "third, please"):
+        _say(chat, text)
+    first, second, third = _until(lambda: (found := rows()) and len(found) == 3 and sorted(found, key=lambda r: r["started_at"]))
+    assert [row["phase"] for row in (first, second, third)] == ["running", "queued", "queued"]
+    assert (first["label"], first["chat_id"], first["owner"]["persona_instance_id"]) == ("telegram: message", "-1001", chat.agent)
+    assert cancel.cancel_work(second["work_id"])["status"] == "cancelled"
+    assert cancel.cancel_work(first["work_id"])["status"] == "cancelled"
+    _until(lambda: "third" in _texts(chat))
+    assert not any("second" in text for text in _asked(chat.model))
+    _until(lambda: not rows())
+    assert cancel.cancel_work(first["work_id"])["code"] == "not_found"

@@ -39,7 +39,7 @@ class ScheduledTurnLane(LanePass):
 
     def collect(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         try:
-            rows = [self.row(*send) for send in scheduled_sends()]
+            rows = [self.row(*send[:-1]) for send in scheduled_sends()]
         except OSError as exc:
             return [], _source(SOURCE_UNAVAILABLE, lane=LANE_DURABLE, reason="store_unreadable",
                                detail=type(exc).__name__)

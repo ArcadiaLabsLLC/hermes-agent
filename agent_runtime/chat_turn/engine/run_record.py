@@ -22,15 +22,16 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from agent_runtime.chat_turn.engine.chat_verb_names import ORIGIN_ARG, SCHEDULE_ORIGIN_KEY, STATE_RUNNING
+from agent_runtime.chat_turn.engine.chat_verb_names import (
+    MESSAGING_ORIGIN_KEY, ORIGIN_ARG, SCHEDULE_ORIGIN_KEY, STATE_RUNNING)
 from agent_runtime.vocabulary import register_process_state
 
 if TYPE_CHECKING:
     from agent_runtime.chat_turn.engine.authority_client import AuthorityClient
 
 __layer__ = "lanes"
-__all__ = ["LentRun", "drop_run", "lead_of", "lent_runs", "lent_skills_prompt", "note_run", "relay_chain_of", "run_arrived",
-           "run_record_path", "scheduled_sends", "sent_runs", "settle_lent_runs", "stop_run", "submit_lent_run", "take_spent"]
+__all__ = ["LentRun", "drop_run", "lead_of", "lent_runs", "lent_skills_prompt", "messaging_sends", "note_run", "relay_chain_of",
+           "run_arrived", "run_record_path", "scheduled_sends", "sent_runs", "settle_lent_runs", "stop_run", "submit_lent_run", "take_spent"]
 
 logger = logging.getLogger(__name__)
 
@@ -182,8 +183,9 @@ def lent_runs(origin_key: str) -> list[LentRun]:
             for path, note in _notes() if note["origin"].get(origin_key) and (held := _alive(path, note))]
 
 
-class ScheduledSend(NamedTuple):
-    """One schedule's fire that is not over: ``key`` names the schedule, ``queued`` says it waits for its chat."""
+class SentMessage(NamedTuple):
+    """One schedule's fire, or one linked app's message, that is not over: ``key`` is what its origin says under its
+    kind, ``queued`` that it waits for its chat, ``on_owner`` that the session owner has it and not the serve's queue."""
 
     root_session_id: str
     message_id: str
@@ -191,21 +193,31 @@ class ScheduledSend(NamedTuple):
     origin: dict[str, Any]
     queued_at: str
     queued: bool
+    on_owner: bool
 
 
-def scheduled_sends() -> list[ScheduledSend]:
+def scheduled_sends() -> list[SentMessage]:
     """The fires on the serve's own queue and those on their chats' owners. ``OSError``: the queue does not read."""
 
+    # MUTATION: list the queue alone and test_the_switch_alone's fire is nowhere while its owner runs it.
+    return _sends(SCHEDULE_ORIGIN_KEY)
+
+
+def messaging_sends() -> list[SentMessage]:
+    """The linked apps' messages in the same two places. ``OSError``: the queue does not read."""
+
+    return _sends(MESSAGING_ORIGIN_KEY)
+
+
+def _sends(kind: str) -> list[SentMessage]:
     from agent_runtime.chat_turn.engine.chat_root_send_queue import entries_from
 
-    def send(root: str, message_id: str, origin: dict[str, Any], queued_at: str, queued: bool) -> ScheduledSend:
-        return ScheduledSend(root, message_id, origin[SCHEDULE_ORIGIN_KEY], origin, queued_at, queued)
-
-    # MUTATION: list the queue alone and test_the_switch_alone's fire is nowhere while its owner runs it.
-    return [send(entry.root_session_id, entry.client_message_id, entry.args[ORIGIN_ARG], entry.queued_at,
-                 entry.state != STATE_RUNNING) for entry in entries_from(SCHEDULE_ORIGIN_KEY)] + [
-            send(run.root_session_id, run.submission_id, run.origin, "", run.phase in ("sending", "queued"))
-            for run in lent_runs(SCHEDULE_ORIGIN_KEY)]
+    return [SentMessage(entry.root_session_id, entry.client_message_id, entry.args[ORIGIN_ARG][kind],
+                        entry.args[ORIGIN_ARG], entry.queued_at, entry.state != STATE_RUNNING, False)
+            for entry in entries_from(kind)] + [
+            SentMessage(run.root_session_id, run.submission_id, run.origin[kind], run.origin,
+                        run.origin.get("queued_at") or "", run.phase in ("sending", "queued"), True)
+            for run in lent_runs(kind)]
 
 
 def stop_run(client: AuthorityClient, profile_home: Path, session_id: str, admission_id: str, *, root: str,

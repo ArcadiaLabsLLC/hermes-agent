@@ -31,7 +31,7 @@ from agent_runtime.messaging.locations import messaging_turns_dir
 from agent_runtime.messaging.platforms.models import Platform
 from agent_runtime.messaging.platforms.transport import InboundMessage, Transport
 from agent_runtime.observability import emit
-from agent_runtime.vocabulary import MESSAGING_SUBJECT_PROVIDER, write_json_atomic
+from agent_runtime.vocabulary import MESSAGING_SUBJECT_PROVIDER, iso_timestamp, write_json_atomic
 from agent_runtime.work import Reason as WorkReason
 from agent_runtime.work import WorkRefused
 
@@ -178,7 +178,9 @@ class OwnerTurns:
         try:
             home, root, receipt = self.turns.submit_from_person(
                 self.client, note["persona_instance_id"], note["text"], subject=subject,
-                submission_id=note["submission_id"], turn_author=author)
+                submission_id=note["submission_id"], turn_author=author,
+                origin={"messaging": {"platform": self.platform.value, "chat_id": note["chat_id"],
+                                      "thread_id": note["thread_id"]}, "queued_at": iso_timestamp(note["at"] / 1e9)})
         except WorkRefused as refused:
             if refused.reason in _LATER:
                 logger.warning("a %s message waits for the chat's owner: %s", self.platform.value, refused)

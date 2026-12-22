@@ -4,14 +4,15 @@ p10-messaging §2.5 / §3 M4 (RT-MESSAGING-M4-APPROVALS-OFF-DESKTOP), the ``sche
 message the messaging bridge accepted is a QUEUED send on the bound instance's chat root whose origin
 carries a ``messaging`` block (``messaging/bridge.py``); the send-queue entry lives until the runner has
 recorded the settle and removed it, so the entry IS the durable record — read from any process, nothing
-new written. ``phase`` says whether the turn waits for its root (``queued``) or runs (``running``).
+new written. A message on the session owner is there as its lent run until that is over, and can be stopped.
+``phase`` says whether the turn waits for its root (``queued``) or runs (``running``).
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import messaging_sends
 from agent_runtime.vocabulary import ProjectionAccountant
 
 from agent_runtime.running_work.running.lanes_schedule import _epoch
@@ -20,45 +21,41 @@ from agent_runtime.running_work.running.rows import LanePass, _source, bounded_o
 from agent_runtime.running_work.running.vocabulary import KIND_MESSAGING_TURN, LANE_DURABLE, SOURCE_OK, SOURCE_UNAVAILABLE, STATUS_RUNNING
 
 __layer__ = "lanes"
-__all__ = ["MESSAGING_ORIGIN_KEY", "MessagingTurnLane", "_collect_messaging_turns"]
-
-#: The origin block the bridge writes (``messaging.platforms.bridge.MESSAGING``); owned by the send queue.
-MESSAGING_ORIGIN_KEY = send_queue.MESSAGING_ORIGIN_KEY
+__all__ = ["MessagingTurnLane", "_collect_messaging_turns"]
 
 
 class MessagingTurnLane(LanePass):
-    """Durable: the send-queue entries whose origin carries a ``messaging`` block."""
+    """Durable: the send-queue entries and the session owner's lent runs whose origin carries a ``messaging`` block."""
 
     kind = KIND_MESSAGING_TURN
 
     def collect(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         try:
-            entries = send_queue.entries_from(MESSAGING_ORIGIN_KEY)
+            rows = [self.row(send) for send in messaging_sends()]
         except OSError as exc:
             return [], _source(SOURCE_UNAVAILABLE, lane=LANE_DURABLE, reason="store_unreadable",
                                detail=type(exc).__name__)
-        rows = [self.row(entry) for entry in entries]
         return self.finish(rows), _source(SOURCE_OK, lane=LANE_DURABLE)
 
-    def row(self, entry: send_queue.QueuedSend) -> dict[str, Any]:
+    def row(self, send: Any) -> dict[str, Any]:
         self.consider()
-        block = (entry.args.get(send_queue.ORIGIN_ARG) or {}).get(MESSAGING_ORIGIN_KEY) or {}
+        block = send.key
         platform = bounded_operator_text(block.get("platform"), limit=40)
-        persona_id, instance_id = _owner_of(entry.root_session_id, memo=self.owners)  # rule 5: one authority
-        running = entry.state == send_queue.STATE_RUNNING
+        persona_id, instance_id = _owner_of(send.root_session_id, memo=self.owners)  # rule 5: one authority
         return work_row(
             kind=self.kind,
-            stable_id=f"{entry.root_session_id}/{entry.client_message_id}",
+            stable_id=f"{send.root_session_id}/{send.message_id}",
             label=f"{platform or 'messaging'}: message",
             status=STATUS_RUNNING,
             source_lane=LANE_DURABLE,
             persona_id=persona_id,
             persona_instance_id=instance_id,
-            session_id=entry.root_session_id,
-            started_at=str(entry.queued_at or ""),
-            elapsed_seconds=elapsed_seconds(_epoch(entry.queued_at), now=self.now),
+            session_id=send.root_session_id,
+            started_at=str(send.queued_at or ""),
+            elapsed_seconds=elapsed_seconds(_epoch(send.queued_at), now=self.now),
+            cancellable=send.on_owner,
             extra={"platform": platform, "chat_id": bounded_operator_text(block.get("chat_id"), limit=80),
-                   "thread_id": block.get("thread_id"), "phase": "running" if running else "queued"},
+                   "thread_id": block.get("thread_id"), "phase": "queued" if send.queued else "running"},
         )
 
 
