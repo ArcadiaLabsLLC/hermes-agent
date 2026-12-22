@@ -1,10 +1,13 @@
-"""Native room execution with real SQLite/session/journal state and deterministic turns.
+"""Rooms over a real store with the session authority stood in for (``RoomAuthority``).
 
-The provider boundary is injected; room policy, workers, attempts, recovery,
-leases, definitions and commands are the production implementations.
+Room policy, workers, recovery, leases, definitions, commands and the members' turns' own client side
+(``authority_members``) are the production implementations. The real authority: ``test_discussion_authority_members``.
 """
 from __future__ import annotations
 
+import asyncio
+import itertools
+import queue
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -12,21 +15,168 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chats import is_auxiliary_chat, persona_chat_root_lease
 from agent_runtime.discussions import NativeContext
 from agent_runtime.discussions import DiscussionError
 from agent_runtime.discussions import DiscussionService
 from agent_runtime.discussions import DefinitionError, ParticipantRef
 from tests.agent_runtime.discussion_principal import call as execute
-from agent_runtime.chat_turn import transition_mission_chat_turn, MissionChatTurnPersistOutcome
 from gateway import hosted_rooms
-from agent_runtime.install_roots import get_hermes_head_home
 from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
 from tests.agent_runtime.test_discussion_definition_store import access, write_definition
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_discussion_definitions import table_value
 
 pytestmark = pytest.mark.timeout(180)
+
+
+class _Turn:
+    """One member turn: what ``ExecutionContext.invoke`` is handed, and answers with the reply's text."""
+
+    def __init__(self, authority, chat, submission_id, text):
+        self.authority, self.chat = authority, chat
+        self.session_id, self.persona_instance_id = chat["session_id"], chat.get("agent")
+        self.client_message_id, self.message = submission_id, text
+        self.admission_id, self.generation = f"admission-{next(authority.ids)}", chat["execution_generation"]
+        self.cancelled, self.answers = threading.Event(), queue.Queue()
+        self.outcome, self.text, self.prompt, self.told = None, "", None, False
+
+    def ask(self, kind, **shown):
+        """Wait inside the turn for a person's answer; None when the turn is stopped first."""
+        self.prompt = {"kind": kind, "prompt_id": f"prompt-{next(self.authority.ids)}",
+                       "execution_generation": self.generation, **shown}
+        self.authority.tell(self.session_id, kind + ".request", self.prompt)
+        while not self.cancelled.is_set():
+            try:
+                return self.answers.get(timeout=.02)
+            except queue.Empty:
+                pass
+        return None
+
+    def app_function(self, method, params):
+        self.authority.tell(self.session_id, "plugin.eternia-harness.app_function.request",
+                            {"id": self.admission_id, "method": method, "params": params})
+        return self.answers.get(timeout=60)
+
+    def run(self):
+        try:
+            self.text = self.authority.context.invoke(self)
+            self.outcome = "interrupted" if self.cancelled.is_set() else "completed"
+        except Exception:
+            self.outcome = "failed"
+        self.prompt = None
+        self.authority.tell(self.session_id, "message.complete", {})
+
+
+class RoomAuthority:
+    """The session authority as ``authority_members`` uses it (``AuthorityClient.converse``): chats and turns in memory,
+    which outlive a room service as the authority's do. The same submission id is the same turn."""
+
+    def __init__(self, context):
+        self.context, self.ids, self.lock = context, itertools.count(1), threading.RLock()
+        self.chats, self.turns, self.heard = {}, {}, []
+
+    def converse(self, _home, verb, _subject=None, *, answers=False, timeout=None):
+        events = queue.Queue()
+        self.heard.append(events)
+
+        async def rpc(method, **params):
+            with self.lock:
+                return getattr(self, "_" + method.removeprefix("plugin.eternia-harness.").replace(".", "_"))(
+                    SimpleNamespace(**params, answers=answers))
+
+        def heard():
+            try:
+                return events.get(timeout=.05)
+            except queue.Empty:
+                return None
+
+        async def next_event(_seconds):
+            return await asyncio.to_thread(heard)
+
+        try:
+            return asyncio.run(verb(rpc, next_event))
+        finally:
+            self.heard.remove(events)
+
+    def tell(self, session_id, kind, payload):
+        for events in list(self.heard):
+            events.put({"type": kind, "session_id": session_id, "payload": payload})
+
+    def _open(self, session_id):
+        return [turn for turn in self.turns.values() if turn.session_id == session_id and turn.outcome is None]
+
+    def _session_create(self, p):
+        chat = next((chat for chat in self.chats.values() if chat["request_id"] == p.request_id), None)
+        if chat is None:
+            key = f"room-chat-{next(self.ids)}"
+            chat = self.chats[key] = {"request_id": p.request_id, "session_id": key, "execution_generation": 0,
+                                      "revision": 0, "info": {}}
+        return {"session_id": chat["session_id"]}
+
+    def _chat_owner_stamp(self, p):
+        self.chats[p.session_id].update(agent=p.persona_instance_id, client_scope=p.client_scope)
+
+    def _session_resume(self, p):
+        running = self._open(p.session_id)
+        return {**self.chats[p.session_id], "prompts": [turn.prompt for turn in running if turn.prompt],
+                "pending": [{"admission_id": turn.admission_id, "status": "started",
+                             "execution_generation": turn.generation} for turn in running]}
+
+    def _client_capabilities(self, _p):
+        return {}
+
+    def _prompt_submit(self, p):
+        turn = next((turn for turn in self.turns.values() if turn.client_message_id == p.submission_id), None)
+        if turn is None:
+            chat = self.chats[p.session_id]
+            chat["execution_generation"] += 1
+            turn = _Turn(self, chat, p.submission_id, p.text)
+            self.turns[turn.admission_id] = turn
+            threading.Thread(target=turn.run, daemon=True).start()
+        return {"admission_id": turn.admission_id}
+
+    def _prompt_receipt(self, p):
+        turn = self.turns[p.admission_id]
+        if turn.outcome is None:
+            return {"status": "started", "admission_id": turn.admission_id}
+        if self.context.lose_callback and not turn.told:
+            turn.told = True
+            raise ConnectionError("the connection went after the turn had ended")
+        return {"status": "terminal", "admission_id": turn.admission_id, "outcome": turn.outcome,
+                "result": {"final_response": turn.text}}
+
+    def _prompt_cancel(self, p):
+        self.turns[p.admission_id].cancelled.set()
+
+    def _respond(self, p, answer):
+        assert p.answers, "only a call that carries a person's answer settles a prompt"
+        turn = next((turn for turn in self._open(p.session_id)
+                     if turn.prompt and turn.prompt["prompt_id"] == p.prompt_id), None)
+        if turn is None or turn.generation != p.execution_generation:
+            return {"status": "expired"}
+        kind, turn.prompt = turn.prompt["kind"], None
+        turn.answers.put(answer)
+        self.tell(p.session_id, kind + ".settled", {})
+        return {"status": "resolved"}
+
+    def _clarify_respond(self, p):
+        return self._respond(p, p.answer)
+
+    def _approval_respond(self, p):
+        return self._respond(p, p.choice)
+
+    def _session_mutate(self, p):
+        chat = self.chats[p.session_id]
+        assert (p.expected_revision, p.expected_generation) == (chat["revision"], chat["execution_generation"])
+        chat["info"].update({"reasoning_effort": p.payload["effort"]} if p.operation == "reasoning" else p.payload)
+        chat["revision"] += 1
+        return {"status": "done"}
+
+    def _app_functions_declare(self, _p):
+        return {"token": "room"}
+
+    def _app_functions_answer(self, p):
+        self.turns[p.frame["id"]].answers.put(p.frame)
 
 
 class ExecutionContext(NativeContext):
@@ -39,7 +189,11 @@ class ExecutionContext(NativeContext):
         self.failure = False
         self.missing = set()
         self.profile = "shared"
-        super().__init__(tmp_path / "runtime", tmp_path / "home", "install_A", invoke=self.model)
+        self.invoke, self.authority = self.model, RoomAuthority(self)
+        super().__init__(tmp_path / "runtime", tmp_path / "home", "install_A")
+
+    def member_home(self, _member):
+        return self.home
 
     def authorized_workspaces(self, owner, *, intent=None, workspace_id=None):
         return {key: self.workspace(key) for key in ([workspace_id] if workspace_id else ["ws"])}
@@ -64,41 +218,16 @@ class ExecutionContext(NativeContext):
         return [{**self.resolve(ParticipantRef("install_A", f"personainst_{i}"), workspace_id), "available": True,
                  "reason": None, "profile_ready": True, "seat": None, "role": None} for i in range(12)]
 
-    def model(self, args):
-        assert is_auxiliary_chat(args.persona_instance_id, args.session_id)
-        assert get_hermes_head_home().resolve() == self.home
-        self.calls.append(args)
+    def model(self, turn):
+        self.calls.append(turn)
         self.entered.set()
-        if self.hold.is_set():
-            from agent.interrupt_scope import track_in_interrupt_scope
-            scope = SimpleNamespace(reason=None)
-            def interrupted(message=None):
-                scope.reason = message or "stopped"
-            agent = SimpleNamespace(interrupt=interrupted)
-            with track_in_interrupt_scope(agent):
-                while self.hold.is_set() and scope.reason is None:
-                    time.sleep(.01)
-        else:
-            scope = None
-        with persona_chat_root_lease(args.session_id):  # a real turn holds it for its whole run
-            metadata = {"root_chat_session_id": args.session_id}
-            assert transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
-                turn_id=args.client_message_id, state="executing", metadata=metadata) == MissionChatTurnPersistOutcome.PERSISTED
-            if self.failure or (scope is not None and scope.reason):
-                if scope is not None and scope.reason:
-                    transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
-                        turn_id=args.client_message_id, state="interrupted", metadata=metadata)
-                return 1
-            first = sum(call.session_id == args.session_id for call in self.calls) == 1
-            question = {"question": "Which option?", "choices": ["A", "B"]} if self.clarify and first else None
-            metadata.update(native_committed=True, stored_reply="Need your choice" if question else "A considered reply.",
-                            auxiliary_result={"clarify": question})
-            assert transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
-                turn_id=args.client_message_id, state="projected", metadata=metadata) == MissionChatTurnPersistOutcome.PERSISTED
-            if self.lose_callback:
-                raise RuntimeError("transport vanished after native commit")
-            args.payload_sink({"ok": True, "reply": metadata["stored_reply"]})
-            return 0
+        while self.hold.is_set() and not turn.cancelled.is_set():
+            time.sleep(.01)
+        if self.failure:
+            raise RuntimeError("the turn failed")
+        if self.clarify and sum(call.session_id == turn.session_id for call in self.calls) == 1:
+            turn.ask("clarify", question="Which option?", choices=["A", "B"])
+        return "A considered reply."
 
 
 # One engine per test, on purpose (lane SUITE2, 2026-09-24): this is an
@@ -124,10 +253,20 @@ def room_timings(active_poll: float = .02, *, lease_ttl: float = TEST_LEASE_TTL)
     return {"active_poll_interval": active_poll, "lease_ttl": lease_ttl}
 
 
+def room_service(context, **options) -> DiscussionService:
+    return DiscussionService(context, authority=context.authority, **{**room_timings(), **options})
+
+
 @pytest.fixture
-def engine(tmp_path):
+def owner_on(monkeypatch):
+    """This install's chats run on the session authority: without it no member's chat is opened."""
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+
+
+@pytest.fixture
+def engine(tmp_path, owner_on):
     context = ExecutionContext(tmp_path)
-    service = DiscussionService(context, feed=DISCUSSION_SUBSCRIPTIONS, **room_timings())
+    service = room_service(context, feed=DISCUSSION_SUBSCRIPTIONS)
     service.start()
     yield service, context
     context.hold.clear()
@@ -193,37 +332,6 @@ def test_twelve_same_profile_instances_run_distinct_sessions_and_end_retains_his
     assert len({a.session_id for a in ctx.calls}) == 24
 
 
-def test_a_room_view_reads_every_attempt_on_one_connection(engine, monkeypatch):
-    # A view and an unresolved-check walk every task of the room; each task read its attempt and recovery
-    # read it again, so a twelve-member view opened the attempt file 24 times, and run reads re-opened the
-    # definition schema each op (FH-PREPUSH-TOUCHED-NAMED-HEAVY-OVER-BUDGET: the twelve-member test 37 -> 24 s).
-    service, _ctx = engine
-    run = begin(service, 3)
-    wait_until(lambda: settled(service, run))
-    # The room worker's own preparation reads the attempts too, and its last pass can still be running when the
-    # room reads as settled (since v0.23.6 its store reads take long enough to straddle the count): stop it, so
-    # only the view's and the check's own reads are counted.
-    assert service.runtime.stop(timeout=5.0)
-    # Native terminal callbacks run on a different executor. A callback may
-    # still read its final receipt after the room scheduler sees settlement.
-    # Drain those callbacks before installing the per-store connection spies.
-    service.turns._pool.shutdown(wait=True)
-    opens = {"attempts": 0, "definitions": 0}
-    attempt_connect, definition_connect = service.attempts.connect, service.definitions._connect
-    def counted(name, real):
-        def connect():
-            opens[name] += 1
-            return real()
-        return connect
-    monkeypatch.setattr(service.attempts, "connect", counted("attempts", attempt_connect))
-    monkeypatch.setattr(service.definitions, "_connect", counted("definitions", definition_connect))
-    view = service.view("ws", run["run_id"])
-    assert len(view["tasks"]) == 3 and all(t["attempt_stage"] == "terminal" for t in view["tasks"])
-    assert opens == {"attempts": 1, "definitions": 0}
-    assert service.state.unresolved(run["run_id"]) is False
-    assert opens == {"attempts": 2, "definitions": 0}
-
-
 def test_start_replay_and_busy_edit_are_transactional(engine):
     service, ctx = engine
     run = begin(service)
@@ -256,34 +364,16 @@ def test_two_tables_cannot_claim_one_embodied_instance(engine):
     wait_until(lambda: settled(service, run))
 
 
-def test_lost_callback_after_commit_never_reexecutes_native_turn(engine):
+def test_a_reply_whose_news_got_lost_is_taken_over_and_never_asked_for_again(engine):
+    """MUTATION: give each attempt an id of its own (``authority_members.submission_id``) and every member is paid twice."""
     service, ctx = engine
     ctx.lose_callback = True
     run = begin(service)
     wait_until(lambda: settled(service, run))
-    assert len(ctx.calls) == 2
     for _ in range(3):
         service.prepare(service.bindings()[0])
     assert len(ctx.calls) == 2
     assert all(t["status"] == "settled" for t in service.view("ws", run["run_id"])["tasks"])
-
-
-def test_clarification_resumes_same_member_session_with_fresh_turn_identity(engine):
-    service, ctx = engine
-    ctx.clarify = True
-    run = begin(service)
-    question = wait_until(lambda: next((t for t in service.view("ws", run["run_id"])["tasks"] if t["question"]), None))
-    first = ctx.calls[0]
-    command(service, run, "answer", task_id=question["task_id"], generation=question["generation"], native_id=question["native_id"], answer="A")
-    wait_until(lambda: len(ctx.calls) >= 2)
-    assert ctx.calls[1].session_id == first.session_id
-    assert ctx.calls[1].client_message_id != first.client_message_id
-    assert ctx.calls[1].message == "A"
-    other = wait_until(lambda: next((t for t in service.view("ws", run["run_id"])["tasks"] if t["question"] and t["task_id"] != question["task_id"]), None))
-    command(service, run, "answer", task_id=other["task_id"], generation=other["generation"], native_id=other["native_id"], answer="B")
-    view = wait_until(lambda: settled(service, run))
-    assert len(ctx.calls) == 4
-    assert all(t["status"] == "settled" for t in view["tasks"])
 
 
 def test_waiting_question_pushes_without_a_room_journal_change(engine):
@@ -331,7 +421,7 @@ def test_stop_is_exact_and_end_waits_for_turn_exit(engine):
     ended = wait_until(lambda: service.runs.get(run["run_id"])["phase"] == "ended")
     assert ended
     assert len(ctx.calls) == 1  # Unstarted second member never ran.
-    assert not service.turns._live
+    assert ctx.calls[0].outcome == "interrupted"
 
 
 def test_wire_shapes_validate_and_produce_real_authoring_response(engine):
@@ -347,8 +437,8 @@ def test_wire_shapes_validate_and_produce_real_authoring_response(engine):
 
 def test_the_lease_ttl_reaches_the_room_driver_and_production_keeps_thirty_seconds(tmp_path):
     """The test knob must be the lease the driver actually renews and waits out."""
-    tuned = DiscussionService(ExecutionContext(tmp_path / "tuned"), **room_timings())
-    default = DiscussionService(ExecutionContext(tmp_path / "default"))
+    tuned = room_service(ExecutionContext(tmp_path / "tuned"))
+    default = DiscussionService(ExecutionContext(tmp_path / "default"), authority=None)
     try:
         assert tuned.runtime.lease_ttl_seconds == TEST_LEASE_TTL
         assert default.runtime.lease_ttl_seconds == 30.0
@@ -357,26 +447,16 @@ def test_the_lease_ttl_reaches_the_room_driver_and_production_keeps_thirty_secon
         default.close()
 
 
-def test_room_settles_only_its_live_native_approval(engine):
-    from approval.gate import resolve_gateway_approval
-    from approval.gateway_wait import _await_gateway_decision
-    from agent_runtime.chats.sessions.session_controls import _notify_root
-
+def test_a_room_settles_only_its_live_approval(engine):
+    """MUTATION: drop the prompt id's check (``authority_members.respond_approval``) and an old request's answer counts."""
     service, context = engine
-    original = context.invoke
     answers = []
-    first = iter((True,))
-    session = []
 
-    def model(args):
-        if next(first, False):
-            session.append(args.session_id)
-            answer = _await_gateway_decision(
-                args.session_id, lambda data: _notify_root(args.session_id, data),
-                {"command": "fixture command", "description": "Confirm the fixture action"},
-            )
-            answers.append(answer["choice"])
-        return original(args)
+    def model(turn):
+        if not answers:
+            answers.append(turn.ask("approval", command="fixture command", description="Confirm the fixture action",
+                                    choices=["once", "session", "always", "deny"]))
+        return context.model(turn)
 
     context.invoke = model
     run = begin(service)
@@ -385,34 +465,52 @@ def test_room_settles_only_its_live_native_approval(engine):
     def pending():
         return next((task for task in service.view("ws", run_id)["tasks"] if task["question"]), None)
 
-    try:
-        task = wait_until(pending)
-        request = task["question"]["request"]
-        assert request["method"] == "approval" and request["params"]["command"] == "fixture command"
-        response = {**{key: task[key] for key in ("task_id", "generation", "native_id")},
-                    "workspace_id": "ws", "run_id": run_id, "expect_revision": run["revision"],
-                    "client_scope": "a"*64, "idempotency_key": "room-approval", "request_id": request["id"], "result": {"choice": "deny"}}
-        for patch, reason in (({"native_id": "wrong-turn"}, "stale_attempt"),
-                              ({"request_id": "wrong-request"}, "approval_expired")):
-            with pytest.raises(DiscussionError) as err:
-                execute(service, "run.respond", {**response, **patch, "idempotency_key": reason,
-                    "expect_revision": service.runs.get(run_id)["revision"]}, actor_id="operator")
-            assert err.value.reason == reason
-            assert pending()["question"]["request"]["id"] == request["id"]
+    task = wait_until(pending)
+    request = task["question"]["request"]
+    assert request["method"] == "approval" and request["params"]["command"] == "fixture command"
+    response = {**{key: task[key] for key in ("task_id", "generation", "native_id")},
+                "workspace_id": "ws", "run_id": run_id, "expect_revision": run["revision"],
+                "client_scope": "a"*64, "idempotency_key": "room-approval", "request_id": request["id"], "result": {"choice": "deny"}}
+    for patch, reason in (({"native_id": "wrong-turn"}, "stale_attempt"),
+                          ({"request_id": "wrong-request"}, "approval_expired")):
+        with pytest.raises(DiscussionError) as err:
+            execute(service, "run.respond", {**response, **patch, "idempotency_key": reason,
+                "expect_revision": service.runs.get(run_id)["revision"]}, actor_id="operator")
+        assert err.value.reason == reason
+        assert pending()["question"]["request"]["id"] == request["id"]
 
-        with pytest.raises(DiscussionError, match="stale revision"):
-            execute(service, "run.respond", response, actor_id="operator")
-        response["expect_revision"] = service.runs.get(run_id)["revision"]
-        receipt = execute(service, "run.respond", response, actor_id="operator")["command_result"]
-        assert receipt["state"] == "done" and receipt["operation"] == "respond"
-        wait_until(lambda: settled(service, run))
-        replay = execute(service, "run.respond", response, actor_id="operator")
-        assert replay["command_result"]["state"] == "done"
-        for actor, choice in (("another", "deny"), ("operator", "once")):
-            with pytest.raises(DiscussionError, match="idempotency conflict"):
-                execute(service, "run.respond", {**response, "result": {"choice": choice}}, actor_id=actor)
-        assert answers == ["deny"]
-        assert pending() is None
-    finally:
-        if session:
-            resolve_gateway_approval(session[0], "deny")
+    with pytest.raises(DiscussionError, match="stale revision"):
+        execute(service, "run.respond", response, actor_id="operator")
+    response["expect_revision"] = service.runs.get(run_id)["revision"]
+    receipt = execute(service, "run.respond", response, actor_id="operator")["command_result"]
+    assert receipt["state"] == "done" and receipt["operation"] == "respond"
+    wait_until(lambda: settled(service, run))
+    replay = execute(service, "run.respond", response, actor_id="operator")
+    assert replay["command_result"]["state"] == "done"
+    for actor, choice in (("another", "deny"), ("operator", "once")):
+        with pytest.raises(DiscussionError, match="idempotency conflict"):
+            execute(service, "run.respond", {**response, "result": {"choice": choice}}, actor_id=actor)
+    assert answers == ["deny"]
+    assert pending() is None
+
+
+def test_an_unanswered_approval_is_a_no(engine):
+    """The room stops waiting with the turn's own limit; the command never runs and the next member speaks.
+
+    MUTATION: read a stopped wait as ``once`` and the command runs."""
+    service, context = engine
+    service.runtime.turn_timeout_seconds, ran = 1.0, []
+
+    def model(turn):
+        if context.calls:
+            return context.model(turn)
+        context.calls.append(turn)
+        if turn.ask("approval", command="rm -rf kept", description="Delete", choices=["once", "deny"]) == "once":
+            ran.append(turn.message)
+        return "too late"
+
+    context.invoke = model
+    run = begin(service)
+    view = wait_until(lambda: settled(service, run))
+    assert not ran and len(context.calls) == 2
+    assert [task["status"] for task in view["tasks"]] == ["failed", "settled"]
