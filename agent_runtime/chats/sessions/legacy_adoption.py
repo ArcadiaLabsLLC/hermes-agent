@@ -21,9 +21,11 @@ from typing import Any
 
 from agent_runtime.agents import profile_agent
 from agent_runtime.chats.sessions import chat_session_db
-from agent_runtime.chats.sessions.chat_record import SETTLED_MARK, agent_chat_sql, chat_holder, chat_in, row_metadata
+from agent_runtime.chats.sessions.chat_record import (
+    SETTLED_MARK, agent_chat_sql, chat_holder, chat_in, recorded_chat_holder, row_metadata)
 from agent_runtime.chats.sessions.compaction_marks import mark_compacted_rows
-from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, recorded_client_scope
+from agent_runtime.chats.sessions.conversation_owner import UNSTAMPED, ConversationOwnerError, recorded_client_scope
+from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.chats.sessions.old_chat_parts import follow_old_chat_parts, old_chat_parts
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
@@ -290,6 +292,10 @@ def _root_of(home: Path, session: str) -> tuple[str, bool] | None:
         _require_readable(str(chat.root["id"]), home)
     # MUTATION: answer None for one no agent holds and the authority rewrites it with no backup made.
     old = chat is not None and chat.root.get("source") == PERSONA_CHAT_SESSION_SOURCE
+    if old and (chat.root.get(UNSTAMPED) or not chat.instance_id and row_metadata(chat.root).get("persona_instance_id")):
+        # The chat it goes on from is gone, or its id and its metadata name two agents: nobody can say whose it is.
+        # MUTATION: open it and test_a_chat_that_never_said_its_root loses it from the lists.
+        raise ChatNotAdopted("agent_unreadable", str(chat.root["id"]))
     return (str(chat.root["id"]), not old) if old or chat is not None and chat.instance_id else None
 
 
@@ -297,7 +303,8 @@ def _settle_old_chat(db: Any, head: Path, session_id: str) -> None:
     """Record in the chat's rows, once, what the old engine kept elsewhere. Its model: the one picked for this chat,
     else its agent's current one; unsettled, upstream freezes the route that last billed the chat, and refuses to open
     one that names no model. Its place in the lists: Home's prepared chat stayed hidden after the person wrote in it.
-    An effort picked with no model is noted for :func:`settled_effort`. A chat about to move is settled on the head's
+    An effort picked with no model is noted for :func:`settled_effort`. Whose it is, where only its label and its id
+    said so (:func:`_whose`): opening replaces the label. A chat about to move is settled on the head's
     rows, so a move cut short repeats it."""
 
     from agent_runtime.runtime_config import load_agent_runtime_config
@@ -319,16 +326,35 @@ def _settle_old_chat(db: Any, head: Path, session_id: str) -> None:
         if pick.get("reasoning_effort"):
             mark[_EFFORT] = pick["reasoning_effort"]
     with chat_root_config_lock(session_id):
+        whose = _whose(db, session_id)
         if session_db_read_all(db, f"SELECT 1 FROM sessions WHERE id=? AND {_FINISHED_BUT_HIDDEN}", [session_id]):
             db.sessions.set_hidden(session_id, False)
         for item in reversed(db.lineage.chain(session_id)):  # the root, whose mark says settled, goes last
             row = db.sessions.get(item)
             name = model if pick.get("model") or not row.model else None
+            config = row.model_config or {}
+            # MUTATION: leave ``short`` out and test_a_chat_that_never_said_its_root's chats leave every list.
+            short = {key: fact for key, fact in whose.items() if not config.get(key)}
             if pick.get("model"):  # the endpoint that billed the last reply is not the pick's
                 db.usage.set_billing_route(item, provider=pick["provider"] or "", base_url="")
             mark_compacted_rows(db, item)
             db.sessions.replace_session_config(item, ReplaceSessionConfig(
-                model_config={**(row.model_config or {}), **mark, SETTLED_MARK: True}, model=name or None))
+                model_config={**config, **short, **mark, SETTLED_MARK: True}, model=name or None))
+
+
+def _whose(db: Any, session_id: str) -> dict[str, str]:
+    """The agent, the root and the account of the old chat *session_id*, as the lists and the owner check read them now,
+    for each of its rows that is short of one. None is made up: empty for a chat whose id and metadata name two agents
+    with no move recorded, that names none, or that only the operator may read, which one fact would open to everyone."""
+
+    row = owner_row(db, session_id) or {}
+    if PERSONA_CHAT_SESSION_SOURCE not in (row.get("source"), (config := row_metadata(row)).get("source")):
+        return {}
+    # MUTATION: stamp an UNSTAMPED row and the orphan of the same test is every account's.
+    if row.get(UNSTAMPED) or not (holder := recorded_chat_holder(session_id, config)):
+        return {}
+    facts = {key: config[key] for key in ("client_scope", "peer_install_id", "lens_monitor_id") if config.get(key)}
+    return {**facts, "mission_chat_root_id": session_id, "persona_instance_id": holder}
 
 
 def settled_effort(model_config: Any) -> dict[str, str]:
