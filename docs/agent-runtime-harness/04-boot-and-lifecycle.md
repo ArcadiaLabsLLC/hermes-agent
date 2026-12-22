@@ -60,6 +60,10 @@ before any hermes module imports:
   the base root. With `HERMES_NAMESPACES_DIR` unset, a schema-2 record's `namespaces_dir` IS the
   namespaces dir (the launcher's shared folder outside both installs; `list` and `probe` read it too)
   and is exported to every child; schema 1 keeps the base-sibling default (RT-NAMESPACE-ACTIVE-RECORD-DIR).
+- **Chats on the session owner.** `HERMES_SESSION_OWNER_CHATS=1` in the environment a process was started with (never a
+  `.env` or config line) says the Eternia that spawned it runs its own chats there
+  (`install_roots.session_owner_chats`). Only then does `hello_ok` carry `gateway_frames: 1` to a paired device and does the serve take its `gw`
+  frames, whose first one for a profile settles that profile's old chats.
 - **Stamp.** The owner record, the `serve_instances` row, the `ready` frame, every service-log line and
   receipt line carry `namespace` (`""` for the base root).
 - **`hermes namespace probe | list | seed | reset | delete`** (`hermes_cli.namespace_cmd`,

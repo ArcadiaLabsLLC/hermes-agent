@@ -293,6 +293,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "base_root": "agent_runtime.install_roots.namespace_layout",
     "is_inside": "agent_runtime.install_roots.namespace_layout",
     "launcher_spawned": "agent_runtime.install_roots.namespace_layout",
+    "session_owner_chats": "agent_runtime.install_roots.namespace_layout",
     "layout": "agent_runtime.install_roots.namespace_layout",
     "long_paths_enabled": "agent_runtime.install_roots.namespace_layout",
     "namespace_kind": "agent_runtime.install_roots.namespace_layout",

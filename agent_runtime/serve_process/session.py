@@ -69,7 +69,7 @@ from agent_runtime.serve_process.serve_homes import capture_serve_homes, install
 from agent_runtime.serve_process.shell import ServeShell, default_shell
 from agent_runtime.serve_process.subscriptions import SubscriptionLanes
 from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id
-from agent_runtime.install_roots import namespace_stamp, runs_here
+from agent_runtime.install_roots import namespace_stamp, runs_here, session_owner_chats
 from agent_runtime.serve import TurnRequesters
 from agent_runtime.vocabulary import ServeScope, serve_scope_bound
 
@@ -451,8 +451,11 @@ class ServeSession(
         self.original_stdout, self.original_stderr = sys.stdout, sys.stderr
         self.local_llama_bound_root = None
         self.discussion_owner = None
-        #: Paired devices' chat links to the session owner; None on a phone, whose engine is no separate process.
-        self.gateway_relays = GatewayRelays() if self.phone_account_scope is None else None
+        #: Paired devices' chat links to the session owner. None on a phone, whose engine is no separate process, and
+        #: where this computer's own Eternia still chats the old way: a link settles old chats for the new one.
+        # MUTATION: drop the switch and test_a_computer_before_the_switch_has_no_chat_link settles the chat.
+        linked = self.phone_account_scope is None and session_owner_chats()
+        self.gateway_relays = GatewayRelays() if linked else None
         self.queued_send_runner = None
         sys.stdout, sys.stderr = self.stdout_proxy, self.stderr_proxy
 
