@@ -60,6 +60,9 @@ def _require_invitable(service, params, reader):
             ParticipantRef.parse(params["participant"]), params["workspace_id"])
 
 
+_CHECKS = {"invite": _require_invitable}
+
+
 def execute_run(service, action, params, actor_id, *, account_access, granted, reader):
     if start := _STARTS.get(action):
         return start(service, params, actor_id, granted, reader.own)
@@ -71,8 +74,8 @@ def execute_run(service, action, params, actor_id, *, account_access, granted, r
     if "run_id" in params:
         require_room_owner(service.runs.get(params["run_id"], params["workspace_id"]), params.get("client_scope"),
                            account_access=account_access)
-    if action == "invite":
-        _require_invitable(service, params, reader)
+    if check := _CHECKS.get(action):
+        check(service, params, reader)
     if action in {"member_models", "member_model"}:
         return member_models(service, params, actor_id, select=action == "member_model", granted=granted,
                              reader=reader)
