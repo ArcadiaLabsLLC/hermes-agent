@@ -8,9 +8,10 @@ from typing import Any
 from agent_runtime.running_work.running.ended import is_ended
 from agent_runtime.running_work.running.owner_calls import (
     owner_client, ran_on_the_owner, stop_background_call, stop_call, stop_on_the_owner, turn_on_the_owner)
+from agent_runtime.running_work.running.owner_running import sent_admission
 from agent_runtime.running_work.running.rows import _module, bounded_operator_text
 from agent_runtime.running_work.running.surface import find_work_row, split_work_id
-from agent_runtime.running_work.running.vocabulary import KIND_CHAT_TURN, KIND_DELEGATION, KIND_DISPATCH, KIND_TERMINAL, KIND_TOOL_CALL, KILL_NOT_FOUND, REASON_NOT_IN_PROCESS
+from agent_runtime.running_work.running.vocabulary import KIND_CHAT_TURN, KIND_DELEGATION, KIND_DISPATCH, KIND_MESSAGING_TURN, KIND_TERMINAL, KIND_TOOL_CALL, KILL_NOT_FOUND, REASON_NOT_IN_PROCESS
 
 __layer__ = "lanes"
 
@@ -333,6 +334,25 @@ def _cancel_dispatch(work_id: str, kind: str, stable: str, row: dict[str, Any], 
     return result
 
 
+def _cancel_messaging_turn(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
+    """A linked app's message on the session owner, waiting or running; the messages behind it go on. One still on the
+    serve's own queue has no seam."""
+
+    if not row["cancellable"]:
+        return {"status": "error", "code": "cancel_unsupported", "work_id": work_id, "kind": kind,
+                "detail": "this message is not on the session owner"}
+    try:
+        root, _, submission_id = stable.partition("/")
+        sent = sent_admission(root, submission_id)
+        was = owner_client().withdraw(sent[0], root, sent[1]) if sent is not None else ""
+    except Exception as exc:
+        return {"status": "error", "code": "cancel_failed", "work_id": work_id, "detail": type(exc).__name__}
+    if not was:  # on its way to its chat's owner this moment
+        return {"status": "error", "code": "cancel_failed", "work_id": work_id, "detail": "the message is not there yet"}
+    return _already_over(work_id, kind) if was == "terminal" else {
+        "status": "cancelled", "code": "", "work_id": work_id, "kind": kind}
+
+
 #: The outcomes of ``request_cancel`` that ANSWER the cancel (``status: ok``), and the
 #: sentence each carries ("" for none). Any other outcome is a typed refusal. A table,
 #: not an ``if outcome ==`` ladder (W0-G5): the remote leg (D1.07) added three.
@@ -358,4 +378,5 @@ _CANCELLERS = {
     KIND_DELEGATION: _cancel_delegation,
     KIND_TOOL_CALL: _cancel_tool_call_arm,
     KIND_DISPATCH: _cancel_dispatch,
+    KIND_MESSAGING_TURN: _cancel_messaging_turn,
 }

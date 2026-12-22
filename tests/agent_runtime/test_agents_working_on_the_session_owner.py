@@ -11,6 +11,7 @@ import time
 import pytest
 
 from tests._downstream.load_wait import wait_for
+from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401  (fixture)
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_workspace_chat_export import _lines, _published, team  # noqa: F401  (fixture)
 
@@ -175,20 +176,46 @@ def test_an_owners_turn_is_told_under_its_running_rows_id(two_nekos, submission_
 
 
 def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, monkeypatch):
+    """And its workspace card, by the conversation's own read; a question of before the switch waits for nobody."""
+    from agent_runtime.chat_turn import open_clarify_tickets
     from agent_runtime.chat_turn.engine import authority_client
     from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
+    from agent_runtime.install_roots import ensure_install_identity, roots
+    from tests.agent_runtime.chat_seed import ask, call
+
+    install = ensure_install_identity(roots.store_root()).install_id
+
+    def address(chat):
+        return {"install_id": install, "workspace_id": "ws1", "persona_id": "neko",
+                "persona_instance_id": "personainst_neko_one", "session_id": chat}
+
+    def refusal(chat):
+        return call("read", address(chat))["error"]["data"]["reason"]
+
+    def card(chat):
+        read = call("read", address(chat))["result"]
+        return len(read["active_turns"]), read["clarify"]
 
     authority, model, _store = two_nekos
     client = authority_client.AuthorityClient(authority.held["runner"], authority.loop)  # this owner opens no socket to dial
     monkeypatch.setattr(authority_client, "AuthorityClient", lambda: client)
     model.script = [{"tool": "clarify", "args": {"questions": [{"question": "Which?", "choices": ["a", "b"]}]}},
                     {"text": "ok"}]
-    turn = threading.Thread(target=authority.turn)
+    turn = threading.Thread(target=authority.turn, kwargs={
+        "before": lambda sid: _name_the_chats_agent(authority, sid, "personainst_neko_one")})
     turn.start()
     waiting = wait_for(lambda: live_chats().waiting, 60)
     # MUTATION: leave _owner_tickets out of open_clarify_tickets and the chat never says it waits.
     [(chat, token)] = waiting.items()
     assert chat in live_chats().owner_running
+    old = ask(chat, "An old one?", instance_id="personainst_neko_one")
+    assert card(chat)[1]["clarify_token"] == old  # the old engine's own answers
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    assert live_chats().waiting == {chat: token}
+    assert card(chat) == (1, {"clarify_token": token, "question": "Which?", "choices": ["a (Recommended)", "b"]})
+    with monkeypatch.context() as unread:  # it says that a chat waits, and not what for
+        unread.setattr(client, "prompts", lambda *_: (_ for _ in ()).throw(ConnectionError()))
+        assert refusal(chat) == "session_owner_silent"
 
     async def answer():
         rpc, _transport = await authority.client()
@@ -200,6 +227,91 @@ def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, mon
     authority.run(answer())
     assert not live_chats().waiting
     turn.join(60)
+    wait_for(lambda: card(chat) == (0, None), 20)
+
+    monkeypatch.setattr("gateway.control_socket.query_gateway_control_checked", lambda *a, **k: (None, True))
+    with pytest.raises(OSError):  # an owner that does not answer is not "no question open"
+        open_clarify_tickets(strict=True)
+    from agent_runtime.chats.sessions.suggestion_context import suggestion_context
+
+    assert refusal(chat) == "session_owner_silent"
+    assert suggestion_context(address(chat))["reason"] == "context_unavailable"
+
+
+def test_only_a_dead_owners_reply_ends(start_owner, persona_turns, monkeypatch):  # noqa: F811
+    """An owner in a process of its own, stopped in the middle of a reply, then killed and never started again."""
+    import signal
+    import uuid
+
+    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.chats import add_chat_activity_listener
+    from agent_runtime.serve.socket import owner_activity
+    from agent_runtime.store import OwnerWork, owner_work
+    from gateway.owner_identity import host_owner_subject
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+    from tests.agent_runtime.test_authority_client import WORK, _answered
+
+    held, model, _persona = persona_turns
+    agent, owner, client = mint_instance("neko").id, start_owner(), AuthorityClient()
+    chat = _answered(lambda: client.create_chat(held.home, agent, title="t", request_id="t", client_scope=None))
+    model.script = [{"sleep": 120, "text": "late"}]
+    client.submit(held.home, chat, "go", subject=host_owner_subject(), submission_id=uuid.uuid4().hex, turn_author=WORK)
+    wait_for(lambda: owner_work().chats, 60)
+    monkeypatch.setattr(owner_activity, "LOOK_SECONDS", 0.0)
+    told, follower = [], owner_activity.OwnerActivity()
+    add_chat_activity_listener(lambda sid, change, about: told.append((sid, str(change), about)))
+    follower.settle()  # it finds the reply running
+
+    owner.send_signal(signal.SIGSTOP)  # alive, and as slow as can be
+    # MUTATION: read an owner that does not answer as one that runs nothing and this reply ends while it goes on.
+    assert not owner_work().answered
+    for _ in range(3):
+        follower.settle()
+    assert told == []
+    owner.send_signal(signal.SIGCONT)
+    wait_for(lambda: owner_work().chats, 30)
+
+    owner.kill()
+    owner.wait()
+    assert wait_for(lambda: (work := owner_work()).answered and work, 30) == OwnerWork()  # none runs, not "no answer"
+    for _ in range(2):
+        follower.settle()
+    assert told == [(chat, "turn_ended", agent)]
+
+
+def test_a_turn_whose_owner_died_ends_for_its_listeners(monkeypatch):
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from agent_runtime.chats import FROM_OWNER, add_chat_activity_listener
+    from agent_runtime.running_work.running import owner_running
+    from agent_runtime.serve.socket import owner_activity
+    from agent_runtime.store import OwnerChat, OwnerWork
+
+    def running(*chats):
+        return OwnerWork(tuple(OwnerChat("neko", Path("/nowhere"), chat) for chat in chats))
+
+    monkeypatch.setattr(owner_activity, "LOOK_SECONDS", 0.0)
+    work, told = [running("before")], []
+    monkeypatch.setattr(owner_running, "owner_work", lambda: work[0])
+    add_chat_activity_listener(lambda sid, change, _agent: told.append((sid, str(change))))
+    follower = owner_activity.OwnerActivity()
+
+    def look(answer):
+        work[0] = answer
+        told.clear()
+        follower.settle()
+        return sorted(told)
+
+    assert look(running("before")) == []  # it replied when this follower started
+    follower.hear(SimpleNamespace(type="persona_chat.turn_started",
+                                  payload={FROM_OWNER: True, "root_chat_session_id": "heard"}))
+    assert look(running("before")) == []  # logged as begun, not named by the owner yet
+    assert look(running("before", "heard")) == []
+    assert look(OwnerWork(answered=False)) == look(OwnerWork(answered=False)) == []  # silent is not dead
+    assert look(OwnerWork()) == []
+    assert look(OwnerWork()) == [("before", "turn_ended"), ("heard", "turn_ended")]
+    assert look(OwnerWork()) == []
 
 
 def test_a_shared_chat_goes_on_updating_the_workspace(two_nekos, team):  # noqa: F811

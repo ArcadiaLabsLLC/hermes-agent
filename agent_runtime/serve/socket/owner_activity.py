@@ -5,10 +5,14 @@ The event-log follower (``list_changes``) hands each event to :meth:`OwnerActivi
 :meth:`OwnerActivity.settle` after each read. A turn's end is logged from inside the turn, a moment before the owner
 lets go of the chat, so its notice waits until the owner no longer runs it (or its next turn began): a client that
 re-reads on the notice then reads the chat idle.
+
+An owner that dies logs no end. While a chat has a turn the follower heard begin, or found running when it started, the
+owner is asked now and then whether it still runs it.
 """
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 from agent_runtime.chats import ChatActivity
@@ -17,6 +21,8 @@ __layer__ = "lanes"
 __all__ = ["OwnerActivity"]
 
 _ENDED = "persona_chat.turn_ended"
+#: How often the owner is asked for its running turns while one runs. A dead owner's turn ends within two of these.
+LOOK_SECONDS = 5.0
 #: Every other event the owner logs, as the change its listeners know.
 _TOLD = {
     "persona_chat.turn_started": ChatActivity.TURN_STARTED,
@@ -28,10 +34,14 @@ _TOLD = {
 
 
 class OwnerActivity:
-    """One follower's hearing: the ended turns whose chat the owner had not let go of yet, ``root -> agent``."""
+    """One follower's hearing: the ended turns whose chat the owner had not let go of yet, and the running ones, each
+    ``root -> agent``."""
 
     def __init__(self) -> None:
         self._ending: dict[str, str] = {}
+        self._running: dict[str, str] = {}
+        self._missing: set[str] = set()  # the running ones the owner did not name when it was last asked
+        self._next_look = 0.0
 
     def hear(self, event: Any) -> None:
         from agent_runtime.chats import FROM_OWNER, tell_chat_activity
@@ -44,8 +54,11 @@ class OwnerActivity:
         if event.type == _ENDED:
             self._ending[root] = agent
         elif (change := _TOLD.get(event.type)) is not None:
-            if change is ChatActivity.TURN_STARTED and root in self._ending:
-                self._tell_ended(root)
+            if change is ChatActivity.TURN_STARTED:
+                if root in self._ending:
+                    self._tell_ended(root)
+                self._running[root] = agent
+                self._missing.discard(root)
             tell_chat_activity(root, change, agent)
             if change is ChatActivity.TURN_STARTED:
                 _ready(agent)
@@ -54,21 +67,36 @@ class OwnerActivity:
                 CHAT_APPROVAL_SUBSCRIPTIONS.publish(root, {"session_id": root})
 
     def settle(self) -> None:
-        """Tell each ended turn whose chat the owner has let go of."""
+        """Tell each ended turn whose chat the owner has let go of, and each running one it no longer runs."""
 
-        if not self._ending:
+        from agent_runtime.running_work import owner_turns
+
+        look = time.monotonic() >= self._next_look and (self._running or not self._next_look)
+        if not self._ending and not look:
             return
-        from agent_runtime.store import owner_work
-
-        work = owner_work()
-        if work.answered:
-            for root in self._ending.keys() - {chat.session_id for chat in work.chats}:
+        turns, answered = owner_turns()
+        if look:
+            self._next_look = time.monotonic() + LOOK_SECONDS
+        if not answered:
+            return
+        held = {name for turn in turns for name in (turn.session_id, turn.chat.session_id)}
+        for root in self._ending.keys() - held:
+            self._tell_ended(root)
+        if look:
+            gone = self._running.keys() - held
+            # Missing twice: a turn is logged as begun a moment before the owner names it.
+            # MUTATION: tell none and test_a_turn_whose_owner_died ends for nobody.
+            for root in gone & self._missing:
                 self._tell_ended(root)
+            self._missing = gone - self._missing
+            # MUTATION: keep only what was heard and the reply that ran before this follower never ends.
+            self._running = {turn.session_id: turn.instance_id for turn in turns if turn.session_id} | self._running
 
     def _tell_ended(self, root: str) -> None:
         from agent_runtime.chats import tell_chat_activity
 
-        agent = self._ending.pop(root)
+        running = self._running.pop(root, "")
+        agent = self._ending.pop(root, running)
         tell_chat_activity(root, ChatActivity.TURN_ENDED, agent)
         _light(agent)
 

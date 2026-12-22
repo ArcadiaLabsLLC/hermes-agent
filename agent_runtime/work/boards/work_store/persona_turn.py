@@ -261,11 +261,11 @@ class PersonaTurnExecutor:
         return None if instance is None else agent_home(instance.persona_id)
 
     def submit_from_person(self, client: AuthorityClient, persona_instance_id: str, message: str, *, subject: str,
-                           submission_id: str, turn_author: dict[str, Any],
+                           submission_id: str, turn_author: dict[str, Any], origin: Mapping[str, Any],
                            open_chat: Callable[[], str] | None = None) -> tuple[Path, str, dict[str, Any]]:
         """Someone's message from a chat platform on the session authority: ``message`` verbatim as one lent turn of the
         agent's home chat, or of the one ``open_chat`` answers, acting for ``subject`` and nobody else; the chat's home,
-        its id and the turn's receipt."""
+        its id and the turn's receipt. ``origin`` says where it came from, for Running Work."""
 
         from agent_runtime.chat_turn import submit_lent_run
 
@@ -277,7 +277,8 @@ class PersonaTurnExecutor:
             else:
                 home, root = self.profile_home(persona_instance_id), open_chat()
             return home, root, submit_lent_run(client, home, root, message, subject=subject,
-                                               submission_id=submission_id, turn_author=turn_author)
+                                               submission_id=submission_id, turn_author=turn_author,
+                                               origin=dict(origin))
 
     @staticmethod
     def _lent_skills(home: Path, root: str, a: Assignment) -> str | None:

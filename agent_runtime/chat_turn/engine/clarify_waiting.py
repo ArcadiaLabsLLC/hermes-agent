@@ -16,6 +16,9 @@ another chat where a turn somebody sent started after the question was asked. A 
 delivered there on its own (an agent request's answer, a background completion) is not the operator moving
 on, so it does not count. Answering still binds by token; the question stops being reported as waiting.
 Every reader of "is a question waiting in this chat" asks :func:`waiting_clarify_ticket`.
+
+With chats on the session owner the owner's questions are the only ones that wait: nothing answers an old one in the
+journal any more (``chats``' ``waited_messages`` shows it once).
 """
 
 from __future__ import annotations
@@ -65,8 +68,17 @@ def _ticket(record: dict[str, Any] | None, session_id: str | None = None, *, dis
 
 
 def waiting_clarify_ticket(chat_session_id: str | None) -> dict[str, Any] | None:
-    """The chat's open question while it still waits, else None: its newest turn asked one, undismissed."""
+    """The chat's open question while it still waits, else None: its newest turn asked one, undismissed. ``OSError``
+    when the session owner does not say."""
 
+    from agent_runtime.install_roots import session_owner_chats
+
+    if session_owner_chats():
+        # MUTATION: read the journal here and a question of before the switch waits for good.
+        try:
+            return next(iter(_owner_tickets(chat_session_id)), None)
+        except Exception as exc:
+            raise OSError("the session owner's open question could not be read") from exc
     from agent_runtime.chat_turn.engine.mission_chat_turns.reads import newest_mission_chat_turn_record
 
     ticket = _ticket(newest_mission_chat_turn_record(session_id=chat_session_id), chat_session_id)
@@ -76,15 +88,18 @@ def waiting_clarify_ticket(chat_session_id: str | None) -> dict[str, Any] | None
 
 
 def open_clarify_tickets(*, strict: bool = False) -> list[dict[str, Any]]:
-    """Every chat's open question that still waits (:func:`waiting_clarify_ticket`'s rule, one journal walk), and
-    those the session owner holds (:func:`_owner_tickets`).
+    """Every chat's open question that still waits (:func:`waiting_clarify_ticket`'s rule, one journal walk), or, with
+    chats on the session owner, those it holds (:func:`_owner_tickets`).
 
     ``strict``: a journal file or an owner that cannot be read raises, for a reader that must not call a short list
     complete."""
 
     from agent_runtime.chat_turn.engine.mission_chat_turns.reads import newest_turn_record_per_chat
+    from agent_runtime.install_roots import session_owner_chats
 
-    tickets = (_ticket(record) for record in newest_turn_record_per_chat(strict=strict))
+    # MUTATION: walk the journal whatever the switch says and test_an_old_question's chat waits for ever.
+    records = () if session_owner_chats() else newest_turn_record_per_chat(strict=strict)
+    tickets = (_ticket(record) for record in records)
     waiting = [ticket for ticket in tickets if ticket is not None and not clarify_question_moved_past(ticket)]
     try:
         return waiting + _owner_tickets()
@@ -95,16 +110,21 @@ def open_clarify_tickets(*, strict: bool = False) -> list[dict[str, Any]]:
         return waiting
 
 
-def _owner_tickets() -> list[dict[str, Any]]:
-    """The questions waiting on the session owner, asked of it only while it says a chat waits for a person. The
-    token is the prompt id ``clarify.respond`` takes."""
+def _owner_tickets(session_id: str | None = None) -> list[dict[str, Any]]:
+    """The questions waiting on the session owner (in ``session_id`` alone when named), asked of it only while it says a
+    chat waits for a person. The token is the prompt id ``clarify.respond`` takes."""
 
     from agent_runtime.chat_turn.engine import authority_client
+    from agent_runtime.install_roots import session_owner_chats
     from agent_runtime.store import owner_work
 
+    work = owner_work()
+    if not work.answered and session_owner_chats():
+        # MUTATION: go on and an owner that does not answer reads as no question open.
+        raise OSError("the session owner does not say what waits")
     return [{"clarify_token": prompt["prompt_id"], "chat_session_id": chat.session_id,
              "question": prompt["question"], "choices": prompt["choices"]}
-            for chat in owner_work().chats if chat.waiting
+            for chat in work.chats if chat.waiting and session_id in (None, chat.session_id)
             for prompt in authority_client.AuthorityClient().prompts(chat.home, chat.session_id)
             if prompt["kind"] == "clarify"]
 

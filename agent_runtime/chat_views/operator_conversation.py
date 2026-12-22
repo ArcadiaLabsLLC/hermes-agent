@@ -5,14 +5,18 @@ from typing import Any
 
 from agent_runtime.chats import existing_persona_chat_messages
 from agent_runtime.chat_turn import mission_chat_turn_records
-from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
+from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, TURN_STATE_EXECUTING
 from agent_runtime.chat_turn import waiting_clarify_question, waiting_clarify_ticket
 from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.chat_turn import execution_status, operator_execution_reservation
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
 from agent_runtime.chats import OperatorConversationRefused, exact_operator_target
+from agent_runtime.install_roots import session_owner_chats
 
 __layer__ = "lanes"
+
+#: The session owner runs but does not answer (running work's word for it): what runs and what waits is not known.
+_OWNER_SILENT = "session_owner_silent"
 
 
 def read_operator_conversation(params: dict[str, Any], *, can_interrupt: bool = False) -> dict[str, Any]:
@@ -25,7 +29,11 @@ def read_operator_conversation(params: dict[str, Any], *, can_interrupt: bool = 
     origin_for = _reader(params, history)
     turns = mission_chat_turn_records(session_id=session)
     active = [turn for turn in turns if turn["state"] in INFLIGHT_TURN_STATES]
-    ticket = waiting_clarify_ticket(session)
+    try:
+        ticket = waiting_clarify_ticket(session)
+    except OSError as exc:
+        # MUTATION: answer None and a chat whose question nobody could read opens as one that waits for nothing.
+        raise OperatorConversationRefused(_OWNER_SILENT) from exc
     requested = params.get("turn_request_id")
     receipt = None
     if requested is not None:
@@ -36,6 +44,9 @@ def read_operator_conversation(params: dict[str, Any], *, can_interrupt: bool = 
     queued = [record.ack["turn_request_id"] for record in unsettled_chat_receipts(session)
               if record.verb == CHAT_MESSAGE_METHOD and record.ack["turn_request_id"] not in journal_ids]
     execution_ids = list(dict.fromkeys([turn["client_message_id"] for turn in active] + queued))
+    if session_owner_chats():
+        # MUTATION: leave the records' turns and test_a_chats_card's chat never says it works.
+        active, execution_ids = _on_the_owner(session), []  # nothing the old records leave open runs any more
     return {
         **history,
         "install_id": params["install_id"],
@@ -55,6 +66,19 @@ def read_operator_conversation(params: dict[str, Any], *, can_interrupt: bool = 
         "can_interrupt": can_interrupt,
         "capabilities": {"skills": True, "settings": True, "models": True},
     }
+
+
+def _on_the_owner(session: str) -> list[dict[str, Any]]:
+    """The chat's running turn on the session owner, as an ``active_turns`` row; its words so far are the viewer's."""
+    from agent_runtime.running_work import owner_turns
+    from agent_runtime.vocabulary import iso_timestamp
+
+    turns, answered = owner_turns()
+    if not answered:
+        raise OperatorConversationRefused(_OWNER_SILENT)
+    return [{"client_message_id": turn.submission_id or turn.turn_id, "turn_id": turn.turn_id, "session_id": session,
+             "state": TURN_STATE_EXECUTING, "started_at": iso_timestamp(turn.started), "elements": []}
+            for turn in turns if turn.session_id == session]
 
 
 def _reader(params, history):

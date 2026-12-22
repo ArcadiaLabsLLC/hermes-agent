@@ -11,7 +11,8 @@ import time
 
 from agent_runtime.chats import request_client_scope
 from agent_runtime.chats import MissionRefused, Root, installation, roots
-from agent_runtime.store import owner_work
+from agent_runtime.install_roots import session_owner_chats
+from agent_runtime.store import OwnerWork, owner_work
 
 __layer__ = "lanes"
 
@@ -98,7 +99,10 @@ def _mission_collect(scope, workspace=None, session=None, *, watching=False):
     for _ in range(2):
         before = roots(scope, workspace=workspace, session=session, include_cleared=watching)
         live = {sid: root for sid, root in before.items() if root.goal.status != "cleared"}
-        owner_chats = owner_work().chats if live else ()
+        work = owner_work() if live else OwnerWork()
+        if not work.answered and session_owner_chats():
+            raise MissionRefused()  # what runs and what waits is the owner's to say
+        owner_chats = work.chats
         waiting = _waiting(live, owner_chats) if live else set()
         running = {chat.session_id for chat in owner_chats}
         rows = [_mission_item(root, current, scope, sid in waiting, sid in running) for sid, root in live.items()]
