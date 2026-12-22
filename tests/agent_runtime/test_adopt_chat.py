@@ -26,6 +26,7 @@ def older(persona_turns, monkeypatch):  # noqa: F811
 
     head = Path(os.environ["HERMES_HOME"])
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     seat = mint_instance("neko")
     seats = [seat, dataclasses.replace(seat, id=f"{seat.id}_copy")]
     PersonaInstanceStore().write(seats[1])
@@ -43,7 +44,7 @@ def older(persona_turns, monkeypatch):  # noqa: F811
 
 @pytest.mark.timeout(180)  # a real gateway start and three turns
 def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(persona_turns, older):  # noqa: F811
-    from agent_runtime.chats import ChatNotAdopted, PersonaChatBusyError, adopt_chat, persona_chat_root_lease
+    from agent_runtime.chats import PersonaChatBusyError, adopt_chat, persona_chat_root_lease
     from gateway.owner_identity import host_owner_subject
     from hermes_cli.profiles import create_profile, get_profile_dir
     from lineage_adoption import adopt_session_lineage
@@ -63,7 +64,7 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
             patch.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)
             adopt_chat(authority.home, retired)
 
-    # A move cut short, then a message written to the head's copy: said, never taken for moved.
+    # A move cut short, then a message written to the head's copy: it comes over too.
     with (open_persistence(profile_scope(home=authority.home)) as store,
           open_persistence(profile_scope(home=head)) as donor):
         grown = "persona_chat_grown_0123456789ab"
@@ -71,8 +72,6 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
             **donor.sessions.get(retired).model_config, "mission_chat_root_id": grown})
         adopt_session_lineage(store, donor, grown, retire_donor=False)
         donor.messages.append(grown, NewMessage(role="user", content="written later"))
-    with pytest.raises(ChatNotAdopted):
-        adopt_chat(authority.home, grown)
 
     # The profile's owner is in the middle of another chat's turn, and two callers ask at once.
     model.script = [{"text": "slow", "sleep": 4}]
@@ -91,7 +90,11 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
         return [await rpc("plugin.eternia-harness.chat_owner.adopt") for _ in range(2)]
 
     # The list's call takes the retired copy's chat too, and nothing twice.
-    assert authority.run(adopt()) == [{"adopted": [retired], "waiting": [grown]}, {"adopted": [], "waiting": [grown]}]
+    first, again = authority.run(adopt())
+    assert set(first.pop("adopted")) == {retired, grown} and first == {"waiting": {}, "left": 0}
+    assert again == {"adopted": [], "waiting": {}, "left": 0}
+    with open_persistence(profile_scope(home=authority.home)) as store:
+        assert [row.content for row in store.messages.read_transcript(grown)] == ["written later"]
 
     authority.identity = {"provider": "local", "user_id": host_owner_subject()}  # this computer's own Eternia
     model.script = [{"text": "the lighthouse"}]
@@ -120,6 +123,7 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
 
     head, model = _install(tmp_path, monkeypatch), _Model()
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     (head / "config.yaml").write_text(
         _signed_in(model) + f"providers:\n  other:\n    base_url: {model.base_url}\n    api_key: k\n", encoding="utf-8")
     init_harness_store()
@@ -175,6 +179,7 @@ def test_a_finished_chat_the_old_engine_left_hidden_is_shown_once(tmp_path, monk
 
     head = _install(tmp_path, monkeypatch)
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     init_harness_store()
     home, seat = get_profile_dir("base"), mint_instance("base").id
     kinds = ["finished", "still empty", "a discussion's member", "archived", "only a hidden note", "not an agent's chat"]
@@ -196,7 +201,7 @@ def test_a_finished_chat_the_old_engine_left_hidden_is_shown_once(tmp_path, monk
                 shown[chat] = kind == "finished"
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("HERMES_HOME", str(home))
-        assert adopt_legacy_chats_rpc({})["waiting"] == []
+        assert adopt_legacy_chats_rpc({})["waiting"] == {}
         with open_persistence(profile_scope(home=home)) as db:
             visible = {chat: row is not None and not row.hidden for chat in shown if (row := db.sessions.get(chat))}
             assert {chat for chat, seen in visible.items() if seen} == {chat for chat, due in shown.items() if due}
@@ -205,3 +210,232 @@ def test_a_finished_chat_the_old_engine_left_hidden_is_shown_once(tmp_path, monk
         adopt_legacy_chats_rpc({})
         with open_persistence(profile_scope(home=home)) as db:
             assert db.sessions.get(again).hidden  # hidden since: by a person, and it stays so
+
+
+def _old_chat(home, seat, number, *, persona="neko", turns=1, **kept):
+    """An old engine's chat in the store at *home*, with *turns* questions and answers."""
+    from persistence.conversation.messages import NewMessage
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.fixtures.storage_seed import seed_session
+
+    chat = f"persona_chat_{seat}_{number:012d}"
+    with open_persistence(profile_scope(home=home)) as db:
+        seed_session(db, chat, "agent_runtime_persona_chat", model_config={
+            "source": "agent_runtime_persona_chat", "client_scope": MINE, "persona_id": persona,
+            "persona_instance_id": seat, "mission_chat_root_id": chat}, **kept)
+        for turn in range(turns):
+            db.messages.append(chat, NewMessage(role="user", content=f"question {turn}"))
+            db.messages.append(chat, NewMessage(role="assistant", content=f"answer {turn}"))
+    return chat
+
+
+@pytest.fixture
+def owner_here(persona_turns):  # noqa: F811
+    from gateway.owner_identity import host_owner_subject
+
+    authority, model, _persona = persona_turns
+    authority.identity = {"provider": "local", "user_id": host_owner_subject()}
+    return authority, model
+
+
+@pytest.mark.timeout(180)  # a real gateway start and four turns
+def test_a_chat_opened_before_anyone_listed_it_is_settled_by_its_owner(owner_here, older):  # noqa: F811
+    """No way in gets ahead of the move: by its id, by its title, in either store."""
+    from persistence_assembly import open_persistence, open_persistence_reader, profile_scope
+
+    authority, model = owner_here
+    head, (chat, _retired) = older
+    seat = chat.removeprefix("persona_chat_").rpartition("_")[0]
+    titled = _old_chat(authority.home, seat, 7, title="Lighthouse")
+
+    async def resume(**by):
+        rpc, _ = await authority.client()
+        return await rpc("session.resume", **by)
+
+    assert authority.run(resume(session_id=titled, title="Lighthouse"))["session_id"] == titled
+    assert authority.turn("what was it?", session_id=chat).outcome == "completed"
+    assert "remember the lighthouse" in str(model.requests[-1]["messages"])
+    with open_persistence_reader(authority.home) as db:
+        for settled in (chat, titled):
+            assert db.sessions.get(settled).model_config["old_engine_settled"]
+    # One the session authority ran before it was ever settled is found by what its metadata says.
+    with open_persistence(profile_scope(home=authority.home)) as db:
+        from persistence.conversation.sessions import ReplaceSessionConfig
+
+        row = db.sessions.get(chat)
+        assert row.source != "agent_runtime_persona_chat"
+        kept = {key: value for key, value in row.model_config.items()
+                if key not in ("old_engine_settled", "follow_profile_config")} | {"source": "agent_runtime_persona_chat"}
+        db.sessions.replace_session_config(chat, ReplaceSessionConfig(model_config=kept, model=None))
+    assert authority.turn("and then?", session_id=chat).outcome == "completed"
+    with open_persistence_reader(authority.home) as db:
+        assert db.sessions.get(chat).model_config["follow_profile_config"] is True
+
+
+@pytest.mark.timeout(180)  # a real gateway start and a turn
+def test_turns_an_older_engine_wrote_after_the_move_come_over(owner_here, older):  # noqa: F811
+    """A person went back to the older engine, which goes on writing where the agent's record says: the head."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chats import adopt_chat, adopt_legacy_chats
+    from persistence.conversation.messages import NewMessage
+    from persistence_assembly import open_persistence, profile_scope
+
+    authority, model = owner_here
+    head, (chat, _retired) = older
+    seat = next(item for item in PersonaInstanceStore().list_all() if item.id in chat)
+    PersonaInstanceStore().patch_fields(seat.id, chat_head_home=str(head), chat_head_kind=None)
+    assert adopt_chat(authority.home, chat)
+    # Every chat of the agent left the head, so nothing writes there for it any more.
+    moved = PersonaInstanceStore().get(seat.id)
+    assert (moved.chat_head_kind, Path(moved.chat_head_home)) == ("per_profile", authority.home)
+
+    assert authority.turn("said here", session_id=chat).outcome == "completed"
+    with open_persistence(profile_scope(home=head)) as db:
+        db.sessions.reopen(chat)
+        db.messages.append(chat, NewMessage(role="user", content="said on the older engine"))
+        db.messages.append(chat, NewMessage(role="assistant", content="heard there"))
+        db.sessions.end(chat, "tui_shutdown")
+    assert chat in adopt_legacy_chats(authority.home)["adopted"]
+    assert authority.turn("and now?", session_id=chat).outcome == "completed"
+    asked = str(model.requests[-1]["messages"])
+    assert [asked.count(words) for words in ("remember the lighthouse", "said here", "said on the older engine",
+                                             "heard there")] == [1, 1, 1, 1]
+    assert adopt_legacy_chats(authority.home) == {"adopted": [], "waiting": {}, "left": 0}
+
+
+@pytest.fixture
+def two_stores(tmp_path, monkeypatch):
+    """``(head, profile home, chats)``: three old chats of agent ``base``, one of them already in its profile."""
+    from hermes_cli.harness_parts.init_commands import init_harness_store
+    from hermes_cli.profiles import get_profile_dir
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+    from tests.agent_runtime.test_authority_turn_policy import _install
+
+    head = _install(tmp_path, monkeypatch)
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    init_harness_store()
+    home, seat = get_profile_dir("base"), mint_instance("base").id
+    return head, home, [_old_chat(store, seat, number, persona="base")
+                        for number, store in enumerate((head, head, home))]
+
+
+def _counts(home):
+    import sqlite3
+
+    with sqlite3.connect(home / "state.db") as db:
+        return [db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in ("sessions", "messages")]
+
+
+def test_the_first_settle_is_made_behind_one_whole_backup(two_stores):
+    """Two callers at once, a turn running, and a chat made while the copy goes on."""
+    import json
+    import stat
+
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chats import adopt_legacy_chats, persona_chat_root_lease
+    from agent_runtime.chats.sessions import switch_backup
+
+    head, home, chats = two_stores
+    seat = PersonaInstanceStore().list_all()[0]
+    assert not (head / "backups").exists()
+    copied, during = switch_backup._copy_store, []
+
+    def copy(source, partial, name):
+        if not during:  # the records are copied by now: this chat's record is not in them, and the store may have it
+            during.append(_old_chat(home, f"{seat.id}_late", 9, persona="base"))
+            PersonaInstanceStore().write(dataclasses.replace(seat, id=f"{seat.id}_late", default_chat_session_id=during[0]))
+        return copied(source, partial, name)
+
+    answers = []
+    with pytest.MonkeyPatch.context() as patch, persona_chat_root_lease(chats[2]):
+        patch.setattr(switch_backup, "_copy_store", copy)
+        patch.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)
+        callers = [threading.Thread(target=lambda: answers.append(adopt_legacy_chats(home))) for _ in range(2)]
+        [caller.start() for caller in callers]
+        [caller.join(60) for caller in callers]
+    assert len(during) == 1 and {chat for answer in answers for chat in answer["adopted"]} == set(chats[:2]), answers
+    assert {reason for answer in answers for reason in answer["waiting"].values()} == {"session_busy"}
+
+    folder = head / "backups" / "chat-backup-before-switch"
+    manifest = json.loads((folder / "manifest.json").read_text())
+    files = {item["path"]: item for item in manifest["files"]}
+    assert files["state.db"]["chats"] == 2 and files["state.db"]["messages"] == 4  # as they were before the move
+    assert files["profiles/base/state.db"]["integrity_check"] == "ok"
+    named = {json.loads((folder / path).read_text()).get("default_chat_session_id")
+             for path in files if path.startswith("agent-runtime/persona_instances/")}
+    assert during[0] not in named  # no copied record names a chat the copy may lack
+    assert {stat.S_IMODE(path.stat().st_mode) for path in folder.rglob("*")} == {0o600, 0o700}
+    assert {path.name for path in folder.parent.iterdir()} <= {folder.name, f"{folder.name}.lock"}
+
+    made = (folder / "manifest.json").stat().st_mtime_ns
+    assert adopt_legacy_chats(home)["waiting"] == {}
+    assert (folder / "manifest.json").stat().st_mtime_ns == made  # one per namespace, never made again
+
+
+@pytest.mark.parametrize("fault", ["backup_no_space", "backup_failed", "an empty copy", "backup_busy", "killed",
+                                   "session_owner_off"])
+def test_a_backup_that_is_not_whole_settles_nothing(two_stores, monkeypatch, fault):
+    import types
+
+    from agent_runtime.chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
+    from agent_runtime.chats.sessions import switch_backup
+    from agent_runtime.vocabulary import hold_file_lock
+    from persistence.sqlite.admin import _backup
+
+    head, home, chats = two_stores
+    before, folder = (_counts(head), _counts(home)), head / switch_backup.FOLDER
+    copies, reason, entered = _backup._safe_copy_db, fault, []
+    with pytest.MonkeyPatch.context() as patch:
+        if fault == "backup_no_space":
+            patch.setattr("shutil.disk_usage", lambda _path: types.SimpleNamespace(free=5))
+        elif fault == "backup_failed":
+            patch.setattr(_backup, "_safe_copy_db", lambda *_a, **_k: False)
+        elif fault == "an empty copy":  # it opens and passes the integrity check
+            def empty(source, target, **options):
+                assert copies(source, target, **options)
+                import sqlite3
+                with sqlite3.connect(target) as db:
+                    db.execute("DELETE FROM messages")
+                return True
+            patch.setattr(_backup, "_safe_copy_db", empty)
+            reason = "backup_failed"
+        elif fault == "backup_busy":
+            patch.setattr(switch_backup, "_WAIT_S", 0.0)
+            folder.parent.mkdir()
+            held, done = threading.Event(), threading.Event()
+
+            def hold():
+                with hold_file_lock(folder.with_name(f"{folder.name}.lock"), timeout_seconds=0):
+                    held.set()
+                    done.wait(30)
+            entered = [threading.Thread(target=hold)]
+            entered[0].start()
+            assert held.wait(10)
+        elif fault == "killed":  # it left its folder with no manifest; the next caller starts over
+            (folder / "agent-runtime").mkdir(parents=True)
+            folder.with_name(f"{folder.name}.partial").mkdir()
+            assert len(adopt_legacy_chats(home)["adopted"]) == 2 and (folder / "manifest.json").is_file()
+            return
+        else:
+            patch.delenv("HERMES_SESSION_OWNER_CHATS")
+        answer = adopt_legacy_chats(home)
+        assert (answer["adopted"], answer["waiting"], answer["left"]) == ([], {}, 3)
+        assert answer["refused"]["reason"] == reason and ("needed" in answer["refused"]) is (fault == "backup_no_space")
+        with pytest.raises(ChatNotAdopted) as refused:
+            adopt_chat(home, chats[0])
+        assert refused.value.reason == reason
+        if entered:
+            done.set()
+            entered[0].join(10)
+    assert (_counts(head), _counts(home)) == before and not (folder / "manifest.json").exists()
+    assert len(adopt_legacy_chats(home)["adopted"]) == 2  # and the next call does it
+
+
+def test_the_newest_or_the_named_chats_are_settled_first(two_stores):
+    from agent_runtime.chats import adopt_legacy_chats
+
+    _head, home, chats = two_stores
+    assert adopt_legacy_chats(home, limit=1) == {"adopted": [chats[1]], "waiting": {}, "left": 2}
+    assert adopt_legacy_chats(home, only=[chats[2]]) == {"adopted": [], "waiting": {}, "left": 1}
+    assert adopt_legacy_chats(home)["adopted"] == [chats[0]]

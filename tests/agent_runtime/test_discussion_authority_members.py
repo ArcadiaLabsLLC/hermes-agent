@@ -62,6 +62,7 @@ class _Table:
 @pytest.fixture
 def mimi(monkeypatch):
     """A second persona with a profile and a model of its own, made before the gateway starts."""
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     started = authority_fixture._Authority
 
     def start(home):
