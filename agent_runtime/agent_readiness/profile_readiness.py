@@ -12,10 +12,10 @@ from agent_runtime.install_roots import contains_path_tokens, path_token_issues
 from agent_runtime.mcp import mcp_server_issues
 from agent_runtime.vocabulary import cached_yaml_file
 from agent_runtime.mcp import configured_mcp_server_names, configured_mcp_servers, effective_required_mcp_servers
-from agent_runtime.agents.profiles.profile_context import persona_profile_context
+from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
-from agent_runtime.agents.profiles.provider_readiness import provider_issue, runtime_dependency_issue
-from agent_runtime.agents.profiles.readiness_words import (
+from agent_runtime.agent_readiness.provider_readiness import provider_issue, runtime_dependency_issue
+from agent_runtime.agent_readiness.readiness_words import (
     READINESS_AUTH_ATTENTION,
     READINESS_CONFIG_ERROR,
     READINESS_MCP_ATTENTION,
@@ -28,7 +28,7 @@ from agent_runtime.agents.profiles.readiness_words import (
     READINESS_SKILL_INVALID_SOURCE,
     ReadinessIssue,
 )
-from agent_runtime.agents.profiles.skill_readiness import (
+from agent_runtime.agent_readiness.skill_readiness import (
     local_skill_names,
     missing_skill_ids,
     resolve_skill_names,

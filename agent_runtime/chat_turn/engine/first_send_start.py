@@ -179,7 +179,8 @@ def _start_admit(start: StartRequest, readiness: dict[str, Any]) -> None:
 def _readiness(persona_id: str) -> dict[str, Any]:
     """Cached provider facts only (D3): never a profile walk on the accept."""
 
-    from agent_runtime.agents import cached_provider_readiness, resolve_persona
+    from agent_runtime.agents import resolve_persona
+    from agent_runtime.agent_readiness import cached_provider_readiness
 
     try:
         persona = resolve_persona(persona_id)

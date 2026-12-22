@@ -265,6 +265,14 @@
    "commands": [],
    "pushes": []
   },
+  "agent-readiness": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.agent_readiness",
+   "door": "agent_runtime/agent_readiness/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "chat-tools": {
    "package": "agent_runtime",
    "module": "agent_runtime.chat_tools",

@@ -533,7 +533,7 @@ earlier serve cost `build_ms=1948` and `3439`. The delta is per-process cache fi
 are named: `agent_runtime/store/parse_cache.py` (YAML/frontmatter/sha, `(path, mtime_ns, size)`-keyed,
 bounded 4096 — profiled as the dominant snapshot cost);
 `agent_runtime/chat_tools/tool_names.py::cached_tool_names_for_toolsets` (`lru_cache(128)`, process
-lifetime); `chat_tools.profile_readiness_memo.PROFILE_READINESS` (15 s TTL);
+lifetime); `agent_readiness.profile_readiness_memo.PROFILE_READINESS` (15 s TTL);
 `tools/registry.py::_check_fn_cached` (30 s TTL per `check_fn`, `_CHECK_FN_TTL_SECONDS`).
 
 The readiness section publishes its own split. Same cold boot:

@@ -105,7 +105,7 @@ Consumers:
 | --- | --- | --- |
 | Runtime MCP client | `tools/mcp_tool.py::_load_mcp_config` | drop the server + `logger.error` with the typed code |
 | `hermes mcp test/add` probe | `hermes_cli/mcp_config.py::_resolve_mcp_server_config` | raise; the CLI prints the typed reason |
-| Readiness | `agent_runtime/agents/profiles/profile_readiness.py` | `mcp_attention` + `machine_root_issues[]` |
+| Readiness | `agent_runtime/agent_readiness/profile_readiness.py` | `mcp_attention` + `machine_root_issues[]` |
 | Persona `repo_scope` | `agent_runtime/config.py::_expand_machine_root_tokens` | keeps the literal token (never blanked, never guessed) so readiness can name the fix |
 
 Failure codes: `unbound_root`, `root_target_missing`, `invalid_root_token`,

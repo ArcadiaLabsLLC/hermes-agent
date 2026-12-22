@@ -106,6 +106,7 @@ order:
   - subagents
   - characters
   - agents
+  - agent-readiness
   - chats
   - devices
   - device-media
@@ -448,7 +449,7 @@ features:
   - id: agents
     name: Agents
     does: >-
-      Knows who each agent is: its template, instances, roster, seats, profile, look, readiness, the shipped catalog.
+      Knows who each agent is: its template, instances, roster, seats, profile, look, the shipped catalog.
     layer: L2
     home: agent_runtime/agents/
     door: agent_runtime/agents/__init__.py
@@ -519,8 +520,8 @@ features:
       - id: agents.profiles
         name: Agent profiles
         does: >-
-          Binds each agent to its Hermes profile, reading what that profile allows: its toolsets, context, readiness,
-          settings, files.
+          Binds each agent to its Hermes profile, reading what that profile allows: its toolsets, context, settings,
+          files.
         calls:
           - runtime.profiles.*
           - runtime.files.*
@@ -1004,6 +1005,17 @@ features:
       - agent_runtime/app_functions/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
+  - id: agent-readiness
+    name: Whether an agent can run here
+    does: Says whether an agent can run on this machine, reading its profile, provider, skills, MCP servers.
+    layer: L2
+    home: agent_runtime/agent_readiness/
+    door: agent_runtime/agent_readiness/__init__.py
+    truth: hermes
+    paths:
+      - agent_runtime/agent_readiness/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
   - id: chat-tools
     name: Which tools a chat may run
     does: >-
@@ -1028,7 +1040,6 @@ features:
           - agent_runtime/chat_tools/tool_visibility.py
           - agent_runtime/chat_tools/tool_names.py
           - agent_runtime/chat_tools/registry_population.py
-          - agent_runtime/chat_tools/profile_readiness_memo.py
           - agent_runtime/chat_tools/toolset_*.py
           - agent_runtime/chat_tools/bundled_toolsets.py
           - agent_runtime/chat_tools/loop_tool_lifecycles.py

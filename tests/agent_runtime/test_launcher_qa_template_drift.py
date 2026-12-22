@@ -37,7 +37,7 @@ from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import ISSUE_MCP_TEMPLATE_DRIFT
 from agent_runtime.mcp import mcp_server_issues
 from agent_runtime.mcp.server_templates import CANONICAL_LAUNCHER_QA_MCP_SERVER, canonical_mcp_server_template, canonical_mcp_server_yaml, mcp_server_template_diffs, mcp_server_template_issues
-from agent_runtime.agents import READINESS_MCP_ATTENTION, profile_readiness_for_persona
+from agent_runtime.agent_readiness import READINESS_MCP_ATTENTION, profile_readiness_for_persona
 from hermes_constants import get_default_hermes_root
 
 SERVER = "launcher_qa"

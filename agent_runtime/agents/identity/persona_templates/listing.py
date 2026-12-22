@@ -79,7 +79,7 @@ def persona_readiness(
 
     from agent_runtime.agents.profiles.persona_profiles import effective_toolsets
     from agent_runtime.chat_tools import admit_for_toolsets
-    from agent_runtime.agents.profiles.profile_readiness import profile_readiness_for_persona, readiness_walk_scope
+    from agent_runtime.agent_readiness import profile_readiness_for_persona, readiness_walk_scope
 
     home = home_agent_persona_id(agents)
     wanted = {home, *readied_persona_ids()}

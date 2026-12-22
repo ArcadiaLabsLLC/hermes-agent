@@ -1444,7 +1444,7 @@ sorts:
       - agent_runtime/chat_tools/tool_visibility.py
       - agent_runtime/chat_tools/tool_names.py
       - agent_runtime/chat_tools/registry_population.py
-      - agent_runtime/chat_tools/profile_readiness_memo.py
+      - agent_runtime/agent_readiness/profile_readiness_memo.py
     kind: good
     why: "Rebuilt from the 794-line tool_visibility.py: the visibility resolve keeps its file; registry population, tool names and token estimates, and the readiness memo (a ProfileReadinessMemo registered with process_state, its allowlist row gone) are their own modules."
     by: rebuild (w1127m-hmdoors-chat-tools-4)
@@ -2647,10 +2647,11 @@ sorts:
       - agent_runtime/agents/identity/persona_assignments/retired_ids.py
       - agent_runtime/agents/create/agent_create/request.py
       - agent_runtime/agents/identity/persona_runtime.py
-      - agent_runtime/agents/profiles/profile_readiness.py
-      - agent_runtime/agents/profiles/readiness_words.py
-      - agent_runtime/agents/profiles/provider_readiness.py
-      - agent_runtime/agents/profiles/skill_readiness.py
+      - agent_runtime/agent_readiness/__init__.py
+      - agent_runtime/agent_readiness/profile_readiness.py
+      - agent_runtime/agent_readiness/readiness_words.py
+      - agent_runtime/agent_readiness/provider_readiness.py
+      - agent_runtime/agent_readiness/skill_readiness.py
       - agent_runtime/mcp/declarations.py
       - agent_runtime/agents/identity/persona_assignments/independent.py
       - agent_runtime/agents/create/agent_create/roster.py

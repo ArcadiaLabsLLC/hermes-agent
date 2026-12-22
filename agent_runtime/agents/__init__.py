@@ -11,7 +11,7 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``identity/``: who each agent is: the templates, the instances and their aliases, which agent is working, who
   asked for a change, the agent record's store, the persona roster read and the persona patch.
 - ``profiles/``: each agent's Hermes profile and what it allows: the persona binding, profile resolution and
-  context, the agent's model its profile holds, artwork, readiness, discovery and the safe settings summary.
+  context, the agent's model its profile holds, artwork, discovery and the safe settings summary.
 - ``files/``: an agent's files as one tree and the files named to a device driving it.
 - ``subagents/``: a conversation's child runs read through its exact operator conversation, and a child's summary posted
   back to its parent chat. The child runs themselves are the feature ``subagents``.
@@ -83,7 +83,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_carried_model_config": "agent_runtime.agents.identity.persona_assignments.independent",
     "_chat_trace_sink": "agent_runtime.agents.identity.persona_runtime",
     "decode_stored_instance": "agent_runtime.agents.identity.persona_assignments.scan",
-    "missing_skill_ids": "agent_runtime.agents.profiles.skill_readiness",
     "mission_chat_surface_message": "agent_runtime.agents.identity.persona_runtime",
     "_mission_chat_user_message": "agent_runtime.agents.identity.persona_runtime",
     "normalize_reasoning_effort_override": "agent_runtime.agents.identity.persona_assignments.profile",
@@ -94,11 +93,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "portrait_png": "agent_runtime.agents.profiles.profile_avatar",
     "profile_avatar_for_token": "agent_runtime.agents.profiles.profile_avatar",
     "profile_home_for_token": "agent_runtime.agents.profiles.profile_context",
-    "provider_issue": "agent_runtime.agents.profiles.provider_readiness",
     "_qa_request_fields": "agent_runtime.agents.identity.persona_runtime",
     "_repoint": "agent_runtime.agents.create.agent_duplicate",
     "_RESERVATION_ROLLED_BACK": "agent_runtime.agents.create.agent_create.outcome",
-    "resolve_skill_names": "agent_runtime.agents.profiles.skill_readiness",
     "safe_progress_payload": "agent_runtime.agents.identity.progress_payload",
     "safe_skill_overrides": "agent_runtime.agents.identity.persona_assignments.profile",
     "typed_outcome": "agent_runtime.agents.identity.progress_payload",
@@ -254,9 +251,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "prepare_save": "agent_runtime.agents.create.bundled_agents.resolve",
     "preserve_character_assignment": "agent_runtime.agents.look.character_assignment",
     "profile_context": "agent_runtime.agents.profiles.profile_context",
-    "profile_readiness": "agent_runtime.agents.profiles.profile_readiness",
-    "profile_readiness_for_persona": "agent_runtime.agents.profiles.profile_readiness",
-    "cached_provider_readiness": "agent_runtime.agents.profiles.provider_readiness",
     "ProfileAvatarRefused": "agent_runtime.agents.profiles.profile_avatar",
     "promote_profile_to_persona": "agent_runtime.agents.profiles.persona_profiles",
     "QUESTIONS": "agent_runtime.agents.identity.harness_query.core",
@@ -268,8 +262,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_persona_list": "agent_runtime.agents.identity.persona_templates.listing",
     "read_persona_list_with_new_profiles": "agent_runtime.agents.identity.persona_templates.listing",
     "read_persona_template": "agent_runtime.agents.identity.persona_templates.listing",
-    "READINESS_AUTH_ATTENTION": "agent_runtime.agents.profiles.readiness_words",
-    "READINESS_MCP_ATTENTION": "agent_runtime.agents.profiles.readiness_words",
     "REBIND_EVENT_TYPE": "agent_runtime.agents.profiles.persona_profile_binding",
     "rebind_persona_profile": "agent_runtime.agents.profiles.persona_profile_binding",
     "reconcile_profile_personas": "agent_runtime.agents.profiles.profile_persona_discovery",

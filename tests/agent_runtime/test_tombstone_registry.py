@@ -1845,7 +1845,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "_missing_skill_names",
-        scope=("agent_runtime.agents.profiles.skill_readiness",),
+        scope=("agent_runtime.agent_readiness.skill_readiness",),
     ),
     *rows(
         "s54",

@@ -22,7 +22,7 @@ from agent_runtime.vocabulary import unique_texts
 from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
 from agent_runtime.chat_turn import load_tool_turn_history
 
-from agent_runtime.chat_tools.profile_readiness_memo import profile_readiness_for_visibility
+from agent_runtime.agent_readiness import profile_readiness_for_visibility
 from agent_runtime.chat_tools.registry_population import get_toolset_for_tool
 from agent_runtime.chat_tools.tool_names import (
     estimate_model_tool_tokens,

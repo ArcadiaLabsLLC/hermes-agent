@@ -153,7 +153,7 @@ def test_turn_identity_drop_is_matched_to_its_source_entry():
 
 def test_codex_readiness_peeks_pool_without_refreshing(monkeypatch):
     from agent import credential_pool
-    from agent_runtime.agents.profiles import provider_readiness
+    from agent_runtime.agent_readiness import provider_readiness
 
     calls = {"peek": 0, "select": 0}
 

@@ -122,7 +122,7 @@ REMOVED = {
         "mcp_owner_profile_name",
         "MCP_SERVER_PERSONA_OWNERS",
     ),
-    "agent_runtime.agents.profiles.skill_readiness": ("_missing_skill_names",),
+    "agent_runtime.agent_readiness.skill_readiness": ("_missing_skill_names",),
     "agent_runtime.prompt_observability": (
         "load_final_model_input_for_context",
         "_mission_chat_template_prompt_chars",
@@ -144,7 +144,7 @@ KEPT = {
     "agent_runtime.store.event_summary": ("operator_event_summary", "event_with_operator_summary"),
     "agent_runtime.store.locks": ("task_lock",),
     "agent_runtime.install_roots.roots": ("store_root",),
-    "agent_runtime.agents.profiles.skill_readiness": ("missing_skill_ids", "resolve_skill_names"),
+    "agent_runtime.agent_readiness.skill_readiness": ("missing_skill_ids", "resolve_skill_names"),
     "agent_runtime.prompt_observability": ("load_persisted_context_row",),
     "agent_runtime.install_roots.runtime_resolution": ("RuntimeResolution",),
 }

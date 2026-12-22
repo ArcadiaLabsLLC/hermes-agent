@@ -15,7 +15,7 @@ import pytest
 from agent_runtime.install_roots import root_platforms
 from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents import profile_readiness_for_persona
+from agent_runtime.agent_readiness import profile_readiness_for_persona
 
 
 # The readiness seams below are about BINDING (unbound root, vanished target,

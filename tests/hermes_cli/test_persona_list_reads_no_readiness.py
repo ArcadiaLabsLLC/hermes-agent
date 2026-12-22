@@ -116,7 +116,7 @@ def test_persona_list_reply_is_byte_identical_to_before_the_cut(roster_home, cap
 
 def test_persona_list_computes_no_readiness(roster_home, capsys, monkeypatch):
     from agent import credential_pool
-    from agent_runtime.chat_tools import profile_readiness_memo
+    from agent_runtime.agent_readiness import profile_readiness_memo
 
     calls: list[str] = []
     real_readiness = profile_readiness_memo.profile_readiness_for_persona

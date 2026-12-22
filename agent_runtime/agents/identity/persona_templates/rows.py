@@ -17,7 +17,8 @@ from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE, safe_model_label
 from agent_runtime.skills import skill_pointers
 from agent_runtime.install_roots import available_profile_template_summaries as available_profile_templates
 from agent_runtime.agents.readiness_demand import READINESS_NOT_CHECKED
-from agent_runtime.chat_tools import profile_readiness_for_visibility, resolve_tool_visibility
+from agent_runtime.chat_tools import resolve_tool_visibility
+from agent_runtime.agent_readiness import profile_readiness_for_visibility
 
 __layer__ = "stores"
 

@@ -49,9 +49,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, local-llm, observability, provider-connections, runtime-config, secret-files, store, upstream-doors, vocabulary.
-- Waited on by: agents, chat-turn, chat-verbs, chats, harness-cli, rpc-methods, running-work, serve-process.
+- Waited on by: agent-readiness, agents, chat-turn, chat-verbs, chats, harness-cli, rpc-methods, running-work, serve-process.
 - Uses (links): upstream-doors (42), vocabulary (21), install-roots (9), runtime-config (7), local-llm (3), provider-connections (2), observability (1), secret-files (1), store (1).
-- Used by (links): chat-turn (29), rpc-methods (19), agents (14), harness-cli (13), chats (11), chat-verbs (3), running-work (2), serve-process (1).
+- Used by (links): chat-turn (29), rpc-methods (19), harness-cli (13), chats (11), agents (10), agent-readiness (4), chat-verbs (3), running-work (2), serve-process (1).
 
 ### Upward edges it owns
 
@@ -63,7 +63,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/providers/__init__.py` |  | accounts | 241 | good | move whole | The SDK-free clients are not a copy to delete but the only provider clients a build without the openai and anthropic SDKs has (the phone bundle sets agent.provider_sdks false, bundle_profiles/bundled-phone.yaml); partial_json and sdk_shapes back them; the copy sort missed that the SDK is absent there. The facade only names the feature's surface. | agents, chat-turn, chat-verbs, chats, harness-cli, plugin-doors, rpc-methods, running-work, serve-process, upstream | agent/ (10), hermes_cli/ (12), tui_gateway/ (2) |
+| `agent_runtime/providers/__init__.py` |  | accounts | 241 | good | move whole | The SDK-free clients are not a copy to delete but the only provider clients a build without the openai and anthropic SDKs has (the phone bundle sets agent.provider_sdks false, bundle_profiles/bundled-phone.yaml); partial_json and sdk_shapes back them; the copy sort missed that the SDK is absent there. The facade only names the feature's surface. | agent-readiness, agents, chat-turn, chat-verbs, chats, harness-cli, plugin-doors, rpc-methods, running-work, serve-process, upstream | agent/ (10), hermes_cli/ (12), tui_gateway/ (2) |
 | `agent_runtime/providers/account.py` | the ``runtime.provider.*`` account verbs over upstream's code: list, configure, save a key, pick a credential source, refresh, reset, remove a credential and sign out. | accounts | 325 | good | move whole | Re-read 2026-12-11 (w1127m-hmdoors-providers-3): neither imports hermes_cli.harness_parts any more (the provider list is providers/visibility.py, the retry window an _upstream_doors read). |  |  |
 | `agent_runtime/providers/account_metadata.py` | reads an account's display fields (plan, usage snapshot) from the provider reports that already exist, with no new network call. | accounts | 45 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/account_render.py` | turns account fields into the account text and view a client shows, leaving unknown fields empty. | accounts | 18 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |

@@ -236,7 +236,7 @@ def test_the_prewarm_fills_the_PERSONA_keyed_readiness_memo_the_create_reads(
     not recompute it — the entry's stamp is untouched across the create.
     """
 
-    from agent_runtime.chat_tools.profile_readiness_memo import PROFILE_READINESS
+    from agent_runtime.agent_readiness.profile_readiness_memo import PROFILE_READINESS
 
     persona_factory("prewarm_memo_key")
 

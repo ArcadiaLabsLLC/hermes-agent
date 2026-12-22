@@ -12,7 +12,8 @@ from agent_runtime.chat_views import operator_channel_summary
 from agent_runtime.agents import PersonaInstanceStore, active_persona_instance_agent_summaries, persona_instance_summary
 from agent_runtime.chats import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, persona_chat_history_summary, persona_chat_trace_summary
 from agent_runtime.agents import is_runtime_persona
-from agent_runtime.agents import persona_profile_model, profile_readiness_for_persona
+from agent_runtime.agents import persona_profile_model
+from agent_runtime.agent_readiness import profile_readiness_for_persona
 from agent_runtime.providers import provider_health_for_models
 from agent_runtime.runtime_config import effective_config_summary
 from agent_runtime.agents import AgentStore
