@@ -516,6 +516,8 @@ def session_disabled_toolsets(
     stores this as its ``disabled_toolsets``, so the tool list, the tool_search listing and bridge, MCP refreshes
     and delegate children (which inherit it) all subtract the gated tools in ``_select_tool_names``."""
     from agent.oneshot_footprint import ONESHOT_DISABLED_TOOLSETS
+    from agent_runtime.install_roots import with_withheld_toolsets  # fork seam: a bundled install's switched-off toolsets
+    disabled = with_withheld_toolsets(disabled)  # fork seam: RT-BUNDLED-SHELL-FAMILY-IS-OFF-ON-THE-SESSION-OWNER
     gated = [name for name, platforms in TOOLSET_SESSION_PLATFORMS.items() if platform not in platforms]
     gated += ONESHOT_DISABLED_TOOLSETS if oneshot else ()
     gated = [name for name in gated if name not in (disabled or ())]

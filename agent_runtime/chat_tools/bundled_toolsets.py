@@ -11,13 +11,12 @@ disable but never remove one the request carries. The Developer Edition answers 
 
 The record is ``<persona's bound profile home>/approvals/toolsets.json`` — in the profile home the
 bundled edition owns, never the shared namespace config the Developer Edition may write. It is read at
-request-build time, cached by file mtime, so a grant takes effect on the next turn.
+request-build time, cached by file mtime, so a grant takes effect on the next turn. The list itself is
+``agent_runtime.install_roots.withheld_toolsets``, which every agent build subtracts too.
 """
 
 from __future__ import annotations
 
-import functools
-import json
 import logging
 from datetime import datetime, timezone, UTC
 from enum import StrEnum
@@ -26,18 +25,15 @@ from typing import Any
 
 from agent_runtime.install_roots import installed_profile
 from agent_runtime.install_roots import DESKTOP_PROFILE
-from agent_runtime.vocabulary import cached_by_mtime
+from agent_runtime.install_roots import (
+    TOOLSET_RECORD_PARTS, approved_toolsets, installed_toolset_profile, no_platform, read_approvals,
+    toolsets_withheld_from)
 
 __layer__ = "stores"  # it writes the approval record
 
 logger = logging.getLogger(__name__)
 
 SCHEMA_VERSION = 1
-#: The record's place under a profile home.
-RECORD_PARTS = ("approvals", "toolsets.json")
-#: Messaging-platform toolsets: their tools need a platform adapter, and a profile whose config sets
-#: ``gateway.platform_adapters: false`` starts none, so an opt-in would enable tools with no platform.
-PLATFORM_TOOLSETS = frozenset({"discord", "discord_admin", "feishu_doc", "feishu_drive"})
 REASON_MAX = 240
 
 
@@ -69,15 +65,8 @@ def profile_name() -> str:
     return installed_profile.installed_profile_name()
 
 
-@functools.lru_cache(maxsize=4)
-def _profile(name: str):
-    from agent_runtime.install_roots import load_profile
-
-    return load_profile(name, validate=False)
-
-
 def bundled_profile():
-    return _profile(profile_name())
+    return installed_toolset_profile()
 
 
 def _toolset_ships(toolset: str) -> bool:
@@ -92,7 +81,7 @@ def refusal(toolset: str, profile: Any, *, check_shipped: bool = True) -> Reason
     """Why ``toolset`` may not be opted into under ``profile``, or ``None``."""
     if toolset not in profile.disabled_toolsets:
         return Reason.TOOLSET_NOT_OPT_IN
-    if toolset in PLATFORM_TOOLSETS and profile.config.get("gateway.platform_adapters", True) is False:
+    if no_platform(toolset, profile):
         return Reason.TOOLSET_NO_PLATFORM
     if check_shipped and not _toolset_ships(toolset):
         return Reason.TOOLSET_NOT_SHIPPED
@@ -108,28 +97,6 @@ def persona_home(persona: Any) -> Path:
     return resolve_persona_profile(persona).profile_home or get_hermes_home()
 
 
-def _bundled_approval_rows(path: Path) -> tuple[dict, ...]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return tuple(row for row in data.get("approvals") or () if isinstance(row, dict) and row.get("toolset"))
-    except (OSError, ValueError, AttributeError):
-        logger.warning("bundled_toolsets_record_unreadable path=%s", path)
-        return ()
-
-
-def read_approvals(home: Path) -> tuple[dict, ...]:
-    """The record's approval rows (``()`` when absent or unreadable), through the shared stamp-keyed file memo
-    (a write replaces the file, so the next read misses)."""
-    return cached_by_mtime(Path(home).joinpath(*RECORD_PARTS), _bundled_approval_rows, default=())
-
-
-def approved_toolsets(home: Path, profile: Any) -> tuple[str, ...]:
-    """Granted toolsets the profile still lets an agent opt into (a hand-edited row is not trusted)."""
-    return tuple(dict.fromkeys(
-        str(row["toolset"]) for row in read_approvals(home)
-        if refusal(str(row["toolset"]), profile, check_shipped=False) is None))
-
-
 def toolset_offers(home: Path) -> tuple[dict, ...]:
     """The opt-in toolsets the bundled profile offers, each ``{toolset, granted}`` for ``home``'s record.
 
@@ -143,11 +110,7 @@ def toolset_offers(home: Path) -> tuple[dict, ...]:
 
 def bundled_disabled_toolsets(persona: Any) -> tuple[str, ...]:
     """The request's ``disabled_toolsets``: the bundled profile's list minus the persona's opt-ins."""
-    if not edition_bundled():
-        return ()
-    profile = bundled_profile()
-    granted = set(approved_toolsets(persona_home(persona), profile))
-    return tuple(name for name in profile.disabled_toolsets if name not in granted)
+    return toolsets_withheld_from(persona_home(persona))
 
 
 def write_approval(home: Path, toolset: str, *, mode: Mode | str, reason: str = "",
@@ -172,7 +135,7 @@ def write_approval(home: Path, toolset: str, *, mode: Mode | str, reason: str = 
                      "granted_by": granted_by, "edition": "bundled", "build": build_stamp().commit or "",
                      "reason": str(reason or "")[:REASON_MAX]})
     record = {"schema_version": SCHEMA_VERSION, "approvals": rows}
-    path = Path(home).joinpath(*RECORD_PARTS)
+    path = Path(home).joinpath(*TOOLSET_RECORD_PARTS)
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(path, record)
     return record

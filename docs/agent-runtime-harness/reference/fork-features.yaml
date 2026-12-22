@@ -355,6 +355,7 @@ features:
           - agent_runtime/install_roots/contract_catalog.py
           - agent_runtime/install_roots/contract_catalog_data.py
           - agent_runtime/install_roots/install_switches.py
+          - agent_runtime/install_roots/withheld_toolsets.py
           - agent_runtime/install_roots/module_presence.py
           - agent_runtime/install_roots/bundle_profiles/
           - agent_runtime/install_roots/claude_code_release.py

@@ -41,6 +41,7 @@ def authority_turn(turn_runner):
 
     ctx, seen, record = turn_runner._ctx, {}, None
     try:
+        _withhold_toolsets(ctx)
         submission_id = (ctx.persist_user_display_metadata or {}).get("submission_id")
         run, record = _run_record(submission_id, ProfileRunnerError)
         with (_author_scopes(turn_runner), _lends(turn_runner) as lent,
@@ -54,6 +55,21 @@ def authority_turn(turn_runner):
             record_turn_facts(ctx, seen.get("turn"), seen.get("notice"))
         if record is not None:
             record.unlink(missing_ok=True)  # read once: the run it lent is over, or was refused
+
+
+def _withhold_toolsets(ctx):
+    """The toolsets a bundled install switches off, in the config this turn's agent is chosen by. The agent's own build
+    subtracts them for every kind of agent; here they are part of the cache key, so a grant or a revoke rebuilds it."""
+    from agent_runtime.install_roots import with_withheld_toolsets
+    from agent.skill_utils import parse_config_string_list
+
+    config = ctx.user_config or {}
+    section = config.get("agent") if isinstance(config.get("agent"), dict) else {}
+    own = parse_config_string_list(section.get("disabled_toolsets")) or None
+    withheld = with_withheld_toolsets(own)
+    # MUTATION: leave the config alone and test_a_grant_is_one_agents_and_a_revoke_holds_from_the_next_turn reddens.
+    if withheld is not own:
+        ctx.user_config = {**config, "agent": {**section, "disabled_toolsets": withheld}}
 
 
 @contextmanager

@@ -19,7 +19,7 @@ from pathlib import Path
 
 __layer__ = "models"  # a pure read of a shipped file: host and model gates ask it
 __all__ = ["DESKTOP_PROFILE", "PHONE_PLATFORMS", "PHONE_PROFILE", "edition_bundled", "install_is_bundled",
-           "installed_profile_name", "installed_switched_off", "switched_off_modules"]
+           "installed_profile_name", "installed_switched_off", "switched_off_modules", "toolsets_withheld"]
 
 #: ``sys.platform`` of CPython's mobile builds: the embedded entry runs the phone profile there.
 PHONE_PLATFORMS = frozenset({"android", "ios"})
@@ -34,6 +34,24 @@ def edition_bundled() -> bool:
     from .namespace import install_stamp
 
     return install_stamp().get("edition") == "bundled"
+
+
+def toolsets_withheld(root: Path | None = None) -> bool:
+    """Whether this install holds back its profile's switched-off toolsets: the bundled edition, and a desktop tree
+    that cannot say what it is (its stamp does not read, or it has none and is no git checkout either). A phone's
+    profile ships none of them, so only its stamp decides."""
+    from pm.paths import install_stamp_path
+
+    if edition_bundled() or sys.platform in PHONE_PLATFORMS:
+        return edition_bundled()
+    root = root or Path(__file__).resolve().parents[2]
+    stamp = install_stamp_path(root)
+    if not stamp.exists():
+        return not (root / ".git").exists()
+    from hermes_cli.steward import read_install_stamp
+
+    # MUTATION: answer False and test_a_tree_that_cannot_say_what_it_is_withholds_them reddens.
+    return not read_install_stamp(root)
 
 
 def install_is_bundled() -> bool:

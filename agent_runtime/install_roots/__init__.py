@@ -57,6 +57,8 @@ Which build and edition this is
   ``scripts/gen_contract_catalog.py``; never edited by hand.
 - ``install_switches``: the install-only switches of a bundled install, applied after the context-local projection
   on every read (``project_readonly_config``, ``with_install_switches``).
+- ``withheld_toolsets``: the toolsets this install switches off minus those a person granted to one agent, which every
+  agent build goes without.
 - ``module_presence``: whether a module ships in this installation, and whether git runs here.
 - ``claude_code_release``: the current Claude Code release, for a device with no ``claude`` command.
 - ``bundle_profiles/``: one manifest per Hermes distribution (desktop, phone), its forced tree, route gate,
@@ -204,6 +206,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OWNER_STATE_MALFORMED": "agent_runtime.install_roots.serve_files",
     "project_readonly_config": "agent_runtime.install_roots.install_switches",
     "with_install_switches": "agent_runtime.install_roots.install_switches",
+    "with_withheld_toolsets": "agent_runtime.install_roots.withheld_toolsets",
+    "withheld_toolsets": "agent_runtime.install_roots.withheld_toolsets",
+    "TOOLSET_RECORD_PARTS": "agent_runtime.install_roots.withheld_toolsets",
+    "approved_toolsets": "agent_runtime.install_roots.withheld_toolsets",
+    "installed_toolset_profile": "agent_runtime.install_roots.withheld_toolsets",
+    "no_platform": "agent_runtime.install_roots.withheld_toolsets",
+    "read_approvals": "agent_runtime.install_roots.withheld_toolsets",
+    "toolsets_withheld_from": "agent_runtime.install_roots.withheld_toolsets",
     "another_serve_is_live": "agent_runtime.install_roots.serve_listing",
     "list_serve_instances": "agent_runtime.install_roots.serve_listing",
     "serve_rows_in": "agent_runtime.install_roots.serve_listing",
