@@ -62,7 +62,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "session_journal_bytes": "agent_runtime.chat_turn.engine.mission_chat_turns.storage",
     "todo_plan_progress": "agent_runtime.chat_turn.engine.profile_runner.tool_payloads",
     "todo_state_items": "agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields",
-    "WORKDIR_LOCK": "agent_runtime.chat_turn.engine.profile_runner.workdir",
     "accepted_steer_origin": "agent_runtime.chat_turn.engine.mission_chat_steer",
     "accepted_turn_scope": "agent_runtime.chat_turn.engine.turn_activity",
     "AcceptedTurn": "agent_runtime.chat_turn.engine.turn_activity",

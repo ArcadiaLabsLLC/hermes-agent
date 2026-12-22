@@ -57,6 +57,14 @@ def batch_landing_lock() -> Iterator[None]:
 
 
 @contextlib.contextmanager
+def workspace_writer_lock(*, wait_seconds: float = 0.0) -> Iterator[None]:
+    """Files or ids are being rewritten under the agents (a checkpoint restore, an undo, a realm re-key): the writer
+    holds it for the write, and a turn on any engine passes through it before it starts. It dies with its process."""
+    with _file_lock(lock_dir() / "workspace_writer.lock", timeout_seconds=wait_seconds):
+        yield
+
+
+@contextlib.contextmanager
 def board_lock(board_id: str) -> Iterator[None]:
     with _file_lock(lock_dir() / "boards" / f"{roots.safe_path_token(board_id)}.lock"):
         yield

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from agent_runtime.upstream_doors import session_record_row
 
+import contextlib
 from contextlib import contextmanager
 import hashlib
 import json
@@ -145,17 +146,18 @@ def recover_operator_checkpoint(params):
 
 @contextmanager
 def workspace_writer():
-    """Hold the shared workdir lock for a file restore, refused while an agent run is in flight, here or on the
-    session owner. A restore must not interleave with a chat's tools; runs started here pass through the lock at
-    entry (``workdir._workspace_turnstile``)."""
-    from agent_runtime.chat_turn import WORKDIR_LOCK, agent_runs_in_flight
-    from agent_runtime.store import owner_work
+    """Hold the workspace for a file restore, refused while an agent run is in flight, here or on the
+    session owner. A restore must not interleave with a chat's tools; a run passes through the same hold
+    before it starts (``workdir._workspace_turnstile``)."""
+    from agent_runtime.chat_turn import agent_runs_in_flight
+    from agent_runtime.store import owner_work, workspace_writer_lock
+    from agent_runtime.vocabulary import HarnessLockUnavailable
 
-    if not WORKDIR_LOCK.acquire(blocking=False):
-        raise OperatorConversationRefused("workspace_busy")
-    try:
+    with contextlib.ExitStack() as held:
+        try:
+            held.enter_context(workspace_writer_lock())
+        except HarnessLockUnavailable as exc:
+            raise OperatorConversationRefused("workspace_busy") from exc
         if agent_runs_in_flight() or owner_work().busy:
             raise OperatorConversationRefused("workspace_busy")
         yield
-    finally:
-        WORKDIR_LOCK.release()

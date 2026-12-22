@@ -80,3 +80,22 @@ def test_an_owner_that_does_not_answer_counts_as_working(two_nekos, monkeypatch)
 
     with pytest.raises(PersonaInstanceRetireError, match="instance_active"):
         store.retire("personainst_neko_one")
+
+
+def test_a_message_sent_while_files_are_restored_waits_or_is_refused(two_nekos, monkeypatch, caplog):
+    from agent_runtime.chat_turn.engine.profile_runner import workdir
+    from agent_runtime.store import workspace_writer_lock
+
+    authority, model, _store = two_nekos
+    turn = threading.Thread(target=authority.turn)
+    with workspace_writer_lock():  # as another process's restore holds it
+        turn.start()
+        time.sleep(3)
+        assert model.requests == []  # the agent reads no half-restored file
+    turn.join(60)
+    assert len(model.requests) == 1  # and then answers
+
+    monkeypatch.setattr(workdir, "WRITER_WAIT_SECONDS", 0.5)
+    with workspace_writer_lock():
+        assert authority.turn().outcome == "failed"
+    assert len(model.requests) == 1 and "Eternia is changing files right now" in caplog.text
