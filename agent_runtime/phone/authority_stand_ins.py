@@ -7,8 +7,9 @@ untouched; :func:`install_authority_stand_ins` registers, before anything import
 * ``gateway.cron_fire``: the control socket's two cron verbs, refusing, and no fire in flight (a phone runs no cron;
   the real one needs aiohttp);
 
-and replaces ``gateway.run_api``'s HTTP/WebSocket listener with a handle that binds nothing: the phone's one client
-reaches the authority over the app's own pipe. The wire contracts are the generated catalog
+and replaces ``gateway.run_api``'s HTTP/WebSocket listener with a handle that binds nothing, and the control socket's
+``start`` with one that binds nothing (a signed-in account's folder is deeper than a socket path may be, and upstream's
+short place, ``/tmp``, is not an app's to write): the phone's one client reaches the authority over the app's own pipe. The wire contracts are the generated catalog
 (``agent_runtime.install_roots.publish_catalog_without_pydantic``). ``test_authority_stand_ins_follow_upstream.py``
 goes red when upstream renames or reshapes any of these.
 """
@@ -47,6 +48,7 @@ def listen_in_memory(on_ready: Callable[[Any], None]) -> None:
     would mount the dashboard."""
     from agent_runtime.upstream_doors import name_running_gateway
     from gateway import run_api
+    from gateway.control_socket import GatewayControlServer
 
     async def start_gateway_api(runner, *, host="127.0.0.1", port=0, webapp=None):
         name_running_gateway(runner)
@@ -60,3 +62,9 @@ def listen_in_memory(on_ready: Callable[[Any], None]) -> None:
 
     run_api.start_gateway_api, run_api.stop_gateway_api = start_gateway_api, stop_gateway_api
     run_api.warm_gateway_dashboard = on_ready
+
+    async def start(_control_server) -> bool:
+        return True  # started: the gateway ends itself without one
+
+    # MUTATION: leave the real one and test_a_chat_runs_on_the_pipe finds the socket.
+    GatewayControlServer.start = start

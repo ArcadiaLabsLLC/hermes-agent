@@ -34,6 +34,8 @@ _LIFE = textwrap.dedent('''
 
     sys.meta_path[:] = [Hidden(finder) for finder in sys.meta_path]
     assert not omitted & set(sys.modules)
+    bound = []
+    sys.addaudithook(lambda event, args: event == "socket.bind" and bound.append(str(args[1])))
     from agent_runtime.serve_process.in_memory import prepare_embedded_process
     from agent_runtime.serve_process.embedded_authority import EmbeddedAuthority
 
@@ -112,7 +114,8 @@ _LIFE = textwrap.dedent('''
         for session_id in (automated, typed):
             submit(session_id, "after the kill", "after-" + session_id)
             wait(lambda f: (f.get("params") or {}).get("type") == "message.start" and f["params"].get("session_id") == session_id)
-        os.write(1, json.dumps({"text": done["text"], "automated": automated, "typed": typed}).encode())
+        os.write(1, json.dumps({"text": done["text"], "automated": automated, "typed": typed,
+                                "bound": bound}).encode())
         os._exit(9)  # the OS kills the app: nothing is stopped or flushed
 
     automated, typed = sys.argv[2:]
@@ -130,8 +133,9 @@ _LIFE = textwrap.dedent('''
 def phone_home(tmp_path):
     """``(env, model)``: an install as a phone's first start leaves it. Its shipped agent ``base`` names no model of its own,
     so it follows the one signed in at the root."""
-    model, root = _Model(), tmp_path / "install"
-    root.mkdir()
+    # As deep as a signed-in account's: a socket path there is too long, and upstream turns to /tmp.
+    model, root = _Model(), tmp_path / ("account-" + "a" * 64) / "install"
+    root.mkdir(parents=True)
     env = {**os.environ, "HERMES_HOME": str(root), "HERMES_AGENT_RUNTIME_ROOT": str(tmp_path / "store"),
            "HOME": str(tmp_path), "NO_PROXY": "127.0.0.1,localhost", "HERMES_DISABLE_LAZY_INSTALLS": "1",
            "HERMES_KANBAN_DISPATCH_IN_GATEWAY": "0", "HERMES_LAUNCHER_SPAWNED": "1", "HERMES_SESSION_OWNER_CHATS": "1"}
@@ -161,6 +165,7 @@ def test_a_chat_runs_on_the_pipe_and_a_kill_settles_only_what_no_person_sent(pho
     model.script = [{"text": "hi there"}, {"text": "late", "sleep": 60}, {"text": "late", "sleep": 60}]
     code, first = _life(env, "first")
     assert (code, first["text"]) == (9, "hi there")
+    assert not [address for address in first["bound"] if "control" in address]  # an app may have no place for it
     model.script = [{"text": "ran after the kill"}]
     code, second = _life(env, "second", first["automated"], first["typed"])
     assert second["automated"] == {}  # the lost automated message is over, so the one behind it ran

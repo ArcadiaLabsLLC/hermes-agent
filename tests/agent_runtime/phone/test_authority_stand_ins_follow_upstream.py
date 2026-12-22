@@ -62,12 +62,15 @@ def test_a_replaced_module_has_exactly_the_names_its_importers_read(module, tabl
 def test_the_listener_that_binds_no_port_is_called_as_the_real_one(monkeypatch):
     from agent_runtime.phone import listen_in_memory
     from gateway import run_api
+    from gateway.control_socket import GatewayControlServer
 
     real = {name: getattr(run_api, name)
             for name in ("start_gateway_api", "stop_gateway_api", "warm_gateway_dashboard", "_ACTIVE_RUNNER")}
     for name, value in real.items():
         monkeypatch.setattr(run_api, name, value)  # put back what the stand-in replaces
+    monkeypatch.setattr(GatewayControlServer, "start", start := GatewayControlServer.start)
     listen_in_memory(lambda runner: None)
+    _called_alike(start, GatewayControlServer.start)
     for name in ("start_gateway_api", "stop_gateway_api", "warm_gateway_dashboard"):
         _called_alike(real[name], getattr(run_api, name))
     required = {f.name for f in dataclasses.fields(run_api.GatewayAPIHandle) if f.default is dataclasses.MISSING}
