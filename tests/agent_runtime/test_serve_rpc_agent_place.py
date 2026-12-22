@@ -75,6 +75,18 @@ def test_a_place_replays_its_key_without_a_second_instance(qa_persona):
     assert [i for i in _instances() if i != "personainst_qa"] == ["personainst_qa_agent_2"]
 
 
+def test_a_place_finished_before_is_not_replayed_to_a_caller_refused_now(qa_persona, monkeypatch):
+    # Mutation (red recorded 2026-12-22): drop the ``authorize_placement`` call in ``AgentPlace.authorize_access``
+    # → the receipt answers a caller the action check refuses.
+    from agent_runtime.agents.identity import actions
+
+    _seed_workspace()
+    body = _params(display_name=None, idempotency_key="drop-1", placement_id="qa_agent_2")
+    assert "result" in _place(body)
+    monkeypatch.setattr(actions, "authorize_action_ids", lambda *args, **kwargs: "scope_denied")
+    assert _place(body)["error"]["data"]["reason"] == "scope_denied"
+
+
 def test_create_still_makes_a_new_agent_where_place_does_not(qa_persona):
     # Mutation: point ``AgentCreate.new_instance`` at ``add_instance`` →
     # create stops minting and the persona inventory assert reds.
