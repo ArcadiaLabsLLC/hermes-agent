@@ -26,7 +26,7 @@ from agent_runtime.chat_turn.record.usage_ledger import CALL_FIELDS, USAGE_LEDGE
 
 __layer__ = "policy"
 
-__all__ = ["TURN_USAGE_KEY", "TURN_USAGE_SCHEMA", "safe_turn_usage", "turn_usage_block"]
+__all__ = ["TURN_USAGE_KEY", "TURN_USAGE_SCHEMA", "price_turn_usage", "safe_turn_usage", "turn_usage_block", "usage_of_calls"]
 
 TURN_USAGE_KEY = "provider_usage"
 TURN_USAGE_SCHEMA = 1
@@ -144,3 +144,42 @@ def _fold_uncounted_calls(raw: dict[str, Any]) -> None:
     if type(raw.get("total_tokens")) is int:
         raw["total_tokens"] += sum(int(row.get("prompt_tokens") or 0) + int(row.get("output_tokens") or 0)
                                    for row in extra)
+
+
+def usage_of_calls(calls: list[dict[str, Any]], *, provider: Any, model: Any) -> dict[str, Any] | None:
+    """The block of a turn from its calls alone: a kept agent's own counters run on over the whole chat. Totals only,
+    without the calls themselves; None for a turn that made none."""
+
+    if not calls:
+        return None
+    total = {field: sum(int(call.get(field) or 0) for call in calls) for field in CALL_FIELDS}
+    return safe_turn_usage({
+        "schema": TURN_USAGE_SCHEMA, "provider": provider, "model": model, "api_calls": len(calls), **total,
+        "total_tokens": total["prompt_tokens"] + total["output_tokens"],
+        "billed_lanes": [call.get("billed_lane") for call in calls]})
+
+
+def price_turn_usage(usage: dict[str, Any]) -> dict[str, Any] | None:
+    """What the block's tokens cost at today's prices; None when it names no model."""
+
+    if not usage.get("model"):
+        return None
+    try:
+        from agent.usage_pricing import CanonicalUsage, estimate_usage_cost
+
+        result = estimate_usage_cost(
+            str(usage["model"]),
+            CanonicalUsage(
+                input_tokens=int(usage.get("input_tokens") or 0),
+                output_tokens=int(usage.get("output_tokens") or 0),
+                cache_read_tokens=int(usage.get("cache_read_tokens") or 0),
+                cache_write_tokens=int(usage.get("cache_write_tokens") or 0),
+                reasoning_tokens=int(usage.get("reasoning_tokens") or 0),
+                request_count=int(usage.get("api_calls") or 1),
+            ),
+            provider=usage.get("provider"),
+        )
+    except Exception as exc:  # a price is a lookup; its failure is a stated unknown, never a refusal
+        return {"usd": None, "status": "unknown", "label": f"pricing failed: {type(exc).__name__}"}
+    amount = result.amount_usd
+    return {"usd": None if amount is None else str(amount), "status": result.status, "label": result.label}

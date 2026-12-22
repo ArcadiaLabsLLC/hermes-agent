@@ -18,6 +18,10 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
 - ``checkpoint``: the wall checkpoint's summary when it engaged, else None.
 - ``model``, ``provider``, ``reasoning_effort``, ``reasoning_tokens``: what answered, and this turn's thinking tokens
   (:func:`answered_with`); absent when no model answered.
+- ``usage``: the tokens of this turn's calls, what answered and the account or plan each billed
+  (``record.turn_usage``); no prices, and absent when no call was made. The RPC adds ``cost`` to it when asked.
+- ``turn_outcome``: the tests the turn ran, the commits it made and the files it wrote, secrets masked
+  (``record.turn_outcome``); absent when it left none.
 - ``plan_progress``: where the plan stood when the turn ended, in the shape ``tool.extra`` brings it live; only on a
   turn that called ``todo_list``, and None when it left no plan. The chat's newest line with the key is its plan now.
 - ``notices``: the harness notices steered into the turn (``code``, ``title``, ``text``).
@@ -52,6 +56,10 @@ _FACTS_EVENT = "turn.facts"
 _NOTICES_ATTR = "_turn_runtime_notices"
 #: The agent attribute that says its running turn called ``todo_list``.
 _PLAN_ATTR = "_turn_called_todo_list"
+#: The agent attribute its last turn's calls and ``turn_outcome`` fold wait on (``operator_turn_runtime``).
+_SPENT_ATTR = "_turn_spent_and_left"
+#: What a row of each ``turn_outcome`` list says in words.
+_LEFT_WORDS = {"tests": "command", "commits": "command", "files": "path"}
 
 
 def record_turn_facts(ctx: Any, turn: Any, notice: dict[str, str] | None = None) -> dict[str, Any] | None:
@@ -93,7 +101,7 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
         "run_budget": safe_accounting_block(accounting) if accounting["budgets"] else None,
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
         **(getattr(turn, "answered", None) or {}),
-        **_plan_of_the_turn(agent), **_question_of_the_turn(turn),
+        **_spent_and_left(agent, getattr(turn, "answered", None) or {}), **_plan_of_the_turn(agent), **_question_of_the_turn(turn),
         "notices": [*_take_notices(agent), *([notice] if notice else [])],
     }
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -126,6 +134,25 @@ def _plan_of_the_turn(agent: Any) -> dict[str, Any]:
     if plan and plan["current"]:  # this file is kept
         plan["current"] = scrub_secret_values(plan["current"])
     return {"plan_progress": safe_plan_progress(plan)}
+
+
+def _spent_and_left(agent: Any, answered: dict[str, Any]) -> dict[str, Any]:
+    """The turn's ``usage`` and ``turn_outcome``, read off the turn's own calls whether or not it ended with a reply."""
+    from agent_runtime.chat_turn.record.turn_usage import usage_of_calls
+    from agent_runtime.vocabulary import scrub_secret_values
+
+    calls, outcome = getattr(agent, _SPENT_ATTR, None) or ((), None)
+    if outcome is None:
+        return {}
+    # MUTATION: keep it on the agent and a turn refused before its first call repeats the last one's.
+    setattr(agent, _SPENT_ATTR, None)
+    usage = usage_of_calls(list(calls), provider=answered.get("provider") or getattr(agent, "provider", None),
+                           model=answered.get("model") or getattr(agent, "model", None))
+    left = outcome.block()
+    for rows, said in ((left[kind], said) for kind, said in _LEFT_WORDS.items()) if left else ():
+        for row in rows:  # this file is kept
+            row[said] = scrub_secret_values(row[said])
+    return {**({"usage": usage} if usage else {}), **({"turn_outcome": left} if left else {})}
 
 
 def _question_of_the_turn(turn: Any) -> dict[str, Any]:

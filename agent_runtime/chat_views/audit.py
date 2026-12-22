@@ -29,6 +29,8 @@ import shlex
 from collections.abc import Callable
 from typing import Any
 
+from agent_runtime.chat_turn import price_turn_usage
+
 __layer__ = "lanes"
 __all__ = ["TURN_AUDIT_LIMIT_MAX", "audit_namespace", "turn_audit"]
 
@@ -125,30 +127,6 @@ def _turn_wall_seconds(record: dict[str, Any]) -> float | None:
         if isinstance(budget, dict) and budget.get("kind") == "wall":
             return budget.get("consumed")
     return None
-
-
-def price_turn_usage(usage: dict[str, Any]) -> dict[str, Any] | None:
-    if not usage.get("model"):
-        return None
-    try:
-        from agent.usage_pricing import CanonicalUsage, estimate_usage_cost
-
-        result = estimate_usage_cost(
-            str(usage["model"]),
-            CanonicalUsage(
-                input_tokens=int(usage.get("input_tokens") or 0),
-                output_tokens=int(usage.get("output_tokens") or 0),
-                cache_read_tokens=int(usage.get("cache_read_tokens") or 0),
-                cache_write_tokens=int(usage.get("cache_write_tokens") or 0),
-                reasoning_tokens=int(usage.get("reasoning_tokens") or 0),
-                request_count=int(usage.get("api_calls") or 1),
-            ),
-            provider=usage.get("provider"),
-        )
-    except Exception as exc:  # a price is a lookup; its failure is a stated unknown, never a refusal
-        return {"usd": None, "status": "unknown", "label": f"pricing failed: {type(exc).__name__}"}
-    amount = result.amount_usd
-    return {"usd": None if amount is None else str(amount), "status": result.status, "label": result.label}
 
 
 def _audit_turn_row(record: dict[str, Any], price: Callable[[dict[str, Any]], dict[str, Any] | None]) -> dict[str, Any]:

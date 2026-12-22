@@ -500,13 +500,17 @@ def _course_grant(raw):
 
 
 def turn_facts_rpc(params, *, session_id=None, **_context):
-    """``plugin.eternia-harness.turn_facts {session_id, submission_ids?}`` -> ``{facts: [line, ...]}``, the chat's
-    turn facts for a reload. The gateway has already checked that the connection may control that chat."""
-    from agent_runtime.plugin_doors.harness import read_turn_facts
+    """``plugin.eternia-harness.turn_facts {session_id, submission_ids?, priced?}`` -> ``{facts: [line, ...]}``, the
+    chat's turn facts for a reload; ``priced``: each line's ``usage`` with its ``cost`` at today's prices. The gateway has already checked that the connection may control that chat."""
+    from agent_runtime.plugin_doors.harness import price_turn_usage, read_turn_facts
 
     if not session_id:
         raise ValueError("turn_facts reads one chat: pass its session_id")
-    return {"facts": read_turn_facts(session_id, params.get("submission_ids"))}
+    facts = read_turn_facts(session_id, params.get("submission_ids"))
+    for line in facts if params.get("priced") is True else ():
+        if isinstance(line.get("usage"), dict):
+            line["usage"]["cost"] = price_turn_usage(line["usage"])
+    return {"facts": facts}
 
 
 def request_suggestion_rpc(params, *, session_id=None, **_context):

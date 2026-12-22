@@ -418,6 +418,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "safe_turn_outcome": "agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata",
     "safe_turn_phases": "agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary",
     "safe_turn_profile_timing": "agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata",
+    "price_turn_usage": "agent_runtime.chat_turn.record.turn_usage",
     "safe_turn_usage": "agent_runtime.chat_turn.record.turn_usage",
     "safe_turn_workdir": "agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata",
     "SAFETY_SENTENCE": "agent_runtime.chat_turn.engine.prompt_guidance",
