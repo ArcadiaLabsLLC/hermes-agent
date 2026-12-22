@@ -132,7 +132,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "STATUS_PATH_MISSING": "agent_runtime.workspaces.slots.workspace_slots_probe",
     "STATUS_READY": "agent_runtime.workspaces.slots.workspace_slots_probe",
     "STATUS_UNKNOWN": "agent_runtime.workspaces.slots.workspace_slots_probe",
-    "SUPERSEDED_BY_ASSIGNMENT": "agent_runtime.workspaces.slots.persona_slots",
     "text_carries_credential": "agent_runtime.workspaces.slots.workspace_slot_recipe",
     "this_platform": "agent_runtime.workspaces.slots.workspace_slot_repo_recipe",
     "unbind": "agent_runtime.workspaces.slots.workspace_slot_here",

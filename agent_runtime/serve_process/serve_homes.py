@@ -39,12 +39,6 @@ def _open_chat_registry() -> None:
         max_entries=config.max_hot_sessions,
         ttl_seconds=config.idle_ttl_seconds,
     )
-    if config.hot_sessions_enabled:
-        # The chat-actor prewarm worker, handed the turn's resolvers from above chat-turn.
-        from agent_runtime.chat_turn import start_chat_actor_prewarm
-        from agent_runtime.prompt_observability import chat_turn_resolvers
-
-        start_chat_actor_prewarm(chat_turn_resolvers())
 
 
 def capture_serve_homes(mark: Callable[[str], None]) -> ServeHomes:

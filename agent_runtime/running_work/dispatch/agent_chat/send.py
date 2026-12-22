@@ -48,8 +48,7 @@ class Send:
 
     Every agent request is sent at once (owner 2026-12-04: "it should just send it right
     away no wait needed, remove the wait feature for now"). The target's turn runs on its
-    own serve — here on the chat send queue, on a paired machine through
-    ``remote.start_far_request`` — and its answer arrives later as its own message; nothing
+    own serve, here or on a paired machine, and its answer arrives later as its own message; nothing
     here hosts the target's turn on the sender's thread.
     """
 

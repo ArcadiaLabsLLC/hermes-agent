@@ -25,11 +25,9 @@ from typing import Any, Optional
 __layer__ = "models"
 
 __all__ = [
-    "CONTINUATION_LIMIT_ERROR",
     "CUT_OFF_CAUSES",
     "CUT_OFF_CONTINUATION_LIMIT",
     "CUT_OFF_KEY",
-    "reply_cut_off",
     "safe_cut_off",
 ]
 
@@ -39,23 +37,6 @@ CUT_OFF_KEY = "cut_off"
 CUT_OFF_CONTINUATION_LIMIT = "continuation_limit"
 #: Every cause the field can name (one today).
 CUT_OFF_CAUSES = (CUT_OFF_CONTINUATION_LIMIT,)
-
-#: Upstream's error for the continuation-limit exit (``turn_truncation._continue_text``), read, never
-#: written: its stamp is ``failure_reason: "truncated"``, shared with the exits whose reply says so.
-#: ``test_reply_cut_off`` drives the real loop, so an upstream rewording reds there.
-CONTINUATION_LIMIT_ERROR = "Response remained truncated after 4 continuation attempts"
-
-
-def reply_cut_off(raw: Any) -> Optional[str]:
-    """The cut-off cause of a run's result (``run_conversation``'s dict), else None."""
-
-    if not isinstance(raw, dict) or raw.get("partial") is not True:
-        return None
-    # MUTATION: drop the error match and the window-filled exit is marked too (its control reds).
-    if raw.get("failure_reason") == "truncated" and raw.get("error") == CONTINUATION_LIMIT_ERROR:
-        return CUT_OFF_CONTINUATION_LIMIT
-    return None
-
 
 def safe_cut_off(value: Any) -> Optional[str]:
     """*value* when it is a known cause, else None: what a store or a projection keeps."""

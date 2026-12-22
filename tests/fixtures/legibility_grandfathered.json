@@ -61,11 +61,6 @@
    "unit": "agent_runtime/chat_turn/engine/mission_chat_prompts.py|mission_chat_operative_rules"
   },
   {
-   "depth": 1,
-   "lines": 144,
-   "unit": "agent_runtime/chat_turn/engine/mission_chat_turn_context.py|build_mission_chat_turn_context"
-  },
-  {
    "depth": 2,
    "lines": 118,
    "unit": "agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py|_model_input_observability"
@@ -74,11 +69,6 @@
    "depth": 1,
    "lines": 102,
    "unit": "agent_runtime/chat_turn/engine/profile_runner/progress.py|_progress_adapter"
-  },
-  {
-   "depth": 2,
-   "lines": 127,
-   "unit": "agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py|prewarm_chat_actor"
   },
   {
    "depth": 3,
@@ -122,11 +112,6 @@
   },
   {
    "depth": 2,
-   "lines": 113,
-   "unit": "agent_runtime/chats/sessions/persona_open_chat.py|perform_persona_instance_open_chat"
-  },
-  {
-   "depth": 2,
    "lines": 130,
    "unit": "agent_runtime/console/hud/capability.py|render_capability_block"
   },
@@ -162,7 +147,7 @@
   },
   {
    "depth": 2,
-   "lines": 117,
+   "lines": 116,
    "unit": "agent_runtime/prompt_observability/skills_resolver.py|_accessible_skills_context"
   },
   {
@@ -282,7 +267,7 @@
   },
   {
    "depth": 2,
-   "lines": 116,
+   "lines": 106,
    "unit": "hermes_cli/harness_parts/serve_commands.py|_cmd_serve"
   },
   {

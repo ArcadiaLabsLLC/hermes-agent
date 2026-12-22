@@ -31,6 +31,6 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/skill_review/__init__.py` |  |  | 31 | not sorted yet |  |  | plugin-doors, rpc-methods |  |
-| `agent_runtime/skill_review/review_prompts.py` | the harness agents' background skill-review prompts. |  | 156 | good | move whole | Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found. | chat-turn |  |
+| `agent_runtime/skill_review/review_prompts.py` | the harness agents' background skill-review prompts. |  | 156 | good | move whole | Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found. |  |  |
 | `agent_runtime/skill_review/review_words.py` | the words they share: the namespace's profile homes, the mode refusals, the writes a ``skill_manage`` call makes. |  | 68 | good | move whole | Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found. |  |  |
 | `agent_runtime/skill_review/skill_modes.py` | each skill's edit mode, the refusal of an agent's write to a manual skill, and the mode's writer. |  | 85 | good | move whole | Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found. |  |  |

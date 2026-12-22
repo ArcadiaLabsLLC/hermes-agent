@@ -12,11 +12,9 @@ the memo, for ONE loader family at a time, persists ``{path: [stamp, value]}``
 to ``<store_root>/derived_cache/<file>``: loaded once per process on the first
 memo miss, validated per entry by the SAME stamp the memo keys on (a stale
 entry misses and re-parses), written back only by :meth:`DiskTier.flush`, which
-the serve's idle keeper runs on its tick (:func:`on_disk_tier_dirty`) -- never the turn thread -- and
-which this module also runs once at interpreter exit for every tier with
-unflushed loads (:func:`flush_disk_tiers`), so a process that never idles (a
-CLI child, a serve that exits before its first tick) still leaves its parses
-for the next one. A value
+the serve runs every few seconds (``serve_process/owed_pass.py``; it may end without an interpreter exit) and
+this module once at interpreter exit, for every tier with unflushed loads (:func:`flush_disk_tiers`), so a
+short process (a CLI child) still leaves its parses for the next one. A value
 that does not survive a JSON round trip unchanged (a YAML date, an int key) is
 served from memory and never persisted, so a disk hit is always the value a
 fresh parse would return.
@@ -29,7 +27,7 @@ import json
 import os
 import threading
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from agent_runtime.store.locations import derived_cache_dir
 from agent_runtime.vocabulary import MEMO_MISS, clear_file_memo, register_process_state
@@ -44,16 +42,6 @@ _DISK_TIER_PRUNE_AT = 16384
 
 _DISK_TIERS: list[DiskTier] = []
 _EXIT_FLUSH = {"armed": False}
-#: What a tier calls after it records a fresh load: the serve's idle keeper sets it (chat-turn arms its
-#: thread, whose tick runs :func:`flush_disk_tiers`), so a tier never names who writes it back. None
-#: outside a serve: the exit flush alone writes.
-_DIRTY_HOOK: dict[str, Callable[[], Any] | None] = {"hook": None}
-
-
-def on_disk_tier_dirty(hook: Callable[[], Any] | None) -> None:
-    """Call ``hook`` after any tier records a fresh load (None: stop). Never raises into the load."""
-
-    _DIRTY_HOOK["hook"] = hook
 
 
 def flush_disk_tiers() -> list[str]:
@@ -117,9 +105,7 @@ class DiskTier:
     resolved on every memo miss. Each store root's file is its own
     :class:`_RootFile`, keyed by its path, so a process serving two store roots
     reads and writes each root's file and one root's unflushed loads never give
-    way to another's. A fresh load calls the process's dirty hook
-    (:func:`on_disk_tier_dirty`), which schedules :func:`flush_disk_tiers` on the
-    idle path. Never raises.
+    way to another's. Never raises.
     """
 
     def __init__(self, filename: str):
@@ -171,9 +157,6 @@ class DiskTier:
                 root_file.entries[key[0]] = row
                 root_file.delta[key[0]] = row
             _arm_exit_flush()
-            hook = _DIRTY_HOOK["hook"]
-            if hook is not None:
-                hook()
         except Exception:
             return
 
@@ -237,13 +220,11 @@ def clear_parse_cache() -> None:
 def _reset_process_state() -> None:
     clear_parse_cache()
     _disarm_exit_flush()
-    _DIRTY_HOOK["hook"] = None
 
 
 #: Process-wide, no profile shares an entry: ``_DISK_TIERS`` is the registry of
 #: loader-family tiers, each keeping every store root's file apart (:class:`DiskTier`); and
-#: ``_EXIT_FLUSH`` arms the process's one exit-time flush, which flushes every root; ``_DIRTY_HOOK``
-#: is the idle keeper's arm, set when a serve binds its registry.
+#: ``_EXIT_FLUSH`` arms the process's one exit-time flush, which flushes every root.
 register_process_state(
     __name__, _reset_process_state,
-    holds=("_DISK_TIERS", "_EXIT_FLUSH", "_DIRTY_HOOK"))
+    holds=("_DISK_TIERS", "_EXIT_FLUSH"))

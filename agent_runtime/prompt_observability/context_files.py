@@ -14,7 +14,6 @@ from typing import Any, Callable, Mapping
 
 from hermes_cli.profiles import get_profile_dir
 
-from agent_runtime.vocabulary import non_negative_int
 from .safe_views import _safe_preview
 
 __layer__ = "stores"
@@ -25,7 +24,6 @@ __all__ = [
     "PromptContribution",
     "WorkspaceAgentsContext",
     "_attach_context_file_prompt_contributions",
-    "_attach_skills_prompt_contribution",
     "_layer_text_size",
     "_mission_chat_identity_prompt_chars",
     "_mission_chat_identity_prompt_content",
@@ -219,9 +217,7 @@ def _attach_context_file_prompt_contributions(
     pasted). MEMORY.md / USER.md receive an inclusion status here, while their
     token estimate remains the loaded-file estimate because the later memory
     dedup/sanitize pipeline is not reproducible at this seam.
-    ``.skills_prompt_snapshot.json`` is attached POST-turn (it needs the
-    constructed agent's resolved tool set — see
-    ``attach_prompt_observability_turn_results``)."""
+    """
 
     contribution = PromptContribution(soul_chars=soul_chars, memory_loaded=memory_loaded)
     for row in context_files:
@@ -238,31 +234,6 @@ def _attach_context_file_prompt_contributions(
         entry = CONTEXT_FILES.get(str(row.get("name") or ""))
         if entry is not None and entry.contribution is not None:
             entry.contribution(row, contribution)
-
-
-def _attach_skills_prompt_contribution(
-    context: dict[str, Any], final_model_input: dict[str, Any] | None
-) -> None:
-    """Attach the rendered skills-index chars (recorded on ``final_model_input``
-    by the profile runner, measured against the agent's real tool set) to the
-    ``.skills_prompt_snapshot.json`` row. POST-turn only: the render needs the
-    constructed agent, which does not exist at the pre-turn build. Absent field →
-    the row keeps its loaded-file chip (never fabricated)."""
-
-    if not isinstance(final_model_input, dict):
-        return
-    chars = non_negative_int(final_model_input.get("skills_prompt_chars"))
-    if chars is None:
-        return
-    files = context.get("context_files")
-    if not isinstance(files, list):
-        return
-    for row in files:
-        if isinstance(row, dict) and row.get("name") == ".skills_prompt_snapshot.json":
-            _set_row_prompt_contribution(row, chars)
-            row["prompt_included"] = chars > 0
-            row["prompt_status"] = "injected" if chars > 0 else "empty"
-            break
 
 
 def _context_file_summary(path: Path, *, included: bool) -> dict[str, Any]:

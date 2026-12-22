@@ -63,10 +63,6 @@ PRIMARY_SOURCE_EXPLICIT = "explicit"
 PRIMARY_SOURCE_FIRST_ASSIGNED = "first_assigned"
 PRIMARY_SOURCE_NONE = "none"
 
-#: The receipt the one-release ``--agents-file`` alias gets under an assignment (call 4e).
-SUPERSEDED_BY_ASSIGNMENT = "superseded_by_assignment"
-
-
 def resolve_primary(instance: Any) -> tuple[str | None, str]:
     """``(primary slot, primary_source)`` for an instance record."""
 

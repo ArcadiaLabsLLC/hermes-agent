@@ -57,15 +57,6 @@ groups:
       Done as ruled (lane w1127m-hmdoors-chat-turn): profile_runner/prompt_redaction.py is deleted; the chat turn's
       model-input record and system-prompt sections and prompt_observability/safe_views.py call
       vocabulary.redact_prompt_text.
-  - id: turn-log-parsers
-    side: fork
-    sort: twice
-    job: Parse the turn-accept receipt and Eternia's chat-timing log lines, with the same local-to-UTC stamp.
-    keeps: agent_runtime/observability/turn_timing_census.py (parse_accept_line, parse_launcher_line)
-    rec: >-
-      Done as ruled (lane w1127m-hmdoors-observability): the census parsers were widened by adding (the accept
-      line's chat and its total_ms as a number, the launcher line's send and stamp) and turn_latency_check imports
-      them; its send_prep, send_window and stream_gap receipt parsing stays (the census has no copy of those).
   - id: live-serve-check
     side: fork
     sort: twice
@@ -110,14 +101,6 @@ groups:
       git-on-upstream). workspace_slot_recipe_store's went through run_git (lane w1127m-hmdoors-workspaces-2),
       turn_outcome's head probe too (lane w1127m-hmdoors-chat-turn), and work_store/tasks.py's _git and its
       cat-file --batch (byte capture with stdin input) last (lane w1127m-hmdoors-work).
-  - id: queue-until-idle
-    side: fork
-    sort: overlap
-    job: Hold a message for a busy chat and deliver it when the chat is idle.
-    keeps: agent_runtime/chat_turn/engine/chat_root_send_queue.py (with chat_root_send_runner.py)
-    rec: >-
-      Done as ruled (lane w1220zo-hmdispatch): a request to another agent and the reply to its sender are ordinary
-      entries on the chat-root send queue; dispatch_delivery's own store and idle poll were deleted whole.
   - id: scheduler-on-cron
     side: upstream
     sort: overlap
@@ -526,22 +509,6 @@ groups:
     goes:
       - "agent_runtime/chat_verbs/operator_session_models.py: _with_chat_effort's hand-built record"
     rec: One builder.
-  - id: first-turn-request-fields
-    side: fork
-    sort: twice
-    job: Build a mission-chat turn's AgentRunRequest tool scope, skills and context opt-ins.
-    keeps: agent_runtime/agents/identity/persona_runtime.py (_lane_fields)
-    goes:
-      - "agent_runtime/chat_turn/warmup/chat_actor_first_turn_request.py: the field-by-field copy in _prewarm_request (it already misses chat_lane_defer_tools and scoped_skill_index)"
-    rec: The prewarm calls the turn's own field builder.
-  - id: bare-persona-target-read
-    side: fork
-    sort: overlap
-    job: Find a bare persona's in-scope placements for a send.
-    keeps: agent_runtime/chat_turn/engine/turn_pipeline/chat_target.py (_mission_chat_target_decision)
-    goes:
-      - "agent_runtime/chat_turn/engine/turn_pipeline/chat_target.py: _mission_chat_bare_persona_target's second roster read"
-    rec: One roster read for the ambiguity check and the routing.
   - id: turn-token-call-ceilings
     side: fork
     sort: overlap
@@ -565,15 +532,6 @@ groups:
       inventory row, the shadow match against a profile's skills and the external-harness link name (a flat
       folder) each read differently, and the inventory change shows in Eternia's skills list (row
       RT-PKG-SKILL-FOLDERS-ARE-WALKED-BY-ONE-WALKER).
-  - id: process-identity-residue
-    side: fork
-    sort: twice
-    job: Tell whether a recorded process is still the same process.
-    keeps: agent_runtime/vocabulary/process_identity.py (same_process, this_process)
-    goes:
-      - "agent_runtime/chat_turn/engine/chat_turn_reservations.py: _owner_fields, _process_started, _owner_proven_dead"
-      - "agent_runtime/chats/sessions/conversations/process_evidence.py: execution_possible's psutil create_time arm"
-    rec: Two left from group process-identity; both store float create times, so old receipts read as no baseline.
   - id: child-returned-event
     side: fork
     sort: legacy
@@ -652,26 +610,6 @@ groups:
     goes:
       - "agent_runtime/local_llm/engine.py: write_preset's hand-rendered INI"
     rec: One PresetEntry through write_presets; check the fork's version header first.
-  - id: turn-timing-judges
-    side: fork
-    sort: read-alike
-    job: Judge recent chat turns' timings against committed numbers.
-    keeps: agent_runtime/observability/turn_latency_check.py (check, judge)
-    goes: []
-    rec: >-
-      Read-alike (lane w1220s-hmleftovers, read in code): the census compares segment medians from
-      mission_chat_turns records against tests/fixtures/turn_timing_baseline.json for regressions, the check
-      classifies warm and cold turns from send_prep, send_window and stream_gap receipts against
-      turn_latency_budgets.json; only accept_to_anchor is in both, and the check already imports the census'
-      parsers (parse_local_stamp included), so nothing is written twice.
-  - id: provider-connection-keepers
-    side: fork
-    sort: overlap
-    job: Keep a provider connection warm with HEAD requests.
-    keeps: agent_runtime/provider_connections/idle_connection.py
-    goes:
-      - "agent_runtime/provider_connections/keep_warm.py: its own timer chain before the first request"
-    rec: Plausible; measure before folding, the timing was tuned.
   - id: gateway-launcher-interpreter
     side: upstream
     sort: overlap
@@ -858,44 +796,14 @@ groups:
     goes:
       - "agent_runtime/providers/credential_health.py: namespace_auth_stores' hand walk of <root>/profiles"
     rec: Not folded - list_profiles takes no root and skips leftover profile folders, so folding would change which auth stores are read (a fix that waits, owner 2026-12-19); joins the small-twins row.
-  - id: tool-element-field-caps
-    side: fork
-    sort: twice
-    job: Bound the text fields of a tool element (command, args, status, summary, detail, input, result).
-    keeps: agent_runtime/vocabulary/operator_view.py (the one rule and every cap; the saved turn's records._tool_fields already calls it)
-    goes:
-      - "agent_runtime/chat_turn/engine/chat_frame_tools.py: _tool_started and _tool_finished bound the same fields with their own safe_text limits (_STREAM_TEXT_LIMIT 800 and inline 1200/1800/8000/500/20), so the live element and the saved one can differ"
-    rec: The live frame's tool fields take operator_view's caps, so the streamed and the reloaded element say the same thing (found by lane w1219au-hmsplit splitting chat_frame_emitter.py).
-    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
-  - id: reasoning-summary-bound
-    side: fork
-    sort: twice
-    job: Bound a reasoning summary at 500 characters and drop its private _thinking part.
-    keeps: agent_runtime/agents/identity/progress_payload.py (_reasoning_summary, with the ellipsis)
-    goes:
-      - "agent_runtime/chat_turn/engine/chat_frame_side_frames.py: _reasoning_summary re-bounds the already-bounded text at 500 and drops _thinking again (trace_rows does the same on read)"
-    rec: The frame takes the progress payload's bounded text as it is; one bound, one place (found by lane w1219au-hmsplit splitting chat_frame_emitter.py).
-    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
   - id: chat-root-mint-refusals
     side: fork
     sort: twice
     job: Mint a new chat root and turn the mint's typed refusals (and a failed session write) into an answer, with the default "<display name> chat" title.
     keeps: agent_runtime/chats/sessions/persona_chat_continuity/mint_receipts.py (mint_chat_root, behind the chats door)
     goes:
-      - "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_root.py: _mint_send_root's refusal mapping and _mint_title's default title; open_turn_session_db and _mint_send_root also build two near-identical chat_session_persist_failed refusals"
-      - "agent_runtime/chat_turn/engine/first_send_start.py: _start_mint's refusal mapping"
       - "agent_runtime/chats/sessions/open_chat.py: the refusal mapping (~l.516) and the default title (~l.134, l.523)"
     rec: The chats feature answers the mint's refusals and the default title once (a refusal shape on its door); the three callers pass it through (found by lane w1219au-hmsplit splitting chat_turn_message.py).
-    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
-  - id: idempotent-replay-envelope
-    side: fork
-    sort: twice
-    job: Build the idempotent-replay reply a repeated send gets, stamped with visibility and media.
-    keeps: one replay-envelope builder in chat-turn, beside chat_reply_stamps (to be written)
-    goes:
-      - "agent_runtime/chat_turn/engine/turn_pipeline/chat_admission.py: _busy_replay's hand-built idempotent_replay payload"
-      - "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/admit.py: the projected replay and the transcript replay payloads, each built by hand"
-    rec: One builder each lane passes its own extra fields to, so the busy replay and the leased replay cannot drift apart (their active_session_id and journal_state already do). Found by lane w1219au-hmsplit splitting chat_admission.py.
     waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
   - id: agent-change-push
     side: fork
@@ -933,16 +841,6 @@ groups:
     goes:
       - "agent_runtime/running_work/running/cancel.py: _cancel_terminal's inline lookup"
     rec: One shared guarded helper. Found by lane w1219au-hmsplit splitting running_work/running/surface.py.
-    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
-  - id: live-tool-call-lookup
-    side: fork
-    sort: twice
-    job: Find the live tool call a turn id and call id name.
-    keeps: a chat-turn door helper (to be written)
-    goes:
-      - "agent_runtime/running_work/running/peek.py: _live_tool_call"
-      - "agent_runtime/chat_turn/engine/tool_heartbeat.py: its own call map"
-    rec: Chat-turn answers it once behind its door. Found by lane w1219au-hmsplit splitting running_work/running/surface.py.
     waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
   - id: iso-stamp-to-the-second
     side: fork

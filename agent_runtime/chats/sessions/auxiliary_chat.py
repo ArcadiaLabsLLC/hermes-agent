@@ -1,44 +1,9 @@
-"""Trusted auxiliary conversations share native admission, not the default pointer.
-
-Only an in-process owner may bind a particular (instance, session) pair. Nothing
-in the CLI/RPC arguments enables this scope. Room turns must not save the stale
-instance row they read before an operator selected a different chat.
-"""
+"""The question a reply asked a person, as a chat's record keeps it: bounded, without credentials or tokens."""
 from __future__ import annotations
 
-from contextlib import contextmanager
-from contextvars import ContextVar
-from dataclasses import dataclass
-from typing import Any, Iterator
+from typing import Any
 
 __layer__ = "policy"
-
-
-@dataclass(frozen=True, slots=True)
-class AuxiliaryChat:
-    instance_id: str
-    session_id: str
-
-
-_SCOPE: ContextVar[AuxiliaryChat | None] = ContextVar("native_auxiliary_chat", default=None)
-
-
-@contextmanager
-def auxiliary_chat(instance_id: str, session_id: str) -> Iterator[None]:
-    from agent_runtime.vocabulary import chat_session_owner_instance_id
-
-    if not instance_id or chat_session_owner_instance_id(session_id) != instance_id:
-        raise ValueError("auxiliary chat must name its exact native owner")
-    token = _SCOPE.set(AuxiliaryChat(instance_id, session_id))
-    try:
-        yield
-    finally:
-        _SCOPE.reset(token)
-
-
-def is_auxiliary_chat(instance_id: str | None, session_id: str | None) -> bool:
-    scope = _SCOPE.get()
-    return scope is not None and (scope.instance_id, scope.session_id) == (instance_id, session_id)
 
 
 def safe_auxiliary_result(value: Any) -> dict[str, Any] | None:
@@ -67,19 +32,3 @@ def safe_auxiliary_result(value: Any) -> dict[str, Any] | None:
         kept["dismissed_at"] = raw["dismissed_at"].strip()[:80]
     return {"clarify": kept}
 
-
-def auxiliary_result_metadata(instance_id: str, session_id: str, raw: Any,
-                              requested_by: str | None = None) -> dict[str, Any]:
-    """The native commit's ``auxiliary_result``: always in an auxiliary chat; in any other chat only a question
-    the turn asked (with who sent the turn, which is who may answer it by token). The asking turn's journal
-    record is the one place a chat's waiting question lives."""
-    if not is_auxiliary_chat(instance_id, session_id):
-        asked = raw.get("clarify_request") if isinstance(raw, dict) else None
-        result = safe_auxiliary_result({"clarify": asked}) if asked else None
-        if not result or not result["clarify"]:
-            return {}
-        return {"auxiliary_result": result, **({"requested_by": requested_by} if requested_by else {})}
-    result = safe_auxiliary_result({"clarify": raw.get("clarify_request") if isinstance(raw, dict) else None})
-    if result is None:
-        raise ValueError("invalid native auxiliary result")
-    return {"auxiliary_result": result}

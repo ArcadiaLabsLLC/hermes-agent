@@ -10,11 +10,6 @@ runs on is ``providers``', above. Its modules:
   client uses so it shares the turn's connection pool.
 - ``cache_routing``: routes a persona's requests to its prompt cache (cache key and scope) and records
   redaction-safe evidence of it.
-- ``connection_target``: names, typed, which client, URL and identity a provider warm-up opens a connection to.
-- ``preconnect``: opens the provider connection on the prewarm thread so the first turn does not wait for it.
-- ``keep_warm``: keeps a freshly pre-connected actor's connections alive until its first request goes out.
-- ``idle_connection``: keeps the next turn's provider connection open between turns with one ``HEAD`` per keeper
-  tick.
 - ``stream_reuse``: hands a finished provider stream's connection back to the pool instead of dropping it.
 - ``sdk_free/``: the raw-httpx provider clients of a build without the provider SDKs.
 """
@@ -33,16 +28,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_tool_call_factories": "agent_runtime.provider_connections.sdk_free.client",
     "drain_settled_stream": "agent_runtime.provider_connections.stream_reuse",
     "missing_sdk": "agent_runtime.provider_connections.sdk_free.client",
-    "note_process_request_sent": "agent_runtime.provider_connections.keep_warm",
     "packages_this_build_needs": "agent_runtime.provider_connections.sdk_free.client",
     "persona_cache_scope_id": "agent_runtime.provider_connections.cache_routing",
     "pooled_anthropic_client": "agent_runtime.provider_connections.anthropic_keepalive",
-    "preopen_provider_connection": "agent_runtime.provider_connections.preconnect",
     "provider_sdks_enabled": "agent_runtime.provider_connections.sdk_free.client",
     "ProviderHTTPError": "agent_runtime.provider_connections.sdk_free.client",
-    "refresh_idle_connection": "agent_runtime.provider_connections.idle_connection",
-    "refresh_process_connection": "agent_runtime.provider_connections.idle_connection",
-    "remember_process_target": "agent_runtime.provider_connections.idle_connection",
     "route_persona_cache": "agent_runtime.provider_connections.cache_routing",
     "SDK_FREE_ANTHROPIC": "agent_runtime.provider_connections.sdk_free.anthropic",
     "sdk_free_async_client": "agent_runtime.provider_connections.sdk_free.client",

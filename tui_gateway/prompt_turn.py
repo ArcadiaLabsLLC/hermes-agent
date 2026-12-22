@@ -239,7 +239,6 @@ class _TurnScopes:
     """Reset tokens for the thread/context scopes a turn binds (filled incrementally)."""
 
     approval: Any = None
-    launcher: Any = None
     session_tokens: list = dataclasses.field(default_factory=list)
     # The turn's profile state (home, secrets, terminal policy, runtime scope) as ONE bind; released
     # whole after post-turn housekeeping, which still runs under the session's own profile.
@@ -706,8 +705,6 @@ def _stage_first_contact_onboarding_note(session: dict, agent, history_empty: bo
     invariant). Fires at most once per install: the directive path persists
     ``onboarding.seen.profile_build_offered`` before the turn runs.
     """
-    if session.get("first_contact_owned"):  # fork seam: a lane that owns its own turn context (agent_runtime.operator_gateway_turn)
-        return
     try:
         from agent.onboarding import first_contact_turn_note
         from hermes_cli.config import load_config as _load_onboarding_config
@@ -748,8 +745,6 @@ def _prepare_turn_input(sid: str, session: dict, st: _TurnRun, text: Any, images
     mid-turn is applied first so the explicit pick wins over a config change."""
     from approval.context import set_current_session_key
     scopes = st.scopes
-    from agent_runtime.chats import bind_app_function_turn as bind_app_functions
-    scopes.launcher = bind_app_functions(sid, session)
     scopes.approval = set_current_session_key(session["session_key"])
     scopes.session_tokens = _set_session_context(session["session_key"], ui_session_id=sid)
     # Profile turn: that profile's home + secrets + terminal policy. Launch-profile turn: unscoped in a
@@ -1181,9 +1176,6 @@ def _release_turn_scopes(sid: str, session: dict, st: _TurnRun) -> None:
             from approval.context import reset_current_session_key
             reset_current_session_key(scopes.approval)
     _clear_session_context(scopes.session_tokens)
-    if scopes.launcher is not None:
-        from agent_runtime.chats import reset_app_function_turn as reset_app_functions
-        reset_app_functions(scopes.launcher)
 
 
 def _post_turn_housekeeping(sid: str, session: dict, st: _TurnRun) -> None:

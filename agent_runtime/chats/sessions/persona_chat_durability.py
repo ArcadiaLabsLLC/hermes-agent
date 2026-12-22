@@ -218,28 +218,6 @@ def is_mint_stub_prompt(prompt: Any) -> bool:
     )
 
 
-def heal_mint_stub_prompt(session_db: Any, session_id: str | None) -> bool:
-    """Clear a stored mint placeholder so the chat's next turn builds its agent's prompt; True when cleared.
-
-    A chat minted before the mint stopped storing one keeps the placeholder until a turn rebuilds it,
-    and a chat whose first turns failed never does: upstream reads NULL as "build", so clearing it is
-    the whole repair. Never raises: a turn must not fail on it (it retries at the next actor open).
-    """
-
-    if session_db is None or not session_id:
-        return False
-    try:
-        sessions = session_store(session_db).sessions
-        record = sessions.get(session_id)
-        if record is None or not is_mint_stub_prompt(record.system_prompt):
-            return False
-        sessions.update_system_prompt(session_id, None)
-        return True
-    except Exception:
-        logger.warning("could not clear the mint placeholder prompt of chat %s", session_id, exc_info=True)
-        return False
-
-
 def ensure_persona_chat_session(
     *,
     session_db,
@@ -366,7 +344,6 @@ __all__ = [
     "default_persona_session_db",
     "ensure_durable_persona_chat_root",
     "ensure_persona_chat_session",
-    "heal_mint_stub_prompt",
     "is_mint_stub_prompt",
     "persona_chat_ownership",
     "persona_chat_persistence_failed",

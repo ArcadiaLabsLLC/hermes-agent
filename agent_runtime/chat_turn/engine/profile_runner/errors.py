@@ -6,7 +6,7 @@ from typing import Any
 
 __layer__ = "models"
 
-__all__ = ["_NO_WALL_BUDGET_SECONDS", "PrewarmYielded", "ProfileRunnerError", "RunBudgetExceeded"]
+__all__ = ["_NO_WALL_BUDGET_SECONDS", "ProfileRunnerError", "RunBudgetExceeded"]
 
 
 class ProfileRunnerError(RuntimeError):
@@ -32,22 +32,6 @@ class RunBudgetExceeded(ProfileRunnerError):
         self.session_id = session_id
         self.wall_budget = wall_budget
         self.run_budget = run_budget
-
-
-class PrewarmYielded(ProfileRunnerError):
-    """A ``prewarm_only`` run stood down INSIDE the run lock (h-turn-wait).
-
-    Raised by ``OperatorTurn`` when the request's ``prewarm_yield`` answers a
-    reason; unwinding the scope stack releases ``WORKDIR_LOCK`` to the turn that
-    is waiting for it. ``phase`` is where it stood down, ``reason`` what it yielded to, ``timing``
-    the run's ``profile_timing`` so far (what the prewarm spent before it stood down).
-    """
-
-    def __init__(self, phase: str, reason: Any, timing: dict[str, Any] | None = None):
-        super().__init__(f"prewarm yielded at {phase}: {reason}")
-        self.phase = phase
-        self.reason = reason
-        self.timing = dict(timing or {})
 
 
 # Unbounded runs keep the same checkpoint shape without arming a timer.

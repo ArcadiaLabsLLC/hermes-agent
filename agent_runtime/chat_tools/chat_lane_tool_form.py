@@ -32,7 +32,7 @@ import hashlib
 import json
 import logging
 from collections import OrderedDict
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Any, Iterable
 
 from agent_runtime.chat_tools.chat_lane_defer import AGENT_DEFER_ATTR
@@ -294,27 +294,16 @@ def settle_turn_tool_form(
     return receipt
 
 
-def settled_surface_receipt(root_session_id: str | None, *, signature: str | None = None) -> dict | None:
-    """The tool surface this owner last SETTLED for the actor that runs ``root_session_id``'s turn.
-
-    The turn's bound agent when there is one, else the resident actor the turn will reuse
-    (the runtime registry's entry under the same ``signature``). That receipt is the
-    factory's — after MCP admission and the constructor's extras — never a preview. ``None``
-    when no settle has happened yet (a cold or rebuilt actor, a CLI one-shot with no
-    registry) or the account was ``not_computed``: the HUD then loses its deferred line,
-    never the turn. Never raises.
+def settled_surface_receipt() -> dict | None:
+    """The tool surface this owner last SETTLED for the turn's bound agent: the factory's receipt, after MCP admission
+    and the constructor's extras, never a preview. ``None`` with no agent yet, or when the account was
+    ``not_computed``: the HUD then loses its deferred line, never the turn. Never raises.
     """
 
     try:
         from agent_runtime.vocabulary import current_persona_turn_agent
 
         agent = current_persona_turn_agent()
-        if agent is None and root_session_id and signature:
-            from agent_runtime.chats import persona_chat_runtime_registry
-
-            registry = persona_chat_runtime_registry()
-            if registry is not None:
-                agent = registry.resident_agent(str(root_session_id), signature=str(signature))
         receipt = getattr(agent, AGENT_SURFACE_ATTR, None) if agent is not None else None
     except Exception:  # a receipt read decorates a turn, it never blocks one
         logger.debug("tool surface: settled receipt unreadable", exc_info=True)

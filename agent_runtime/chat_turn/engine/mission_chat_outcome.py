@@ -8,10 +8,8 @@ puts on the *wire* to describe how a turn ENDED:
 * ``error_kind``      — the typed reason a non-``completed`` outcome carries.
 
 It also holds the named failure outcomes those two fields are spelled in (:class:`TurnOutcome`, the failure table,
-``PROVIDER_REFUSED_OUTCOME`` / ``PROVIDER_UNAVAILABLE_OUTCOME`` / ``REQUEST_UNSENT_OUTCOME``) and the import-time
-guard over all of it. The provider's verdict is ``provider_refusal_verdict``; naming a failed turn is
-``turn_failure_classification``; the plan/commit boundary is ``mission_chat_turn_plan``; the post-lease tail and its
-warnings are ``mission_chat_finalization``.
+``PROVIDER_REFUSED_OUTCOME`` / ``PROVIDER_UNAVAILABLE_OUTCOME``) and the import-time guard over all of it. The
+provider's verdict is ``provider_refusal_verdict``.
 
 Why it exists
 -------------
@@ -357,15 +355,6 @@ PROVIDER_REFUSED_OUTCOME = TurnOutcome(
 PROVIDER_UNAVAILABLE_OUTCOME = TurnOutcome(
     ExecutionState.FAILED, ChatErrorKind.CHAT_TURN_PROVIDER_UNAVAILABLE
 )
-
-
-#: The outcome of a turn that crossed the boundary and whose hooked transport PROVED no request
-#: body left (RT-PROVIDER-REQUEST-START): the not-submitted kind, as ruled. It carries the
-#: hermes-authored ``provider_unavailable`` refusal block (status 0) so the journal settles it
-#: terminal (``provider_refused``: nothing ran, no turn-resolve, resend unblocked) exactly as
-#: D2.02's never-started turn does; ``chat_turn_may_have_run`` would forbid ever re-running a
-#: request that provably never left.
-REQUEST_UNSENT_OUTCOME = TurnOutcome(ExecutionState.FAILED, ChatErrorKind.CHAT_TURN_NOT_SUBMITTED)
 
 
 # ---------------------------------------------------------------------------

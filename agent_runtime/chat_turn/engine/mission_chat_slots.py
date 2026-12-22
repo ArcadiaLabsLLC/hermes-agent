@@ -1,9 +1,6 @@
 """The composer of a turn's context resolvers, bound once per process (:func:`bind_turn_resolvers`) by
 ``hermes_cli.harness_parts.mission_chat_door_binding`` at plugin registration and serve boot, and asked per
 turn through :func:`bound_turn_resolvers`. Unbound, that raises :class:`MissionChatDoorUnbound`.
-
-Below the door's runners (``mission_chat_door``) and the turn pipeline, which both read it, so the
-pipeline asks for its resolvers without importing the door that runs it.
 """
 
 from __future__ import annotations

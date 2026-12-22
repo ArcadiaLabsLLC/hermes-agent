@@ -73,7 +73,6 @@ from agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry impor
     ResidentPersonaChatRuntime,
     _signature_component_diff,
     initialize_persona_chat_runtime_registry,
-    persona_chat_runtime_registry,
 )
 from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
     WIRE_BOUNDARY,
@@ -126,7 +125,6 @@ __all__ = [
     "native_wire_row",
     "chat_at_rest",
     "persona_chat_root_lease",
-    "persona_chat_runtime_registry",
     "record_wire_boundary_drift",
     "runtime_registry",
     "safe_native_history",

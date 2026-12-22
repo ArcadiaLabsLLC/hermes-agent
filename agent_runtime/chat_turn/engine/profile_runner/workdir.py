@@ -9,7 +9,6 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 from threading import Condition, Lock, RLock, get_ident, local
-from time import monotonic
 
 from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 from agent_runtime.vocabulary import HarnessLockUnavailable
@@ -25,8 +24,6 @@ __all__ = [
     "_posix_process_home",
     "_validate_workdir",
     "_workspace_turnstile",
-    "agent_runs_in_flight",
-    "last_root_lock_wait",
     "root_run_lock",
 ]
 
@@ -121,46 +118,26 @@ def _workspace_turnstile():
 UNROOTED_RUN_KEY = "<unrooted>"
 
 _ROOT_LOCKS_GUARD = Lock()
-#: ``root key -> [RLock, holders, holder kind]``; an entry lives while anyone holds or waits on it.
+#: ``root key -> [RLock, holders]``; an entry lives while anyone holds or waits on it.
 _ROOT_LOCKS: dict[str, list] = {}
-#: This thread's last :func:`root_run_lock` entry: ``(waited_ms, held_by)``, ``held_by`` the kind
-#: that held the lock when this thread arrived (``prewarm`` / ``turn`` / ``run``), or ``None`` when
-#: it was free. Read by the turn's ``turn_root_lock_wait`` receipt (lane w1123q-replytimings).
-_LAST_ROOT_LOCK_WAIT = local()
-
-
-def last_root_lock_wait() -> tuple[int, str | None]:
-    """``(waited_ms, held_by)`` of this thread's most recent :func:`root_run_lock` entry."""
-
-    return getattr(_LAST_ROOT_LOCK_WAIT, "value", (0, None))
-
-
 @contextmanager
-def root_run_lock(root_key: str | None, *, holder: str = "run"):
+def root_run_lock(root_key: str | None):
     """One run at a time per chat root (run-serialization S5). Other roots run alongside.
 
     The conversation model needs this regardless of process state: two turns of one
     root would interleave one transcript. Reentrant, so a nested run of the same root
     on the same thread (a relay hop back into its own root) does not deadlock itself.
-    ``holder`` names what holds it (a turn waiting on a chat's prewarm says so in its receipt).
     """
 
     key = str(root_key or "").strip() or UNROOTED_RUN_KEY
     with _ROOT_LOCKS_GUARD:
-        entry = _ROOT_LOCKS.setdefault(key, [RLock(), 0, None])
+        entry = _ROOT_LOCKS.setdefault(key, [RLock(), 0])
         entry[1] += 1
     lock = entry[0]
-    held_by = None
-    started = monotonic()
-    if not lock.acquire(blocking=False):
-        held_by = entry[2] or "run"
-        lock.acquire()
-    _LAST_ROOT_LOCK_WAIT.value = (int((monotonic() - started) * 1000), held_by)
-    outer, entry[2] = entry[2], holder
+    lock.acquire()
     try:
         yield
     finally:
-        entry[2] = outer
         lock.release()
         with _ROOT_LOCKS_GUARD:
             entry[1] -= 1
@@ -320,35 +297,11 @@ def _holds_anything(home_dir: Path | None) -> bool:
         return False
 
 
-#: Real agent runs currently between ``ProfileAgentRunner.run``'s entry and its
-#: return, in THIS process. Not a lock and never waited on — a background
-#: prewarm reads it to decide whether to stand down.
-#:
-#: Why it exists: a prewarm holds its chat root's lock (``root_run_lock``; until
-#: run-serialization S5 it was the process-wide ``WORKDIR_LOCK``), so a
-#: prewarm construction that holds it while an operator message arrives ADDS the
-#: full construction cost to that turn instead of removing it. The lock itself
-#: cannot answer "is anyone about to want this" — by the time a run blocks on it
-#: the damage is done — so the yield decision is taken BEFORE the prewarm enters
-#: the scope stack, on this counter.
-#:
-#: Deliberately counted at ``run`` rather than at the lock: the window that
-#: matters starts when a turn enters the runner (it still has admission,
-#: profile-context install and MCP admission to do before it needs the agent),
-#: not when it reaches the lock. A prewarm that stands down for a turn that
-#: turns out to be for the SAME chat root loses nothing — that turn builds the
-#: actor it would have built, and registers it in the same registry.
+#: Agent turns this process is inside right now. Not a lock and never waited on.
 _ACTIVE_RUNS_LOCK = Lock()
 
 
 _ACTIVE_RUNS = 0
-
-
-def agent_runs_in_flight() -> int:
-    """How many real agent runs this process is inside right now."""
-
-    with _ACTIVE_RUNS_LOCK:
-        return _ACTIVE_RUNS
 
 
 @contextmanager
@@ -374,5 +327,5 @@ def _reset_active_runs() -> None:
 from agent_runtime.vocabulary import register_process_state
 
 #: Process scope on purpose: the count answers "is this PROCESS inside an agent run", the
-#: question the demote deferral and the chat-actor prewarm's yield ask.
+#: question the demote deferral asks.
 register_process_state(__name__, _reset_active_runs, holds=("_ACTIVE_RUNS",))

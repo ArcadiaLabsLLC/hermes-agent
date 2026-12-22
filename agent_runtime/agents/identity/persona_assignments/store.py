@@ -107,9 +107,8 @@ def keep_newer_lanes(copy: PersonaInstance, stored: dict) -> None:
 
 
 class PersonaInstanceStore:
-    def __init__(self, event_log: EventLog | None = None, *, preparation_epoch=None, before_insert=None):
+    def __init__(self, event_log: EventLog | None = None, *, before_insert=None):
         self.event_log = event_log or EventLog()
-        self.preparation_epoch = preparation_epoch
         self.before_insert = before_insert
 
     # S-DUP4 removed ``create_free_floating``; the mode ``free_floating`` is retired as legacy
@@ -201,8 +200,6 @@ class PersonaInstanceStore:
     agents_in_turn = staticmethod(agents_in_turn)
 
     def write(self, instance: PersonaInstance, *, character_change: CharacterAssignmentChange | CharacterAssignmentReplication | None = None, repair_unreadable: bool = False, chat_default=None) -> PersonaInstance:
-        if self.preparation_epoch is not None:
-            self.preparation_epoch.invalidate()
         path = persona_instance_path(instance.id)
         path.parent.mkdir(parents=True, exist_ok=True)
         with agent_record_write_lock("instance", instance.id):

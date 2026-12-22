@@ -31,8 +31,6 @@ Verb families (one module each):
   the bundled harness skills.
 - ``level``: ``harness level show``: hands back a workspace's stored level document verbatim.
 - ``map``: ``harness map show``: hands back a stored map document and its name verbatim.
-- ``observe_commands``: ``harness observe turn-timing``: lists recent turns' timings from receipts and checks
-  them against the latency budgets.
 - ``office``: ``harness office``: shows a workspace's office and adds, removes, restores and archives its actors
   and surfaces.
 - ``prompt_context_commands``: ``harness prompt-context show``: prints the prompt context a persona turn

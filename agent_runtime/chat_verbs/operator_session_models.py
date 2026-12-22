@@ -7,7 +7,6 @@ from agent_runtime.upstream_doors import session_next_run
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from typing import Any
 
 from agent_runtime.chats import chat_session_db
 from agent_runtime.chats import requested_chat_model_override
@@ -24,7 +23,6 @@ from agent_runtime.chats import chat_model_override_from_config, persist_chat_mo
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chats import choices, session_model_facts, inventory_provider, model_key, provider_id
-from agent_runtime.chats import rewarm_if_ready
 from agent_runtime.chats import ChatActivity, reserve_chat_read_revision, tell_chat_activity
 
 __layer__ = "lanes"
@@ -447,87 +445,3 @@ def _write_model(params: dict, selection: tuple[str, str, str] | None, *, save_d
                 override = _with_chat_effort(db, params["session_id"], kept["reasoning_effort"], base={})
         persist_chat_model_override(session_db=db, session_id=params["session_id"], override=override)
 
-
-def select_member_model(params: dict, *, claim):
-    """The same picker and effort authority as operator chat, with an exact run claim.
-
-    One effective choice has one physical writer. Saving a default binds the
-    reviewed chat override to the new default in the instance record itself.
-    """
-    from hermes_cli.config import is_managed
-
-    session_id = params["session_id"]
-    save_default = params["scope"] == "agent_default"
-    if save_default and is_managed():
-        raise OperatorConversationRefused("managed_model_default")
-    effort = _chat_effort_request(params)
-    try:
-        with persona_chat_root_lease(session_id, observer_kind="model_selection"):
-            _require_idle(session_id)
-            with operator_session_read(params) as (instance, session):
-                config = chat_session_model_config(session.db, session_id)
-                if not config or config.get("persona_instance_id") != instance.id:
-                    raise OperatorConversationRefused("session_owner_conflict")
-                selection = None if effort is not None else _selected_model(instance, params["model_id"])
-                _member_effort(params, config, effort)
-                if save_default:
-                    _save_member_default(session.db, session_id, config, instance, selection, claim)
-                else:
-                    _select_member_override(params, config, selection, effort, claim)
-    except PersonaChatBusyError as exc:
-        raise OperatorConversationRefused("conversation_busy") from exc
-    tell_chat_activity(session_id, ChatActivity.MODEL_CHANGED, params["persona_instance_id"])
-
-
-def _save_member_default(db, session_id, config, instance, selection, claim):
-    from agent_runtime.chats import chat_model_fingerprint
-    from agent_runtime.store import chat_root_config_lock
-
-    with chat_root_config_lock(session_id):
-        if chat_session_model_config(db, session_id) != config:
-            raise OperatorConversationRefused("conversation_busy")
-    # The root lease fences model writers. Never nest the config
-    # and instance leaf locks or hold either over the run claim.
-    claim()
-    PersonaInstanceStore().save_chat_default(
-        instance, selection, reset=chat_model_fingerprint(session_id, config))
-
-
-def _select_member_override(params, config, selection, effort, claim):
-    from uuid import uuid4
-    session_id = params["session_id"]
-    with operator_session_writer(params) as db:
-        if chat_session_model_config(db, session_id) != config:
-            raise OperatorConversationRefused("conversation_busy")
-        if effort is not None:
-            override = _with_chat_effort(db, session_id, effort or None)
-        else:
-            provider, model, _ = selection
-            override = requested_chat_model_override(SimpleNamespace(
-                provider=provider, model=model, use_agent_default=False))
-            override["choice_id"] = uuid4().hex
-        claim()
-        persist_chat_model_override(session_db=db, session_id=session_id, override=override)
-
-
-def _member_effort(params, config, effort):
-    if effort is not None:
-        if effort:
-            capabilities = inspect_operator_settings(params)["model"]["reasoning_capabilities"]
-            _validate_effort(capabilities, effort, strict=True)
-        return
-    retained = (chat_model_override_from_config(config) or {}).get("reasoning_effort")
-    if retained:
-        facts = operator_model_facts(params)["facts"]
-        capabilities = next((item["reasoning_capabilities"] for item in facts["models"]
-                             if item["id"] == params["model_id"]), {})
-        _validate_effort(capabilities, retained, strict=True)
-
-
-def select_model_and_rewarm(request: dict, *, launcher_link: Any = None) -> dict:
-    """``runtime.operator.conversation.model.select``: pick the conversation's model, then rewarm Home's
-    ready chat when it is the one picked on (the pick changes the agent its first message runs)."""
-
-    facts = select_operator_model(request)
-    rewarm_if_ready(request.get("session_id"), launcher_link=launcher_link)
-    return facts

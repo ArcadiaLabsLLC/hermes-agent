@@ -1,22 +1,5 @@
 """Repo grounding for a mission-chat turn — which directory the turn runs in.
 
-Why this module exists
-----------------------
-``GPTPersonaRuntime.mission_chat_reply`` built its ``AgentRunRequest`` with no
-``workdir`` at all, so ``profile_runner._agent_workdir(None)`` yielded without
-``os.chdir`` and without exporting ``TERMINAL_CWD``: a mission-chat turn ran in
-whatever cwd the serve (or CLI) process happened to hold, and every relative
-path the agent used resolved against *that*. The worker lane had its own repo
-grounding and ``hermes chat`` runs in the operator's own cwd; only this lane had
-none — see ``docs/agent-runtime-harness/archive/2026-08-22-pre-consolidation/mission-chat-lane-gap-audit.md`` G6.
-
-That comparison has since gone one-sided, so read it as history: S5 removed the
-worker lane and S29 removed the helper it grounded through
-(``persona_runtime._repo_context_for_persona``, which this docstring used to
-name as if it were live). THIS module is now the only repo grounding the runtime
-has — ``mission_chat_reply`` resolves a workdir through the ladder below and
-hands it to ``AgentRunRequest.workdir`` on every mission-chat turn.
-
 This module is the resolution POLICY only. It reuses the existing seam rather
 than inventing a parallel one: the answer is handed to
 ``AgentRunRequest.workdir``, which ``profile_runner`` already honors (chdir +
@@ -25,10 +8,7 @@ front of the ``terminal`` / ``file`` tools. Nothing here changes any tool.
 
 The ladder (first source that resolves to a real directory wins)
 ---------------------------------------------------------------
-1. The primary slot's bound path under an assignment, or its one-release alias: the
-   directory holding the operator-selected workspace ``AGENTS.md``
-   (``mission-chat message --agents-file``) when that file loaded for this turn. If the
-   operator pointed the turn at a workspace's doctrine, that workspace is where the turn belongs.
+1. The primary slot's bound path under an assignment.
 2. The persona's own ``repo_scope`` — when it names a real directory on this machine.
 3. The chat's own folder, ``chat_folder(<instance>, <chat session>)``
    inside the namespace (chat-folder plan §2.3). Created when this rung is
@@ -50,7 +30,7 @@ __layer__ = "stores"
 
 # The receipt's words (rungs, refusal reasons, the issue code) live one layer down, where the turn
 # record's sanitizer can read them too; re-exported here, where every caller already imports them.
-from agent_runtime.chat_turn.engine.mission_chat_workdir_words import WORKDIR_REASON_MISSING, WORKDIR_REASON_NOT_A_DIRECTORY, WORKDIR_REASON_NOT_ABSOLUTE, WORKDIR_SOURCE_CHAT_FOLDER, WORKDIR_SOURCE_PERSONA_REPO_SCOPE, WORKDIR_SOURCE_PRIMARY_SLOT, WORKDIR_SOURCE_PROCESS_CWD, WORKDIR_SOURCE_RUN_OVERRIDE, WORKDIR_SOURCE_WORKSPACE_AGENTS
+from agent_runtime.chat_turn.engine.mission_chat_workdir_words import WORKDIR_REASON_MISSING, WORKDIR_REASON_NOT_A_DIRECTORY, WORKDIR_REASON_NOT_ABSOLUTE, WORKDIR_SOURCE_CHAT_FOLDER, WORKDIR_SOURCE_PERSONA_REPO_SCOPE, WORKDIR_SOURCE_PRIMARY_SLOT, WORKDIR_SOURCE_PROCESS_CWD, WORKDIR_SOURCE_RUN_OVERRIDE
 
 @dataclass(frozen=True, slots=True)
 class MissionChatWorkdir:
@@ -106,22 +86,8 @@ def _resolved(value: str) -> str:
         return str(Path(value).expanduser())
 
 
-def _workspace_root(agents_path: str | None) -> str | None:
-    """The directory holding an operator-selected workspace ``AGENTS.md``."""
-
-    text = str(agents_path or "").strip()
-    if not text:
-        return None
-    try:
-        parent = Path(text).expanduser().parent
-    except Exception:  # pragma: no cover - defensive
-        return None
-    return str(parent) if str(parent) else None
-
-
 def resolve_mission_chat_workdir(
     *,
-    workspace_agents_path: str | None = None,
     repo_scope: str | None = None,
     primary_slot_path: str | None = None,
     chat_folder_path: str | None = None,
@@ -134,10 +100,8 @@ def resolve_mission_chat_workdir(
     """
 
     for source, candidate in (
-        # The PRIMARY slot's bound path under an assignment (build plan §3.3); the ``--agents-file``
-        # root is its one-release alias and is never set together with it.
+        # The PRIMARY slot's bound path under an assignment (build plan §3.3).
         (WORKDIR_SOURCE_PRIMARY_SLOT, str(primary_slot_path or "").strip() or None),
-        (WORKDIR_SOURCE_WORKSPACE_AGENTS, _workspace_root(workspace_agents_path)),
         (WORKDIR_SOURCE_PERSONA_REPO_SCOPE, str(repo_scope or "").strip() or None),
         (WORKDIR_SOURCE_CHAT_FOLDER, str(chat_folder_path or "").strip() or None),
     ):
@@ -163,15 +127,13 @@ def _created_chat_folder(path: str) -> str | None:
 
 
 def mission_chat_workdir_for_persona(
-    persona: Any, *, workspace_agents_path: str | None = None, primary_slot_path: str | None = None,
+    persona: Any, *, primary_slot_path: str | None = None,
     chat_folder_path: str | None = None,
 ) -> MissionChatWorkdir:
     """:func:`resolve_mission_chat_workdir` for a live persona: the ONE place the mission-chat lane asks
     "where does this persona work?"."""
 
-
     return resolve_mission_chat_workdir(
-        workspace_agents_path=workspace_agents_path,
         repo_scope=getattr(persona, "repo_scope", None),
         primary_slot_path=primary_slot_path,
         chat_folder_path=chat_folder_path,

@@ -34,13 +34,6 @@ def dispatch_turn_request_id(dispatch_id: str) -> str:
     return f"{DISPATCH_TURN_REQUEST_PREFIX}{dispatch_id}"
 
 
-def dispatch_id_of_turn_request(turn_request_id: Any) -> str:
-    """:func:`dispatch_turn_request_id`'s inverse; ``""`` for any other turn."""
-
-    text = str(turn_request_id or "").strip()
-    return text[len(DISPATCH_TURN_REQUEST_PREFIX):] if text.startswith(DISPATCH_TURN_REQUEST_PREFIX) else ""
-
-
 def request_of(entry: Any) -> dict[str, Any] | None:
     """The request a run carries, or None for any other run."""
 

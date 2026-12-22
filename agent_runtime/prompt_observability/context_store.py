@@ -10,22 +10,16 @@ this store's rows without an import cycle; the public composition is
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
-from utils import atomic_json_write
 
 from agent_runtime.prompt_observability.locations import prompt_observability_dir, prompt_observability_archive_dir, prompt_observability_index_path
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.vocabulary import hold_file_lock, to_jsonable
 from .context_budget import _budget_amounts
-from .hoist import _skills_list_content_hash
-from .spans import PROMPT_OBSERVABILITY_TIMINGS_KEY
 
 __layer__ = "stores"
 __all__ = [
-    "PROMPT_OBSERVABILITY_RETAIN_PER_LANE",
     "_context_row_key",
     "_filter_live_chat_contexts",
     "_merge_latest_contexts",
@@ -34,7 +28,6 @@ __all__ = [
     "load_latest_prompt_observability_contexts",
     "load_live_prompt_observability_contexts",
     "load_persisted_context_row",
-    "persist_context_row",
 ]
 
 
@@ -58,124 +51,9 @@ __all__ = [
 # the heal happens at the next persist (emit-path projections are READ-ONLY).
 # --------------------------------------------------------------------------- #
 
-#: C2 retention: newest K rows per (persona_instance_id, session_id) lane stay
-#: live; older rows move to ``prompt_observability_archive/``.
-PROMPT_OBSERVABILITY_RETAIN_PER_LANE = 2
-
-
-#: C1 persisted-row shape: (canonical inline field, persisted ref field).
-_PERSIST_REF_FIELDS = (
-    ("available_skills", "available_skills_ref"),
-    ("accessible_skills", "accessible_skills_ref"),
-)
-
-
-def persist_context_row(
-    context: dict[str, Any],
-    *,
-    store_catalog: Callable[[str, list], None],
-) -> None:
-    """THE persist chokepoint (one owner): ref-transform, compact write,
-    latest-pointer index, and retention happen here and nowhere else.
-
-    ``store_catalog(ref, rows)`` lands each hoisted skill list in the
-    content-addressed catalog store before the row that refers to it is
-    written. It is a required parameter, never a default: a persist that
-    skipped it would write refs no reader could resolve.
-
-    The caller's dict is NEVER mutated — the live ``chat.final`` wire echo
-    still carries the built row with its inline canonical lists (slimming that
-    echo is stage C3's lane, not this one)."""
-
-    context_id = safe_assignment_token(context.get("context_id"))
-    if not context_id:
-        return
-    # Deep JSON copy (to_jsonable rebuilds every dict/list) — mutations below
-    # cannot touch the caller's object.
-    row = to_jsonable(context)
-    # chat-turn-prep Stage 6 item 2: the builder's own sub-spans ride the built
-    # object to the turn handler, which folds them onto the turn record's
-    # ``profile_timing``. They are dropped HERE, at the one persist chokepoint,
-    # so no lane can leak a second unversioned copy of a timing the ledger
-    # already carries onto an operator-facing context row — including the
-    # snapshot lane, which builds rows through the same function with no handler
-    # in between.
-    row.pop(PROMPT_OBSERVABILITY_TIMINGS_KEY, None)
-    for canonical_field, ref_field in _PERSIST_REF_FIELDS:
-        value = row.pop(canonical_field, None)
-        if not isinstance(value, list):
-            # No list, no ref — an absent catalog is honest absence, never a
-            # fake empty one. A re-persisted ref-shaped row keeps its refs.
-            continue
-        ref = _skills_list_content_hash(value)
-        store_catalog(ref, value)
-        row[ref_field] = ref
-    root = prompt_observability_dir()
-    root.mkdir(parents=True, exist_ok=True)
-    # One shared index across lanes. Never notify under its non-reentrant lock.
-    row.pop("breakdown", None)
-    row.pop("read_revision", None)
-    with hold_file_lock(prompt_observability_index_path().with_suffix(".lock"), timeout_seconds=10):
-        latest = _publish_capture(row, context_id)
-    instance, session = _lane_key_for_row(row)
-    if latest and instance and session:
-        from agent_runtime.chats import ChatActivity, tell_chat_activity
-
-        tell_chat_activity(session, ChatActivity.CONTEXT_CHANGED, instance)
-
-
-def _write_capture_json(path: Path, data: dict) -> None:
-    atomic_json_write(path, data, indent=None, sort_keys=True, separators=(",", ":"))
-
-
-def _capture_number(row: dict, field: str = "capture_revision") -> int:
-    value = row.get(field)
-    return value if type(value) is int and value > 0 else 0
-
-
-def _publish_capture(row: dict, context_id: str) -> bool:
-    """Order captures by first publication, versions by every publication.
-
-    A dirty index signals interruption between the atomic row and index replaces.
-    Rebuild from the records on the next write, including archived high waters.
-    Neither wall time nor completion of a late enrichment orders the chat.
-    """
-    index = _load_prompt_observability_index()
-    if index is None or index.get("publishing"):
-        index = _rebuild_prompt_observability_index()
-    live = prompt_observability_dir() / f"{context_id}.json"
-    archive = prompt_observability_archive_dir() / live.name
-    target = archive if archive.exists() else live
-    old = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
-    if old:
-        if old.get("context_id") != row.get("context_id") or _lane_key_for_row(old) != _lane_key_for_row(row):
-            raise ValueError("capture identity conflict")
-        # A delayed pre-meter write cannot erase first-call usage.
-        if _metered(old) and not _metered(row):
-            return False
-    key = _lane_key_for_row(row)
-    lanes = {(entry["instance_id"], entry["session_id"]): entry for entry in index["entries"]}
-    entry = lanes.setdefault(key, _empty_lane(key))
-    index["entries"] = list(lanes.values())
-    revision = _capture_number(entry) + 1
-    row["capture_revision"] = revision
-    row["capture_order"] = _capture_number(old, "capture_order") if old else revision
-    entry["capture_revision"] = revision
-    _write_capture_json(prompt_observability_index_path(), dict(index, publishing=True))
-    _write_capture_json(target, row)
-    if target == archive:
-        _write_capture_json(prompt_observability_index_path(), index)
-        return False
-    return _index_and_retain_after_persist(index, entry, row, context_id=context_id)
-
-
 def _metered(row: dict) -> bool:
     total, _ = _budget_amounts(row)
     return total["state"] == "measured"
-
-
-def _empty_lane(key: tuple[str, str]) -> dict:
-    return {"instance_id": key[0], "session_id": key[1], "persona_id": "", "context_ids": []}
 
 
 def _lane_key_for_row(row: dict[str, Any]) -> tuple[str, str]:
@@ -201,97 +79,6 @@ def _load_prompt_observability_index() -> dict[str, Any] | None:
     if not isinstance(data, dict) or not isinstance(data.get("entries"), list):
         return None
     return data
-
-
-def _rebuild_prompt_observability_index() -> dict[str, Any]:
-    """Rebuild from durable records after index loss or interrupted publication.
-
-    Parses every live row once — the one-time O(dir) cost that makes every
-    subsequent frame read roster-sized — orders each lane newest-first by file
-    mtime only for unsequenced rows, and recounts the archive. Unreadable/mis-named files are counted
-    (typed, never silent) and left alone: nothing here deletes."""
-
-    root = prompt_observability_dir()
-    unreadable = 0
-    files: list[tuple[float, str, dict[str, Any]]] = []
-    if root.exists():
-        for path in root.glob("*.json"):
-            try:
-                mtime = path.stat().st_mtime
-                data = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                unreadable += 1
-                continue
-            context_id = safe_assignment_token(data.get("context_id")) if isinstance(data, dict) else None
-            if not context_id or path.name != f"{context_id}.json":
-                unreadable += 1
-                continue
-            files.append((mtime, context_id, data))
-    lanes: dict[tuple[str, str], dict] = {}
-    files.sort(key=lambda item: (_capture_number(item[2], "capture_order"), item[0]), reverse=True)
-    for _, context_id, data in files:
-        key = _lane_key_for_row(data)
-        entry = lanes.setdefault(key, _empty_lane(key))
-        entry["capture_revision"] = max(_capture_number(entry), _capture_number(data))
-        if not entry["context_ids"]:
-            entry["persona_id"] = safe_assignment_token(data.get("persona_id")) or ""
-        entry["context_ids"].append(context_id)
-    archived = 0
-    for path in prompt_observability_archive_dir().glob("*.json"):
-        archived += 1
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            unreadable += 1
-            continue
-        if isinstance(data, dict):
-            key = _lane_key_for_row(data)
-            entry = lanes.setdefault(key, _empty_lane(key))
-            entry["capture_revision"] = max(_capture_number(entry), _capture_number(data))
-    return {
-        "schema_version": 1,
-        "archived_count": archived,
-        "unreadable_count": unreadable,
-        "entries": list(lanes.values()),
-    }
-
-
-def _index_and_retain_after_persist(index: dict, entry: dict, row: dict, *, context_id: str) -> bool:
-    """Refresh the index while holding the publication lock. Enrichment keeps its slot."""
-    entries = index["entries"]
-    if context_id not in entry["context_ids"]:
-        entry["context_ids"].insert(0, context_id)
-    entry["persona_id"] = (
-        safe_assignment_token(row.get("persona_id")) or str(entry.get("persona_id") or "")
-    )
-    archived = int(index.get("archived_count") or 0)
-    root = prompt_observability_dir()
-    archive_dir = prompt_observability_archive_dir()
-    for candidate in entries:
-        ids = [str(item) for item in candidate.get("context_ids", []) if str(item or "").strip()]
-        keep = ids[:PROMPT_OBSERVABILITY_RETAIN_PER_LANE]
-        for stale_id in ids[PROMPT_OBSERVABILITY_RETAIN_PER_LANE:]:
-            source = root / f"{stale_id}.json"
-            try:
-                if source.exists():
-                    archive_dir.mkdir(parents=True, exist_ok=True)
-                    os.replace(source, archive_dir / f"{stale_id}.json")
-                    archived += 1
-            except OSError:
-                # The move failed — keep the row indexed AND live rather than
-                # losing track of it. Retention retries on the next persist.
-                keep.append(stale_id)
-        # Dangling-pointer heal: a kept id whose live file vanished outside the
-        # chokepoint (sabotage/manual deletion) is dropped here — the READ path
-        # reported the typed miss and fell back; THIS is where the index heals
-        # (its one owner). An id that was legitimately archived is not "kept".
-        candidate["context_ids"] = [
-            item for item in keep if (root / f"{item}.json").exists()
-        ]
-    # Retain the lane clock even if the last live file disappeared.
-    index["archived_count"] = archived
-    _write_capture_json(prompt_observability_index_path(), index)
-    return entry["context_ids"][:1] == [context_id]
 
 
 def load_live_prompt_observability_contexts(

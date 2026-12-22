@@ -50,7 +50,7 @@ class NamedProviderNotConfiguredError(ProviderNotConfiguredError):
 
     ``provider`` is the explicitly configured provider with no usable credential, and
     ``credentials_reason`` is :data:`LOGIN_EXPIRED_REASON` when its sign-in expired: the turn's
-    refusal block carries both (``agent_runtime.chat_turn.engine.turn_failure_classification.classify_turn_failure``).
+    refusal block carries both.
     Every ``except ProviderNotConfiguredError`` still catches it.
     """
 
