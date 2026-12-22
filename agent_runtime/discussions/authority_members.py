@@ -5,7 +5,7 @@ here: the room's task says where it stands, the admission is found again by its 
 approval waits inside the turn until ``run.answer`` / ``run.respond`` or the room's own turn limit. A serve that
 restarts takes a running turn up again; a turn lost with its owner is settled as failed, never run again.
 
-Unwired until the cut-over: ``DiscussionService(..., authority=AuthorityClient(...))`` picks this engine.
+``service.bind`` picks this engine once the install's chats run on the session authority (``session_owner_chats``).
 """
 from __future__ import annotations
 

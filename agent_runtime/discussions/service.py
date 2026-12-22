@@ -421,5 +421,11 @@ def bind(root: Path, home: Path, install_id: str, *, feed: WorkspaceSubscription
     """The discussion service for the serve that owns *root*: the socket-owner lock's holder, or the embedded serve
     (an app process holds one serve and no socket lane). The serve holds it (``discussion_owner``), hands it to the
     ``runtime.discussion.*`` methods as ``RpcContext.discussions`` and closes it at shutdown; no process global keeps
-    it. ``feed`` is the serve's change subscriptions; ``context_fill`` its read of how full a chat's context is."""
-    return DiscussionService(NativeContext(root, home, install_id), feed=feed, context_fill=context_fill)
+    it. ``feed`` is the serve's change subscriptions; ``context_fill`` its read of how full a chat's context is. Members
+    take their turns where this install's chats run (``session_owner_chats``)."""
+    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.install_roots import session_owner_chats
+
+    # MUTATION: pass no authority and test_a_room_from_before_the_switch's room goes on on the old engine.
+    return DiscussionService(NativeContext(root, home, install_id), feed=feed, context_fill=context_fill,
+                             authority=AuthorityClient() if session_owner_chats() else None)

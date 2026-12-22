@@ -223,13 +223,19 @@ def test_a_member_acts_for_whoever_sent_the_message_and_their_eternia_alone_answ
 
 
 def test_a_room_from_before_the_switch_goes_on_with_its_history_and_its_picked_model(table, monkeypatch):
+    from agent_runtime import chat_turn
+    from agent_runtime.discussions import bind_discussions
     from hermes_cli.profiles import get_profile_dir
 
     monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS")
 
     new, client = table.service, table.service.executions.instances.client
     new.close()
-    table.service = old = DiscussionService(new.context, active_poll_interval=.1, lease_ttl=3.0)
+    serve = dict(root=new.context.root, home=new.context.home, install_id=new.context.install_id,
+                 context_fill=lambda _chat, _head: None)
+    monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: client)
+    table.service = old = bind_discussions(**serve)
+    assert not hasattr(old.executions.instances, "client")  # the switch is off: the old engine
     old.start()
     table.model.script = [{"text": "Neko before"}, {"text": "Mimi before"}]
     table.open("remember the lighthouse")
@@ -245,7 +251,7 @@ def test_a_room_from_before_the_switch_goes_on_with_its_history_and_its_picked_m
     config = get_profile_dir("neko") / "config.yaml"
     config.write_text(config.read_text(encoding="utf-8").replace("test-model", "newer-model"), encoding="utf-8")
 
-    table.service = DiscussionService(new.context, active_poll_interval=.1, lease_ttl=3.0, authority=client)
+    table.service = bind_discussions(**serve)
     table.service.start()
     facts = call(table.service, "run.member_models", dict(
         workspace_id="ws", run_id=table.run, member_id=member, client_scope=OWNER), actor_id=table.actor)["facts"]
