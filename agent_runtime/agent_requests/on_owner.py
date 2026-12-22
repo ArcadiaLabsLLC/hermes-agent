@@ -126,7 +126,7 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError
 
     from agent_runtime.chat_turn import AuthorityClient, no_person_sends, submit_lent_run
-    from agent_runtime.chats import chat_in_lane, recall_reader
+    from agent_runtime.chats import bind_chat, chat_in_lane, recall_reader
     from agent_runtime.running_work import (
         derive_dispatch_title, resolve_dispatch_session_decision)
 
@@ -144,10 +144,15 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
                               target_instance_id=target.instance_id, notify_operator=notify_operator)
     subject, author = _here(asker)
     client, home = AuthorityClient(), _target_home(target.persona)
+    first_chat = not (root or target.default_session)
     try:
         root = root or client.create_chat(home, target.instance_id, title=title or derive_dispatch_title(message),
                                           request_id=f"dispatch-open-{dispatch_id}",
                                           client_scope=recall_reader(sender_root).account)
+        if first_chat:
+            # An agent's first chat is its current one, where "new_session: false" goes on; then only a person moves it.
+            # MUTATION: leave it out and test_an_agent_without_a_chat_goes_on_in_its_first_one opens a second.
+            bind_chat(target.store, persona_id=target.persona, session_id=root, persona_instance_id=target.instance_id)
         submit_lent_run(client, home, root, message, subject=subject, submission_id=f"dispatch:{dispatch_id}",
                         turn_author=author, origin={_KEY: {**request, "subject": subject}}, max_wall_seconds=max_seconds,
                         relay_chain=chain_of_the_turn(sender_root),
