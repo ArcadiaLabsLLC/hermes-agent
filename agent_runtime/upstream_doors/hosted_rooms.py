@@ -28,7 +28,6 @@ __all__ = [
     "discussion_turn_id_match",
     "hosted_room_actor_id",
     "hosted_room_id",
-    "hosted_room_positive_int",
     "hosted_room_read",
     "hosted_room_require_authority",
     "hosted_room_row_with_bytes",
@@ -114,13 +113,6 @@ def hosted_room_actor_id(value: Any, label: str) -> str:
     from gateway import hosted_rooms
 
     return hosted_rooms._actor_id(value, label)
-
-
-def hosted_room_positive_int(value: Any, label: str) -> int:
-    """A checked positive integer (``hosted_rooms._require_positive_int``)."""
-    from gateway import hosted_rooms
-
-    return hosted_rooms._require_positive_int(value, label)
 
 
 # The Discussion policy's private planner pieces (``gateway.hosted_room_discussion``).

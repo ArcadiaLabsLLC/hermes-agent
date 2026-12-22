@@ -129,7 +129,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "has_configured_provider": "agent_runtime.upstream_doors.install_and_update",
     "hosted_room_actor_id": "agent_runtime.upstream_doors.hosted_rooms",
     "hosted_room_id": "agent_runtime.upstream_doors.hosted_rooms",
-    "hosted_room_positive_int": "agent_runtime.upstream_doors.hosted_rooms",
     "hosted_room_read": "agent_runtime.upstream_doors.hosted_rooms",
     "hosted_room_require_authority": "agent_runtime.upstream_doors.hosted_rooms",
     "hosted_room_row_with_bytes": "agent_runtime.upstream_doors.hosted_rooms",
