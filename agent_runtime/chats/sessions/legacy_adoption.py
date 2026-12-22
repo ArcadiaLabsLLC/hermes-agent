@@ -3,7 +3,7 @@
 A chat from before agents kept their chats in their own profile lies in the chat head's ``state.db``, which no
 persona's owner reads. :func:`adopt_chat` moves one with upstream's ``lineage_adoption``: every row, its metadata (so
 its account) and its goal go over, and the head's copy is archived, never deleted. A chat the old engine kept, there or
-already in its profile's store, is settled once (:func:`_settle`) so the session authority runs and lists it as that
+already in its profile's store, is settled once (:func:`_settle_old_chat`) so the session authority runs and lists it as that
 engine did. Nothing sweeps at a start: whoever is about to list or run the chat asks.
 """
 
@@ -27,7 +27,7 @@ __all__ = ["ChatNotAdopted", "adopt_chat", "adopt_legacy_chats", "adopt_legacy_c
 
 logger = logging.getLogger(__name__)
 
-#: A root's mark that :func:`_settle` ran: a model or a hide chosen since is the person's own.
+#: A root's mark that :func:`_settle_old_chat` ran: a model or a hide chosen since is the person's own.
 _SETTLED = "old_engine_settled"
 
 #: Home's prepared chat (``home_next_chat``: an account's own independent chat) with a person's message in it. A group
@@ -62,7 +62,7 @@ def adopt_chat(profile_home: Path, session_id: str, *, wait_s: float | None = No
         if session_id in _unsettled(profile_home, session_id):
             with (persona_chat_root_lease(session_id, **lease),
                   open_persistence(profile_scope(home=profile_home)) as store):
-                _settle(store, head, session_id)
+                _settle_old_chat(store, head, session_id)
         return _holds(profile_home, session_id)
     with persona_chat_root_lease(session_id, **lease):
         if not _holds(head, session_id):  # another caller moved it meanwhile
@@ -75,14 +75,14 @@ def adopt_chat(profile_home: Path, session_id: str, *, wait_s: float | None = No
                 key = f"goal:{item}"
                 if store.state_meta.get(key) is None and (goal := donor.state_meta.get(key)) is not None:
                     store.state_meta.set(key, goal)
-            _settle(donor, head, session_id)
+            _settle_old_chat(donor, head, session_id)
             moved = adopt_session_lineage(store, donor, session_id)
             if not moved["adopted"]:
                 raise ChatNotAdopted(f"{session_id}: {moved.get('error') or moved.get('errors')}")
     return True
 
 
-def _settle(db: Any, head: Path, session_id: str) -> None:
+def _settle_old_chat(db: Any, head: Path, session_id: str) -> None:
     """Record in the chat's rows, once, what the old engine kept elsewhere. Its model: the one picked for this chat,
     else its agent's current one; unsettled, upstream freezes the route that last billed the chat, and refuses to open
     one that names no model. Its place in the lists: Home's prepared chat stayed hidden after the person wrote in it.

@@ -207,7 +207,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "preopen_provider_connection": "agent_runtime.providers.preconnect",
     "probe_runtime_provider": "agent_runtime.providers.probes",
     "provider_code_fields": "agent_runtime.providers.failure",
-    "filled_from_the_install": "agent_runtime.providers.configuration",
     "provider_configuration": "agent_runtime.providers.configuration",
     "provider_configure": "agent_runtime.providers.account",
     "provider_credential_file": "agent_runtime.providers.credentials",

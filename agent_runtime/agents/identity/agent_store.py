@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import logging
+from pathlib import Path
 
 from agent_runtime.agents.characters.character_assignment import (
     CharacterAssignmentChange,
@@ -23,6 +25,8 @@ from agent_runtime.runtime_config import persona_records_from_config
 from agent_runtime.vocabulary import AgentPersona, from_jsonable, read_json, to_jsonable
 
 __layer__ = "stores"
+
+logger = logging.getLogger(__name__)
 
 
 def _ready_a_new_agent_copy(persona: AgentPersona) -> None:
@@ -98,3 +102,32 @@ class AgentStore:
 
     def list_all(self) -> list[AgentPersona]:
         return [resolve_record(persona) for persona in _list_models(AgentPersona, agents_dir())]
+
+
+def profile_personas(home: Path) -> list[AgentPersona]:
+    """The agent records whose own profile is the one at ``home``."""
+
+    from agent_runtime.install_roots import resolve_persona_profile
+
+    here = home.resolve()
+    return [persona for persona in AgentStore().list_all()
+            if persona.hermes_profile and (own := resolve_persona_profile(persona).profile_home) and own.resolve() == here]
+
+
+def agent_profile_config(home: Path | str, live: dict) -> dict:
+    """``live``, the current config of the profile at ``home``, as a chat on the session authority resolves from it: an
+    agent's profile takes the model and the provider entries it does not name from its install's, whoever started the
+    owner. A profile no agent record names, or whose records do not read, stays as it is."""
+
+    from agent_runtime.runtime_config import filled_from_the_install
+    from hermes_constants import get_default_hermes_root
+
+    install = Path(get_default_hermes_root(home=home))
+    try:
+        # MUTATION: drop the owner check and test_a_plain_profile_takes_nothing_from_the_install reddens.
+        if install.resolve() == Path(home).resolve() or not profile_personas(Path(home)):
+            return live
+    except Exception:
+        logger.warning("agent records unreadable: the profile at %s runs on its own config", home, exc_info=True)
+        return live
+    return filled_from_the_install(install, live)

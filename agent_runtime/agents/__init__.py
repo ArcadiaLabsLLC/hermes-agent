@@ -340,6 +340,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_runtime": "agent_runtime.agents.identity.persona_runtime",
     "profile_agent": "agent_runtime.agents.identity.persona_runtime",
     "profile_seats": "agent_runtime.agents.identity.persona_runtime",
+    "agent_profile_config": "agent_runtime.agents.identity.agent_store",
     "profile_persona_request": "agent_runtime.agents.identity.persona_runtime",
     "PERSONA_SKILL_SURFACE": "agent_runtime.agents.create.persona_seed_defaults",
     "PersonaInstanceRetireError": "agent_runtime.agents.identity.persona_assignments.errors",
