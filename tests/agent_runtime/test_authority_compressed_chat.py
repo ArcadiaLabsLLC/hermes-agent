@@ -41,8 +41,6 @@ def _shown(rows):
             for row, mark in marks if not mark.get("model_only")]
 
 
-#: The review upstream starts by itself every ten turns would take an answer scripted for the person's turn.
-@pytest.mark.parametrize("persona_turns", ["memory:\n  nudge_interval: 0\nskills:\n  creation_nudge_interval: 0\n"], indirect=True)
 @pytest.mark.timeout(280)  # a real gateway start and nineteen turns
 def test_a_chat_compressed_twice_reads_whole_under_one_id(persona_turns, seat, monkeypatch):  # noqa: F811
     from agent_runtime.install_roots import ensure_install_identity, roots

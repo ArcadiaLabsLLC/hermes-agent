@@ -228,7 +228,9 @@ def persona_turns(tmp_path, monkeypatch, request):
     create_profile("neko", no_alias=True, no_skills=True)
     home = get_profile_dir("neko")
     (home / "config.yaml").write_text(
-        _signed_in(model) + "agent:\n  reasoning_effort: high\n" + getattr(request, "param", ""), encoding="utf-8")
+        # No review of upstream's own (every ten messages or tool rounds): it would take an answer scripted for a turn.
+        _signed_in(model) + "agent:\n  reasoning_effort: high\nmemory:\n  nudge_interval: 0\nskills:\n"
+        "  creation_nudge_interval: 0\n" + getattr(request, "param", ""), encoding="utf-8")
     persona = AgentPersona(id="neko", display_name="Neko", role="agent", hermes_profile="neko")
     AgentStore().save(persona)
     authority = _Authority(home)
