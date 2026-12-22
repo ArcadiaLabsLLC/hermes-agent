@@ -22,13 +22,14 @@ from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_record import SETTLED_MARK, agent_chat_sql, chat_holder, chat_in, row_metadata
 from agent_runtime.chats.sessions.compaction_marks import mark_compacted_rows
 from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, recorded_client_scope
+from agent_runtime.chats.sessions.old_chat_parts import follow_old_chat_parts, old_chat_parts
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.persona_chat_session import (
     chat_model_override_from_config, chat_session_model_config, stored_reasoning_effort)
 from agent_runtime.chats.sessions.switch_backup import ChatNotAdopted, backup_chats_once
 from agent_runtime.install_roots import session_owner_chats
-from agent_runtime.upstream_doors import session_db_read_all, session_record_row
+from agent_runtime.upstream_doors import session_db_execute_write, session_db_read_all, session_record_row
 from persistence.conversation.sessions import END_REASON_ADOPTED
 
 __layer__ = "lanes"
@@ -73,13 +74,13 @@ def _adopt(profile_home: Path, session_id: str, wait_s: float | None, *, one_of_
     head = chat_session_db.chat_session_db_path().parent
     if _same_home(head, profile_home) or not (agent := _held_for(head, profile_home, session_id)):
         if session_id in _unsettled(profile_home, session_id):
-            _require_readable(session_id, profile_home)
+            _require_one_chat(session_id, profile_home)
             backup_chats_once(profile_home)
             with (persona_chat_root_lease(session_id, **lease),
                   open_persistence(profile_scope(home=profile_home)) as store):
                 _settle_old_chat(store, head, session_id)
         return _holds(profile_home, session_id)
-    _require_readable(session_id, head, profile_home)
+    _require_one_chat(session_id, head, profile_home)
     backup_chats_once(profile_home)
     with persona_chat_root_lease(session_id, **lease):
         if not _holds(head, session_id):  # another caller moved it meanwhile
@@ -107,22 +108,40 @@ def _adopt(profile_home: Path, session_id: str, wait_s: float | None, *, one_of_
     return True
 
 
-def _require_readable(session_id: str, *homes: Path) -> None:
-    """Refuse a chat with a part, in any of *homes*, whose metadata the owner check cannot read: every writer after
-    this reads it as empty and writes it anew, and a chat without its account in it is open to every account."""
+def _require_readable(session_id: str, home: Path) -> None:
+    """Refuse a chat with a part whose metadata the owner check cannot read: every writer after this reads it as empty
+    and writes it anew, and a chat without its account in it is open to every account."""
 
     from persistence_assembly import open_persistence_reader
 
+    with open_persistence_reader(home) as db:
+        for part in db.lineage.chain(session_id):
+            try:
+                # MUTATION: skip this and test_a_chat_that_does_not_read_stays_nobodys reads it with any account.
+                recorded_client_scope(session_record_row(db, part) or {})
+            except ConversationOwnerError as unread:
+                raise ChatNotAdopted("chat_unreadable", part) from unread
+
+
+def _require_one_chat(session_id: str, *homes: Path) -> None:
+    """Refuse, before anything is written, an old chat whose parts, in any of *homes*, are not one readable chat's
+    (:func:`old_chat_parts`), or that both engines compressed since it moved from the first of *homes* to the second."""
+
+    from persistence_assembly import open_persistence_reader
+
+    held = []
     for home in homes:
-        if not (home / "state.db").is_file():
-            continue
-        with open_persistence_reader(home) as db:
-            for part in db.lineage.chain(session_id):
-                try:
-                    # MUTATION: skip this and test_a_chat_that_does_not_read_stays_nobodys reads it with any account.
-                    recorded_client_scope(session_record_row(db, part) or {})
-                except ConversationOwnerError as unread:
-                    raise ChatNotAdopted("chat_unreadable", part) from unread
+        if (home / "state.db").is_file():
+            with open_persistence_reader(home) as db:
+                parts = old_chat_parts(lambda sql, values: session_db_read_all(db, sql, values), session_id)
+                held.append([part["id"] for part in parts])
+    if len(held) == 2 and held[1]:
+        theirs, here = held
+        missing = next((at for at, part in enumerate(theirs) if part not in here), 0)
+        # MUTATION: leave this to the move and test_a_chat_the_older_engine_compressed_after_the_move finds the head's
+        # words in the refused one.
+        if missing and here[-1] != theirs[missing - 1]:
+            raise ChatNotAdopted("chat_diverged", session_id)
 
 
 def _bring_newer_messages(store: Any, donor: Any, session_id: str) -> None:
@@ -152,9 +171,15 @@ def _follow_the_heads_parts(store: Any, donor: Any, session_id: str) -> None:
         if following in store.lineage.chain(session_id):
             continue
         if store.lineage.tip(session_id) != part:
-            raise ChatNotAdopted("chat_diverged", session_id)  # both engines compressed it since
+            raise ChatNotAdopted("chat_diverged", session_id)  # both engines compressed it since the check
         store.sessions.reopen(part)
         store.sessions.end(part, "compression")
+        # The session authority takes on a part that carries the marks of the chat it already runs.
+        # MUTATION: skip this and the chat of test_a_chat_the_older_engine_compressed_after_the_move no longer opens.
+        marks = "source,session_key,chat_id,user_id,chat_type,origin_json"
+        session_db_execute_write(store, lambda conn: conn.execute(
+            f"UPDATE sessions SET ({marks})=(SELECT {marks} FROM sessions WHERE id=?1) "
+            "WHERE id=?2 AND (SELECT chat_id FROM sessions WHERE id=?1) IS NOT NULL", (part, following)))
 
 
 def _keep_new_chats_here(home: Path, *, agent: str | None = None, left: Collection[str | None] = ()) -> None:
@@ -199,20 +224,20 @@ def _chat_rows(db: Any, among: str, *facts: str) -> Iterator[dict[str, Any]]:
         after = rows[-1][0]
 
 
-async def settle_before_opening(profile_id: Any, session: Any) -> None:
+async def settle_before_opening(authority: Any, session: Any) -> None:
     """The session authority's first step when it opens the chat *session* names, by its id, a part's, or its title:
     settle it if it is an old one. Raises ``AuthorityRefusal`` with the reason, and the chat stays closed and as it is,
     when that cannot be done now. A chat the authority already ran stays open while it is busy."""
 
     if isinstance(session, str) and session and session_owner_chats():
         # Off the event loop: a move, or the first one's backup, takes seconds.
-        await asyncio.to_thread(_settle_before_opening, Path(str(profile_id)), session)
+        await asyncio.to_thread(_settle_before_opening, authority, session)
 
 
-def _settle_before_opening(home: Path, session: str) -> None:
+def _settle_before_opening(authority: Any, session: str) -> None:
     from persistence.core.errors import AuthorityRefusal
 
-    head = chat_session_db.chat_session_db_path().parent
+    home, head = Path(str(authority.profile_id)), chat_session_db.chat_session_db_path().parent
     ran_here = False
     try:
         found = _root_of(home, session) or _root_of(head, session)
@@ -220,6 +245,8 @@ def _settle_before_opening(home: Path, session: str) -> None:
             return
         session_id, ran_here = found
         _adopt(home, session_id, 0.0 if ran_here else None)
+        if ran_here:
+            follow_old_chat_parts(authority, session_id)
     except PersonaChatBusyError:
         if not ran_here:
             raise AuthorityRefusal("session_busy", field="old_chat") from None
