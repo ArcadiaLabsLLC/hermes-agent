@@ -48,8 +48,11 @@ def authority_turn(turn_runner):
         _withhold_toolsets(ctx)
         submission_id = (ctx.persist_user_display_metadata or {}).get("submission_id")
         run, record = _run_record(submission_id, ProfileRunnerError)
-        with (_author_scopes(turn_runner), _attendance(turn_runner._approval_owner, submission_id, run),
-              _lends(turn_runner) as lent, _policy(turn_runner, run, record, lent, seen)):
+        plain = seen["plain"] = _plain_profile(record, seen)
+        # MUTATION: read a plain turn's owner and test_a_plain_profiles_turn_needs_no_session_owner fails on it.
+        with (_author_scopes(turn_runner), _attendance(None if plain else turn_runner._approval_owner, submission_id, run),
+              _lends(turn_runner) as lent,
+              contextlib.nullcontext() if plain else _policy(turn_runner, run, record, lent, seen)):
             yield
     except LendUnread as exc:
         seen["notice"] = exc.notice  # the reply's own text names no reason
@@ -65,6 +68,21 @@ def authority_turn(turn_runner):
             record_turn_facts(ctx, seen.get("turn"), seen.get("notice"))
         if record is not None:
             record.unlink(missing_ok=True)  # read once: the run it lent is over, or was refused
+
+
+def _plain_profile(record, seen):
+    """Whether no agent owns the profile this turn runs in. Owner 2026-12-21 (Q4): a person's plain hermes outside the
+    launcher is unaffected, so its turn needs no session owner; under the launcher, or for a lent run, it is refused."""
+    from agent_runtime.agents import profile_personas
+    from agent_runtime.install_roots import launcher_spawned
+    from hermes_constants import get_hermes_home
+
+    if profile_personas(get_hermes_home()):
+        return False
+    # MUTATION: drop the record and test_a_turn_no_one_persona_governs' Work run is run without its agent's rules.
+    if launcher_spawned(os.environ) or record is not None:
+        _refuse(seen, "profile_without_agent", "No agent owns this profile, so Eternia runs no turn in it.")
+    return True
 
 
 def _attendance(owner, submission_id, run):
@@ -134,21 +152,13 @@ def _policy(turn_runner, run, record, lent, seen):
     ctx = turn_runner._ctx
     store = authority_persistence(active_authority(turn_runner._runner))
     chat = chat_in(store, ctx.session_id)
-    # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
-    found = _policy_from_persona(ctx, run, chat.instance_id if chat is not None else None,
-                                 _turn_account(store, ctx.session_id, run), _folder_is_chosen(store, chat))
-    if found is None:
-        # Owner 2026-12-21 (Q4): a person's plain hermes outside the launcher is unaffected; a lent run is not theirs.
-        # MUTATION: drop the record and test_a_turn_no_one_persona_governs' Work run is run without its agent's rules.
-        if launcher_spawned(os.environ) or record is not None:
-            _refuse(seen, "profile_without_agent", "No agent owns this profile, so Eternia runs no turn in it.")
-        seen["plain"] = True
-        yield
-        return
     # MUTATION: drop this and test_a_chat_nobody_stamped_runs_no_turn_under_the_launcher reaches the model.
     if launcher_spawned(os.environ) and (chat is None or chat.unstamped):
         _refuse(seen, "chat_without_owner", "This chat records no agent or account, so its turn is refused.")
-    runner, request, invocation = found
+    # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
+    runner, request, invocation = _policy_from_persona(
+        ctx, run, chat.instance_id if chat is not None else None, _turn_account(store, ctx.session_id, run),
+        _folder_is_chosen(store, chat))
     _validate_workdir(request.workdir)
     binding = _binding_for_profile(request.profile)
     if binding.readiness != "ready":
@@ -602,7 +612,7 @@ def _shown_origin(ctx, account):
 
 def _policy_from_persona(ctx, run, instance_id, account, folder_is_chosen):
     """``(runner, request, invocation)`` for the persona whose profile this turn runs in, composed by its chat lane,
-    with what a lent run lent it; None when no persona owns the profile."""
+    with what a lent run lent it."""
     from hermes_constants import get_hermes_home, get_process_hermes_home
 
     from agent_runtime.agents import profile_persona_request
@@ -614,16 +624,13 @@ def _policy_from_persona(ctx, run, instance_id, account, folder_is_chosen):
     if not model.get("default"):  # the install's default, as every chat lane falls to it
         install = load_agent_runtime_config(get_process_hermes_home() / "config.yaml")
         model = {"provider": install.default_provider, "default": install.default_model}
-    found = profile_persona_request(
+    runner, request, invocation = profile_persona_request(
         get_hermes_home(), ctx.message, default_provider=model.get("provider"), default_model=model.get("default"),
         session_id=sid, root_chat_session_id=sid, client_message_id=str(ctx.inbound_message_id or ""),
         turn_id=str(ctx.inbound_message_id or ""), persona_instance_id=instance_id, turn_account=account,
         operator_origin=_shown_origin(ctx, account),
         workdir=MissionChatWorkdir() if folder_is_chosen or run.get("workdir") else None,
         max_wall_seconds=run.get("max_wall_seconds"), preloaded_skill_prompt=run.get("skill_prompt"))
-    if found is None:
-        return None
-    runner, request, invocation = found
     if run.get("workdir"):
         request.workdir = Path(run["workdir"])
     if not run.get("unattended"):

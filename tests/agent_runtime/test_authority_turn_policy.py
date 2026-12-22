@@ -379,6 +379,33 @@ def test_a_turn_no_one_persona_governs_is_refused_before_the_model(persona_turns
     assert authority.turn().outcome == "completed"  # plain hermes outside the launcher is unaffected
 
 
+def test_a_plain_profiles_turn_needs_no_session_owner(tmp_path, monkeypatch):
+    """A gateway without one: a person's own profile runs, an agent's profile and any turn under the launcher do not."""
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.chat_turn import authority_turn
+    from agent_runtime.vocabulary import AgentPersona
+    from hermes_cli.profiles import create_profile, get_profile_dir
+
+    _install(tmp_path, monkeypatch)
+    create_profile("neko", no_alias=True, no_skills=True)
+    monkeypatch.setenv("HERMES_HOME", str(get_profile_dir("neko")))
+
+    def ran():
+        ctx = types.SimpleNamespace(persist_user_display_metadata=None, user_config={}, session_id="s", message="hi",
+                                    inbound_message_id=None)
+        with authority_turn(types.SimpleNamespace(_ctx=ctx, _runner=types.SimpleNamespace(), _approval_owner=None)):
+            return True
+
+    assert ran()
+    with monkeypatch.context() as launcher:
+        launcher.setenv("HERMES_LAUNCHER_SPAWNED", "1")
+        with pytest.raises(Exception, match="No agent owns this profile"):
+            ran()
+    AgentStore().save(AgentPersona(id="neko", display_name="Neko", role="agent", hermes_profile="neko"))
+    with pytest.raises(AttributeError):  # its agent's rules are read off the chat's store
+        ran()
+
+
 def test_a_chat_nobody_stamped_runs_no_turn_under_the_launcher(persona_turns, monkeypatch):
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
