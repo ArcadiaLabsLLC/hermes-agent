@@ -1,84 +1,112 @@
-"""A helper's background job keeps running after its turn, and its lead is told so.
+"""A helper's background job keeps running after its turn, and the agent that asked is told so.
 
-RT-FU-A-HELPERS-BACKGROUND-JOB-DIES-WHEN-ITS-TURN-ENDS (seen 2026-11-21 07:21Z: a helper's background
-``git bisect`` died with the child Hermes its dispatched turn ran in, about two hours short). A dispatched
-turn now runs natively in the serve, so the job stays in the serve's process registry and its completion
-comes back to the helper as a turn of its own (read live 2026-11-21, lane w1118a-onepath-hm). The request's
-settle names the jobs the turn left running in its reply, so the lead is told.
+RT-FU-A-HELPERS-BACKGROUND-JOB-DIES-WHEN-ITS-TURN-ENDS (seen 2026-11-21 07:21Z: a helper's background ``git bisect``
+died with the child Hermes its turn ran in, about two hours short). On the session owner the job belongs to the owner's
+process: it outlives the turn, not the owner. The reply to a request names the jobs its turn left running.
 """
 
 from __future__ import annotations
 
-import time
-from types import SimpleNamespace
+import json
 
 import pytest
 
-from agent_runtime.running_work.dispatch.agent_chat_dispatch import local
-from tests.agent_runtime.dispatch_turn_stub import StubTurn, bind_stub_turn, replies_on, request_policy, run_queue, the_sender_is
+from tests._downstream.load_wait import wait_for
+from tests.agent_runtime.test_agent_messages_on_the_session_owner import MINE, OTHER, _Endings, _send, _serve, two  # noqa: F401
+from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
+from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
 
-HELPER_ROOT = "persona_chat_personainst_dev_agent_8b319ebf_b48258a95ca8"
-
-
-@pytest.fixture
-def store_home(tmp_path, monkeypatch):
-    home = tmp_path / "bg-home"
-    home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
-    return home
+pytestmark = pytest.mark.timeout(240)
 
 
-class _Registry:
-    def __init__(self, rows):
-        self.rows = rows
-        self.asked: list[str | None] = []
-
-    def list_sessions(self, task_id=None, session_key=None, **kw):
-        self.asked.append(session_key)
-        return list(self.rows)
+def _job(command, **args):
+    return {"tool": "terminal", "args": {"command": command, "background": True, **args}}
 
 
-@pytest.fixture
-def registry(monkeypatch):
-    import terminal_backends.process_registry as module
+def test_the_asker_is_told_a_background_job_goes_on_and_what_ends_it(start_owner, two):  # noqa: F811
+    """Mika's older job in the same chat, one that ended meanwhile and one of another chat are not this request's to tell."""
+    from agent_runtime.agent_requests.ending import still_running
+    from agent_runtime.agent_requests.on_owner import _admitted_words
+    from agent_runtime.running_work import build_running_work
 
-    fake = _Registry([
-        {"session_id": "proc_bisect", "command": "git bisect run ./check.sh", "status": "running", "uptime_seconds": 0},
-        {"session_id": "proc_old", "command": "npm run dev", "status": "running", "uptime_seconds": 9_000},
-        {"session_id": "proc_done", "command": "ls", "status": "exited", "uptime_seconds": 1},
-    ])
-    monkeypatch.setattr(module, "process_registry", fake)
-    return fake
+    def jobs():
+        return {row["command"]: row["work_id"].partition(":")[2] for row in build_running_work()["rows"]
+                if row["kind"] == "terminal" and row["status"] == "running" and not row.get("finished_at")}
+
+    owner = start_owner()
+    script, chat, tell, _homes = two
+    script = _Endings(script.model, {})
+    hers, asker, stranger = chat("mika", MINE), chat("neko", MINE), chat("neko", OTHER)
+    for at, (root, command) in enumerate(((hers, "sleep 901"), (chat("mika", OTHER), "sleep 900"))):
+        script.turns[f"serve page {at}"] = [_job(command), {"text": "Serving."}]
+        tell("mika", root, f"serve page {at}", f"page-{at}")
+        wait_for(lambda: command in jobs(), 60, interval=0.3)
+
+    # A command that only prints what a started job looks like starts none, and neither does a look at the list.
+    shown = json.dumps({"session_id": jobs()["sleep 901"], "pid": 1, "notify_on_complete": True})
+    script.turns["bisect the red test"] = [
+        _job("sleep 902"), _job("sleep 903", notify=False), _job("true"),
+        {"tool": "terminal", "args": {"command": f"echo '{shown}'"}},
+        {"tool": "process_manage", "args": {"action": "list"}}, {"sleep": 3, "text": "Started them."}]
+    script.on("ask Mika", **_send(message="bisect the red test", session_id=hers))
+    tell("neko", asker, "ask Mika")
+    [told] = _serve(lambda: script.heard("BACKGROUND DISPATCH COMPLETE"), script, 90)
+    told = told["messages"][-1]["content"]
+    assert "Status: completed" in told and "Started them." in told
+    assert "Still running after their turn ended (2):" in told, told
+    assert "sleep 902" in told and "sleep 903" in told and "sleep 90" not in told.replace("sleep 902", "").replace("sleep 903", "")
+    assert ": true" not in told
+    assert "Mika gets its result as a new message in their own thread" in told
+    [silent] = [line for line in told.splitlines() if "sleep 903" in line]
+    assert "nobody is told when it ends" in silent and told.count("nobody is told when it ends") == 1
+
+    # MUTATION: go by the id alone and a job of her other account's chat is named to whoever holds its id.
+    other = {jobs()["sleep 900"]: True, jobs()["sleep 902"]: True}
+    assert [job["command"] for job in still_running(other, {hers})] == ["sleep 902"]
+
+    script.turns["just run it"] = [_job("true"), {"sleep": 3, "text": "Ran it."}]
+    script.on("ask Mika again", **_send(message="just run it", session_id=hers))
+    tell("neko", asker, "ask Mika again", "again")
+    [over] = _serve(lambda: [body["messages"][-1]["content"] for body in script.heard("Ran it.")], script, 90)
+    assert "Status: completed" in over and "Still running" not in over
+
+    # What it says of a stop is so: an owner that ends takes its jobs with it.
+    assert "If Hermes stops or restarts first, it is stopped too" in told
+    owner.terminate()
+    owner.wait()
+    assert jobs() == {}
+
+    # MUTATION: pass jobs on without a reply and an account that may not read Mika's chat reads her commands.
+    left = {"state": "completed", "reply": "", "target_session_id": hers, "background_jobs": [{"command": "sleep 902"}]}
+    assert _admitted_words({"sender_root": asker}, left) == left
+    assert "background_jobs" not in _admitted_words({"sender_root": stranger}, left)
 
 
-def test_only_the_jobs_this_turn_started_and_left_running_are_named(registry):
-    """*Killing mutation:* drop the ``uptime_seconds <= age`` test -> the helper's hours-old dev server
-    is reported as this turn's job."""
+def test_what_the_terminal_says_makes_a_command_a_background_one():
+    """The shapes ``tools.terminal_tool`` and ``process_manage`` answer with."""
+    from agent_runtime.chat_turn import started_in_background
 
-    jobs = local.jobs_left_running({"session_id": HELPER_ROOT}, time.time() - 5)
+    def turn(*calls, **more):
+        rows = []
+        for at, (tool, args, said) in enumerate(calls):
+            rows += [{"role": "assistant", "content": "", "tool_calls": [
+                          {"id": f"c{at}", "function": {"name": tool, "arguments": json.dumps(args)}}]},
+                     {"role": "tool", "name": tool, "tool_call_id": f"c{at}", "content": json.dumps(said)}]
+        return {"messages": rows, "_messages_are_turn_suffix": True, **more}
 
-    assert jobs == [{"session_id": "proc_bisect", "command": "git bisect run ./check.sh"}]
-    assert registry.asked == [HELPER_ROOT]
-    assert local.jobs_left_running({}, time.time()) == []
+    def ran(args, sid="proc_1", **said):
+        return "terminal", args, {"output": "", "session_id": sid, **said}
 
-
-def test_the_lead_is_told_the_job_goes_on(store_home, registry, monkeypatch):
-    """*Killing mutation:* drop ``background_jobs=`` from ``local.result_of`` -> the reply says nothing."""
-
-    sender_root = "persona_chat_personainst_neko_aaaaaaaaaaaa"
-    the_sender_is(monkeypatch, sender_root, ("neko_supervisor", "personainst_neko"))
-    bind_stub_turn(monkeypatch, StubTurn({"ok": True, "reply": "Started the bisect.", "session_id": HELPER_ROOT}))
-    local.queue_request(
-        dispatch_id=local.mint_dispatch_id(), target=SimpleNamespace(persona="dev", instance_id="", default_session=None),
-        root=HELPER_ROOT, message="bisect the red test", title=None, max_seconds=5.0, sender_root=sender_root,
-        chain=[], parent_turn_id="", notify_operator=False, clarify_token=None,
-    )
-
-    run_queue(request_policy(idle=lambda root: root == HELPER_ROOT))
-
-    (reply,) = replies_on(sender_root)
-    text = reply.args["message"]
-    assert "Still running after their turn ended (1):" in text
-    assert "proc_bisect" in text and "keeps running" in text
-    assert "npm run dev" not in text
+    asked = ran({"background": True})
+    assert started_in_background(turn(asked)) == {"proc_1": False}
+    assert started_in_background(turn(ran({"background": True}, notify_on_complete=True))) == {"proc_1": True}
+    assert started_in_background(turn(ran({}, notify_on_complete=True))) == {}
+    for handed in ({"promoted_from_foreground": "note"}, {"auto_backgrounded": "note"}, {"status": "yielded_to_background"}):
+        assert started_in_background(turn(ran({}, notify_on_complete=True, **handed))) == {"proc_1": True}
+    # Asked to wait for it, a silent one reports after all; an older one it only looked at is not this turn's.
+    looked = ("process_manage", {"action": "poll"}, {"session_id": "proc_1", "notify_on_complete": True})
+    assert started_in_background(turn(asked, looked)) == {"proc_1": True} and started_in_background(turn(looked)) == {}
+    # MUTATION: read a compressed chat's earlier turns too and their old jobs are this turn's.
+    older = turn(ran({"background": True}, "proc_0"))["messages"] + [{"role": "user", "content": "go"}]
+    compressed = turn(asked, _messages_are_turn_suffix=False)
+    assert started_in_background({**compressed, "messages": older + compressed["messages"]}) == {"proc_1": False}

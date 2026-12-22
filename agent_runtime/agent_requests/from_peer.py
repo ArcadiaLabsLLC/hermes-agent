@@ -215,6 +215,7 @@ def _install_name(peer: str) -> str:
 
 
 def _peer_turn_answer(result: dict[str, Any], session_id: str | None) -> dict[str, Any]:
+    from agent_runtime.agent_requests.ending import still_running
     from agent_runtime.chat_media import mint_reply_media
     from agent_runtime.chat_turn import ChatErrorKind, stamp_retry_answer
     from agent_runtime.vocabulary import clip_display_text
@@ -228,6 +229,8 @@ def _peer_turn_answer(result: dict[str, Any], session_id: str | None) -> dict[st
                **({"media": pictures} if (pictures := mint_reply_media(result.get("reply"))) else {}),
                **({} if ok else {"error": clip_display_text(result["error"], 600), "error_kind": kind,
                                  "stopped": result["state"] == "cancelled"})}
+    if jobs := still_running(result.get("started") or {}, {session_id, result.get("target_session_id")}):
+        payload["background_jobs"] = [{**job, "command": clip_display_text(job["command"], 160)} for job in jobs]
     stamp_retry_answer(payload)
     return payload
 

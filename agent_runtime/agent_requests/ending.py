@@ -6,10 +6,11 @@ the ending itself, off the turn's own verdict, and what the asked agent last sai
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 __layer__ = "lanes"
-__all__ = ["MAY_HAVE_RUN", "result_of_turn"]
+__all__ = ["MAY_HAVE_RUN", "result_of_turn", "still_running"]
 
 MAY_HAVE_RUN = ("the process that ran it ended before it replied; it may have run, in part or whole, and was not sent "
                 "again. Read their thread before you ask again.")
@@ -74,3 +75,19 @@ def _why(state: str, turn: dict[str, Any]) -> str:
            else f"failed: {said}" if said else f"failed ({code or ending or 'no reason given'})")
     again = {True: " Asking again may work.", False: " Asking the same again fails the same way."}
     return f"their turn {why.rstrip('. ')}.{again.get(turn.get('failure_retryable'), '')}"
+
+
+def still_running(started: dict[str, bool], chats: Collection[str]) -> list[dict[str, Any]]:
+    """Of the background work ``started`` in one of ``chats`` (the asked chat, by its ids), what runs now; ``reports``: its
+    end comes back to that chat."""
+
+    from agent_runtime.running_work import build_running_work
+
+    left = []
+    for row in build_running_work()["rows"] if started else ():
+        work = next((each for each in (row["work_id"], row["work_id"].partition(":")[2], f"job:{row.get('job_id')}")
+                     if each in started), None)
+        # MUTATION: skip the end and test_the_asker_is_told_a_background_job_goes_on names the job that is over.
+        if work and not row.get("finished_at") and row["owner"]["session_id"] in chats:
+            left.append({"session_id": work, "command": row["command"] or row["label"], "reports": started[work]})
+    return left
