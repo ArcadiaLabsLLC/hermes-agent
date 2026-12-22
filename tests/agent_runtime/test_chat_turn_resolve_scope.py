@@ -20,7 +20,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 from tests._downstream.state_db_scope import open_test_store
-from tests.agent_runtime.test_operator_conversation_attachment import fixture
+from tests.agent_runtime.chat_seed import fixture
 
 OWNER = "a" * 64
 OTHER = "c" * 64

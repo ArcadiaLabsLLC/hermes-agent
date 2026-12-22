@@ -12,7 +12,7 @@ from persistence.sqlite._state.errors import (
     SessionActiveWriteGuardError, SessionCompressionInProgressError, SessionTurnLeaseLostError,
 )
 from tests.agent_runtime.test_operator_history_controls import setup
-from tests.agent_runtime.test_operator_conversation_attachment import call
+from tests.agent_runtime.chat_seed import call
 
 
 @pytest.mark.parametrize("action", ["branch", "rewind"])

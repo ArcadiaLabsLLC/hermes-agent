@@ -9,7 +9,7 @@ import pytest
 
 from agent_runtime.chats import resume_tip
 from tests._downstream.state_db_scope import open_test_store
-from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
+from tests.agent_runtime.chat_seed import call, fixture
 from tests.persistence_sqlite.conversation_store.test_composite_carrier_rewind import _carrier
 
 

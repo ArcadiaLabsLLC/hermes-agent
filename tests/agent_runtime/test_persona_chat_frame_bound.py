@@ -100,7 +100,7 @@ def test_an_old_chat_with_a_waiting_question_stays_in_the_frame(isolate_agent_ru
     """MUTATION (red recorded 2026-11-22): make the open-question arm in ``live_chats`` never
     true -> ``chat_003`` is cut."""
 
-    from tests.agent_runtime.test_operator_conversation_attachment import ask
+    from tests.agent_runtime.chat_seed import ask
 
     sessions = _chats(30)
     ask("chat_003", "Which branch?")

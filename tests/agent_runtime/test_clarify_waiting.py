@@ -11,7 +11,7 @@ from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.chats import OperatorConversationRefused
 from agent_runtime.chat_verbs.operator_session_models import _require_idle
 from agent_runtime.agents import PersonaInstanceStore
-from tests.agent_runtime.test_operator_conversation_attachment import ask, call, fixture
+from tests.agent_runtime.chat_seed import ask, call, fixture
 
 import pytest
 

@@ -24,7 +24,7 @@ from agent_runtime.prompt_observability import chat_turn_resolvers
 from agent_runtime.chat_verbs.operator_session_models import _require_idle
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.chat_turn.engine.clarify_waiting import waiting_clarify_ticket
-from tests.agent_runtime.test_operator_conversation_attachment import ask, call, fixture
+from tests.agent_runtime.chat_seed import ask, call, fixture
 
 QUESTION = "Which branch should I merge into?"
 

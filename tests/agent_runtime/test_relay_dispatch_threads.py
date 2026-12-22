@@ -576,7 +576,7 @@ def test_clarify_round_trip_stays_in_one_session_under_the_new_default(
 
 def _ask_in(session_id: str) -> str:
     """The journal record of a turn that asked a question in *session_id*; its token."""
-    from tests.agent_runtime.test_operator_conversation_attachment import ask
+    from tests.agent_runtime.chat_seed import ask
 
     return ask(session_id, "launcher or backend?", instance_id=_DEV_INSTANCE, token="agent-relay-aaaaaaaaaaaa")
 

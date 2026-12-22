@@ -6,7 +6,7 @@ import sys
 
 from tests._downstream.state_db_scope import open_test_store
 from agent.checkpoints.manager import CheckpointManager
-from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
+from tests.agent_runtime.chat_seed import call, fixture
 
 
 def test_rpc_checkpoint_round_trip_is_workspace_pinned(tmp_path, monkeypatch):

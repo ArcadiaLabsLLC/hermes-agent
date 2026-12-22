@@ -11,7 +11,7 @@ from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.chats import CONTENT_WINDOW_CHARS
 from tests._downstream.state_db_scope import open_test_store
 from persistence.conversation.messages import NewMessage
-from tests.agent_runtime.test_operator_conversation_attachment import fixture, call
+from tests.agent_runtime.chat_seed import fixture, call
 
 
 def _read(params):

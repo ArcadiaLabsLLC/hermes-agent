@@ -13,7 +13,7 @@ from agent_runtime.chats import history_controls
 from agent_runtime.chats import HistoryControlError
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_root_lease
-from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
+from tests.agent_runtime.chat_seed import call, fixture
 
 
 def setup(tmp_path, monkeypatch, action="branch", index=10):

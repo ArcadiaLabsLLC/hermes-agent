@@ -16,7 +16,7 @@ from agent_runtime.serve import serve_rpc
 from persistence.conversation.messages import NewMessage
 from persistence.conversation.sessions import NewSession
 from tests._downstream.state_db_scope import open_test_store
-from tests.agent_runtime.test_operator_conversation_attachment import fixture
+from tests.agent_runtime.chat_seed import fixture
 
 
 @pytest.fixture

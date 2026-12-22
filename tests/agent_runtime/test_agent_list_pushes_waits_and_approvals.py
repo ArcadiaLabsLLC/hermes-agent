@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.store import EventLog
-from tests.agent_runtime.test_operator_conversation_attachment import ask
+from tests.agent_runtime.chat_seed import ask
 from agent_runtime.chats import persona_chat_frame_history
 from agent_runtime.running_work import EVENT_APPROVAL_RAISED, EVENT_APPROVAL_SETTLED
 from tests.agent_runtime.test_persona_chat_frame_bound import INSTANCE, _chats, _instance

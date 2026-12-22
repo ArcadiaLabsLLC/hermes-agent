@@ -5,7 +5,7 @@ from contextlib import closing
 
 from tests._downstream.state_db_scope import open_test_store
 from agent_runtime.chats import canonical_chat_persona_id
-from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
+from tests.agent_runtime.chat_seed import call, fixture
 
 
 def test_history_profile_identity_uses_catalog_spelling():

@@ -10,7 +10,7 @@ from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
 from agent_runtime.chat_turn import reserve_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_root_lease
-from tests.agent_runtime.test_operator_conversation_attachment import ask
+from tests.agent_runtime.chat_seed import ask
 from agent_runtime.chats import default_persona_session_db
 from agent_runtime.chats import (
     resolve_turn_model_selection,
