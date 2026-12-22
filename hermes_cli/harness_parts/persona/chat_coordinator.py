@@ -1,4 +1,4 @@
-"""Coordinator scope for console verbs, and the ``mission chat steer`` verb.
+"""Coordinator scope for console verbs.
 
 Separate because the coordinator actor, scope and confirm payload are read by
 every lane that acts on another agent's behalf.
@@ -6,22 +6,16 @@ every lane that acts on another agent's behalf.
 
 from __future__ import annotations
 
-from agent_runtime.chat_turn import normalize_operator_message
-
 from dataclasses import asdict
-from agent_runtime.install_roots import roots
-from agent_runtime.vocabulary import emit_json
 from agent_runtime.agents import CoordinatorPermissionScope, review_coordinator_budget
-from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import CLI_CONSOLE, NotFound
 
 __layer__ = "lanes"
 __all__ = [
     "instance_budget_refusal",
     "terminal_request_actor",
-    "_cmd_mission_chat_steer",
     "_coordinator_actor_id",
     "_coordinator_confirm_payload",
     "_coordinator_removal_refusal",
@@ -156,58 +150,6 @@ def _maybe_stamp_spawned_by(instance, *, coordinator_id: str | None, operator_so
 # purge removed — and its `--auto-run` variant ran a second, parallel chat-turn
 # authority beside `mission-chat message`. Messaging an instance is
 # `harness mission-chat message`.
-
-
-def _cmd_mission_chat_steer(args) -> int:
-    # Function-local: the convention from before lane H1, when this file was
-    # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
-    # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
-    session_id = safe_assignment_text(getattr(args, "session_id", None), limit=200)
-    client_message_id = safe_assignment_text(getattr(args, "client_message_id", None), limit=200)
-    message = getattr(args, "message", None)
-    if not session_id or not client_message_id or not message:
-        data = {
-            "ok": False,
-            "capability_id": "mission.chat.steer",
-            "execution_state": ExecutionState.REJECTED,
-            "session_id": session_id,
-            "client_message_id": client_message_id,
-            "error_kind": ChatErrorKind.INVALID_REQUEST,
-            "error": "session_id, client_message_id, and non-empty message are required",
-        }
-        print(emit_json(data) if args.json else data["error"])
-        return 2
-    try:
-        message = normalize_operator_message(message)
-        from agent_runtime.serve_process import send_origin
-
-        data = submit_mission_chat_steer(
-            runtime_root=roots.store_root(),
-            session_id=session_id,
-            message=message,
-            client_message_id=client_message_id,
-            persona_id=safe_assignment_token(getattr(args, "persona_id", None)) or None,
-            persona_instance_id=safe_assignment_token(getattr(args, "persona_instance_id", None)) or None,
-            # Who typed it: a steer that arrives too late is answered on that device
-            # (RT-LATE-STEER-TYPED-ON-A-PAIRED-DEVICE-IS-NOT-ANSWERED-THERE).
-            # MUTATION: drop this argument and test_late_steer_is_an_ordinary_message's device test reddens.
-            origin=send_origin(),
-        )
-    except ValueError as exc:
-        data = {
-            "ok": False,
-            "capability_id": "mission.chat.steer",
-            "execution_state": ExecutionState.REJECTED,
-            "session_id": session_id,
-            "client_message_id": client_message_id,
-            "error_kind": ChatErrorKind.INVALID_REQUEST,
-            "error": safe_assignment_text(str(exc), limit=240),
-        }
-        print(emit_json(data) if args.json else data["error"])
-        return 2
-    print(emit_json(data) if args.json else (data.get("error") or data.get("execution_state") or "accepted"))
-    return 0
 
 
 def terminal_request_actor(requested_by: object = None) -> str:

@@ -16,7 +16,6 @@ from typing import Any
 
 __layer__ = "models"
 __all__ = [
-    "declare_async_delivery_channel",
     "fallback_models_read",
     "hygiene_agent_build",
     "name_running_gateway",
@@ -42,15 +41,6 @@ def pid_exists(pid: int) -> bool:
         from hermes_cli._subprocess_compat import pid_exists_stdlib as _pid_exists
 
     return _pid_exists(pid)
-
-
-def declare_async_delivery_channel() -> None:
-    """Set ``gateway.session_context._SESSION_ASYNC_DELIVERY`` True: this session CAN receive an async
-    background completion. The partner of upstream's ``declare_stateless_channel``; the turn pipeline
-    calls it only while this process's queued-send runner is alive."""
-    from gateway.session_context import _SESSION_ASYNC_DELIVERY
-
-    _SESSION_ASYNC_DELIVERY.set(True)
 
 
 def hygiene_agent_build() -> Any:

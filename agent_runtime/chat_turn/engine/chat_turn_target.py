@@ -534,12 +534,10 @@ def admit_turn_target(args) -> dict[str, Any]:
     ``{"ok": True, "persona_instance_id": …}`` naming the instance the turn would run as.
 
     *args* carries the turn's own fields (``persona_id``, ``persona_instance_id``, ``session_id``,
-    ``clarify_token``, ``requested_by_session``, ``relay_chain``); it is never written. A send that
-    names a session (or a clarify token) is bound on its pin when it has one; without a pin the
+    ``requested_by_session``, ``relay_chain``); it is never written. A send that
+    names a session is bound on its pin when it has one; without a pin the
     session's owner decides, in the turn (a chained hop's authority stays the handler's).
     """
-    from agent_runtime.chat_turn.engine.clarify_waiting import _clarify_token_chat
-
     probe = SimpleNamespace(**vars(args))
     cfg = load_agent_runtime_config()
     target, refusal = resolve_turn_persona(probe, cfg)
@@ -548,7 +546,6 @@ def admit_turn_target(args) -> dict[str, Any]:
     store = PersonaInstanceStore()
     pin = caller_instance_pin(probe, target.normalized_persona)
     session_id, pin = _session_target(probe, pin, target.normalized_persona)
-    session_id = _clarify_token_chat(probe) or session_id
     requested_by_session = safe_assignment_text(getattr(probe, "requested_by_session", None), limit=200)
     instance, refusal = resolve_turn_instance(
         instance_store=store, normalized_persona=target.normalized_persona,

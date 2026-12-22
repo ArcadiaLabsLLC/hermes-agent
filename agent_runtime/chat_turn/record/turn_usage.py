@@ -26,7 +26,7 @@ from agent_runtime.chat_turn.record.usage_ledger import CALL_FIELDS, USAGE_LEDGE
 
 __layer__ = "policy"
 
-__all__ = ["TURN_USAGE_KEY", "TURN_USAGE_SCHEMA", "price_turn_usage", "safe_turn_usage", "turn_usage_block", "usage_of_calls"]
+__all__ = ["TURN_USAGE_KEY", "TURN_USAGE_SCHEMA", "price_turn_usage", "safe_turn_usage", "usage_of_calls"]
 
 TURN_USAGE_KEY = "provider_usage"
 TURN_USAGE_SCHEMA = 1
@@ -104,46 +104,6 @@ def safe_turn_usage(value: Any) -> dict[str, Any] | None:
     if lanes:
         block["billed_lanes"] = lanes
     return block if len(block) > 1 else None
-
-
-def turn_usage_block(result: Any) -> dict[str, Any] | None:
-    """The raw block for one ``AgentRunResult`` (read by attribute; ``None`` for no result); the journal write bounds it."""
-
-    if result is None:
-        return None
-    raw = {
-        "schema": TURN_USAGE_SCHEMA,
-        "provider": getattr(result, "provider", None),
-        "model": getattr(result, "model", None),
-        "api_calls": getattr(result, "api_calls", None),
-        **{field: getattr(result, field, None) for field in TOTAL_FIELDS},
-        "calls": list(getattr(result, "usage_ledger", None) or []),
-    }
-    # MUTATION: keep the first call's lane only and test_a_rotation_between_turns_bills_each_turn_to_its_own_lane
-    # reddens (a mid-turn rotation loses its second lane).
-    raw["billed_lanes"] = [row.get("billed_lane") for row in raw["calls"] if isinstance(row, dict)]
-    _fold_uncounted_calls(raw)
-    return raw
-
-
-def _fold_uncounted_calls(raw: dict[str, Any]) -> None:
-    """Calls the ledger saw past the runner's ``api_calls`` join the totals (RT-ITERATION-SUMMARY-CALL-UNCOUNTED).
-
-    The runner's counters never see upstream's iteration-summary call; ``summary_call_usage`` appends
-    its row to the ledger after the main-loop rows, so the rows past ``api_calls`` are those calls."""
-
-    counted = raw.get("api_calls")
-    rows = raw["calls"]
-    if type(counted) is not int or counted < 0 or len(rows) <= counted:
-        return
-    extra = [row for row in rows[counted:] if isinstance(row, dict)]
-    raw["api_calls"] = counted + len(extra)
-    for field in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens", "reasoning_tokens"):
-        if type(raw.get(field)) is int:
-            raw[field] += sum(int(row.get(field) or 0) for row in extra)
-    if type(raw.get("total_tokens")) is int:
-        raw["total_tokens"] += sum(int(row.get("prompt_tokens") or 0) + int(row.get("output_tokens") or 0)
-                                   for row in extra)
 
 
 def usage_of_calls(calls: list[dict[str, Any]], *, provider: Any, model: Any) -> dict[str, Any] | None:

@@ -12,8 +12,6 @@ Stores:
 
 - ``storage``: The turn store on disk: one file per chat session, its lock, read, write and archive, the
   per-session turn cap and the session-file cleanup.
-- ``journal``: The journal's writes (persist, transition, the active route, resolve, stop), all through one locked
-  read-modify-write chokepoint.
 - ``reads``: The journal's reads: a turn's elements, one record, a session's records and the in-flight turn scans.
 """
 

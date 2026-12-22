@@ -128,12 +128,8 @@ def turn_name(messages: Iterable[tuple[str, str]]) -> tuple[str, str]:
 
 
 def owner_runs_chat(session_id: str) -> bool:
-    """Whether a turn of the chat ``session_id`` may be running on the session owner; never while chats run on the
-    serve's own engine."""
-    from agent_runtime.install_roots import session_owner_chats
+    """Whether a turn of the chat ``session_id`` may be running on the session owner."""
 
-    if not session_owner_chats():
-        return False
     work = owner_work()
     return not work.answered or any(chat.session_id == session_id for chat in work.chats)
 

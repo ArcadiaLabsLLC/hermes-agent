@@ -6,7 +6,6 @@ chat's files (``operator_files``) are held to the same table and publish it in t
 """
 from __future__ import annotations
 
-import re
 
 __layer__ = "lanes"
 
@@ -19,16 +18,7 @@ MAX_FILES_TOTAL_BYTES = 512 * 1024
 #: ``text/*`` admits every text subtype; the rest are exact.
 FILE_MEDIA_TYPES = ("text/*", "application/json", "application/xml", "application/yaml",
                     "text/csv", "application/pdf")
-_MEDIA_TOKEN = re.compile(r"[a-z0-9][a-z0-9.+-]*")
-
-
 def files_capability() -> dict:
     return {"max_count": MAX_FILE_COUNT, "max_file_bytes": MAX_FILE_BYTES,
             "max_total_bytes": MAX_FILES_TOTAL_BYTES, "media_types": list(FILE_MEDIA_TYPES)}
 
-
-def media_type_allowed(media_type: str) -> bool:
-    kind, _, subtype = media_type.partition("/")
-    if not (_MEDIA_TOKEN.fullmatch(kind) and _MEDIA_TOKEN.fullmatch(subtype)):
-        return False
-    return media_type in FILE_MEDIA_TYPES or f"{kind}/*" in FILE_MEDIA_TYPES

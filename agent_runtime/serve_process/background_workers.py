@@ -1,7 +1,6 @@
 """The workers a serve runs beside its request lanes, started after ``ready`` and joined at its end.
 
-The liveness pump runs on every serve. The owner workers (the realm re-key ticker,
-the Work engine, the busy-root send queue, the Lens poller, forge and ingress) run only on the serve that
+The liveness pump runs on every serve. The owner workers (the Work engine, the owed pass, the Lens poller, forge and ingress) run only on the serve that
 owns its store root: a second runner over one store is two processes starting turns into one thread
 (2026-09-26: pid 22388, a non-owner stdio child, ran 5,401 passes beside the owner's delivery drain).
 Every worker stops on ``liveness_stop``, before ``shutdown``, so none can
@@ -36,17 +35,11 @@ def _start_lens_workers(stop: threading.Event) -> None:
         start_lens_poller(stop_event=stop, push_bound_since=listener_bound_since)
 
     def _forge() -> None:
-        from agent_runtime.install_roots import session_owner_chats
+        from agent_runtime.chat_turn import AuthorityClient
         from agent_runtime.lens import start_lens_forge
+        from agent_runtime.serve_process.lens_session_turn import session_episode_forge
 
-        # MUTATION: start the default forge and test_an_episodes_turn_goes_by_the_switch finds the old one.
-        if session_owner_chats():
-            from agent_runtime.chat_turn import AuthorityClient
-            from agent_runtime.serve_process.lens_session_turn import session_episode_forge
-
-            start_lens_forge(stop_event=stop, forge=session_episode_forge(AuthorityClient()))
-        else:
-            start_lens_forge(stop_event=stop)
+        start_lens_forge(stop_event=stop, forge=session_episode_forge(AuthorityClient()))
 
     def _ingress() -> None:
         from agent_runtime.lens import start_lens_ingress
@@ -70,8 +63,8 @@ class BackgroundWorkers:
         self.liveness_stop = threading.Event()
         start_serve_thread(self._liveness_pump, name="harness-serve-liveness")
         if self._another_serve_owns_this_root():
-            # Its queued sends are durable and the owner's runner runs them. A lock that could not
-            # be TAKEN for another reason (``error:*``) proves no owner exists, so that serve runs them.
+            # What is owed is durable and the owner's pass settles it. A lock that could not be TAKEN for
+            # another reason (``error:*``) proves no owner exists, so that serve settles it.
             self._service_log({
                 "event": "owner_workers_skipped",
                 "boot_id": self.boot_id,
@@ -86,58 +79,32 @@ class BackgroundWorkers:
             start_or_warn(self.discussion_owner.start, "discussion worker did not start")
 
     def _start_owner_workers(self) -> None:
-        """The workers only the store's owner runs, in order (the Work executor before the queued-send
-        runner, whose settles it hears)."""
+        """The workers only the store's owner runs, in order (the Work executor before the owed pass, whose
+        settles it hears)."""
 
         stop, home = self.liveness_stop, self.serve_request_home
-
-        def _rekey_on_idle() -> None:
-            from agent_runtime.realm_rekey import listen_for_idle_rekeys
-
-            listen_for_idle_rekeys(home=home)
 
         def _work_engine() -> None:
             from agent_runtime.serve_process.work_engine import start_serve_work_engine
 
             start_serve_work_engine(self)
 
-        def _queued_send_runner() -> Any:
-            from agent_runtime.chat_turn import start_queued_send_runner
-            from agent_runtime.serve_process.queued_turns import queued_turn_runner_policy
+        def _owed_pass() -> Any:
+            from agent_runtime.serve_process.owed_pass import start_owed_pass
 
-            return start_queued_send_runner(stop_event=stop, home=home, policy=queued_turn_runner_policy(self))
+            return start_owed_pass(stop_event=stop, home=home)
 
-        start_or_warn(_rekey_on_idle, "realm re-key idle trigger did not start; an owed re-key waits for the next serve start")
         start_or_warn(_work_engine, "work engine did not start; a claim is refused door_unbound until the next serve")
-        self.queued_send_runner = start_or_warn(
-            _queued_send_runner,
-            "queued-send runner did not start; sends queued behind a busy root wait for the next serve")
-        runner = self.queued_send_runner
-        if runner is not None:
-            from agent_runtime.chat_turn import bind_delivery_drain
-
-            # A turn here may promise a later delivery (a request's reply, a background completion) only
-            # while this serve's runner, which runs it, is alive.
-            bind_delivery_drain(lambda: bool(runner.thread is not None and runner.thread.is_alive()))
+        self.owed_pass_thread = start_or_warn(
+            _owed_pass, "owed pass did not start; a finished request's answer waits for the next serve")
         _start_lens_workers(stop)
 
     def _stop_background_workers(self, timeout: float = _WORKER_JOIN_SECONDS) -> None:
-        """Set ``liveness_stop``, wake the workers that sleep on their own event, and join them, bounded.
-
-        The queued-send dispatcher sleeps on the runner's wake, so ``liveness_stop`` alone ended it only at its
-        next tick, after the serve had already returned (RT-MESSAGING-TESTS-LEAVE-SERVE-AND-SIGNAL-THREADS-RUNNING, review w1118a.52 D13). One deadline
+        """Set ``liveness_stop``, which the workers sleep on, and join them, bounded (RT-MESSAGING-TESTS-LEAVE-SERVE-AND-SIGNAL-THREADS-RUNNING). One deadline
         covers every join: a worker caught mid-pass finishes on its daemon thread."""
 
         self.liveness_stop.set()
-        # The schedule ticker sleeps on ``liveness_stop`` itself, so it ends at once; it is
-        # joined like the rest (RT-SM-THE-LOOP-DEFECTS-THE-DAEMON-SWEEP-SAW-ARE-SETTLED, defect 3).
-        threads = [getattr(self, "scheduler_thread", None)]
-        runner = getattr(self, "queued_send_runner", None)
-        if runner is not None:
-            from agent_runtime.chat_turn import wake_queued_send_runner
-
-            wake_queued_send_runner()
-            threads.append(getattr(runner, "thread", None))
+        threads = [getattr(self, "scheduler_thread", None), getattr(self, "owed_pass_thread", None)]
         deadline = time.monotonic() + timeout
         for thread in threads:
             if isinstance(thread, threading.Thread) and thread is not threading.current_thread():

@@ -303,7 +303,6 @@ __all__ = [
     "OPS_STDIO_ONLY",
     "READER_STOP",
     "SERVE_SCHEMA_VERSION",
-    "_CHAT_TURN_COMMANDS",
     "_DRAIN_ABANDON_GRACE_SECONDS",
     "_DRAIN_DEADLINE_FLOOR_SECONDS",
     "_DRAIN_DEADLINE_MAX_SECONDS",
@@ -499,10 +498,6 @@ _DRAIN_ABANDON_GRACE_SECONDS = 5.0
 #: that drained, published its terminal frame, and then sat there forever. Half
 #: a second of a sleeping thread costs nothing and bounds that class of bug.
 _SERVICE_PARK_POLL_SECONDS = 0.5
-
-# Chat turns must survive supervisor recycles (recording safety): these argv
-# shapes mark a request as an in-flight chat turn for the busy/ping frame.
-_CHAT_TURN_COMMANDS = (("mission-chat", "message"), ("mission-chat", "steer"))
 
 # The verbs that legitimately run for MINUTES, and hold the drain deadline the
 # way a chat turn does. Same reason, different work: a character generation is

@@ -22,7 +22,7 @@ INVALID_FIELD = {
 
 
 class SuggestionRefused(Refusal, ValueError):
-    wire_codes = {"changes_required": ERR_INVALID_PARAMS, "conversation_identity_required": ERR_INVALID_PARAMS}
+    wire_codes = {"changes_required": ERR_INVALID_PARAMS}
 
     def __init__(self, reason: str):
         self.reason = reason
@@ -52,8 +52,7 @@ def suggestion_failure_reason(exc):
 
 @contextmanager
 def suggestion_home(home: Path):
-    """Settings and chat reads in the suggestion home's scope, never a persona's projected config. The draft
-    itself runs in its turn's captured context (``turn_captures.predict_draft``)."""
+    """The setting in the suggestion home's scope, never a persona's projected config."""
     from agent_runtime.install_roots import process_home_scope, readonly_config_scope
 
     with process_home_scope(home, head_home=home), readonly_config_scope(None):

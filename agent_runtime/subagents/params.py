@@ -11,7 +11,7 @@ from agent_runtime.subagents.model import REQUIRED_PARAMS
 __layer__ = "models"
 
 _READ = ("expected_generation", "child_ref")
-#: The identity params of a ``runtime.operator.conversation.*`` method; ``console_suggestions`` reads them too.
+#: The identity params of a ``runtime.operator.conversation.*`` method.
 OPERATOR_IDENTITY_PARAMS = ("install_id", "workspace_id", "persona_id", "persona_instance_id", "session_id", "client_scope")
 SKILLS_OPERATIONS = ("list", "detail", "history", "lend")
 

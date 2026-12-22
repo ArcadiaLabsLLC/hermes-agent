@@ -19,7 +19,6 @@ hiccup delete a running build from the operator's HUD as a "recycled PID".
 
 from __future__ import annotations
 
-import os
 from enum import StrEnum
 
 from agent_runtime.upstream_doors import pid_exists
@@ -27,7 +26,7 @@ from agent_runtime.vocabulary.process_start import process_start_ticks
 
 __layer__ = "models"
 
-__all__ = ["ProcessIdentity", "same_process", "this_process"]
+__all__ = ["ProcessIdentity", "same_process"]
 
 
 class ProcessIdentity(StrEnum):
@@ -78,9 +77,3 @@ def same_process(pid: object, baseline: object) -> ProcessIdentity:
         return ProcessIdentity.START_TIME_UNREADABLE
     return ProcessIdentity.VERIFIED if observed == expected else ProcessIdentity.RECYCLED
 
-
-def this_process() -> tuple[int, int | None]:
-    """``(pid, start ticks)`` for this process: what an owner records. ``None`` ticks is an unreadable
-    probe, which a later :func:`same_process` reads as unproven, never as "not ours"."""
-    pid = os.getpid()
-    return pid, process_start_ticks(pid)

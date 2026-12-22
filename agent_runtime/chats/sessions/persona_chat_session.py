@@ -14,13 +14,9 @@ import json
 import logging
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.agents import PersonaInstanceStore, effective_model_payload, personas_equal
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.agents import PersonaInstanceStore, effective_model_payload
+from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats.sessions.persona_chat_continuity import native_history_revision
-from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
-    native_history_revision_of,
-    native_history_revision_of_safe,
-)
 from agent_runtime.chats.sessions.chat_record import chat_holder
 from agent_runtime.chats.sessions.chat_model_override import safe_chat_model_override_value
 from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
@@ -32,11 +28,9 @@ __all__ = [
     "TURN_EFFORT_RECEIPT",
     "TURN_MODEL_RECEIPT",
     "chat_model_override_from_config",
-    "explicit_root_owner",
     "persona_chat_native_history",
     "persona_chat_native_read",
     "persona_chat_native_revision",
-    "persona_chat_native_revision_of_read",
     "persona_chat_session_owner",
     "_resolve_chat_model_override",
     "resolve_turn_model_selection",
@@ -126,45 +120,6 @@ def persona_chat_session_owner(session_db, session_id: str | None) -> str | None
 
     raw = _session_row(session_db, session_id)
     return chat_holder({**raw, "id": session_id}) if raw else None
-
-
-def explicit_root_owner(
-    session_db, session_id: str | None, *, instance_store, persona_instance_id: str | None, persona_id
-) -> str | None:
-    """The instance owning an explicitly named chat root when it belongs to this target, else None.
-
-    The owner is ``persona_chat_session_owner``'s; an owner row the store cannot read counts as no
-    owner. Persona spelling has ONE authority on both sides (``personas_equal``): comparing a token
-    form with a colon form once refused every agent-to-agent reply for a profile persona as foreign
-    (2026-08-24, dispatch-2540634d5cf3).
-
-    A caller's instance pin is an identity check on the very field ownership is defined by, so it is
-    authoritative about OWNERSHIP but not about WHOSE BRAIN RUNS: *persona_id* picked this turn's
-    persona, model and profile, and a pin naming the owner while the caller named a different persona
-    would run that persona inside this instance's thread. The pin therefore overrides the persona
-    check only where the owner row's persona is missing or unreadable (the F1 note in the guard tests).
-    """
-
-    owner = persona_chat_session_owner(session_db, session_id)
-    owner_instance = None
-    try:
-        owner_instance = instance_store.get(owner) if owner else None
-    except Exception:
-        owner_instance = None
-    owner_persona = getattr(owner_instance, "persona_id", None)
-    pin_proves_ownership = bool(persona_instance_id) and owner == persona_instance_id
-    owner_persona_known = bool(safe_assignment_token(owner_persona))
-    persona_ok = personas_equal(owner_persona, persona_id) or (
-        pin_proves_ownership and not owner_persona_known
-    )
-    if (
-        not owner
-        or owner_instance is None
-        or not persona_ok
-        or (persona_instance_id and owner != persona_instance_id)
-    ):
-        return None
-    return owner
 
 
 def persist_chat_model_override(
@@ -475,31 +430,3 @@ def persona_chat_native_revision(session_db, root_session_id: str) -> str:
         )
         return f"{root_session_id}:{hashlib.sha256(emit_json(history).encode('utf-8')).hexdigest()[:16]}"
 
-
-def persona_chat_native_revision_of_read(
-    session_db,
-    root_session_id: str,
-    active_session_id: str,
-    history: list[dict],
-    *,
-    safe_history: list[dict] | None = None,
-) -> str:
-    """``persona_chat_native_revision`` of a lineage the caller has just read.
-
-    ``active_session_id`` and ``history`` are what ``persona_chat_native_tip`` and
-    ``persona_chat_native_history`` returned for ``root_session_id`` on this thread; the
-    revision is hashed from that read instead of a second full lineage read. A store
-    without the two native readers, or a hash that fails, takes the fresh-read path.
-    ``safe_history``, when given, IS ``safe_native_history(history)`` and is hashed as is.
-    """
-
-    from agent_runtime.upstream_doors import is_session_store
-
-    if is_session_store(session_db):
-        try:
-            if safe_history is not None:
-                return native_history_revision_of_safe(active_session_id, safe_history)
-            return native_history_revision_of(active_session_id, history)
-        except Exception:
-            pass
-    return persona_chat_native_revision(session_db, root_session_id)

@@ -1,7 +1,6 @@
-"""Which agents have a chat turn in flight, on either engine.
+"""Which agents have a chat turn in flight.
 
-A turn of today's engine is in the turn journal (``store.instances_in_turn``). A turn on the session authority is
-the owner's to say (``store.owner_work``): the chat's row names its agent (``persona_instance_id`` in the session's
+That is the session owner's to say (``store.owner_work``): the chat's row names its agent (``persona_instance_id`` in the session's
 ``model_config``), and a chat with no such name counts for every instance of the agent that owns its profile.
 """
 
@@ -15,7 +14,7 @@ from contextlib import closing
 from agent_runtime.agents.catalog import shipped_agent
 from agent_runtime.agents.identity.persona_assignments.retired_ids import hidden_copy_agent
 from agent_runtime.agents.locations import agent_path, persona_instance_path
-from agent_runtime.store import OwnerChat, instances_in_turn, owner_work
+from agent_runtime.store import OwnerChat, owner_work
 from agent_runtime.vocabulary import PersonaInstance, read_json
 
 __layer__ = "stores"
@@ -23,19 +22,17 @@ __all__ = ["agent_in_turn", "agents_in_turn"]
 
 
 def agents_in_turn(instances: Iterable[PersonaInstance]) -> frozenset[str]:
-    """The agents known to have a turn in flight, as a list or a working light shows them: the journal's, and those
-    of ``instances`` the owner is running. An owner that does not answer lights nobody."""
+    """The agents known to have a turn in flight, as a list or a working light shows them: those of
+    ``instances`` the owner is running. An owner that does not answer lights nobody."""
 
     chats = owner_work().chats
-    return instances_in_turn() | {instance.id for instance in instances if chats and _runs(instance, chats)}
+    return frozenset(instance.id for instance in instances if chats and _runs(instance, chats))
 
 
 def agent_in_turn(instance: PersonaInstance, *, but_in: str | None = None) -> bool:
     """Whether ``instance`` may have a turn in flight: what a guard asks, so an owner that does not answer is yes.
-    ``but_in``: a chat whose own turn on the session owner does not count."""
+    ``but_in``: a chat whose own turn does not count."""
 
-    if instance.id in instances_in_turn():
-        return True
     work = owner_work()
     return not work.answered or _runs(instance, tuple(chat for chat in work.chats if chat.session_id != but_in))
 

@@ -129,17 +129,10 @@ class SubscriptionLanes:
         count = 0
         for key, request, future in queued:
             if future is None or not future.cancel():
-                continue  # Already-running mutations and chat turns remain owned.
-            if request.turn_request_id:
-                from agent_runtime.chat_turn import settle_chat_turn
-                from agent_runtime.install_roots import process_home_scope
-                with process_home_scope(self.serve_request_home, head_home=getattr(self, "serve_head_home", None)):
-                    settle_chat_turn(turn_request_id=request.turn_request_id, exit_code=130)
+                continue  # Already-running mutations remain owned.
             with self.inflight_lock:
                 self.inflight.pop(key, None)
                 self.inflight_futures.pop(key, None)
-            if request.accepted is not None:
-                request.accepted.release()
             self._emit_safely(request.sink, {"id": request.rid, "event": "exit",
                                            "code": 130, "cancelled": True})
             count += 1

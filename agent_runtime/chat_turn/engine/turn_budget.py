@@ -260,39 +260,6 @@ def checkpoint_nudge_text(
     )
 
 
-def synthesize_checkpoint_summary(
-    budget: TurnWallBudget | None,
-    *,
-    tool_names: Iterable[str] = (),
-    now: float | None = None,
-) -> str:
-    """Honest stand-in reply when not even the final provider call fits.
-
-    Names what actually ran (from the turn's recorded tool elements) and says
-    plainly that no model reply was produced — never a fabricated answer.
-    """
-
-    names = [str(name).strip() for name in (tool_names or ()) if str(name).strip()]
-    head = (
-        "This turn ended on its wall-clock budget before the agent could produce a "
-        "final reply."
-    )
-    if names:
-        shown = ", ".join(names[:12])
-        overflow = f" (+{len(names) - 12} more)" if len(names) > 12 else ""
-        body = f" Tool calls that completed first: {shown}{overflow}."
-    else:
-        body = " No tool call completed before the budget ran out."
-    tail = (
-        " Nothing was resolved automatically and no turn resolution is required — "
-        "send a new message (new client_message_id) with a smaller scope or a "
-        "larger --max-seconds."
-    )
-    if budget is not None:
-        head += f" ({budget.summary(now=now)})"
-    return head + body + tail
-
-
 def _positive_seconds(value: Any) -> float | None:
     if isinstance(value, bool):
         return None
@@ -315,5 +282,4 @@ __all__ = [
     "checkpoint_reserve_seconds",
     "render_turn_budget_line",
     "resolve_turn_wall_budget",
-    "synthesize_checkpoint_summary",
 ]

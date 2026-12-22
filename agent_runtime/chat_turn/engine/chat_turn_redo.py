@@ -32,14 +32,3 @@ def latest_delivered_turn(records: Iterable[Mapping[str, Any]], *, current: str)
                  if record.get("state") == TURN_STATE_PROJECTED and _cid(record) != current]
     return delivered[-1] if delivered else None
 
-
-def redone_message_ids(records: Iterable[Mapping[str, Any]], *, current: str, current_redo_of: str | None) -> set[str]:
-    """The turns whose rows a turn's model input leaves out: the one this turn redoes, and every
-    turn an earlier redo replaced once that redo delivered (a redo that failed gives its origin back)."""
-    redone = {current_redo_of} if current_redo_of else set()
-    for record in records:
-        origin = safe_assignment_text(record.get("retry_of"), limit=240)
-        if (origin and record.get("turn_model") and _cid(record) != current
-                and record.get("state") == TURN_STATE_PROJECTED):
-            redone.add(origin)
-    return redone

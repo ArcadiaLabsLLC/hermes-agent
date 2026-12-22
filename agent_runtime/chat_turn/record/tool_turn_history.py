@@ -3,62 +3,10 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots, safe_path_token
-from agent_runtime.vocabulary import now_iso_micro
 
 __layer__ = "stores"
-
-MAX_TOOL_TURN_HISTORY = 25
-
-
-def persist_tool_turn_actual(
-    *,
-    persona_id: str,
-    session_id: str | None,
-    task_id: str | None = None,
-    goal_id: str | None = None,
-    turn_id: str | None = None,
-    model_input: dict[str, Any] | None,
-) -> dict[str, Any] | None:
-    if not isinstance(model_input, dict):
-        return None
-    tool_schema = model_input.get("tool_schema")
-    if not isinstance(tool_schema, dict):
-        return None
-    persona = safe_path_token(persona_id, fallback=None)
-    if not persona:
-        return None
-    key = _history_key(persona_id=persona, session_id=session_id)
-    path = _history_path(key)
-    payload = _read_history(path)
-    entry = {
-        "schema_version": 1,
-        "recorded_at": now_iso_micro(),
-        "persona_id": persona,
-        "session_id": _safe_text(session_id),
-        "task_id": safe_path_token(task_id, fallback=None),
-        "goal_id": safe_path_token(goal_id, fallback=None),
-        "turn_id": safe_path_token(turn_id, fallback=None),
-        "enabled_toolsets": list(model_input.get("enabled_toolsets") or []),
-        "disabled_toolsets": list(model_input.get("disabled_toolsets") or []),
-        "final_model_tools": list(tool_schema.get("final_model_tools") or []),
-        "tool_count": int(tool_schema.get("tool_count") or 0),
-        "tool_schema": _safe_tool_schema(tool_schema),
-    }
-    history = [entry, *list(payload.get("history") or [])]
-    payload = {
-        "schema_version": 1,
-        "persona_id": persona,
-        "session_id": _safe_text(session_id),
-        "last_actual": entry,
-        "history": history[:MAX_TOOL_TURN_HISTORY],
-    }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_json_write(path, payload, indent=2, sort_keys=True)
-    return entry
-
 
 def load_tool_turn_history(*, persona_id: str, session_id: str | None, limit: int = 10) -> dict[str, Any]:
     persona = safe_path_token(persona_id, fallback=None)

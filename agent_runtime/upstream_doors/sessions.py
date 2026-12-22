@@ -31,7 +31,6 @@ __all__ = [
     "session_store",
     "session_store_holder",
     "session_store_path",
-    "session_turn_lease_key",
 ]
 
 
@@ -177,16 +176,6 @@ def session_active_transcript_counts(conn: object, session_id: str) -> tuple[int
     from persistence.sqlite.conversation._store.messages import _active_transcript_counts
 
     return _active_transcript_counts(conn, session_id)
-
-
-def session_turn_lease_key(session_db: object, conn: object, session_id: str) -> str:
-    """``persistence.sqlite.conversation._store.compression._session_turn_lease_key_on_conn`` — the
-    ``session_turn_leases`` key of a session's conversation, read on *conn*; read by
-    ``chats/sessions/suggestion_context.py`` (the coordination repository reads one named
-    holder's lease only)."""
-    from persistence.sqlite.conversation._store.compression import _session_turn_lease_key_on_conn
-
-    return _session_turn_lease_key_on_conn(session_store_holder(session_db), conn, session_id)
 
 
 def session_db_list_row(row: object) -> dict:

@@ -106,7 +106,6 @@ DOOR: dict[str, str] = {
     "on_post_api_request": "agent_runtime.chat_turn",
     "classify_challenge_refusal": "agent_runtime.providers",
     "request_effort": "agent_runtime.providers",
-    "keep_turn_capture": "agent_runtime.console",
     "open_chat": "agent_runtime.chats",
     "recorded_chat_head_home": "agent_runtime.chats",
     "SuggestionSettings": "agent_runtime.console",

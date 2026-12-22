@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 16 / 1,
 Extraction: done; wave 4 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, upstream-doors, vocabulary.
-- Waited on by: agents, chat-views, chats, console, rpc-methods, serve.
+- Waited on by: agents, chat-views, chats, rpc-methods, serve.
 - Uses (links): upstream-doors (10), vocabulary (6), install-roots (1).
-- Used by (links): agents (18), chats (12), rpc-methods (3), chat-views (1), console (1), serve (1).
+- Used by (links): agents (18), chats (12), rpc-methods (3), chat-views (1), serve (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/subagents/__init__.py` |  |  | 87 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | agents, chat-views, chats, console, plugin-doors, rpc-methods, serve, upstream | tui_gateway/ (1) |
+| `agent_runtime/subagents/__init__.py` |  |  | 87 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | agents, chat-views, chats, plugin-doors, rpc-methods, serve, upstream | tui_gateway/ (1) |
 | `agent_runtime/subagents/child_events.py` | the bounds a child agent's returned summary and refs are cut to. |  | 26 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |
 | `agent_runtime/subagents/commands.py` | keeps idempotent receipts for steer and interrupt commands sent to native children so one request never runs twice. |  | 138 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |
 | `agent_runtime/subagents/completion.py` | reads only whether an authorized child missed a steer, from its captured native transcript. |  | 41 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |

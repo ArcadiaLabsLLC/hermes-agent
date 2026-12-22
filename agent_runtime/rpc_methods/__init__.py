@@ -10,7 +10,6 @@ no names.
 
 Modules (verb families and their shared helpers):
 
-- ``chat_refusals``: a chat turn's and a chat open's refusals on the wire, the serve's JSON-RPC code for each kind.
 - ``account_fence``: declares whose facts every read-tier method answers and hides a workspace's facts from an
   account that may not read that workspace, answering as if missing.
 - ``identity``: the shared reply for agent edits (create, duplicate, delete, portrait, character) that turns the
@@ -40,8 +39,7 @@ Modules (verb families and their shared helpers):
 - ``operator_subagents``: lists and inspects a conversation's child agents and sends them commands.
 - ``console_operations``: the Agent Console's agent settings: model, profile, context, skills, permissions,
   toolsets, flows, prompt context and skill sync.
-- ``console_suggestions``: the Console's suggestion settings and a conversation's suggestions, through the
-  console drafts service.
+- ``console_suggestions``: the suggestion setting, read, written and watched.
 - ``instance_history``: ``runtime.mission.list``: the account's native conversation directory.
 - ``running_work_scoped``: ``runtime.work.running.scoped``: what is running now in one chat, agent or workspace,
   polled by revision, and which dispatches settled.

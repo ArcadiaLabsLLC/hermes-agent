@@ -5,10 +5,8 @@ agents feature asks these facts without importing chats, chat-turn or discussion
 read of one record on disk; none takes a lock or writes:
 
 - the turn journal (``<store root>/mission_chat_turns/*.json``, one map of turn records per session): the newest
-  turn start per instance and the instances with a turn in flight;
+  turn start per instance before chats moved to the session owner;
 - the chat stores of the session owner (each profile's ``state.db``): the newest turn start of its chats;
-- the busy-root send queue (``<store root>/chat_root_send_queue/<root>/*.json``): whether a send waits on a root;
-- the accept receipts (``<store root>/chat_turn_reservations/*.json``): the instances a first send has chosen;
 - the discussion run tables in the head home's ``state.db``: the instances seated in a running room.
 
 The on-disk names are owned here; chat-turn's writers import them.
@@ -23,22 +21,18 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime import install_roots
-from agent_runtime.vocabulary import iso_timestamp, process_proven_gone, read_versioned_receipt, safe_assignment_text
+from agent_runtime.vocabulary import iso_timestamp, safe_assignment_text
 
 __layer__ = "models"
 
 __all__ = [
     "CHAT_ROOT_SEND_QUEUE_DIRNAME",
-    "CHAT_TURN_RESERVATIONS_DIRNAME",
     "MISSION_CHAT_STEER_DIRNAME",
     "RUNNING_ROOM_PHASE",
     "TURN_JOURNAL_DIRNAME",
-    "instances_in_turn",
     "last_turn_started_by_instance",
     "read_turn_journal",
     "running_room_seats",
-    "send_queue_has_entries",
-    "start_claimed_instances",
     "turn_journal_files",
 ]
 
@@ -46,16 +40,6 @@ TURN_JOURNAL_DIRNAME = "mission_chat_turns"
 CHAT_ROOT_SEND_QUEUE_DIRNAME = "chat_root_send_queue"
 #: The words added to a running turn that its engine had taken and not yet given to the model.
 MISSION_CHAT_STEER_DIRNAME = "mission_chat_steer"
-#: The chat lane's ACCEPT receipts. Named so the core cache's exclusion sets import them
-#: (RT-CORE-CACHE-INPUT-FAMILIES): rewritten on every turn and read by no projection section.
-CHAT_TURN_RESERVATIONS_DIRNAME = "chat_turn_reservations"
-
-#: The ended words a turn record stores (chat-turn's ``TERMINAL_TURN_STATES``); a record with none is unsettled.
-_ENDED = frozenset({"projected", "budget_exhausted", "provider_refused", "interrupted"})
-#: An accept receipt's envelope and the states that still claim the instance a first send chose.
-_RECEIPT_SCHEMA_VERSION = 1
-_RECEIPT_STATES = frozenset({"accepted", "settled", "allocating"})
-_CLAIMING = frozenset({"accepted", "allocating"})
 #: A run still holds its members until it ends or fails (discussions' ``owned`` shares it).
 RUNNING_ROOM_PHASE = "phase NOT IN ('ended','failed')"
 _SEATED = ("SELECT DISTINCT m.instance_id FROM mc_discussion_members m JOIN mc_discussion_runs r ON r.run_id=m.run_id"
@@ -140,58 +124,6 @@ def _owner_turn_starts():
         for instance_id, started in rows:
             if instance_id and (stamp := iso_timestamp(started)):
                 yield safe_assignment_text(instance_id, limit=200), stamp
-
-
-def instances_in_turn() -> frozenset[str]:
-    """The agents with a chat turn in flight now: one journal walk, whatever the number of agents. A chat's
-    newest record with no ended word is its running turn (a dead one counts until the chat's next turn). None once
-    chats run on the session owner (``session_owner.owner_work``): no later turn would end a dead one there."""
-
-    if install_roots.session_owner_chats():
-        return frozenset()
-    instances = set()
-    for path in turn_journal_files():
-        records = [record for record in read_turn_journal(path).values() if isinstance(record, dict)]
-        newest = max(records, key=lambda record: str(record.get("started_at") or record.get("updated_at") or ""),
-                     default=None)
-        if newest is not None and newest.get("state") not in _ENDED:
-            instances.add(safe_assignment_text(newest.get("persona_instance_id"), limit=200))
-    return frozenset(instances) - {""}
-
-
-def send_queue_has_entries(root_session_id: str) -> bool:
-    """Whether any send is waiting for (or running on) this chat root. Never once chats run on the session owner: what
-    waited then is shown to the person (``chats.sessions.waited_messages``), and nothing runs it."""
-
-    if install_roots.session_owner_chats():
-        return False
-    root = str(root_session_id or "").strip()
-    directory = install_roots.store_root() / CHAT_ROOT_SEND_QUEUE_DIRNAME / install_roots.safe_path_token(root)
-    return directory.is_dir() and any(directory.glob("*.json"))
-
-
-def start_claimed_instances() -> frozenset[str]:
-    """The instances a first send has chosen and not yet finished with: a start receipt still ``allocating``, or
-    ``accepted`` and not settled. The staffing rule reads these as busy, so two competing sends never both reuse
-    one instance before its worker takes the chat's lease. An unreadable receipt claims nothing, and none does once
-    chats run on the session owner."""
-
-    if install_roots.session_owner_chats():
-        return frozenset()
-    claimed: set[str] = set()
-    for path in (install_roots.store_root() / CHAT_TURN_RESERVATIONS_DIRNAME).glob("*.json"):
-        try:
-            raw, state = read_versioned_receipt(
-                path, schema_version=_RECEIPT_SCHEMA_VERSION, valid_states=_RECEIPT_STATES
-            )
-        except (OSError, ValueError):
-            continue
-        start = raw.get("start") if isinstance(raw.get("start"), dict) else {}
-        instance = start.get("persona_instance_id") or start.get("reused_instance_id")
-        if instance and state in _CLAIMING and not (
-                state == "accepted" and process_proven_gone(raw.get("owner_pid"), raw.get("owner_started"))):
-            claimed.add(str(instance))
-    return frozenset(claimed)
 
 
 def running_room_seats(install_id: str, *, home: Path | None = None) -> frozenset[str] | None:

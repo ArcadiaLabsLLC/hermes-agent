@@ -56,16 +56,6 @@
    "unit": "agent_runtime/chat_tools/tool_visibility.py|resolve_tool_visibility"
   },
   {
-   "depth": 2,
-   "lines": 134,
-   "unit": "agent_runtime/chat_turn/engine/chat_frame_tools.py|ChatFrameToolElements._tool_finished"
-  },
-  {
-   "depth": 4,
-   "lines": 126,
-   "unit": "agent_runtime/chat_turn/engine/chat_turn.py|_perform_chat_turn"
-  },
-  {
    "depth": 1,
    "lines": 144,
    "unit": "agent_runtime/chat_turn/engine/mission_chat_prompts.py|mission_chat_operative_rules"
@@ -84,36 +74,6 @@
    "depth": 1,
    "lines": 102,
    "unit": "agent_runtime/chat_turn/engine/profile_runner/progress.py|_progress_adapter"
-  },
-  {
-   "depth": 3,
-   "lines": 101,
-   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_history_writes.py|_resolve_relay_sender_marker"
-  },
-  {
-   "depth": 1,
-   "lines": 143,
-   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/context.py|_ContextPhases._build_context"
-  },
-  {
-   "depth": 1,
-   "lines": 132,
-   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py|_RunPhases._run_model"
-  },
-  {
-   "depth": 0,
-   "lines": 128,
-   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py|_SettlePhases._success_payload"
-  },
-  {
-   "depth": 1,
-   "lines": 101,
-   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle_failure.py|_FailurePhases._settle_failure"
-  },
-  {
-   "depth": 1,
-   "lines": 106,
-   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_root.py|_mint_send_root"
   },
   {
    "depth": 2,
@@ -296,19 +256,9 @@
    "unit": "agent_runtime/serve/socket/serve_socket/server.py|ServeSocketServer._accept_loop"
   },
   {
-   "depth": 3,
-   "lines": 108,
-   "unit": "agent_runtime/serve_process/drain.py|DrainLane._drain_monitor"
-  },
-  {
    "depth": 4,
    "lines": 110,
    "unit": "agent_runtime/serve_process/drain_ops.py|DrainOps._request_drain"
-  },
-  {
-   "depth": 3,
-   "lines": 112,
-   "unit": "agent_runtime/serve_process/lanes.py|ArgvLanes._dispatch_guarded"
   },
   {
    "depth": 1,

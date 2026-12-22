@@ -10,7 +10,7 @@ nothing in its package.
 
 from __future__ import annotations
 
-from enum import Enum, StrEnum
+from enum import Enum
 from typing import Any
 
 from agent_runtime.vocabulary import HEX_DIGITS, safe_assignment_text, safe_assignment_token
@@ -39,20 +39,6 @@ TERMINAL_TURN_STATES = frozenset(
         TURN_STATE_INTERRUPTED,
     }
 )
-
-
-class TurnResolution(StrEnum):
-    """The one operator action on an existing record: dismiss its notice, keeping its state and facts."""
-
-    DISMISS = "dismiss"
-
-    @property
-    def states(self) -> frozenset[str]:
-        return frozenset({TURN_STATE_INTERRUPTED})
-
-    @property
-    def result_state(self) -> str:
-        return TURN_STATE_INTERRUPTED
 
 
 # ── the facts: how far a turn got, read off its own record ──────────────────

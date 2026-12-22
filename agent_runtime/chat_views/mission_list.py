@@ -11,7 +11,6 @@ import time
 
 from agent_runtime.chats import request_client_scope
 from agent_runtime.chats import MissionRefused, Root, installation, roots
-from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.store import OwnerWork, owner_work
 
 __layer__ = "lanes"
@@ -43,7 +42,7 @@ def _waiting(sessions, owner_chats):
     from agent_runtime.chats import pending_session_approvals
 
     try:
-        tickets = open_clarify_tickets(strict=True)  # an unreadable journal cannot certify no questions
+        tickets = open_clarify_tickets(strict=True)  # a silent owner cannot certify no questions
     except (OSError, ValueError):
         raise MissionRefused() from None
     waiting = {sid for sid in sessions if pending_session_approvals(sid)}
@@ -52,33 +51,29 @@ def _waiting(sessions, owner_chats):
     return waiting
 
 
-def _phase(goal, work, waiting):
+def _phase(goal, *, running, failed, waiting):
     """Judge pauses and current attempts outrank stale activity. A machine wait is never a human ask."""
     paused = goal.status == "paused"
     if goal.status == "done":
         return "ready"
     judge_failed = paused and (goal.consecutive_parse_failures or goal.consecutive_transport_failures)
     barrier = goal.waiting_on_pid or goal.waiting_on_session or goal.waiting_until
-    # Resolve current evidence before applying the display order. Uncertain outcomes veto
-    # a worker that still claims to be running, and a resume invalidates the old verdict.
+    # Resolve current evidence before applying the display order; a resume invalidates the old verdict.
     evidence = (
         ("awaiting_input", waiting),
-        ("failed", work == "failed" or judge_failed),
+        ("failed", (failed and not running) or judge_failed),
         ("blocked", paused and goal.last_verdict == "blocked"),
-        ("unknown", paused or work in {"unknown", "stopped", "lost"}),
-        ("in_progress", work == "running"),
+        ("unknown", paused),
+        ("in_progress", running),
         ("in_progress", barrier),
     )
     return next((phase for phase, holds in evidence if holds), "unknown")
 
 
 def _mission_item(root: Root, install, scope, waiting, running):
-    from agent_runtime.running_work import root_work
-
-    stamp, work = root_work(root.session, root.goal.created_at)
-    # A turn on the session owner is in no journal of ours: the owner says it runs, its record that it failed or was lost.
+    # The owner says a turn runs, its record that one failed or was lost.
     # MUTATION: drop ``failed_turn`` and a turn that died with the owner's process reads unknown.
-    phase = _phase(root.goal, "running" if running else "failed" if root.failed_turn else work, waiting)
+    phase = _phase(root.goal, running=running, failed=root.failed_turn, waiting=waiting)
     destination = {"install_id": install, "workspace_id": root.workspace}
     target = None
     if phase != "unknown" and not root.archived:
@@ -88,7 +83,7 @@ def _mission_item(root: Root, install, scope, waiting, running):
             "agent_count": len(root.members), "phase": phase, "urgency": _ORDER.index(phase),
             "needs_attention": None if phase == "unknown" else phase in _ATTENTION,
             "next_action": "open_console" if target else "none", "target": target}
-    activity = max(stamp, root.goal.last_turn_at)
+    activity = max(root.goal.created_at, root.goal.last_turn_at)
     item["item_revision"] = _digest("item", scope, root.owner, root.members, root.raw, item, activity)
     return activity, item
 
@@ -100,7 +95,7 @@ def _mission_collect(scope, workspace=None, session=None, *, watching=False):
         before = roots(scope, workspace=workspace, session=session, include_cleared=watching)
         live = {sid: root for sid, root in before.items() if root.goal.status != "cleared"}
         work = owner_work() if live else OwnerWork()
-        if not work.answered and session_owner_chats():
+        if not work.answered:
             raise MissionRefused()  # what runs and what waits is the owner's to say
         owner_chats = work.chats
         waiting = _waiting(live, owner_chats) if live else set()

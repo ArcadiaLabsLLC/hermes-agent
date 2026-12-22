@@ -53,8 +53,6 @@ __all__ = [
     "persona_instance_of",
     "set_call_worker",
     "stop_live_turn",
-    "stop_when_started",
-    "stoppable_here",
     "tool_finished",
     "tool_started",
     "turn_of_chat",
@@ -495,33 +493,6 @@ def stop_live_turn(turn_id: str, *, session_id: str, reason: str, any_session: b
     agent_reached = turn is not None and (any_session or turn_session == session) \
         and interrupt_turn(key, reason=reason, session_id=None if any_session else session)
     return bool(handles) or agent_reached
-
-
-def stoppable_here(turn_id: str | None) -> bool:
-    """A Stop sent now reaches the reply ``turn_id`` in this process: its handle or its agent is here."""
-
-    key = str(turn_id or "").strip()
-    if not key:
-        return False
-    with _LIVE.lock:
-        return key in _LIVE.turns or any(handle.turn_id() == key for handle in _LIVE.handles)
-
-
-def stop_when_started(turn_id: str, *, session_id: str) -> bool:
-    """Tell a reply still waiting in its queue to stop the moment it starts. True: recorded; False when it
-    has started meanwhile (its handle is registered: stop it as a running reply) or names nothing."""
-
-    key = str(turn_id or "").strip()
-    if not key:
-        return False
-    now = time.monotonic()
-    with _LIVE.lock:
-        if any(handle.turn_id() == key for handle in _LIVE.handles):
-            return False
-        for stale in [k for k, (_s, at) in _LIVE.pending_stops.items() if now - at >= _PENDING_STOP_SECONDS]:
-            del _LIVE.pending_stops[stale]
-        _LIVE.pending_stops[key] = (str(session_id or ""), now)
-    return True
 
 
 def interrupt_turn(turn_id: str | None, *, reason: str, session_id: str | None = None) -> bool:

@@ -1,12 +1,10 @@
-"""The Mission Control runtime strip, draft suggestions and one-shot text summaries.
+"""The Mission Control runtime strip, the suggestion setting and one-shot text summaries.
 
 The door of the fork feature ``console``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders so far:
 
 - ``hud/``: the Mission Control runtime strip (the situational HUD, capability and ambient blocks).
-- ``drafts/``: Agent Console draft suggestions (the optional next-message draft, predicted by upstream's next-prompt
-  request from the chat's kept turn, its settings, in-memory attempts and notices) and one-shot text summaries through the user's
-  own model.
+- ``drafts/``: the suggestion setting with its notices, and one-shot text summaries through the user's own model.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -22,10 +20,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_age_phrase": "agent_runtime.console.hud.hud",
     "ambient": "agent_runtime.console.hud.ambient",
     "CAPABILITY_HUD_KEY": "agent_runtime.console.hud.fields",
-    "CHAT_PREFIX": "agent_runtime.console.drafts.service",
     "ConsoleSuggestions": "agent_runtime.console.drafts.service",
     "HUD_FIELDS": "agent_runtime.console.hud.fields",
-    "keep_turn_capture": "agent_runtime.console.drafts.turn_captures",
     "installs_block": "agent_runtime.console.hud.ambient",
     "is_volatile_hud_key": "agent_runtime.console.hud.fields",
     "lane_workspace_for_instance": "agent_runtime.console.hud.ambient",
@@ -45,7 +41,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SUGGESTION_OPERATIONS": "agent_runtime.console.drafts.service:OPERATIONS",
     "SuggestionRefused": "agent_runtime.console.drafts.settings",
     "SuggestionSettings": "agent_runtime.console.drafts.settings",
-    "SuggestionStore": "agent_runtime.console.drafts.store",
     "suggestion_failure_reason": "agent_runtime.console.drafts.settings",
     "summarize": "agent_runtime.console.drafts.text_summary",
     "SummaryRefused": "agent_runtime.console.drafts.text_summary",

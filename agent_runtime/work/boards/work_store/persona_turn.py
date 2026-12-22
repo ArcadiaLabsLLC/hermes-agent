@@ -1,16 +1,15 @@
-"""A claimed row's turn: one queued chat turn of the claiming agent (work plan §6.3, W3).
+"""A claimed row's turn: one lent chat turn of the claiming agent, on its chat's session owner (work plan §6.3, W3).
 
-``PersonaTurnExecutor.start_from`` never runs a turn itself: it renders the row's brief and queues it on the agent's
-chat root through ``chat_turn.queue_turn``, the one start a row, a scheduled prompt and a messaging inbound share
-(RT-END-ROW-TURNS-BECOME-ONE-QUEUE-TURN). The agent marks its own row with its row tool (owner ruling 2026-12-20);
-nothing reads an ending back. A row's run is read where the chat holds it (:func:`live_runs`).
+``PersonaTurnExecutor.start_from`` renders the row's brief and submits it to the agent's home chat; a scheduled prompt
+(``submit_message``) and a messaging inbound (``submit_from_person``) go the same way. The agent marks its own row with
+its row tool (owner ruling 2026-12-20); nothing reads an ending back. A row's run is read where the chat holds it
+(:func:`live_runs`).
 
-``goal_mode=UNTIL_DONE``: the row's goal is set on the root (``goal_turns.arm``) before the first turn is queued;
-upstream's goal manager judges each turn and sends the next until its gates and judge end it.
+``goal_mode=UNTIL_DONE``: the row's goal is set on the chat before the first turn is sent; upstream's goal manager
+judges each turn and sends the next until its gates and judge end it.
 
-``Assignment.skills`` (a row's ``skills:`` segment, p10-work S1): before anything is armed or queued the skills are
-queued for the run's turn on the root (``chats.queue_skills_next_turn``); one unloadable skill refuses the run
-``skills_not_loadable`` with nothing enqueued.
+``Assignment.skills`` (a row's ``skills:`` segment, p10-work S1): one unloadable skill refuses the run
+``skills_not_loadable`` with nothing sent.
 """
 
 from __future__ import annotations
@@ -21,11 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from agent_runtime.chat_turn import chat_goal, queue_turn
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.install_roots import session_owner_chats
+from agent_runtime.chat_turn import chat_goal
 from agent_runtime.observability import receipts
-from agent_runtime.work.boards.work_store import goal_turns
 from agent_runtime.work.boards.work_store.executor import REPEATS_ORIGIN_KEY, WORKSPACE_ORIGIN_KEY, Assignment, GoalMode
 from agent_runtime.work.boards.work_store.grammar import RowRef
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
@@ -72,17 +68,11 @@ def render_brief(a: Assignment) -> str:
 
 
 class PersonaTurnExecutor:
-    """Queues an agent's turns on its own chat root: a claimed row's, a scheduled prompt's, a messaging inbound's."""
+    """Sends an agent's turns to its own chat: a claimed row's, a scheduled prompt's, a messaging inbound's."""
 
-    def __init__(self, *, draining: Callable[[], bool] = lambda: False, instances: Any = None,
-                 open_chat: Callable[[Any], Any] | None = None, goals: Callable[[str], Any] | None = None,
-                 queue_skills: Callable[..., dict] | None = None) -> None:
+    def __init__(self, *, draining: Callable[[], bool] = lambda: False, instances: Any = None) -> None:
         self._draining = draining
         self._instances = instances
-        self._open_chat = open_chat
-        # The chat's goal (upstream's goal manager in the chat's store), set by an until-done row.
-        self._goals = goals
-        self._queue_skills = queue_skills
 
     def _instance(self, instance_id: str) -> Any | None:
         """The agent, when it lives in THIS runtime's store; None for a missing one or one of another machine."""
@@ -97,25 +87,6 @@ class PersonaTurnExecutor:
             return None
         return instance if agents.instance_runs_here(getattr(instance, "runtime_root", "")) else None
 
-    def _root(self, instance: Any, key: str) -> str:
-        """The agent's current chat root, else one MINTED and selected as its default (an agent that never chatted:
-        RT-WORK-LANE-NO-CHAT-ROOT-REFUSED)."""
-
-        from agent_runtime.agents import resolve_default_chat_session_id_for_instance
-        from agent_runtime.chats import OpenChatAsk, open_persona_chat
-
-        root = resolve_default_chat_session_id_for_instance(self._instances, persona_id=instance.persona_id,
-                                                            persona_instance_id=instance.id)
-        if root:
-            return root
-        ask = OpenChatAsk(persona_id=instance.persona_id, persona_instance_id=instance.id, new_session=True,
-                          idempotency_key=f"work-open-{key}", requested_by=f"work:{key}")
-        _code, payload, _plain = (self._open_chat or open_persona_chat)(ask)
-        session = str((payload or {}).get("session_id") or "").strip()
-        if not session:
-            raise WorkRefused(Reason.PERSONA_UNAVAILABLE, "opening the instance's chat returned no session")
-        return session
-
     def can_start(self, persona_instance_id: str) -> Reason | None:
         """The refusal a start would meet, asked before a claim is written: the drain begun, or the agent missing
         or on another machine."""
@@ -126,54 +97,20 @@ class PersonaTurnExecutor:
             return Reason.PERSONA_UNAVAILABLE
         return None
 
-    def _ready(self, persona_instance_id: str, key: str) -> tuple[Any, str]:
-        refusal = self.can_start(persona_instance_id)
-        if refusal is not None:
-            raise WorkRefused(refusal, persona_instance_id)
-        instance = self._instance(persona_instance_id)
-        return instance, self._root(instance, key)
-
     def start_from(self, a: Assignment, origin: Mapping[str, Any], *, workdir: str | None = None) -> Any:
-        """Queue the assignment's brief as one turn of its agent's root; ``origin`` is added to the entry's origin
-        and ``workdir`` (a batch lane's worktree) is the turn's own working directory. An install that chats on the
-        session owner sends it there (:meth:`submit_from`)."""
+        """The assignment's brief as one lent turn of its agent's home chat, under the row's own author; ``origin`` is
+        added to the run's origin and ``workdir`` (a batch lane's worktree) is the turn's own working directory."""
+
+        from agent_runtime.chat_turn import AuthorityClient
 
         origin = {**dict(origin), "owner": None, "gateway": False, "kind": "work", "work": a.request_id,
                   "persona_instance_id": a.persona_instance_id,
                   "rows": [ref.items() for ref in a.rows]}
-        if session_owner_chats():
-            from agent_runtime.chat_turn import AuthorityClient
-
-            return self.submit_from(AuthorityClient(), a, origin, workdir=workdir)
-        instance, root = self._ready(a.persona_instance_id, a.request_id)
-        if a.skills:
-            self._lend(instance, root, a)
-        if a.goal_mode is GoalMode.UNTIL_DONE:
-            goal_turns.arm(root, a, **({"goals": self._goals} if self._goals else {}))
-        queued = queue_turn(instance.persona_id, instance.id, root, f"work-{a.request_id}", render_brief(a),
-                            requested_by=f"work:{a.request_id}", origin=origin, workdir=workdir)
-        receipts.emit("work.exec_start", run_id=queued.run_id, request_id=a.request_id,
-                      persona_instance_id=a.persona_instance_id, rows=[ref.id for ref in a.rows])
-        return queued
-
-    def _lend(self, instance: Any, root: str, a: Assignment) -> None:
-        """Queue the assignment's skills for the run's turn; an unloadable one refuses the whole run."""
-
-        if self._queue_skills is None:
-            from agent_runtime.chats import queue_skills_next_turn
-
-            self._queue_skills = queue_skills_next_turn
-        reply = self._queue_skills(persona_id=instance.persona_id, session_id=root,
-                                   persona_instance_id=instance.id, skills=list(a.skills))
-        if not reply.get("ok"):
-            rejected = dict(reply.get("rejected_skills") or {})
-            raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, str(reply.get("error") or ", ".join(sorted(rejected))),
-                              data={"rejected_skills": rejected})
+        return self.submit_from(AuthorityClient(), a, origin, workdir=workdir)
 
     def submit_from(self, client: AuthorityClient, a: Assignment, origin: Mapping[str, Any], *,
                     workdir: str | None = None) -> LentRun:
-        """:meth:`start_from` on the session authority: the brief as one lent turn of its agent's home chat,
-        under the row's own author."""
+        """:meth:`start_from` over ``client``; ``origin`` is the whole one."""
 
         with _answered():
             return self._submit_from(client, a, origin, workdir)
@@ -303,15 +240,6 @@ class PersonaTurnExecutor:
             home, root = self._ready_on(client, persona_instance_id, fire_id)
             return _submit(client, home, root, message, f"sched:{fire_id}", f"schedule:{fire_id}", key, origin)
 
-    def queue_message(self, persona_instance_id: str, message: str, *, request_id: str, origin: Mapping[str, Any],
-                      cmid_prefix: str, requested_by: str) -> Any:
-        """Queue ``message`` verbatim as one turn of the agent's root (a scheduled prompt, a messaging inbound),
-        idempotent by ``cmid_prefix + request_id`` (``queue_turn``)."""
-
-        instance, root = self._ready(persona_instance_id, request_id)
-        return queue_turn(instance.persona_id, instance.id, root, f"{cmid_prefix}{request_id}", message,
-                          requested_by=requested_by, origin=dict(origin))
-
 
 #: An owner's refusals that pass by themselves: it is stopping, or its store is busy.
 _FOR_NOW = frozenset({"runtime_draining", "runtime_retired", "storage_unavailable"})
@@ -351,7 +279,7 @@ def _submit(client: AuthorityClient, home: Path, root: str, message: str, submis
 
 @dataclass(frozen=True)
 class LiveRun:
-    """One claimed row's run as the chat holds it: a queued or running Work turn."""
+    """One claimed row's run as the chat's owner holds it: a queued or running Work turn."""
 
     workspace_id: str
     request_id: str
@@ -372,19 +300,17 @@ def _rows(raw: Any) -> tuple[RowRef, ...]:
 
 
 def live_runs() -> list[LiveRun]:
-    """Every claimed row's run alive on this machine, read where it lives: the send queue's Work entries, and the
-    runs on their chats' owners."""
+    """Every claimed row's run alive on this machine, read from their chats' owners."""
 
     from agent_runtime.chat_turn import lent_runs
 
     found: dict[str, LiveRun] = {}
-    held = [(entry.args.get(send_queue.ORIGIN_ARG) or {}, entry.root_session_id, entry.client_message_id, "queued")
-            for entry in send_queue.entries_from(WORKSPACE_ORIGIN_KEY)]
-    held += [(run.origin, run.root_session_id, run.submission_id, run.phase) for run in lent_runs(WORKSPACE_ORIGIN_KEY)]
-    for origin, root, message_id, phase in held:
+    for run in lent_runs(WORKSPACE_ORIGIN_KEY):
+        origin = run.origin
         request = str(origin.get("work") or "")
         if request:
             found.setdefault(request, LiveRun(str(origin[WORKSPACE_ORIGIN_KEY]), request, _rows(origin.get("rows")),
-                                              root, message_id, bool(origin.get(REPEATS_ORIGIN_KEY)),
-                                              phase == "goal", phase != "sending"))
+                                              run.root_session_id, run.submission_id,
+                                              bool(origin.get(REPEATS_ORIGIN_KEY)), run.phase == "goal",
+                                              run.phase != "sending"))
     return list(found.values())

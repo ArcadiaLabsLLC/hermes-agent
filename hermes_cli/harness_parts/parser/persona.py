@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from agent_runtime.vocabulary import PERMISSION_MODES
 
-from hermes_cli.harness_parts.chat_turn_argv import add_mission_chat_message_args, add_mission_chat_steer_args
 
 from .common_args import _add_coordinator_permission_args, _add_stage42_global_args
 from .lazy import lazy_module
@@ -17,7 +16,6 @@ agent_commands = lazy_module("hermes_cli.harness_parts.agent_commands")
 chat_coordinator = lazy_module("hermes_cli.harness_parts.persona.chat_coordinator")
 chat_tickets_commands = lazy_module("hermes_cli.harness_parts.persona.chat_tickets_commands")
 context_memory_commands = lazy_module("hermes_cli.harness_parts.persona.context_memory_commands")
-chat_serve_route = lazy_module("hermes_cli.harness_parts.persona.chat_serve_route")
 inspect_commands = lazy_module("hermes_cli.harness_parts.persona.inspect_commands")
 instance_commands = lazy_module("hermes_cli.harness_parts.persona.instance_commands")
 lifecycle_commands = lazy_module("hermes_cli.harness_parts.persona.lifecycle_commands")
@@ -331,18 +329,7 @@ def add_mission_chat(subs) -> None:
     """``hermes harness mission-chat``."""
     mission_chat = subs.add_parser("mission-chat", help="Canonical Mission Control chat path")
     mission_chat_subs = mission_chat.add_subparsers(dest="mission_chat_command")
-    _add_mission_chat_message(mission_chat_subs)
-    mission_chat_steer = mission_chat_subs.add_parser("steer", help="Steer an active streamed Mission Control chat turn")
-    add_mission_chat_steer_args(mission_chat_steer)
-    mission_chat_steer.set_defaults(func=chat_coordinator._cmd_mission_chat_steer)
     _add_mission_chat_audit(mission_chat_subs)
-
-
-def _add_mission_chat_message(mission_chat_subs) -> None:
-    """``hermes harness mission-chat message`` — one Mission Control chat turn."""
-    mission_chat_message = mission_chat_subs.add_parser("message", help="Send one Mission Control chat turn through the normal Hermes profile context")
-    add_mission_chat_message_args(mission_chat_message)
-    mission_chat_message.set_defaults(func=chat_serve_route.cmd_mission_chat_send)
 
 
 def add_persona_instance(subs) -> None:

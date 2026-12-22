@@ -154,7 +154,7 @@ class DrainLane:
         start_serve_thread(_join, name="harness-serve-pool-join")
         while not joined.wait(_DRAIN_EXIT_DEADLINE_SECONDS):
             with self.inflight_lock:
-                held = any(item.is_chat_turn or item.is_long_run for item in self.inflight.values())
+                held = any(item.is_long_run for item in self.inflight.values())
                 stuck = sorted(self.inflight)
             if not stuck:
                 return None
@@ -311,26 +311,11 @@ class DrainLane:
             with self.inflight_lock:
                 remaining = sorted(self.inflight)
                 # Read in the SAME critical section as the pending set: a
-                # timeout that decided "no chat turns" from a second,
-                # later read could kill the turn that started in between.
-                chat_turn_ids = sorted(
-                    key for key, item in self.inflight.items() if item.is_chat_turn
-                )
-                # Read in the SAME critical section for the same reason,
-                # one line later: a generation that started between two
-                # reads would be killed by a timeout that had already
-                # decided nothing was holding.
+                # generation that started between two reads would be killed
+                # by a timeout that had already decided nothing was holding.
                 long_run_ids = sorted(
                     key for key, item in self.inflight.items() if item.is_long_run
                 )
-            # A queued chat turn (the busy-root send queue's runner) is a chat
-            # turn in flight with no serve request of its own: the drain waits
-            # for it exactly as it waits for a sent one.
-            runner = getattr(self, "queued_send_runner", None)
-            if runner is not None:
-                queued_ids = runner.inflight_request_ids()
-                remaining.extend(queued_ids)
-                chat_turn_ids.extend(queued_ids)
             if not remaining:
                 self._finish_drain(
                     0,
@@ -356,29 +341,13 @@ class DrainLane:
                     # only reported a count would leave the operator
                     # with nothing to correlate against the stack dump.
                     "stuck_request_ids": remaining,
-                    # And WHY it is allowed to be stuck. A chat turn in
-                    # flight is recording-safety work: this file's own
-                    # contract says a supervisor must never recycle serve
-                    # while ``chat_turns`` > 0, and a drain deadline firing
-                    # `hard_exit` (which is `os._exit`) over one is that
-                    # recycle by another name.
-                    "held_by_chat_turns": len(chat_turn_ids),
-                    "chat_turn_request_ids": chat_turn_ids,
-                    # ADDITIVE, beside the two above rather than folded into
-                    # them. `held_by_chat_turns` keeps its name and its
-                    # meaning — a reader that only knows that key still
-                    # reads a true number about chat turns, it just is not
-                    # the whole reason the drain is being held any more.
-                    # And the split is what the frame is FOR: "held by 1
-                    # chat turn" and "held by 1 `characters rows`" are the
-                    # same terminal:false with very different waits behind
-                    # them, and an operator watching a restart deserves to
-                    # know which.
+                    # And WHY it is allowed to be stuck: a generation in flight
+                    # makes the frame terminal:false.
                     "held_by_long_runs": len(long_run_ids),
                     "long_run_request_ids": long_run_ids,
-                    "terminal": not (chat_turn_ids or long_run_ids),
+                    "terminal": not long_run_ids,
                 }
-                if chat_turn_ids or long_run_ids:
+                if long_run_ids:
                     # NOT terminal: say so, keep serving, re-arm. The frame
                     # is emitted every time the deadline lapses, so a
                     # supervisor watching a drain that is being held open
@@ -406,7 +375,7 @@ class DrainLane:
                 # dead to a watchdog" — and the socket client IS such a
                 # watchdog: it reads with a finite timeout and reports
                 # `transport_failed` on silence. With the socket lane's
-                # minimum deadline, a drain holding a chat turn open puts
+                # minimum deadline, a drain holding a generation open puts
                 # the first socket-visible frame 30s out, so a healthy,
                 # completing drain reported a transport failure and exit 6.
                 self._broadcast_lanes(progress)

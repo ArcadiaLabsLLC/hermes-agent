@@ -1,12 +1,9 @@
 """The ``scheduled_turn`` lane — a scheduler fire from the moment it queues until its turn settles.
 
 RT-SCHEDULE-TURN-RUNNING-WORK (RULED 2026-10-18: a scheduled fire is a new kind ``scheduled_turn``, not
-``cron_job``). A fire of ``work_store/serve_scheduler.py::ServeTickScheduler`` is a QUEUED send on a chat
-root whose origin names its schedule; the send-queue entry exists from the fire until the runner has
-recorded the turn's settle and removed it, so the entry IS the durable record — read from any process,
-nothing new written. A fire on the session owner is there as its lent run until that is over. ``phase`` says
-whether the turn waits for its root (``queued``) or runs (``running``); while it runs the chat-turn lane also
-carries the turn itself.
+``cron_job``). A fire of ``work_store/serve_scheduler.py::ServeTickScheduler`` is one lent run of the agent's chat on its
+session owner whose origin names its schedule, until that is over. ``phase`` says whether the turn waits for its chat
+(``queued``) or runs (``running``); while it runs the chat-turn lane also carries the turn itself.
 """
 
 from __future__ import annotations
@@ -34,13 +31,13 @@ def _epoch(stamp: Any) -> float | None:
 
 
 class ScheduledTurnLane(LanePass):
-    """Durable: the send-queue entries and the owner's lent runs whose origin carries ``schedule``."""
+    """Durable: the lent runs whose origin carries ``schedule``."""
 
     kind = KIND_SCHEDULED_TURN
 
     def collect(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         try:
-            rows = [self.row(*send[:-1]) for send in scheduled_sends()]
+            rows = [self.row(*send) for send in scheduled_sends()]
         except OSError as exc:
             return [], _source(SOURCE_UNAVAILABLE, lane=LANE_DURABLE, reason="store_unreadable",
                                detail=type(exc).__name__)

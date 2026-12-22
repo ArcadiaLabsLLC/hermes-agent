@@ -136,7 +136,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "never_open_a_browser_here": "agent_runtime.providers.browser_login",
     "NonInteractiveAuthError": "agent_runtime.providers.auth_noninteractive",
     "OAUTH_FLOW_OVERRIDES": "agent_runtime.providers.login_catalog",
-    "PROVIDER_RETRY_WAIT_FRAME": "agent_runtime.providers.retry_wait",
     "PROVIDER_RETRY_WAIT_PHASE": "agent_runtime.providers.retry_wait",
     "PoolRotationCursor": "agent_runtime.providers.pool_rotation",
     "PoolRotationMixin": "agent_runtime.providers.pool_rotation",

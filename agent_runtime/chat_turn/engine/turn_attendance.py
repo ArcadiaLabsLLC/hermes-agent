@@ -23,8 +23,7 @@ from contextvars import ContextVar
 from typing import NamedTuple
 
 __layer__ = "policy"
-__all__ = ["LENT_PREFIX", "SUBMISSION_KINDS", "SubmissionKind", "attended_for_requester", "attended_override", "attended_turn", "is_work_requester",
-           "leave_remote_writes_to_the_owners_answer", "no_person_sends", "person_must_answer", "sent_by_a_person", "started_by_itself", "turn_starter"]
+__all__ = ["LENT_PREFIX", "SUBMISSION_KINDS", "SubmissionKind", "attended_for_requester", "attended_override", "attended_turn", "leave_remote_writes_to_the_owners_answer", "no_person_sends", "person_must_answer", "sent_by_a_person", "started_by_itself"]
 
 _ATTENDED: ContextVar[bool | None] = ContextVar("mission_chat_turn_attended", default=None)
 #: ``<kind>:`` — the shape of every machine provenance a chat turn's ``requested_by`` carries.
@@ -36,12 +35,6 @@ def attended_for_requester(requested_by: object) -> bool:
 
     text = requested_by.strip() if isinstance(requested_by, str) else ""
     return bool(text) and _MACHINE_ORIGIN.match(text) is None
-
-
-def is_work_requester(requested_by: object) -> bool:
-    """A Work run's turn: ``requested_by`` ``work:<request>`` (``work_store/persona_turn.py``)."""
-
-    return isinstance(requested_by, str) and requested_by.startswith("work:")
 
 
 def attended_override() -> bool | None:

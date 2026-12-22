@@ -1,31 +1,7 @@
-"""The serve's request workers, and the one-handler rule for a chat turn (lane h-pool-starve).
+"""The serve's request workers: the shared lane and the read lane, both timed.
 
-**Two lanes, one pool object.** Every request ran on one four-worker pool, so a
-chat turn queued behind whatever held the workers. On 2026-10-06 12:04 four
-``harness stream`` hydrates parked on a snapshot build held all four for 83 s;
-Neko turn ``b00deebf`` waited 24 s for a worker
-(``chat_turn_accept_to_anchor … queue_ms=24111``), the launcher declared the
-request hung and re-sent it. A reserved slot cannot be built on a
-``ThreadPoolExecutor`` (a request that waits for permission still holds the
-worker it waits on), and teaching every hydrate to wait without a worker is a
-rewrite of the stream lane; a second executor that only chat turns use is the
-smallest change that makes the guarantee unconditional: a chat turn queues
-behind other chat turns and nothing else. :class:`RequestPool` keeps the one
-``submit`` / ``shutdown`` face every caller already uses (the drain joins both
-lanes) and adds :meth:`RequestPool.submit_turn`.
-
-**One turn, one handler.** A turn the launcher re-sent (same
-``--client-message-id``) while the first presentation still waited for a worker
-used to run TWO handlers: the re-send anchored at 12:04:45.700 and the original
-anchored again at 12:04:47.297. The turn journal kept that correct (the loser is
-answered ``chat_turn_duplicate_in_flight`` after the lease) but only after the
-second handler had paid the turn's whole preparation beside the first.
-:class:`TurnClaims` refuses the second at the worker's door instead: the first
-presentation of a ``(verb, client_message_id)`` to reach a worker claims it
-until its exit frame; another one reaching a worker meanwhile runs no handler
-and is answered ``chat_turn_duplicate_in_flight`` (re-present this id; the
-journal answers once the turn settles). A presentation after the turn ended is
-the journal's to answer, exactly as before.
+A bounded read a person waits on runs on its own lane (:meth:`RequestPool.submit_read`), so work parked on the
+shared one cannot starve it. :class:`RequestPool` keeps one ``submit`` / ``shutdown`` face; the drain joins both.
 """
 
 from __future__ import annotations
@@ -42,30 +18,24 @@ __layer__ = "lanes"
 
 logger = logging.getLogger(__name__)
 
-#: ``chat_turn_duplicate_refused``: a second presentation that ran no handler.
-DUPLICATE_REFUSED_RECEIPT = (
-    "chat_turn_duplicate_refused request=%s twin=%s verb=%s client_message_id=%s"
-)
-#: The code the journal's own duplicate-in-flight answer exits with.
-DUPLICATE_IN_FLIGHT_EXIT_CODE = 2
-_CLIENT_MESSAGE_ID_FLAG = "--client-message-id"
+
+
+
+
+
 #: Workers of the read lane (:meth:`RequestPool.submit_read`): reads only, so a few are enough.
 READ_LANE_WORKERS = 4
 #: A shared-lane wait or run at least this long is logged (:data:`SHARED_LANE_SLOW_RECEIPT`).
 SHARED_LANE_SLOW_MS = 1000
 SHARED_LANE_SLOW_RECEIPT = "shared_lane_slow lane=%s label=%s queue_ms=%d run_ms=%d busy_at_submit=%d origin=%s"
-#: Turn first (owner 2026-11-23, lane w1123q-replytimings): a shared- or read-lane job that would
-#: START while a chat turn is between its accept and its ``request_sent`` waits for that turn's
-#: request to leave, at most this long. Read live on the owner's serve: a Home turn's own work was
-#: 453-625 ms of CPU, yet its accept -> ``request_sent`` took 8.1-11.2 s, because the reads the new
-#: chat set off (``conversation.read`` x15, ``.list``, ``.models``, ``provider.list``; 0.2-12 s each)
-#: held the GIL beside it (``send_prep_receipt own_cpu_ms`` / ``top_threads``). Bounded, so a read
-#: is late by at most this, never starved; a job a turn submits itself is never held.
-TURN_PREP_HOLD_MAX_S = 2.0
-_TURN_PREP_POLL_S = 0.025
-#: One line per held job (``held_ms`` >= :data:`TURN_PREP_HOLD_RECEIPT_MS`).
-TURN_PREP_HOLD_RECEIPT = "lane_held_for_turn lane=%s label=%s held_ms=%d origin=%s"
-TURN_PREP_HOLD_RECEIPT_MS = 50
+
+
+
+
+
+
+
+
 #: The rollup's window: one ``lane_rollup`` line per lane per this many seconds of traffic.
 LANE_ROLLUP_WINDOW_S = 60.0
 #: How many methods and origins a rollup line names (the busiest; the rest are counted in the totals).
@@ -120,8 +90,7 @@ def _top(counts: dict[str, int]) -> str:
 
 
 class RequestPool:
-    """The shared request lane and the chat-turn lane, each ``size`` workers, and the read lane
-    (:data:`READ_LANE_WORKERS`)."""
+    """The shared request lane (``size`` workers) and the read lane (:data:`READ_LANE_WORKERS`)."""
 
     def __init__(self, size: int, *, scope: ServeScope | None = None) -> None:
         workers = max(1, int(size))
@@ -129,7 +98,6 @@ class RequestPool:
         #: starts with an empty context, so without it a request would read no serve's owners.
         self.scope = scope
         self.shared = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="harness-serve")
-        self.turns = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="harness-serve-turn")
         self.reads = ThreadPoolExecutor(max_workers=READ_LANE_WORKERS, thread_name_prefix="harness-serve-read")
         self._shared_lock = threading.Lock()
         self._running = {"shared": 0, "read": 0}
@@ -147,7 +115,7 @@ class RequestPool:
     def submit_read(self, fn: Callable[..., Any], *args: Any, label: str = "-", origin: str = "-") -> Future:
         """A bounded read a person waits on (``serve_rpc.protocol.defer_read``: the chat list, a
         console inspection, history recovery) on the read lane (:data:`READ_LANE_WORKERS`), which no
-        argv request or turn ever takes, so work parked on a busy chat cannot starve it. Timed like
+        argv request ever takes, so work parked on a busy chat cannot starve it. Timed like
         :meth:`submit` (``lane=read``)."""
 
         return self._timed_submit(self.reads, "read", fn, args, label, origin)
@@ -157,13 +125,8 @@ class RequestPool:
         submitted = time.monotonic()
         with self._shared_lock:
             busy = self._running[name]
-        from agent_runtime.chat_turn import inside_admitted_turn
-
-        own_turn = inside_admitted_turn()
 
         def _timed() -> Any:
-            if not own_turn:
-                _hold_for_turn_prep(name, label, origin)
             started = time.monotonic()
             with self._shared_lock:
                 self._running[name] += 1
@@ -185,87 +148,12 @@ class RequestPool:
 
         return lane.submit(_timed)
 
-    def submit_turn(self, fn: Callable[..., Any], *args: Any) -> Future:
-        return self.turns.submit(self._bound, fn, args)
-
-    def _bound(self, fn: Callable[..., Any], args: tuple[Any, ...]) -> Any:
-        # MUTATION: run fn unbound and test_two_serves_in_one_process_each_keep_their_own_scope reddens.
-        with serve_scope_bound(self.scope):
-            return fn(*args)
-
     def shutdown(self, wait: bool = True) -> None:
         """Stop every lane taking work, then (``wait``) join them all."""
 
-        lanes = (self.shared, self.turns, self.reads)
+        lanes = (self.shared, self.reads)
         for lane in lanes:
             lane.shutdown(wait=False)
         if wait:
             for lane in lanes:
                 lane.shutdown(wait=True)
-
-
-def _hold_for_turn_prep(lane: str, label: str, origin: str = "-") -> int:
-    """Wait while any chat turn is before its ``request_sent`` (:data:`TURN_PREP_HOLD_MAX_S` at most).
-
-    "Before its request_sent" is the two existing authorities: a turn ACCEPTED and not yet anchored
-    (``turn_activity.chat_turns_accepted``) or anchored and not yet sent
-    (``idle_turn_keeper.turn_window_open``). Returns the milliseconds held.
-    """
-
-    from agent_runtime.chat_turn import turn_window_open
-    from agent_runtime.chat_turn import chat_turns_accepted
-
-    started = time.monotonic()
-    deadline = started + TURN_PREP_HOLD_MAX_S
-    # MUTATION: return 0 here and test_a_read_waits_for_a_preparing_turn_to_send reddens.
-    while (chat_turns_accepted() > 0 or turn_window_open()) and time.monotonic() < deadline:
-        time.sleep(_TURN_PREP_POLL_S)
-    held_ms = int((time.monotonic() - started) * 1000)
-    if held_ms >= TURN_PREP_HOLD_RECEIPT_MS:
-        logger.info(TURN_PREP_HOLD_RECEIPT, lane, label, held_ms, origin)
-    return held_ms
-
-
-def turn_claim_key(argv: Any) -> tuple[str, str] | None:
-    """``(verb, client_message_id)`` of a chat-turn argv, or ``None`` when it names no id."""
-
-    tail = [str(item) for item in argv or ()]
-    if tail and tail[0] == "harness":
-        tail = tail[1:]
-    verb = " ".join(tail[:2])
-    for index, item in enumerate(tail):
-        if item == _CLIENT_MESSAGE_ID_FLAG and index + 1 < len(tail):
-            value = tail[index + 1]
-        elif item.startswith(_CLIENT_MESSAGE_ID_FLAG + "="):
-            value = item.split("=", 1)[1]
-        else:
-            continue
-        return (verb, value) if value else None
-    return None
-
-
-class TurnClaims:
-    """Which request is running each ``(verb, client_message_id)`` in this serve."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._running: dict[tuple[str, str], str] = {}
-
-    def claim(self, key: tuple[str, str] | None, rid: str) -> str | None:
-        """Claim ``key`` for ``rid``; the twin's rid when another request holds it."""
-
-        if key is None:
-            return None
-        with self._lock:
-            holder = self._running.get(key)
-            if holder is not None and holder != rid:
-                return holder
-            self._running[key] = rid
-            return None
-
-    def release(self, key: tuple[str, str] | None, rid: str) -> None:
-        if key is None:
-            return
-        with self._lock:
-            if self._running.get(key) == rid:
-                del self._running[key]

@@ -294,7 +294,6 @@ DELEGATED_ERROR_KIND_SOURCES = {
         "relay_budget_exhausted",
     ),
     "agent_runtime.running_work.dispatch.target_policy": ("ambiguous_target", "no_instance_in_scope"),
-    "agent_runtime.persona_chat_mint": ("PersonaChatMintError.code",),
     # ``--add-instance`` / ``--independent-agent`` forward an agent create/place refusal's own
     # ``data.reason`` (``agent_create.outcome.AgentCreateRefusal.reason``), the RPC lane's vocabulary.
     "agent_runtime.agents.create.agent_create": ("AgentCreateRefusal.reason",),

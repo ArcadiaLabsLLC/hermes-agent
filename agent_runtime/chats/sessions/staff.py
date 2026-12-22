@@ -9,8 +9,7 @@ in this workspace": the agent tool (``agent_runtime/running_work/dispatch/agent_
 * **Reuse idle, else new** (owner 2026-11-19, row ``MC-CHAT-LIST-GROUPS-CHATS-UNDER-THEIR-AGENT-INSTANCE``
   — the rule Eternia's ``reusableAgentInstance`` applies to a new chat): an instance of the agent
   already seated in the workspace and not busy is handed back before a new one is placed. Busy means
-  a turn of it is in flight, holds its chat root or a send waits on it, or
-  it holds a seat in a running group chat. The most recently used idle instance comes first.
+  a turn of it is in flight, or it holds a seat in a running group chat. The most recently used idle instance comes first.
 * **New ones go through ``runtime.agent.place``** (:func:`perform_agent_place`): the runtime names the
   seat (``numbered_instance_name``: "Launcher Dev · 2"), chooses the placement and the desk, and stamps
   ``spawned_by`` with the asking agent instance.
@@ -84,30 +83,13 @@ def running_group_chat_seats(install_id: str) -> frozenset[str] | None:
     return running_room_seats(install_id)
 
 
-_IDLE_PROBE_OWNER = "agent-add-instance-idle-probe"
-
-
-def _chat_root_busy(root: str | None) -> bool:
-    """A turn holds the root's lease (the one busy check), or a send waits on it."""
-
-    if not root:
-        return False
-    from agent_runtime.chats.sessions.persona_chat_continuity.lease import chat_root_is_busy
-    from agent_runtime.store import send_queue_has_entries
-
-    return send_queue_has_entries(root) or chat_root_is_busy(root, probe_owner=_IDLE_PROBE_OWNER)
-
-
 def _instance_busy(store: Any, instance: Any, seated: frozenset[str]) -> bool:
-    # ``seated``: a running room's seats, and every instance a first send has chosen and not finished with.
     if instance.id in seated:
         return True
     try:
-        if store.turn_in_flight(instance):  # the retire guard's own liveness read
-            return True
+        return store.turn_in_flight(instance)  # the retire guard's own liveness read
     except Exception:
         return True  # an instance whose turns cannot be read is never handed out as idle
-    return _chat_root_busy(instance.default_chat_session_id)
 
 
 def idle_instances(
@@ -119,16 +101,13 @@ def idle_instances(
     """The agent's idle instances seated in ``workspace_id``, the most recently used first.
 
     The ONE reuse rule: newest ``last_used_at`` first, an instance never used last, the store's
-    order breaking ties; a busy instance is never returned. Busy includes an instance a first send has
-    chosen and not finished with (``store.start_claimed_instances``), so two competing sends never
-    both reuse one. The ``agent_add_instance`` tool, the first send's start
-    (``runtime.chat.message`` ``start``) and a chat open whose holder is busy read it here; each holds
-    the agent's staffing fence (``store.agent_staffing_lock``) from this read through the write.
+    order breaking ties; a busy instance is never returned. The caller holds the agent's staffing fence
+    (``store.agent_staffing_lock``) from this read through the write.
     """
 
     from agent_runtime.install_roots import roots
     from agent_runtime.install_roots import read_install_identity
-    from agent_runtime.store import last_turn_started_by_instance, start_claimed_instances
+    from agent_runtime.store import last_turn_started_by_instance
 
     store = PersonaInstanceStore()
     candidates = [
@@ -139,8 +118,7 @@ def idle_instances(
     if not candidates:
         return []
     install_id = read_install_identity(roots.store_root()).install_id or ""
-    # MUTATION: drop the claims and test_competing_sends_across_processes_choose_once reddens.
-    seats = ((seated or running_group_chat_seats)(install_id) or frozenset()) | start_claimed_instances()
+    seats = (seated or running_group_chat_seats)(install_id) or frozenset()
     last_used = last_turn_started_by_instance()
     # The journal's stamps order lexically; a stable sort keeps the store's order among equals.
     used = sorted((i for i in candidates if last_used.get(i.id)), key=lambda i: last_used[i.id], reverse=True)

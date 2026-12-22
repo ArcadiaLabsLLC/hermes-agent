@@ -37,7 +37,7 @@ from agent_runtime.chat_turn.engine.operator_harness_notice import (
 )
 
 __layer__ = "lanes"
-__all__ = ["bind_gateway_delivery", "construct", "inline_turn", "pin_session"]
+__all__ = ["construct", "inline_turn", "pin_session"]
 
 logger = logging.getLogger(__name__)
 
@@ -61,12 +61,6 @@ class _GatewayDelivery:
 _DELIVERY = _GatewayDelivery()
 register_process_state(__name__, _DELIVERY.reset, holds=("_DELIVERY",))
 
-
-def bind_gateway_delivery(*, owner_of: Callable[[str], tuple[str, str] | None],
-                          forge: Callable[..., tuple[bool, Any]]) -> None:
-    """Bind the root-owner proof and the forge a gateway-claimed completion is delivered through."""
-
-    _DELIVERY.owner_of, _DELIVERY.forge = owner_of, forge
 
 #: The agent whose door this thread is inside: the execution's own call into it passes straight through.
 _inline: ContextVar[Any] = ContextVar("operator_gateway_inline_agent", default=None)

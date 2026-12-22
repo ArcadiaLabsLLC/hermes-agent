@@ -1,8 +1,8 @@
 """Native discussion composition: one owned runtime, one existing hosted-room worker.
 
 No widget/process lifetime owns a meeting. Durable command intents compose native
-session admission with upstream scheduling. The public room log and the native
-turn journal remain the authorities for conversation and execution respectively.
+session admission with upstream scheduling. The public room log and the session
+authority remain the authorities for conversation and execution respectively.
 """
 from __future__ import annotations
 
@@ -21,14 +21,12 @@ from gateway.hosted_room_policy_checkpoint import HostedRoomPolicyCheckpoint
 from .hosted_room_message_intent import response_from_payload
 from tui_gateway.hosted_room_driver import HostedRoomBinding, HostedRoomRuntime
 
-from .attempt_store import AttemptStore
 from .definition_store import DefinitionStore
 from .native_context import NativeContext
-from .session_rpc import NativeSessionRPC
 from .run_store import RunStore
 from .run_values import DiscussionError, digest
 from .room_definition import RoomSpec
-from .executions import Executions
+from .authority_members import AuthorityExecution, AuthorityMemberRPC
 from .room_state import PLACEMENT, RoomState
 from .room_commands import RoomCommands
 from .room_owner import room_client_scope
@@ -44,9 +42,8 @@ class DiscussionService:
     def __init__(self, context: NativeContext, *, active_poll_interval: float = 0.5,
                  lease_ttl: float = 30.0, feed: WorkspaceSubscriptions | None = None,
                  context_fill: Callable[[str, str], dict[str, int] | None] | None = None,
-                 authority: Any = None) -> None:
-        """``authority`` (a ``chat_turn.AuthorityClient``) runs the members' turns on the session authority; with
-        none they run on this process's own engine.
+                 authority: Any) -> None:
+        """``authority`` (a ``chat_turn.AuthorityClient``) runs the members' turns on the session authority.
         ``lease_ttl`` is the room driver lease's lifetime: a successor serve adopts a room
         whose previous owner left a task running only once that lease expires, so this
         bounds restart recovery (tests shorten it rather than wait the production 30 s).
@@ -60,9 +57,8 @@ class DiscussionService:
         self.db_path = context.home / "state.db"
         self.definitions = DefinitionStore(self.db_path)
         self.runs = RunStore(self.definitions)
-        self.attempts = AttemptStore(self.db_path)
         # Constructors above do no I/O; this is called only after serve ownership.
-        with closing(self.runs.connect()), closing(self.attempts.connect()):
+        with closing(self.runs.connect()):
             pass
         self._wal_keeper = self.runs.keep_wal()
         # The hosted room, its log and its driver tasks live behind the storage interface, in this
@@ -72,11 +68,10 @@ class DiscussionService:
         # The checkpoint's DDL indexes hosted_room_events: open the room store (its schema) first.
         rooms.list_rooms(self.store, placement=PLACEMENT, limit=1)
         self.checkpoints = HostedRoomPolicyCheckpoint(self.store, placement=PLACEMENT, max_active_events=256)
-        self.executions = Executions(context, self.attempts, runs=self.runs, store=self.store, authority=authority,
-                                     activity_changed=self._announce_activity, stop_revoked=self._stop_revoked)
-        self.turns = self.executions.instances.turns
+        self.execution = AuthorityExecution(context, self.runs, authority, self.store,
+                                            activity_changed=self._announce_activity, stop_revoked=self._stop_revoked)
         self.state = RoomState(self.store, context.install_id, self.runs,
-            self.attempts, self.executions, self.checkpoints)
+            self.execution, self.checkpoints)
         self._lock = threading.RLock()
         self._started, self._closed, self._draining = False, False, False
         #: Run id -> last announced durable counters and attempt projection.
@@ -94,9 +89,7 @@ class DiscussionService:
     @staticmethod
     @contextmanager
     def _turn_lock(_profile: str) -> Iterator[None]:
-        # Native admission acquires the exact session lease and profile runner
-        # lock. A second profile lock here would serialize unrelated room input
-        # waits and can deadlock recursive native delegation.
+        # The session authority orders a chat's turns; a lock here would serialize unrelated rooms.
         yield
 
     def start(self) -> None:
@@ -115,7 +108,7 @@ class DiscussionService:
             if self._closed:
                 return
             self._closed = True
-        self.executions.close()
+        self.execution.close()
         self.context.launcher.close()
         self.runtime.stop(timeout=5.0)
         self._wal_keeper.close()
@@ -237,15 +230,15 @@ class DiscussionService:
         try:
             return self.state.room(run, include_ended=True).get("disbanded_at") is not None
         except rooms.RoomNotFoundError:
-            return not self.attempts.rows(run["run_id"])
+            return True
 
-    def transport(self, binding: HostedRoomBinding, task: Mapping[str, Any]) -> NativeSessionRPC:
+    def transport(self, binding: HostedRoomBinding, task: Mapping[str, Any]) -> AuthorityMemberRPC:
         run = self.runs.get(binding.room_id)
         member = next((m for m in self.runs.members(binding.room_id)
                        if m["member_id"] == task["payload"]["target_member_id"]), None)
         if member is None:
             raise DiscussionError("member_not_found")
-        return self.executions.for_run(run).transport(run, member, task)
+        return self.execution.transport(run, member, task)
 
     def prepare(self, binding: HostedRoomBinding) -> None:
         with self._lock:
@@ -421,11 +414,8 @@ def bind(root: Path, home: Path, install_id: str, *, feed: WorkspaceSubscription
     """The discussion service for the serve that owns *root*: the socket-owner lock's holder, or the embedded serve
     (an app process holds one serve and no socket lane). The serve holds it (``discussion_owner``), hands it to the
     ``runtime.discussion.*`` methods as ``RpcContext.discussions`` and closes it at shutdown; no process global keeps
-    it. ``feed`` is the serve's change subscriptions; ``context_fill`` its read of how full a chat's context is. Members
-    take their turns where this install's chats run (``session_owner_chats``)."""
+    it. ``feed`` is the serve's change subscriptions; ``context_fill`` its read of how full a chat's context is. """
     from agent_runtime.chat_turn import AuthorityClient
-    from agent_runtime.install_roots import session_owner_chats
 
-    # MUTATION: pass no authority and test_a_room_from_before_the_switch's room goes on on the old engine.
     return DiscussionService(NativeContext(root, home, install_id), feed=feed, context_fill=context_fill,
-                             authority=AuthorityClient() if session_owner_chats() else None)
+                             authority=AuthorityClient())

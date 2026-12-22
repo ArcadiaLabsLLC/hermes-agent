@@ -14,17 +14,11 @@ import only the names in ``__all__``; the modules here import one another, never
 - ``run_records``: Reads and advances run and member records, checking revisions and claiming table members.
 - ``run_admission``: Admits one spatial or non-spatial discussion run atomically.
 - ``run_values``: The shared run identity values (run, member and session ids) and the safe refusal error.
-- ``attempt_store``: Stores each member turn's native-turn join and any pending human input.
 - ``service``: One owned runtime over the hosted-room worker; the serve binds it and hands it the change feed.
-- ``native``: Runs and recovers a member's instance-bound turn on the native Mission Control execution lane.
 - ``native_context``: Resolves the host-selected runtime and the Mission Control participants, read as the account
   that owns the discussion.
 - ``authority_members``: A member's turn, question, approval and model as those of a hidden chat of its own profile on
-  the session authority, acting for whoever sent the room message; the service takes it instead of ``native`` when it
-  is given an ``AuthorityClient``. A room from before goes on: its members' old chats move when first used.
-- ``executions``: The execution adapter: runs native member turns on the room scheduler and settles a turn whose
-  serve died at the room's next command.
-- ``session_rpc``: Carries one room task to a member's native session over either execution adapter.
+  the session authority, acting for whoever sent the room message. A room from before goes on: its members' old chats move when first used.
 - ``room_state``: Room policy and read projection over the hosted-room journal: roster, limits, publish, retention
   and the room view.
 - ``room_commands``: Applies room commands idempotently: send, invite, remove, stop, cancel, respond, answer, retry,
@@ -55,7 +49,6 @@ __layer__ = "models"
 # name -> module owning it (the single source of truth for __all__ and __getattr__); "<module>:<attr>" renames at
 # the door. A name equal to its module's last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "AttemptStore": "agent_runtime.discussions.attempt_store",
     "DEFAULT_LIMITS": "agent_runtime.discussions.hosted_room_limits",
     "DISBAND_DEFERRED": "agent_runtime.discussions.room_state",
     "DISCUSSION_CONTRACT_VERSION": "agent_runtime.discussions.contract:CONTRACT_VERSION",
@@ -69,7 +62,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DiscussionLimits": "agent_runtime.discussions.hosted_room_limits",
     "DiscussionService": "agent_runtime.discussions.service",
     "DiscussionWatch": "agent_runtime.discussions.rpc",
-    "InstanceExecution": "agent_runtime.discussions.executions",
     "MAX_REVISION": "agent_runtime.discussions.definitions",
     "NativeContext": "agent_runtime.discussions.native_context",
     "ParticipantRef": "agent_runtime.discussions.definitions",
@@ -79,7 +71,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RunStore": "agent_runtime.discussions.run_store",
     "TableSpec": "agent_runtime.discussions.definitions",
     "apply_preset": "agent_runtime.discussions.definitions",
-    "attempt_store": "agent_runtime.discussions.attempt_store",
     "bind_discussions": "agent_runtime.discussions.service:bind",
     "conclude_discussion": "agent_runtime.discussions.hosted_room_limits",
     "console_actor_id": "agent_runtime.discussions.rpc",
