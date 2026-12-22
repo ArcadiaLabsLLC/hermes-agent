@@ -154,6 +154,8 @@ budgets it, and pushes when it settles. Its modules:
 - ``tool_call_outcome``: How a finished tool call ended, carried from one record of it to the next.
 - ``tool_heartbeat``: Sends a periodic tool-progress frame while a tool runs, so a long silent command shows as
   running, not hung.
+- ``standing_answers``: What a person's answer to an approval covers beyond the one call: never "always", and "in this
+  chat" only in their own.
 - ``submission_lends``: What Eternia lends one message's turn on the session authority, in memory only: the
   composer's skills, an app surface's added text and the course grant.
 - ``turn_activity``: Is a chat turn ADMITTED right now?

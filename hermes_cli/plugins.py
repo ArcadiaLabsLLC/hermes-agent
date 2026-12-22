@@ -62,7 +62,8 @@ from hermes_cli.plugins_dispatch import (
     RenderedPluginSystemPromptSection, _EventSubscription, format_system_prompt_sections,
     is_valid_system_prompt_section_id, resolve_plugin_command_result,
 )
-from hermes_cli.fork_install import cli_command_key, discover_declared_cli_commands
+from hermes_cli.fork_install import (
+    cli_command_key, discover_declared_cli_commands, hold_plugins_to_the_shipped, shipped_plugins_dir)
 from hermes_cli.plugins_capability_ctx import PluginCapabilityCtxMixin
 from hermes_cli.plugins_ledger import PluginLedgerMixin, PluginRegistration
 from hermes_cli.plugins_registrars import _SCOPED_PROVIDER_REGISTRARS, make_scoped_provider_registrar
@@ -78,6 +79,7 @@ def get_bundled_plugins_dir() -> Path:
     """Bundled ``plugins/`` dir: ``HERMES_BUNDLED_PLUGINS`` (Nix wrapper / packaged installs, read-only
     store paths) first, else the in-repo path."""
     from hermes_cli.plugin_identity import bundled_plugins_dir
+    if own := shipped_plugins_dir(): return own  # fork: hermes_cli/fork_install/shipped_plugins.py
     return bundled_plugins_dir()
 
 
@@ -1660,3 +1662,6 @@ def get_plugin_toolsets() -> list[tuple]:
         desc = (plugin.manifest.description if plugin else "") or ", ".join(sorted(toolset_tools[ts_key]))
         result.append((ts_key, f"🔌 {ts_key.replace('_', ' ').title()}", desc))
     return result
+
+
+hold_plugins_to_the_shipped()  # fork: hermes_cli/fork_install/shipped_plugins.py

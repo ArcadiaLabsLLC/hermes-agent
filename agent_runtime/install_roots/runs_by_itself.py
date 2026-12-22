@@ -83,16 +83,23 @@ def _open_in_a_home(rest: tuple[str, ...]) -> bool:
                            or len(rest) == 1 and rest[0].endswith(_NOTE_SUFFIXES))
 
 
-def runs_by_itself(path: Path | str, homes: Iterable[Path], store: Path | None) -> str | None:
+def _open_in_the_store(rest: tuple[str, ...]) -> bool:
+    """Its work folders, and a shared workspace's skills (``realm_sync/_clones/<realm>/realms/<realm>/skills``)."""
+    return len(rest) > 1 and rest[0] in OPEN_IN_THE_STORE or (
+        len(rest) > 6 and rest[0] == "realm_sync" and rest[3] == "realms" and rest[5] == "skills")
+
+
+def runs_by_itself(path: Path | str, homes: Iterable[Path], store: Path | None, *, elsewhere: bool = False) -> str | None:
     """Why something would run what is written at *path*, in words, or None. *homes*: every Hermes root of this
-    computer user; *store*: the agent runtime's own folder."""
+    computer user; *store*: the agent runtime's own folder; *elsewhere*: the path may be another computer's (an MCP
+    server's), so only places that are surely this one's count."""
 
     real = _parts(os.path.realpath(path))
     if ".git" in real or ".hg" in real:
         return "inside a repository's own .git folder, whose hooks and settings run commands"
     in_store = None if store is None else _below(real, os.path.realpath(store))
     if in_store is not None:
-        return None if len(in_store) > 1 and in_store[0] in OPEN_IN_THE_STORE else "one of Eternia's own files"
+        return None if _open_in_the_store(in_store) else "one of Eternia's own files"
     for home in homes:
         if (rest := _below(real, home)) is not None:
             # MUTATION: answer None and test_nothing_that_runs_by_itself_can_be_written_and_no_agent_grants_itself reddens.
@@ -104,6 +111,6 @@ def runs_by_itself(path: Path | str, homes: Iterable[Path], store: Path | None) 
         if (rest := _below(real, home)) is not None and any(
                 rest[:len(start)] == start for start in map(_parts, STARTS_FROM_HOME)):
             return "a place this computer starts programs or takes commands from"
-    if any(_below(real, folder) is not None for folder in INSTALLED_PROGRAMS):
+    if not elsewhere and any(_below(real, folder) is not None for folder in INSTALLED_PROGRAMS):
         return "a folder of installed programs"
     return None

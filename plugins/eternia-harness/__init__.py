@@ -672,10 +672,12 @@ def register(ctx) -> None:
     # load happens wherever discovery first runs (a chat's close included); the process entry runs those.
     install_harness_globals()
     from agent_runtime.plugin_doors.harness import (
-        hold_other_shells, leave_remote_writes_to_the_owners_answer, mask_settled_inputs, settle_lost_automation)
+        hold_other_shells, keep_answers_to_what_they_were_given_for, leave_remote_writes_to_the_owners_answer,
+        mask_settled_inputs, settle_lost_automation, surface_answers_since, surface_gateway_session)
 
     hold_other_shells()  # an agent without the shell gets none through Codex or a language server
     leave_remote_writes_to_the_owners_answer()
+    keep_answers_to_what_they_were_given_for(ours=surface_gateway_session, mode_since=surface_answers_since)
     settle_lost_automation()  # a chat owner's start ends the automated messages the last one lost, so their chats go on
     mask_settled_inputs()  # a message whose turn ended keeps no secret its sender typed
     ctx.register_system_prompt_section("eternia-harness.tool-guidance", render_tool_guidance)

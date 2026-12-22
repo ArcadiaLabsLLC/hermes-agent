@@ -18,15 +18,15 @@ from contextlib import contextmanager
 __layer__ = "policy"
 
 __all__ = ["approval_policy_mode", "approval_policy_modes", "scoped_approval_policy",
-           "surface_gateway_session", "surface_mode"]
+           "surface_answers_since", "surface_gateway_session", "surface_mode"]
 
-_surface_policy: contextvars.ContextVar[tuple[str, bool] | None] = contextvars.ContextVar(
+_surface_policy: contextvars.ContextVar[tuple[str, bool, str] | None] = contextvars.ContextVar(
     "approval_surface_policy", default=None)
 
 
 @contextmanager
 def scoped_approval_policy(mode: str, *, gateway_session: bool = False, wait_without_expiry: bool = False,
-                           also_deny: tuple[str, ...] = ()):
+                           also_deny: tuple[str, ...] = (), answers_since: str = ""):
     """Bind an interactive surface's policy to this task, without changing config.
 
     ``wait_without_expiry``: a person-wait in this task never times out (``approvals.timeout`` reads as
@@ -35,7 +35,8 @@ def scoped_approval_policy(mode: str, *, gateway_session: bool = False, wait_wit
     a floor only tightens. Both ride the fork's read projection (``agent_runtime.install_roots.config_read_scope``), so no
     upstream reader changes. An agent request's turn binds both from its lead (row
     ``RT-FU-A-DISPATCHED-HELPERS-APPROVAL-EXPIRES-UNSEEN-IN-60-SECONDS``; caller
-    ``session_controls.session_approval_scope``).
+    ``session_controls.session_approval_scope``). ``answers_since`` names the choice of mode an "in this chat" answer
+    is given under: another one, and the answer no longer counts.
     """
     from contextlib import nullcontext
 
@@ -48,7 +49,7 @@ def scoped_approval_policy(mode: str, *, gateway_session: bool = False, wait_wit
 
         fold_scope = readonly_section_scope("approvals", lambda approvals: _dispatched_approvals(
             approvals, wait_without_expiry=wait_without_expiry, also_deny=extra_deny))
-    token = _surface_policy.set((mode, gateway_session))
+    token = _surface_policy.set((mode, gateway_session, answers_since))
     try:
         with fold_scope:
             yield
@@ -80,6 +81,12 @@ def surface_gateway_session() -> bool:
     """Whether the bound surface attached the gateway approval queue."""
     policy = _surface_policy.get()
     return policy is not None and policy[1]
+
+
+def surface_answers_since() -> str:
+    """The choice of mode the bound surface's "in this chat" answers are given under."""
+    policy = _surface_policy.get()
+    return "" if policy is None else policy[2]
 
 
 def approval_policy_mode() -> str:

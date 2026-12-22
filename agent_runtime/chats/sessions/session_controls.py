@@ -426,7 +426,9 @@ def session_approval_scope(session_id: str | None, *, requested_by_session: str 
     try:
         with scoped_approval_policy("manual" if person_answers and policy.mode == "smart" else policy.mode,
                                     gateway_session=True, wait_without_expiry=policy.dispatched,
-                                    also_deny=policy.lead_deny):
+                                    also_deny=policy.lead_deny,
+                                    # A mode picked again ends the "in this chat" answers given before it.
+                                    answers_since=f"{policy.mode}:{SessionControlStore().read(session_id).get('approval_mode_picks', 0)}"):
             if key:
                 baseline = human_wait_seconds(session_id)
                 with _dispatch_lock:

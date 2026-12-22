@@ -19,6 +19,7 @@ Modules:
   first, importing only its own plugin.
 - ``plugins_declared_cli``: the manifest-declared plugin CLI commands, scanned without importing any
   plugin, and their ``parent``-aware command key.
+- ``shipped_plugins``: the bundled edition loads only the plugins that come with it, told by where their code lies.
 - ``plugins_manifest_cli_commands``: the parser of a plugin manifest's ``cli_commands`` entries.
 - ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
 - ``read_only_invocation``: whether this process is a read-only CLI invocation that must leave its
@@ -63,6 +64,10 @@ _EXPORTS: dict[str, str] = {
     "boot_marks": "boot_clock",
     "BootMarkAlreadyRecorded": "boot_clock",
     "import_tax_segments": "boot_clock",
+    "hold_plugins_to_the_shipped": "shipped_plugins",
+    "only_shipped_plugins": "shipped_plugins",
+    "shipped": "shipped_plugins",
+    "shipped_plugins_dir": "shipped_plugins",
     "install_gettext_find_memo": "gettext_find_memo",
     "install_registry_write_fence": "registry_write_fence",
     "install_registry_write_fence_if_requested": "registry_write_fence",

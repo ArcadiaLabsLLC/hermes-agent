@@ -946,6 +946,7 @@ features:
           - agent_runtime/chat_turn/engine/preparation_reads.py
           - agent_runtime/chat_turn/engine/qa_turn_overrides.py
           - agent_runtime/chat_turn/engine/send_runner_wake.py
+          - agent_runtime/chat_turn/engine/standing_answers.py
           - agent_runtime/chat_turn/engine/title_upgrade_defer.py
           - agent_runtime/chat_turn/engine/tool_heartbeat.py
           - agent_runtime/chat_turn/engine/turn_activity.py

@@ -101,6 +101,8 @@ def _same_file(mod: Any, init_file: Path) -> bool:
 
 def user_plugins_dir() -> Optional[Path]:
     """Return ``$HERMES_HOME/plugins/`` or None if unavailable."""
+    from hermes_cli.fork_install import only_shipped_plugins
+    if only_shipped_plugins(): return None  # fork: hermes_cli/fork_install/shipped_plugins.py
     try:
         from hermes_constants import get_hermes_home
         d = get_hermes_home() / "plugins"

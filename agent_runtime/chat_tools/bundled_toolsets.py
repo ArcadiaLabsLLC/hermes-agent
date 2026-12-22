@@ -26,14 +26,13 @@ from typing import Any
 from agent_runtime.install_roots import installed_profile
 from agent_runtime.install_roots import DESKTOP_PROFILE
 from agent_runtime.install_roots import (
-    TOOLSET_RECORD_PARTS, approved_toolsets, installed_toolset_profile, no_platform, read_approvals,
+    TOOLSET_RECORD_PARTS, TOOLSET_RECORD_VERSION, approved_toolsets, installed_toolset_profile, no_platform, read_approvals,
     toolsets_withheld_from)
 
 __layer__ = "stores"  # it writes the approval record
 
 logger = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 1
 REASON_MAX = 240
 
 
@@ -135,7 +134,7 @@ def write_approval(home: Path, toolset: str, *, mode: Mode | str, reason: str = 
         rows.append({"toolset": toolset, "granted_at": datetime.now(UTC).isoformat(),
                      "granted_by": granted_by, "edition": "bundled", "build": build_stamp().commit or "",
                      "reason": str(reason or "")[:REASON_MAX]})
-    record = {"schema_version": SCHEMA_VERSION, "approvals": rows}
+    record = {"schema_version": TOOLSET_RECORD_VERSION, "approvals": rows}
     path = Path(home).joinpath(*TOOLSET_RECORD_PARTS)
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(path, record)

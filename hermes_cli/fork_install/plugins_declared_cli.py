@@ -73,10 +73,13 @@ def _manifest_roots() -> list[tuple[str, Path]]:
     names ``plugins_discovery.collect_directory_manifests`` reads (tests patch them). The project
     flag is read through ``utils.env_var_enabled``, the function ``plugins._env_enabled`` aliases."""
     from hermes_cli import plugins as _plugins
+    from hermes_cli.fork_install.shipped_plugins import only_shipped_plugins
     from hermes_constants import get_hermes_home
     from utils import env_var_enabled
 
     roots = [("bundled", Path(_plugins.get_bundled_plugins_dir())), ("user", get_hermes_home() / "plugins")]
+    if only_shipped_plugins():
+        return roots[:1]
     if env_var_enabled("HERMES_ENABLE_PROJECT_PLUGINS"):
         roots.append(("project", Path.cwd() / ".hermes" / "plugins"))
     return roots

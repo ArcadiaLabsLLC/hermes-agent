@@ -3,6 +3,7 @@ with its time budget, the resident scope recorded before the caller may build th
 
 from __future__ import annotations
 
+import contextvars
 import threading
 import time
 from typing import Any, Callable, Mapping
@@ -251,7 +252,11 @@ class Admission:
         here then, because no worker exists to release it.
         """
 
-        worker = threading.Thread(target=self._work, name="mcp-admission", daemon=True)
+        # The turn's own context: on the session owner the agent's profile is bound there and not in the process, and
+        # the registry keeps each profile's tools apart.
+        # MUTATION: start the bare thread and test_an_mcp_file_server_writes_none_of_it_either has no such tool.
+        worker = threading.Thread(target=contextvars.copy_context().run, args=(self._work,), name="mcp-admission",
+                                  daemon=True)
         try:
             worker.start()
         except Exception:  # pragma: no cover - thread exhaustion; never strand the mutex

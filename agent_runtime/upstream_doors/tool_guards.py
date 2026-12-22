@@ -19,6 +19,7 @@ __all__ = [
     "terminal_foreground_timeouts",
     "tool_registry_generation",
     "valid_approval_modes",
+    "wrap_approval_answers",
 ]
 
 
@@ -96,3 +97,20 @@ def tool_registry_generation() -> int:
     from tools.registry import registry
 
     return registry.generation
+
+
+def wrap_approval_answers(**wraps) -> None:
+    """Hang *wraps* (the gate's own name for a step -> what wraps it) on how upstream asks for, takes and reads an
+    approval's answer; ``approval.gateway_wait`` keeps a second reference to the asking. Once a process. By name, as
+    the phone's stand-ins are: upstream publishes none of these steps, and one it drops raises here."""
+
+    from approval import gate, gateway_wait
+
+    if getattr(gate, "eternia_wraps_answers", False):
+        return
+    for name, wrap in wraps.items():
+        wrapped = wrap(getattr(gate, name))
+        for module in (gate, gateway_wait):
+            if hasattr(module, name):
+                setattr(module, name, wrapped)
+    gate.eternia_wraps_answers = True

@@ -91,6 +91,7 @@ def discover_entrypoint_manifests() -> list[PluginManifest]:
             ))
         except Exception as exc:
             logger.debug("Entry-point manifest for %r skipped: %s", getattr(ep, "name", "?"), exc)
+    from hermes_cli.fork_install import shipped; manifests = shipped(manifests)  # fork: fork_install/shipped_plugins.py
     return manifests
 
 
@@ -212,6 +213,7 @@ def collect_directory_manifests(user_home: Optional[Path] = None) -> list[Plugin
         _scan("project", project_dir, "project")
     else:
         logger.debug("Project plugins disabled (set HERMES_ENABLE_PROJECT_PLUGINS=1 to enable)")
+    from hermes_cli.fork_install import shipped; manifests = shipped(manifests)  # fork: fork_install/shipped_plugins.py
     return manifests
 
 

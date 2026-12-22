@@ -211,6 +211,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "with_withheld_toolsets": "agent_runtime.install_roots.withheld_toolsets",
     "withheld_toolsets": "agent_runtime.install_roots.withheld_toolsets",
     "TOOLSET_RECORD_PARTS": "agent_runtime.install_roots.withheld_toolsets",
+    "TOOLSET_RECORD_VERSION": "agent_runtime.install_roots.withheld_toolsets",
     "approved_toolsets": "agent_runtime.install_roots.withheld_toolsets",
     "installed_toolset_profile": "agent_runtime.install_roots.withheld_toolsets",
     "no_platform": "agent_runtime.install_roots.withheld_toolsets",

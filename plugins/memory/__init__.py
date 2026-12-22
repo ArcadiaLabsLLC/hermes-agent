@@ -135,6 +135,8 @@ def _iter_provider_dirs() -> list[tuple[str, Path]]:
 
 def _iter_entry_points():
     """Yield pip-installed memory provider entry points."""
+    from hermes_cli.fork_install import only_shipped_plugins
+    if only_shipped_plugins(): return []  # fork: hermes_cli/fork_install/shipped_plugins.py
     try:
         eps = importlib.metadata.entry_points()
         if hasattr(eps, "select"):

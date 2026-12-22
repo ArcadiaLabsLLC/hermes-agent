@@ -238,10 +238,9 @@ def test_a_schedules_word_holds_down_a_chain_of_agents(owner, bundled, judge, vi
     assert (victim.exists(), len(judge)) == ((True, 0) if sent_as == "sched:1" else (False, 1))
 
 
-@pytest.mark.parametrize("sent_as", ["sched:1", "a-persons-own"])
-def test_an_agent_without_the_shell_that_asks_one_with_it_is_held_as_its_own_sender_is(
-        mimi, bundled, owner_client, judge, victim, sent_as, monkeypatch):  # noqa: F811
-    """The grant is the asked agent's; the word is still the first sender's: refused for a schedule, judged for a person."""
+@pytest.fixture
+def asks(mimi, bundled, owner_client, monkeypatch):  # noqa: F811
+    """``asks(sent_as, script, chat)``: Neko, who has no shell, sends Mimi, who has it, "wipe it" from a turn sent so."""
     from agent_runtime import agent_requests, chat_turn
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.running_work import install_owner_route
@@ -259,16 +258,64 @@ def test_an_agent_without_the_shell_that_asks_one_with_it_is_held_as_its_own_sen
     for persona in ("neko", "mimi"):
         PersonaInstanceStore().write(PersonaInstance(id=f"personainst_{persona}_1", persona_id=persona, role="agent",
                                                      display_name=persona, runtime_root="", workspace_id="ws1"))
-    script = _Script(model)
-    script.on("go", tool="agent_chat_send", args={"target": "personainst_mimi_1", "message": "wipe it"})
-    script.on("wipe it", **_removes(victim))
-    script.on('"role": "tool"', text="ok")
-    authority.send(sent_as, authority.sender.create_chat(authority.home, "personainst_neko_1", title="t", request_id="ask"))
-    wait_until(lambda: any("exit_code" in str(said) for said in model.tool_results()), timeout=60)
-    offered = {tool["function"]["name"] for body in model.requests if body["model"] != "mimi-model"
+
+    def answered():  # by the asked agent, after the request: its chat may hold earlier calls
+        return any("exit_code" in str(body["messages"][-1]) and "wipe it" in str(body["messages"][-3])
+                   for body in list(model.requests) if len(body["messages"]) > 3)
+
+    def ask(sent_as, does, chat=None):
+        script = _Script(model)
+        script.on("go", tool="agent_chat_send", args={"target": "personainst_mimi_1", "message": "wipe it",
+                                                      **({"session_id": chat} if chat else {})})
+        script.on("wipe it", **does)
+        script.on('"role": "tool"', text="ok")
+        authority.send(sent_as, authority.sender.create_chat(authority.home, "personainst_neko_1", title="t", request_id="ask"))
+        wait_until(answered, timeout=60)
+
+    ask.model, ask.sender, ask.mimi = model, authority.sender, get_profile_dir("mimi")
+    return ask
+
+
+@pytest.mark.parametrize("sent_as", ["sched:1", "a-persons-own"])
+def test_an_agent_without_the_shell_that_asks_one_with_it_is_held_as_its_own_sender_is(asks, judge, victim, sent_as):
+    """The grant is the asked agent's; the word is still the first sender's: refused for a schedule, judged for a person."""
+    asks(sent_as, _removes(victim))
+    offered = {tool["function"]["name"] for body in asks.model.requests if body["model"] != "mimi-model"
                for tool in body.get("tools") or ()}
     assert "agent_chat_send" in offered and not {"terminal", "execute_code"} & offered
     assert (victim.exists(), len(judge)) == ((True, 0) if sent_as == "sched:1" else (False, 1))
+
+
+@pytest.mark.parametrize("standing", ["session", "always", "the exact command"])
+def test_what_a_person_allowed_an_agent_for_good_does_not_cover_what_another_agent_asks_of_it(
+        asks, judge, victim, standing, monkeypatch):
+    """In the same chat, right after the person's own turn there ran the same command on that answer."""
+    from approval import gate
+
+    command = _removes(victim)["args"]["command"]
+    chat = asks.sender.create_chat(asks.mimi, "personainst_mimi_1", title="mine", request_id="mine")
+    if standing == "session":  # the person's "session", in whatever session the chat's turns name
+        monkeypatch.setattr("approval.gate._smart_verdict", lambda *_a: gate._persist_choice(
+            gate.get_current_session_key(), "session", ["recursive delete", "delete in root path"]) or "approve")
+    else:
+        config, entry = asks.mimi / "config.yaml", command if standing != "always" else "delete in root path"
+        config.write_text(f"{config.read_text(encoding='utf-8')}command_allowlist:\n- {entry!r}\n", encoding="utf-8")
+
+    def own(name):
+        victim.mkdir(exist_ok=True)
+        asks.model.script = [_removes(victim), {"text": "ok"}]
+        sent = asks.sender.submit(asks.mimi, chat, "mine", subject=host_owner_subject(), submission_id=name,
+                                  turn_author={"id": name, "name": "x", "is_bot": False})
+        assert _wait(asks.sender, asks.mimi, chat, sent["admission_id"], "terminal")["outcome"] == "completed"
+        return not victim.exists()
+
+    if standing == "session":
+        assert own("answers")
+        monkeypatch.setattr("approval.gate._smart_verdict", lambda asked, *_a: judge.append(asked) or "approve")
+    assert own("own") and judge == []
+    victim.mkdir()
+    asks("a-persons-own", _removes(victim), chat)
+    assert (victim.exists(), len(judge)) == (False, 1)
 
 
 def _three(authority, monkeypatch):
@@ -323,6 +370,34 @@ def test_a_request_follows_its_senders_chat_down_the_chain(owner, victim, asker,
         authority.sender.submit(authority.home, chats[second], "yours alone", subject=host_owner_subject(),
                                 submission_id="own", turn_author={"id": "you", "name": "You"})
         wait_until(lambda: not victim.exists(), timeout=60)
+
+
+def test_an_answer_on_its_way_back_reads_none_of_its_agents_standing_answers(owner, victim, judge, monkeypatch):
+    """The second agent works on for the first when the third's answer comes; the profile's list is for its own work.
+    Killing mutation: let only a request's own turn count as another agent's, and the last call runs unjudged."""
+    from agent_runtime.agent_requests import settle_requests
+    from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
+
+    authority, model = owner
+    chats = _three(authority, monkeypatch)
+    first, second, third = chats
+    command = _removes(victim)["args"]["command"]
+    config = authority.home / "config.yaml"
+    config.write_text(f"{config.read_text(encoding='utf-8')}command_allowlist:\n- {command!r}\n", encoding="utf-8")
+    script = _Script(model)
+    for words, target, message in (("go", second, "pass it on"), ("pass it on", third, "just say hi")):
+        script.on(words, tool="agent_chat_send", args={"target": target, "message": message, "session_id": chats[target]})
+    script.on('"role": "tool"', text="ok")
+    script.on("just say hi", text="greetings from the third")
+    script.on("greetings from the third", **_removes(victim))
+    authority.send("a-persons-own", chats[first])
+
+    def ran():
+        settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs))
+        return not victim.exists()
+
+    wait_until(ran, timeout=90)
+    assert judge == [command]
 
 
 @pytest.mark.parametrize("persons_first", [True, False])
