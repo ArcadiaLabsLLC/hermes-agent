@@ -2772,7 +2772,7 @@ counters of the session lineage, not quota and not per turn.
   are registered.** That same docstring warns "a docstring that copies a
   register starts lying the first time the register moves" — it has.
 - **Two module docstrings cite doc paths that moved into `archive/`** —
-  `delivery_directive.py:8` → `delivery-directive.md`, `serve.py` →
+  `delivery_directive.py` (deleted since) → `delivery-directive.md`, `serve.py` →
   `harness-serve-design.md`. Both pointers are dangling.
 - **`tests/fixtures/stream_frames/README.md` describes thirteen of its fourteen
   pinned files** — `patch_office_actor.json` has no row in the origin table.

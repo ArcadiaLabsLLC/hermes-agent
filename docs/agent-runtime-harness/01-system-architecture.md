@@ -655,10 +655,12 @@ instance family's pattern rather than beside it:
 
 ## The board
 
+The Mission Board and its package were deleted whole on 2026-12-20 (`a0418385048`); this section is its record.
+
 The **Mission Board**, one per realm workspace, and **planning state only** (it is not
 upstream's `kanban.db`, which keeps its own name; naming map ruling 8): "Cards are planning
 state. They do not carry or mutate mission records"
-(`agent_runtime/board/__init__.py:3-7`). `Board` / `BoardColumn` / `BoardCard`
+(the docstring of `agent_runtime/board/__init__.py`). `Board` / `BoardColumn` / `BoardCard`
 are at `models.py:135` / `:92` / `:108`. `BoardStore` is the single write
 chokepoint and emits a typed event on every mutation.
 
@@ -686,7 +688,7 @@ cannot be a field one side may overwrite.
 
 Three properties make it converge across machines without a merge engine: the
 default board id is deterministic (`board_default_<workspace_id>`,
-`board/defaults.py:39`) with default columns on fixed ids and behaviour keyed on
+`board/defaults.py`) with default columns on fixed ids and behaviour keyed on
 `kind`, never `title` (`models.py:92-105`); archive-never-delete, with an
 `archived_card_ids` ledger blocking a pulled remote copy from resurrecting a
 locally archived card — a ledger the pull UNIONS rather than overwrites, so a
