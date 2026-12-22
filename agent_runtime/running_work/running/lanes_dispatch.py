@@ -17,12 +17,12 @@ from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.running_work.running.lanes_schedule import _epoch
 from agent_runtime.running_work.running.ownership import _owner_of
 from agent_runtime.running_work.running.row_context import RowContext
+from agent_runtime.vocabulary import bounded_operator_text
 from agent_runtime.running_work.running.rows import (
     LanePass,
     _preview,
     _progress,
     _source,
-    bounded_operator_text,
     elapsed_seconds,
     work_row,
 )

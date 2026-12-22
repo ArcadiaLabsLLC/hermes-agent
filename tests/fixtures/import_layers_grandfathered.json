@@ -6,7 +6,7 @@
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 4,
   "chat-turn|lens": 1,
-  "chat-turn|running-work": 18,
+  "chat-turn|running-work": 16,
   "chats|chat-turn": 60,
   "chats|running-work": 10
  },
@@ -241,7 +241,7 @@
   "chat-turn|chats": 146,
   "chat-turn|console": 6,
   "chat-turn|lens": 1,
-  "chat-turn|running-work": 18,
+  "chat-turn|running-work": 16,
   "chats|agents": 84,
   "chats|chat-tools": 15,
   "chats|chat-turn": 60,

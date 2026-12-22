@@ -1,5 +1,5 @@
-"""The row and source shape every lane emits: bounded operator text, the ISO
-stamps, progress, the row, the preview, the source entry and the per-lane cap."""
+"""The row and source shape every lane emits: the ISO stamps, progress, the row, the preview, the source entry
+and the per-lane cap."""
 
 from __future__ import annotations
 
@@ -8,30 +8,11 @@ from datetime import datetime, timezone, UTC
 from typing import Any
 
 from agent_runtime.vocabulary import ProjectionAccountant
-from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary import bounded_operator_text
 
 from agent_runtime.running_work.running.vocabulary import LANE_DURABLE, LANE_LIVE, SOURCE_OK, SOURCE_UNAVAILABLE, STALLING_FRACTION, STATUS_RUNNING, STATUS_STALLED, STATUS_STALLING, TAIL_PREVIEW_LIMIT, _FALLBACK_STALE_IDLE_SECONDS, _FALLBACK_STALE_IN_TOOL_SECONDS, _MAX_ROWS_PER_SOURCE
 
 __layer__ = "policy"
-
-
-def bounded_operator_text(value: Any, *, limit: int) -> str:
-    """Whitespace-collapsed, secret-masked, length-bounded operator text.
-
-    Mirrors ``snapshot._safe_text``'s ruling: repo paths are the CONTENT on an
-    operator console, not a leak, so only secret-shaped assignments are masked —
-    and they are masked in place rather than dropping the whole string.
-    """
-
-    if value is None:
-        return ""
-    text = " ".join(str(value).split())
-    if not text:
-        return ""
-    text = TEXT_SECRET_ASSIGNMENT_RE.sub(lambda m: f"{m.group(1)}: [redacted]", text)
-    if len(text) > limit:
-        return text[: max(0, limit - 1)] + "…"
-    return text
 
 
 def _iso(epoch: Any) -> str:

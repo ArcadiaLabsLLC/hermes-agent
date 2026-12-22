@@ -206,6 +206,25 @@ def has_text_secret_assignment(text: str) -> bool:
     return False
 
 
+def bounded_operator_text(value: Any, *, limit: int) -> str:
+    """Whitespace-collapsed, secret-masked, length-bounded operator text.
+
+    Mirrors ``snapshot._safe_text``'s ruling: repo paths are the CONTENT on an
+    operator console, not a leak, so only secret-shaped assignments are masked —
+    and they are masked in place rather than dropping the whole string.
+    """
+
+    if value is None:
+        return ""
+    text = " ".join(str(value).split())
+    if not text:
+        return ""
+    text = TEXT_SECRET_ASSIGNMENT_RE.sub(lambda m: f"{m.group(1)}: [redacted]", text)
+    if len(text) > limit:
+        return text[: max(0, limit - 1)] + "…"
+    return text
+
+
 #: The in-band marker a masked line is replaced by, read by the history
 #: projection (``persona_chat_history``).
 REDACTED_SECRET_LINE = "[redacted line — contained a secret]"

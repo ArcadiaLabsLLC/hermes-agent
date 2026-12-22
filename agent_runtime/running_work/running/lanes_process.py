@@ -15,6 +15,7 @@ from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same
 
 from agent_runtime.running_work.running.ended import MAX_ENDED_ROWS_PER_LANE, ended_since, mark_ended, terminal_outcome
 from agent_runtime.running_work.running.ownership import _head_home, _owner_of, chat_session_of
+from agent_runtime.vocabulary import bounded_operator_text
 from agent_runtime.running_work.running.rows import (
     DurableLiveLane,
     LanePass,
@@ -23,7 +24,6 @@ from agent_runtime.running_work.running.rows import (
     _preview,
     _progress,
     _source,
-    bounded_operator_text,
     elapsed_seconds,
     work_row,
 )
