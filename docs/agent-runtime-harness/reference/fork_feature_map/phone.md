@@ -12,9 +12,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,7
 
 Extraction: done (`RT-PKG-HERMES-ON-A-PHONE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, install-roots, project-files, providers, upstream-doors, vocabulary, workspaces.
+- Waits on: agents, install-roots, project-files, provider-connections, upstream-doors, vocabulary, workspaces.
 - Waited on by: serve, serve-process.
-- Uses (links): project-files (21), providers (6), install-roots (3), upstream-doors (2), agents (1), vocabulary (1), workspaces (1).
+- Uses (links): project-files (21), provider-connections (6), install-roots (3), upstream-doors (2), agents (1), vocabulary (1), workspaces (1).
 - Used by (links): serve-process (9), serve (1).
 
 ### Upward edges it owns

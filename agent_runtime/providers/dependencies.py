@@ -45,7 +45,7 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _sdk_free() -> bool:
-    from agent_runtime.providers.sdk_free.client import provider_sdks_enabled
+    from agent_runtime.provider_connections import provider_sdks_enabled
 
     return not provider_sdks_enabled()
 

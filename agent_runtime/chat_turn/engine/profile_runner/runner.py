@@ -103,7 +103,7 @@ class ProfileAgentRunner:
         # the prewarm thread, AFTER the run released `WORKDIR_LOCK` -- a turn
         # arriving now never waits on the network for it.
         if agent is not None:
-            from agent_runtime.providers import preopen_provider_connection
+            from agent_runtime.provider_connections import preopen_provider_connection
 
             preopen_provider_connection(agent, profile_timing)
         return profile_timing

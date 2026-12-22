@@ -448,7 +448,7 @@ def remove_spawn_stand_ins(table: tuple[StandIn, ...] = SPAWN_STAND_INS) -> None
 
 def ensure_spawn_stand_ins(table: tuple[StandIn, ...] | None = None) -> tuple[str, ...]:
     """The phone entry's call: install the table when this profile ships no provider SDK."""
-    from agent_runtime.providers import provider_sdks_enabled
+    from agent_runtime.provider_connections import provider_sdks_enabled
 
     if provider_sdks_enabled():
         return ()
@@ -469,7 +469,7 @@ def drop_phone_methods(server) -> tuple[str, ...]:
     """Unregister :data:`PHONE_DROPPED_METHODS` from *server* when this profile ships no provider SDK
     (the phone's switch, as :func:`ensure_spawn_stand_ins`); the names dropped. A call to one answers
     as any unknown method does."""
-    from agent_runtime.providers import provider_sdks_enabled
+    from agent_runtime.provider_connections import provider_sdks_enabled
 
     if provider_sdks_enabled():
         return ()

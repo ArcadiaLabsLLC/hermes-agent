@@ -75,9 +75,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-media, chat-tools, flow-charts, install-roots, local-llm, mcp, observability, office, project-files, providers, realm-kit, runtime-config, skills, store, subagents, upstream-doors, vocabulary, workspace-access, workspaces.
+- Waits on: chat-media, chat-tools, flow-charts, install-roots, local-llm, mcp, observability, office, project-files, provider-connections, providers, realm-kit, runtime-config, skills, store, subagents, upstream-doors, vocabulary, workspace-access, workspaces.
 - Waited on by: agent-requests, chat-turn, chat-undo, chat-verbs, chat-views, chats, console, devices, discussions, harness-cli, lens, messaging, phone, plugin-doors, prompt-observability, realm-families, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, running-work, serve, serve-process, shared-chats, work, workspace-admin.
-- Uses (links): vocabulary (251), install-roots (59), store (53), chats (51), runtime-config (26), skills (23), chat-turn (22), chat-tools (19), subagents (18), office (15), providers (15), project-files (14), upstream-doors (11), mcp (9), workspaces (9), realm-kit (5), workspace-access (5), local-llm (4), chat-media (3), observability (3), flow-charts (2).
+- Uses (links): vocabulary (251), install-roots (59), store (53), chats (51), runtime-config (26), skills (23), chat-turn (22), chat-tools (19), subagents (18), office (15), project-files (14), providers (14), upstream-doors (11), mcp (9), workspaces (9), realm-kit (5), workspace-access (5), local-llm (4), chat-media (3), observability (3), flow-charts (2), provider-connections (1).
 - Used by (links): chats (72), harness-cli (72), chat-turn (60), rpc-methods (52), realm-families (36), running-work (27), chat-tools (20), chat-verbs (20), work (14), realm-sync (13), discussions (10), prompt-observability (10), realm-rekey (10), realms (9), serve (9), serve-process (9), devices (8), messaging (8), console (6), workspace-admin (5), chat-views (4), agent-requests (3), shared-chats (3), lens (2), realm-revert (2), chat-undo (1), phone (1), plugin-doors (1).
 
 ### Upward edges it owns

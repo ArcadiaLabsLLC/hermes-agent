@@ -1572,7 +1572,7 @@ def create_openai_client(agent, client_kwargs: dict, *, reason: str, shared: boo
     )
     apply_xai_grok_proxy_headers(client_kwargs)
     # Fork seam (embedded Hermes): a profile that ships no provider SDK gets the raw-httpx client.
-    from agent_runtime.providers import sdk_free_client
+    from agent_runtime.provider_connections import sdk_free_client
     sdk_free = sdk_free_client(client_kwargs, api_mode=getattr(agent, "api_mode", None))
     if sdk_free is not None:
         from agent.served_model import install_served_model_capture

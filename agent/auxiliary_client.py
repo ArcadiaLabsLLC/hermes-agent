@@ -64,7 +64,7 @@ def _load_openai_cls() -> type:
     """Import ``openai.OpenAI`` through the shared loader, which also prewarms the SDK's resources."""
     # Fork seam (embedded Hermes): a profile that ships no provider SDK (``agent.provider_sdks:
     # false``) gets the SDK-free client class, for construction and ``isinstance`` alike.
-    from agent_runtime.providers import SdkFreeClient, provider_sdks_enabled
+    from agent_runtime.provider_connections import SdkFreeClient, provider_sdks_enabled
     if not provider_sdks_enabled():
         return SdkFreeClient
     from agent.process_bootstrap import _load_openai_cls as _shared_load
@@ -1516,7 +1516,7 @@ class _CodexCompletionsAdapter:
                     )
                     try:  # fork seam: h-conn-pool -- read the settled stream to its end so its
                         # connection returns to the shared pool (a mid-body close drops it)
-                        from agent_runtime.providers import drain_settled_stream
+                        from agent_runtime.provider_connections import drain_settled_stream
                         drain_settled_stream(event_stream)
                     except Exception:  # fork seam: h-conn-pool
                         pass
@@ -4473,7 +4473,7 @@ def _to_async_client(sync_client, model: str, is_vision: bool = False):
     try:
         from openai import AsyncOpenAI
     except ImportError:  # fork seam: a profile without provider SDKs (agent.provider_sdks: false)
-        from agent_runtime.providers import missing_sdk
+        from agent_runtime.provider_connections import missing_sdk
         AsyncOpenAI = missing_sdk("openai.AsyncOpenAI")
     if isinstance(sync_client, _AuxProbeClientStub):
         return sync_client, model
@@ -4490,7 +4490,7 @@ def _to_async_client(sync_client, model: str, is_vision: bool = False):
     if _client_declares(sync_client, "HERMES_SKIP_ASYNC_WRAP"):
         return sync_client, model
     # Fork seam (embedded Hermes): the SDK-free client's async twin runs its calls off-loop.
-    from agent_runtime.providers import sdk_free_async_client
+    from agent_runtime.provider_connections import sdk_free_async_client
     if (sdk_free := sdk_free_async_client(sync_client)) is not None:
         return sdk_free, model
     sync_base_url = str(sync_client.base_url)

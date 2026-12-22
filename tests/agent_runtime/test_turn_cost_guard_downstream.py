@@ -366,8 +366,8 @@ def _arm_other_actor_keepwarm(monkeypatch, base_url: str):
 
     import httpx
 
-    from agent_runtime.providers import keep_warm
-    from agent_runtime.providers.connection_target import ConnectionTarget
+    from agent_runtime.provider_connections import keep_warm
+    from agent_runtime.provider_connections.connection_target import ConnectionTarget
 
     monkeypatch.setattr(keep_warm, "KEEPWARM_INTERVAL_SECONDS", 0.05)
     monkeypatch.setattr(keep_warm, "KEEPWARM_MAX_REFRESHES", 10_000)
@@ -427,7 +427,7 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
     ``isolate_agent_runtime_root`` and ``home`` fixtures.
     """
 
-    from agent_runtime.providers import keep_warm
+    from agent_runtime.provider_connections import keep_warm
     from agent_runtime.chats import (
         initialize_persona_chat_runtime_registry,
     )
@@ -447,7 +447,7 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
 
     # The live edge keeps a connection open; the pre-connect opens one (loopback included here).
     monkeypatch.setattr(openai_responses, "_handler_for", _keepalive_handler_for)
-    monkeypatch.setattr("agent_runtime.providers.connection_target._is_loopback", lambda host: False)
+    monkeypatch.setattr("agent_runtime.provider_connections.connection_target._is_loopback", lambda host: False)
     fake = FakeResponsesServer(default_text="hi there")
     _title_call_on_the_shared_pool(monkeypatch, fake)
     fake.requests = _ConnTaggedRequests()

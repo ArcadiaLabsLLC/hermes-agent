@@ -11,8 +11,8 @@ normalization all run unchanged on top of them (never a second loop):
 
 * :class:`SdkFreeClient` (here) — ``openai.OpenAI``'s ``chat.completions.create``
   (the ``chat_completions`` wire) and ``responses.create`` (``codex_responses``,
-  :mod:`agent_runtime.providers.sdk_free.responses`);
-* ``SdkFreeAnthropicClient`` (:mod:`agent_runtime.providers.sdk_free.anthropic`) —
+  :mod:`agent_runtime.provider_connections.sdk_free.responses`);
+* ``SdkFreeAnthropicClient`` (:mod:`agent_runtime.provider_connections.sdk_free.anthropic`) —
   ``anthropic.Anthropic``'s ``messages.create`` / ``messages.stream``
   (``anthropic_messages``).
 
@@ -28,7 +28,7 @@ it), nested models are records, a discriminated union picks its model by
 ``type`` (the first model for a value it does not know, as the SDKs do), and
 every key the SDK does not type stays raw JSON, both as an attribute and in
 ``model_extra`` — pydantic's ``extra="allow"``. The typed fields are not written
-by hand: :mod:`agent_runtime.providers.sdk_free.sdk_shapes` is rendered from the SDKs' own models
+by hand: :mod:`agent_runtime.provider_connections.sdk_free.sdk_shapes` is rendered from the SDKs' own models
 and diffed by a test.
 """
 
@@ -45,7 +45,7 @@ from typing import Any
 
 import httpx
 
-from agent_runtime.providers.sdk_free import sdk_shapes
+from agent_runtime.provider_connections.sdk_free import sdk_shapes
 
 __all__ = [
     "CHAT_COMPLETIONS_WIRE",
@@ -384,7 +384,7 @@ def _typed(spec: tuple[str, str], value: Any) -> Any:
 
 def sdk_record(target: str, raw: Any) -> Any:
     """``raw`` JSON as the SDK builds ``target`` — a model or ``union:<name>`` of
-    :mod:`agent_runtime.providers.sdk_free.sdk_shapes` (``sdk_shapes.ROOTS`` names each wire's roots).
+    :mod:`agent_runtime.provider_connections.sdk_free.sdk_shapes` (``sdk_shapes.ROOTS`` names each wire's roots).
     Anything that is not a JSON object is returned as it came, as the SDKs keep it."""
     if not isinstance(raw, Mapping):
         return raw
@@ -584,7 +584,7 @@ class SdkFreeClient(HttpCore):
         super().__init__(api_key=api_key, base_url=base_url, timeout=timeout, http_client=http_client,
                          default_headers=headers, default_query=default_query)
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create_chat_completion))
-        from agent_runtime.providers.sdk_free.responses import ResponsesResource
+        from agent_runtime.provider_connections.sdk_free.responses import ResponsesResource
 
         self.responses = ResponsesResource(self)
 

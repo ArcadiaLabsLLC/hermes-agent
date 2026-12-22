@@ -113,7 +113,7 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
     # process-shared pool warm through a client of its own. Its warm turns pay an actor build
     # each, so only the connection and the HEAD statuses are judged, not the warm budgets.
     from agent_runtime.chat_turn import idle_turn_keeper
-    from agent_runtime.providers import idle_connection
+    from agent_runtime.provider_connections import idle_connection
     from agent_runtime.chats import (
         initialize_persona_chat_runtime_registry,
     )
@@ -134,7 +134,7 @@ def test_the_first_turn_after_an_idle_pause_rebuilds_no_memo_and_rides_a_warm_so
     monkeypatch.setattr(idle_turn_keeper, "KEEPER_INTERVAL_SECONDS", KEEPER_TICK_S)
     monkeypatch.setattr(idle_turn_keeper, "KEEPER_MAX_TICKS", 100)
     monkeypatch.setattr(openai_responses, "_handler_for", guard._keepalive_handler_for)
-    monkeypatch.setattr("agent_runtime.providers.connection_target._is_loopback", lambda host: False)
+    monkeypatch.setattr("agent_runtime.provider_connections.connection_target._is_loopback", lambda host: False)
     real_walk = skills_tool.find_all_skills
     real_head = idle_connection.refresh_idle_connection
 

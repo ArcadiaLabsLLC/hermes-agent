@@ -26,7 +26,7 @@ that finds no turn window open runs every registered refresh (each refreshes its
 when it is old enough to lapse before the next tick) and sends one ``HEAD`` on the most recently
 active chat's connection -- or, when that chat's actor is gone (no resident chats: a fresh actor
 per turn), on the process-shared pool through a client of the keeper's own
-(``providers.idle_connection.refresh_process_connection``). A turn reads the last value; a memo past its TTL inside a window is
+(``provider_connections.idle_connection.refresh_process_connection``). A turn reads the last value; a memo past its TTL inside a window is
 refreshed after that turn's ``request_sent``, never inside it.
 
 **Why 15 s and not a minute.** The pool's ``keepalive_expiry`` is 20 s (upstream's value; reverse
@@ -171,7 +171,7 @@ def note_active_agent(agent: Any) -> None:
         _KEEPER.agent = weakref.ref(agent)
     except TypeError:
         _KEEPER.agent = None
-    from agent_runtime.providers import remember_process_target
+    from agent_runtime.provider_connections import remember_process_target
 
     remember_process_target(agent)
 
@@ -258,7 +258,7 @@ def tick_once(tick: int = 0) -> tuple[list[str], str]:
     ref = _KEEPER.agent
     agent = ref() if ref is not None and _KEEPER.answer(_KEEPER.resident_check) else None
     if not turn_window_open():
-        from agent_runtime.providers import refresh_idle_connection, refresh_process_connection
+        from agent_runtime.provider_connections import refresh_idle_connection, refresh_process_connection
 
         socket = refresh_idle_connection(agent) if agent is not None else refresh_process_connection()
     kinds = sorted({key.split(":", 1)[0] for key in refreshed})  # the key's tail is a home path

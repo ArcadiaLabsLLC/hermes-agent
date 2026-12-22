@@ -23,7 +23,7 @@ def _packages_this_build_needs_for(choices: list[ModelChoice]) -> list[str]:
                 packages.append(package)
     # The SDKs an SDK-free build replaces are not required (RT-PHONE-TURN-REFUSED-FOR-A-PROVIDER-SDK-...);
     # the one answer lives beside that client.
-    from agent_runtime.providers.sdk_free.client import packages_this_build_needs
+    from agent_runtime.provider_connections import packages_this_build_needs
 
     return packages_this_build_needs(packages)
 

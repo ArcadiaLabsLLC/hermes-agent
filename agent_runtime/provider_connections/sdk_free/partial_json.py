@@ -4,7 +4,7 @@ While a ``tool_use`` block streams, the SDK re-parses the accumulated ``partial_
 after every delta with ``jiter.from_json(buf, partial_mode=True)`` and stores the result
 as the block's ``input``; the final message's ``input`` is that parse of the whole
 buffer. ``jiter`` is Rust, which a phone cannot load, so the SDK-free Anthropic client
-(:mod:`agent_runtime.providers.sdk_free.anthropic`) parses here instead, with ``jiter``'s partial
+(:mod:`agent_runtime.provider_connections.sdk_free.anthropic`) parses here instead, with ``jiter``'s partial
 rules (measured against it in ``tests/agent/transports/test_partial_json.py``):
 
 * a scalar cut off by the end of input is dropped, and so is its key; a container cut

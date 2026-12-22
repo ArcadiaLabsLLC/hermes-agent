@@ -1,5 +1,5 @@
 """Model providers: sign-in, keys and credentials, usage, health, which model and reasoning a
-turn runs on, warm provider connections, and models that run on this device.
+turn runs on, and models that run on this device.
 
 The door of the ``providers`` feature on the fork feature map
 (``docs/agent-runtime-harness/reference/fork_feature_map/providers.md``). Fork code outside
@@ -82,24 +82,11 @@ Missing SDKs:
 - ``packs``: the provider SDK packs the bundled Eternia Harness downloads instead of shipping, their sizes and
   their activation.
 
-Connections:
+The running interpreter:
 
 - ``runtime_environment``: reports typed runtime-dependency health for the running interpreter: missing or broken
   packages and the command that installs them.
 - ``extra_install``: installs one extra into the running environment.
-- ``anthropic_keepalive``: puts the Anthropic request client on the process-shared keep-alive connection pool
-  instead of one connection per turn.
-- ``pool_verify``: the TLS trust (``verify``, from the provider's CA and verify settings) a fork-built keep-alive
-  client uses so it shares the turn's connection pool.
-- ``cache_routing``: routes a persona's requests to its prompt cache (cache key and scope) and records
-  redaction-safe evidence of it.
-- ``connection_target``: names, typed, which client, URL and identity a provider warm-up opens a connection to.
-- ``preconnect``: opens the provider connection on the prewarm thread so the first turn does not wait for it.
-- ``keep_warm``: keeps a freshly pre-connected actor's connections alive until its first request goes out.
-- ``idle_connection``: keeps the next turn's provider connection open between turns with one ``HEAD`` per keeper
-  tick.
-- ``stream_reuse``: hands a finished provider stream's connection back to the pool instead of dropping it.
-- ``sdk_free/``: the raw-httpx provider clients of a build without the provider SDKs.
 
 Models and reasoning:
 
@@ -138,11 +125,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ProviderRefusal": "agent_runtime.providers.provider_refusal_verdict",
     "refusal_never_left_hermes": "agent_runtime.providers.provider_refusal_verdict",
     "ACTIVE_MODEL_ROUTE": "agent_runtime.providers.model_route",
-    "APIConnectionError": "agent_runtime.providers.sdk_free.client",
-    "APIError": "agent_runtime.providers.sdk_free.client",
-    "APITimeoutError": "agent_runtime.providers.sdk_free.client",
     "API_KEY_CONTROL_CHARACTER": "agent_runtime.providers.api_key_check",
-    "AsyncSdkFreeClient": "agent_runtime.providers.sdk_free.client",
     "CHOSEN_CREDENTIAL_UNUSABLE": "agent_runtime.providers.login_expiry",
     "ChatModelUnsetError": "agent_runtime.providers.dependency_error",
     "DefaultModelRefused": "agent_runtime.providers.default_model",
@@ -158,16 +141,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PoolRotationCursor": "agent_runtime.providers.pool_rotation",
     "PoolRotationMixin": "agent_runtime.providers.pool_rotation",
     "ProviderDependencyError": "agent_runtime.providers.dependency_error",
-    "ProviderHTTPError": "agent_runtime.providers.sdk_free.client",
     "ProviderRefused": "agent_runtime.providers.provider_refusal",
     "ProviderSignIns": "agent_runtime.providers.signin",
     "ReasoningCapabilities": "agent_runtime.providers.reasoning",
     "runtime_package_scope": "agent_runtime.providers.dependencies",
-    "SDK_FREE_ANTHROPIC": "agent_runtime.providers.sdk_free.anthropic",
-    "SdkFreeClient": "agent_runtime.providers.sdk_free.client",
     "SignInRefused": "agent_runtime.providers.signin",
     "activate_pack": "agent_runtime.providers.packs",
-    "adopt_keepalive_http_client": "agent_runtime.providers.anthropic_keepalive",
     "anthropic_card_status": "agent_runtime.providers.source_card",
     "api_key_refusal": "agent_runtime.providers.api_key_check",
     "assert_provider_health_for_model": "agent_runtime.providers.health",
@@ -179,7 +158,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "browser_login_methods": "agent_runtime.providers.browser_login",
     "build_provider_visibility": "agent_runtime.providers.visibility",
     "call_billed_lane": "agent_runtime.providers.billed_lane",
-    "chat_tool_call_factories": "agent_runtime.providers.sdk_free.client",
     "chosen_credential_source": "agent_runtime.providers.credential_source",
     "classify_challenge_refusal": "agent_runtime.providers.challenge",
     "codex_credentials_resolvable_read_only": "agent_runtime.providers.probes",
@@ -188,23 +166,17 @@ _LAZY_EXPORTS: dict[str, str] = {
     "credential_pool_snapshot": "agent_runtime.providers.pool_snapshot",
     "credential_source_block": "agent_runtime.providers.credential_source",
     "disconnect_command_for": "agent_runtime.providers.login_catalog",
-    "drain_settled_stream": "agent_runtime.providers.stream_reuse",
     "emit_provider_retry_wait": "agent_runtime.providers.retry_wait",
     "execution_model_route": "agent_runtime.providers.model_route",
     "install_provider_dependency": "agent_runtime.providers.dependencies",
     "join_engine_packs": "agent_runtime.providers.packs",
     "memo_auth_reader": "agent_runtime.providers.pool_snapshot",
     "missing_packages_for_model": "agent_runtime.providers.health",
-    "missing_sdk": "agent_runtime.providers.sdk_free.client",
     "model_auth_refusal": "agent_runtime.providers.credential_source",
     "model_api_mode": "agent_runtime.providers.api_mode",
     "models_dev_entries": "agent_runtime.providers.account",
     "naming_provider_refusal": "agent_runtime.providers.login_expiry",
     "next_turn_billed_lane": "agent_runtime.providers.billed_lane",
-    "note_process_request_sent": "agent_runtime.providers.keep_warm",
-    "persona_cache_scope_id": "agent_runtime.providers.cache_routing",
-    "pooled_anthropic_client": "agent_runtime.providers.anthropic_keepalive",
-    "preopen_provider_connection": "agent_runtime.providers.preconnect",
     "probe_runtime_provider": "agent_runtime.providers.probes",
     "provider_code_fields": "agent_runtime.providers.failure",
     "provider_configuration": "agent_runtime.providers.configuration",
@@ -220,7 +192,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "provider_login_catalog": "agent_runtime.providers.login_catalog",
     "provider_refresh": "agent_runtime.providers.account",
     "provider_reset": "agent_runtime.providers.account",
-    "provider_sdks_enabled": "agent_runtime.providers.sdk_free.client",
     "provider_secret": "agent_runtime.providers.credentials",
     "provider_signout": "agent_runtime.providers.account",
     "provider_source_set": "agent_runtime.providers.credential_source",
@@ -232,25 +203,18 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reasoning_capabilities": "agent_runtime.providers.reasoning",
     "record_control_catalog": "agent_runtime.providers.reasoning_control_catalog",
     "record_provider_refusal": "agent_runtime.providers.refusal_pool",
-    "refresh_idle_connection": "agent_runtime.providers.idle_connection",
-    "refresh_process_connection": "agent_runtime.providers.idle_connection",
     "refuse_an_unusable_chosen_credential": "agent_runtime.providers.credential_source",
     "refuse_borrowed_login": "agent_runtime.providers.credential_source",
     "refused_key_error": "agent_runtime.providers.login_expiry",
-    "remember_process_target": "agent_runtime.providers.idle_connection",
     "request_effort": "agent_runtime.providers.effort",
     "reset_outlasts_retries": "agent_runtime.providers.retry_wait",
     "resolve_cache_policy": "agent_runtime.providers.cache_policy",
     "resolve_chosen_anthropic_token": "agent_runtime.providers.anthropic_source",
-    "route_persona_cache": "agent_runtime.providers.cache_routing",
     "runtime_health": "agent_runtime.providers.health",
     "safe_provider_refusal": "agent_runtime.providers.provider_refusal_verdict",
     "safe_provider_retry_wait": "agent_runtime.providers.retry_wait",
     "save_control_capabilities": "agent_runtime.providers.reasoning_control_catalog",
     "save_provider_key": "agent_runtime.providers.account",
-    "sdk_free_async_client": "agent_runtime.providers.sdk_free.client",
-    "sdk_free_client": "agent_runtime.providers.sdk_free.client",
-    "sdk_import_failure": "agent_runtime.providers.sdk_free.client",
     "set_key": "agent_runtime.providers.auth_noninteractive",
     "set_agent_profile_model": "agent_runtime.providers.default_model",
     "set_runtime_default_model": "agent_runtime.providers.default_model",

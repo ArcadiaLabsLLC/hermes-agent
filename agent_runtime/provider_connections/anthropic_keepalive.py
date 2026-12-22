@@ -9,7 +9,7 @@ builds its own ``httpx.Client`` with ``DEFAULT_CONNECTION_LIMITS`` -- no
 reaped five seconds after a turn. The OpenAI-wire clients mount upstream's
 process-shared transport (``agent/process_bootstrap.py::build_keepalive_http_client``,
 ``keepalive_expiry=20``), which is what the pre-connect and the idle keeper
-(:mod:`agent_runtime.providers.preconnect`, :mod:`agent_runtime.chat_turn.engine.idle_turn_keeper`)
+(:mod:`agent_runtime.provider_connections.preconnect`, :mod:`agent_runtime.chat_turn.engine.idle_turn_keeper`)
 keep warm.
 
 **What this does.** :func:`adopt_keepalive_http_client` swaps a freshly built
@@ -86,7 +86,7 @@ def adopt_keepalive_http_client(client: Any, key: Any) -> bool:
         base_url = str(key[2] or "").strip() if len(key) > 2 else ""
         from agent.process_bootstrap import build_keepalive_http_client
 
-        from agent_runtime.providers.pool_verify import turn_pool_verify
+        from agent_runtime.provider_connections.pool_verify import turn_pool_verify
 
         url = base_url or ANTHROPIC_DEFAULT_BASE_URL
         shared = build_keepalive_http_client(url, verify=turn_pool_verify(url))
@@ -141,7 +141,7 @@ def _reset_templates() -> None:
         _TEMPLATES.clear()
 
 
-register_process_state("agent_runtime.providers.anthropic_keepalive", _reset_templates, holds=("_TEMPLATES",))
+register_process_state("agent_runtime.provider_connections.anthropic_keepalive", _reset_templates, holds=("_TEMPLATES",))
 
 
 def _copy_onto_pool(source: Any, key: tuple) -> Any | None:
@@ -151,7 +151,7 @@ def _copy_onto_pool(source: Any, key: tuple) -> Any | None:
         from agent.process_bootstrap import build_keepalive_http_client
 
         base_url = str(key[2] or "").strip() if len(key) > 2 else ""
-        from agent_runtime.providers.pool_verify import turn_pool_verify
+        from agent_runtime.provider_connections.pool_verify import turn_pool_verify
 
         url = base_url or ANTHROPIC_DEFAULT_BASE_URL
         view = build_keepalive_http_client(url, verify=turn_pool_verify(url))

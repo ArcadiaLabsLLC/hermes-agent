@@ -74,7 +74,7 @@ DOOR: dict[str, str] = {
     "handle_work_row": "agent_runtime.work",
     "runs_here": "agent_runtime.install_roots",
     # request / turn hooks
-    "route_persona_cache": "agent_runtime.providers",
+    "route_persona_cache": "agent_runtime.provider_connections",
     "drop_blocked_request_tools": "agent_runtime.chat_tools",
     "reprune_turn_agent": "agent_runtime.chat_tools",
     "blocked_tools_for": "agent_runtime.chat_tools",

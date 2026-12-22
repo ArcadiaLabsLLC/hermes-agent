@@ -24,8 +24,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from agent import process_bootstrap
-from agent_runtime.providers import idle_connection
-from agent_runtime.providers import preconnect as provider_preconnect
+from agent_runtime.provider_connections import idle_connection
+from agent_runtime.provider_connections import preconnect as provider_preconnect
 
 MODEL = "gpt-5.6-luna"
 
@@ -132,7 +132,7 @@ def _agent(srv, **extra):
 
 def _preconnect(monkeypatch, agent) -> str:
     # The pre-connect skips loopback providers; the local server stands in for the edge.
-    monkeypatch.setattr("agent_runtime.providers.connection_target._is_loopback", lambda host: False)
+    monkeypatch.setattr("agent_runtime.provider_connections.connection_target._is_loopback", lambda host: False)
     return provider_preconnect.preopen_provider_connection(agent, {})
 
 

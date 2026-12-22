@@ -29,9 +29,9 @@ import logging
 import time
 from typing import Any
 
-from agent_runtime.providers.connection_target import STATUS_FAILED, open_connections, resolve
-from agent_runtime.providers.idle_connection import remember
-from agent_runtime.providers.keep_warm import first_request_seen, keep_warm
+from agent_runtime.provider_connections.connection_target import STATUS_FAILED, open_connections, resolve
+from agent_runtime.provider_connections.idle_connection import remember
+from agent_runtime.provider_connections.keep_warm import first_request_seen, keep_warm
 
 __layer__ = "policy"
 

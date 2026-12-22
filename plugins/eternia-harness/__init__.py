@@ -200,7 +200,7 @@ def brief_tool_descriptions(request=None, **_context):
     descriptions on it, what Eternia lent the turn after the person's message
     (``agent_runtime.chat_turn.add_turn_text``), the fork's execution-guidance Safety sentence in the system text
     (``agent_runtime.chat_turn.engine.prompt_guidance.rewrite_request_safety_sentence``), then the persona
-    prompt-cache routing (``agent_runtime.providers.cache_routing.route_persona_cache``).
+    prompt-cache routing (``agent_runtime.provider_connections.cache_routing.route_persona_cache``).
 
     The block is the one the run bound for this session (``agent_runtime.chat_tools``).
     The registry keeps upstream's full text (``tool_describe`` serves it); the briefs swap

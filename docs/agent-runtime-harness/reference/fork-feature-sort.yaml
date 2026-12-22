@@ -209,7 +209,7 @@ sorts:
     by: w1127m-hmdoors-providers-3
   - paths:
       - agent_runtime/providers/__init__.py
-      - agent_runtime/providers/sdk_free/
+      - agent_runtime/provider_connections/sdk_free/
     kind: good
     why: The SDK-free clients are not a copy to delete but the only provider clients a build without the openai
       and anthropic SDKs has (the phone bundle sets agent.provider_sdks false, bundle_profiles/bundled-phone.yaml);
@@ -1618,10 +1618,11 @@ sorts:
     why: "Rebuilt 2026-12-11: the strategy pick is a table over upstream's own strategy names (agent.credential_pool STRATEGY_*), built on first pick because that module imports this one. It stays a mixin: upstream's CredentialPool takes its selection hooks that way."
     by: w1127m-hmdoors-providers-2
   - paths:
-      - agent_runtime/providers/preconnect.py
-      - agent_runtime/providers/connection_target.py
-      - agent_runtime/providers/keep_warm.py
-      - agent_runtime/providers/idle_connection.py
+      - agent_runtime/provider_connections/__init__.py
+      - agent_runtime/provider_connections/preconnect.py
+      - agent_runtime/provider_connections/connection_target.py
+      - agent_runtime/provider_connections/keep_warm.py
+      - agent_runtime/provider_connections/idle_connection.py
     kind: good
     why: "Rebuilt 2026-12-11: one typed ConnectionTarget (connection_target) feeds three one-job modules: the pre-connect, its keep-warm chain, and the idle keeper, whose table is weakly keyed by the actor object (never id(agent)) and reset through process_state."
     by: w1127m-hmdoors-providers-2
@@ -1644,10 +1645,10 @@ sorts:
     by: w1127m-hmdoors-providers-3
   - paths:
       - agent_runtime/providers/failure.py
-      - agent_runtime/providers/anthropic_keepalive.py
+      - agent_runtime/provider_connections/anthropic_keepalive.py
       - agent_runtime/providers/api_key_check.py
       - agent_runtime/providers/cache_policy.py
-      - agent_runtime/providers/cache_routing.py
+      - agent_runtime/provider_connections/cache_routing.py
       - agent_runtime/providers/pool_snapshot.py
       - agent_runtime/local_inference/__init__.py
       - agent_runtime/local_inference/models.py
@@ -1668,7 +1669,7 @@ sorts:
       - agent_runtime/local_llm/model_admission.py
       - agent_runtime/providers/api_mode.py
       - agent_runtime/providers/model_route.py
-      - agent_runtime/providers/pool_verify.py
+      - agent_runtime/provider_connections/pool_verify.py
       - agent_runtime/providers/account_metadata.py
       - agent_runtime/providers/account_render.py
       - agent_runtime/rpc_methods/provider_agent_scope.py
@@ -1688,7 +1689,7 @@ sorts:
       - agent_runtime/providers/reasoning.py
       - agent_runtime/providers/reasoning_control_catalog.py
       - agent_runtime/providers/effort.py
-      - agent_runtime/providers/stream_reuse.py
+      - agent_runtime/provider_connections/stream_reuse.py
       - agent_runtime/providers/auth_noninteractive.py
       - agent_runtime/providers/picker_policy.py
       - agent_runtime/providers/login_catalog.py

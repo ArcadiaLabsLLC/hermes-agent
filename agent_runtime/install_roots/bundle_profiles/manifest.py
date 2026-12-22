@@ -54,7 +54,7 @@ KEYS_READ_OUTSIDE_DEFAULTS = {
     "updates.checkout_bound": "agent_runtime/build_identity/checkout_probe.py::checkout_bound_enabled",
     "voice.mode_enabled": "tui_gateway/methods_voice.py::_voice_mode_available",
     # The phone switches (embedded-hermes plan Stage 2 steps 6 and 8, and the sign-in runner).
-    "agent.provider_sdks": "agent_runtime/providers/sdk_free/client.py::provider_sdks_enabled",
+    "agent.provider_sdks": "agent_runtime/provider_connections/sdk_free/client.py::provider_sdks_enabled",
     "tui_gateway.pydantic_contracts": "agent_runtime/install_roots/contract_seam.py::pydantic_contracts_enabled",
     "sessions.git_probe": "tui_gateway/git_probe.py::git_probe_enabled",
     # Upstream's own connectors switch (read with an in-code default, no DEFAULT_CONFIG entry).

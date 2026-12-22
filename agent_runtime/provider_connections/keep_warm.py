@@ -21,7 +21,9 @@ import threading
 import time
 from typing import Any
 
-from agent_runtime.providers.connection_target import STATUS_FAILED, ConnectionTarget, open_connections
+from agent_runtime.provider_connections.connection_target import (
+    STATUS_FAILED, ConnectionTarget, open_connections,
+)
 
 __layer__ = "policy"
 

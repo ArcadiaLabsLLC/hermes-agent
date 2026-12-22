@@ -2,7 +2,7 @@
 
 h-idle-turn (2026-10-07): once the keep-warm has stopped, the pool reaps the last connection 20 s
 after a turn, and the first turn after a pause handshook (``conn=new``). Each actor's
-:class:`~agent_runtime.providers.connection_target.ConnectionTarget` is remembered here (the
+:class:`~agent_runtime.provider_connections.connection_target.ConnectionTarget` is remembered here (the
 pre-connect's, or resolved on the keeper's first tick: h-idle-socket, a chat never pre-connected
 read ``socket=no_target`` on every tick), and the idle keeper (``agent_runtime.chat_turn.engine.idle_turn_keeper``)
 sends ONE ``HEAD`` on the most recently active chat's connection (:func:`refresh_idle_connection`).
@@ -23,7 +23,7 @@ import weakref
 from typing import Any
 
 from agent_runtime.vocabulary import register_process_state
-from agent_runtime.providers.connection_target import (
+from agent_runtime.provider_connections.connection_target import (
     STATUS_NO_CLIENT,
     STATUS_NO_TARGET,
     Address,
@@ -118,7 +118,7 @@ def refresh_process_connection() -> str:
     if http is None:
         from agent.process_bootstrap import build_keepalive_http_client
 
-        from agent_runtime.providers.pool_verify import turn_pool_verify
+        from agent_runtime.provider_connections.pool_verify import turn_pool_verify
 
         # The turn's own verify, or this HEAD warms a pool the turn never checks out.
         http = build_keepalive_http_client(address.url, verify=turn_pool_verify(address.url))

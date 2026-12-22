@@ -23,7 +23,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from agent_runtime.providers.sdk_free.client import ProviderStreamError, SdkFreeClient
+from agent_runtime.provider_connections.sdk_free.client import ProviderStreamError, SdkFreeClient
 
 openai = pytest.importorskip("openai")
 

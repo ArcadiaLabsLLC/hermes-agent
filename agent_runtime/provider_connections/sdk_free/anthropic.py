@@ -22,7 +22,7 @@ it byte-for-byte in ``tests/agent/transports/test_httpx_anthropic.py``:
   ``input_json`` / ``citation`` events and its parsed ``content_block_stop`` /
   ``message_stop``;
 * a streamed tool input is parsed with ``jiter``'s partial rules
-  (:mod:`agent_runtime.providers.sdk_free.partial_json`);
+  (:mod:`agent_runtime.provider_connections.sdk_free.partial_json`);
 * ``usage: null`` (MiniMax, #60683) is filled exactly as the loop's
   ``normalize_stream_usage`` fills it for the SDK — this stream has no
   ``_raw_stream`` for that wrapper to reach, so the fill is built in.
@@ -44,8 +44,8 @@ from typing import Any
 
 import httpx
 
-from agent_runtime.providers.sdk_free import sdk_shapes
-from agent_runtime.providers.sdk_free.client import (
+from agent_runtime.provider_connections.sdk_free import sdk_shapes
+from agent_runtime.provider_connections.sdk_free.client import (
     HttpCore,
     ProviderHTTPError,
     SdkStream,
@@ -53,7 +53,7 @@ from agent_runtime.providers.sdk_free.client import (
     sdk_record,
     sse_json,
 )
-from agent_runtime.providers.sdk_free.partial_json import parse_partial_json
+from agent_runtime.provider_connections.sdk_free.partial_json import parse_partial_json
 
 __all__ = ["SDK_FREE_ANTHROPIC", "MessageStream", "Omit", "SdkFreeAnthropicClient"]
 

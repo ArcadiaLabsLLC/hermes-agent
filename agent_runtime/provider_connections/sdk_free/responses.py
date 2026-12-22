@@ -3,7 +3,7 @@
 Upstream's Codex runtime (``agent.codex_runtime.run_codex_stream``) and the auxiliary
 Codex adapter call ``responses.create(stream=True)`` and assemble the final response
 themselves from the typed events; a non-streamed call gets the typed ``Response``.
-This resource is that one method on :class:`~agent_runtime.providers.sdk_free.client.SdkFreeClient`
+This resource is that one method on :class:`~agent_runtime.provider_connections.sdk_free.client.SdkFreeClient`
 — the same client family as the chat-completions wire, as the ``openai`` SDK is one
 client for both — so nothing above it changes. Recovered from the July mobile core's
 raw Responses lane (``mobile_core/src/hermes_mobile_core/turn_runner.py`` at
@@ -17,10 +17,10 @@ __layer__ = "stores"
 
 from typing import TYPE_CHECKING, Any
 
-from agent_runtime.providers.sdk_free import sdk_shapes
+from agent_runtime.provider_connections.sdk_free import sdk_shapes
 
 if TYPE_CHECKING:
-    from agent_runtime.providers.sdk_free.client import SdkFreeClient
+    from agent_runtime.provider_connections.sdk_free.client import SdkFreeClient
 
 __all__ = ["ResponsesResource"]
 

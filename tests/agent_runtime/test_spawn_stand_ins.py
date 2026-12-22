@@ -149,11 +149,11 @@ def test_a_row_naming_a_function_the_module_lacks_fails_loudly(fake):
 def test_the_phone_entry_installs_only_when_the_profile_ships_no_provider_sdk(fake, monkeypatch):
 
     mod = importlib.import_module("fake_spawner")
-    monkeypatch.setattr("agent_runtime.providers.provider_sdks_enabled", lambda: True)  # desktop
+    monkeypatch.setattr("agent_runtime.provider_connections.provider_sdks_enabled", lambda: True)  # desktop
     assert ssi.ensure_spawn_stand_ins(_TABLE) == ()
     assert not any(ssi.is_spawn_stand_in(v) for v in vars(mod).values())
     assert not any("fake_spawner" in getattr(f, "rows", {}) for f in sys.meta_path)  # no hook row either
-    monkeypatch.setattr("agent_runtime.providers.provider_sdks_enabled", lambda: False)  # positive control: the phone
+    monkeypatch.setattr("agent_runtime.provider_connections.provider_sdks_enabled", lambda: False)  # positive control: the phone
     assert ssi.ensure_spawn_stand_ins(_TABLE)
     _answers(mod)
 

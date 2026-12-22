@@ -100,6 +100,7 @@ order:
   - long-tool-calls
   - local-llm
   - local-inference
+  - provider-connections
   - providers
   - subagents
   - characters
@@ -1146,6 +1147,18 @@ features:
     paths:
       - agent_runtime/local_inference/
 
+  - id: provider-connections
+    name: Provider connections
+    does: Keeps provider connections warm and reused, and the fork's HTTP clients for them.
+    layer: L2
+    home: agent_runtime/provider_connections/
+    door: agent_runtime/provider_connections/__init__.py
+    truth: upstream
+    extraction: RT-END-SIX-PARTS-THAT-SHARE-NO-IMPORTS-WITH-THEIR-FEATURE-MOVE-OUT
+    paths:
+      - agent_runtime/provider_connections/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
   - id: providers
     name: Model providers
     does: >-
@@ -1212,19 +1225,6 @@ features:
           - agent_runtime/providers/source_card.py
           - agent_runtime/providers/usage_source.py
           - agent_runtime/providers/usage_lanes/
-      - id: providers.connections
-        name: Provider connections
-        does: Keeps provider connections warm and reused, and the fork's HTTP clients for them.
-        paths:
-          - agent_runtime/providers/anthropic_keepalive.py
-          - agent_runtime/providers/stream_reuse.py
-          - agent_runtime/providers/cache_routing.py
-          - agent_runtime/providers/connection_target.py
-          - agent_runtime/providers/preconnect.py
-          - agent_runtime/providers/keep_warm.py
-          - agent_runtime/providers/idle_connection.py
-          - agent_runtime/providers/pool_verify.py
-          - agent_runtime/providers/sdk_free/
       - id: providers.models
         name: Model choice
         does: Which model and reasoning effort a chat runs on, and the choices a client may offer.

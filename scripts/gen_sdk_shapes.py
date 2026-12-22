@@ -1,6 +1,6 @@
-"""Render ``agent_runtime/providers/sdk_free/sdk_shapes.py``: the typed fields of every provider-SDK model the loop reads.
+"""Render ``agent_runtime/provider_connections/sdk_free/sdk_shapes.py``: the typed fields of every provider-SDK model the loop reads.
 
-The SDK-free clients (``agent_runtime/providers/sdk_free/client.py`` and its two wire modules) build
+The SDK-free clients (``agent_runtime/provider_connections/sdk_free/client.py`` and its two wire modules) build
 the SAME objects the ``openai`` / ``anthropic`` SDKs build — every field the SDK types is an
 attribute (``None`` when the provider omitted it), nested models are records, and every key
 the SDK does not type stays raw JSON — without importing either SDK. What "the fields the SDK
@@ -24,7 +24,7 @@ import typing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGET = ROOT / "agent_runtime" / "providers" / "sdk_free" / "sdk_shapes.py"
+TARGET = ROOT / "agent_runtime" / "provider_connections" / "sdk_free" / "sdk_shapes.py"
 
 
 def _roots() -> dict[str, object]:

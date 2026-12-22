@@ -151,7 +151,7 @@ def test_warm_turns_over_live_sized_skill_roots_walk_nothing_before_request_sent
     root_logger.setLevel(logging.INFO)
     monkeypatch.setattr(guard, "TWIN_TURN", -1)  # no re-sent turn here
     monkeypatch.setattr(openai_responses, "_handler_for", guard._keepalive_handler_for)
-    monkeypatch.setattr("agent_runtime.providers.connection_target._is_loopback", lambda host: False)
+    monkeypatch.setattr("agent_runtime.provider_connections.connection_target._is_loopback", lambda host: False)
     fake = FakeResponsesServer(default_text="hi there")
     guard._title_call_on_the_shared_pool(monkeypatch, fake)
     problems: list[str] = []

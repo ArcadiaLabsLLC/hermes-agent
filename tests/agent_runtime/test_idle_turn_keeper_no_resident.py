@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from agent_runtime.chat_turn import idle_turn_keeper
-from agent_runtime.providers import idle_connection
+from agent_runtime.provider_connections import idle_connection
 from agent_runtime.chats import (
     initialize_persona_chat_runtime_registry,
     reset_persona_chat_runtime_registry,
@@ -52,7 +52,7 @@ def server():
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch):
-    monkeypatch.setattr("agent_runtime.providers.connection_target._is_loopback", lambda host: False)
+    monkeypatch.setattr("agent_runtime.provider_connections.connection_target._is_loopback", lambda host: False)
     yield
     idle_turn_keeper.reset_for_tests()
     idle_connection.reset_process_target_for_tests()

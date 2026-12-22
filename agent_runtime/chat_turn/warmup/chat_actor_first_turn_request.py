@@ -299,7 +299,7 @@ def _prompt_surface_kwargs(instance: Any, root: str, lane_bundle: Any) -> dict[s
     cache key -- each from the one helper the turn path uses, so the warmed actor's
     request matches the first turn's byte for byte."""
 
-    from agent_runtime.providers import persona_cache_scope_id
+    from agent_runtime.provider_connections import persona_cache_scope_id
 
     return {
         "chat_lane_defer_tools": list(lane_bundle.defer_tools),

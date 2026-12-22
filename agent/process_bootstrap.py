@@ -142,7 +142,7 @@ def _load_openai_cls() -> type:
             try:
                 from openai import OpenAI as cls
             except ImportError as exc:  # fork seam: only a profile with agent.provider_sdks: false omits it
-                from agent_runtime.providers import sdk_import_failure
+                from agent_runtime.provider_connections import sdk_import_failure
                 raise sdk_import_failure("openai", exc) from exc
 
             if not prewarm_openai_resource_modules():

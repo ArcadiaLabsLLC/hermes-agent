@@ -358,6 +358,14 @@
    "commands": [],
    "pushes": []
   },
+  "provider-connections": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.provider_connections",
+   "door": "agent_runtime/provider_connections/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "providers": {
    "package": "agent_runtime",
    "module": "agent_runtime.providers",

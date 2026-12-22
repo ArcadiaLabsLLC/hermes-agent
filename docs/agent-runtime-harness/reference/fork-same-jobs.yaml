@@ -668,9 +668,9 @@ groups:
     side: fork
     sort: overlap
     job: Keep a provider connection warm with HEAD requests.
-    keeps: agent_runtime/providers/idle_connection.py
+    keeps: agent_runtime/provider_connections/idle_connection.py
     goes:
-      - "agent_runtime/providers/keep_warm.py: its own timer chain before the first request"
+      - "agent_runtime/provider_connections/keep_warm.py: its own timer chain before the first request"
     rec: Plausible; measure before folding, the timing was tuned.
   - id: gateway-launcher-interpreter
     side: upstream

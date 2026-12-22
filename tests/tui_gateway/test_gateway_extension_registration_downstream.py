@@ -97,7 +97,7 @@ def test_the_phone_unregisters_pdf_attach_and_the_desktop_keeps_it(monkeypatch):
 
     desktop = SimpleNamespace(_methods={"pdf.attach": object(), "file.attach": object()})
     assert drop_phone_methods(desktop) == () and "pdf.attach" in desktop._methods
-    monkeypatch.setattr("agent_runtime.providers.provider_sdks_enabled", lambda: False)
+    monkeypatch.setattr("agent_runtime.provider_connections.provider_sdks_enabled", lambda: False)
     phone = SimpleNamespace(_methods={"pdf.attach": object(), "file.attach": object()})
     assert drop_phone_methods(phone) == ("pdf.attach",)
     assert sorted(phone._methods) == ["file.attach"]

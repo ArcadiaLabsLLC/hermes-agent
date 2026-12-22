@@ -7,7 +7,7 @@ from typing import Any, Callable
 
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_tools import ChatLaneBundle, resolve_chat_lane_bundle as chat_lane_bundle
-from agent_runtime.providers import persona_cache_scope_id
+from agent_runtime.provider_connections import persona_cache_scope_id
 from agent_runtime.skills import agent_skill_pointers
 from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.chat_tools import launcher_invocation

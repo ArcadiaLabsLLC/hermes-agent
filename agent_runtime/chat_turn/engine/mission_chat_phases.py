@@ -64,7 +64,7 @@ from typing import Any, Callable
 
 from agent_runtime.vocabulary import now_iso_micro
 import agent_runtime.chat_turn.engine.idle_turn_keeper as idle_turn_keeper
-from agent_runtime.providers import note_process_request_sent
+from agent_runtime.provider_connections import note_process_request_sent
 from agent_runtime.observability import CpuAnchor, emit_send_prep_receipt
 from agent_runtime.chat_turn.engine.mission_chat_phase_hooks import _notify_request_sent, _trace_marker_steps, phase_timing_marker_step
 from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import (

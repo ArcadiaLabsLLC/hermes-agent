@@ -42,9 +42,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, build-identity, chat-media, chat-tools, chats, console, install-roots, local-llm, long-tool-calls, mcp, observability, providers, runtime-config, skills, speech, store, upstream-doors, vocabulary, workspaces.
+- Waits on: agents, build-identity, chat-media, chat-tools, chats, console, install-roots, local-llm, long-tool-calls, mcp, observability, provider-connections, providers, runtime-config, skills, speech, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: agent-requests, chat-undo, chat-verbs, chat-views, course, discussions, harness-cli, lens, messaging, prompt-observability, public-access, realm-rekey, rpc-methods, running-work, serve, serve-process, work, work-schedules.
-- Uses (links): vocabulary (238), chats (146), agents (60), install-roots (50), providers (35), chat-tools (25), store (25), upstream-doors (20), skills (17), running-work (16), local-llm (15), observability (14), runtime-config (12), chat-media (7), workspaces (7), console (6), long-tool-calls (5), mcp (5), build-identity (2), lens (1), speech (1).
+- Uses (links): vocabulary (238), chats (146), agents (60), install-roots (50), providers (29), chat-tools (25), store (25), upstream-doors (20), skills (17), running-work (16), local-llm (15), observability (14), runtime-config (12), chat-media (7), workspaces (7), console (6), provider-connections (6), long-tool-calls (5), mcp (5), build-identity (2), lens (1), speech (1).
 - Used by (links): chats (60), rpc-methods (43), serve-process (41), running-work (38), agent-requests (37), agents (22), chat-views (22), harness-cli (21), work (21), chat-verbs (17), serve (12), messaging (9), lens (8), prompt-observability (8), chat-tools (7), discussions (6), realm-rekey (5), work-schedules (4), chat-undo (3), course (1), public-access (1).
 
 ### Upward edges it owns
