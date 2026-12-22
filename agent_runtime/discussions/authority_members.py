@@ -29,6 +29,8 @@ _PLUGIN = "plugin.eternia-harness."
 _RECEIPT_EVERY_SECONDS = 1.0
 #: A room approves one command at a time: a standing approval would outlive the table.
 _ROOM_APPROVALS = ("once", "deny")
+#: The events of what a turn waits for, and whether each opens it.
+_PROMPTS = {"approval.request": True, "clarify.request": True, "approval.settled": False, "clarify.settled": False}
 #: The room's task state as the attempt stage every discussion surface reads.
 _STAGES = {"running": "running", "stopping": "running", "indeterminate": "uncertain", "deferred": "uncertain",
            "settled": "terminal", "failed": "terminal", "cancelled": "terminal"}
@@ -77,7 +79,8 @@ class AuthorityExecution:
 
         async def verb(rpc, _next):
             made = await rpc("session.create", request_id=f"discussion:{run['run_id']}:{member['member_id']}",
-                             source="gui", hidden=True, title=f"Discussion {run['run_id'][-8:]} · {member['handle']}")
+                             source="gui", hidden=True, title=f"Discussion {run['run_id'][-8:]} · {member['handle']}",
+                             follow_profile_config=True)  # its agent's current model, until one is picked
             await rpc(_PLUGIN + "chat_owner.stamp", session_id=made["session_id"],
                       persona_instance_id=member["instance_id"], client_scope=run["owner_scope"])
             return made["session_id"]
@@ -204,12 +207,10 @@ class AuthorityExecution:
                         continue
                     if kind == "message.complete":
                         break
-                    if kind in ("approval.request", "clarify.request"):
-                        await asyncio.to_thread(self._waits, run, turn, payload)
-                    elif kind in ("approval.settled", "clarify.settled"):
-                        await asyncio.to_thread(self._waits, run, turn, None)
+                    if kind in _PROMPTS:
+                        await asyncio.to_thread(self._waits, run, turn, payload if _PROMPTS[kind] else None)
                     elif kind == _PLUGIN + "app_function.request" and launcher:
-                        task = asyncio.ensure_future(_answer(rpc, session, token, launcher, payload))
+                        task = asyncio.ensure_future(_answer_app_function(rpc, session, token, launcher, payload))
                         answering.add(task)
                         task.add_done_callback(answering.discard)
             if receipt["status"] == "unknown":  # lost with its owner: nobody else will settle it, and it never reruns
@@ -420,7 +421,7 @@ def _receipt(admission: Mapping[str, Any]) -> dict[str, Any]:
             else "Native turn " + str(outcome)}
 
 
-async def _answer(rpc, session_id, token, launcher, request) -> None:
+async def _answer_app_function(rpc, session_id, token, launcher, request) -> None:
     """One app-function call of the member's turn, answered by the Eternia connection that sent the room's message."""
     try:
         reply = {"result": await asyncio.to_thread(launcher, request["method"], request.get("params") or {})}
