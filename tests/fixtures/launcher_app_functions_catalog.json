@@ -1,6 +1,6 @@
 {
-  "source_commit": "d6bfa1ca3a165e00b7e107c0ece8484a4f2178c8",
-  "exported_at": "2026-11-08",
+  "source_commit": "ac8699b6ff7671c30db88387a853a96777458f94",
+  "exported_at": "2026-12-22",
   "entries": [
     {
       "id": "launcher.account.open_section",
@@ -71,6 +71,14 @@
       "name": "launcher_agent_usage_read",
       "read_only": true,
       "always_loaded": false,
+      "reach": "pairedDevice",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.agent_call.end",
+      "name": "launcher_agent_call_end",
+      "read_only": false,
+      "always_loaded": true,
       "reach": "pairedDevice",
       "guidance_sha256": null
     },
@@ -163,11 +171,11 @@
       "guidance_sha256": null
     },
     {
-      "id": "launcher.agent_chat.recorded.review_skill",
-      "name": "launcher_agent_chat_recorded_review_skill",
-      "read_only": false,
+      "id": "launcher.agent_chat.read",
+      "name": "launcher_agent_chat_read",
+      "read_only": true,
       "always_loaded": false,
-      "reach": "localOnly",
+      "reach": "pairedDevice",
       "guidance_sha256": null
     },
     {
@@ -227,8 +235,80 @@
       "guidance_sha256": null
     },
     {
+      "id": "launcher.calendar.event.create",
+      "name": "launcher_calendar_event_create",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.calendar.event.move",
+      "name": "launcher_calendar_event_move",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.calendar.events.list",
+      "name": "launcher_calendar_events_list",
+      "read_only": true,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.calendar.layout.customize",
+      "name": "launcher_calendar_layout_customize",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.calendar.layout.edit",
+      "name": "launcher_calendar_layout_edit",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.calendar.layout.inspect",
+      "name": "launcher_calendar_layout_inspect",
+      "read_only": true,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.calendar.layout.propose",
+      "name": "launcher_calendar_layout_propose",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.calendar.layout.reset",
+      "name": "launcher_calendar_layout_reset",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
       "id": "launcher.calendar.navigate",
       "name": "launcher_calendar_navigate",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.calendar.streaming_mode.on",
+      "name": "launcher_calendar_streaming_mode_on",
       "read_only": false,
       "always_loaded": false,
       "reach": "localOnly",
@@ -342,6 +422,22 @@
       "id": "launcher.connections.open",
       "name": "launcher_connections_open",
       "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.connections.remove_env_token",
+      "name": "launcher_connections_remove_env_token",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.education.course.document",
+      "name": "launcher_education_course_document",
+      "read_only": true,
       "always_loaded": false,
       "reach": "localOnly",
       "guidance_sha256": null
@@ -615,7 +711,7 @@
       "name": "launcher_generated_grep",
       "read_only": true,
       "always_loaded": true,
-      "reach": "localOnly",
+      "reach": "pairedDevice",
       "guidance_sha256": null
     },
     {
@@ -639,7 +735,7 @@
       "name": "launcher_generated_move",
       "read_only": false,
       "always_loaded": false,
-      "reach": "localOnly",
+      "reach": "pairedDevice",
       "guidance_sha256": null
     },
     {
@@ -647,7 +743,7 @@
       "name": "launcher_generated_patch",
       "read_only": false,
       "always_loaded": true,
-      "reach": "localOnly",
+      "reach": "pairedDevice",
       "guidance_sha256": null
     },
     {
@@ -655,7 +751,7 @@
       "name": "launcher_generated_read",
       "read_only": true,
       "always_loaded": true,
-      "reach": "localOnly",
+      "reach": "pairedDevice",
       "guidance_sha256": null
     },
     {
@@ -663,7 +759,7 @@
       "name": "launcher_generated_tree",
       "read_only": true,
       "always_loaded": false,
-      "reach": "localOnly",
+      "reach": "pairedDevice",
       "guidance_sha256": null
     },
     {
@@ -679,15 +775,7 @@
       "name": "launcher_generated_write",
       "read_only": false,
       "always_loaded": true,
-      "reach": "localOnly",
-      "guidance_sha256": null
-    },
-    {
-      "id": "launcher.harness.installs.forget",
-      "name": "launcher_harness_installs_forget",
-      "read_only": false,
-      "always_loaded": false,
-      "reach": "localOnly",
+      "reach": "pairedDevice",
       "guidance_sha256": null
     },
     {
@@ -696,14 +784,6 @@
       "read_only": true,
       "always_loaded": false,
       "reach": "pairedDevice",
-      "guidance_sha256": null
-    },
-    {
-      "id": "launcher.harness.installs.pair",
-      "name": "launcher_harness_installs_pair",
-      "read_only": false,
-      "always_loaded": false,
-      "reach": "localOnly",
       "guidance_sha256": null
     },
     {
@@ -725,14 +805,6 @@
     {
       "id": "launcher.harness.installs.select_edition",
       "name": "launcher_harness_installs_select_edition",
-      "read_only": false,
-      "always_loaded": false,
-      "reach": "localOnly",
-      "guidance_sha256": null
-    },
-    {
-      "id": "launcher.harness.installs.unpair",
-      "name": "launcher_harness_installs_unpair",
       "read_only": false,
       "always_loaded": false,
       "reach": "localOnly",
@@ -805,6 +877,46 @@
     {
       "id": "launcher.library.install",
       "name": "launcher_library_install",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.library.layout.customize",
+      "name": "launcher_library_layout_customize",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.library.layout.edit",
+      "name": "launcher_library_layout_edit",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.library.layout.inspect",
+      "name": "launcher_library_layout_inspect",
+      "read_only": true,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.library.layout.propose",
+      "name": "launcher_library_layout_propose",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.library.layout.reset",
+      "name": "launcher_library_layout_reset",
       "read_only": false,
       "always_loaded": false,
       "reach": "localOnly",
@@ -907,6 +1019,30 @@
       "guidance_sha256": null
     },
     {
+      "id": "launcher.library.soundtrack.play",
+      "name": "launcher_library_soundtrack_play",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.library.soundtrack.seek",
+      "name": "launcher_library_soundtrack_seek",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.library.soundtrack.stop",
+      "name": "launcher_library_soundtrack_stop",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
       "id": "launcher.library.uninstall",
       "name": "launcher_library_uninstall",
       "read_only": false,
@@ -987,8 +1123,32 @@
       "guidance_sha256": null
     },
     {
+      "id": "launcher.mission_control.agents.list",
+      "name": "launcher_mission_control_agents_list",
+      "read_only": true,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.mission_control.board.make_own",
+      "name": "launcher_mission_control_board_make_own",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
       "id": "launcher.mission_control.command_bar.pin",
       "name": "launcher_mission_control_command_bar_pin",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.mission_control.office.agent.select",
+      "name": "launcher_mission_control_office_agent_select",
       "read_only": false,
       "always_loaded": false,
       "reach": "localOnly",
@@ -1013,6 +1173,14 @@
     {
       "id": "launcher.mission_control.panel.open",
       "name": "launcher_mission_control_panel_open",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.mission_control.queues.claim",
+      "name": "launcher_mission_control_queues_claim",
       "read_only": false,
       "always_loaded": false,
       "reach": "localOnly",
@@ -1139,22 +1307,6 @@
       "guidance_sha256": null
     },
     {
-      "id": "launcher.profile.anchor.clear",
-      "name": "launcher_profile_anchor_clear",
-      "read_only": false,
-      "always_loaded": false,
-      "reach": "localOnly",
-      "guidance_sha256": null
-    },
-    {
-      "id": "launcher.profile.anchor.set",
-      "name": "launcher_profile_anchor_set",
-      "read_only": false,
-      "always_loaded": false,
-      "reach": "localOnly",
-      "guidance_sha256": null
-    },
-    {
       "id": "launcher.profile.catalog.read",
       "name": "launcher_profile_catalog_read",
       "read_only": true,
@@ -1253,6 +1405,62 @@
     {
       "id": "launcher.settings.set",
       "name": "launcher_settings_set",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.shell.app_folders.add",
+      "name": "launcher_shell_app_folders_add",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.shell.app_folders.create",
+      "name": "launcher_shell_app_folders_create",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.shell.app_folders.list",
+      "name": "launcher_shell_app_folders_list",
+      "read_only": true,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.shell.app_folders.move",
+      "name": "launcher_shell_app_folders_move",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.shell.app_folders.remove",
+      "name": "launcher_shell_app_folders_remove",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.shell.app_folders.rename",
+      "name": "launcher_shell_app_folders_rename",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.shell.app_folders.ungroup",
+      "name": "launcher_shell_app_folders_ungroup",
       "read_only": false,
       "always_loaded": false,
       "reach": "localOnly",
@@ -1581,6 +1789,246 @@
     {
       "id": "launcher.windows.pop_out",
       "name": "launcher_windows_pop_out",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.board.make_own",
+      "name": "launcher_work_board_make_own",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.board.refresh",
+      "name": "launcher_work_board_refresh",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.board.sync",
+      "name": "launcher_work_board_sync",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.scope.set",
+      "name": "launcher_work_scope_set",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.task.add",
+      "name": "launcher_work_task_add",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.task.answer",
+      "name": "launcher_work_task_answer",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.task.assign",
+      "name": "launcher_work_task_assign",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.task.close",
+      "name": "launcher_work_task_close",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.task.edit",
+      "name": "launcher_work_task_edit",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.task.open",
+      "name": "launcher_work_task_open",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.task.status.set",
+      "name": "launcher_work_task_status_set",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.wave.land",
+      "name": "launcher_work_wave_land",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.work.workspace.create",
+      "name": "launcher_work_workspace_create",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.add",
+      "name": "launcher_workspaces_add",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.archive",
+      "name": "launcher_workspaces_archive",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.delete",
+      "name": "launcher_workspaces_delete",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.move_realm",
+      "name": "launcher_workspaces_move_realm",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.new_chat",
+      "name": "launcher_workspaces_new_chat",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.open",
+      "name": "launcher_workspaces_open",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.pin",
+      "name": "launcher_workspaces_pin",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.realm.archive",
+      "name": "launcher_workspaces_realm_archive",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.realm.create",
+      "name": "launcher_workspaces_realm_create",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.realm.manage",
+      "name": "launcher_workspaces_realm_manage",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.realm.restore",
+      "name": "launcher_workspaces_realm_restore",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.realm.set_default",
+      "name": "launcher_workspaces_realm_set_default",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.rename",
+      "name": "launcher_workspaces_rename",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.restore",
+      "name": "launcher_workspaces_restore",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.set_up",
+      "name": "launcher_workspaces_set_up",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.switch",
+      "name": "launcher_workspaces_switch",
+      "read_only": false,
+      "always_loaded": false,
+      "reach": "localOnly",
+      "guidance_sha256": null
+    },
+    {
+      "id": "launcher.workspaces.use_as_template",
+      "name": "launcher_workspaces_use_as_template",
       "read_only": false,
       "always_loaded": false,
       "reach": "localOnly",
