@@ -576,6 +576,9 @@ def register(ctx) -> None:
     # The door, harness_core, process presence and the guard's names. No start-time migration: a plugin
     # load happens wherever discovery first runs (a chat's close included); the process entry runs those.
     install_harness_globals()
+    from agent_runtime.plugin_doors.harness import settle_lost_automation
+
+    settle_lost_automation()  # a chat owner's start ends the automated messages the last one lost, so their chats go on
     ctx.register_system_prompt_section("eternia-harness.tool-guidance", render_tool_guidance)
     ctx.register_system_prompt_section("eternia-harness.windows-tooling", render_windows_tooling)
     ctx.register_middleware("llm_request", brief_tool_descriptions)

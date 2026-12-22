@@ -86,7 +86,6 @@ def submit_lent_run(client: AuthorityClient, profile_home: Path, session_id: str
         ensure_ascii=False))
     note = path.with_suffix(".run")
     if origin is not None:
-        _settle_lost_runs(client, profile_home, session_id, submission_id)
         atomic_write_text(note, json.dumps({"root_session_id": session_id, "submission_id": submission_id,
                                             "origin": origin, "home": str(profile_home), "goal": goal}, ensure_ascii=False))
     try:
@@ -148,21 +147,6 @@ def _alive(path: Path, note: dict[str, Any]) -> bool:
         return True
     path.unlink(missing_ok=True)
     return False
-
-
-def _settle_lost_runs(client: AuthorityClient, profile_home: Path, session_id: str, submission_id: str) -> None:
-    """Settle the chat's lent runs that died with their owner: until then the chat starts no turn, and nobody is there
-    to say so. A run sent again under its own id stays as it is: it is answered, never run twice."""
-
-    from persistence_assembly import open_persistence_reader
-
-    lost = {note["submission_id"] for _path, note in _notes() if note["root_session_id"] == session_id} - {submission_id}
-    if not lost:
-        return
-    with open_persistence_reader(profile_home) as db:
-        rows = [row for row in db.admissions.list(session_id=session_id) if row.status == "unknown" and row.request_id in lost]
-    for row in rows:
-        client.resolve_unknown(profile_home, session_id, row.admission_id, row.generation)
 
 
 def lent_skills_prompt(profile_home: Path, session_id: str, skills: list[str]) -> str:

@@ -260,6 +260,8 @@ def test_a_device_reaches_only_its_own_chats_helpers(persona_turns, seat):  # no
     phone.ask("prompt.submit", session_id=chat, text="go", submission_id="s1")
     (row,) = wait_until(lambda: phone.ask("subagent.list", session_id=chat)["subagents"], what="the running helper")
     helper = row["subagent_id"]
+    wait_until(lambda: isinstance(phone.ask("session.transcript", session_id=chat, subagent_id=helper), dict),
+               what="the helper's own transcript")
 
     assert tablet.ask("subagent.list", session_id=others)["subagents"] == []
     assert tablet.ask("subagent.list", session_id=chat) == "conversation_owner_changed"
