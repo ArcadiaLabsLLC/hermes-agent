@@ -120,7 +120,7 @@ def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_pa
     told = [event["payload"] for event in events if event["type"] == "session.info"]
     assert ["look"] in [[row["text"] for row in info.get("pending", ())] for info in told]
     assert any(event["type"] == PLUGIN + "spoken_sentence" and event["payload"]["final"] for event in events)
-    assert {True, False} <= {info.get("running") for info in told} and told[-1]["execution_generation"]
+    assert {(True, 2), (False, 2)} <= {(info.get("running"), info.get("execution_generation")) for info in told}
     # The chunks and the spoken sentences go as the model writes them, as this serve's own do; everything that holds
     # the whole reply is masked.
     parts = {"message.delta", PLUGIN + "spoken_sentence"}
@@ -166,6 +166,13 @@ def test_a_device_is_shown_how_a_call_ended_and_opens_its_diff(persona_turns, se
     assert (patched["patch_adds"], patched["patch_dels"], patched["is_error"]) == (1, 1, False)
     assert (failed["exit_code"], failed["is_error"], "timed_out" in failed) == (3, True, False)
     assert late["timed_out"] is late["is_error"] is True
+    # Where the files lie here is not shown: the write's record names no folder at all, the patch's only the one the
+    # agent wrote in its own call and its diff's.
+    calls = [{**event["payload"], "args": None, "context": None} for event in events if event["type"].startswith("tool.")
+             or event["type"] == PLUGIN + "tool.extra"]
+    calls = [call for call in [*calls, *stored] if call.get("tool_call_id") in (patched["tool_call_id"], wrote["tool_call_id"])]
+    shown = [json.dumps({**call, "patch_artifact": None}) for call in calls]
+    assert len(shown) >= 6 and not [text for text in shown if "/" in text or "\\\\" in text or "three" in text]
 
     def opens(scope):
         served = build_media_scope(agent_files=True, reader=ArtifactReader(scope, False), chat_admits=lambda _: False,
@@ -239,6 +246,48 @@ def test_a_device_is_asked_about_a_costly_model_and_its_yes_picks_it(persona_tur
     assert model_of(chat) == model_of(second) == before != asked["target_model"]
     picked = pick(chat, confirm=asked["confirm"])
     assert picked["model"] == model_of(chat) == asked["target_model"] and "confirm" not in picked
+
+    def asked_later():
+        told = [phone.gate.tell(event) for event in list(phone.transport.events)]
+        return [event["params"]["payload"] for event in told if event and event["params"]["type"] == "session.updated"
+                and "confirm" in event["params"]["payload"]]
+
+    persona_turns[1].script = [{"text": "slow", "sleep": 5}]
+    phone.ask("prompt.submit", session_id=second, text="x", submission_id="s1")
+    wait_until(lambda: phone.ask("session.resume", session_id=second)["running"], what="the reply", timeout=30)
+    assert pick(second)["status"] == "deferred"
+    wait_until(asked_later, what="the question once the reply ended", timeout=60)
+    assert asked_later()[-1]["status"] == "confirmation_required" and "EXPENSIVE" in asked_later()[-1]["confirm_message"]
+    assert model_of(second) == before
+    pick(second, confirm=asked_later()[-1]["confirm"])
+    assert model_of(second) == asked["target_model"]
+
+
+@pytest.mark.timeout(180)  # a real gateway start and a turn
+@pytest.mark.parametrize("persona_turns", ["approvals:\n  timeout: 4\n"], indirect=True)
+def test_an_approval_nobody_answered_leaves_every_screen(persona_turns, seat, tmp_path, monkeypatch):  # noqa: F811
+    """It ends for each viewer while the turn goes on, stays refused, and a late yes is told it was not used."""
+    monkeypatch.setattr("approval.gate._smart_verdict", lambda *_a: "escalate")
+    authority, model, _persona = persona_turns
+    phone, tablet = _Link(authority, MINE), _Link(authority, MINE)
+    chat, kept = phone.chat(seat), tmp_path / "kept"
+    kept.mkdir()
+    model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {kept}"}}, {"text": "went on", "sleep": 8}]
+    tablet.ask("session.resume", session_id=chat)
+
+    def heard(link, kind):
+        told = [link.gate.tell(event) for event in list(link.transport.events)]
+        return [event["params"]["payload"] for event in told if event and event["params"]["type"] == kind]
+
+    phone.ask("prompt.submit", session_id=chat, text="go", submission_id="a1")
+    asked = wait_until(lambda: heard(tablet, "approval.request"), what="the approval", timeout=60)[0]
+    for link in (phone, tablet):
+        ended = wait_until(lambda: heard(link, "approval.settled"), what="its end", timeout=9)
+        assert [row["prompt_id"] for row in ended] == [asked["prompt_id"]]
+    assert phone.ask("session.resume", session_id=chat)["running"]
+    late = phone.ask("approval.respond", session_id=chat, prompt_id=asked["prompt_id"], choice="once",
+                     execution_generation=asked["execution_generation"])
+    assert late["status"] == "already_resolved" and kept.exists()
 
 
 @pytest.mark.timeout(120)

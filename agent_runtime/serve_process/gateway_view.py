@@ -65,7 +65,7 @@ _REPLY = frozenset({
     "others", "question", "unreadable", "waited",
     "available", "found", "reset", "rows", "subagent_id", "subagents", "text", "truncated",
     "client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id"})
-#: Of a pick the owner asks about first, and of no other reply: the person's yes is the same pick with ``confirm``.
+#: Of a pick the owner asks about first, and of nothing else: the person's yes is the same pick with ``confirm``.
 _CONFIRM = frozenset({"confirm", "confirm_message", "target_model"})
 #: Of a model provider: never its endpoint, the name of its key, or the accounts signed in to it.
 _PROVIDER = frozenset({
@@ -111,9 +111,8 @@ def device_result(verb: str, result: Any, files_of: FilesOf = _no_files) -> dict
     """A reply as a device may see it: a chat's messages and replayed events under the same rules."""
 
     shown = _only(result, _REPLY) if isinstance(result, Mapping) else {}
-    if verb == "session.mutate" and shown.get("status") == "confirmation_required":
-        # MUTATION: skip this and test_a_device_is_asked_about_a_costly_model has nothing to confirm with.
-        shown |= _only(result, _CONFIRM)
+    if verb == "session.mutate":
+        shown |= _asked_first(result)
     if verb in ATTACHES:
         shown["path"] = result.get("path")  # the gate's name for it, never the staging path
     if isinstance(shown.get("info"), Mapping):
@@ -157,6 +156,14 @@ def _only(row: Mapping[str, Any], keys: frozenset[str]) -> dict[str, Any]:
     return {key: value for key, value in row.items() if key in keys}
 
 
+def _asked_first(answer: Any) -> dict[str, Any]:
+    """What a person needs to say yes to a costly pick: in its reply, or in an event once the running reply ended."""
+
+    # MUTATION: answer {} and test_a_device_is_asked_about_a_costly_model has nothing to confirm with.
+    asked = isinstance(answer, Mapping) and answer.get("status") == "confirmation_required"
+    return _only(answer, _CONFIRM | {"status"}) if asked else {}
+
+
 def _said(row: Mapping[str, Any]) -> dict[str, Any]:
     """A person's row: their words, and an attachment by its name alone."""
 
@@ -189,7 +196,7 @@ def _provider(row: Any) -> dict[str, Any] | None:
 
 def _tool(payload: Mapping[str, Any]) -> dict[str, Any]:
     shown = _only(payload, _TOOL)
-    if payload.get("error"):
+    if payload.get("error") and not _changes_files(payload.get("name")):
         shown["error"] = operator_line(str(payload["error"]), limit=OPERATOR_TARGET_MAX)
     if "args" in payload or "args_text" in payload:
         shown["args"] = _arguments(payload.get("args") or payload.get("args_text"))
@@ -316,9 +323,19 @@ def _decoded(raw: Any) -> Any:
     return raw
 
 
+def _changes_files(name: Any) -> bool:
+    from agent_runtime.chat_turn import FILE_TOOL_OPS
+
+    return str(name) in FILE_TOOL_OPS
+
+
 def _output(name: Any, raw: Any) -> str:
     from agent_runtime.chat_turn import safe_operator_output, safe_operator_result
 
+    if _changes_files(name):
+        # As this serve shows it: the changed files (:func:`_call_end`), never the diff or the paths on this computer.
+        # MUTATION: show it and test_a_device_is_shown_how_a_call_ended_and_opens_its_diff reads where the file lies.
+        return ""
     value = _decoded(raw)
     return safe_operator_output(name if isinstance(name, str) else None, value) or safe_operator_result(value) or ""
 
@@ -333,7 +350,7 @@ _SHOWN = {
     # The queue, and whether a turn runs, come in this event alone.
     # MUTATION: show the model's facts only and test_a_device_chats_and_reads_no_more_than_today sees no queue.
     "session.info": lambda payload: _only(payload, _INFO | _UPDATED),
-    "session.updated": lambda payload: _only(payload, _UPDATED),
+    "session.updated": lambda payload: _only(payload, _UPDATED) | _asked_first(payload),
     "subagent.complete": lambda payload: _masked(_only(payload, _HELPER)),
     "tool.progress": _progress,
 }

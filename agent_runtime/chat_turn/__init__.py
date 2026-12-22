@@ -28,6 +28,7 @@ __layer__ = "stores"
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "AuthorityClient": "agent_runtime.chat_turn.engine.authority_client",
+    "FILE_TOOL_OPS": "agent_runtime.chat_turn.record.turn_outcome",
     "lent_skills_prompt": "agent_runtime.chat_turn.engine.run_record",
     "submit_lent_run": "agent_runtime.chat_turn.engine.run_record",
     "lent_runs": "agent_runtime.chat_turn.engine.run_record",
@@ -40,7 +41,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "submit_alone": "agent_runtime.chat_turn.engine.authority_client",
     "note_run": "agent_runtime.chat_turn.engine.run_record",
     "relay_chain_of": "agent_runtime.chat_turn.engine.run_record",
+    "run_arrived": "agent_runtime.chat_turn.engine.run_record",
     "sent_runs": "agent_runtime.chat_turn.engine.run_record",
+    "settle_lent_runs": "agent_runtime.chat_turn.engine.run_record",
     "LentRun": "agent_runtime.chat_turn.engine.run_record",
     "take_spent": "agent_runtime.chat_turn.engine.run_record",
     "take_as_words": "agent_runtime.chat_turn.engine.authority_text",

@@ -120,14 +120,21 @@ def queued_turn_runner_policy(session: Any) -> Any:
 
     ``on_settle`` answers an agent request's settle with its reply to the sender, and a platform message's with
     its reply to that platform's chat (``session.messaging_lane``, read at settle time). While chats run on
-    the session owner its pass answers agent requests there instead.
+    the session owner its pass answers agent requests there instead, and settles what Work runs left there.
     """
 
     from agent_runtime.chat_turn import RunnerPolicy
     from agent_runtime.agent_requests import settle_requests
+    from agent_runtime.work import engine_hooks, settle_runs
+
+    boards = engine_hooks()
+
+    def owed(in_background: Any) -> None:
+        settle_requests(in_background)
+        settle_runs(**boards)
 
     return RunnerPolicy(
         stream=lambda entry: _queued_turn_stream(session, entry),
         on_settle=lambda entry, exit_code, payload: _work_settled(session, entry, exit_code, payload),
-        on_owner=settle_requests,
+        on_owner=owed,
     )
