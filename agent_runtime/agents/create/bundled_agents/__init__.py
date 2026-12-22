@@ -8,7 +8,8 @@ Module map:
   directory and feeds a turn its SOUL.
 - ``realm``: how a realm carries a shipped agent: publishes only a reference, and a pull never writes a definition
   over a shipped id.
-- ``sort_existing``: stages a shipped agent's profile and places its reference.
+- ``sort_existing``: stages a shipped agent's profile and places its reference, for a fresh install and for a realm
+  pull that meets a seat of one this install never held.
 
 Callers: ``agents.identity.agent_store.AgentStore`` (load / save), ``mission_chat_prompts`` (SOUL),
 ``instance_catalog`` and ``persona_assignments.summary`` (directory fields),

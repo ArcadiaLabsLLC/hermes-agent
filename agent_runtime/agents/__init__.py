@@ -244,7 +244,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "personas": "agent_runtime.agents.identity.personas",
     "personas_equal": "agent_runtime.agents.identity.persona_assignments.lookups",
     "PHASE_ORDER": "agent_runtime.agents.agent_create_phases",
-    "place_if_missing": "agent_runtime.agents.create.bundled_agents.realm",
+    "place_if_missing": "agent_runtime.agents.create.bundled_agents.sort_existing",
     "placed_persona_instance_ids": "agent_runtime.agents.identity.persona_instance_prune_rules",
     "placed_instance_for": "agent_runtime.agents.identity.persona_assignments.lookups",
     "placement_slot_for": "agent_runtime.agents.create.agent_create.phases",
