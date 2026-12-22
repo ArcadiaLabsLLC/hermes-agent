@@ -8,7 +8,7 @@ request is sent and dropped once its answer is in the sender's chat; the serve r
 owner is told as "may have run" and never sent again.
 
 A request to a paired install is only noted here: the serve holds that install's connection (``running_work.far_result``). The
-same request from there runs in :func:`run_peer_request`.
+same request from there runs in ``from_peer``.
 """
 
 from __future__ import annotations
@@ -26,8 +26,8 @@ from agent_runtime.vocabulary import AGENT_SUBJECT_PROVIDER, register_process_st
 logger = logging.getLogger(__name__)
 
 __layer__ = "lanes"
-__all__ = ["OwnerRequest", "agent_subject", "chain_of_the_turn", "note_far_request", "owner_requests", "peer_answer",
-           "run_peer_request", "send_request", "settle_requests", "stop_request"]
+__all__ = ["OwnerRequest", "agent_subject", "chain_of_the_turn", "note_far_request", "owner_requests", "send_request",
+           "settle_requests", "stop_request"]
 
 #: How long a request its chat's owner holds no admission for may still be on its way there.
 _SENDING_S = 60.0
@@ -426,85 +426,3 @@ def stop_request(dispatch_id: str, *, reason: str = "operator_cancel") -> str | 
         return "stopping" if _mark(note, stop=reason) else "already_finished"
     was = AuthorityClient().withdraw(Path(note["home"]), note["root_session_id"], _admission(note, request))
     return {"queued": "cancelled", "started": "stopping"}.get(was, "already_finished")
-
-
-# ── a paired install's request, run here ─────────────────────────────────────
-
-
-def _peer_submission(peer: str, turn_request_id: str) -> str:
-    return f"dispatch:{peer}:{turn_request_id}"
-
-
-def run_peer_request(args: Any, peer: str, session_id: str | None) -> dict[str, Any]:
-    """The turn install *peer* asked for, on its target's chat owner; the payload its caller reads. ``session_id``: the
-    chat of its own it goes on in, else a new one that is that install's alone. Waits on the request's own worker until the
-    turn ends; asked again after a serve that died meanwhile, :func:`peer_answer` finds it."""
-
-    from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError
-
-    from agent_runtime.chat_turn import AuthorityClient, bind_peer_turn_root, read_chat_turn_receipt, run_turn_target, submit_lent_run
-    from agent_runtime.running_work import derive_dispatch_title, resolve_chat_lane_target
-
-    asked, submission_id, subject = args.client_message_id, _peer_submission(peer, args.client_message_id), agent_subject(peer, peer)
-    admitted = run_turn_target(args)
-    if not admitted.get("ok"):
-        return admitted
-    target, refusal = resolve_chat_lane_target(admitted.get("persona_instance_id") or args.persona_id)
-    if refusal is not None:
-        return json.loads(refusal)
-    client = AuthorityClient()
-    try:
-        home = _target_home(target.persona)
-        if not session_id:
-            session_id = client.create_chat(home, target.instance_id, title=args.title or derive_dispatch_title(args.message),
-                                            request_id=f"peer-open-{peer}-{asked}", peer_install_id=peer)
-            bind_peer_turn_root(asked, peer, session_id)
-        receipt = submit_lent_run(client, home, session_id, args.message, subject=subject, submission_id=submission_id,
-                                  turn_author=_author(peer, _install_name(peer)), max_wall_seconds=args.max_seconds,
-                                  lead=f"install:{peer}")
-    except (GatewayRPCError, GatewayUnavailableError, SendRefused) as refused:
-        return _answer_payload({"state": "error", "error": f"{refused}; nothing ran."}, session_id)
-    stopped = False
-    while (answer := _standing(home, submission_id, subject)[1]) is None:
-        time.sleep(1.0)
-        try:
-            if not stopped and getattr(read_chat_turn_receipt(asked), "stop_requested", False):
-                client.withdraw(home, session_id, receipt["admission_id"])
-                stopped = True
-            elif _due_now("wake", submission_id, _WAKE_S):
-                client.receipt(home, session_id, receipt["admission_id"])
-        except (GatewayClientError, TimeoutError):  # asked again on a later round
-            logger.info("the owner of chat %s does not answer yet", session_id)
-    return _answer_payload(answer, session_id)
-
-
-def _install_name(peer: str) -> str:
-    from agent_runtime.devices import peer_store_root, usable_peers
-
-    return next((str(row.record.display_name) for row in usable_peers(peer_store_root())
-                 if row.record.peer_install_id == peer), "")
-
-
-def _answer_payload(result: dict[str, Any], session_id: str | None) -> dict[str, Any]:
-    from agent_runtime.chat_turn import ChatErrorKind
-
-    ok = result["state"] == "completed"
-    kind = {"unknown": str(ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN)}.get(result["state"], "agent_request_failed")
-    return {"ok": ok, "capability_id": "mission.chat.message", "session_id": session_id, "reply": result.get("reply") or "",
-            "state": result["state"], **({"clarify_request": asked} if (asked := result.get("clarify_request")) else {}),
-            **({} if ok else {"error": result["error"], "error_kind": kind, "stopped": result["state"] == "cancelled"})}
-
-
-def peer_answer(peer: str, turn_request_id: str) -> dict[str, Any] | None:
-    """The payload of the turn install *peer* asked for earlier, once it ended; None before."""
-
-    from agent_runtime.chats import open_chat_stores
-
-    submission_id, subject = _peer_submission(peer, turn_request_id), agent_subject(peer, peer)
-    with open_chat_stores() as stores:
-        homes = {scope.head_home for scope, db in stores if db is not None}
-    for home in homes:
-        _status, result = _standing(home, submission_id, subject)
-        if result is not None:
-            return _answer_payload(result, result.get("target_session_id"))
-    return None

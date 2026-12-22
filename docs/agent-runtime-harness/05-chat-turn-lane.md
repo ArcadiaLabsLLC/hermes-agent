@@ -428,6 +428,10 @@ registry after the turn ends, and Stop reaches it through `live_turns`. The turn
 own budget, as every turn does; a target busy with another turn keeps the request queued until it is idle. A fault that takes the interpreter down takes the serve,
 as for any turn.
 
+While chats run on the session owner a paired install's request takes none of this: `agent_requests/from_peer.py`
+submits it to its target's owner. Its admission there (`dispatch:<install>:<request id>`, sent by that install) is what
+a repeat, a stop and the answer to a question are checked against.
+
 A lane that cannot take the answer back refuses the send `async_delivery_unavailable` before any
 work: no sender chat session, or a sender session that is not an agent's chat thread. The turn's budget is the dispatch
 budget (`resolve_mission_chat_dispatch_max_seconds`); its clock starts when it starts. The chain

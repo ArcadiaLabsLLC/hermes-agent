@@ -141,7 +141,7 @@ def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_se
     code, output = a.python(_TELL, "neko", "ask about the lamp")
     assert code == 0, output
     end = time.monotonic() + 90
-    while not (sent := re.findall(r'dispatch_id\W+([\w-]+)', json.dumps(script.model.requests))):
+    while not (sent := re.findall(r'dispatch_id\W+(dispatch-\w+)', json.dumps(script.model.requests))):
         assert time.monotonic() < end
         time.sleep(0.2)
     token = f"dispatch:{installs[0]}:{sent[0]}"
@@ -168,3 +168,15 @@ def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_se
         assert time.monotonic() < end and folder.exists()
         time.sleep(0.5)
     assert folder.exists()
+
+    # And its sender stops it there.
+    sent = re.findall(r'dispatch_id\W+(dispatch-\w+)', json.dumps(script.model.requests))[-1]
+    code, output = a.python("import sys\nfrom agent_runtime import agent_requests\nfrom agent_runtime.running_work import "
+                            "agent_chat_dispatch, install_owner_route\ninstall_owner_route(agent_requests)\n"
+                            "print(agent_chat_dispatch.request_cancel(sys.argv[1])['outcome'])", sent)
+    assert code == 0 and "stopping" in output, output
+    end = time.monotonic() + 60
+    while not script.heard("stopped before it replied"):
+        assert time.monotonic() < end, [m["content"] for body in script.model.requests for m in body["messages"][1:]][-6:]
+        time.sleep(0.5)
+    assert folder.exists() and _last_json(b.python(_WAITING)[1])["asked"] == []

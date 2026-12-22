@@ -4,6 +4,7 @@ and cancel, media get, announce, roster list and thread read.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from agent_runtime.install_roots import session_owner_chats
@@ -11,6 +12,7 @@ from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.vocabulary import iso_stamp as _now_iso
 
 from agent_runtime.serve import (
+    DEFERRED,
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     RpcContext,
@@ -212,6 +214,9 @@ def _peer_agent_chat_execute(
             "with runtime.chat.message",
         )
 
+    if session_owner_chats():
+        return _execute_on_the_owner(rid, params, peer_install_id, context)
+
     from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
     from agent_runtime.rpc_methods.chat_send_params import perform_chat_turn_from_params
 
@@ -228,12 +233,30 @@ def _peer_agent_chat_execute(
         return chat_turn_refused(rid, outcome.refusal)
     result = dict(outcome.result or {})
     result["peer"] = peer_install_id
-    if session_owner_chats():  # ``answer``: this install keeps the turn's outcome, null until it ended
-        from agent_runtime.agent_requests import peer_answer
-
-        again = result.get("idempotent_replay")
-        result["answer"] = peer_answer(peer_install_id, result["turn_request_id"]) if again else None
     return ok(rid, result)
+
+
+def _execute_on_the_owner(rid: Any, params: dict, peer_install_id: str, context: RpcContext) -> dict:
+    """The same while chats run on the session owner (``agent_requests.from_peer``). ``answer`` in the ack: this install
+    keeps the turn's outcome, null until it ended."""
+
+    from agent_runtime.agent_requests import accept_peer_request
+    from agent_runtime.chat_media import unmarked
+    from agent_runtime.chat_turn import ChatTurnInvalid
+    from agent_runtime.running_work import SendRefused
+    from agent_runtime.rpc_methods.chat_send_params import read_peer_chat_execute
+
+    if context.emit is None:
+        return err(rid, ERR_HANDLER_FAILED, "this transport cannot send a reply later; ask on a serve connection",
+                   {"reason": RpcRefusal.CONTROL_UNAVAILABLE})
+    try:
+        send = read_peer_chat_execute(params, peer_install_id=peer_install_id)
+        # Only a caller at this computer names a file of it in words.
+        send = replace(send, message=unmarked(send.message))
+        accept_peer_request(send, context.emit, lambda ack: context.emit(ok(rid, ack)))
+    except (ChatTurnInvalid, SendRefused) as refused:
+        return err(rid, ERR_INVALID_PARAMS, str(refused), {"reason": getattr(refused, "reason", None) or refused.kind})
+    return DEFERRED  # acknowledged already, so that no line of the reply comes first
 
 
 # ── peer.agent_chat.cancel ───────────────────────────────────────────────────
@@ -281,6 +304,15 @@ def _peer_agent_chat_cancel(
             "invalid params: dispatch_id must be a non-empty string of at most 160 characters",
             {"reason": RpcRefusal.DISPATCH_ID_REQUIRED},
         )
+    from agent_runtime.running_work import dispatch_turn_request_id
+
+    turn_request_id, reason = dispatch_turn_request_id(dispatch_id), _text_param(params, "reason")
+    named = {"peer": peer_install_id, **({} if reason is None else {"reason": reason[:80]})}
+    if session_owner_chats():
+        from agent_runtime.agent_requests import stop_peer_request
+
+        return ok(rid, {"dispatch_id": dispatch_id, "turn_request_id": turn_request_id,
+                        **stop_peer_request(peer_install_id, turn_request_id), **named})
     interrupt = None if context is None else context.interrupt_operator
     if interrupt is None:
         return err(
@@ -291,15 +323,9 @@ def _peer_agent_chat_cancel(
         )
 
     from agent_runtime.chat_turn import cancel_peer_turn
-    from agent_runtime.running_work import dispatch_turn_request_id
 
-    answer = cancel_peer_turn(dispatch_id, turn_request_id=dispatch_turn_request_id(dispatch_id),
-                              peer_install_id=peer_install_id, interrupt=interrupt)
-    reason = _text_param(params, "reason")
-    if reason is not None:
-        answer["reason"] = reason[:80]
-    answer["peer"] = peer_install_id
-    return ok(rid, answer)
+    return ok(rid, {**cancel_peer_turn(dispatch_id, turn_request_id=turn_request_id, peer_install_id=peer_install_id,
+                                       interrupt=interrupt), **named})
 
 
 # ── peer.media.get ───────────────────────────────────────────────────────────
