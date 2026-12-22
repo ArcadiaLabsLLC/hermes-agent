@@ -380,17 +380,19 @@ def configuration_at(home: Path) -> dict:
     return ConfigStore.for_home(home).read(ConfigLayer.EFFECTIVE, on_error=OnReadError.RAISE)
 
 
+#: Where a profile's provider definitions live: the install's count, never an agent profile's own.
+_CONNECTION_KEYS = ("providers", "custom_providers", "model_catalog")
+
+
 def filled_from_the_install(install: Path, live: dict) -> dict:
-    """*live*, an agent's profile config, with the model and the provider entries it does not name itself taken from
-    the config at *install*. A read view: nothing of the install's is written to the agent's profile or store."""
-    shared, filled = configuration_at(install), dict(live)
+    """*live*, an agent's profile config, with the provider definitions of the config at *install* in place of its own,
+    and its model where the profile names none: the ONE rule of the turn's checks (``provider_configuration``) and of
+    the chat's own config (``agent_profile_config``), so what is checked is what is asked. A profile may hold an entry
+    of the same name, as a copied agent's does, without its key. A read view: nothing is written to the profile."""
+    shared = configuration_at(install)
+    # MUTATION: keep the profile's entries and test_the_installs_provider_is_asked_with_the_installs_key reddens.
+    filled = {key: value for key, value in live.items() if key not in _CONNECTION_KEYS}
+    filled.update({key: shared[key] for key in _CONNECTION_KEYS if key in shared})
     if not filled.get("model") and shared.get("model"):
         filled["model"] = shared["model"]
-    if shared.get("providers"):
-        filled["providers"] = {**shared["providers"], **(filled.get("providers") or {})}
-    if shared.get("custom_providers"):
-        own = filled.get("custom_providers") or []
-        named = {entry.get("name") for entry in own if isinstance(entry, dict)}
-        filled["custom_providers"] = [*own, *(entry for entry in shared["custom_providers"]
-                                              if isinstance(entry, dict) and entry.get("name") not in named)]
     return filled
