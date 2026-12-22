@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import threading
 from collections.abc import Sequence
 from pathlib import Path
@@ -82,7 +83,8 @@ def _within_deadline(call, *, seconds: float, prefix: str):
         except BaseException as exc:  # re-raised on the caller
             box["error"] = exc
 
-    worker = threading.Thread(target=_run, name=f"charsheet-{prefix}", daemon=True)
+    # In the caller's context: the provider's key is read for the agent that asked.
+    worker = threading.Thread(target=contextvars.copy_context().run, args=(_run,), name=f"charsheet-{prefix}", daemon=True)
     worker.start()
     worker.join(seconds)
     if worker.is_alive():

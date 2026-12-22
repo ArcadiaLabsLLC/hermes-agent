@@ -27,6 +27,7 @@ than an absent key, because an absent key reads as "old runtime".
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
@@ -48,6 +49,8 @@ class ServeShell(Protocol):
 
     #: ``"daemon"`` or ``"embedded"``; rides the ready frame's ``shell`` key.
     kind: str
+    #: Entered around everything the serve runs.
+    around: Callable[[], AbstractContextManager[Any]]
 
     def refuse_levers(self, *, socket_lane: bool, service: bool, record_end_reason: bool,
                       parent_pid: int | None) -> None:
@@ -89,6 +92,16 @@ class EmbeddedShell:
     """
 
     kind = "embedded"
+
+    @staticmethod
+    def around() -> AbstractContextManager[None]:
+        """The app's own agent's secrets: once its session owner, in this same process, serves every agent, a secret
+        read that names nobody's is refused."""
+
+        # MUTATION: answer ``nullcontext()`` and test_every_agent_of_the_account sees the serve's own read refused.
+        from tui_gateway.launch_profile_policy import launch_body
+
+        return launch_body()
 
     def refuse_levers(self, *, socket_lane: bool, service: bool, record_end_reason: bool,
                       parent_pid: int | None) -> None:

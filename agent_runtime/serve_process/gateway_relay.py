@@ -18,6 +18,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.serve_process.gateway_gate import DeviceGate, GateClosed
+from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 __all__ = ["GatewayRelay", "GatewayRelays"]
@@ -158,4 +159,4 @@ class GatewayRelay:
         self.end(reason)
 
     def _thread(self, name: str, run: Callable[..., None], *args: Any) -> None:
-        threading.Thread(target=contextvars.copy_context().run, args=(run, *args), name=name, daemon=True).start()
+        start_serve_thread(contextvars.copy_context().run, args=(run, *args), name=name)
