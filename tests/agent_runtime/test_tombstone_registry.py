@@ -3958,7 +3958,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "label no workflow read — scope_for_persona gave it the autonomous grant — "
         "deleted; a stored apply_with_review reads as autonomous",
         "personas.AutonomyLevel.APPLY_WITH_REVIEW",
-        scope=("agent_runtime.agents.identity",),
+        scope=("agent_runtime.chat_tools",),
     ),
     *rows(
         "s-w2-agent",

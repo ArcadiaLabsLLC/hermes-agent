@@ -251,14 +251,14 @@ def test_a_resumed_start_follows_a_move_landed_since(workspace, monkeypatch):
     ({"auth": True}, "auth_failed"),
 ])
 def test_a_refused_start_creates_nothing(workspace, monkeypatch, change, reason):
-    from agent_runtime import agents
+    from agent_runtime import agent_readiness
     from tests._downstream.split_package_source import patch_where_bound
 
     params = _params("t-refused")
     if change.pop("workspace", None):
         params["start"]["workspace_id"] = "ws_nowhere"
     if change.pop("auth", None):
-        patch_where_bound(monkeypatch, agents, "cached_provider_readiness",
+        patch_where_bound(monkeypatch, agent_readiness, "cached_provider_readiness",
                           lambda _persona: {"provider": "not_ready", "reason": "auth_failed"})
     params.update(change)
 
