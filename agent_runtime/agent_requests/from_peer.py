@@ -215,6 +215,7 @@ def _install_name(peer: str) -> str:
 
 
 def _peer_turn_answer(result: dict[str, Any], session_id: str | None) -> dict[str, Any]:
+    from agent_runtime.chat_media import mint_reply_media
     from agent_runtime.chat_turn import ChatErrorKind, stamp_retry_answer
 
     ok = result["state"] == "completed"
@@ -222,6 +223,8 @@ def _peer_turn_answer(result: dict[str, Any], session_id: str | None) -> dict[st
     payload = {"ok": ok, "capability_id": "mission.chat.message", "session_id": session_id,
                "reply": result.get("reply") or "", "state": result["state"],
                **({"clarify_request": asked} if (asked := result.get("clarify_request")) else {}),
+               # The pictures the reply names, by handle: only this computer holds them.
+               **({"media": pictures} if (pictures := mint_reply_media(result.get("reply"))) else {}),
                **({} if ok else {"error": result["error"], "error_kind": kind, "stopped": result["state"] == "cancelled"})}
     stamp_retry_answer(payload)
     return payload

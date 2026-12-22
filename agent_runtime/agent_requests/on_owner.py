@@ -359,7 +359,7 @@ def _deliver_answer(note: dict[str, Any], request: dict[str, Any], result: dict[
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError
 
-    from agent_runtime.chat_turn import AuthorityClient, drop_run, submit_lent_run
+    from agent_runtime.chat_turn import AuthorityClient, drop_run, keep_far_pictures, submit_lent_run
     from agent_runtime.chats import chat_store_home
     from agent_runtime.running_work import format_dispatch_delivery, sender_persona
 
@@ -373,6 +373,7 @@ def _deliver_answer(note: dict[str, Any], request: dict[str, Any], result: dict[
         if request.get("far"):
             install = request["far"]["remote_install_id"]
             subject, author = agent_subject(install, install), _author(install, request["far"]["remote_display_name"])
+            keep_far_pictures(home, root, install, result.get("media"))
         else:
             subject, author = _here(request["target_instance_id"])
         text = format_dispatch_delivery({**request, "state": result["state"], "result": _admitted_words(request, result),
