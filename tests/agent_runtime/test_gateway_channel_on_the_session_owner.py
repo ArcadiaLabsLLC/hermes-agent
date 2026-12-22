@@ -15,9 +15,12 @@ from agent_runtime.install_roots import roots
 from agent_runtime.messaging import gateway_channel
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_CHANNEL, TIER_CONSOLE, TRANSPORT_GATEWAY, RpcCaller
+from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
+from tests.agent_runtime.test_gateway_channel_switch_gate import NAMESPACE, _record, switch  # noqa: F401
 from tests.agent_runtime.test_messaging_on_the_session_owner import ASKING, _until
 from tests.agent_runtime.test_owner_running_calls import slow_tool  # noqa: F401
+from tests.agent_runtime.test_serve_gateway_lane import _rpc, device_client, gateway_on, running_serve  # noqa: F401
 
 pytestmark = pytest.mark.timeout(240)  # each test cold-starts a real gateway
 ACCOUNT = "a" * 64
@@ -134,3 +137,55 @@ def test_a_deleted_conversation_starts_again_and_its_old_message_does_not(bots):
     new = bots.ended("anyone there?", "2")
     assert new["reply"] == "two" and new["session_id"] != chat
     assert bots.send() == "conversation_deleted" and len(bots.model.requests) == 2
+
+
+def test_over_the_real_listener_a_gateway_is_heard_while_paired_and_allowed(start_owner, persona_turns, gateway_on,  # noqa: F811
+                                                                            switch, monkeypatch):  # noqa: F811
+    """A paired gateway over TLS, a serve, and the owner it dials in another process; its credential is withdrawn while
+    its turn runs and its connection stands."""
+    from agent_runtime.devices import revoke_device
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+
+    _held, model, persona = persona_turns
+    monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    agent, root, name = mint_instance(persona).id, roots.store_root(), "runtime.channel.message"
+    _record(switch, NAMESPACE)
+    code = mint_pairing_code(root, name="tg-bot", kind=DEVICE_KIND_CHANNEL, bound_instances=[agent], client_scope=ACCOUNT)
+    credential = redeem_pairing_code(root, code.code, **hello_fields())
+    start_owner()
+
+    with running_serve() as serve, device_client(serve, credential) as (line, hello):
+        assert hello["event"] == "hello_ok"
+
+        def send(text, turn, **extra):
+            while True:
+                reply = _rpc(line, name, {"channel_key": "tg:42", "text": text, "turn_request_id": turn, **extra})
+                if "result" in reply:
+                    return reply["result"]
+                if not reply["error"]["data"].get("retryable"):  # an owner still starting is asked again
+                    return reply["error"]["data"]["reason"]
+                time.sleep(0.2)
+
+        def ended(*asked):
+            return _until(lambda: (told := send(*asked))["state"] == "answered" and told)
+
+        model.script = [{"text": "over the wire"}, {"sleep": 5, "text": "never fetched"}]
+        first = ended("hello", "1")
+        assert first["reply"] == "over the wire"
+        assert send("hello", "2", persona_instance_id="personainst_other") == "channel_instance_not_bound"
+        _record(switch, None)
+        assert send("hello", "1") == "external_access_off"
+        with device_client(serve, credential) as (_line, refused):
+            assert (refused["event"], refused["reason"]) == ("hello_rejected", "external_access_off")
+        _record(switch, NAMESPACE)
+        assert send("hello", "1") == first
+
+        assert send("a long one", "2")["state"] == "working"
+        _until(lambda: len(model.requests) == 2)
+        revoke_device(root, credential.device_id)
+        assert send("a long one", "2") == "device_account_unbound" and send("one more", "3") == "device_account_unbound"
+        time.sleep(6)
+        assert send("a long one", "2") == "device_account_unbound" and len(model.requests) == 2
+        with device_client(serve, credential) as (_line, refused):
+            assert (refused["event"], refused["reason"]) == ("hello_rejected", "bad_proof")

@@ -8,12 +8,12 @@ from __future__ import annotations
 import functools
 import io
 import json
-import time
 import uuid
 
 import pytest
 
 from agent_runtime.local_llm import LocalLlamaError, model_alias
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_authority_turn_policy import _Model, persona_turns  # noqa: F401
 from tests.agent_runtime.test_authority_turn_requester import _owner, _PEER
 from tests.agent_runtime.test_local_llama_adapter import FakeEngine, fixed_admission, gguf, loaded, ready  # noqa: F401
@@ -75,10 +75,7 @@ def _choose(authority, name, paid):
 
 def _held_by(manager, count):
     """The serve hears a closed connection on its own thread."""
-    deadline = time.monotonic() + 5
-    while len(manager.status()["active_turns"]) != count and time.monotonic() < deadline:
-        time.sleep(0.02)
-    return len(manager.status()["active_turns"]) == count
+    return wait_for(lambda: len(manager.status()["active_turns"]) == count, 5)
 
 
 def test_a_turn_on_a_saved_local_model(local, tmp_path, caplog):

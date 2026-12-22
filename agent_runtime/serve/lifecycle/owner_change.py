@@ -196,6 +196,8 @@ def _older(owner: _Owner, record: dict[str, Any]) -> bool:
 def _commit_time(commit: str | None) -> int | None:
     import subprocess
 
+    from agent_runtime.vocabulary import git_command
+
     from hermes_cli._startup_fast import project_root_str
     from hermes_cli.version_info import get_code_identity
 
@@ -205,7 +207,7 @@ def _commit_time(commit: str | None) -> int | None:
     if known["sha"] == commit:
         return known["commit_date"]
     try:
-        said = subprocess.run(["git", "-C", project_root_str(), "show", "-s", "--format=%ct", commit, "--"],
+        said = subprocess.run([git_command(), "-C", project_root_str(), "show", "-s", "--format=%ct", commit, "--"],
                               capture_output=True, text=True, timeout=5, stdin=subprocess.DEVNULL)
         return int(said.stdout) if said.returncode == 0 else None
     except (OSError, ValueError, subprocess.SubprocessError):

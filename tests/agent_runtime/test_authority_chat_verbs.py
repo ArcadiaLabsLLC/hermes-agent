@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import dataclasses
 import threading
-import time
 import uuid
 
 import pytest
@@ -16,6 +15,7 @@ from agent_runtime import rpc_methods  # noqa: F401 - registers the methods
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.upstream_doors import transcript_rows
 from agent_runtime.vocabulary import LOCAL_CONSOLE
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 
 MINE, OTHER = "a" * 64, "b" * 64
@@ -145,9 +145,7 @@ def test_a_turn_the_session_owner_runs_is_running_work_its_account_sees_and_stop
         model.script = script
         turn = threading.Thread(target=authority.turn, kwargs={"session_id": chat["session_id"]})
         turn.start()
-        deadline = time.monotonic() + 60
-        while not until() and time.monotonic() < deadline:
-            time.sleep(0.05)
+        wait_for(until, 60)
         return turn
 
     assert rows() == []
@@ -263,13 +261,10 @@ def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
 
     turn = threading.Thread(target=authority.turn, kwargs={"session_id": chat["session_id"]})
     turn.start()
-    deadline = time.monotonic() + 60
-    while not model.requests and time.monotonic() < deadline:
-        time.sleep(0.05)
+    wait_for(lambda: model.requests, 60)
     # MUTATION: read the journal alone and a mission whose agent is replying on the owner reads unknown.
     assert phase() == "in_progress"
-    while not any(running.waiting for running in owner_work().chats) and time.monotonic() < deadline:
-        time.sleep(0.05)
+    wait_for(lambda: any(running.waiting for running in owner_work().chats), 60)
 
     read, respond = CONVERSATION + "approvals", CONVERSATION + "approval.respond"
     assert phase() == "awaiting_input"

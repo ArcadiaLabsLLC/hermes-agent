@@ -210,7 +210,7 @@ def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkey
 
 
 @pytest.mark.timeout(180)  # a real gateway start and a turn
-def test_a_device_opens_an_old_chat_first(persona_turns, older, monkeypatch):  # noqa: F811
+def test_a_device_opens_an_old_chat_first(persona_turns, older):  # noqa: F811
     """This computer's Eternia never opened the profile on the new route: the device's own first call settles it."""
     import lineage_adoption
     from agent_runtime.chats import persona_chat_root_lease
@@ -237,17 +237,17 @@ def test_a_device_opens_an_old_chat_first(persona_turns, older, monkeypatch):  #
             raise OSError("disk")
         return move(store, donor, session_id)
 
-    monkeypatch.setattr(lineage_adoption, "adopt_session_lineage", broken)
-    monkeypatch.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)
-    with persona_chat_root_lease(own):
-        assert chat in listed(phone) and retired not in listed(phone)
-        assert phone.ask("prompt.submit", session_id=own, text="x", submission_id="s") == "session_busy"
-    assert phone.ask("session.resume", session_id=retired) == "chat_move_failed"  # a chat only its account hears of
-    assert tablet.ask("session.resume", session_id=retired) == "conversation_owner_changed"
-    assert "remember the lighthouse" in json.dumps(phone.ask("session.resume", session_id=chat)["messages"])
-    model.script = [{"text": "it is the lighthouse"}]
-    assert "it is the lighthouse" in json.dumps(phone.turn(chat, text="what was it?"))
-    monkeypatch.undo()
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(lineage_adoption, "adopt_session_lineage", broken)
+        patched.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)
+        with persona_chat_root_lease(own):
+            assert chat in listed(phone) and retired not in listed(phone)
+            assert phone.ask("prompt.submit", session_id=own, text="x", submission_id="s") == "session_busy"
+        assert phone.ask("session.resume", session_id=retired) == "chat_move_failed"  # a chat only its account hears of
+        assert tablet.ask("session.resume", session_id=retired) == "conversation_owner_changed"
+        assert "remember the lighthouse" in json.dumps(phone.ask("session.resume", session_id=chat)["messages"])
+        model.script = [{"text": "it is the lighthouse"}]
+        assert "it is the lighthouse" in json.dumps(phone.turn(chat, text="what was it?"))
     assert isinstance(phone.ask("session.resume", session_id=retired), dict)  # named before any list brought it
     assert {chat, own} <= listed(phone)
     assert isinstance(phone.ask("session.resume", session_id=own), dict)

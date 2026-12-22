@@ -10,6 +10,7 @@ import time
 
 import pytest
 
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_workspace_chat_export import _lines, _published, team  # noqa: F401  (fixture)
 
@@ -131,9 +132,7 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path):
                     {"text": "refused, so I stopped"}]
     try:
         assert authority.turn(before=name).outcome == "completed"
-        deadline = time.monotonic() + 20
-        while len(heard) < 4 and time.monotonic() < deadline:
-            time.sleep(0.05)
+        wait_for(lambda: len(heard) >= 4, 20)
     finally:
         CHAT_APPROVAL_SUBSCRIPTIONS.unwatch("watcher", chat[0])
 
@@ -162,9 +161,7 @@ def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, mon
                     {"text": "ok"}]
     turn = threading.Thread(target=authority.turn)
     turn.start()
-    deadline = time.monotonic() + 60
-    while not (waiting := live_chats().waiting) and time.monotonic() < deadline:
-        time.sleep(0.1)
+    waiting = wait_for(lambda: live_chats().waiting, 60)
     # MUTATION: leave _owner_tickets out of open_clarify_tickets and the chat never says it waits.
     [(chat, token)] = waiting.items()
     assert chat in live_chats().owner_running
@@ -194,8 +191,6 @@ def test_a_shared_chat_goes_on_updating_the_workspace(two_nekos, team):  # noqa:
     model.script = [{"text": "the second reply"}]
     authority.turn("second", session_id=chat)
 
-    deadline = time.monotonic() + 30
-    while (export.load_cursor(team["ws"], chat) or {}).get("seq", 0) < 4 and time.monotonic() < deadline:
-        time.sleep(0.1)
+    wait_for(lambda: (export.load_cursor(team["ws"], chat) or {}).get("seq", 0) >= 4, 30)
     folder = _published(team["remote"], team["tmp"], "peer").parent / chat
     assert [line["content"] for line in _lines(folder)] == ["first", "done", "second", "the second reply"]

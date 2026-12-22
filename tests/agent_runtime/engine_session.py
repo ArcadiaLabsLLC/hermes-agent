@@ -27,11 +27,10 @@ def _model_target(home: Path) -> dict:
 
 
 class EngineSession:
-    def __init__(self, home: Path, *, cwd: str | None = None, auth_home=None):
+    def __init__(self, home: Path, *, cwd: str | None = None):
         self.frames: list[dict] = []
         self.lost = threading.Event()
-        self.peer = start_in_process_worker(Path(home), receive=self.frames.append, lost=self.lost.set,
-                                            auth_home=auth_home)
+        self.peer = start_in_process_worker(Path(home), receive=self.frames.append, lost=self.lost.set)
         try:
             opened = self.peer.call("session.create", {"cwd": cwd, "source": SOURCE, **_model_target(home)})
             self.sid = opened["session_id"]
