@@ -7,6 +7,7 @@ OS refuses); a second serve is stood in at the one function that lists them. Kil
 are named per test."""
 import threading
 import time
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,7 @@ from agent_runtime.realm_rekey import RekeyTrigger
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 from tests.agent_runtime.test_realm_rekey_census import HELPER, _left_realm
 
 
@@ -209,6 +211,36 @@ def test_the_serve_runs_it_when_its_last_turn_ends(tmp_path):
             assert _state(realm.id) == RekeyState.OWED.value
         _wait_done(realm.id)
     finally:
+        turn_activity._ACTIVITY.idle_listeners.discard(triggers._on_turn_idle)
+
+
+@pytest.mark.parametrize("kind", ["chat", "delegation"])  # an agent's turn; a helper that runs on after one
+def test_what_ends_on_the_session_owner_lets_it_run_with_no_client_connected(tmp_path, monkeypatch, recorded_owner, kind):
+    """Mutation: drop ``retry_owed_rekeys`` from the serve's pass (``queued_turns``) -> nobody tries again, red."""
+    from types import SimpleNamespace
+
+    from agent_runtime.chat_turn import start_queued_send_runner
+    from agent_runtime.chats import chat_session_db_path
+    from agent_runtime.serve_process.queued_turns import queued_turn_runner_policy
+    from tests.agent_runtime.chat_seed import chat_store, stored_chat
+
+    home, chat = Path(chat_session_db_path()).parent, "persona_chat_neko"
+    with closing(chat_store(home)) as db:
+        stored_chat(db, chat, "neko")
+    monkeypatch.setitem(triggers.RETRY_AFTER_MS, RekeyBusy.TURN, 200)
+    realm, _first, _second, _head = _left_realm(tmp_path)
+    owe_rekey(realm.id, reason="membership_left")
+    recorded_owner.start(chat, kind=kind)
+    stop = threading.Event()
+    try:
+        triggers.listen_for_idle_rekeys()
+        start_queued_send_runner(stop_event=stop, policy=queued_turn_runner_policy(SimpleNamespace()))
+        time.sleep(2.5)
+        assert _state(realm.id) == RekeyState.OWED.value
+        recorded_owner.end(chat)
+        _wait_done(realm.id)
+    finally:
+        stop.set()
         turn_activity._ACTIVITY.idle_listeners.discard(triggers._on_turn_idle)
 
 

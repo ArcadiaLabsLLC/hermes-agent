@@ -55,7 +55,7 @@ class RecordedOwner:
         self._running[session_id] = {"home": home, "turn": turn, "unit": {
             "kind": "chat", "session": f"agent:{home.name if home.parent.name == 'profiles' else 'main'}"
                                        f":local:dm:{session_id}", "waiting_for_user": waiting, **says}}
-        self._tell(home, "persona_chat.turn_started", session_id, turn.admission_id)
+        self._tell(home, "persona_chat.turn_started", session_id, turn)
         return turn.admission_id
 
     def ask(self, session_id: str, question: str = "Which?", choices: tuple[str, ...] = (), *, kind: str = "clarify") -> str:
@@ -78,7 +78,7 @@ class RecordedOwner:
             db.admissions.settle(epoch=self._epochs[ran["home"]], admission_id=ran["turn"].admission_id,
                                  generation=ran["turn"].generation, outcome=outcome,
                                  result={"result": {"final_response": reply, **result}})
-        self._tell(ran["home"], "persona_chat.turn_ended", session_id, ran["turn"].admission_id,
+        self._tell(ran["home"], "persona_chat.turn_ended", session_id, ran["turn"],
                    state="projected" if outcome == "completed" else "interrupted")
 
     def start_request(self, dispatch_id: str, *, sender_root: str, session_id: str, home: Path | None = None,
@@ -176,12 +176,14 @@ class RecordedOwner:
         return self._epochs[home]
 
     @staticmethod
-    def _tell(home, event, session_id, turn_id, **facts):
+    def _tell(home, event, session_id, turn, **facts):
         from agent_runtime.chats.sessions.owner_events import _tell
+        from agent_runtime.store import turn_name
 
-        if turn_id is not None:
-            facts["client_message_id"] = turn_id
-        _in(home, lambda: _tell(event, session_id, turn_id, **facts))
+        name = None
+        if turn is not None:
+            name, facts["client_message_id"] = turn_name([(turn.admission_id, turn.request_id)])
+        _in(home, lambda: _tell(event, session_id, name, **facts))
 
     @staticmethod
     def _home(home):

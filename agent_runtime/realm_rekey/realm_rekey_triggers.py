@@ -8,7 +8,8 @@ running, from three triggers:
 * **the leave and idle** — :func:`run_owed_rekeys` tries every journal that is ``owed`` or ``running``: at
   once when the member leaves (``realm_verbs.realm_mark_revoked``), whenever the serve's last turn ends
   (``turn_activity``'s idle boundary, :func:`listen_for_idle_rekeys`); a Work run is its agent's chat turn, so
-  its end is that boundary too;
+  its end is that boundary too. While chats run on the session owner nothing here ends with them, nor with a
+  helper's or scheduled work there: the serve's once-a-second pass asks again (:func:`retry_owed_rekeys`);
 * **serve start** — the boot sweeps call it before the socket accepts and before the read model is first
   built, so a restarted serve never shows the old ids;
 * **a re-join** — :func:`make_way_for_rejoin` runs it first for every granted realm, or refuses the adopt
@@ -28,6 +29,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable
@@ -35,6 +37,7 @@ from typing import Any, Callable
 from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import REKEY_JOURNAL_DIRNAME
 from agent_runtime.realm_kit import RekeyState, read_rekey_journal
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"
 __all__ = [
@@ -48,6 +51,7 @@ __all__ = [
     "listen_for_idle_rekeys",
     "make_way_for_rejoin",
     "pending_rekeys",
+    "retry_owed_rekeys",
     "run_owed_rekeys",
     "set_serve_liveness",
     "try_rekey",
@@ -81,6 +85,11 @@ RETRY_AFTER_MS: dict[RekeyBusy, int] = {
     RekeyBusy.TURN: 5_000, RekeyBusy.WORK_RUN: 30_000,
     RekeyBusy.RENAME_BLOCKED: 15_000, RekeyBusy.SERVE: 5_000,
 }
+#: How long the serve's pass leaves a re-key that failed for another reason than something running.
+_FAILED_AGAIN_S = 60.0
+#: When that pass next looks (``time.monotonic``), as the last try said.
+_NEXT_PASS = {"at": 0.0}
+register_process_state(__name__, lambda: _NEXT_PASS.update(at=0.0), holds=("_NEXT_PASS",))
 _PENDING = frozenset({RekeyState.OWED.value, RekeyState.RUNNING.value})
 #: One re-key attempt at a time in this process: the idle boundary and a re-join may meet.
 _ATTEMPT_GATE = threading.Lock()
@@ -265,14 +274,14 @@ def make_way_for_rejoin(realm_ids: list[str]) -> list[str]:
 _SERVE_HOME: list[Any] = [None]
 
 
-def _run_idle() -> None:
+def _run_idle() -> list[RekeyAttempt]:
     import contextlib
 
     from agent_runtime.install_roots import process_home_scope
 
     home = _SERVE_HOME[0]
     with process_home_scope(home) if home is not None else contextlib.nullcontext():
-        run_owed_rekeys(RekeyTrigger.IDLE)
+        return run_owed_rekeys(RekeyTrigger.IDLE)
 
 
 def _on_turn_idle() -> None:
@@ -281,18 +290,26 @@ def _on_turn_idle() -> None:
         threading.Thread(target=_run_idle, name="harness-realm-rekey-idle", daemon=True).start()
 
 
-def _on_chat_activity(_session_id: str, change: str, _persona_instance_id: str | None) -> None:
-    if change == "turn_ended":
-        _on_turn_idle()
+def retry_owed_rekeys(in_background: Callable[..., Any]) -> None:
+    """One look of the serve's pass while chats run on the session owner: what is owed is tried on a worker of
+    ``in_background``, and again after what that try waits for (:data:`RETRY_AFTER_MS`)."""
+
+    if time.monotonic() < _NEXT_PASS["at"] or not pending_rekeys():
+        return
+    _NEXT_PASS["at"] = time.monotonic() + _FAILED_AGAIN_S
+    in_background(_run_pass)
+
+
+def _run_pass() -> None:
+    waits = [RETRY_AFTER_MS[attempt.busy] / 1000 for attempt in _run_idle() if attempt.busy is not None]
+    again = min(waits) if waits else _FAILED_AGAIN_S if pending_rekeys() else 0.0
+    _NEXT_PASS["at"] = time.monotonic() + again
 
 
 def listen_for_idle_rekeys(*, home: Any = None) -> None:
     """The serve's idle trigger: every owed re-key is tried when the serve's last turn ends. ``home`` is the
     serve's request home."""
     from agent_runtime.chat_turn import register_turn_idle_listener
-    from agent_runtime.chats import add_chat_activity_listener
 
     _SERVE_HOME[0] = home
     register_turn_idle_listener(_on_turn_idle)
-    # A turn of the session owner is no turn of this process: its end reaches the chats' listeners alone.
-    add_chat_activity_listener(_on_chat_activity)

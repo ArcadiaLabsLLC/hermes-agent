@@ -150,6 +150,29 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path):
     assert "session_owner" not in ended["payload"]
 
 
+@pytest.mark.parametrize("submission_id", ["msg-1", "mail:one"])  # an app's message; an id that is no plain word
+def test_an_owners_turn_is_told_under_its_running_rows_id(two_nekos, submission_id):
+    """A program that reads ``persona_chat.turn_*`` finds the turn it saw running, and why the provider refused it."""
+    from agent_runtime.running_work import owner_turns
+    from agent_runtime.store import EventLog
+
+    authority, model, _store = two_nekos
+    model.script = [{"sleep": 4, "status": 402, "text": "insufficient credits"}]
+    turn = threading.Thread(target=authority.turn, kwargs={"submission_id": submission_id})
+    turn.start()
+    wait_for(lambda: model.requests, 60)
+    ((row,), _answered) = owner_turns()
+    turn.join(60)
+
+    started, ended = (event.payload for event in EventLog().tail(50) if event.type.startswith("persona_chat.turn_"))
+    assert [(said["turn_id"], said["client_message_id"]) for said in (started, ended)] == [
+        (row.turn_id, submission_id)] * 2
+    # MUTATION: leave the failure out of owner_turn_ended and only the state says something went wrong.
+    assert (ended["state"], ended["refusal_class"]) == ("provider_refused", "provider_refused")
+    assert ended["provider_refusal"] == {"failure_reason": "billing", "model": "test-model"}
+    assert "refused this turn (billing)" in ended["fix_hint"]
+
+
 def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, monkeypatch):
     from agent_runtime.chat_turn.engine import authority_client
     from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats

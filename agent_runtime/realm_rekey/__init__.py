@@ -31,6 +31,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RekeyTrigger": "agent_runtime.realm_rekey.realm_rekey_triggers",
     "require_rekey_access": "agent_runtime.realm_rekey.realm_rekey_journal",
     "resolve_agent_rekeys": "agent_runtime.realm_rekey.realm_rekey_journal",
+    "retry_owed_rekeys": "agent_runtime.realm_rekey.realm_rekey_triggers",
     "run_owed_rekeys": "agent_runtime.realm_rekey.realm_rekey_triggers",
     "set_serve_liveness": "agent_runtime.realm_rekey.realm_rekey_triggers",
 }
