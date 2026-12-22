@@ -62,7 +62,7 @@
   },
   {
    "depth": 4,
-   "lines": 127,
+   "lines": 126,
    "unit": "agent_runtime/chat_turn/engine/chat_turn.py|_perform_chat_turn"
   },
   {

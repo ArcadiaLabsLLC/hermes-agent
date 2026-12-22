@@ -14,7 +14,7 @@ import json
 import logging
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.agents import PersonaInstanceStore, effective_model_payload, personas_equal, reasoning_effort_label
+from agent_runtime.agents import PersonaInstanceStore, effective_model_payload, personas_equal
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats.sessions.persona_chat_continuity import native_history_revision
 from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
@@ -347,14 +347,14 @@ def next_turn_model_selection(
 def _authority_model(held, **cascade) -> dict[str, object]:
     """The cascade's answer for the run *held* (``session_next_run``): what differs from the agent's own is the chat's."""
 
-    provider, model, reasoning = held
+    provider, model, effort = held
     override: dict[str, object] = {"source": "session"}
     selection = effective_model_payload(override=None, **cascade)
     if model and (provider or selection["effective_provider"], model) != (
             selection["effective_provider"], selection["effective_model"]):
         override |= {"provider": provider, "model": model}
         selection = effective_model_payload(override=override, **cascade)
-    if (effort := reasoning_effort_label(reasoning)) != selection["effective_reasoning_effort"]:
+    if effort != selection["effective_reasoning_effort"]:
         selection = effective_model_payload(override={**override, "reasoning_effort": effort}, **cascade)
     return {**selection, "model_source": chat_model_source(selection)}
 

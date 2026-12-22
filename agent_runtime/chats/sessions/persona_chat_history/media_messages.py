@@ -1,6 +1,6 @@
 """The saved chats' messages that declare media, newest first, read from every chat store: the media scope's source.
 
-A user row is read as the history shows it (:func:`strip_operator_envelopes` turns its stored image notes
+A user row is read as its chat shows it (``chat_media.shown_message`` turns what either engine stored for a picture
 into ``MEDIA:`` lines); an agent row as stored. Never raises: a head that cannot be read adds nothing.
 """
 
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.chat_media import DECLARATION_ADMITS
+from agent_runtime.chat_media import DECLARATION_ADMITS, shown_message
 from agent_runtime.chats.sessions.chat_record import agent_chat_sql, chat_in, open_chat_stores
 from agent_runtime.chats.sessions.persona_chat_history.operator_envelopes import strip_operator_envelopes
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
@@ -17,7 +17,7 @@ from agent_runtime.upstream_doors import session_db_read_all
 __layer__ = "stores"
 __all__ = ["chat_media_messages"]
 
-_MARKS = (*DECLARATION_ADMITS, "[Image attached")
+_MARKS = (*DECLARATION_ADMITS, "[Image attached", "@image:")
 _SQL = (
     "SELECT m.timestamp, m.id, m.session_id, m.role, m.content FROM messages m JOIN sessions s ON s.id = m.session_id "
     f"WHERE {agent_chat_sql('s', continuations=True)} AND m.role IN ('user', 'assistant') AND ("
@@ -52,4 +52,6 @@ def _an_agents(db: Any, session_id: str) -> bool:
 
 
 def _text(role: str, content: Any) -> str:
-    return strip_operator_envelopes(content)[0] if role == "user" else str(content or "")
+    if role != "user":
+        return str(content or "")
+    return strip_operator_envelopes(shown_message({"role": role, "content": content})["content"])[0]

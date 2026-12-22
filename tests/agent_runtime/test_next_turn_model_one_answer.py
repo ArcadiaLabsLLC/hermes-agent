@@ -13,7 +13,10 @@ from __future__ import annotations
 from tests._downstream.state_db_scope import session_record
 
 import json
+from contextlib import nullcontext
 from types import SimpleNamespace
+
+from persistence.core.errors import AuthorityRefusal
 
 from agent_runtime.chats import (
     resolve_turn_model_selection,
@@ -34,6 +37,13 @@ class Sessions:
     @property
     def sessions(self):
         return self
+
+    @property
+    def bindings(self):
+        return self
+
+    def receipt(self, session_id):  # the session authority opened none of these
+        raise AuthorityRefusal("storage_unavailable")
 
     def get(self, session_id):
         return session_record(self.rows.get(session_id))
@@ -106,8 +116,7 @@ def test_the_lead_tool_answers_with_the_helpers_next_models(monkeypatch):
 
     *Killing mutation:* ``_next_models`` reading ``instance.model`` -> ``new_dispatch`` says luna."""
 
-    from agent_runtime.chats import chat_session_scope
-    from agent_runtime.chats import persona_chat_durability
+    from agent_runtime.chats.sessions import chat_record
     from agent_runtime import runtime_config as config_module
     from agent_runtime.agents.identity.harness_query import core
     from tests._downstream.split_package_source import patch_where_bound
@@ -119,8 +128,7 @@ def test_the_lead_tool_answers_with_the_helpers_next_models(monkeypatch):
     patch_where_bound(monkeypatch, config_module, "load_agent_runtime_config", lambda: CONFIG)
     from agent_runtime import agents as agents_door
     patch_where_bound(monkeypatch, agents_door, "ensure_persisted_personas", lambda cfg: [persona])
-    monkeypatch.setattr(chat_session_scope, "resolve_instance_chat_scope", lambda instance: None)
-    monkeypatch.setattr(persona_chat_durability, "persona_session_db_for", lambda scope: db)
+    monkeypatch.setattr(chat_record, "open_chat", lambda session_id: nullcontext((None, db)))
     from agent_runtime import vocabulary as models
 
     monkeypatch.setattr(models, "apply_instance_model_overrides", lambda p, i: p)

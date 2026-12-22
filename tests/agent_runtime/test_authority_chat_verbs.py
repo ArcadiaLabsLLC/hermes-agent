@@ -5,6 +5,7 @@ A real authority makes and stamps the chat and runs its turn; the verbs are driv
 
 from __future__ import annotations
 
+import dataclasses
 import threading
 import time
 import uuid
@@ -195,8 +196,9 @@ def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
     assert victim.is_dir() and _call(read, **chat, client_scope=MINE)["result"]["approvals"] == []
 
 
-@pytest.mark.timeout(120)  # a real gateway start and four turns
-def test_a_new_chats_model_and_speed_are_the_ones_its_turns_run(persona_turns, chat, monkeypatch):  # noqa: F811
+@pytest.mark.timeout(120)  # a real gateway start and five turns
+def test_a_new_chats_model_and_speed_are_the_ones_its_turns_run(
+        persona_turns, chat, monkeypatch, tmp_path):  # noqa: F811
     """A model picked on the session is what the speed control judges, and the speed set there reaches the provider."""
     authority, model, _persona = persona_turns
     monkeypatch.setattr("hermes_cli.models._fast_mode_route_supported", lambda *a, **k: True)  # the test's endpoint
@@ -225,3 +227,22 @@ def test_a_new_chats_model_and_speed_are_the_ones_its_turns_run(persona_turns, c
     # The old engine's picker would save a choice no turn of this chat reads.
     assert _reason(_call(CONVERSATION + "model.select", **chat, client_scope=MINE, scope="conversation",
                          use_agent_default=True)) == "model_kept_by_the_session"
+
+    # Its agent's other chats and tools find it: the default thread is this chat, and what it runs is read there.
+    from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
+    from agent_runtime.agents.identity.harness_query.core import answer
+    from agent_runtime.chats import bind_chat
+
+    store, seat = PersonaInstanceStore(), chat["persona_instance_id"]
+    bind_chat(store, persona_id="neko", session_id=chat["session_id"], persona_instance_id=seat)
+    store.write(dataclasses.replace(store.get(seat), id=f"{seat}_copy"))  # a pointer at another's chat
+    assert [resolve_default_chat_session_id_for_instance(store, persona_id="neko", persona_instance_id=item)
+            for item in (seat, f"{seat}_copy")] == [chat["session_id"], None]
+    assert answer("instance", instance=seat)["next_models"]["default_chat"]["effective_model"] == "gpt-6.1-sol"
+
+    # A picture the person attached is in the chat's files, by the mark the session authority stores for it.
+    shot = tmp_path / "attached.png"
+    shot.write_bytes(b"\x89PNG\r\n\x1a\n" + b"y" * 40)
+    authority.turn(f"look at this\n@image:{shot}", session_id=chat["session_id"])
+    # MUTATION: drop ``@image:`` from media_messages' marks and only the agent's own picture is listed.
+    assert len(_call("runtime.media.index", client_scope=MINE)["result"]["artifacts"]) == 2

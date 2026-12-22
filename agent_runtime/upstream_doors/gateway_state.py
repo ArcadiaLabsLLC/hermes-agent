@@ -54,8 +54,8 @@ def scan_bundled_platform_names() -> set[str]:
     return Platform._scan_bundled_plugin_platforms()[0]
 
 
-def session_next_run(db: Any, session_id: str) -> tuple[str | None, str | None, dict | None] | None:
-    """``(provider, model, reasoning config)`` the session authority runs the next turn of chat *session_id* on: a pick
+def session_next_run(db: Any, session_id: str) -> tuple[str | None, str | None, str | None] | None:
+    """``(provider, model, effort)`` the session authority runs the next turn of chat *session_id* on: a pick
     made with ``session.mutate``, else what the chat follows. None for a chat the authority has not opened yet."""
     from gateway.session_policy import restore_policy
     from hermes_constants import resolve_reasoning_config
@@ -68,4 +68,6 @@ def session_next_run(db: Any, session_id: str) -> tuple[str | None, str | None, 
     owner = SimpleNamespace(persistence=db, profile_id=str(db.scope.profile_dir))
     config, model = policy.effective(owner, secrets=False)
     block = config.get("model")
-    return (block.get("provider") if isinstance(block, dict) else None), model, resolve_reasoning_config(config, model or "")
+    reasoning = resolve_reasoning_config(config, model or "") or {}
+    effort = "none" if reasoning.get("enabled") is False else reasoning.get("effort") or None
+    return (block.get("provider") if isinstance(block, dict) else None), model, effort
