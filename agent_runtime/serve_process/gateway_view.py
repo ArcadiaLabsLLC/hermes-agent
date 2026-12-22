@@ -324,9 +324,9 @@ def _decoded(raw: Any) -> Any:
 
 
 def _changes_files(name: Any) -> bool:
-    from agent_runtime.chat_turn import FILE_CHANGE_TOOLS
+    from agent_runtime.chat_turn import FILE_TOOL_OPS
 
-    return str(name or "").lower() in FILE_CHANGE_TOOLS
+    return str(name) in FILE_TOOL_OPS
 
 
 def _output(name: Any, raw: Any) -> str:
