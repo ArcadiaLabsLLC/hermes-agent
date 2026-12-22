@@ -204,11 +204,12 @@ def _alive(path: Path, note: dict[str, Any]) -> str:
             sent = db.admissions.match(request_id=note["submission_id"])
             if not sent and time.time() - path.stat().st_mtime < _SENDING_S:
                 return "queued"
-            if any(row.status == "started" for row in sent):
+            held = {row.status for row in sent}
+            if "started" in held:
                 return "running"
-            if any(row.status == "queued" for row in sent):
+            if "queued" in held:
                 return "queued"
-            if any(row.status == "unknown" for row in sent):
+            if "unknown" in held:
                 return ""  # its owner died with it: never run again, and settled by the next run of the chat
             # MUTATION: drop the goal and test_the_switch_alone's run reads over while its goal still works it.
             if sent and note["goal"] and _goal_is_active(db, note):
