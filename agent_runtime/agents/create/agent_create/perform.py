@@ -387,12 +387,12 @@ class AgentPlace(AgentCreate):
     SEAT_OPTIONAL = False
 
     def authorize_access(self) -> None:
-        from agent_runtime.agents.identity.edits.admission import authorize_placement
+        from agent_runtime.agents.identity.edits.placement_check import authorize_placement
 
         authorize_placement(self.params, authority=self.authority, live_only=True, step=not self.call)
 
     def authorize(self, *, resume: bool = False) -> None:
-        from agent_runtime.agents.identity.edits.admission import authorize_placement
+        from agent_runtime.agents.identity.edits.placement_check import authorize_placement
 
         authorize_placement(self.params, authority=self.authority, resume=resume, step=not self.call)
 

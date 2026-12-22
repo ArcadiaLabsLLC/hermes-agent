@@ -589,6 +589,7 @@ features:
           - agent_runtime/agents/identity/actions.py
           - agent_runtime/agents/create/agent_delete_plan.py
           - agent_runtime/agents/identity/edits/admission.py
+          - agent_runtime/agents/identity/edits/placement_check.py
           - agent_runtime/agents/identity/edits/apply.py
           - agent_runtime/agents/identity/edits/copy.py
           - agent_runtime/agents/identity/edits/profile.py

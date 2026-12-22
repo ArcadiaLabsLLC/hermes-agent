@@ -102,7 +102,7 @@ PERSONA_ARGUMENT_CONTRACT = {
         "param:persona",
     ),
     # The reviewed place edit checks its request against the subject's strictly loaded persona.
-    ("agent_runtime/agents/identity/edits/admission.py", "_check_place", "subject.persona"),
+    ("agent_runtime/agents/identity/edits/placement_check.py", "check_place", "subject.persona"),
 }
 
 SCANNED_PACKAGES = ("agent_runtime", "hermes_cli")
