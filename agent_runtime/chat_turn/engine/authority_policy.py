@@ -193,7 +193,7 @@ def _turn_requester(owner):
     """Who started the turn, off its admission's principal; ``UNKNOWN_CALLER``, which is held like any outsider, for
     one that is neither you nor your device, or that cannot be read. A turn the gateway queued itself (a goal round,
     a finished process or sub-agent) names nobody, and no record says which message set it off: it is yours only when
-    every message this chat was sent before it is."""
+    every message sent before it, to this chat or one it was branched from, is."""
     from agent_runtime.vocabulary import CALLER_UNKNOWN, LOCAL_CONSOLE, UNKNOWN_CALLER
 
     try:
@@ -204,15 +204,36 @@ def _turn_requester(owner):
         row = admissions.get(admission_id=authority.sessions[session_id].event_stream.execution["admission_id"])
         if not row.principal_id.startswith("automation:"):
             return _principal_caller(row.principal_id)
-        senders = [_principal_caller(sent.principal_id)
-                   for sent in admissions.list(session_id=session_id, pending_only=False)
-                   if sent.seq < row.seq and not sent.principal_id.startswith("automation:")]
-        if not senders or any(sender.kind == CALLER_UNKNOWN for sender in senders):
+        senders = [_principal_caller(sent.principal_id) for sent in _sent_before(authority, session_id, row.seq)]
+        if any(sender.kind == CALLER_UNKNOWN for sender in senders):
             return UNKNOWN_CALLER
         return next((sender for sender in senders if sender is not LOCAL_CONSOLE), LOCAL_CONSOLE)
     except Exception:
         logger.warning("who started this turn cannot be read; it is held as an outsider's", exc_info=True)
         return UNKNOWN_CALLER
+
+
+def _sent_before(authority, session_id, seq):
+    """The people's admissions before *seq* in the chat and in each chat it was branched from: a branch copies the
+    words, not who sent them. A compressed chat keeps its first id, and a reset starts without the words. Raises when a
+    chat on the way is gone, does not read, or holds words no admission accounts for."""
+    from gateway.session_authorities import admission_owner
+    from gateway.session_persistence import authority_persistence
+
+    store, sent, seen = authority_persistence(authority), [], set()
+    while session_id:
+        chat = store.sessions.get(session_id)
+        if chat is None or chat.model_config_corrupt or session_id in seen:
+            raise LookupError(f"who wrote in chat {session_id} cannot be read")
+        seen.add(session_id)
+        own = [row for row in store.admissions.list(session_id=session_id, pending_only=False)
+               if row.seq < seq and not row.principal_id.startswith("automation:")]
+        origin = None if chat.reset_from else chat.branched_from or chat.parent_session_id
+        if not own and (len(seen) == 1 or not origin):  # an unwritten branch between two others adds no words
+            raise LookupError(f"nobody is recorded as writing in chat {session_id}")
+        sent += own
+        session_id = admission_owner(authority, origin) if origin else None
+    return sent
 
 
 def _principal_caller(principal):

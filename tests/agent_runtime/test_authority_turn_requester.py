@@ -6,8 +6,10 @@ theirs get the token their shell's ``harness`` commands act with. Real turns, as
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import time
+import uuid
 
 import pytest
 
@@ -87,27 +89,111 @@ async def _automatic_turn(authority, session_id):
     raise AssertionError("the automatic turn did not settle")
 
 
+def _round_is_held(authority, model, session_id):
+    _retires(model)
+    authority.run(_automatic_turn(authority, session_id))
+    return _held(model)
+
+
 @_ASKING
 def test_a_goal_round_is_yours_only_in_a_chat_no_outsider_wrote_in(persona_turns):  # noqa: F811
     """Your goal runs without asking, an outsider's is held, and neither borrows the other's standing: once an
     outsider wrote in the chat its rounds are held, your later message included. Mutations: answer the newest
     message's sender in ``_turn_requester``; answer LOCAL_CONSOLE for an ``automation:`` principal."""
     authority, model, _persona = persona_turns
-
-    def round_is_held(session_id):
-        _retires(model)
-        authority.run(_automatic_turn(authority, session_id))
-        return _held(model)
-
+    round_is_held = functools.partial(_round_is_held, authority, model)
     authority.identity = _owner()
     chat = authority.turn("reach the goal").session_id
     assert not round_is_held(chat)
+    authority.identity = _PHONE
+    authority.turn("from my phone", session_id=chat)
     authority.identity = _PEER
     authority.turn("a request", session_id=chat)
     assert round_is_held(chat)
     authority.identity = _owner()
     authority.turn("carry on", session_id=chat)
     assert round_is_held(chat)
+
+
+async def _mutate(authority, session_id, operation):
+    """The chat changed as its person changes it: the answer of ``session.mutate``."""
+    rpc, _viewer = await authority.client()
+    now = await rpc("session.resume", session_id=session_id)
+    return await rpc("session.mutate", session_id=session_id, request_id=uuid.uuid4().hex, operation=operation,
+                     payload={}, expected_revision=now["revision"], expected_generation=now["execution_generation"])
+
+
+@pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 1\ncompression:\n  in_place: false\n"
+                                           "  protect_first_n: 0\n  protect_last_n: 1\n"], indirect=True)
+def test_an_outsiders_words_are_held_in_the_chat_they_are_carried_into(persona_turns):  # noqa: F811
+    """A compressed chat goes on under its first id, a branch is a chat of its own; both keep the words. Yours alone,
+    a branch's rounds are yours, of a chat you reset too. Mutations: stop at the branch in ``_sent_before``; go on
+    from the row it was branched off instead of that chat's first id."""
+    authority, model, _persona = persona_turns
+    round_is_held = functools.partial(_round_is_held, authority, model)
+
+    def branch(session_id):
+        child = authority.run(_mutate(authority, session_id, "branch"))["branched_session_id"]
+        authority.turn("carry on", session_id=child)
+        return child
+
+    authority.identity = _owner()
+    chat = authority.turn("reach the goal").session_id
+    authority.run(_mutate(authority, chat, "reset"))
+    authority.turn("start again", session_id=chat)
+    assert not round_is_held(branch(chat))
+    authority.identity = _PEER
+    authority.turn("a request", session_id=chat)
+    authority.identity = _owner()
+    authority.turn("carry on", session_id=chat)
+    rotated = authority.run(_mutate(authority, chat, "compress"))
+    assert rotated["target_session_id"] != rotated["previous_target_session_id"]
+    authority.turn("carry on", session_id=chat)
+    assert round_is_held(chat)
+    child = branch(chat)
+    assert round_is_held(child)
+    assert round_is_held(branch(child))
+
+
+def test_the_words_of_a_chat_are_traced_to_every_chat_they_came_from(monkeypatch):
+    """The kinds of row a local chat cannot be driven into: a messaging chat's reset starts clean, and a chat whose
+    origin is gone, damaged, circular or without a recorded sender is nobody's. Mutations: one per arm of
+    ``_sent_before``."""
+    from types import SimpleNamespace as Row
+
+    from agent_runtime.chat_turn.engine.authority_policy import _sent_before
+
+    chats, sent = {}, []
+
+    def chat(name, *senders, **facts):
+        chats[name] = Row(**{"reset_from": None, "branched_from": None, "parent_session_id": None,
+                             "model_config_corrupt": False, **facts})
+        sent.extend(Row(seq=n, chat=name, principal_id=who) for n, who in enumerate(senders, len(sent)))
+
+    store = Row(sessions=Row(get=chats.get), admissions=Row(
+        list=lambda session_id, pending_only: [row for row in sent if row.chat == session_id]))
+    monkeypatch.setattr("gateway.session_persistence.authority_persistence", lambda _authority: store)
+    monkeypatch.setattr("gateway.session_authorities.admission_owner", lambda _authority, session_id: session_id)
+
+    def people(name, seq=99):
+        return {row.principal_id for row in _sent_before(None, name, seq)}
+
+    chat("root", "peer", "automation:goal")
+    chat("unwritten", branched_from="root")
+    chat("branch", "me", branched_from="unwritten")
+    chat("unmarked", "me", parent_session_id="root")
+    chat("reset", "me", reset_from="root", parent_session_id="root")
+    assert people("branch") == people("unmarked") == {"me", "peer"} and people("reset") == {"me"}
+    chat("orphan", "me", branched_from="deleted")
+    chat("damaged", "me", model_config_corrupt=True)
+    chat("circle", "me", branched_from="circle")
+    chat("silent")
+    chat("imported", "me", branched_from="silent")
+    for name in ("orphan", "damaged", "circle", "unwritten", "imported"):
+        with pytest.raises(LookupError):
+            people(name)
+    with pytest.raises(LookupError):
+        people("root", seq=0)
 
 
 def test_your_turns_shell_carries_a_token_the_serve_answers_until_the_turn_ends(persona_turns, monkeypatch):  # noqa: F811
