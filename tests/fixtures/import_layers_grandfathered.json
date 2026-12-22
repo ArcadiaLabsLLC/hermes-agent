@@ -8,7 +8,7 @@
   "chat-tools|console": 1,
   "chat-turn|lens": 1,
   "chat-turn|running-work": 18,
-  "chats|chat-turn": 61,
+  "chats|chat-turn": 60,
   "chats|running-work": 10,
   "providers|chat-turn": 1
  },
@@ -249,7 +249,7 @@
   "chat-turn|running-work": 18,
   "chats|agents": 85,
   "chats|chat-tools": 15,
-  "chats|chat-turn": 61,
+  "chats|chat-turn": 60,
   "chats|providers": 10,
   "chats|running-work": 10,
   "console|agents": 8,

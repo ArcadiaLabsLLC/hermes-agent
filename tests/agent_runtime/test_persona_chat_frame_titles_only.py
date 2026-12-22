@@ -16,7 +16,8 @@ from persistence.conversation.messages import NewMessage
 import json
 
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.chats import curation, persona_chat_frame_history
+from agent_runtime.chats import persona_chat_frame_history
+from agent_runtime.chats.sessions.persona_chat_history import thread_reader
 from agent_runtime.chats import chat_dispatch_deliveries
 from agent_runtime.running_work import build_harness_delivery_marker
 from agent_runtime.chat_views import operator_channel_rows
@@ -36,7 +37,7 @@ def _instance(session_id: str) -> PersonaInstance:
 
 def test_a_frame_chat_row_reads_no_transcript(isolate_agent_runtime_root, monkeypatch):
     """MUTATION (red recorded 2026-11-23): read the transcript whatever ``transcript`` says in
-    ``history_rows.chat_history_row`` -> the curation is called and the row carries messages."""
+    ``history_rows.chat_history_row`` -> the transcript is read and the row carries messages."""
 
     sessions = [{
         "id": "chat_1", "source": "agent_runtime_persona_chat", "title": "Plan the release",
@@ -49,13 +50,13 @@ def test_a_frame_chat_row_reads_no_transcript(isolate_agent_runtime_root, monkey
         {"id": "m2", "session_id": "chat_1", "role": "assistant", "content": "Done."},
     ])
     curated: list[str] = []
-    real = curation._safe_curated_messages
+    real = thread_reader.chat_lines
 
-    def counting(session_db, *, session_id, preview=True):
+    def counting(session_db, session_id):
         curated.append(session_id)
-        return real(session_db, session_id=session_id, preview=preview)
+        return real(session_db, session_id)
 
-    monkeypatch.setattr("agent_runtime.chats.sessions.persona_chat_history.history_rows._safe_curated_messages", counting)
+    monkeypatch.setattr("agent_runtime.chats.sessions.persona_chat_history.history_rows.chat_lines", counting)
 
     row = persona_chat_frame_history(persona_instances=[_instance("chat_1")], session_db=db)[0]
 

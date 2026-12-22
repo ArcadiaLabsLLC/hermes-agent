@@ -52,7 +52,7 @@ The one behaviour with no precedent
 ------------------------------------
 
 **A transcript read inside the serve process is new.** Every transcript read
-before S2b ran in a CLI or child process. ``persona_chat_session_messages``
+before S2b ran in a CLI or child process. ``read_thread``
 finds the chat's store by its id (``chat_record.open_chat``) and refuses a chat no
 store holds. This module surfaces that as its own typed refusal
 (``thread_unreadable``, carrying the reader's own word in ``data``). If the
@@ -177,7 +177,7 @@ def peer_roster_projection(*, scope_workspace_id: str | None, resolve_persona: C
 
     history_by_session: dict[str, dict] = {}
     try:
-        for row in persona_chat_history_summary(persona_instances=instances):
+        for row in persona_chat_history_summary(persona_instances=instances, transcript=False):
             session_id = row.get("session_id")
             if session_id:
                 history_by_session[session_id] = row
@@ -279,7 +279,7 @@ def read_chat_lane_tail(
     (``thread_unreadable`` at the peer door, carrying the reader's own word).
     """
 
-    from agent_runtime.chats import chat_in_lane, chat_page_or_hits
+    from agent_runtime.chats import chat_in_lane, read_thread
     target, refusal = resolve_target(
         persona_id, requested_by_session=requested_by_session, verb="agent_chat_open"
     )
@@ -340,12 +340,12 @@ def read_chat_lane_tail(
         try:
             with existing_chat_session(session_id=target_session) as chat:
                 require_peer_owner(chat.row, peer_install_id)
-                data = chat_page_or_hits(session_id=target_session, limit=limit or 20, session_db=chat.db)
+                data = read_thread(target_session, limit=limit or 20, session_db=chat.db)
                 require_peer_owner(session_record_row(chat.db, target_session), peer_install_id)
         except Exception:
             return {"ok": False, "error_kind": "foreign_session", "error": "Thread unavailable."}
     else:
-        data = chat_page_or_hits(session_id=target_session, limit=limit or 20, before=before or None, query=query)
+        data = read_thread(target_session, limit=limit or 20, before=before or None, query=query)
     if data.get("ok") is False:
         # Propagated, never flattened into the success envelope: ``count: 0``
         # over an UNREAD transcript is the single most misleading answer

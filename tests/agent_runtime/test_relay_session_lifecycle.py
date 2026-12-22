@@ -24,7 +24,7 @@ that a send refused on its own arguments mints nothing at all.
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
+from agent_runtime.chats import add_instance, bind_chat, create_operator_chat, curation
 
 from agent_runtime.upstream_doors import transcript_rows
 from persistence.conversation.sessions import NewSession
@@ -536,6 +536,15 @@ def test_head_home_is_the_outermost_across_nested_relay_hops(
 # --------------------------------------------------------------------------- #
 
 
+def _rows_with_senders(store, db):
+    """The chat rows with the history page's messages, which carry who sent each one."""
+
+    rows = persona_chat_history_summary(persona_instances=store.list_all(), session_db=db)
+    for row in rows:
+        row["messages"] = curation._safe_curated_messages(db, session_id=row["session_id"])[0]
+    return rows
+
+
 def _target_channel(channels, session_id):
     matches = [channel for channel in channels if channel.get("session_id") == session_id]
     assert len(matches) == 1, f"expected one channel for {session_id}, got {len(matches)}"
@@ -641,7 +650,7 @@ def test_relay_incoming_row_carries_marker_and_projects_relayed_with_sender_name
     )
 
     # Read side: the target history row is tagged relayed with the sender ids.
-    rows = persona_chat_history_summary(persona_instances=store.list_all(), session_db=db)
+    rows = _rows_with_senders(store, db)
     target_rows = [row for row in rows if row["session_id"] == target_session]
     assert len(target_rows) == 1
     relayed_history = [
@@ -702,7 +711,7 @@ def test_operator_row_carries_no_marker_and_projects_as_operator(isolate_agent_r
     user_rows = [row for row in stored if row.get("role") == "user"]
     assert user_rows and all(row.get("finish_reason") in (None, "") for row in user_rows)
 
-    rows = persona_chat_history_summary(persona_instances=store.list_all(), session_db=db)
+    rows = _rows_with_senders(store, db)
     channels = operator_channel_summary(
         persona_instances=store.list_all(),
         persona_chat_history=rows,
@@ -749,7 +758,7 @@ def test_unresolvable_sender_projects_as_agent_without_a_name(isolate_agent_runt
         relay_marker=marker,
     )
 
-    rows = persona_chat_history_summary(persona_instances=store.list_all(), session_db=db)
+    rows = _rows_with_senders(store, db)
     channels = operator_channel_summary(
         persona_instances=store.list_all(),
         persona_chat_history=rows,
@@ -1031,9 +1040,7 @@ def test_the_staged_row_survives_the_native_projection_and_attributes(
         ),
     )
 
-    rows = persona_chat_history_summary(
-        persona_instances=store.list_all(), session_db=db
-    )
+    rows = _rows_with_senders(store, db)
     channels = operator_channel_summary(
         persona_instances=store.list_all(),
         persona_chat_history=rows,

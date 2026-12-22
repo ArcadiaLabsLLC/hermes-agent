@@ -1,7 +1,7 @@
 """SessionDB reads for the roster: the session list, one session's row, and the fields it projects.
 
 Separate because it is the package's one SessionDB reader for session rows
-(the transcript itself is read through ``curation``).
+(what was said is read through ``thread_reader``).
 """
 
 from __future__ import annotations
@@ -20,10 +20,11 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import positive_int
 from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
 from agent_runtime.chats.sessions.persona_chat_durability import MINT_STUB_PROMPT_PREFIX, is_mint_stub_prompt
-from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
+from agent_runtime.chats.sessions.persona_chat_history.thread_reader import chat_lines
 from agent_runtime.chats.sessions.persona_chat_history.text import INTERNAL_SCAFFOLDING_MARKERS, _safe_display_text
-from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _bounded_message_tail
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
+    CHAT_READ_FAILED,
+    CHAT_READ_UNAVAILABLE,
     CHAT_REDACTION_UNKNOWN,
     DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     _CHAT_MODEL_OVERRIDE_CONFIG_KEY,
@@ -144,15 +145,13 @@ def chat_history_row(
         redacted_fallback="Preview hidden by redaction boundary",
         limit=180,
     )
-    # The full curated transcript, read once: its tail is the frame's
-    # ``messages`` and its length is ``visible_message_count`` — the rows the
-    # chat actually shows (``persona chat history``'s ``total_count``), beside
+    # What was said, read once: its tail is ``messages`` and its length ``visible_message_count``, beside
     # SessionDB's stored-row ``message_count`` (RT-CHAT-VISIBLE-MESSAGE-COUNT).
     # MUTATION: read the transcript whatever ``transcript`` says and
     # test_a_frame_chat_row_reads_no_transcript reddens.
     if transcript:
-        curated, messages_status, messages_unread = _safe_curated_messages(session_db, session_id=session_id)
-        messages = curated[-_bounded_message_tail(message_tail):]
+        curated, messages_status, messages_unread = _lines(session_db, session_id)
+        messages = curated[-max(1, message_tail):]
         deliveries = None
     else:
         # The verdict then covers the title and preview this row carries, and nothing unread.
@@ -265,6 +264,20 @@ def chat_history_row(
         "continuation_depth": lineage["continuation_depth"],
         "last_resumed_at": runtime.get("last_resumed_at"),
     }
+
+
+def _lines(db: Any | None, session_id: str) -> tuple[list[dict[str, Any]], str, dict[str, Any] | None]:
+    """``thread_reader.chat_lines`` and ``None``, or why the chat was not read."""
+
+    if db is None:
+        return [], CHAT_REDACTION_UNKNOWN, {
+            "error_kind": CHAT_READ_UNAVAILABLE,
+            "detail": "no SessionDB is bound for this runtime, so this chat's transcript was never read"}
+    try:
+        return *chat_lines(db, session_id), None
+    except Exception as exc:
+        return [], CHAT_REDACTION_UNKNOWN, {
+            "error_kind": CHAT_READ_FAILED, "detail": safe_assignment_text(f"{type(exc).__name__}: {exc}", limit=240)}
 
 
 def chat_lineage_aggregate(
@@ -526,13 +539,3 @@ def _fallback_title(raw: dict[str, Any], *, persona_id: str) -> str:
         return preview
     label = persona_id.replace("_", " ").strip().title() if persona_id else "Persona"
     return f"{label} chat"
-
-
-def _safe_recent_messages(
-    session_db: Any | None,
-    *,
-    session_id: str,
-    limit: int = DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
-) -> tuple[list[dict[str, Any]], str, dict[str, Any] | None]:
-    rows, status, unread = _safe_curated_messages(session_db, session_id=session_id)
-    return rows[-_bounded_message_tail(limit):], status, unread

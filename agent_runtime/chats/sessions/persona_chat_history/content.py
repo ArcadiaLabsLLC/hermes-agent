@@ -38,13 +38,13 @@ def _tool_candidate_rows(db, session_id: str, content_id: str, *, field: str):
     """
     from agent_runtime.chats.sessions.chat_session_policy import is_canonical_session_persistence
     from agent_runtime.chats.sessions.session_lineage_stamp import lineage_tool_rows
-    from agent_runtime.chats.sessions.persona_chat_history.curation import _read_raw_messages
+    from agent_runtime.chats.sessions.persona_chat_history.thread_reader import stored_messages
 
     if is_canonical_session_persistence(db):
         rows = lineage_tool_rows(db, session_id, tool_call_id=content_id, field=field)
         if rows is not None:
             return rows
-    return _read_raw_messages(db, session_id)
+    return stored_messages(db, session_id)
 
 
 def _tool_text(db, session_id: str, content_id: str, *, field: str) -> str:

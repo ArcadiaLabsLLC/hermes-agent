@@ -33,6 +33,8 @@ Stores:
   unchanged chat is not curated again.
 - ``role_curators``: the per-role steps of curating one stored row, one curator per transcript role.
 - ``curation_state``: what curating one chat accumulates across its rows, and the steps every row shares.
+- ``thread_reader``: reads what was said in a chat as text, a page or the messages that hold some words, for the
+  agents that read a thread and a chat row's last line.
 - ``history_rows``: reads the roster's SessionDB rows: the chat session list, one session's row and the fields it
   shows.
 - ``history_evidence``: picks a chat's turn-journal records that match its visible messages, following branch

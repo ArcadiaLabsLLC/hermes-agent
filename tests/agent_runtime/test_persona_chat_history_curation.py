@@ -23,7 +23,7 @@ from agent_runtime.chats import (
     persona_chat_history_summary,
     persona_chat_trace_summary,
 )
-from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
+from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
 from agent_runtime.vocabulary import iso_timestamp
 
 

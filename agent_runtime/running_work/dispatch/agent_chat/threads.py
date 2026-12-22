@@ -87,7 +87,7 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
 
     history_by_session: dict[str, dict] = {}
     try:
-        for row in persona_chat_history_summary(persona_instances=instances, reader=reader):
+        for row in persona_chat_history_summary(persona_instances=instances, transcript=False, reader=reader):
             session_id = row.get("session_id")
             if session_id:
                 history_by_session[session_id] = row

@@ -18,6 +18,7 @@ from agent_runtime.chat_turn import (
 )
 from agent_runtime.chats.sessions.chat_activity import reserve_chat_read_revision
 from agent_runtime.chats.sessions.transcript_order import TURN_SEQ_OPERATOR, TURN_SEQ_TERMINAL
+from agent_runtime.chats.sessions.persona_chat_history.thread_reader import stored_messages
 from agent_runtime.chats.sessions.persona_chat_history.history_evidence import history_turn_records
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_record import ChatNotFound, chat_in, open_chat
@@ -32,7 +33,6 @@ from agent_runtime.chats.sessions.persona_chat_history.curation import (
     _decode_history_cursor,
     _encode_history_cursor,
     _history_revision,
-    _read_raw_messages,
     _safe_curated_messages,
 )
 from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _bounded_message_tail
@@ -293,7 +293,7 @@ class RetryAdmission:
     """One journal snapshot per page or lease-held send. Never cache attachment availability."""
 
     def __init__(self, session_id, db, *, current=None, messages=None, origin_for=None):
-        visible = _read_raw_messages(db, session_id) if messages is None else messages
+        visible = stored_messages(db, session_id) if messages is None else messages
         records = history_turn_records(db, session_id, visible, origin_for=origin_for)
         self.current = current
         self.by_id = {r["client_message_id"]: r for r in records}

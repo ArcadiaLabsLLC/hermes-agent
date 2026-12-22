@@ -15,7 +15,7 @@ from tests._downstream.state_db_scope import message_repository
 import pytest
 
 from agent_runtime.chat_turn import transition_mission_chat_turn
-from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
+from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
 
 SESSION = "s-cut-off"
 TURN = "cm-cut-off"
