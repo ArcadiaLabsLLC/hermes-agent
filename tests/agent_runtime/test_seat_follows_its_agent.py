@@ -13,22 +13,20 @@ list the app reads (``runtime.operator.conversation.list``).
 
 from __future__ import annotations
 
-from persistence.conversation.messages import NewMessage
-
 from contextlib import closing
 
 import pytest
 
 from agent_runtime.install_roots import roots
-from agent_runtime.chats import resolve_process_chat_scope
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.chats import list_instance_conversations
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import add_instance, ensure_persona_chat_session
+from agent_runtime.chats import add_instance
 from agent_runtime.agents import AgentStore
 from hermes_cli.profiles import get_profile_dir
+from tests.agent_runtime.chat_seed import chat_store, stored_chat
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
@@ -44,12 +42,8 @@ def _profile(name: str, soul: str) -> None:
 
 
 def _chat(session_id: str, persona_id: str) -> None:
-    from tests._downstream.state_db_scope import open_test_store
-
-    with closing(open_test_store(db_path=resolve_process_chat_scope().db_path)) as db:
-        ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id=persona_id,
-                                    title="Neko Mission Lead chat", required=True)
-        db.messages.append(session_id, NewMessage(role="user", content="hello"))
+    with closing(chat_store()) as db:
+        stored_chat(db, session_id, persona_id, messages=[("user", "hello")])
 
 
 def _desk(workspace_id: str, seat) -> None:

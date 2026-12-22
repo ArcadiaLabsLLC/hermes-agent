@@ -75,7 +75,7 @@ def _subscribe_all(connections: dict, method: str) -> None:
         assert connection.call(method, {})["result"]["subscribed"] is True
 
 
-def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connections, tmp_path):
+def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connections):
     """KILLING MUTATIONS (each seen red): ``serve_workspace_subscriptions._account_accepts``'s filter answering
     True -> account B's device hears account A's chat id; ``publish_lens_change`` publishing with no owner
     facts -> it hears A's monitor id."""
@@ -83,20 +83,15 @@ def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connection
     from agent_runtime.vocabulary import persona_chat_session_id_for
     from agent_runtime.lens.store import LensStore
     from agent_runtime.lens.store_values import MonitorState
-    from agent_runtime.chats import ensure_persona_chat_session
-    from tests._downstream.state_db_scope import open_test_store
+    from agent_runtime.chats import durable_chat_root
 
     assert connections["a"].call("runtime.lens.create", {"manifest": _manifest()}).get("result")
     assert connections["a"].call("runtime.lens.seal", {"monitor_id": "status"}).get("result")
     _subscribe_all(connections, "runtime.lists.subscribe")
     _subscribe_all(connections, "runtime.lens.subscribe")
 
-    db = open_test_store(tmp_path / "state.db")
-    owned = persona_chat_session_id_for("personainst_dev_1")
-    untagged = persona_chat_session_id_for("personainst_dev_2")
-    assert ensure_persona_chat_session(session_db=db, session_id=owned, persona_id="dev", required=True,
-                                       client_scope=ACCOUNT_A)
-    assert ensure_persona_chat_session(session_db=db, session_id=untagged, persona_id="dev", required=True)
+    owned = durable_chat_root(persona_chat_session_id_for("personainst_dev_1"), persona_id="dev", client_scope=ACCOUNT_A)
+    untagged = durable_chat_root(persona_chat_session_id_for("personainst_dev_2"), persona_id="dev")
     LensStore().set_state("status", MonitorState.PAUSED)
 
     def chats(who: str) -> list[str]:
