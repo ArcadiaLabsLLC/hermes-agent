@@ -20,7 +20,7 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 - **operator-turn** (One agent turn on upstream's engine): Runs one agent turn on upstream's engine under Eternia's per-turn policy.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 100 / 21,074; not sorted yet 5 / 784.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 100 / 21,077; not sorted yet 5 / 784.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.home.next_chat.ensure`: hermes-connection.conversations
@@ -166,7 +166,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/sessions/session_store_reads.py` | reads a chat's native session store: its holder, the resume tip, a persona chat's native tip and the message ids a rewind archived. | sessions | 51 | good | move whole | w1220j-hmcuts, the chats graph one way: the operator chat address check and its checked read and write handles, the native store reads (holder, resume tip, archived ids) and the undo record's nouns moved down out of console, history and undo so sessions and redo stop importing them back; one job each |  |  |
 | `agent_runtime/chats/sessions/settled_input_text.py` | masks the secrets in a message the session owner keeps, once its turn is over. | sessions | 120 | not sorted yet |  |  |  |  |
 | `agent_runtime/chats/sessions/staff.py` | staffs a workspace with N instances of an agent, reusing idle seated instances before placing new ones. | chat-start | 425 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |
-| `agent_runtime/chats/sessions/suggestion_context.py` | clips an operator chat's recent curated messages into the bounded context a next-message draft reads. | sessions | 108 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
+| `agent_runtime/chats/sessions/suggestion_context.py` | clips an operator chat's recent curated messages into the bounded context a next-message draft reads. | sessions | 111 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/switch_backup.py` | the backup of the namespace's chats made once before the first of those moves. | sessions | 180 | not sorted yet |  |  |  |  |
 | `agent_runtime/chats/sessions/transcript_order.py` | orders a transcript's rows, the one ordering rule every reader uses. | sessions | 138 | good | move whole | Orders a turn's transcript rows and words the pre-trace acknowledgement from one tool table; one job, no ladder. |  |  |
 | `agent_runtime/chats/sessions/waited_messages.py` | the messages the old engine's queue still held when the install's chats moved to the session owner, answered to their person until shown. | sessions | 178 | not sorted yet |  |  |  |  |
