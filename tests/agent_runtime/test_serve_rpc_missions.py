@@ -450,7 +450,7 @@ def test_mission_follows_only_a_ledger_proven_chat_move(placed_agent):
     with closing(chat_store()) as db:
         _write_sql(db, "UPDATE sessions SET model_config=json_set(model_config, '$.persona_instance_id', ?) WHERE id=?",
                    (second.id, sid))
-    assert not rpc(client_scope=OWNER).get("result", {}).get("items")
+    assert reason(rpc(client_scope=OWNER)) == "mission_unavailable"
     persona_chat_moves_path().parent.mkdir(parents=True, exist_ok=True)
     persona_chat_moves_path().write_text(json.dumps({sid: second.id}), encoding="utf-8")
     moved, = read()["items"]

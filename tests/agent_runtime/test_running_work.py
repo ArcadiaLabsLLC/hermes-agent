@@ -2105,11 +2105,12 @@ def test_the_turn_an_agent_runs_for_a_request_names_that_request(home, recorded_
     """
 
     request_turn = "dispatch-2b1a0ea3f539"
-    recorded_owner.start_request(request_turn, sender_root=_chat("chat-asker", "personainst_base"),
-                                 session_id=_chat("chat-sess-r"))
+    turn = recorded_owner.start_request(request_turn, sender_root=_chat("chat-asker", "personainst_base"),
+                                        session_id=_chat("chat-sess-r"))
     recorded_owner.start(_chat("chat-operator"), submission_id="cmid-operator")
 
     rows = {row["owner"]["session_id"]: row for row in _rows_of_kind(build_running_work(), KIND_CHAT_TURN)}
 
+    assert rows["chat-sess-r"]["work_id"] == f"chat_turn:{turn}"
     assert rows["chat-sess-r"]["parent_work_id"] == f"dispatch:{request_turn}"
     assert "parent_work_id" not in rows["chat-operator"]
