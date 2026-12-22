@@ -35,7 +35,8 @@ _HELPER_SOURCES = frozenset({"subagent", PERSONA_CHAT_SCRATCH_SOURCE})
 
 def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
                      agent: tuple[str, str] | None) -> dict[str, Any]:
-    """RPC ``chat_owner.stamp {session_id, persona_instance_id, client_scope, lens_monitor_id?}`` -> the stamp. Only a chat with no
+    """RPC ``chat_owner.stamp {session_id, persona_instance_id, client_scope, lens_monitor_id?, channel_source?,
+    channel_key?}`` -> the stamp. Only a chat with no
     message and no owner takes one, or a branch its origin's own; the same stamp again answers it; any other is refused.
     ``agent``: the ``(persona id, instance id)`` the asked instance is in this profile (``agents.profile_agent``)."""
 
@@ -52,6 +53,8 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
     monitor = params.get("lens_monitor_id")
     if monitor is not None:  # an Episode's chat: with no account it is the operator's alone
         stamp["lens_monitor_id"] = str(monitor)
+    # Where an external gateway's conversation came from, as its rows have always said: a fact, not whose chat it is.
+    origin = {key: str(params[key]) for key in ("channel_source", "channel_key") if params.get(key)}
     with open_persistence(profile_scope(home=home)) as db, chat_root_config_lock(str(session_id or "")):
         row = owner_row(db, session_id) if session_id else None
         if row is None:
@@ -70,7 +73,7 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
         if not branch and (any(held.values()) or row.get("message_count") or (
                 row.get(UNSTAMPED) is not True and session_client_scope(row))):
             raise ConversationOwnerError("conversation_owner_changed")
-        db.sessions.patch_model_config(session_id, {key: value for key, value in stamp.items() if value})
+        db.sessions.patch_model_config(session_id, {key: value for key, value in {**stamp, **origin}.items() if value})
     return {"session_id": session_id, **stamp}
 
 

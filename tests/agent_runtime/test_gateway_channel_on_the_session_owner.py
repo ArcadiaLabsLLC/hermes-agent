@@ -1,0 +1,136 @@
+"""``runtime.channel.message`` on an install that chats on the session owner: a real turn there for each new message of
+the owner's own external gateway, and the same answer however often it asks. Driven through ``serve_rpc``."""
+
+from __future__ import annotations
+
+import json
+import time
+from types import SimpleNamespace
+
+import pytest
+
+from agent_runtime.devices.hello_address import hello_fields
+from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
+from agent_runtime.install_roots import roots
+from agent_runtime.messaging import gateway_channel
+from agent_runtime.serve import RpcContext, serve_rpc
+from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_CHANNEL, TIER_CONSOLE, TRANSPORT_GATEWAY, RpcCaller
+from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
+from tests.agent_runtime.test_messaging_on_the_session_owner import ASKING, _until
+from tests.agent_runtime.test_owner_running_calls import slow_tool  # noqa: F401
+
+pytestmark = pytest.mark.timeout(240)  # each test cold-starts a real gateway
+ACCOUNT = "a" * 64
+
+
+@pytest.fixture
+def bots(persona_turns, monkeypatch):  # noqa: F811
+    """Two gateways of the owner's, both bound to one agent, while access outside the launcher is on."""
+    from agent_runtime import chat_turn, rpc_methods  # noqa: F401 - registers the methods
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+
+    authority, model, persona = persona_turns
+    monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    monkeypatch.setattr(gateway_channel, "external_access_on", lambda env=None: rig.access)
+    client = chat_turn.AuthorityClient(authority.held["runner"], authority.loop)  # no socket to dial here
+    monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: client, raising=False)
+    agent, root = mint_instance(persona).id, roots.store_root()
+
+    def pair(name):
+        code = mint_pairing_code(root, name=name, kind=DEVICE_KIND_CHANNEL, bound_instances=[agent], client_scope=ACCOUNT)
+        return redeem_pairing_code(root, code.code, **hello_fields()).device_id
+
+    def send(text="hello", turn="1", bot=None, key="tg:42", **extra):
+        caller = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id=bot or rig.bot,
+                           device_tier=TIER_CONSOLE, device_kind=DEVICE_KIND_CHANNEL, bound_instances=(agent,))
+        reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.channel.message", "params": {
+            "channel_key": key, "text": text, "turn_request_id": turn, **extra}}, RpcContext(caller=caller))
+        return reply.get("result") or reply["error"]["data"]["reason"]
+
+    rig = SimpleNamespace(access=True, model=model, home=authority.home, client=client, send=send, agent=agent)
+    rig.bot, rig.other = pair("tg-bot"), pair("wa-bot")
+    rig.ended = lambda *a, **k: _until(lambda: (told := send(*a, **k))["state"] in ("answered", "failed") and told)
+    return rig
+
+
+def test_one_message_is_one_turn_under_the_gateways_own_name(bots):
+    """Mutations: submit as the machine's owner; key the chat or the turn without the device or the conversation; drop
+    the check of another text; drop the redactor."""
+    from agent_runtime.vocabulary import UNKNOWN_CALLER
+    from agent_runtime.chat_turn.engine.admission_sender import principal_caller
+    from persistence_assembly import open_persistence_reader
+
+    bots.model.script = [{"tool": "terminal", "args": {"command": "echo [$HERMES_SESSION_TURN_AUTHORITY]"}},
+                         {"sleep": 1, "text": "the password: hunter2hunter2"}, {"text": "two"}, {"text": "three"}, {"text": "four"}]
+    assert bots.send(sender="Ada")["state"] == "working"
+    first = bots.ended(sender="Ada")
+    assert first["reply"].endswith("[redacted]") and first["ask_again_after_ms"] is None
+    assert bots.send(sender="Ada") == first and bots.send("other words") == "turn_request_conflict"
+    assert json.loads(bots.model.tool_results()[0])["output"].strip() == "[]"
+    second, elsewhere, theirs = bots.ended("next", "2"), bots.ended("hi", key="tg:7"), bots.ended("hi", bot=bots.other)
+    assert (second["reply"], elsewhere["reply"], theirs["reply"]) == ("two", "three", "four")
+    assert second["session_id"] == first["session_id"]
+    assert len({first["session_id"], elsewhere["session_id"], theirs["session_id"]}) == 3
+    assert len(bots.model.requests) == 5
+
+    with open_persistence_reader(bots.home) as db:
+        rows = db.admissions.list(session_id=first["session_id"], pending_only=False)
+        meta = db.sessions.get(first["session_id"]).model_config
+    assert [principal_caller(row.principal_id) for row in rows] == [UNKNOWN_CALLER] * 2
+    assert rows[0].payload["text"] == "Ada: hello"
+    assert {key: meta.get(key) for key in ("channel_source", "channel_key", "client_scope", "persona_instance_id")} == {
+        "channel_source": "channel:tg-bot", "channel_key": "tg:42", "client_scope": ACCOUNT, "persona_instance_id": bots.agent}
+
+    bots.access = False
+    assert bots.send(sender="Ada") == "external_access_off"
+    bots.access = True
+    assert bots.send(persona_instance_id="personainst_other") == "channel_instance_not_bound"
+
+
+@pytest.mark.parametrize("persona_turns", [ASKING], indirect=True)
+def test_a_dangerous_call_waits_for_the_owner_and_the_gateway_is_told(bots, monkeypatch):
+    """Mutation: say ``working`` while a person is waited for."""
+    from agent_runtime import store
+
+    bots.model.script = [{"tool": "terminal", "args": {"command": "echo harness persona instance retire someone"}},
+                         {"text": "refused"}]
+    chat = bots.send("retire someone")["session_id"]
+    [prompt] = _until(lambda: bots.client.prompts(bots.home, chat))
+    # The test owner has no control socket to ask.
+    monkeypatch.setattr(store, "owner_work", lambda: SimpleNamespace(chats=[SimpleNamespace(session_id=chat, waiting=True)]))
+    assert bots.send("retire someone")["state"] == "waiting_for_approval" and not bots.model.tool_results()
+    assert bots.client.answer_approval(bots.home, chat, prompt["prompt_id"], "deny")
+    assert bots.ended("retire someone")["reply"] == "refused"
+
+
+def test_what_a_long_call_finds_later_is_told_when_the_gateway_asks_again(bots, slow_tool, monkeypatch):  # noqa: F811
+    """Mutation: answer with the turn's own words alone."""
+    from agent_runtime.long_tool_calls import long_tool_calls
+
+    monkeypatch.setattr(long_tool_calls, "THRESHOLD_S", 0.5)
+    bots.model.script = [{"tool": "search_files", "args": {"pattern": "x"}}, {"text": "looking"}, {"text": "found it"}]
+    first = bots.ended("search")
+    assert (first["reply"], first["later"], first["later_expected"]) == ("looking", [], True)
+    slow_tool.set()
+    told = _until(lambda: (told := bots.send("search"))["later"] and told)
+    assert (told["reply"], told["later"], told["later_expected"]) == ("looking", ["found it"], False)
+    time.sleep(1)
+    assert bots.send("search") == told and len(bots.model.requests) == 3
+
+
+def test_a_deleted_conversation_starts_again_and_its_old_message_does_not(bots):
+    """Mutations: send the old message again; stay with the deleted chat's key."""
+    bots.model.script = [{"text": "one"}, {"text": "two"}]
+    chat = bots.ended()["session_id"]
+
+    async def delete(rpc):
+        seen = await rpc("session.resume", session_id=chat)
+        await rpc("session.mutate", session_id=chat, request_id="gone", payload={}, operation="delete",
+                  expected_revision=seen["revision"], expected_generation=seen["execution_generation"])
+
+    bots.client._run(bots.home, delete)
+    assert bots.send() == "conversation_deleted"
+    new = bots.ended("anyone there?", "2")
+    assert new["reply"] == "two" and new["session_id"] != chat
+    assert bots.send() == "conversation_deleted" and len(bots.model.requests) == 2

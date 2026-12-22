@@ -23,6 +23,8 @@ budgets it, and pushes when it settles. Its modules:
   sender, notices), sent live as ``turn.facts`` and read back by the ``turn_facts`` RPC.
 - ``owner_suggestions``: Holds the session owner's own next-message suggestion after a turn to Eternia's setting, and
   answers one a person asks for.
+- ``left_in_background``: What a chat said later about work a turn left in the background, for a sender that waits
+  outside the chat.
 - ``background_completion``: Background-process completion policy the eternia-harness plugin applies at spawn.
 - ``chat_frame_emitter``: Writes the protocol-v2 frames a chat turn streams: the one frame writer, turn start and
   end, the pre-trace ack and the progress dispatch, composed from the three parts below.

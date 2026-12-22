@@ -29,6 +29,7 @@ __all__ = [
     "DEVICE_KINDS",
     "DEVICE_KIND_CHANNEL",
     "DEVICE_KIND_DEVICE",
+    "CHANNEL_SUBJECT_PROVIDER",
     "DEVICE_SUBJECT_PROVIDER",
     "LENS_CALLER",
     "LENS_SUBJECT_PROVIDER",
@@ -147,6 +148,8 @@ DEVICE_SUBJECT_PROVIDER = "eternia-device"
 LENS_SUBJECT_PROVIDER = "eternia-lens"
 #: The same, for a chat platform's sender (``[provider, platform, user id]``): held as an outsider's turn is.
 MESSAGING_SUBJECT_PROVIDER = "eternia-messaging"
+#: An external gateway of the owner's (a ``channel`` credential), as the user of its own turns: its device id.
+CHANNEL_SUBJECT_PROVIDER = "eternia-channel"
 
 
 #: The transport name the gateway listener tags its connections with. Named here

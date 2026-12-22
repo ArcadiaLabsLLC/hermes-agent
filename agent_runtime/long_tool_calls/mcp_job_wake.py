@@ -364,14 +364,17 @@ def _json_payloads(result: Any) -> list:
     return payloads
 
 
+def running_jobs(node: Mapping[str, Any]) -> list[tuple[str, dict]]:
+    """``(result key, job block)`` of each running job this one object of a tool result names."""
+    return [(key, job) for key in _JOB_RESULT_KEYS
+            if isinstance(job := node.get(key), dict) and isinstance(job.get("job_id"), str) and job["job_id"]
+            and str(job.get("status") or "running") == "running"]
+
+
 def _collect_jobs(node: Any, found: list, depth: int) -> None:
     if depth < 0 or not isinstance(node, dict):
         return
-    for key in _JOB_RESULT_KEYS:
-        job = node.get(key)
-        if isinstance(job, dict) and isinstance(job.get("job_id"), str) and job["job_id"]:
-            if str(job.get("status") or "running") == "running":
-                found.append((key, job))
+    found += running_jobs(node)
     for value in node.values():
         if isinstance(value, dict):
             _collect_jobs(value, found, depth - 1)

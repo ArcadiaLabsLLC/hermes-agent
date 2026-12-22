@@ -37,6 +37,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CALLBACK_PREFIX": "agent_runtime.messaging.platforms.approvals",
     "CallbackPress": "agent_runtime.messaging.platforms.transport",
     "card_choices": "agent_runtime.messaging.platforms.approvals",
+    "channel_turn": "agent_runtime.messaging.upstream_gateway.channel_turns",
+    "ChannelTurnRefused": "agent_runtime.messaging.upstream_gateway.channel_turns",
     "channel_session_key": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "channel_target_refusal": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "credentials": "agent_runtime.messaging.platforms.credentials",
