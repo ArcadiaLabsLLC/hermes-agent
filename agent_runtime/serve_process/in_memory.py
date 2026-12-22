@@ -32,7 +32,9 @@ Host contract (the Stage 3 C shim is its caller):
 3. :class:`EmbeddedServe` with an ``on_frame`` callback (called on the serve's
    threads, one complete line at a time, without the trailing newline);
 4. :meth:`EmbeddedServe.send` per inbound line; :meth:`EmbeddedServe.close` is
-   EOF, which ends the loop exactly as a closed stdin does.
+   EOF, which ends the loop exactly as a closed stdin does. A line ``{"gw": <frame>}`` is the
+   chats' session authority's, never the serve loop's: the first one starts it in this process
+   (:mod:`agent_runtime.serve_process.embedded_authority`) and its frames come back so wrapped.
 
 :meth:`EmbeddedServe.start` first mounts the wheel's forced tree (``phone_forced/`` beside
 ``app/``, :mod:`agent_runtime.install_roots.bundle_profiles.forced_tree`) on ``tools.__path__`` /
@@ -57,6 +59,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator, MutableMapping
 
 from agent_runtime.serve_process.argv_lane import ServeHarness
+from agent_runtime.serve_process.embedded_authority import EmbeddedAuthority, is_authority_line
 from agent_runtime.serve_process.session import serve_loop
 from agent_runtime.serve_process.shell import EmbeddedShell
 from agent_runtime.vocabulary import start_serve_thread
@@ -301,7 +304,7 @@ def prepare_embedded_process() -> None:
     ensure_spawn_stand_ins()  # upstream functions that start a process answer as a phone must
     from agent_runtime.phone import ensure_phone_file_tools
 
-    # The phone's process-free file tools under upstream's names: a phone ships no eternia-harness plugin
+    # The phone's process-free file tools under upstream's names, before any plugin loads
     # (RT-FU-THE-PHONE-GATE-JUDGES-THE-CODE-BEHIND-A-PHONE-AGENTS-FILE-TOOLS). MUTATION: drop it and its import and
     # test_phone_bundle_turn_closure::test_the_phone_file_tools_are_in_the_bundle_the_gate_judges reddens.
     ensure_phone_file_tools()
@@ -329,6 +332,7 @@ class EmbeddedServe:
         """
         self._pipe = InMemoryPipe()
         self._sink = _LineSink(on_frame)
+        self._authority = EmbeddedAuthority(on_frame)
         # Only the host can read the signed-in account. Keep the callback live across
         # account changes and sign-out, including on connections already open.
         self._options = {
@@ -369,9 +373,13 @@ class EmbeddedServe:
             self._error = exc
 
     def send(self, line: str) -> None:
-        self._pipe.write_line(line)
+        if is_authority_line(line):
+            self._authority.send(line)
+        else:
+            self._pipe.write_line(line)
 
     def close(self) -> None:
+        self._authority.close()
         self._pipe.close()
 
     def wait(self, timeout: float | None = None) -> int | None:

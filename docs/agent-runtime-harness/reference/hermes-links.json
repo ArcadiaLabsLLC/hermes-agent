@@ -28,7 +28,9 @@
     "namespace reset",
     "namespace seed"
    ],
-   "pushes": []
+   "pushes": [
+    "runtime.describe"
+   ]
   },
   "build-identity": {
    "package": "agent_runtime",

@@ -100,12 +100,15 @@ PHONE_FILE_TOOLS = (
 
 
 def test_the_phone_file_tools_are_in_the_bundle_the_gate_judges(phone_modules):
-    """RT-FU-THE-PHONE-GATE-JUDGES-THE-CODE-BEHIND-A-PHONE-AGENTS-FILE-TOOLS: they were registered only by
-    the eternia-harness plugin, which a phone does not ship, so the packager's walk (the gate's) never kept
-    them. Killing mutation: drop ``ensure_phone_file_tools`` and its import from ``EmbeddedServe.start`` -> red."""
+    """RT-FU-THE-PHONE-GATE-JUDGES-THE-CODE-BEHIND-A-PHONE-AGENTS-FILE-TOOLS: the embedded entry
+    registers them, so the packager's walk (the gate's) keeps them. Killing mutation: drop ``ensure_phone_file_tools`` and its import from ``EmbeddedServe.start`` -> red."""
     assert [m for m in PHONE_FILE_TOOLS if m not in phone_modules] == []
-    # Positive control: the plugin itself is still not a phone module.
-    assert "plugins.eternia_harness" not in phone_modules
+
+
+def test_the_harness_plugin_ships_to_a_phone_without_its_desktop_half(phone_modules):
+    """The policy door refuses every authority turn while the plugin's tool guard is not registered."""
+    assert "plugins.eternia_harness" in phone_modules
+    assert not [m for m in phone_modules if m.startswith("plugins.eternia_harness.dashboard")]
 
 
 def test_three_phone_call_paths_run_on_only_what_the_phone_bundle_ships(phone_modules, tmp_path):

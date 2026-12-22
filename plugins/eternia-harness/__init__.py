@@ -21,21 +21,30 @@ _POSTINSTALL_DESCRIPTION = (
 
 
 def _setup_harness_parser(parser) -> None:
-    from agent_runtime.plugin_doors.harness import setup_harness_parser
+    from agent_runtime.plugin_doors.harness import runs_here
 
-    setup_harness_parser(parser)
+    if runs_here("hermes_cli.harness_parts.entry"):  # a phone has no command line
+        from agent_runtime.plugin_doors.harness import setup_harness_parser
+
+        setup_harness_parser(parser)
 
 
 def _setup_postinstall_parser(parser) -> None:
-    from agent_runtime.plugin_doors.harness import add_postinstall_arguments
+    from agent_runtime.plugin_doors.harness import runs_here
 
-    add_postinstall_arguments(parser)
+    if runs_here("hermes_cli.harness_parts.entry"):
+        from agent_runtime.plugin_doors.harness import add_postinstall_arguments
+
+        add_postinstall_arguments(parser)
 
 
 def _cmd_postinstall(args):
-    from agent_runtime.plugin_doors.harness import cmd_postinstall
+    from agent_runtime.plugin_doors.harness import runs_here
 
-    return cmd_postinstall(args)
+    if runs_here("hermes_cli.harness_parts.entry"):
+        from agent_runtime.plugin_doors.harness import cmd_postinstall
+
+        return cmd_postinstall(args)
 
 
 def _work_clause_gate() -> tuple[str, ...]:
@@ -680,24 +689,20 @@ def register(ctx) -> None:
         check_fn=_check_skill_search, emoji="🔎",
     )
     # The agent's row tool (owner ruling 2026-12-20): an agent marks its own claimed board row from its turn. It joins
-    # the `board` toolset (in harness_core) by registry membership, so every persona has it.
-    from agent_runtime.plugin_doors.harness import WORK_ROW_SCHEMA, WORK_ROW_TOOL, handle_work_row
+    # the `board` toolset (in harness_core) by registry membership, so every persona has it where the board runs
+    # (a phone's profile switches it off).
+    from agent_runtime.plugin_doors.harness import runs_here
 
-    ctx.register_tool(WORK_ROW_TOOL, toolset="board", schema=WORK_ROW_SCHEMA, handler=handle_work_row, emoji="✅")
+    if runs_here("agent_runtime.work.boards.store"):
+        from agent_runtime.plugin_doors.harness import WORK_ROW_SCHEMA, WORK_ROW_TOOL, handle_work_row
+
+        ctx.register_tool(WORK_ROW_TOOL, toolset="board", schema=WORK_ROW_SCHEMA, handler=handle_work_row, emoji="✅")
     # The serve scheduler's one tool (dispatcher plan §4, B4), in the opt-in `schedule` toolset — never
     # harness_core: a persona schedules only when the operator opted its profile in.
     from agent_runtime.plugin_doors.harness import SCHEDULE_MANAGE_SCHEMA, SCHEDULE_TOOLSET, handle_schedule_manage
 
     ctx.register_tool("schedule_manage", toolset=SCHEDULE_TOOLSET, schema=SCHEDULE_MANAGE_SCHEMA,
                       handler=handle_schedule_manage, emoji="⏰")
-    # A phone runs no upstream file tools (they run on the terminal backend): its agents read, search
-    # and edit the phone's project folders through the fork's process-free ones, under upstream's names
-    # (Eternia MC-PHONE-FILES-A-PHONE-AGENT-READS-AND-WRITES-ITS-PROJECT-FILES). A phone ships no copy of
-    # this plugin: its embedded entry registers them (EmbeddedServe.start). Here only an install whose
-    # profile switches upstream's off registers them; a desktop registers none.
-    from agent_runtime.plugin_doors.harness import register_phone_file_tools
-
-    register_phone_file_tools(ctx.register_tool)
     # handler_fn=None: every harness subparser sets its own func= (behind _harness_entry).
     ctx.register_cli_command("harness", help=_HARNESS_HELP, setup_fn=_setup_harness_parser, handler_fn=None)
     ctx.register_cli_command(

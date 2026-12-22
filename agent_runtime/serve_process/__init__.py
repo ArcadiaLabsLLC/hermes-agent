@@ -47,6 +47,7 @@ Lanes:
 - ``argv_lane``: runs one argv request through the harness parser its serve was handed, with its three typed exits.
 - ``gateway_verbs``: what a paired device may send the session owner, verb by verb and parameter by parameter.
 - ``gateway_view``: what a paired device is shown of the owner's events and replies.
+- ``embedded_authority``: a phone's chats on upstream's session authority inside the app, over the embedded pipe.
 - ``gateway_gate``: one device's gate: each frame of its chat link checked in both directions, no socket.
 - ``gateway_relay``: a device's chat link over its own connection: dials the owner, runs the gate, ends with either side.
 - ``gateway_listener``: describes the gateway setting on a serve that does not own the desktop socket.

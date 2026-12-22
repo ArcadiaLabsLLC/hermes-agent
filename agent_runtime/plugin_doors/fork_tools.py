@@ -28,9 +28,11 @@ FORK_TOOL_MODULES: tuple[str, ...] = (
 
 
 def import_fork_tool_modules() -> list[str]:
-    """Import every fork tool module; one that fails is logged and skipped, as upstream does."""
+    """Import every fork tool module this install runs; one that fails is logged and skipped, as upstream does."""
+    from agent_runtime.install_roots import runs_here
+
     imported: list[str] = []
-    for name in FORK_TOOL_MODULES:
+    for name in filter(runs_here, FORK_TOOL_MODULES):
         try:
             importlib.import_module(name)
             imported.append(name)

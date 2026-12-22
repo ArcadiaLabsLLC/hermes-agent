@@ -94,6 +94,23 @@ def test_an_unknown_key_anywhere_is_refused_with_pydantics_words(table):
     assert refused >= len(pydantic_side) and nested > 0  # control: probes reached pydantic, nested ones too
 
 
+def test_the_authoritys_verbs_refuse_the_keys_pydantic_refuses():
+    """The phone's session authority validates against the catalog: same refused key paths, for every canonical verb."""
+    from agent_runtime.install_roots import contract_catalog
+    from tui_gateway.contracts import registry
+
+    pydantic_side, catalog_side = _contracts("CANONICAL_METHODS")
+    assert set(catalog_side) == set(pydantic_side)
+    refused = 0
+    for name, contract in sorted(pydantic_side.items()):
+        for probe in ({}, *_probe_values(catalog_side[name].params.__name__)):
+            expected = registry.canonical_param_problems(contract, probe)
+            assert contract_catalog.canonical_param_problems(catalog_side[name], probe) == expected, (name, probe)
+            refused += bool(expected)
+    assert refused >= len(pydantic_side)
+    assert contract_catalog.unknown_method_message("x.y") == registry.unknown_method_message("x.y")
+
+
 def test_a_smart_union_passes_when_a_member_does():
     """Positive control for the union walk: ``RecordRepoItem | str`` takes a string; a discriminated
     owner takes its own member's keys."""

@@ -25,8 +25,9 @@ from typing import Any
 import agent_runtime.install_roots.contract_catalog_data as _data
 
 __all__ = [
-    "EVENTS", "METHODS", "SERVER_REQUESTS", "ContractShape", "ShapeError", "check_params_accepted",
-    "check_payload", "check_result", "shape_errors", "validate_params",
+    "CANONICAL_METHODS", "EVENTS", "MAX_HELLO_SESSIONS", "METHODS", "SERVER_REQUESTS", "ContractShape", "ShapeError",
+    "canonical_param_problems", "check_params_accepted", "check_payload", "check_result", "shape_errors",
+    "unknown_method_message", "validate_params",
 ]
 
 _EXTRA = "Extra inputs are not permitted"
@@ -83,6 +84,10 @@ METHODS = {name: MethodContract(name, ContractShape(params)) for name, params in
 SERVER_REQUESTS = {name: MethodContract(name, ContractShape(params), ContractShape(result))
                    for name, (params, result) in _data.SERVER_REQUESTS.items()}
 EVENTS = {name: EventContract(name) for name in _data.EVENTS}
+#: The session authority's own verbs (``hermes-gateway-v1``), and the sessions one ``client.hello`` replays at most.
+CANONICAL_METHODS = {name: MethodContract(name, ContractShape(params))
+                     for name, params in _data.CANONICAL_METHODS.items()}
+MAX_HELLO_SESSIONS = _data.MAX_HELLO_SESSIONS
 
 
 # ── the shape walk ───────────────────────────────────────────────────────────
@@ -150,6 +155,19 @@ def validate_params(contract: MethodContract, params: dict) -> tuple[dict | None
                           "the Hermes backend are out of sync (different versions); run `hermes update` "
                           "and restart both")
     return params, None
+
+
+def canonical_param_problems(contract: MethodContract, params: dict) -> list[str]:
+    """The registry's closed key set for the session authority's verbs (``4001 invalid_params``): unknown and missing
+    keys; a name shared with ``METHODS`` leaves a missing one to its handler and refuses every other shape error."""
+    shared = contract.name in METHODS
+    return [".".join(str(p) for p in err["loc"]) or "params" for err in shape_errors(contract.params.__name__, params)
+            if (err["type"] != "missing" if shared else err["type"] in ("extra_forbidden", "missing"))]
+
+
+def unknown_method_message(method: str) -> str:
+    """The registry's ``-32601`` text."""
+    return f"unknown method: {method} — not available on this Hermes backend"
 
 
 def check_params_accepted(contract: MethodContract, params: dict) -> None:

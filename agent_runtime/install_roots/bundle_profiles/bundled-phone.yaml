@@ -44,6 +44,8 @@ toolsets:
 
 config:
   delegation.worktree_isolation: false
+  # The session authority's gateway runs no kanban dispatcher (the board is off below; its workers are processes).
+  kanban.dispatch_in_gateway: false
   terminal.backend: local
   wake_word.enabled: false
   updates.check: false
@@ -270,7 +272,11 @@ packaging:
     - web
     - image_gen
     - video_gen
+    - eternia-harness
   switched_off_modules:
+    # The harness plugin's desktop half: its dashboard routes and the `hermes harness` command line.
+    - plugins.eternia_harness.dashboard
+    - hermes_cli.harness_parts.entry
     # The desktop serve's daemon shell: pid registry (psutil), sidecars, git stamp, socket lane.
     # The socket lane's loopback families only. ``agent_runtime.serve.socket.serve_socket.server`` ships: the phone
     # listens for the call while its Eternia is in front and signed in, admitting only a computer holding
