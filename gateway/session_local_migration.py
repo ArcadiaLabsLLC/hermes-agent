@@ -237,6 +237,8 @@ def legacy_bot_chat_launch(row, params, api_mode, config):
     if not ('model' in params and composer_pick_holds(row, config)):
         params = {key: params[key] for key in ('cwd', 'source') if key in params}
         api_mode = None
+        from agent_runtime.chats import settled_effort  # fork seam: an old engine's chat keeps the effort picked for it
+        params.update(settled_effort(row.model_config))  # fork seam
     return {**params, 'follow_profile_config': True}, api_mode
 
 

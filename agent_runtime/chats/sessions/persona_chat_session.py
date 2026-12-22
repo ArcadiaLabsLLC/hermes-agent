@@ -237,7 +237,7 @@ def chat_model_override_from_config(model_config: dict[str, object]) -> dict[str
         return None
     provider = safe_chat_model_override_value(raw.get("provider"), field="provider")
     model = safe_chat_model_override_value(raw.get("model"), field="model")
-    effort = _chat_reasoning_effort(raw.get("reasoning_effort"))
+    effort = stored_reasoning_effort(raw.get("reasoning_effort"))
     if not provider and not model and not effort:
         return None
     return {
@@ -251,7 +251,7 @@ def chat_model_override_from_config(model_config: dict[str, object]) -> dict[str
     }
 
 
-def _chat_reasoning_effort(value) -> str | None:
+def stored_reasoning_effort(value) -> str | None:
     """A stored chat-tier effort, or ``None``: an unreadable value is ignored, never run."""
 
     if not isinstance(value, str):

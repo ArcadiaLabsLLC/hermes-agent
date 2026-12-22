@@ -111,8 +111,9 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
 
 @pytest.mark.timeout(180)  # a real gateway start and eight turns
 def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_rule(tmp_path, monkeypatch):
-    """Base names no model: its chats run the install's, except one a person picked a model for."""
-    from agent_runtime.chats import adopt_chat
+    """Base names no model: its chats run the install's, except one a person picked a model for. An effort picked alone
+    is kept, and leaves the chat following."""
+    from agent_runtime.chats import adopt_chat, settled_effort
     from gateway.owner_identity import host_owner_subject
     from hermes_cli.harness_parts.init_commands import init_harness_store
     from hermes_cli.profiles import get_profile_dir
@@ -150,6 +151,8 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
             chats |= {("never answered", place): older(db, first + 1),
                       ("answered", place): older(db, first + 2, billed="old-model"),
                       ("picked", place): older(db, first + 3, billed="picked", **pick),
+                      ("effort", place): older(db, first + 6, billed="old-model", mission_control_chat_model_override={
+                          "reasoning_effort": "high", "source": "operator"}),
                       ("compressed", place): older(db, first + 4, billed="old-model")}
             db.sessions.end(chats["compressed", place], "compression")
             older(db, first + 5, root=chats["compressed", place], billed="old-model")
@@ -160,9 +163,30 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
         for name, chat in chats.items():
             assert adopt_chat(home, chat)
             assert authority.turn("go on", session_id=chat).outcome == "completed", name
-            ran[name] = model.requests[-1]["model"]
-        assert ran == {name: "picked" if name[0] == "picked" else "test-model" for name in chats}
-        assert "part 15" in str(model.requests[-1]["messages"])
+            ran[name] = model.requests[-1]["model"], model.requests[-1].get("reasoning_effort")
+        assert ran == {name: ("picked" if name[0] == "picked" else "test-model",
+                              # MUTATION: drop the seam in legacy_bot_chat_launch and the effort is the agent's.
+                              "high" if name[0] == "effort" else ran["answered", 0][1]) for name in chats}
+        assert ran["answered", 0][1] != "high" and "part 15" in str(model.requests[-1]["messages"])
+
+        (head / "config.yaml").write_text((head / "config.yaml").read_text().replace("test-model", "next-model"))
+        chat = chats["effort", 0]
+        assert authority.turn("and now", session_id=chat).outcome == "completed"
+        assert (model.requests[-1]["model"], model.requests[-1]["reasoning_effort"]) == ("next-model", "high")
+
+        async def reset():
+            rpc, _ = await authority.client()
+            now = await rpc("session.resume", session_id=chat)
+            return await rpc("session.mutate", session_id=chat, request_id="reset", operation="reasoning",
+                             expected_revision=now["revision"], expected_generation=now["execution_generation"], payload={"effort": None})
+
+        authority.run(reset())
+        assert authority.turn("and then", session_id=chat).outcome == "completed"
+        assert model.requests[-1].get("reasoning_effort") == ran["answered", 0][1]
+        for config in ("{torn", {"old_engine_effort": "high"}, {"old_engine_settled": True},
+                       {"old_engine_settled": True, "old_engine_effort": "loud"},
+                       {"old_engine_settled": True, "old_engine_effort": "persistent"}):
+            assert settled_effort(config) == {}
     finally:
         authority.close()
         model.server.shutdown()

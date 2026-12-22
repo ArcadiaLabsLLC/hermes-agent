@@ -1,7 +1,7 @@
 {
-  "measured_at": "2026-12-21",
+  "measured_at": "2026-12-22",
   "base": "364f658202",
-  "files": 223,
+  "files": 224,
   "deleted_lines": 790,
   "heavy": 1,
   "reasons": [
@@ -1870,6 +1870,21 @@
       },
       "reason": "SessionControls.resume awaits agent_runtime.chats.settle_before_opening first: upstream rewrites an old engine's chat as it opens it, so its backup and its settling must come before, on every route in",
       "owner_ruling": "2026-12-21, coordinator: 'Look first at settling inside the session owner, where a chat is resumed or first submitted to, so no route can get in front of it' (marked seam and ledger row approved with it); the owner's 2026-12-21 'come up with good reccomended decisions go with reccomended'"
+    },
+    {
+      "change": "RT-PKG-A-PHONE-RUNS-ITS-CHATS-SESSION-OWNER-INSIDE-THE-APP",
+      "before": {
+        "files": 223,
+        "deleted_lines": 790,
+        "heavy": 1
+      },
+      "after": {
+        "files": 224,
+        "deleted_lines": 790,
+        "heavy": 1
+      },
+      "reason": "an old engine's chat that follows its agent's model keeps the reasoning effort a person picked for it: upstream's opening of such a chat carries over only its folder and source, so two added lines take the effort our settling noted; a chat without that note is upstream's as it is. The seam leaves when upstream carries the reasoning level over for a following chat. Chosen by the coordinator (2026-12-22) under the cited rulings over three ways without an upstream edit, each worse: upstream's composer pick freezes the model as well, so an agent that names no model stops following the install's; setting the effort in the per-turn hook leaves the shown effort wrong and /reasoning reset without effect; opening the chat twice hangs on the order of two calls",
+      "owner_ruling": "2026-12-12, owner: 'make sure if you can put it in fork owned logic to do so otherwise yes edit upstream' (row RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH); 2026-12-21, owner: 'come up with good reccomended decisions go with reccomended'"
     }
   ]
 }
