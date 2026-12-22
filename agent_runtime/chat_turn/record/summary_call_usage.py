@@ -55,7 +55,8 @@ def _summary_nudge_text(content: Any) -> str:
 
 
 def is_summary_request(body: Any) -> bool:
-    """True when the request's last message is the iteration-summary nudge."""
+    """True when the request's last message ends in the iteration-summary nudge (upstream joins it to a steered
+    notice, such as the token budget's own, that waits as the message before it)."""
 
     if not isinstance(body, dict):
         return False
@@ -63,7 +64,7 @@ def is_summary_request(body: Any) -> bool:
     if not isinstance(messages, list) or not messages or not isinstance(messages[-1], dict):
         return False
     last = messages[-1]
-    return last.get("role") == "user" and _summary_nudge_text(last.get("content")).strip() == _nudge()
+    return last.get("role") == "user" and _summary_nudge_text(last.get("content")).rstrip().endswith(_nudge())
 
 
 def _request_body(request: Any) -> Any:

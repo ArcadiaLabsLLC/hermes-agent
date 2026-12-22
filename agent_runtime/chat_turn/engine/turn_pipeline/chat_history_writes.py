@@ -18,7 +18,7 @@ from agent_runtime.agents import chat_session_held_by
 from agent_runtime.chats import (
     persona_chat_persistence_failed as _persona_chat_persistence_failed,
 )
-from agent_runtime.chats import persona_chat_native_tip
+from agent_runtime.chats import persona_chat_native_tip, stored_row_id
 
 __layer__ = "lanes"
 __all__ = [
@@ -120,8 +120,6 @@ def stored_turn_row_ids(messages, client_message_id: str | None, *, session_db=N
     ``{person_row_id, reply_row_id}``, each absent when its row is not stored
     (RT-FU-EVERY-LIVE-CHAT-EVENT-NAMES-THE-STORED-ROW-IT-BECOMES): the live frames name the rows a reload draws."""
 
-    from agent_runtime.chats import stored_row_id
-
     if not client_message_id:
         return {}
     rows = (_persona_chat_existing_turn(session_db=session_db, session_id=session_id,
@@ -144,8 +142,6 @@ def stored_step_row_id(session_db, session_id: str | None, tool_call_id: str | N
     The core flushes a tool-call row before its tools run, so when a tool starts, the words the turn
     said before it are already that row (RT-FU-A-RUNNING-TURNS-STORED-SAID-THINGS-CARRY-THEIR-ELEMENT-ID):
     the live segment ending there names it, as ``turn.end`` names the reply's row."""
-
-    from agent_runtime.chats import stored_row_id
 
     if session_db is None or not session_id or not tool_call_id:
         return None

@@ -88,6 +88,8 @@ from datetime import datetime, timedelta, UTC
 from types import SimpleNamespace
 from typing import Any, Callable
 
+from agent_runtime.chat_turn import TurnTokenBudget, armed_turn_budget
+
 from .artifacts import collect, episode_folder, write_reply_report
 from .episode import ADMITTED_STATES, Episode, needs_admission
 from .evidence import DEFAULT_MAXIMUM_BYTES, MAXIMUM_SPAN, EvidenceRefused, build_evidence
@@ -344,7 +346,6 @@ class LensForge:
         """ONE turn in the Episode's chat with the approved call pre-admitted (design §4); the rest of the
         turn is judged like any act turn. Its spend adds to the Episode's."""
 
-        from agent_runtime.chat_turn import TurnTokenBudget, armed_turn_budget
         from .act import ActTurn, armed_act_turn
         from .budget import add_spend, episode_limits
         from .guidance import effective_guidance
@@ -545,7 +546,6 @@ class LensForge:
         turn: dict[str, Any] = {} if digest is None else {"turn_key": digest}
         if acts:
             turn["permission_mode"] = TOOL_ADMISSION_BOUNDED
-        from agent_runtime.chat_turn import TurnTokenBudget, armed_turn_budget
         from .budget import episode_limits, record_spend
 
         token_limit, call_limit = episode_limits(store, leader.monitor_id, now)

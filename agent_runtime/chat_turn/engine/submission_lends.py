@@ -43,8 +43,11 @@ class SubmissionLends:
     ``read_skills`` and ``read_grant`` check what a lend carries and refuse it with their own reason (the features
     above this one)."""
 
-    def __init__(self, read_skills: Callable[[Any], list[str]], read_grant: Callable[[Any], Any]) -> None:
+    def __init__(self, read_skills: Callable[[Any], list[str]], read_grant: Callable[[Any], Any],
+                 lens_turn: Callable[..., Any] | None = None) -> None:
         self._read_skills, self._read_grant = read_skills, read_grant
+        #: ``lens.lent_lens_turn``, for the policy door: it sits below Lens and cannot import it.
+        self.lens_turn = lens_turn
         self._lock, self._held = threading.Lock(), {}
 
     def lend(self, params, *, session_id=None, **_):
