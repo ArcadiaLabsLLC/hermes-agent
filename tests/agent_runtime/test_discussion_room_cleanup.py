@@ -17,7 +17,7 @@ from agent_runtime.discussions import DiscussionService
 from agent_runtime.discussions import hosted_room_history_pins as pins
 from gateway import hosted_rooms
 from tests.agent_runtime.test_discussion_runtime import (
-    ExecutionContext, begin, command, room_timings, settled, wait_until)
+    ExecutionContext, begin, command, room_service, settled, wait_until)
 
 pytestmark = pytest.mark.timeout(180)
 
@@ -27,7 +27,7 @@ class _Crash(BaseException):
 
 
 def _service(tmp_path, *, start_worker: bool = True) -> DiscussionService:
-    service = DiscussionService(ExecutionContext(tmp_path), **room_timings())
+    service = room_service(ExecutionContext(tmp_path))
     if not start_worker:
         service.runtime.start = lambda: None
     service.start()
@@ -105,5 +105,29 @@ def test_a_refused_disband_ends_the_run_and_start_up_retries_it(tmp_path, monkey
         with sqlite3.connect(restarted.db_path) as conn:
             assert conn.execute("SELECT 1 FROM hosted_room_history_pins WHERE room_id=?",
                                 (run["run_id"],)).fetchone() is not None
+    finally:
+        restarted.close()
+
+
+def test_a_run_whose_room_was_closed_before_the_crash_is_ended_at_start_up(tmp_path):
+    """MUTATION: answer False from ``DiscussionService._room_disbanded`` and the run stays in ``ending``."""
+    service = _service(tmp_path)
+    try:
+        run = _settled_run(service)
+
+        def crash(*_args, **_kwargs):
+            raise _Crash()
+
+        service.runs.end = crash
+        with pytest.raises(_Crash):
+            command(service, run, "end")
+        assert _room(service, run["run_id"]).get("disbanded_at") is not None
+        assert service.runs.get(run["run_id"])["phase"] == "ending"
+    finally:
+        service.close()
+
+    restarted = _service(tmp_path)
+    try:
+        wait_until(lambda: restarted.runs.get(run["run_id"])["phase"] == "ended", timeout=10)
     finally:
         restarted.close()

@@ -5,6 +5,7 @@ import logging
 
 from gateway import hosted_room_driver as driver
 from gateway import hosted_rooms as rooms
+from persistence.gateway.hosted_rooms import InvalidTaskTransitionError
 from .definitions import ParticipantRef
 from .room_definition import execution_spec
 from .run_values import DiscussionError
@@ -32,7 +33,7 @@ class RoomCommands:
         self._processing.add(rid)
         try:
             pending = self.runs.pending(rid)
-            if pending:
+            if pending:  # a turn whose serve died is a normal turn in a normal chat (owner 2026-12-21): settled here
                 self.execution.settle_dead(driver.list_tasks(
                     self.state.store, placement=self.state.placement, room_id=rid), self.runtime.request_reconciliation)
             pending.sort(key=lambda c: (c["operation"] not in {"stop", "end"}, c["created_at"]))
@@ -59,7 +60,12 @@ class RoomCommands:
                 continue
             if member_id is not None and task["payload"]["target_member_id"] != member_id:
                 continue
-            self.runtime.cancel(task["identity"], cancel_id=task.get("cancel_id") or key)
+            try:
+                self.runtime.cancel(task["identity"], cancel_id=task.get("cancel_id") or key)
+            except InvalidTaskTransitionError:  # its reply arrived while it was being stopped: nothing to stop
+                if driver.get_task(self.state.store, task["identity"],
+                                   placement=self.state.placement)["status"] not in {"settled", "failed"}:
+                    raise
 
     def _stop(self, run, key, body, op):
         rid = run["run_id"]
@@ -68,7 +74,7 @@ class RoomCommands:
                 expected_gateway_id=self.context.install_id, expected_epoch=1)
             self._cancel(run, key)
         except rooms.RoomNotFoundError:
-            pass
+            pass  # stopped before it had a room, or pruned since
         if self.state.unresolved(rid):
             return
         refusal = self.state.finalize_room(run) if op == "end" else None

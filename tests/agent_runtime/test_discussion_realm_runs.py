@@ -38,8 +38,7 @@ def realm(engine, monkeypatch):  # noqa: F811
     def provider(realm_row, scope):
         def authorize(_realm, action):
             import threading
-            demoted = scope in state.demoted_in_background and threading.current_thread().name.startswith(
-                "native-discussion")
+            demoted = scope in state.demoted_in_background and threading.current_thread() is not threading.main_thread()
             return SimpleNamespace(allowed=action == "pull" or (scope in state.publishers and not demoted),
                                    code=None if action == "pull" else "role_insufficient")
         return SimpleNamespace(authorize=authorize)
@@ -104,10 +103,10 @@ def test_a_member_demoted_to_pull_sets_no_agent_working_on_the_next_turn(realm):
     state.demoted_in_background.add(PUSHER)
     run, refused = _start(service, PUSHER, "demoted")
     assert refused is None
-    # MUTATION (``native.NativeTurns`` turn recheck): ask read intent and the demoted member's room takes a turn.
+    # MUTATION (``authority_members.AuthorityExecution._refused``): ask read intent and the demoted member's room takes a turn.
     wait_until(lambda: service.runs.get(run["run_id"])["phase"] == "paused" or context.calls)
     assert not context.calls
-    assert any(row["receipt"]["status"] == "cancelled" for row in service.attempts.rows(run["run_id"]))
+    assert [task["status"] for task in service.view("ws", run["run_id"])["tasks"]] == ["cancelled"]
 
 
 def test_a_paired_account_still_runs_in_a_local_instance(realm):

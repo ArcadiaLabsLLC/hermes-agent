@@ -71,15 +71,6 @@ class NativeContext:
                 raise DiscussionError("workspace_catalog_limit")
             return rows
 
-    def agent_writable(self, reader, workspace_id):
-        """Whether *reader* may change an agent placed in *workspace_id* (``None``: nowhere): THE rule, write intent."""
-        from agent_runtime.workspace_access import Access, AccessCheck, Intent
-        with self.scope():
-            answer = AccessCheck(reader, intent=Intent.WRITE).placed(workspace_id)
-        if answer is Access.UNKNOWN:
-            raise DiscussionError("membership_unavailable")
-        return answer is Access.ALLOWED
-
     def workspace_current(self, reviewed, *, write):
         with self.scope():
             return reviewed.current(write=write)

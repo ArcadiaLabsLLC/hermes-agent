@@ -76,13 +76,12 @@ def test_unavailable_room_member_does_not_block_other_members(engine, monkeypatc
     assert len(context.calls) == 1
     assert context.calls[0].persona_instance_id == "personainst_1"
     assert len([event for event in view["log"]["events"] if event["kind"] == "message.member"]) == 1
-    attempts = service.attempts.rows(room["run_id"])
-    assert {row["receipt"]["status"] for row in attempts} == {"settled", "failed"}
+    assert [task["status"] for task in view["tasks"]] == ["failed", "settled"]
 
 
 def test_a_store_written_before_schema_four_refuses_instead_of_upgrading(engine):
     """No upgrade path is kept: an older discussion store refuses to open. Mutation: accept version 3 in
-    ``run_schema``'s ``versioned_schema`` (or restore the v1-3 ladder) and the list reads instead of refusing."""
+    ``run_schema``'s ``run_schema_ready`` (or restore the v1-3 ladder) and the list reads instead of refusing."""
     service, _context = engine
     with closing(service.runs.connect()) as db, db:
         db.execute("UPDATE mc_discussion_runs_schema SET version=3")

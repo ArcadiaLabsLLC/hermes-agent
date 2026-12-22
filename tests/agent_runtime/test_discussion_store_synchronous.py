@@ -1,8 +1,8 @@
 """Each discussion store opens at its ruled durability level (RT-FLAKE-NATIVE-DISCUSSION-ROOM-DB-LOCKED).
 
 Owner RULED 2026-11-09: the room and run stores commit at ``synchronous=NORMAL`` (a FULL commit's WAL fsync held
-the shared ``state.db`` write lock past the 10 s busy timeout under a disk storm); the attempt receipts stay
-``FULL``, since a rolled-back claim would let a turn run twice. Read back from real connections on one file.
+the shared ``state.db`` write lock past the 10 s busy timeout under a disk storm); a member's model claim stays
+``FULL``. Read back from real connections on one file.
 """
 
 from __future__ import annotations
@@ -10,7 +10,6 @@ from __future__ import annotations
 import sys
 from contextlib import closing
 
-from agent_runtime.discussions import AttemptStore
 from agent_runtime.discussions import DefinitionStore
 from agent_runtime.discussions import RunStore
 from persistence.sqlite.gateway._hosted_rooms_schema import ROOMS_STEP
@@ -23,12 +22,6 @@ NORMAL, FULL = 1, 2
 def _level(conn) -> int:
     with closing(conn):
         return conn.execute("PRAGMA synchronous").fetchone()[0]
-
-
-def test_attempt_receipts_stay_full(tmp_path):
-    """Killing mutation: ``AttemptStore.connect`` drops ``synchronous="FULL"`` (the NORMAL default) -> red."""
-
-    assert _level(AttemptStore(tmp_path / "state.db").connect()) == FULL
 
 
 def test_room_and_run_stores_commit_at_normal(tmp_path):

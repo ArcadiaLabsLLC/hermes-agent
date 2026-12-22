@@ -155,19 +155,23 @@ class AuthorityExecution:
         from agent_runtime.agents import PersonaInstanceStore
         from agent_runtime.chat_verbs import authority_model_facts
 
-        chat = self._ask(member, lambda rpc, _next: rpc(
-            "session.resume", session_id=member["session_id"], omit_messages=True))
+        async def verb(rpc, _next):
+            return (await rpc("session.resume", session_id=member["session_id"], omit_messages=True),
+                    await rpc("session.context_breakdown", session_id=member["session_id"]))
+
+        chat, meter = self._ask(member, verb)
         info = {**chat["info"], **(self._old_pick(member) if _untouched(chat) else {})}
         agent = PersonaInstanceStore().get(target["persona_instance_id"])
-        return authority_model_facts(agent, member["session_id"], info)
+        result = authority_model_facts(agent, member["session_id"], info)
+        if meter["context_max"]:  # how full the member's chat is, once a turn has measured it
+            result["facts"]["usage"] = {key: meter[key] for key in ("context_used", "context_max")}
+        return result
 
     def select_member_model(self, member, request, key, claim) -> None:
         from hermes_cli.gateway_client import GatewayRPCError
         from agent_runtime.agents import PersonaInstanceStore
         from agent_runtime.chat_verbs import offered_model
 
-        if request["scope"] != "conversation":  # the default is the profile's, for every agent of that persona
-            raise DiscussionError("invalid_model_selection")
         if "reasoning_effort" in request:
             operation, payload = "reasoning", {"effort": request["reasoning_effort"].strip().lower() or None}
         else:
