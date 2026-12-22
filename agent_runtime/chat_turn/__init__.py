@@ -35,6 +35,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "forget_turn_facts": "agent_runtime.chat_turn.engine.authority_turn_facts",
     "read_turn_facts": "agent_runtime.chat_turn.engine.authority_turn_facts",
     "record_turn_facts": "agent_runtime.chat_turn.engine.authority_turn_facts",
+    "add_turn_text": "agent_runtime.chat_turn.engine.submission_lends",
     "SubmissionLends": "agent_runtime.chat_turn.engine.submission_lends",
     "tool_extra": "agent_runtime.chat_turn.engine.profile_runner.tool_payloads",
     "cancel_peer_turn": "agent_runtime.chat_turn.engine.peer_turn_cancel",
