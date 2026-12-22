@@ -8,6 +8,7 @@ control socket: one socket may run every persona of the root, and the other root
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -33,22 +34,8 @@ def attach_session_owner(home: Path) -> dict[str, Any]:
     is attachable or its ticket cannot be minted.
     """
     from hermes_cli.gateway_client import GATEWAY_WS_PROTOCOL, gateway_ws_target
-    from hermes_cli.gateway_lock_repair import lock_decision
-    from hermes_cli.gateway_runtime import (attachable, ensure_gateway_runtime, gateway_profile_home,
-                                           run_elsewhere_verdict)
-    from hermes_cli.gateway_runtime_attach import TicketUnavailable, mint_ticket
 
-    if (found := run_elsewhere_verdict(home)) is None:  # as given: resolving may lead out of the root
-        with lock_decision(home):
-            owner_home = gateway_profile_home(home)
-            found = ensure_gateway_runtime(owner_home, idle_exit=True, sessions_only=True)
-    if not attachable(found):
-        raise SessionOwnerUnavailable(found.state, found.reason_code or "not_ready", found.detail)
-    endpoint = found.endpoint
-    try:
-        ticket = mint_ticket(owner_home, endpoint, scope="host")
-    except TicketUnavailable as exc:
-        raise SessionOwnerUnavailable("inaccessible", "ticket_unavailable", exc.detail or exc.reason) from exc
+    endpoint, ticket = _host_ticket(home)
     url, _ = gateway_ws_target(endpoint, ticket)
     return {
         "url": url,
@@ -63,3 +50,57 @@ def attach_session_owner(home: Path) -> dict[str, Any]:
             "sessions_only": endpoint.sessions_only,
         },
     }
+
+
+def dial_session_owner(home: Path, *, subject: str) -> Any:
+    """An open socket to that owner acting for ``subject`` (``auth:v1:[provider, issuer, user]``), never for the
+    machine's owner. Raises as :func:`attach_session_owner` does, or ``OSError``."""
+    from hermes_cli.gateway_client import gateway_ws_target
+    from websockets.exceptions import WebSocketException
+    from websockets.sync.client import connect
+
+    url, protocols = gateway_ws_target(*_host_ticket(home, subject))
+    try:
+        # No client pings: a busy owner's loop can starve the pongs (``gateway_owner_keepalive``).
+        return connect(url, subprotocols=protocols, max_size=None, compression=None, ping_interval=None)
+    except WebSocketException as exc:
+        raise SessionOwnerUnavailable("inaccessible", "dial_refused", type(exc).__name__) from exc
+
+
+def _host_ticket(home: Path, subject: str | None = None) -> tuple[Any, str]:
+    from hermes_cli.gateway_lock_repair import lock_decision
+    from hermes_cli.gateway_runtime import (attachable, ensure_gateway_runtime, gateway_profile_home,
+                                           run_elsewhere_verdict)
+    from hermes_cli.gateway_runtime_attach import TicketUnavailable, mint_ticket
+    from hermes_cli.gateway_runtime_discovery import DiscoveryError
+
+    if (found := run_elsewhere_verdict(home)) is None:  # as given: resolving may lead out of the root
+        with lock_decision(home):
+            owner_home = gateway_profile_home(home)
+            found = ensure_gateway_runtime(owner_home, idle_exit=True, sessions_only=True)
+    if not attachable(found):
+        raise SessionOwnerUnavailable(found.state, found.reason_code or "not_ready", found.detail)
+    try:
+        if subject is None:
+            return found.endpoint, mint_ticket(owner_home, found.endpoint, scope="host")
+        return found.endpoint, _ticket_for(owner_home, found.endpoint, subject)
+    except TicketUnavailable as exc:
+        raise SessionOwnerUnavailable("inaccessible", "ticket_unavailable", exc.detail or exc.reason) from exc
+    except (DiscoveryError, OSError, ValueError) as exc:
+        raise SessionOwnerUnavailable("inaccessible", "ticket_unavailable", type(exc).__name__) from exc
+
+
+def _ticket_for(home: Path, endpoint: Any, subject: str) -> str:
+    """The same mint for a named ``subject``, which upstream's public one does not take: asked of the owner's control
+    socket, whose peer check (this machine's same user) stays the boundary."""
+    from hermes_cli.gateway_client import private_control_query
+    from hermes_cli.gateway_runtime import control_home_for
+
+    params = {"profile_id": endpoint.profile_id, "instance_id": endpoint.instance_id, "purpose": "interactive",
+              "scope": "host", "subject": subject}
+    asked = json.dumps({"protocol": 1, "id": 1, "verb": "session-ticket", "params": params}).encode() + b"\n"
+    reply = json.loads(private_control_query(control_home_for(home, endpoint), asked).split(b"\n", 1)[0])
+    ticket = reply.get("result", reply).get("ticket") if isinstance(reply, dict) else None
+    if not isinstance(ticket, str) or not ticket:
+        raise ValueError("the owner minted no ticket")
+    return ticket

@@ -42,6 +42,8 @@ def _data_lengths(parts: list, count: int, field: str):
 def _attachment_credit(message) -> int:
     from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
 
+    if isinstance(message, dict) and set(message) == {"gw"}:
+        return _uploaded(message["gw"])
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or message.get("op") is not None:
         return 0
     if message.get("method") != CHAT_MESSAGE_METHOD or not isinstance(params := message.get("params"), dict):
@@ -54,6 +56,15 @@ def _attachment_credit(message) -> int:
     if isinstance(files, list):
         credit += min(_FILE_BYTES, sum(_data_lengths(files, MAX_FILE_COUNT, "data")))
     return credit
+
+
+def _uploaded(frame) -> int:
+    """The one file a chat link's upload carries (``serve_process.gateway_relay``)."""
+
+    bound = {"image.attach_bytes": _IMAGE_BYTES, "media.attach_bytes": _FILE_BYTES}.get(
+        frame.get("method") if isinstance(frame, dict) and isinstance(frame.get("method"), str) else None, 0)
+    params = frame.get("params") if bound else None
+    return min(bound, sum(_data_lengths([params], 1, "content_base64")) or sum(_data_lengths([params], 1, "data")))
 
 
 class AuthenticatedRequestReader(_LineReader):

@@ -242,6 +242,9 @@ class HandshakeOps:
             # "Allow access" (RT-ACCOUNT-ONLY-A-COMPUTER-WITH-ALLOW-ACCESS-OFF-…), for a device or peer only:
             # the hello is admitted either way, and this says whether its calls will be answered.
             **_access_block(connection),
+            # This serve relays a device's chat frames to the session owner (``gateway_relay``).
+            **({"gateway_frames": 1} if self.gateway_relays is not None and self.gateway_relays.serves(connection)
+               else {}),
         }
 
     def _connections_frame(self) -> dict[str, Any]:

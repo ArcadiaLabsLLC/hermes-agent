@@ -61,6 +61,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "patch_diffs_archive_dir": "agent_runtime.chat_turn.locations",
     "patch_diffs_dir": "agent_runtime.chat_turn.locations",
     "safe_operator_output": "agent_runtime.chat_turn.engine.profile_runner.operator_redaction",
+    "safe_operator_result": "agent_runtime.chat_turn.engine.profile_runner.operator_redaction",
     "safe_todo_state": "agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields",
     "session_journal_bytes": "agent_runtime.chat_turn.engine.mission_chat_turns.storage",
     "todo_plan_progress": "agent_runtime.chat_turn.engine.profile_runner.tool_payloads",

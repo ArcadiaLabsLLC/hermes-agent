@@ -146,6 +146,8 @@ class SubscriptionLanes:
         with self.connection_sinks_lock:
             launcher_sink = self.connection_sinks.get(self._owner_of(connection)) if connection is not None else None
         self._release_subscription(connection)
+        if (relays := getattr(self, "gateway_relays", None)) is not None:
+            relays.closed(connection)
         self._cancel_owner_queued_requests(self._owner_of(connection))
         # Launcher supervision: the connection that last beat closing is a "drop", not a crash.
         # Read as an attribute so this lane stays usable without the supervision mixin.

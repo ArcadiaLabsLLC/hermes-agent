@@ -10,7 +10,7 @@ from hermes_time import now
 from agent_runtime.agents import safe_progress_payload
 from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import (
     _safe_operator_tool_input,
-    _safe_operator_tool_result,
+    safe_operator_result,
     safe_operator_output,
 )
 from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload
@@ -38,7 +38,7 @@ def _producer() -> str:
     return "\n".join((
         safe_operator_output("terminal", {"output": _TEXT}) or "",
         _safe_operator_tool_input({"script": _TEXT}) or "",
-        _safe_operator_tool_result({"answer": _TEXT}) or "",
+        safe_operator_result({"answer": _TEXT}) or "",
         *operator_relative_paths([_ABSOLUTE, f"src/{_BARE_KEY}.py", "src/app.py"]),
     ))
 

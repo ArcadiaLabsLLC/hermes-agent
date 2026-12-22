@@ -43,7 +43,7 @@ __all__ = [
     "safe_operator_output",
     "_safe_operator_target",
     "_safe_operator_tool_input",
-    "_safe_operator_tool_result",
+    "safe_operator_result",
     "_safe_tool_result_detail",
 ]
 
@@ -206,7 +206,7 @@ def _decoded_object(text: str) -> Any:
     return text
 
 
-def _safe_operator_tool_result(result: Any) -> str | None:
+def safe_operator_result(result: Any) -> str | None:
     if result is None:
         return None
     value = _unwrapped_error_envelope(scrub_secret_value_tree(result))
@@ -236,7 +236,7 @@ def _attach_tool_io(payload: dict[str, Any], *, invocation: Any, result: Any = N
         if tool_input:
             payload["tool_input"] = tool_input
     if result is not None and "output" not in payload:
-        tool_result = _safe_operator_tool_result(result)
+        tool_result = safe_operator_result(result)
         if tool_result:
             payload["tool_result"] = tool_result
 
