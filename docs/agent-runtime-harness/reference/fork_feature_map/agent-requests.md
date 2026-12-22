@@ -28,6 +28,6 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/agent_requests/__init__.py` |  |  | 23 | good | move whole | New 2026-12-22 (the front door's agent-to-agent step): a request and its reply as messages on the session owner, above running-work so nothing below it imports it back; owner_route is the slot running-work reaches it through. The send-queue route in agent_chat_dispatch/local.py goes with the switch. | harness-cli, rpc-methods, serve-process |  |
-| `agent_runtime/agent_requests/ending.py` | how the request's turn ended, in the words the asking agent reads. |  | 93 | not sorted yet |  |  |  |  |
-| `agent_runtime/agent_requests/from_peer.py` | a paired install's request, run here. |  | 256 | not sorted yet |  |  |  |  |
+| `agent_runtime/agent_requests/ending.py` | how the request's turn ended, in the words the asking agent reads. |  | 92 | not sorted yet |  |  |  |  |
+| `agent_runtime/agent_requests/from_peer.py` | a paired install's request, run here. |  | 257 | not sorted yet |  |  |  |  |
 | `agent_runtime/agent_requests/on_owner.py` | sends the request, keeps its note, delivers its answer or stops it. |  | 420 | good | move whole | New 2026-12-22 (the front door's agent-to-agent step): a request and its reply as messages on the session owner, above running-work so nothing below it imports it back; owner_route is the slot running-work reaches it through. The send-queue route in agent_chat_dispatch/local.py goes with the switch. |  |  |
