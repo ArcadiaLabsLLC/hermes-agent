@@ -56,7 +56,7 @@ def test_a_shipped_neko_turn_names_the_account(name_file):
     _write(name_file, "Tony Alice")
     neko = reference_record(catalog.shipped_agent("neko_supervisor"))
 
-    message = mission_chat_surface_message(neko, "")
+    message = mission_chat_surface_message(neko)
 
     # MUTATION: drop fill_user(...) around the overlay in mission_chat_surface_message -> red.
     assert "Protect Tony Alice's attention" in message
@@ -66,7 +66,7 @@ def test_a_shipped_neko_turn_names_the_account(name_file):
 def test_with_no_file_the_turn_says_the_user(name_file):
     neko = reference_record(catalog.shipped_agent("neko_supervisor"))
 
-    message = mission_chat_surface_message(neko, "")
+    message = mission_chat_surface_message(neko)
 
     # MUTATION: return "" instead of FALLBACK_NAME when the file is missing -> red.
     assert "Protect the user's attention" in message

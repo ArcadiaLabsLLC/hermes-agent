@@ -152,7 +152,7 @@ def test_certificate_mismatch_never_publishes(monkeypatch):
         assert listener_endpoint(_store_root())["host"] is None
 
 
-def test_accept_failure_preserves_owner_loopback_and_active_turn(monkeypatch):
+def test_accept_failure_preserves_owner_loopback_and_an_active_run(monkeypatch):
     entered, finish = Event(), Event()
 
     def dispatch(argv):
@@ -160,7 +160,7 @@ def test_accept_failure_preserves_owner_loopback_and_active_turn(monkeypatch):
         return 0 if finish.wait(8) else 1
 
     with running_serve(dispatch=dispatch) as handle, loopback_client(handle) as console, loopback_client(handle) as turn:
-        turn.send({"id": "turn", "argv": ["harness", "mission-chat", "message", "hi"]})
+        turn.send({"id": "turn", "argv": ["harness", "characters", "rows", "--draft", "d1"]})
         try:
             assert entered.wait(5)
             with monkeypatch.context() as patch:

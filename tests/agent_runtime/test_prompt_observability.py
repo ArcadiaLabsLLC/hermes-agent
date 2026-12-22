@@ -3,14 +3,12 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.prompt_observability import (
-    attach_prompt_observability_turn_results,
     load_workspace_agents_context,
     mission_chat_prompt_observability,
 )
 from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime.prompt_observability.context_files import (
     _attach_context_file_prompt_contributions,
-    _attach_skills_prompt_contribution,
     _context_file_summary,
     _layer_text_size,
     _mission_chat_identity_prompt_chars,
@@ -717,66 +715,6 @@ def test_persona_section_reconciles_identity_rules_and_soul_no_overlap():
     assert len(surface) == template_chars + len(soul_text.strip()) + 4
 
 
-def test_skills_row_attached_from_final_model_input_post_turn():
-    context = mission_chat_prompt_observability(
-        persona=SimpleNamespace(
-            id="dev", hermes_profile="dev", display_name="Launcher Dev", role="dev"
-        ),
-    )
-    skills = next(
-        f for f in context["context_files"] if f["name"] == ".skills_prompt_snapshot.json"
-    )
-    # Pre-turn: the render needs the constructed agent, so no in-prompt number.
-    assert "prompt_chars" not in skills
-    # Post-turn: profile_runner recorded the rendered index chars (measured
-    # against the agent's real tool set) -- attach them to the snapshot row.
-    _attach_skills_prompt_contribution(
-        context, {"messages": [], "skills_prompt_chars": 8989}
-    )
-    skills = next(
-        f for f in context["context_files"] if f["name"] == ".skills_prompt_snapshot.json"
-    )
-    assert skills["prompt_chars"] == 8989
-    assert skills["prompt_token_estimate"] == 2247  # ~4.4x under the loaded 41 KB
-    assert skills["prompt_included"] is True
-    assert skills["prompt_status"] == "injected"
-
-
-def test_skills_row_untouched_when_final_model_input_lacks_chars():
-    context = mission_chat_prompt_observability(
-        persona=SimpleNamespace(
-            id="dev", hermes_profile="dev", display_name="Launcher Dev", role="dev"
-        ),
-    )
-    # No skills_prompt_chars (old build / failure lane) -> row stays loaded-file.
-    _attach_skills_prompt_contribution(context, {"messages": []})
-    _attach_skills_prompt_contribution(context, None)
-    skills = next(
-        f for f in context["context_files"] if f["name"] == ".skills_prompt_snapshot.json"
-    )
-    assert "prompt_chars" not in skills
-    assert "prompt_token_estimate" not in skills
-
-
-def test_attach_turn_results_patches_skills_row_end_to_end():
-    context = mission_chat_prompt_observability(
-        persona=SimpleNamespace(
-            id="dev", hermes_profile="dev", display_name="Launcher Dev", role="dev"
-        ),
-    )
-    attach_prompt_observability_turn_results(
-        context,
-        final_model_input={
-            "messages": [{"role": "system", "content": "x"}],
-            "skills_prompt_chars": 9000,
-        },
-    )
-    skills = next(
-        f for f in context["context_files"] if f["name"] == ".skills_prompt_snapshot.json"
-    )
-    assert skills["prompt_token_estimate"] == 2250
-
-
 # Positive controls for the two routing sites lane R2's CHANGE turns into tables
 # (program ruling Q6: a control lands BEFORE a table replaces an untested site).
 _CONTEXT_FILE_KINDS = {
@@ -817,30 +755,3 @@ def test_a_skill_view_trace_event_counts_as_used_only_when_it_finished_cleanly()
     clean = {("passed", s) for s in ("tool_finished", "completed", "finished", "")}
     clean |= {("", s) for s in ("tool_finished", "completed", "finished", "")}
     assert {key for key, used in counted.items() if used} == clean
-
-
-def test_used_skill_receipts_resolve_under_the_executing_personas_profile():
-    """L2.08 (correction turn agent-chat-send-a67c757f, 2026-10-07): a skill the
-    turn read through ITS profile was recorded ``used`` + ``resolution_status:
-    missing`` because the post-turn attach resolved against the ambient roots."""
-
-    from hermes_cli.profiles import get_profile_dir
-
-    profile_home = get_profile_dir("l2author")
-    skill_dir = profile_home / "skills" / "l2-author-only-skill"
-    skill_dir.mkdir(parents=True)
-    (skill_dir / "SKILL.md").write_text(
-        "---\nname: l2-author-only-skill\ndescription: probe\n---\nbody\n", encoding="utf-8"
-    )
-    (profile_home / ".env").write_text("", encoding="utf-8")
-    persona = SimpleNamespace(id="l2author", hermes_profile="l2author", display_name="Author", role="dev")
-    trace = [{"tool_name": "skill_view", "status": "passed", "skill_name": "l2-author-only-skill"}]
-
-    ambient = attach_prompt_observability_turn_results({}, trace_events=trace)
-    scoped = attach_prompt_observability_turn_results({}, trace_events=trace, persona=persona)
-
-    assert ambient["used_skills"][0]["resolution_status"] == "missing"  # the defect, ambient roots
-    row = scoped["used_skills"][0]
-    assert row["name"] == "l2-author-only-skill"
-    assert row["resolution_status"] != "missing", row
-    assert row["content_hash"]

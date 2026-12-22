@@ -1,11 +1,5 @@
-"""A whole persona chat turn against a loopback model whose reply can be held, cut off or scripted.
-
-The turn-cleanup rows of 2026-11-12 (``TASK-TURN-CLEANUP``) each shipped once on a result a test typed by
-hand and missed the live path. This rig is the live path without the client: a real persona instance and
-chat root, the real mission-chat door (``_cmd_mission_chat_message`` → ``operator_turn_policy`` →
-``AIAgent``), and a real HTTP model — the Eternia QA fixture's ``[[qa:hold]]`` is :attr:`HeldModel.hold`.
-Not a test module; the files that import it are its pins.
-"""
+"""A loopback HTTP model whose reply can be held, cut off or scripted (:class:`HeldModel`; the Eternia QA fixture's
+``[[qa:hold]]`` is its ``hold``). Not a test module."""
 
 from __future__ import annotations
 
@@ -13,20 +7,6 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
-
-from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import roots
-from agent_runtime.install_roots import ensure_install_identity
-
-OWNER = "a" * 64
-
-
-def turn_args(instance: Any, root: str, cmid: str, message: str, requested_by: str) -> Any:
-    """An unattended turn's argument namespace (``queue_turn.turn_args``), to run or to queue by hand."""
-
-    from agent_runtime.chat_turn.engine.queue_turn import turn_args as build
-
-    return build(instance.persona_id, instance.id, root, cmid, message, requested_by)
 
 
 class HeldModel(ThreadingHTTPServer):
@@ -119,79 +99,3 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
-
-
-class Running:
-    """One call running on its own thread; ``result`` once :meth:`join` returns."""
-
-    def __init__(self, call: Callable[[], Any]) -> None:
-        self.result: Any = None
-        self.error: BaseException | None = None
-
-        def _run() -> None:
-            try:
-                self.result = call()
-            except BaseException as exc:  # the test reads it
-                self.error = exc
-
-        self.thread = threading.Thread(target=_run, daemon=True)
-        self.thread.start()
-
-    def join(self, timeout: float = 60) -> Any:
-        self.thread.join(timeout)
-        assert not self.thread.is_alive(), "the turn is still running"
-        if self.error is not None:
-            raise self.error
-        return self.result
-
-
-def operator_turn(instance_id: str, root: str, cmid: str, message: str) -> Running:
-    """An operator send, running: admitted (a receipt), in a serve in-flight table, under its interrupt scope.
-
-    ``.stop()`` on the returned run is the serve's own ``interrupt_operator`` seam for that table, to hand
-    to :func:`operator_call` — the console's Stop is then the hard stop it is live.
-    """
-
-    from functools import partial
-    from types import SimpleNamespace
-
-    from agent.interrupt_scope import InterruptScope, bind_interrupt_scope
-    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
-    from agent_runtime.chat_turn import reserve_chat_turn, settle_chat_turn
-    from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.serve_process.operator_interrupt import interrupt_operator_turn
-
-    with reserve_chat_turn(turn_request_id=cmid, verb=CHAT_MESSAGE_METHOD, session_scope=root) as reservation:
-        reservation.mark_accepted({"turn_request_id": cmid}, request_id=f"req-{cmid}")
-    scope = InterruptScope()
-    serve = SimpleNamespace(inflight_lock=threading.Lock(),
-                            inflight={cmid: SimpleNamespace(turn_request_id=cmid, interrupt_scope=scope)})
-    args = turn_args(PersonaInstanceStore().get(instance_id), root, cmid, message, "gateway_device")
-
-    def _run():
-        with bind_interrupt_scope(scope):
-            exit_code, payload = run_mission_chat_turn(args, request=TurnRequest.unserved())
-        settle_chat_turn(turn_request_id=cmid, exit_code=exit_code)
-        return exit_code, payload
-
-    run = Running(_run)
-    run.interrupt_operator = partial(interrupt_operator_turn, serve)
-    return run
-
-
-def operator_params(instance: str, root: str, turn_request_id: str, *, persona: str, workspace: str) -> dict:
-    return dict(install_id=ensure_install_identity(roots.store_root()).install_id, persona_id=persona,
-                persona_instance_id=instance, workspace_id=workspace, session_id=root,
-                client_scope=OWNER, turn_request_id=turn_request_id)
-
-
-def operator_call(method: str, params: dict, *, interrupt_operator: Callable[[str], bool] = lambda turn: False) -> dict:
-    """One ``runtime.operator.conversation.*`` request through the dispatcher, as the console sends it.
-
-    ``interrupt_operator`` is the serve's in-flight table; a turn the runtime started is never in it.
-    """
-
-    context = serve_rpc.RpcContext(interrupt_operator=interrupt_operator)
-    return serve_rpc.handle_request(dict(jsonrpc="2.0", id="rig", method=f"runtime.operator.conversation.{method}",
-                                         params=params), context)

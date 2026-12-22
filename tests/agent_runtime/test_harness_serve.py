@@ -90,13 +90,11 @@ def test_concurrent_requests_do_not_bleed_output():
     assert exit_codes == {"a": 0, "b": 0}
 
 
-def test_liveness_pump_emits_busy_frames_while_a_turn_runs_unprompted():
-    # Regression (2026-07-23 live incident): with pool workers deep in
-    # chat-turn work the launcher saw NO frames for the whole turn and raised
-    # the loud "Runtime offline" banner twice inside one healthy 4-minute
-    # turn. The serve must prove life on its own cadence — nothing polls it
-    # here (no ping op), yet typed `busy` frames must keep appearing while
-    # the synthetic chat turn blocks a worker.
+def test_liveness_pump_emits_busy_frames_while_a_long_run_goes_on_unprompted():
+    # Regression (2026-07-23 live incident): with a pool worker deep in its work the
+    # launcher saw NO frames and raised the loud "Runtime offline" banner. The serve must
+    # prove life on its own cadence: nothing polls it here (no ping op), yet typed `busy`
+    # frames must keep appearing while the run blocks a worker.
     import time
 
     started = threading.Event()
@@ -109,11 +107,11 @@ def test_liveness_pump_emits_busy_frames_while_a_turn_runs_unprompted():
 
     def requests():
         yield _request(
-            "chat-1",
-            ["harness", "mission-chat", "message", "--persona", "dev", "--message", "hi"],
+            "make-1",
+            ["harness", "characters", "rows", "--draft", "d1"],
         )
         assert started.wait(10)
-        # Hold the turn across many pump intervals before letting it finish.
+        # Hold the run across many pump intervals before letting it finish.
         time.sleep(0.5)
         release.set()
         yield SHUTDOWN
@@ -132,13 +130,13 @@ def test_liveness_pump_emits_busy_frames_while_a_turn_runs_unprompted():
 
     busy = [f for f in frames if f.get("event") == "busy"]
     assert len(busy) >= 2, f"expected unprompted busy frames, got: {frames}"
-    assert busy[0]["chat_turns"] == 1 and busy[0]["pending"] == 1
-    # The turn still completes and the loop still shuts down cleanly.
-    assert any(f.get("event") == "exit" and f.get("id") == "chat-1" for f in frames)
+    assert busy[0]["long_runs"] == 1 and busy[0]["pending"] == 1
+    # The run still completes and the loop still shuts down cleanly.
+    assert any(f.get("event") == "exit" and f.get("id") == "make-1" for f in frames)
     assert frames[-1]["event"] == "shutdown"
 
 
-def test_ping_reports_in_flight_chat_turns():
+def test_ping_reports_in_flight_long_runs():
     started = threading.Event()
     release = threading.Event()
 
@@ -149,8 +147,8 @@ def test_ping_reports_in_flight_chat_turns():
 
     def requests():
         yield _request(
-            "chat-1",
-            ["harness", "mission-chat", "message", "--persona", "dev", "--message", "hi"],
+            "make-1",
+            ["harness", "characters", "rows", "--draft", "d1"],
         )
         assert started.wait(10)
         yield json.dumps({"op": "ping"}) + "\n"
@@ -162,7 +160,7 @@ def test_ping_reports_in_flight_chat_turns():
     frames = _frames(out)
 
     busy = [f for f in frames if f.get("event") == "busy"]
-    assert busy and busy[0]["chat_turns"] == 1 and busy[0]["pending"] == 1
+    assert busy and busy[0]["long_runs"] == 1 and busy[0]["pending"] == 1
 
 
 def test_malformed_and_invalid_requests_emit_typed_errors():
@@ -440,30 +438,6 @@ def test_cancel_of_running_or_unknown_request_is_denied():
     assert exits["r1"]["code"] == 0 and "cancelled" not in exits["r1"]
 
 
-def test_boot_reports_the_long_calls_it_found_lost(monkeypatch):
-    """A long tool call whose writer died is re-owned as ``lost`` BEFORE the drain starts
-    (RT-LONG-CALL-WAKE-LOST-ON-RESTART); the frame counts it, absent when none."""
-
-    from agent_runtime.long_tool_calls import long_tool_calls
-
-    seen = {}
-
-    def sweep(homes):
-        seen["homes"] = list(homes)
-        return ["bg:a", "bg:b"]
-
-    monkeypatch.setattr(long_tool_calls, "sweep_orphaned_rows", sweep)
-
-    frames = _run([SHUTDOWN], dispatch=lambda argv: 0)
-
-    assert frames[1]["event"] == "ready"
-    assert frames[1]["long_calls_lost"] == 2
-    assert seen["homes"], "the sweep walks at least the head home"
-
-    monkeypatch.setattr(long_tool_calls, "sweep_orphaned_rows", lambda homes: [])
-    assert "long_calls_lost" not in _run([SHUTDOWN], dispatch=lambda argv: 0)[1]
-
-
 def test_boot_gives_a_fresh_namespace_its_default_scope(tmp_path, monkeypatch):
     """RT-SERVE-BOOT-DEFAULT-SCOPE: ``harness init`` runs once against the base
     root, so a namespace created later is served with no Default realm unless
@@ -628,8 +602,7 @@ def test_ready_frame_attributes_every_boot_phase():
         "head_publish_ms",
         "store_root_ms",
         "default_scope_ms",
-        "orphaned_turn_sweep_ms",
-        "long_call_sweep_ms",
+        "realm_rekey_ms",
     ):
         assert phase in stamps, phase
         assert stamps[phase] >= 0
@@ -643,85 +616,21 @@ def test_a_slow_boot_phase_shows_up_in_its_own_stamp(monkeypatch):
 
     from agent_runtime.serve_process import boot_sweeps
 
-    def slow_sweep():
-        time.sleep(0.25)
-        return []
-
-    monkeypatch.setattr(boot_sweeps, "_sweep_lost_long_calls", slow_sweep)
+    monkeypatch.setattr(boot_sweeps, "_run_owed_rekeys", lambda: time.sleep(0.25))
 
     frames = _run([SHUTDOWN], dispatch=lambda argv: 0)
 
     stamps = frames[1]["boot_timeline"]
-    assert stamps["long_call_sweep_ms"] >= 200
-    assert stamps["orphaned_turn_sweep_ms"] < 200
+    assert stamps["realm_rekey_ms"] >= 200
+    assert stamps["default_scope_ms"] < 200
 
 
-# ── The prewarm thread ──────────────────────────────────────────────────────
+# ── The entry point ─────────────────────────────────────────────────────────
 
 
-def test_the_prewarm_starts_before_ready_is_announced():
-    """The launcher's first request lands within milliseconds of ``ready``; the
-    prewarm thread is handed its work before that frame."""
+def test_the_serve_entry_point_wires_the_real_timeline(monkeypatch):
+    """The default is OFF in the loop, so the production wiring is what makes it real."""
 
-    started = threading.Event()
-    ready_seen = threading.Event()
-    order: list[str] = []
-
-    def prewarm():
-        order.append("prewarm")
-        started.set()
-
-    def dispatch(argv):
-        return 0
-
-    out = io.StringIO()
-
-    class _WatchingWriter:
-        def write(self, payload):
-            if '"ready"' in payload:
-                # The prewarm must already have been handed its thread.
-                assert started.wait(5)
-                order.append("ready")
-                ready_seen.set()
-            return out.write(payload)
-
-        def flush(self):
-            return out.flush()
-
-    assert (
-        serve_loop(
-            iter([SHUTDOWN]),
-            _WatchingWriter(),
-            dispatch=dispatch,
-            provider_prewarm=prewarm,
-        )
-        == 0
-    )
-    assert ready_seen.wait(5)
-    assert order == ["prewarm", "ready"]
-
-
-def test_no_prewarm_is_started_when_none_is_injected():
-    """The loop is mechanism; the warmup is policy the entry point supplies.
-    A unit-test loop must never fire a multi-second projection build — nor, since
-    EG-3.2, import the OpenAI SDK to observe a ready frame."""
-
-    frames = _run([SHUTDOWN], dispatch=lambda argv: 0)
-
-    assert [f["event"] for f in frames[:2]] == ["booting", "ready"]
-    thread_names = {thread.name for thread in threading.enumerate()}
-    # Both historical names: the two prewarm threads became one, and a test that
-    # only knew the old snapshot name would pass against a loop that still
-    # started the provider warmup unconditionally.
-    assert "harness-serve-snapshot-prewarm" not in thread_names
-    assert "harness-serve-prewarm" not in thread_names
-
-
-def test_the_serve_entry_point_wires_the_real_prewarm_and_timeline(monkeypatch):
-    """The default is OFF in the loop, so the production wiring is what makes
-    the prewarm real — pin it, or the whole item ships dead."""
-
-    from agent_runtime.serve_process import boot as serve_boot
     from hermes_cli.harness_parts import serve_commands as serve_mod
 
     read_fd, write_fd = os.pipe()
@@ -740,131 +649,11 @@ def test_the_serve_entry_point_wires_the_real_prewarm_and_timeline(monkeypatch):
         pool_size = 4
 
     assert serve_mod._cmd_serve(_Args()) == 0
-    # EG-3.2's injectable-parameter contract (HC-H3): the provider warmup is
-    # policy the entry point supplies. Pinned
-    # here because the loop's default is OFF — a wiring that forgot it would ship
-    # a serve whose first chat turn pays the whole SDK import inline, with every
-    # loop test still green.
-    assert captured["provider_prewarm"] is serve_boot._prewarm_provider_runtime
     assert captured["boot_timeline"] is not None
     # Started at the command's first instruction: everything before it is
     # interpreter + import tax, which is what the term is supposed to mean.
     assert captured["boot_timeline"].interpreter_ms is None or (
         captured["boot_timeline"].interpreter_ms >= 0
     )
-
-
-# ── The prewarm steps run in order on one thread (EG-3.2 = HY-H2 = HC-H3) ───
-
-
-def _wait_for(predicate, timeout: float = 10.0) -> bool:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if predicate():
-            return True
-        time.sleep(0.01)
-    return False
-
-
-def _gated_prewarm_run(*, first_raises: bool = False):
-    """Drive ``serve_loop`` to ``ready`` with the FIRST prewarm step (the provider warmup) GATED.
-
-    The gate is the test's, and nothing in the loop can release it — which is
-    what makes "the provider prewarm has not started" an observation rather than
-    a race (the BW-L5 never-completing-fake pattern). Returns the levers.
-    """
-
-    gate = threading.Event()
-    entered = threading.Event()
-    provider_calls: list[str] = []
-    out = io.StringIO()
-
-    def provider_prewarm():
-        entered.set()
-        if first_raises:
-            raise RuntimeError("the warmup blew up")
-        assert gate.wait(10)
-
-    def actor_prewarm():
-        provider_calls.append("provider")
-
-    result: dict = {}
-
-    def run():
-        result["code"] = serve_loop(
-            iter([SHUTDOWN]),
-            out,
-            dispatch=lambda argv: 0,
-            provider_prewarm=provider_prewarm,
-            actor_prewarm=actor_prewarm,
-        )
-
-    loop = threading.Thread(target=run, name="eg32-serve-loop")
-    loop.start()
-    assert entered.wait(10)
-    return gate, provider_calls, out, loop, result
-
-
-def test_the_next_prewarm_step_does_not_begin_until_the_first_returns():
-    """The steps run one after another on one thread: the actor prewarm's agent
-    constructions start only after the provider warmup paid the SDK import.
-
-    *Killing mutation:* start each step on its own thread. *Probed field:* the
-    recorder's LENGTH at the gated instant — the fake the test owns cannot be
-    un-appended, and the mutant cannot release the gate. No elapsed-ms assertion
-    exists here or anywhere in this stage.
-    """
-
-    gate, provider_calls, _out, loop, result = _gated_prewarm_run()
-    try:
-        # The build is provably pending: the gate is unreleased and held by us.
-        assert provider_calls == []
-        # And it stays empty — a parallel mutant would append within microseconds
-        # of ready, so this is where it dies.
-        time.sleep(0.2)
-        assert provider_calls == []
-    finally:
-        gate.set()
-    assert _wait_for(lambda: provider_calls == ["provider"])
-    loop.join(10)
-    assert not loop.is_alive()
-    assert result["code"] == 0
-    # Exactly one, on the one thread: the sequential worker must not also leave
-    # the old independent start behind.
-    assert provider_calls == ["provider"]
-
-
-def test_ready_is_emitted_before_either_prewarm_completes():
-    """The boot must not slow down to buy the ordering.
-
-    *Mutation:* join the prewarm thread before emitting ready. *Probed field:*
-    the frame order on the wire while the gate is still held — a joining mutant
-    cannot reach the emit at all, so the loop never returns and this reads no
-    ready frame.
-    """
-
-    gate, provider_calls, out, loop, _result = _gated_prewarm_run()
-    try:
-        # The loop ran to completion — booting, ready, shutdown — while the
-        # read-model prewarm is still parked inside the test's gate.
-        loop.join(10)
-        assert not loop.is_alive()
-        frames = _frames(out)
-        assert [f["event"] for f in frames[:2]] == ["booting", "ready"]
-        assert frames[-1]["event"] == "shutdown"
-        assert provider_calls == []
-    finally:
-        gate.set()
-
-
-def test_a_failed_step_still_runs_the_next():
-    """Sequential must not mean conditional: the steps are isolated, so a step
-    that raised still lets the next one run."""
-
-    gate, provider_calls, _out, loop, result = _gated_prewarm_run(first_raises=True)
-    gate.set()
-    assert _wait_for(lambda: provider_calls == ["provider"])
-    loop.join(10)
-    assert result["code"] == 0
 
 

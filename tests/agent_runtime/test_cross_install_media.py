@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import types
 
 import pytest
 
@@ -28,7 +27,6 @@ from agent_runtime.chat_media import artifacts, digests, grammar, mint
 from agent_runtime.device_media.media_handles import remote
 from agent_runtime.device_media.media_handles.scope import build_media_scope, resolve_handle
 from tests._downstream.state_db_scope import seed_chat_message
-from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
 from agent_runtime.running_work.dispatch.agent_chat_dispatch import remote as dispatch_remote
 
 PROOF_BYTES = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 5
@@ -118,75 +116,6 @@ def test_the_mint_is_bounded_by_its_own_constant(tmp_path):
     minted = mint.mint_reply_media("\n".join(lines))
 
     assert len(minted) == mint.MAX_REPLY_ARTIFACTS
-
-
-def _args(requested_by: str):
-    return types.SimpleNamespace(requested_by=requested_by)
-
-
-def _stamp_reply_media():
-    """The producer under test, reached the way ``harness.py`` reaches it.
-
-    Imported from ``persona.chat_reply_stamps``, the one module every reply
-    site reads it from — the same object the five reply sites call.
-    """
-
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_reply_stamps
-
-    return chat_reply_stamps._stamp_reply_media
-
-
-def test_a_peer_executed_reply_carries_the_map_and_a_local_one_carries_nothing(shot):
-    """The gate, both directions, on identical input.
-
-    This is the whole reason the mint is gated rather than unconditional: the
-    ONLY difference between these two calls is who asked, and a local turn's
-    ``MEDIA:`` path already resolves on the machine that will render it.
-    """
-
-    reply = f"Done.\n\nMEDIA:{shot}"
-
-    peer_payload: dict = {"reply": reply}
-    _stamp_reply_media()(peer_payload, reply, _args(f"{PEER_REQUESTED_BY_PREFIX}install-a"))
-    local_payload: dict = {"reply": reply}
-    _stamp_reply_media()(local_payload, reply, _args("agent:root-1"))
-
-    assert peer_payload["media"] == [
-        {
-            "reference": str(shot),
-            "handle": PROOF_HANDLE,
-            "media_type": "image/png",
-            "size_bytes": len(PROOF_BYTES),
-        }
-    ]
-    # ABSENT, not empty: a local payload is byte-identical to what it was before
-    # this stage, so no consumer has to tell "no pictures" from "older runtime".
-    assert "media" not in local_payload
-
-
-def test_a_peer_reply_with_no_image_carries_no_key_either():
-    payload: dict = {"reply": "Nothing to show."}
-    _stamp_reply_media()(
-        payload, "Nothing to show.", _args(f"{PEER_REQUESTED_BY_PREFIX}install-a")
-    )
-
-    assert "media" not in payload
-
-
-def test_a_mint_that_explodes_costs_the_turn_nothing(monkeypatch, shot):
-    """One of the five call sites is inside an exception handler. A raise here
-    would replace a real failure with this one and corrupt the
-    one-JSON-object stdout contract on the way out."""
-
-    def boom(*_a, **_k):
-        raise RuntimeError("the disk went away")
-
-    monkeypatch.setattr(mint, "mint_reply_media", boom)
-    payload: dict = {"reply": "x"}
-
-    _stamp_reply_media()(payload, f"MEDIA:{shot}", _args(f"{PEER_REQUESTED_BY_PREFIX}b"))
-
-    assert payload == {"reply": "x"}
 
 
 # ── 2. the fold on A ─────────────────────────────────────────────────────────

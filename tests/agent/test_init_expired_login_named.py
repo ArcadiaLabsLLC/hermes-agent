@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent.credential_pool import STATUS_DEAD, STATUS_OK, CredentialPool, PooledCredential
+from agent.credential_pool import STATUS_DEAD, CredentialPool, PooledCredential
 
 
 def _agent(provider="anthropic", model="claude-opus-5-5"):
@@ -61,28 +61,3 @@ def test_no_credential_at_all_still_names_the_configured_provider(monkeypatch):
 
     assert (exc.provider, exc.credentials_reason) == ("anthropic", None)
     assert "expired" not in str(exc)
-
-
-def test_the_turn_refusal_block_carries_the_provider_and_the_expiry():
-    from agent_runtime.chat_turn import ChatErrorKind, classify_turn_failure
-    from agent_runtime.providers.login_expiry import LOGIN_EXPIRED_REASON, NamedProviderNotConfiguredError
-
-    exc = NamedProviderNotConfiguredError("expired", provider="anthropic", credentials_reason=LOGIN_EXPIRED_REASON)
-    outcome = classify_turn_failure(exc, provider_submitted=True, request_started=False)
-
-    assert outcome.error_kind == ChatErrorKind.CHAT_TURN_PROVIDER_UNAVAILABLE
-    block = outcome.provider_refusal.as_dict()
-    assert block["reason"] == "provider_unavailable"
-    assert (block["provider"], block["failure_reason"]) == ("anthropic", LOGIN_EXPIRED_REASON)
-    assert "anthropic sign-in has expired" in outcome.provider_refusal.next_expected()
-
-
-def test_an_unconfigured_profile_still_names_no_provider():
-    from agent.auxiliary_unavailable import ProviderNotConfiguredError
-    from agent_runtime.chat_turn import classify_turn_failure
-
-    outcome = classify_turn_failure(ProviderNotConfiguredError("No LLM provider configured."),
-                                    provider_submitted=True, request_started=False)
-    block = outcome.provider_refusal.as_dict()
-    assert "provider" not in block and "failure_reason" not in block
-    assert "configure a provider" in outcome.provider_refusal.next_expected()

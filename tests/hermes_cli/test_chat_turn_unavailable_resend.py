@@ -8,42 +8,14 @@ model provider", because the replay and the history marker keyed the unavailable
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import ChatErrorKind
 from agent_runtime.providers import refusal_never_left_hermes
 from agent_runtime.chats.sessions.persona_chat_history.markers import _terminal_turn_marker_rows
-from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.admit import _provider_refused_payload
 
 DEPENDENCY = {"status_code": 0, "reason": "runtime_dependency_missing", "provider": "anthropic",
               "missing_packages": ["anthropic"], "repair_hint": "pip install anthropic"}
-
-
-def _replay(block):
-    turn = SimpleNamespace(journal={"provider_refusal": block, "turn_id": "t"}, session_id="s", client_message_id="t")
-    return _provider_refused_payload(turn)
-
-
-def test_a_dependency_refusal_resend_replays_the_unavailable_pair():
-    data = _replay(DEPENDENCY)
-    assert data["error_kind"] == ChatErrorKind.CHAT_TURN_PROVIDER_UNAVAILABLE
-    assert "refused by the model provider" not in data["error"]
-    assert "repair the runtime dependencies" in data["next_expected"]
-    assert data["provider_refusal"] == DEPENDENCY
-
-
-@pytest.mark.parametrize("reason", ["provider_unavailable", "model_unset"])
-def test_the_other_harness_refusals_keep_their_unavailable_pair(reason):
-    data = _replay({"status_code": 0, "reason": reason})
-    assert data["error_kind"] == ChatErrorKind.CHAT_TURN_PROVIDER_UNAVAILABLE
-    assert ("no model is chosen" in data["error"]) is (reason == "model_unset")
-
-
-def test_a_provider_http_refusal_still_replays_refused():
-    data = _replay({"status_code": 429, "reason": "usage_limit_reached"})
-    assert data["error_kind"] == ChatErrorKind.CHAT_TURN_PROVIDER_REFUSED
 
 
 @pytest.mark.parametrize("block, expected", [

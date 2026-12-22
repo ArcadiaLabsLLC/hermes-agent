@@ -26,7 +26,7 @@ if {catalog!r}:
     from agent_runtime.install_roots import use_catalog_in_this_process
     use_catalog_in_this_process()
 import tui_gateway.server, tui_gateway.entry
-from agent_runtime.chats.sessions.conversations import worker_skills, process_evidence
+from agent_runtime.chats.sessions.conversations import worker_skills
 worker_skills.install()
 from agent_runtime.install_roots import contract_registry
 lines = [str(sorted(m for m in ("pydantic", "tui_gateway.contracts", "tui_gateway.methods_connectors_account")

@@ -14,20 +14,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.store import send_queue_has_entries
-from agent_runtime.chat_turn import mission_chat_door
-from agent_runtime.install_roots import roots
-from agent_runtime.messaging import Binding, BindingStore
-from agent_runtime.messaging import MessagingBridge
+from agent_runtime.messaging import OperatorStore
 from agent_runtime.messaging import Platform
-from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.messaging import CALLBACK_PREFIX
+from agent_runtime.messaging import RefusedSenders
 from agent_runtime.messaging import TelegramUpstreamAdapterTransport
-from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
-from tests.agent_runtime.work_engine_support import queue_on
 from tests.agent_runtime.messaging.fake_bot_api_server import FakeTelegram
-from tests.agent_runtime.messaging.test_upstream_telegram_end_to_end import GATE_ENV, ROOT, TOKEN, _wait
+from tests.agent_runtime.messaging.test_upstream_telegram_end_to_end import GATE_ENV, TOKEN, _wait
 from tests.agent_runtime.messaging._telegram_extra import require_telegram_extra
 
 require_telegram_extra()
@@ -35,14 +28,8 @@ require_telegram_extra()
 TG = Platform.TELEGRAM
 
 
-@pytest.fixture(autouse=True)
-def _no_direct_turns(monkeypatch):
-    monkeypatch.setattr(mission_chat_door, "run_mission_chat_turn",
-                        lambda args: (_ for _ in ()).throw(AssertionError("a direct turn")))
-
-
 @pytest.fixture
-def build(monkeypatch):
+def build(monkeypatch, desk):
     from gateway.config import PlatformConfig
     from plugins.platforms.telegram.adapter import TelegramAdapter
 
@@ -58,20 +45,16 @@ def build(monkeypatch):
                                                  extra={"base_url": server.base_url}))
         refused = []
         operators = OperatorStore()
-        operators.allow(Operator(TG, "42", "Max", "rpc:stdio_owner", "2026-11-14T00:00:00+00:00"))
         transport = TelegramUpstreamAdapterTransport(
             adapter, press_prefix=CALLBACK_PREFIX, connect=True,
             is_allowed=(lambda user_id: operators.is_allowed(TG, user_id)) if hardened else None,
             on_refused=(lambda user_id, chat_id, display: refused.append((user_id, chat_id, display)))
             if hardened else None)
-        alice = SimpleNamespace(id="inst-alice", persona_id="alice", display_name="Alice",
-                                runtime_root=str(roots.store_root()))
-        queue_on(monkeypatch, lambda store, **_: ROOT)
-        turns = PersonaTurnExecutor(instances=SimpleNamespace(get=lambda _id: alice))
-        bridge = MessagingBridge(transport, turns, roster=lambda: [alice], root_busy=lambda _root: False)
-        BindingStore().set(Binding(TG, "42", None, "inst-alice", "rpc:stdio_owner", "2026-11-14T00:00:00+00:00"))
+        bridge = desk.bridge(transport)
+        for chat in ("42", "99"):  # the stranger's own chat is bound too: only the gates stand before a turn
+            desk.bind(chat)
         bridge.start()
-        rig = SimpleNamespace(server=server, adapter=adapter, bridge=bridge, refused=refused)
+        rig = SimpleNamespace(server=server, bridge=bridge, refused=refused, desk=desk)
         made.append(rig)
         return rig
 
@@ -88,12 +71,14 @@ def _settle(rig, seconds=1.5):
 
 
 def test_with_the_open_gate_a_strangers_photo_is_downloaded_before_the_bridge_refuses(build):
-    """Records the hazard: what the adapter does when nobody tells it who is allowed (``is_allowed=None``)."""
+    """Records the hazard: what the adapter does when nobody tells it who is allowed (``is_allowed=None``).
+    MUTATION: drop the bridge's ``is_allowed`` → no refusal is recorded and the owner is sent the words → red."""
     rig = build(hardened=False)
     rig.server.push_photo("look at this", user_id=99, first_name="Stranger")
     _wait(lambda: "getFile" in rig.server.methods(), what="the adapter to fetch the stranger's photo")
     _wait(lambda: "<download>" in rig.server.methods(), what="the download")
-    assert not send_queue_has_entries(ROOT)  # the bridge still refused the turn
+    _wait(lambda: RefusedSenders().recent(TG), what="the bridge's refusal")
+    assert rig.desk.sent() == []  # the bridge still refused the turn
 
 
 def test_hardened_the_adapter_fetches_nothing_of_a_strangers_and_the_refusal_is_recorded(build):
@@ -105,13 +90,12 @@ def test_hardened_the_adapter_fetches_nothing_of_a_strangers_and_the_refusal_is_
     rig.server.push_message("and some text", user_id=99, first_name="Stranger")
     _settle(rig)
     assert "getFile" not in rig.server.methods() and "<download>" not in rig.server.methods()
-    assert not send_queue_has_entries(ROOT) and rig.server.sent == []
+    assert rig.desk.sent() == [] and rig.server.sent == []
     assert ("99", "99", "Stranger") in rig.refused
 
 
 def test_hardened_the_allowed_operator_still_gets_through(build):
     rig = build(hardened=True)
     rig.server.push_message("what moved today?")
-    _wait(lambda: any(e.args.get("message") == "what moved today?" for e in send_queue.entries(ROOT)),
-          what="the operator's queued turn")
-    assert rig.refused == []
+    [turn] = _wait(rig.desk.sent, what="the operator's turn")
+    assert turn["text"] == "what moved today?" and rig.refused == []

@@ -1970,92 +1970,10 @@ def test_a_stdio_drain_deadline_is_still_the_askers_to_choose():
         handle.sink.wait_for("drain_complete")
 
 
-def test_a_live_chat_turn_survives_a_socket_drain_and_the_hold_is_reported():
-    """F2's second half, and the finding that made it [HIGH].
-
-    ``serve``'s own contract says a supervisor must never recycle this process
-    while ``chat_turns > 0`` — recording safety. A drain deadline firing
-    ``hard_exit(3)`` over a live turn is that recycle by another name, and any
-    local process holding the token could ask for it. So an expiry with a chat
-    turn in flight is NOT terminal: it says so, keeps serving, and re-arms.
-
-    The assertion that matters is the one that would pass vacuously if the turn
-    had simply been killed: the turn LANDS, with its own exit frame, AFTER the
-    deadline it outlived.
-    """
-
-    started = threading.Event()
-    release = threading.Event()
-    exits: list[int] = []
-
-    def _dispatch(argv):
-        started.set()
-        release.wait(WAIT)
-        return 0
-
-    with running_serve(
-        dispatch=_dispatch,
-        drain_socket_minimum_deadline_seconds=0.2,
-        drain_poll_interval_seconds=0.01,
-        hard_exit=exits.append,
-    ) as handle:
-        with client(handle, name="turn-holder") as (connection, _reply):
-            owner = _local_owner(_reply["connection"])
-            # The argv shape serve recognises as a chat turn.
-            connection.send(
-                {"id": "turn-1", "argv": ["harness", "mission-chat", "message", "hi"]}
-            )
-            assert started.wait(WAIT)
-
-            connection.send({"op": "drain", "force": True, "deadline_seconds": 0.2})
-            assert _read_until(connection, "draining")["pending"] == 1
-
-            # The deadline lapses, repeatedly, and is HELD each time.
-            held = _read_until(connection, "drain_timeout")
-            assert held["terminal"] is False
-            assert held["held_by_chat_turns"] == 1
-            assert held["chat_turn_request_ids"] == [f"{owner}:turn-1"]
-            assert held["deadline_seconds"] == 0.2
-
-            # Nothing was killed while it was held — the whole point.
-            assert exits == []
-            connection.send({"op": "ping"})
-            assert _read_until(connection, "busy")["chat_turns"] == 1
-
-            # A second lapse proves it re-arms rather than stopping at one.
-            second = _read_until(connection, "drain_timeout")
-            assert second["terminal"] is False
-            assert second["deadline_holds"] >= 2
-
-            # And now the turn is allowed to LAND.
-            release.set()
-            assert _read_until(connection, "exit") == {
-                "id": "turn-1",
-                "event": "exit",
-                "code": 0,
-            }
-            complete = _read_until(connection, "drain_complete")
-            assert complete["requests_completed"] == 1
-            assert complete["deadline_holds"] >= 2
-
-    # A clean drain, never a forced kill.
-    assert exits == [] or exits == [0]
-    assert handle.code == 0
-
-
 def test_a_live_character_generation_survives_a_drain_the_way_a_chat_turn_does():
-    """The long-run half of the same contract, and the defect it closes.
-
-    `is_chat_turn` and the drain hold covered chat turns and nothing else, so a
-    launcher update or a Reap & Restart landing during a
-    `characters turnaround|rows|auto` ended the run without a word — and a
-    `turnaround` is generated whole, so there was nothing to resume from. Ten to
-    twenty minutes of provider spend, gone to a restart that could have waited.
-
-    The assertion that would pass vacuously if the generation had simply been
-    killed is the same one its chat-turn twin makes: the request LANDS, with its
-    own exit frame, after the deadline it outlived.
-    """
+    """A launcher update or a Reap & Restart landing during a `characters turnaround|rows|auto` waits for the run:
+    ten to twenty minutes of provider spend, and nothing to resume from. The request LANDS, with its own exit frame,
+    after the deadline it outlived."""
 
     started = threading.Event()
     release = threading.Event()
@@ -2086,16 +2004,11 @@ def test_a_live_character_generation_survives_a_drain_the_way_a_chat_turn_does()
             assert held["terminal"] is False
             assert held["held_by_long_runs"] == 1
             assert held["long_run_request_ids"] == [f"{owner}:gen-1"]
-            # ADDITIVE: the chat-turn keys keep their names and their meaning,
-            # and they are honestly zero here.
-            assert held["held_by_chat_turns"] == 0
-            assert held["chat_turn_request_ids"] == []
 
             assert exits == []
             connection.send({"op": "ping"})
             busy = _read_until(connection, "busy")
             assert busy["long_runs"] == 1
-            assert busy["chat_turns"] == 0
 
             # It re-arms rather than stopping at one lapse.
             second = _read_until(connection, "drain_timeout")

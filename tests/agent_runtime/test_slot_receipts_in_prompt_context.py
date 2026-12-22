@@ -56,27 +56,3 @@ def test_the_row_never_carries_a_preview_and_does_not_alias_the_turns_receipt(tm
 
 def test_a_row_built_off_a_turn_says_none():
     assert mission_chat_prompt_observability(persona=PERSONA)["workspace_context_receipt"] is None
-
-
-def test_the_turn_hands_its_workspace_receipt_to_the_row(tmp_path, monkeypatch):
-    """The join: the turn's built row carries the receipt its turn context composed."""
-
-    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import context as turn_run
-
-    receipt = _assigned_receipt(tmp_path)
-    monkeypatch.setattr(turn_run, "_turn_skill_resolver", lambda _registries, _make: None)
-    commit = SimpleNamespace(
-        args=SimpleNamespace(surface_prompt=""), persona=PERSONA, session_id="s1", client_message_id="m1",
-        session_db=None, message="hi", model_selection={}, turn_root_registries=None,
-    )
-    skills = SimpleNamespace(queued=(), required=(), loaded=(), missing=())
-    turn_context = SimpleNamespace(
-        lane_workspace=SimpleNamespace(id="ws", name="WS"), workspace_agents=None,
-        workspace_agents_receipt=receipt, situational_hud={}, situational_hud_revision=None,
-        situational_hud_delivery=None, skills=skills,
-    )
-    instance = SimpleNamespace(id="inst_1", skill_overrides=None)
-
-    row = turn_run._ContextPhases._prompt_observability_row(commit, turn_context, instance)
-
-    assert _by_file(row["workspace_context_receipt"])["AGENTS.md"]["default_choice"] == DEFAULT_AGENTS_HAS_OWN_CONTENT

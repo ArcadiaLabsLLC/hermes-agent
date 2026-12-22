@@ -75,8 +75,6 @@ def test_a_span_produced_while_no_launcher_ran_is_returned_once_in_order():
 def test_kinds_outside_the_allow_list_never_leave_and_cannot_be_asked_for():
     start = _call()["next_cursor"]
     _append("office.surface.created", workspace_id="ws_1")
-    _append("persona_chat.send_refused", root_chat_session_id="root_a", client_message_id="cm_1",
-            error_kind="busy")
     _episode(1)
 
     assert [event["type"] for event in _call(cursor=start)["events"]] == ["lens.episode.changed"]
@@ -242,38 +240,3 @@ def test_a_turn_end_the_session_owner_told_says_why_to_a_cursor_reader():
     [ended] = _call(cursor=start, types=["persona_chat.turn_ended"])["events"]
     assert {key: ended["payload"].get(key) for key in says} == says
     assert "session_owner" not in ended["payload"]
-
-
-def test_a_turns_end_carries_its_refusal_hint_and_row_ids_to_a_cursor_reader():
-    """Eternia reads a turn's ending from ``persona_chat.turn_ended`` by cursor, not the settle push.
-
-    Red when the END row drops the terminal payload's outcome fields (``ChatTurnPresence._ending``) or the
-    contract stops declaring them (``runtime.events.after`` projects undeclared keys away).
-    """
-
-    from argparse import Namespace
-
-    from agent_runtime.chat_turn import ChatTurnPresence
-    from agent_runtime.chat_turn.engine.persona_chat_events import mission_chat_emit
-
-    start = _call()["next_cursor"]
-    presence = ChatTurnPresence()
-    assert presence.publish_started(session_id="root_a", client_message_id="cm_1", turn_id="turn_1",
-                                    persona_id="qa", persona_instance_id="personainst_a",
-                                    active_session_id="root_a")
-    sink: list[dict] = []
-    with presence.capture():
-        mission_chat_emit(Namespace(payload_sink=sink.append), {
-            "ok": False, "error_kind": "provider_refused", "fix_hint": "pick another model",
-            "summary": "the provider refused", "provider_refusal": {"code": "rate_limited"},
-            "person_row_id": "row_p", "reply_row_id": "row_r", "root_chat_session_id": "root_a"})
-    assert presence.publish_ended()
-
-    [ended] = [event for event in _call(cursor=start, types=["persona_chat.turn_ended"])["events"]]
-    payload = ended["payload"]
-    assert {key: payload.get(key) for key in ("refusal_class", "fix_hint", "summary", "person_row_id",
-                                               "reply_row_id")} == {
-        "refusal_class": "provider_refused", "fix_hint": "pick another model", "summary": "the provider refused",
-        "person_row_id": "row_p", "reply_row_id": "row_r"}
-    assert payload["provider_refusal"]["code"] == "rate_limited"
-    assert payload["client_message_id"] == "cm_1" and payload["turn_id"] == "turn_1"

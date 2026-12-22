@@ -84,33 +84,6 @@ def test_realm_refuses_invalid_request():
         realm._param_strings({"items": "a"}, "items")
 
 
-@pytest.mark.parametrize(
-    "params, reason, message",
-    [
-        ({"title": 5}, "title_invalid", "invalid params: title must be a string when sent"),
-        ({"title": "x" * 201}, "title_invalid", "invalid params: title must be 200 characters or fewer"),
-        ({"new_session": "yes"}, "new_session_invalid", "invalid params: new_session must be a boolean when sent"),
-        ({"persona_id": "  "}, "persona_id_required", "invalid params: persona_id must be a non-empty string"),
-    ],
-)
-def test_chat_turn_refuses_with_its_reason_and_sentence(params, reason, message):
-    from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message
-    from agent_runtime.rpc_methods.chat_send_params import read_chat_message
-
-    base = {"turn_request_id": "t-1", "persona_id": "dev", "message": "hi"}
-    with pytest.raises(ChatTurnInvalid) as raised:
-        lower_chat_message(read_chat_message({**base, **params}))
-    assert (raised.value.reason, raised.value.message) == (reason, message)
-
-
-def test_chat_turn_blank_optional_text_is_still_empty_not_refused():
-    from agent_runtime.chat_turn import lower_chat_message
-    from agent_runtime.rpc_methods.chat_send_params import read_chat_message
-
-    request = lower_chat_message(read_chat_message({"turn_request_id": "t-2", "persona_id": "dev", "message": "hi", "title": "  "}))
-    assert "--title" not in request.argv
-
-
 def test_console_operations_raise_value_error_naming_the_key():
     with pytest.raises(ValueError, match="^model$"):
         console_operations._console_text({"model": 3}, "model")

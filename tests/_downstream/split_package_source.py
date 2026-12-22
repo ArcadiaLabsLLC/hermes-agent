@@ -6,7 +6,7 @@ that used to read ``<module>.__file__`` reads the package through here: its
 modules are concatenated in path order with their ``from __future__`` lines
 blanked (a future import is legal only at the top of a module), so
 ``ast.parse`` over the result sees every definition the single file held.
-The same shape as ``persona_source`` (lane H3), keyed by package.
+Keyed by package.
 """
 
 from __future__ import annotations

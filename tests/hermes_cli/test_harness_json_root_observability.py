@@ -121,7 +121,6 @@ LEDGER: dict[str, str] = {
         "_cmd_profile_permission_preview",
         "_cmd_persona_permission_set",
         "_cmd_persona_instance_create",
-        "_cmd_mission_chat_steer",
         "_cmd_persona_instance_retire",
         "_cmd_persona_instance_steer",
         "_cmd_persona_instance_return_summary",
@@ -144,14 +143,6 @@ _PERSONA_SLOTS_REASON = (
     "rather than answering an empty slot list"
 )
 LEDGER.update({name: _PERSONA_SLOTS_REASON for name in ("_cmd_persona_slots_set", "_cmd_persona_slots_show")})
-LEDGER.update(
-    {
-        # Emits through mission_chat_emit. A chat SEND, not a read: the ack
-        # names the session_id and persona_instance_id the turn ran under, so a
-        # wrong root is a turn in a session the operator can name, never an
-        # empty success. Its steer / queue-skill / turn-resolve siblings are above.
-    }
-)
 LEDGER.update(
     {
         # ``verify`` packets have stated ``runtime_root`` / ``hermes_home`` /

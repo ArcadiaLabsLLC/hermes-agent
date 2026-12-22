@@ -22,18 +22,3 @@ def test_a_chats_calls_refuse_retargeting_or_missing_sessions_without_mint(tmp_p
         result = call("settings", {**target, **mutation})
         assert result["error"]["data"]["reason"] == reason, result
     assert PersonaInstanceStore().get(target["persona_instance_id"]).default_chat_session_id == target["session_id"]
-
-
-def test_the_turn_that_asks_ships_its_own_client_message_id_as_the_token(tmp_path, monkeypatch):
-    """The question rides the turn's journal record; the payload only names it: ``clarify_token`` is the asking
-    turn's ``client_message_id``. MUTATION: mint any other value and this reddens."""
-    from types import SimpleNamespace
-
-    from agent_runtime.chat_turn.engine.turn_pipeline.chat_request import _mission_chat_clarify_request_payload
-
-    a = fixture(tmp_path / "a", monkeypatch, "Amelia")
-    raw = {"clarify_request": {"question": "Which branch?", "choices": ["main", "release"]}}
-    payload = _mission_chat_clarify_request_payload(SimpleNamespace(raw=raw), session_id=a["session_id"],
-        persona_instance_id=a["persona_instance_id"], client_message_id="dispatch-delivery-x")
-    assert payload == {"question": "Which branch?", "choices": ["main", "release"],
-                       "clarify_token": "dispatch-delivery-x"}

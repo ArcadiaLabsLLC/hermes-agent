@@ -6,14 +6,11 @@ import urllib.error
 
 import pytest
 
-from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
-from agent_runtime.chat_turn import reserve_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_root_lease
-from tests.agent_runtime.chat_seed import ask
 from agent_runtime.chats import default_persona_session_db
 from agent_runtime.chats import (
-    resolve_turn_model_selection,
+    next_turn_model_selection,
     chat_session_model_config,
 )
 from agent_runtime.chats.sessions.persona_chat_session import (
@@ -90,26 +87,6 @@ def test_model_controls_reuse_session_and_instance_defaults(placed_agent, catalo
     assert chat_model_override_from_config(stored(params)) is None
     assert PersonaInstanceStore().get(original.id).model == "second"
     assert stored(params)["client_scope"] == OWNER
-
-
-@pytest.mark.parametrize("protected", ["accepted", "lease", "question"])
-@pytest.mark.parametrize("reset", [False, True])
-def test_model_selection_cannot_change_unsettled_work(placed_agent, catalog, protected, reset):
-    params = target(placed_agent["persona_instance_id"])
-    before = stored(params)
-    if protected == "accepted":
-        with reserve_chat_turn(turn_request_id="queued", verb=CHAT_MESSAGE_METHOD,
-                               session_scope=params["session_id"]) as receipt:
-            receipt.mark_accepted({"turn_request_id": "queued"}, request_id="queued")
-    elif protected == "question":
-        ask(params["session_id"], instance_id=params["persona_instance_id"])
-    if protected == "lease":
-        with persona_chat_root_lease(params["session_id"]):
-            reply = inherit(params) if reset else choose(params)
-    else:
-        reply = inherit(params) if reset else choose(params)
-    assert reply["error"]["data"]["reason"] == "conversation_busy", reply
-    assert stored(params) == before
 
 
 def test_return_to_agent_default_clears_only_this_chat_and_preserves_permissions(placed_agent, catalog, caplog):
@@ -216,15 +193,14 @@ def test_real_catalog_is_read_without_minting_a_worker(placed_agent):
 
 
 def next_turn(params):
-    """The model the next turn admits on: the admit phase's own resolver, no provider."""
+    """What the chat's next turn runs on, as every reader is told."""
     from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.chat_views import inspection_persona
 
     config = load_agent_runtime_config()
     instance = PersonaInstanceStore().get(params["persona_instance_id"])
     with closing(default_persona_session_db()) as db:
-        return resolve_turn_model_selection(session_db=db, session_id=params["session_id"],
-            requested_override=None, persona=inspection_persona(instance, config),
+        return next_turn_model_selection(session_db=db, session_id=params["session_id"], persona=inspection_persona(instance, config),
             config=config, instance=instance)
 
 
@@ -241,8 +217,7 @@ def test_select_then_facts_then_the_next_turn_name_one_model(placed_agent, catal
         turn = next_turn(chat)
         assert facts["current_model_id"] == model_key(PROVIDER, name)
         assert model_key(turn["effective_provider"], turn["effective_model"]) == model_key(PROVIDER, name)
-        assert receipts(caplog, "chat_turn_model")[-1] == (
-            f"chat_turn_model root={chat['session_id']} provider={PROVIDER} model={name} source={source}")
+        assert turn["model_source"] == source
 
     assert "result" in choose(params, "first")
     agree(params, "first", "override")
@@ -267,73 +242,6 @@ def test_a_refused_selection_leaves_a_receipt_and_moves_nothing(placed_agent, ca
     assert choose(params, "unavailable")["error"]["data"]["reason"] == "model_unavailable"
     assert receipts(caplog, "model_selection")[-1].endswith("outcome=refused:model_unavailable saved=-")
     assert next_turn(params)["effective_model"] == before["effective_model"]
-
-
-def set_effort(instance_id, **change):
-    from types import SimpleNamespace
-    from hermes_cli.harness_parts.persona.model_and_skills_commands import _cmd_persona_instance_set_model
-
-    assert _cmd_persona_instance_set_model(SimpleNamespace(
-        persona_instance_id=instance_id, json=True, requested_by="operator", **change)) == 0
-
-
-def next_request_effort(params, model="gpt-5.6-luna"):
-    """The effort the next request carries on the wire: the run's reasoning_config as the
-    runner resolves it (in the persona's profile), through the codex transport's resolver."""
-    from agent.transports.codex import _resolve_reasoning
-    from agent_runtime.chat_verbs.operator_session_models import _model_profile
-    from agent_runtime.chat_turn import AgentRunRequest
-    from agent_runtime.chat_turn import log_turn_effort, turn_reasoning_config
-    from types import SimpleNamespace
-
-    instance = PersonaInstanceStore().get(params["persona_instance_id"])
-    request = AgentRunRequest(profile=None, model=model, turn_id="t",
-        # as chat_turn_commit.run passes it: the chat's effort, else the instance's
-        reasoning_effort=(next_turn(params).get("chat_reasoning_effort")
-                          or getattr(instance, "reasoning_effort", None)),
-        root_chat_session_id=params["session_id"])
-    with _model_profile(instance):
-        config = turn_reasoning_config(request, model)
-    log_turn_effort(request, SimpleNamespace(model=model, reasoning_config=config), reused=True)
-    effort, enabled = _resolve_reasoning(model, {"reasoning_config": config, "is_codex_backend": True})
-    return effort if enabled else "none"
-
-
-def test_effort_select_facts_and_the_next_request_agree(placed_agent, catalog, caplog, capsys):
-    from hermes_constants import get_hermes_home
-
-    caplog.set_level(logging.INFO)
-    config = get_hermes_home() / "config.yaml"
-    config.write_text(json.dumps({**json.loads(config.read_text(encoding="utf-8")),
-                                  "agent": {"reasoning_effort": "high"}}), encoding="utf-8")
-    params = target(placed_agent["persona_instance_id"])
-
-    def agree(effort, source):
-        facts = inspect("models", params)["result"]["facts"]
-        assert (facts["reasoning_effort"], facts["reasoning_effort_source"]) == (effort, source)
-        assert next_request_effort(params) == effort
-        assert receipts(caplog, "chat_turn_effort")[-1].endswith(f"effort={effort} source={source} actor=reused")
-
-    agree("high", "profile")
-    set_effort(params["persona_instance_id"], reasoning_effort="low")
-    agree("low", "instance")
-    assert receipts(caplog, "model_selection verb=persona.instance.set_model")[-1].endswith(
-        "scope=agent_instance chosen=provider=-,model=-,effort=low outcome=applied saved=persona_instance_store")
-    set_effort(params["persona_instance_id"], use_profile_default=True)
-    agree("high", "profile")
-    capsys.readouterr()
-
-
-def test_an_effort_change_moves_the_resident_actor_key():
-    from dataclasses import replace
-    from agent_runtime.vocabulary import PersonaInstance
-    from agent_runtime.chats import INSTANCE_IDENTITY_FIELDS, identity_revision
-
-    import inspect as _inspect
-    fields = {name: None for name in _inspect.signature(PersonaInstance).parameters}
-    base = PersonaInstance(**{**fields, "id": "i", "persona_id": "p"})
-    assert identity_revision(base, INSTANCE_IDENTITY_FIELDS) != identity_revision(
-        replace(base, reasoning_effort="low"), INSTANCE_IDENTITY_FIELDS)
 
 
 def test_selected_model_facts_never_walk_inventory(placed_agent, monkeypatch):
@@ -370,9 +278,7 @@ def test_a_chat_effort_runs_this_chat_only_and_survives_a_model_pick(placed_agen
     facts = reply["result"]["facts"]
     assert (facts["reasoning_effort"], facts["reasoning_effort_source"]) == ("low", "conversation")
     assert next_turn(params)["chat_reasoning_effort"] == "low"
-    assert next_request_effort(params) == "low"
     assert next_turn(other)["reasoning_effort_source"] != "conversation"
-    assert next_request_effort(other) != "low"
     assert PersonaInstanceStore().get(original.id) == original
     assert receipts(caplog, "model_selection verb=runtime.operator.conversation.model.select")[-1].endswith(
         "scope=conversation chosen=-,effort=low outcome=applied saved=session_override")
@@ -405,11 +311,12 @@ def test_a_chat_effort_refusal_moves_nothing(placed_agent, catalog, change, reas
     assert stored(params) == before
 
 
-def test_a_chat_effort_cannot_change_unsettled_work(placed_agent, catalog):
+@pytest.mark.parametrize("change", [lambda params: effort(params, "low"), choose, inherit], ids=["effort", "model", "reset"])
+def test_no_model_or_effort_change_reaches_a_running_reply(placed_agent, catalog, change):
     params = target(placed_agent["persona_instance_id"])
     before = stored(params)
     with persona_chat_root_lease(params["session_id"]):
-        reply = effort(params, "low")
+        reply = change(params)
     assert reply["error"]["data"]["reason"] == "conversation_busy", reply
     assert stored(params) == before
 
@@ -447,7 +354,7 @@ def test_a_local_llama_preset_saved_in_mission_control_is_offered_and_selected(p
     llamacpp server that is not running yet (``model_unavailable``)."""
     import uuid
 
-    from agent_runtime.local_llm import PROVIDER_ID, provider
+    from agent_runtime.local_llm import PROVIDER_ID
 
     saved, missing = str(uuid.uuid4()), str(uuid.uuid4())
     monkeypatch.setattr("agent_runtime.local_llm.local_llama_catalog_visibility", lambda: {"models": [

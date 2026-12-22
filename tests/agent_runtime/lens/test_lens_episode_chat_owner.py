@@ -10,16 +10,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.serve_authority import minted
-
-from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
+from agent_runtime.workspaces import ensure_default_scope
 
 from agent_runtime import chats
-from agent_runtime.lens import trigger
-from tests.agent_runtime.placed_agent import chat_head  # noqa: F401  (fixtures)
+from tests.agent_runtime.lens.test_lens_exit_door import door  # noqa: F401  (a fixture: a recorded session owner)
 from tests.agent_runtime.test_instance_history import create, read_history
-from tests.agent_runtime.persona_instance_mint import mint_placed_instance
-from tests.agent_runtime.placed_agent import PERSONA, qa_persona  # noqa: F401  (fixtures)
+from tests.agent_runtime.placed_agent import PERSONA
 from tests.agent_runtime.test_subscription_account_filter import connections, _subscribe_all
 
 SCOPE = "a" * 64
@@ -27,10 +23,9 @@ OTHER = "b" * 64
 
 
 @pytest.fixture
-def placed_agent(qa_persona):
+def placed_agent(door):
     ensure_default_scope(boot=True)
-    instance = mint_placed_instance(PERSONA, workspace_id=DEFAULT_WORKSPACE_ID)
-    return {"persona_instance_id": instance.id}
+    return {"persona_instance_id": f"personainst_{PERSONA}_1"}
 
 
 def _manifest(monitor_id="status") -> dict:
@@ -74,37 +69,45 @@ def _episode(monitor_id="status"):
     return SimpleNamespace(id="ep_1", monitor_id=monitor_id, rule_id="alert", ordinal=1)
 
 
-def _mint(owner):
+def _forged(door, **how):
+    """One turn of the Episode through the forge its exit door runs: ``(ok, what it left)``."""
+    from agent_runtime.chat_turn import TurnTokenBudget, armed_turn_budget
+
+    with armed_turn_budget("lens-episode-ep_1", TurnTokenBudget(token_limit=None, call_limit=None)):
+        return door.forge(manifest={"persona_id": PERSONA}, episode=_episode(), message="do it", **how)
+
+
+def _mint(door, owner):
     _created(owner=owner)
     assert "result" in _seal({"monitor_id": "status"})
-    session, refused = trigger._open_episode_chat(PERSONA, _episode(), "ep_1")
-    assert session and not refused, refused
-    return session
+    ok, left = _forged(door)
+    assert ok, left
+    return left["session_id"]
 
 
 @pytest.mark.parametrize("owner", [None, SCOPE])
-def test_episode_never_borrows_the_personas_current_chat_owner(placed_agent, owner):
+def test_episode_never_borrows_the_personas_current_chat_owner(door, placed_agent, owner):
     # M17: borrowing the selected chat's OTHER digest gives it the unowned monitor's episode.
+    # MUTATION: make the Episode's chat with no ``client_scope`` and the owned monitor's reads as nobody's.
     from agent_runtime.agents import placed_instance_for
 
     selected = create(placed_agent, "other-chat", owner=OTHER)
     assert placed_instance_for(PERSONA).default_chat_session_id == selected
-    session = _mint(owner)
+    session = _mint(door, owner)
     assert chats.episode_chat_matches(session, "status", owner)
     assert not chats.episode_chat_matches(session, "status", OTHER)
     assert not chats.episode_chat_matches(session, "another-monitor", owner)
     with chats.existing_chat_session(session_id=session) as stored:
         assert stored.owner == owner
-    assert trigger._open_episode_chat(PERSONA, _episode(), "ep_1") == (session, {})
 
 
 @pytest.mark.parametrize("owner", [None, SCOPE])
-def test_episode_directory_reads_and_pushes_follow_the_monitor(placed_agent, connections, owner):
+def test_episode_directory_reads_and_pushes_follow_the_monitor(door, placed_agent, connections, owner):
     # M13: treating an operator-only audience as an ordinary untagged chat exposes it to B.
     from agent_runtime.serve import LISTS_CHANGED_METHOD
 
     _subscribe_all(connections, "runtime.lists.subscribe")
-    session = _mint(owner)
+    session = _mint(door, owner)
 
     def heard(who):
         notices = connections[who].heard(LISTS_CHANGED_METHOD)
@@ -124,50 +127,45 @@ def test_episode_directory_reads_and_pushes_follow_the_monitor(placed_agent, con
         assert (session in {row["session_id"] for row in page}) is allowed
 
 
-def test_a_missing_monitor_never_opens_a_chat(placed_agent):
+def test_a_missing_monitor_never_opens_a_chat(door, placed_agent):
     def listed():
         return [row["session_id"] for row in read_history(client_scope=SCOPE, all_accounts=True)["result"]["conversations"]]
 
-    before = listed()
-    assert trigger._open_episode_chat(PERSONA, _episode(), "ep_1") == (
-        None, {"ok": False, "error_kind": "monitor_not_found"})
-    assert listed() == before
+    before = listed()  # MUTATION: go on without an owner in ``_episode_chat`` and the turn runs
+    assert _forged(door) == (False, {"error_kind": "monitor_not_found"})
+    assert listed() == before and door.owner.made == door.calls == []
 
 
-def test_follow_up_refuses_repointed_receipt_before_permissions_or_turn(placed_agent, monkeypatch):
+def test_follow_up_refuses_repointed_receipt_before_permissions_or_turn(door, placed_agent, monkeypatch):
     from agent_runtime.chat_tools import ChatToolPermissionStore
 
     _created()
     other_chat = create(placed_agent, "other-chat", owner=OTHER)
     monkeypatch.setattr(ChatToolPermissionStore, "set", lambda *a, **kw: pytest.fail("changed another chat"))
-    assert trigger.forge_episode_turn(manifest={"persona_id": PERSONA}, episode=_episode(),
-                                      message="do it", session_id=other_chat) == (
-        False, {"ok": False, "error_kind": "episode_chat_mismatch"})
+    # MUTATION: drop ``episode_chat_mismatch`` in ``_episode_chat`` and the other chat's permission is changed.
+    assert _forged(door, session_id=other_chat) == (False, {"error_kind": "episode_chat_mismatch"})
+    assert door.calls == []
 
 
-def test_live_tool_identity_requires_a_verified_sender_and_private_transcript(placed_agent, qa_persona):
-    from agent_runtime.agents.identity.mission_chat_turn_inputs import MissionChatTurn
-    from agent_runtime.agents.identity.persona_runtime import _session_fields
+def test_live_tool_identity_requires_a_verified_sender_and_private_transcript(door, placed_agent):
     from agent_runtime.chat_turn import AgentRunRequest, lens_turn_scope, live_turn
     from agent_runtime.vocabulary import bind_persona_turn_agent
 
     def scope_for(session, **args):
         with chats.existing_chat_session(session_id=session) as stored:
             account = chats.verified_turn_account(stored.db, session, SimpleNamespace(**args))
-        turn = MissionChatTurn(persona=qa_persona, message="read", session_id=session, turn_account=account,
-                               persona_instance_id=placed_agent["persona_instance_id"])
-        request = AgentRunRequest(profile=None, **_session_fields(turn))
+        request, seat = AgentRunRequest(profile=None, turn_account=account), placed_agent["persona_instance_id"]
         agent = SimpleNamespace(_persona_chat_root_session_id=session, _persona_chat_turn_id="live")
         with bind_persona_turn_agent(agent):
             assert lens_turn_scope() is None
             with live_turn(agent=agent, turn_id="live", session_id=session, request=request,
-                           persona_instance_id=turn.persona_instance_id):
+                           persona_instance_id=seat):
                 result = lens_turn_scope()
                 with bind_persona_turn_agent(SimpleNamespace(**vars(agent))):
                     assert lens_turn_scope() is None
             assert lens_turn_scope() is None
             with live_turn(agent=agent, turn_id="later", session_id=session, request=request,
-                           persona_instance_id=turn.persona_instance_id):
+                           persona_instance_id=seat):
                 assert lens_turn_scope() is None
         return result
 
@@ -179,15 +177,15 @@ def test_live_tool_identity_requires_a_verified_sender_and_private_transcript(pl
     assert scope_for(owned, client_scope=OTHER) is None
     assert scope_for(owned, client_scope=SCOPE) == (SCOPE,)
     assert scope_for(owned) is None
-    episode = _mint(None)
+    episode = _mint(door, None)
     assert scope_for(episode, _lens_monitor_id="status") == (None,)
     assert scope_for(episode, _lens_monitor_id="other") is None
     assert scope_for(episode, client_scope=OTHER) is None
     assert scope_for(episode) is None
 
 
-def test_scoped_automated_turn_cannot_write_operator_tool_results(placed_agent):
-    episode = _mint(SCOPE)
+def test_scoped_automated_turn_cannot_write_operator_tool_results(door, placed_agent):
+    episode = _mint(door, SCOPE)
     with chats.existing_chat_session(session_id=episode) as stored:
         assert chats.verified_turn_account(stored.db, episode, SimpleNamespace()) is None
         forge = SimpleNamespace(_lens_monitor_id="status")
@@ -197,22 +195,18 @@ def test_scoped_automated_turn_cannot_write_operator_tool_results(placed_agent):
 def test_an_old_owner_less_episode_chat_is_operator_only_and_an_ordinary_untagged_chat_stays_open(placed_agent):
     """A chat a Lens Episode opened before chats had owners carries only the marker on its first user row;
     the owner check holds it, and its compression child, to the operator, with no boot stamp (owner
-    2026-12-20). An ordinary untagged chat stays open to a scoped account (owner 2026-12-12)."""
+    2026-12-20). An ordinary untagged chat stays open to a scoped account (owner 2026-12-12).
+    MUTATION: leave ``LENS_EPISODE_MARKED`` unset in ``mark_lens_episodes`` and every account reads the Episode's."""
     from contextlib import closing
 
-    from agent_runtime.running_work import build_lens_episode_marker
+    from agent_runtime.vocabulary import persona_chat_session_id_for
+    from tests.agent_runtime.chat_seed import chat_store, stored_chat
 
-    def untagged(key):
-        params = {"persona_id": PERSONA, **placed_agent, "idempotency_key": key, "new_session": True}
-        outcome = chats.perform_persona_instance_open_chat(
-            params, select_session=False, authority=minted("runtime.persona.instance.open_chat"))
-        assert outcome.refusal is None
-        return outcome.result["session_id"]
-
-    episode, ordinary = untagged("old-episode"), untagged("ordinary")
-    with closing(chats.default_persona_session_db()) as db:
+    with closing(chat_store()) as db:
+        episode, ordinary = (stored_chat(db, persona_chat_session_id_for(placed_agent["persona_instance_id"]), PERSONA,
+                                         independent_conversation=True) for _ in range(2))
         db.messages.append(episode, NewMessage(
-            role="user", content="cpu high", finish_reason=build_lens_episode_marker("ep_old")))
+            role="user", content="cpu high", finish_reason="lens_episode:ep_old"))
         db.messages.append(ordinary, NewMessage(role="user", content="hello"))
         db.sessions.create(NewSession(session_id="old-compression-tip", source="tool_compression_tip",
                                       parent_session_id=episode, model_config={"mission_chat_root_id": episode}))

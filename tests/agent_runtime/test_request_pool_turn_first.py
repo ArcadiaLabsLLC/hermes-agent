@@ -18,14 +18,8 @@ import time
 
 import pytest
 
-from agent_runtime.chat_turn import idle_turn_keeper
-from agent_runtime.chat_turn import turn_activity
 from agent_runtime.serve_process import request_pool
 from agent_runtime.serve_process.request_pool import RequestPool
-
-
-class _Marks:
-    """Stands in for a turn's ``TurnPhaseMarks`` in the keeper's window table (weak-referenceable)."""
 
 
 @pytest.fixture
@@ -33,36 +27,6 @@ def pool():
     pool = RequestPool(2)
     yield pool
     pool.shutdown()
-
-
-def _open_window():
-    marks = _Marks()
-    idle_turn_keeper.note_window_opened(marks)
-    return marks
-
-
-@pytest.mark.timeout(30)
-def test_the_hold_is_bounded(pool, monkeypatch):
-    monkeypatch.setattr(request_pool, "TURN_PREP_HOLD_MAX_S", 0.3)
-    marks = _open_window()
-    try:
-        started = time.monotonic()
-        ran_at = pool.submit(time.monotonic, label="argv:x").result(timeout=10)
-    finally:
-        idle_turn_keeper.note_window_closed(marks)
-    assert 0.25 <= ran_at - started < 3.0
-
-
-@pytest.mark.timeout(30)
-def test_a_job_the_turn_submits_itself_is_never_held(pool):
-    marks = _open_window()
-    try:
-        with turn_activity.admitted_turn():
-            started = time.monotonic()
-            ran_at = pool.submit(time.monotonic, label="argv:own").result(timeout=10)
-    finally:
-        idle_turn_keeper.note_window_closed(marks)
-    assert ran_at - started < 0.2
 
 
 def test_with_no_turn_preparing_nothing_waits(pool, caplog):

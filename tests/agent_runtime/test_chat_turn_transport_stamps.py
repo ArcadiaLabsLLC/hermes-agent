@@ -30,37 +30,6 @@ from agent_runtime.observability import CONVERSATION_MARKER_STEPS
 from agent_runtime.observability import install_transport_phase_trace
 from agent_runtime.observability import ReceiptSink
 
-_NEW_MARKS = (
-    "conversation_started",
-    "turn_context_built",
-    "preflight_done",
-    "request_built",
-    "client_built",
-    "tls_done",
-    "request_sent",
-    "response_headers",
-    "provider_returned",
-)
-
-
-def test_every_marker_step_becomes_its_mark_and_its_timing_key():
-    from agent_runtime.chat_turn import (
-        PHASE_ORDER, TURN_TIMING_ORDER, TurnPhaseMarks, mark_from_trace_payload, turn_timing_block)
-
-    clock = iter(float(i) for i in range(100))
-    marks = TurnPhaseMarks(monotonic=lambda: next(clock), wall_now=lambda: "t")
-    for step in CONVERSATION_MARKER_STEPS:
-        mark_from_trace_payload(marks, {"type": "run.progress", "phase": "timing", "step": step})
-    snapshot = marks.snapshot()
-    for mark in _NEW_MARKS:
-        assert mark in PHASE_ORDER, mark
-        assert isinstance(snapshot.get(mark), int), (mark, snapshot)
-    block = turn_timing_block(phases=snapshot, profile_timing={})
-    for mark in _NEW_MARKS:
-        assert f"{mark}_ms" in TURN_TIMING_ORDER
-        assert block[f"{mark}_ms"] == snapshot[mark], (mark, block)
-
-
 def test_phase_order_puts_the_stamps_inside_the_provider_span():
     from agent_runtime.chat_turn import PHASE_ORDER
 
@@ -147,16 +116,6 @@ def test_install_is_idempotent_and_chains_a_callers_trace(local_server):
         http.close()
     assert "http11.send_request_body.complete" in seen, seen
     assert steps.count("conversation_request_sent") == 1, steps
-
-
-def test_the_native_history_reload_rides_the_pre_admit_fold():
-    """The handler's history reload is folded beside the context sub-spans."""
-
-    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_instruments import _safe_pre_admit_timings
-
-    assert _safe_pre_admit_timings({"context_native_history_ms": 41, "unlisted_ms": 9}) == {
-        "context_native_history_ms": 41
-    }
 
 
 class _AnthropicHost:
@@ -248,7 +207,7 @@ def test_a_chat_completions_turn_marks_request_sent(local_server, reuse):
     """Runtime-queue row 'Provider request-start evidence...': ``request_sent`` (the
     transport-boundary dispatch evidence) fired only for Anthropic checkouts and the Codex
     stream open, never for a chat-completions turn. The OpenAI request-client checkout now
-    hooks it; the Codex mode keeps its stream-open hook, and the pre-connect is not a turn."""
+    hooks it; the Codex mode keeps its stream-open hook."""
 
     from agent.client_lifecycle import ClientLifecycleMixin
 
@@ -263,9 +222,7 @@ def test_a_chat_completions_turn_marks_request_sent(local_server, reuse):
     marks = [CONVERSATION_MARKER_STEPS[s] for s in steps if s in CONVERSATION_MARKER_STEPS]
     assert "request_sent" in marks, steps
 
-    for api_mode, reason in (("codex_responses", "turn"), ("chat_completions", "prewarm_preconnect")):
-        steps.clear()
-        host = _OpenAIHost(steps, api_mode)
-        client = ClientLifecycleMixin._create_request_openai_client(host, reason=reason)
-        client._client.close()
-        assert steps == [], (api_mode, reason, steps)
+    steps.clear()
+    client = ClientLifecycleMixin._create_request_openai_client(_OpenAIHost(steps, "codex_responses"), reason="turn")
+    client._client.close()
+    assert steps == []

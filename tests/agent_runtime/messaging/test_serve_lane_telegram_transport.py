@@ -18,28 +18,22 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.store import send_queue_has_entries
 from agent_runtime.install_roots import roots
 from agent_runtime.runtime_config import PLUGIN_ID
 from agent_runtime.messaging import credentials
 from agent_runtime.messaging import messaging_status, run_messaging_verb
 from agent_runtime.messaging import serve_lane
-from agent_runtime.messaging import Binding, BindingStore
 from agent_runtime.messaging import Platform
-from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.messaging import RefusedSenders
 from agent_runtime.messaging import MessagingLane
 from agent_runtime.messaging import MessageRef, SendResult
 from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
-from tests.agent_runtime.work_engine_support import queue_on
 from tests.agent_runtime.messaging.fake_bot_api_server import FakeTelegram
 from tests.agent_runtime.messaging.test_upstream_telegram_end_to_end import GATE_ENV, _wait
 from tests.agent_runtime.messaging._telegram_extra import require_telegram_extra
 
 TOKEN = "1234567890:AAFakeTokenForTheLaneOnly_abcdefghijklm"
 TG = Platform.TELEGRAM
-ROOT = "persona_chat_root_lane"
 RETIRED_SETTING = "messaging_telegram_transport"
 
 
@@ -255,24 +249,26 @@ def test_a_missing_telegram_library_starts_nothing(monkeypatch):
 
 
 @pytest.fixture
-def live(monkeypatch):
+def live(monkeypatch, desk):
     require_telegram_extra()
     for name in GATE_ENV:
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("HERMES_TELEGRAM_DISABLE_FALLBACK_IPS", "1")
     monkeypatch.setenv("NO_PROXY", "127.0.0.1,localhost")
     monkeypatch.setattr(serve_lane, "_current", None)
-    queue_on(monkeypatch, lambda store, **_: ROOT)
+    monkeypatch.setattr("agent_runtime.messaging.platforms.owner_turns.WATCH_SECONDS", 0.1)
     server = FakeTelegram(TOKEN)
     _set(serve_lane.API_BASE_SETTING, server.base_url.removesuffix("/bot"))
     credentials.set_token(TG, TOKEN)
-    OperatorStore().allow(Operator(TG, "42", "Max", "rpc:stdio_owner", "2026-11-14T00:00:00+00:00"))
-    BindingStore().set(Binding(TG, "42", None, "inst-alice", "rpc:stdio_owner", "2026-11-14T00:00:00+00:00"))
+    for chat in ("42", "99"):  # the stranger's own chat is bound too: only the operator list stands before a turn
+        desk.bind(chat)
     run_messaging_verb("platform.enable", {"platform": "telegram"}, by="test")
-    lane = MessagingLane(_session())
+    session = _session()
+    session.work_executor = PersonaTurnExecutor()  # the agents of ``desk``
+    lane = MessagingLane(session)
     lane.tick()
     try:
-        yield SimpleNamespace(server=server, lane=lane)
+        yield SimpleNamespace(server=server, lane=lane, owner=desk.owner)
     finally:
         lane.close()
         server.close()
@@ -283,28 +279,33 @@ def _receipts(caplog, kind):
             if r.name == "agent_runtime.observability.receipts" and f'"kind": "{kind}"' in r.getMessage()]
 
 
-def test_the_lane_runs_upstreams_adapter_and_an_operators_message_is_a_queued_turn(live):
+def test_the_lane_runs_upstreams_adapter_and_an_operators_message_is_one_turn(live):
     assert live.lane.state()["telegram"] == {"state": "running", "reason": None}
     assert "setMyCommands" not in live.server.methods()
     live.server.push_message("what moved today?")
-    entry = _wait(lambda: next((e for e in send_queue.entries(ROOT) if e.args.get("message") == "what moved today?"),
-                               None), what="the queued turn")
-    assert entry.args["persona_instance_id"] == "inst-alice" and entry.args["requested_by"] == "messaging:telegram:42"
-    live.lane._running[TG].bridge.settled(entry, 0, {"ok": True, "reply": "three things moved"})
-    [sent] = live.server.sent
+    turns = live.lane._running[TG].bridge.turns
+    _wait(lambda: [note for _path, note in turns.notes() if note["state"] == "sent"], what="the turn")
+    [turn] = live.owner.sent
+    assert (turn["text"], turn["home"].name) == ("what moved today?", "alice")
+    assert turn["subject"] == 'auth:v1:["eternia-messaging","telegram","42"]'
+    live.owner.take(turn["session_id"], turn["home"])
+    live.owner.end(turn["session_id"], reply="three things moved")
+    [sent] = _wait(lambda: live.server.sent, what="the reply")
     assert str(sent["chat_id"]) == "42" and not sent.get("disable_notification")
 
 
 def test_a_stranger_is_refused_at_the_adapter_and_listed_for_the_console_with_a_name(live, caplog):
-    """Killing mutation: ``_telegram_upstream`` builds the transport without ``is_allowed`` → the photo is
-    fetched (``getFile``) → red. Or without ``on_refused`` → nothing is listed → red."""
+    """MUTATION: build ``_telegram_upstream``'s transport without ``is_allowed`` → the photo is fetched (``getFile``)
+    → red. Or without ``on_refused`` → nothing is listed → red."""
     caplog.set_level("INFO")
     live.server.push_photo("look", user_id=99, first_name="Stranger")
     rows = _wait(lambda: RefusedSenders().recent(TG), what="the refused sender")
     assert [(r["user_id"], r["display"], r["chat_id"]) for r in rows] == [("99", "Stranger", "99")]
     time.sleep(1.0)
     assert "getFile" not in live.server.methods() and live.server.sent == []
-    assert not send_queue_has_entries(ROOT)
+    live.server.push_message("mine")  # an allowed person after it: the one thing the owner was sent
+    _wait(lambda: live.owner.sent, what="the allowed person's turn")
+    assert [turn["text"] for turn in live.owner.sent] == ["mine"]
     [receipt] = _receipts(caplog, "messaging.refused")
     assert receipt["reason"] == "unknown_operator" and receipt["user_id"] == "99"
     listed = run_messaging_verb("refused.recent", {"platform": "telegram"}, by="rpc:stdio_owner")["refused"]["telegram"]

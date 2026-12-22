@@ -92,8 +92,8 @@ def test_skill_catalog_memo_caches_empty_catalog(monkeypatch):
 def test_skill_observability_resolver_is_linear_across_production_shaped_roster(
     monkeypatch, tmp_path
 ):
-    """Eight personas × sixty assigned skills must still perform one registry
-    walk and one package hash per skill, not 480 exhaustive walks/hashes.
+    """Eight personas × sixty assigned skills must still perform one package
+    hash per skill, not 480.
 
     This is a deterministic complexity gate for the live 2026-07-22 regression;
     it avoids a flaky wall-clock assertion while pinning the operation count that
@@ -103,7 +103,6 @@ def test_skill_observability_resolver_is_linear_across_production_shaped_roster(
     from types import SimpleNamespace
 
     from agent import skill_utils
-    from agent_runtime.skills import resolution as skill_resolution
     from agent_runtime.skills import content_hash
 
     root = tmp_path / "shared"
@@ -119,26 +118,14 @@ def test_skill_observability_resolver_is_linear_across_production_shaped_roster(
 
     monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [root])
     monkeypatch.setattr("agent_runtime.install_roots.get_shared_skills_dir", lambda: root)
-    real_resolve_skills = skill_resolution.resolve_skills
     real_content_hash = content_hash.skill_package_content_hash
-    resolve_calls = 0
     hash_calls = 0
-
-    from agent_runtime.skills import root_registry
-
-    root_registry.reset_skill_root_walks_for_tests()
-
-    def counting_resolve(identifiers, *, roots=None, **kwargs):
-        nonlocal resolve_calls
-        resolve_calls += 1
-        return real_resolve_skills(identifiers, roots=roots, **kwargs)
 
     def counting_hash(skill_dir, skill_md):
         nonlocal hash_calls
         hash_calls += 1
         return real_content_hash(skill_dir, skill_md)
 
-    monkeypatch.setattr(skill_resolution, "resolve_skills", counting_resolve)
     monkeypatch.setattr(content_hash, "skill_package_content_hash", counting_hash)
 
     resolver = po._SkillObservabilityResolver()
@@ -154,8 +141,6 @@ def test_skill_observability_resolver_is_linear_across_production_shaped_roster(
         )
         assert len(rows) == 60
 
-    # Pointers resolve each in its own folder (resolve_skill_pointer), so the physical walks are the witness.
-    assert root_registry.skill_root_walks_this_thread() == 1
     assert hash_calls == 60
 
 

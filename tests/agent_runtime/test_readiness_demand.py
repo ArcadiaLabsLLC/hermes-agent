@@ -29,7 +29,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.agents import readiness_demand
-from agent_runtime.agents import home_agent_persona_id, readied_persona_ids
+from agent_runtime.agents import home_agent_persona_id
 
 
 def _persona(persona_id: str, profile: str | None = None):
@@ -43,17 +43,6 @@ def _persona(persona_id: str, profile: str | None = None):
     )
 
 
-@pytest.fixture
-def three_agents(isolate_agent_runtime_root):
-    from agent_runtime.agents import AgentStore
-
-    store = AgentStore()
-    personas = [_persona("neko_supervisor"), _persona("base"), _persona("qa_helper")]
-    for persona in personas:
-        store.save(persona)
-    return personas
-
-
 def test_homes_agent_is_neko_else_base_else_the_only_agent():
     neko, base, other = _persona("neko_supervisor"), _persona("base"), _persona("qa_helper")
     assert home_agent_persona_id([base, other, neko]) == "neko_supervisor"
@@ -61,16 +50,6 @@ def test_homes_agent_is_neko_else_base_else_the_only_agent():
     assert home_agent_persona_id([other, _persona("dev", profile="base")]) == "dev", "a Base by its profile"
     assert home_agent_persona_id([other]) == "qa_helper"
     assert home_agent_persona_id([other, _persona("dev")]) is None, "no Neko, no Base, two agents: no guess"
-
-
-def test_a_prewarm_readies_the_agent_for_every_later_build(three_agents, monkeypatch):
-    from agent_runtime.chat_turn import persona_prewarm
-
-    monkeypatch.setattr(persona_prewarm._PREWARMS.worker, "start", lambda: False)
-    outcome = persona_prewarm.request_persona_prewarm({"persona_id": "qa_helper"})
-    assert outcome.refusal is None
-    assert "qa_helper" in readied_persona_ids()
-    persona_prewarm._PREWARMS.reset()
 
 
 def test_a_cold_build_loads_the_plugins_once(tmp_path, monkeypatch):

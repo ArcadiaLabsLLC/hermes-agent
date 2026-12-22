@@ -12,17 +12,12 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
-from agent_runtime.discussions import native_context
-from agent_runtime.chats import perform_persona_instance_open_chat
 
 ROOT = Path(__file__).resolve().parents[2]
 CALLERS = (
-    "agent_runtime/discussions/native.py",
     "agent_runtime/discussions/native_context.py",
     "agent_runtime/devices/peer_directory.py",
     "agent_runtime/chats/sessions/persona_open_chat.py",
@@ -40,34 +35,6 @@ def test_the_caller_never_imports_the_cli_namespace(path):
         or (isinstance(node, ast.Import) and any(a.name.startswith("hermes_cli") for a in node.names))
     ]
     assert reaches == [], f"{path} imports hermes_cli at line(s) {reaches}"
-
-
-def test_native_turn_bound_hands_the_last_payload_to_the_worker(monkeypatch):
-    def handler(args):
-        args.payload_sink({"stage": "admitted"})
-        args.payload_sink({"ok": True})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", handler)
-    seen: list[dict] = []
-    assert native_context._invoke_native(SimpleNamespace(payload_sink=seen.append)) == 0
-    assert seen == [{"ok": True}]
-
-
-def test_open_chat_answers_with_the_opens_row(monkeypatch):
-    from agent_runtime.chats.sessions import open_chat
-
-    seen = []
-
-    def opener(ask):
-        seen.append(ask.persona_id)
-        return open_chat.VerbAnswer(0, {"ok": True, "session_id": "persona_chat_x"})
-
-    monkeypatch.setattr(open_chat, "open_persona_chat", opener)
-    outcome = perform_persona_instance_open_chat({"persona_id": "dev"})
-    assert outcome.refusal is None
-    assert outcome.result["session_id"] == "persona_chat_x"
-    assert seen == ["dev"]
 
 
 def test_the_cli_resolves_a_target_through_the_runtime_resolver():

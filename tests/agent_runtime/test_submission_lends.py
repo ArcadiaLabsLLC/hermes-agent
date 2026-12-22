@@ -89,6 +89,28 @@ def test_a_course_grant_serves_its_own_messages_turn_only_and_is_written_nowhere
     assert not [path for path in tmp_path.rglob("*") if path.is_file() and SECRET.encode() in path.read_bytes()]
 
 
+def test_a_bad_lend_is_refused_before_its_message_is_sent(lent):
+    """At the RPC Eternia calls first, by the plugin's own readers. MUTATION: drop ``admit`` in ``course_grant``, or the
+    ``rejected`` check in ``require_loadable_turn_skills`` → that lend is taken → red."""
+    _turn, model, authority = lent
+    expired, other = _credential(expires_at="2000-01-01T00:00:00Z"), _credential(realm_id="realm:not-a-course")
+
+    async def refusals():
+        rpc, _transport = await authority.client()
+        chat = (await rpc("session.create", request_id="made", cwd=str(authority.home), source="gui",
+                          follow_profile_config=True))["session_id"]
+        for lend, why in (({"course_credential": {"realm_id": "course:x"}}, "schema_version"),
+                          ({"course_credential": expired}, "is expired"), ({"course_credential": other}, "not a course"),
+                          *(({"skills": bad}, "must be a list") for bad in ("haiku", [""], [7], [None])),
+                          ({"skills": ["haiku", "not-installed"]}, "not-installed cannot be loaded")):
+            refusal = await rpc("plugin.eternia-harness.submission.lend", refused=True, session_id=chat,
+                                submission_id="lent:1", **lend)
+            assert why in refusal["data"]["detail"] and SECRET not in json.dumps(refusal), lend
+
+    authority.run(refusals())
+    assert model.requests == []
+
+
 @pytest.mark.parametrize(("second", "held"), [("course:crs_demo", True), ("course:crs_other", False)])
 def test_messages_answered_together_hold_a_grant_only_when_it_is_for_one_course(second, held):
     from agent_runtime.chat_turn import SubmissionLends, turn_secrets

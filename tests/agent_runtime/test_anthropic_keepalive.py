@@ -98,19 +98,6 @@ def test_bedrock_and_non_sdk_clients_are_left_alone():
     assert adopt_keepalive_http_client(other, ("direct", "k", None, 600.0, False)) is False
 
 
-def test_an_anthropic_prewarm_opens_its_connection(keepalive_server):
-    from agent_runtime.provider_connections.connection_target import _http_client
-
-    base = f"http://127.0.0.1:{keepalive_server.server_address[1]}"
-    agent = _agent(base)
-    http = _http_client(agent)
-    assert http is not None
-    # The turn's own request client carries the very pool the prewarm warmed.
-    client = agent._create_request_anthropic_client(reason="turn")
-    assert client._client is http
-    agent._close_request_anthropic_client(client, reason="stream_request_complete")
-
-
 def test_a_second_agent_copies_the_template_instead_of_constructing_the_sdk(keepalive_server, monkeypatch):
     """RT-ANTHROPIC-CLIENT-BUILT-PER-TURN: live 2026-10-26, warm Neko turns paid
     ``client_built_ms`` 79-113 constructing ``anthropic.Anthropic`` per turn.

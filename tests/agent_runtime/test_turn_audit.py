@@ -6,25 +6,14 @@ Each test names the mutation that kills it (recorded in the landing commit).
 from __future__ import annotations
 
 from agent_runtime.chat_views.audit import _git_changes, turn_audit
-from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.chat_turn import safe_turn_usage
+from tests.agent_runtime.chat_seed import old_turn
 
 
 def _tool(seq, command, *, exit_code=0, duration_ms=10, outcome="passed", name="terminal"):
-    return {"kind": "tool", "id": f"t_{seq}", "turn_id": "turn", "seq": seq, "state": "finished",
+    return {"kind": "tool", "id": f"t_{seq}", "turn_id": "turn_a", "seq": seq, "state": "finished",
             "name": name, "command": command, "exit_code": exit_code, "duration_ms": duration_ms,
             "outcome": outcome, "status": "passed" if outcome == "passed" else "failed"}
-
-
-def _seed(session_id, message_id, *, instance, elements, metadata=None):
-    meta = {"persona_instance_id": instance, "root_chat_session_id": session_id}
-    elements = [{**element, "turn_id": message_id, "id": f"{message_id}_{element['id']}"} for element in elements]
-    persist_mission_chat_turn(session_id=session_id, client_message_id=message_id, turn_id=message_id,
-                              elements=[], state="executing", write_ahead=True, metadata=meta)
-    transition_mission_chat_turn(session_id=session_id, client_message_id=message_id, turn_id=message_id,
-                                 elements=[], state="executing")
-    transition_mission_chat_turn(session_id=session_id, client_message_id=message_id, turn_id=message_id,
-                                 elements=elements, state="projected", metadata={**meta, **(metadata or {})})
 
 
 # Mutation: drop the ``worktree`` arm of ``_git_changes`` -> no worktree row; drop the
@@ -43,11 +32,11 @@ def test_git_changes_reads_worktrees_and_branches_with_their_exit_code():
 # Mutation: drop the persona filter in ``matches`` -> the other instance's turn is listed;
 # set ``timed_out`` from ``status`` -> the timed-out call reads False.
 def test_audit_lists_one_instances_turns_with_every_tool_call(isolate_agent_runtime_root):
-    _seed("chat_a", "turn_a", instance="inst_a", metadata={
-        "provider_usage": {"schema": 1, "model": "m", "provider": "p", "input_tokens": 7}},
+    old_turn("chat_a", "turn_a", persona_instance_id="inst_a",
+        provider_usage={"schema": 1, "model": "m", "provider": "p", "input_tokens": 7},
         elements=[_tool(1, "git worktree add C:/wt/a -b a origin/main"),
                   _tool(2, "flutter test x", exit_code=124, duration_ms=60000, outcome="timed_out")])
-    _seed("chat_c", "turn_c", instance="inst_c", elements=[])
+    old_turn("chat_c", "turn_c", persona_instance_id="inst_c")
 
     audit = turn_audit(persona_instance_id="inst_a", price=lambda usage: {"usd": "0.01", "status": "estimated"})
 
@@ -64,15 +53,15 @@ def test_audit_lists_one_instances_turns_with_every_tool_call(isolate_agent_runt
 
 
 # RT-TURN-AUDIT-CARRIES-ADDRESS. Mutation: drop ``"address"`` from ``_audit_turn_row`` -> the turn
-# reads None; drop ``machine_id`` from ``audit_namespace`` -> KeyError; mint in the read -> the
-# id-less read below stops reading None.
+# reads None; drop ``machine_id`` from ``audit_namespace`` -> KeyError.
 def test_audit_carries_each_turns_address_and_the_machine_id_beside_the_install_id(isolate_agent_runtime_root):
     from agent_runtime.vocabulary import address as addr
-    from agent_runtime.install_roots import read_machine_id
+    from agent_runtime.install_roots import read_machine_id, turn_address
 
-    _seed("chat_m", "turn_m", instance="inst_m", elements=[])
+    old_turn("chat_m", "turn_m", persona_instance_id="inst_m", address=str(turn_address(
+        persona_instance_id="inst_m", chat_id="chat_m", turn_id="turn_m")))
     machine = read_machine_id()
-    assert machine and machine.startswith("mach_")  # the journal's address minted it on the first write
+    assert machine and machine.startswith("mach_")  # the address minted it
 
     audit = turn_audit(persona_instance_id="inst_m")
 

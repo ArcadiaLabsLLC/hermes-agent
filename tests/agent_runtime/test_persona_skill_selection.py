@@ -130,31 +130,6 @@ def test_core_obeys_manifest_and_hint_requires_both_tools():
             assert _skills_prompt(agent) == ""
 
 
-def test_stale_prewarm_is_discarded_before_the_first_turn():
-    from types import SimpleNamespace
-
-    from agent.system_prompt import _skills_prompt
-    from agent_runtime.chat_turn.engine.operator_turn_policy import prepare_persona_skill_prompt
-    from agent_runtime.skills import persona_skills_prompt
-    from agent_runtime.chat_turn.engine.prewarmed_system_prompt import (
-        stash_prewarmed_system_prompt, take_prewarmed_system_prompt,
-    )
-    from agent_runtime.skills import bind_persona_skill_selection, skill_pointer_scope, skill_pointers
-
-    shared = get_shared_skills_dir()
-    skill(shared, "previous")
-    skill(shared, "current")
-    agent = SimpleNamespace(valid_tool_names={"skill_search", "skill_view"}, platform="tool")
-    agent._build_system_prompt = lambda _: _skills_prompt(agent)
-    with skill_pointer_scope(skill_pointers(["local/previous"])):
-        bind_persona_skill_selection(agent)
-        assert stash_prewarmed_system_prompt(agent, "Same caller context", {}, render_selection=persona_skills_prompt)
-    with skill_pointer_scope(skill_pointers(["local/current"])):
-        prepare_persona_skill_prompt(agent)
-        assert take_prewarmed_system_prompt(agent, "Same caller context", [], lambda *_: True) is None
-        assert set(index_entries(_skills_prompt(agent))) == {"current"}
-
-
 def test_realm_only_skill_view_uses_the_same_pointer_as_the_index():
     from types import SimpleNamespace
 

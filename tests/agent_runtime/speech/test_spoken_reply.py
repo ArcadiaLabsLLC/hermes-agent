@@ -1,21 +1,10 @@
 """Contract of speech on a console or paired phone's existing chat turn."""
 
-import json
 import subprocess
 import sys
-
-import pytest
+from types import SimpleNamespace
 
 from agent_runtime.speech import SpokenReply
-from agent_runtime.chat_turn import ChatProtocolV2Emitter
-
-
-#: Paired devices here are bound to an account, as account pairing binds them.
-pytestmark = pytest.mark.usefixtures("bound_device_scope")
-
-
-def _frames(capsys):
-    return [json.loads(line) for line in capsys.readouterr().out.splitlines()]
 
 
 def test_hidden_content_never_reaches_either_speaker_even_across_split_delimiters():
@@ -64,17 +53,22 @@ def test_a_shifted_final_resumes_after_the_last_sentence_already_spoken():
     assert reply.finish("Intro. One. Two. Two. Done.") == ["Two.", "Done."]
 
 
-@pytest.mark.parametrize("enabled,state,visible", [
-    (False, "completed", "private tail"), (True, "interrupted", "private tail"),
-    (True, "failed", "private tail"), (True, "completed", "")])
-def test_off_cancel_failure_and_hidden_final_never_flush_a_sentence(enabled, state, visible, capsys):
-    emitter = ChatProtocolV2Emitter(turn_id="a", client_message_id="a", prepare_spoken_reply=enabled)
-    emitter.progress({"type": "run.progress", "step": "reasoning_summary", "reasoning_summary": "Never read. "})
-    emitter.delta("private tail")
-    emitter.finish(state=state, visible_reply=visible)
-    emitter.delta("late. ")
-    emitter.finish(state="completed", visible_reply="late")
-    assert all(frame["type"] != "reply.spoken_sentence" for frame in _frames(capsys))
+def test_reasoning_a_hidden_final_and_a_late_delta_are_never_spoken():
+    """MUTATION: drop ``kind != "text"`` in ``hear_spoken_delta`` → the reasoning is spoken → red."""
+    from agent_runtime.speech import finish_spoken_turn, hear_spoken_delta, open_spoken_turn
+
+    agent, said = SimpleNamespace(session_id="chat"), []
+
+    def emit(_session_id, payload):
+        said.append(payload)
+
+    open_spoken_turn(agent)
+    hear_spoken_delta(agent, "Never read. ", iteration=1, kind="reasoning", emit=emit)
+    hear_spoken_delta(agent, "private tail", iteration=1, kind="text", emit=emit)
+    finish_spoken_turn(agent, "", emit=emit)
+    hear_spoken_delta(agent, "late. ", iteration=1, kind="text", emit=emit)
+    finish_spoken_turn(agent, "late", emit=emit)
+    assert said == [{"index": 0, "text": "", "final": True}]  # only the end, so the reader stops
 
 
 def test_phone_speech_projection_loads_without_site_packages_or_inference():

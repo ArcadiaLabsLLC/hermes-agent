@@ -1,181 +1,104 @@
-"""p10-messaging M4: an exec approval on a bound root becomes a platform card, answered through the ONE resolve path.
+"""p10-messaging M4: an approval a bound chat waits on becomes one platform card, and the card says how it ended.
 
-Upstream's real approval queue (``approval.gate``) under the fork's ``session_approval_scope``; a
-``RecordingTransport`` (``recording_transport.py``, never a platform); the real binding/operator stores
-on this test's isolated home. The exact-owner identity is a fake and ``respond_operator_approval`` is wrapped
-by a recorder that resolves through upstream's queue, so the test sees which door a press went through.
+A ``RecordingTransport`` (never a platform), the real binding and operator stores on this test's isolated home, and an
+owner that only holds its open approvals. Who may press, on a real owner: ``test_messaging_on_the_session_owner``.
 """
 
 from __future__ import annotations
 
-import json
-from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_verbs import operator_session_controls
-from agent_runtime.chats import session_controls
-from agent_runtime.messaging import ApprovalCards, card_choices
-from agent_runtime.messaging import Binding, BindingStore
-from agent_runtime.messaging import MessagingBridge
-from agent_runtime.messaging import Platform
-from agent_runtime.messaging import Operator, OperatorStore
-from agent_runtime.chats import OperatorConversationRefused
-from agent_runtime.chats import APPROVAL_CHOICES, approval_notifiers, session_approval_scope
+from agent_runtime.chats import APPROVAL_CHOICES
+from agent_runtime.messaging import ApprovalCards, Binding, BindingStore, MessagingBridge, Operator, OperatorStore, Platform
 from tests.agent_runtime.messaging.recording_transport import RecordingTransport
-from tests.waiting import wait_until
 
-TG = Platform.TELEGRAM
-ROOTS = {"inst-alice": "persona_chat_root_alice", "inst-bob": "persona_chat_root_bob"}
-ROOT = ROOTS["inst-alice"]
+TG, AT = Platform.TELEGRAM, ("rpc:stdio_owner", "2026-10-19T00:00:00+00:00")
+ALICE, BOB = "persona_chat_root_alice", "persona_chat_root_bob"  # only Alice's agent is bound to a chat
 
 
-@pytest.fixture(autouse=True)
-def _manual_approvals():
-    from hermes_constants import get_hermes_home
+class _Owner:
+    def __init__(self):
+        self.open, self.answered = {ALICE: {}, BOB: {}}, []
 
-    home = get_hermes_home()
-    home.mkdir(parents=True, exist_ok=True)
-    (home / "config.yaml").write_text(json.dumps({"approvals": {"mode": "manual", "timeout": 30}}), encoding="utf-8")
-    yield
-    approval_notifiers.reset()
+    def ask(self, chat, approval_id):
+        self.open[chat][approval_id] = {"prompt_id": approval_id, "kind": "approval", "command": "rm -rf build"}
+
+    def waiting(self):
+        return {chat for chat, prompts in self.open.items() if prompts}
+
+    def prompts(self, _home, chat):
+        return list(self.open[chat].values())
+
+    def answer_approval(self, _home, chat, approval_id, choice):
+        self.answered.append((chat, approval_id, choice))
+        return self.open[chat].pop(approval_id, None) is not None
 
 
 @pytest.fixture
-def rig(monkeypatch):
-    api = transport = RecordingTransport()
-    cards = ApprovalCards(transport, identity=lambda root, iid: {"session_id": root, "persona_instance_id": iid},
-                          current_root=ROOTS.get)
-    bridge = MessagingBridge(transport, None, roster=list, approvals=cards)
-    OperatorStore().allow(Operator(TG, "42", "Max", "rpc:stdio_owner", "2026-10-19T00:00:00+00:00"))
-    BindingStore().set(Binding(TG, "-1001", None, "inst-alice", "rpc:stdio_owner", "2026-10-19T00:00:00+00:00"))
-    resolved: list[dict] = []
-
-    def respond(params):
-        from approval.gate import resolve_gateway_approval
-
-        resolved.append(params)
-        if resolve_gateway_approval(params["session_id"], params["choice"], request_id=params["approval_id"]) != 1:
-            raise OperatorConversationRefused("approval_expired")
-        return {"accepted": True}
-
-    monkeypatch.setattr(operator_session_controls, "respond_operator_approval", respond)
-    return SimpleNamespace(api=api, transport=transport, cards=cards, bridge=bridge, resolved=resolved)
+def rig(tmp_path):
+    api, owner = RecordingTransport(), _Owner()
+    cards = ApprovalCards(api, client=owner, home_of=lambda _agent: tmp_path, waiting=owner.waiting,
+                          current_root={"inst-alice": ALICE, "inst-bob": BOB}.get)
+    OperatorStore().allow(Operator(TG, "42", "Max", *AT))
+    BindingStore().set(Binding(TG, "-1001", None, "inst-alice", *AT))
+    cards.refresh()
+    return SimpleNamespace(api=api, owner=owner, cards=cards, bridge=MessagingBridge(api, None, roster=list, approvals=cards))
 
 
-def _guarded(root=ROOT):
-    from approval.gate import check_all_command_guards
-
-    with session_approval_scope(root):
-        return check_all_command_guards("git reset --hard", "local")
+def _press(rig, data, user_id=42):
+    rig.api.push_press(data, user_id=user_id, message_id=7)
+    rig.api.poll_once(rig.bridge.inbound)
 
 
-def _card(api) -> dict:
-    return wait_until(lambda: next((m for m in api.sent if "reply_markup" in m), None), what="the approval card")
+def _edits(rig):
+    return [payload["text"] for method, payload in rig.api.calls if method == "editMessageText"]
 
 
-def _press(rig, data, user_id=42, message_id=7):
-    rig.api.push_press(data, user_id=user_id, message_id=message_id)
-    rig.transport.poll_once(rig.bridge.inbound)
-
-
-def _buttons(card) -> list[tuple[str, str]]:
-    return [(b["text"], b["callback_data"]) for row in card["reply_markup"]["inline_keyboard"] for b in row]
-
-
-def test_one_resolve_path(rig):
-    """Killing mutation: ``on_callback`` resolves through ``approval.gate.resolve_gateway_approval`` itself
-    instead of ``operator_session_controls.respond_operator_approval`` → the recorder never hears it → red."""
-    assert rig.cards.refresh() == {ROOT}
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(_guarded)
-        try:
-            card = _card(rig.api)
-            _label, data = _buttons(card)[0]
-            assert data.endswith(":once")
-            _press(rig, data)
-            result = future.result(timeout=10)
-        finally:
-            from approval.gate import resolve_gateway_approval
-
-            resolve_gateway_approval(ROOT, "deny", resolve_all=True)
-    assert result["approved"] is True
-    [params] = rig.resolved
-    assert params["session_id"] == ROOT and params["persona_instance_id"] == "inst-alice" and params["choice"] == "once"
-    edits = [payload for method, payload in rig.api.calls if method == "editMessageText"]
-    assert [e["text"] for e in edits] == [f"Approved ({dict(card_choices())['once']}) by Max."]
-    assert ("answerCallbackQuery", {"callback_query_id": rig.api.calls[-1][1]["callback_query_id"], "text": "Done."}) \
-        in rig.api.calls
-
-
-def test_non_operator_press_is_refused(rig):
-    """Killing mutation: drop the ``operators.is_allowed`` check in ``on_callback`` → the stranger's press
-    resolves the approval → red."""
-    from approval.gate import list_gateway_approvals, resolve_gateway_approval
-
-    rig.cards.refresh()
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(_guarded)
-        try:
-            card = _card(rig.api)
-            _press(rig, _buttons(card)[0][1], user_id=99)
-            assert rig.resolved == [] and len(list_gateway_approvals(ROOT)) == 1
-            assert any(m == "answerCallbackQuery" and p.get("text") == "Not allowed." for m, p in rig.api.calls)
-        finally:
-            resolve_gateway_approval(ROOT, "deny", resolve_all=True)
-        assert future.result(timeout=10)["approved"] is False
-
-
-def test_choices_are_upstreams(rig):
-    """Killing mutation: the card spells its own buttons (e.g. adds ``always``, or labels ``Allow``) instead of
-    ``ea_action_labels`` filtered by ``APPROVAL_CHOICES`` → red."""
+def test_a_bound_chats_approval_is_one_card_with_upstreams_choices_and_no_other_chats_is(rig):
+    """MUTATION: the card spells its own buttons (adds ``always``) → red. ``refresh`` keeps
+    the chats no binding reaches any more → the third is shown → red."""
     from gateway.platforms.base_exec_approval import ea_action_labels, ea_header_text
 
-    rig.cards.refresh()
-    rig.cards.on_pending(ROOT, {"request_id": "r1", "command": "rm -rf build", "description": ""})
+    rig.owner.ask(ALICE, "r1")
+    rig.owner.ask(BOB, "r2")
+    rig.cards.look()
+    rig.cards.look()
     [card] = rig.api.sent
     labels = ea_action_labels()
-    assert _buttons(card) == [(labels[c], f"ap:r1:{c}") for c in labels if c in APPROVAL_CHOICES]
-    assert {c for _l, d in _buttons(card) for c in [d.rsplit(":", 1)[1]]} == set(APPROVAL_CHOICES)
+    assert [(b["text"], b["callback_data"]) for row in card["reply_markup"]["inline_keyboard"] for b in row] == [
+        (labels[choice], f"ap:r1:{choice}") for choice in labels if choice in APPROVAL_CHOICES]
     assert card["text"].startswith(ea_header_text()) and "rm -rf build" in card["text"]
-
-
-def test_a_notifier_is_registered_only_for_bound_roots(rig):
-    """Killing mutation: ``refresh`` never unregisters a root no binding reaches (drop the ``gone`` loop) → the
-    cleared chat's root keeps getting cards → red."""
-    assert rig.cards.refresh() == {ROOT}
-    assert approval_notifiers.roots() == {ROOT}
     BindingStore().clear(TG, "-1001")
-    assert rig.cards.refresh() == set() and not approval_notifiers.roots()
-    rig.cards.on_pending(ROOT, {"request_id": "r2", "command": "x"})
-    assert rig.api.sent == []
+    assert rig.cards.refresh() == set()
+    rig.owner.ask(ALICE, "r3")
+    rig.cards.look()
+    assert len(rig.api.sent) == 1
 
 
-def test_a_timeout_edits_the_card_to_upstreams_notice(rig):
-    from gateway.platforms.base_exec_approval import format_approval_timed_out_notice
-    from hermes_constants import get_hermes_home
+def test_only_an_operators_press_answers_and_the_card_names_who_did(rig):
+    """MUTATION: drop the ``operators.is_allowed`` check in ``on_callback`` → the stranger's press answers → red."""
+    rig.owner.ask(ALICE, "r1")
+    rig.cards.look()
+    _press(rig, "ap:r1:once", user_id=99)
+    assert rig.owner.answered == [] and _edits(rig) == []
+    assert any(m == "answerCallbackQuery" and p.get("text") == "Not allowed." for m, p in rig.api.calls)
+    _press(rig, "ap:r2:once")  # another chat's, or none
+    assert rig.owner.answered == []
+    _press(rig, "ap:r1:deny")
+    rig.cards.look()
+    assert rig.owner.answered == [(ALICE, "r1", "deny")] and _edits(rig) == ["Denied by Max."]
 
-    (get_hermes_home() / "config.yaml").write_text(json.dumps({"approvals": {"mode": "manual", "timeout": 0}}),
-                                                   encoding="utf-8")
-    rig.cards.refresh()
-    result = _guarded()
-    assert result["approved"] is False and result["outcome"] == "timeout"
-    edits = [payload["text"] for method, payload in rig.api.calls if method == "editMessageText"]
-    assert edits == [format_approval_timed_out_notice(0)]
 
+@pytest.mark.parametrize("waited", [False, True])
+def test_a_wait_that_ended_elsewhere_edits_the_card(rig, monkeypatch, waited):
+    from gateway.platforms.base_exec_approval import approval_timeout_seconds, format_approval_timed_out_notice
 
-def test_a_raising_notifier_never_denies_for_the_launcher():
-    """Killing mutation: ``_notify_root`` lets the notifier's exception through → upstream answers
-    ``notify_failed`` and denies before the launcher can answer → red."""
-    from approval.gate import list_gateway_approvals, resolve_gateway_approval
-
-    session_controls.register_approval_notifier(ROOT, lambda data: 1 / 0)
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(_guarded)
-        try:
-            [pending] = wait_until(lambda: list_gateway_approvals(ROOT), what="the pending approval")
-            assert resolve_gateway_approval(ROOT, "once", request_id=pending["request_id"]) == 1
-        finally:
-            resolve_gateway_approval(ROOT, "deny", resolve_all=True)
-        assert future.result(timeout=10)["approved"] is True
+    monkeypatch.setattr("agent_runtime.messaging.platforms.approvals._wait_seconds", lambda: 0.0 if waited else 60.0)
+    rig.owner.ask(ALICE, "r1")
+    rig.cards.look()
+    rig.owner.open[ALICE].clear()
+    rig.cards.look()
+    assert _edits(rig) == [format_approval_timed_out_notice(approval_timeout_seconds()) if waited
+                           else "Answered from another surface."]

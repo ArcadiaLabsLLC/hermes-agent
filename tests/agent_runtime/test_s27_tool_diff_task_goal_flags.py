@@ -88,10 +88,7 @@ def test_the_handler_no_longer_reads_the_retired_namespace_attributes():
     ``"args.task_id" not in source``, which recognised the attribute spelling
     and nothing else — ``getattr(args, "task_id", None)`` and, since
     `a3b48a06a2`, ``flag_given(args, "task_id")`` both walked through it green.
-    The census and its both-directions proof live in
-    ``tests.agent_runtime.namespace_reads`` /
-    ``test_s26_retired_mission_chat_task_goal_flags.py``, because the sibling
-    gate there had the SAME hole spelled the other way round.
+    The census lives in ``tests.agent_runtime.namespace_reads``.
     """
 
     # The handler lives in harness_parts/persona/inspect_commands.py (lane H3).

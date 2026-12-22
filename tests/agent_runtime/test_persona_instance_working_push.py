@@ -1,16 +1,19 @@
 """Eternia reads whether each agent is working as Hermes judges it, and hears the change by push.
 
 Row RT-FU-HERMES-SAYS-WHETHER-EACH-AGENT-IS-WORKING-AND-READY-AND-PUSHES-THE-CHANGE (the working
-half). Two agents in one workspace; one starts and ends a chat turn through the real turn journal
-and ``ChatTurnPresence``; the list call and a real serve socket's ``runtime.persona.instance.changed``
-frames say which agent works.
+half). Two agents in one workspace; the session owner starts and ends a turn of one of them; the list call and a real
+serve socket's ``runtime.persona.instance.changed`` frames say which agent works.
 """
 from __future__ import annotations
+
+from contextlib import closing
 
 import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.serve import PERSONA_INSTANCE_CHANGED_METHOD
+from tests.agent_runtime.chat_seed import chat_store, stored_chat
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace
 from tests.agent_runtime.test_serve_rpc_office import _read_rpc
 from tests.agent_runtime.test_serve_socket_lane import client, running_serve
@@ -27,7 +30,8 @@ def _result(method: str, params: dict) -> dict:
 
 
 @pytest.fixture
-def two_agents(isolate_agent_runtime_root):
+def two_agents(isolate_agent_runtime_root, recorded_owner):  # noqa: F811
+    """Two agents and the first one's chat; ``(owner, chat, first, second)``."""
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.agents import AgentStore
 
@@ -37,32 +41,10 @@ def two_agents(isolate_agent_runtime_root):
     ids = [_result("runtime.agent.create", {"persona_id": "dev", "workspace_id": WORKSPACE,
                                             "idempotency_key": name, "display_name": name})["persona_instance_id"]
            for name in ("Talker", "Idler")]
-    return ids
-
-
-class _Turn:
-    """One chat turn of an agent through the real journal and presence publishes."""
-
-    def __init__(self, instance_id: str) -> None:
-        from agent_runtime.chat_turn import ChatTurnPresence
-
-        self.instance_id, self.presence = instance_id, ChatTurnPresence()
-        self.keys = {"session_id": f"persona_chat_{instance_id}_root", "client_message_id": "m1", "turn_id": "m1"}
-
-    def _journal(self, state: str | None) -> None:
-        from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, transition_mission_chat_turn
-
-        assert transition_mission_chat_turn(**self.keys, state=state, metadata={
-            "persona_instance_id": self.instance_id, "root_chat_session_id": self.keys["session_id"]},
-        ) == MissionChatTurnPersistOutcome.PERSISTED
-
-    def start(self) -> None:
-        self._journal(None)
-        assert self.presence.publish_started(persona_id="dev", persona_instance_id=self.instance_id, **self.keys)
-
-    def end(self) -> None:
-        self._journal("projected")
-        assert self.presence.publish_ended()
+    chat = f"persona_chat_{ids[0]}_aaaaaaaaaaaa"
+    with closing(chat_store()) as db:
+        stored_chat(db, chat, "dev", persona_instance_id=ids[0])
+    return recorded_owner, chat, *ids
 
 
 def _working(workspace_id: str = WORKSPACE) -> dict[str, bool]:
@@ -76,33 +58,41 @@ def _statuses(instance_id):
     return next(row["status"] for row in rows if row["persona_instance_id"] == instance_id), detail["status"]
 
 
-def _drain_until_reply(connection, rid: str) -> list[dict]:
-    """Every ``changed`` frame the connection carries before the reply to a round trip ``rid``."""
-    connection.send({"jsonrpc": "2.0", "id": rid, "method": "runtime.persona.instance.list",
-                     "params": {"workspace_id": WORKSPACE}})
+def _changes(connection, until) -> list[dict]:
+    """Every ``changed`` frame the connection carries up to the first frame ``until`` holds for."""
     frames = []
-    while (frame := connection.read_frame()) is not None and frame.get("id") != rid:
+    while (frame := connection.read_frame()) is not None:
         if frame.get("method") == PERSONA_INSTANCE_CHANGED_METHOD:
             frames.append(frame["params"])
-    return frames
+        if until(frame):
+            return frames
+    raise AssertionError(f"the connection closed after {frames}")
+
+
+def _changes_so_far(connection, rid: str) -> list[dict]:
+    connection.send({"jsonrpc": "2.0", "id": rid, "method": "runtime.persona.instance.list",
+                     "params": {"workspace_id": WORKSPACE}})
+    return _changes(connection, lambda frame: frame.get("id") == rid)
+
+
+def _is_change(frame) -> bool:
+    return frame.get("method") == PERSONA_INSTANCE_CHANGED_METHOD
 
 
 def test_the_list_says_which_agent_is_mid_turn(two_agents):
     """Killing mutation: drop ``working`` from the list rows (roster) -> KeyError, red."""
-    talker, idler = two_agents
-    turn = _Turn(talker)
+    owner, chat, talker, idler = two_agents
 
     assert _working() == {talker: False, idler: False}
-    turn.start()
+    owner.start(chat)
     assert _working() == {talker: True, idler: False}
-    turn.end()
+    owner.end(chat)
     assert _working() == {talker: False, idler: False}
 
 
 def test_a_subscriber_hears_each_turn_start_and_end_once_and_another_workspace_hears_none(two_agents):
-    """Killing mutation: drop ``_instance_may_have_changed`` from ``publish_started`` -> no start frame, red."""
-    talker, idler = two_agents
-    turn = _Turn(talker)
+    """MUTATION: drop ``_light(agent)`` after ``turn_started`` in ``owner_activity.hear`` -> no start frame, red."""
+    owner, chat, talker, idler = two_agents
 
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _), \
             client(handle, name="elsewhere") as (elsewhere, _):
@@ -113,12 +103,14 @@ def test_a_subscriber_hears_each_turn_start_and_end_once_and_another_workspace_h
                         "params": {"workspace_id": OTHER_WORKSPACE}})
         assert _read_rpc(elsewhere, "sub2")["result"]["persona_instances"] == []
 
-        turn.start()
+        owner.start(chat)
+        heard = _changes(watcher, _is_change)
         active = _statuses(talker)
-        turn.end()
+        owner.end(chat)
+        heard += _changes(watcher, _is_change)
         idle = _statuses(talker)
-        heard = _drain_until_reply(watcher, "after")
-        heard_elsewhere = _drain_until_reply(elsewhere, "after2")
+        heard += _changes_so_far(watcher, "after")
+        heard_elsewhere = _changes_so_far(elsewhere, "after2")
 
     assert answer["subscribed"] is True
     assert {row["persona_instance_id"]: row["working"] for row in answer["persona_instances"]} == {
@@ -131,18 +123,6 @@ def test_a_subscriber_hears_each_turn_start_and_end_once_and_another_workspace_h
          "working": False, "status": idle[0]},
     ]
     assert heard_elsewhere == []
-
-
-def test_an_agent_mid_turn_is_not_retired(two_agents):
-    """Killing mutation: ``PersonaInstanceStore.turn_in_flight`` answers False -> the retire goes through, red."""
-    talker, _idler = two_agents
-    turn = _Turn(talker)
-    turn.start()
-    reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "r", "method": "runtime.agent.retire",
-                                      "params": {"persona_instance_id": talker}})
-    assert reply["error"]["data"]["reason"] == "instance_active"
-    turn.end()
-    assert _result("runtime.agent.retire", {"persona_instance_id": talker})["persona_instance_id"] == talker
 
 
 def test_a_caller_with_no_push_channel_is_refused(two_agents):

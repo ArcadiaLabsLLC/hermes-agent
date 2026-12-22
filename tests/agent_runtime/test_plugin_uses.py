@@ -270,18 +270,3 @@ def test_a_composite_or_every_toolset_admits_its_members(monkeypatch):
 def test_the_serve_keeps_every_platform_plugin():
     assert needed("platform", frozenset({"file"}), _RECORD, platforms=True) is True
     assert needed("platform", frozenset({"file"}), _RECORD) is False
-
-
-def test_the_serves_warm_up_loads_only_home_agents_plugins(monkeypatch):
-    import tools.schemas
-
-    from agent_runtime import chat_turn
-    from agent_runtime.serve_process import boot
-
-    asked: list = []
-    monkeypatch.setattr(tools.schemas, "get_tool_definitions", lambda **kw: asked.append(kw))
-    monkeypatch.setattr(boot, "_home_agent_toolsets", lambda: ["skills", "file"])
-    monkeypatch.setattr("agent_runtime.upstream_doors.load_openai_cls", lambda: None)
-    monkeypatch.setattr(chat_turn, "warm_process_once_costs", dict, raising=False)
-    boot._prewarm_provider_runtime()
-    assert asked == [{"enabled_toolsets": ["skills", "file"], "quiet_mode": True}]

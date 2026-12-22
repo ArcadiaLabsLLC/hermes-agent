@@ -16,7 +16,6 @@ import pytest
 
 from agent_runtime.app_functions import launcher_app_functions as laf
 from agent_runtime.vocabulary import client_requests as lcr
-from agent_runtime.serve_process.argv_lane import _ArgvRequest
 from agent_runtime.serve_process.handle_message import MessageHandling
 from agent_runtime.serve_process.lanes import ArgvLanes
 from agent_runtime.serve_process.subscriptions import SubscriptionLanes
@@ -184,6 +183,23 @@ def test_the_same_list_again_does_not_move_the_registry_epoch():
     assert (registry.generation, check_fn_cache_epoch()) == epoch
 
 
+def test_switching_between_attached_launchers_moves_no_registry_generation():
+    """MUTATION: register a link's tools again on every refresh → the generation moves with each turn → red."""
+    from tools.registry import registry
+
+    def launcher(only, argument):
+        shared = {**_TOOLS[1], "parameters": {"type": "object", "properties": {argument: {"type": "string"}}}}
+        return laf.LauncherLink(_Launcher([{**_TOOLS[0], "name": only, "method": only}, shared]), laf.ORIGIN_LOCAL)
+
+    a, b = launcher("launcher_a_only_probe", "page"), launcher("launcher_b_only_probe", "route")
+    for link in (b, a):
+        laf.refresh_app_function_tools(link)
+    generation = registry.generation
+    for link in (a, b, a):
+        laf.refresh_app_function_tools(link)
+    assert registry.generation == generation
+
+
 def test_an_entry_the_launcher_drops_is_deregistered_once_the_connection_lists_afresh():
     from tools.registry import registry
 
@@ -262,9 +278,6 @@ class _Lanes(ArgvLanes, SubscriptionLanes):
         self.frames = frames
 
 
-_CHAT_ARGV = ["harness", "mission-chat", "message", "--persona", "p", "--message", "hi"]
-
-
 def _declare(owner: str, answers=("launcher.",)) -> dict:
     from agent_runtime.rpc_methods.client import _runtime_client_capabilities
     from agent_runtime.serve import RpcContext
@@ -274,14 +287,12 @@ def _declare(owner: str, answers=("launcher.",)) -> dict:
 
 
 def test_an_undeclared_connection_never_sees_a_launcher_request():
+    """MUTATION: drop ``answers_launcher_requests`` in ``_launcher_link`` → it has a link → red."""
     client = _Launcher()
-    request = _ArgvRequest("r", _CHAT_ARGV, owner="sock-1", sink=client)
-    assert ArgvLanes._bind_launcher_link(_Lanes(_Launcher()), request, client) is None
+    assert _Lanes(_Launcher())._launcher_link("sock-1", False, client) is None
     assert client.sent == []
-    assert _declare("sock-1")["result"]["answers"] == ["launcher."]  # positive control: declared, asked
-    token = ArgvLanes._bind_launcher_link(_Lanes(_Launcher()), request, client)
-    laf.reset_launcher_link(token)
-    assert client.sent[0]["method"] == laf.LIST_METHOD
+    assert _declare("sock-1")["result"]["answers"] == ["launcher."]  # positive control
+    assert _Lanes(_Launcher())._launcher_link("sock-1", False, client) is not None
 
 
 def test_a_declaration_can_be_withdrawn():
@@ -291,43 +302,22 @@ def test_a_declaration_can_be_withdrawn():
     assert not laf.answers_launcher_requests("stdio")
 
 
-def test_a_local_chat_turn_binds_its_own_connection_as_local():
-    assert _ArgvRequest("r", _CHAT_ARGV).is_chat_turn
-    stdio, socket_client = _Launcher(), _Launcher()
+def test_a_local_request_asks_its_own_connection_as_local():
+    socket_client = _Launcher()
     _declare("sock-1")
-    request = _ArgvRequest("r", _CHAT_ARGV, owner="sock-1", sink=socket_client)
-    token = ArgvLanes._bind_launcher_link(_Lanes(stdio), request, socket_client)
-    try:
-        link = laf.current_launcher_link()
-        assert (link.sink, link.origin) == (socket_client, laf.ORIGIN_LOCAL)
-    finally:
-        laf.reset_launcher_link(token)
-    assert socket_client.sent[0]["method"] == laf.LIST_METHOD
-    assert stdio.sent == []
+    link = _Lanes(_Launcher())._launcher_link("sock-1", False, socket_client)
+    assert (link.sink, link.origin) == (socket_client, laf.ORIGIN_LOCAL)
 
 
-def test_a_gateway_turn_reaches_the_launcher_on_stdio_as_paired_device():
-    stdio, device = _Launcher(), _Launcher()
-    _declare("stdio")
-    request = _ArgvRequest("r", _CHAT_ARGV, owner="gw-1", sink=device, from_gateway=True)
-    token = ArgvLanes._bind_launcher_link(_Lanes(stdio), request, device)
-    try:
-        link = laf.current_launcher_link()
-        assert (link.sink, link.origin) == (stdio, laf.ORIGIN_PAIRED_DEVICE)
-    finally:
-        laf.reset_launcher_link(token)
-    assert device.sent == []
-
-
-def test_a_non_chat_request_binds_nothing():
+def test_a_gateway_request_reaches_the_launcher_on_stdio_as_paired_device():
     stdio = _Launcher()
     _declare("stdio")
-    assert ArgvLanes._bind_launcher_link(_Lanes(stdio), _ArgvRequest("r", ["harness", "status"]), stdio) is None
-    assert stdio.sent == []
+    link = _Lanes(stdio)._launcher_link("gw-1", True, _Launcher())
+    assert (link.sink, link.origin) == (stdio, laf.ORIGIN_PAIRED_DEVICE)
 
 
 def test_the_chat_lane_adds_the_toolset_only_once_a_launcher_listed_it():
-    from agent_runtime.chat_tools.chat_lane_bundle import _augment_chat_capabilities
+    from agent_runtime.chat_tools.chat_lane_scope import _augment_chat_capabilities
 
     assert laf.APP_FUNCTIONS_TOOLSET not in _augment_chat_capabilities(None, [])
     laf.refresh_app_function_tools(laf.LauncherLink(_Launcher(), laf.ORIGIN_LOCAL))
@@ -345,31 +335,22 @@ class _DetachedStdio(_Launcher):
     detached = True
 
 
-def test_a_gateway_turn_reaches_a_socket_attached_launcher_when_stdio_is_detached():
-    stdio, device, other, socket_client = _DetachedStdio(), _Launcher(), _Launcher(), _Launcher()
+def test_a_gateway_request_reaches_a_socket_attached_launcher_when_stdio_is_detached():
+    device, socket_client = _Launcher(), _Launcher()
     _declare("stdio")
-    request = _ArgvRequest("r", _CHAT_ARGV, owner="gw-1", sink=device, from_gateway=True)
-    lanes = _SocketLanes(stdio, {"sock-0": other, "sock-1": socket_client})
-    assert ArgvLanes._bind_launcher_link(lanes, request, device) is None  # positive control: nobody declared on a socket
+    lanes = _SocketLanes(_DetachedStdio(), {"sock-0": _Launcher(), "sock-1": socket_client})
+    assert lanes._launcher_link("gw-1", True, device) is None  # positive control: nobody declared on a socket
     _declare("sock-1")
-    token = ArgvLanes._bind_launcher_link(lanes, request, device)
-    try:
-        link = laf.current_launcher_link()
-        assert (link.sink, link.origin) == (socket_client, laf.ORIGIN_PAIRED_DEVICE)
-    finally:
-        laf.reset_launcher_link(token)
-    assert socket_client.sent[0]["method"] == laf.LIST_METHOD
-    assert stdio.sent == device.sent == other.sent == []
+    link = lanes._launcher_link("gw-1", True, device)
+    assert (link.sink, link.origin) == (socket_client, laf.ORIGIN_PAIRED_DEVICE)
 
 
-def test_a_gateway_turn_asks_the_most_recent_socket_declaration():
+def test_a_gateway_request_asks_the_most_recent_socket_declaration():
     first, second = _Launcher(), _Launcher()
     _declare("sock-2")
     _declare("sock-1")
     lanes = _SocketLanes(_DetachedStdio(), {"sock-1": first, "sock-2": second})
-    request = _ArgvRequest("r", _CHAT_ARGV, owner="gw-1", sink=_Launcher(), from_gateway=True)
-    laf.reset_launcher_link(ArgvLanes._bind_launcher_link(lanes, request, request.sink))
-    assert first.sent and not second.sent
+    assert lanes._launcher_link("gw-1", True, _Launcher()).sink is first
 
 
 def test_native_requester_keeps_its_admitting_connection_and_proven_origin():

@@ -35,19 +35,19 @@ def _serve_and_read() -> tuple[list[tuple], object]:
 
     requests: list[tuple] = []
     on_thread: list = []
-    prewarmed = threading.Event()
+    counted = threading.Event()
 
     def dispatch(argv):
         requests.append((current_serve_scope(), owner_of(_Owner)))
         return 0
 
-    def prewarm():
+    def census():
         on_thread.append(current_serve_scope())
-        prewarmed.set()
+        counted.set()
 
     frames = [_request("r1", ["harness", "scope-one"]), _request("r2", ["harness", "scope-two"]), SHUTDOWN]
-    assert serve_loop(iter(frames), io.StringIO(), dispatch=dispatch, provider_prewarm=prewarm) == 0
-    assert prewarmed.wait(10)
+    assert serve_loop(iter(frames), io.StringIO(), dispatch=dispatch, toolset_census=census) == 0
+    assert counted.wait(10)
     return requests, on_thread[0]
 
 

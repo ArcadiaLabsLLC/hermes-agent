@@ -58,13 +58,9 @@ def _dirty_and_read(module_name: str):
         window = module._admission_window
         return lambda: window.close("leak", 99.0), lambda: window.root is None and window.at == 0.0
     assert module_name == "agent_runtime.prompt_observability.skills_resolver"
-    memo, shared = module._skill_catalog_memo, module._SHARED_CATALOGS
+    memo = module._skill_catalog_memo
 
-    def dirty():
-        memo.update(rows=["leak"], at=99.0)
-        shared._rows["leak"] = {}
-
-    return dirty, lambda: memo["rows"] is None and memo["at"] == 0.0 and shared.rows_for("leak") is None
+    return lambda: memo.update(rows=["leak"], at=99.0), lambda: memo["rows"] is None and memo["at"] == 0.0
 
 
 OWNERS = (
@@ -87,14 +83,3 @@ def _assert_reset(module_name, dirty, is_clean):
 
     assert module_name in process_state.registered_process_state()
     assert is_clean()
-
-
-def test_the_old_engines_owners_are_reset_by_the_one_call():
-    from agent_runtime.chat_turn.engine import idle_turn_keeper
-    from agent_runtime.chats.sessions.persona_chat_continuity import runtime_registry
-
-    _assert_reset(runtime_registry.__name__,
-                  lambda: runtime_registry.initialize_persona_chat_runtime_registry(enabled=True),
-                  lambda: runtime_registry.persona_chat_runtime_registry() is None)
-    _assert_reset(idle_turn_keeper.__name__, lambda: idle_turn_keeper.register_refresh("leak", lambda: None),
-                  lambda: not idle_turn_keeper._KEEPER.refreshes)

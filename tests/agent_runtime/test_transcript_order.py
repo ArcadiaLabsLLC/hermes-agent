@@ -23,11 +23,9 @@ from tests._downstream.state_db_scope import message_repository
 
 import random
 
-from agent_runtime.chat_turn import mission_chat_turn_record, mission_chat_turn_records, persist_mission_chat_turn
 from agent_runtime.chat_views.conversation import _conversation_contract
 from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
 from agent_runtime.chats.sessions.persona_chat_history.markers import (
-    _terminal_turn_marker_rows,
     _ordered_message_rows,
 )
 from agent_runtime.chats import (
@@ -35,7 +33,6 @@ from agent_runtime.chats import (
     TURN_SEQ_OPERATOR,
     TURN_SEQ_TERMINAL,
     order_transcript_rows,
-    pre_trace_ack_text,
 )
 
 
@@ -176,18 +173,6 @@ def test_f17_repro_old_wall_clock_merge_reorders_new_key_holds():
     assert _ids(_new_merge(rows)) == ["op", "tool-1", "tool-2", "reply", "ack"]
 
 
-def test_pre_trace_ack_text_matches_persisted_copy():
-    # The presentation copy moved out of the CLI chat lane into this
-    # importable module; pin the tool-family variants.
-    assert pre_trace_ack_text({"tool_name": "skill_view"}).startswith(
-        "I'll load the relevant guidance"
-    )
-    assert "`git status`" in pre_trace_ack_text(
-        {"tool_name": "terminal", "command_label": "git status"}
-    )
-    assert pre_trace_ack_text({}) == "I'll check that now and report back with what I find."
-
-
 # --------------------------------------------------------------------------- #
 # History projection stamps the key                                           #
 # --------------------------------------------------------------------------- #
@@ -271,66 +256,6 @@ def test_history_projection_orders_reply_after_late_stamped_operator_row():
     assert rows[1]["client_message_id"] == "turn-a:assistant:1"
 
 
-def test_history_projection_joins_turn_elements_through_assistant_persistence_id(
-    isolate_agent_runtime_root,
-):
-    turn_id = "agent-chat-send-1784795889013735"
-    persist_mission_chat_turn(
-        session_id="s-assistant-id",
-        client_message_id=turn_id,
-        turn_id=turn_id,
-        elements=[
-            {
-                "kind": "segment",
-                "id": f"{turn_id}_seg_1",
-                "turn_id": turn_id,
-                "seq": 1,
-                "text": "Hi Tony — Neko here.",
-            }
-        ],
-        state="projected",
-    )
-    db = _FakeSessionDB(
-        [
-            {
-                "role": "assistant",
-                "content": "Hi Tony — Neko here.",
-                "platform_message_id": f"{turn_id}:assistant:1",
-                "created_at": 1784795889.0,
-            }
-        ]
-    )
-
-    rows, _status, _unread = _safe_recent_messages(db, session_id="s-assistant-id")
-
-    assert rows[0]["turn_id"] == turn_id
-    assert rows[0]["turn_elements"][0]["turn_id"] == turn_id
-
-
-def test_interrupted_marker_is_the_turns_terminal_row(isolate_agent_runtime_root):
-    persist_mission_chat_turn(
-        session_id="s-int",
-        client_message_id="turn-x",
-        turn_id="turn-x",
-        elements=[],
-        state="executing",
-        write_ahead=True,
-    )
-    persist_mission_chat_turn(
-        session_id="s-int",
-        client_message_id="turn-x",
-        turn_id="turn-x",
-        elements=[],
-        state="interrupted",
-    )
-    rows = _terminal_turn_marker_rows(
-        session_id="s-int", assistant_client_message_ids=set()
-    )
-    assert len(rows) == 1
-    assert rows[0]["kind"] == "turn_interrupted"
-    assert rows[0]["turn_seq"] == TURN_SEQ_TERMINAL
-
-
 def test_ordered_message_rows_uses_key_over_timestamp():
     rows = [
         {
@@ -366,101 +291,6 @@ def test_ordered_message_rows_uses_key_over_timestamp():
 # --------------------------------------------------------------------------- #
 # Turn store: write-ahead start anchor + start-ordered replay                 #
 # --------------------------------------------------------------------------- #
-
-
-def test_started_at_stamped_at_write_ahead_and_preserved(isolate_agent_runtime_root):
-    persist_mission_chat_turn(
-        session_id="s-start",
-        client_message_id="m1",
-        turn_id="m1",
-        elements=[],
-        state="executing",
-        write_ahead=True,
-    )
-    record = mission_chat_turn_record(session_id="s-start", client_message_id="m1")
-    started = record.get("started_at")
-    assert started, "write-ahead must stamp the turn-start anchor"
-    persist_mission_chat_turn(
-        session_id="s-start",
-        client_message_id="m1",
-        turn_id="m1",
-        elements=[
-            {"kind": "segment", "id": "m1_seg_1", "turn_id": "m1", "seq": 1, "text": "hi"}
-        ],
-        state="executing",
-    )
-    persist_mission_chat_turn(
-        session_id="s-start",
-        client_message_id="m1",
-        turn_id="m1",
-        elements=[
-            {"kind": "segment", "id": "m1_seg_1", "turn_id": "m1", "seq": 1, "text": "hi"}
-        ],
-        state="projected",
-    )
-    record = mission_chat_turn_record(session_id="s-start", client_message_id="m1")
-    assert record["state"] == "projected"
-    assert record["started_at"] == started, (
-        "flush/terminal persists must carry the write-ahead start anchor unchanged"
-    )
-
-
-def test_replay_orders_by_turn_start_not_settle_time(isolate_agent_runtime_root):
-    # Turn A starts first but settles LAST (long turn); turn B starts second
-    # and settles first. Pre-C8 replay ordered by settle time → B, A. The
-    # start anchor orders replay A, B — what the operator actually did.
-    persist_mission_chat_turn(
-        session_id="s-replay",
-        client_message_id="turn-a",
-        turn_id="turn-a",
-        elements=[],
-        state="executing",
-        write_ahead=True,
-    )
-    persist_mission_chat_turn(
-        session_id="s-replay",
-        client_message_id="turn-b",
-        turn_id="turn-b",
-        elements=[],
-        state="executing",
-        write_ahead=True,
-    )
-    persist_mission_chat_turn(
-        session_id="s-replay",
-        client_message_id="turn-b",
-        turn_id="turn-b",
-        elements=[],
-        state="projected",
-    )
-    persist_mission_chat_turn(
-        session_id="s-replay",
-        client_message_id="turn-a",
-        turn_id="turn-a",
-        elements=[],
-        state="projected",
-    )
-    records = mission_chat_turn_records(session_id="s-replay")
-    assert [r["client_message_id"] for r in records] == ["turn-a", "turn-b"]
-    # Sanity: settle order really was B-then-A (the old key would have flipped).
-    assert records[0]["updated_at"] >= records[1]["updated_at"]
-
-
-def test_pre_c8_records_without_start_fall_back_to_settle_time(
-    isolate_agent_runtime_root,
-):
-    # A record persisted WITHOUT write-ahead (legacy shape) never gains a
-    # started_at; replay falls back to its settle time — no fabricated keys.
-    persist_mission_chat_turn(
-        session_id="s-legacy",
-        client_message_id="old-turn",
-        turn_id="old-turn",
-        elements=[],
-        state="projected",
-    )
-    record = mission_chat_turn_record(session_id="s-legacy", client_message_id="old-turn")
-    assert "started_at" not in record
-    records = mission_chat_turn_records(session_id="s-legacy")
-    assert [r["client_message_id"] for r in records] == ["old-turn"]
 
 
 # --------------------------------------------------------------------------- #

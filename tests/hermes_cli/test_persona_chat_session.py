@@ -15,9 +15,6 @@ from persistence.conversation.messages import NewMessage
 import pytest
 
 from agent_runtime.chat_turn import redact_persona_chat_text
-from agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes import (
-    _append_persona_operator_turn,
-)
 from agent_runtime.chats import ensure_persona_chat_session as _ensure_persona_chat_session
 from agent_runtime.chats import persona_chat_session_owner
 from agent_runtime.chats import safe_native_history
@@ -43,14 +40,6 @@ def _test_chat():
     db = open_test_store(canonical=False)
     db.sessions.create(NewSession(session_id="s1", source="agent_runtime_persona_chat"))
     return db
-
-
-def test_operator_turn_is_persisted():
-    db = _test_chat()
-    _append_persona_operator_turn(session_db=db, session_id="s1", message="hi neko")
-    assert [{k: row[k] for k in ("role", "content")} for row in transcript_rows(db, "s1")] == [
-        {"role": "user", "content": "hi neko"}
-    ]
 
 
 def test_ensure_session_returns_true_when_title_already_exists(real_store):
@@ -118,22 +107,6 @@ def test_persona_chat_owner_rejects_non_chat_source_and_conflicting_metadata():
 def test_no_history_returns_empty_native_structure():
     db = _test_chat()
     assert safe_native_history(transcript_rows(db, "s1")) == []
-
-
-def test_none_session_db_is_safe_for_optional_callers():
-    assert not _append_persona_operator_turn(
-        session_db=None, session_id="s1", message="hi"
-    )
-
-
-def test_redaction_on_write_operator_turn():
-    db = _test_chat()
-    _append_persona_operator_turn(
-        session_db=db, session_id="s1", message="my api_key=sk-supersecret123 ok"
-    )
-    written = transcript_rows(db, "s1")[0]["content"]
-    assert "sk-supersecret123" not in written
-    assert "[redacted]" in written
 
 
 def test_redaction_on_native_continuity_history():

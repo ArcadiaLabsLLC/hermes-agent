@@ -216,7 +216,7 @@ def test_persona_instance_create_without_display_name_refuses_and_mints_nothing(
     payload = json.loads(capsys.readouterr().out)
     assert payload["ok"] is False
     assert "free-floating assignment lane is retired" in payload["error"]
-    assert "mission-chat message" in payload["next_expected"]
+    assert "write to it in Eternia" in payload["next_expected"]
     assert PersonaInstanceStore().list_all() == []
 
 

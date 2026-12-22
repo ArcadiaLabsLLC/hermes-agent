@@ -57,7 +57,12 @@ def test_the_scope_is_the_instance_and_falls_back_to_the_chat():
 @pytest.fixture
 def turn_request(persisted_persona_samples, bundled_persona_profiles):
     """The request the session owner's turn of the agent QA is run with."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.vocabulary import PersonaInstance
     from hermes_cli.profiles import get_profile_dir
+
+    for seat in ("personainst_qa_1", "personainst_other_1"):
+        PersonaInstanceStore().write(PersonaInstance(id=seat, persona_id="qa", role="qa", display_name="QA", runtime_root=""))
 
     def compose(*, instance_id: str, chat: str):
         _runner, request, invocation = profile_persona_request(
@@ -101,30 +106,17 @@ def test_the_turn_carries_the_persona_index_skills(turn_request, persisted_perso
     assert qa.skills and request.scoped_skill_index and request.skills == qa.skills
 
 
-def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled_persona_profiles, monkeypatch):
-    """The real prewarm assembly derives the scope, the index skills and the system
-    message through the turn's own helpers — flag off and flag on."""
+@pytest.mark.parametrize("opted_in", [False, True])
+def test_the_profiles_memory_and_the_folders_files_need_the_agents_own_yes(turn_request, persisted_persona_samples, opted_in):
+    """Borrowing a profile's tools never borrows its memory. Killing mutation: ``skip_memory`` False in ``_lane_fields``."""
+    from dataclasses import replace
 
-    from agent_runtime.chat_turn.warmup import chat_actor_first_turn_request
-    from agent_runtime.prompt_observability import chat_turn_resolvers
-    from agent_runtime.runtime_config import load_agent_runtime_config
-    from agent_runtime.vocabulary import apply_instance_model_overrides
-    from agent_runtime.agents import mission_chat_surface_message
-    from agent_runtime.agents import persona_by_id
-    from tests.agent_runtime.test_persona_chat_actor_prewarm import _live_chat_root
+    from agent_runtime.agents import AgentStore
 
-    root, instance, _db = _live_chat_root()
-    persona = apply_instance_model_overrides(persona_by_id(load_agent_runtime_config(), "dev"), instance)
-    for lean in (False, True):
-        monkeypatch.setattr("agent_runtime.runtime_config.mission_chat_lean_operative_rules", lambda lean=lean: lean)
-        request, _runner = chat_actor_first_turn_request.prepare_first_turn_request(root, None, chat_turn_resolvers())
-        assert request.cache_scope_id == persona_cache_scope_id(instance.id, root)
-        assert request.cache_scope_id.startswith("persona_chat:")
-        assert request.scoped_skill_index and request.skills == persona.skills
-        assert request.system_message == mission_chat_surface_message(
-            persona, "", workspace_agents_content=chat_actor_first_turn_request._first_turn_workspace(chat_turn_resolvers(), persona, instance).content
-        )
-        assert (LEAN_OPERATIVE_RULES in request.system_message) is lean
+    [qa] = [persona for persona in persisted_persona_samples if persona.id == "qa"]
+    AgentStore().save(replace(qa, include_profile_memory=opted_in, include_core_context_files=opted_in))
+    request = turn_request(instance_id="personainst_qa_1", chat="chat-1")
+    assert (request.skip_memory, request.skip_context_files) == (not opted_in, not opted_in)
 
 
 # ── S4 ──────────────────────────────────────────────────────────────────────

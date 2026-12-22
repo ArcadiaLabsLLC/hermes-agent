@@ -16,9 +16,10 @@ from tools.registry import registry
 
 class Asker:
     def __init__(self, owner, home, agent_id: str) -> None:
-        self.owner, self.agent, self.root = owner, agent_id, f"persona_chat_{agent_id}_aaaaaaaaaaaa"
+        self.owner, self.home, self.agent = owner, home, agent_id
+        self.root = f"persona_chat_{agent_id}_aaaaaaaaaaaa"
         with closing(chat_store(home)) as db:
-            stored_chat(db, self.root, "alice")
+            stored_chat(db, self.root, agent_id.split("_")[1])
 
     def send(self, target="dev", message="hi", **args) -> dict:
         """The tool's answer, called as a model calls it."""

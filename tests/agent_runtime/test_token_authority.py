@@ -18,7 +18,6 @@ import pytest
 
 from agent.usage_pricing import CanonicalUsage
 from agent_runtime.chat_turn import USAGE_LEDGER_MAX_ROWS, bind_usage_ledger, on_post_api_request, record_usage
-from agent_runtime.prompt_observability import turn_usage_from_result
 from agent_runtime.prompt_observability.context_budget import (
     BUDGET_BASIS_ESTIMATE_MESSAGES_ONLY,
     BUDGET_BASIS_ESTIMATE_WITH_TOOLS,
@@ -305,68 +304,3 @@ def test_safe_turn_usage_whitelists_and_coerces():
 def test_safe_turn_usage_empty_inputs_are_none():
     assert _safe_turn_usage(None) is None
     assert _safe_turn_usage({"unrelated": 1}) is None
-
-
-def test_turn_usage_from_result_reads_first_ledger_row_and_sums():
-    class _Result:
-        api_calls = 14
-        input_tokens = 50_781
-        output_tokens = 2_360
-        cache_read_tokens = 750_592
-        cache_write_tokens = 0
-        reasoning_tokens = 702
-        usage_ledger = [
-            {"call_index": 1, "prompt_tokens": 42_733},
-            {"call_index": 2, "prompt_tokens": 60_000},
-        ]
-
-    usage = turn_usage_from_result(_Result())
-
-    assert usage["first_call_prompt_tokens"] == 42_733
-    assert usage["api_calls"] == 14
-    # prompt = input + cache_read + cache_write, per CanonicalUsage.
-    assert usage["prompt_tokens"] == 50_781 + 750_592
-    assert usage["input_tokens"] == 50_781
-
-
-def test_turn_usage_from_result_without_a_ledger_still_reports_sums():
-    class _Result:
-        api_calls = 2
-        input_tokens = 3_595
-        output_tokens = 394
-        cache_read_tokens = 81_920
-        cache_write_tokens = 0
-        reasoning_tokens = 268
-        usage_ledger = []
-
-    usage = turn_usage_from_result(_Result())
-
-    assert usage["first_call_prompt_tokens"] is None
-    assert usage["prompt_tokens"] == 85_515
-
-
-def test_turn_usage_from_result_is_none_for_a_turn_that_never_ran():
-    class _Empty:
-        api_calls = None
-        input_tokens = None
-        output_tokens = None
-        cache_read_tokens = None
-        cache_write_tokens = None
-        reasoning_tokens = None
-        usage_ledger = []
-
-    assert turn_usage_from_result(_Empty()) is None
-    assert turn_usage_from_result(None) is None
-
-
-def test_the_turn_run_phase_binds_turn_usage_from_result():
-    """The mission-chat turn reads ``turn_usage_from_result`` from its resolvers.
-
-    The turn's run phase (``turn_pipeline/chat_turn_commit/run.py``) sits below
-    prompt-observability, so the harness composer hands the function in — read from
-    the composed resolvers, not its spelling — and it is the one ``prompt_observability`` owns.
-    """
-    from agent_runtime import prompt_observability
-    from agent_runtime.prompt_observability import chat_turn_resolvers
-
-    assert chat_turn_resolvers().turn_usage_from_result is prompt_observability.turn_usage_from_result

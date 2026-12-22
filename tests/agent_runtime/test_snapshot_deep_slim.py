@@ -21,6 +21,7 @@ from __future__ import annotations
 from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime import prompt_observability as po
 from agent_runtime.agents import persona_instance_detail_for_id
+from tests.agent_runtime.chat_seed import old_prompt_row
 
 
 def test_surviving_on_demand_detail_lane_misses_honestly(isolate_agent_runtime_root):
@@ -54,7 +55,7 @@ def test_skills_catalog_by_hash_resolves_persisted_list(isolate_agent_runtime_ro
         {"name": name, "kind": "skill", "status": "accessible", "source": "installed_skill_catalog"}
         for name in ("alpha", "beta", "gamma")
     ]
-    po.persist_prompt_observability_context(
+    old_prompt_row(
         {
             "context_id": "ctx_hash_hit",
             "persona_id": "profile:dev",
@@ -77,7 +78,7 @@ def test_chat_contexts_evicts_historical_rows(isolate_agent_runtime_root):
     # Persist a historical context for a persona instance that is NOT in the
     # live roster; the frame must not carry it (the peek can only select a live
     # agent, so it is never requested).
-    po.persist_prompt_observability_context(
+    old_prompt_row(
         {
             "context_id": "ctx_departed",
             "persona_id": "profile:ghost",
@@ -101,7 +102,7 @@ def test_chat_contexts_keeps_live_roster_row(isolate_agent_runtime_root):
     # Context peek selects a live agent, so dropping its row would break the peek.
     from types import SimpleNamespace
 
-    po.persist_prompt_observability_context(
+    old_prompt_row(
         {
             "context_id": "ctx_departed_keep",
             "persona_id": "profile:ghost",

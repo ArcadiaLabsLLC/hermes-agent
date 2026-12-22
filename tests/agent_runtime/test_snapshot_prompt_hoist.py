@@ -26,6 +26,7 @@ import pytest
 from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime import prompt_observability as po
 from tests.agent_runtime.snapshot_bytes import snapshot_size_budget
+from tests.agent_runtime.chat_seed import old_prompt_row
 
 
 def _skill(name: str, source: str = "persona_definition") -> dict:
@@ -249,7 +250,7 @@ def test_final_model_input_fetchable_by_context(isolate_agent_runtime_root):
         "message_count": 1,
         "messages": [{"role": "user", "content": "on disk", "bytes": 7}],
     }
-    po.persist_prompt_observability_context(
+    old_prompt_row(
         {"context_id": "ctx_disk", "final_model_input": fmi, "persona_id": "dev"}
     )
 
@@ -360,7 +361,7 @@ def test_snapshot_evicts_layer_bodies_while_disk_keeps_them(
     isolate_agent_runtime_root,
 ):
     body = "Operator-channel rules. " * 200
-    po.persist_prompt_observability_context(
+    old_prompt_row(
         {
             "context_id": "ctx_alice",
             "persona_id": "profile_alice",
@@ -439,7 +440,7 @@ def _alice_persona():
 
 
 def _persist_alice_row(context_id: str = "ctx_alice"):
-    po.persist_prompt_observability_context(
+    old_prompt_row(
         {
             "context_id": context_id,
             "persona_id": "profile_alice",
@@ -512,25 +513,6 @@ def test_the_builders_own_sub_spans_never_reach_the_FRAME():
     # Idempotent, and blind to a row that never carried one.
     po.hoist._evict_builder_timings(rows)
     assert rows[1] == {"context_id": "ctx_b"}
-
-
-def test_the_persisted_row_drops_the_sub_spans_too(isolate_agent_runtime_root):
-    """The other exit. The persist chokepoint is where a snapshot-lane row
-    reaches disk, and an operator-facing context artifact is not a place for a
-    second unversioned copy of a number the turn ledger already carries."""
-
-    po.persist_prompt_observability_context(
-        {
-            "context_id": "ctx_timings",
-            "persona_instance_id": "personainst_timings",
-            "session_id": "chat-timings",
-            po.PROMPT_OBSERVABILITY_TIMINGS_KEY: {"observability_skill_rows_ms": 9},
-        }
-    )
-    persisted = po.load_persisted_context_row("ctx_timings")
-
-    assert persisted is not None
-    assert po.PROMPT_OBSERVABILITY_TIMINGS_KEY not in persisted
 
 
 def test_fresh_live_context_advertises_only_collectable_catalog_refs(

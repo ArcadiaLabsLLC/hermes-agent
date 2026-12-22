@@ -16,8 +16,7 @@ Gates and their killing mutations (each red was recorded in the stage's commit):
   bound (3 == 2 either way);
   ``runtime.lens.receipt`` on an unknown Episode is NOT_FOUND — killed by
   dropping ``RECEIPT_NOT_FOUND`` from ``NOT_FOUND_REFUSALS`` (a conflict frame).
-* provenance: the persisted user row types as ``lens_episode:`` — killed by
-  removing the Lens branch in ``_resolve_relay_sender_marker`` (marker None); a stored row's ``lens_episode:`` marker is read as Lens's and no other
+* provenance: a stored row's ``lens_episode:`` marker is read as Lens's and no other
   sender's; the history row reads as Lens, never as the operator — killed by dropping
   the ``_lens_episode_shape`` rule (kind ``operator_message``).
 * opening block: a source string cannot close the ``<untrusted_evidence>`` fence —
@@ -149,65 +148,14 @@ def test_receipts_past_the_budget_are_refused(monkeypatch):
 
 def test_the_lens_marker_of_a_stored_row_is_no_other_senders():
     from agent_runtime.running_work import (
-        build_lens_episode_marker, parse_harness_delivery_marker, parse_lens_episode_marker, parse_relay_sender_marker)
+        parse_harness_delivery_marker, parse_lens_episode_marker, parse_relay_sender_marker)
 
-    marker = build_lens_episode_marker(EPISODE_A)
+    marker = f"lens_episode:{EPISODE_A}"
 
-    assert marker == f"lens_episode:{EPISODE_A}" and parse_lens_episode_marker(marker).episode_id == EPISODE_A
-    # The vocabularies never answer for each other.
-    assert parse_harness_delivery_marker(marker) is None and parse_relay_sender_marker(marker) is None
-    assert parse_lens_episode_marker("harness_delivery:d:0:completed") is None
-
-
-def _marker_for(requested_by):
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
-
-    class _Store:
-        def list_all(self):
-            return []
-
-    return chat_history_writes._resolve_relay_sender_marker(requested_by, instance_store=_Store(), relay_chain_in=())
-
-
-def test_the_persisted_user_row_types_as_a_lens_episode():
-    from agent_runtime.lens.provenance import lens_requested_by, parse_lens_requested_by
-    from agent_runtime.running_work import parse_harness_delivery_marker, parse_lens_episode_marker,         parse_relay_sender_marker
-
-    requested_by = lens_requested_by(EPISODE_A, "status")
-    assert parse_lens_requested_by(requested_by).monitor_id == "status"
-
-    marker = _marker_for(requested_by)
-
-    assert marker == f"lens_episode:{EPISODE_A}"
     assert parse_lens_episode_marker(marker).episode_id == EPISODE_A
     # The vocabularies never answer for each other.
     assert parse_harness_delivery_marker(marker) is None and parse_relay_sender_marker(marker) is None
     assert parse_lens_episode_marker("harness_delivery:d:0:completed") is None
-    for value in (None, "", "operator", "lens-episode", "lens-episode:", "agent:"):
-        assert _marker_for(value) is None
-
-
-def test_the_history_row_reads_as_lens_not_as_the_operator():
-    from agent_runtime.chat_views.history_messages import _conversation_history_message
-    from agent_runtime.chats import PERSONA_LENS_EPISODE_KIND
-    from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
-    from agent_runtime.running_work import build_lens_episode_marker
-    from tests.agent_runtime.chat_history_fakes import FakeSessionDB
-
-    db = FakeSessionDB([{"id": "m1", "role": "user", "content": "Lens: status · cpu_hot · #1",
-                         "finish_reason": build_lens_episode_marker(EPISODE_A),
-                         "platform_message_id": f"lens-episode-{EPISODE_A}", "created_at": "2026-10-19T12:00:00Z"}])
-    rows, status, _unread = _safe_recent_messages(db, session_id="persona_chat_personainst_qa_abc123def456")
-    [row] = [row for row in rows if row.get("kind") == PERSONA_LENS_EPISODE_KIND]
-    assert (status, row["lens_episode_id"]) == ("safe", EPISODE_A)
-    assert "relay_sender_persona_id" not in row and "delivery_dispatch_id" not in row
-
-    message = _conversation_history_message(row, channel_id="chan-1", index=0, persona_id="qa",
-                                            persona_instance_id="personainst_qa", display_names={})
-    assert (message["kind"], message["actor_persona_id"], message["actor_instance_id"]) == (
-        PERSONA_LENS_EPISODE_KIND, "lens", None)
-    assert message["role"] == "operator"
-    assert message["lens"] == {"episode_id": EPISODE_A}
 
 
 # --- L2.3 opening block -----------------------------------------------------------

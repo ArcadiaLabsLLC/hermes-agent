@@ -347,8 +347,8 @@ def test_one_chat_turn_pumps_work_one():
     sink.wait_for("ready")
     pipe.send(
         {
-            "id": "turn-1",
-            "argv": ["harness", "mission-chat", "message", "--text", "hi"],
+            "id": "make-1",
+            "argv": ["harness", "characters", "rows", "--draft", "d1"],
         }
     )
     parked.wait_started(1)
@@ -356,8 +356,7 @@ def test_one_chat_turn_pumps_work_one():
     busy = sink.wait_for("busy")
     assert busy["work"] == 1, busy
     assert busy["pending"] == 1, busy
-    assert busy["chat_turns"] == 1, busy
-    assert busy["long_runs"] == 0, busy
+    assert busy["long_runs"] == 1, busy
     assert "subscriptions" not in busy, busy
 
     parked.release.set()
@@ -384,7 +383,6 @@ def test_ping_on_an_idle_service_still_answers_with_every_count():
     busy = sink.wait_for("busy")
     assert busy["work"] == 0, busy
     assert busy["pending"] == 0, busy
-    assert busy["chat_turns"] == 0, busy
     assert busy["long_runs"] == 0, busy
     assert "subscriptions" not in busy, busy
 

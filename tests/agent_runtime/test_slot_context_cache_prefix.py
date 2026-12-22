@@ -41,7 +41,7 @@ def _request(instance, history):
     """One turn's planned request: ``(blocks, parts)`` — each block the bytes up to one cache marker."""
 
     context = _slot_build(instance)
-    system = mission_chat_surface_message(_Persona(), "", workspace_agents_content=context.workspace_agents_content)
+    system = mission_chat_surface_message(_Persona(), workspace_agents_content=context.workspace_agents_content)
     parts = build_system_prompt_parts(_agent(), system_message=system)
     full = "\n\n".join(p for p in parts.values() if p)
     messages = [{"role": "system", "content": full}, *history]
@@ -102,9 +102,6 @@ def test_turns_two_to_five_read_the_sections_from_cache(tmp_path):
     assert turns[0].read == 0
     assert all(turn.read >= system_len for turn in turns[1:]), [turn.read for turn in turns]
     assert len({turn.prefixes[1] for turn in turns}) == 1  # one system prompt, byte-identical, five turns
-    # The resident actor's reuse key carries each file's sha256 (``workspace_agents_receipt``): unchanged
-    # files keep one actor, and with it one cached system prompt (``mission_chat_runtime_signature``).
-    assert all(turn.context.workspace_agents_receipt == turns[0].context.workspace_agents_receipt for turn in turns)
     # The sections are the bulk of what is read: ~22k tokens on the Eternia repo, here ~14k chars per slot.
     assert len(turns[0].context.workspace_agents_content) > system_len // 2
 
@@ -119,5 +116,3 @@ def test_a_changed_file_breaks_the_cache_on_that_turn_only(tmp_path):
     assert reads[3] >= len(turns[3].prefixes[0])  # … but still reads the static prefix in front of the sections
     assert reads[4] >= system_len[4]  # turn 5 reads the new bytes
     assert "One new rule." in turns[3].context.workspace_agents_content
-    receipts = [turn.context.workspace_agents_receipt for turn in turns]
-    assert receipts[2] != receipts[3] and receipts[3] == receipts[4]  # the reuse key moves once, with the content

@@ -11,12 +11,15 @@ status file is written as upstream writes it and no thread starts. No edit to ``
 from __future__ import annotations
 
 import copy
+from contextlib import nullcontext
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from gateway import status
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401
 
 
 class SyncStatusWriter:
@@ -62,3 +65,39 @@ def sync_runtime_status_writer(monkeypatch: pytest.MonkeyPatch) -> SyncStatusWri
     writer = SyncStatusWriter()
     monkeypatch.setattr(status, "_runtime_status_writer", writer)
     return writer
+
+
+@pytest.fixture
+def desk(recorded_owner):  # noqa: F811
+    """Alice and Bob on a recorded session owner and one allowed Telegram person, 42. ``bridge(transport)`` is a serve's
+    bridge; ``sent()`` walks its messages and answers what the owner was sent, ``reply(text)`` has the owner answer the
+    oldest one."""
+    from agent_runtime.messaging import (Binding, BindingStore, MessagingBridge, Operator, OperatorStore, OwnerTurns,
+                                         Platform)
+    from agent_runtime.work import PersonaTurnExecutor
+    from tests.agent_runtime.chat_seed import agent_with_profile
+
+    at = ("rpc:stdio_owner", "2026-10-19T00:00:00+00:00")
+    alice, bob = (agent_with_profile(name)[1].id for name in ("alice", "bob"))
+    OperatorStore().allow(Operator(Platform.TELEGRAM, "42", "Max", *at))
+    made = SimpleNamespace(owner=recorded_owner, alice=alice, bob=bob, turns=None)
+
+    def bridge(transport):
+        made.turns = OwnerTurns(transport, PersonaTurnExecutor(), recorded_owner, platform=Platform.TELEGRAM,
+                                scope=nullcontext)
+        made.turns.start = lambda: None  # no thread: ``sent`` walks
+        return MessagingBridge(transport, made.turns)
+
+    def sent():
+        made.turns.step()
+        return recorded_owner.sent
+
+    def reply(text):
+        [chat] = {each["session_id"] for each in sent()}
+        recorded_owner.take(chat, sent()[0]["home"])
+        recorded_owner.end(chat, reply=text)
+        made.turns.step()
+
+    made.bridge, made.sent, made.reply = bridge, sent, reply
+    made.bind = lambda chat, thread=None: BindingStore().set(Binding(Platform.TELEGRAM, chat, thread, alice, *at))
+    return made

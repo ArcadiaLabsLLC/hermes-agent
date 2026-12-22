@@ -13,11 +13,10 @@ and a read of an argparse namespace has THREE spellings in this tree:
 The third one arrived with ``a3b48a06a2``, which re-spelled twenty-five reads at
 once. Every census in the tree keyed on one of the first two went blind that
 day: ``test_harness_flag_and_control_reachability.py`` reported six live flags
-as unreachable (fixed in ``858c12c7a0``), and the retirement gates in
-``test_s26_retired_mission_chat_task_goal_flags.py`` /
-``test_s27_tool_diff_task_goal_flags.py`` — which assert a read is GONE — would
-have stayed green through a re-spelled read of the very flag they retire. Each
-of those two knew only ONE spelling: s26 the ``getattr`` form, s27 the
+as unreachable (fixed in ``858c12c7a0``), and the retirement gate in
+``test_s27_tool_diff_task_goal_flags.py`` — which asserts a read is GONE — would
+have stayed green through a re-spelled read of the very flag it retires. Each
+of the two retirement gates knew only ONE spelling: one the ``getattr`` form, s27 the
 attribute form, each matching whatever happened to be typed in the handler when
 it was written.
 

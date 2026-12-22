@@ -48,7 +48,6 @@ def home(tmp_path, monkeypatch, isolate_agent_runtime_root, recorded_owner):  # 
     for module in (lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_process, ownership):
         if hasattr(module, "_head_home"):
             monkeypatch.setattr(module, "_head_home", lambda: (head, "test_home"))
-    monkeypatch.setattr(lanes_chat_turn, "_chat_titles", lambda ids: {})
     monkeypatch.setattr(RowContext, "_read_workspace", lambda self, handle: (WORKSPACES.get(handle), None))
     return recorded_owner
 

@@ -17,9 +17,7 @@ from agent.error_classifier import classify_api_error
 from agent.turn_api_error import settle_unrecovered_error
 from agent.turn_retry_state import TurnRetryState
 from agent_runtime.providers.retry_wait import (
-    PROVIDER_RETRY_WAIT_PHASE,
     emit_provider_retry_wait,
-    safe_provider_retry_wait,
 )
 
 
@@ -115,20 +113,6 @@ def test_an_agent_without_the_receipt_door_gets_nothing_new():
     _settle_backoff(agent, _anthropic_429(120))
     assert seen == []
     assert agent.waits, "the upstream live wait line is unchanged"
-
-
-def test_the_sanitizer_admits_only_its_closed_set():
-    raw = {
-        "type": "run.progress", "phase": PROVIDER_RETRY_WAIT_PHASE, "retry_in_seconds": 599.6, "attempt": "2",
-        "max_attempts": 3, "secret": "sk-ant-xyz",
-        "provider_refusal": {"status_code": "429", "reason": "rate_limit_error", "headers": {"x": "y"}},
-    }
-    assert safe_provider_retry_wait(raw) == {
-        "type": "run.progress", "phase": PROVIDER_RETRY_WAIT_PHASE, "retry_in_seconds": 600, "attempt": 2,
-        "max_attempts": 3, "provider_refusal": {"status_code": 429, "reason": "rate_limit_error"},
-    }
-    assert safe_provider_retry_wait({**raw, "attempt": None}) is None
-    assert safe_provider_retry_wait({**raw, "phase": "compaction"}) is None
 
 
 def test_a_failing_receipt_door_never_fails_the_turn():

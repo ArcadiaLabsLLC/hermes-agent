@@ -73,33 +73,3 @@ def test_real_reasoning_still_publishes_its_row(monkeypatch, content, native):
 
     rows = [e for e in events if e.get("step") == "reasoning_summary"]
     assert [row["reasoning_summary"] for row in rows] == [native]
-
-
-def test_a_running_turn_drops_each_responses_echo_and_keeps_its_reasoning():
-    """Through the runner: the turn's stream feeds its echo, the progress adapter drops a summary that repeats
-    the current response's reply, and a tool start begins the next response's words. Killing mutations: the
-    adapter not given the turn's echo, the stream not heard, or no reset at a tool start -> red."""
-
-    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
-    from tests.agent_runtime.test_profile_runner import FakeAgent
-
-    class ThinkingAgent(FakeAgent):
-        def __init__(self, **kwargs):
-            super().__init__(**kwargs)
-            self.progress, self.tool_start = kwargs["tool_progress_callback"], kwargs["tool_start_callback"]
-
-        def run_conversation(self, user_message, system_message=None, task_id=None, stream_callback=None):
-            stream_callback("Let me check.")
-            self.progress("reasoning.available", "_thinking", "Let me check.", None)  # the reply again
-            self.tool_start("call_1", "terminal", {})
-            stream_callback("Done.")
-            self.progress("reasoning.available", "_thinking", "Let me check.", None)  # reasoning now
-            self.progress("reasoning.available", "_thinking", "Done.", None)  # the reply again
-            return super().run_conversation(user_message, system_message=system_message, task_id=task_id)
-
-    events: list[dict] = []
-    ProfileAgentRunner(agent_factory=ThinkingAgent).run(AgentRunRequest(
-        root_chat_session_id="chat-echo", profile=None, user_message="hi",
-        progress_callback=events.append, stream_callback=lambda _delta: None))
-
-    assert [e["reasoning_summary"] for e in events if e.get("step") == "reasoning_summary"] == ["Let me check."]

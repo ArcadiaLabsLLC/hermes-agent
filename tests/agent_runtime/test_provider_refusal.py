@@ -10,17 +10,6 @@ from agent_runtime.providers import AMBIGUOUS_400_FAILURE_REASONS, PROVIDER_REFU
 from agent_runtime.providers import safe_provider_refusal
 from agent_runtime.chat_turn import ProfileRunnerError
 
-LIVE_SUMMARY = "HTTP 429: The usage limit has been reached"
-LIVE_CONTEXT = {
-    "status_code": 429,
-    "reason": "usage_limit_reached",
-    "message": "The usage limit has been reached",
-    "provider": "openai-codex",
-    "model": "gpt-5.6-luna",
-    "failure_reason": "rate_limit",
-}
-
-
 def test_profile_runner_error_defaults_to_no_verdict():
     """Every other raise site in the runner passes no block, and must not be
     read as "the provider was fine"."""
@@ -131,86 +120,6 @@ def test_the_reset_positive_control_projects_differently():
 
 def test_absent_stays_absent_in_the_wire_block():
     assert ProviderRefusal(401).as_dict() == {"status_code": 401}
-
-
-# ---------------------------------------------------------------------------
-# 3. the seam: runner -> classifier -> journal-safe metadata
-# ---------------------------------------------------------------------------
-def test_the_live_429_settles_terminal_instead_of_outcome_unknown():
-    """The incident, end to end through the two seams it crossed.
-
-    Built the way ``ProfileAgentRunner._run`` builds it (summary + native result evidence), classified the way ``_mission_chat_commit_turn`` classifies
-    it. Before this lane the same object produced ``blocked`` /
-    ``chat_turn_may_have_run``, which the launcher renders as the
-    abandon-and-resend banner.
-    """
-
-    from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, classify_turn_failure
-
-    now = time.time()
-    exc = ProfileRunnerError("Reworded failure", provider_error=dict(LIVE_CONTEXT, reset_at=now + 10_800))
-
-    outcome = classify_turn_failure(exc, provider_submitted=True)
-
-    assert outcome.execution_state is ExecutionState.FAILED
-    assert outcome.error_kind is ChatErrorKind.CHAT_TURN_PROVIDER_REFUSED
-    assert outcome.error_kind != ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
-    verdict = outcome.provider_refusal
-    assert verdict is not None
-    assert verdict.reason == "usage_limit_reached"
-    assert verdict.provider == "openai-codex"
-    assert verdict.model == "gpt-5.6-luna"
-    assert verdict.resets_in_seconds(now=now) == 10_800
-    assert "NO turn-resolve" in outcome.provider_refusal.next_expected(now=now)
-
-
-def test_the_refused_turn_record_carries_the_block_through_the_real_write_path():
-    """The block has to REACH the record, not merely be sanitizable.
-
-    Recorded because this test exists only because its mutation survived
-    without it: deleting the three lines that wire ``safe_provider_refusal``
-    into ``safe_journal_metadata`` left the whole file green — the sanitizer
-    was pinned and the PATH through it was not, which is the "a capture is a
-    vehicle" shape. So this walks a record to ``provider_refused`` through
-    ``transition_mission_chat_turn`` and reads it back off the store.
-    """
-
-    from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_EXECUTING, TURN_STATE_PROVIDER_REFUSED, mission_chat_turn_record, transition_mission_chat_turn
-
-    now = time.time()
-    block = ProviderRefusal(
-        429,
-        reason="usage_limit_reached",
-        message="The usage limit has been reached",
-        reset_at=now + 10_800,
-        provider="openai-codex",
-        model="gpt-5.6-luna",
-    ).as_dict(now=now)
-
-    transition_mission_chat_turn(
-        session_id="s_refused",
-        client_message_id="m",
-        turn_id="m",
-        state=TURN_STATE_EXECUTING,
-        metadata={"provider_submitted": True},
-    )
-    outcome = transition_mission_chat_turn(
-        session_id="s_refused",
-        client_message_id="m",
-        turn_id="m",
-        state=TURN_STATE_PROVIDER_REFUSED,
-        metadata={"provider_submitted": True, "provider_refusal": block},
-    )
-
-    assert outcome is MissionChatTurnPersistOutcome.PERSISTED
-    record = mission_chat_turn_record(session_id="s_refused", client_message_id="m")
-    assert record["state"] == TURN_STATE_PROVIDER_REFUSED
-    stored = record["provider_refusal"]
-    assert stored["status_code"] == 429
-    assert stored["reason"] == "usage_limit_reached"
-    assert stored["resets_in_seconds"] == block["resets_in_seconds"]
-    assert stored["provider"] == "openai-codex"
-    assert stored["model"] == "gpt-5.6-luna"
 
 
 def test_the_journal_admits_the_whole_block_and_nothing_else():
