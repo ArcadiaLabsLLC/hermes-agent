@@ -28,8 +28,8 @@ from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_person
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, create
 from tests.agent_runtime.test_instance_conversation_owner import chat_head  # noqa: F401 -- autouse: the chat head home
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
-from tests.agent_runtime.test_operator_conversation_attachment import call as history_call
-from tests.agent_runtime.test_operator_conversation_attachment import fixture as attachment_fixture
+from tests.agent_runtime.chat_seed import call as history_call
+from tests.agent_runtime.chat_seed import fixture as attachment_fixture
 from tests.agent_runtime.test_persona_chat_move import _db, _rpc, two_qa_instances  # noqa: F401
 from agent_runtime.chats import OPEN_CHAT_METHOD
 

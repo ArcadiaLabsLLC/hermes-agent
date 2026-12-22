@@ -13,7 +13,7 @@ from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import transition_mission_chat_turn
-from tests.agent_runtime.test_operator_conversation_attachment import ask
+from tests.agent_runtime.chat_seed import ask
 from agent_runtime.chats import suggestion_context
 from agent_runtime.chat_views import validate_operator_conversation
 from agent_runtime.console import ConsoleSuggestions

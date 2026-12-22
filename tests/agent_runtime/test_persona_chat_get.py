@@ -20,7 +20,7 @@ from agent_runtime.serve import ERR_NOT_FOUND, RpcContext
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
 from tests._downstream.state_db_scope import open_test_store
-from tests.agent_runtime.test_operator_conversation_attachment import fixture
+from tests.agent_runtime.chat_seed import fixture
 
 ACCOUNT_A, ACCOUNT_B = "a" * 64, "b" * 64
 

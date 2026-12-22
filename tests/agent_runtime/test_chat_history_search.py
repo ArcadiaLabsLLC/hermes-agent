@@ -6,7 +6,7 @@ from contextlib import closing
 from agent_runtime.serve import serve_rpc
 from agent_runtime.serve import ERR_INVALID_PARAMS
 from tests._downstream.state_db_scope import open_test_store
-from tests.agent_runtime.test_operator_conversation_attachment import fixture
+from tests.agent_runtime.chat_seed import fixture
 
 
 def _rpc(method, params):

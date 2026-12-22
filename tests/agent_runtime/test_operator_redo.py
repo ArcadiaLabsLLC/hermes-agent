@@ -8,7 +8,7 @@ from agent_runtime.chats.sessions import session_store_reads
 from tests._downstream.state_db_scope import open_test_store
 from agent.checkpoints.manager import CheckpointManager
 from tests.agent_runtime.test_operator_turn_undo import setup_turn, messages
-from tests.agent_runtime.test_operator_conversation_attachment import call
+from tests.agent_runtime.chat_seed import call
 
 
 def undone(tmp_path, monkeypatch, mode="both"):

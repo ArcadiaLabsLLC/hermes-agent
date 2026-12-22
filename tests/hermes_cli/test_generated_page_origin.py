@@ -15,7 +15,7 @@ from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message, chat
 from persistence.conversation.messages import NewMessage
 from persistence.conversation.sessions import NewSession
 from tests._downstream.state_db_scope import open_test_store
-from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
+from tests.agent_runtime.chat_seed import call, fixture
 from tests.hermes_cli.test_mission_chat_budget_payload import (
     _SESSION_ID, _TranscriptDB, _seed, isolate_agent_runtime_root,
 )
@@ -153,7 +153,7 @@ def test_scoped_status_and_attachment_after_lost_ack(tmp_path, monkeypatch):
     import sys
 
     child = subprocess.run([sys.executable, "-c",
-        "import json,sys; from tests.agent_runtime.test_operator_conversation_attachment import call; "
+        "import json,sys; from tests.agent_runtime.chat_seed import call; "
         "print(json.dumps(call('read', json.load(sys.stdin))['result']))"],
         input=json.dumps(params), text=True, capture_output=True, timeout=15, check=True)
     cold = json.loads(child.stdout.splitlines()[-1])

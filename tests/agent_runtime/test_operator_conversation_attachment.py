@@ -1,67 +1,11 @@
 """Real profile stores and the RPC dispatcher; no serve or provider process."""
 
-import agent_runtime.rpc_methods  # noqa: F401  (the serve process registers every RPC family at start-up; other tests call this module's helper in a fresh interpreter)
-from persistence.conversation.sessions import NewSession
-from persistence.conversation.messages import NewMessage
-import uuid
-from contextlib import closing
-
+from tests.agent_runtime.chat_seed import ask, call, fixture
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
-from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import roots
-from agent_runtime.install_roots import ensure_install_identity
-from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import persist_mission_chat_turn
-from tests._downstream.state_db_scope import open_test_store
-
-
-def fixture(home, monkeypatch, name, *, persona_id="builder"):
-    home.mkdir(exist_ok=True)
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(home / "runtime"))
-    install = ensure_install_identity(roots.store_root()).install_id
-    instance = f"personainst_{persona_id}"
-    session = f"persona_chat_{instance}_123456abcdef"
-    store = PersonaInstanceStore()
-    store.write(PersonaInstance(id=instance, persona_id=persona_id, role="builder",
-        display_name=name, runtime_root=str(roots.store_root()),
-        workspace_id="ws", default_chat_session_id=session))
-    with closing(open_test_store(db_path=home / "state.db")) as db:
-        db.sessions.create(NewSession(session_id=session, source=PERSONA_CHAT_SESSION_SOURCE))
-        for i in range(44):
-            db.messages.append(
-                session, NewMessage(role="user" if i % 2 == 0 else "assistant", content=f"{name} message {i}")
-            )
-    # The row stands in "ws": nothing decodes a hidden copy global any more
-    # (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT), so its identity names its workspace.
-    return dict(install_id=install, workspace_id="ws", persona_id=persona_id,
-        persona_instance_id=instance, session_id=session)
-
-
-def ask(session_id, question="Which branch?", choices=(), *, instance_id=None, token=None, requested_by=None):
-    """The journal record a turn that asked *question* leaves (the native commit's write), and its ``clarify_token``
-    (the asking turn's ``client_message_id``). Tells ``asked`` as the turn's reply does."""
-    from agent_runtime.chat_turn.engine.mission_chat_turns.journal import transition_mission_chat_turn
-    from agent_runtime.chats import ChatActivity, tell_chat_activity
-
-    token = token or f"agent-chat-send-{uuid.uuid4().hex[:12]}"
-    transition_mission_chat_turn(
-        session_id=session_id, client_message_id=token, turn_id=token, state="projected",
-        metadata={"root_chat_session_id": session_id, "persona_instance_id": instance_id,
-                  "auxiliary_result": {"clarify": {"question": question, "choices": list(choices)}},
-                  "requested_by": requested_by})
-    tell_chat_activity(session_id, ChatActivity.ASKED, instance_id)
-    return token
-
-
-def call(operation, params, *, spawn=None):
-    return serve_rpc.handle_request(dict(jsonrpc="2.0", id="read",
-        method=f"runtime.operator.conversation.{operation}", params=params),
-        serve_rpc.RpcContext(spawn_chat_turn=spawn))
 
 
 def test_attach_reuses_history_questions_and_send_owner_across_profiles(tmp_path, monkeypatch):

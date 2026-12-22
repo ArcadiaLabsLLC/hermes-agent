@@ -16,7 +16,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import LOCAL_CONSOLE
-from tests.agent_runtime.test_operator_conversation_attachment import ask
+from tests.agent_runtime.chat_seed import ask
 from tests.agent_runtime.test_clarify_dismiss import _dismiss
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, read_history
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona  # noqa: F401

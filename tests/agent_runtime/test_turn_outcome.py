@@ -158,7 +158,7 @@ def test_execution_status_carries_left_behind_only_for_a_turn_with_a_block(tmp_p
     from agent_runtime.chat_turn import persist_mission_chat_turn
     from agent_runtime.chat_turn import execution_status
     from tests.agent_runtime.operator_lane_fixture import OperatorLane
-    from tests.agent_runtime.test_operator_conversation_attachment import fixture
+    from tests.agent_runtime.chat_seed import fixture
 
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
     lane = OperatorLane(tmp_path / "home", lambda _argv: 0)

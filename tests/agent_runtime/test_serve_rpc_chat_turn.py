@@ -281,7 +281,7 @@ def test_a_transport_with_no_worker_lane_refuses_instead_of_running_inline():
 
 @pytest.fixture
 def saved_chat(tmp_path, monkeypatch):
-    from tests.agent_runtime.test_operator_conversation_attachment import fixture
+    from tests.agent_runtime.chat_seed import fixture
 
     return fixture(tmp_path / "neko", monkeypatch, "Neko", persona_id="neko")["session_id"]
 

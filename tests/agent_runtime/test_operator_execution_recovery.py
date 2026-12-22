@@ -10,7 +10,7 @@ from agent_runtime.chat_turn import transition_mission_chat_turn
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome
 from agent_runtime.chat_turn import execution_status
 from tests.agent_runtime.operator_lane_fixture import OperatorLane
-from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
+from tests.agent_runtime.chat_seed import call, fixture
 
 SEND = "runtime.chat.message"
 
