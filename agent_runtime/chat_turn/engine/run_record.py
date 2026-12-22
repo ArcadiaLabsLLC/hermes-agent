@@ -25,8 +25,8 @@ if TYPE_CHECKING:
     from agent_runtime.chat_turn.engine.authority_client import AuthorityClient
 
 __layer__ = "lanes"
-__all__ = ["LentRun", "drop_run", "end_the_runs_goal", "lent_runs", "lent_skills_prompt", "note_run", "relay_chain_of",
-           "run_record_path", "scheduled_sends", "sent_runs", "submit_lent_run", "take_spent"]
+__all__ = ["LentRun", "drop_run", "lent_runs", "lent_skills_prompt", "note_run", "relay_chain_of",
+           "run_record_path", "scheduled_sends", "sent_runs", "stop_run", "submit_lent_run", "take_spent"]
 
 logger = logging.getLogger(__name__)
 
@@ -177,7 +177,19 @@ def scheduled_sends() -> list[ScheduledSend]:
             send(run.root_session_id, run.submission_id, run.origin, "", run.phase == "queued") for run in lent_runs(key)]
 
 
-def end_the_runs_goal(client: AuthorityClient, session_id: str, submission_id: str, *, automated: bool) -> None:
+def stop_run(client: AuthorityClient, profile_home: Path, session_id: str, admission_id: str, *, root: str,
+             submission_id: str, automated: bool) -> bool:
+    """:meth:`.AuthorityClient.stop`, and with it the goal the turn works for a lent run of the chat ``root`` (its
+    first id)."""
+
+    if not client.stop(profile_home, session_id, admission_id):
+        return False
+    # MUTATION: leave the goal and test_a_run_that_keeps_going's chat is still busy with it.
+    _end_the_runs_goal(client, root, submission_id, automated=automated)
+    return True
+
+
+def _end_the_runs_goal(client: AuthorityClient, session_id: str, submission_id: str, *, automated: bool) -> None:
     """A person stopped a turn of this chat: when it was a lent run's, its own or (``automated``) one its goal sent,
     the goal goes too, or the next message in the chat would set the run off again. A goal a person set stays."""
 

@@ -16,6 +16,7 @@ import time
 import uuid
 from typing import Any
 
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.running_work.dispatch.agent_chat_dispatch.outcome import _detached_error_text
 
 logger = logging.getLogger(__name__)
@@ -95,7 +96,6 @@ def queue_request(*, dispatch_id: str, target: Any, root: str, message: str, tit
                   notify_operator: bool, clarify_token: str | None) -> Any:
     """Queue the request on the target's root and wake the runner; the queue entry. Idempotent by its id."""
 
-    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
     from agent_runtime.chat_turn import wake_queued_send_runner
 
     cmid = dispatch_turn_request_id(dispatch_id)
@@ -121,7 +121,6 @@ def queue_request(*, dispatch_id: str, target: Any, root: str, message: str, tit
 def request_of(entry: Any) -> dict[str, Any] | None:
     """The request a queued send carries, or None for any other send."""
 
-    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 
     request = (entry.args.get(send_queue.ORIGIN_ARG) or {}).get(REQUEST_ORIGIN_KEY)
     return request if isinstance(request, dict) and request.get("dispatch_id") else None
@@ -130,7 +129,6 @@ def request_of(entry: Any) -> dict[str, Any] | None:
 def in_flight_requests() -> list[Any]:
     """Every request waiting or running on this store, oldest first: the queue's, then those on the session owner."""
 
-    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
     from agent_runtime.running_work.dispatch.owner_route import owner_route
 
     queued = [entry for entry in send_queue.entries_from(REQUEST_ORIGIN_KEY) if request_of(entry) is not None]
@@ -184,7 +182,6 @@ def result_of(exit_code: int, payload: dict[str, Any] | None, root: str, *, star
 def send_reply(request: dict[str, Any], result: dict[str, Any]) -> bool:
     """Queue the reply turn on the sender's root, idempotent by ``delivery-<id>``; False when nobody owns it."""
 
-    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
     from agent_runtime.chat_turn import wake_queued_send_runner
     from agent_runtime.running_work.dispatch.delivery_turn import (
         delivery_turn_args,
@@ -223,7 +220,6 @@ def request_cancel(dispatch_id: str, *, reason: str = "operator_cancel") -> dict
     A request on a paired install is asked of that install (:func:`~.remote.request_remote_cancel`).
     """
 
-    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
     from agent_runtime.running_work.dispatch.agent_chat_dispatch.remote import far_request, request_remote_cancel
     from agent_runtime.running_work.dispatch.owner_route import owner_route
 
@@ -309,7 +305,6 @@ def jobs_left_running(payload: dict[str, Any] | None, started_at: float) -> list
 def summarize_for_caller(entry: Any) -> dict[str, Any]:
     """The bounded shape ``agent_chat_dispatches`` returns for one request still waiting or running."""
 
-    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 
     request = request_of(entry) or {}
     dispatched_at = float(request.get("dispatched_at") or 0.0)

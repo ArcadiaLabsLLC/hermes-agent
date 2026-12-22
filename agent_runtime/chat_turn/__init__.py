@@ -32,6 +32,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "submit_lent_run": "agent_runtime.chat_turn.engine.run_record",
     "lent_runs": "agent_runtime.chat_turn.engine.run_record",
     "scheduled_sends": "agent_runtime.chat_turn.engine.run_record",
+    "stop_run": "agent_runtime.chat_turn.engine.run_record",
     "drop_run": "agent_runtime.chat_turn.engine.run_record",
     "note_run": "agent_runtime.chat_turn.engine.run_record",
     "relay_chain_of": "agent_runtime.chat_turn.engine.run_record",

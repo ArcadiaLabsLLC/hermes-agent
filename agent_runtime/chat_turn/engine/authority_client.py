@@ -148,17 +148,6 @@ class AuthorityClient:
 
         return self._run(profile_home, verb)
 
-    def stop_run(self, profile_home: Path, session_id: str, admission_id: str, *, root: str, submission_id: str,
-                 automated: bool) -> bool:
-        """:meth:`stop`, and with it the goal the turn works for a lent run of the chat ``root`` (its first id)."""
-        from agent_runtime.chat_turn.engine.run_record import end_the_runs_goal
-
-        if not self.stop(profile_home, session_id, admission_id):
-            return False
-        # MUTATION: leave the goal and test_a_run_that_keeps_going's chat is still busy with it.
-        end_the_runs_goal(self, root, submission_id, automated=automated)
-        return True
-
     def withdraw(self, profile_home: Path, session_id: str, admission_id: str) -> str:
         """Take back the message ``admission_id``: out of its chat's queue, or stopped where it runs, with the queue
         behind it going on. What it was: ``queued``, ``started`` or ``terminal``."""

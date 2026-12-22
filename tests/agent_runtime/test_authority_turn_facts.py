@@ -18,6 +18,7 @@ import pytest
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_authority_turn_requester import _PEER, _owner
 
+pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway
 _FACTS, _SPOKEN = "plugin.eternia-harness.turn.facts", "plugin.eternia-harness.spoken_sentence"
 
 
