@@ -979,6 +979,7 @@ sorts:
       - agent_runtime/agents/create/bundled_agents/resolve.py
       - agent_runtime/agents/create/bundled_agents/sort_existing.py
       - agent_runtime/agents/look/character_assignment.py
+      - agent_runtime/agents/character_choice.py
       - agent_runtime/agents/look/character_assignment_service.py
       - agent_runtime/subagents/child_events.py
       - agent_runtime/agents/create/fresh_install_seed.py

@@ -6,7 +6,7 @@ import json
 import logging
 from pathlib import Path
 
-from agent_runtime.agents.look.character_assignment import (
+from agent_runtime.agents.character_choice import (
     CharacterAssignmentChange,
     CharacterAssignmentReplication,
     preserve_character_assignment,
