@@ -167,15 +167,16 @@ TARGETS = {
 
 
 @contextlib.contextmanager
-def walking_for(targets):
+def walking_for(targets, envs=None):
     """Inside the block the walk reads each platform branch as ``targets`` run it (:func:`dead_for_target`): a branch
     they answer differently keeps both arms. The packager's planning child sets its ONE target the same way. With no
-    targets the walk stays the desktop installer's."""
+    targets the walk stays the desktop installer's. ``envs``: target -> marker environment, by default :data:`TARGETS`."""
+    envs = TARGETS if envs is None else envs
     saved = dict(TARGET_ENV)
     # MUTATION: skip this update and the phone gate reads Windows branches as live: pywin32 is "shipped" on Android.
     if targets:
         for key in ("os_name", "sys_platform", "platform_system"):
-            values = tuple(dict.fromkeys(TARGETS[target][key] for target in targets))
+            values = tuple(dict.fromkeys(envs[target][key] for target in targets))
             TARGET_ENV[key] = values if len(values) > 1 else values[0]
     try:
         yield
@@ -342,7 +343,8 @@ def _parse_imports(path: Path, module: str, is_pkg: bool, switched_off: tuple[st
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", SyntaxWarning)
-            tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+            source = path.read_text(encoding="utf-8-sig")
+            tree = ast.parse(source, filename=str(path))
     except (SyntaxError, UnicodeDecodeError):
         return
     top_level = {id(n) for n in tree.body}
@@ -350,7 +352,7 @@ def _parse_imports(path: Path, module: str, is_pkg: bool, switched_off: tuple[st
         if isinstance(stmt, (ast.If, ast.Try)):
             top_level.update(id(n) for n in ast.walk(stmt))
     guarded = _guarded_ids(tree)
-    dead = dead_for_target(tree, TARGET_ENV, switched_off)
+    dead = dead_for_target(tree, TARGET_ENV, switched_off if "runs_here" in source else ())  # no probe, no second walk
     package = module if is_pkg else module.rpartition(".")[0]
     for node in ast.walk(tree):
         if id(node) in dead:

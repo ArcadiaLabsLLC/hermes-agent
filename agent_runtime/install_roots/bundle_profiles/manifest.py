@@ -169,6 +169,9 @@ class ProfileManifest:
     #: does. The judgement for a lazy edge the walk cannot see from kept code (it runs inside a forced
     #: module); ``scripts/bundle_profile_gate.py`` counts the lazy edges into unshipped modules left unjudged.
     packaging_forced_modules: Mapping[str, str] = dataclasses.field(default_factory=dict)
+    #: module, or ``plugins/<dir>`` folder, that shipped code names and the bundle leaves out -> why no
+    #: reachable path needs it; the packager refuses an absence not named here (scripts/bundles/judged_absences.py)
+    packaging_left_out: Mapping[str, str] = dataclasses.field(default_factory=dict)
 
 
 def manifest_path(profile: str) -> Path:
@@ -244,6 +247,23 @@ def _reasons(value: Any, where: str) -> dict[str, str]:
     return value
 
 
+def _left_out(value: Any) -> dict[str, str]:
+    """``packaging.left_out``: groups of ``{why, names}`` -> each name with its group's reason."""
+    if value is not None and not isinstance(value, list):
+        raise ProfileManifestError("packaging.left_out must be a list of {why, names}")
+    out: dict[str, str] = {}
+    for row in value or ():
+        row = _mapping(row, "packaging.left_out[]")
+        why, names = row.get("why"), _strings(row.get("names"), "packaging.left_out[].names")
+        if not isinstance(why, str) or not why.strip() or not names:
+            raise ProfileManifestError("packaging.left_out[] needs a why and the names it covers")
+        twice = sorted(name for name in names if name in out)
+        if twice:
+            raise ProfileManifestError(f"packaging.left_out names twice: {twice}")
+        out.update(dict.fromkeys(names, why))
+    return out
+
+
 def _pool_scope(value: Any) -> PoolScope:
     if value is None:
         return PoolScope.EXPORT
@@ -303,6 +323,7 @@ def parse_manifest(data: Any, *, validate: bool = True) -> ProfileManifest:
             packaging.get("strip_class_and_module_docstrings"), "packaging.strip_class_and_module_docstrings"),
         packaging_pool=_pool_scope(packaging.get("pool")),
         packaging_forced_modules=_reasons(packaging.get("forced_modules"), "packaging.forced_modules"),
+        packaging_left_out=_left_out(packaging.get("left_out")),
     )
     if validate:
         validate_manifest(manifest)

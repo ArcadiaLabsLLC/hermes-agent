@@ -15,10 +15,11 @@ from agent.skill_utils import parse_frontmatter
 from agent_runtime.install_roots import FORCED_TREE_DIR
 from agent_runtime.install_roots import PHONE_TARGETS
 from scripts.bundle_licenses import licence_problems
-from scripts.bundle_profile_closure import _norm, module_index
+from scripts.bundle_profile_closure import _norm, module_index, walking_for
 from scripts.bundles.bundle_files import (
     BAKED_MARKER, BUNDLE_MANIFEST, PACK_MANIFEST, PACKAGER_FILES, Dist, _excluded, _in_resource, _is_noise,
     _is_test, _platforms, _resource_file, read_site, skill_ships, tracked_files)
+from scripts.bundles.judged_absences import absence_problems
 from scripts.bundles.plan import CORE, Plan, make_plan, pack_distributions, pack_from_plans, pack_selections
 from scripts.bundles.serve_probe import named_timezone_problems, serve_import_problems
 from scripts.bundles.targets import marker_env
@@ -168,10 +169,13 @@ def verify_bundle(out: Path, manifest, index: dict[str, Path] | None = None,
     if record["target"].startswith("win32"):  # other targets read the system zone database
         problems += named_timezone_problems(site)
     index = index if index is not None else module_index(plugins=manifest.packaging_plugins)
+    env = marker_env(record["target"], record["python_version"])
+    with walking_for([record["target"]], {record["target"]: env}):
+        problems += absence_problems(manifest, plan.first_party, index, tracked_files())
     if python is not None:
         problems += serve_import_problems(
             out, plan.first_party, index, record["python_version"], python, roots=manifest.packaging_roots,
-            target_platform=marker_env(record["target"], record["python_version"])["sys_platform"],
+            target_platform=env["sys_platform"],
             phone=record["target"] in PHONE_TARGETS,
             native_tops=native_import_names(site_dists, manifest.admitted_native),
             # A phone ships switched-off code kept code names unguarded (the gate's work list); the desktop

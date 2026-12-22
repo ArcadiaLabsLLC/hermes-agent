@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from agent_runtime.install_roots import sibling_modules
-from scripts.bundle_profile_closure import ROOT, _imports, facade_exports, profile_walk, resolve_owner
+from scripts.bundle_profile_closure import ROOT, _imports, facade_exports, profile_walk, resolve_owner, walking_for
 from scripts.bundles.bundle_files import read_site
 from scripts.bundles.targets import marker_env
 
@@ -240,7 +240,11 @@ def make_plan(manifest, site: Path, target: str, python_version: str,
               distributions: tuple[set[str], list[str]] | None = None) -> Plan:
     """The CORE bundle: the profile's closure with its own extras (no engine pack). ``distributions``:
     the core's answer from a :func:`distribution_plans` run over ``site``, when the caller has one."""
-    first_party, loaded, _ = first_party_plan(manifest, index)
+    # The code as THIS target runs it, as the distributions are planned: read as Windows, a Linux bundle
+    # left out ``persistence.sqlite._dashboard_procs`` and ``hermes_cli.pty_bridge``.
+    # MUTATION: drop ``walking_for`` and test_bundle_judged_absences's per-target case reddens.
+    with walking_for([target], {target: marker_env(target, python_version)}):
+        first_party, loaded, _ = first_party_plan(manifest, index)
     needed, refused = distributions or distribution_plan(manifest.profile, [site], target, python_version)
     # A pinned phone wheel's companions ship wherever it does: nothing imports Pillow's image libraries,
     # so the closure alone never reaches them (scripts/bundles/phone_wheels.py). A pinned library a

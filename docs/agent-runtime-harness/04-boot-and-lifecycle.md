@@ -106,6 +106,13 @@ measured closure and its owner rulings of 2026-09-28 are in
 [`docs/downstream/bundled-desktop-closure-2026-09-28.md`](../downstream/bundled-desktop-closure-2026-09-28.md);
 this section is the build as it stands.
 
+**What the desktop bundle leaves out.** The import walk cannot see a lazy import inside a switched-off module that ships,
+a module named by a string in a table, or a plugin folder the core looks up by name. The build refuses each one that
+`bundled-desktop.yaml` neither ships (`packaging.roots`, `forced_modules`, `plugins`) nor names with its reason under
+`packaging.left_out` (`scripts/bundles/judged_absences.py`). After an upstream merge a new entry there is a judgement to make:
+ship what a player can reach. `tests/scripts/test_desktop_bundle_runs_a_chat_owner.py` assembles the profile's tree and runs a
+chat on its session owner, with its tools and without the shell family.
+
 **What the profile ships.** `agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml` names the walk's
 `packaging.roots` (the serve entry `hermes_cli.main`, `hermes_cli.harness_parts.entry`, `run_agent`,
 `model_tools`, `agent_runtime`, `cron.scheduler`, `hermes_cli.local_runtime`, and the local speech
