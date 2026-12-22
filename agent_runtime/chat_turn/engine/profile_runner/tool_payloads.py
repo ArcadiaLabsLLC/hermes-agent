@@ -25,6 +25,7 @@ from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _at
 __layer__ = "stores"
 
 __all__ = [
+    "FILE_CHANGE_TOOLS",
     "TOOL_OUTCOME_STOPPED",
     "TOOL_OUTCOME_TIMED_OUT",
     "_PATCH_MODES",
@@ -46,6 +47,13 @@ __all__ = [
     "_tool_finished_payload",
     "_tool_started_payload",
 ]
+
+
+_PATCH_TOOLS = frozenset({"patch", "apply_patch"})
+_WRITE_TOOLS = frozenset({"write_file", "edit_file", "file.write", "file.edit"})
+#: The tools whose shown record is the files they changed, never their raw result: that holds the diff's body and this
+#: computer's own paths.
+FILE_CHANGE_TOOLS = _PATCH_TOOLS | _WRITE_TOOLS
 
 
 def _tool_started_payload(event_type: str, tool_name: str | None, *, invocation: Any = None) -> dict[str, Any]:
@@ -178,10 +186,10 @@ def tool_extra(tool_name: str | None, args: Any, result: Any) -> dict[str, Any]:
     if target:
         extra["dispatch_target"] = target
     normalized_tool = (tool_name or "").lower()
-    if normalized_tool in {"patch", "apply_patch"}:
+    if normalized_tool in _PATCH_TOOLS:
         extra["patch_mode"] = _patch_mode_token(normalized_tool, args)
         paths = operator_relative_paths(_candidate_file_values(result, None) or _patch_paths_from_invocation(args))
-    elif normalized_tool in {"write_file", "edit_file", "file.write", "file.edit"}:
+    elif normalized_tool in _WRITE_TOOLS:
         paths = operator_relative_paths(_candidate_file_values(result, args))
     else:
         paths = None
@@ -243,7 +251,7 @@ def _dev_work_payload(
     tool_name: str | None, *, status: str, result: Any, invocation: Any, root_session_id: str | None = None,
 ) -> dict[str, Any] | None:
     normalized_tool = (tool_name or "").lower()
-    if normalized_tool in {"patch", "apply_patch"}:
+    if normalized_tool in _PATCH_TOOLS:
         # The tool RESULT often returns no file list; the diff headers in the
         # INVOCATION are the reliable record of what an edit call touched.
         candidates = _candidate_file_values(result, None) or _patch_paths_from_invocation(invocation)
@@ -277,7 +285,7 @@ def _dev_work_payload(
             # its own payload, so it cannot see a producer regression.
             payload.update(_patch_diff_fields(result, root_session_id))
         return payload
-    if normalized_tool in {"write_file", "edit_file", "file.write", "file.edit"}:
+    if normalized_tool in _WRITE_TOOLS:
         candidates = _candidate_file_values(result, invocation)
         labels = safe_file_labels(candidates)
         operator_paths = operator_relative_paths(candidates)

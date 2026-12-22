@@ -120,7 +120,7 @@ def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_pa
     told = [event["payload"] for event in events if event["type"] == "session.info"]
     assert ["look"] in [[row["text"] for row in info.get("pending", ())] for info in told]
     assert any(event["type"] == PLUGIN + "spoken_sentence" and event["payload"]["final"] for event in events)
-    assert {True, False} <= {info.get("running") for info in told} and told[-1]["execution_generation"]
+    assert {(True, 2), (False, 2)} <= {(info.get("running"), info.get("execution_generation")) for info in told}
     # The chunks and the spoken sentences go as the model writes them, as this serve's own do; everything that holds
     # the whole reply is masked.
     parts = {"message.delta", PLUGIN + "spoken_sentence"}
@@ -166,6 +166,13 @@ def test_a_device_is_shown_how_a_call_ended_and_opens_its_diff(persona_turns, se
     assert (patched["patch_adds"], patched["patch_dels"], patched["is_error"]) == (1, 1, False)
     assert (failed["exit_code"], failed["is_error"], "timed_out" in failed) == (3, True, False)
     assert late["timed_out"] is late["is_error"] is True
+    # Where the files lie here is not shown: the write's record names no folder at all, the patch's only the one the
+    # agent wrote in its own call and its diff's.
+    calls = [{**event["payload"], "args": None, "context": None} for event in events if event["type"].startswith("tool.")
+             or event["type"] == PLUGIN + "tool.extra"]
+    calls = [call for call in [*calls, *stored] if call.get("tool_call_id") in (patched["tool_call_id"], wrote["tool_call_id"])]
+    shown = [json.dumps({**call, "patch_artifact": None}) for call in calls]
+    assert len(shown) >= 6 and not [text for text in shown if "/" in text or "\\\\" in text or "three" in text]
 
     def opens(scope):
         served = build_media_scope(agent_files=True, reader=ArtifactReader(scope, False), chat_admits=lambda _: False,
