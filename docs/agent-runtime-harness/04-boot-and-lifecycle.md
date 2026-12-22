@@ -110,7 +110,8 @@ this section is the build as it stands.
 a module named by a string in a table, or a plugin folder the core looks up by name. The build refuses each one that
 `bundled-desktop.yaml` neither ships (`packaging.roots`, `forced_modules`, `plugins`) nor names with its reason under
 `packaging.left_out` (`scripts/bundles/judged_absences.py`). After an upstream merge a new entry there is a judgement to make:
-ship what a player can reach. `tests/scripts/test_desktop_bundle_runs_a_chat_owner.py` assembles the profile's tree and runs a
+ship what a player can reach. `python -m scripts.bundles.absence_check` asks the same of both profiles without a build, in
+about ten seconds once it has seen the tree. `tests/scripts/test_desktop_bundle_runs_a_chat_owner.py` assembles the profile's tree and runs a
 chat on its session owner, with its tools and without the shell family.
 
 **What the profile ships.** `agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml` names the walk's

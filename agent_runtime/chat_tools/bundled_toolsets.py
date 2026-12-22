@@ -70,11 +70,12 @@ def bundled_profile():
 
 
 def _toolset_ships(toolset: str) -> bool:
-    """True when the live registry holds a tool of ``toolset``: an unshipped module registers none."""
+    """True when a tool of ``toolset`` can run here: an unshipped module registers none, and one whose program does not
+    ship (the browser harness) registers a tool that is never offered, so granting it would change nothing."""
     from tools.registry import discover_builtin_tools, registry
 
     discover_builtin_tools()
-    return bool(registry.get_tool_names_for_toolset(toolset))
+    return registry.is_toolset_available(toolset)
 
 
 def refusal(toolset: str, profile: Any, *, check_shipped: bool = True) -> Reason | None:
