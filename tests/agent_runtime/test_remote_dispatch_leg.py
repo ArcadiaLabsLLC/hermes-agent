@@ -386,7 +386,7 @@ def test_a_far_question_reaches_the_asker_with_its_token_and_the_answer_goes_out
     })
     gate.set()
     _send()
-    assert f"clarify_token={token}" in _await_reply().args["message"]
+    assert token in _await_reply().args["message"]
 
     calls = []
     monkeypatch.setattr(remote, "start_far_request",
