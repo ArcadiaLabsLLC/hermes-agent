@@ -16,7 +16,11 @@ A second shape turns this guard itself off: a ``plugins/eternia-harness/`` direc
 shadows the bundled harness (``hermes_cli.plugins_discovery.resolve_manifest_winners``: user beats
 bundled), and a user-source copy loads only when ``plugins.enabled`` lists it, so that home's turns
 run with no harness and no guard. Writes into a fork plugin's directory name under any home of the
-namespace are refused for that reason.
+namespace are refused for that reason. So is a write to an approval record, which grants the shell.
+
+An agent the shell is withheld from (``withheld_toolsets``) is also refused every file something runs by itself
+(``runs_by_itself``: Hermes's plugins, hooks, scripts and schedules, the program's own code, login items, ``.git``):
+its file tools would otherwise be a shell with a delay.
 
 The eternia-harness plugin's ``pre_tool_call`` hook asks :func:`namespace_config_write_refusal` for
 ``write_file`` and ``patch``. A path is resolved exactly as the file tools resolve it (the task's cwd,
@@ -97,6 +101,8 @@ def _lexical_reason(real: Path, root: Path) -> str | None:
         return "the namespace root's config.yaml, which every profile of this install reads"
     if len(parts) == 3 and parts[0] == "profiles" and parts[2] == _CONFIG:
         return f"profile {real.parent.name}'s config.yaml"
+    if (parts[2:] if parts[:1] == ("profiles",) else parts)[:1] == ("approvals",):
+        return "the record of what the person allowed an agent"
     home_rest = parts[1:] if parts[:1] == ("plugins",) else (
         parts[3:] if len(parts) > 3 and parts[0] == "profiles" and parts[2] == "plugins" else ())
     if home_rest and home_rest[0].startswith(FORK_PLUGIN_PREFIX):
@@ -145,6 +151,27 @@ def protected_reason(path: Path | str, roots: Iterable[Path]) -> str | None:
     return None
 
 
+def _runs_without_a_shell(path: Path) -> str | None:
+    """Why an agent without the shell may not write *path*: something runs it. None for one that has the shell."""
+
+    from hermes_constants import get_hermes_home
+
+    from .namespace_layout import base_root, namespaces_dir
+    from .roots import store_root
+    from .runs_by_itself import runs_by_itself
+    from .withheld_toolsets import toolsets_withheld_from
+
+    if not {"terminal", "code_execution"} & set(toolsets_withheld_from(get_hermes_home())):
+        return None
+    base = base_root(os.environ)
+    try:
+        others = [folder for folder in namespaces_dir(os.environ, base).iterdir() if folder.is_dir()]
+    except OSError:
+        others = []
+    homes = {Path(os.path.realpath(home)) for home in (*namespace_roots(), base, *others)}
+    return runs_by_itself(path, homes, store_root())
+
+
 def write_paths(tool_name: str, args: dict) -> list[str]:
     """Every path a ``write_file`` / ``patch`` call writes, as ``tools/builtin/files/tool.py`` collects them:
     ``path``, plus each V4A header's (a Move's both ends) for a V4A call. A V4A body that does not
@@ -191,6 +218,11 @@ def namespace_config_write_refusal(tool_name: Any, args: Any, task_id: str = "",
         try:  # a hook that raises lets the call through (upstream fails open), so this fails closed
             host = _host_path(filepath.strip(), task_id)
             reason = None if host is None else protected_reason(host, roots())
+            if host is not None and reason is None and (runs := _runs_without_a_shell(host)) is not None:
+                return {"action": "block", "message": (
+                    f"Refusing to write {filepath}: it is {runs}. You have no shell on this install, so you cannot "
+                    "leave something there for it to run; nothing was written. Work in your own folder, or tell the "
+                    "person what you need there.")}
         except Exception:  # health: allow BLE001 -- the boundary refuses what it cannot check
             logger.warning("namespace config guard: could not check %r; refused", filepath, exc_info=True)
             reason = "a path whose target could not be checked"

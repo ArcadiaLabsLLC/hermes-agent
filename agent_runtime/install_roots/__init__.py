@@ -57,6 +57,8 @@ Which build and edition this is
   ``scripts/gen_contract_catalog.py``; never edited by hand.
 - ``install_switches``: the install-only switches of a bundled install, applied after the context-local projection
   on every read (``project_readonly_config``, ``with_install_switches``).
+- ``runs_by_itself``: the files something on this computer runs without being asked, which an agent without the shell
+  may not write.
 - ``withheld_toolsets``: the toolsets this install switches off minus those a person granted to one agent, which every
   agent build goes without.
 - ``module_presence``: whether a module ships in this installation, and whether git runs here.

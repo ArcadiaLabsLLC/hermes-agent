@@ -26,9 +26,6 @@ __all__ = ["authority_turn"]
 
 logger = logging.getLogger(__name__)
 
-#: A submission named for a lent run (Work row, schedule, run, Lens Episode, agent request, chat platform message): its
-#: sender wrote a run record first.
-_LENT_RUN_PREFIXES = ("work:", "sched:", "run:", "lens:", "dispatch:", "msg:")
 _NO_MODEL = ("No model is chosen for this chat, so nothing was sent. Choose a model for the chat or its agent, "
              "then send the message again.")
 _MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
@@ -93,16 +90,22 @@ def _attendance(owner, submission_id, run):
     from agent_runtime.vocabulary import CALLER_UNKNOWN
     from gateway.session_persistence import authority_persistence
 
-    if not submission_id and owner:
+    author = None
+    if owner:
         authority, session_id, _generation = owner
         rows = authority_persistence(authority).admissions.list(session_id=session_id, pending_only=False)
         running = (authority.sessions[session_id].event_stream.execution or {}).get("admission_id")
-        now = next((row.seq for row in rows if row.admission_id == running), None)
-        # MUTATION: leave it unnamed and test_a_work_tasks_next_round_is_the_work_tasks reddens.
-        submission_id = next((row.request_id for row in sorted(rows, key=lambda row: -row.seq) if now is not None
-                              and row.seq < now and not row.principal_id.startswith("automation:")), None)
-    return started_by_itself(submission_id, by_a_person=turn_requester().kind != CALLER_UNKNOWN,
-                             no_person=run.get("no_person"))
+        now = next((row.seq for row in rows if row.admission_id == running), -1)
+        # MUTATION: keep the round's own row and test_a_work_tasks_next_round_is_the_work_tasks reddens.
+        sent = max((row for row in rows if row.seq <= now and not row.principal_id.startswith("automation:")),
+                   key=lambda row: row.seq, default=None)
+        if sent is not None:
+            submission_id = submission_id or sent.request_id
+            author = (sent.payload.get("cli_turn_v1") or {}).get("turn_author")
+    by_a_person = turn_requester().kind != CALLER_UNKNOWN and not (author or {}).get("is_bot")
+    if str(submission_id or "").startswith("discussion:"):  # a member's message is a bot's: its proven sender counts
+        by_a_person = turn_requester().kind != CALLER_UNKNOWN
+    return started_by_itself(submission_id, by_a_person=by_a_person, no_person=run.get("no_person"))
 
 
 def _withhold_toolsets(ctx):
@@ -587,7 +590,10 @@ def _without_attached_text(message, split):
 def _run_record(submission_id, refusal):
     """What the sender (timing engine, Eternia) lent this ONE run, written before its submit, and its path.
     A lent run whose record is missing is refused: it would otherwise run in the wrong folder."""
-    if not str(submission_id or "").startswith(_LENT_RUN_PREFIXES):
+    from agent_runtime.chat_turn.engine.turn_attendance import SUBMISSION_KINDS
+
+    lent = tuple(prefix for prefix, kind in SUBMISSION_KINDS.items() if kind.lent)
+    if not str(submission_id or "").startswith(lent):
         return {}, None
     from agent_runtime.chat_turn.engine.run_record import run_record_path
 
