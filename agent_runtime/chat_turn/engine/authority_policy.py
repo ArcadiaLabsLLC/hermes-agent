@@ -41,7 +41,6 @@ def authority_turn(turn_runner):
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 
     from agent_runtime.chat_turn.engine.submission_lends import LendUnread
-    from agent_runtime.providers import ChatModelUnsetError
 
     ctx, seen, record = turn_runner._ctx, {}, None
     try:
@@ -51,13 +50,15 @@ def authority_turn(turn_runner):
         with (_author_scopes(turn_runner), _lends(turn_runner) as lent,
               _policy(turn_runner, run, record, lent, seen)):
             yield
-    # MUTATION: drop this and test_an_agent_with_no_model_says_so's turn fails with no notice.
-    except ChatModelUnsetError as exc:  # no tier names a model: nothing was composed
-        seen["notice"] = _MODEL_UNSET
-        raise ProfileRunnerError(_MODEL_UNSET["text"]) from exc
     except LendUnread as exc:
         seen["notice"] = exc.notice  # the reply's own text names no reason
         raise
+    # MUTATION: drop this and test_an_agent_with_no_model_says_so's turn fails with no notice.
+    except RuntimeError as exc:
+        if getattr(exc, "reason", None) != "model_unset":  # ``ChatModelUnsetError``: no tier names one, nothing composed
+            raise
+        seen["notice"] = _MODEL_UNSET
+        raise ProfileRunnerError(_MODEL_UNSET["text"]) from exc
     finally:  # a refused turn's line too, before message.complete; it never raises: the turn's outcome stands
         if not seen.get("plain"):
             record_turn_facts(ctx, seen.get("turn"), seen.get("notice"))

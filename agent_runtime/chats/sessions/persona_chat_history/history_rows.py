@@ -230,8 +230,7 @@ def chat_history_row(
         "persona_instance_id": safe_assignment_text(instance_id, limit=160) or "",
         "title": title,
         "last_message_preview": preview,
-        # Every STORED message across the lineage once (user, assistant tool-call steps,
-        # tool results), not the rows the chat shows.
+        # Every STORED message across the lineage once (tool steps and results too), not the rows the chat shows.
         "message_count": lineage_aggregate.get(
             "message_count", positive_int(raw.get("message_count"), default=0)
         ),

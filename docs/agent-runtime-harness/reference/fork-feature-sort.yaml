@@ -1229,6 +1229,7 @@ sorts:
       - agent_runtime/shared_chats/workspace_chat_recall.py
       - agent_runtime/chats/sessions/authority_chat_owner.py
       - agent_runtime/chats/sessions/chat_record.py
+      - agent_runtime/chats/sessions/compaction_marks.py
       - agent_runtime/chats/sessions/agent_recall.py
       - agent_runtime/chats/sessions/legacy_adoption.py
       - agent_runtime/chats/sessions/chat_activity.py
@@ -1526,10 +1527,9 @@ sorts:
     why: "Rebuilt: every job's wake route and row live in one owned WakeRowStore (its lock, rows, writer identity, checkpoint writer, wake and settle), declared with its reset; promoted long calls are its second instance, and its one redaction fails closed (2026-12-21)."
     by: lane w1221h-hmsplitltc
   - paths:
-      - agent_runtime/long_tool_calls/fork_completion_events.py
       - agent_runtime/long_tool_calls/long_tool_calls.py
     kind: good
-    why: "Used, no copy, no design fault found: the fork's wake-event table on upstream's completion queue, and the long-call bracket over the shared WakeRowStore."
+    why: "Used, no copy, no design fault found: the long-call bracket over the shared WakeRowStore."
     by: sort sweep (w1127m-hmsort1)
   # skills
   - paths:
