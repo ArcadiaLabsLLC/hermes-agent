@@ -15,6 +15,17 @@ from agent_runtime.serve.rpc.serve_rpc.registry import method_names, method_tier
 __layer__ = "lanes"
 
 
+def _required() -> dict[str, list[str]]:
+    """Which of its ``params`` a method is refused without, additive like them: only the families whose own check reads
+    such a table (``REALM_REQUIRED``, ``DISCUSSION_METHODS``). A method not in it says nothing about what it needs."""
+
+    from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
+    from agent_runtime.realms import REALM_REQUIRED_PARAMS
+
+    discussions = {DISCUSSION_PREFIX + op: sorted(needs) for op, (_, needs, _optional) in DISCUSSION_METHODS.items()}
+    return dict(sorted({**discussions, **{name: list(keys) for name, keys in REALM_REQUIRED_PARAMS.items()}}.items()))
+
+
 def manifest() -> dict[str, Any]:
     """What this runtime's method lane offers, for the greeting frames.
 
@@ -83,9 +94,8 @@ def manifest() -> dict[str, Any]:
     from agent_runtime.agents import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS, EDIT_METHOD_PARAMS
     from agent_runtime.chats import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS, files_capability
     from agent_runtime.chat_views import MISSION_PARAMS
-    from agent_runtime.chat_turn import images_limits
     from agent_runtime.vocabulary import PERMISSION_MODES
-    from agent_runtime.chat_turn import operator_text_admission
+    from agent_runtime.chat_turn import images_limits, operator_text_admission
     from agent_runtime.chats import (OPEN_CHAT_METHOD, OPEN_CHAT_METHOD_PARAMS,
                                      CREATE_CONVERSATION_METHOD, CREATE_CONVERSATION_METHOD_PARAMS)
     from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
@@ -137,6 +147,7 @@ def manifest() -> dict[str, Any]:
                 "runtime.persona.instance.recall.set": ("persona_instance_id", "enabled", "issued_at"),
             }.items())
         },
+        "required": _required(),
         "limits": {"operator_text": operator_text_admission(), "files": files_capability(), "images": images_limits()},
         "permission_modes": list(PERMISSION_MODES),
     }

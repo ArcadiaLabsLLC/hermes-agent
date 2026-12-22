@@ -1895,6 +1895,253 @@
     "read_only",
     "unbounded"
   ],
+  "required": {
+    "runtime.discussion.capabilities": [],
+    "runtime.discussion.preset.delete": [
+      "expect_revision",
+      "idempotency_key",
+      "preset_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.preset.get": [
+      "preset_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.preset.list": [
+      "workspace_id"
+    ],
+    "runtime.discussion.preset.save": [
+      "expect_revision",
+      "idempotency_key",
+      "preset_id",
+      "spec",
+      "workspace_id"
+    ],
+    "runtime.discussion.roster": [
+      "purpose",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.active": [
+      "workspace_id"
+    ],
+    "runtime.discussion.run.answer": [
+      "answer",
+      "expect_revision",
+      "generation",
+      "idempotency_key",
+      "native_id",
+      "run_id",
+      "task_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.end": [
+      "expect_revision",
+      "idempotency_key",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.get": [
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.invite": [
+      "expect_revision",
+      "idempotency_key",
+      "participant",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.list": [],
+    "runtime.discussion.run.member_model": [
+      "expect_revision",
+      "idempotency_key",
+      "member_id",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.member_models": [
+      "member_id",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.remove": [
+      "expect_revision",
+      "idempotency_key",
+      "member_id",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.respond": [
+      "expect_revision",
+      "generation",
+      "idempotency_key",
+      "native_id",
+      "request_id",
+      "result",
+      "run_id",
+      "task_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.send": [
+      "expect_revision",
+      "idempotency_key",
+      "message",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.start": [
+      "expect_revision",
+      "idempotency_key",
+      "table_id",
+      "topic",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.start_room": [
+      "idempotency_key",
+      "spec",
+      "topic",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.stop": [
+      "expect_revision",
+      "idempotency_key",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.subscribe": [
+      "workspace_id"
+    ],
+    "runtime.discussion.table.custom": [
+      "expect_revision",
+      "idempotency_key",
+      "table_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.table.delete": [
+      "expect_revision",
+      "idempotency_key",
+      "table_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.table.get": [
+      "table_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.table.list": [
+      "workspace_id"
+    ],
+    "runtime.discussion.table.load_preset": [
+      "expect_preset_revision",
+      "expect_revision",
+      "idempotency_key",
+      "preset_id",
+      "table_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.table.revert": [
+      "expect_revision",
+      "idempotency_key",
+      "table_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.table.save": [
+      "expect_revision",
+      "idempotency_key",
+      "spec",
+      "table_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.workspaces": [],
+    "runtime.realm.adopt": [
+      "dry_run",
+      "install_id",
+      "server_id"
+    ],
+    "runtime.realm.agents.set": [
+      "dry_run",
+      "expected_binding",
+      "expected_selection_revision",
+      "install_id",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.agents.show": [
+      "expected_binding",
+      "install_id",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.get": [
+      "install_id",
+      "realm_id"
+    ],
+    "runtime.realm.revoked": [
+      "install_id",
+      "realm_id",
+      "reason"
+    ],
+    "runtime.realm.skills.list": [
+      "expected_binding",
+      "install_id",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.skills.share": [
+      "dry_run",
+      "expected_binding",
+      "install_id",
+      "pointer",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.sync.history": [
+      "expected_binding",
+      "install_id",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.sync.publish": [
+      "dry_run",
+      "expected_binding",
+      "expected_sync_revision",
+      "install_id",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.sync.pull": [
+      "dry_run",
+      "expected_binding",
+      "expected_sync_revision",
+      "install_id",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.sync.resolve": [
+      "dry_run",
+      "expected_binding",
+      "expected_hold_revision",
+      "family",
+      "install_id",
+      "key",
+      "realm_id",
+      "take",
+      "workspace_id"
+    ],
+    "runtime.realm.sync.revert": [
+      "dry_run",
+      "expected_binding",
+      "expected_sync_revision",
+      "install_id",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.sync.status": [
+      "expected_binding",
+      "install_id",
+      "realm_id",
+      "workspace_id"
+    ]
+  },
   "revision": 27,
   "tiers": {
     "peer.agent_chat.cancel": "console",

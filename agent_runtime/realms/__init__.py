@@ -32,6 +32,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "realm_agents_show": "agent_runtime.realms.membership.realm_verbs",
     "realm_mark_revoked": "agent_runtime.realms.membership.realm_verbs",
     "REALM_PARAMS": "agent_runtime.realms.membership.realm_params",
+    "REALM_REQUIRED_PARAMS": "agent_runtime.realms.membership.realm_params",
     "realm_publishing_push": "agent_runtime.realms.membership.realm_verbs",
     "realm_request": "agent_runtime.realms.membership.requests",
     "realm_sync_publish": "agent_runtime.realms.membership.realm_verbs",

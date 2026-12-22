@@ -1,4 +1,4 @@
-"""The keys each reviewed realm request honours: the one table the request check and the serve manifest read.
+"""The keys each reviewed realm request honours and those it needs: the tables the request check and the serve manifest read.
 
 A ``models`` module with no imports, so the serve's manifest tables (``serve_rpc/twin_params.py``,
 ``serve_rpc/registry.py``) read it through the realms door without loading the request lanes.
@@ -26,5 +26,22 @@ REALM_FIELDS: dict[str, frozenset[str]] = {name: frozenset(fields) for name, fie
     "skills.list": _SCOPE,
     "skills.share": _SCOPE | {"pointer", "dry_run", "credential", "expected_share_revision"},
 }.items()}
+#: request name -> the keys it is refused ``invalid_request`` without.
+REALM_REQUIRED: dict[str, frozenset[str]] = {name: frozenset(fields) for name, fields in {
+    "get": {"realm_id", "install_id"},
+    "adopt": {"install_id", "server_id", "dry_run"},
+    "revoked": {"install_id", "realm_id", "reason"},
+    "sync.status": _SCOPE,
+    "sync.pull": _SCOPE | _SYNC,
+    "sync.publish": _SCOPE | _SYNC,
+    "sync.history": _SCOPE,
+    "sync.revert": _SCOPE | _SYNC,
+    "sync.resolve": _SCOPE | {"family", "key", "take", "expected_hold_revision", "dry_run"},
+    "agents.show": _SCOPE,
+    "agents.set": _SCOPE | {"expected_selection_revision", "dry_run"},
+    "skills.list": _SCOPE,
+    "skills.share": _SCOPE | {"pointer", "dry_run"},
+}.items()}
 #: ``runtime.realm.<request>`` -> its keys, sorted: what the serve manifest publishes.
 REALM_PARAMS: dict[str, tuple[str, ...]] = {"runtime.realm." + name: tuple(sorted(f)) for name, f in REALM_FIELDS.items()}
+REALM_REQUIRED_PARAMS: dict[str, tuple[str, ...]] = {"runtime.realm." + name: tuple(sorted(f)) for name, f in REALM_REQUIRED.items()}

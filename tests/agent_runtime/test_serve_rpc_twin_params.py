@@ -107,6 +107,21 @@ def test_a_realm_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
     assert exc.value.code == "invalid_request"
 
 
+@pytest.mark.parametrize("name", sorted(REALM_METHOD_PARAMS))
+def test_a_realm_request_is_refused_without_each_key_published_as_required(name):
+    # MUTATION: drop the REALM_REQUIRED loop in realm_request -> a missing key is refused as another, or not at all.
+    from agent_runtime.realm_kit import RealmSyncError
+    from agent_runtime.realms import realm_request
+
+    honoured, required = (serve_rpc.manifest()[block][name] for block in ("params", "required"))
+    assert required and set(required) <= set(honoured)
+    whole = {key: key == "dry_run" or "x" for key in required} | ({"yes": True} if "yes" in honoured else {})
+    for key in required:
+        with pytest.raises(RealmSyncError) as exc:
+            realm_request(name.removeprefix("runtime.realm."), {k: v for k, v in whole.items() if k != key})
+        assert (exc.value.code, exc.value.safe_details) == ("invalid_request", {"field": key})
+
+
 def test_health_publishes_none_and_refuses_any():
     assert serve_rpc.manifest()["params"]["runtime.health"] == []
     reply = serve_rpc.registry._METHODS["runtime.health"]("r", {"filter": "x"})

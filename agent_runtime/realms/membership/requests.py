@@ -14,7 +14,7 @@ from agent_runtime.realm_sync import last_pull
 from agent_runtime.realm_kit import MEMBER_ACCESS_REASONS
 from agent_runtime.realm_git import _realm_subtree, sync_repo_path
 from . import realm_verbs as verbs
-from .realm_params import REALM_FIELDS
+from .realm_params import REALM_FIELDS, REALM_REQUIRED
 from agent_runtime.realm_sync import checked_scope, check_install, invalid, realm_detail, text
 from .realm_selection import publish_offer, select, show
 
@@ -157,6 +157,8 @@ def realm_request(name, params, *, caller=None, authority=None, owner=None, occu
             invalid("credential")
         from agent_runtime.realm_membership import RealmSyncCredential
         credential = RealmSyncCredential.parse(p["credential"])
+    for key in sorted(REALM_REQUIRED[name] - p.keys()):
+        invalid(key)
     boundary = {
         "get": lambda: realm_detail(p),
         "adopt": lambda: _adoption(p, credential, owner),
