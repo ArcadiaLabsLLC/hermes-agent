@@ -4,11 +4,14 @@ sent. Plan ``docs/agent-runtime-harness/archive/work-on-markdown-2026-10-18.md``
 
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime.chat_turn.engine.run_record import run_record_path
 from agent_runtime.install_roots import roots
+from hermes_constants import get_hermes_home
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef
@@ -148,17 +151,25 @@ def test_render_brief_is_under_forty_lines_and_names_the_row_and_pointers():
     assert "Make it work." in short and "`docs/plan.md`" in short and len(short.split("\n")) <= BRIEF_MAX_LINES
 
 
-def test_an_unloadable_skill_refuses_the_run_with_nothing_sent_and_no_goal_set(recorded_owner):  # noqa: F811
+def test_a_rows_skills_are_lent_to_its_run_and_an_unloadable_one_refuses_it_with_nothing_sent(recorded_owner):  # noqa: F811
     """p10-work S1. Killing mutation: ``_submit_from`` sets the goal before it asks ``_lent_skills`` -> the chat keeps
     the goal of a run that never came, red."""
-    agent_with_profile("neko")
+    home, _agent = agent_with_profile("neko")
+    for base in (home, get_hermes_home()):  # the check reads this process's home, the loader the agent's
+        (base / "skills" / "greeter").mkdir(parents=True)
+        (base / "skills" / "greeter" / "SKILL.md").write_text(
+            "---\nname: greeter\ndescription: greets\n---\nBow first.\n", encoding="utf-8")
     agent = mint_placed_instance("neko")
     executor = PersonaTurnExecutor()
     with pytest.raises(WorkRefused) as refused:
         executor.submit_from(recorded_owner, _assignment(persona_instance_id=agent.id, skills=("ghost",),
                                                          goal_mode=GoalMode.UNTIL_DONE), {})
-    assert refused.value.reason is Reason.SKILLS_NOT_LOADABLE and list(refused.value.data["rejected_skills"]) == ["ghost"]
+    assert refused.value.reason is Reason.SKILLS_NOT_LOADABLE and refused.value.data == {"rejected_skills": {"ghost": "unresolved"}}
     assert recorded_owner.sent == [] and recorded_owner.goals == {}
-    run = executor.submit_from(recorded_owner, _assignment(persona_instance_id=agent.id), {})
-    [sent] = recorded_owner.sent
-    assert run.root_session_id == sent["session_id"] and ROW in sent["text"]
+
+    def lent(request_id, **skills):
+        run = executor.submit_from(recorded_owner, _assignment(request_id, persona_instance_id=agent.id, **skills), {})
+        assert (recorded_owner.sent[-1]["session_id"], ROW in recorded_owner.sent[-1]["text"]) == (run.root_session_id, True)
+        return json.loads(run_record_path(run.submission_id).read_text(encoding="utf-8"))["skill_prompt"]
+
+    assert "Bow first." in lent("r1", skills=("greeter",)) and lent("r2") is None
