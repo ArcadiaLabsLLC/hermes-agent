@@ -36,10 +36,11 @@ class BackgroundAnswers(NamedTuple):
 
 def reply_text(receipt: dict[str, Any]) -> str:
     """What someone outside the chat is sent for an ended turn: its words with secrets masked, else how it ended."""
-    from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
+    from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text, stopped_partial_reply
 
-    result = receipt.get("result")
-    text = redact_persona_chat_text(result.get("final_response") if isinstance(result, dict) else "")
+    result = receipt.get("result") if isinstance(receipt.get("result"), dict) else {}
+    # MUTATION: send ``final_response`` of every turn and test_a_stopped_turn_sends_only_what_the_agent_wrote reads "Operation interrupted: …".
+    text = redact_persona_chat_text(stopped_partial_reply(result) if result.get("interrupted") else result.get("final_response"))
     ended = "was cut off when Hermes stopped" if receipt["status"] == "unknown" else f"ended {receipt.get('outcome')}"
     return text if text.strip() else f"(no reply: the turn {ended})"
 

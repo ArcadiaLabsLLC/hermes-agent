@@ -65,3 +65,15 @@ def test_a_result_answered_with_a_message_is_not_told_twice_nor_the_others_words
     assert len(chat.model.requests) == 4
     assert _texts(chat).count("private and BUILT") == int(here)
     assert sum("agent's own chat" in text for text in _texts(chat)) == int(not here)
+
+
+@pytest.mark.parametrize("said, told", [
+    ("Operation interrupted: waiting for model response (2.2s elapsed).", "(no reply: the turn ended interrupted)"),
+    ("Operation interrupted during retry (no reply, attempt 1/3).", "(no reply: the turn ended interrupted)"),
+    ("Operation interrupted.", "(no reply: the turn ended interrupted)"),
+    ("Twelve stars so far", "Twelve stars so far")])
+def test_a_stopped_turn_sends_only_what_the_agent_wrote(said, told):
+    from agent_runtime.chat_turn import reply_text
+
+    ended = {"status": "terminal", "outcome": "interrupted"}
+    assert reply_text({**ended, "result": {"interrupted": True, "final_response": said}}) == told

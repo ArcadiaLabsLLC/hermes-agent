@@ -18,8 +18,6 @@ Pinned by ``tests/agent_runtime/test_chat_turn_stopped_or_empty.py``.
 
 from __future__ import annotations
 
-from typing import Any
-
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ExecutionState
 from agent_runtime.chat_turn.engine.mission_chat_finalization import FinalizationWarningKind
 from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY
@@ -33,32 +31,12 @@ from agent_runtime.chats import (
     persona_chat_native_revision_of_read,
 )
 from agent_runtime.chat_turn.engine.persona_chat_events import mission_chat_emit
-from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
+from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text, stopped_partial_reply
 from ..chat_history_writes import stored_turn_row_ids
 from ..chat_reply_stamps import _stamp_turn_visibility
 
 __layer__ = "lanes"
-__all__ = ["_StoppedPhases", "stopped_partial_reply"]
-
-
-def stopped_partial_reply(raw: Any) -> str:
-    """The text the model had written when the stop landed, else ``""``.
-
-    Upstream returns one of four things as an interrupted run's ``final_response``: nothing,
-    its "waiting for model response" banner, its repetition-loop notice, or the streamed
-    partial text. Only the last is something the model said.
-    """
-
-    from agent.conversation_loop import INTERRUPT_WAITING_FOR_MODEL_PREFIX
-    from agent.repetition_guard import REPETITION_LOOP_INTERRUPTED
-
-    text = raw.get("final_response") if isinstance(raw, dict) else None
-    if not isinstance(text, str):
-        return ""
-    stripped = text.strip()
-    if stripped.startswith(INTERRUPT_WAITING_FOR_MODEL_PREFIX) or stripped == REPETITION_LOOP_INTERRUPTED:
-        return ""
-    return stripped
+__all__ = ["_StoppedPhases"]
 
 
 class _StoppedPhases:

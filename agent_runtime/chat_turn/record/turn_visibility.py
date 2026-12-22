@@ -45,7 +45,6 @@ enum and every consumer is expected to handle the third one.
 """
 
 from __future__ import annotations
-
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Mapping
