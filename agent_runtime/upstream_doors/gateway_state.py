@@ -19,6 +19,7 @@ __all__ = [
     "hygiene_agent_build",
     "name_running_gateway",
     "pid_exists",
+    "running_authorities",
     "scan_bundled_platform_names",
     "session_next_run",
 ]
@@ -63,6 +64,14 @@ def name_running_gateway(runner: Any) -> None:
     from gateway import run_api
 
     run_api._ACTIVE_RUNNER = runner
+
+
+def running_authorities() -> list[Any]:
+    """The session authorities of the gateway this process runs; none where it runs none."""
+    from gateway import run_api
+    from gateway.session_authorities import all_authorities
+
+    return all_authorities(run_api._ACTIVE_RUNNER)
 
 
 def scan_bundled_platform_names() -> set[str]:

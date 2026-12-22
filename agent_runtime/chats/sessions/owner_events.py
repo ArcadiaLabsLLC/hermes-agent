@@ -45,6 +45,7 @@ def owner_prompt_opened(*, session_id: str = "", kind: str = "", prompt_id: str 
 
     if kind == "approval":
         _tell("running_work.approval_raised", session_id, None, approval_id=prompt_id)
+        _settle_when_its_wait_ends(session_id, prompt_id)
     elif kind == "clarify":
         _tell("persona_chat.question_asked", session_id, None, question_id=prompt_id)
 
@@ -57,6 +58,33 @@ def owner_prompt_settled(*, session_id: str = "", kind: str = "", prompt_id: str
         _tell("running_work.approval_settled", session_id, None, approval_id=prompt_id, reason=str(reason) or None)
     elif kind == "clarify":
         _tell("persona_chat.question_settled", session_id, None, question_id=prompt_id)
+
+
+def _settle_when_its_wait_ends(session_id: str, prompt_id: str) -> None:
+    """Have the owner tell every viewer ``approval.settled`` the moment this approval's wait ends. Upstream looks only
+    when somebody answers, opens the chat or the turn ends, so one that timed out stayed on the screen, answerable."""
+
+    from approval.gate import observe_gateway_settle
+
+    from agent_runtime.upstream_doors import running_authorities
+
+    controls = next((live.controls for owner in running_authorities() if (live := owner.sessions.get(session_id))
+                     and prompt_id in live.controls.pending), None)
+    if controls is None:
+        return
+
+    def settle(_reason: Any = None) -> None:
+        with controls.events.lock:
+            waiting = [prompt["execution_generation"] for _route, prompt in controls.pending.values()]
+            if prompt_id in controls.pending:
+                # The newest turn's: naming an older one would withdraw what the newest asks.
+                controls.snapshot(session_id, max(waiting))
+
+    with controls.events.lock:
+        route = controls.pending[prompt_id][0] if prompt_id in controls.pending else ""
+    # MUTATION: observe nothing and test_an_approval_nobody_answered_leaves_every_screen waits for its end in vain.
+    if not observe_gateway_settle(route, prompt_id, settle):
+        settle()  # it ended before this ran
 
 
 def _is_the_owners_turn(session_id: str) -> bool:

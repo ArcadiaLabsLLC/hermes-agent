@@ -256,6 +256,33 @@ def test_a_device_is_asked_about_a_costly_model_and_its_yes_picks_it(persona_tur
     assert model_of(second) == asked["target_model"]
 
 
+@pytest.mark.timeout(180)  # a real gateway start and a turn
+@pytest.mark.parametrize("persona_turns", ["approvals:\n  timeout: 4\n"], indirect=True)
+def test_an_approval_nobody_answered_leaves_every_screen(persona_turns, seat, tmp_path, monkeypatch):  # noqa: F811
+    """It ends for each viewer while the turn goes on, stays refused, and a late yes is told it was not used."""
+    monkeypatch.setattr("approval.gate._smart_verdict", lambda *_a: "escalate")
+    authority, model, _persona = persona_turns
+    phone, tablet = _Link(authority, MINE), _Link(authority, MINE)
+    chat, kept = phone.chat(seat), tmp_path / "kept"
+    kept.mkdir()
+    model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {kept}"}}, {"text": "went on", "sleep": 8}]
+    tablet.ask("session.resume", session_id=chat)
+
+    def heard(link, kind):
+        told = [link.gate.tell(event) for event in list(link.transport.events)]
+        return [event["params"]["payload"] for event in told if event and event["params"]["type"] == kind]
+
+    phone.ask("prompt.submit", session_id=chat, text="go", submission_id="a1")
+    asked = wait_until(lambda: heard(tablet, "approval.request"), what="the approval", timeout=60)[0]
+    for link in (phone, tablet):
+        ended = wait_until(lambda: heard(link, "approval.settled"), what="its end", timeout=9)
+        assert [row["prompt_id"] for row in ended] == [asked["prompt_id"]]
+    assert phone.ask("session.resume", session_id=chat)["running"]
+    late = phone.ask("approval.respond", session_id=chat, prompt_id=asked["prompt_id"], choice="once",
+                     execution_generation=asked["execution_generation"])
+    assert late["status"] == "already_resolved" and kept.exists()
+
+
 @pytest.mark.timeout(120)
 def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkeypatch):  # noqa: F811
     from hermes_cli.profiles import create_profile
