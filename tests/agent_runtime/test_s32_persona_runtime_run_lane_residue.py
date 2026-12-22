@@ -114,6 +114,8 @@ def test_no_module_level_name_is_unreachable_from_the_external_surface():
 
     roots = {
         "GPTPersonaRuntime",
+        # The session owner's side, each called from another package: a turn's request, who an instance is, who sits here.
+        "profile_persona_request", "profile_agent", "profile_seats",
     }
     # ``__layer__`` is read by the W0-G6 gate at runtime, never by this module (lane L5).
     kept_with_cause: set[str] = {"__layer__"}

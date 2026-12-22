@@ -473,11 +473,13 @@ def test_recover_renamed_skill_follows_the_live_profile(switched_profile) -> Non
     skills_sync, _frozen_root, live_root = switched_profile
     candidate = _write_skill(live_root, "old/widget", "widget")
     dest = live_root / "new" / "widget"
+    bundled = _write_skill(live_root.parent / "bundled", "new/widget", "widget")
 
     moved = skills_sync._recover_renamed_skill(
         skills_sync._SyncState(manifest={"widget": skills_sync.dir_hash(candidate)}, quiet=True),
         "widget",
         dest,
+        bundled,
     )
 
     assert moved == "old/widget"
