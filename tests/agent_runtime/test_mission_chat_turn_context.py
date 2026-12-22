@@ -206,12 +206,6 @@ def _prompt_observability_walk_gate(monkeypatch, walked_home):
     monkeypatch.setattr(prompt_observability.mission_chat, "_installed_skill_catalog", _gated)
     monkeypatch.setattr(prompt_observability.skills_context, "_installed_skill_catalog", _gated)
     monkeypatch.setattr(prompt_observability.skills_resolver, "_installed_skill_catalog", _gated)
-    monkeypatch.setattr(
-        prompt_observability.catalog_store, "load_latest_prompt_observability_contexts", list
-    )
-    monkeypatch.setattr(
-        prompt_observability.context_store, "load_latest_prompt_observability_contexts", list
-    )
     monkeypatch.setattr("agent_runtime.install_roots.persona_profile.profile_exists", lambda name: name == "qa")
     monkeypatch.setattr("agent_runtime.install_roots.persona_profile.get_profile_dir", lambda name: walked_home)
 

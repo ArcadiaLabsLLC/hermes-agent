@@ -18,8 +18,7 @@ from utils import atomic_json_write
 from agent_runtime.prompt_observability.locations import prompt_observability_catalogs_dir
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import to_jsonable
-from .context_store import load_latest_prompt_observability_contexts
-from .hoist import HOISTED_SKILL_LIST_FIELDS, _skills_list_content_hash
+from .hoist import _skills_list_content_hash
 
 __layer__ = "stores"
 __all__ = [
@@ -71,20 +70,15 @@ def skills_catalog_by_hash(
     content_hash: str,
     *,
     materialize: Callable[..., Any] | None = None,
-    admits: Callable[[str], bool] | None = None,
 ) -> list[dict[str, Any]] | None:
     """On-demand resolve of one content-addressed skills catalog by its hash.
 
     S8 evicted the ``skills_catalogs`` table from the frame; rows keep only
     ``*_ref`` hashes. C1 (2026-07-17) made the resolve O(1): the catalog bodies
     are stored ONCE, content-addressed, in the persist-time catalog store
-    (``prompt_observability_catalogs/<hash>.json``) and read back directly. The
-    pre-C1 walk over the newest persisted rows remains as the LEGACY-ROW
-    fallback — rows persisted before the store existed still carry inline lists
-    (archive-never-delete means they exist) and still resolve. A configured
-    agent can have a freshly projected prompt context before its first persisted
-    chat row; on that final miss the explicit detail fetch rebuilds the live
-    projection once and materializes its immutable catalog bodies. Ordinary
+    (``prompt_observability_catalogs/<hash>.json``) and read back directly. On a
+    miss the explicit detail fetch rebuilds the live projection once and
+    materializes its immutable catalog bodies. Ordinary
     snapshot reads remain write-free. Returns ``None`` on an honest miss (the
     launcher renders a pending state and retries next frame), never a fake empty
     catalog.
@@ -99,23 +93,9 @@ def skills_catalog_by_hash(
     token = str(content_hash or "").strip()
     if not token:
         return None
-    if admits is not None:
-        # A digest alone cannot open a private catalog. Never materialize
-        # the global roster or search another account's inline rows here.
-        for row in load_latest_prompt_observability_contexts(admits=admits):
-            if token in (row.get("accessible_skills_ref"), row.get("available_skills_ref")):
-                return load_skills_catalog_from_store(token)
-        return None
     stored = load_skills_catalog_from_store(token)
     if stored is not None:
         return stored
-    for row in load_latest_prompt_observability_contexts():
-        if not isinstance(row, dict):
-            continue
-        for field in HOISTED_SKILL_LIST_FIELDS:
-            value = row.get(field)
-            if isinstance(value, list) and _skills_list_content_hash(value) == token:
-                return value
     if materialize is None:
         return None
     live_catalogs = _materialize_live_skills_catalogs(materialize)

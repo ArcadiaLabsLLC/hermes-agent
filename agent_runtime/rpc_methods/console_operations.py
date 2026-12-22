@@ -173,16 +173,19 @@ def instance_detail(rid, params, context=None):
 
 @method("runtime.prompt_observability.agent", tier=TIER_READ)
 def prompt_observability_agent(rid, params, context=None):
-    """One agent's ``prompt_observability`` section, built when its panel opens.
+    """One agent's ``prompt_observability`` section, built when its panel opens, in its chat ``session_id`` (else the
+    newest one the asker may read).
 
     Owner ruling 2026-11-22: the section leaves the agent-list frame and is built for one agent, on open. TIER_READ: the same
     exposure the frame section had. A miss is ``{"found": false, "instance_id": …}``."""
     def read(p):
         from agent_runtime.prompt_observability import prompt_observability_for_instance
         _console_text(p, "instance_id", required=True)
+        _console_text(p, "session_id")
         if (refused := _agent_refused(p, context)) is not None:
             return refused
-        result = prompt_observability_for_instance(p["instance_id"], reader=artifact_reader(p, context))
+        result = prompt_observability_for_instance(p["instance_id"], session_id=p.get("session_id"),
+                                                   reader=artifact_reader(p, context))
         if result is None:
             return {"found": False, "instance_id": p["instance_id"]}
         return result
@@ -192,13 +195,18 @@ def prompt_observability_agent(rid, params, context=None):
 @method("runtime.skills.catalog", tier=TIER_READ)
 def skills_catalog(rid, params, context=None):
     def read(p):
-        from agent_runtime.prompt_observability import materialize_prompt_skills_catalogs, skills_catalog_by_hash
+        from agent_runtime.prompt_observability import (
+            materialize_prompt_skills_catalogs, own_chats_skills_catalog, skills_catalog_by_hash)
+        from agent_runtime.rpc_methods.account_fence import access_check
+        from agent_runtime.workspace_access import Access
         _console_text(p, "content_hash", required=True)
         reader = artifact_reader(p, context)
         if reader.unbounded:
             result = skills_catalog_by_hash(p["content_hash"], materialize=materialize_prompt_skills_catalogs)
         else:
-            result = skills_catalog_by_hash(p["content_hash"], admits=reader.admits)
+            check = access_check(p, context)
+            result = own_chats_skills_catalog(p["content_hash"], reader=reader,
+                                              readable=lambda agent: check.instance(agent) is Access.ALLOWED)
         return {"hash": p["content_hash"], "found": result is not None, "skills": result or []}
     return _operation(rid, params, context, "runtime.skills.catalog", read)
 

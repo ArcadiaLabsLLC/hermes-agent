@@ -8,22 +8,15 @@ fill the skills-catalog fallback by hash. Per-call reads, read-only, never the f
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from contextlib import contextmanager
+from dataclasses import dataclass, field, replace
 from typing import Any, Iterable
 
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import to_jsonable
 from .context_budget import _persona_instance_id
-from .context_store import (
-    _context_row_key,
-    _filter_live_chat_contexts,
-    _merge_latest_contexts,
-    load_live_prompt_observability_contexts,
-)
 from .hoist import (
     _evict_builder_timings,
-    _evict_final_model_input,
-    _evict_prompt_layer_content,
     _hoist_skills_catalogs,
 )
 from .mission_chat import mission_chat_prompt_observability
@@ -34,17 +27,29 @@ __layer__ = "lanes"
 __all__ = [
     "SectionBuild",
     "materialize_prompt_skills_catalogs",
+    "own_chats_skills_catalog",
     "prompt_observability_for_instance",
     "prompt_observability_section",
 ]
 
 
-def _section(*, roster, only_instance_id=None, catalog_sink=None) -> dict:
-    """The section over *roster*: the runtime personas, the active realm and workspace names and the
-    chat store, under one runtime resolution (owner ruling 2026-11-22)."""
+@contextmanager
+def _chat_reader(session_id):
+    """The store that holds the chat, read-only; ``None`` for no chat."""
+    from agent_runtime.chats import open_chat
+
+    if not session_id:
+        yield None
+        return
+    with open_chat(session_id) as (_chat, db):
+        yield db
+
+
+def _section(*, roster, only_instance_ids=None, session_id=None, catalog_sink=None) -> dict:
+    """The section over *roster*: the runtime personas, the active realm and workspace names and the chat
+    *session_id*'s store, under one runtime resolution (owner ruling 2026-11-22)."""
 
     from agent_runtime.agents import AgentStore, is_runtime_persona
-    from agent_runtime.chats import chat_session_db_read_scope
     from agent_runtime.install_roots import runtime_resolution_scope
     from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -55,7 +60,7 @@ def _section(*, roster, only_instance_id=None, catalog_sink=None) -> dict:
                       if getattr(w, "id", None) == active_workspace_id), None)
     realm = next((getattr(r, "name", None) for r in realm_store.list_all(include_archived=True)
                   if getattr(r, "id", None) == active_realm_id), None)
-    with runtime_resolution_scope(), chat_session_db_read_scope() as session_db:
+    with runtime_resolution_scope(), _chat_reader(session_id) as session_db:
         return prompt_observability_section(
             personas=agents,
             persona_instances=roster,
@@ -64,7 +69,7 @@ def _section(*, roster, only_instance_id=None, catalog_sink=None) -> dict:
             workspace=workspace,
             active_workspace_id=active_workspace_id,
             catalog_sink=catalog_sink,
-            only_instance_id=only_instance_id,
+            only_instance_ids=only_instance_ids,
         )
 
 
@@ -75,9 +80,12 @@ def _offered_roster(event_log=None) -> list:
     return offered(PersonaInstanceStore(event_log=event_log or CachedEventLog()).list_all(), persona_profiles())
 
 
-def prompt_observability_for_instance(instance_id: str, *, reader, event_log=None) -> dict | None:
-    """The section, built for ONE live instance. ``None`` when no offered instance has that id (an
-    honest ``not_found``, never an empty section)."""
+def prompt_observability_for_instance(instance_id: str, *, reader, session_id: str | None = None,
+                                      event_log=None) -> dict | None:
+    """The section, built for ONE live instance in one of its chats: *session_id*, else the newest one *reader* may
+    read. ``None`` when no offered instance has that id, and for a chat that is not this agent's or not *reader*'s
+    (an honest ``not_found``, never an empty section). Whoever is not the operator gets that chat's row alone: the
+    operator's section also counts the catalogs of the install."""
 
     token = str(instance_id or "").strip()
     if not token:
@@ -87,20 +95,34 @@ def prompt_observability_for_instance(instance_id: str, *, reader, event_log=Non
     # reddens (an unknown id answers ``found: true`` with an empty section).
     if not any(str(getattr(instance, "id", "") or "") == token for instance in roster):
         return None
-    if not reader.unbounded:
-        # The operator section merges global catalogs, profile settings and eviction
-        # counts. A device gets only the selected chat's persisted projection.
-        from .context_store import load_chat_latest_context_row
+    from agent_runtime.chats import ChatNotFound, chat_agent, newest_chats
 
-        instance = next(item for item in roster if item.id == token)
-        session = instance.default_chat_session_id
-        if not reader.admits(session):
+    try:
+        chat = session_id or newest_chats(reader, token).get(token)
+        # MUTATION: skip either check and test_artifact_authority's device reads another account's or another agent's chat.
+        if (chat or not reader.unbounded) and not (reader.admits(chat) and chat_agent(chat) == token):
             return None
-        row = load_chat_latest_context_row(token, session)
-        if not row or row.get("session_id") != session:
-            return None
-        return {"found": True, "instance_id": token, "chat_contexts": [row]}
-    return {"found": True, "instance_id": token, **_section(roster=roster, only_instance_id=token)}
+        roster = [replace(item, default_chat_session_id=chat) if item.id == token else item for item in roster]
+        section = _section(roster=roster, only_instance_ids={token}, session_id=chat)
+    except ChatNotFound:
+        return None
+    if not reader.unbounded:
+        section = {"chat_contexts": section["chat_contexts"]}
+    return {"found": True, "instance_id": token, **section}
+
+
+def own_chats_skills_catalog(content_hash: str, *, reader, readable) -> list[dict[str, Any]] | None:
+    """The skill list of that hash, when an agent *reader* has a chat of its own with shows it now; ``readable``
+    says which agents it may read. A digest alone opens no private catalog."""
+    from agent_runtime.chats import newest_chats
+
+    roster, own = _offered_roster(), newest_chats(reader)
+    # MUTATION: build every agent here and test_artifact_authority's device reads another account's skill list.
+    mine = {item.id for item in roster if item.id in own and reader.admits(own[item.id]) and readable(item)}
+    catalogs: dict[str, Any] = {}
+    if mine:
+        _section(roster=roster, only_instance_ids=mine, catalog_sink=catalogs)
+    return catalogs.get(content_hash)
 
 
 def materialize_prompt_skills_catalogs(*, prompt_skills_catalogs: dict) -> None:
@@ -124,9 +146,9 @@ def prompt_observability_section(
     active_workspace_id: str | None = None,
     catalog_sink: dict[str, list[dict[str, Any]]] | None = None,
     skill_resolver: _SkillObservabilityResolver | None = None,
-    only_instance_id: str | None = None,
+    only_instance_ids: Iterable[str] | None = None,
 ) -> dict[str, Any]:
-    """The section over *persona_instances*: every instance's rows, or ``only_instance_id``'s."""
+    """The section over *persona_instances*: every instance's rows, or ``only_instance_ids``'s."""
 
     return SectionBuild(
         personas=personas,
@@ -137,13 +159,13 @@ def prompt_observability_section(
         active_workspace_id=active_workspace_id,
         catalog_sink=catalog_sink,
         skill_resolver=skill_resolver,
-        only_instance_id=only_instance_id,
+        only_instance_ids=only_instance_ids,
     ).build()
 
 
 @dataclass
 class SectionBuild:
-    """One build of the section: roster -> HUD -> live rows -> hoist."""
+    """One build of the section: roster -> HUD -> rows -> hoist."""
 
     personas: Iterable[Any]
     persona_instances: Iterable[Any]
@@ -153,31 +175,18 @@ class SectionBuild:
     active_workspace_id: str | None = None
     catalog_sink: dict[str, list[dict[str, Any]]] | None = None
     skill_resolver: _SkillObservabilityResolver | None = None
-    #: Build the section for this ONE instance (``runtime.prompt_observability.agent``,
-    #: owner ruling 2026-11-22: the section is built for one agent, on open). The
-    #: whole roster is still read, because every lane's situational HUD scopes its
-    #: On-level list and resolves identity against it; only the built, merged and
-    #: hoisted rows are narrowed. ``None`` builds every instance.
-    only_instance_id: str | None = None
+    #: Build only these instances' rows. The whole roster is still read, because every lane's situational HUD
+    #: scopes its On-level list and resolves identity against it. ``None`` builds every instance.
+    only_instance_ids: Iterable[str] | None = None
     roster: list[Any] = field(init=False)
     #: The instances whose rows this build produces: the roster, or the one asked for.
     targets: list[Any] = field(init=False)
     installs: Any = field(init=False)
-    #: Instance id -> its ``per_profile`` head (chat-head plan §2.4), open for the build.
-    head_reads: dict[str, Any] = field(init=False, default_factory=dict)
 
     def build(self) -> dict[str, Any]:
-        from agent_runtime.chats import chat_heads
-
         self.roster_and_installs()
-        # A ``per_profile`` instance's lineage is in its own head, opened once per
-        # head, read-only; every other instance reads ``session_db`` as before.
-        with chat_heads.per_profile_read_heads(self.targets, process_db=self.session_db) as heads:
-            self.head_reads = heads
-            contexts = self.built_contexts()
-            chat_contexts, chat_contexts_evicted, ctx_read = self.live_rows(contexts)
-        frame_catalog_hashes = self.hoist(chat_contexts)
-        return self.section(chat_contexts, chat_contexts_evicted, ctx_read, frame_catalog_hashes)
+        contexts = self.built_contexts()
+        return self.section(contexts, self.hoist(contexts))
 
     def roster_and_installs(self) -> None:
         # Deferred import: runtime_hud pulls a sizeable dependency graph, and this
@@ -197,25 +206,11 @@ class SectionBuild:
         # Materialize once: the roster is reused for every lane's situational HUD
         # (thread count + on-level list) and the input may be a one-shot iterable.
         self.roster = list(self.persona_instances)
-        wanted = safe_assignment_token(self.only_instance_id) if self.only_instance_id is not None else None
         # MUTATION: keep ``self.roster`` here and test_one_agent_builds_only_that_agents_row
         # reddens (the other instance's row is built too).
-        self.targets = (
-            self.roster
-            if self.only_instance_id is None
-            else [inst for inst in self.roster if wanted and safe_assignment_token(_persona_instance_id(inst)) == wanted]
-        )
+        self.targets = self.roster if self.only_instance_ids is None else [
+            item for item in self.roster if str(_persona_instance_id(item) or "") in self.only_instance_ids]
         self.installs = installs_block()
-
-    def session_db_for(self, instance_id: Any) -> Any | None:
-        """The store one instance's lineage is read from: its own head, else ``session_db``.
-
-        A ``per_profile`` head that is gone or holds no store answers ``None`` —
-        no history — never the process handle, which holds none of its chats.
-        """
-
-        read = self.head_reads.get(safe_assignment_token(instance_id) or "")
-        return self.session_db if read is None else read.db
 
     def situational_for(self, instance: Any) -> dict[str, Any]:
         from agent_runtime.agents import workspace_scope
@@ -286,7 +281,7 @@ class SectionBuild:
                     goal_id=getattr(instance, "goal_id", None),
                     surface_prompt="",
                     limiting_wrapper_active=False,
-                    session_db=self.session_db_for(_persona_instance_id(instance)),
+                    session_db=self.session_db,
                     situational_hud=self.situational_for(instance),
                     instance_skill_overrides=(
                         list(getattr(instance, "skill_overrides", None) or [])
@@ -298,128 +293,27 @@ class SectionBuild:
             )
         return contexts
 
-    def live_rows(self, contexts: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int, dict[str, Any]]:
-        # The live set is the build's targets: one agent's read must not load
-        # every other lane's persisted row. MUTATION: ``roster = self.roster`` and
-        # test_one_agents_read_loads_no_other_lanes_persisted_row reddens.
-        roster = self.targets
-        # S8: the frame keeps only LIVE persona instances' current-session context
-        # rows; historical/stale rows (departed instances, closed sessions) leave the
-        # frame (operator ruling 2026-07-17: "old residue and runs need to be
-        # purged"). The persisted files stay on disk (archive-never-delete); the
-        # Context peek only selects a live roster agent, so a dropped row is never
-        # requested. ``built_keys`` are the freshly-built roster contexts = the live
-        # rows; live instance/session ids catch a live agent whose row came only from
-        # disk.
-        built_keys = {_context_row_key(item) for item in contexts}
-        live_instance_ids = {
-            token
-            for token in (safe_assignment_token(_persona_instance_id(inst)) for inst in roster)
-            if token
-        }
-        live_session_ids = {
-            session
-            for session in (
-                safe_assignment_text(getattr(inst, "default_chat_session_id", None), limit=200) for inst in roster
-            )
-            if session
-        }
-        # C2: roster-keyed read — the latest-pointer index resolves the live lanes
-        # and the build reads exactly those rows (a typed miss on index
-        # miss/corruption; the read never writes).
-        disk_rows, ctx_read = load_live_prompt_observability_contexts(
-            built_keys=built_keys,
-            live_instance_ids=live_instance_ids,
-            live_session_ids=live_session_ids,
-        )
-        chat_contexts = _merge_latest_contexts(contexts, disk_rows=disk_rows)
-        chat_contexts, chat_contexts_evicted = _filter_live_chat_contexts(
-            chat_contexts,
-            built_keys=built_keys,
-            live_instance_ids=live_instance_ids,
-            live_session_ids=live_session_ids,
-        )
-        # The index read never loads the stale lanes at all — fold them into the
-        # same eviction count the post-merge filter feeds (one accounting).
-        chat_contexts_evicted += int(ctx_read.get("stale_lanes") or 0)
-        return chat_contexts, chat_contexts_evicted, ctx_read
-
     def hoist(self, chat_contexts: list[dict[str, Any]]) -> set[str]:
-        # S3: hoist the duplicated skills catalogs to one content-addressed table and
-        # evict the heavy per-turn debug payload. This is the only shape (S7-B
-        # RULING-0: no inline legacy fallback).
+        """Each row's skill lists by hash alone; ``catalog_sink`` takes their bodies. An ordinary read writes nothing."""
         skills_catalogs: dict[str, Any] = {}
         _hoist_skills_catalogs(chat_contexts, skills_catalogs)
-        # The steady-state frame still carries hashes only.  The explicit
-        # ``skills catalog --hash`` detail fetch may provide a sink to capture the
-        # exact bodies from this same projection and materialize its immutable
-        # cache on demand.  A normal snapshot passes no sink and remains write-free.
         if self.catalog_sink is not None:
             for ref, rows in skills_catalogs.items():
                 if isinstance(rows, list):
                     self.catalog_sink.setdefault(ref, to_jsonable(rows))
-        _evict_final_model_input(chat_contexts)
-        # chat-turn-prep Stage 6: the builder's own sub-spans are the turn handler's
-        # and nobody else's — least of all a byte-pinned wire projection.
         _evict_builder_timings(chat_contexts)
-        # w13/h4: the same move, one field over, to what became the largest slice —
-        # the prompt-layer BODIES. The descriptor table stays whole (the row's own
-        # re-measurement ruled that cut not worth its churn).
-        _evict_prompt_layer_content(chat_contexts)
-        # C1: ref-shaped persisted rows reach the frame already carrying their
-        # ``*_ref`` hashes (no inline lists for the hoist to fold) — the frame's
-        # catalog accounting must include those refs too, or the pointer stub would
-        # under-report the resolvable hashes.
-        frame_catalog_hashes = set(skills_catalogs)
-        for row in chat_contexts:
-            if not isinstance(row, dict):
-                continue
-            for ref_key in ("available_skills_ref", "accessible_skills_ref"):
-                token = safe_assignment_token(row.get(ref_key))
-                if token:
-                    frame_catalog_hashes.add(token)
-        return frame_catalog_hashes
+        return set(skills_catalogs)
 
     @staticmethod
     def section(
         chat_contexts: list[dict[str, Any]],
-        chat_contexts_evicted: int,
-        ctx_read: dict[str, Any],
         frame_catalog_hashes: set[str],
     ) -> dict[str, Any]:
-        # S8: the ``skills_catalogs`` table LEAVES the frame entirely (operator ruling
-        # 2026-07-17: "skills catalog should just be pointers to the skills"). Rows
-        # keep their ``*_ref`` content hashes; the catalog bodies are served on demand
-        # by ``harness skills catalog --hash <h> --json`` and cached FOREVER launcher
-        # side (a content hash is immutable). The frame carries only a typed pointer
-        # stub (count + fetch verb) — never a silent absence.
+        # Rows keep their ``*_ref`` content hashes; the bodies are fetched once by hash and kept by the launcher.
         return {
             "schema_version": 1,
             "surface_prompt_default": "",
             "chat_contexts": chat_contexts,
-            # S8: honest accounting for the historical/stale context rows evicted
-            # from the frame — their persisted files remain on disk and are fetched
-            # on demand (never a silent absence). C2 adds the retention accounting
-            # (``archived_count``: rows MOVED to the archive dir, still fetchable)
-            # and the typed read receipt (index hit, miss or absent — a degraded
-            # read is visible, never silent).
-            "chat_contexts_ref": {
-                "evicted": True,
-                "count": chat_contexts_evicted,
-                "live_count": len(chat_contexts),
-                "archived_count": int(ctx_read.get("archived_count") or 0),
-                "fetch": "harness prompt-context show --context-id <id> --json",
-                "read": {
-                    "index_status": ctx_read.get("index_status"),
-                    "files_read": int(ctx_read.get("files_read") or 0),
-                    "index_misses": int(ctx_read.get("index_misses") or 0),
-                },
-            },
-            # One fact, one owner, one COPY: the deduplicated skill lists are no
-            # longer shipped in-frame. Rows carry ``available_skills_ref`` /
-            # ``accessible_skills_ref``; the bodies are content-addressed and fetched
-            # once by hash. This pointer accounts the eviction (hoist-folded catalogs
-            # plus the refs already carried by C1 ref-shaped persisted rows).
             "skills_catalogs_ref": {
                 "evicted": True,
                 "count": len(frame_catalog_hashes),

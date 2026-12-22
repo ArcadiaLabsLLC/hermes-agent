@@ -17,7 +17,8 @@ from agent_runtime.chats.sessions.instance_sessions import instance_session_clau
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import Refusal, chat_session_owner_instance_id
 from agent_runtime.agents import normalize_persona_or_template_id
-from agent_runtime.chats.sessions.chat_record import ChatNotFound, agent_chat_sql, open_chat, open_chat_stores
+from agent_runtime.chats.sessions.chat_record import (
+    ChatNotFound, agent_chat_sql, chat_holder, open_chat, open_chat_stores)
 from agent_runtime.chats.sessions.persona_chat_history.chat_list import chat_list_row
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row, _model_config
 from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
@@ -53,6 +54,8 @@ CONVERSATION_LIST_METHOD_PARAMS = (
 _INSTANCE_ID_LIMIT = 200
 #: The most running or waiting chats added to a first page.
 _LIVE_ROWS_MAX = 50
+#: How far back every agent's newest chat is looked for.
+_NEWEST_CHATS_MAX = 200
 # The same deliberate archive state as the saved-chat writer's receipt.
 _USER_ARCHIVED_SQL = "(COALESCE(archived,0)<>0 AND COALESCE(auto_archived,0)=0)"
 #: Upstream's stored ``session.list`` bound on ``query`` (``gateway/session_listing._QUERY_MAX_CHARS``).
@@ -118,6 +121,23 @@ def read_instance_chats(instance_id, *, limit, before=None):
         rows += _running_or_waiting(None, {row["session_id"] for row in rows}, live, **page)
     last = raw[limit - 1][1] if len(raw) > limit else None
     return rows, last and (last["started_at"], last["id"])
+
+
+def newest_chats(reader, instance_id=None) -> dict[str, str]:
+    """Each agent's newest chat that *reader* may read, by the agent's instance id; with *instance_id*, that agent's
+    alone. The operator naming no account reads every account's; an account its own; nobody none."""
+
+    if not (reader.unbounded or reader.scope):
+        return {}
+    limit, owner = 1 if instance_id else _NEWEST_CHATS_MAX, None if reader.unbounded else reader.scope
+    with open_chat_stores() as stores:
+        pages = [(db, _history_page(db, owner=owner, instance_id=instance_id, limit=limit))
+                 for _, db in stores if db is not None]
+    found: dict[str, str] = {}
+    for _, row in _merged_pages(pages, limit):
+        if (holder := chat_holder(row)) is not None:
+            found.setdefault(holder, row["id"])
+    return found
 
 
 def _running_or_waiting(install_id, shown, live, **page):

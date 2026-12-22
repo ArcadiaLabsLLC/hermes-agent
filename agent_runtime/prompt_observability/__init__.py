@@ -48,7 +48,8 @@ module here imports a layer above its own (W0-G6).
 
 from __future__ import annotations
 
-from .agent_section import materialize_prompt_skills_catalogs, prompt_observability_for_instance
+from .agent_section import (
+    materialize_prompt_skills_catalogs, own_chats_skills_catalog, prompt_observability_for_instance)
 from .catalog_store import skills_catalog_by_hash
 from .context_budget import capture_answer
 from .context_store import (
@@ -81,6 +82,7 @@ __all__ = [
     "load_workspace_agents_context",
     "materialize_prompt_skills_catalogs",
     "mission_chat_prompt_observability",
+    "own_chats_skills_catalog",
     "prompt_observability_archive_dir",
     "prompt_observability_catalogs_dir",
     "prompt_observability_dir",

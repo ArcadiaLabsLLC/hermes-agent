@@ -8,12 +8,14 @@ import os
 import subprocess
 import sys
 from contextlib import closing
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from agent_runtime import chat_turn, prompt_observability
+from agent_runtime.agents import AgentStore, PersonaInstanceStore
 from agent_runtime.chat_turn.engine.operator_turn_agent import build_turn_state
 from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
@@ -23,7 +25,7 @@ from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.upstream_doors import session_store
-from agent_runtime.vocabulary import CALLER_DEVICE, LOCAL_CONSOLE, RpcCaller
+from agent_runtime.vocabulary import CALLER_DEVICE, LOCAL_CONSOLE, AgentPersona, RpcCaller
 from persistence.conversation.sessions import NewSession
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime import test_agent_files as project
@@ -155,14 +157,9 @@ def test_context_visibility_precedes_frame_cap_and_dedup(shared, tmp_path):
     assert soul.read_bytes() == b"private"
 
 
-def test_archive_and_agent_projections_are_scoped(shared):
+def test_a_saved_capture_is_read_by_its_chats_account_alone(shared):
     a, _, _ = shared
     context("private", a, [])
-    method = "runtime.prompt_observability.agent"
-    own = call(A, method, instance_id="personainst_builder")
-    assert "private" in str(own), own
-    refused = call(B, method, instance_id="personainst_builder")
-    assert a not in str(refused) and "private" not in str(refused)
     show = "runtime.prompt_context.show"
     path = prompt_observability.prompt_observability_dir() / "private.json"
     archive = prompt_observability.prompt_observability_archive_dir()
@@ -293,46 +290,70 @@ def test_bound_credential_missing_or_wrong_scope_never_authorizes(shared, member
         assert call(None, "runtime.agent.files.tree", **target)["result"]["entries"]
 
 
-def test_catalog_requires_visible_context_and_valid_bytes(shared):
-    old_prompt_row({
-        "session_id": shared[0], "persona_instance_id": "personainst_builder", "context_id": "private",
-        "accessible_skills": [{"name": "private-skill"}],
-    })
-    row = call(A, "runtime.prompt_context.show", context_id="private")["result"]
-    digest = row["accessible_skills_ref"]
-    method = "runtime.skills.catalog"
-    assert call(A, method, content_hash=digest)["result"]["skills"] == [{"name": "private-skill"}]
-    assert not call(B, method, content_hash=digest)["result"]["found"]
-    path = prompt_observability.prompt_observability_catalogs_dir() / f"{digest}.json"
-    path.write_bytes(b"[]")
-    assert not call(A, method, content_hash=digest)["result"]["found"]
+def test_an_agents_prompt_and_skills_are_read_live_by_whoever_may_read_the_chat(shared, tmp_path):
+    """Nothing stores a prompt: the read builds it, for one chat with that agent, under that chat's own access.
+
+    MUTATION (``agent_section.prompt_observability_for_instance``): skip ``reader.admits`` and B reads A's chat; skip
+    the agent's check and the builder answers for the reviewer's chat; answer the whole section and a device counts the
+    install's catalogs. MUTATION (``newest_chats``): drop the owner and the stranger's newest chat is B's.
+    MUTATION (``own_chats_skills_catalog``): build every agent and the stranger reads the skill lists."""
+    a, b, _ = shared
+    store, stranger, other = PersonaInstanceStore(), "c" * 64, "persona_chat_personainst_reviewer_123456abcdef"
+    AgentStore().save(AgentPersona(id="builder", display_name="Builder", role="builder"))
+    store.write(replace(store.get("personainst_builder"), id="personainst_reviewer", default_chat_session_id=other))
+    with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
+        db.sessions.create(NewSession(session_id=other, source="agent_runtime_persona_chat"))
+        session_store(db).sessions.patch_model_config(other, {"client_scope": A})
+        session_store(db).sessions.patch_model_config(b, {  # as the session owner stamps one
+            "client_scope": B, "persona_id": "builder", "persona_instance_id": "personainst_builder", "mission_chat_root_id": b})
+
+    def console(account, method, **params):  # this computer's own, naming an account: it answers as that account
+        return serve_rpc.handle_request(dict(jsonrpc="2.0", id=1, method=method, params=dict(params, client_scope=account)),
+                                        RpcContext(caller=LOCAL_CONSOLE))
+
+    def shown(account, chat=None, ask=call):
+        named = {} if chat is None else {"session_id": chat}
+        answer = ask(account, "runtime.prompt_observability.agent", instance_id="personainst_builder", **named)["result"]
+        if not answer["found"]:
+            assert answer == {"found": False, "instance_id": "personainst_builder"}
+            return None
+        [row] = answer["chat_contexts"]
+        assert account is None or set(answer) == {"found", "instance_id", "chat_contexts"}
+        return row
+
+    for ask in (call, console):
+        assert shown(A, ask=ask)["session_id"] == shown(A, a, ask)["session_id"] == a
+        assert shown(B, ask=ask)["session_id"] == b
+        assert [shown(*asked, ask) for asked in ((B, a), (A, b), (A, other), (A, "no such chat"), (stranger, None))] == [None] * 5
+    row = shown(None, a)
+    assert row["session_id"] == a and shown(None, b)["session_id"] == b and shown(None, other) is None
+    assert "Shared message 43" in str(row["chat_history_context"]) and shown(A)["prompt_layers"] == row["prompt_layers"]
+
+    digest = shown(A)["available_skills_ref"]
+    for ask in (call, console):
+        found = {account: ask(account, "runtime.skills.catalog", content_hash=digest)["result"]["found"]
+                 for account in (A, stranger)}
+        assert found == {A: True, stranger: False}
 
 
-def test_the_signed_in_desktop_reads_a_chats_evidence_as_its_account(shared):
-    """This computer's console is the operator by its connection; naming an account, a chat's evidence answers by
-    that account (revision 24), and only the console naming none reads every chat's.
+def test_an_account_put_out_of_the_workspace_reads_its_agents_prompt_and_skills_no_more(shared, membership, tmp_path):
+    """Its own chat with the agent is not enough. MUTATION (``console_operations.skills_catalog``): call every agent
+    readable and the skill list still answers."""
+    _root, rights = membership
+    chat = f"persona_chat_{project.INSTANCE}_123456abcdef"
+    AgentStore().save(AgentPersona(id="dev", display_name="Dev", role="dev"))
+    with closing(open_test_store(tmp_path / "home/state.db")) as db:
+        db.sessions.create(NewSession(session_id=chat, source="agent_runtime_persona_chat"))
+        session_store(db).sessions.patch_model_config(chat, {"client_scope": A})
 
-    MUTATION (``agent_section.prompt_observability_for_instance``): give the operator's connection the operator's section and the
-    desktop signed in as B reads A's context.
-    MUTATION (``console_operations.skills_catalog``): materialize for the connection and B reads A's catalog."""
-    a, _, _ = shared
+    def read():
+        return call(A, "runtime.prompt_observability.agent", instance_id=project.INSTANCE, session_id=chat)["result"]
 
-    def desktop(account, method, **params):
-        request = dict(jsonrpc="2.0", id=1, method=method, params=dict(params, client_scope=account))
-        return serve_rpc.handle_request(request, RpcContext(caller=LOCAL_CONSOLE))
-
-    old_prompt_row({
-        "session_id": a, "persona_instance_id": "personainst_builder", "context_id": "private",
-        "accessible_skills": [{"name": "private-skill"}],
-    })
-    agent = "runtime.prompt_observability.agent"
-    assert "private" in str(desktop(A, agent, instance_id="personainst_builder"))
-    refused = desktop(B, agent, instance_id="personainst_builder")
-    assert a not in str(refused) and "private" not in str(refused), refused
-    digest = desktop(A, "runtime.prompt_context.show", context_id="private")["result"]["accessible_skills_ref"]
-    catalog = "runtime.skills.catalog"
-    assert desktop(A, catalog, content_hash=digest)["result"]["skills"] == [{"name": "private-skill"}]
-    assert desktop(B, catalog, content_hash=digest)["result"] == {"hash": digest, "found": False, "skills": []}
+    digest = read()["chat_contexts"][0]["available_skills_ref"]
+    assert call(A, "runtime.skills.catalog", content_hash=digest)["result"]["found"]
+    rights.clear()
+    assert read() == {"found": False, "instance_id": project.INSTANCE}
+    assert not call(A, "runtime.skills.catalog", content_hash=digest)["result"]["found"]
 
 
 def test_unattributed_and_unrelated_profile_files_are_never_remote(shared, tmp_path):

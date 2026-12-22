@@ -97,8 +97,8 @@ def world(tmp_path, monkeypatch, qa_persona, dev_persona):
 
 def _single_reads(w):
     """(method, params about the team workspace's thing, the same params naming nothing). The agent's prompt
-    section (``runtime.prompt_observability.agent``) answers nothing until a prompt is stored, so it is not here:
-    its workspace fence is ``console_operations._agent_refused``, which the agent's detail answers through."""
+    section (``runtime.prompt_observability.agent``) answers only for a chat of the asker's own, so it is not here:
+    ``test_artifact_authority``."""
 
     target = {"kind": "instance", "id": w["team"], "persona_id": "dev"}
     exact = lambda agent: {"targets": [{"kind": "instance", "persona_instance_id": agent}],

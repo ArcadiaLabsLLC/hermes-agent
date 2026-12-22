@@ -6346,14 +6346,14 @@
       "path": "agent_runtime/prompt_observability/agent_section.py",
       "symbol": "prompt_observability_for_instance",
       "operator": "operator-section-for-the-connection",
-      "find": "    if not reader.unbounded:\n",
-      "replace": "    if not reader.operator:\n",
+      "find": "if (chat or not reader.unbounded) and not (reader.admits(chat) and",
+      "replace": "if chat and not (True and",
       "test": [
         "{python}",
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_artifact_authority.py::test_the_signed_in_desktop_reads_a_chats_evidence_as_its_account"
+        "tests/agent_runtime/test_artifact_authority.py::test_an_agents_prompt_and_skills_are_read_live_by_whoever_may_read_the_chat"
       ]
     },
     {
@@ -6368,7 +6368,7 @@
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_artifact_authority.py::test_the_signed_in_desktop_reads_a_chats_evidence_as_its_account"
+        "tests/agent_runtime/test_artifact_authority.py::test_an_agents_prompt_and_skills_are_read_live_by_whoever_may_read_the_chat"
       ]
     },
     {

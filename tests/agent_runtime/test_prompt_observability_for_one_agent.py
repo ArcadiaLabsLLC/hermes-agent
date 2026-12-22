@@ -1,67 +1,18 @@
 """One agent's prompt details, built when its panel opens (``runtime.prompt_observability.agent``).
 
-Owner ruling 2026-11-22: the ``prompt_observability`` section leaves the agent-list frame and is built
-for ONE agent, on open. These pin the one-agent build (only that agent's row, no other lane's persisted
-row) and the read verb's honest miss.
+Which chat it shows and to whom: ``test_artifact_authority``.
 """
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
-from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime.serve import RpcContext
 from agent_runtime.rpc_methods import console_operations as rpc
 from agent_runtime.serve import method_tier
 from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
-from tests.agent_runtime.chat_seed import old_prompt_row
-
-
-def _persona(persona_id: str):
-    return SimpleNamespace(id=persona_id, hermes_profile=persona_id, display_name=persona_id.title(),
-                           role=persona_id, skills=["alpha"])
-
-
-def _instance(persona_id: str):
-    return SimpleNamespace(id=f"personainst_{persona_id}", persona_id=persona_id,
-                           session_id=f"sess_{persona_id}", current_task_id=None, goal_id=None)
 
 
 def _rows_by_instance(section) -> set[str]:
     return {row.get("persona_instance_id") for row in section["chat_contexts"]}
-
-
-def test_one_agent_builds_only_that_agents_row(isolate_agent_runtime_root):
-    personas = [_persona("dev"), _persona("ops")]
-    roster = [_instance("dev"), _instance("ops")]
-
-    whole = prompt_observability_section(personas=personas, persona_instances=roster)
-    one = prompt_observability_section(personas=personas, persona_instances=roster,
-                                           only_instance_id="personainst_ops")
-
-    assert _rows_by_instance(whole) == {"personainst_dev", "personainst_ops"}
-    assert _rows_by_instance(one) == {"personainst_ops"}
-    # The section keeps its shape: the panels read one agent's answer exactly as they read the frame's.
-    assert set(one) == set(whole)
-    assert one["skills_catalogs_ref"]["hashes"]
-
-
-def test_one_agents_read_loads_no_other_lanes_persisted_row(isolate_agent_runtime_root):
-    # A legacy row keyed by its session alone: live for whichever build counts that session as live.
-    old_prompt_row({
-        "context_id": "ctx_dev_turn",
-        "persona_id": "dev",
-        "session_id": "sess_dev",
-        "prompt_layers": [],
-    })
-    roster = [_instance("dev"), _instance("ops")]
-
-    one = prompt_observability_section(personas=[_persona("dev"), _persona("ops")],
-                                           persona_instances=roster, only_instance_id="personainst_ops")
-
-    assert "ctx_dev_turn" not in {row.get("context_id") for row in one["chat_contexts"]}
-    assert _rows_by_instance(one) == {"personainst_ops"}
-    assert one["chat_contexts_ref"]["live_count"] == 1
 
 
 def test_the_read_verb_builds_a_placed_agent_and_misses_honestly(placed_agent):
