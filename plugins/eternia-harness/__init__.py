@@ -535,6 +535,13 @@ def settle_prompt(**kwargs):
     owner_prompt_settled(**kwargs)
 
 
+def adopt_legacy_chats_rpc(params, **_context):
+    """``plugin.eternia-harness.chat_owner.adopt {}``: moves this profile's agents' older chats into its own store."""
+    from agent_runtime.plugin_doors.harness import adopt_legacy_chats_rpc as _adopt
+
+    return _adopt(params)
+
+
 def forget_turn_facts(**kwargs):
     """``on_session_delete``: a deleted chat's turn facts go with it."""
     from agent_runtime.plugin_doors.harness import forget_turn_facts as _forget
@@ -577,6 +584,7 @@ def register(ctx) -> None:
     ctx.register_rpc("chat_owner.stamp", stamp_chat_owner_rpc)
     ctx.register_rpc("chat_owner.readable", readable_chats_rpc)
     ctx.register_rpc("chat_owner.archived", archived_chats_rpc)
+    ctx.register_rpc("chat_owner.adopt", adopt_legacy_chats_rpc)
     # The skills, added text and course grant Eternia lends one message's turn, held here until that turn takes them.
     ctx.register_rpc("submission.lend", SubmissionLends(_loadable_skills, _course_grant).lend)
     ctx.register_hook("pre_llm_call", begin_turn)

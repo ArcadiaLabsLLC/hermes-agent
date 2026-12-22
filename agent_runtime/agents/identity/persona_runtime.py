@@ -11,7 +11,7 @@ from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.chat_tools import launcher_invocation
 from agent_runtime.chat_turn import attended_turn
 from agent_runtime.agents.identity.account_name import fill_user
-from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE, AgentPersona
+from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE, AgentPersona, NotFound
 from agent_runtime.chat_turn import MissionChatClarifyCapture
 from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE, mission_chat_identity_prompt, mission_chat_operative_rules, mission_chat_soul_overlay
 from agent_runtime.chat_turn import MissionChatWorkdir, chat_folder_path_for, mission_chat_workdir_for_persona
@@ -208,18 +208,24 @@ def profile_persona_request(home: Path, message: str, *, default_provider: str |
     return runtime._runner, runtime._request(turn, runtime._set_up_lane(turn), _assemble_prompt(turn))
 
 
-def profile_agent(home: Path, instance_id: object) -> tuple[str, str] | None:
+def profile_agent(home: Path, instance_id: object, *, retired: bool = False) -> tuple[str, str] | None:
     """``(persona id, canonical instance id)`` of the agent ``instance_id`` names when its persona owns the profile at
-    ``home``; None for an unknown instance or another profile's."""
+    ``home``; None for an unknown instance or agent, or another profile's. ``retired``: an instance retired since counts."""
 
     from agent_runtime.agents.identity.agent_store import AgentStore
     from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
-    found = instance_for_id(instance_id, PersonaInstanceStore().list_all()) if isinstance(instance_id, str) else None
+    store = PersonaInstanceStore()
+    found = instance_for_id(instance_id, store.list_all()) if isinstance(instance_id, str) else None
+    if found is None and retired and (row := store.retired_instance_row(instance_id)) is not None:
+        found = instance_id, row
     if found is None:
         return None
-    own = resolve_persona_profile(AgentStore().get(found[1].persona_id)).profile_home
+    try:
+        own = resolve_persona_profile(AgentStore().get(found[1].persona_id)).profile_home
+    except NotFound:
+        return None
     return (found[1].persona_id, found[0]) if own is not None and own.resolve() == home.resolve() else None
 
 

@@ -325,6 +325,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_turn_checkpoint": "agent_runtime.chats.history.turn_checkpoints",
     "readable_chat_ids": "agent_runtime.chats.sessions.chat_owners",
     "readable_chats_rpc": "agent_runtime.chats.sessions.authority_chat_owner",
+    "adopt_chat": "agent_runtime.chats.sessions.legacy_adoption",
+    "adopt_legacy_chats_rpc": "agent_runtime.chats.sessions.legacy_adoption",
     "archived_chats_rpc": "agent_runtime.chats.sessions.authority_chat_owner",
     "account_reaches_helper": "agent_runtime.chats.sessions.authority_chat_owner",
     "readable_profile_chats": "agent_runtime.chats.sessions.authority_chat_owner",

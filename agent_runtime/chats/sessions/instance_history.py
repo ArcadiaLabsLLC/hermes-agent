@@ -13,7 +13,7 @@ from agent_runtime.chats.sessions.conversation_owner import (
 )
 from agent_runtime.agents import verify_instance_install, InstanceSelectionError
 from agent_runtime.chats.sessions.instance_sessions import instance_session_clause
-from agent_runtime.agents import PersonaInstanceStore, install_id
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import Refusal, chat_session_owner_instance_id
 from agent_runtime.agents import normalize_persona_or_template_id
 from agent_runtime.chats.sessions.chat_record import ChatNotFound, agent_chat_sql, open_chat, open_chat_stores
@@ -134,7 +134,7 @@ def read_persona_chat(session_id: str, *, client_scope: str | None = None) -> di
             chat.require_owner(client_scope)
             if not chat.is_root or chat.instance_id is None:
                 return None
-            row, = _projected([(db, dict(chat.row))], _roster(), install_id(), asker=client_scope)
+            row, = _projected([(db, dict(chat.row))], _roster(), None, asker=client_scope)
     # MUTATION: skip ``require_owner`` and test_a_chat_is_found_by_its_id_alone's other-account read answers its row.
     except ConversationOwnerError:
         return None
