@@ -49,7 +49,8 @@ def authority_turn(turn_runner):
         run, record = _run_record(submission_id, ProfileRunnerError)
         plain = seen["plain"] = _plain_profile(record, seen)
         # MUTATION: read a plain turn's owner and test_a_plain_profiles_turn_needs_no_session_owner fails on it.
-        with (_author_scopes(turn_runner), _attendance(None if plain else turn_runner._approval_owner, submission_id, run),
+        with (_stream_closed_on_failure(ctx), _author_scopes(turn_runner),
+              _attendance(None if plain else turn_runner._approval_owner, submission_id, run),
               _lends(turn_runner) as lent, contextlib.ExitStack() as held,
               contextlib.nullcontext() if plain else _policy(turn_runner, run, record, lent, seen, held)):
             yield
@@ -70,6 +71,18 @@ def authority_turn(turn_runner):
             record_turn_facts(ctx, seen.get("turn"), seen.get("notice"))
         if record is not None:
             record.unlink(missing_ok=True)  # read once: the run it lent is over, or was refused
+
+
+@contextlib.contextmanager
+def _stream_closed_on_failure(ctx):
+    """Upstream closes the reply's text stream when the turn returns; for one that raises it waits five seconds first."""
+    try:
+        yield
+    except BaseException:
+        # MUTATION: leave this out and test_a_persona_turn_past_its_budget's streams are cut off, not closed.
+        if (stream := (getattr(ctx, "stream_consumer_holder", None) or [None])[0]) is not None:
+            stream.finish()
+        raise
 
 
 def _plain_profile(record, seen):
