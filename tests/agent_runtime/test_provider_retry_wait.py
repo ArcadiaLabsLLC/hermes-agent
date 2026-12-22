@@ -1,10 +1,9 @@
-"""A chat turn sitting out a provider retry tells the console, typed (``provider.retry_wait``).
+"""A chat turn sitting out a provider retry tells the console, typed (``plugin.eternia-harness.retry_wait``).
 
 Runtime row RT-CHAT-PROVIDER-RETRY-WAIT-FRAME (launcher MC-CONSOLE-PROVIDER-429-BACKOFF-SHOWS-THINKING):
 an Anthropic 429 waited 600 s while the Agent Console read "Thinking", because the wait was spoken
-only on ``thinking_callback``, which the profile runner never wires. These drive the REAL chain —
-``settle_unrecovered_error`` → the agent's ``ReceiptSink`` (``StatusEmitter``) → ``ChatProgressSink``
-→ ``ChatProtocolV2Emitter`` — and pin the frame the Launcher reads.
+only on ``thinking_callback``, which the profile runner never wires. These drive the real wait
+(``settle_unrecovered_error``) and pin the event the chat's viewers are sent.
 """
 
 from __future__ import annotations
@@ -17,15 +16,11 @@ import pytest
 from agent.error_classifier import classify_api_error
 from agent.turn_api_error import settle_unrecovered_error
 from agent.turn_retry_state import TurnRetryState
-from agent_runtime.store import EventLog
-from agent_runtime.chat_turn import StatusEmitter
-from agent_runtime.agents import ChatProgressSink
 from agent_runtime.providers.retry_wait import (
     PROVIDER_RETRY_WAIT_PHASE,
     emit_provider_retry_wait,
     safe_provider_retry_wait,
 )
-from agent_runtime.chat_turn.engine import chat_frame_emitter
 
 
 class _Err(Exception):
@@ -51,6 +46,7 @@ class _Agent:
     model = "claude-opus-4-1"
     base_url = "https://api.anthropic.com"
     platform = "agent_runtime"
+    session_id = "chat_1"
     _credential_pool = None
     _current_streamed_assistant_text = ""
     _interrupt_requested = False
@@ -72,21 +68,11 @@ class _Agent:
 
 
 @pytest.fixture
-def frames(monkeypatch):
-    captured: list[dict] = []
-    monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", captured.append)
-    return captured
-
-
-@pytest.fixture
-def stream(frames):
-    """(agent, emitter, event log) wired exactly as the mission-chat handler wires a turn."""
-    emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1", emit_frames=True)
-    log = EventLog()
-    sink = ChatProgressSink(session_id="chat_1", persona_id="dev", event_log=log, on_trace=emitter.progress)
-    status = StatusEmitter(SimpleNamespace(progress_callback=sink.callback()), {})
-    yield _Agent(status.sink()), emitter, log
-    emitter.finish(state="completed")
+def told(monkeypatch):
+    """What the chat's viewers are sent: ``(plugin, chat, event, payload)`` each."""
+    events: list[tuple] = []
+    monkeypatch.setattr("hermes_cli.plugin_events.emit_plugin_session_event", lambda *event: events.append(event))
+    return events
 
 
 def _settle_backoff(agent, err, *, retry_count=1, max_retries=3, is_rate_limited=True):
@@ -106,35 +92,20 @@ def _settle_backoff(agent, err, *, retry_count=1, max_retries=3, is_rate_limited
         )
 
 
-def _of_type(frames, kind):
-    return [frame for frame in frames if frame.get("type") == kind]
-
-
-def test_a_429_wait_reaches_the_stream_as_a_typed_retry_wait_frame(stream, frames):
-    agent, emitter, log = stream
-    verdict = _settle_backoff(agent, _anthropic_429(120))
+def test_a_429_wait_reaches_the_chats_viewers_typed(told):
+    verdict = _settle_backoff(_Agent(), _anthropic_429(120))
 
     assert verdict.action == "fallthrough"  # the retry runs after the wait
-    [frame] = _of_type(frames, "provider.retry_wait")
-    assert {k: frame[k] for k in ("protocol_version", "turn_id", "retry_in_seconds", "attempt", "max_attempts")} == {
-        "protocol_version": 2, "turn_id": "turn_1", "retry_in_seconds": 120, "attempt": 1, "max_attempts": 3,
-    }
-    refusal = frame["provider_refusal"]
-    assert refusal["status_code"] == 429
-    assert refusal["reason"] == "rate_limit_error"
-    assert (refusal["provider"], refusal["model"]) == ("anthropic", "claude-opus-4-1")
-    assert 100 <= refusal["resets_in_seconds"] <= 120
-    assert log.for_session("chat_1") == [], "a wait is a live edge, not a Trace-lane row"
-    assert emitter.elements == []
+    assert told == [("eternia-harness", "chat_1", "retry_wait", {
+        "wait_seconds": 120, "attempt": 1, "max_attempts": 3, "code": "rate_limit_error"})]
 
 
-def test_a_5xx_wait_says_when_the_retry_runs_and_claims_no_refusal(stream, frames):
-    agent, _, _ = stream
-    _settle_backoff(agent, _Err(503, {"error": {"message": "upstream down"}}, {"retry-after": "30"}), is_rate_limited=False)
+def test_a_5xx_wait_says_when_the_retry_runs_and_claims_no_refusal(told):
+    _settle_backoff(_Agent(), _Err(503, {"error": {"message": "upstream down"}}, {"retry-after": "30"}),
+                    is_rate_limited=False)
 
-    [frame] = _of_type(frames, "provider.retry_wait")
-    assert frame["retry_in_seconds"] == 30 and frame["attempt"] == 1
-    assert "provider_refusal" not in frame
+    [(_plugin, _chat, _event, wait)] = told
+    assert wait == {"wait_seconds": 30, "attempt": 1, "max_attempts": 3, "code": "overloaded"}
 
 
 def test_an_agent_without_the_receipt_door_gets_nothing_new():
@@ -199,16 +170,14 @@ def _settle_exhaustible(agent, err, *, retry_count=1):
         return _settle_backoff(agent, err, retry_count=retry_count)
 
 
-def test_a_week_limit_429_ends_the_cycle_with_a_typed_refusal_naming_the_reset(stream, frames):
+def test_a_week_limit_429_ends_the_cycle_with_a_typed_refusal_naming_the_reset(told):
     from agent_runtime.providers import provider_refusal_from_block
 
-    agent, _, _ = stream
-    agent.__class__ = _FallbackAgent
-    agent._fallback_left, agent.activated = False, []
+    agent = _FallbackAgent()
     verdict = _settle_exhaustible(agent, _anthropic_429(_WEEK_LIMIT_S))
 
     assert verdict.action == "return", "no 600 s sleep into a wall days away"
-    assert _of_type(frames, "provider.retry_wait") == []
+    assert told == []
     # handle_api_error's own _verdict stamps the terminal result on the way out; do the same here.
     from agent.agent_runtime_helpers import extract_api_error_context
     from agent_runtime.providers.failure import attach_provider_failure
