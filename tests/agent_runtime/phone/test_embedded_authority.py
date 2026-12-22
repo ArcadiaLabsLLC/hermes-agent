@@ -84,6 +84,23 @@ _LIFE = textwrap.dedent('''
         return {row["input_id"]: row["status"] for row in
                 call("session.resume", profile="base", session_id=session_id)["pending"]}
 
+    if sys.argv[1] == "closing":
+        from tui_gateway import ws
+
+        served, opened = ws.handle_ws, []
+
+        async def closes(socket, **_):
+            opened.append(time.monotonic())
+
+        ws.handle_ws = closes
+        app.send(json.dumps({"gw": {"jsonrpc": "2.0", "id": "waiting", "method": "profiles.list", "params": {}}}))
+        refused = wait(lambda f: f.get("id") == "waiting")["error"]
+        app.thread.join(60)
+        ws.handle_ws = served
+        os.write(1, json.dumps({"refused": refused, "waits": [b - a for a, b in zip(opened, opened[1:])],
+                                "fresh": sorted(call("profiles.list"))}).encode())
+        os._exit(0)
+
     if sys.argv[1] == "first":
         assert app.thread is None and "gateway.run" not in sys.modules  # nothing runs until a chat line arrives
         one = chat()
@@ -150,3 +167,11 @@ def test_a_chat_runs_on_the_pipe_and_a_kill_settles_only_what_no_person_sent(pho
     assert "after the kill" in str(model.requests[-1]["messages"][-1]["content"])
     assert second["typed"] == {"u-slow": "unknown", "after-" + first["typed"]: "queued"}  # a person is asked first
     assert code == 0
+
+
+def test_a_connection_that_keeps_closing_ends_with_its_reason_and_the_next_line_starts_afresh(phone_home):
+    env, _model = phone_home
+    _code, said = _life(env, "closing")
+    assert said["refused"]["data"] == {"reason": "authority_unavailable"} and "kept closing" in said["refused"]["message"]
+    assert len(said["waits"]) == 3 and said["waits"] == sorted(said["waits"]) and said["waits"][0] >= 0.5  # never a hot loop
+    assert said["fresh"]  # answered

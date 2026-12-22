@@ -9,8 +9,9 @@ agent of the store.
 
 The first chat line starts it (owner 2026-12-21: when the AI page opens), so an app nobody chats in pays nothing.
 While it starts, lines wait in order. If it cannot start or ends, every unanswered line is refused with its reason and
-the next one starts it again. A connection the handler closes is reopened at once: the app sees a new
-``gateway.ready`` and resumes its chats, as after a dropped socket.
+the next one starts it again. A connection the handler closes is reopened after a short, growing wait: the app sees a
+new ``gateway.ready`` and resumes its chats, as after a dropped socket. After a few closes in a row that answered
+nothing the authority ends instead, with its waiting lines refused.
 """
 
 from __future__ import annotations
@@ -30,6 +31,10 @@ __all__ = ["EmbeddedAuthority", "is_authority_line"]
 
 logger = logging.getLogger(__name__)
 
+#: Seconds before a connection the handler closed is opened again, for each close in a row that answered nothing;
+#: past the last one the authority ends.
+REOPEN_AFTER = (0.5, 1.0, 2.0)
+
 
 def is_authority_line(line: str) -> bool:
     return line.startswith('{"gw"')
@@ -43,7 +48,7 @@ class _PipeSocket:
     def __init__(self, authority: Any, receive: Callable[[], Any], write_line: Callable[[str], None]) -> None:
         self.scope = {"hermes.session_authority": authority}
         self._receive, self._write_line, self._closed = receive, write_line, asyncio.Event()
-        self.app_gone = False
+        self.app_gone = self.answered = False
 
     async def accept(self) -> None:
         return None
@@ -62,6 +67,7 @@ class _PipeSocket:
     async def send_text(self, text: str) -> None:
         try:
             self._write_line(f'{{"gw": {text}}}')
+            self.answered = self.answered or json.loads(text).get("id") is not None
         except Exception:
             self.app_gone = True
             raise
@@ -174,10 +180,17 @@ class EmbeddedAuthority:
         identity = {"user_id": grant["subject"], "provider": "local", "profile_id": bound, "native_bootstrap": True,
                     "instance_id": grant["instance_id"], "capabilities": grant["capabilities"],
                     "profile_scope": grant["scope"]}
+        unanswered = 0  # closes in a row
         while True:
             socket = _PipeSocket(launch, receive, self._write_line)
             with owner_scope(launch):
                 await handle_ws(socket, auth_identity=identity, operator=True)
             if socket.app_gone:
                 return
-            logger.warning("the embedded authority's connection closed; reopening it")
+            unanswered = 0 if socket.answered else unanswered + 1
+            # MUTATION: reopen without end and test_a_connection_that_keeps_closing_ends reads no refusal.
+            if unanswered > len(REOPEN_AFTER):
+                raise RuntimeError("the connection to the chats kept closing")
+            wait = REOPEN_AFTER[max(unanswered, 1) - 1]
+            logger.warning("the embedded authority's connection closed; reopening it in %ss", wait)
+            await asyncio.sleep(wait)
