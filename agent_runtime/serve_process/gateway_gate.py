@@ -432,7 +432,7 @@ class DeviceGate:
         """The account the pairing binds now. One that is gone, or binds none, is no device: never "signed out"."""
 
         if self._caller.kind == CALLER_COMPUTER:
-            # MUTATION: keep the first answer and test_a_computer_chats_with_a_phones_agent_until_the_grant_ends goes on.
+            # MUTATION: keep the first answer and test_every_agent_of_the_account_chats_with_the_person_and_with_a_granted_computer goes on.
             scope = self._grant and self._grant.scope_for(self._caller.computer_id, self._caller.computer_grant)
             if not scope:
                 raise GateClosed("unpaired")

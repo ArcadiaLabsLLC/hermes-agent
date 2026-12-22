@@ -176,6 +176,9 @@ def test_a_device_moves_its_own_chat_alone(persona_turns, seat, monkeypatch):  #
     assert looks.ask("session.resume", session_id=chat)["session_id"] == chat
     assert isinstance(looks.ask(MOVE, **asked), str)
     assert phone.ask(MOVE, **{**asked, "persona_instance_id": hidden}) == "profile_not_available"
+    with monkeypatch.context() as busy:
+        busy.setattr(type(store), "turn_in_flight", lambda _store, _copy, **_but: True)
+        assert phone.ask(MOVE, **asked) == "persona_instance_busy"
     assert store.get(second).default_chat_session_id is None
     assert phone.ask(MOVE, **{**asked, "client_scope": OTHER}) == {"session_id": chat, "persona_instance_id": second}
     assert store.get(second).default_chat_session_id == chat
