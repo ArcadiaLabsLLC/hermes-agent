@@ -280,7 +280,6 @@ SPAWN_STAND_INS: tuple[StandIn, ...] = (
     StandIn("hermes_cli.source_releases", "_probe", returns=None),
     StandIn("hermes_cli.update_cmd_commit", "_run_python", returns=None),
     StandIn("hermes_cli.version_info", "_git", returns=None),
-    StandIn("hermes_cli.worktree_space", "_checkout_bytes", returns=0),
     StandIn("hermes_cli.plugins_install_scan", "_reviewed_at_head", returns=()),
 )
 

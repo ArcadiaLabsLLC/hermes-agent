@@ -276,15 +276,12 @@ packaging:
     # a grant this phone minted (agent_runtime/peer_calls/pair_call/listener.py; the no-listener premise cited as D3
     # is superseded by the owner's 2026-11-23 ruling, hermes row
     # RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT).
+    # The boot asks whether another serve runs here (``install_roots.serve_listing``), and a session owner's turn asks
+    # this root's serve for a token (``serve_socket.cli_route``): the readers behind both ship, and find none.
     - agent_runtime.serve_process.daemon_shell
-    - agent_runtime.install_roots.serve_liveness
     - agent_runtime.serve.registry.instance_row
-    - agent_runtime.install_roots.serve_listing
     - agent_runtime.serve.registry.prune
     - agent_runtime.serve.registry.end_records
-    - agent_runtime.serve.socket.serve_socket.owner_lock
-    - agent_runtime.serve.socket.serve_socket.target
-    - agent_runtime.serve.socket.serve_socket.cli_route
     - agent_runtime.vocabulary.parent_watch
     # Launcher supervision (beats, the relaunch, the game watch): the phone has no desktop launcher
     # to watch, and its watchdog imports parent_watch at module level (FH-PHONE-GATE-SPAWN-PROBE-CRASH).
@@ -315,6 +312,10 @@ packaging:
     - tools.browser_dialog_tool
     - tools.browser_use_cli
     - tools.browser_vault_tool
+    # The desktop app's preview pane (`desktop_ui`, disabled above) and the vault reads it redacts with.
+    - tools.browser_vault_preview
+    - tools.drive_preview_tool
+    - tools.read_preview_tool
     - tools.computer_use_tool
     - tools.computer_use
     # The execution backends (tools.environments and the terminal tool's backends, lifecycle and process
@@ -506,6 +507,8 @@ packaging:
     - hermes_cli.update_completion
     - hermes_cli.update_inventory
     - hermes_cli.worktree_cmd
+    # Room for one more git worktree: a phone has no git.
+    - hermes_cli.worktree_space
     - hermes_cli.relay_plugin_migrate
     # The desktop CLI, its dashboard and web server (the phone's only door is the embedded serve).
     - cli
@@ -610,6 +613,7 @@ packaging:
     # it imports at module level.
     - pm.client
     - pm.environment
+    - pm.carried_extras
     - pm.features
     - pm.packages
     - pm.plugin_eviction

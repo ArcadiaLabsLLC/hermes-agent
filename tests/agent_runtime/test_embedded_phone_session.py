@@ -495,14 +495,14 @@ def _stage_phone_wheel(dest: Path) -> tuple[str, ...]:
     never see. The rest of the forced set is not staged: the switched-off modules kept code imports
     unguarded are the gate's work list, and the turn must not reach them (the recorder refuses every
     switched-off name, staged or not). Returns the switched-off prefixes."""
-    import shutil
-
+    from agent_runtime.install_roots import load_profile
+    from scripts.bundle_profile_closure import walking_for
     from tests._downstream.import_rows_memo import memoized_import_rows
 
     # The closure walk's per-file import rows come from a content-keyed memo shared by the clone's worktrees:
     # re-parsing ~3,300 unchanged modules was 24 s of this case's ~58 s on every push
     # (FH-PREPUSH-TOUCHED-OVER-BUDGET-ON-THE-EMBEDDED-PHONE-SESSION-FILE). An edited file is parsed again.
-    with memoized_import_rows():
+    with memoized_import_rows(), walking_for(load_profile("bundled-phone").packaging_targets):
         return _stage_phone_wheel_uncached(dest)
 
 
