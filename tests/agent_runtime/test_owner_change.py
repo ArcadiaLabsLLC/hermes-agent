@@ -20,13 +20,13 @@ def machine(tmp_path, monkeypatch):
 
     (tmp_path / "gateway.lock").touch()
     store = tmp_path / "agent-runtime"
-    box = SimpleNamespace(root=tmp_path, mine="new", owner="old", instance="i1", switch="0", store=str(store), folder=None,
+    box = SimpleNamespace(root=tmp_path, mine="new", owner="old", instance="i1", switch="1", store=str(store), folder=None,
                           argv=["gateway", "run", "--idle-exit"], waiting=[], alive=True, asked=[], now=1000.0)
 
     def ensure(home, **_how):
         if not box.alive:
             box.alive, box.owner, box.instance = True, box.mine, box.instance + "+"
-            box.switch, box.store, box.argv = "0", str(store), ["gateway", "run", "--idle-exit"]
+            box.switch, box.store, box.argv = "1", str(store), ["gateway", "run", "--idle-exit"]
         return box.instance
 
     def ask(home):
@@ -48,7 +48,6 @@ def machine(tmp_path, monkeypatch):
     monkeypatch.setattr(roots, "store_root", lambda: store)
     monkeypatch.setattr(owner_change, "time", SimpleNamespace(
         time=lambda: box.now, monotonic=__import__("time").monotonic, sleep=lambda s: None))
-    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS", raising=False)
     return box
 
 
@@ -99,9 +98,9 @@ def test_a_packaged_owner_is_replaced_after_the_app_was_updated(machine, monkeyp
     assert machine.asked == ["i1", "i1+"]
 
 
-def test_an_owner_on_the_other_route_is_refused_in_words_while_it_works(machine):
-    """Killing mutation: attach on `route` too, and a chat starts on an owner without the switch."""
-    machine.owner, machine.switch, machine.waiting = "new", "1", ["chat"]
+def test_an_owner_from_before_every_chat_ran_there_is_refused_in_words_while_it_works(machine):
+    """Killing mutation: attach on `route` too, and an old chat opens on an owner that does not settle it."""
+    machine.switch, machine.waiting = None, ["chat"]
     with pytest.raises(OwnerRefused, match="still finishing a reply") as refused:
         current_owner(machine.root)
     assert refused.value.reason == "owner_finishing"
@@ -114,8 +113,15 @@ def test_an_owner_of_another_data_folder_is_replaced(machine):
     assert current_owner(machine.root) == "i1+"
 
 
-def test_a_newer_eternia_on_the_other_route_is_not_stopped(machine):
-    machine.mine, machine.owner, machine.switch = "old", "new", "1"
+@pytest.mark.parametrize("mine", ["new", "old"])
+def test_an_owner_of_this_version_or_a_newer_one_needs_no_variable(machine, mine):
+    """Killing mutation: ask for the variable whatever the version, and one started by hand is replaced or refused."""
+    machine.mine, machine.owner, machine.switch = mine, "new", None
+    assert current_owner(machine.root) == "i1" and machine.asked == []
+
+
+def test_a_newer_eternias_owner_of_another_data_folder_is_not_stopped(machine):
+    machine.mine, machine.owner, machine.store = "old", "new", "/somewhere/else"
     with pytest.raises(OwnerRefused, match="Update this one"):
         current_owner(machine.root)
     assert machine.asked == []
@@ -125,7 +131,7 @@ def test_a_gateway_a_person_started_is_never_stopped(machine):
     """Killing mutation: drop the on_demand check, and a messaging gateway run by hand ends for good."""
     machine.argv = ["gateway", "run"]
     assert current_owner(machine.root) == "i1"
-    machine.switch = "1"
+    machine.switch = None
     with pytest.raises(OwnerRefused, match="hermes gateway stop"):
         current_owner(machine.root)
     assert machine.asked == []

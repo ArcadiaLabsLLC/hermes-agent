@@ -19,7 +19,7 @@ from typing import Any
 from agent_runtime.chat_media import OPERATOR_FILES_DIRNAME
 from agent_runtime.chats.sessions.authority_chat_owner import _named_account, _profile_home, readable_profile_chats
 from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
-from agent_runtime.install_roots import roots, safe_path_token, session_owner_chats
+from agent_runtime.install_roots import roots, safe_path_token
 from agent_runtime.store import (
     CHAT_ROOT_SEND_QUEUE_DIRNAME, MISSION_CHAT_STEER_DIRNAME, TURN_JOURNAL_DIRNAME, chat_root_send_queue_lock)
 from agent_runtime.vocabulary import iso_timestamp
@@ -96,11 +96,8 @@ def _chat(params: dict[str, Any], session_id: str | None) -> tuple[str, list[str
 
 
 def _waiting_files(root: str) -> Iterator[tuple[Path, dict[str, Any] | None]]:
-    """Every file waiting for the chat with its message, None for one that does not read. None at all while the old
-    engine still runs them."""
+    """Every file waiting for the chat with its message, None for one that does not read."""
 
-    if not session_owner_chats():
-        return
     store, token = roots.store_root(), safe_path_token(root)
     for folder, read in ((store / CHAT_ROOT_SEND_QUEUE_DIRNAME / token, _queued),
                          (store / MISSION_CHAT_STEER_DIRNAME / token / "accepted", _added)):
@@ -142,7 +139,7 @@ def _name(ref: str) -> str:
 def _open_question(root: str, said: list[str]) -> dict[str, Any] | None:
     """The question the old engine's last turn asked, while its own message is still the last one in the chat."""
 
-    if not session_owner_chats() or not said or not said[-1]:
+    if not said or not said[-1]:
         return None
     digest = hashlib.sha256(root.encode()).hexdigest()[:12]
     for path in (roots.store_root() / TURN_JOURNAL_DIRNAME).glob(f"*_{digest}.json"):

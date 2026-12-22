@@ -1265,8 +1265,7 @@ every profile home), which re-owns each `running` row whose writer pid is dead o
 never produced and may re-issue the call) and settling it retires the row; until then the Activity
 row reads `error` with `outcome: lost`. A `lost` row whose wake had not settled before a second
 restart is re-woken once by the next boot. An unprovable pid (no baseline, unreadable start time)
-is left alone and reads `unknown`. Once an install's chats run on the session owner (`session_owner_chats`), the
-serve does none of this: each profile's owner does it for its own home when it starts, in upstream's
+is left alone and reads `unknown`. The serve does none of this: each profile's owner does it for its own home when it starts, in upstream's
 `restore_undelivered_completions`, and an MCP job whose process died is told the same way. The ready frame carries `long_calls_lost` only when the sweep
 found any; the receipt is `long_tool_call_receipt {event: "lost", …}`.
 

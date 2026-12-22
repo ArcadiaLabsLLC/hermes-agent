@@ -92,7 +92,7 @@ class RequestDispatch:
             # response nobody waits on would be a reply to a reply.
             resolve_response(message, sink)
             return None
-        if "gw" in message and self.gateway_relays is not None and self.gateway_relays.serves(connection):
+        if "gw" in message and self.gateway_relays.serves(connection):
             self.gateway_relays.handle(message["gw"], sink, connection)
         elif is_rpc_frame(message):
             self._dispatch_rpc(message, sink, connection)

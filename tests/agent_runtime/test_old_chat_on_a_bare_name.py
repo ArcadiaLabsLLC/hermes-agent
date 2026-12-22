@@ -92,7 +92,6 @@ def test_an_old_chat_on_a_bare_name_goes_on_with_an_idle_copy(start_owner, perso
     home, head, store = held.home, Path(os.environ["HERMES_HOME"]), PersonaInstanceStore()
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
     monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     ensure_install_identity(roots.store_root())
     ensure_default_scope(boot=True)
     seats = [mint_instance("neko").id for _ in range(copies)]
