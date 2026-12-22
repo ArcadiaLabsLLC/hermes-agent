@@ -75,22 +75,6 @@ def test_hex_placement_session_is_foreign_to_the_primary_and_vice_versa():
     assert chat_session_is_foreign_to_instance(primary_session, PRIMARY_ID) is False
 
 
-def test_session_belongs_to_chat_lane_excludes_hex_sibling_from_primary_lane():
-    # agent_chat_open's lane check: the primary's lane must NOT swallow the hex
-    # placement's session (its tail after the primary prefix is not a bare
-    # 12-hex block); the placement's own lane owns it.
-    from tools.agent_chat_tool import session_belongs_to_chat_lane
-
-    placement_session = persona_chat_session_id_for(PLACEMENT_ID)
-
-    assert not session_belongs_to_chat_lane(
-        placement_session, handle=PRIMARY_ID, default_session=None
-    )
-    assert session_belongs_to_chat_lane(
-        placement_session, handle=PLACEMENT_ID, default_session=None
-    )
-
-
 def test_add_instance_mints_distinct_hex_placement_row(isolate_agent_runtime_root):
     # The launcher-minted create/open-chat path: `add_instance` with a hex
     # placement_id materializes a distinct `personainst_qa_agent_<hex8>` row with

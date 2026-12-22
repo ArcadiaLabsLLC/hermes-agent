@@ -24,7 +24,6 @@ __all__ = [
     "CHAT_READ_FAILED",
     "CHAT_READ_UNAVAILABLE",
     "CHAT_REDACTION_UNKNOWN",
-    "CHAT_SCOPE_MISMATCH",
     "CHAT_SCOPE_UNRESOLVED",
     "DEFAULT_PERSONA_CHAT_MESSAGE_TAIL",
     "FAILED_TURN_SURFACE_FIELDS",
@@ -347,7 +346,6 @@ class ChatReadStatus(StrEnum):
     UNAVAILABLE = "session_db_unavailable"  # no SessionDB to read from
     FAILED = "session_db_read_failed"  # the read itself raised
     SCOPE_UNRESOLVED = "chat_scope_unresolved"  # ambient rung on a chat read
-    SCOPE_MISMATCH = "chat_scope_mismatch"  # two authorities disagree
     INVALID_CURSOR = "invalid_history_cursor"  # a ``before`` cursor that does not resolve
 
 
@@ -365,7 +363,6 @@ CHAT_READ_FAILED = ChatReadStatus.FAILED  # the read itself raised
 # day on 2026-08-12; the read now refuses with a typed reason instead, and the
 # refusal carries the resolved ``chat_scope`` block so the caller learns WHY.
 CHAT_SCOPE_UNRESOLVED = ChatReadStatus.SCOPE_UNRESOLVED  # ambient rung on a chat read
-CHAT_SCOPE_MISMATCH = ChatReadStatus.SCOPE_MISMATCH  # two authorities disagree
 
 
 # The ``redaction_status`` an unread body reports. Not a redaction verdict —

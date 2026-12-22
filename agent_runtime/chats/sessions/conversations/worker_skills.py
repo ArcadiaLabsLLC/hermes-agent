@@ -16,7 +16,6 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any
 
 from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal
 

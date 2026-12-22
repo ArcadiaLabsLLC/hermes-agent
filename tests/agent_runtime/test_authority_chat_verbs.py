@@ -1,7 +1,11 @@
-"""The serve's own chat verbs on a chat made on upstream's session authority refuse another account. A real authority makes the chat and runs its turn; the verbs are driven
-through ``serve_rpc.handle_request``."""
+"""The serve's own chat verbs on a chat made on upstream's session authority: its account is answered, another account
+is refused on every read and write, another agent cannot address it, and a chat no store holds is refused to everyone.
+A real authority makes and stamps the chat and runs its turn; the verbs are driven through ``serve_rpc.handle_request``.
+"""
 
 from __future__ import annotations
+
+import uuid
 
 import pytest
 
@@ -11,6 +15,7 @@ from agent_runtime.vocabulary import LOCAL_CONSOLE
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 
 MINE, OTHER = "a" * 64, "b" * 64
+CONVERSATION = "runtime.operator.conversation."
 
 
 def _call(method, **params):
@@ -20,26 +25,84 @@ def _call(method, **params):
     return late[0] if late else reply
 
 
+def _reason(reply):
+    return ((reply.get("error") or {}).get("data") or {}).get("reason")
+
+
 @pytest.fixture
 def chat(persona_turns, monkeypatch, tmp_path):  # noqa: F811
-    """``{session_id, persona_instance_id}`` of a stamped new chat with one turn, account :data:`MINE`'s."""
+    """The operator verbs' address of a stamped new chat with one turn that declared a picture, account
+    :data:`MINE`'s."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.install_roots import ensure_install_identity, roots
+    from tests.agent_runtime.office_seed import seed_workspace_record
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
-    authority, _model, _persona = persona_turns
+    authority, model, _persona = persona_turns
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path / "install"))
-    seat = mint_instance("neko").id
+    seed_workspace_record("ws")
+    seat = mint_instance("neko")
+    seat.workspace_id = "ws"
+    PersonaInstanceStore().write(seat)
+    picture = tmp_path / "shot.png"
+    picture.write_bytes(b"\x89PNG\r\n\x1a\n" + b"x" * 40)
+    model.script = [{"text": f"Here it is.\nMEDIA:{picture}"}]
 
     async def stamp(session_id):
         rpc, _ = await authority.client()
-        await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=session_id, persona_instance_id=seat,
+        await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=session_id, persona_instance_id=seat.id,
                   client_scope=MINE)
 
-    return {"session_id": authority.turn("hello there", before=stamp).session_id, "persona_instance_id": seat}
+    session_id = authority.turn("hello there", before=stamp).session_id
+    return {"install_id": ensure_install_identity(roots.store_root()).install_id, "workspace_id": "ws",
+            "persona_id": "neko", "persona_instance_id": seat.id, "session_id": session_id}
 
 
 @pytest.mark.timeout(120)  # a real gateway start and a turn
-def test_another_account_is_refused_by_the_goal_and_context_verbs(chat):
+def test_a_new_chat_answers_its_account_and_refuses_every_other(persona_turns, chat, monkeypatch):  # noqa: F811
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+
     session = {"session_id": chat["session_id"]}
-    for method, params in (("runtime.chat.goal.status", session), ("runtime.chat.goal.set", {**session, "goal": "B's"}),
-                           ("runtime.prompt_context.chat", chat), ("runtime.persona.chat.history", session)):
-        assert "error" in _call(method, **params, client_scope=OTHER), method
+    verbs = [(CONVERSATION + "controls", chat), (CONVERSATION + "permissions", chat),
+             (CONVERSATION + "approvals", chat), (CONVERSATION + "history.pending", chat),
+             (CONVERSATION + "redo.available", chat), (CONVERSATION + "subagents.settings", chat),
+             ("runtime.persona.chat.rule.set", {**session, "text": "Answer in French.", "expected_revision": 0}),
+             ("runtime.chat.goal.set", {**session, "goal": "ship it"}), ("runtime.chat.goal.status", session),
+             ("runtime.prompt_context.chat", {**session, "persona_instance_id": chat["persona_instance_id"]}),
+             ("runtime.persona.chat.get", session), ("runtime.persona.chat.history", session)]
+    for method, params in verbs:
+        # MUTATION: skip ``ChatRecord.require_owner`` and every row here answers the other account.
+        assert _reason(_call(method, **params, client_scope=OTHER)) in (
+            "conversation_owner_changed", "session_not_found"), method
+        assert "result" in (reply := _call(method, **params, client_scope=MINE)), (method, reply)
+        gone = {**params, "session_id": "local-gone"}
+        assert _reason(_call(method, **gone, client_scope=MINE)) in ("session_not_found", "not_found"), method
+
+    # The rule and the goal were written where the chat is, so its reads and its missions find them.
+    assert _call(CONVERSATION + "controls", **chat, client_scope=MINE)["result"]["standing_rule"]["text"] \
+        == "Answer in French."
+    lists = [("runtime.mission.list", {"install_id": chat["install_id"]}, "items"),
+             (CONVERSATION + "list", {"install_id": chat["install_id"]}, "conversations"),
+             ("runtime.media.index", {}, "artifacts")]
+    for method, params, rows in lists:
+        assert len(_call(method, **params, client_scope=MINE)["result"][rows]) == 1, method
+        assert _call(method, **params, client_scope=OTHER)["result"][rows] == [], method
+
+    # MUTATION: skip the holder check in ``exact_operator_target`` and the other agent is answered.
+    other = {**chat, "persona_instance_id": mint_instance("dev").id, "persona_id": "dev", "workspace_id": None}
+    assert _reason(_call(CONVERSATION + "controls", **other, client_scope=MINE)) == "foreign_session"
+
+    async def branch():
+        rpc, _ = await persona_turns[0].client()
+        at = await rpc("session.resume", session_id=chat["session_id"])
+        return (await rpc("session.mutate", session_id=chat["session_id"], request_id=uuid.uuid4().hex, payload={},
+                          operation="branch", expected_revision=at["revision"],
+                          expected_generation=at["execution_generation"]))["branched_session_id"]
+
+    # Upstream's branch records no owner of its own. MUTATION: read its row by ``session_record_row`` and it is lost.
+    branched = persona_turns[0].run(branch())
+    for method, params in ((CONVERSATION + "controls", {**chat, "session_id": branched}),
+                           ("runtime.persona.chat.get", {"session_id": branched})):
+        assert "result" in _call(method, **params, client_scope=MINE), method
+        assert _reason(_call(method, **params, client_scope=OTHER)) in (
+            "conversation_owner_changed", "session_not_found"), method

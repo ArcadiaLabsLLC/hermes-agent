@@ -15,8 +15,7 @@ Which store is the chat store:
   lists the heads to read.
 - ``chat_session_db.py``: opens the chat store for a declared read or write, prepares its writer and says
   whether one exists.
-- ``chat_session_policy.py``: answers two read-policy questions on a chat store: may a guard refuse on its
-  silence, and may a read use the ambient guess.
+- ``chat_session_policy.py``: says whether a guard may refuse on a chat store's silence.
 - ``chat_session_writer.py``: gives each request its own lease on the canonical chat writer, with no
   process-wide owner.
 - ``instance_sessions.py``: finds which sessions in one chat store belong to one persona instance.
@@ -85,6 +84,8 @@ Who may read a chat:
   of a profile's chats an account may read.
 - ``continuation_owner.py``: reads whose a branch, reset or compressed chat is from the chat it continues, and flags a
   chat nobody stamped.
+- ``chat_record.py``: finds a saved chat by its id in whichever store holds it, and says which agent and account it
+  belongs to: the one reader of every kept chat verb.
 - ``chat_owners.py``: picks which of a set of chats an account may read, by each chat's recorded owner.
 - ``instance_history.py``: answers account-scoped pages of an instance's past conversations from native
   history.

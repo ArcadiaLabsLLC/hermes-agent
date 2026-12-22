@@ -23,7 +23,6 @@ from typing import Any
 
 from agent_runtime.vocabulary import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, Refusal
 from agent_runtime.upstream_doors import agent_session_store, session_record_row
-from agent_runtime.chats.sessions.episode_marks import owner_row
 
 __layer__ = "stores"
 __all__ = ["STANDING_RULE_CONFIG_KEY", "STANDING_RULE_MAX_CHARS", "StandingRuleRefused", "bind_standing_rule",
@@ -117,30 +116,24 @@ def set_chat_standing_rule(*, session_id: str, text: str | None, expected_revisi
     ``not_found``, ``not_a_chat_root``, ``chat_session_db_unavailable``, ``standing_rule_unreadable``)."""
 
     from agent_runtime.store import chat_root_config_lock
-    from agent_runtime.chats.sessions.conversation_owner import require_session_owner
-    from agent_runtime.chats.sessions.persona_chat_durability import (
-        PersonaChatPersistenceError,
-        acquired_persona_session_db,
-    )
-    from agent_runtime.chats.sessions.persona_chat_session import persona_chat_session_owner
+    from agent_runtime.chats.sessions.chat_record import ChatNotFound, chat_in, open_chat_writer
 
     cleaned = _checked_text(text)
     try:
-        with acquired_persona_session_db(session_id) as db, chat_root_config_lock(session_id):
-            row = owner_row(db, session_id)
-            if row is None:
-                raise StandingRuleRefused("not_found", "This chat is no longer saved.")
+        with open_chat_writer(session_id) as db, chat_root_config_lock(session_id):
+            if (chat := chat_in(db, session_id)) is None:
+                raise ChatNotFound("session_not_found")
             # MUTATION: skip this call and the other-account row reddens.
-            owner = require_session_owner(row, client_scope)
+            owner = chat.require_owner(client_scope)
             try:
-                config = _root_config(row)
+                config = _root_config(chat.row)
                 current = _stored_rule(config)
             except ValueError as exc:
                 raise StandingRuleRefused("standing_rule_unreadable", "This chat's standing rule is unreadable.") \
                     from exc
-            instance_id = persona_chat_session_owner(db, session_id)
+            instance_id = chat.instance_id
             # A compression continuation names its root; the rule lives only on the root an agent chat is.
-            if config.get("mission_chat_root_id", session_id) != session_id or not instance_id:
+            if not chat.is_root or not instance_id:
                 raise StandingRuleRefused("not_a_chat_root", "A standing rule is set on an agent chat's root.")
             revision = current["revision"] if current else 0
             # MUTATION: drop this compare and the stale-revision row reddens.
@@ -149,8 +142,10 @@ def set_chat_standing_rule(*, session_id: str, text: str | None, expected_revisi
                                           "The standing rule changed since it was read.", revision=revision)
             rule = {"text": cleaned, "revision": revision + 1}
             db.sessions.patch_model_config(session_id, {STANDING_RULE_CONFIG_KEY: rule})
-    except PersonaChatPersistenceError as exc:
-        raise StandingRuleRefused("chat_session_db_unavailable", str(exc)) from exc
+    except ChatNotFound as exc:
+        if exc.reason == "session_not_found":
+            raise StandingRuleRefused("not_found", "This chat is no longer saved.") from exc
+        raise StandingRuleRefused("chat_session_db_unavailable", "This chat's store could not be opened.") from exc
     _announce(session_id, instance_id, config.get("persona_id"), owner)
     return {"ok": True, "session_id": session_id, "standing_rule": dict(rule)}
 

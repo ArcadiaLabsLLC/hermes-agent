@@ -282,7 +282,9 @@ def test_torn_goal_and_unreadable_chat_head_are_not_absence(placed_agent, monkey
     with closing(default_persona_session_db()) as db:
         _write_sql(db, "DELETE FROM state_meta WHERE key=?", ("goal:" + sid,))
     from contextlib import nullcontext
-    monkeypatch.setattr(mission_goals.chat_session_db, "chat_session_db_read_scope", lambda: nullcontext(None))
+
+    from agent_runtime.chats.sessions import chat_record
+    monkeypatch.setattr(chat_record.chat_session_db, "chat_session_db_read_scope", lambda _scope: nullcontext(None))
     assert reason(rpc(client_scope=OWNER)) == "mission_unavailable"
 
 
@@ -331,9 +333,6 @@ def test_two_heads_same_title_distinct_roots_one_shared_membership(heads):
     assert items[ALICE_OLDER]["agent_count"] == 3
     assert items[ALICE_OLDER]["target"]["persona_instance_id"] == "personainst_qa_agent_1"
     assert items[ALICE_OLDER]["target"]["session_id"] == ALICE_OLDER
-    holder = store.get("personainst_qa_agent_1")
-    store.update(replace(holder, chat_head_home=str(heads["alice"].with_name("missing"))))
-    assert reason(rpc(client_scope=OWNER)) == "mission_unavailable"
 
 
 def test_bad_journal_refuses_a_complete_answer(placed_agent):

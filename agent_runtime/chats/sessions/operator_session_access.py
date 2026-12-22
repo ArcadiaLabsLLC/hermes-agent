@@ -17,9 +17,10 @@ from agent_runtime.install_roots import read_install_identity
 from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
 from agent_runtime.agents import effective_workspace_id
 from agent_runtime.vocabulary import (
-    ERR_INVALID_PARAMS, PersonaInstance, Refusal, safe_assignment_token, session_belongs_to_chat_lane,
+    ERR_INVALID_PARAMS, PersonaInstance, Refusal, safe_assignment_token,
 )
 from agent_runtime.chats.sessions import chat_session_db
+from agent_runtime.chats.sessions.chat_record import ChatNotFound, open_chat
 from agent_runtime.chats.sessions.conversation_owner import (
     ConversationOwnerError, request_client_scope, require_session_owner,
 )
@@ -64,8 +65,15 @@ def exact_operator_target(params: dict[str, Any]):
         raise OperatorConversationRefused("agent_retired")
     default = resolve_default_chat_session_id_for_instance(
         store, persona_id=instance.persona_id, persona_instance_id=instance.id)
-    if not session_belongs_to_chat_lane(params["session_id"], handle=instance.id, default_session=default):
-        raise OperatorConversationRefused("foreign_session")
+    if params["session_id"] == default:
+        return instance
+    try:
+        with open_chat(params["session_id"]) as (chat, _):
+            # MUTATION: skip this and test_authority_chat_verbs' other agent is answered.
+            if not chat.is_root or chat.instance_id != instance.id:
+                raise OperatorConversationRefused("foreign_session")
+    except ChatNotFound as exc:
+        raise OperatorConversationRefused(exc.reason) from exc
     return instance
 
 

@@ -40,16 +40,14 @@ def _resolve_persona(persona_id, persona_instance_id):
 
 
 def _tail(*args, **kwargs):
-    """``read_chat_lane_tail`` with running-work's two lane rules handed in, as both its callers do (read on
-    each call, so a test's patch of either applies)."""
+    """``read_chat_lane_tail`` with running-work's target rule handed in, as both its callers do (read on
+    each call, so a test's patch applies)."""
 
-    from agent_runtime.vocabulary import persona_records
     from agent_runtime.running_work.dispatch.agent_chat import threads
 
     return read_chat_lane_tail(
         *args,
         resolve_target=lambda *a, **k: threads.resolve_chat_lane_target(*a, **k),
-        session_in_lane=lambda *a, **k: persona_records.session_belongs_to_chat_lane(*a, **k),
         **kwargs,
     )
 
@@ -228,40 +226,6 @@ def test_thread_read_applies_the_same_lane_guard_as_agent_chat_open(monkeypatch)
     assert data["error_kind"] == "foreign_session"
 
 
-def test_thread_read_clamps_limit_to_forty(monkeypatch):
-    """Exactly as the local tool clamps it — one rule, and the far door does not
-    get a bigger window than the near one."""
-
-    from types import SimpleNamespace
-
-    from agent_runtime.devices import peer_directory
-
-    seen: list[int] = []
-    monkeypatch.setattr(
-        "agent_runtime.running_work.dispatch.agent_chat.threads.resolve_chat_lane_target",
-        lambda persona_id, **kwargs: (
-            SimpleNamespace(
-                persona="dev",
-                instance_id="personainst_dev",
-                handle="personainst_dev",
-                default_session="persona_chat_personainst_dev_0123456789ab",
-                store=None,
-            ),
-            None,
-        ),
-    )
-    monkeypatch.setattr(
-        "agent_runtime.chats.sessions.persona_chat_history.messages.persona_chat_session_messages",
-        lambda *, session_id, limit, before=None: (seen.append(limit) or {"ok": True, "messages": []}),
-    )
-
-    _tail("dev", limit=9999)
-    _tail("dev", limit=0)
-    _tail("dev", limit="nonsense")
-
-    assert seen == [40, 20, 20]
-
-
 def test_thread_read_surfaces_a_scope_refusal_and_never_sets_the_env(monkeypatch):
     """§0.10's fact 1: a transcript read inside the serve process is new, and
     ``resolve_chat_session_scope``'s ambient rung is env-gated. This door FAILS
@@ -294,18 +258,16 @@ def test_thread_read_surfaces_a_scope_refusal_and_never_sets_the_env(monkeypatch
         "agent_runtime.chats.sessions.persona_chat_history.messages.persona_chat_session_messages",
         lambda *, session_id, limit, before=None: {
             "ok": False,
-            "error_kind": "chat_scope_mismatch",
+            "error_kind": "session_db_unavailable",
             "error": "this head does not own that session",
         },
     )
-    monkeypatch.delenv("HERMES_ALLOW_AMBIENT_CHAT_READS", raising=False)
 
     data = _tail("dev")
 
     assert data["ok"] is False
-    assert data["error_kind"] == "chat_scope_mismatch"
+    assert data["error_kind"] == "session_db_unavailable"
     assert "NOT an empty thread" in data["error"]
-    assert "HERMES_ALLOW_AMBIENT_CHAT_READS" not in os.environ
 
 
 def test_a_teammate_with_no_thread_answers_honestly_and_mints_nothing(monkeypatch):

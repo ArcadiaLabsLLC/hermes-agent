@@ -63,7 +63,7 @@ def manager(session_id: str) -> Any:
     """``GoalManager(session_id)`` in the chat's own store — imported on use: the goal engine is upstream's.
 
     The goal lives with the chat's session, in the store that holds its transcript
-    (``chat_heads.resolve_conversation_chat_scope``): that is where the turn engine's goal loop reads it
+    (``chat_record.open_chat``): that is where the turn engine's goal loop reads it
     (``tui_gateway.prompt_turn._goal_followup_after_turn``, on the session's profile scope) and where a
     compression moves it (``agent.compression_automation``). Every call into the manager runs bound to
     that store's home (:class:`_ChatStoreGoal`).
@@ -72,22 +72,14 @@ def manager(session_id: str) -> Any:
     return _ChatStoreGoal(session_id)
 
 
-def _chat_store_home(session_id: str) -> Any:
-    from pathlib import Path
-
-    from agent_runtime.chats import resolve_conversation_chat_scope
-
-    path = getattr(resolve_conversation_chat_scope(session_id=session_id), "db_path", None)
-    return Path(path).parent if path else None
-
-
 class _ChatStoreGoal:
     """Upstream's ``GoalManager`` for one chat, every call bound to the chat store's home."""
 
     def __init__(self, session_id: str) -> None:
+        from agent_runtime.chats import chat_store_home
         from hermes_cli.goals import GoalManager
 
-        self._home = _chat_store_home(session_id)
+        self._home = chat_store_home(session_id)
         with self._bound():
             self._manager = GoalManager(session_id)
 

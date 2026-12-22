@@ -15,15 +15,13 @@ import logging
 
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.agents import PersonaInstanceStore, effective_model_payload, personas_equal
-from agent_runtime.vocabulary import canonical_persona_instance_id, chat_session_owner_instance_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.agents import load_chat_moves
 from agent_runtime.chats.sessions.persona_chat_continuity import native_history_revision
 from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
     native_history_revision_of,
     native_history_revision_of_safe,
 )
-from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats.sessions.chat_record import chat_holder
 from agent_runtime.chats.sessions.chat_model_override import safe_chat_model_override_value
 from agent_runtime.chats.sessions.session_store_reads import persona_chat_native_tip
 
@@ -40,7 +38,6 @@ __all__ = [
     "persona_chat_native_revision",
     "persona_chat_native_revision_of_read",
     "persona_chat_session_owner",
-    "recorded_chat_holder",
     "_resolve_chat_model_override",
     "resolve_turn_model_selection",
     "chat_session_model_config",
@@ -124,45 +121,11 @@ def _stored_model_config(session_db, session_id):
     return {}
 
 
-def recorded_chat_holder(session_id, config):
-    """The recorded holder before alias resolution, including the move ledger's sole exception."""
-    config_source = safe_assignment_token(config.get("source"))
-    if config_source and config_source != PERSONA_CHAT_SESSION_SOURCE:
-        return None
-
-    metadata_owner = safe_assignment_token(config.get("persona_instance_id")) or None
-    structural_owner = chat_session_owner_instance_id(session_id)
-    if metadata_owner and structural_owner and metadata_owner != structural_owner:
-        if load_chat_moves().get(safe_assignment_text(session_id, limit=200) or "") != metadata_owner:
-            return None
-    return metadata_owner or structural_owner
-
-
 def persona_chat_session_owner(session_db, session_id: str | None) -> str | None:
-    """Resolve the immutable owner of a canonical persona-chat transcript.
-
-    SessionDB's typed ``source`` column is the authority that makes a row a
-    persona chat.  Older rows predate the duplicated ownership fields in
-    ``model_config``; their server-minted id still carries the exact instance
-    owner.  Requiring the duplicate field made those rows visible through the
-    history projection but impossible to open or message.
-
-    New rows persist both forms.  If both are present they must agree, so a
-    corrupt metadata write cannot reassign another instance's transcript — the
-    one exception is a chat the move lane moved to another instance of its agent
-    (``persona_chat_move.move_chat``): the metadata may then name the instance
-    the move ledger (``persona_assignments.chat_moves``) records, and no other.
-    """
+    """The instance that holds saved chat *session_id* in *session_db* (``chat_record.chat_holder``), else ``None``."""
 
     raw = _session_row(session_db, session_id)
-    if safe_assignment_token(raw.get("source")) != PERSONA_CHAT_SESSION_SOURCE:
-        return None
-    config = chat_session_model_config(session_db, session_id)
-    owner = recorded_chat_holder(session_id, config)
-    if not owner:
-        return None
-
-    return canonical_persona_instance_id(owner) or owner
+    return chat_holder({**raw, "id": session_id}) if raw else None
 
 
 def explicit_root_owner(

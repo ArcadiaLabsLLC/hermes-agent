@@ -132,8 +132,7 @@ def _as_read_by(instances: list, client_scope: str | None, session_db: Any) -> l
         return instances
     from agent_runtime.chats import readable_chat_ids
 
-    readable = readable_chat_ids((item.default_chat_session_id for item in instances), client_scope=client_scope,
-                                 session_db=session_db)
+    readable = readable_chat_ids((item.default_chat_session_id for item in instances), client_scope=client_scope)
     # MUTATION: return *instances* unchanged and test_operator_channel_owner's other-account channel carries the chat.
     return [item if not item.default_chat_session_id or item.default_chat_session_id in readable
             else replace(item, default_chat_session_id=None, current_chat_goal=None, goal_id=None)

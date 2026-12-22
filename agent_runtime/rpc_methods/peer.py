@@ -378,9 +378,7 @@ def _peer_media_get(
         except ConversationOwnerError:
             return False
 
-    from agent_runtime.agents import PersonaInstanceStore
-
-    answer = read_peer_media(raw, chat_admits=admits, roster=PersonaInstanceStore().scan_all().instances)
+    answer = read_peer_media(raw, chat_admits=admits)
     if isinstance(answer, MediaRefusal):
         return media_refused(rid, "peer.media.get", answer)
     artifact, data = answer
@@ -629,17 +627,12 @@ def _peer_thread_read(rid: Any, params: dict, context: RpcContext | None = None)
     said to each other.
 
     **A failed read is ``thread_unreadable``, never an empty page.** The reader
-    has its own vocabulary for storage faults (``chat_scope_unresolved``,
-    ``chat_scope_mismatch``, ``session_db_unavailable``) and it describes THIS
+    has its own vocabulary for storage faults (``session_not_found``,
+    ``session_db_unavailable``) and it describes THIS
     install's storage, so it rides in ``data`` while the caller branches on one
     stable word. Answering ``count: 0`` for an unread transcript would be the
     single most misleading result available here — an agent checking whether a
     teammate replied would conclude they had not.
-
-    **The env var is never set.** ``resolve_chat_session_scope``'s ambient rung
-    is gated behind ``HERMES_ALLOW_AMBIENT_CHAT_READS``, and a peer door that
-    set it would quietly grant itself more scope than the local tool has. If the
-    scope refuses, the refusal travels.
     """
 
     from agent_runtime.devices import PEER_THREAD_CONTRACT, read_chat_lane_tail
@@ -677,12 +670,10 @@ def _peer_thread_read(rid: Any, params: dict, context: RpcContext | None = None)
             {"reason": PEER_UNSUPPORTED_PERSONA_REASON},
         )
 
-    from agent_runtime.vocabulary import session_belongs_to_chat_lane
     from agent_runtime.running_work import resolve_chat_lane_target
 
     data = read_chat_lane_tail(target, session_id=session_id, limit=limit or 20, peer=True,
-                               peer_install_id=peer_install_id, resolve_target=resolve_chat_lane_target,
-                               session_in_lane=session_belongs_to_chat_lane)
+                               peer_install_id=peer_install_id, resolve_target=resolve_chat_lane_target)
     if data.get("ok") is False:
         kind = str(data.get("error_kind") or "")
         # An unknown teammate and a foreign session keep their own words; any

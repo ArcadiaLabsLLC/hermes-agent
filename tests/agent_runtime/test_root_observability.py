@@ -97,17 +97,13 @@ def test_empty_chat_history_envelope_now_carries_its_frame_of_reference(
     """THE incident pin — INVERTED 2026-08-12 (same day, next wave). As first
     written this pinned the diagnose-only posture: the ambient read still
     answered ``ok: true, count: 0`` and the ``chat_scope`` block was the tell a
-    reader had to notice. The follow-up wave retired the posture itself —
-    reaching the AMBIENT rung on a chat READ is now a typed refusal
-    (``chat_scope_unresolved``), because "I do not know where to look" must
-    never render as "no messages". The envelope still carries the same frame
+    reader had to notice. A chat no store holds is now a typed refusal, never "no messages". The envelope still carries the same frame
     of reference, now on the refusal."""
 
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
-    monkeypatch.delenv("HERMES_ALLOW_AMBIENT_CHAT_READS", raising=False)
     args = SimpleNamespace(session_id="sess_not_here", json=True, limit=40, before=None)
     assert runtime_commands._cmd_persona_chat_history(args) == 2
     envelopes = _decode_stdout_envelopes(capsys.readouterr().out)
@@ -115,7 +111,7 @@ def test_empty_chat_history_envelope_now_carries_its_frame_of_reference(
     envelope = envelopes[0]
 
     assert envelope["ok"] is False
-    assert envelope["error_kind"] == "chat_scope_unresolved"
+    assert envelope["error_kind"] == "session_not_found"
     assert "count" not in envelope and "messages" not in envelope
     # The three facts the incident's envelope lacked entirely — still carried,
     # now on the refusal:

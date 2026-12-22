@@ -129,5 +129,5 @@ __all__ = [
     "safe_native_history",
     "safe_native_message",
     "tool_execution_scope",
-    "wire",
+    "wire", "_MAX_RUNTIME_CONTEXT_CONTENT", "_MAX_USER_ROW_CONTENT", "_bound_envelope", "_lease_paths", "_signature_component_diff",
 ]
