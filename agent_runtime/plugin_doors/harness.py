@@ -39,6 +39,7 @@ DOOR: dict[str, str] = {
     "offered_to_bound_link": "agent_runtime.chat_tools",
     "settle_lost_automation": "agent_runtime.chat_turn",
     "hold_connections_to_their_account": "agent_runtime.chats",
+    "fall_back_as_the_install": "agent_runtime.agents",
     "mask_settled_inputs": "agent_runtime.chats",
     "tell_chat_moves": "agent_runtime.chats",
     "quicken_owner_start": "agent_runtime.serve",

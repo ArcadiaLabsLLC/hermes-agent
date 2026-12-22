@@ -125,7 +125,7 @@ def admit_send(
     answered ``ok: true, dispatched: true`` and the background turn refused it ``relay_cycle``. The
     cycle, depth, unknown-persona, ambiguous-target and retired-target answers belong to the turn's
     front door; this asks that door's resolver (``chat_turn_target``, through the chat-turn door's
-    :func:`~agent_runtime.chat_turn.engine.mission_chat_door.run_turn_target`) with the very fields the turn will be
+    :func:`~agent_runtime.chat_turn.engine.chat_turn_target.run_turn_target`) with the very fields the turn will be
     handed, so the two cannot disagree, and a refused send is never queued. No rule is restated here.
     """
     from agent_runtime.chat_turn import run_turn_target

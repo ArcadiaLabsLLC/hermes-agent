@@ -14,7 +14,7 @@ from agent.credential_pool import PooledCredential
 from agent_runtime.install_roots import process_home_scope
 from hermes_cli.auth import write_credential_pool
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401  (fixture)
-from tests.agent_runtime.test_authority_turn_policy import _Model, persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.test_authority_turn_policy import _install, _Model, persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_unattended_approvals_on_the_owner import owner_client  # noqa: F401  (fixture)
 
@@ -118,19 +118,64 @@ def test_a_provider_only_the_agents_profile_holds_cannot_be_picked(two):
     assert set(installs) == {"Bearer installs-key"} and profiles == []
 
 
-# MUTATION: let ``filled_from_the_install`` answer the profile's config as it is and the four cases below fail.
-def test_a_fallback_answers_when_the_first_model_cannot(two):
-    authority, _model, installs, _profiles, save = two
-    save("inline", profile=False)
-    root = Path(os.environ["HERMES_HOME"]) / "config.yaml"
-    root.write_text(root.read_text(encoding="utf-8") + "  down:\n    base_url: http://127.0.0.1:9/v1\n    api_key: k\n",
-                    encoding="utf-8")
-    (authority.home / "config.yaml").write_text(
-        CHOSEN.replace("custom:shared", "custom:down") + "agent:\n  api_max_retries: 1\n"
-        "fallback_providers:\n  - {provider: 'custom:shared', model: second}\n", encoding="utf-8")
-    assert authority.turn("hello").outcome == "completed" and set(installs) == {"Bearer installs-key"}
+@pytest.fixture
+def failing(persona_turns):  # noqa: F811
+    """``(authority, spare, its keys, fail)``: the agent's model answers *status*; the install's list names ``spare``."""
+    authority, spare, _persona = persona_turns
+    first, root = _Model(), Path(os.environ["HERMES_HOME"]) / "config.yaml"
+
+    def fail(status, own=""):
+        before = root.read_text(encoding="utf-8") if root.exists() else ""
+        root.write_text(f"{before}providers:\n  shared:\n    base_url: {first.base_url}\n    api_key: first-key\n"
+                        f"  spare:\n    base_url: {spare.base_url}\n    api_key: spare-key\n"
+                        "fallback_providers:\n  - {provider: 'custom:spare', model: installs}\n", encoding="utf-8")
+        (authority.home / "config.yaml").write_text(f"{CHOSEN}agent:\n  api_max_retries: 1\n{own}", encoding="utf-8")
+        first.script = [{"status": status, "text": "refused"}] * 4
+        turn = authority.turn("hello")
+        assert first.requests and turn.outcome == "completed", turn.events
+        assert "'kind': 'fallback'" in str(turn.events)  # the chat says another model answered
+
+    yield authority, spare, _asked(spare), fail
+    first.server.shutdown()
 
 
+# MUTATION: do not call ``fall_back_as_the_install`` in the plugin and both cases fail.
+@pytest.mark.parametrize("status", [401, 500])
+def test_the_installs_fallback_answers_when_the_first_model_cannot(failing, status):
+    _authority, spare, keys, fail = failing
+    fail(status)
+    assert {body["model"] for body in spare.requests} == {"installs"} and set(keys) == {"Bearer spare-key"}
+
+
+def test_a_fallback_the_agents_profile_names_comes_before_the_installs(failing):
+    """Mutation: in ``fall_back_as_the_install`` ask ``_the_installs`` first."""
+    _authority, spare, keys, fail = failing
+    fail(401, "fallback_providers:\n  - {provider: 'custom:spare', model: own}\n")
+    assert {body["model"] for body in spare.requests} == {"own"} and set(keys) == {"Bearer spare-key"}
+
+
+def test_a_plain_profile_has_no_fallback_of_the_installs(tmp_path, monkeypatch):
+    """Mutation: read the install's list in ``_the_installs`` whatever the profile."""
+    from agent_runtime.agents import fall_back_as_the_install
+    from gateway.run_config_loaders import GatewayConfigLoadersMixin
+    from hermes_cli.harness_parts.init_commands import init_harness_store
+    from hermes_cli.profiles import create_profile, get_profile_dir
+
+    root = _install(tmp_path, monkeypatch)
+    (root / "config.yaml").write_text("fallback_providers: [{provider: openrouter, model: m}]\n", encoding="utf-8")
+    init_harness_store()
+    create_profile("mine", no_alias=True, no_skills=True)
+    monkeypatch.setattr(GatewayConfigLoadersMixin, "_refresh_fallback_model",
+                        GatewayConfigLoadersMixin._refresh_fallback_model)  # put back after the test
+    fall_back_as_the_install()
+    found = {}
+    for name in ("base", "mine"):
+        with process_home_scope(get_profile_dir(name)):
+            found[name] = GatewayConfigLoadersMixin()._refresh_fallback_model()
+    assert found == {"base": [{"provider": "openrouter", "model": "m"}], "mine": None}
+
+
+# MUTATION: let ``filled_from_the_install`` answer the profile's config as it is and the three cases below fail.
 def _chosen_at_the_install(model, *homes):
     _save(Path(os.environ["HERMES_HOME"]), model, "inline", "installs-key")
     for home in homes:

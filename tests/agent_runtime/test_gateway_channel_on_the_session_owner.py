@@ -45,14 +45,17 @@ def bots(persona_turns, monkeypatch):  # noqa: F811
         code = mint_pairing_code(root, name=name, kind=DEVICE_KIND_CHANNEL, bound_instances=[agent], client_scope=ACCOUNT)
         return redeem_pairing_code(root, code.code, **hello_fields()).device_id
 
-    def send(text="hello", turn="1", bot=None, key="tg:42", **extra):
+    def ask(text="hello", turn="1", bot=None, key="tg:42", **extra):
         caller = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id=bot or rig.bot,
                            device_tier=TIER_CONSOLE, device_kind=DEVICE_KIND_CHANNEL, bound_instances=(agent,))
-        reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.channel.message", "params": {
+        return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.channel.message", "params": {
             "channel_key": key, "text": text, "turn_request_id": turn, **extra}}, RpcContext(caller=caller))
+
+    def send(*args, **kwargs):
+        reply = ask(*args, **kwargs)
         return reply.get("result") or reply["error"]["data"]["reason"]
 
-    rig = SimpleNamespace(access=True, model=model, home=authority.home, client=client, send=send, agent=agent)
+    rig = SimpleNamespace(access=True, model=model, home=authority.home, client=client, ask=ask, send=send, agent=agent)
     rig.bot, rig.other = pair("tg-bot"), pair("wa-bot")
     rig.ended = lambda *a, **k: _until(lambda: (told := send(*a, **k))["state"] in ("answered", "failed") and told)
     return rig
@@ -100,6 +103,25 @@ def test_one_message_is_one_turn_under_the_gateways_own_name(bots):
     assert bots.send(sender="Ada") == "external_access_off"
     bots.access = True
     assert bots.send(persona_instance_id="personainst_other") == "channel_instance_not_bound"
+
+
+def test_an_agent_without_a_profile_is_told_from_one_that_is_gone(bots):
+    from dataclasses import replace
+
+    from agent_runtime.agents import AgentStore, PersonaInstanceStore
+
+    agents, instances = AgentStore(), PersonaInstanceStore()
+    agents.save(replace(agents.get("neko"), hermes_profile=None))
+    here = instances.get(bots.agent)
+    instances.write(replace(here, id="personainst_other"))
+    # MUTATION: answer persona_instance_not_found for both and this reason reddens.
+    refused = bots.ask()["error"]
+    assert refused["data"] == {"reason": "profile_missing", "retryable": False}
+    assert "has no Hermes profile" in refused["message"] and "Choose one for it in Eternia" in refused["message"]
+    assert bots.send(persona_instance_id="personainst_other") == "channel_instance_not_bound"  # as for any other agent
+    instances.write(replace(here, runtime_root="/another/computer"))
+    assert bots.send() == "persona_instance_not_found"
+    assert not bots.model.requests
 
 
 @pytest.mark.parametrize("persona_turns", [ASKING], indirect=True)

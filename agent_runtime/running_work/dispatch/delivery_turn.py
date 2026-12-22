@@ -176,14 +176,16 @@ def format_dispatch_delivery(row: dict[str, Any]) -> str:
 def _background_job_lines(jobs: Any, target: str) -> list[str]:
     """Background work the teammate's turn left running (RT-FU-A-HELPERS-BACKGROUND-JOB-DIES-WHEN-ITS-TURN-ENDS)."""
 
-    rows = [job for job in (jobs or []) if isinstance(job, dict) and job.get("session_id")]
+    rows = [job for job in (jobs if isinstance(jobs, list) else ()) if isinstance(job, dict) and job.get("session_id")]
     if not rows:
         return []
     lines = ["", f"Still running after their turn ended ({len(rows)}):"]
-    lines += [f"- {job['session_id']}: {str(job.get('command') or '')[:160]}" for job in rows]
+    lines += [f"- {job['session_id']}: {str(job.get('command') or '')[:160]}"
+              # MUTATION: say it of no job and the asker waits for the end of one that reports to nobody.
+              + ("" if job.get("reports", True) else " (nobody is told when it ends)") for job in rows]
     lines.append(
-        f"It keeps running. When it finishes, {target} gets its result as a new message in their own "
-        "thread and carries on from there; ask them for the outcome, or check it with agent_chat_open."
+        f"When such work ends, {target} gets its result as a new message in their own thread, and you do not: ask them "
+        "for the outcome, or read their thread. If Hermes stops or restarts first, it is stopped too and may never report."
     )
     return lines
 

@@ -4,6 +4,7 @@ Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-THE-GATEWAY-PUBLISHES-ITS-PROCESS-AND-DELIVERY-STATE``
 - ``FH-UP-THE-GATEWAY-PUBLISHES-BUNDLED-PLATFORM-NAMES``
 - ``FH-UP-THE-GATEWAY-PASS-BEFORE-A-TURN-TAKES-ITS-ROUTE-FROM-A-HOOK``
+- ``FH-UP-A-PROFILES-FALLBACK-MODELS-ARE-READ-THROUGH-A-HOOK``
 
 ``session_next_run`` reads what a chat's stored policy resolves to, by upstream's own rule, without its owner running.
 """
@@ -16,6 +17,7 @@ from typing import Any
 __layer__ = "models"
 __all__ = [
     "declare_async_delivery_channel",
+    "fallback_models_read",
     "hygiene_agent_build",
     "name_running_gateway",
     "pid_exists",
@@ -56,6 +58,13 @@ def hygiene_agent_build() -> Any:
     from gateway.run_turn_hygiene import GatewayTurnHygieneMixin
 
     return GatewayTurnHygieneMixin._hmwa_hygiene_build_agent
+
+
+def fallback_models_read() -> Any:
+    """The gateway's one reader of a profile's fallback models, for every turn; the caller wraps it."""
+    from gateway.run_config_loaders import GatewayConfigLoadersMixin
+
+    return GatewayConfigLoadersMixin._refresh_fallback_model
 
 
 def name_running_gateway(runner: Any) -> None:

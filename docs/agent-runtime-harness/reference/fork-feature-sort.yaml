@@ -1016,6 +1016,7 @@ sorts:
       - agent_runtime/agents/identity/request_actor.py
       - agent_runtime/agents/identity/roster_reach.py
       - agent_runtime/agents/identity/seat_follow.py
+      - agent_runtime/agents/identity/install_fallback.py
       - agent_runtime/agents/create/seed_souls/neko.md
       - agent_runtime/agents/subagents/skill_lends.py
       - agent_runtime/agents/subagents/__init__.py

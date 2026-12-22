@@ -382,17 +382,25 @@ def configuration_at(home: Path) -> dict:
 
 #: Where a profile's provider definitions live: the install's count, never an agent profile's own.
 _CONNECTION_KEYS = ("providers", "custom_providers", "model_catalog")
+#: The two keys upstream merges into one list of fallback models (``get_fallback_chain``).
+_FALLBACK_KEYS = ("fallback_providers", "fallback_model")
 
 
 def filled_from_the_install(install: Path, live: dict) -> dict:
     """*live*, an agent's profile config, with the provider definitions of the config at *install* in place of its own,
-    and its model where the profile names none: the ONE rule of the turn's checks (``provider_configuration``) and of
-    the chat's own config (``agent_profile_config``), so what is checked is what is asked. A profile may hold an entry
-    of the same name, as a copied agent's does, without its key. A read view: nothing is written to the profile."""
+    and its model, and its fallback models, where the profile names none: the ONE rule of the turn's checks
+    (``provider_configuration``) and of the chat's own config (``agent_profile_config``), so what is checked is what is
+    asked. A profile may hold an entry of the same name, as a copied agent's does, without its key. A read view:
+    nothing is written to the profile."""
+    from hermes_cli.fallback_config import get_fallback_chain
+
     shared = configuration_at(install)
     # MUTATION: keep the profile's entries and test_the_installs_provider_is_asked_with_the_installs_key reddens.
     filled = {key: value for key, value in live.items() if key not in _CONNECTION_KEYS}
     filled.update({key: shared[key] for key in _CONNECTION_KEYS if key in shared})
     if not filled.get("model") and shared.get("model"):
         filled["model"] = shared["model"]
+    # MUTATION: skip this and test_the_installs_fallback_answers_when_the_first_model_cannot reddens.
+    if not get_fallback_chain(live):
+        filled.update({key: shared[key] for key in _FALLBACK_KEYS if key in shared})
     return filled

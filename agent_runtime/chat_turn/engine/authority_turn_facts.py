@@ -44,7 +44,8 @@ from pathlib import Path
 from typing import Any
 
 __layer__ = "lanes"
-__all__ = ["answered_with", "far_pictures", "forget_turn_facts", "keep_far_pictures", "note_plan_call", "own_message", "own_words", "read_turn_facts", "record_turn_facts"]
+__all__ = ["answered_with", "far_pictures", "forget_turn_facts", "keep_far_pictures", "note_plan_call", "own_message", "own_words",
+           "read_turn_facts", "record_turn_facts"]
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +169,8 @@ def _question_of_the_turn(turn: Any) -> dict[str, Any]:
     capture = getattr(getattr(getattr(turn, "request", None), "clarify_callback", None), "__self__", None)
     asked = getattr(capture, "request", None)
     # MUTATION: answer {} and test_a_question_asked_back_is_answered_in_its_thread never reaches the asker.
-    return {"clarify_request": asked} if isinstance(asked, dict) else {}
+    # The agent that asked: ``clarify_waiting`` lists the question while it is not answered.
+    return {"clarify_request": asked, "persona_instance_id": turn.request.persona_instance_id} if isinstance(asked, dict) else {}
 
 
 def question_asked_back(submission_id: str) -> dict[str, Any] | None:

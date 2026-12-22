@@ -684,6 +684,21 @@ def _register_chat_owner_rpcs(ctx) -> None:
         hold_connections_to_their_account()  # Eternia signed in as one account changes no chat of another's
 
 
+def _put_eternias_rules_on_the_owner() -> None:
+    """Each holds for every chat of the process and takes hold once."""
+    from agent_runtime.plugin_doors.harness import (
+        fall_back_as_the_install, hold_other_shells, learn_eternias_model_picks, leave_remote_writes_to_the_owners_answer,
+        mask_settled_inputs, quicken_owner_start, settle_lost_automation)
+
+    hold_other_shells()  # an agent without the shell gets none through Codex or a language server
+    learn_eternias_model_picks()
+    leave_remote_writes_to_the_owners_answer()
+    quicken_owner_start()  # what one profile's start costs is paid again for each agent
+    settle_lost_automation()  # a chat owner's start ends the automated messages the last one lost, so their chats go on
+    fall_back_as_the_install()  # an agent whose profile names no fallback models has the person's
+    mask_settled_inputs()  # a message whose turn ended keeps no secret its sender typed
+
+
 def register(ctx) -> None:
     from agent_runtime.plugin_doors.harness import register_summary_tasks
 
@@ -699,16 +714,7 @@ def register(ctx) -> None:
     # The door, harness_core, process presence and the guard's names. No start-time migration: a plugin
     # load happens wherever discovery first runs (a chat's close included); the process entry runs those.
     install_harness_globals()
-    from agent_runtime.plugin_doors.harness import (
-        hold_other_shells, learn_eternias_model_picks, leave_remote_writes_to_the_owners_answer, mask_settled_inputs,
-        quicken_owner_start, settle_lost_automation)
-
-    hold_other_shells()  # an agent without the shell gets none through Codex or a language server
-    learn_eternias_model_picks()
-    leave_remote_writes_to_the_owners_answer()
-    quicken_owner_start()  # what one profile's start costs is paid again for each agent
-    settle_lost_automation()  # a chat owner's start ends the automated messages the last one lost, so their chats go on
-    mask_settled_inputs()  # a message whose turn ended keeps no secret its sender typed
+    _put_eternias_rules_on_the_owner()
     ctx.register_system_prompt_section("eternia-harness.tool-guidance", render_tool_guidance)
     ctx.register_system_prompt_section("eternia-harness.windows-tooling", render_windows_tooling)
     ctx.register_middleware("llm_request", brief_tool_descriptions)

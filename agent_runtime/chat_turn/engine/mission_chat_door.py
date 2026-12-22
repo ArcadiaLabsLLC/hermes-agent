@@ -4,7 +4,7 @@ A mission-chat turn has ONE front door, the pipeline's handler
 ``agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_message._cmd_mission_chat_message``
 (session dedup, transcript persistence, prompt observability, the relay
 guard). Since the pipeline moved into the chat-turn feature, this door runs it
-itself, in the runtime head's home (:func:`_head_scope`), looking the handler up
+itself, in the runtime head's home (``chat_turn_target.head_scope``), looking the handler up
 at CALL time so a test's stub on ``chat_turn_message._cmd_mission_chat_message``
 reaches every caller:
 
@@ -14,11 +14,7 @@ reaches every caller:
   answering ``(exit_code, last payload)``;
 - :func:`run_mission_chat_message` for the harness CLI and the serve's route
   (``mission-chat message``), answering the exit code and printing as the
-  handler does;
-- :func:`run_turn_target` — the turn's own target resolver
-  (``chat_turn_target.admit_turn_target``), asked by the agent-chat
-  tool before it accepts a send, so a send the turn would refuse is refused in
-  the turn that made it (row RT-FU-A-SEND-TO-AN-UNPLACED-AGENT-…).
+  handler does.
 
 A turn run through the door carries who asked for it: both turn functions take a required ``request``
 (:class:`~agent_runtime.chat_turn.engine.turn_request.TurnRequest`) and set it on the turn's arguments
@@ -45,6 +41,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from agent_runtime.chat_turn.engine.chat_turn_target import head_scope
 from agent_runtime.chat_turn.engine.turn_request import TurnRequest, with_turn_request
 
 __layer__ = "lanes"
@@ -52,33 +49,15 @@ __all__ = [
     "INSTANCE_CREATE_VERB",
     "run_mission_chat_message",
     "run_mission_chat_turn",
-    "run_turn_target",
 ]
 
 INSTANCE_CREATE_VERB = "persona.instance.create"
 
 
-def _head_scope():
-    """The runtime head's home, bound for a caller inside the sender's profile.
-
-    Inline relays (and a send's admission) arrive inside the sender's profile. Admission belongs to
-    the runtime head; the chosen persona binds its own profile for execution. Do not invent an
-    override for an already-head caller: without an explicit head authority, transcript durability
-    must refuse an unbound override.
-    """
-    from contextlib import nullcontext
-
-    from agent_runtime.install_roots import get_hermes_head_home, process_home_scope
-    from hermes_constants import get_hermes_home
-
-    head = get_hermes_head_home()
-    return nullcontext() if head == get_hermes_home() else process_home_scope(head)
-
-
 def _turn(args: Any, request: TurnRequest) -> int:
     from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
-    with _head_scope():
+    with head_scope():
         return chat_turn_message._cmd_mission_chat_message(with_turn_request(args, request))
 
 
@@ -106,14 +85,3 @@ def run_mission_chat_message(args: Any, *, request: TurnRequest) -> int:
     ``mission-chat message`` command always has.
     """
     return _turn(args, request)
-
-
-def run_turn_target(args: Any) -> dict:
-    """The turn's own target answer for *args*, asked before a send is accepted: its payload dict.
-
-    ``ok`` when the turn would run on that target, else the refusal the turn itself would return.
-    """
-    from agent_runtime.chat_turn.engine import chat_turn_target
-
-    with _head_scope():
-        return chat_turn_target.admit_turn_target(args)

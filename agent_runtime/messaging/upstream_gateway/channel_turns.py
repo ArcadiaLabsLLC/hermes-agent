@@ -48,6 +48,13 @@ def channel_turn(*, device_id: str, name: str, client_scope: str | None, instanc
     turns, client = PersonaTurnExecutor(), client or AuthorityClient()
     home = turns.profile_home(instance_id)
     if home is None:
+        gone = turns.can_start(instance_id)
+        if gone is Reason.DRAIN_BEGUN:
+            raise ChannelTurnRefused(gone.value, "Hermes is about to stop; send this again in a while", later=True)
+        # MUTATION: answer the second for both and test_an_agent_without_a_profile's owner looks for a lost agent.
+        if gone is None:
+            raise ChannelTurnRefused("profile_missing", "this agent has no Hermes profile to chat in, so nothing was "
+                                                        "sent. Choose one for it in Eternia, then send this again")
         raise ChannelTurnRefused("persona_instance_not_found", f"persona instance not found: {instance_id}")
     # A platform's own message ids repeat between conversations, so the id is this conversation's.
     turn_id = sha256("\x1f".join((device_id, channel_key, turn_request_id)).encode()).hexdigest()[:40]

@@ -4,8 +4,8 @@ ONE target resolver for a turn, asked by two callers:
 
 - the turn's front door (``chat_turn_message._cmd_mission_chat_message``), which runs the three steps
   below in its own order, with its session handling between them;
-- ``agent_chat_send``'s admission (``agent_runtime/running_work/dispatch/agent_chat/addressing.py``), through the door's
-  :func:`agent_runtime.chat_turn.engine.mission_chat_door.run_turn_target` and :func:`admit_turn_target`, which runs
+- ``agent_chat_send``'s admission (``agent_runtime/running_work/dispatch/agent_chat/addressing.py``), and a
+  paired computer's request, through :func:`run_turn_target` and :func:`admit_turn_target`, which runs
   the same three steps synchronously in the sender's turn, so a send the turn would refuse is refused
   there, with ``ok: false``, and is never queued.
 
@@ -52,9 +52,11 @@ __all__ = [
     "admit_turn_target",
     "bind_turn",
     "caller_instance_pin",
+    "head_scope",
     "resolve_turn_instance",
     "resolve_turn_persona",
     "retired_persona_instance_payload",
+    "run_turn_target",
 ]
 
 #: The capability id :func:`admit_turn_target`'s payload carries (the turn's is ``mission.chat.message``).
@@ -577,3 +579,28 @@ def admit_turn_target(args) -> dict[str, Any]:
         "relay_chain": list(chain),
     }
 
+
+def head_scope():
+    """The runtime head's home, bound for a caller inside the sender's profile.
+
+    Inline relays (and a send's admission) arrive inside the sender's profile. Admission belongs to
+    the runtime head; the chosen persona binds its own profile for execution. Do not invent an
+    override for an already-head caller: without an explicit head authority, transcript durability
+    must refuse an unbound override.
+    """
+    from contextlib import nullcontext
+
+    from agent_runtime.install_roots import get_hermes_head_home, process_home_scope
+    from hermes_constants import get_hermes_home
+
+    head = get_hermes_head_home()
+    return nullcontext() if head == get_hermes_home() else process_home_scope(head)
+
+
+def run_turn_target(args: Any) -> dict:
+    """The turn's own target answer for *args*, asked before a send is accepted: its payload dict.
+
+    ``ok`` when the turn would run on that target, else the refusal the turn itself would return.
+    """
+    with head_scope():
+        return admit_turn_target(args)

@@ -20,6 +20,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from agent_runtime.agent_requests.ending import MAY_HAVE_RUN, result_of_turn, still_running
 from agent_runtime.running_work import KILL_GRACE_SECONDS, REQUEST_ORIGIN_KEY as _KEY, SendRefused
 from agent_runtime.vocabulary import AGENT_SUBJECT_PROVIDER, register_process_state
 
@@ -37,9 +38,6 @@ _AGAIN_S = 5.0
 _WAKE_S = 30.0
 #: An owner's refusals that pass by themselves.
 _FOR_NOW = frozenset({"runtime_draining", "runtime_retired", "storage_unavailable", "queue_full"})
-_MAY_HAVE_RUN = ("the process that ran it ended before it replied; it may have run, in part or whole, and was not sent "
-                 "again. Read their thread before you ask again.")
-
 #: ``<what>:<dispatch id>`` -> when to do it next. This process's pacing only; what is owed is in the notes.
 _NEXT: dict[str, float] = {}
 register_process_state(__name__, _NEXT.clear, holds=("_NEXT",))
@@ -205,7 +203,7 @@ def _standing(home: Any, submission_id: str, subject: str | None = None) -> tupl
 
     from persistence_assembly import open_persistence_reader
 
-    from agent_runtime.chat_turn import question_asked_back
+    from agent_runtime.chat_turn import question_asked_back, started_in_background
 
     with open_persistence_reader(home) as db:
         rows = db.admissions.match(request_id=submission_id, **({"principal_id": subject} if subject else {}))
@@ -213,29 +211,14 @@ def _standing(home: Any, submission_id: str, subject: str | None = None) -> tupl
             return "", None
         row = rows[-1]
         if row.status == "unknown":
-            return "unknown", {"state": "unknown", "error": _MAY_HAVE_RUN}
+            return "unknown", {"state": "unknown", "error": MAY_HAVE_RUN}
         if row.status != "terminal":
             return str(row.status), None
         saved = db.admissions.settled_result(admission_id=row.admission_id)
     asked = question_asked_back(submission_id)
-    return "terminal", {**_result(row.outcome, ((saved.result if saved else None) or {}).get("result") or {}),
+    turn = ((saved.result if saved else None) or {}).get("result") or {}
+    return "terminal", {**result_of_turn(row.outcome, turn), "started": started_in_background(turn),
                         "target_session_id": row.target_session_id, **({"clarify_request": asked} if asked else {})}
-
-
-def _result(outcome: str | None, turn: dict[str, Any]) -> dict[str, Any]:
-    from gateway.session_bot_outcome import owner_stopped
-
-    lost = outcome == "interrupted" and (not turn or owner_stopped(turn))
-    state = "unknown" if lost else _STATES.get(outcome or "", "error")
-    reply = str(turn.get("final_response") or "")
-    error = _WHY.get(state) or str(turn.get("error") or reply or "their turn failed")[:600]
-    return {"state": state, "reply": reply if state in _WHY or state == "completed" else "",
-            "error": "" if state == "completed" else error}
-
-
-#: An ended admission's outcome as the reply's state; any other outcome failed.
-_STATES = {"completed": "completed", "interrupted": "cancelled", "cancelled": "cancelled"}
-_WHY = {"unknown": _MAY_HAVE_RUN, "cancelled": "the request was stopped before it replied"}
 
 
 def _notes() -> list[tuple[dict[str, Any], dict[str, Any]]]:
@@ -284,7 +267,10 @@ def _settle_here(note: dict[str, Any], request: dict[str, Any]) -> None:
             _deliver_answer(note, request, {"state": "error", "error": "it never reached their chat; nothing ran."})
         return
     if result is not None:
-        _deliver_answer(note, request, {"target_session_id": note["root_session_id"], **result})
+        chats = {note["root_session_id"], result.get("target_session_id")}
+        # MUTATION: leave the jobs out and test_the_asker_is_told_a_background_job_goes_on's asker hears of none.
+        _deliver_answer(note, request, {"target_session_id": note["root_session_id"], **result,
+                                        "background_jobs": still_running(result.get("started") or {}, chats)})
         return
     if _asker_was_stopped(request) and _due_now("stop", dispatch_id, _AGAIN_S):
         stop_request(dispatch_id)
@@ -408,7 +394,7 @@ def _admitted_words(request: dict[str, Any], result: dict[str, Any]) -> dict[str
 
     from agent_runtime.chats import ChatNotFound, open_chat, recall_reader
 
-    if request.get("far") or not result.get("reply"):
+    if request.get("far") or not (result.get("reply") or result.get("background_jobs")):
         return result
     try:
         with open_chat(result["target_session_id"]) as (chat, _db):

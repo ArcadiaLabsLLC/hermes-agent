@@ -44,6 +44,7 @@ OPERATIONS = {
     "valid_approval_modes": Operation("tool_guards", "approval.context", "_VALID_MODES"),
     "tool_registry_generation": Operation("tool_guards", "tools.registry", "generation", "registry"),
     "scan_bundled_platform_names": Operation("gateway_state", "gateway.config", "_scan_bundled_plugin_platforms", "Platform"),
+    "fallback_models_read": Operation("gateway_state", "gateway.run_config_loaders", "_refresh_fallback_model", "GatewayConfigLoadersMixin"),
     "hygiene_agent_build": Operation("gateway_state", "gateway.run_turn_hygiene", "_hmwa_hygiene_build_agent", "GatewayTurnHygieneMixin"),
     "frame_is_blank": Operation("pet_art", "agent.pet.render", "_frame_is_blank"),
     "claude_own_tool_name": Operation("model_transports", "agent.transports.anthropic", "_unprefix_oauth_tool_name"),
