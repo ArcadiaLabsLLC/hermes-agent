@@ -127,7 +127,7 @@ def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_abo
     model.script = [{"sleep": 60, "text": "late"}] * 3
     # An agent's message; a person's; and a paired device's, which it named as automation is named.
     sent = {}
-    for name, subject in (("delivery:1", mine), ("typed", mine), ("dispatch:x", device)):
+    for name, subject in (("delivery:1", mine), ("typed", mine), ("delivery:x", device)):
         chat = _answered(lambda: contextvars.copy_context().run(asyncio.run, new_chat(name)))
         sent[name] = (chat, submit(chat, name, subject)["admission_id"], subject)
     behind = submit(sent["delivery:1"][0], "delivery:2", mine)["admission_id"]
@@ -142,7 +142,7 @@ def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_abo
     ended = _wait(client, home, sent["delivery:1"][0], sent["delivery:1"][1], "unknown", "terminal")
     assert (ended["status"], ended["outcome"]) == ("terminal", "interrupted")
     assert _wait(client, home, sent["delivery:1"][0], behind, "terminal")["outcome"] == "completed"  # its chat goes on
-    for name in ("typed", "dispatch:x"):
+    for name in ("typed", "delivery:x"):
         chat, admission_id, subject = sent[name]
         lost = _wait(client, home, chat, admission_id, "unknown", "terminal")
         assert lost["status"] == "unknown", name

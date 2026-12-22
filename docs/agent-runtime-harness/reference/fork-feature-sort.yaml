@@ -2162,6 +2162,13 @@ sorts:
     why: "Used read-side modules with one job each: the event log's watermark (read by the office subscribe; moved from parity.py into the store by w1219ax-hmreach2, its two unread names deleted) and the append-time Mission Control event contract registry."
     by: sort sweep (w1127m-hmsort1)
   - paths:
+      - agent_runtime/agent_requests/__init__.py
+      - agent_runtime/agent_requests/on_owner.py
+      - agent_runtime/running_work/dispatch/owner_route.py
+    kind: good
+    why: "New 2026-12-22 (the front door's agent-to-agent step): a request and its reply as messages on the session owner, above running-work so nothing below it imports it back; owner_route is the slot running-work reaches it through. The send-queue route in agent_chat_dispatch/local.py goes with the switch."
+    by: lane w1222r-hmphoneauth
+  - paths:
       - agent_runtime/public_access/__init__.py
       - agent_runtime/public_access/turn_flags.py
     kind: good

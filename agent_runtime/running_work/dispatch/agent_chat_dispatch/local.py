@@ -128,11 +128,13 @@ def request_of(entry: Any) -> dict[str, Any] | None:
 
 
 def in_flight_requests() -> list[Any]:
-    """Every request waiting or running on this store, oldest first (the queue is the whole truth)."""
+    """Every request waiting or running on this store, oldest first: the queue's, then those on the session owner."""
 
     from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+    from agent_runtime.running_work.dispatch.owner_route import owner_route
 
-    return [entry for entry in send_queue.entries_from(REQUEST_ORIGIN_KEY) if request_of(entry) is not None]
+    queued = [entry for entry in send_queue.entries_from(REQUEST_ORIGIN_KEY) if request_of(entry) is not None]
+    return queued + owner_route().owner_requests()
 
 
 def find_request(dispatch_id: str) -> Any | None:
@@ -223,8 +225,11 @@ def request_cancel(dispatch_id: str, *, reason: str = "operator_cancel") -> dict
 
     from agent_runtime.chat_turn import chat_root_send_queue as send_queue
     from agent_runtime.running_work.dispatch.agent_chat_dispatch.remote import far_request, request_remote_cancel
+    from agent_runtime.running_work.dispatch.owner_route import owner_route
 
     dispatch_id = str(dispatch_id or "")
+    if (outcome := owner_route().stop_request(dispatch_id, reason=reason)) is not None:
+        return {"dispatch_id": dispatch_id, "outcome": outcome, "reason": reason}
     far = far_request(dispatch_id)
     if far is not None:
         return request_remote_cancel(far, reason=reason)

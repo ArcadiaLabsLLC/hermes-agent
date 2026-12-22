@@ -103,6 +103,10 @@ def install_harness_globals() -> None:
     from agent_runtime.devices import roster_moved
 
     install_peer_dialler(dial_peer)  # every peer call (chat, dispatch, cancel, media, announce) dials through it
+    from agent_runtime import agent_requests
+    from agent_runtime.running_work import install_owner_route
+
+    install_owner_route(agent_requests)  # an agent's request to another, where chats run on the session owner
     from agent_runtime.agents import add_listing_listener
 
     add_listing_listener(roster_moved)  # an agent created, renamed, re-placed or retired tells the paired installs

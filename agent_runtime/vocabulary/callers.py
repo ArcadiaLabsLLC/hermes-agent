@@ -17,6 +17,8 @@ from typing import Any
 __layer__ = "models"
 
 __all__ = [
+    "AGENT_CALLER",
+    "AGENT_SUBJECT_PROVIDER",
     "CALLER_COMPUTER",
     "CALLER_DEVICE",
     "CALLER_LOCAL_CONSOLE",
@@ -146,6 +148,8 @@ DEVICE_KINDS: tuple[str, ...] = (DEVICE_KIND_DEVICE, DEVICE_KIND_CHANNEL)
 DEVICE_SUBJECT_PROVIDER = "eternia-device"
 #: The same, for a Lens monitor's turns.
 LENS_SUBJECT_PROVIDER = "eternia-lens"
+#: The same, for what an agent sends another agent: ``[provider, install, agent instance]``.
+AGENT_SUBJECT_PROVIDER = "eternia-agent"
 #: The same, for a chat platform's sender (``[provider, platform, user id]``): held as an outsider's turn is.
 MESSAGING_SUBJECT_PROVIDER = "eternia-messaging"
 #: An external gateway of the owner's (a ``channel`` credential), as the user of its own turns: its device id.
@@ -337,6 +341,8 @@ UNKNOWN_CALLER = RpcCaller(kind=CALLER_UNKNOWN, transport="unknown")
 #: A Lens monitor's turn: nobody's standing (every call is refused it, like any unplaced caller), named so the
 #: ``public_access`` hold can leave agent changes to Lens's own act gate while that gate judges the turn.
 LENS_CALLER = RpcCaller(kind=CALLER_UNKNOWN, transport="lens")
+#: A turn another agent's request or reply started, from here or a paired install: nobody's standing either.
+AGENT_CALLER = RpcCaller(kind=CALLER_UNKNOWN, transport="agent")
 
 #: The operator at the install's own shell (Stage A4's mirror). ``transport``
 #: says ``cli`` because there is no wire: the argv reached this process from a

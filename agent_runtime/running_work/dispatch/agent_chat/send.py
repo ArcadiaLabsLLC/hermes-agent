@@ -10,6 +10,7 @@ from agent_runtime.running_work.dispatch.dispatch_session_policy import coerce_o
 from agent_runtime.running_work.dispatch.agent_chat.detached import _dispatch_detached, _persona_of_chat_root
 from agent_runtime.running_work.dispatch.agent_chat.lane import _instance_handle, refusal_json, scope_off
 from agent_runtime.running_work.dispatch.agent_chat.schemas import _MESSAGE_LIMIT
+from agent_runtime.running_work.dispatch.owner_route import owner_route
 
 __layer__ = "lanes"
 
@@ -123,7 +124,8 @@ class Send:
         # Depth and cycle are decided downstream by ``evaluate_relay`` at the handler's
         # canonical persona chokepoint, and they read the CHAIN, not the clock; this
         # send only carries it.
-        self.chain = relay_policy.RELAY_CHAIN.get()
+        self.chain = relay_policy.RELAY_CHAIN.get() or owner_route().chain_of_the_turn(
+            str(self.requested_by_session or ""))
         self.parent_turn_id = relay_policy.RELAY_PARENT_TURN.get()
         self.notify = coerce_optional_flag(self.notify_operator) is True
         self.sender_session = str(self.requested_by_session or "").strip()

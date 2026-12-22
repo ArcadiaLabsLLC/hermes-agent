@@ -35,6 +35,8 @@ class OwnerTurn:
     title: str = ""
     route: dict[str, str] | None = None
     started: float | None = None
+    #: The id its message was sent under, as sent.
+    submission_id: str = ""
 
 
 def owner_turns() -> tuple[tuple[OwnerTurn, ...], bool]:
@@ -121,4 +123,4 @@ def _turn(chat: OwnerChat, at: int) -> OwnerTurn:
         chat, str(config.get("mission_chat_root_id") or chat.session_id),
         request or admission or chat.session_id,
         admission, str(config.get("persona_instance_id") or ""), str(config.get("persona_id") or ""),
-        str((row and row[0]) or ""), route, first[0] if first else counted)
+        str((row and row[0]) or ""), route, first[0] if first else counted, turn[1] if turn else "")

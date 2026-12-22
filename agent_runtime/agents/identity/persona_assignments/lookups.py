@@ -33,6 +33,19 @@ __all__ = [
 ]
 
 
+def _chat_holder(session_id: str | None) -> str | None:
+    """The instance holding the chat, by its id or, for one the session owner made (an id that names nobody), its row."""
+
+    # MUTATION: drop the row and test_a_request_and_its_reply's asker, on the session owner, is no agent.
+    return chat_session_held_by(session_id) or (_row_holder(str(session_id)) if session_id else None)
+
+
+def _row_holder(session_id: str) -> str | None:
+    from agent_runtime.chats import chat_agent
+
+    return chat_agent(session_id)
+
+
 def chat_session_owner_persona(session_id: str | None) -> tuple[str, str] | None:
     """``(persona_id, persona_instance_id)`` that owns a chat root, or ``None``.
 
@@ -58,7 +71,7 @@ def chat_session_owner_persona(session_id: str | None) -> tuple[str, str] | None
     """
 
     try:
-        instance_id = chat_session_held_by(session_id)
+        instance_id = _chat_holder(session_id)
     except Exception:
         return None
     if not instance_id:
@@ -153,7 +166,7 @@ def sender_scope_workspace_id(
     sender_session = safe_assignment_text(session_id, limit=200)
     if not sender_session:
         return scope_workspace_id
-    sender_instance_id = chat_session_held_by(sender_session)
+    sender_instance_id = _chat_holder(sender_session)
     if not sender_instance_id:
         return scope_workspace_id
     if instance_store is None:
@@ -181,8 +194,6 @@ def resolve_default_chat_session_id_for_instance(
     "no thread yet" answer the read verbs (``agent_chat_threads`` /
     ``agent_chat_open``) surface instead of fabricating a session. Never writes.
     """
-    from agent_runtime.chats import chat_agent
-
     instance_id = canonical_chat_instance_id(persona_id, persona_instance_id)
     if not instance_id:
         return None  # a bare agent names no instance, so it has no thread
@@ -201,7 +212,7 @@ def resolve_default_chat_session_id_for_instance(
         if existing_session and (
             not chat_session_is_held_elsewhere(existing_session, instance_id)
             if existing_session.startswith(_PERSONA_CHAT_SESSION_PREFIX)
-            else chat_agent(existing_session) == instance_id
+            else _row_holder(existing_session) == instance_id
         ):
             return existing_session
     return None

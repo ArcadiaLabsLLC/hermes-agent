@@ -653,6 +653,14 @@
     "runtime.operator.conversation.approvals.changed"
    ]
   },
+  "agent-requests": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.agent_requests",
+   "door": "agent_runtime/agent_requests/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "work": {
    "package": "agent_runtime",
    "module": "agent_runtime.work",

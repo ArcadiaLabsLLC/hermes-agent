@@ -45,6 +45,7 @@ def _dispatch_detached(
     parent_turn_id="",
 ):
     """Queue the request on the target's chat (here) or call the paired install (there); return the handle.
+    While chats run on the session owner both go by :func:`..owner_route.owner_route`.
 
     Owner ruling 2026-12-20 (row ``RT-SM-A-DISPATCH-RUNS-ITS-TARGET-TURN-ON-THE-NORMAL-SEND-RUNNER``): a
     request is an ordinary queued send on the target's real chat root, and its answer comes back as one
@@ -53,38 +54,22 @@ def _dispatch_detached(
     queue that cannot take the request REFUSES the send: nothing ran, and the caller is told.
     """
 
+    from agent_runtime.install_roots import session_owner_chats
     from agent_runtime.running_work.dispatch.agent_chat_dispatch import local
+    from agent_runtime.running_work.dispatch.owner_route import SendRefused
 
     dispatch_id = local.mint_dispatch_id()
     started_at = time.time()
     try:
         if remote_target is not None:
-            from agent_runtime.running_work.dispatch.agent_chat_dispatch.remote import start_far_request
-
             spec.update(client_message_id=local.dispatch_turn_request_id(dispatch_id),
                         remote_install_id=remote_target.install_id,
                         remote_display_name=remote_target.display_name, remote_target=remote_target.target)
-            start_far_request(dispatch_id, spec, {
-                "dispatch_id": dispatch_id, "sender_root": sender_session, "parent_turn_id": parent_turn_id,
-                "target_persona": persona_id, "target_instance_id": "", "title": title or "",
-                "ask": str(message)[:4000], "notify_operator": bool(notify_operator), "dispatched_at": started_at,
-            }, local.send_reply)
-            session_id = None
-        else:
-            from agent_runtime.running_work.dispatch.agent_chat.threads import resolve_chat_lane_target
-
-            target, refusal = resolve_chat_lane_target(persona_id, requested_by_session=sender_session,
-                                                       verb="agent_chat_send")
-            if refusal is not None:
-                return refusal
-            root = local.target_root(target, session_id=spec.get("session_id"),
-                                     clarify_token=spec.get("clarify_token"), new_session=spec.get("new_session"),
-                                     title=title, message=message, dispatch_id=dispatch_id)
-            local.queue_request(dispatch_id=dispatch_id, target=target, root=root, message=message, title=title,
-                                max_seconds=wall_budget, sender_root=sender_session, chain=list(chain),
-                                parent_turn_id=parent_turn_id, notify_operator=bool(notify_operator),
-                                clarify_token=spec.get("clarify_token"))
-            session_id = root
+        send = _send_on_the_owner if session_owner_chats() else _send_on_the_queue
+        session_id = send(dispatch_id, spec, sender_session=sender_session, notify_operator=bool(notify_operator),
+                          far=remote_target is not None, chain=chain, parent_turn_id=parent_turn_id, started_at=started_at)
+    except SendRefused as refused:
+        return refusal_json(str(refused), error_kind=refused.kind, target_persona=persona_id)
     except Exception as exc:
         logger.exception("agent_chat_send could not queue request %s", dispatch_id)
         return refusal_json(
@@ -117,6 +102,57 @@ def _dispatch_detached(
         ),
     }
     return json.dumps(handle, indent=2, default=str)
+
+
+def _lane_target(persona_id, sender_session):
+    """The target's lane as the sender addresses it, or the tool's own refusal raised."""
+
+    from agent_runtime.running_work.dispatch.agent_chat.threads import resolve_chat_lane_target
+    from agent_runtime.running_work.dispatch.owner_route import SendRefused
+
+    target, refusal = resolve_chat_lane_target(persona_id, requested_by_session=sender_session, verb="agent_chat_send")
+    if refusal is not None:
+        said = json.loads(refusal)
+        raise SendRefused(str(said.get("error")), str(said.get("error_kind") or "unsupported_persona"))
+    return target
+
+
+def _send_on_the_owner(dispatch_id, spec, *, sender_session, notify_operator, far, **_queue):
+    """The chat it went to (None: a paired install's own); chats run on the session owner."""
+
+    from agent_runtime.running_work.dispatch.owner_route import owner_route
+
+    asked = dict(sender_root=sender_session, message=str(spec["message"]), title=spec["title"], notify_operator=notify_operator)
+    if far:
+        owner_route().note_far_request(dispatch_id, spec, **asked)
+        return None
+    return owner_route().send_request(
+        dispatch_id, _lane_target(spec["persona_id"], sender_session), session_id=spec["session_id"],
+        clarify_token=spec["clarify_token"], new_session=spec["new_session"], max_seconds=spec["max_seconds"], **asked)
+
+
+def _send_on_the_queue(dispatch_id, spec, *, sender_session, notify_operator, far, chain, parent_turn_id, started_at):
+    """The same on the chat send queue."""
+
+    from agent_runtime.running_work.dispatch.agent_chat_dispatch import local
+
+    message, title = spec["message"], spec["title"]
+    if far:
+        from agent_runtime.running_work.dispatch.agent_chat_dispatch.remote import start_far_request
+
+        start_far_request(dispatch_id, spec, {
+            "dispatch_id": dispatch_id, "sender_root": sender_session, "parent_turn_id": parent_turn_id,
+            "target_persona": spec["persona_id"], "target_instance_id": "", "title": title or "",
+            "ask": str(message)[:4000], "notify_operator": notify_operator, "dispatched_at": started_at,
+        }, local.send_reply)
+        return None
+    target = _lane_target(spec["persona_id"], sender_session)
+    root = local.target_root(target, session_id=spec["session_id"], clarify_token=spec["clarify_token"],
+                             new_session=spec["new_session"], title=title, message=message, dispatch_id=dispatch_id)
+    local.queue_request(dispatch_id=dispatch_id, target=target, root=root, message=message, title=title,
+                        max_seconds=spec["max_seconds"], sender_root=sender_session, chain=list(chain),
+                        parent_turn_id=parent_turn_id, notify_operator=notify_operator, clarify_token=spec["clarify_token"])
+    return root
 
 
 def agent_chat_dispatches(*, limit=10, state=None, cancel=None, requested_by_session=None):

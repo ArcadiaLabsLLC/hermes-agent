@@ -68,10 +68,12 @@ class AuthorityClient:
         one, a monitor's when ``lens_monitor_id`` does. One chat per ``request_id`` however often it is asked."""
 
         async def verb(rpc):
-            made = await rpc("session.create", request_id=request_id, source="gui", title=title,
+            # MUTATION: name the title here, and two accounts' chats of one title in
+            # test_a_request_never_loops_reaches_only_its_accounts_chats_and_waits_its_turn are one: upstream opens it.
+            made = await rpc("session.create", request_id=request_id, source="gui",
                              follow_profile_config=True)  # its agent's current model, as today
             await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=made["session_id"],
-                      persona_instance_id=persona_instance_id, client_scope=client_scope, **stamp)
+                      persona_instance_id=persona_instance_id, client_scope=client_scope, title=title, **stamp)
             return made["session_id"]
 
         return self._run(profile_home, verb)
@@ -142,6 +144,18 @@ class AuthorityClient:
                     raise
                 return False  # it ended between the two
             return True
+
+        return self._run(profile_home, verb)
+
+    def withdraw(self, profile_home: Path, session_id: str, admission_id: str) -> str:
+        """Take back the message ``admission_id``: out of its chat's queue, or stopped where it runs, with the queue
+        behind it going on. What it was: ``queued``, ``started`` or ``terminal``."""
+
+        async def verb(rpc):
+            was = (await rpc("prompt.receipt", session_id=session_id, admission_id=admission_id))["status"]
+            if was in ("queued", "started"):
+                await rpc("prompt.cancel", session_id=session_id, admission_id=admission_id)
+            return was
 
         return self._run(profile_home, verb)
 

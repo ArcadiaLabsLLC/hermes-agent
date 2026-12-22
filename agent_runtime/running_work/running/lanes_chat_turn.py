@@ -26,7 +26,7 @@ from agent_runtime.running_work.running.ended import (
     mark_ended,
 )
 from agent_runtime.running_work.running.ownership import _owner_of
-from agent_runtime.running_work.running.row_context import RowContext, plan_items
+from agent_runtime.running_work.running.row_context import ASKED_BY_DELIVERY, RowContext, plan_items
 from agent_runtime.running_work.running.rows import (
     LanePass,
     _iso,
@@ -36,10 +36,12 @@ from agent_runtime.running_work.running.rows import (
     stall_verdict,
     bounded_operator_text,
     elapsed_seconds,
+    work_id_of,
     work_row,
 )
 from agent_runtime.running_work.running.vocabulary import (
     KIND_CHAT_TURN,
+    KIND_DISPATCH,
     KIND_TOOL_CALL,
     LANE_DURABLE,
     LANE_LIVE,
@@ -173,9 +175,22 @@ class ChatTurnLane(LanePass):
         if live is not None:
             row = self.rows[-1]
             self.show_live(row, turn.turn_id, live, promotable.__contains__)
-            row["asked_by"] = None  # the owner's turn carries no marker of who asked
             if chat.waiting:
                 row["status"] = STATUS_RUNNING
+        self.rows[-1].update({"asked_by": None, **self.asked(turn.submission_id)})  # it carries no marker of who asked
+
+    def asked(self, submission_id: str) -> dict[str, Any]:
+        """Who asked for a turn the session owner runs, and the request it answers, when another agent did."""
+
+        from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import in_flight_requests, request_of
+
+        kind, _, dispatch_id = submission_id.partition(":")
+        if kind == "delivery":
+            return {"asked_by": {"kind": ASKED_BY_DELIVERY}}
+        request = next((asked for entry in (in_flight_requests() if kind == "dispatch" else ())
+                        if (asked := request_of(entry))["dispatch_id"] == dispatch_id), None)
+        return {} if request is None else {"asked_by": self.context.agent(*_owner_of(request["sender_root"], memo=self.owners)),
+                                           "parent_work_id": work_id_of(KIND_DISPATCH, dispatch_id)}
 
     def named(self, instance_id: str) -> str:
         if not instance_id:
