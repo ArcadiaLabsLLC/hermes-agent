@@ -61,7 +61,19 @@ def observer() -> dict[str, Any]:
     }
 
 
-def _instance_row(instance: Any, profiles: dict[str, str | None]) -> dict[str, Any]:
+def _readable_default_chats(instances: list[Any], reader: Any) -> dict[str, str | None]:
+    """``{instance id: its default chat}``, None for one the asking agent may not read (``reader``: None is a person's
+    own question)."""
+
+    chats = {instance.id: instance.default_chat_session_id or None for instance in instances}
+    if reader is None:
+        return chats
+    readable = reader.readable(chats.values())
+    # MUTATION: answer every chat and test_an_agent_reads_its_accounts_chats_alone's roster names the other's.
+    return {key: chat if chat in readable else None for key, chat in chats.items()}
+
+
+def _instance_row(instance: Any, profiles: dict[str, str | None], default_chat: str | None) -> dict[str, Any]:
     """One instance's row; ``profiles`` is the roster's ``persona_profiles``, read once per answer."""
 
     return {
@@ -73,7 +85,7 @@ def _instance_row(instance: Any, profiles: dict[str, str | None]) -> dict[str, A
         "mode": instance.mode,
         "profile_id": profiles.get(instance.persona_id),
         "workspace_id": instance.workspace_id,
-        "default_chat_session_id": instance.default_chat_session_id,
+        "default_chat_session_id": default_chat,
     }
 
 
@@ -103,14 +115,15 @@ def resolve_instance(token: str | None) -> Any | None:
         return None
 
 
-def _roster(_args: dict[str, Any]) -> dict[str, Any]:
+def _roster(args: dict[str, Any]) -> dict[str, Any]:
     from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
 
     from agent_runtime.agents.identity.roster import persona_profiles
 
     scan = PersonaInstanceStore().scan_all()
     profiles = persona_profiles()
-    rows = [_instance_row(instance, profiles) for instance in scan.instances]
+    chats = _readable_default_chats(scan.instances, args.get("reader"))
+    rows = [_instance_row(instance, profiles, chats[instance.id]) for instance in scan.instances]
     return {"instances": rows, "count": len(rows), "unreadable_rows": scan.unreadable}
 
 
@@ -152,9 +165,10 @@ def _instance(args: dict[str, Any]) -> dict[str, Any]:
     instance = resolve_instance(args.get("instance"))
     if instance is None:
         return _miss(args)
+    default_chat = _readable_default_chats([instance], args.get("reader"))[instance.id]
     return {
         "instance": {
-            **_instance_row(instance, persona_profiles()),
+            **_instance_row(instance, persona_profiles(), default_chat),
             "steered_by": list(instance.steered_by),
             "chat_head_home": instance.chat_head_home,
             "chat_head_kind": instance.chat_head_kind,
@@ -163,7 +177,7 @@ def _instance(args: dict[str, Any]) -> dict[str, Any]:
             "provider": instance.provider,
             "reasoning_effort": instance.reasoning_effort,
         },
-        "next_models": _next_models(instance),
+        "next_models": _next_models(instance, withheld=default_chat != (instance.default_chat_session_id or None)),
         "mcp": _mcp_resolution(instance),
     }
 
@@ -173,7 +187,7 @@ def _model_answer(selection: dict[str, Any]) -> dict[str, Any]:
         "effective_provider", "effective_model", "effective_reasoning_effort", "model_source")}
 
 
-def _next_models(instance: Any) -> dict[str, Any]:
+def _next_models(instance: Any, *, withheld: bool = False) -> dict[str, Any]:
     """What this instance's chats run next, read through the one resolver the turn folds.
 
     RT-FU-A-LEAD-CANNOT-READ-ITS-HELPERS-MODEL-BEFORE-DISPATCHING: a lead read only the instance's own
@@ -181,6 +195,7 @@ def _next_models(instance: Any) -> dict[str, Any]:
     ``default_chat`` is that chat's next turn; ``new_dispatch`` is the fresh thread a dispatch to this
     instance mints by default (``dispatch_session_policy``), which inherits the default chat's pick
     (``persona_chat_session.next_turn_model_selection``). An unreadable answer says so, never guesses.
+    ``withheld``: the default chat is one the asking agent may not read, so neither it nor its model is named.
     """
 
     from contextlib import nullcontext
@@ -202,8 +217,9 @@ def _next_models(instance: Any) -> dict[str, Any]:
             common = {"session_db": session_db, "persona": persona, "config": config, "instance": instance}
             return {
                 "basis": "resolved_now",
-                "default_chat_session_id": default_chat,
-                "default_chat": _model_answer(next_turn_model_selection(session_id=default_chat, **common)),
+                "default_chat_session_id": None if withheld else default_chat,
+                "default_chat": None if withheld else _model_answer(
+                    next_turn_model_selection(session_id=default_chat, **common)),
                 "new_dispatch": _model_answer(next_turn_model_selection(
                     session_id=None, dispatched_from={"predecessor_chat_session_id": default_chat or ""}, **common)),
             }
