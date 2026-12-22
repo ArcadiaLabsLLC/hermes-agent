@@ -1,5 +1,6 @@
 """B11 at the public dispatcher, with real scoped chats, goal engine, Identity edits and work journal."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from dataclasses import replace
 import json
 import threading
@@ -7,16 +8,15 @@ import threading
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chat_turn import chat_goal, persist_mission_chat_turn
+from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_views import mission_list
 from agent_runtime.chats.sessions import mission_goals
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve import RpcContext, serve_rpc
-from tests.agent_runtime.test_chat_head_cross_agent_reads import heads
+from tests.agent_runtime.chat_seed import agent_with_profile, chat_store, stored_chat
 from tests.agent_runtime.test_identity_edits import INSTANCE, PREVIEW, reason, result, target
-from tests.agent_runtime.test_instance_history import OWNER, OTHER, create
-from tests.agent_runtime.test_persona_chat_move import two_qa_instances
+from tests.agent_runtime.test_instance_history import OWNER, OTHER, _write_sql, create
 from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 METHOD = "runtime.mission.list"
@@ -125,6 +125,7 @@ def test_live_goal_loop_and_running_work(placed_agent):
 
 
 def test_running_attempt_failure_death_and_stop(placed_agent):
+    from agent_runtime.chat_turn import persist_mission_chat_turn
     from agent_runtime.chats import persona_chat_root_lease
 
     sid = arm(placed_agent)
@@ -335,15 +336,11 @@ def test_preview_rechecks_goal_at_apply_and_never_discloses_foreign_link(placed_
 
 def test_torn_goal_and_unreadable_chat_head_are_not_absence(placed_agent, monkeypatch):
     sid = arm(placed_agent)
-    from agent_runtime.chats import default_persona_session_db
-    from tests.agent_runtime.test_instance_history import _write_sql
-    from contextlib import closing
-
-    with closing(default_persona_session_db()) as db:
+    with closing(chat_store()) as db:
         _write_sql(db, "UPDATE state_meta SET value=? WHERE key=?", ("broken", "goal:" + sid))
     assert reason(rpc(client_scope=OWNER)) == "mission_unavailable"
     assert not result(rpc(client_scope=OTHER))["items"]
-    with closing(default_persona_session_db()) as db:
+    with closing(chat_store()) as db:
         _write_sql(db, "DELETE FROM state_meta WHERE key=?", ("goal:" + sid,))
     from contextlib import nullcontext
 
@@ -378,25 +375,28 @@ def test_computer_scope_cannot_be_widened_or_reused_after_revocation(placed_agen
     assert reason(queued[0]()) == "device_account_unbound"
 
 
-def test_two_heads_same_title_distinct_roots_one_shared_membership(heads):
-    from tests.agent_runtime.test_chat_head_cross_agent_reads import ALICE_OLDER, BASE_ROOT, _agents
+def test_two_heads_same_title_distinct_roots_one_shared_membership(isolate_agent_runtime_root):
     from tests.agent_runtime.office_seed import seed_workspace_record
-    from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
-    seed_workspace_record(WORKSPACE)
-    store = PersonaInstanceStore()
-    for instance in _agents(heads, CHAT_HEAD_KIND_PER_PROFILE):
-        store.update(replace(instance, workspace_id=WORKSPACE, goal_id=ALICE_OLDER))
-    for root in (BASE_ROOT, ALICE_OLDER):
-        goal = chat_goal.manager(root)
+    seed_workspace_record("ws1")
+    agents, chats = [], []
+    for name in ("alice", "bob"):  # each agent's chat is in its own profile's store
+        home, agent = agent_with_profile(name)
+        agents.append(agent)
+        with closing(chat_store(home)) as db:
+            chats.append(stored_chat(db, f"persona_chat_{agent.id}_0123456789ab", name))
+    alices, bobs = chats
+    for agent in agents:
+        PersonaInstanceStore().update(replace(agent, goal_id=alices))
+    for chat in chats:
+        goal = chat_goal.manager(chat)
         goal.set("The same title")
         goal.mark_done("done")
     items = {item["mission_id"]: item for item in read()["items"]}
-    assert set(items) == {BASE_ROOT, ALICE_OLDER}
-    assert items[BASE_ROOT]["agent_count"] == 0
-    assert items[ALICE_OLDER]["agent_count"] == 3
-    assert items[ALICE_OLDER]["target"]["persona_instance_id"] == "personainst_qa_agent_1"
-    assert items[ALICE_OLDER]["target"]["session_id"] == ALICE_OLDER
+    assert set(items) == {alices, bobs}
+    assert (items[bobs]["agent_count"], items[alices]["agent_count"]) == (0, 2)
+    assert items[alices]["target"]["persona_instance_id"] == agents[0].id
+    assert items[alices]["target"]["session_id"] == alices
 
 
 def test_bad_journal_refuses_a_complete_answer(placed_agent):
@@ -432,19 +432,28 @@ def test_live_socket_round_trip(placed_agent):
         assert secret not in json.dumps(response)
 
 
-def test_mission_follows_only_a_ledger_proven_chat_move(two_qa_instances):
-    from tests.agent_runtime.test_persona_chat_move import OPEN_CHAT_METHOD
+def test_mission_follows_only_a_ledger_proven_chat_move(placed_agent):
+    """A chat an older Hermes moved to another of its agent's instances: the move's ledger says so, its row alone does not."""
+    from agent_runtime.agents.locations import persona_chat_moves_path
 
-    first, second = two_qa_instances
-    sid = first["default_chat_session_id"]
+    store = PersonaInstanceStore()
+    first = store.get(placed_agent["persona_instance_id"])
+    second = replace(first, id=first.id + "_b", default_chat_session_id=None)
+    store.write(second)
+    with closing(chat_store()) as db:
+        sid = stored_chat(db, f"persona_chat_{first.id}_0123456789ab", PERSONA)
     goal = chat_goal.manager(sid)
     goal.set("Follow the saved root")
     goal.mark_done("done")
     original, = read()["items"]
-    assert original["target"]["persona_instance_id"] == first["persona_instance_id"]
-    result(rpc(OPEN_CHAT_METHOD, persona_id="qa", persona_instance_id=second["persona_instance_id"],
-               session_id=sid, move=True))
+    assert original["target"]["persona_instance_id"] == first.id
+    with closing(chat_store()) as db:
+        _write_sql(db, "UPDATE sessions SET model_config=json_set(model_config, '$.persona_instance_id', ?) WHERE id=?",
+                   (second.id, sid))
+    assert reason(rpc(client_scope=OWNER)) == "mission_unavailable"
+    persona_chat_moves_path().parent.mkdir(parents=True, exist_ok=True)
+    persona_chat_moves_path().write_text(json.dumps({sid: second.id}), encoding="utf-8")
     moved, = read()["items"]
     assert moved["mission_id"] == original["mission_id"] == sid
-    assert moved["target"]["persona_instance_id"] == second["persona_instance_id"]
+    assert moved["target"]["persona_instance_id"] == second.id
     assert moved["item_revision"] != original["item_revision"]

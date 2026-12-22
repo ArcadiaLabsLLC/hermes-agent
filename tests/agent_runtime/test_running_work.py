@@ -13,7 +13,7 @@ import json
 import os
 import time
 import sqlite3
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from datetime import datetime, timedelta, UTC
 from pathlib import Path
 
@@ -21,6 +21,8 @@ from pathlib import Path
 import pytest
 
 import agent_runtime.running_work as running_work_door
+from tests.agent_runtime.chat_seed import chat_store, stored_chat
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 from agent_runtime.running_work.running import cancel, peek
 from agent_runtime.running_work.running.ownership import _head_home, _owner_of
 from agent_runtime.running_work.running.rows import _iso_from_naive_local, _module, _preview
@@ -305,7 +307,7 @@ def test_a_recorded_head_survives_a_persona_profile_flip(tmp_path, monkeypatch):
 # machine-local state (which home it resolved, what files sit under it) into one
 # `detail` prose string. That is not a tidiness complaint: one half of the
 # ambient state — whether `state.db` exists — was CREATED by this projection's
-# own lazy `from . import mission_chat_turns`, which reaches
+# own lazy import of the turn journal, which reached
 # `terminal_backends.process_registry`'s module-scope singleton — whose constructor, at the
 # time, ran `async_delegation.restore_undelivered_completions()` (it still does
 # since 2026-09-27; the projection no longer imports that chain). The chat-turn lane runs AFTER the delegation
@@ -346,7 +348,7 @@ def _probe_frames(tmp_path, *, preimport: bool) -> list[dict]:
     """Two consecutive builds from a FRESH interpreter and a fresh home.
 
     A subprocess is not ceremony here, it is the whole test. Inside this pytest
-    process `agent_runtime.chat_turn.engine.mission_chat_turns` is imported before the first
+    process the chat-turn lane's import chain is loaded before the first
     assertion runs, so the divergence being pinned — build 1 vs build 2 of a cold
     process — is unreachable in-process. Reproducing it requires a cold
     interpreter, which is precisely why the defect survived to be found on a
@@ -1144,24 +1146,21 @@ def test_a_turn_that_may_have_run_is_not_running_work(home, isolate_agent_runtim
     assert STATUS_RUNNING not in [row["status"] for row in rows]
 
 
-def test_a_chat_turn_ages_from_its_journal_stamp(home, monkeypatch):
-    """The journal's ``Z`` stamp is parsed (``clock.parse_iso_utc``) and aged.
+def _chat(session, instance="personainst_neko"):
+    with closing(chat_store()) as db:
+        stored_chat(db, session, "neko", persona_instance_id=instance)
+    return session
 
-    Positive control for the fold: a turn started 90 s ago must say so. A
-    freshly persisted turn ages ~0 s either way, so it cannot tell a parsed
-    stamp from a dropped one.
-    """
 
-    started = (datetime.now(UTC) - timedelta(seconds=90)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    monkeypatch.setattr(
-        "agent_runtime.chat_turn.engine.mission_chat_turns.reads.running_work_turn_rows",
-        lambda **_kw: ([{"turn_id": "turn-aged", "state": "executing", "started_at": started}], []),
-    )
+def test_a_chat_turn_ages_from_its_first_row(home, recorded_owner):  # noqa: F811
+    """A turn started 90 s ago must say so: a fresh one ages about 0 s whether its start is read or dropped."""
 
-    rows = _rows_of_kind(build_running_work(), KIND_CHAT_TURN)
+    recorded_owner.start(_chat("chat-aged"), submission_id="turn-aged", since=time.time() - 90)
 
-    assert [row["work_id"] for row in rows] == ["chat_turn:turn-aged"]
-    assert 85 <= rows[0]["elapsed_seconds"] <= 600
+    [row] = _rows_of_kind(build_running_work(), KIND_CHAT_TURN)
+
+    assert row["work_id"] == "chat_turn:turn-aged"
+    assert 85 <= row["elapsed_seconds"] <= 600
 
 
 def test_a_lane_ships_its_rows_oldest_first(home):
@@ -1183,26 +1182,16 @@ def test_a_lane_ships_its_rows_oldest_first(home):
     assert [row["work_id"] for row in rows] == ["terminal:sess-older", "terminal:sess-newer"]
 
 
-def test_chat_turn_rows_never_carry_message_content(home, isolate_agent_runtime_root, held):
+def test_chat_turn_rows_never_carry_message_content(home, recorded_owner):  # noqa: F811
     """The HUD needs identity + timing; chat text has no reader on this wire."""
 
-    from agent_runtime.chat_turn import persist_mission_chat_turn
-
-    held.enter_context(persona_chat_root_lease("chat-sess-4"))
-    persist_mission_chat_turn(
-        session_id="chat-sess-4",
-        client_message_id="cmid-4",
-        turn_id="turn-4",
-        elements=[{"kind": "text", "text": "a secret plan"}],
-        state="executing",
-        write_ahead=True,
-        metadata={"root_chat_session_id": "chat-sess-4"},
-    )
+    recorded_owner.start(_chat("chat-over"), text="a secret plan", submission_id="turn-3")
+    recorded_owner.end("chat-over", reply="the secret answer")
+    recorded_owner.start(_chat("chat-sess-4"), text="a secret plan", submission_id="turn-4")
 
     rows = _rows_of_kind(build_running_work(), KIND_CHAT_TURN)
 
-    assert rows
-    assert "a secret plan" not in json.dumps(rows)
+    assert len(rows) == 2 and "secret" not in json.dumps(rows)
 
 
 # --- live-only lanes --------------------------------------------------------
@@ -2035,32 +2024,23 @@ def _ended_shape(row):
     return (row["status"], row["outcome"], bool(row["finished_at"]), row["cancellable"])
 
 
-def test_a_settled_turn_stays_listed_with_its_outcome_then_leaves(home, isolate_agent_runtime_root, monkeypatch):
-    """KILLING MUTATIONS (run 2026-11-20): ``ChatTurnLane.collect`` skipping the settled records -> no
-    row, red; ``mark_ended`` writing ``completed`` for every outcome -> the stopped turn reads done, red;
-    ``running_work_turn_rows`` ignoring ``settled_since`` -> the row outlives the window, red."""
+def test_a_settled_turn_stays_listed_with_its_outcome_then_leaves(home, recorded_owner, monkeypatch):  # noqa: F811
+    """KILLING MUTATIONS: ``owner_rows`` skipping the ended turns -> no row, red; ``mark_ended`` writing ``completed``
+    for every outcome -> the stopped turn reads done, red; ``_ended_in`` ignoring ``since`` -> the row outlives the
+    window, red."""
 
-    from agent_runtime.chat_turn import persist_mission_chat_turn
-    from agent_runtime.chat_turn import stop_mission_chat_turn
-
-    for cmid, final in (("cmid-done", "projected"), ("cmid-stop", "interrupted"), ("cmid-fail", "provider_refused")):
-        persist_mission_chat_turn(session_id="chat-sess-e", client_message_id=cmid, turn_id=cmid, elements=None,
-                                  state="executing", write_ahead=True,
-                                  metadata={"persona_instance_id": "personainst_neko",
-                                            "root_chat_session_id": "chat-sess-e"})
-        if final == "interrupted":  # an operator Stop's own settle (a journal write cannot reach it)
-            stop_mission_chat_turn(session_id="chat-sess-e", client_message_id=cmid, turn_id=cmid)
-        else:
-            persist_mission_chat_turn(session_id="chat-sess-e", client_message_id=cmid, turn_id=cmid,
-                                      elements=None, state=final)
+    _chat("chat-sess-e")
+    for turn, outcome in (("done", "completed"), ("stop", "interrupted"), ("fail", "failed")):
+        recorded_owner.start("chat-sess-e", submission_id=turn)
+        recorded_owner.end("chat-sess-e", outcome)
 
     rows = {row["work_id"]: row for row in _rows_of_kind(build_running_work(), KIND_CHAT_TURN)}
 
-    assert _ended_shape(rows["chat_turn:cmid-done"]) == ("completed", "succeeded", True, False)
-    assert _ended_shape(rows["chat_turn:cmid-stop"]) == ("error", "stopped", True, False)
-    assert _ended_shape(rows["chat_turn:cmid-fail"]) == ("error", "failed", True, False)
-    assert rows["chat_turn:cmid-stop"]["owner"]["persona_instance_id"] == "personainst_neko"
-    assert rows["chat_turn:cmid-stop"]["steerable"] is False
+    assert _ended_shape(rows["chat_turn:done"]) == ("completed", "succeeded", True, False)
+    assert _ended_shape(rows["chat_turn:stop"]) == ("error", "stopped", True, False)
+    assert _ended_shape(rows["chat_turn:fail"]) == ("error", "failed", True, False)
+    assert rows["chat_turn:stop"]["owner"]["persona_instance_id"] == "personainst_neko"
+    assert rows["chat_turn:stop"]["steerable"] is False
 
     _past_the_window(monkeypatch)
     assert _rows_of_kind(build_running_work(), KIND_CHAT_TURN) == []
@@ -2116,24 +2096,21 @@ def test_a_settled_delegation_stays_listed_with_its_outcome(home, monkeypatch):
 # --- RT-FU-AN-AGENT-REQUESTS-OWN-TURN-NAMES-ITS-REQUEST (review w1118a.58 D3) ---
 
 
-def test_the_turn_an_agent_runs_for_a_request_names_that_request(home, isolate_agent_runtime_root):
+def test_the_turn_an_agent_runs_for_a_request_names_that_request(home, recorded_owner):  # noqa: F811
     """Seen live 2026-11-20 (w1118a-mcact): Base asking Neko drew two Neko rows, the request and Neko's turn
     for it, and the header counted two agents. The turn now names its request through the link field a
     tool call already carries to its turn.
 
-    KILLING MUTATION (run 2026-11-20): ``_dispatch_parent`` returning ``{}`` -> no ``parent_work_id``, red.
+    KILLING MUTATION: ``ChatTurnLane.asked`` returning ``{}`` -> no ``parent_work_id``, red.
     """
 
-    from agent_runtime.running_work import dispatch_turn_request_id
-    from agent_runtime.chat_turn import persist_mission_chat_turn
+    request_turn = "dispatch-2b1a0ea3f539"
+    turn = recorded_owner.start_request(request_turn, sender_root=_chat("chat-asker", "personainst_base"),
+                                        session_id=_chat("chat-sess-r"))
+    recorded_owner.start(_chat("chat-operator"), submission_id="cmid-operator")
 
-    request_turn = dispatch_turn_request_id("dispatch-2b1a0ea3f539")
-    for cmid in (request_turn, "cmid-operator"):
-        persist_mission_chat_turn(session_id="chat-sess-r", client_message_id=cmid, turn_id=cmid, elements=None,
-                                  state="executing", write_ahead=True,
-                                  metadata={"root_chat_session_id": "chat-sess-r"})
+    rows = {row["owner"]["session_id"]: row for row in _rows_of_kind(build_running_work(), KIND_CHAT_TURN)}
 
-    rows = {row["work_id"]: row for row in _rows_of_kind(build_running_work(), KIND_CHAT_TURN)}
-
-    assert rows[f"chat_turn:{request_turn}"]["parent_work_id"] == "dispatch:dispatch-2b1a0ea3f539"
-    assert "parent_work_id" not in rows["chat_turn:cmid-operator"]
+    assert rows["chat-sess-r"]["work_id"] == f"chat_turn:{turn}"
+    assert rows["chat-sess-r"]["parent_work_id"] == f"dispatch:{request_turn}"
+    assert "parent_work_id" not in rows["chat-operator"]

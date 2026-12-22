@@ -5,11 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.vocabulary import address as addr
-from agent_runtime.build_identity import run_provenance
-from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, transition_mission_chat_turn
-from agent_runtime.chat_turn import safe_ran_by
 
 TURN = "machine:mach_ab12/namespace:acct-0123456789abcdef/persona-instance:personainst_neko/chat:20261025_x:1/turn:t_9"
 
@@ -50,6 +46,11 @@ def test_what_is_not_an_address_refuses(text):
 
 
 def test_a_turn_record_carries_its_address_and_ran_by_from_its_first_write(monkeypatch):
+    from agent_runtime.build_identity import run_provenance
+    from agent_runtime.chat_turn import (
+        MissionChatTurnPersistOutcome, mission_chat_turn_record, transition_mission_chat_turn)
+    from agent_runtime.chats import persona_chat_root_lease
+
     monkeypatch.setattr(run_provenance, "_cached", {"edition": "developer", "commit": "a" * 40, "code_tree": "b" * 40})
     with persona_chat_root_lease("chat_root_1"):  # the turn is running while its root lease is held
         transition_mission_chat_turn(
@@ -72,6 +73,8 @@ def test_a_turn_record_carries_its_address_and_ran_by_from_its_first_write(monke
 
 
 def test_ran_by_keeps_only_its_three_shapes():
+    from agent_runtime.chat_turn import safe_ran_by
+
     assert safe_ran_by({"edition": "bundled", "commit": "ABC", "code_tree": "0f", "x": 1}) == {
         "edition": "bundled", "commit": None, "code_tree": "0f"}
     assert safe_ran_by({"edition": "nightly"}) is None

@@ -22,11 +22,9 @@ import pytest
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chat_views import operator_channel_summary
-from agent_runtime.chats import persona_chat_trace_summary
 from agent_runtime.chat_turn import AgentRunResult
 from agent_runtime.observability import StreamGapReceipt, TurnReasoning, bind_turn_reasoning, observe_stream_event
 from tests.agent_runtime.persona_samples import sample_personas
-from tests.chat_turn_request import unserved_turn
 
 SESSION = "persona_chat_personainst_dev_think_tokens"
 TURN = "think-tokens-turn"
@@ -133,6 +131,7 @@ def _instance():
 
 def _run_persona_turn(reasoning_window):
     from agent_runtime.agents import GPTPersonaRuntime
+    from agent_runtime.chats import persona_chat_trace_summary
 
     persona = {p.id: p for p in sample_personas()}["neko_supervisor"]
     runtime = GPTPersonaRuntime(default_provider="openai-codex", default_model="gpt-5.5",
@@ -197,6 +196,7 @@ def _drive_handler(monkeypatch, capsys, reasoning_window, turn_id):
     from tests.hermes_cli.test_mission_chat_budget_payload import _seed
     from tests.hermes_cli.test_mission_chat_turn_phases import _args, _record_on_disk
     from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+    from tests.chat_turn_request import unserved_turn
 
     _seed(monkeypatch, _provider(reasoning_window))
     assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(turn_id, stream=True))) == 0

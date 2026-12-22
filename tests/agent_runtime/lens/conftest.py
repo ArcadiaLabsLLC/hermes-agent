@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import pytest
 
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (test_lens_exit_door.door stands on it)
+
 
 @pytest.fixture
 def operator_turn(monkeypatch):

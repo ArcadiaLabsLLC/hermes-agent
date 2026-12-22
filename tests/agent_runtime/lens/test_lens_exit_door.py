@@ -4,9 +4,8 @@ An Episode the poller opened is owed ONE forged chat turn (``investigate``) or a
 notification (``notify``); either way the door writes a RECEIPT, and the receipt
 is written before the turn so a second admission never forges a second turn.
 
-No serve is started and no model is called: the turn runs through a fake handler
-stubbed on ``chat_turn_message._cmd_mission_chat_message``; the clock is fixed; the
-home is the test's isolated ``HERMES_HOME``.
+No serve is started and no model is called: the turn goes to a recorded session owner through the real
+``session_episode_forge`` (:class:`_Door`); the clock is fixed; the home is the test's isolated ``HERMES_HOME``.
 
 Gates and their killing mutations (each red was recorded in the stage's commit):
 
@@ -18,9 +17,9 @@ Gates and their killing mutations (each red was recorded in the stage's commit):
   ``runtime.lens.receipt`` on an unknown Episode is NOT_FOUND — killed by
   dropping ``RECEIPT_NOT_FOUND`` from ``NOT_FOUND_REFUSALS`` (a conflict frame).
 * provenance: the persisted user row types as ``lens_episode:`` — killed by
-  removing the Lens branch in ``_resolve_relay_sender_marker`` (marker None);
-  the history row reads as Lens, never as the operator — killed by dropping the
-  ``_lens_episode_shape`` rule (kind ``operator_message``).
+  removing the Lens branch in ``_resolve_relay_sender_marker`` (marker None); a stored row's ``lens_episode:`` marker is read as Lens's and no other
+  sender's; the history row reads as Lens, never as the operator — killed by dropping
+  the ``_lens_episode_shape`` rule (kind ``operator_message``).
 * opening block: a source string cannot close the ``<untrusted_evidence>`` fence —
   killed by dropping the ``<`` escape in ``tool._fenced`` (two closing tags);
   free text never leaves the fence — killed by adding ``source`` to the typed
@@ -47,12 +46,16 @@ Gates and their killing mutations (each red was recorded in the stage's commit):
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, UTC
+from types import SimpleNamespace
 
 import pytest
 
 from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.store_values import ReceiptOutcome, to_ms
+from agent_runtime.serve_process.lens_session_turn import session_episode_forge
+from tests.agent_runtime.chat_seed import agent_with_profile, chat_store
 
 T0 = datetime(2026, 10, 19, 12, tzinfo=UTC)
 EPISODE_A = "a" * 64
@@ -142,6 +145,18 @@ def test_receipts_past_the_budget_are_refused(monkeypatch):
 
 
 # --- L2.2 provenance --------------------------------------------------------------
+
+
+def test_the_lens_marker_of_a_stored_row_is_no_other_senders():
+    from agent_runtime.running_work import (
+        build_lens_episode_marker, parse_harness_delivery_marker, parse_lens_episode_marker, parse_relay_sender_marker)
+
+    marker = build_lens_episode_marker(EPISODE_A)
+
+    assert marker == f"lens_episode:{EPISODE_A}" and parse_lens_episode_marker(marker).episode_id == EPISODE_A
+    # The vocabularies never answer for each other.
+    assert parse_harness_delivery_marker(marker) is None and parse_relay_sender_marker(marker) is None
+    assert parse_lens_episode_marker("harness_delivery:d:0:completed") is None
 
 
 def _marker_for(requested_by):
@@ -252,55 +267,55 @@ def test_the_opening_block_fences_free_text_and_names_the_folder(tmp_path):
 
 
 class _Door:
-    """A fake mission-chat handler bound on the real door; ``during`` runs inside the turn."""
+    """The session owner an Episode's turn is sent to (``recorded_owner``): it runs the turn at once, under the limits it
+    was lent, as the policy door does. ``during`` runs inside the turn; ``calls`` and ``opener.calls`` are what the
+    forge asked."""
 
-    def __init__(self, reply: str = "Looked into it.", during=None) -> None:
+    def __init__(self, owner, reply: str = "Looked into it.") -> None:
+        self.owner, self.reply = owner, reply
         self.calls: list = []
-        self.reply = reply
-        self.during = during
+        self.opener = SimpleNamespace(calls=[])
+        self.during = None
+        self.failure: str | None = None
+        self.forge = session_episode_forge(self)
 
-    def __call__(self, args) -> int:
-        self.calls.append(args)
-        if self.during is not None:
-            self.during(args)
-        args.payload_sink({"ok": True, "reply": self.reply, "session_id": args.session_id})
-        return 0
+    def create_chat(self, home, instance_id, *, request_id, **asked):
+        self.opener.calls.append(SimpleNamespace(idempotency_key=request_id, persona_instance_id=instance_id, **asked))
+        return self.owner.create_chat(home, instance_id, request_id=request_id, **asked)
 
+    def submit(self, home, session_id, text, *, submission_id, **sent):
+        from agent_runtime.chat_turn.engine.run_record import run_record_path
+        from agent_runtime.lens import act
 
-class _OpenChat:
-    """A fake open-chat handler: mints a durable root per idempotency key, titled by ``args.title`` like the real mint."""
-
-    def __init__(self) -> None:
-        self.calls: list = []
-        self.roots: dict[str, str] = {}
-
-    def __call__(self, args):
-        from contextlib import closing
-
-        from agent_runtime.chats import VerbAnswer, default_persona_session_db, ensure_persona_chat_session
-
-        self.calls.append(args)
-        root = self.roots.setdefault(args.idempotency_key, f"persona_chat_qa_{len(self.roots) + 1}")
-        with closing(default_persona_session_db()) as db:
-            ensure_persona_chat_session(session_db=db, session_id=root, persona_id=args.persona_id, required=True,
-                                        title=args.title or "QA chat", client_scope=args.client_scope,
-                                        lens_monitor_id=args.lens_monitor_id)
-        return VerbAnswer(0, {"ok": True, "session_id": root, "persona_instance_id": "qa"})
+        turn = SimpleNamespace(message=text, session_id=session_id, client_message_id=submission_id.removeprefix("lens:"),
+                               **sent)
+        self.calls.append(turn)
+        admission = self.owner.submit(home, session_id, text, submission_id=submission_id, **sent)["admission_id"]
+        self.owner.take(session_id, home)
+        record = run_record_path(submission_id)
+        with act.lent_lens_turn(json.loads(record.read_text(encoding="utf-8"))["lens"], turn.client_message_id) as budget:
+            if (gate := act._ARMED.get(turn.client_message_id)) is not None:
+                gate.clock = lambda: T0
+            if self.during is not None:
+                self.during(turn)
+        record.with_suffix(".spent").write_text(json.dumps(budget.summary()), encoding="utf-8")
+        failed = {"failed": True, "failure_reason": self.failure} if self.failure else {}
+        self.owner.end(session_id, "failed" if failed else "completed", reply=self.reply, **failed)
+        return self.owner.receipt(home, session_id, admission, include_result=True)
 
 
 @pytest.fixture
-def door(monkeypatch):
-    from agent_runtime.chats.sessions import open_chat
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+def door(monkeypatch, recorded_owner):
+    from dataclasses import replace
+
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
     from hermes_constants import get_hermes_home
 
     monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
-
-    bound, opener = _Door(), _OpenChat()
-    bound.opener = opener
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", bound)
-    monkeypatch.setattr(open_chat, "open_persona_chat", opener)
-    yield bound
+    _home, agent = agent_with_profile("qa")
+    PersonaInstanceStore().write(replace(agent, workspace_id=DEFAULT_WORKSPACE_ID))
+    return _Door(recorded_owner)
 
 
 def _armed(manifest: dict, *ordinals: int, state=None) -> LensStore:
@@ -315,41 +330,43 @@ def _armed(manifest: dict, *ordinals: int, state=None) -> LensStore:
     return store
 
 
-def _forge():
+def _forge(door, at: datetime = T0):
     from agent_runtime.lens.trigger import LensForge
 
-    return LensForge(clock=lambda: T0)
+    return LensForge(clock=lambda: at, forge=door.forge)
 
 
 def _episode_row(store: LensStore, ordinal: int = 1) -> dict:
     return next(row for row in store.episodes() if row["ordinal"] == ordinal)
 
 
-def test_an_investigate_episode_forges_one_titled_turn_with_lens_provenance(door):
+def test_an_investigate_episode_forges_one_titled_turn_in_a_private_chat(door):
+    from contextlib import closing
+
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.vocabulary import LENS_SUBJECT_PROVIDER
+
     store = _armed(_monitor())
 
-    assert _forge().tick() == ["forged"]
+    assert _forge(door).tick() == ["forged"]
 
-    [args] = door.calls
+    [turn], [opened] = door.calls, door.opener.calls
     episode_id = _episode(1).id
-    [opened] = door.opener.calls
-    assert (opened.persona_id, opened.new_session, opened.select_session) == ("qa", True, False)
-    assert opened.idempotency_key == f"lens-episode-{episode_id}:chat"
-    assert opened.title == "status · cpu_hot · #1"
-    assert (args.persona_id, args.new_session, args.session_id) == ("qa", False, "persona_chat_qa_1")
-    assert (args.requested_by, args.client_message_id) == (
-        f"lens-episode:{episode_id}:status", f"lens-episode-{episode_id}")
-    assert args.relay_chain == [] and args.intent_hint == "chat" and args.json is True
-    assert "[LENS EPISODE — status · cpu_hot · #1]" in args.message
+    assert vars(opened) == {"idempotency_key": f"lens-episode-{episode_id}:chat", "persona_instance_id": "personainst_qa_1",
+                            "title": "status · cpu_hot · #1", "client_scope": None, "lens_monitor_id": "status"}
+    assert not PersonaInstanceStore().get("personainst_qa_1").default_chat_session_id  # never made the agent's own chat
+    # Sent as Lens and no person, under the Episode's own id.
+    assert json.loads(turn.subject.removeprefix("auth:v1:")) == [LENS_SUBJECT_PROVIDER, "", "status"]
+    assert turn.turn_author == {"id": "lens:status", "name": "status", "is_bot": True}
+    assert turn.client_message_id == f"lens-episode-{episode_id}"
+    assert "[LENS EPISODE — status · cpu_hot · #1]" in turn.message
     receipt = store.receipt(episode_id)
     assert (receipt["outcome"], receipt["session_id"], receipt["tool_admission"]) == (
-        "forged", "persona_chat_qa_1", "read_only")
-    from agent_runtime.upstream_doors import session_store
-    from agent_runtime.chats import default_persona_session_db
-
-    assert session_store(default_persona_session_db()).sessions.get_title("persona_chat_qa_1") == "status · cpu_hot · #1"
+        "forged", door.owner.made[0], "read_only")
+    with closing(chat_store(door.owner.sent[0]["home"])) as db:
+        assert db.sessions.get_title(turn.session_id) == "status · cpu_hot · #1"
     assert _episode_row(store)["turn_id"] == f"lens-episode-{episode_id}"
-    assert _forge().tick() == [] and len(door.calls) == 1
+    assert _forge(door).tick() == [] and len(door.calls) == 1
 
 
 def test_the_forged_turn_runs_on_a_chat_already_held_read_only(door):
@@ -365,28 +382,24 @@ def test_the_forged_turn_runs_on_a_chat_already_held_read_only(door):
         seen["other"] = ChatToolPermissionStore().get(persona_id="qa", session_id="persona_chat_qa_other")
 
     door.during = during
-    assert _forge().tick() == ["forged"]
+    assert _forge(door).tick() == ["forged"]
     assert seen == {"mode": "read_only", "other": None}
 
 
 def test_a_refused_open_forges_no_turn(door, monkeypatch):
-    from agent_runtime.chats import VerbAnswer
-    from agent_runtime.chats.sessions import open_chat
+    from agent_runtime import chats
 
     store = _armed(_monitor())
+    monkeypatch.setattr(chats, "reuse_or_place", lambda _persona: (None, {"reason": "persona_retired"}), raising=False)
 
-    def refusing(ask):
-        return VerbAnswer(2, {"ok": False, "error_kind": "retired_persona_instance", "error": "retired"})
-
-    monkeypatch.setattr(open_chat, "open_persona_chat", refusing)
-    assert _forge().tick() == ["forge_failed:retired_persona_instance"]
-    assert door.calls == []
+    assert _forge(door).tick() == ["forge_failed:persona_retired"]
+    assert door.calls == [] and door.opener.calls == []
     assert store.receipt(_episode(1).id)["tool_admission"] == "read_only"
 
 
 def test_the_same_episode_never_forges_two_turns(door):
     _armed(_monitor())
-    forge = _forge()
+    forge = _forge(door)
     door.during = lambda args: forge.tick()  # a second pass arrives while the turn runs
 
     forge.tick()
@@ -397,7 +410,7 @@ def test_the_same_episode_never_forges_two_turns(door):
 def test_a_monitor_at_its_daily_cap_forges_no_more_turns(door):
     store = _armed(_monitor(cap=2), 1, 2, 3)
 
-    outcomes = _forge().tick()
+    outcomes = _forge(door).tick()
 
     assert sorted(outcomes) == ["capped", "forged", "forged"]
     assert len(door.calls) == 2
@@ -412,7 +425,7 @@ def test_the_reply_is_the_report_md_on_the_receipt(door):
     store = _armed(_monitor())
     door.reply = "# cpu\nLoad is 97.5 — the box is hot."
 
-    _forge().tick()
+    _forge(door).tick()
 
     data = door.reply.encode("utf-8")
     [listed] = store.receipt(_episode(1).id)["files"]
@@ -427,7 +440,7 @@ def test_an_existing_report_md_is_kept_byte_for_byte(door):
     store = _armed(_monitor())
     door.during = lambda args: (episode_folder(_episode(1).id) / "report.md").write_text("# cpu", encoding="utf-8")
 
-    _forge().tick()
+    _forge(door).tick()
 
     [listed] = store.receipt(_episode(1).id)["files"]
     assert (listed["name"], listed["size_bytes"]) == ("report.md", 5)
@@ -458,13 +471,13 @@ def test_no_report_for_an_empty_reply():
 
 def test_notify_forges_no_turn_and_urgent_only_skips_an_attention_rule(door):
     store = _armed(_monitor(level="notify"))
-    assert _forge().tick() == ["notified"]
+    assert _forge(door).tick() == ["notified"]
     assert _episode_row(store)["turn_id"] == "notified"
 
     store.create(_monitor(when="urgent", severity="attention"))  # the next revision
     store.seal("status")
     store.save_episode(_episode(2))
-    assert _forge().tick() == ["skipped_severity"]
+    assert _forge(door).tick() == ["skipped_severity"]
 
     assert door.calls == []
     assert store.receipts_today("status", T0) == 1  # a skip spends no cap
@@ -475,26 +488,21 @@ def test_a_paused_monitors_episode_stays_owed_until_enabled(door):
 
     store = _armed(_monitor(), state=MonitorState.PAUSED)
 
-    assert _forge().tick() == []
+    assert _forge(door).tick() == []
     assert door.calls == [] and not store.has_receipt(_episode(1).id)
 
     store.set_state("status", MonitorState.ENABLED)
-    assert _forge().tick() == ["forged"]
+    assert _forge(door).tick() == ["forged"]
 
 
-def test_a_failed_turn_is_a_typed_receipt_and_is_not_retried(door, monkeypatch):
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+def test_a_failed_turn_is_a_typed_receipt_and_is_not_retried(door):
+    """The owner settles a failed result with the outcome ``failed``, never ``completed`` (``session_results.prepare_result``)."""
 
     store = _armed(_monitor())
+    door.failure = "provider_refused"
 
-    def refusing(args):
-        door.calls.append(args)
-        args.payload_sink({"ok": False, "error_kind": "provider_refused"})
-        return 1
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", refusing)
-    assert _forge().tick() == ["forge_failed:provider_refused"]
-    assert _forge().tick() == [] and len(door.calls) == 1
+    assert _forge(door).tick() == ["forge_failed:provider_refused"]
+    assert _forge(door).tick() == [] and len(door.calls) == 1
     assert store.receipt(_episode(1).id)["outcome"] == "forge_failed:provider_refused"
 
 
@@ -529,7 +537,7 @@ def test_the_lens_section_carries_the_newest_receipt(door):
 
     assert lens_fold()["last_receipt"] is None
     store = _armed(_monitor())
-    _forge().tick()
+    _forge(door).tick()
 
     assert lens_fold()["last_receipt"] == store.receipt(_episode(1).id)
 
@@ -541,11 +549,11 @@ def test_the_forge_thread_starts_only_where_lens_ships_and_stops_with_the_serve(
 
     stop = threading.Event()
     monkeypatch.setattr(poller, "lens_shipped", lambda: False)
-    assert trigger.start_lens_forge(stop_event=stop) is None
+    assert trigger.start_lens_forge(stop_event=stop, forge=session_episode_forge(None)) is None
 
     monkeypatch.setattr(poller, "lens_shipped", lambda: True)
     monkeypatch.setattr(trigger, "TICK_SECONDS", 0.01)
-    thread = trigger.start_lens_forge(stop_event=stop)
+    thread = trigger.start_lens_forge(stop_event=stop, forge=session_episode_forge(None))
     assert thread is not None and thread.daemon and thread.name == "harness-serve-lens-forge"
     stop.set()
     thread.join(timeout=5)
@@ -589,5 +597,5 @@ def test_a_revision_sealed_before_the_guard_still_reads_and_its_turn_refuses(doo
     store.save_episode(_episode(1))
 
     assert store.get("status")["sealed"]["manifest"]["persona_id"] is None
-    assert _forge().tick() == ["forge_failed:persona_required"]
+    assert _forge(door).tick() == ["forge_failed:persona_required"]
     assert door.calls == []

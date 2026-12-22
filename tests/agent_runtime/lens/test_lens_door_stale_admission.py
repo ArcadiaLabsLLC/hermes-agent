@@ -47,8 +47,8 @@ def _armed(**monitor) -> RacingStore:
     return store
 
 
-def _forge(store: LensStore) -> LensForge:
-    return LensForge(store_factory=lambda: store, clock=lambda: T0)
+def _forge(store: LensStore, door) -> LensForge:
+    return LensForge(store_factory=lambda: store, clock=lambda: T0, forge=door.forge)
 
 
 @pytest.mark.parametrize("decision", [Decision.DISMISS, Decision.SNOOZE_15M])
@@ -57,7 +57,7 @@ def test_a_decision_between_the_doors_read_and_its_receipt_forges_no_turn(door, 
     episode_id = _episode(1).id
     store.interleave = lambda: decide_episode(store, episode_id, decision, T0)
 
-    assert _forge(store).tick() == []
+    assert _forge(store, door).tick() == []
 
     assert door.calls == [], "the turn ran on an Episode the operator had already decided"
     receipt = store.receipt(episode_id)
@@ -66,7 +66,7 @@ def test_a_decision_between_the_doors_read_and_its_receipt_forges_no_turn(door, 
     stored = store.latest_episode("status", "cpu_hot")
     assert stored.decision is decision, "the operator's word stands"
     assert stored.turn_id == ReceiptOutcome.SKIPPED_DECIDED.value
-    assert _forge(store).tick() == [] and door.calls == []
+    assert _forge(store, door).tick() == [] and door.calls == []
 
 
 def test_a_notification_is_skipped_too(door):
@@ -74,7 +74,7 @@ def test_a_notification_is_skipped_too(door):
     episode_id = _episode(1).id
     store.interleave = lambda: decide_episode(store, episode_id, Decision.DISMISS, T0)
 
-    assert _forge(store).tick() == []
+    assert _forge(store, door).tick() == []
     assert store.receipt(episode_id)["outcome"] == ReceiptOutcome.SKIPPED_DECIDED.value
     assert store.receipts_today("status", T0) == 0, "a skip spends no cap"
 
@@ -82,5 +82,5 @@ def test_a_notification_is_skipped_too(door):
 def test_positive_control_no_decision_forges_the_turn(door):
     store = _armed()
 
-    assert _forge(store).tick() == ["forged"]
+    assert _forge(store, door).tick() == ["forged"]
     assert len(door.calls) == 1

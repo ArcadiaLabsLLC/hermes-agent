@@ -25,15 +25,15 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from test_lens_act import _act, _actions, _forge, hooks
-from test_lens_exit_door import _armed, _episode, _rpc, door
+from test_lens_act import _act, _actions, hooks
+from test_lens_exit_door import _armed, _episode, _forge, _rpc, door
 
 
 def _turns(door, hooks, monkeypatch, *turns):
     """Episode ``n``'s turn runs ``turns[n - 1]``'s steps; a step is a callable (an outside hand, run as is)
     or ``(tool, path, text, mid)``: the call passes the gate, a write writes ``text``, ``mid`` (if any) runs
     while the call is in flight, then it finishes ok. Returns each turn's refusals. The turn's agent is bound
-    only while its turn runs (a binding left behind sends the next Episode's chat mint to that fake agent)."""
+    only while its turn runs."""
 
     seen: list[list] = [[] for _ in turns]
 
@@ -71,15 +71,10 @@ def _write_then(door, hooks, monkeypatch, notes: Path, *second_turn):
 
     store = _armed(_act())
     seen = _turns(door, hooks, monkeypatch, [("write_file", notes, "cpu hot at 12:00\n", None)], list(second_turn))
-    assert _forge().tick() == ["forged"]
+    assert _forge(door).tick() == ["forged"]
     assert seen[0] == [None] and [a["result"] for a in _actions(1)] == ["ran"]
     store.save_episode(_episode(2))
-    # The process's first harness hook call binds the real CLI door over the fixture's fakes (seen
-    # 2026-11-14: the next mint went to the real roster and answered persona_instance_not_found).
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", door)
-    assert _forge().tick() == ["forged"]
+    assert _forge(door).tick() == ["forged"]
     return seen[1]
 
 

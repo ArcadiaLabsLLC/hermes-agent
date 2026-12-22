@@ -2,7 +2,7 @@
 ``planned/LENS_EXTENSIONS_2026-10-27.md`` §1 decisions 5–6, row ``RT-LENS-SOURCE-BROKEN-EPISODE``).
 
 No real network: reads go through an ``httpx.MockTransport``; the exit door
-runs through the fake handlers of ``test_lens_exit_door.py``.
+runs through the recorded owner of ``test_lens_exit_door.py``.
 
 Gates and their killing mutations (each red recorded in the row's commit):
 
@@ -22,7 +22,7 @@ from datetime import timedelta
 
 import httpx
 import pytest
-from test_lens_exit_door import T0, _monitor, door
+from test_lens_exit_door import T0, _forge, _monitor, door
 
 from agent_runtime.lens.episode import Episode, EpisodeState
 from agent_runtime.lens.poller import LensPoller
@@ -31,7 +31,6 @@ from agent_runtime.lens.shapes import json_skeleton
 from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.store_values import MonitorState
 from agent_runtime.lens.store_shapes import record_shape
-from agent_runtime.lens.trigger import LensForge
 from agent_runtime.lens.wire_value import WireError
 
 
@@ -110,7 +109,7 @@ def test_an_urgent_only_monitor_is_notified_of_a_broken_source_and_still_skips_a
     store.save_episode(Episode(monitor_id="status", rule_id="cpu_hot", ordinal=1, first_seen=T0, last_seen=T0,
                                count=1, state=EpisodeState.ACTIVE))
 
-    outcomes = LensForge(clock=lambda: T0).tick()
+    outcomes = _forge(door).tick()
 
     assert sorted(outcomes) == ["notified", "skipped_severity"]
     receipts = {row["episode_id"]: row["outcome"] for row in store.receipts()}
@@ -124,7 +123,7 @@ def test_an_investigate_monitor_forges_a_repair_turn_carrying_both_skeletons_ins
     store = _enabled(_monitor())
     _owed_drift(store)
 
-    assert LensForge(clock=lambda: T0).tick() == ["forged"]
+    assert _forge(door).tick() == ["forged"]
 
     [args] = door.calls
     assert "[LENS EPISODE — status · source_broken:api · #1]" in args.message
