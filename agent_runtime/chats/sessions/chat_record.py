@@ -30,6 +30,7 @@ __all__ = [
     "ChatNotFound",
     "ChatRecord",
     "agent_chat_sql",
+    "chat_agent",
     "chat_holder",
     "chat_in",
     "chat_in_lane",
@@ -187,6 +188,19 @@ def open_chat_writer(session_id: str) -> Iterator[Any]:
         yield db
     finally:
         db.close()
+
+
+def chat_agent(session_id: str) -> str | None:
+    """The agent instance that holds the chat; ``None`` for one no agent holds or no store holds yet. A store that
+    may hold it and does not read raises :class:`ChatNotFound`."""
+
+    try:
+        with open_chat(session_id) as (chat, _):
+            return chat.instance_id
+    except ChatNotFound as exc:
+        if exc.reason == "session_not_found":
+            return None
+        raise
 
 
 def chat_store_home(session_id: str) -> Any:

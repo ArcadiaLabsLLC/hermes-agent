@@ -13,16 +13,22 @@ import dataclasses
 import pytest
 
 from agent_runtime.realm_membership import realm_membership
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve import RpcContext, serve_rpc
+from agent_runtime.serve.rpc.serve_rpc import caller_scope
+from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, COMPUTER_GRANT_ACCOUNT, RpcCaller
 from tests.agent_runtime.test_read_accounts import (  # noqa: F401 - the fixtures
     MEMBER, STRANGER, TEAM, _context, call, dev_persona, qa_persona, result, world)
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE
+
+#: The device store's own reader, which ``world`` stands in for.
+DEVICE_IDENTITY = caller_scope.device_identity
 
 #: verb -> what a call names of the team realm: its workspace, its realm or its agent.
 W, R, A = {"workspace_id": TEAM}, {"realm_id": "<realm>"}, {"persona_instance_id": "<team>"}
 WRITES = {
     "runtime.persona.instance.set_model": {**A, "model": "m", "provider": "openrouter"},
     "runtime.persona.instance.update_profile": {**A, "current_chat_goal": "taken"},
+    "runtime.persona.permission.set": {"persona_id": "dev", "session_id": "sess_team", "mode": "unrestricted"},
     "runtime.persona.instance.slots.set": A,
     "runtime.persona.instance.recall.set": {**A, "enabled": True},
     "runtime.operator.conversation.model.select": {**A, "scope": "agent_default"},
@@ -128,3 +134,100 @@ def test_the_backend_is_asked_off_the_reader_lane(world, publishes):  # noqa: F8
     frame = _send(MEMBER, "runtime.workspace.rename", {"workspace_id": TEAM, "name": "Later"},
                   spawn_reply=lambda build: handed.append(build) or True)
     assert frame is serve_rpc.DEFERRED and handed[0]()["result"]["name"] == "Later"
+
+
+ACCOUNT = "acct-0123456789abcdef"
+
+
+def _paired(scope, *, device="acctdev_phone", introduced=True):
+    """A device paired as this namespace pairs one, ``(context, record)``: through the account's introduction, or
+    with a code typed at the computer."""
+
+    from agent_runtime.devices import (
+        hello_fields, lookup_device, mint_pairing_code, peer_store_root, redeem_pairing_code)
+
+    root, mine = peer_store_root(), hello_fields()
+    code = mint_pairing_code(root, name="phone", client_scope=scope, for_machine_id=mine["machine_id"],
+                             for_device_id=device if introduced else None)
+    record = lookup_device(root, redeem_pairing_code(root, code.code, **mine).device_id)
+    return RpcContext(connection_key=record.device_id, caller=RpcCaller(
+        kind=CALLER_DEVICE, device_id=record.device_id, device_tier=record.tier, device_kind=record.kind,
+        machine_id=record.machine_id, transport="gateway"))
+
+
+def _in_namespace(monkeypatch, namespace):
+    # The process's own stamp; the environment's would need a whole namespace laid out on disk.
+    import agent_runtime.devices
+
+    monkeypatch.setattr(agent_runtime.devices, "own_namespace", lambda: namespace, raising=False)
+
+
+@pytest.fixture
+def account(world, monkeypatch):  # noqa: F811
+    """An account's own namespace, its devices read from the real store, with no realm credential and no backend."""
+
+    def asked(*_a, **_k):
+        raise AssertionError("the backend was asked")
+
+    monkeypatch.setattr(caller_scope, "device_identity", DEVICE_IDENTITY)
+    _in_namespace(monkeypatch, ACCOUNT)
+    monkeypatch.delenv(realm_membership.CREDENTIAL_ENV_VAR)
+    monkeypatch.setattr(realm_membership, "_request_json", asked)
+    return world
+
+
+def _rename(context, **more):
+    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.workspace.rename",
+                                     "params": {"workspace_id": TEAM, "name": "Mine", **more}}, context)
+
+
+@pytest.mark.parametrize("namespace", [ACCOUNT, ACCOUNT + "-dev"])
+def test_the_accounts_own_device_changes_a_shared_realm_as_its_computer_does(account, monkeypatch, namespace):
+    _in_namespace(monkeypatch, namespace)
+    device = _paired(MEMBER)
+    assert _rename(device)["result"]["name"] == "Mine"
+    allowed = serve_rpc.handle_request({
+        "jsonrpc": "2.0", "id": 1, "method": "runtime.persona.permission.set",
+        "params": {"persona_id": "dev", "session_id": "sess_team", "mode": "read_only", "reason": "mine"}}, device)
+    assert allowed["result"]["permission"]["mode"] == "read_only"
+
+
+def test_a_device_not_proven_on_the_namespaces_account_is_still_asked(account, monkeypatch):
+    from agent_runtime.devices import peer_store_root, revoke_device
+
+    typed = _paired(STRANGER, introduced=False)  # a code typed at the computer: no account vouched for it
+    assert _reason(_rename(typed)) == "not_found"
+    mine = _paired(MEMBER)
+    assert _rename(mine)["result"]["name"] == "Mine" and _reason(_rename(typed)) == "not_found"
+    # An account named by the call is never the proof: only the bound one is, and another is refused.
+    assert _reason(_rename(typed, client_scope=MEMBER)) == "device_account_mismatch"
+    # The machine is the row's: another one holding the same id is not that device.
+    moved = dataclasses.replace(mine, caller=dataclasses.replace(mine.caller, machine_id="mach_elsewhere"))
+    assert _reason(_rename(moved)) == "not_found"
+    for namespace in ("base", "stagec-smoke"):  # the base root and a profile's namespace belong to no account
+        _in_namespace(monkeypatch, namespace)
+        assert _reason(_rename(mine)) == "not_found"
+    _in_namespace(monkeypatch, ACCOUNT)
+    # Two accounts' devices introduced here: which is the namespace's cannot be told, so neither passes unasked.
+    other = _paired(STRANGER, device="acctdev_other")
+    assert _reason(_rename(other)) == _reason(_rename(mine)) == "not_found"
+    revoke_device(peer_store_root(), other.caller.device_id)
+    assert _rename(mine)["result"]["name"] == "Mine"
+
+
+def test_a_computer_on_the_phones_own_account_changes_it_only_while_the_grant_is_current(account):
+    import types
+
+    live = {"now": True}
+    binding = types.SimpleNamespace(scope_for=lambda computer, grant: MEMBER, current=lambda: live["now"])
+    computer = RpcContext(connection_key="pc", computer_binding=binding, caller=RpcCaller(
+        kind=CALLER_COMPUTER, computer_id="pc", computer_grant=COMPUTER_GRANT_ACCOUNT, transport="gateway"))
+    assert _rename(computer)["result"]["name"] == "Mine"
+    live["now"] = False
+    assert "error" in _rename(computer)
+
+
+def test_a_local_agents_chat_permission_stays_open_to_a_paired_device(world):  # noqa: F811
+    set_ = result(STRANGER, "runtime.persona.permission.set", persona_id="dev", session_id="sess_local",
+                  mode="read_only", reason="x")
+    assert set_["permission"]["mode"] == "read_only"
