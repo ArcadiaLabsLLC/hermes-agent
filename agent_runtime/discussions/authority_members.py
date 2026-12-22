@@ -84,8 +84,8 @@ class AuthorityExecution:
 
         self.runs.set_member_session(run["run_id"], member["member_id"], self._ask(member, verb))
 
-    def _ask(self, member, verb) -> Any:
-        return self.client.converse(self.context.member_home(member), verb)
+    def _ask(self, member, verb, *, answers: bool = False) -> Any:
+        return self.client.converse(self.context.member_home(member), verb, answers=answers)
 
     # -- the member's model: the session's own, read and changed through ``session.mutate``
 
@@ -321,7 +321,7 @@ class AuthorityExecution:
                              execution_generation=prompt["execution_generation"], **answer)
 
         try:
-            settled = self._ask(member, verb)
+            settled = self._ask(member, verb, answers=True)
         except GatewayRPCError as exc:
             raise DiscussionError(gone) from exc
         if settled["status"] != "resolved":
