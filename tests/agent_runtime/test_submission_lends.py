@@ -16,6 +16,8 @@ import pytest
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_course_turn_secrets import SECRET, _credential
 
+pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway
+
 COURSE = {"course_public_id": "crs_demo"}
 
 

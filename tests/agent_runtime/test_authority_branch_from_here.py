@@ -8,6 +8,7 @@ import uuid
 
 import pytest
 
+from agent_runtime.vocabulary import extract_runtime_context_envelope
 from tests.agent_runtime.test_authority_chat_verbs import _call, _reason, chat, CONVERSATION, MINE, OTHER  # noqa: F401
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 from tests.agent_runtime.test_authority_turn_requester import _mutate, _owner
@@ -31,8 +32,6 @@ def _branch(authority, chat, session_id, words, boundary):  # noqa: F811
 
 
 def test_a_branch_takes_a_message_at_once(persona_turns, chat, monkeypatch):  # noqa: F811
-    from agent_runtime.vocabulary import extract_runtime_context_envelope
-
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")  # as Eternia starts its owner
     authority, model, _persona = persona_turns
     authority.identity = _owner()

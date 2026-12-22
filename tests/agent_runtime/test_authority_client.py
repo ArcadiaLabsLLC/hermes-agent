@@ -14,6 +14,7 @@ import types
 import pytest
 
 from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.vocabulary import extract_runtime_context_envelope
 from gateway.owner_identity import host_owner_subject
 from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError
 from tests.agent_runtime import test_authority_turn_policy as policy
@@ -47,6 +48,12 @@ def _wait(client, home, session_id, admission_id, *statuses):
     raise AssertionError(f"still {receipt['status']}")
 
 
+def _asked(model):
+    """The words each request to the model ended with, without the situation its turn was given."""
+    return [extract_runtime_context_envelope([m["content"] for m in body["messages"] if m["role"] == "user"][-1])[0]
+            for body in model.requests]
+
+
 def test_each_sender_gets_its_own_turn_once_and_only_the_owners_reach_is_local(persona_turns, monkeypatch):  # noqa: F811
     from agent_runtime.chat_turn.engine import authority_policy
     from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
@@ -74,8 +81,7 @@ def test_each_sender_gets_its_own_turn_once_and_only_the_owners_reach_is_local(p
 
     assert _wait(client, home, session_id, running["admission_id"], "terminal")["result"]["final_response"] == "first"
     assert _wait(client, home, session_id, other["admission_id"], "terminal")["outcome"] == "completed"
-    asked = [[m["content"] for m in body["messages"] if m["role"] == "user"][-1] for body in model.requests]
-    assert asked == ["hello", "task 1", "task 2", "task 3"]  # two senders waiting together: never one turn
+    assert _asked(model) == ["hello", "task 1", "task 2", "task 3"]  # two senders waiting together: never one turn
     assert reach == [LOCAL_CONSOLE, LOCAL_CONSOLE, UNKNOWN_CALLER]
 
 
@@ -206,7 +212,7 @@ def test_a_row_and_a_schedule_each_run_once_and_an_until_done_row_is_continued_b
     agent, turns, finished = mint_instance(persona).id, PersonaTurnExecutor(), tmp_path / "finished"
 
     def asked():
-        return [[m["content"] for m in body["messages"] if m["role"] == "user"][-1] for body in model.requests]
+        return _asked(model)
 
     def until(done):
         for _ in range(600):

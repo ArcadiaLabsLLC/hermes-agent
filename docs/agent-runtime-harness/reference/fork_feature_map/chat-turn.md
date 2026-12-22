@@ -17,7 +17,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **dispatch-delivery** (Delivering finished work): Delivers finished work back into the chat that is waiting for it.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,833; not sorted yet 16 / 3,093.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,833; not sorted yet 16 / 3,097.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -65,7 +65,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/authority_given.py` | What an agent is given beside the message on upstream's session authority: its instructions, folder, skills and Runtime Situation, composed by the one turn-context builder. | engine | 148 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/authority_policy.py` | The fork's turn policy around a persona's turn on upstream's session authority, entered by the one seam in ``TurnRunner.run_sync``; refuses whatever it cannot govern. | engine | 745 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/authority_text.py` | A chat message on the session authority is words for the model, never a gateway command. | engine | 155 | not sorted yet |  |  |  |  |
-| `agent_runtime/chat_turn/engine/authority_turn_facts.py` | The one facts line a turn on the session authority leaves (run budget, checkpoint, sender, notices), sent live as ``turn.facts`` and read back by the ``turn_facts`` RPC. | engine | 470 | not sorted yet |  |  |  |  |
+| `agent_runtime/chat_turn/engine/authority_turn_facts.py` | The one facts line a turn on the session authority leaves (run budget, checkpoint, sender, notices), sent live as ``turn.facts`` and read back by the ``turn_facts`` RPC. | engine | 474 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/background_completion.py` | Background-process completion policy the eternia-harness plugin applies at spawn. | turn-engine | 30 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_actor_construction_spans.py` | The construction ledger: this process's chat-actor construction spans, read against a turn's window. | engine | 178 | good | move whole | prepare_first_turn_request is one step per job (the persona as the turn folds it, the next reply's model, the workspace, the actor signature, the request); the queue, worker, links and construction spans live in two declared owners on the shared PrewarmWorker (w1127m-hmdoors-chat-turn); split into one module per job: outcomes, construction spans, first-turn request, boot pass, worker (w1219au-hmsplit). |  |  |
 | `agent_runtime/chat_turn/engine/chat_busy.py` | Whether a chat may have a turn in it: what a change to the chat asks first. | engine | 27 | not sorted yet |  |  |  |  |
