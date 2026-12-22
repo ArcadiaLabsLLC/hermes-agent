@@ -357,6 +357,7 @@ features:
           - agent_runtime/install_roots/contract_catalog_data.py
           - agent_runtime/install_roots/install_switches.py
           - agent_runtime/install_roots/withheld_toolsets.py
+          - agent_runtime/install_roots/runs_by_itself.py
           - agent_runtime/install_roots/module_presence.py
           - agent_runtime/install_roots/bundle_profiles/
           - agent_runtime/install_roots/claude_code_release.py
@@ -1037,6 +1038,7 @@ features:
           - agent_runtime/chat_tools/permission_operations.py
           - agent_runtime/chat_tools/tool_blocks.py
           - agent_runtime/chat_tools/approval_surface_policy.py
+          - agent_runtime/chat_tools/other_shells.py
           - agent_runtime/chat_tools/approval_read_only_code.py
           - agent_runtime/chat_tools/self_repo_guard_vars.py
       - id: chat-tools.terminal

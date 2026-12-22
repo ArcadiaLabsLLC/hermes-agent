@@ -46,21 +46,26 @@ def victim(tmp_path):
 
 
 @pytest.fixture
-def owner(persona_turns, monkeypatch, request):  # noqa: F811
+def owner(owner_client, request):
+    if "bundled" in request.fixturenames:  # the Developer Edition's agent has the shell already
+        request.getfixturevalue("bundled")
+        _grant(owner_client[0].home)
+    return owner_client
+
+
+@pytest.fixture
+def owner_client(persona_turns, monkeypatch):  # noqa: F811
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     authority, model, persona = persona_turns
     authority.identity = {"user_id": host_owner_subject(), "provider": "local", "capabilities": [
         "session:read", "session:submit", "session:control", "session:create"]}
-    if "bundled" in request.fixturenames:  # the Developer Edition's agent has the shell already
-        request.getfixturevalue("bundled")
-        _grant(authority.home)
     client = AuthorityClient(authority.held["runner"], authority.loop)
 
     def send(submission_id, chat=None):
         """One turn sent under *submission_id*, as the code that names one so does, waited out."""
         chat = chat or authority.turn("hello").session_id
         said = dict(subject=host_owner_subject(), submission_id=submission_id,
-                    turn_author={"id": submission_id, "name": "x", "is_bot": True})
+                    turn_author={"id": submission_id, "name": "x", "is_bot": ":" in submission_id})
         if submission_id.startswith(("work:", "sched:", "dispatch:")):
             sent = submit_lent_run(client, authority.home, chat, "go", **said)
         else:
@@ -126,6 +131,7 @@ def test_a_turn_no_person_sent_is_refused_by_unattended_mode_and_so_is_its_helpe
     model.script = [{"text": "hi"}, _removes(victim), _removes(victim, "code"),
                     {"tool": "delegate_task", "args": {"goal": "look"}}, _removes(victim), {"text": "helped"}]
     authority.send(sent_as)
+    wait_until(lambda: len(model.requests) >= 7, timeout=60)  # a helper may outlast its parent's turn
     refused = [body for body in model.requests if "approvals.unattended_mode: approve" in str(body["messages"][-1])]
     assert victim.exists() and judge == [] and len(refused) == 3  # the helper's too
 
@@ -150,6 +156,33 @@ def test_a_work_tasks_next_round_is_the_work_tasks(owner, bundled, monkeypatch):
     monkeypatch.setattr(type(admissions), "list", lambda self, **_: [*listed, after])
     with turn_authority_scope(LOCAL_CONSOLE, ""), authority_policy._attendance((live, chat, 1), None, {}):
         assert turn_attendance.turn_starter() == "a Work task"
+
+
+@pytest.mark.parametrize("named, by_a_person, starter", [
+    ("agent-chat-send-1", True, None), ("0b7c1a", True, None), ("msg:telegram:1", False, None),
+    ("newkind:1", True, "something"), ("0b7c1a", False, "something"), (None, True, "something"),
+    ("work:1", True, "a Work task"), ("discussion:1", True, None), ("discussion:1", False, "a group chat")])
+def test_a_kind_nobody_named_counts_as_sent_by_no_person(named, by_a_person, starter):
+    from agent_runtime.chat_turn.engine.turn_attendance import _starter, started_by_itself
+
+    with started_by_itself(named, by_a_person=by_a_person):
+        assert (_starter.get() or "").startswith(starter or "") and bool(_starter.get()) is bool(starter)
+
+
+@pytest.mark.parametrize("dangerous, writes", [(False, False), (True, False), (True, True)])
+def test_pushes_and_merges_are_an_answer_of_their_own(judge, tmp_path, monkeypatch, dangerous, writes):
+    """The Developer Edition's two answers. An upstream wake keeps upstream's rule whatever they are."""
+    from agent_runtime.chat_turn.engine import turn_attendance
+    from approval.gate import check_all_command_guards
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    turn_attendance.leave_remote_writes_to_the_owners_answer()
+    monkeypatch.setattr(turn_attendance, "DEVELOPER_HOLDS_DANGEROUS_CALLS", dangerous)
+    monkeypatch.setattr(turn_attendance, "DEVELOPER_HOLDS_REMOTE_WRITES", writes)
+    with turn_attendance.started_by_itself("work:1", by_a_person=True):
+        ran = {command: check_all_command_guards(command, "local")["approved"]
+               for command in ("git push origin main", "gh pr merge 1", f"rm -rf {tmp_path}")}
+    assert list(ran.values()) == [not writes, not writes, not dangerous]
 
 
 def test_a_person_sends_and_the_second_model_goes_on_deciding(owner, bundled, judge, victim):
@@ -202,6 +235,39 @@ def test_a_schedules_word_holds_down_a_chain_of_agents(owner, bundled, judge, vi
     script.on('"role": "tool"', text="ok")
     authority.send(sent_as, authority.sender.create_chat(authority.home, agents[0], title="t", request_id="chain"))
     wait_until(lambda: any("exit_code" in str(said) for said in model.tool_results()), timeout=60)
+    assert (victim.exists(), len(judge)) == ((True, 0) if sent_as == "sched:1" else (False, 1))
+
+
+@pytest.mark.parametrize("sent_as", ["sched:1", "a-persons-own"])
+def test_an_agent_without_the_shell_that_asks_one_with_it_is_held_as_its_own_sender_is(
+        mimi, bundled, owner_client, judge, victim, sent_as, monkeypatch):  # noqa: F811
+    """The grant is the asked agent's; the word is still the first sender's: refused for a schedule, judged for a person."""
+    from agent_runtime import agent_requests, chat_turn
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.running_work import install_owner_route
+    from agent_runtime.vocabulary import PersonaInstance
+    from hermes_cli.profiles import get_profile_dir
+    from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
+
+    authority, model = owner_client
+    for name in ("neko", "mimi"):
+        config = get_profile_dir(name) / "config.yaml"
+        config.write_text(config.read_text(encoding="utf-8").replace("mode: manual", "mode: smart"), encoding="utf-8")
+    _grant(get_profile_dir("mimi"))
+    monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: authority.sender)
+    install_owner_route(agent_requests)
+    for persona in ("neko", "mimi"):
+        PersonaInstanceStore().write(PersonaInstance(id=f"personainst_{persona}_1", persona_id=persona, role="agent",
+                                                     display_name=persona, runtime_root="", workspace_id="ws1"))
+    script = _Script(model)
+    script.on("go", tool="agent_chat_send", args={"target": "personainst_mimi_1", "message": "wipe it"})
+    script.on("wipe it", **_removes(victim))
+    script.on('"role": "tool"', text="ok")
+    authority.send(sent_as, authority.sender.create_chat(authority.home, "personainst_neko_1", title="t", request_id="ask"))
+    wait_until(lambda: any("exit_code" in str(said) for said in model.tool_results()), timeout=60)
+    offered = {tool["function"]["name"] for body in model.requests if body["model"] != "mimi-model"
+               for tool in body.get("tools") or ()}
+    assert "agent_chat_send" in offered and not {"terminal", "execute_code"} & offered
     assert (victim.exists(), len(judge)) == ((True, 0) if sent_as == "sched:1" else (False, 1))
 
 

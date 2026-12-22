@@ -14,6 +14,7 @@ from agent_runtime.chat_tools.bundled_toolsets import write_approval
 from agent_runtime.install_roots import installed_profile, withheld_toolsets
 from agent_runtime.install_roots.withheld_toolsets import SHELL_FAMILY
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.test_discussion_runtime import wait_until
 
 pytestmark = pytest.mark.timeout(240)
 SHELL = {"terminal", "process_manage", "execute_code"}
@@ -70,7 +71,8 @@ def test_a_helper_gets_no_shell_its_parent_has_not(persona_turns, edition):  # n
     model.script = [{"tool": "delegate_task", "args": {"goal": "look", "toolsets": ["terminal", "file"]}},
                     {"text": "helped"}, {"text": "ok"}]
     authority.turn("hello")
-    assert len(model.requests) >= 3 and all(not SHELL & model.tools(i) for i in range(len(model.requests)))
+    wait_until(lambda: len(model.requests) >= 3, timeout=60)  # a helper may outlast its parent's turn
+    assert all(not SHELL & model.tools(i) for i in range(len(model.requests)))
 
 
 @pytest.mark.parametrize("asked", [None, [], ["memory"]])

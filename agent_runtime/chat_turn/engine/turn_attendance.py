@@ -20,10 +20,11 @@ import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from typing import NamedTuple
 
 __layer__ = "policy"
-__all__ = ["attended_for_requester", "attended_override", "attended_turn", "is_work_requester", "no_person_sends",
-           "person_must_answer", "started_by_itself", "turn_starter"]
+__all__ = ["SUBMISSION_KINDS", "SubmissionKind", "attended_for_requester", "attended_override", "attended_turn", "is_work_requester",
+           "leave_remote_writes_to_the_owners_answer", "no_person_sends", "person_must_answer", "started_by_itself", "turn_starter"]
 
 _ATTENDED: ContextVar[bool | None] = ContextVar("mission_chat_turn_attended", default=None)
 #: ``<kind>:`` — the shape of every machine provenance a chat turn's ``requested_by`` carries.
@@ -60,11 +61,31 @@ def attended_turn(attended: bool | None) -> Iterator[None]:
         _ATTENDED.reset(token)
 
 
-#: What a run on the session owner that no person sent is named (its submission id's prefix), in the words a refused
-#: call gives its agent. A messaging app's message (``msg:``) is a person's.
-_STARTED_BY = {"sched:": "a schedule", "work:": "a Work task", "run:": "a run Eternia started", "lens:": "a Lens monitor",
-               "dispatch:": "another agent's message", "delivery:": "another agent's answer"}
-_ROOM, _ROOM_STARTER = "discussion:", "a group chat no person wrote in"
+class SubmissionKind(NamedTuple):
+    """What a message on the session owner is, by its submission id's prefix. ``started_by``: what sent it when no
+    person did, in the words a refused call gives its agent; None is a person's. ``settles_itself``: lost with its
+    owner, it ends without asking a person whether to send it again (``lost_automation``). ``lent``: its sender wrote
+    a run record first, and the turn is refused without it (``authority_policy._run_record``)."""
+
+    started_by: str | None
+    settles_itself: bool = True
+    lent: bool = False
+
+
+#: Every kind Eternia sends, the ONE list. A new sender adds its row; until then its turns count as sent by no person.
+#: A person's own message from Eternia, a phone or a terminal has an id without a prefix.
+SUBMISSION_KINDS: dict[str, SubmissionKind] = {
+    "sched:": SubmissionKind("a schedule", lent=True),
+    "work:": SubmissionKind("a Work task", lent=True),
+    "lens:": SubmissionKind("a Lens monitor", lent=True),
+    "dispatch:": SubmissionKind("another agent's message", lent=True),
+    "delivery:": SubmissionKind("another agent's answer"),
+    "msg:": SubmissionKind(None, lent=True),  # a person on a messaging platform, who answers approvals there
+    "run:": SubmissionKind("a run Eternia started", settles_itself=False, lent=True),
+    "discussion:": SubmissionKind("a group chat no person wrote in", settles_itself=False),  # its room settles it
+}
+_UNNAMED = "something that is not known to be a person"
+_PREFIXED = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*:")
 _starter: ContextVar[str | None] = ContextVar("turn_started_by", default=None)
 _in_a_room: ContextVar[bool] = ContextVar("turn_answers_a_person_in_a_room", default=False)
 
@@ -74,18 +95,21 @@ def started_by_itself(submission_id: object, *, by_a_person: bool, no_person: ob
     """For the width of the block, whether a person sent the turn ``submission_id`` names, for upstream's own approval
     rule (``approval.context``). Nobody can answer a prompt of a turn no person sent, so a dangerous call is decided at
     once: by ``approvals.cron_mode`` for a schedule, by ``approvals.unattended_mode`` for the rest, both deny by
-    default. ``by_a_person``: its proven sender is one, which a room's member turn goes by. ``no_person``: what the
-    sending turn recorded of itself for another agent's message (:func:`no_person_sends`); not recorded is no person.
-    A helper copies the turn's context, and with it this."""
+    default. ``by_a_person``: its sender is proven to be one and does not call itself a bot, which an id of no known
+    kind and a room's member turn go by. ``no_person``: what the sending turn recorded of itself for another agent's
+    message (:func:`no_person_sends`); not recorded is no person. A helper copies the turn's context, and with it this."""
 
     named = str(submission_id or "")
-    starter = next((words for prefix, words in _STARTED_BY.items() if named.startswith(prefix)), None)
-    if named.startswith("dispatch:") and no_person is False:
-        starter = None  # a person's chat sent it: that chat's judge or person answers (owner 2026-11-22)
-    room = named.startswith(_ROOM)
-    if room and not by_a_person:
-        starter = _ROOM_STARTER
-    held, asked = _starter.set(starter), _in_a_room.set(room and by_a_person)
+    prefix = next((known for known in SUBMISSION_KINDS if named.startswith(known)), None)
+    room = prefix == "discussion:" and by_a_person
+    if prefix is None:
+        # MUTATION: answer None and test_a_kind_nobody_named_counts_as_sent_by_no_person reddens.
+        starter = None if by_a_person and named and not _PREFIXED.match(named) else _UNNAMED
+    elif room or (prefix == "dispatch:" and no_person is False):
+        starter = None  # the person in the room, or the person's chat that sent it (owner 2026-11-22), answers
+    else:
+        starter = SUBMISSION_KINDS[prefix].started_by
+    held, asked = _starter.set(starter), _in_a_room.set(room)
     try:
         yield
     finally:
@@ -93,27 +117,51 @@ def started_by_itself(submission_id: object, *, by_a_person: bool, no_person: ob
         _starter.reset(held)
 
 
-def _rule_holds() -> bool:
+#: The Developer Edition, until the owner rules (asked 2026-12-22): each is one answer of his. The bundled edition
+#: holds both.
+DEVELOPER_HOLDS_DANGEROUS_CALLS = False
+DEVELOPER_HOLDS_REMOTE_WRITES = False
+
+
+def _holds(developer: bool) -> bool:
     from agent_runtime.install_roots import installed_profile
 
-    # The Developer Edition lets the second model decide alone until the owner rules on it (asked 2026-12-22).
-    return installed_profile.edition_bundled()
+    return developer or installed_profile.edition_bundled()
 
 
 def turn_starter(*, schedule: bool = False) -> str | None:
     """What started the running turn when no person sent it; with ``schedule``, only when a schedule did."""
 
     starter = _starter.get()
-    if starter is None or (schedule and starter != _STARTED_BY["sched:"]):
+    if starter is None or (schedule and starter != SUBMISSION_KINDS["sched:"].started_by):
         return None
-    return starter if _rule_holds() else None
+    return starter if _holds(DEVELOPER_HOLDS_DANGEROUS_CALLS) else None
+
+
+def leave_remote_writes_to_the_owners_answer() -> None:
+    """Called by the eternia-harness plugin's registration. Upstream refuses a turn no person sent a push to a main
+    branch, a pull request merge and a GitHub write along with the dangerous calls; here the two are one answer each.
+    Upstream's own wakes keep its rule. Once a process."""
+
+    from approval import gate
+
+    writes = gate.detect_remote_writes
+    if getattr(writes, "asks_the_answer", False):
+        return
+
+    def held_writes(command: str) -> list[str]:
+        # MUTATION: drop the test and test_pushes_and_merges_are_an_answer_of_their_own's open push is refused.
+        return [] if _starter.get() is not None and not _holds(DEVELOPER_HOLDS_REMOTE_WRITES) else writes(command)
+
+    held_writes.asks_the_answer = True
+    gate.detect_remote_writes = held_writes
 
 
 def person_must_answer() -> bool:
     """Whether the running turn's approvals go to a person and never to the second model alone: a member's turn in a
     room, for the person who wrote there. Unanswered within ``approvals.timeout`` is a no."""
 
-    return _in_a_room.get() and _rule_holds()
+    return _in_a_room.get() and _holds(DEVELOPER_HOLDS_DANGEROUS_CALLS)
 
 
 def no_person_sends() -> bool:

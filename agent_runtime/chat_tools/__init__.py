@@ -56,6 +56,8 @@ Tool permissions and approvals
 - ``tool_permissions``: a chat's permission mode, the tools each mode blocks, and the per-chat store.
 - ``permission_default``: the runtime-wide default chat permission mode, the one reader of its root-config knob.
 - ``permission_operations``: an operator's permission verbs: the tool-diff preview and setting a chat's mode.
+- ``other_shells``: refuses Codex's own shell, and a project's own code in a language server, to an agent the shell is
+  withheld from.
 - ``approval_surface_policy``: the task-scoped approval policy of an interactive surface (Mission Chat's root).
 - ``approval_read_only_code``: inline ``python -c`` / ``powershell -Command`` code that only reads or waits.
 - ``self_repo_guard_vars``: ``$VAR`` targets of ``cd`` / ``-C`` / ``--work-tree`` for the self-repo guard.
@@ -180,6 +182,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mutating_app_function_tools": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
     "mutating_tools": "agent_runtime.chat_tools.tool_names",
     "never_defer_tool_names": "agent_runtime.chat_tools.never_defer",
+    "hold_other_shells": "agent_runtime.chat_tools.other_shells",
     "not_computed": "agent_runtime.chat_tools.tool_surface",
     "not_shipped": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "offered_to_bound_link": "agent_runtime.chat_tools.app_functions.launcher_app_functions",

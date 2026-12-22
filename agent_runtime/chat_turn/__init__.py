@@ -98,6 +98,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "attended_override": "agent_runtime.chat_turn.engine.turn_attendance",
     "attended_turn": "agent_runtime.chat_turn.engine.turn_attendance",
     "no_person_sends": "agent_runtime.chat_turn.engine.turn_attendance",
+    "leave_remote_writes_to_the_owners_answer": "agent_runtime.chat_turn.engine.turn_attendance",
     "turn_starter": "agent_runtime.chat_turn.engine.turn_attendance",
     "bind_chat_verb": "agent_runtime.chat_turn.engine.mission_chat_slots",
     "bind_turn_outcome": "agent_runtime.chat_turn.record.turn_outcome",
