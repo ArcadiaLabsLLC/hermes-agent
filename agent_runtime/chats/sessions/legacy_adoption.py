@@ -19,19 +19,21 @@ from typing import Any
 
 from agent_runtime.agents import profile_agent
 from agent_runtime.chats.sessions import chat_session_db
-from agent_runtime.chats.sessions.chat_record import SETTLED_MARK, agent_chat_sql, chat_in
+from agent_runtime.chats.sessions.chat_record import SETTLED_MARK, agent_chat_sql, chat_in, row_metadata
 from agent_runtime.chats.sessions.compaction_marks import mark_compacted_rows
 from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, recorded_client_scope
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
-from agent_runtime.chats.sessions.persona_chat_session import chat_model_override_from_config, chat_session_model_config
+from agent_runtime.chats.sessions.persona_chat_session import (
+    chat_model_override_from_config, chat_session_model_config, stored_reasoning_effort)
 from agent_runtime.chats.sessions.switch_backup import ChatNotAdopted, backup_chats_once
 from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.upstream_doors import session_db_read_all, session_record_row
 from persistence.conversation.sessions import END_REASON_ADOPTED
 
 __layer__ = "lanes"
-__all__ = ["adopt_chat", "adopt_legacy_chats", "adopt_legacy_chats_rpc", "settle_before_opening"]
+__all__ = ["adopt_chat", "adopt_legacy_chats", "adopt_legacy_chats_rpc", "settle_before_opening",
+           "settled_effort"]
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +44,9 @@ _FINISHED_BUT_HIDDEN = """hidden=1 AND archived=0 AND json_valid(model_config)
     AND COALESCE(json_extract(model_config,'$.client_scope'),'')<>''
     AND EXISTS (SELECT 1 FROM messages m WHERE m.session_id=sessions.id AND m.role='user'
                 AND COALESCE(m.display_kind,'')<>'hidden')"""
+
+#: The effort a person picked for a chat that follows its agent's model, which upstream's opening drops.
+_EFFORT = "old_engine_effort"
 
 #: How long a second caller waits for the first one's move of the same chat.
 _WAIT_S = 10.0
@@ -223,7 +228,8 @@ def _settle_old_chat(db: Any, head: Path, session_id: str) -> None:
     """Record in the chat's rows, once, what the old engine kept elsewhere. Its model: the one picked for this chat,
     else its agent's current one; unsettled, upstream freezes the route that last billed the chat, and refuses to open
     one that names no model. Its place in the lists: Home's prepared chat stayed hidden after the person wrote in it.
-    A chat about to move is settled on the head's rows, so a move cut short repeats it."""
+    An effort picked with no model is noted for :func:`settled_effort`. A chat about to move is settled on the head's
+    rows, so a move cut short repeats it."""
 
     from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.store import chat_root_config_lock
@@ -241,6 +247,8 @@ def _settle_old_chat(db: Any, head: Path, session_id: str) -> None:
     else:
         # The name only lets upstream open the chat; a chat that follows its agent never runs on it.
         mark, model = {"follow_profile_config": True}, load_agent_runtime_config(head / "config.yaml").default_model
+        if pick.get("reasoning_effort"):
+            mark[_EFFORT] = pick["reasoning_effort"]
     with chat_root_config_lock(session_id):
         if session_db_read_all(db, f"SELECT 1 FROM sessions WHERE id=? AND {_FINISHED_BUT_HIDDEN}", [session_id]):
             db.sessions.set_hidden(session_id, False)
@@ -252,6 +260,16 @@ def _settle_old_chat(db: Any, head: Path, session_id: str) -> None:
             mark_compacted_rows(db, item)
             db.sessions.replace_session_config(item, ReplaceSessionConfig(
                 model_config={**(row.model_config or {}), **mark, SETTLED_MARK: True}, model=name or None))
+
+
+def settled_effort(model_config: Any) -> dict[str, str]:
+    """``{"reasoning": effort}`` for upstream's create request of a chat settled here that follows its agent's model with
+    an effort of its own; empty for every other chat, and for an effort that is no level. ``persistent`` is one model's
+    alone, and upstream opens no chat that asks for it on another: such a chat takes its agent's."""
+
+    kept = row_metadata({"model_config": model_config})
+    effort = stored_reasoning_effort(kept.get(_EFFORT)) if kept.get(SETTLED_MARK) is True else None
+    return {"reasoning": effort} if effort and effort != "persistent" else {}
 
 
 def adopt_legacy_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any]:
