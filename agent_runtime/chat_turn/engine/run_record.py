@@ -7,11 +7,14 @@ a lent run (``work:``, ``sched:``, ``run:``, ``lens:``, ``msg:``) that has none.
 takes back the record of a run that will not come to read it.
 
 Beside it, ``<sha256>.run`` keeps what a run is for (its ``origin``: a row, a schedule) until the run is over, past
-the turn itself when a goal goes on with it. :func:`lent_runs` reads them against the chat's own store.
+the turn itself when a goal goes on with it. :func:`lent_runs` reads them against the chat's own store. The note of
+a row's run that never arrived, or of one that left its goal set, is kept until the serve settled it
+(:func:`settle_lent_runs`).
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import hashlib
 import json
 import logging
@@ -20,18 +23,24 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from agent_runtime.chat_turn.engine import chat_root_send_queue as send_queue
+from agent_runtime.vocabulary import register_process_state
 
 if TYPE_CHECKING:
     from agent_runtime.chat_turn.engine.authority_client import AuthorityClient
 
 __layer__ = "lanes"
-__all__ = ["LentRun", "drop_run", "lead_of", "lent_runs", "lent_skills_prompt", "note_run", "relay_chain_of",
-           "run_record_path", "scheduled_sends", "sent_runs", "stop_run", "submit_lent_run", "take_spent"]
+__all__ = ["LentRun", "drop_run", "lead_of", "lent_runs", "lent_skills_prompt", "note_run", "relay_chain_of", "run_arrived",
+           "run_record_path", "scheduled_sends", "sent_runs", "settle_lent_runs", "stop_run", "submit_lent_run", "take_spent"]
 
 logger = logging.getLogger(__name__)
 
 #: How long a run its owner holds no admission for may still be on its way there.
 _SENDING_S = 60.0
+#: How long until what an ended run left is tried again, when its chat's owner or its board did not answer.
+_AGAIN_S = 5.0
+#: ``submission id -> when to try next``: this process's pacing only.
+_NEXT: dict[str, float] = {}
+register_process_state(__name__, _NEXT.clear, holds=("_NEXT",))
 
 
 class LentRun(NamedTuple):
@@ -40,7 +49,9 @@ class LentRun(NamedTuple):
     root_session_id: str
     submission_id: str
     origin: dict[str, Any]
-    phase: str = "running"  # "queued", "running", or "goal": its own turn is over, the chat's goal carries it on
+    #: "sending" (its owner does not know it yet), "queued", "running", or "goal": its own turn is over, the chat's goal
+    #: carries it on. "over" only for a run asked for again after its end.
+    phase: str = "running"
 
     @property
     def run_id(self) -> str:
@@ -96,20 +107,18 @@ def submit_lent_run(client: AuthorityClient, profile_home: Path, session_id: str
         **({"relay_chain": list(relay_chain)} if relay_chain else {}),
         **({} if no_person is None else {"no_person": no_person}), **({"lead": lead} if lead else {})},
         ensure_ascii=False))
-    note = path.with_suffix(".run")
     if origin is not None:
         note_run(submission_id, session_id, origin, home=str(profile_home), goal=goal)
     try:
         receipt = client.submit(profile_home, session_id, text, subject=subject, submission_id=submission_id,
                                 turn_author=turn_author)
-    except GatewayUnavailableError:
-        path.unlink(missing_ok=True)
-        note.unlink(missing_ok=True)
-        raise
-    except GatewayRPCError as refusal:
+    except (GatewayUnavailableError, GatewayRPCError) as refusal:
         if str(refusal) != "admission_conflict":  # a conflict is an earlier run of this id: the record is its own
             path.unlink(missing_ok=True)
-            note.unlink(missing_ok=True)
+            if goal is None or origin is None:
+                drop_run(submission_id)
+            else:  # MUTATION: drop the note and test_a_run_no_owner_could_take's next message sets off the goal.
+                note_run(submission_id, session_id, origin, home=str(profile_home), goal=goal, refused=True)
         raise
     if receipt["status"] in ("terminal", "unknown"):
         path.unlink(missing_ok=True)  # the run is over, or lost with its owner: it reads no record again
@@ -125,6 +134,15 @@ def note_run(submission_id: str, session_id: str, origin: dict[str, Any], **fact
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(path, json.dumps({"root_session_id": session_id, "submission_id": submission_id, "origin": origin,
                                         **facts}, ensure_ascii=False))
+
+
+def run_arrived(profile_home: Path, submission_id: str) -> bool:
+    """Whether the chat's owner has the run, going on or over."""
+
+    from persistence_assembly import open_persistence_reader
+
+    with open_persistence_reader(profile_home) as db:
+        return bool(db.admissions.match(request_id=submission_id))
 
 
 def sent_runs(origin_key: str) -> list[dict[str, Any]]:
@@ -185,7 +203,7 @@ def scheduled_sends() -> list[ScheduledSend]:
     # MUTATION: list the queue alone and test_the_switch_alone's fire is nowhere while its owner runs it.
     return [send(entry.root_session_id, entry.client_message_id, entry.args[send_queue.ORIGIN_ARG], entry.queued_at,
                  entry.state != send_queue.STATE_RUNNING) for entry in send_queue.entries_from(key)] + [
-            send(run.root_session_id, run.submission_id, run.origin, "", run.phase == "queued") for run in lent_runs(key)]
+            send(run.root_session_id, run.submission_id, run.origin, "", run.phase in ("sending", "queued")) for run in lent_runs(key)]
 
 
 def stop_run(client: AuthorityClient, profile_home: Path, session_id: str, admission_id: str, *, root: str,
@@ -204,20 +222,67 @@ def _end_the_runs_goal(client: AuthorityClient, session_id: str, submission_id: 
     """A person stopped a turn of this chat: when it was a lent run's, its own or (``automated``) one its goal sent,
     the goal goes too, or the next message in the chat would set the run off again. A goal a person set stays."""
 
-    from persistence_assembly import open_persistence_reader
-
     for _path, note in _notes():
-        if note["root_session_id"] == session_id and note.get("goal") and (automated or note["submission_id"] == submission_id):
-            with open_persistence_reader(note["home"]) as db:
-                active = _goal_is_active(db, note)
-            if active:
-                client.clear_goal(Path(note["home"]), session_id)
+        if (note["root_session_id"] == session_id and note.get("goal") and (automated or note["submission_id"] == submission_id)
+                and _goal_stands(note)):
+            client.clear_goal(Path(note["home"]), session_id)
 
 
 #: The phase of a run whose own turn is over.
 _BY_GOAL = "goal"
+#: The phases of a run that goes on, and what is left of one that does not: it never reached its owner, or its goal is
+#: still set, or nothing.
+_ALIVE = frozenset({"sending", "queued", "running", _BY_GOAL})
+_UNSENT, _GOAL_LEFT, _OVER = "unsent", "goal left", "over"
 #: How a message left the queue without a turn of its own.
 _NO_TURN = frozenset({"cancelled", "rejected", "steered", "steering"})
+
+
+def settle_lent_runs(client: AuthorityClient, release: Callable[[dict[str, Any]], None], *,
+                     session_id: str | None = None) -> None:
+    """One pass over what rows' runs left behind; with ``session_id``, of that chat alone and now.
+
+    A run its owner never heard of holds its row while it may still arrive (:data:`_SENDING_S`). Then its record goes
+    first, so the policy door refuses the message should it come after all, and ``release`` frees its rows (given the
+    note; what it raises is tried again). A run that is over and left its goal set, as one that was refused, failed or
+    died with its owner does, loses the goal: the next message in the chat would set it off again."""
+
+    for path, note in _notes():
+        held = note["submission_id"]
+        if not note["origin"].get("rows") or session_id not in (None, note["root_session_id"]) or (
+                session_id is None and _NEXT.get(held, 0.0) > time.monotonic()):
+            continue
+        try:
+            phase = _run_phase(path, note)
+            if phase == _UNSENT and session_id is None:
+                path.with_suffix(".json").unlink(missing_ok=True)
+                # Looked at again: a message that arrived a moment ago read its record, and keeps its row.
+                if (phase := _run_phase(path, note)) == _UNSENT:
+                    release(note)
+            if phase in _ALIVE or (phase == _UNSENT and session_id is not None):
+                continue
+            if note.get("goal") and _goal_stands(note):
+                if _another_works_it(note):
+                    continue  # the same words: looked at again once that one is over
+                client.clear_goal(Path(note["home"]), note["root_session_id"])
+            path.unlink(missing_ok=True)
+            _NEXT.pop(held, None)
+        except Exception:
+            _NEXT[held] = time.monotonic() + _AGAIN_S
+            logger.warning("what run %s left is not settled yet", held, exc_info=True)
+
+
+def _goal_stands(note: dict[str, Any]) -> bool:
+    from persistence_assembly import open_persistence_reader
+
+    with open_persistence_reader(note["home"]) as db:
+        return _goal_is_active(db, note)
+
+
+def _another_works_it(note: dict[str, Any]) -> bool:
+    return any(other.get("goal") == note["goal"] and other["root_session_id"] == note["root_session_id"]
+               and other["submission_id"] != note["submission_id"] and _run_phase(path, other) in _ALIVE
+               for path, other in _notes())
 
 
 def _goal_is_active(db: Any, note: dict[str, Any]) -> bool:
@@ -244,33 +309,42 @@ def _notes() -> list[tuple[Path, dict[str, Any]]]:
 
 
 def _alive(path: Path, note: dict[str, Any]) -> str:
-    """The run's phase (:class:`LentRun`) by its admission in the chat's own store, and "" for one that ended: its
-    note is dropped."""
+    """The run's phase (:class:`LentRun`), and "" for one that does not go on. The note of one that left nothing is
+    dropped, as is a schedule's that never arrived: its next tick sends it again."""
+
+    phase = _run_phase(path, note)
+    # MUTATION: drop a row's too and test_a_row_whose_start_is_not_known's row, once looked at, is taken for good.
+    if phase == _OVER or (phase == _UNSENT and not note["origin"].get("rows")):
+        path.unlink(missing_ok=True)
+    return phase if phase in _ALIVE else ""
+
+
+def _run_phase(path: Path, note: dict[str, Any]) -> str:
+    """Where the run is, by its admission in the chat's own store: one of :data:`_ALIVE`, or what it left."""
 
     from persistence_assembly import open_persistence_reader
 
     try:
         with open_persistence_reader(note["home"]) as db:
+            left = _GOAL_LEFT if note.get("goal") and _goal_is_active(db, note) else _OVER
+            if note.get("refused"):
+                return left
             sent = db.admissions.match(request_id=note["submission_id"])
-            if not sent and time.time() - path.stat().st_mtime < _SENDING_S:
-                return "queued"
+            if not sent:
+                return "sending" if time.time() - path.stat().st_mtime < _SENDING_S else _UNSENT
             held = {row.status for row in sent}
             if "started" in held:
                 return "running"
             if "queued" in held:
                 return "queued"
-            if "unknown" in held:
-                return ""  # its owner died with it: never run again, and settled by the next run of the chat
-            # MUTATION: drop the goal and test_the_switch_alone's run reads over while its goal still works it.
-            if sent and note["goal"] and _goal_is_active(db, note):
-                # Its note stays while the goal does: a later message in the chat may set it going again.
-                # MUTATION: answer _BY_GOAL whatever ended last and a run whose owner died is running for good.
-                return _BY_GOAL if _goal_goes_on(db, note["root_session_id"]) else False
+            # "unknown": its owner died with it. It is never run again, and settled by the next run of the chat.
+            # MUTATION: answer _BY_GOAL whatever ended last and a run whose owner died is running for good.
+            if left == _GOAL_LEFT and "unknown" not in held and _goal_goes_on(db, note["root_session_id"]):
+                return _BY_GOAL
+            return left
     except Exception:
         logger.warning("whether the run %s goes on cannot be read; counted as running", note["submission_id"], exc_info=True)
         return "running"
-    path.unlink(missing_ok=True)
-    return ""
 
 
 def lent_skills_prompt(profile_home: Path, session_id: str, skills: list[str]) -> str:
