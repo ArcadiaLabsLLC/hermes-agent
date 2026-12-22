@@ -2,7 +2,7 @@
  "against_order": {
   "agents|chat-turn": 22,
   "agents|chats": 51,
-  "chat-tools|agents": 22,
+  "chat-tools|agents": 20,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 4,
   "chat-turn|lens": 1,
@@ -233,7 +233,7 @@
   "agents|chat-tools": 19,
   "agents|chat-turn": 22,
   "agents|chats": 51,
-  "chat-tools|agents": 22,
+  "chat-tools|agents": 20,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 4,
   "chat-turn|agents": 60,

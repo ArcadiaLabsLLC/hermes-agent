@@ -4,50 +4,9 @@ from dataclasses import dataclass
 from functools import lru_cache
 from enum import StrEnum
 
-from agent_runtime.vocabulary import AgentPersona, AutonomyLevel  # AutonomyLevel lives beside its field
+from agent_runtime.vocabulary import AutonomyLevel  # AutonomyLevel lives beside its field
 
 __layer__ = "models"
-
-
-class AgentRole(StrEnum):
-    """RETIRED RESIDUE, deliberately kept. Read this before adding a member.
-
-    One member, and that member (``pm``) is mothballed — see
-    ``persona_lifecycle.MOTHBALLED_ROLE_TOKENS``, the set that actually
-    enforces it. So this is not a live taxonomy of roles: roles are DATA in
-    this runtime, S61/S64 made profile/persona declarations the sole capability
-    authority, and ``coerce_agent_role`` returns a plain ``str`` for every role
-    a persona really carries today. It survives because ``docs/agent-runtime-
-    harness/archive/2026-08-22-pre-consolidation/02-execution-engine.md`` still names it and because the legacy
-    ``pm`` spelling has to keep resolving on persisted rows — not because a
-    role belongs here.
-    """
-
-    PM = "pm"
-
-
-# Retired roles/personas are single-sourced in ``persona_lifecycle`` as
-# ``MOTHBALLED_ROLE_TOKENS`` / ``MOTHBALLED_PERSONA_IDS``, which
-# ``is_runtime_persona`` actually reads. A ``MOTHBALLED_ROLES`` frozenset lived
-# here too, saying it existed so nothing would hand-roll ``role == "pm"`` — with
-# zero readers, while the module IMPORTED the two live sets and used neither.
-# A third spelling of one fact does not prevent a fourth; the reader does.
-
-
-def coerce_agent_role(role: AgentRole | str | None) -> AgentRole | str:
-    """Resolve a persona role token to an ``AgentRole``.
-
-    Known legacy values retain their enum spelling for compatibility. Unknown
-    values remain data: they are never dropped or coerced into a hardcoded role.
-    """
-
-    if isinstance(role, AgentRole):
-        return role
-    text = str(role or "").strip()
-    try:
-        return AgentRole(text)
-    except ValueError:
-        return text
 
 # Fork registry hygiene (T6c, 2026-07-18). Upstream toolsets the fork's effective
 # registry must never resolve on ANY agent-runtime lane: the whole ``kanban``
@@ -114,10 +73,6 @@ def __getattr__(name: str):
         return _LAZY_CONSTANTS[name]()
     except KeyError:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from None
-
-
-def role_from_persona(persona: AgentPersona) -> AgentRole | str:
-    return coerce_agent_role(persona.role)
 
 
 def validate_toolsets(configured: list[str]) -> list[str]:
@@ -336,14 +291,3 @@ def all_registered_toolsets() -> list[str]:
     from tools.registry import registry
 
     return [str(name) for name in registry.get_registered_toolset_names()]
-
-
-def role_or_attr(persona: object) -> str:
-    """The persona's role as the role vocabulary reads it, or its raw ``role``
-    attribute when that read faults. Never raises (both callers decorate a
-    turn; neither may block one)."""
-
-    try:
-        return str(role_from_persona(persona))  # type: ignore[arg-type]
-    except Exception:
-        return str(getattr(persona, "role", "") or "")

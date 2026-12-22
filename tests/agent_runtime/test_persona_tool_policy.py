@@ -1,5 +1,5 @@
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS, AgentRole, blocked_tool_names
+from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS, blocked_tool_names
 from agent_runtime.agents import effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
@@ -13,7 +13,7 @@ def _explicit_pm():
     return AgentPersona(
         id="pm",
         display_name="PM",
-        role=AgentRole.PM.value,
+        role="pm",
     )
 
 

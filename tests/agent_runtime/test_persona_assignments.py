@@ -65,6 +65,7 @@ def test_disabled_and_mothballed_definitions_never_materialize_runtime_instances
             _persona("custom_reviewer", role="reviewer"),
             _persona("retired_coordinator", role="disabled"),
             _persona("pm", role="disabled"),
+            _persona("old_planner", role="PM"),
         ]
     )
 
