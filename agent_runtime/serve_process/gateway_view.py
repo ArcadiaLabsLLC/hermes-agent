@@ -1,0 +1,252 @@
+"""What a paired device is shown of a chat on the session owner: no more than this serve's own chat frames show it.
+
+The owner sends every viewer the text the model read, local paths, a tool call's whole arguments and output, and
+this computer's app calls. A device gets the events it draws (:data:`DEVICE_EVENTS`) and the fields named here: a
+person's words without an attachment's path or contents (``chat_media.outward_text``), each tool call and result under
+the operator view's one text rule and bounds, the rest with its secret values masked as the chat reads mask them.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterable, Mapping
+from typing import Any
+
+from agent_runtime.serve_process.gateway_verbs import ATTACHES, PLUGIN
+from agent_runtime.vocabulary import (
+    OPERATOR_COMMAND_MAX, OPERATOR_TARGET_MAX, OPERATOR_TOOL_INPUT_MAX, operator_line, operator_text,
+    scrub_secret_value_tree)
+
+__layer__ = "policy"
+__all__ = ["device_event", "device_refusal", "device_result", "device_rows"]
+
+#: An event joins only by an edit here. ``app_function.request`` never does: it carries this computer's app calls.
+DEVICE_EVENTS = frozenset({
+    "approval.cancelled", "approval.request", "approval.settled", "clarify.request", "clarify.settled", "error",
+    "message.complete", "message.delta", "message.interim", "message.start", "reasoning.available", "reasoning.delta",
+    "session.info", "session.replay_gap", "session.title", "session.updated", "session.usage", "status.update",
+    "subagent.complete",
+    "thinking.delta", "todo.updated", "tool.complete", "tool.generating", "tool.progress", "tool.start",
+    PLUGIN + "retry_wait", PLUGIN + "tool.extra", PLUGIN + "turn.facts",
+})
+
+#: Of a tool event, beside its arguments and output. A diff, a preview or a label carries the file's own text.
+_TOOL = frozenset({"tool_id", "tool_call_id", "name", "duration_s", "is_error", "todos", "revision", "admission_id",
+                   "execution_generation"})
+_ROW = frozenset({"row_id", "role", "content", "reasoning", "tool_calls", "tool_call_id", "tool_name", "name",
+                  "timestamp", "finish_reason", "display_kind", "display_metadata", "message_id", "row_kind", "text"})
+#: Of a person's row: its metadata names the attachments and the stored text too.
+_SAID = frozenset({"display_text", "interrupted", "model_only", "steering", "submission_id", "submission_ids"})
+_WAITING = frozenset({"admission_id", "automation", "controls", "display_kind", "execution_generation", "input_id",
+                      "outcome", "sequence", "status", "steering", "text"})
+_ASKED = frozenset({"choices", "command", "description", "execution_generation", "kind", "multi_select", "prompt_id",
+                    "question"})
+_HELPER = frozenset({"accepting_steer", "api_calls", "delegation_id", "depth", "duration_seconds", "goal",
+                     "input_tokens", "last_tool", "model", "output_tokens", "parent_id", "started_at", "status",
+                     "subagent_id", "tool_count"})
+#: ``session.updated`` after a rewind carries a whole stored row too.
+_UPDATED = frozenset({"execution_generation", "execution_state", "operation", "pending", "queue_held", "revision",
+                      "running", "title"})
+_INFO = frozenset({"model", "provider", "reasoning_effort", "running", "title", "usage"})
+_LISTED = frozenset({"archived", "id", "last_active_at", "message_count", "model", "pinned", "preview", "resolved_id",
+                     "running", "session_id", "source", "started_at", "title"})
+#: Every other reply, a chat's snapshot and its replay among them.
+_REPLY = frozenset({
+    "admission_id", "archived", "attached", "authority_epoch", "branched_session_id", "bytes", "count", "deleted",
+    "detached", "events", "execution_generation", "execution_state", "facts", "gap", "held", "info", "input_id",
+    "last_sequence", "lent", "message_count", "messages", "messages_omitted", "mime", "model", "name", "next_cursor",
+    "operation", "outcome", "pending", "prompts", "queue_held", "reasoning", "replay_epoch", "replayed", "resumed",
+    "revision", "running", "scope", "sequence", "session_id", "session_ids", "sessions", "snapshot_required", "status",
+    "stored_session_id", "subscription_id", "target_session_id", "title", "todo_state", "voice_stopped",
+    "available", "found", "reset", "rows", "subagent_id", "subagents", "text", "truncated",
+    "client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id"})
+_REFUSED = frozenset({"execution_generation", "field", "fields", "reason", "retryable", "revision"})
+#: Never in an event, whatever carries it.
+_NEVER = frozenset({"api_content", "attachments", "attachments_v1", "cwd", "display_messages", "open_requests", "path",
+                    "paths"})
+
+
+def device_event(params: Any) -> dict[str, Any] | None:
+    """The event as a device may see it, or None for one it may not."""
+
+    kind = params.get("type") if isinstance(params, Mapping) else None
+    if kind not in DEVICE_EVENTS:
+        return None
+    payload = params.get("payload")
+    if not isinstance(payload, Mapping):
+        return {key: value for key, value in params.items() if key != "payload"}
+    # MUTATION: show the payload as it came and test_a_device_chats_and_reads_no_more_than_today sees the key.
+    payload = _SHOWN.get(kind, dict)(payload)
+    payload = {key: value for key, value in payload.items() if key not in _NEVER}
+    if isinstance(payload.get("pending"), list):
+        payload["pending"] = _pending(payload["pending"])
+    if isinstance(payload.get("info"), Mapping):
+        payload["info"] = _only(payload["info"], _INFO)
+    return {**params, "payload": payload}
+
+
+def device_result(verb: str, result: Any) -> dict[str, Any]:
+    """A reply as a device may see it: a chat's messages and replayed events under the same rules."""
+
+    shown = _only(result, _REPLY) if isinstance(result, Mapping) else {}
+    if verb in ATTACHES:
+        shown["path"] = result.get("path")  # the gate's name for it, never the staging path
+    if isinstance(shown.get("info"), Mapping):
+        shown["info"] = _only(shown["info"], _INFO)
+    for key, one in (("messages", _message), ("rows", _message), ("prompts", _prompt), ("events", device_event),
+                     ("subagents", _helper)):
+        if isinstance(shown.get(key), list):
+            # The replay's sequence stays the owner's: a client accepts a gap in ``seq``.
+            shown[key] = [row for row in map(one, shown[key]) if row is not None]
+    if "text" in shown:
+        shown["text"] = _masked(shown["text"])
+    if isinstance(shown.get("pending"), list):
+        shown["pending"] = _pending(shown["pending"])
+    if isinstance(shown.get("sessions"), list):
+        shown["sessions"] = device_rows(shown["sessions"])
+    return shown
+
+
+def device_rows(rows: Iterable[Any]) -> list[dict[str, Any]]:
+    from agent_runtime.chat_media import outward_preview
+
+    return [{key: outward_preview(value) if key in ("preview", "title") else value
+             for key, value in _only(row, _LISTED).items()} for row in rows if isinstance(row, Mapping)]
+
+
+def device_refusal(error: Any) -> dict[str, Any]:
+    """The owner's refusal: its code and typed reason, never its detail, which may name a path."""
+
+    error = error if isinstance(error, Mapping) else {}
+    data = _only(error.get("data"), _REFUSED) if isinstance(error.get("data"), Mapping) else {}
+    code = error.get("code")
+    return {"code": code if type(code) is int else -32000, "message": str(data.get("reason") or "refused"),
+            "data": data}
+
+
+def _only(row: Mapping[str, Any], keys: frozenset[str]) -> dict[str, Any]:
+    return {key: value for key, value in row.items() if key in keys}
+
+
+def _said(row: Mapping[str, Any]) -> dict[str, Any]:
+    """A person's row: their words, and an attachment by its name alone."""
+
+    from agent_runtime.chat_media import outward_text
+
+    return {key: outward_text(value) if key in ("content", "display_text", "text") and value is not None else value
+            for key, value in row.items()}
+
+
+def _pending(rows: list[Any]) -> list[dict[str, Any]]:
+    return [_said(_only(row, _WAITING)) for row in rows if isinstance(row, Mapping)]
+
+
+def _prompt(row: Any) -> dict[str, Any] | None:
+    if not isinstance(row, Mapping) or row.get("kind") not in ("approval", "clarify"):
+        return None  # a password or a connection is asked of this computer alone
+    return _masked(_only(row, _ASKED))
+
+
+def _helper(row: Any) -> dict[str, Any] | None:
+    return _masked(_only(row, _HELPER)) if isinstance(row, Mapping) else None
+
+
+def _tool(payload: Mapping[str, Any]) -> dict[str, Any]:
+    shown = _only(payload, _TOOL)
+    if payload.get("error"):
+        shown["error"] = operator_line(str(payload["error"]), limit=OPERATOR_TARGET_MAX)
+    if "args" in payload or "args_text" in payload:
+        shown["args"] = _arguments(payload.get("args") or payload.get("args_text"))
+    if payload.get("context"):
+        shown["context"] = operator_line(payload["context"], limit=OPERATOR_TARGET_MAX)
+    raw = next((payload[key] for key in ("result", "result_text", "summary") if payload.get(key) is not None), None)
+    if raw is not None:
+        shown["result_text"] = _output(payload.get("name"), raw)
+    return shown
+
+
+def _message(row: Any) -> dict[str, Any] | None:
+    if not isinstance(row, Mapping):
+        return None
+    shown, metadata = _only(row, _ROW), row.get("display_metadata")
+    if row.get("role") == "user":
+        shown = _said(shown)
+        if isinstance(metadata, Mapping):
+            shown["display_metadata"] = _said(_only(metadata, _SAID))
+        return shown
+    shown = _masked(shown)
+    if row.get("role") == "tool" and "content" in row:
+        shown["content"] = _output(row.get("tool_name") or row.get("name"), row.get("content"))
+    if isinstance(row.get("tool_calls"), list):
+        shown["tool_calls"] = [_call(call) for call in row["tool_calls"] if isinstance(call, Mapping)]
+    return shown
+
+
+def _call(call: Mapping[str, Any]) -> dict[str, Any]:
+    function = call.get("function") if isinstance(call.get("function"), Mapping) else {}
+    arguments = json.dumps(_arguments(function.get("arguments")), ensure_ascii=False)
+    return {**_only(call, frozenset({"id", "type", "index", "call_id"})),
+            "function": {"name": function.get("name"), "arguments": arguments}}
+
+
+def _progress(payload: Mapping[str, Any]) -> dict[str, Any]:
+    return {**payload, "message": operator_line(payload.get("message"), limit=OPERATOR_TARGET_MAX)}
+
+
+def _masked(value: Any) -> Any:
+    from agent_runtime.chats import redacted_chat_text
+
+    if isinstance(value, str):
+        return redacted_chat_text(value)
+    if isinstance(value, Mapping):
+        return {key: item if key.endswith("_id") else _masked(item) for key, item in value.items() if key not in _NEVER}
+    return [_masked(item) for item in value] if isinstance(value, list) else value
+
+
+def _arguments(raw: Any) -> dict[str, Any]:
+    """The call's arguments, still by name: each value's text under the operator rule, the whole under its bound."""
+
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            raw = {}
+    if not isinstance(raw, Mapping):
+        return {}
+    left, shown = OPERATOR_TOOL_INPUT_MAX, {}
+    for key, value in scrub_secret_value_tree(dict(raw)).items():
+        if value is None or isinstance(value, (bool, int, float)):
+            shown[key] = value
+            continue
+        if left <= 0:
+            break
+        text = operator_text(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str))
+        limit = min(left, OPERATOR_COMMAND_MAX)
+        shown[key] = f"{text[:limit - 1]}…" if len(text) > limit else text
+        left -= len(shown[key])
+    return shown
+
+
+def _output(name: Any, raw: Any) -> str:
+    from agent_runtime.chat_turn import safe_operator_output, safe_operator_result
+
+    value = raw
+    if isinstance(raw, str) and raw.lstrip().startswith("{"):
+        try:
+            value = json.loads(raw)
+        except ValueError:
+            value = raw
+    return safe_operator_output(name if isinstance(name, str) else None, value) or safe_operator_result(value) or ""
+
+
+#: How each event's payload is shown; one not here goes as it is, without :data:`_NEVER`.
+_SHOWN = {
+    **dict.fromkeys(("tool.start", "tool.complete"), _tool),
+    **dict.fromkeys(("message.complete", "message.interim", "reasoning.available"), _masked),
+    **dict.fromkeys(("approval.request", "clarify.request"), lambda payload: _masked(_only(payload, _ASKED))),
+    "message.start": _said,
+    "session.info": lambda payload: _only(payload, _INFO),
+    "session.updated": lambda payload: _only(payload, _UPDATED),
+    "subagent.complete": lambda payload: _masked(_only(payload, _HELPER)),
+    "tool.progress": _progress,
+}

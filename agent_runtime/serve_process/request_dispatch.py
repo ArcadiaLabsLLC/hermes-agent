@@ -81,7 +81,7 @@ class RequestDispatch:
     def _handle_request(
         self, message: dict[str, Any], sink: Any, connection: Any
     ) -> str | None:
-        """A frame no op claims: the METHOD lane if it is JSON-RPC, else argv."""
+        """A frame no op claims: a paired device's chat link (``gw``), the METHOD lane if it is JSON-RPC, else argv."""
 
         from agent_runtime.vocabulary import is_response_frame, resolve_response
         from agent_runtime.serve import is_rpc_frame
@@ -92,7 +92,9 @@ class RequestDispatch:
             # response nobody waits on would be a reply to a reply.
             resolve_response(message, sink)
             return None
-        if is_rpc_frame(message):
+        if "gw" in message and self.gateway_relays is not None and self.gateway_relays.serves(connection):
+            self.gateway_relays.handle(message["gw"], sink, connection)
+        elif is_rpc_frame(message):
             self._dispatch_rpc(message, sink, connection)
         else:
             self._dispatch_argv_request(message, sink, connection)

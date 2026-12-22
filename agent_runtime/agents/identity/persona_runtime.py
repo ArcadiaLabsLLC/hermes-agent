@@ -229,6 +229,18 @@ def profile_agent(home: Path, instance_id: object, *, retired: bool = False) -> 
     return (found[1].persona_id, found[0]) if own is not None and own.resolve() == home.resolve() else None
 
 
+def profile_seats(home: Path) -> list[Any]:
+    """The agents (``PersonaInstance``) whose persona owns the profile at ``home``."""
+
+    from agent_runtime.agents.identity.agent_store import AgentStore
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+
+    here = home.resolve()
+    owners = {p.id for p in AgentStore().list_all()
+              if p.hermes_profile and (own := resolve_persona_profile(p).profile_home) and own.resolve() == here}
+    return [seat for seat in PersonaInstanceStore().list_all() if seat.persona_id in owners] if owners else []
+
+
 def _turn_workdir(turn: MissionChatTurn) -> MissionChatWorkdir:
     """Repo grounding for this turn (G6), handed to the EXISTING ``AgentRunRequest.workdir`` seam.
 

@@ -1,0 +1,290 @@
+"""One paired device's gate to the session owner: every frame of its chat link, in both directions, passes here.
+
+:meth:`DeviceGate.ask` takes a device's frame and answers what goes on to the owner, or the refusal the device gets;
+:meth:`DeviceGate.tell` takes the owner's and answers what the device may see, or None. Each first reads the pairing,
+the access switch and the bound account again (:class:`GateClosed` ends the link), so unpairing and turning access off
+hold from the next frame. It knows no socket: ``gateway_relay`` runs it on a computer, and a phone's own engine can run
+it over an in-process connection.
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
+
+from agent_runtime.serve_process.gateway_verbs import (
+    ATTACHES, DEVICE_VERBS, DROPPED, HELPERS, MUTATIONS, STAMPS, WRITES, DeviceVerb)
+from agent_runtime.serve_process.gateway_view import device_event, device_refusal, device_result
+
+__layer__ = "lanes"
+__all__ = ["DeviceGate", "GateClosed"]
+
+
+class GateClosed(Exception):
+    """The link ends: ``reason`` is the ``gw_end`` word."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class _Refused(Exception):
+    def __init__(self, reason: str, **data: Any) -> None:
+        super().__init__(reason)
+        self.data = {"reason": reason, **data}
+
+
+class DeviceGate:
+    def __init__(self, caller: Any) -> None:
+        self._caller = caller
+        self._row: tuple[Any, Any] | None = None
+        self.scope = self._standing()
+        self._lock = threading.Lock()
+        #: Request id -> (its verb, its agent's home, its chat), until the owner answers.
+        self._asked: dict[Any, tuple[str, Path, str | None]] = {}
+        #: The chats this link opened, whose events it hears; the ones it made, not yet stamped among them.
+        self._open: set[str] = set()
+        self._made: set[str] = set()
+        #: What this link uploaded: the file's name -> the owner's staging path, which the device never learns.
+        self._staged: dict[str, str] = {}
+
+    @property
+    def subject(self) -> str:
+        """Whom the owner's connection acts for: the account, never the machine's owner, so its turns reach this
+        computer's app tools as a paired device's do, and one account's phone and tablet are one author."""
+
+        return "auth:v1:" + json.dumps(["eternia-device", self._caller.namespace or "root", self.scope],
+                                       separators=(",", ":"))
+
+    # -- the device's frames ------------------------------------------------
+
+    def ask(self, frame: Any) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+        """``(to the owner, to the device)``: one of them, or neither for a frame that asks nothing."""
+
+        self._check_standing()
+        if not isinstance(frame, Mapping) or "method" not in frame:
+            return None, None  # a response: the owner's own requests never reach a device, so it answers none
+        rid, verb, params = frame.get("id"), frame.get("method"), frame.get("params") or {}
+        if type(rid) not in (int, str):
+            return None, None
+        try:
+            spec = DEVICE_VERBS.get(verb) if isinstance(verb, str) else None
+            if spec is None:
+                # MUTATION: pass an unlisted verb on and test_every_verb_outside_the_table_is_refused reaches the owner.
+                raise _Refused("method_not_allowed")
+            self._authorize(verb, spec)
+            if not isinstance(params, Mapping):
+                raise _Refused("invalid_params")
+            params = {key: value for key, value in params.items() if key not in DROPPED}
+            if unknown := sorted(set(params) - spec.params):
+                raise _Refused("invalid_params", fields=unknown)
+            home, seats = self._agent(params.get("profile"))
+            chat = self._chat(verb, spec, params, home)
+            params = self._settled(verb, params, seats)
+            with self._lock:
+                # MUTATION: allow a second and one reply is shown under the other verb's rule.
+                if rid in self._asked:
+                    raise _Refused("invalid_params", field="id")
+                self._asked[rid] = (verb, home, chat)
+            if verb == "session.resume":
+                self._open.add(str(chat))  # its events may come before the reply
+        except _Refused as refused:
+            return None, _error(rid, {"code": 4001, "message": refused.data["reason"], "data": refused.data})
+        return {"jsonrpc": "2.0", "id": rid, "method": verb, "params": params}, None
+
+    def _authorize(self, verb: str, spec: DeviceVerb) -> None:
+        from agent_runtime.serve import authorize_call
+
+        decision = authorize_call(spec.tier, self._caller, method=f"gw:{verb}")
+        if not decision.ok:
+            raise _Refused(decision.reason)
+
+    def _agent(self, profile: Any) -> tuple[Path, list[Any]]:
+        """The profile's home and its agents in a workspace this account may read; a profile with none is not named."""
+
+        from agent_runtime.agents import profile_seats
+        from agent_runtime.workspace_access import Access, AccessCheck, AccessReader
+        from hermes_cli.profiles import get_profile_dir
+
+        try:
+            home = Path(get_profile_dir(profile)) if isinstance(profile, str) and profile else None
+        except ValueError:
+            home = None
+        check = AccessCheck(AccessReader(scope=self.scope, operator=False))
+        # MUTATION: keep every seat and test_another_accounts_chat_and_agent_are_refused opens a workspace not its own.
+        seats = [] if home is None else [seat for seat in profile_seats(home)
+                                         if check.instance(seat) is Access.ALLOWED]
+        if not seats:
+            raise _Refused("profile_not_available")
+        return home, seats
+
+    def _chat(self, verb: str, spec: DeviceVerb, params: dict[str, Any], home: Path) -> str | None:
+        if not spec.chat:
+            return None
+        chat = params.get("session_id")
+        if not isinstance(chat, str) or not chat:
+            raise _Refused("invalid_params", field="session_id")
+        # A chat this link just made is nobody's until its stamp: it takes that, or goes again.
+        made = chat in self._made and (verb == STAMPS or (verb == "session.mutate"
+                                                          and params.get("operation") == "delete"))
+        # MUTATION: drop the read and test_another_accounts_chat_and_agent_are_refused reads the other's chat.
+        if not made and chat not in self._readable(home, [chat]):
+            raise _Refused("conversation_owner_changed")
+        if verb in HELPERS and not self._reaches(home, params.get("subagent_id")):
+            raise _Refused("not_found", field="subagent_id")
+        return chat
+
+    def _reaches(self, home: Path, helper: Any) -> bool:
+        from agent_runtime.chats import account_reaches_helper
+
+        # MUTATION: answer True and test_a_device_reaches_only_its_own_chats_helpers reads the other's helper.
+        return isinstance(helper, str) and account_reaches_helper(home, helper, client_scope=self.scope)
+
+    def _readable(self, home: Path, chats: list[str]) -> frozenset[str]:
+        from agent_runtime.chats import readable_profile_chats
+
+        return readable_profile_chats(home, chats, client_scope=self.scope)
+
+    def _settled(self, verb: str, params: dict[str, Any], seats: list[Any]) -> dict[str, Any]:
+        """The parameters as the owner gets them: the account and the uploads are this gate's to say."""
+
+        if "client_scope" in DEVICE_VERBS[verb].params:
+            params["client_scope"] = self.scope
+        if verb == "session.create":
+            params["source"] = "gui"
+            if type(params.get("follow_profile_config", True)) is not bool:
+                raise _Refused("invalid_params", field="follow_profile_config")
+        elif verb == STAMPS:
+            from agent_runtime.agents import instance_for_id
+
+            if instance_for_id(params.get("persona_instance_id"), seats) is None:
+                raise _Refused("profile_not_available")
+        elif verb == "session.mutate" and params.get("operation") not in MUTATIONS:
+            raise _Refused("method_not_allowed")
+        elif verb in WRITES:
+            override = params.get("model_override")
+            if override is not None and (not isinstance(override, Mapping) or set(override) - {"model", "provider"}):
+                raise _Refused("invalid_params", field="model_override")
+            if isinstance(params.get("attachments"), list):
+                params["attachments"] = [self._uploaded(item) for item in params["attachments"]]
+        return params
+
+    def _uploaded(self, item: Any) -> dict[str, Any]:
+        path = self._staged.get(str(item.get("path"))) if isinstance(item, Mapping) else None
+        if path is None:
+            raise _Refused("invalid_params", field="attachments")
+        return {**item, "path": path}
+
+    # -- the owner's frames -------------------------------------------------
+
+    def tell(self, frame: Any) -> dict[str, Any] | None:
+        self._check_standing()
+        if not isinstance(frame, Mapping):
+            return None
+        if frame.get("method") == "event":
+            params = frame.get("params")
+            chat = params.get("session_id") if isinstance(params, Mapping) else None
+            # MUTATION: skip the open set and an event of a chat this link never opened is told.
+            shown = device_event(params) if chat in self._open else None
+            return None if shown is None else {"jsonrpc": "2.0", "method": "event", "params": shown}
+        if "method" in frame:
+            return None  # the owner asks this computer (a password, a connection), never a device
+        rid = frame.get("id")
+        with self._lock:
+            asked = self._asked.pop(rid, None) if type(rid) in (int, str) else None
+        if asked is None:
+            return None
+        if "error" in frame:
+            return _error(rid, device_refusal(frame["error"]))
+        try:
+            return {"jsonrpc": "2.0", "id": rid, "result": self._answer(*asked, frame.get("result"))}
+        except _Refused as refused:
+            return _error(rid, {"code": 4001, "message": refused.data["reason"], "data": refused.data})
+
+    def _answer(self, verb: str, home: Path, chat: str | None, result: Any) -> dict[str, Any]:
+        result, settle = result if isinstance(result, Mapping) else {}, _SETTLES.get(verb)
+        return device_result(verb, result if settle is None else settle(self, home, chat, result))
+
+    def _created(self, _home: Path, _chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
+        self._made.add(str(result.get("session_id")))
+        self._open.add(str(result.get("session_id")))
+        return result
+
+    def _resumed(self, home: Path, chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
+        opened = str(result.get("session_id"))  # the chat that holds the one asked for: a rotation's newest
+        if opened != chat and opened not in self._readable(home, [opened]):
+            raise _Refused("conversation_owner_changed")
+        self._open.add(opened)
+        return result
+
+    def _detached(self, _home: Path, chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
+        self._open.discard(str(chat))
+        return result
+
+    def _listed(self, home: Path, _chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
+        rows = _rows(result.get("sessions"))
+        mine = self._readable(home, [str(row.get("session_id")) for row in rows])
+        return {**result, "sessions": [row for row in rows if row.get("session_id") in mine]}
+
+    def _helped(self, home: Path, _chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
+        return {**result, "subagents": [row for row in _rows(result.get("subagents")) if self._reaches(
+            home, row.get("child_session_id") or row.get("subagent_id"))]}
+
+    def _attached(self, _home: Path, _chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
+        path = str(result.get("path") or "")
+        name = Path(path).name
+        self._staged[name] = path
+        return {**result, "path": name}
+
+    # -- the pairing --------------------------------------------------------
+
+    def _check_standing(self) -> None:
+        from agent_runtime.devices import REASON_ACCESS_OFF, gateway_access_allowed
+
+        # MUTATION: keep the first answer and the unpaired device of test_unpairing_access_off_and_a_gone_owner_each_end
+        # _a_live_link stays connected.
+        if self._standing() != self.scope:
+            raise GateClosed("unpaired")
+        if not gateway_access_allowed():
+            raise GateClosed(REASON_ACCESS_OFF)
+
+    def _standing(self) -> str:
+        """The account the pairing binds now. One that is gone, or binds none, is no device: never "signed out"."""
+
+        row = self._device_row()
+        # MUTATION: answer None for a pairing with no account and it reads every account's chats.
+        if row is None or row.revoked or row.client_scope is None:
+            raise GateClosed("unpaired")
+        return row.client_scope
+
+    def _device_row(self) -> Any:
+        """The device's row, read again only when its file changed: a reply streams many frames a second."""
+
+        from agent_runtime.devices import device_store_path, lookup_device, peer_store_root
+
+        root = peer_store_root()
+        try:
+            stat = device_store_path(root).stat()
+        except OSError:
+            return None
+        stamp = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
+        if self._row is None or self._row[0] != stamp:
+            self._row = (stamp, lookup_device(root, self._caller.device_id))
+        return self._row[1]
+
+
+#: What a verb's reply settles in the gate before it is shown.
+_SETTLES = {"session.create": DeviceGate._created, "session.resume": DeviceGate._resumed,
+            "session.detach": DeviceGate._detached, "session.list": DeviceGate._listed,
+            "subagent.list": DeviceGate._helped, **dict.fromkeys(ATTACHES, DeviceGate._attached)}
+
+
+def _rows(rows: Any) -> list[Mapping[str, Any]]:
+    return [row for row in rows if isinstance(row, Mapping)] if isinstance(rows, list) else []
+
+
+def _error(rid: Any, error: dict[str, Any]) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": rid, "error": error}

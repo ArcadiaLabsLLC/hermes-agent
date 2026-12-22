@@ -57,6 +57,7 @@ from agent_runtime.serve_process.frames import (
     _LineFrameProxy,
     _SafeSink,
 )
+from agent_runtime.serve_process.gateway_relay import GatewayRelays
 from agent_runtime.serve_process.handle_message import MessageHandling
 from agent_runtime.serve_process.lanes import ArgvLanes
 from agent_runtime.serve_process.launcher_supervision import LauncherSupervision
@@ -450,6 +451,8 @@ class ServeSession(
         self.original_stdout, self.original_stderr = sys.stdout, sys.stderr
         self.local_llama_bound_root = None
         self.discussion_owner = None
+        #: Paired devices' chat links to the session owner; None on a phone, whose engine is no separate process.
+        self.gateway_relays = GatewayRelays() if self.phone_account_scope is None else None
         self.queued_send_runner = None
         sys.stdout, sys.stderr = self.stdout_proxy, self.stderr_proxy
 

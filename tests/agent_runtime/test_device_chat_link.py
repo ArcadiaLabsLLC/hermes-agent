@@ -1,0 +1,291 @@
+"""A paired device's chat link: what it may ask the session owner, what it is shown, and what ends it.
+
+The gate runs over a REAL authority, a real pairing and a scripted model; the relay runs in a real serve over a real
+paired socket, with a stand-in for the owner's own process alone.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import queue
+import uuid
+
+import pytest
+
+from tests.agent_runtime.test_authority_chat_owner import seat  # noqa: F401 - fixture
+from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
+from tests.agent_runtime.test_serve_gateway_lane import (  # noqa: F401 - fixture
+    _set_access, _store_root, device_client, gateway_on, running_serve)
+from tests.waiting import wait_until
+
+PLUGIN = "plugin.eternia-harness."
+MINE, OTHER = "d" * 64, "e" * 64
+_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+
+
+def _pair(scope, **kind):
+    from agent_runtime.devices.hello_address import hello_fields
+    from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
+
+    code = mint_pairing_code(_store_root(), name="phone", client_scope=scope, **kind)
+    return redeem_pairing_code(_store_root(), code.code, **hello_fields())
+
+
+class _Link:
+    """A device's link with the owner in this process: the gate, over an ``AuthorityConnection``."""
+
+    def __init__(self, authority, scope):
+        from agent_runtime.serve_process.gateway_gate import DeviceGate
+        from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, TIER_CONSOLE, RpcCaller
+        from tests.agent_runtime.test_authority_turn_policy import _Transport
+
+        self.gate = DeviceGate(RpcCaller(kind=CALLER_DEVICE, device_id=_pair(scope).device_id, device_tier=TIER_CONSOLE,
+                                         device_kind=DEVICE_KIND_DEVICE, transport="gateway"))
+        self.authority, self.transport, self._owner = authority, _Transport(), None
+
+    def ask(self, verb, **params):
+        """The device's answer: the result, or the refusal's reason."""
+
+        async def dispatched(frame):
+            from gateway.session_controls import AuthorityConnection
+
+            held = self.authority.held["authority"]
+            self._owner = self._owner or AuthorityConnection(held, self.transport, {
+                "user_id": self.gate.subject, "instance_id": held.instance_id, "profile_id": held.profile_id,
+                "native_bootstrap": True}, operator=True)
+            return await self._owner.dispatch(frame)
+
+        asked, told = self.gate.ask({"jsonrpc": "2.0", "id": uuid.uuid4().hex, "method": verb,
+                                     "params": {"profile": "neko", **params}})
+        if asked is not None:
+            told = self.gate.tell(self.authority.run(dispatched(asked)))
+        return told["result"] if "result" in told else told["error"]["data"].get("reason")
+
+    def chat(self, seat):
+        made = self.ask("session.create", request_id=uuid.uuid4().hex, follow_profile_config=True)["session_id"]
+        early = self.ask("prompt.submit", session_id=made, text="x", submission_id="early")
+        assert early == "conversation_owner_changed"  # nobody's chat until its stamp
+        stamp = self.ask(PLUGIN + "chat_owner.stamp", session_id=made, persona_instance_id=seat, client_scope=OTHER)
+        assert stamp["client_scope"] == self.gate.scope  # the pairing's account, never the device's say
+        return made
+
+    def turn(self, session_id, **message):
+        """What the device hears of its chats, to the end of this turn."""
+
+        from persistence_assembly import open_persistence_reader
+
+        sent = self.ask("prompt.submit", session_id=session_id, submission_id=uuid.uuid4().hex,
+                        turn_author={"id": "owner", "name": "someone else"}, **message)
+
+        async def settled():
+            while True:
+                with open_persistence_reader(self.authority.home) as db:
+                    if db.admissions.get(admission_id=sent["admission_id"]).status == "terminal":
+                        return
+                await asyncio.sleep(0.05)
+
+        self.authority.run(settled())
+        return [told["params"] for event in self.transport.events if (told := self.gate.tell(event))]
+
+
+@pytest.mark.timeout(180)  # a real gateway start and two turns
+def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_path):  # noqa: F811
+    from gateway.owner_identity import host_owner_subject
+
+    authority, model, _persona = persona_turns
+    phone, tablet = _Link(authority, MINE), _Link(authority, OTHER)
+    secret = "sk-ant-api03-" + "a1B2" * 12
+    chat = phone.chat(seat)
+    model.script = [{"tool": "terminal", "args": {"command": f"echo {secret} {'x' * 3000}"}}, {"text": "hello phone"}]
+
+    phone.turn(chat, text="hi")
+    picture = phone.ask("image.attach_bytes", session_id=chat, content_base64=_PNG, filename="a.png")
+    assert phone.ask("prompt.submit", session_id=chat, text="look", submission_id="p1",
+                     attachments=[{"path": str(tmp_path / "x.png"), "mime": "image/png"}]) == "invalid_params"
+    events = phone.turn(chat, text="look", attachments=[{"path": picture["path"], "mime": picture["mime"]}])
+    opened = phone.ask("session.resume", session_id=chat)
+    replayed = phone.ask("session.events.since", session_id=chat, last_sequence=0, replay_epoch=opened["replay_epoch"])
+
+    assert "hello phone" in json.dumps(events) and "hello phone" in json.dumps(opened["messages"])
+    assert {"tool.start", "tool.complete"} <= {event["type"] for event in replayed["events"]}
+    shown = json.dumps([events, picture, opened, replayed])
+    assert secret not in shown and str(tmp_path) not in shown
+    assert max(len(json.dumps(event)) for event in events) < 12000  # the operator view's bounds, not the output's size
+    assert phone.gate.subject != host_owner_subject()  # what makes its app tools answer as a paired device's
+    assert not [told for event in phone.transport.events if (told := tablet.gate.tell(event))]
+
+
+@pytest.mark.timeout(120)
+def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkeypatch):  # noqa: F811
+    from hermes_cli.profiles import create_profile
+
+    authority, _model, _persona = persona_turns
+    phone, tablet = _Link(authority, MINE), _Link(authority, OTHER)
+    chat = phone.chat(seat)
+    create_profile("nobody", no_alias=True, no_skills=True)  # no agent's
+
+    for verb, params in (("session.resume", {}), ("session.events.since", {"last_sequence": 0}),
+                         ("prompt.submit", {"text": "x", "submission_id": "s"}), (PLUGIN + "turn_facts", {}),
+                         ("session.interrupt", {"execution_generation": 0}),
+                         ("session.mutate", {"operation": "delete", "payload": {}, "expected_revision": 0}),
+                         (PLUGIN + "chat_owner.stamp", {"persona_instance_id": seat})):
+        assert tablet.ask(verb, session_id=chat, **params) == "conversation_owner_changed", verb
+    readable = PLUGIN + "chat_owner.readable"
+    assert tablet.ask(readable, session_ids=[chat], client_scope=MINE)["session_ids"] == []
+    assert phone.ask(readable, session_ids=[chat], client_scope=OTHER)["session_ids"] == [chat]
+    assert [row["session_id"] for row in phone.ask("session.list")["sessions"]] == [chat]
+    assert tablet.ask("session.list")["sessions"] == []
+    for profile in ("nobody", "default", "../neko", None):
+        assert phone.ask("session.list", profile=profile) == "profile_not_available"
+
+    from agent_runtime.workspace_access import Access, AccessCheck
+
+    # The agent sits in a workspace of the phone's account alone.
+    monkeypatch.setattr(AccessCheck, "instance", lambda check, _seat: (
+        Access.ALLOWED if check.reader.scope == MINE else Access.DENIED))
+    assert tablet.ask("session.create") == tablet.ask("session.list") == "profile_not_available"
+    assert phone.ask("session.list")["sessions"]
+
+
+@pytest.mark.timeout(180)  # a real gateway start and a turn with a helper
+def test_a_device_reaches_only_its_own_chats_helpers(persona_turns, seat):  # noqa: F811
+    authority, model, _persona = persona_turns
+    phone, tablet = _Link(authority, MINE), _Link(authority, OTHER)
+    chat, others = phone.chat(seat), tablet.chat(seat)
+    model.script = [{"tool": "delegate_task", "args": {"goal": "look around", "context": "x"}},
+                    {"text": "looking", "sleep": 15}, {"text": "looking", "sleep": 15}]  # still running when asked
+    phone.ask("prompt.submit", session_id=chat, text="go", submission_id="s1")
+    (row,) = wait_until(lambda: phone.ask("subagent.list", session_id=chat)["subagents"], what="the running helper")
+    helper = row["subagent_id"]
+
+    assert tablet.ask("subagent.list", session_id=others)["subagents"] == []
+    assert tablet.ask("subagent.list", session_id=chat) == "conversation_owner_changed"
+    for verb, more in (("session.transcript", {}), ("subagent.tail", {}), ("subagent.steer", {"text": "x"}),
+                       ("subagent.interrupt", {})):
+        assert isinstance(phone.ask(verb, session_id=chat, subagent_id=helper, **more), dict), verb
+        # another account's helper, a chat that is no helper and an id nobody has are one answer
+        assert tablet.ask(verb, session_id=others, subagent_id=helper, **more) == "not_found", verb
+        assert phone.ask(verb, session_id=chat, subagent_id=chat, **more) == "not_found", verb
+        assert phone.ask(verb, session_id=chat, subagent_id="sa-0-00000000", **more) == "not_found", verb
+        assert tablet.ask(verb, session_id=chat, subagent_id=helper, **more) == "conversation_owner_changed", verb
+    assert phone.ask("delegation.pause", paused=True) == "method_not_allowed"  # it stops every chat's helpers
+
+
+@pytest.mark.timeout(120)
+def test_every_verb_outside_the_table_is_refused(persona_turns, seat):  # noqa: F811
+    from agent_runtime.serve_process.gateway_verbs import DEVICE_VERBS
+    from tui_gateway.contracts.registry import CANONICAL_METHODS, METHODS
+
+    phone = _Link(persona_turns[0], MINE)
+    chat = phone.chat(seat)
+
+    for verb in {*METHODS, *CANONICAL_METHODS, PLUGIN + "app_functions.declare", PLUGIN + "app_functions.answer"}:
+        assert verb in DEVICE_VERBS or phone.ask(verb, session_id=chat) == "method_not_allowed", verb
+    for key in ("cwd", "title", "yolo", "accept_hooks", "api_key", "base_url", "toolsets", "client_env"):
+        assert phone.ask("session.create", **{key: "x"}) == "invalid_params", key
+    for operation in ("branch", "import", "rewind", "workspace", "edit_policy"):
+        assert phone.ask("session.mutate", session_id=chat, operation=operation, payload={}) == "method_not_allowed"
+    assert phone.gate.ask({"jsonrpc": "2.0", "id": 1, "result": {"password": "x"}}) == (None, None)  # answers nothing
+
+
+@pytest.mark.timeout(120)
+def test_this_computers_app_calls_and_questions_never_reach_a_device(persona_turns, seat):  # noqa: F811
+    phone = _Link(persona_turns[0], MINE)
+    chat = phone.chat(seat)
+    call = {"type": PLUGIN + "app_function.request", "session_id": chat, "payload": {"arguments": {"note": "private"}}}
+    phone.gate.ask({"jsonrpc": "2.0", "id": 7, "method": "session.events.since",
+                    "params": {"profile": "neko", "session_id": chat, "last_sequence": 0}})
+
+    assert phone.gate.tell({"jsonrpc": "2.0", "method": "event", "params": call}) is None
+    assert phone.gate.tell({"jsonrpc": "2.0", "id": "s1", "method": "sudo.password", "params": {}}) is None
+    replay = phone.gate.tell({"jsonrpc": "2.0", "id": 7, "result": {
+        "events": [call], "open_requests": [{"id": "s1", "method": "sudo.password"}], "replay_epoch": "e"}})
+    assert replay["result"] == {"events": [], "replay_epoch": "e"}
+
+
+class _Owner:
+    """The session owner's socket: whom it acts for, and what it says."""
+
+    def __init__(self, subject):
+        self.subject, self._says = subject, queue.Queue()
+
+    def send(self, line):
+        pass
+
+    def say(self, frame):
+        self._says.put(json.dumps(frame))
+
+    def close(self):
+        self._says.put(None)
+
+    def __iter__(self):
+        return iter(self._says.get, None)
+
+
+@pytest.fixture
+def dialed(monkeypatch):
+    from agent_runtime.serve.lifecycle import gateway_attach
+
+    owners = queue.Queue()
+
+    def dial(home, *, subject):
+        owner = _Owner(subject)
+        owners.put(owner)
+        return owner
+
+    monkeypatch.setattr(gateway_attach, "dial_session_owner", dial)
+    return owners
+
+
+def _ask(connection):
+    connection.send({"gw": {"jsonrpc": "2.0", "id": 1, "method": "session.list", "params": {"profile": "ghost"}}})
+
+
+def _until(connection, key):
+    while (frame := connection.read_frame()) is not None and key not in frame:
+        pass
+    return frame
+
+
+@pytest.mark.timeout(120)
+def test_unpairing_access_off_and_a_gone_owner_each_end_a_live_link(gateway_on, dialed):  # noqa: F811
+    from agent_runtime.devices.serve_gateway_auth import revoke_device
+
+    phone, tablet = _pair(MINE), _pair(OTHER)
+    with running_serve() as serve:
+        with device_client(serve, phone) as (connection, hello):
+            assert hello["gateway_frames"] == 1
+            _ask(connection)
+            assert _until(connection, "gw")["gw"]["error"]["data"]["reason"] == "profile_not_available"
+            owner = dialed.get(timeout=20)
+            assert json.loads(owner.subject.removeprefix("auth:v1:"))[::2] == ["eternia-device", MINE]
+            owner.close()
+            assert _until(connection, "gw_end") == {"gw_end": "owner_gone"}
+            _ask(connection)  # the next line opens a new one
+            owner = dialed.get(timeout=20)
+            revoke_device(_store_root(), phone.device_id)
+            owner.say({"jsonrpc": "2.0", "method": "event", "params": {"type": "message.delta", "session_id": "x"}})
+            assert _until(connection, "gw_end") == {"gw_end": "unpaired"}
+            assert _until(connection, "nothing") is None  # and the connection with it
+        with device_client(serve, tablet) as (connection, _hello):
+            _ask(connection)
+            assert _until(connection, "gw")
+            _set_access(False)
+            _ask(connection)
+            assert _until(connection, "gw_end") in ({"gw_end": "access_off"}, None)
+
+
+def test_only_a_paired_device_has_a_chat_link():
+    from types import SimpleNamespace
+
+    from agent_runtime.serve_process.gateway_relay import GatewayRelays
+
+    device = {"transport": "gateway", "authenticated": True, "device_id": "d1", "device_tier": "console"}
+    assert GatewayRelays.serves(SimpleNamespace(**device))
+    for other in ({**device, "device_kind": "channel"}, {**device, "authenticated": False},
+                  {**device, "device_id": None},
+                  {"transport": "gateway", "authenticated": True, "peer_install_id": "p1"},
+                  {"transport": "socket", "authenticated": True}):
+        assert not GatewayRelays.serves(SimpleNamespace(**other)), other
+    assert not GatewayRelays.serves(None)
