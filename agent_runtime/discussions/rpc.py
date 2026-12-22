@@ -96,8 +96,16 @@ def _catalog(service, operation, params, granted):
 
 def console_actor_id(caller: Any) -> str:
     """The acting console's id: a device's stable credential identity, which survives reconnect. Never a
-    self-declared actor or user id from the request's parameters."""
-    return "console-" + digest({"kind": caller.kind, "device": caller.device_id})[:24]
+    self-declared actor or user id from the request's parameters. It opens with who it is, which a member's
+    turn acts as: this machine's owner, a person's paired device or computer, or anyone else."""
+    from agent_runtime.vocabulary import (
+        CALLER_COMPUTER, CALLER_DEVICE, CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, DEVICE_KIND_CHANNEL)
+
+    # MUTATION: call every caller an owner and test_discussion_authority_members' device takes the owner's reach.
+    who = ("owner-" if caller.kind in (CALLER_STDIO_OWNER, CALLER_LOCAL_CONSOLE) else
+           "device-" if caller.kind == CALLER_COMPUTER
+           or (caller.kind == CALLER_DEVICE and caller.device_kind != DEVICE_KIND_CHANNEL) else "outside-")
+    return who + digest({"kind": caller.kind, "device": caller.device_id})[:24]
 
 
 @dataclass(frozen=True)

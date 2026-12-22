@@ -10,7 +10,7 @@ Unwired until the cut-over: ``DiscussionService(..., authority=AuthorityClient(.
 from __future__ import annotations
 
 import asyncio
-import contextlib
+import json
 import logging
 import threading
 from concurrent.futures import Future
@@ -57,8 +57,8 @@ class _Turn:
 class AuthorityExecution:
     """The execution adapter ``RoomState`` and ``RoomCommands`` run a member's turns through."""
 
-    def __init__(self, context, runs, client, *, activity_changed=None, stop_revoked=None) -> None:
-        self.context, self.runs, self.client = context, runs, client
+    def __init__(self, context, runs, client, store, *, activity_changed=None, stop_revoked=None) -> None:
+        self.context, self.runs, self.client, self.store = context, runs, client, store
         self._activity_changed, self._stop_revoked = activity_changed, stop_revoked
         self._lock = threading.Lock()
         self._turns: dict[tuple[str, str, int], _Turn] = {}
@@ -106,37 +106,46 @@ class AuthorityExecution:
             self._moved.add(member["session_id"])
         return home
 
-    def _carry_pick(self, member) -> None:
-        """The model and effort a person picked for the member before the cut-over, set once on its chat: nothing has
-        changed or run there yet. A pick that no longer resolves is refused by name, never swapped for another."""
-        from hermes_cli.gateway_client import GatewayRPCError
+    def _old_pick(self, member) -> dict[str, Any]:
+        """The ``provider``, ``model`` and ``reasoning_effort`` a person picked for the member before the cut-over."""
         from persistence_assembly import open_persistence_reader
 
         from agent_runtime.chats import chat_model_override_from_config, chat_session_model_config
+        from agent_runtime.local_llm import PROVIDER_ID, model_alias
 
-        if not _from_before(member) or member["session_id"] in self._carried:
-            return
+        if not _from_before(member):
+            return {}
         with open_persistence_reader(self._home(member)) as db:
-            pick = chat_model_override_from_config(chat_session_model_config(db, member["session_id"])) or {}
-        route = {key: pick[key] for key in ("provider", "model") if pick.get(key)}
-        effort = pick.get("reasoning_effort")
-        change = (("model", {**route, **({"reasoning": effort} if effort else {})}) if route.get("model")
-                  else ("reasoning", {"effort": effort}))
+            stored = chat_model_override_from_config(chat_session_model_config(db, member["session_id"])) or {}
+        pick = {key: stored[key] for key in ("provider", "model", "reasoning_effort") if stored.get(key)}
+        if pick.get("provider") == PROVIDER_ID and "model" in pick:
+            pick["model"] = model_alias(pick["model"])  # the name its server knows the saved model by
+        return pick
+
+    def _carry_pick(self, member) -> None:
+        """Set the old pick on the chat before its first turn here, unless one was made since. A pick that no longer
+        resolves fails the turn by name; it is never swapped for another model."""
+        from hermes_cli.gateway_client import GatewayRPCError
+
+        if member["session_id"] in self._carried or not (pick := self._old_pick(member)):
+            return
+        effort = pick.pop("reasoning_effort", None)
+        operation, payload = (("model", {**pick, **({"reasoning": effort} if effort else {})}) if "model" in pick
+                              else ("reasoning", {"effort": effort}))
 
         async def verb(rpc, _next):
             chat = await rpc("session.resume", session_id=member["session_id"], omit_messages=True)
-            if chat["revision"] or chat["execution_generation"]:
+            if not _untouched(chat):
                 return
-            changed = await _mutate(rpc, chat, f"discussion-carried:{member['member_id']}", *change)
+            request = f"discussion-carried:{member['member_id']}"
+            changed = await _mutate(rpc, chat, request, operation, payload)
             if changed.get("status") == "confirmation_required":  # the person runs on it already: their yes stands
-                await _mutate(rpc, chat, f"discussion-carried:{member['member_id']}", change[0],
-                              {**change[1], "confirm": changed["confirm"]})
+                await _mutate(rpc, chat, request, operation, {**payload, "confirm": changed["confirm"]})
 
-        if route.get("model") or effort:
-            try:
-                self._ask(member, verb)
-            except GatewayRPCError as exc:
-                raise DiscussionError(str(exc)) from exc
+        try:
+            self._ask(member, verb)
+        except GatewayRPCError as exc:
+            raise DiscussionError(str(exc)) from exc
         self._carried.add(member["session_id"])
 
     def _ask(self, member, verb, *, answers: bool = False) -> Any:
@@ -148,10 +157,9 @@ class AuthorityExecution:
         from agent_runtime.agents import PersonaInstanceStore
         from agent_runtime.chat_verbs import authority_model_facts
 
-        with contextlib.suppress(DiscussionError):  # a pick that is gone still leaves the menu to pick another
-            self._carry_pick(member)
-        info = self._ask(member, lambda rpc, _next: rpc(
-            "session.resume", session_id=member["session_id"], omit_messages=True))["info"]
+        chat = self._ask(member, lambda rpc, _next: rpc(
+            "session.resume", session_id=member["session_id"], omit_messages=True))
+        info = {**chat["info"], **(self._old_pick(member) if _untouched(chat) else {})}
         agent = PersonaInstanceStore().get(target["persona_instance_id"])
         return authority_model_facts(agent, member["session_id"], info)
 
@@ -219,7 +227,8 @@ class AuthorityExecution:
         if refused is None:
             try:
                 home = self._home(member)
-                self._carry_pick(member)
+                if on_terminal is not None:  # never while the old engine's turn is still to be settled
+                    self._carry_pick(member)
             except DiscussionError as exc:
                 refused = {"status": "failed", "text": "", "error": exc.reason}
         if refused is not None:
@@ -228,7 +237,7 @@ class AuthorityExecution:
             if on_terminal is not None:
                 on_terminal(refused)
             return turn
-        launcher = self.context.launcher.request_for(run["run_id"], key[1])
+        launcher, subject = self.context.launcher.request_for(run["run_id"], key[1]), self._subject(run, task)
         with self._lock:
             if (turn := self._turns.get(key)) is not None:
                 return turn
@@ -237,18 +246,36 @@ class AuthorityExecution:
                     del self._turns[held]
             turn = self._turns[key] = _Turn(member["member_id"])
         threading.Thread(target=copy_context().run, name="discussion-member", daemon=True,
-                         args=(self._follow, turn, home, run, member, key, prompt, launcher, on_terminal)).start()
+                         args=(self._follow, turn, home, run, member, key, prompt, launcher, subject,
+                               on_terminal)).start()
         return turn
 
     def attached(self, run_id, task) -> _Turn | None:
         return self._turns.get(_key(run_id, task))
 
-    def _follow(self, turn, home, run, member, key, prompt, launcher, on_terminal) -> None:
+    def _subject(self, run, task) -> str | None:
+        """Whom the turn acts for: the sender of the room message it answers, as the room's log names them
+        (``rpc.console_actor_id``). None is this machine's owner; an old or unreadable name is an outsider's."""
+        from gateway import hosted_rooms as rooms
+
+        from agent_runtime.vocabulary import DEVICE_SUBJECT_PROVIDER
+
+        from .room_state import PLACEMENT
+
+        events = rooms.read_events(self.store, placement=PLACEMENT, room_id=run["run_id"], limit=1,
+                                   since_seq=task["payload"]["source_event_seq"] - 1, include_disbanded=True)["events"]
+        actor = events[0]["actor"]["id"] if events else ""
+        if actor.startswith("owner-"):
+            return None
+        provider = DEVICE_SUBJECT_PROVIDER if actor.startswith("device-") else "eternia-room"
+        return "auth:v1:" + json.dumps([provider, "discussion", actor or "unknown"], separators=(",", ":"))
+
+    def _follow(self, turn, home, run, member, key, prompt, launcher, subject, on_terminal) -> None:
         async def verb(rpc, next_event):
             session = member["session_id"]
             snapshot = await rpc("session.resume", session_id=session, omit_messages=True)
-            if (on_terminal is None and _from_before(member) and not snapshot["pending"]
-                    and not snapshot["execution_generation"]):
+            # MUTATION: drop this and test_discussion_authority_members' old question's turn runs a second time.
+            if on_terminal is None and _from_before(member) and _untouched(snapshot):
                 return {"outcome": "lost"}  # the old engine's turn ended with it; asking again could do its work twice
             token = (await rpc(_PLUGIN + "app_functions.declare", session_id=session))["token"] if launcher else None
             turn.admission = await rpc(
@@ -282,7 +309,7 @@ class AuthorityExecution:
             return receipt
 
         try:
-            turn.receipt = _receipt(self.client.converse(home, verb, timeout=None))
+            turn.receipt = _receipt(self.client.converse(home, verb, subject, timeout=None))
         except Exception as exc:
             with self._lock:  # the connection went, not the turn: the room's next look attaches again
                 self._turns.pop(key, None)
@@ -466,6 +493,11 @@ def _from_before(member) -> bool:
     return member["session_id"].startswith(f"persona_chat_{member['instance_id']}_")
 
 
+def _untouched(chat) -> bool:
+    """Whether nothing has run, waits or was changed in the chat on the session authority."""
+    return not (chat["pending"] or chat["execution_generation"] or chat["revision"])
+
+
 def submission_id(key: tuple[str, str, int]) -> str:
     """The one id a room task's attempt is admitted under, however often it is sent."""
     return f"discussion:{key[0]}:" + digest({"task": key[1], "generation": key[2]})[:32]
@@ -490,7 +522,8 @@ def _receipt(admission: Mapping[str, Any]) -> dict[str, Any]:
 
 async def _mutate(rpc, chat, request_id, operation, payload) -> dict[str, Any]:
     return await rpc("session.mutate", session_id=chat["session_id"], request_id=request_id, operation=operation,
-                     expected_revision=chat["revision"], expected_generation=chat["execution_generation"], payload=payload)
+                     expected_revision=chat["revision"], expected_generation=chat["execution_generation"],
+                     payload=payload)
 
 
 async def _answer_app_function(rpc, session_id, token, launcher, request) -> None:

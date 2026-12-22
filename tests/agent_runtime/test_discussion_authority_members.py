@@ -6,7 +6,8 @@ import uuid
 
 import pytest
 
-from agent_runtime.discussions import DiscussionError, DiscussionService, NativeContext
+from agent_runtime.discussions import DiscussionError, DiscussionService, NativeContext, console_actor_id
+from agent_runtime.vocabulary import STDIO_OWNER
 from tests.agent_runtime import test_authority_turn_policy as authority_fixture
 from tests.agent_runtime.discussion_principal import call
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
@@ -19,13 +20,14 @@ OWNER = "a" * 64
 class _Table:
     def __init__(self, service, model, seats):
         self.service, self.model, self.seats = service, model, seats
+        self.actor = console_actor_id(STDIO_OWNER)
 
     def open(self, topic, **settings):
         self.run = call(self.service, "run.start_room", dict(
             workspace_id="ws", idempotency_key=uuid.uuid4().hex, topic=topic, client_scope=OWNER,
             spec=dict(name="Table", participants=self.seats, settings=dict(
                 rounds=1, user_participates=True, allow_invitations=True, moderator=None) | settings)),
-            actor_id="operator")["run"]["run_id"]
+            actor_id=self.actor)["run"]["run_id"]
         wait_until(lambda: self.view["run"]["phase"] == "open")
         self.members = self.service.runs.members(self.run)
 
@@ -36,7 +38,7 @@ class _Table:
     def tell(self, op, **values):
         return call(self.service, "run." + op, dict(
             workspace_id="ws", run_id=self.run, client_scope=OWNER, idempotency_key=uuid.uuid4().hex,
-            expect_revision=self.service.runs.get(self.run)["revision"], **values), actor_id="operator")
+            expect_revision=self.service.runs.get(self.run)["revision"], **values), actor_id=self.actor)
 
     def reply(self, op, task, **values):
         return self.tell(op, native_id=task["native_id"], task_id=task["task_id"], generation=task["generation"], **values)
@@ -147,7 +149,7 @@ def test_a_members_model_is_its_chats_own(table):
 
     def facts():
         return call(table.service, "run.member_models", dict(
-            workspace_id="ws", run_id=table.run, member_id=member, client_scope=OWNER), actor_id="operator")["facts"]
+            workspace_id="ws", run_id=table.run, member_id=member, client_scope=OWNER), actor_id=table.actor)["facts"]
 
     before = facts()
     assert json.loads(before["current_model_id"])[1] == "test-model" and before["reasoning_effort"] == "high"
@@ -186,3 +188,71 @@ def test_a_room_approves_one_command_and_only_an_account_that_may_run_takes_turn
     table.tell("send", message="again")
     wait_until(lambda: table.view["run"]["phase"] == "paused")
     assert len(table.model.requests) == asked
+
+
+def test_a_member_acts_for_whoever_sent_the_message_and_their_eternia_alone_answers(table, monkeypatch):
+    from agent_runtime.chat_tools import launcher_app_functions as laf
+    from agent_runtime.chat_turn.engine import authority_policy
+    from agent_runtime.discussions import requesting_launcher
+    from agent_runtime.vocabulary import RpcCaller
+    from tests.agent_runtime.test_launcher_app_functions import _Launcher
+
+    seen, requester = [], authority_policy._turn_requester
+    monkeypatch.setattr(authority_policy, "_turn_requester", lambda owner: seen.append(requester(owner)) or seen[-1])
+    table.open("")
+    neko = {"mode": "reply", "members": [table.members[0]["member_id"]]}
+    sent, senders = [], [STDIO_OWNER, RpcCaller(kind="device", device_id="phone", device_kind="device"),
+                         RpcCaller(kind="device", device_id="bot", device_kind="channel")]
+    for caller in senders:
+        table.actor, link = console_actor_id(caller), _Launcher()
+        sent.append(link)
+        table.model.script = [{"tool": "launcher_navigation_open", "args": {"page": "library"}}, {"text": "opened"}]
+        with requesting_launcher(laf.LauncherLink(link, laf.ORIGIN_LOCAL).request):
+            table.tell("send", message="open it", response=neko)
+        wait_until(lambda: len(table.said()) == len(sent), timeout=60)
+    assert [caller.kind for caller in seen] == ["local_console", "device", "unknown"]
+    opened = [[f for f in link.sent if f.get("method") == "launcher.navigation.open"] for link in sent]
+    assert [len(frames) for frames in opened] == [1, 1, 1]  # each asked once, and only for its own message
+
+    table.model.script = [{"tool": "launcher_navigation_open", "args": {"page": "library"}}, {"text": "could not"}]
+    table.tell("send", message="again", response=neko)  # sent from no Eternia: nobody is asked
+    wait_until(lambda: len(table.said()) == 4, timeout=60)
+    assert sum(len([f for f in link.sent if f.get("method") == "launcher.navigation.open"]) for link in sent) == 3
+
+
+def test_a_room_from_before_the_switch_goes_on_with_its_history_and_its_picked_model(table):
+    from hermes_cli.profiles import get_profile_dir
+
+    new, client = table.service, table.service.executions.instances.client
+    new.close()
+    table.service = old = DiscussionService(new.context, active_poll_interval=.1, lease_ttl=3.0)
+    old.start()
+    table.model.script = [{"text": "Neko before"}, {"text": "Mimi before"}]
+    table.open("remember the lighthouse")
+    table.finished()
+    member = table.members[0]["member_id"]
+    table.tell("member_model", member_id=member, model_id='["custom:custom","test-model"]')
+    table.tell("member_model", member_id=member, reasoning_effort="low")
+    table.model.script = [{"tool": "clarify", "args": {"questions": [{"question": "Which?", "choices": ["A", "B"]}]}}]
+    table.tell("send", message="ask me")
+    table.asked()
+    old.close()
+    config = get_profile_dir("neko") / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8").replace("test-model", "newer-model"), encoding="utf-8")
+
+    table.service = DiscussionService(new.context, active_poll_interval=.1, lease_ttl=3.0, authority=client)
+    table.service.start()
+    facts = call(table.service, "run.member_models", dict(
+        workspace_id="ws", run_id=table.run, member_id=member, client_scope=OWNER), actor_id=table.actor)["facts"]
+    assert facts["reasoning_effort"] == "low"  # asking changes nothing: the old turn is still to be settled
+    # The question went with the old engine: its member failed, once and not run again, and the next one spoke.
+    wait_until(lambda: len(table.said()) == 3, timeout=60)
+    assert [e["kind"] for e in table.events].count("turn.failed") == 1
+    asked = len(table.model.requests)
+    table.tell("send", message="go on")
+    wait_until(lambda: len(table.said()) == 5, timeout=60)
+    turn = table.model.requests[asked]
+    assert (turn["model"], turn["reasoning_effort"]) == ("test-model", "low") and "lighthouse" in json.dumps(turn["messages"])
+    assert table.said()[:2] == ["Neko before", "Mimi before"]
+    assert not table.view["progress"]["working_member_ids"]
+    table.service.close()
