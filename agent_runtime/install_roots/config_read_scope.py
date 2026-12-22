@@ -76,9 +76,10 @@ def readonly_section_scope(section: str, fold):
     """Fold ONE top-level section of every read in this context: ``fold(section_dict) -> dict``.
 
     Shallow by design (a new top-level dict and a new section dict per read, never a deepcopy of the
-    whole config), and nested scopes compose, outermost first. Sole caller:
+    whole config), and nested scopes compose, outermost first. Callers:
     ``agent_runtime.chat_tools.approval_surface_policy.scoped_approval_policy`` (a dispatched helper's approval
-    wait and its lead's deny globs, row RT-FU-A-DISPATCHED-HELPERS-APPROVAL-EXPIRES-UNSEEN-IN-60-SECONDS).
+    wait and its lead's deny globs, row RT-FU-A-DISPATCHED-HELPERS-APPROVAL-EXPIRES-UNSEEN-IN-60-SECONDS) and
+    ``agent_runtime.chat_turn.engine.authority_given.own_character`` (an agent's turn).
     """
     token = _section_folds.set(_section_folds.get() + ((section, fold),))
     try:

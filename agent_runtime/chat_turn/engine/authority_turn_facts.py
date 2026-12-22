@@ -25,6 +25,8 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
   (``record.turn_usage``); no prices, and absent when no call was made. The RPC adds ``cost`` to it when asked.
 - ``turn_outcome``: the tests the turn ran, the commits it made and the files it wrote, secrets masked
   (``record.turn_outcome``); absent when it left none.
+- ``reply_added``: what the live reply ended with and its history row does not hold, secrets masked: the warning that an
+  edit failed, or the reason a reply is empty. The row's words are not repeated; absent when nothing was added.
 - ``plan_progress``: where the plan stood when the turn ended, in the shape ``tool.extra`` brings it live; only on a
   turn that called ``todo_list``, and None when it left no plan. The chat's newest line with the key is its plan now.
 - ``notices``: the harness notices steered into the turn (``code``, ``title``, ``text``).
@@ -245,10 +247,24 @@ def answered_with(agent: Any, raw: dict[str, Any]) -> dict[str, Any]:
     if (saved := getattr(agent, "_saved_local_model", None)) and model == saved[0]:
         _, model, provider = saved
     effort = getattr(agent, "reasoning_config", None) or {}
-    return {"model": model, "provider": provider,
+    return {**_reply_added(raw), "model": model, "provider": provider,
             "reasoning_effort": "none" if effort.get("enabled") is False else effort.get("effort"),
             # MUTATION: read raw["reasoning_tokens"] and the second turn of test_a_turns_facts_name_what_answered adds up.
             "reasoning_tokens": sum(row["reasoning_tokens"] for row in raw.get("usage_ledger") or ()) or None}
+
+
+def _reply_added(raw: dict[str, Any]) -> dict[str, str]:
+    """``reply_added``: upstream words it after the reply is stored (``agent.turn_finalizer``)."""
+    from agent_runtime.vocabulary import scrub_secret_values
+
+    said, last = raw.get("final_response"), (raw.get("messages") or [{}])[-1]
+    kept = (last.get("content") if last.get("role") == "assistant" else "") or ""
+    kept = "" if kept == "(empty)" else kept  # what upstream stores for a reply of no words
+    if not isinstance(said, str) or not isinstance(kept, str) or not said.startswith(kept):
+        return {}  # a plugin reworded the reply
+    added = said[len(kept):].strip()
+    # MUTATION: answer {} and test_what_is_put_under_a_reply_is_there_when_the_chat_is_reopened misses the warning.
+    return {"reply_added": scrub_secret_values(added)} if added else {}
 
 
 def _take_notices(agent: Any) -> list[dict[str, str]]:

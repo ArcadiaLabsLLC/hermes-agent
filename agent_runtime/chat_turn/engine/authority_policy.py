@@ -19,7 +19,6 @@ import json
 import logging
 import os
 from contextlib import contextmanager
-from pathlib import Path
 
 __layer__ = "lanes"
 __all__ = ["LENT_ROUTE_KEYS", "authority_turn"]
@@ -144,7 +143,9 @@ def _policy(turn_runner, run, record, lent, seen, held):
 
     from agent_runtime import chats
     from agent_runtime.chat_turn.engine import live_turns, operator_turn_scopes
+    from agent_runtime.chat_turn.engine.authority_given import TurnGiven, given_to_turn, own_character
     from agent_runtime.chat_turn.engine.authority_turn_facts import own_message
+    from agent_runtime.chat_turn.engine.mission_chat_workdir import chat_folder_path_for
     from agent_runtime.chat_turn.engine.owner_suggestions import suggestion_after
     # bound_tool_block and the credential refusal as the old engine's policy holds them (no second import site)
     from agent_runtime.chat_turn.engine.operator_turn_policy import (
@@ -171,11 +172,15 @@ def _policy(turn_runner, run, record, lent, seen, held):
         _refuse(seen, "chat_unreadable", "This chat's settings can't be read, so nothing was sent. Start a new chat "
                                          "with this agent to go on.")
     root = str(chat.root["id"]) if chat is not None else ctx.session_id
+    given, folder_is_chosen = TurnGiven(), bool(run.get("workdir")) or _folder_is_chosen(store, chat)
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
     runner, request, invocation = _policy_from_persona(
         ctx, run, root, chat.instance_id if chat is not None else None, _turn_account(store, ctx.session_id, run),
-        _folder_is_chosen(store, chat))
+        functools.partial(given_to_turn, given, root=root, turn_id=str(ctx.inbound_message_id or ctx.run_generation or ""),
+                          history=_history(ctx), folder_is_chosen=folder_is_chosen, run_workdir=run.get("workdir"),
+                          kept_agent=_kept_agent(turn_runner)))
     held.enter_context(invocation)
+    held.enter_context(own_character())
     _validate_workdir(request.workdir)
     # The agent's current chat follows the person, from this computer, their phone or their other one. The old engine
     # moved it on every turn but a separate chat's, so another agent's request took the person's schedules along.
@@ -187,6 +192,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     if binding.readiness != "ready":
         raise ProfileRunnerError(binding.summary)
     turn = seen["turn"] = OperatorTurn(runner, binding, request)
+    turn.note = given.note
     typed, composed = ctx.message, request.user_message
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
     with _counted_agent_run(), operator_turn_scopes.scopes(turn, "converse") as scope:
@@ -222,7 +228,10 @@ def _policy(turn_runner, run, record, lent, seen, held):
         run_conversation = turn_runner._run_conversation_with_approval
 
         def with_policy(agent, *args):
-            with (_door(turn, agent, ctx), _run_folder(ctx.session_key, request.workdir, lent=bool(run.get("workdir"))),
+            with (_door(turn, agent, ctx), _run_folder(
+                    agent, ctx.session_key, request.workdir, chat_folder_path_for(request.persona_instance_id, root),
+                    lent=bool(run.get("workdir"))),
+                  _slot_env(given.slot_bindings, ctx.session_key), _slot_worktrees(ctx, given.workspace_id, request),
                   suggestion_after(agent, root, own_message(ctx))):
                 return run_conversation(agent, *args)
 
@@ -234,12 +243,24 @@ def _leave_an_agent_built_with_other_tools(turn_runner, blocked):
     """A chat's kept agent was built without the tools blocked then, which upstream's cache key does not name: when the
     chat's permission has changed since, the turn builds another."""
 
-    runner, key = turn_runner._runner, turn_runner._ctx.session_key
-    entry = runner._agent_cache.get(key)
-    kept = getattr(entry[0] if isinstance(entry, tuple) else entry, "_eternia_blocked", None)
+    kept = getattr(_kept_agent(turn_runner), "_eternia_blocked", None)
     # MUTATION: drop this and test_a_narrower_choice_holds_every_turn's chat stays without its tools.
     if kept is not None and kept != frozenset(blocked):
-        runner._evict_cached_agent(key)
+        turn_runner._runner._evict_cached_agent(turn_runner._ctx.session_key)
+
+
+def _kept_agent(turn_runner):
+    """The agent the gateway kept from this chat's turn before; None for none."""
+    entry = turn_runner._runner._agent_cache.get(turn_runner._ctx.session_key)
+    return entry[0] if isinstance(entry, tuple) else entry
+
+
+def _history(ctx):
+    """The chat's messages before this one, as the gateway loads them for the turn."""
+    from gateway.session_api_turn import api_execution
+
+    api = api_execution.get()
+    return ctx.history if api is None or api["history"] is None else api["history"]
 
 
 @contextmanager
@@ -467,9 +488,10 @@ def _swapped(owner, name, value):
 
 
 @contextmanager
-def _run_folder(session_key, workdir, *, lent):
+def _run_folder(agent, session_key, workdir, chat_folder, *, lent):
     """The shell's folder in this chat: a lent run's own for the run, put back before it is saved. In any other turn
-    the chat's starts where its agent works, and stays where the agent left it."""
+    the chat's starts where its agent works, and stays where the agent left it; one it never left moves with the
+    agent, when its repo slot is assigned or changed later."""
     if workdir is None:
         yield
         return
@@ -478,8 +500,12 @@ def _run_folder(session_key, workdir, *, lent):
 
     before = get_session_cwd(session_key)
     if not lent:
-        if before is None or before == getattr(active_policy(), "cwd", None):  # the owner's, which nobody chose
+        # The owner's, which nobody chose; the chat's own; the one its agent had the turn before.
+        # MUTATION: leave out the last two and test_the_assigned_slot's chat stays in its own folder.
+        if before in (None, getattr(active_policy(), "cwd", None), chat_folder,
+                      getattr(agent, "_eternia_folder", None)):
             record_session_cwd(session_key, str(workdir))
+        agent._eternia_folder = str(workdir)
         yield
         return
     record_session_cwd(session_key, str(workdir))
@@ -487,6 +513,32 @@ def _run_folder(session_key, workdir, *, lent):
         yield
     finally:
         record_session_cwd(session_key, before) if before else clear_session_cwd(session_key)
+
+
+def _slot_env(bindings, session_key):
+    """The assigned repo slots' own environment and tool paths, for the commands of this turn."""
+    from gateway.session_policy import active_policy
+    from agent_runtime.workspaces import slot_env_scope
+    from tools.terminal_tool import get_session_cwd
+
+    # MUTATION: hand over no slots and test_the_assigned_slot_is_the_agents_folder's command misses the slot's variable.
+    return slot_env_scope(bindings, get_session_cwd(session_key) or getattr(active_policy(), "cwd", None))
+
+
+@contextmanager
+def _slot_worktrees(ctx, workspace_id, request):
+    """A worktree this turn cuts in a repo slot of its workspace is recorded there, with the turn (off this thread)."""
+    from agent_runtime.vocabulary import safe_assignment_token
+    from agent_runtime.workspaces import start_turn_observation
+
+    sent = str((ctx.persist_user_display_metadata or {}).get("submission_id") or "")
+    # MUTATION: observe no workspace and test_a_worktree_cut_in_a_turn has no row.
+    seen = start_turn_observation(workspace_id, persona_instance_id=request.persona_instance_id,
+                                  chat_id=request.root_chat_session_id, turn_id=safe_assignment_token(sent) or request.turn_id)
+    try:
+        yield
+    finally:
+        seen.finish()
 
 
 def _policy_agent(turn, blocked, seen, **kwargs):
@@ -537,6 +589,8 @@ def _heard(turn, agent):
 def _door(turn, agent, ctx):
     """This turn's ``agent.run_conversation``: the policy's converse around the gateway's own call, then the
     post-run budgets."""
+    from agent_runtime.chat_turn.engine.authority_given import (
+        carry_turn_note, drop_turn_note, refresh_changed_instructions)
     from agent_runtime.chat_turn.engine.authority_turn_facts import answered_with, own_words
     from agent_runtime.chat_turn.engine.operator_turn_actor import bind_turn_rules
     from agent_runtime.chat_turn.engine.operator_turn_agent import bind_chat_root
@@ -565,7 +619,8 @@ def _door(turn, agent, ctx):
         words = own_words(ctx, user_message if kwargs.get("persist_user_message") is None else kwargs["persist_user_message"])
         if words is not None:  # MUTATION: store it bare and test_a_result_beside_the_persons_message shows them the notice.
             kwargs["persist_user_display_metadata"] = {**kwargs["persist_user_display_metadata"], "display_text": words}
-        added = "\n\n".join(text for text in (block, turn.tail.strip()) if text)
+        user_message, alone = carry_turn_note(agent, user_message, turn.note, kwargs)
+        added = "\n\n".join(text for text in (block, turn.tail.strip(), alone) if text)
         gateway.update(message=user_message, kwargs=kwargs, inside=True)
         counted = getattr(agent, "session_total_tokens", 0) or 0
         callbacks = {}
@@ -573,13 +628,14 @@ def _door(turn, agent, ctx):
             turn.agent = agent
             if turn.live is not None:  # its tools, its stop and its plan are found by the agent
                 turn.live.agent = agent
-            # The policy's per-turn tail (skill preload, HUD, what Eternia lent): in the turn's requests, never stored.
+            # The policy's per-turn tail (a schedule's skills, what Eternia lent): in the turn's requests, never stored.
             agent._turn_added_text, agent._turn_added_text_sent = added, False
             bind_turn_rules(turn, agent)
             bind_chat_root(turn)
             if request.scoped_skill_index:
                 prepare_persona_skill_prompt(agent, system_message=request.system_message,
                                              conversation_history=kwargs.get("conversation_history"))
+            refresh_changed_instructions(agent, request.system_message)
             _steer_mcp_admission_notice(agent, request, turn.admission_outcome)
             callbacks = _heard(turn, agent)
             wall, cleanup = positive_float(request.max_wall_seconds), _notify_agent_ready(request, agent)
@@ -598,6 +654,7 @@ def _door(turn, agent, ctx):
             for name, own in callbacks.items():
                 setattr(agent, name, own)
             agent._turn_added_text = ""
+            drop_turn_note(agent, turn.note)
             gateway["inside"] = False
 
     with _swapped(agent, "run_conversation", run_conversation):
@@ -659,14 +716,13 @@ def _shown_origin(ctx, root, account):
     return operator_origin(install_id(), account[0], root, safe_assignment_token(sent), sent) if account else None
 
 
-def _policy_from_persona(ctx, run, root, instance_id, account, folder_is_chosen):
+def _policy_from_persona(ctx, run, root, instance_id, account, given):
     """``(runner, request, invocation)`` for the persona whose profile this turn runs in, composed by its chat lane,
     with what a lent run lent it."""
     from hermes_constants import get_hermes_home, get_process_hermes_home
 
     from agent_runtime.agents import profile_persona_request
     from agent_runtime.chat_turn.engine.authority_turn_facts import own_message
-    from agent_runtime.chat_turn.engine.mission_chat_workdir import MissionChatWorkdir
     from agent_runtime.runtime_config import load_agent_runtime_config
 
     sid, model = ctx.session_id, (ctx.user_config or {}).get("model")
@@ -680,10 +736,9 @@ def _policy_from_persona(ctx, run, root, instance_id, account, folder_is_chosen)
         turn_id=str(ctx.inbound_message_id or ""), persona_instance_id=instance_id, turn_account=account,
         by_a_person=own_message(ctx) is not None,
         operator_origin=_shown_origin(ctx, root, account),
-        workdir=MissionChatWorkdir() if folder_is_chosen or run.get("workdir") else None,
+        given=lambda persona, instance: given(
+            persona, instance, max_seconds=run.get("max_wall_seconds") or persona.max_wall_seconds),
         max_wall_seconds=run.get("max_wall_seconds"), preloaded_skill_prompt=run.get("skill_prompt"))
-    if run.get("workdir"):
-        request.workdir = Path(run["workdir"])
     request.requested_by_session = run.get("lead")  # its approvals follow the chat that sent it (owner 2026-11-22)
     if not run.get("unattended"):
         request.clarify_callback = None  # the authority's own clarify round trip

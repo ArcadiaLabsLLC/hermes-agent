@@ -164,6 +164,21 @@ def test_a_turns_facts_keep_what_it_cost_and_left_behind(served, tmp_path):
     assert "cost" not in first["usage"]
 
 
+def test_what_is_put_under_a_reply_is_there_when_the_chat_is_reopened(served, tmp_path):
+    """The warning about an edit that failed, and why a reply is empty: history holds neither."""
+    authority, turn, model = served
+    (tmp_path / "notes.txt").write_text("one\n", encoding="utf-8")
+    model.script = [{"tool": "patch", "args": {"path": str(tmp_path / "notes.txt"), "old_string": "absent", "new_string": "x"}},
+                    {"text": "I changed the file."}]
+    live = turn("change it")
+    turn("thanks", session_id=live.session_id)
+    model.script = [{"text": ""}] * 12
+    turn("say nothing", session_id=live.session_id)
+    warned, plain, empty = _reload(authority, live.session_id)
+    assert "FAILED" in warned["reply_added"] and "I changed the file." not in warned["reply_added"]
+    assert "reply_added" not in plain and "reply_added" in empty, empty
+
+
 def test_a_model_picked_for_one_answer_is_named(served):
     authority, turn, _model = served
     chat = turn("hello").session_id
