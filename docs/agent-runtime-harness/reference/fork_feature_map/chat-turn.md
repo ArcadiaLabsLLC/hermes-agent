@@ -17,7 +17,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **dispatch-delivery** (Delivering finished work): Delivers finished work back into the chat that is waiting for it.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,828; not sorted yet 16 / 3,117.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,828; not sorted yet 16 / 3,119.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -98,7 +98,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/idle_turn_keeper.py` | h-idle-turn: the first turn after an idle pause reads warm memos and rides a warm socket (2026-10-07). | live-turn | 286 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: windows, refreshes, thread and the live/resident checks live in one _IdleKeeper owner with one registered reset |  |  |
 | `agent_runtime/chat_turn/engine/left_in_background.py` | What a chat said later about work a turn left in the background, for a sender that waits outside the chat. | engine | 191 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/live_turns.py` | Live chat turns in THIS process: who is executing, what tool call is in flight, and the turn's interrupt seam. | live-turn | 547 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: the per-chat turns, stop handles and pending stops live in one _LiveTurnRegistry owner with one registered reset | long-tool-calls |  |
-| `agent_runtime/chat_turn/engine/local_compression.py` | Compressing a chat on a saved local model outside its turn (the gateway's pass before a turn, ``/compress``), on the model borrowed from the serve. | engine | 103 | not sorted yet |  |  |  |  |
+| `agent_runtime/chat_turn/engine/local_compression.py` | Compressing a chat on a saved local model outside its turn (the gateway's pass before a turn, ``/compress``), on the model borrowed from the serve. | engine | 105 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/lost_automation.py` | An automated message lost with its chat's owner ends without asking a person, wherever an owner starts. | engine | 41 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/message_admission.py` | Check a named chat for an earlier send before accepting a message without a receipt. | turn-engine | 53 | good | move whole | The one never-re-run rule (refuse_rerun, read off the record facts) and the new-id probe across the chat lineage; 53 lines, every import a chat-turn module or the chats door (sorted 2026-12-19, w1219ak-hmdomain2). |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_actor_reuse_key.py` | The resident actor's reuse key: one turn's identity inputs composed once, then folded into one digest. | turn-context | 203 | good | move whole | The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d). |  |  |
