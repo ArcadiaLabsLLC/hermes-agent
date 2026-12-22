@@ -193,6 +193,8 @@ class RpcCaller:
     #: ``channel`` — the persona instance ids it was bound to at pairing (TRUST, off the row).
     device_kind: str | None = None
     bound_instances: tuple[str, ...] = ()
+    #: The account its pairing bound the device to, when a turn's admission proves it (the relay's subject names it).
+    client_scope: str | None = None
     #: Set only for :data:`CALLER_PEER`. The OTHER install's id, as its row in
     #: ``gateway/peers.json`` names it — so a refusal can say which paired
     #: install was turned away, which is the fact an operator auditing a

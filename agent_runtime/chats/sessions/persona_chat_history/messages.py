@@ -123,14 +123,20 @@ def verified_turn_account(session_db: Any, session_id: str, args: Any) -> tuple[
 
     The CLI constructs the request after authority checks. Neither requested_by nor a session id
     from the wire is evidence of the sender. A forge additionally binds a private monitor id to
-    the minted session. Missing evidence never implies operator authority.
+    the minted session. A turn the session owner proved this computer started (``_this_computer``) acts for the
+    account its chat records. Missing evidence never implies operator authority.
     """
     sender = getattr(args, "client_scope", None)
     monitor = getattr(args, "_lens_monitor_id", None)
-    if not session_id or session_db is None or (sender is None and monitor is None):
+    here = getattr(args, "_this_computer", False)
+    if not session_id or session_db is None or (sender is None and monitor is None and not here):
         return None
     try:
         row = owner_row(session_db, session_id)
+        if here:
+            sender = recorded_client_scope(row)
+            if sender is None:
+                return None
         require_session_owner(row, sender)
         owner = recorded_client_scope(row)
         if sender is not None:

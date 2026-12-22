@@ -45,6 +45,7 @@ from agent_runtime.chat_turn.engine.chat_turn_reservations import (
     read_chat_turn_receipt,
     turn_request_digest,
 )
+from agent_runtime.chats import ConversationOwnerError, request_client_scope
 from agent_runtime.vocabulary import HarnessLockUnavailable, safe_assignment_token
 
 __layer__ = "lanes"
@@ -113,8 +114,6 @@ def parse_start(params: dict, turn_request_id: str, persona_id: str) -> StartReq
                    for key in ("install_id", "workspace_id"))):
         raise ChatTurnInvalid("start_invalid", "invalid params: start must be exactly "
                               "{install_id, workspace_id, target: \"new\" | \"home\"} with token ids")
-    from agent_runtime.chats import request_client_scope
-
     return StartRequest(raw["install_id"], raw["workspace_id"], raw["target"], persona_id,
                         request_client_scope(params), turn_request_id)
 
@@ -333,7 +332,7 @@ def _start_mint(frozen: dict[str, Any], instance_id: str) -> str:
     """A fresh root on the reused instance, idempotent on ``send:<turn_request_id>``."""
 
     from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError
-    from agent_runtime.chats import ConversationOwnerError, PersonaChatMintError, PersonaChatPersistenceError
+    from agent_runtime.chats import PersonaChatMintError, PersonaChatPersistenceError
     from agent_runtime.chats import mint_chat_root
 
     try:
@@ -412,8 +411,6 @@ def start_status(params: dict) -> dict[str, Any]:
     chat is known the execution status fields. Refuses (``StartRefused``) another account's start as
     ``conversation_owner_changed``, a receipt with no start as ``conversation_identity_required``.
     """
-
-    from agent_runtime.chats import ConversationOwnerError, request_client_scope
 
     key = params.get("turn_request_id")
     if not isinstance(key, str) or not key.strip():

@@ -70,9 +70,15 @@ def _policy(turn_runner, run, record, lent, seen):
     from agent_runtime.chat_turn.engine.profile_runner.status import _binding_for_profile
     from agent_runtime.chat_turn.engine.profile_runner.workdir import _counted_agent_run, _validate_workdir
     from agent_runtime.chat_turn.engine.submission_lends import lent_text
+    from agent_runtime.chats import chat_in
+    from gateway.session_authorities import active_authority
+    from gateway.session_persistence import authority_persistence
 
     ctx = turn_runner._ctx
-    found = _policy_from_persona(ctx, run)
+    store = authority_persistence(active_authority(turn_runner._runner))
+    chat = chat_in(store, ctx.session_id)
+    # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
+    found = _policy_from_persona(ctx, run, chat.instance_id if chat is not None else None)
     if found is None:
         from agent_runtime.install_roots import launcher_spawned
 
@@ -108,7 +114,8 @@ def _policy(turn_runner, run, record, lent, seen):
         # Union: what the authority already took away (a room's clarify) stays away.
         ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ())}) or None
         scope.enter_context(bound_tool_block(blocked, session_ids=(ctx.session_id, request.session_id)))
-        scope.enter_context(_lens_limits(turn_runner, run, record, request, ProfileRunnerError))
+        scope.enter_context(_lens_limits(run, record, request, ProfileRunnerError))
+        request.turn_account = _turn_account(store, ctx.session_id, run)
         turn.live = scope.enter_context(live_turns.live_turn(
             turn_id=request.turn_id or "", session_id=ctx.session_id or "",
             persona_instance_id=request.persona_instance_id or "", agent=None, request=request))
@@ -124,20 +131,15 @@ def _policy(turn_runner, run, record, lent, seen):
 
 
 @contextmanager
-def _lens_limits(turn_runner, run, record, request, refusal):
-    """A Lens Episode's token budget and act gate, armed in this process around its turn, the account its Lens tools
-    act for, and what it spent left for its sender (``run_record.take_spent``). The arming is Lens's own, reached
-    through the plugin's registration as the answerers are. Only Lens lends one, and a turn it cannot arm is refused."""
+def _lens_limits(run, record, request, refusal):
+    """A Lens Episode's token budget and act gate, armed in this process around its turn, and what it spent left for
+    its sender (``run_record.take_spent``). The arming is Lens's own, reached through the plugin's registration as the
+    answerers are. Only Lens lends one, and a turn it cannot arm is refused."""
     if "lens" not in run:
         yield
         return
-    from types import SimpleNamespace
-
     from agent_runtime.chat_turn.engine.run_context import turn_requester
-    from agent_runtime.chats import verified_turn_account
     from agent_runtime.vocabulary import LENS_CALLER
-    from gateway.session_authorities import active_authority
-    from gateway.session_persistence import authority_persistence
     from hermes_cli.plugin_rpc import plugin_rpc_handler
     from utils.files import atomic_write_text
 
@@ -145,14 +147,28 @@ def _lens_limits(turn_runner, run, record, request, refusal):
     # MUTATION: drop the requester test and test_only_lens_lends_a_lens_turn's device gets a monitor's reach.
     if lends is None or turn_requester() != LENS_CALLER:
         raise refusal("Lens's limits could not be put on this turn, so it was not run.")
-    request.turn_account = verified_turn_account(
-        authority_persistence(active_authority(turn_runner._runner)), turn_runner._ctx.session_id,
-        SimpleNamespace(client_scope=None, _lens_monitor_id=run["lens"]["monitor_id"]))
     with lends.lens_turn(run["lens"], request.client_message_id) as budget:
         try:
             yield
         finally:
             atomic_write_text(record.with_suffix(".spent"), json.dumps(budget.summary()))
+
+
+def _turn_account(store, session_id, run):
+    """The account the turn's tools act for, as ``verified_turn_account`` answers it: the one its chat records, and
+    only when whoever the admission proves started the turn may act for it. This computer may for any account's chat
+    here; a paired device for the account its pairing bound; an Episode for its monitor's; anyone else for none."""
+    from types import SimpleNamespace
+
+    from agent_runtime.chat_turn.engine.run_context import turn_requester
+    from agent_runtime.chats import verified_turn_account
+    from agent_runtime.vocabulary import LOCAL_CONSOLE
+
+    requester = turn_requester()
+    # MUTATION: answer for every requester and test_a_turns_tools_act's outsider reads the account's monitor.
+    return verified_turn_account(store, session_id, SimpleNamespace(
+        client_scope=requester.client_scope, _this_computer=requester is LOCAL_CONSOLE,
+        _lens_monitor_id=run["lens"]["monitor_id"] if "lens" in run else None))
 
 
 @contextmanager
@@ -317,12 +333,12 @@ def _principal_caller(principal):
 
     if principal == host_owner_subject():
         return LOCAL_CONSOLE
-    provider = (parse_authenticated_subject(principal) or ("",))[0]
+    provider, _issuer, user = parse_authenticated_subject(principal) or ("", "", "")
     if provider == LENS_SUBJECT_PROVIDER:
         return LENS_CALLER
     if provider == DEVICE_SUBJECT_PROVIDER:
         return RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_tier=TIER_CONSOLE,
-                         device_kind=DEVICE_KIND_DEVICE)
+                         device_kind=DEVICE_KIND_DEVICE, client_scope=user)
     return UNKNOWN_CALLER
 
 
@@ -503,7 +519,7 @@ def _run_record(submission_id, refusal):
     return json.loads(path.read_text(encoding="utf-8")), path
 
 
-def _policy_from_persona(ctx, run):
+def _policy_from_persona(ctx, run, instance_id):
     """``(runner, request)`` for the persona whose profile this turn runs in, composed by its chat lane, with what
     a lent run lent it; None when no persona owns the profile."""
     from hermes_constants import get_hermes_home, get_process_hermes_home
@@ -519,7 +535,7 @@ def _policy_from_persona(ctx, run):
     found = profile_persona_request(
         get_hermes_home(), ctx.message, default_provider=model.get("provider"), default_model=model.get("default"),
         session_id=sid, root_chat_session_id=sid, client_message_id=str(ctx.inbound_message_id or ""),
-        turn_id=str(ctx.inbound_message_id or ""), max_wall_seconds=run.get("max_wall_seconds"),
+        turn_id=str(ctx.inbound_message_id or ""), persona_instance_id=instance_id, max_wall_seconds=run.get("max_wall_seconds"),
         preloaded_skill_prompt=run.get("skill_prompt"))
     if found is None:
         return None

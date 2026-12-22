@@ -186,7 +186,8 @@ class GPTPersonaRuntime:
 def profile_persona_request(home: Path, message: str, *, default_provider: str | None, default_model: str | None,
                             max_wall_seconds: float | None = None, **turn_fields) -> tuple[ProfileAgentRunner, AgentRunRequest] | None:
     """``(runner, request)`` the chat lane composes for the persona whose profile home is ``home``, for a turn
-    another engine runs (the session authority's policy door, ``agent_runtime.chat_turn``): the same lane, prompt,
+    another engine runs (the session authority's policy door, ``agent_runtime.chat_turn``), in the persona's own
+    folder or the one the chat holds there: the same lane, prompt,
     refusals and the persona's own wall, API-call and token budgets. None when no persona owns ``home``; two
     personas on one profile is no single policy, refused."""
 
@@ -202,7 +203,8 @@ def profile_persona_request(home: Path, message: str, *, default_provider: str |
     runtime = GPTPersonaRuntime(default_provider=default_provider, default_model=default_model)
     turn = MissionChatTurn(
         persona=persona, message=message, max_api_calls=persona.max_api_calls, max_total_tokens=persona.max_total_tokens,
-        max_wall_seconds=persona.max_wall_seconds if max_wall_seconds is None else max_wall_seconds, **turn_fields)
+        max_wall_seconds=persona.max_wall_seconds if max_wall_seconds is None else max_wall_seconds,
+        workdir=mission_chat_workdir_for_persona(persona), **turn_fields)
     return runtime._runner, runtime._request(turn, runtime._set_up_lane(turn), _assemble_prompt(turn))
 
 

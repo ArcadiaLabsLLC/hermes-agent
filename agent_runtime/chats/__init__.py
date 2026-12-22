@@ -241,6 +241,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "native_wire_row": "agent_runtime.chats.sessions.persona_chat_continuity.wire",
     "next_turn_model_selection": "agent_runtime.chats.sessions.persona_chat_session",
     "open_channel_chat": "agent_runtime.chats.sessions.persona_open_chat",
+    "chat_in": "agent_runtime.chats.sessions.chat_record",
     "open_chat": "agent_runtime.chats.sessions.chat_record",
     "OPEN_CHAT_METHOD": "agent_runtime.chats.sessions.persona_open_chat",
     "OPEN_CHAT_METHOD_PARAMS": "agent_runtime.chats.sessions.persona_open_chat",
