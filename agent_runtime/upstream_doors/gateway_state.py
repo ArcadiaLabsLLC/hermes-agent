@@ -3,6 +3,7 @@
 Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-THE-GATEWAY-PUBLISHES-ITS-PROCESS-AND-DELIVERY-STATE``
 - ``FH-UP-THE-GATEWAY-PUBLISHES-BUNDLED-PLATFORM-NAMES``
+- ``FH-UP-THE-GATEWAY-PASS-BEFORE-A-TURN-TAKES-ITS-ROUTE-FROM-A-HOOK``
 
 ``session_next_run`` reads what a chat's stored policy resolves to, by upstream's own rule, without its owner running.
 """
@@ -15,6 +16,7 @@ from typing import Any
 __layer__ = "models"
 __all__ = [
     "declare_async_delivery_channel",
+    "hygiene_agent_build",
     "pid_exists",
     "scan_bundled_platform_names",
     "session_next_run",
@@ -45,6 +47,13 @@ def declare_async_delivery_channel() -> None:
     from gateway.session_context import _SESSION_ASYNC_DELIVERY
 
     _SESSION_ASYNC_DELIVERY.set(True)
+
+
+def hygiene_agent_build() -> Any:
+    """The step of the gateway's pass before a turn that builds its compressing agent; the caller wraps it."""
+    from gateway.run_turn_hygiene import GatewayTurnHygieneMixin
+
+    return GatewayTurnHygieneMixin._hmwa_hygiene_build_agent
 
 
 def scan_bundled_platform_names() -> set[str]:

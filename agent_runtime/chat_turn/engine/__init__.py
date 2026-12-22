@@ -48,6 +48,8 @@ budgets it, and pushes when it settles. Its modules:
 - ``first_send_start``: The first send's start: ``runtime.chat.message`` with ``start`` reuses or places ONE
   instance, once.
 - ``gateway/``: The turn engine's native-gateway modules, out of upstream's ``tui_gateway/``.
+- ``local_compression``: Compressing a chat on a saved local model outside its turn (the gateway's pass before a turn,
+  ``/compress``), on the model borrowed from the serve.
 - ``live_turns``: Live chat turns in THIS process: who is executing, what tool call is in flight, and the turn's
   interrupt seam.
 - ``message_admission``: Check a named chat for an earlier send before accepting a message without a receipt.

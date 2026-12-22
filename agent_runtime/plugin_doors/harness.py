@@ -114,6 +114,7 @@ DOOR: dict[str, str] = {
     # registration
     "register_summary_tasks": "agent_runtime.console",
     "arm_summary_usage": "agent_runtime.chat_turn",
+    "compress_local_chats_on_a_lent_model": "agent_runtime.chat_turn",
 }
 
 __all__ = sorted(DOOR)

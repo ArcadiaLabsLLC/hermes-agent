@@ -18,7 +18,7 @@ Its modules, by upstream area:
 - ``skill_lookups``: the skills tools' lookups and sync hash.
 - ``agent_loop``: the main model, compression threshold, surrogate sanitizing, streaming and the OpenAI class.
 - ``subagents``: the live subagent registry and the delegation settings.
-- ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel and bundled platforms.
+- ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel, bundled platforms and the pass before a turn.
 - ``install_and_update``: startup, kept commands, checkout recovery, Git, backup, desktop and update completion.
 - ``plugins``: plugin admission filters and module eviction.
 - ``cli_home``: platform home, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases, the gateway command's
@@ -160,6 +160,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "nous_sync_pool_from_auth_store": "agent_runtime.upstream_doors.sign_in",
     "openrouter_account_usage": "agent_runtime.upstream_doors.credentials",
     "pending_steer_rows": "agent_runtime.upstream_doors.steering",
+    "hygiene_agent_build": "agent_runtime.upstream_doors.gateway_state",
     "pid_exists": "agent_runtime.upstream_doors.gateway_state",
     "platform_default_hermes_home": "agent_runtime.upstream_doors.cli_home",
     "plugin_config_write_lock": "agent_runtime.upstream_doors.cli_home",

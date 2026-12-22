@@ -48,6 +48,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "local_llama_turn_scope": "agent_runtime.local_llm.provider:turn_scope",
     "LocalLlamaError": "agent_runtime.local_llm.config",
     "model_alias": "agent_runtime.local_llm.llama_words",
+    "saved_model_id": "agent_runtime.local_llm.llama_words",
     "ModelAdmission": "agent_runtime.local_llm.model_admission",
     "PROVIDER_ID": "agent_runtime.local_llm.llama_words",
     "register_local_llama_rpc": "agent_runtime.local_llm.rpc:register",

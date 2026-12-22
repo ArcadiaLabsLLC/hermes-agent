@@ -6,6 +6,7 @@ model server is that file's loopback one, behind a real serve's own manager.
 from __future__ import annotations
 
 import functools
+import io
 import json
 import time
 import uuid
@@ -151,3 +152,54 @@ def test_two_turns_share_a_model_until_the_last_lets_go(local):
             manager.submit("unload", {"model_id": model_id})
         assert refused.value.reason == "active_turns"
     assert _held_by(manager, 0)
+
+
+def _every_call(model, manager):
+    """``(model named, turns holding it)`` of every request, a compression's summary included, as they arrive."""
+    calls, handler = [], model.server.RequestHandlerClass
+    answer = handler.do_POST
+
+    def do_POST(request):
+        raw = request.rfile.read(int(request.headers["Content-Length"]))
+        calls.append((json.loads(raw)["model"], len(manager.status()["active_turns"])))
+        request.rfile = io.BytesIO(raw)
+        return answer(request)
+
+    handler.do_POST = do_POST
+    return calls
+
+
+async def _compressed(authority, session_id, refused=False):
+    rpc, _viewer = await authority.client()
+    now = await rpc("session.resume", session_id=session_id)
+    return await rpc("session.mutate", refused=refused, session_id=now["session_id"], request_id=uuid.uuid4().hex,
+                     operation="compress", payload={}, expected_revision=now["revision"],
+                     expected_generation=now["execution_generation"])
+
+
+@pytest.mark.parametrize("name", [str, model_alias])
+def test_a_long_chat_is_compressed_on_the_lent_model_before_a_turn_and_by_hand(local, monkeypatch, caplog, name):
+    """Neither runs inside a turn. Mutations: leave either pass unwrapped in ``local_compression``; drop the scope around
+    the summary worker."""
+    authority, model, manager, model_id, runs = local
+
+    async def window(*_a, **_k):
+        return 8192
+
+    monkeypatch.setattr("agent.model_metadata.get_model_context_length_async", window)
+    runs(name(model_id))
+    calls, chat = _every_call(model, manager), None
+    for full in (False, False, False, True):
+        model.script = [{"text": "answer " * 300, "prompt_tokens": 8000 if full else 10}]
+        chat = authority.turn("words " * 1500, session_id=chat).session_id
+    before = len(calls)
+    assert authority.turn("carry on", session_id=chat).outcome == "completed", caplog.text[-4000:]
+    assert "Session hygiene: compressed 8 →" in caplog.text and "auto-compress failed" not in caplog.text
+    for _ in range(3):
+        authority.turn("words " * 1500, session_id=chat)
+    assert authority.run(_compressed(authority, chat))["summary"]["headline"].startswith("Compressed: ")
+    assert set(calls[before:]) == {(model_alias(model_id), 1)}
+    manager.engine.resident = set()
+    asked = len(calls)
+    refusal = authority.run(_compressed(authority, chat, refused=True))
+    assert "Load the selected local model" in str(refusal) and len(calls) == asked
