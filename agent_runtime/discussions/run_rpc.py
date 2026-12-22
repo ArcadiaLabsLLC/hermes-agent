@@ -46,6 +46,20 @@ _CATALOG_READS = {"active": _active, "list": _list}
 _STARTS = {"start_room": _start_room, "start": _start}
 
 
+def _require_invitable(service, params, reader):
+    """The invitation runs later as the room's owner (``native_context.run_reader``). An asker who states the
+    namespace's account unproven (a typed pairing code) is not that owner, so it invites only what it may see itself."""
+    from agent_runtime.devices import is_namespace_account
+    from .definitions import ParticipantRef
+    from .native_context import owner_reader
+
+    # MUTATION: drop this and test_paired_account_reads' typed code brings a shared agent into its room.
+    if (not reader.own and is_namespace_account(reader.scope)
+            and service.runs.get(params["run_id"], params["workspace_id"])["table_id"] is None):
+        service.context.room_resolver(owner_reader(reader.scope, False))(
+            ParticipantRef.parse(params["participant"]), params["workspace_id"])
+
+
 def execute_run(service, action, params, actor_id, *, account_access, granted, reader):
     if start := _STARTS.get(action):
         return start(service, params, actor_id, granted, reader.own)
@@ -57,6 +71,8 @@ def execute_run(service, action, params, actor_id, *, account_access, granted, r
     if "run_id" in params:
         require_room_owner(service.runs.get(params["run_id"], params["workspace_id"]), params.get("client_scope"),
                            account_access=account_access)
+    if action == "invite":
+        _require_invitable(service, params, reader)
     if action in {"member_models", "member_model"}:
         return member_models(service, params, actor_id, select=action == "member_model", granted=granted,
                              reader=reader)

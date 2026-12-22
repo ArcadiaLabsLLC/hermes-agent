@@ -29,10 +29,10 @@ def owner_reader(owner, own):
 
 def run_reader(owner):
     """:func:`owner_reader` for work an admitted run does later (a turn, an invitation), with no caller left to prove
-    anything: its owner is the namespace's own account while the devices introduced here still name that account. Never
-    a request's reader: a device paired with a typed code may state the same account unproven."""
-    from agent_runtime.devices import namespace_account
-    return owner_reader(owner, bool(owner) and namespace_account() == owner)
+    anything: whether its owner is the account this namespace belongs to. Never a request's reader: a device paired
+    with a typed code may state the same account unproven."""
+    from agent_runtime.devices import is_namespace_account
+    return owner_reader(owner, is_namespace_account(owner))
 
 
 def _placement_visible(instance, workspace, visible):
