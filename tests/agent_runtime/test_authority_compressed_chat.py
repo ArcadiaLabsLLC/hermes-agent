@@ -166,3 +166,25 @@ def test_an_agent_with_no_model_says_so(persona_turns):  # noqa: F811
     assert refused.outcome == "failed" and model.requests == []
     assert [notice["code"] for line in _ask(authority, FACTS, session_id=refused.session_id)["facts"]
             for notice in line["notices"]] == ["model_unset"]
+
+
+@pytest.mark.timeout(120)  # a real gateway start, a turn and a refused one
+def test_a_chat_whose_settings_do_not_read_says_so(persona_turns, seat):  # noqa: F811
+    from agent_runtime.upstream_doors import session_db_execute_write
+    from persistence_assembly import open_persistence, profile_scope
+
+    authority, model, _persona = persona_turns
+    chat = authority.turn("hello").session_id
+    asked = len(model.requests)
+
+    def broken(_session_id):  # the chat is open already
+        with open_persistence(profile_scope(home=authority.home)) as db:
+            session_db_execute_write(db, lambda conn: conn.execute(
+                "UPDATE sessions SET model_config='{bad' WHERE id=?", (chat,)))
+
+    refused = authority.turn("and now?", session_id=chat, submission_id="mine", before=broken)
+
+    assert refused.outcome == "failed" and len(model.requests) == asked
+    assert [event["payload"]["notices"][0]["code"] for event in refused.events
+            if event.get("type") == "plugin.eternia-harness.turn.facts"] == ["chat_unreadable"]
+    assert "Start a new chat" in str(refused.events) and "{bad" not in str(refused.events)

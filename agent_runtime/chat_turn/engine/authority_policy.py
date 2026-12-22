@@ -162,6 +162,10 @@ def _policy(turn_runner, run, record, lent, seen, held):
     # MUTATION: drop this and test_a_chat_nobody_stamped_runs_no_turn_under_the_launcher reaches the model.
     if launcher_spawned(os.environ) and (chat is None or chat.unstamped):
         _refuse(seen, "chat_without_owner", "This chat records no agent or account, so its turn is refused.")
+    # MUTATION: drop this and test_a_chat_whose_settings_do_not_read_says_so's turn ends with no reason.
+    if chat is not None and any(store.sessions.get(str(row["id"])).model_config_corrupt for row in (chat.root, chat.row)):
+        _refuse(seen, "chat_unreadable", "This chat's settings can't be read, so nothing was sent. Start a new chat "
+                                         "with this agent to go on.")
     root = str(chat.root["id"]) if chat is not None else ctx.session_id
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
     runner, request, invocation = _policy_from_persona(
