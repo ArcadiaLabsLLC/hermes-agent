@@ -18,7 +18,7 @@ from agent_runtime.agents.profiles.readiness_words import (
 
 __layer__ = "stores"
 
-__all__ = ["cached_provider_readiness", "provider_issue", "runtime_dependency_issue"]
+__all__ = ["provider_issue", "runtime_dependency_issue"]
 
 #: The provider stack loads lazily (PEP 562 below): a store-only import of this module — the
 #: persona package at plugin load, under a cold ``harness gateway peers list`` — must not pay for it.
@@ -166,29 +166,6 @@ def _memoised_provider_issue(provider, model) -> ReadinessIssue | None:
     issue = _compute_provider_issue(fn, provider, model)
     _PROVIDER_ISSUES.entries[key] = _ProviderIssueEntry(at=now, fn=fn, issue=issue)
     return issue
-
-
-def cached_provider_readiness(persona) -> dict[str, str | None]:
-    """The provider verdict the last readiness walk left in the memo, read and never probed.
-
-    ``{"provider": "ready" | "not_ready" | "unknown", "reason": ...}``: ``unknown`` when no current memo
-    entry exists (no walk ran inside the TTL, or a persona with nothing to check); ``reason`` is
-    ``auth_failed`` for a refused sign-in, the memo's own issue code otherwise. The first send's accept
-    reads this instead of walking a cold profile (RT-PKG-THE-FIRST-SEND-REUSES-OR-PLACES-ONE-INSTANCE-ONCE, D3).
-    """
-    import time
-
-    from agent_runtime.agents.profiles.profile_model import persona_profile_model
-
-    choice = persona_profile_model(persona)
-    provider, model = choice.provider, choice.model
-    entry = _PROVIDER_ISSUES.entries.get(_provider_issue_key(provider, model)) if provider or model else None
-    if entry is None or time.monotonic() - entry.at >= _PROVIDER_ISSUE_TTL_SECONDS:
-        return {"provider": "unknown", "reason": None}
-    if entry.issue is None:
-        return {"provider": "ready", "reason": None}
-    reason = "auth_failed" if entry.issue.code == READINESS_AUTH_ATTENTION else entry.issue.code
-    return {"provider": "not_ready", "reason": reason}
 
 
 def _compute_provider_issue(resolver, provider, model) -> ReadinessIssue | None:

@@ -55,7 +55,7 @@ def member_models(service, params, actor, *, select=False, granted, reader):
             if select:
                 receipt = _select(service, params, signature, run, member, target, granted, reader)
                 return {"member_id": mid, "command_result": receipt}
-            result = service.executions.for_run(run).member_model(member, target)
+            result = service.execution.member_model(member, target)
             current = service.runs.get(rid, params["workspace_id"])
             expect_run_revision(current, run["revision"])
             if not granted() or _member_model_binding(service, current, member, reader.own) != target:
@@ -94,7 +94,7 @@ def _select(service, params, signature, run, member, target, granted, reader):
             claimed = True
 
     try:
-        service.executions.for_run(run).select_member_model(member, dict(target, scope=scope, **choice), key, claim)
+        service.execution.select_member_model(member, dict(target, scope=scope, **choice), key, claim)
         return service.runs.finish_model(rid, key, signature)
     except DiscussionError as exc:
         if claimed and exc.reason != "operation_outcome_unknown":  # refused, not unknown: the room goes on

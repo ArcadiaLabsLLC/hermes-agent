@@ -3,14 +3,6 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from threading import RLock
 
-from agent_runtime.app_functions import (
-    LauncherLink,
-    ORIGIN_LOCAL,
-    bind_launcher_link,
-    reset_launcher_link,
-    refresh_app_function_tools,
-)
-from agent_runtime.vocabulary import resolve_response
 from agent_runtime.app_functions import launcher_invocation
 
 __layer__ = "stores"
@@ -72,26 +64,3 @@ class DiscussionAppFunctions:
             self._requests.clear()
             self._pending.clear()
 
-
-class _Sink:
-    def __init__(self, request):
-        self.request = request
-
-    def emit(self, frame):
-        try:
-            reply = {"result": self.request(frame["method"], frame["params"])}
-        except Exception:
-            reply = {"error": {"code": -32000, "message": "The discussion's Launcher is unavailable."}}
-        resolve_response({**reply, "id": frame["id"]}, self)
-
-
-@contextmanager
-def discussion_launcher(request):
-    link = LauncherLink(_Sink(request), ORIGIN_LOCAL) if request is not None else None
-    token = bind_launcher_link(link)
-    try:
-        if link is not None:
-            refresh_app_function_tools(link)
-        yield
-    finally:
-        reset_launcher_link(token)

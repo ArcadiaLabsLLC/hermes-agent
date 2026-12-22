@@ -8,7 +8,7 @@ The Mission Control runtime strip, draft suggestions and one-shot text summaries
 
 - **hud** (The runtime strip): The situational HUD Mission Control shows and the capability and ambient blocks a turn carries.
 - **drafts** (Drafts and summaries): The optional next-message draft in the Agent Console and one-shot text summaries, both through the user's own model.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 14 / 2,225; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 12 / 1,691; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.client.capabilities`: hermes-connection.route, hermes-connection.serve-session
@@ -22,10 +22,10 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 14 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-tools, chats, devices, install-roots, runtime-config, store, subagents, upstream-doors, vocabulary.
+- Waits on: agents, chat-tools, devices, install-roots, runtime-config, store, upstream-doors, vocabulary.
 - Waited on by: chat-turn, prompt-observability, rpc-methods, running-work, serve-process.
-- Uses (links): vocabulary (13), agents (6), store (3), chat-tools (2), devices (2), install-roots (2), runtime-config (2), chats (1), subagents (1), upstream-doors (1).
-- Used by (links): chat-turn (6), rpc-methods (4), prompt-observability (2), running-work (1), serve-process (1).
+- Uses (links): vocabulary (10), agents (6), store (3), chat-tools (2), devices (2), install-roots (2), runtime-config (2), upstream-doors (1).
+- Used by (links): chat-turn (6), rpc-methods (3), prompt-observability (2), running-work (1), serve-process (1).
 
 ### Upward edges it owns
 
@@ -37,15 +37,13 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/console/__init__.py` |  |  | 62 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | chat-turn, plugin-doors, prompt-observability, rpc-methods, running-work, serve-process |  |
-| `agent_runtime/console/drafts/__init__.py` |  | drafts | 18 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
-| `agent_runtime/console/drafts/notifications.py` | delivers draft and settings notices to clients off the foreground turn, coalesced and bounded. | drafts | 44 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
+| `agent_runtime/console/__init__.py` |  |  | 57 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | chat-turn, plugin-doors, prompt-observability, rpc-methods, running-work, serve-process |  |
+| `agent_runtime/console/drafts/__init__.py` |  | drafts | 12 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
+| `agent_runtime/console/drafts/notifications.py` | delivers the setting's notices to clients off the foreground turn, coalesced and bounded. | drafts | 44 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
 | `agent_runtime/console/drafts/plugin_llm.py` | holds the harness plugin's context per Hermes home, the one place summaries read its model from. | drafts | 56 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
-| `agent_runtime/console/drafts/service.py` | runs the serve's draft lifecycle: bounded background work, pushes to subscribed clients and drops stale results. | drafts | 464 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
-| `agent_runtime/console/drafts/settings.py` | reads and writes the head's suggestion policy (off, manual or auto, cooldown) in ``config.yaml``. | drafts | 155 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
-| `agent_runtime/console/drafts/store.py` | keeps the derived draft payloads and attempt receipts in bounded memory of this serve process, never on disk and never chat history. | drafts | 96 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
+| `agent_runtime/console/drafts/service.py` | the serve's calls on that setting, pushed to the clients that watch it. | drafts | 122 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
+| `agent_runtime/console/drafts/settings.py` | reads and writes the head's suggestion policy (off, manual or auto, cooldown) in ``config.yaml``. | drafts | 154 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
 | `agent_runtime/console/drafts/text_summary.py` | answers ``runtime.text.summarize``: a one-shot summary of a text through the user's own model. | drafts | 228 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
-| `agent_runtime/console/drafts/turn_captures.py` | keeps a watched persona chat's finished turn (upstream's ``capture_turn``) and predicts its draft with upstream's next-prompt request on the chat's own model. | drafts | 84 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
 | `agent_runtime/console/hud/__init__.py` |  | hud | 86 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
 | `agent_runtime/console/hud/ambient.py` | reads the persona, workspace, realm and paired-install stores and feeds the pure HUD resolvers for one instance. | hud | 134 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
 | `agent_runtime/console/hud/capability.py` | renders this lane's capability account: tools the chat-lane cost policy dropped and commands the terminal envelope will refuse. | hud | 187 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |

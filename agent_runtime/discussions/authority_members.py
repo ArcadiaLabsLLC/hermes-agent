@@ -1,11 +1,9 @@
-"""A member's turn as a chat turn of its own profile on upstream's session authority (``Executions``' other engine).
+"""A member's turn as a chat turn of its own profile on upstream's session authority.
 
 The room, its log and its driver stay the discussion's; the authority holds the turn. Nothing about a turn is stored
 here: the room's task says where it stands, the admission is found again by its submission id, and a question or an
 approval waits inside the turn until ``run.answer`` / ``run.respond`` or the room's own turn limit. A serve that
 restarts takes a running turn up again; a turn lost with its owner is settled as failed, never run again.
-
-``service.bind`` picks this engine once the install's chats run on the session authority (``session_owner_chats``).
 """
 from __future__ import annotations
 
@@ -21,7 +19,6 @@ from agent_runtime.chat_turn import redact_persona_chat_text, submit_alone
 
 from .room_definition import execution_spec
 from .run_values import DiscussionError, digest
-from .session_rpc import NativeSessionRPC
 
 __layer__ = "lanes"
 
@@ -68,7 +65,6 @@ class AuthorityExecution:
         #: Old chats this process has seen in their own profile's store, and with the person's model pick.
         self._moved: set[str] = set()
         self._carried: set[str] = set()
-        self.turns = self  # ``RoomCommands`` answers approvals through ``execution.turns``
 
     # -- the member's chat
 
@@ -356,10 +352,7 @@ class AuthorityExecution:
 
     # -- what the room reads
 
-    def attempt_rows(self, _run_id) -> None:
-        return None
-
-    def row(self, run_id, task, _attempts=None, *, record=True) -> dict[str, Any] | None:
+    def row(self, run_id, task) -> dict[str, Any] | None:
         """The attempt as the room reads it, from the room's own task."""
         stage = _STAGES.get(task["status"])
         if stage is None:
@@ -382,10 +375,7 @@ class AuthorityExecution:
             "command": prompt["command"], "description": prompt["description"],
             "choices": [c for c in prompt["choices"] if c in _ROOM_APPROVALS]}}}
 
-    def unresolved(self, _row) -> bool:
-        return False  # the room's task says it all
-
-    def settle_dead(self, _run_id, tasks, reconcile) -> None:
+    def settle_dead(self, tasks, reconcile) -> None:
         for task in tasks:
             if task["status"] in {"indeterminate", "deferred"}:
                 reconcile(task["identity"])
@@ -401,7 +391,7 @@ class AuthorityExecution:
             raise DiscussionError("invalid_approval_response")
         self._settle_prompt(row, "approval.respond", {"choice": choice}, "approval_expired")
 
-    def answer(self, _run, _member, row, _key, body, _callback) -> None:
+    def answer(self, row, body) -> None:
         if row["stage"] != "waiting_input" or row["native_id"] != body["native_id"]:
             raise DiscussionError("clarification_changed")
         self._settle_prompt(row, "clarify.respond", {"answer": body["answer"]}, "clarification_changed")
@@ -426,12 +416,33 @@ class AuthorityExecution:
             raise DiscussionError(gone)
 
 
-class AuthorityMemberRPC(NativeSessionRPC):
-    """The room driver's transport for one member task; the session checks are the native route's."""
+class AuthorityMemberRPC:
+    """The room driver's transport for one member task."""
 
     def __init__(self, execution: AuthorityExecution, run, member, task) -> None:
-        super().__init__(execution, run, member, task)
-        self.execution, self.task = execution, task
+        self.execution, self.run, self.member, self.task = execution, run, member, task
+        self.task_id = task["identity"].task_id
+        self.generation = int(task["execution_generation"])
+
+    def _validate(self, profile: str, source: str, session_id: str | None = None) -> None:
+        if profile != self.member["profile"] or source != "bot_room" or (session_id is not None and session_id != self.member["session_id"]):
+            raise DiscussionError("session_binding_mismatch")
+
+    def resolve_exact(self, *, profile, title, source):
+        self._validate(profile, source)
+        if title != "Group: " + self.run["run_id"]:
+            raise DiscussionError("room_binding_mismatch")
+        # Session creation is an initialization effect. Recovery never guesses a new root.
+        return {"session_id": self.member["session_id"]}
+
+    def create(self, **kwargs):
+        self._validate(kwargs["profile"], kwargs["source"])
+        # Membership supplies the exact session; transports never create replacement identities.
+        raise DiscussionError("session_not_initialized")
+
+    def resume(self, *, profile, session_id, source):
+        self._validate(profile, source, session_id)
+        return {"session_id": session_id}
 
     def submit(self, *, profile, session_id, source, prompt, task, execution_generation, on_terminal, member_id,
                attachments=None):

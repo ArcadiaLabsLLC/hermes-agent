@@ -24,22 +24,17 @@ The mirror of :mod:`agent_runtime.chat_turn.engine.operator_images`, end to end:
 
 from __future__ import annotations
 
-import base64
-import binascii
 import hashlib
 import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Iterable
 
 from agent_runtime.chats import ConversationRefusal
 from agent_runtime.chat_media import FILE_DECLARATION_PREFIX, OPERATOR_FILE_EXTENSIONS, OPERATOR_FILES_DIRNAME
 from agent_runtime.chats import (
-    MAX_FILE_BYTES,
     MAX_FILE_COUNT,
-    MAX_FILES_TOTAL_BYTES,
-    media_type_allowed,
 )
 
 __layer__ = "lanes"
@@ -47,12 +42,10 @@ __layer__ = "lanes"
 #: The dirname, the line prefix and the extension table are owned by ``media_handles`` (the
 #: stores layer that admits a ``FILE:`` line into ``runtime.media.get``'s derived scope).
 FILES_DIRNAME = OPERATOR_FILES_DIRNAME
-FILE_FLAG = "--file"
 FILE_LINE_PREFIX = FILE_DECLARATION_PREFIX
 #: The name sidecar beside each stored file. NOT ``<sha256>.json``: a stored ``application/json``
 #: file IS ``<sha256>.json``, and the two would be one path.
 SIDECAR_SUFFIX = ".name.json"
-MAX_FILE_NAME = 200
 #: The one sentence that tells the agent what the ``FILE:`` lines are (``{names}``: display names).
 FILE_GUIDANCE = "Attached files ({names}) are on disk at the FILE: paths; read the ones you need with read_file."
 
@@ -61,9 +54,6 @@ FILE_GUIDANCE = "Attached files ({names}) are on disk at the FILE: paths; read t
 #: binary-extension check, and every admitted type has a row, so no ``.bin`` exists.
 STORED_EXTENSIONS: dict[str, str] = OPERATOR_FILE_EXTENSIONS
 _REF_RE = re.compile(r"^sha256:([0-9a-f]{64})(\.[a-z]+)$")
-_UNSAFE_NAME = re.compile(r"[\x00-\x1f\x7f/\\]")
-
-REASON_FILE_UNSUPPORTED = ConversationRefusal.FILE_UNSUPPORTED.value
 REASON_FILE_OVERSIZE = ConversationRefusal.FILE_OVERSIZE.value
 REASON_FILE_INVALID = ConversationRefusal.FILE_INVALID.value
 
@@ -102,51 +92,6 @@ class ResolvedFile:
 
 def stored_extension(media_type: str) -> str:
     return STORED_EXTENSIONS.get(media_type) or STORED_EXTENSIONS[f"{media_type.partition('/')[0]}/*"]
-
-
-def normalize_files(raw: Any) -> list[OperatorFile]:
-    """The ``files`` param -> validated parts. Absent / empty -> ``[]``. Refusals typed."""
-    if raw is None:
-        return []
-    if not isinstance(raw, list):
-        raise OperatorFilesInvalid(REASON_FILE_INVALID, "invalid params: files must be a list when sent")
-    if len(raw) > MAX_FILE_COUNT:
-        raise OperatorFilesInvalid(REASON_FILE_OVERSIZE, f"invalid params: at most {MAX_FILE_COUNT} files per send")
-    files, total = [], 0
-    for index, part in enumerate(raw):
-        file = _one_file(index, part)
-        total += len(file.data)
-        if total > MAX_FILES_TOTAL_BYTES:
-            raise OperatorFilesInvalid(
-                REASON_FILE_OVERSIZE, f"invalid params: files exceed {MAX_FILES_TOTAL_BYTES} bytes together")
-        files.append(file)
-    return files
-
-
-def _one_file(index: int, part: Any) -> OperatorFile:
-    where = f"files[{index}]"
-    if not isinstance(part, dict) or not all(isinstance(part.get(key), str) for key in ("name", "media_type", "data")):
-        raise OperatorFilesInvalid(
-            REASON_FILE_INVALID, f"invalid params: {where} must be an object of name, media_type, data (text)")
-    name = part["name"]
-    if not name or len(name) > MAX_FILE_NAME or _UNSAFE_NAME.search(name):
-        raise OperatorFilesInvalid(REASON_FILE_INVALID, f"invalid params: {where}.name is empty, too long or unsafe")
-    if not media_type_allowed(part["media_type"]):
-        raise OperatorFilesInvalid(
-            REASON_FILE_UNSUPPORTED, f"invalid params: {where}.media_type {part['media_type'][:80]!r} is not admitted")
-    encoded = part["data"]
-    # A cheap ceiling before decoding: base64 is 4 chars per 3 bytes.
-    if len(encoded) > (MAX_FILE_BYTES // 3 + 1) * 4 + 4:
-        raise OperatorFilesInvalid(REASON_FILE_OVERSIZE, f"invalid params: {where} exceeds {MAX_FILE_BYTES} bytes")
-    try:
-        data = base64.b64decode(encoded, validate=True)
-    except (binascii.Error, ValueError):
-        raise OperatorFilesInvalid(REASON_FILE_INVALID, f"invalid params: {where}.data is not base64") from None
-    if not data:
-        raise OperatorFilesInvalid(REASON_FILE_INVALID, f"invalid params: {where} is empty")
-    if len(data) > MAX_FILE_BYTES:
-        raise OperatorFilesInvalid(REASON_FILE_OVERSIZE, f"invalid params: {where} exceeds {MAX_FILE_BYTES} bytes")
-    return OperatorFile(name=name, media_type=part["media_type"], data=data)
 
 
 def files_dir(store_root: Path | None = None) -> Path:

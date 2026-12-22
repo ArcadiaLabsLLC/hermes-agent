@@ -1,111 +1,34 @@
-"""Whether a chat's open question still waits for the operator (MC-A-QUESTION-THE-CHAT-MOVED-PAST-STILL-WAITS-FOR-YOUR-ANSWER).
-
-The state is the turn journal's and nothing else: the asking turn's record keeps
-``auxiliary_result.clarify = {question, choices}`` (``chats.sessions.auxiliary_chat``), and a question waits
-in a chat while that record is the chat's NEWEST turn and carries no ``dismissed_at`` mark
-(an older Hermes wrote it). Any later turn in the chat is the answer, so there is nothing to
-settle. The question's ``clarify_token`` is the asking turn's ``client_message_id``.
-
-A question is also not waiting once the operator moved on in ANOTHER chat with the same agent: seen
-2026-11-20, a lead's question asked at 13:14 in one chat kept Home's "Waiting for your answer" six hours after
-the owner started a new chat with that agent at 15:30 and worked there.
-
-That rule, read off the runtime's own records and never written: a question has been moved past
-when its agent's current chat (``default_chat_session_id``, repointed by every committed turn) is
-another chat where a turn somebody sent started after the question was asked. A turn the runtime
-delivered there on its own (an agent request's answer, a background completion) is not the operator moving
-on, so it does not count. Answering still binds by token; the question stops being reported as waiting.
-Every reader of "is a question waiting in this chat" asks :func:`waiting_clarify_ticket`.
-
-With chats on the session owner the owner's questions are the only ones that wait: nothing answers an old one in the
-journal any more (``chats``' ``waited_messages`` shows it once).
+"""The questions that wait for a person (MC-A-QUESTION-THE-CHAT-MOVED-PAST-STILL-WAITS-FOR-YOUR-ANSWER): those a chat's
+session owner holds open, and those its last unwatched turns ended with. A question of the second kind is not waiting any
+more once a turn runs in its chat or the person went on with the same agent in another chat.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime
 from functools import lru_cache
 from typing import Any
 
-from agent_runtime.vocabulary import NotFound, safe_assignment_text
+from agent_runtime.vocabulary import NotFound
 
 __layer__ = "stores"
-__all__ = [
-    "clarify_asking_turn", "clarify_question_moved_past",
-    "open_clarify_tickets", "waiting_clarify_ticket",
-]
+__all__ = ["open_clarify_tickets"]
 
 logger = logging.getLogger(__name__)
 
-#: Turn ids the runtime mints for what it delivers into a chat by itself:
-#: ``agent_chat_dispatch.local.delivery_client_message_id`` and the background-completion
-#: forge.
-_RUNTIME_DELIVERED = ("dispatch-delivery-", "bg-completion-")
-
-
-def _ticket(record: dict[str, Any] | None, session_id: str | None = None, *, dismissed: bool = False) -> dict[str, Any] | None:
-    """The waiting question a journal record asks, as ``{clarify_token, chat_session_id, question, choices,
-    persona_instance_id, requested_by, created_at}``, else None (no question, or it was dismissed and ``dismissed``
-    is not asked for)."""
-
-    clarify = ((record or {}).get("auxiliary_result") or {}).get("clarify")
-    if not isinstance(clarify, dict) or not clarify.get("question") or (clarify.get("dismissed_at") and not dismissed):
-        return None
-    return {
-        "clarify_token": record["client_message_id"],
-        "chat_session_id": session_id or record.get("session_id") or record.get("root_chat_session_id"),
-        "persona_instance_id": record.get("persona_instance_id"),
-        "requested_by": record.get("requested_by"),
-        "question": clarify["question"],
-        "choices": list(clarify.get("choices") or []),
-        # When it was asked: the turn's settle (the question leaves with the reply).
-        "created_at": _stamp_seconds(record.get("ended_at") or record.get("updated_at")),
-    }
-
-
-def waiting_clarify_ticket(chat_session_id: str | None) -> dict[str, Any] | None:
-    """The chat's open question while it still waits, else None: its newest turn asked one, undismissed. ``OSError``
-    when the session owner does not say."""
-
-    from agent_runtime.install_roots import session_owner_chats
-
-    if session_owner_chats():
-        # MUTATION: read the journal here and a question of before the switch waits for good.
-        try:
-            return next(iter(_owner_tickets(chat_session_id)), None)
-        except Exception as exc:
-            raise OSError("the session owner's open question could not be read") from exc
-    from agent_runtime.chat_turn.engine.mission_chat_turns.reads import newest_mission_chat_turn_record
-
-    ticket = _ticket(newest_mission_chat_turn_record(session_id=chat_session_id), chat_session_id)
-    if ticket is None or clarify_question_moved_past(ticket):
-        return None
-    return ticket
-
 
 def open_clarify_tickets(*, strict: bool = False) -> list[dict[str, Any]]:
-    """Every chat's open question that still waits (:func:`waiting_clarify_ticket`'s rule, one journal walk), or, with
-    chats on the session owner, those it holds (:func:`_owner_tickets`).
+    """Every open question that still waits (:func:`_owner_tickets`). ``strict``: an owner that cannot be read raises, for
+    a reader that must not call a short list complete."""
 
-    ``strict``: a journal file or an owner that cannot be read raises, for a reader that must not call a short list
-    complete."""
-
-    from agent_runtime.chat_turn.engine.mission_chat_turns.reads import newest_turn_record_per_chat
-    from agent_runtime.install_roots import session_owner_chats
-
-    # MUTATION: walk the journal whatever the switch says and test_an_old_question's chat waits for ever.
-    records = () if session_owner_chats() else newest_turn_record_per_chat(strict=strict)
-    tickets = (_ticket(record) for record in records)
-    waiting = [ticket for ticket in tickets if ticket is not None and not clarify_question_moved_past(ticket)]
     try:
-        return waiting + _owner_tickets()
+        return _owner_tickets()
     except Exception as exc:
         if strict:
             raise OSError("the session owner's open questions could not be read") from exc
         logger.warning("the session owner's open questions could not be read", exc_info=True)
-        return waiting
+        return []
 
 
 def _owner_tickets(session_id: str | None = None) -> list[dict[str, Any]]:
@@ -114,11 +37,10 @@ def _owner_tickets(session_id: str | None = None) -> list[dict[str, Any]]:
     ended with (a schedule, Work), whose token is the turn's submission id: the chat's next message answers one."""
 
     from agent_runtime.chat_turn.engine import authority_client
-    from agent_runtime.install_roots import session_owner_chats
     from agent_runtime.store import owner_work
 
     work = owner_work()
-    if not work.answered and session_owner_chats():
+    if not work.answered:
         # MUTATION: go on and an owner that does not answer reads as no question open.
         raise OSError("the session owner does not say what waits")
     # MUTATION: leave these out and test_an_unattended_question waits in no list.
@@ -132,7 +54,7 @@ def _owner_tickets(session_id: str | None = None) -> list[dict[str, Any]]:
 def _left_open(session_id: str | None, working: Any) -> list[dict[str, Any]]:
     """The question of each chat (of ``session_id`` alone when named) whose last turn on the session owner, one nobody
     watched, ended with one (``authority_turn_facts`` writes a line a turn). None is open once a turn runs in its chat,
-    the person wrote since in the chat its agent has now (:func:`clarify_question_moved_past`), or the agent is gone."""
+    the person wrote since in the chat its agent has now, or the agent is gone."""
 
     from agent_runtime.store import owner_homes
 
@@ -189,62 +111,3 @@ def _chat_of(instance_id: str) -> str:
     from agent_runtime.agents import PersonaInstanceStore
 
     return str(PersonaInstanceStore().get(instance_id).default_chat_session_id or "")
-
-
-def clarify_asking_turn(clarify_token: str | None) -> dict[str, Any] | None:
-    """The question whose asking turn's ``client_message_id`` is *clarify_token*, as
-    :func:`waiting_clarify_ticket` shapes it (whether it still waits is not asked), else None."""
-
-    from agent_runtime.chat_turn.engine.mission_chat_turns.reads import turn_record_by_client_message_id
-
-    record = turn_record_by_client_message_id(clarify_token)
-    return _ticket(record, dismissed=True)
-
-
-def clarify_question_moved_past(ticket: dict[str, Any]) -> bool:
-    """True when the ticket's agent has since run a turn in another, now current, chat. Fail-safe:
-    a record that cannot be read leaves the question waiting."""
-
-    try:
-        asked = float(ticket.get("created_at") or 0.0)
-        instance_id = str(ticket.get("persona_instance_id") or "")
-        if not asked or not instance_id:
-            return False
-        from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_records
-
-        current = _chat_of(instance_id)
-        if not current or current == str(ticket.get("chat_session_id") or ""):
-            return False
-        # The journal's own order key: a turn's start, else its settle time (``mission_chat_turn_records``).
-        return any(_stamp_seconds(turn.get("started_at") or turn.get("updated_at")) > asked
-                   and not str(turn.get("client_message_id") or "").startswith(_RUNTIME_DELIVERED)
-                   for turn in mission_chat_turn_records(session_id=current))
-    except Exception:
-        return False
-
-
-def _stamp_seconds(stamp: Any) -> float:
-    try:
-        return datetime.fromisoformat(str(stamp)).timestamp()
-    except ValueError:
-        return 0.0
-
-
-def _clarify_token_chat(args) -> str:
-    """The chat a presented ``clarify_token`` was asked in, else ``""`` (no token, binding off, or no such question).
-
-    The token is the asking turn's ``client_message_id``; its journal record names the chat
-    (:func:`clarify_asking_turn`). Only a turn that presents a
-    token reads anything: the overwhelmingly common send costs nothing.
-
-    **The token beats a conflicting ``session_id``.** Refusing would defeat the purpose: this binding exists
-    precisely because agents are unreliable about session arguments, so a reply that echoes the token AND
-    attaches a stale session id must still land correctly. **An unknown token degrades, it does not refuse**:
-    the turn falls through to normal precedence."""
-
-    from agent_runtime.runtime_config import mission_chat_clarify_token_binding
-
-    token = safe_assignment_text(getattr(args, "clarify_token", None), limit=240)
-    if not token or not mission_chat_clarify_token_binding():
-        return ""
-    return safe_assignment_text((clarify_asking_turn(token) or {}).get("chat_session_id"), limit=240) or ""

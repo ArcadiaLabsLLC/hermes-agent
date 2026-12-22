@@ -106,13 +106,11 @@ def _peek_terminal(payload: dict[str, Any], session_id: str) -> dict[str, Any]:
 
 
 def _live_tool_call(row: dict[str, Any]) -> Any:
-    """The ``LiveToolCall`` a ``tool_call`` row names, or None when not live here."""
-
-    from agent_runtime.chat_turn import live_turn_view
+    """The ``LiveToolCall`` a ``tool_call`` row names, or None when its turn is not live."""
 
     parent = str(row.get("parent_work_id") or "")
     turn_id = parent.partition(":")[2]
-    view = live_turn_view(turn_id) or _view_on_the_owner(str((row.get("owner") or {}).get("session_id") or ""), turn_id)
+    view = _view_on_the_owner(str((row.get("owner") or {}).get("session_id") or ""), turn_id)
     if view is None:
         return None
     call_id = str(row.get("tool_call_id") or "")

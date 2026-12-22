@@ -92,18 +92,6 @@ def is_windows_reserved_component(component: str) -> bool:
     return stem in _WINDOWS_RESERVED_NAMES
 
 
-def unlink_quietly(path: Path) -> None:
-    """Best-effort delete. A file that is already gone is the goal state.
-
-    ONE authority for best-effort deletes.
-    """
-
-    try:
-        path.unlink()
-    except OSError:
-        pass
-
-
 def safe_mtime(path: Path) -> float:
     """Modification time, or ``0.0`` for anything that cannot be stat'd.
 

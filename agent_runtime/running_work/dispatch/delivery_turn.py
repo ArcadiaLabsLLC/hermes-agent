@@ -1,14 +1,11 @@
 """A delivery turn: a message the harness puts in an agent's own chat on its behalf, and how a reader finds it.
 
-The delivery turn's arguments and the forge that runs one (a request's reply, a gateway-claimed completion, a
-Lens episode), the reply block a request's answer is written as, the ``harness-delivery`` provenance marker and the
-reader that splits the block for a person.
+The reply block a request's answer is written as and who owns the chat it goes to.
 """
 
 from __future__ import annotations
 
 import time
-from types import SimpleNamespace
 from typing import Any
 
 from agent_runtime.running_work.dispatch.relay_policy import (
@@ -18,7 +15,6 @@ from agent_runtime.running_work.dispatch.relay_policy import (
     DELIVERY_QUESTION_HEADER,
     DELIVERY_REPLY_HEADER,
     REPLY_LIMIT,
-    delivery_requested_by,
 )
 
 __layer__ = "lanes"
@@ -34,16 +30,6 @@ def format_elapsed(seconds: float) -> str:
         return f"{minutes}m" if rest == 0 else f"{minutes}m{rest}s"
     hours, minutes = divmod(minutes, 60)
     return f"{hours}h" if minutes == 0 else f"{hours}h{minutes}m"
-
-
-def dispatch_target_name(row: dict[str, Any]) -> str:
-    """The name the dispatch's target is known by, or ``""`` when none resolves
-    (fail-safe: see :func:`persona_assignments.persona_instance_display_name`).
-    The typed delivery marker carries this beside the target thread."""
-
-    from agent_runtime.agents import persona_instance_display_name
-
-    return persona_instance_display_name(str(row.get("target_instance_id") or "")) or ""
 
 
 def format_dispatch_delivery(row: dict[str, Any]) -> str:
@@ -242,81 +228,3 @@ def sender_persona(root_session_id: str) -> tuple[str, str] | None:
     from agent_runtime.agents import chat_session_owner_persona
 
     return chat_session_owner_persona(root_session_id)
-
-
-def delivery_turn_args(
-    *,
-    root_session_id: str,
-    persona_id: str,
-    persona_instance_id: str,
-    message: str,
-    client_message_id: str,
-    dispatch_id: str = "",
-    notify_operator: bool = False,
-    state: str | None = None,
-    max_seconds: float | None = None,
-    target_session_id: str | None = None,
-    target_name: str | None = None,
-) -> dict[str, Any]:
-    """The mission-chat turn arguments one delivery runs with: the forge's, and a request's queued reply
-    (``agent_chat_dispatch.local.send_reply``)."""
-
-    from agent_runtime.runtime_config import mission_chat_default_max_seconds
-
-    return dict(
-        persona_id=persona_id,
-        persona_instance_id=persona_instance_id,
-        session_id=root_session_id,
-        clarify_token=None,
-        # NEVER a fresh thread: the delivery belongs in the conversation the
-        # dispatch was sent from, which is the whole point of delivering it.
-        new_session=False,
-        task_id=None,
-        goal_id=None,
-        title=None,
-        message=message,
-        provider=None,
-        model=None,
-        use_agent_default=False,
-        surface_prompt="",
-        intent_hint="chat",
-        # Structured provenance: the handler decodes this into the typed marker
-        # the persisted user row carries, which is the ONLY reason a consumer
-        # can tell a delivered result from something the operator typed.
-        requested_by=delivery_requested_by(
-            dispatch_id,
-            notify_operator=notify_operator,
-            state=state,
-            target_session_id=target_session_id,
-            target_name=target_name,
-        ),
-        client_message_id=client_message_id,
-        stream=False,
-        max_seconds=float(max_seconds or mission_chat_default_max_seconds()),
-        json=True,
-        requested_by_session=root_session_id,
-        # A delivery is a NEW CHAIN ROOT: it is not a hop of the original relay
-        # (that chain ended when the target answered), and giving it the old
-        # chain would make the sender's own follow-up sends look like depth-3
-        # hops of a conversation that is already over.
-        relay_chain=[],
-        relay_deadline_epoch=None,
-    )
-
-
-def forge_delivery_turn(**fields: Any) -> tuple[bool, dict[str, Any] | None]:
-    """Run one delivery as a real mission-chat turn. Returns ``(ok, payload)``.
-
-    *fields* are :func:`delivery_turn_args`'s. Goes through the mission-chat turn door
-    (:mod:`agent_runtime.chat_turn.engine.mission_chat_door`), which runs the chat-turn pipeline's canonical
-    handler; the door takes the payload off the handler's ``payload_sink`` seam, so nothing is printed
-    into the serve frame protocol. A turn that raises raises to the caller.
-    """
-
-    from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
-
-    args = SimpleNamespace(**delivery_turn_args(**fields))
-    # A forged delivery turn has no serve request of its own.
-    exit_code, payload = run_mission_chat_turn(args, request=TurnRequest.unserved())
-    ok = exit_code == 0 and bool((payload or {}).get("ok"))
-    return ok, payload

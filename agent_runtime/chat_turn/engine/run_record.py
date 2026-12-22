@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from agent_runtime.chat_turn.engine.chat_verb_names import (
-    MESSAGING_ORIGIN_KEY, ORIGIN_ARG, SCHEDULE_ORIGIN_KEY, STATE_RUNNING)
+    MESSAGING_ORIGIN_KEY, SCHEDULE_ORIGIN_KEY)
 from agent_runtime.vocabulary import register_process_state
 
 if TYPE_CHECKING:
@@ -185,7 +185,7 @@ def lent_runs(origin_key: str) -> list[LentRun]:
 
 class SentMessage(NamedTuple):
     """One schedule's fire, or one linked app's message, that is not over: ``key`` is what its origin says under its
-    kind, ``queued`` that it waits for its chat, ``on_owner`` that the session owner has it and not the serve's queue."""
+    kind, ``queued`` that it waits for its chat."""
 
     root_session_id: str
     message_id: str
@@ -193,30 +193,23 @@ class SentMessage(NamedTuple):
     origin: dict[str, Any]
     queued_at: str
     queued: bool
-    on_owner: bool
 
 
 def scheduled_sends() -> list[SentMessage]:
-    """The fires on the serve's own queue and those on their chats' owners. ``OSError``: the queue does not read."""
+    """The fires on their chats' owners."""
 
-    # MUTATION: list the queue alone and test_the_switch_alone's fire is nowhere while its owner runs it.
     return _sends(SCHEDULE_ORIGIN_KEY)
 
 
 def messaging_sends() -> list[SentMessage]:
-    """The linked apps' messages in the same two places. ``OSError``: the queue does not read."""
+    """The linked apps' messages on their chats' owners."""
 
     return _sends(MESSAGING_ORIGIN_KEY)
 
 
 def _sends(kind: str) -> list[SentMessage]:
-    from agent_runtime.chat_turn.engine.chat_root_send_queue import entries_from
-
-    return [SentMessage(entry.root_session_id, entry.client_message_id, entry.args[ORIGIN_ARG][kind],
-                        entry.args[ORIGIN_ARG], entry.queued_at, entry.state != STATE_RUNNING, False)
-            for entry in entries_from(kind)] + [
-            SentMessage(run.root_session_id, run.submission_id, run.origin[kind], run.origin,
-                        run.origin.get("queued_at") or "", run.phase in ("sending", "queued"), True)
+    return [SentMessage(run.root_session_id, run.submission_id, run.origin[kind], run.origin,
+                        run.origin.get("queued_at") or "", run.phase in ("sending", "queued"))
             for run in lent_runs(kind)]
 
 

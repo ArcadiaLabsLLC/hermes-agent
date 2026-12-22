@@ -31,7 +31,6 @@ from __future__ import annotations
 
 import os
 import time
-from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote, unquote
@@ -47,17 +46,6 @@ _MAX_DEPTH_CEILING = 8
 # A relay hop below this wall budget cannot complete a model turn; refuse it
 # honestly instead of letting the target turn start and die mid-flight.
 MIN_RELAY_BUDGET_SECONDS = 10.0
-
-# In-process carriers (see module docstring — the envelope is the truth).
-RELAY_CHAIN: ContextVar[tuple[str, ...]] = ContextVar("hermes_relay_chain", default=())
-RELAY_DEADLINE: ContextVar[float | None] = ContextVar("hermes_relay_deadline", default=None)
-#: The chat turn (its ``client_message_id``, the id the operator's Stop names) that
-#: is running when a relay is sent. A dispatch made from inside a turn records it as
-#: its ``parent_turn_id``, so Stop on that turn can cancel the work it started and
-#: nothing else. Empty outside a turn: a dispatch nobody's turn owns is never
-#: cancelled by a Stop. Seeded beside the chain by the mission-chat handler.
-RELAY_PARENT_TURN: ContextVar[str] = ContextVar("hermes_relay_parent_turn", default="")
-
 
 def max_relay_depth() -> int:
     raw = (os.environ.get("HERMES_AGENT_CHAT_MAX_DEPTH") or "").strip()
@@ -238,17 +226,6 @@ class RelaySender:
     instance_id: str | None = None
 
 
-def build_relay_sender_marker(persona_id: str | None, instance_id: str | None) -> str:
-    """Encode a relayed message's sender into a ``finish_reason`` marker.
-
-    Shape: ``relay_from:<persona_id>:<instance_id>``. Either segment is emitted
-    empty when unresolvable; the fully-unknown sender is the bare marker
-    ``relay_from::`` (a deliberate honest-unknown, not a guessed operator)."""
-    persona = (persona_id or "").strip()
-    instance = (instance_id or "").strip()
-    return f"{RELAY_SENDER_FINISH_REASON_PREFIX}{persona}:{instance}"
-
-
 def parse_relay_sender_marker(value) -> RelaySender | None:
     """Decode a ``finish_reason`` value into a :class:`RelaySender`, or ``None``.
 
@@ -340,29 +317,6 @@ def decode_delivery_segment(value: str | None) -> str | None:
     return text or None
 
 
-def build_harness_delivery_marker(
-    dispatch_id: str | None,
-    notify_operator: bool = False,
-    state: str | None = None,
-    target_session_id: str | None = None,
-    target_name: str | None = None,
-) -> str:
-    """Encode a forged delivery turn's origin into a ``finish_reason`` marker.
-
-    Shape: ``harness_delivery:<dispatch_id>:<0|1>:<state>``. The id segment is
-    emitted empty when unknown; the flag is always one explicit character so a
-    consumer never has to infer "not flagged" from a missing field; the state is
-    the settled outcome, defaulting to the honest ``unknown``.
-
-    Each later segment is appended AFTER the ones before it, so a parser
-    written against an earlier shape keeps reading its segments correctly:
-    the state came third, then the target thread and the target's
-    name (:func:`delivery_segments`)."""
-    return HARNESS_DELIVERY_FINISH_REASON_PREFIX + delivery_segments(
-        dispatch_id, notify_operator, state, target_session_id, target_name
-    )
-
-
 def delivery_segments(
     dispatch_id: str | None,
     notify_operator: bool = False,
@@ -440,11 +394,6 @@ class LensEpisodeMarker:
     episode_id: str | None = None
 
 
-def build_lens_episode_marker(episode_id: str | None) -> str:
-    """Shape: ``lens_episode:<episode_id>`` (the id segment empty when unknown)."""
-    return f"{LENS_EPISODE_FINISH_REASON_PREFIX}{(episode_id or '').strip()}"
-
-
 def parse_lens_episode_marker(value) -> LensEpisodeMarker | None:
     """Decode a ``finish_reason`` value, or ``None`` for every non-Lens value."""
     if not isinstance(value, str) or not value.startswith(LENS_EPISODE_FINISH_REASON_PREFIX):
@@ -499,27 +448,6 @@ def delivery_requested_by(
     return f"{DELIVERY_REQUESTED_BY}:" + delivery_segments(
         str(dispatch_id or ""), notify_operator, state, target_session_id, target_name
     )
-
-
-def parse_delivery_requested_by(value):
-    """Decode a ``requested_by`` value into a ``HarnessDeliveryOrigin`` or None.
-
-    Tolerates the bare ``harness-delivery`` (no suffix) that a pre-attribution
-    build stamped: those rows are still deliveries and must still render as
-    deliveries; they simply carry no dispatch id, no flag, and an ``unknown``
-    outcome. Returns ``None`` for every other value, so operator, CLI,
-    coordinator and relay sends are untouched.
-    """
-
-    if not isinstance(value, str):
-        return None
-    token = value.strip()
-    if token == DELIVERY_REQUESTED_BY:
-        return HarnessDeliveryOrigin()
-    prefix = f"{DELIVERY_REQUESTED_BY}:"
-    if not token.startswith(prefix):
-        return None
-    return harness_delivery_origin_from_segments(token[len(prefix):].split(":", 5))
 
 
 # ── the delivery block's sections, written by the forge and read back for a person ──

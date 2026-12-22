@@ -11,8 +11,8 @@ same executor. The lane is one daemon thread that RECONCILES each tick (and at o
   otherwise it is ``off`` with a typed :class:`LaneReason` — a missing token is a state the status verb
   reports (``credential: absent``), never a raise;
 * the drain (``session.drain_state`` set) stops POLLING at once — an update the poller still holds is
-  dropped unhandled and unacknowledged, so the next serve receives it — while the settle listener stays
-  registered, so a turn already queued still sends its reply; ``liveness_stop`` stops the bridge;
+  dropped unhandled and unacknowledged, so the next serve receives it — while a turn already sent still
+  gets its reply out; ``liveness_stop`` stops the bridge;
 * ``runtime.messaging.platform.enable|disable`` write the setting and :func:`poke` the lane, which
   converges within one tick;
 * a running platform's approval cards are refreshed every tick (``ApprovalCards.refresh``), so a root the
@@ -47,7 +47,6 @@ from hashlib import sha256
 from typing import Any
 from urllib.parse import urlsplit
 
-from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.runtime_config import harness_setting
 from agent_runtime.observability import emit
 from agent_runtime.messaging.platforms import credentials
@@ -266,9 +265,10 @@ class MessagingLane:
                 running.bridge.approvals.refresh()
 
     def _start(self, platform: Platform, token: str, fingerprint: bytes) -> None:
+        from agent_runtime.chat_turn import AuthorityClient
         from agent_runtime.messaging.platforms.approvals import ApprovalCards
         from agent_runtime.messaging.platforms.bridge import MessagingBridge
-
+        from agent_runtime.messaging.platforms.owner_turns import OwnerTurns
         from agent_runtime.work import home_scope
 
         executor = self.session.work_executor
@@ -276,10 +276,11 @@ class MessagingLane:
             if not has_own_intake_gate(INTAKE_GATED.get(platform.value)):
                 raise RuntimeError(f"no intake gate for upstream's {platform.value} adapter")
             transport = TRANSPORTS[platform](token, lambda: home_scope(self.home))
-            approvals, owner_turns = ApprovalCards(transport, platform=platform), None
-            if session_owner_chats():
-                approvals, owner_turns = self._on_the_session_owner(transport, executor, platform)
-            bridge = MessagingBridge(transport, executor, platform=platform, approvals=approvals, owner_turns=owner_turns)
+            client = AuthorityClient()
+            cards = ApprovalCards(transport, platform=platform, client=client, home_of=executor.profile_home)
+            turns = OwnerTurns(transport, executor, client, platform=platform, scope=lambda: home_scope(self.home),
+                               look=cards.look)
+            bridge = MessagingBridge(transport, turns, platform=platform, approvals=cards)
             running = _Running(bridge, fingerprint)
             bridge.start(lambda update: self._inbound(running, update))
         except Exception as exc:
@@ -289,29 +290,11 @@ class MessagingLane:
         self._running[platform] = running
         self._set(platform, LaneState.RUNNING)
 
-    def _on_the_session_owner(self, transport: Transport, executor: Any, platform: Platform) -> tuple[Any, Any]:
-        """The cards and the turns of an install whose chats run on the session owner."""
-        from functools import partial
-
-        from agent_runtime.chat_turn import AuthorityClient
-        from agent_runtime.messaging.platforms.owner_approvals import OwnerApprovalCards
-        from agent_runtime.messaging.platforms.owner_turns import OwnerTurns
-        from agent_runtime.work import home_scope
-
-        client = AuthorityClient()
-        cards = OwnerApprovalCards(transport, platform=platform, client=client, home_of=executor.profile_home)
-        return cards, partial(OwnerTurns, client=client, scope=lambda: home_scope(self.home), look=cards.look)
-
     def _stop(self, platform: Platform) -> None:
         running = self._running.pop(platform, None)
         if running is not None:
             running.polling = False
             running.bridge.stop()
-
-    def settled(self, entry: Any, exit_code: int, payload: dict | None) -> None:
-        """The queued-send runner's settle of a ``messaging`` turn: the bridge of its platform answers it."""
-        for running in list(self._running.values()):
-            running.bridge.settled(entry, exit_code, payload)
 
     def _inbound(self, running: _Running, update: Update) -> None:
         """The transport's callback: nothing is handled once the drain began or the platform stopped."""

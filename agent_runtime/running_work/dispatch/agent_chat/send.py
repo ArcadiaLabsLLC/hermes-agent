@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from agent_runtime.running_work.dispatch import relay_policy
 from agent_runtime.running_work.dispatch.dispatch_session_policy import coerce_optional_flag
 
 from agent_runtime.running_work.dispatch.agent_chat.detached import _dispatch_detached, _persona_of_chat_root
@@ -120,13 +119,11 @@ class Send:
         return None
 
     def envelope(self):
-        """The relay envelope for THIS send: the chain it travels on and the turn that sent it."""
+        """The relay envelope for THIS send: the chain it travels on."""
         # Depth and cycle are decided downstream by ``evaluate_relay`` at the handler's
         # canonical persona chokepoint, and they read the CHAIN, not the clock; this
         # send only carries it.
-        self.chain = relay_policy.RELAY_CHAIN.get() or owner_route().chain_of_the_turn(
-            str(self.requested_by_session or ""))
-        self.parent_turn_id = relay_policy.RELAY_PARENT_TURN.get()
+        self.chain = owner_route().chain_of_the_turn(str(self.requested_by_session or ""))
         self.notify = coerce_optional_flag(self.notify_operator) is True
         self.sender_session = str(self.requested_by_session or "").strip()
 
@@ -145,7 +142,6 @@ class Send:
             self.persona_id,
             instance_id=_instance_handle(self.persona_id),
             session_id=self.resolved_session_id,
-            clarify_token=self.resolved_clarify_token,
             requested_by_session=self.requested_by_session,
             chain=self.chain,
         )
@@ -153,8 +149,7 @@ class Send:
     def admit(self):
         """The preconditions the promise "their answer arrives as its own message" needs, checked
         before any work starts — the failure a send must never have is "it ran and nobody was told".
-        The request and its reply are both queued sends, so they wait on disk for a serve that is not
-        running; what must hold is a sender chat an agent owns, for the reply to land in."""
+        What must hold is a sender chat an agent owns, for the reply to land in."""
         persona_id, sender_session = self.persona_id, self.sender_session
         if not sender_session:
             # With no caller session there is nowhere to deliver the answer.
@@ -204,7 +199,6 @@ class Send:
             chain=self.chain,
             wall_budget=self.wall_budget,
             remote_target=self.remote_target,
-            parent_turn_id=self.parent_turn_id,
         )
 
 

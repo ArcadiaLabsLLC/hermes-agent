@@ -6,10 +6,8 @@ folders a running turn has open and ids a running turn holds in memory, so it ru
 running, from three triggers:
 
 * **the leave and idle** — :func:`run_owed_rekeys` tries every journal that is ``owed`` or ``running``: at
-  once when the member leaves (``realm_verbs.realm_mark_revoked``), whenever the serve's last turn ends
-  (``turn_activity``'s idle boundary, :func:`listen_for_idle_rekeys`); a Work run is its agent's chat turn, so
-  its end is that boundary too. While chats run on the session owner nothing here ends with them, nor with a
-  helper's or scheduled work there: the serve's once-a-second pass asks again (:func:`retry_owed_rekeys`);
+  once when the member leaves (``realm_verbs.realm_mark_revoked``), and from the serve's once-a-second pass
+  (:func:`retry_owed_rekeys`), which asks the chats' session owner whether anything runs;
 * **serve start** — the boot sweeps call it before the socket accepts and before the read model is first
   built, so a restarted serve never shows the old ids;
 * **a re-join** — :func:`make_way_for_rejoin` runs it first for every granted realm, or refuses the adopt
@@ -48,7 +46,6 @@ __all__ = [
     "RekeyTrigger",
     "busy_fact",
     "finish_rekey_or_refuse",
-    "listen_for_idle_rekeys",
     "make_way_for_rejoin",
     "pending_rekeys",
     "retry_owed_rekeys",
@@ -91,7 +88,7 @@ _FAILED_AGAIN_S = 60.0
 _NEXT_PASS = {"at": 0.0}
 register_process_state(__name__, lambda: _NEXT_PASS.update(at=0.0), holds=("_NEXT_PASS",))
 _PENDING = frozenset({RekeyState.OWED.value, RekeyState.RUNNING.value})
-#: One re-key attempt at a time in this process: the idle boundary and a re-join may meet.
+#: One re-key attempt at a time in this process: the serve's pass and a re-join may meet.
 _ATTEMPT_GATE = threading.Lock()
 
 
@@ -146,11 +143,9 @@ def _another_serve_is_live(_workspaces: set[str]) -> bool:
 
 
 def _a_turn_is_running(_workspaces: set[str]) -> bool:
-    from agent_runtime.chat_turn import agent_runs_in_flight
-    from agent_runtime.chat_turn import chat_turns_accepted, chat_turns_admitted
     from agent_runtime.store import owner_work
 
-    return bool(agent_runs_in_flight() or chat_turns_admitted() or chat_turns_accepted() or owner_work().busy)
+    return owner_work().busy
 
 
 def _a_work_run_is_open(workspaces: set[str]) -> bool:
@@ -269,29 +264,8 @@ def make_way_for_rejoin(realm_ids: list[str]) -> list[str]:
     return moved
 
 
-#: The serve's request home, bound around a re-key the serve starts off a request (Lens and the shared skills
-#: are read from the head home). ``None`` outside a serve: the process environment already names it.
-_SERVE_HOME: list[Any] = [None]
-
-
-def _run_idle() -> list[RekeyAttempt]:
-    import contextlib
-
-    from agent_runtime.install_roots import process_home_scope
-
-    home = _SERVE_HOME[0]
-    with process_home_scope(home) if home is not None else contextlib.nullcontext():
-        return run_owed_rekeys(RekeyTrigger.IDLE)
-
-
-def _on_turn_idle() -> None:
-    """The serve's last turn just ended. Off the turn's thread: a re-key is seconds of renames and git."""
-    if pending_rekeys():
-        threading.Thread(target=_run_idle, name="harness-realm-rekey-idle", daemon=True).start()
-
-
 def retry_owed_rekeys(in_background: Callable[..., Any]) -> None:
-    """One look of the serve's pass while chats run on the session owner: what is owed is tried on a worker of
+    """One look of the serve's pass: what is owed is tried on a worker of
     ``in_background``, and again after what that try waits for (:data:`RETRY_AFTER_MS`)."""
 
     if time.monotonic() < _NEXT_PASS["at"] or not pending_rekeys():
@@ -301,15 +275,6 @@ def retry_owed_rekeys(in_background: Callable[..., Any]) -> None:
 
 
 def _run_pass() -> None:
-    waits = [RETRY_AFTER_MS[attempt.busy] / 1000 for attempt in _run_idle() if attempt.busy is not None]
+    waits = [RETRY_AFTER_MS[attempt.busy] / 1000 for attempt in run_owed_rekeys(RekeyTrigger.IDLE) if attempt.busy is not None]
     again = min(waits) if waits else _FAILED_AGAIN_S if pending_rekeys() else 0.0
     _NEXT_PASS["at"] = time.monotonic() + again
-
-
-def listen_for_idle_rekeys(*, home: Any = None) -> None:
-    """The serve's idle trigger: every owed re-key is tried when the serve's last turn ends. ``home`` is the
-    serve's request home."""
-    from agent_runtime.chat_turn import register_turn_idle_listener
-
-    _SERVE_HOME[0] = home
-    register_turn_idle_listener(_on_turn_idle)

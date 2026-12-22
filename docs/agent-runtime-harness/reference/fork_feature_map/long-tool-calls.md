@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 3 / 973
 Extraction: done (`RT-END-LONG-TOOL-CALLS-SPLITS-OUT-WITH-ONE-WAKE-WRITER`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, vocabulary.
-- Waited on by: chat-turn, running-work, serve-process.
+- Waited on by: chat-turn, running-work.
 - Uses (links): vocabulary (5), install-roots (2).
-- Used by (links): chat-turn (5), running-work (1), serve-process (1).
+- Used by (links): chat-turn (5), running-work (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/long_tool_calls/__init__.py` |  |  | 38 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour. | chat-turn, running-work, serve-process, upstream | agent/ (1) |
+| `agent_runtime/long_tool_calls/__init__.py` |  |  | 38 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour. | chat-turn, running-work, upstream | agent/ (1) |
 | `agent_runtime/long_tool_calls/long_tool_calls.py` | moves a serve turn's tool call to the background past its threshold, and its rows. |  | 451 | good | move whole | Used, no copy, no design fault found: the long-call bracket over the shared WakeRowStore. | running-work, upstream | tools/ (1) |
 | `agent_runtime/long_tool_calls/mcp_job_wake.py` | an MCP server's finished job wakes the turn that started it, and the one wake writer (``WakeRowStore``: rows, checkpoint, queue step, settle) both kinds of wake share. |  | 484 | good | move whole | Rebuilt: every job's wake route and row live in one owned WakeRowStore (its lock, rows, writer identity, checkpoint writer, wake and settle), declared with its reset; promoted long calls are its second instance, and its one redaction fails closed (2026-12-21). | chat-turn, upstream | tools/ (2) |
 | `agent_runtime/long_tool_calls/owner_wake.py` | the finish of one in a chat on the session owner, told to that chat. |  | 63 | not sorted yet |  |  |  |  |

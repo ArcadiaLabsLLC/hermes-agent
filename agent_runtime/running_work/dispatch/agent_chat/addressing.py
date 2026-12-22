@@ -114,7 +114,6 @@ def admit_send(
     *,
     instance_id: str | None,
     session_id: str | None,
-    clarify_token: str | None,
     requested_by_session,
     chain,
 ) -> str | None:
@@ -134,7 +133,6 @@ def admit_send(
         persona_id=persona_id,
         persona_instance_id=instance_id,
         session_id=session_id,
-        clarify_token=clarify_token,
         requested_by_session=str(requested_by_session or "").strip() or None,
         relay_chain=list(chain or ()),
     )

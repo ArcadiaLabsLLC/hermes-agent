@@ -48,13 +48,12 @@ def _scopes(params):
 
 
 def require_history_idle(params):
-    from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
     session = params["session_id"]
     from agent_runtime.chats import pending_history_operation
     pending = pending_history_operation(session)
     if pending is not None and pending != params.get("operation_id"):
         raise OperatorConversationRefused("history_recovery_required")
-    if chat_may_be_busy(session, scopes=_scopes(params), peer_prefix=PEER_REQUESTED_BY_PREFIX):
+    if chat_may_be_busy(session):
         raise OperatorConversationRefused("conversation_busy")
 
 

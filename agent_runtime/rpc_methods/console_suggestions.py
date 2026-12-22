@@ -1,8 +1,8 @@
-"""Authenticated Console suggestion settings and exact-conversation methods."""
+"""Authenticated calls on the suggestion setting."""
 from functools import partial
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.console import CHAT_PREFIX, SETTINGS_PREFIX, SUGGESTION_OPERATIONS
+from agent_runtime.console import SETTINGS_PREFIX, SUGGESTION_OPERATIONS
 from agent_runtime.serve import err, ok, defer_or_inline
 from agent_runtime.serve import method
 
@@ -16,12 +16,9 @@ def _suggestion_answer(operation, rid, params, context):
 
 
 def _dispatch(operation, rid, params, context=None):
-    prefix, verb = operation.split(".")
-    name = (SETTINGS_PREFIX if prefix == "settings" else CHAT_PREFIX) + "." + verb
-    return defer_or_inline(rid, name, context, partial(_suggestion_answer, operation, rid, params, context))
+    return defer_or_inline(rid, f"{SETTINGS_PREFIX}.{operation}", context,
+                           partial(_suggestion_answer, operation, rid, params, context))
 
 
 for _operation in SUGGESTION_OPERATIONS:
-    _prefix, _verb = _operation.split(".")
-    method((SETTINGS_PREFIX if _prefix == "settings" else CHAT_PREFIX) + "." + _verb, tier=TIER_CONSOLE)(
-        partial(_dispatch, _operation))
+    method(f"{SETTINGS_PREFIX}.{_operation}", tier=TIER_CONSOLE)(partial(_dispatch, _operation))

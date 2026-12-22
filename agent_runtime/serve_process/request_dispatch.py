@@ -14,7 +14,7 @@ from typing import Any
 
 from agent_runtime.serve_process.argv_lane import _ArgvRequest
 from agent_runtime.serve_process.constants import DRAINING_EXIT_CODE
-from agent_runtime.serve_process.lanes import accept_chat_turn, submit_accepted
+from agent_runtime.serve_process.lanes import argv_label
 from agent_runtime.serve_process.manifest import _is_gateway
 
 __layer__ = "lanes"
@@ -111,15 +111,15 @@ class RequestDispatch:
         #
         # Answered INLINE, like `ping` / `version` / `connections` and
         # unlike an argv request. The pool exists for handlers that block —
-        # chat turns, streams — and these methods touch a handful of small
+        # streams, generations — and these methods touch a handful of small
         # JSON files under the office lock and are done in microseconds.
         #
         # It is also why the lane is not refused while draining, and the
         # test that matters here is NOT "is it a read": `runtime.office.
         # upsert` mutates and is still answered. A drain refuses new WORK so
         # in-flight work can land, and the work it is protecting is the kind
-        # that can be CUT OFF HALF-DONE — a chat turn whose frames stop
-        # mid-stream when the process exits. An inline handler cannot be:
+        # that can be CUT OFF HALF-DONE — a stream whose frames stop
+        # when the process exits. An inline handler cannot be:
         # `OfficeStore` has written the actor file atomically and released
         # the lock before the ack is emitted, and the replacement runtime
         # reads that same file. Refusing it would fail an operator's drag
@@ -145,14 +145,12 @@ class RequestDispatch:
         # ``verify_hello_proof``, so the socket lane's identity is proven
         # here rather than assumed, and stdio's is the process owner's.
         #
-        # ``spawn_chat_turn`` and ``spawn_reply`` are the two seams onto the
-        # pool (``lanes.ArgvLanes``); each is bound to THIS frame's sink and
-        # connection, which is what the closures they replaced captured.
+        # ``spawn_reply`` is the seam onto the pool (``lanes.ArgvLanes``),
+        # bound to THIS frame's sink.
         from agent_runtime.serve import caller_for_connection
         from agent_runtime.devices import drop_session_remote_callers
         from agent_runtime.serve import handle_request, remote_connection
         from agent_runtime.serve import RpcContext, is_deferred
-        from agent_runtime.serve_process.operator_interrupt import interrupt_operator_turn
 
         rpc_frame = handle_request(
             message,
@@ -165,9 +163,7 @@ class RequestDispatch:
                 caller=caller_for_connection(connection),
                 computer_binding=getattr(connection, "computer_binding", None),
                 phone_account_scope=getattr(self, "phone_account_scope", None) if connection is None else None,
-                spawn_chat_turn=partial(self._spawn_chat_turn, sink, connection),
                 spawn_reply=partial(self._spawn_reply, sink),
-                interrupt_operator=partial(interrupt_operator_turn, self),
                 launcher_request=self._launcher_requester(connection, sink),
                 work_executor=partial(getattr, self, "work_executor", None),
                 console_suggestions=self._console_suggestions_service,
@@ -312,10 +308,8 @@ class RequestDispatch:
                     }
                 )
                 return
-            if request.is_chat_turn:
-                request.accepted = accept_chat_turn(request)
             self.inflight[request.key] = request
-        future = submit_accepted(self.pool, self._run, request)
+        future = self.pool.submit(self._run, request, label=argv_label(request.argv))
         with self.inflight_lock:
             # _run may already have finished and popped the request;
             # only track the future while the request is in flight so

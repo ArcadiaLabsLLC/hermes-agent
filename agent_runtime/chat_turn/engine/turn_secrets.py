@@ -24,7 +24,7 @@ from contextvars import ContextVar
 from typing import Any, Iterator, Mapping
 
 __layer__ = "stores"
-__all__ = ["bound", "current_turn_request_id", "get", "handed", "handed_secrets"]
+__all__ = ["bound", "get", "handed", "handed_secrets"]
 
 #: The secrets the method lane hands to the serve's spawn, for that call only.
 _HANDED: ContextVar[Mapping[str, Any] | None] = ContextVar("agent_runtime_turn_secrets_handed", default=None)
@@ -70,11 +70,6 @@ def bound(turn_request_id: str, secrets: Mapping[str, Any] | None = None) -> Ite
     finally:
         # MUTATION: skip this reset and test_the_serve_wrapper_binds_the_turns_secrets_for_its_run_only reds.
         _CURRENT.reset(token)
-
-
-def current_turn_request_id() -> str | None:
-    current = _CURRENT.get()
-    return current[0] if current is not None else None
 
 
 def get(name: str) -> Any | None:

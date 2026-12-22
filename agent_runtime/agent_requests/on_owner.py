@@ -171,10 +171,10 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
 def _thread_that_asked(clarify_token: str, sender_root: str) -> str:
     """The thread of the question this answers; only the agent whose request it was asked in answers it."""
 
-    from agent_runtime.chat_turn import CLARIFY_TOKEN_FOREIGN, clarify_asking_turn, question_asked_back
+    from agent_runtime.chat_turn import CLARIFY_TOKEN_FOREIGN, question_asked_back
     from agent_runtime.running_work import sender_persona
 
-    asked = question_asked_back(clarify_token) or clarify_asking_turn(clarify_token) or {}
+    asked = question_asked_back(clarify_token) or {}
     # MUTATION: skip this and test_a_question_asked_back_is_answered_in_its_thread's other agent answers it.
     asker = (sender_persona(sender_root) or ("", ""))[1]
     if clarify_token.startswith("dispatch:") and asked.get("requested_by") != f"agent:{asker}":
@@ -309,7 +309,7 @@ def _settle_far(note: dict[str, Any], request: dict[str, Any], in_background: Ca
     if stop and _due_now("stop", dispatch_id, _AGAIN_S):
         in_background(request_remote_cancel, {"dispatch_id": dispatch_id, "remote_install_id": spec["remote_install_id"]},
                       reason=stop)
-    if _due_now("ask", dispatch_id, _AGAIN_S) and claim_far_call(dispatch_id, spec["remote_install_id"], request["sender_root"]):
+    if _due_now("ask", dispatch_id, _AGAIN_S) and claim_far_call(dispatch_id):
         in_background(_ask_far, note, request)
 
 
@@ -320,7 +320,7 @@ def _ask_far(note: dict[str, Any], request: dict[str, Any]) -> None:
 
     try:
         asked = bool(request.get("sent"))
-        result = far_result(request["dispatch_id"], request["far"], sent=lambda: _mark(note, sent=True), asked=asked)
+        result = far_result(request["dispatch_id"], request["far"], sent=lambda: _mark(note, sent=True))
         away = result is not None and (result.get("remote") or {}).get("reason") == REMOTE_UNREACHABLE_REASON
         if result is None or (asked and away):
             if time.time() - request["dispatched_at"] < float(request["far"]["max_seconds"]) + KILL_GRACE_SECONDS:

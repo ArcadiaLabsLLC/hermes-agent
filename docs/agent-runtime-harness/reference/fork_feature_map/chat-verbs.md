@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 3 / 739
 Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, chat-turn, chat-views, chats, install-roots, local-llm, providers, running-work, runtime-config, store, upstream-doors, vocabulary.
-- Waited on by: discussions, messaging, rpc-methods.
+- Waited on by: discussions, rpc-methods.
 - Uses (links): chats (41), local-llm (12), agents (10), install-roots (7), chat-views (5), providers (3), store (3), chat-turn (2), runtime-config (2), running-work (1), upstream-doors (1), vocabulary (1).
-- Used by (links): rpc-methods (7), discussions (4), messaging (1).
+- Used by (links): rpc-methods (7), discussions (2).
 
 ### Upward edges it owns
 
@@ -28,6 +28,6 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/chat_verbs/__init__.py` |  |  | 42 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | discussions, plugin-doors, rpc-methods |  |
-| `agent_runtime/chat_verbs/operator_session_controls.py` | reads and sets a conversation's execution settings for its exact owner, and lists and answers its pending approvals. |  | 164 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | messaging |  |
+| `agent_runtime/chat_verbs/operator_session_controls.py` | reads and sets a conversation's execution settings for its exact owner, and lists and answers its pending approvals. |  | 164 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chat_verbs/operator_session_models.py` | lists the models a console session may use and selects one for an instance, a chat or a team member. |  | 533 | good | move whole | A console chat's model choices, and the requested chat model override rule the CLI imports from the door. |  |  |
 | `agent_runtime/chat_verbs/session_picks.py` | a saved local model, the agent's own endpoint and "use the agent's default", picked in a chat on the session owner. |  | 202 | not sorted yet |  |  |  |  |

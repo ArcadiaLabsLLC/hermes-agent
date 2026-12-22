@@ -197,22 +197,6 @@ def realm_repo_folders_lock() -> Iterator[None]:
 
 
 @contextlib.contextmanager
-def chat_turn_reservation_lock(key_digest: str) -> Iterator[None]:
-    """Serialize one ``turn_request_id``'s ACCEPT decision across processes.
-
-    Admissions take the request digest before the reserved "epoch" lock.
-    The latter protects receipt membership and its restore witness only.
-    The worker takes the chat-root lease independently of both.
-    """
-    with _file_lock(
-        lock_dir()
-        / "chat_turns"
-        / f"{roots.safe_path_token(key_digest)}.lock"
-    ):
-        yield
-
-
-@contextlib.contextmanager
 def chat_root_send_queue_lock(root_session_id: str) -> Iterator[None]:
     """Serialize one chat root's send queue (enqueue, position, run, remove).
 

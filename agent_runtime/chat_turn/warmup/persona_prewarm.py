@@ -227,10 +227,8 @@ class PersonaPrewarmOutcome:
 def _refused(message: Any, data: dict[str, Any]) -> PersonaPrewarmOutcome:
     """Every prewarm refusal is the create's ``invalid`` refusal: a bad or unknown id."""
 
-    from agent_runtime.chat_turn.engine.chat_turn import REFUSED_INVALID
-
     return PersonaPrewarmOutcome(
-        refusal=PersonaPrewarmRefusal(kind=REFUSED_INVALID, message=str(message), data=data)
+        refusal=PersonaPrewarmRefusal(kind="invalid", message=str(message), data=data)
     )
 
 

@@ -23,7 +23,7 @@ Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 1
 - Waits on: chat-turn, install-roots, observability, realm-git, realm-kit, realm-membership, vocabulary, work.
 - Waited on by: rpc-methods.
 - Uses (links): vocabulary (5), realm-git (4), work (4), observability (3), realm-membership (2), chat-turn (1), install-roots (1), realm-kit (1).
-- Used by (links): rpc-methods (9).
+- Used by (links): rpc-methods (7).
 
 ### Upward edges it owns
 

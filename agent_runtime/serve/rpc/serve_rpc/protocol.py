@@ -501,29 +501,14 @@ class RpcContext:
     dispatcher) and is never assembled from ``params``: a request that could
     name its own caller would be a request that authorizes itself.
 
-    ``spawn_chat_turn`` (gateway Stage 3) is the third, and the first that is
-    about work rather than about who or where. Every method before it finished
-    on this thread; a chat turn runs for seconds to minutes, and the method lane
-    is answered INLINE on the reader loop (see ``serve.py``'s method-lane
-    comment, which names chat turns as the reason the pool exists). So the chat
-    methods do not run their turn — they hand it to the transport's worker lane
-    through this seam and ack. ``None`` means the caller has no worker lane,
-    which is the honest state for a test-built context, and the chat methods
-    REFUSE on it rather than falling back to running the turn inline: an inline
-    chat turn would stall every other client on this serve for its whole length.
-
-    ``spawn_reply`` is the fourth, and it is ``spawn_chat_turn``'s argument made
-    general. A chat turn hands the pool a whole REQUEST and acks; this hands the
+    ``spawn_reply`` is the third: it hands the
     pool the rest of THIS request — a zero-argument callable returning the very
     frame the handler would have returned — and the transport emits it on the
-    same ``id`` when it is done. It exists because a handler that BLOCKS is not
-    only the chat turn: ``runtime.media.get``'s proxy arm dials another machine,
-    and a machine that is switched off is a stall on a loop every other request
-    from that client is queued behind. ``None`` means the caller has no worker
-    lane, and a handler that finds it absent answers on this thread — which is
-    honest for a test-built context and for a transport with no pool, and is why
-    this seam does not have to refuse the way ``spawn_chat_turn`` does: the work
-    it defers is bounded at its own source, so the fallback is a bad latency
+    same ``id`` when it is done. It exists because a handler that BLOCKS stalls
+    every other request from that client: ``runtime.media.get``'s proxy arm dials
+    another machine, which may be switched off. ``None`` means the caller has no
+    worker lane, and a handler that finds it absent answers on this thread: the
+    work it defers is bounded at its own source, so the fallback is a bad latency
     rather than an unbounded hold. It returns True when the work was accepted.
     """
 
@@ -538,9 +523,7 @@ class RpcContext:
     phone_account_scope: Callable[[], str | None] | None = None
     computer_binding: ComputerProof | None = None
     principal: ChatPrincipal | None = None
-    spawn_chat_turn: Callable[[str, list[str], str], None] | None = None
     spawn_reply: Callable[[Callable[[], dict]], bool] | None = None
-    interrupt_operator: Callable[[str], bool] | None = None
     launcher_request: Callable[[str, dict], dict] | None = None
     #: The serve session's Work executor (``work_engine.start_serve_work_engine``): a claim starts its agent's turn
     #: on it. ``None`` with no serve behind the call; a claim then refuses ``door_unbound``.

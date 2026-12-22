@@ -17,13 +17,13 @@ import json
 from typing import Any, Iterable, Mapping
 
 from agent_runtime.chats.sessions.continuation_owner import settle_owner_facts
-from agent_runtime.chats.sessions.conversation_owner import LENS_EPISODE_MARKED, session_client_scope
+from agent_runtime.chats.sessions.conversation_owner import LENS_EPISODE_MARKED
 from agent_runtime.upstream_doors import session_db_read_all, session_record_row
 from agent_runtime.vocabulary import LENS_EPISODE_FINISH_REASON_PREFIX
 
 __layer__ = "stores"
 
-__all__ = ["mark_lens_episodes", "owner_row", "stored_chat_audience"]
+__all__ = ["mark_lens_episodes", "owner_row"]
 
 #: SQLite's default bound-parameter ceiling is 999; a directory page stays well under one chunk.
 _CHUNK = 500
@@ -35,13 +35,6 @@ def owner_row(db: Any, session_id: str) -> dict | None:
     if row is not None:
         mark_lens_episodes(db, [row])
     return row
-
-
-def stored_chat_audience(db: Any, session_id: str) -> tuple[bool, str | None]:
-    """Whether *db* holds *session_id*'s row, and the chat's audience as the owner check reads it
-    (:func:`~agent_runtime.chats.sessions.conversation_owner.session_client_scope` of :func:`owner_row`)."""
-    row = owner_row(db, session_id)
-    return (False, None) if row is None else (True, session_client_scope(row))
 
 
 def mark_lens_episodes(db: Any, rows: Iterable[dict]) -> None:

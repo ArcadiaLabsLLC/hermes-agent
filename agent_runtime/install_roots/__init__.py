@@ -260,7 +260,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "store_root": "agent_runtime.install_roots.roots",
     "this_address": "agent_runtime.install_roots.this_address",
     "turn_address": "agent_runtime.install_roots.this_address",
-    "unlink_quietly": "agent_runtime.install_roots.roots",
     "validate_manifest": "agent_runtime.install_roots.bundle_profiles.manifest",
     "write_machine_roots": "agent_runtime.install_roots.machine_roots",
     "namespace_manifest": "agent_runtime.install_roots.namespace_manifest",

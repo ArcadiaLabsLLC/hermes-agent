@@ -200,33 +200,22 @@ def ended_on_the_owner(work_id: str, sees: Callable[[dict[str, Any]], bool] | No
 
 
 def _cancel_chat_turn(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
-    """A reply's row: the conversation's own Stop, ONE function (``agent_runtime.chat_turn.engine.turn_stop.stop_turn``).
-
-    ``RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM``: whoever started the reply, the Activity cancel
-    and the chat's Stop reach it the same way and answer the same block (``outcome``, ``owner_observed``,
-    ``ends``, ``stopped``); a pass of an until-done Work run ends the WHOLE run, as the chat's Stop does
-    (``RT-WORK-CLAIM-RUNS-UNTIL-DONE``). ``status`` is ``cancelled`` when a reply was reached (running here,
-    or told to stop as it starts) and ``cancel_requested`` when only the run was marked. A reply this process
-    neither runs nor holds in its queue is ``cancel_unavailable`` (``REASON_NOT_IN_PROCESS``), as for every
-    other kind of work owned by another process.
-    """
-
-    from agent_runtime.chat_turn import stop_turn
+    """A reply's row: its session owner ends the turn (``RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM``), and
+    every request the turn sent that is still in flight is stopped with it. One the owner does not run any more answers
+    how it ended, else ``cancel_unavailable``."""
 
     session = str((row.get("owner") or {}).get("session_id") or "")
-    stop = stop_turn(session, stable, reason=reason, cancel_dispatches=cancel_turn_dispatches,
-                     on_owner=lambda: stop_on_the_owner(session, stable))
-    if stop is None:
+    if not session or not stop_on_the_owner(session, stable):
         return ended_on_the_owner(work_id) or {"status": "error", "code": "cancel_unavailable", "work_id": work_id, "kind": kind,
                 "detail": REASON_NOT_IN_PROCESS, "owning_lane": "serve"}
-    return {"status": "cancelled" if stop.owner_observed else "cancel_requested", "code": "", "work_id": work_id,
-            "kind": kind, **stop.block()}
+    return {"status": "cancelled", "code": "", "work_id": work_id, "kind": kind, "outcome": "stop_requested",
+            "stop_requested": True, "owner_observed": True, "ends": "now", "stopped": "turn",
+            "dependent_dispatches": cancel_turn_dispatches(session, stable, reason=reason)}
 
 
 def cancel_turn_dispatches(session_id: str, turn_id: str, *, reason: str = "operator_stop") -> list[dict]:
-    """Cancel every request the turn ``(session_id, turn_id)`` sent that is still in flight: what each Stop door
-    hands ``chat_turn.stop_turn``. Each answers for itself: ``stopping`` (its turn gets its own Stop),
-    ``cancelled`` (it waited; the entry goes) or ``already_finished``."""
+    """Cancel every request the turn ``(session_id, turn_id)`` sent that is still in flight. Each answers for itself:
+    ``stopping`` (its turn gets its own Stop), ``cancelled`` (it had not started) or ``already_finished``."""
 
     from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import cancel_turn_requests
 
@@ -267,26 +256,22 @@ def _cancel_tool_call(work_id: str, row: dict[str, Any], *, reason: str) -> dict
     ``stopped`` / ``turn_continues`` say so to the client; stopping the reply is the turn's own Stop.
     """
 
-    from agent_runtime.chat_turn import interrupt_tool_call
-
     parent = str(row.get("parent_work_id") or "")
     turn_id, call_id = parent.partition(":")[2], str(row.get("tool_call_id") or "")
-    if not interrupt_tool_call(turn_id, call_id, reason=reason):
-        turn = turn_on_the_owner(str((row.get("owner") or {}).get("session_id") or ""), turn_id)
-        try:
-            stopped = turn is not None and stop_call(turn, call_id)
-        except Exception as exc:
-            return {"status": "error", "code": "cancel_failed", "work_id": work_id, "detail": type(exc).__name__}
-        if turn is not None and not stopped:
+    turn = turn_on_the_owner(str((row.get("owner") or {}).get("session_id") or ""), turn_id)
+    if turn is None:
+        return ended_on_the_owner(work_id) or {
+            "status": "error",
+            "code": "cancel_unavailable",
+            "work_id": work_id,
+            "detail": REASON_NOT_IN_PROCESS,
+            "owning_lane": "serve",
+        }
+    try:
+        if not stop_call(turn, call_id):
             return _already_over(work_id, KIND_TOOL_CALL)
-        if not stopped:
-            return ended_on_the_owner(work_id) or {
-                "status": "error",
-                "code": "cancel_unavailable",
-                "work_id": work_id,
-                "detail": REASON_NOT_IN_PROCESS,
-                "owning_lane": "serve",
-            }
+    except Exception as exc:
+        return {"status": "error", "code": "cancel_failed", "work_id": work_id, "detail": type(exc).__name__}
     return {
         "status": "cancelled",
         "code": "",
@@ -336,12 +321,8 @@ def _cancel_dispatch(work_id: str, kind: str, stable: str, row: dict[str, Any], 
 
 
 def _cancel_messaging_turn(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
-    """A linked app's message on the session owner, waiting or running; the messages behind it go on. One still on the
-    serve's own queue has no seam."""
+    """A linked app's message on the session owner, waiting or running; the messages behind it go on."""
 
-    if not row["cancellable"]:
-        return {"status": "error", "code": "cancel_unsupported", "work_id": work_id, "kind": kind,
-                "detail": "this message is not on the session owner"}
     try:
         root, _, submission_id = stable.partition("/")
         sent = sent_admission(root, submission_id)
