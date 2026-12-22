@@ -138,6 +138,11 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
         root = target.default_session if chat_in_lane(target.default_session, **lane) else ""
     if not target.instance_id:
         raise SendRefused(f"{target.persona} has no agent here to take the request; nothing was sent.", "no_instance_in_scope")
+    asking = recall_reader(sender_root)
+    if not root and asking.unread:  # a thread always carries its asker's account, else it is not made
+        raise SendRefused("Your own chat could not be read just now, so no new thread was opened and nothing was sent. "
+                          "Try again in a moment; if it keeps happening, tell the person you work for.",
+                          "dispatch_queue_failed")
     request, asker = _noted_request(sender_root, dispatch_id, message, target_persona=target.persona, title=title or "",
                               target_instance_id=target.instance_id, notify_operator=notify_operator)
     subject, author = _here(asker)
@@ -146,7 +151,7 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
     try:
         root = root or client.create_chat(home, target.instance_id, title=title or derive_dispatch_title(message),
                                           request_id=f"dispatch-open-{dispatch_id}",
-                                          client_scope=recall_reader(sender_root).account)
+                                          client_scope=asking.account)
         if first_chat:
             # An agent's first chat is its current one, where "new_session: false" goes on; then only a person moves it.
             # MUTATION: leave it out and test_an_agent_without_a_chat_goes_on_in_its_first_one opens a second.

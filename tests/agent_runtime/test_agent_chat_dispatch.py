@@ -67,6 +67,21 @@ def test_a_new_thread_belongs_to_the_asking_chats_account(asker):  # noqa: F811
             chat.require_owner(theirs)
 
 
+@pytest.mark.parametrize("unread", ["store", "record"])
+def test_a_thread_always_carries_its_askers_account_else_it_is_not_made(asker, unread):  # noqa: F811
+    """MUTATION: drop ``unread`` from either answer of ``recall_reader``, or its check in ``send_request`` -> red."""
+    if unread == "store":
+        (asker.home / "state.db").write_bytes(b"no database" * 1000)
+    else:
+        with closing(chat_store(asker.home)) as db:
+            db.sessions.patch_model_config(asker.root, {"client_scope": "unreadable"})
+    result = asker.send(new_session=True)
+
+    assert (result["ok"], result["error_kind"]) == (False, "dispatch_queue_failed")
+    assert "could not be read just now" in result["error"] and "Try again in a moment" in result["error"]
+    assert asker.sent_nothing()
+
+
 def test_a_retired_agent_is_sent_nothing(asker):  # noqa: F811
     from agent_runtime.agents import PersonaInstanceStore
 

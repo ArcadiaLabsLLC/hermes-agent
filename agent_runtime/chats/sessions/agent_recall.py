@@ -38,6 +38,8 @@ class RecallReader:
     account: str | None = None
     unowned_only: bool = False
     alone: bool = False
+    #: The chat's own account could not be read: its store did not open, or its owner record does not read.
+    unread: bool = False
 
     def admits(self, chat: ChatRecord) -> bool:
         if self.root is not None and chat.root["id"] == self.root:
@@ -79,12 +81,12 @@ def recall_reader(session_id: str | None) -> RecallReader:
         unread = any(db is None for _, db in stores)
         chat = next((chat for _, db in stores if db is not None and (chat := chat_in(db, session_id)) is not None), None)
     if chat is None:  # a terminal chat is saved with its first message
-        return RecallReader(session_id, unowned_only=outsider or unread, alone=nobodys_id(session_id))
+        return RecallReader(session_id, unowned_only=outsider or unread, alone=nobodys_id(session_id), unread=unread)
     root = chat.root["id"]
     try:
         account = recorded_client_scope(chat.root) or getattr(current_chat_principal(), "client_scope", None)
     except ConversationOwnerError:
-        return RecallReader(root, alone=True)
+        return RecallReader(root, alone=True, unread=True)
     alone = "peer_install_id" in row_metadata(chat.root) or chat.root.get(UNSTAMPED) is True
     return RecallReader(root, account, unowned_only=outsider and account is None, alone=alone)
 
