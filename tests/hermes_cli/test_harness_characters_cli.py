@@ -37,6 +37,7 @@ from agent_runtime.characters import FOUR_WAY, SheetSpec, StateSpec
 from hermes_cli.harness_parts.parser import build_parser
 from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import get_shared_characters_dir
+from tests.charsheet_stages import cheap_files, no_flush, staged  # noqa: F401  (autouse)
 
 pytest.importorskip("PIL")
 
@@ -160,6 +161,46 @@ def start_draft(capsys, *extra):
     )
     assert code == 0
     return payload["draft"]
+
+
+def quiet(argv) -> dict:
+    """One ``characters`` verb that must answer ok, for set-up that has no ``capsys``."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        args = parser().parse_args(["harness", "characters", *argv, "--json"])
+        code = args.func(args)
+    payload = one_json_object(out.getvalue())
+    assert (code, payload["ok"]) == (0, True), (argv, payload)
+    return payload
+
+
+#: The verbs that bring a started draft to each stage the tests begin at.
+TO_ROWS = (("turnaround",), ("approve-direction", "--all"))
+STAGES = {
+    "turnaround": TO_ROWS[:1],
+    "rows": TO_ROWS,
+    "walk-e": (*TO_ROWS, ("rows", "--only", "walk-e")),
+    "strips": (*TO_ROWS, ("rows",)),
+    "composed": (*TO_ROWS, ("rows",), ("compose",)),
+}
+
+
+def build_draft(root, stage) -> str:
+    """Drive a new draft through the CLI, the way an agent gets there; its id."""
+    base = root / "base.png"
+    square_image("s").save(base, format="PNG")
+    draft_id = quiet([
+        "start", "--concept", "an arrow knight", "--slug", "arrow-knight",
+        "--states", STATES_FLAG, "--directions", DIRECTIONS_FLAG, "--base-image", str(base),
+    ])["draft"]
+    for verb, *flags in STAGES[stage]:
+        quiet([verb, "--draft", draft_id, *flags])
+    return draft_id
+
+
+def draft_at(stage) -> str:
+    """A draft at *stage*: a copy of the one this process drove there."""
+    return staged(("cli", stage), lambda root: build_draft(root, stage))
 
 
 # ───────────────────────────── parser surface ─────────────────────────────
@@ -288,9 +329,8 @@ def test_the_full_qa_flow_runs_through_the_cli(fake, base_image, capsys):
     assert "framesPerState" not in character
 
 
-def test_a_reroll_and_a_row_reroll_are_reachable_through_the_cli(fake, base_image, capsys):
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
+def test_a_reroll_and_a_row_reroll_are_reachable_through_the_cli(fake, capsys):
+    draft_id = draft_at("turnaround")
 
     code, rerolled = run(
         [
@@ -359,14 +399,6 @@ def fake_unsliceable_walk_e(fake, monkeypatch, tmp_path):
     return draftsman
 
 
-def to_rows(capsys, base_image):
-    """A draft at stage `rows` through the CLI, the way an agent gets there."""
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
-    run(["harness", "characters", "approve-direction", "--draft", draft_id, "--all", "--json"], capsys)
-    return draft_id
-
-
 def test_start_hands_the_next_verb_as_a_command_that_can_be_run_as_written(
     fake, base_image, capsys
 ):
@@ -421,7 +453,7 @@ def test_a_draft_started_without_an_anchor_is_pointed_at_base_not_turnaround(
 
 
 def test_approve_direction_hands_the_rows_command_only_once_it_advances(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """The hint tracks the STAGE, not the verb: approving one of three moves nothing.
 
@@ -429,8 +461,7 @@ def test_approve_direction_hands_the_rows_command_only_once_it_advances(
     refuses at stage `turnaround` — and the payload already says `advanced:
     false`, so a hint disagreeing with it is a payload arguing with itself.
     """
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
+    draft_id = draft_at("turnaround")
 
     code, one = run(
         [
@@ -455,7 +486,7 @@ def test_approve_direction_hands_the_rows_command_only_once_it_advances(
 
 
 def test_the_approval_receipt_states_the_reference_s_measured_facing(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """Approving a turnaround certified nothing about the direction — until this.
 
@@ -464,8 +495,7 @@ def test_the_approval_receipt_states_the_reference_s_measured_facing(
     number was always measurable and no surface ever showed it, so the receipt
     shows it — signed, on both arms, in the payload and in the human line.
     """
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
+    draft_id = draft_at("turnaround")
 
     code, one = run(
         ["harness", "characters", "approve-direction", "--draft", draft_id,
@@ -489,7 +519,7 @@ def test_the_approval_receipt_states_the_reference_s_measured_facing(
 
 
 def test_a_failed_rows_hands_back_the_reroll_and_the_resume(
-    fake_unsliceable_walk_e, base_image, capsys
+    fake_unsliceable_walk_e, capsys
 ):
     """The expensive moment: a batch died mid-flight and the caller must resume it.
 
@@ -498,7 +528,7 @@ def test_a_failed_rows_hands_back_the_reroll_and_the_resume(
     landed. The rows are read off the draft's own pending list intersected with
     what was ASKED for, so the hint never names a row the caller did not want.
     """
-    draft_id = to_rows(capsys, base_image)
+    draft_id = draft_at("rows")
 
     code, payload = run(
         [
@@ -529,7 +559,7 @@ def test_a_failed_rows_hands_back_the_reroll_and_the_resume(
 
 
 def test_a_rows_batch_that_lands_hands_no_next_and_the_error_shape_is_unchanged(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """`next` is additive: it adds a key, and it takes nothing away.
 
@@ -543,7 +573,7 @@ def test_a_rows_batch_that_lands_hands_no_next_and_the_error_shape_is_unchanged(
     `test_an_out_of_order_verb_reports_the_pets_error_shape`, which asserts the
     payload dict exactly and is what caught this while it was wrong.
     """
-    draft_id = to_rows(capsys, base_image)
+    draft_id = draft_at("rows")
 
     code, rows = run(["harness", "characters", "rows", "--draft", draft_id, "--json"], capsys)
     assert (code, rows["ok"]) == (0, True)
@@ -573,7 +603,7 @@ def hold_draft(draft_id, *, verb="rows"):
 
 
 def test_a_busy_draft_refuses_the_generate_verb_and_names_who_holds_it(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """The refusal a second `characters rows` gets, in the shape a panel parses.
 
@@ -588,7 +618,7 @@ def test_a_busy_draft_refuses_the_generate_verb_and_names_who_holds_it(
     when there genuinely are two.
     """
 
-    draft_id = to_rows(capsys, base_image)
+    draft_id = draft_at("rows")
     lock = hold_draft(draft_id, verb="auto")
 
     code, refused = run(
@@ -614,7 +644,7 @@ def test_a_busy_draft_refuses_the_generate_verb_and_names_who_holds_it(
 
 
 def test_the_autopilot_refuses_a_busy_draft_before_it_runs_one_step(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """`auto` takes the lock ONCE, around its whole plan, and refuses on the line.
 
@@ -624,7 +654,7 @@ def test_the_autopilot_refuses_a_busy_draft_before_it_runs_one_step(
     ran and where it stopped.
     """
 
-    draft_id = to_rows(capsys, base_image)
+    draft_id = draft_at("rows")
     hold_draft(draft_id, verb="rows")
 
     code, lines = auto_lines(
@@ -640,7 +670,7 @@ def test_the_autopilot_refuses_a_busy_draft_before_it_runs_one_step(
     assert summary["code"] == "draft_busy"
 
 
-def test_a_stale_holder_does_not_wedge_the_draft_forever(fake, base_image, capsys):
+def test_a_stale_holder_does_not_wedge_the_draft_forever(fake, capsys):
     """The age ceiling, from the CLI: a crashed generation clears itself.
 
     There is no pid liveness probe on either host (`os.kill(pid, 0)` kills the
@@ -649,7 +679,7 @@ def test_a_stale_holder_does_not_wedge_the_draft_forever(fake, base_image, capsy
     live run whose launcher ticket is still valid.
     """
 
-    draft_id = to_rows(capsys, base_image)
+    draft_id = draft_at("rows")
     lock = hold_draft(draft_id, verb="rows")
     old = time.time() - (STALE_HOLDER_SECONDS + 60.0)
     os.utime(lock, (old, old))
@@ -672,7 +702,7 @@ def test_a_stale_holder_does_not_wedge_the_draft_forever(fake, base_image, capsy
 # magenta already). Longer note: tests/agent/test_charsheet_draft.py.
 
 
-def test_thumb_writes_the_crop_its_payload_describes(fake, base_image, capsys, tmp_path):
+def test_thumb_writes_the_crop_its_payload_describes(fake, capsys, tmp_path):
     """The byte shape: the payload's path, size and ground are the file's.
 
     A card-size crop is the whole point of the verb (plan §F.2), so the numbers
@@ -680,10 +710,7 @@ def test_thumb_writes_the_crop_its_payload_describes(fake, base_image, capsys, t
     show the flat dark ground, because a chroma field that survives into the
     crop is the field the seam was invisible against in the first place.
     """
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
-    run(["harness", "characters", "approve-direction", "--draft", draft_id, "--all", "--json"], capsys)
-    run(["harness", "characters", "rows", "--draft", draft_id, "--only", "walk-e", "--json"], capsys)
+    draft_id = draft_at("walk-e")
 
     code, payload = run(
         ["harness", "characters", "thumb", "--draft", draft_id, "--row", "walk-e", "--json"],
@@ -726,7 +753,7 @@ def test_thumb_writes_the_crop_its_payload_describes(fake, base_image, capsys, t
 
 
 def test_square_is_a_flag_on_the_thumb_verb_and_it_reaches_the_file(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """`--square` is the hero-card shape, opt-in, and the payload says which one it got.
 
@@ -736,10 +763,7 @@ def test_square_is_a_flag_on_the_thumb_verb_and_it_reaches_the_file(
     a consumer choosing where to draw a crop cannot infer the shape from a
     filename, and the two artifacts differ by more than their names.
     """
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
-    run(["harness", "characters", "approve-direction", "--draft", draft_id, "--all", "--json"], capsys)
-    run(["harness", "characters", "rows", "--draft", draft_id, "--only", "walk-e", "--json"], capsys)
+    draft_id = draft_at("walk-e")
 
     code, bare = run(
         ["harness", "characters", "thumb", "--draft", draft_id, "--row", "walk-e", "--json"],
@@ -766,12 +790,9 @@ def test_square_is_a_flag_on_the_thumb_verb_and_it_reaches_the_file(
         assert opened.size == (side, side)
 
 
-def test_the_human_line_says_a_crop_was_padded_square(fake, base_image, capsys):
+def test_the_human_line_says_a_crop_was_padded_square(fake, capsys):
     """The line is read as often as the payload, and the two shapes are not one shape."""
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
-    run(["harness", "characters", "approve-direction", "--draft", draft_id, "--all", "--json"], capsys)
-    run(["harness", "characters", "rows", "--draft", draft_id, "--only", "walk-e", "--json"], capsys)
+    draft_id = draft_at("walk-e")
 
     args = parser().parse_args(
         ["harness", "characters", "thumb", "--draft", draft_id, "--row", "walk-e", "--square"]
@@ -783,11 +804,8 @@ def test_the_human_line_says_a_crop_was_padded_square(fake, base_image, capsys):
     assert "-sq.png" in line
 
 
-def test_thumb_addresses_one_attempt_and_one_frame_at_a_time(fake, base_image, capsys):
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
-    run(["harness", "characters", "approve-direction", "--draft", draft_id, "--all", "--json"], capsys)
-    run(["harness", "characters", "rows", "--draft", draft_id, "--only", "walk-e", "--json"], capsys)
+def test_thumb_addresses_one_attempt_and_one_frame_at_a_time(fake, capsys):
+    draft_id = draft_at("walk-e")
     run(
         ["harness", "characters", "reroll-row", "--draft", draft_id, "--row", "walk-e",
          "--note", "tighter step", "--json"],
@@ -831,7 +849,7 @@ def test_thumb_addresses_one_attempt_and_one_frame_at_a_time(fake, base_image, c
 
 
 def test_thumb_crops_a_turnaround_reference_and_publishes_the_same_two_bounds(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """The turnaround stage gets a crop verdict, in the same payload shape.
 
@@ -842,8 +860,7 @@ def test_thumb_crops_a_turnaround_reference_and_publishes_the_same_two_bounds(
     rule, both kinds — and the frame keys do NOT, because a reference is one
     pose.
     """
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
+    draft_id = draft_at("turnaround")
 
     code, payload = run(
         ["harness", "characters", "thumb", "--draft", draft_id, "--direction", "e", "--json"],
@@ -864,9 +881,8 @@ def test_thumb_crops_a_turnaround_reference_and_publishes_the_same_two_bounds(
         )
 
 
-def test_the_human_line_for_a_reference_names_no_frame(fake, base_image, capsys):
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
+def test_the_human_line_for_a_reference_names_no_frame(fake, capsys):
+    draft_id = draft_at("turnaround")
 
     args = parser().parse_args(
         ["harness", "characters", "thumb", "--draft", draft_id, "--direction", "e"]
@@ -879,7 +895,7 @@ def test_the_human_line_for_a_reference_names_no_frame(fake, base_image, capsys)
     assert "attempt 1 of 1" in line
 
 
-def test_thumb_takes_a_row_or_a_direction_and_never_both(fake, base_image, capsys):
+def test_thumb_takes_a_row_or_a_direction_and_never_both(fake, capsys):
     with pytest.raises(SystemExit):
         parser().parse_args(
             ["harness", "characters", "thumb", "--draft", "d", "--row", "walk-e",
@@ -890,13 +906,12 @@ def test_thumb_takes_a_row_or_a_direction_and_never_both(fake, base_image, capsy
 
 
 def test_a_frame_asked_of_a_reference_is_refused_rather_than_ignored(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """Answering "cell 1" with "the whole picture" is the silent-wrong-answer
     shape; the reference has one pose and the refusal says so.
     """
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
+    draft_id = draft_at("turnaround")
 
     code, payload = run(
         ["harness", "characters", "thumb", "--draft", draft_id, "--direction", "e",
@@ -909,7 +924,7 @@ def test_a_frame_asked_of_a_reference_is_refused_rather_than_ignored(
 
 
 def test_a_missing_attempt_file_travels_as_json_null_and_never_as_an_empty_string(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """`null` is what B2 and the `MEDIA:` protocol can actually read.
 
@@ -920,8 +935,7 @@ def test_a_missing_attempt_file_travels_as_json_null_and_never_as_an_empty_strin
     an agent interpolating it emits a bare `MEDIA:` line. Asserted on the raw
     JSON text, because the coercion this pins happens on the way out.
     """
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
+    draft_id = draft_at("turnaround")
     item_dir = drafts_dir() / draft_id / "revisions" / "turnaround@e"
     state = json.loads((item_dir / STATE_FILENAME).read_text(encoding="utf-8"))
     state["attempts"][0].pop("file")
@@ -942,7 +956,7 @@ def test_a_missing_attempt_file_travels_as_json_null_and_never_as_an_empty_strin
 
 
 def test_a_deep_zoom_says_it_is_not_a_card_in_the_payload_and_in_the_line(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """An agent reads the sentence as often as the JSON, so both carry it.
 
@@ -951,10 +965,7 @@ def test_a_deep_zoom_says_it_is_not_a_card_in_the_payload_and_in_the_line(
     for a 420px square (risk D.3). The file is fine; the claim "this is a card"
     is not, and silence is what let the claim through.
     """
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
-    run(["harness", "characters", "approve-direction", "--draft", draft_id, "--all", "--json"], capsys)
-    run(["harness", "characters", "rows", "--draft", draft_id, "--only", "walk-e", "--json"], capsys)
+    draft_id = draft_at("walk-e")
 
     # Deep enough to leave the console budget, computed from the cell this row
     # actually crops to. A hardcoded `--scale 10` measured the fixture's even
@@ -1035,7 +1046,7 @@ def test_the_line_says_when_a_crop_is_heavier_than_the_draft_s_OWN_sheet(
 
 
 def test_a_human_line_counts_attempts_the_way_the_store_names_its_files(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """One helper renders every attempt an operator reads (`_attempt_label`).
 
@@ -1043,10 +1054,7 @@ def test_a_human_line_counts_attempts_the_way_the_store_names_its_files(
     because the file it is talking about is `attempt-2.png`. "attempt 1, 2
     total" for the SECOND attempt put two bases in one sentence.
     """
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
-    run(["harness", "characters", "approve-direction", "--draft", draft_id, "--all", "--json"], capsys)
-    run(["harness", "characters", "rows", "--draft", draft_id, "--only", "walk-e", "--json"], capsys)
+    draft_id = draft_at("walk-e")
 
     rerolled = parser().parse_args(
         ["harness", "characters", "reroll-row", "--draft", draft_id, "--row", "walk-e"]
@@ -1079,12 +1087,9 @@ def test_a_human_line_counts_attempts_the_way_the_store_names_its_files(
     ],
 )
 def test_a_crop_that_cannot_be_taken_reports_the_pets_error_shape(
-    fake, base_image, capsys, argv, message
+    fake, capsys, argv, message
 ):
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
-    run(["harness", "characters", "approve-direction", "--draft", draft_id, "--all", "--json"], capsys)
-    run(["harness", "characters", "rows", "--draft", draft_id, "--only", "walk-e", "--json"], capsys)
+    draft_id = draft_at("walk-e")
 
     code, payload = run(
         ["harness", "characters", "thumb", "--draft", draft_id, *argv, "--json"], capsys
@@ -1346,44 +1351,16 @@ def _installed_home(tmp_path_factory):
     their handlers; only capsys is replaced, because it is function-scoped.
     """
     root = tmp_path_factory.mktemp("installed")
-
-    def call(argv):
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            args = parser().parse_args(argv)
-            code = args.func(args)
-        payload = one_json_object(out.getvalue())
-        assert (code, payload["ok"]) == (0, True), (argv, payload)
-        return payload
-
     with pytest.MonkeyPatch.context() as patch:
+        no_flush(patch)
         patch.setenv("HERMES_HOME", str(root / "home"))
         patch.setattr(
             pipeline.provider,
             "_generate_image",
-            FakeDraftsman(
-                root / "generated",
-                strip_size=(STRIP_W, STRIP_H),
-                square_px=SQUARE_PX,
-                glyph_px=GLYPH_PX,
-            ),
+            FakeDraftsman(root / "generated", strip_size=(STRIP_W, STRIP_H), square_px=SQUARE_PX, glyph_px=GLYPH_PX),
         )
-        base = root / "src" / "base.png"
-        base.parent.mkdir(parents=True, exist_ok=True)
-        square_image("s").save(base, format="PNG")
-        draft_id = call([
-            "harness", "characters", "start",
-            "--concept", "an arrow knight",
-            "--slug", "arrow-knight",
-            "--states", STATES_FLAG,
-            "--directions", DIRECTIONS_FLAG,
-            "--base-image", str(base),
-            "--json",
-        ])["draft"]
-        for verb in (["turnaround"], ["approve-direction", "--all"], ["rows"]):
-            call(["harness", "characters", verb[0], "--draft", draft_id, *verb[1:], "--json"])
-        composed = call(["harness", "characters", "compose", "--draft", draft_id, "--json"])
-    return {"home": root / "home", "slug": composed["slug"]}
+        build_draft(root, "composed")
+    return {"home": root / "home", "slug": "arrow-knight"}
 
 
 @pytest.fixture
@@ -1525,9 +1502,8 @@ def test_a_base_image_that_does_not_exist_is_refused(fake, capsys, tmp_path):
     assert "is not an existing file" in payload["error"]
 
 
-def test_an_unauthored_direction_is_refused(fake, base_image, capsys):
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
+def test_an_unauthored_direction_is_refused(fake, capsys):
+    draft_id = draft_at("turnaround")
 
     code, payload = run(
         ["harness", "characters", "approve-direction", "--draft", draft_id, "--direction", "w", "--json"],
@@ -1649,21 +1625,10 @@ def drive(capsys, draft_id, *argvs):
     return draft_id
 
 
-def rows_stage_draft(capsys, base_image):
-    draft_id = start_draft(capsys)
-    return drive(
-        capsys,
-        draft_id,
-        ["base", "--draft", draft_id, "--image", str(base_image)],
-        ["turnaround", "--draft", draft_id],
-        ["approve-direction", "--draft", draft_id, "--all"],
-    )
-
-
 def test_add_state_runs_the_reopen_add_rows_compose_loop_through_the_cli(
-    fake_grown, base_image, capsys
+    fake_grown, capsys
 ):
-    draft_id = rows_stage_draft(capsys, base_image)
+    draft_id = draft_at("rows")
     drive(
         capsys,
         draft_id,
@@ -1737,9 +1702,9 @@ def test_add_state_runs_the_reopen_add_rows_compose_loop_through_the_cli(
     ],
 )
 def test_add_state_refuses_in_the_flat_pets_error_shape(
-    fake_grown, base_image, capsys, state_flag, message
+    fake_grown, capsys, state_flag, message
 ):
-    draft_id = rows_stage_draft(capsys, base_image)
+    draft_id = draft_at("rows")
 
     code, payload = run(
         [
@@ -1766,7 +1731,7 @@ def test_add_state_refuses_in_the_flat_pets_error_shape(
 
 
 def test_an_empty_state_is_refused_in_this_verbs_own_vocabulary(
-    fake_grown, base_image, capsys
+    fake_grown, capsys
 ):
     """The refusal used to name a flag `add-state` does not have.
 
@@ -1776,7 +1741,7 @@ def test_an_empty_state_is_refused_in_this_verbs_own_vocabulary(
     refuses one check later. `parse_states` is still the one grammar; only the
     spelling of the flag being refused travels to it.
     """
-    draft_id = rows_stage_draft(capsys, base_image)
+    draft_id = draft_at("rows")
 
     code, payload = run(
         [
@@ -1796,7 +1761,7 @@ def test_an_empty_state_is_refused_in_this_verbs_own_vocabulary(
 
 
 def test_the_add_state_human_line_hands_over_the_exact_only_list(
-    fake_grown, base_image, capsys
+    fake_grown, capsys
 ):
     """The no-glob trap, answered by the verb that knows the keys.
 
@@ -1804,7 +1769,7 @@ def test_the_add_state_human_line_hands_over_the_exact_only_list(
     needs the list spelled out — and the only surface that has it at that
     moment is this line.
     """
-    draft_id = rows_stage_draft(capsys, base_image)
+    draft_id = draft_at("rows")
 
     args = parser().parse_args(
         [
@@ -1824,19 +1789,8 @@ def test_the_add_state_human_line_hands_over_the_exact_only_list(
 # ───────────── the handedness accounting, and the one door past a refusal ─────────────
 
 
-def _compose_ready(capsys, base_image):
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
-    run(
-        ["harness", "characters", "approve-direction", "--draft", draft_id, "--all", "--json"],
-        capsys,
-    )
-    run(["harness", "characters", "rows", "--draft", draft_id, "--json"], capsys)
-    return draft_id
-
-
 def test_the_compose_line_says_what_the_handedness_check_could_not_answer_for(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """`composed → 1536x3120` is not a certificate and used to read like one.
 
@@ -1845,7 +1799,7 @@ def test_the_compose_line_says_what_the_handedness_check_could_not_answer_for(
     of six are — a fact that lived solely in a payload nothing outside the module
     read. The sentence an operator actually sees now carries it.
     """
-    draft_id = _compose_ready(capsys, base_image)
+    draft_id = draft_at("strips")
 
     spoken = parser().parse_args(["harness", "characters", "compose", "--draft", draft_id])
     assert spoken.func(spoken) == 0
@@ -1858,7 +1812,7 @@ def test_the_compose_line_says_what_the_handedness_check_could_not_answer_for(
 
 
 def test_accepting_a_handedness_row_that_was_not_flagged_is_refused_at_the_cli(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """The override is threaded, and it cannot be carried along as boilerplate.
 
@@ -1867,7 +1821,7 @@ def test_accepting_a_handedness_row_that_was_not_flagged_is_refused_at_the_cli(
     ends up in a shell history and silently disarms the check the day the row is
     genuinely wrong, so naming a row nothing flagged is itself a refusal.
     """
-    draft_id = _compose_ready(capsys, base_image)
+    draft_id = draft_at("strips")
 
     code, refused = run(
         [
@@ -1905,7 +1859,7 @@ def defective_sheet(monkeypatch):
 
 
 def test_a_successful_handedness_override_says_what_it_let_through(
-    fake, base_image, capsys, defective_sheet
+    fake, capsys, defective_sheet
 ):
     """The HUMAN path never showed the refusal text, and that is the whole point.
 
@@ -1916,7 +1870,7 @@ def test_a_successful_handedness_override_says_what_it_let_through(
     which is exactly the shape the handedness lane exists to retire — and there
     was no test of a successful override through the CLI at all.
     """
-    draft_id = _compose_ready(capsys, base_image)
+    draft_id = draft_at("strips")
 
     spoken = parser().parse_args(
         [
@@ -1953,7 +1907,7 @@ def test_a_successful_handedness_override_says_what_it_let_through(
 
 
 def test_a_clean_character_lists_an_empty_acceptance_rather_than_no_key(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """A consumer must be able to READ "nothing was overridden here".
 
@@ -1961,7 +1915,7 @@ def test_a_clean_character_lists_an_empty_acceptance_rather_than_no_key(
     but a payload that omits it too makes "clean" and "old build" the same
     answer at the reader's end.
     """
-    draft_id = _compose_ready(capsys, base_image)
+    draft_id = draft_at("strips")
     run(["harness", "characters", "compose", "--draft", draft_id, "--json"], capsys)
 
     _code, listed = run(["harness", "characters", "list", "--json"], capsys)
@@ -2229,7 +2183,7 @@ def test_through_stops_the_autopilot_where_it_is_told_and_says_what_it_skipped(
 
 
 def test_the_autopilot_resumes_a_reopened_draft_instead_of_regenerating_it(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """The destructive reading of the stage text, refused.
 
@@ -2240,7 +2194,7 @@ def test_the_autopilot_resumes_a_reopened_draft_instead_of_regenerating_it(
     own `missing.turnaround` / `pending.rows` instead — the same two lists the
     4b resume hint reads — so a reopened, complete draft costs ONE step.
     """
-    draft_id = _compose_ready(capsys, base_image)
+    draft_id = draft_at("strips")
     run(["harness", "characters", "compose", "--draft", draft_id, "--json"], capsys)
     run(["harness", "characters", "reopen", "--draft", draft_id, "--json"], capsys)
     generations_before = len(fake.calls)
@@ -2260,7 +2214,7 @@ def test_the_autopilot_resumes_a_reopened_draft_instead_of_regenerating_it(
 
 
 def test_the_autopilot_generates_only_the_rows_that_never_landed(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """A half-generated draft resumes; it does not start over.
 
@@ -2268,7 +2222,7 @@ def test_the_autopilot_generates_only_the_rows_that_never_landed(
     step must ask for the pending list and nothing else. One row generated by
     hand, the rest by the autopilot, and no row generated twice.
     """
-    draft_id = to_rows(capsys, base_image)
+    draft_id = draft_at("rows")
     run(
         ["harness", "characters", "rows", "--draft", draft_id, "--only", "walk-e", "--json"],
         capsys,
@@ -2290,7 +2244,7 @@ def test_the_autopilot_generates_only_the_rows_that_never_landed(
 
 
 def test_the_autopilot_refuses_a_composed_draft_and_names_reopen(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """Nothing to drive is a REFUSAL, not a quiet success.
 
@@ -2298,7 +2252,7 @@ def test_the_autopilot_refuses_a_composed_draft_and_names_reopen(
     one answer it cannot act on, so an empty plan exits 2 — and the one command
     that opens the draft back up rides on the refusal.
     """
-    draft_id = _compose_ready(capsys, base_image)
+    draft_id = draft_at("strips")
     run(["harness", "characters", "compose", "--draft", draft_id, "--json"], capsys)
 
     code, lines = auto_lines(
@@ -2390,25 +2344,19 @@ def test_the_autopilot_has_no_door_for_overriding_a_handedness_refusal():
 # ──────────────────── the colour table on the list row ────────────────────
 
 
-def _compose_one(capsys, base_image) -> tuple[str, str]:
-    """Drive the whole flow to an installed character; return (draft id, slug)."""
-    draft_id = start_draft(capsys, "--base-image", str(base_image))
-    run(["harness", "characters", "turnaround", "--draft", draft_id, "--json"], capsys)
-    run(["harness", "characters", "approve-direction", "--draft", draft_id, "--all", "--json"], capsys)
-    run(["harness", "characters", "rows", "--draft", draft_id, "--json"], capsys)
-    code, composed = run(["harness", "characters", "compose", "--draft", draft_id, "--json"], capsys)
-    assert (code, composed["ok"]) == (0, True)
-    return draft_id, composed["slug"]
+def _compose_one() -> tuple[str, str]:
+    """An installed character; (draft id, slug)."""
+    return draft_at("composed"), "arrow-knight"
 
 
 def test_an_installed_row_and_the_draft_status_publish_the_SAME_table(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """The launcher reads both payloads, and a swatch strip drawn from one must
     not disagree with a strip drawn from the other."""
     from agent_runtime.characters import PALETTE_FILENAME
 
-    draft_id, slug = _compose_one(capsys, base_image)
+    draft_id, slug = _compose_one()
 
     code, listed = run(["harness", "characters", "list", "--json"], capsys)
     assert code == 0
@@ -2425,13 +2373,13 @@ def test_an_installed_row_and_the_draft_status_publish_the_SAME_table(
 
 
 def test_a_character_composed_before_the_table_existed_carries_NO_key(
-    fake, base_image, capsys
+    fake, capsys
 ):
     """Absent, never `[]`. The launcher owes an old character a blank strip and a
     colourless one a defect report, and one value for both facts destroys that."""
     from agent_runtime.characters import PALETTE_FILENAME
 
-    _draft_id, slug = _compose_one(capsys, base_image)
+    _draft_id, slug = _compose_one()
     (get_shared_characters_dir() / slug / PALETTE_FILENAME).unlink()
 
     code, listed = run(["harness", "characters", "list", "--json"], capsys)

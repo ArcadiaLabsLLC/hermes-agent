@@ -1,4 +1,4 @@
-"""The ONE provider seam: the per-call deadline, ``_generate_image`` and ``_draftsman``."""
+"""The ONE provider seam: the per-call deadline, ``_generate_image`` and the door to it."""
 
 from __future__ import annotations
 
@@ -141,22 +141,9 @@ def _generate_image(
     return Path(images[0])
 
 
-def _draftsman(seam):
-    """WHICH door a generation goes through, resolved at CALL time through *seam*
-    (the :class:`~agent_runtime.characters.charsheet.fake_draftsman.DraftsmanSeam`
-    its owner built).
+def _door(draw):
+    """*draw* when the caller handed one in, else the provider's :func:`_generate_image`.
 
-    The real one — unless the declared, default-off seam is armed
-    (``HERMES_CHARSHEET_DRAFTSMAN=fake``; see
-    :mod:`agent_runtime.characters.charsheet.fake_draftsman`, ruling RL-26). Call time rather than
-    import time is the whole point: a serve started WITHOUT the variable and a
-    child started WITH it are two processes reading two environments, and a
-    module-level constant would freeze whichever booted first.
-
-    ``_generate_image`` is looked up as a module global here, so the in-process
-    test seam (``monkeypatch.setattr(pipeline, "_generate_image", …)``) is
-    untouched and still answers for everything that runs in-process. This
-    function only adds the arm a SPAWNED process can reach.
+    Looked up as a module global at call time, so a test that replaces ``_generate_image`` here is heard.
     """
-    fake = seam.resolve()
-    return _generate_image if fake is None else fake
+    return _generate_image if draw is None else draw

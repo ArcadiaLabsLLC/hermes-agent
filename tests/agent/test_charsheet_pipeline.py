@@ -31,7 +31,7 @@ from agent_runtime.characters import CHAR8, EIGHT_WAY, FOUR_WAY, DirectionScheme
 
 pytest.importorskip("PIL")
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 import itertools
 
 SPEC = SheetSpec(
@@ -123,7 +123,7 @@ def built(tmp_path_factory, base_image):
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(pipeline.provider, "_generate_image", provider)
         refs = pipeline.generate_turnaround(
-            SPEC, "an arrow knight", base_image, out_dir=root / "turnaround"
+            SPEC, "an arrow knight", base_image, draw=None, out_dir=root / "turnaround"
         )
         strips = {}
         for row in SPEC.authored_rows():
@@ -132,6 +132,7 @@ def built(tmp_path_factory, base_image):
                 row,
                 "an arrow knight",
                 reference,
+                draw=None,
                 out=root / "strips" / f"{row.key}.png",
             )
         cells = pipeline.compose_draft_frames(SPEC, strips, list(refs.values()))
@@ -507,7 +508,7 @@ def test_turnaround_slices_land_on_the_chroma_field_one_per_authored_direction(r
 
 def test_one_turnaround_call_produces_every_authored_reference(fake, base_image, tmp_path):
     refs = pipeline.generate_turnaround(
-        SPEC, "an arrow knight", base_image, out_dir=tmp_path / "turnaround"
+        SPEC, "an arrow knight", base_image, draw=None, out_dir=tmp_path / "turnaround"
     )
 
     (call,) = fake.calls
@@ -519,9 +520,9 @@ def test_one_turnaround_call_produces_every_authored_reference(fake, base_image,
 
 def test_a_missing_base_image_is_refused_before_any_generation(fake, tmp_path):
     with pytest.raises(ValueError, match="base image not found"):
-        pipeline.generate_turnaround(SPEC, "x", tmp_path / "nope.png", out_dir=tmp_path / "out")
+        pipeline.generate_turnaround(SPEC, "x", tmp_path / "nope.png", draw=None, out_dir=tmp_path / "out")
     with pytest.raises(ValueError, match="base image not found"):
-        pipeline.generate_direction_view("e", "x", tmp_path / "nope.png", out=tmp_path / "o.png")
+        pipeline.generate_direction_view("e", "x", tmp_path / "nope.png", draw=None, out=tmp_path / "o.png")
 
     assert fake.calls == []
 
@@ -565,7 +566,7 @@ def test_a_turnaround_strip_that_cannot_be_cut_into_the_authored_directions_is_r
 
     with pytest.raises(ValueError) as caught:
         pipeline.generate_turnaround(
-            SPEC, "an arrow knight", base_image, out_dir=out_dir
+            SPEC, "an arrow knight", base_image, draw=None, out_dir=out_dir
         )
     # The extractor's own refusal, not a count re-check in this module.
     assert "cutouts for" not in str(caught.value)
@@ -580,7 +581,7 @@ def test_a_turnaround_strip_that_cannot_be_cut_into_the_authored_directions_is_r
 
 def test_a_direction_reroll_is_one_square_generation_carrying_the_note(fake, base_image, tmp_path):
     out = pipeline.generate_direction_view(
-        "e", "an arrow knight", base_image, note="less shine on the helm", out=tmp_path / "e.png"
+        "e", "an arrow knight", base_image, note="less shine on the helm", draw=None, out=tmp_path / "e.png"
     )
 
     (call,) = fake.calls
@@ -594,7 +595,7 @@ def test_a_direction_reroll_is_one_square_generation_carrying_the_note(fake, bas
 def test_a_back_facing_row_prompt_keeps_the_no_face_clause(fake, refs, tmp_path):
     row = SPEC.row_by_key("walk-n")
     pipeline.generate_row_strip(
-        row, "an arrow knight", refs["n"], note="heavier stride", out=tmp_path / "n.png"
+        row, "an arrow knight", refs["n"], note="heavier stride", draw=None, out=tmp_path / "n.png"
     )
 
     prompt = fake.calls[-1]["prompt"]
@@ -642,7 +643,7 @@ def test_a_row_whose_poses_touch_is_re_rolled_rather_than_accepted(monkeypatch, 
     row = SPEC.row_by_key("walk-e")
 
     accepted = pipeline.generate_row_strip(
-        row, "an arrow knight", refs["e"], out=tmp_path / "walk-e.png"
+        row, "an arrow knight", refs["e"], draw=None, out=tmp_path / "walk-e.png"
     )
 
     assert len(provider.calls) == 2
@@ -655,7 +656,7 @@ def test_a_row_that_never_becomes_sliceable_fails_loudly(monkeypatch, refs, tmp_
     row = SPEC.row_by_key("walk-e")
 
     with pytest.raises(ValueError, match="produced no sliceable strip"):
-        pipeline.generate_row_strip(row, "x", refs["e"], out=tmp_path / "walk-e.png")
+        pipeline.generate_row_strip(row, "x", refs["e"], draw=None, out=tmp_path / "walk-e.png")
 
     assert len(provider.calls) == 3
     assert not (tmp_path / "walk-e.png").exists()
@@ -664,7 +665,7 @@ def test_a_row_that_never_becomes_sliceable_fails_loudly(monkeypatch, refs, tmp_
 def test_a_row_needs_an_existing_grounding_reference(fake, tmp_path):
     with pytest.raises(ValueError, match="grounding reference for row 'walk-e' not found"):
         pipeline.generate_row_strip(
-            SPEC.row_by_key("walk-e"), "x", tmp_path / "gone.png", out=tmp_path / "o.png"
+            SPEC.row_by_key("walk-e"), "x", tmp_path / "gone.png", draw=None, out=tmp_path / "o.png"
         )
 
     assert fake.calls == []
@@ -859,16 +860,31 @@ def pose_columns(cell, *, field):
     and far from the field colour, which is the operator's own criterion —
     "something is drawn here" — expressed arithmetically.
     """
-    px = cell.convert("RGBA").load()
-    fr, fg, fb = field[:3]
-    return [
-        sum(
-            1
-            for y in range(cell.height)
-            if (p := px[x, y])[3] > 16 and abs(p[0] - fr) + abs(p[1] - fg) + abs(p[2] - fb) > 90
-        )
-        for x in range(cell.width)
-    ]
+    *rgb, alpha = cell.convert("RGBA").split()
+    far = Image.new("L", cell.size)
+    for band, level in zip(rgb, field):
+        far = ImageChops.add(far, band.point([abs(value - level) for value in range(256)]))
+    drawn = ImageChops.darker(far.point([value > 90 for value in range(256)]), alpha.point([value > 16 for value in range(256)]))
+    rows = drawn.tobytes()
+    return [rows[x::cell.width].count(1) for x in range(cell.width)]
+
+
+@pytest.fixture
+def bounds_once(monkeypatch):
+    """The boundaries of one strip measured once, not once per frame asked of it.
+
+    ``frame_cell`` still cuts every frame itself, from what the real ``frame_x_bounds`` answered.
+    """
+    real = pipeline.grounding.frame_x_bounds
+    seen = {}
+
+    def measured(strip, frames, **kwargs):
+        key = (strip.size, strip.tobytes(), frames)
+        if key not in seen:
+            seen[key] = real(strip, frames, **kwargs)
+        return seen[key]
+
+    monkeypatch.setattr(pipeline.grounding, "frame_x_bounds", measured)
 
 
 def off_grid_strip(width=2172, height=724, poses=None):
@@ -886,7 +902,7 @@ def off_grid_strip(width=2172, height=724, poses=None):
     return strip
 
 
-def test_a_frame_cell_follows_the_poses_the_model_drew_not_the_even_slots():
+def test_a_frame_cell_follows_the_poses_the_model_drew_not_the_even_slots(bounds_once):
     """Every frame comes out WHOLE, including the pose that straddles a slot.
 
     Two claims, and the second is the one that shipped broken. **Whole**: the
@@ -921,7 +937,7 @@ def test_a_frame_cell_follows_the_poses_the_model_drew_not_the_even_slots():
 
 
 @pytest.mark.skipif(not WALK_E_STRIP.is_file(), reason="live draft evidence not on this machine")
-def test_the_shipped_walk_e_row_crops_whole_frames():
+def test_the_shipped_walk_e_row_crops_whole_frames(bounds_once):
     """The real strip that produced the sliced 272x724 thumb, read-only.
 
     Frame 0 is the one an operator opened fullscreen and found half a character
@@ -948,7 +964,7 @@ def test_the_shipped_walk_e_row_crops_whole_frames():
         assert sum(cols) > 0
 
 
-def test_all_touching_poses_still_yield_ordered_non_overlapping_cells():
+def test_all_touching_poses_still_yield_ordered_non_overlapping_cells(bounds_once):
     """No gutters anywhere — the crop must degrade, never raise.
 
     A row the model drew shoulder to shoulder has no empty columns to read, so
@@ -970,7 +986,7 @@ def test_all_touching_poses_still_yield_ordered_non_overlapping_cells():
 
 
 @pytest.mark.parametrize("width, frames", [(768, 3), (770, 3), (2172, 8), (100, 7), (13, 13)])
-def test_a_strip_with_no_readable_content_falls_back_to_even_slots(width, frames):
+def test_a_strip_with_no_readable_content_falls_back_to_even_slots(bounds_once, width, frames):
     """The last-resort rule, and the WHERE guard that outlived the old contract.
 
     Nothing is drawn (a fully transparent strip), so there are no content runs
@@ -1072,8 +1088,10 @@ def glyph_cells(spec, *, mirror=(), badge=None):
     return cells
 
 
-def eight_way_sheet(*, mirror=(), badge=None):
-    return pipeline.compose_sheet(EIGHT, glyph_cells(EIGHT, mirror=mirror, badge=badge))
+@functools.cache
+def eight_way_sheet(*, mirror=()):
+    """Read-only, like :func:`load_fixture_sheet`: the same few sheets, composed once each."""
+    return pipeline.compose_sheet(EIGHT, glyph_cells(EIGHT, mirror=mirror))
 
 
 def test_a_sheet_whose_rows_all_face_where_they_claim_is_clean(sheet):

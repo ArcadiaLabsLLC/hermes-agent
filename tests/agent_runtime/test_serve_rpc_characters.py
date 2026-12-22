@@ -13,10 +13,11 @@ import pytest
 pytest.importorskip("PIL")
 
 from agent_runtime.characters import pipeline
-from agent_runtime.characters import FakeDraftsman, square_image
+from agent_runtime.characters import square_image
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.serve import handle_request, manifest, method_tier
 from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext
+from tests.charsheet_stages import cheap_files, staged  # noqa: F401  (autouse)
 
 TWINS = ("runtime.characters.list", "runtime.characters.status",
          "runtime.characters.thumb", "runtime.characters.sprite")
@@ -24,11 +25,13 @@ TWINS = ("runtime.characters.list", "runtime.characters.status",
 
 @pytest.fixture
 def composed(tmp_path, monkeypatch):
-    """One composed character (draft + install), built through the argv verbs."""
+    """One composed character (draft + install), built once through the argv verbs and copied here."""
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
-    monkeypatch.setattr(pipeline.provider, "_generate_image",
-                        FakeDraftsman(tmp_path / "generated", strip_size=(512, 192), square_px=384, glyph_px=44))
-    base = tmp_path / "base.png"
+    return staged("rpc-composed", _compose)
+
+
+def _compose(root) -> str:
+    base = root / "base.png"
     square_image("s", size_px=384).save(base, format="PNG")
     draft = argv("start", "--concept", "an arrow knight", "--slug", "arrow-knight", "--states",
                  "idle:2,walk:2", "--directions", "4", "--base-image", str(base))["draft"]

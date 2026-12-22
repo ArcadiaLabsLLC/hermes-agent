@@ -23,14 +23,15 @@ from PIL import Image
 
 from agent_runtime.characters import palette, pipeline
 from agent_runtime.characters import DRAFT_FILENAME, MANIFEST_FILENAME, PALETTE_FILENAME, PALETTE_OPS_KEY, SHEET_FILENAME, CharacterDraft, characters_dir
-from tests.agent.test_charsheet_draft import draftsman, run_to_composed, run_to_rows, write_base
+from tests.agent.test_charsheet_draft import draftsman, draw_to_rows, run_to_composed, write_base
+from tests.charsheet_stages import cheap_files  # noqa: F401  (autouse)
 
 
 @pytest.fixture
 def composed(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
     monkeypatch.setattr(pipeline.provider, "_generate_image", draftsman(tmp_path / "generated"))
-    return run_to_composed(write_base(tmp_path / "src"))
+    return run_to_composed()
 
 
 def installed_sheet(draft) -> Image.Image:
@@ -94,7 +95,7 @@ def test_recolour_refuses_before_compose_an_unknown_swatch_and_a_no_op(tmp_path,
     swatch = json.loads((composed.directory / PALETTE_FILENAME).read_text(encoding="utf-8"))[0]
     with pytest.raises(ValueError, match="changes nothing"):
         composed.recolour(swatch, swatch[:7].upper())
-    other = run_to_rows(write_base(tmp_path / "src2"), slug="other-knight")
+    other = draw_to_rows(write_base(tmp_path / "src2"), slug="other-knight")
     with pytest.raises(ValueError, match="requires draft stage 'composed'"):
         other.recolour(swatch, "#123456")
     assert PALETTE_OPS_KEY not in json.loads((composed.directory / DRAFT_FILENAME).read_text(encoding="utf-8"))

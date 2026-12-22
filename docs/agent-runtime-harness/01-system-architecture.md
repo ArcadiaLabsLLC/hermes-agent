@@ -939,9 +939,10 @@ line.
 
 **One provider door, and a declared way to close it (RL-26, 2026-09-06).** Every
 generation in the charsheet package funnels through
-`agent_runtime/characters/charsheet/pipeline.py::_generate_image` — nothing else there talks to a
-provider — and which door a call takes is resolved at CALL time by
-`agent_runtime/characters/charsheet/pipeline.py::_draftsman`. Unset, that is the real door and the
+`agent_runtime/characters/charsheet/pipeline/provider.py::_generate_image` — nothing else there talks to a
+provider — unless the caller hands the pipeline another `draw`. The draft asks which, once per generation,
+through `agent_runtime/characters/charsheet/fake_draftsman.py::DraftsmanSeam.resolve`; the pipeline does
+not import the fake. Unset, the provider draws and the
 behaviour is what it has always been. Set to exactly `fake`, the environment
 variable `HERMES_CHARSHEET_DRAFTSMAN` binds it instead to the deterministic
 Pillow draftsman in `agent_runtime/characters/charsheet/fake_draftsman.py` (`FakeDraftsman`), which

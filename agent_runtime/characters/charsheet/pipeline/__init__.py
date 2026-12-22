@@ -10,11 +10,10 @@ the consumer flips the other three at draw time.
 Three constraints are load-bearing here:
 
 * **One provider seam.** Every generation goes through :func:`_generate_image`,
-  resolved at call time by :func:`_draftsman`. Nothing else in the charsheet
-  package talks to a provider, so the whole flow runs offline against a fake by
-  replacing that one function in-process — or, for a process nobody is
-  monkeypatching, by arming ``HERMES_CHARSHEET_DRAFTSMAN=fake``
-  (:mod:`agent_runtime.characters.charsheet.fake_draftsman`).
+  unless the caller hands in another ``draw``. Nothing else in the charsheet
+  package talks to a provider, so the whole flow runs offline by replacing that
+  one function in-process. This package does not know who else can draw; the
+  draft that owns the work decides (``CharacterDraft.draftsman``).
 * **Grounding refs carry the chroma field.** The row prompts tell the model to
   reuse "the same flat chroma-key field as the attached reference"; a sliced
   turnaround cutout is transparent, so it is re-composited onto flat magenta
@@ -47,8 +46,8 @@ Models:
 
 Stores:
 
-- ``provider``: the one provider seam: every image generation call, its per-call deadline and which draftsman
-  (real or fake) answers it.
+- ``provider``: the one provider seam: every image generation call, its per-call deadline and the door that
+  prefers a ``draw`` the caller handed in.
 
 Policy:
 
@@ -77,7 +76,7 @@ Lanes:
     mirrored_art_error / handedness_summary                handedness_report -> findings
 
 The provider seam is patched where it is BOUND: ``pipeline.provider._generate_image``
-(``_draftsman`` reads it as a module global there) and
+(``_door`` reads it as a module global there) and
 ``pipeline.provider.provider_timeout_seconds``; a patch on the package attribute
 reaches no caller.
 """
@@ -96,7 +95,7 @@ from agent_runtime.characters.charsheet.pipeline.geometry import MAGENTA, MAX_CO
 from agent_runtime.characters.charsheet.pipeline.grounding import FACE_BAND, _column_centroid, face_offset, frame_cell, pad_to_square, recomposite_on_magenta, reference_cell, upscale_on_backdrop
 from agent_runtime.characters.charsheet.pipeline.handedness import HandednessDetector, detect_mirrored_art
 from agent_runtime.characters.charsheet.pipeline.handedness_report import REPORT_SECTIONS, handedness_summary, mirrored_art_error
-from agent_runtime.characters.charsheet.pipeline.provider import PROVIDER_TIMEOUT_SECONDS, _draftsman, _generate_image, provider_timeout_seconds
+from agent_runtime.characters.charsheet.pipeline.provider import PROVIDER_TIMEOUT_SECONDS, _generate_image, provider_timeout_seconds
 from agent_runtime.characters.charsheet.pipeline.registration import MIRROR_GAIN_THRESHOLD, REGISTRATION_WINDOW_DIVISOR, _registered_distance, _row_cells, _run_findings, _seam_distance, registration_window
 
 __layer__ = "lanes"

@@ -7,8 +7,8 @@ process can reach — ``HERMES_CHARSHEET_DRAFTSMAN=fake`` — and, first of all,
 default: with the variable unset the resolution is the real door and nothing
 else.
 
-The door is pinned BY IDENTITY, never by calling it. A test that proved "the
-real door is in place" by invoking it would be a test that bills.
+``None`` is "the provider draws"; the last test proves that with the money boundary
+intercepted. A test that invoked the real door would be a test that bills.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from agent_runtime.characters import fake_draftsman, pipeline
 from agent_runtime.characters.charsheet.fake_draftsman import DraftsmanSeam
 from agent_runtime.characters.charsheet import prompts
 from agent_runtime.characters import DRAFTSMAN_ENV, DraftsmanCannotRead, FakeDraftsman, active_draftsman_name, slots_for, square_image
-from agent_runtime.characters import EIGHT_WAY, FOUR_WAY, SheetSpec, StateSpec, row_key
+from agent_runtime.characters import EIGHT_WAY, FOUR_WAY, CharacterDraft, SheetSpec, StateSpec, row_key
 
 pytest.importorskip("PIL")
 
@@ -41,6 +41,12 @@ def seam():
     return DraftsmanSeam()
 
 
+def _base(tmp_path) -> Path:
+    path = tmp_path / "base.png"
+    square_image("s").save(path, format="PNG")
+    return path
+
+
 def turnaround_prompt(directions=EIGHT_WAY.authored) -> str:
     return prompts.build_turnaround_prompt(CONCEPT, tuple(directions))
 
@@ -54,19 +60,19 @@ def row_prompt(state="walk", direction="e", frames=3) -> str:
 
 def test_with_the_seam_unset_the_resolution_is_the_real_provider_door(seam):
     """The default, and the only assertion in this file that matters most:
-    an unarmed runtime resolves ``_generate_image`` itself."""
+    an unarmed runtime is handed nothing, and the provider draws
+    (``test_with_the_seam_unset_the_same_flow_reaches_the_provider``)."""
 
-    assert pipeline._draftsman(seam) is pipeline._generate_image
+    assert seam.resolve() is None
     assert active_draftsman_name() == ""
 
 
 def test_with_the_seam_armed_the_resolution_is_the_fake(monkeypatch, seam):
     monkeypatch.setenv(DRAFTSMAN_ENV, "fake")
 
-    door = pipeline._draftsman(seam)
+    door = seam.resolve()
 
     assert isinstance(door, FakeDraftsman)
-    assert door is not pipeline._generate_image
     assert active_draftsman_name() == "fake"
 
 
@@ -75,17 +81,17 @@ def test_the_environment_is_read_at_call_time_not_at_import(monkeypatch, seam):
     processes reading two environments. Import-time resolution would freeze
     whichever booted first, and the child e2e turns on this exact property."""
 
-    assert pipeline._draftsman(seam) is pipeline._generate_image
+    assert seam.resolve() is None
     monkeypatch.setenv(DRAFTSMAN_ENV, "fake")
-    assert isinstance(pipeline._draftsman(seam), FakeDraftsman)
+    assert isinstance(seam.resolve(), FakeDraftsman)
     monkeypatch.delenv(DRAFTSMAN_ENV)
-    assert pipeline._draftsman(seam) is pipeline._generate_image
+    assert seam.resolve() is None
 
 
 def test_one_owner_draws_through_one_draftsman(monkeypatch, seam):
     monkeypatch.setenv(DRAFTSMAN_ENV, "fake")
 
-    assert pipeline._draftsman(seam) is pipeline._draftsman(seam)
+    assert seam.resolve() is seam.resolve()
 
 
 
@@ -96,7 +102,7 @@ def test_each_owner_draws_into_its_own_home(monkeypatch, tmp_path):
     firsts = []
     for home in ("one", "two"):
         monkeypatch.setenv("HERMES_HOME", str(tmp_path / home))
-        firsts.append(pipeline._draftsman(DraftsmanSeam()))
+        firsts.append(DraftsmanSeam().resolve())
     assert [door.out_dir.parent.parent.name for door in firsts] == ["one", "two"]
 
 
@@ -108,13 +114,13 @@ def test_any_other_value_is_ignored_and_the_real_door_stands(monkeypatch, capsys
 
     monkeypatch.setenv(DRAFTSMAN_ENV, value)
 
-    door = pipeline._draftsman(seam)
+    door = seam.resolve()
 
     if value.strip() == "fake":
         assert isinstance(door, FakeDraftsman)
         assert capsys.readouterr().err == ""
     else:
-        assert door is pipeline._generate_image
+        assert door is None
         assert active_draftsman_name() == ""
         line = capsys.readouterr().err
         assert value in line and "only supported value is 'fake'" in line
@@ -127,7 +133,7 @@ def test_an_ignored_value_is_reported_once_per_owner(monkeypatch, capsys, seam):
     monkeypatch.setenv(DRAFTSMAN_ENV, "pillow")
 
     for _ in range(4):
-        assert pipeline._draftsman(seam) is pipeline._generate_image
+        assert seam.resolve() is None
 
     assert capsys.readouterr().err.count("only supported value") == 1
 
@@ -252,26 +258,29 @@ def test_an_unknown_generation_kind_is_refused_by_name():
 
 
 def test_a_full_offline_flow_under_the_seam_calls_no_provider(tmp_path, monkeypatch):
-    """The claim the seam exists to make: turnaround → references → a row strip,
-    with the ONE call into the image-generation backend booby-trapped. Nothing
-    below monkeypatches the charsheet seam — the environment variable is the
-    only thing arming this run, exactly as it is for a spawned serve."""
+    """The claim the seam exists to make: a draft's five generating verbs, base from
+    words to re-rolled row, with the ONE call into the image-generation backend
+    booby-trapped. Nothing below monkeypatches the charsheet seam — the environment
+    variable is the only thing arming this run, exactly as it is for a spawned serve."""
 
     def _billed(*args, **kwargs):
         raise AssertionError("a provider was called under the fake draftsman")
 
     monkeypatch.setattr(pipeline.imagegen, "generate", _billed)
     monkeypatch.setenv(DRAFTSMAN_ENV, "fake")
-    base = tmp_path / "base.png"
-    square_image("s").save(base, format="PNG")
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
+    draft = CharacterDraft.create(concept=CONCEPT, slug="arrow-knight", spec=SPEC)
 
-    refs = pipeline.generate_turnaround(SPEC, CONCEPT, base, out_dir=tmp_path / "turnaround")
-    row = next(row for row in SPEC.authored_rows() if row.direction == "e")
-    strip = pipeline.generate_row_strip(row, CONCEPT, refs["e"], out=tmp_path / "walk-e.png")
+    draft.generate_base_from_concept()
+    refs = draft.run_turnaround()
+    draft.reroll_direction("e")
+    draft.approve_all_directions()
+    draft.run_rows(only=["walk-e"])
+    strip = draft.reroll_row("walk-e")["path"]
 
+    refs = refs["turnaround"]
     assert sorted(refs) == sorted(SPEC.scheme.authored)
-    assert all(Path(ref).is_file() for ref in refs.values())
-    assert len(pipeline.extract_strip_frames(strip, row.frames, method="components", fit=False)) == row.frames
+    assert len(pipeline.extract_strip_frames(strip, 3, method="components", fit=False)) == 3
 
 
 def test_with_the_seam_unset_the_same_flow_reaches_the_provider(tmp_path, monkeypatch):
@@ -287,10 +296,10 @@ def test_with_the_seam_unset_the_same_flow_reaches_the_provider(tmp_path, monkey
         raise RuntimeError("no provider configured")
 
     monkeypatch.setattr(pipeline.imagegen, "generate", _billed)
-    base = tmp_path / "base.png"
-    square_image("s").save(base, format="PNG")
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
+    draft = CharacterDraft.create(concept=CONCEPT, slug="arrow-knight", spec=SPEC, base_image=_base(tmp_path))
 
     with pytest.raises(RuntimeError):
-        pipeline.generate_turnaround(SPEC, CONCEPT, base, out_dir=tmp_path / "turnaround")
+        draft.run_turnaround()
 
     assert seen == [pipeline.PREFIX_TURNAROUND]

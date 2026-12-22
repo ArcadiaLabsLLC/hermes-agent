@@ -40,8 +40,8 @@ class CharacterDraft:
     def __init__(self, directory: Path, data: dict) -> None:
         self.directory = Path(directory)
         self._data = data
-        #: Which draftsman this draft's generations go through; lives as long as the draft.
-        self.draftsman_seam = DraftsmanSeam()
+        #: What draws this draft's pictures: asked once per generation; ``None`` is the provider.
+        self.draftsman = DraftsmanSeam().resolve
         self._directions = DirectionStage(self)
         self._rows = RowStage(self)
         self._thumbs = Thumbs(self)

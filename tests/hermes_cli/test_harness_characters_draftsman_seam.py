@@ -29,6 +29,7 @@ import pytest
 from agent_runtime.characters import pipeline
 from agent_runtime.characters import DRAFTSMAN_ENV, square_image
 from hermes_cli.harness_parts.parser import build_parser
+from tests.charsheet_stages import cheap_files  # noqa: F401  (autouse)
 
 pytest.importorskip("PIL")
 

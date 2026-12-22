@@ -1,4 +1,8 @@
-"""Generation lanes: the base from the concept, the turnaround, a direction re-roll, and the row strips (reject-and-retry)."""
+"""Generation lanes: the base from the concept, the turnaround, a direction re-roll, and the row strips (reject-and-retry).
+
+Each takes ``draw``: the callable that draws instead of the provider, or ``None`` for the
+provider. It has no default, so a caller cannot reach a billed call by forgetting to say.
+"""
 
 from __future__ import annotations
 
@@ -6,14 +10,13 @@ import logging
 from pathlib import Path
 
 from agent_runtime.characters.charsheet import prompts
-from agent_runtime.characters.charsheet.fake_draftsman import DraftsmanSeam
 from agent_runtime.characters.charsheet._upstream_doors import extract_strip_frames, remove_background
 from agent_runtime.characters.charsheet.palette import as_rgba
 from agent_runtime.characters.charsheet.spec import RowSpec, SheetSpec
 
 from agent_runtime.characters.charsheet.pipeline.geometry import NON_DIRECTIONAL_VIEW, PREFIX_BASE_FROM_CONCEPT, PREFIX_TURNAROUND, _ROW_GEN_ATTEMPTS, _save_png, row_prefix, turnaround_order, view_prefix
 from agent_runtime.characters.charsheet.pipeline.grounding import recomposite_on_magenta
-from agent_runtime.characters.charsheet.pipeline.provider import _draftsman
+from agent_runtime.characters.charsheet.pipeline.provider import _door
 
 __layer__ = "lanes"
 
@@ -25,7 +28,7 @@ def generate_base_from_concept(
     *,
     style: str | None = "auto",
     provider=None,
-    draftsman_seam: DraftsmanSeam | None = None,
+    draw,
     out,
 ) -> Path:
     """ONE square, text-only generation → the draft's base image, from the words.
@@ -42,8 +45,7 @@ def generate_base_from_concept(
     not borrowed: it drafts n variants for a person to pick from, and would need
     a new door in ``_upstream_doors.py``.
     """
-    seam = DraftsmanSeam() if draftsman_seam is None else draftsman_seam
-    generated = _draftsman(seam)(
+    generated = _door(draw)(
         prompts.build_base_from_concept_prompt(concept, style=style),
         reference_images=None,
         aspect_ratio="square",
@@ -63,7 +65,7 @@ def generate_turnaround(
     *,
     style: str | None = "auto",
     provider=None,
-    draftsman_seam: DraftsmanSeam | None = None,
+    draw,
     out_dir,
 ) -> dict[str, Path]:
     """ONE strip → one grounding reference per authored direction.
@@ -79,7 +81,6 @@ def generate_turnaround(
     cannot be cut into the authored views is a failed roll, and re-rolling the
     whole turnaround is the operator's call, not a silent salvage.
     """
-    seam = DraftsmanSeam() if draftsman_seam is None else draftsman_seam
     order = turnaround_order(spec.scheme.authored)
     base = Path(base_image)
     if not base.is_file():
@@ -87,7 +88,7 @@ def generate_turnaround(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    strip = _draftsman(seam)(
+    strip = _door(draw)(
         prompts.build_turnaround_prompt(concept, order, style=style),
         reference_images=[base],
         aspect_ratio="landscape",
@@ -121,7 +122,7 @@ def generate_direction_view(
     style: str | None = "auto",
     note: str = "",
     provider=None,
-    draftsman_seam: DraftsmanSeam | None = None,
+    draw,
     out,
 ) -> Path:
     """Re-roll ONE direction reference on a square canvas, with the note applied.
@@ -130,12 +131,11 @@ def generate_direction_view(
     it) and given the same key-then-magenta treatment as a turnaround slice, so a
     re-rolled reference is interchangeable with a sliced one.
     """
-    seam = DraftsmanSeam() if draftsman_seam is None else draftsman_seam
     base = Path(base_image)
     if not base.is_file():
         raise ValueError(f"base image not found: {base}")
 
-    generated = _draftsman(seam)(
+    generated = _door(draw)(
         prompts.build_direction_view_prompt(concept, direction, style=style, note=note),
         reference_images=[base],
         aspect_ratio="square",
@@ -154,7 +154,7 @@ def generate_row_strip(
     style: str | None = "auto",
     note: str = "",
     provider=None,
-    draftsman_seam: DraftsmanSeam | None = None,
+    draw,
     out,
 ) -> Path:
     """Generate one animation strip for *row*, gated on being sliceable.
@@ -171,7 +171,6 @@ def generate_row_strip(
     frame) so a stubborn row still yields something the operator can look at and
     re-roll. Returns the path of the ACCEPTED strip.
     """
-    seam = DraftsmanSeam() if draftsman_seam is None else draftsman_seam
     direction = row.direction or NON_DIRECTIONAL_VIEW
     ref = Path(direction_ref)
     if not ref.is_file():
@@ -184,7 +183,7 @@ def generate_row_strip(
     for attempt in range(_ROW_GEN_ATTEMPTS):
         strict = attempt < _ROW_GEN_ATTEMPTS - 1
         try:
-            candidate = _draftsman(seam)(
+            candidate = _door(draw)(
                 prompt,
                 reference_images=[ref],
                 aspect_ratio="landscape",

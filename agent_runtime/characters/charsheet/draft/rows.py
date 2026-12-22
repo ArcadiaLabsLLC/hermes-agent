@@ -64,7 +64,7 @@ class RowStage:
                     ref,
                     style=draft.style,
                     provider=provider,
-                    draftsman_seam=draft.draftsman_seam,
+                    draw=draft.draftsman(),
                     out=out_path,
                 )
                 attempt = store.propose(key, path)
@@ -114,7 +114,7 @@ class RowStage:
                 style=draft.style,
                 note=note,
                 provider=provider,
-                draftsman_seam=draft.draftsman_seam,
+                draw=draft.draftsman(),
                 out=out_path,
             )
             attempt = store.propose(key, path, note=note)

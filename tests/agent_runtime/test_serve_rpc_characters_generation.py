@@ -22,6 +22,7 @@ from agent_runtime.characters import FakeDraftsman, square_image
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.serve import handle_request
 from agent_runtime.serve import DEFERRED, ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext
+from tests.charsheet_stages import cheap_files  # noqa: F401  (autouse)
 
 LONG = ("turnaround", "reroll_direction", "rows", "reroll_row", "compose", "auto")
 

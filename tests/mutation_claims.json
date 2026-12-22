@@ -3308,27 +3308,26 @@
     },
     {
       "id": "ph-draftsman-seam-never-honoured",
-      "path": "agent_runtime/characters/charsheet/pipeline/provider.py",
-      "symbol": "_draftsman",
+      "path": "agent_runtime/characters/charsheet/draft/draft.py",
+      "symbol": "CharacterDraft.__init__",
       "operator": "ignore-the-declared-seam",
-      "find": "    fake = seam.resolve()\n    return _generate_image if fake is None else fake",
-      "replace": "    seam.resolve()\n    return _generate_image",
+      "find": "        self.draftsman = DraftsmanSeam().resolve",
+      "replace": "        self.draftsman = lambda: None",
       "test": [
         "{python}",
         "-m",
         "pytest",
         "-q",
-        "tests/agent/test_charsheet_fake_draftsman.py::test_with_the_seam_armed_the_resolution_is_the_fake",
         "tests/agent/test_charsheet_fake_draftsman.py::test_a_full_offline_flow_under_the_seam_calls_no_provider"
       ]
     },
     {
       "id": "ph-draftsman-resolved-once-per-process",
-      "path": "agent_runtime/characters/charsheet/pipeline/provider.py",
-      "symbol": "_draftsman",
+      "path": "agent_runtime/characters/charsheet/fake_draftsman.py",
+      "symbol": "DraftsmanSeam.resolve",
       "operator": "resolve-at-import-time",
-      "find": "def _draftsman(seam):",
-      "replace": "@__import__('functools').lru_cache(maxsize=None)\ndef _draftsman(seam):",
+      "find": "    def resolve(self, env=None):",
+      "replace": "    @__import__('functools').lru_cache(maxsize=None)\n    def resolve(self, env=None):",
       "test": [
         "{python}",
         "-m",

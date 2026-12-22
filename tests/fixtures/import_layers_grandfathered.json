@@ -45,8 +45,6 @@
   "agent_runtime/agents|look/|profiles/": 5,
   "agent_runtime/agents|profiles/|create/": 2,
   "agent_runtime/agents|profiles/|identity/": 19,
-  "agent_runtime/characters/charsheet|fake_draftsman.py|pipeline/": 2,
-  "agent_runtime/characters/charsheet|pipeline/|fake_draftsman.py": 1,
   "agent_runtime/chat_turn/engine|operator_gateway_session.py|profile_runner/": 5,
   "agent_runtime/chat_turn/engine|operator_gateway_turn.py|operator_gateway_session.py": 1,
   "agent_runtime/chat_turn/engine|operator_gateway_turn.py|profile_runner/": 1,

@@ -36,6 +36,7 @@ from agent_runtime.characters import CHAR8, EIGHT_WAY, FOUR_WAY, SheetSpec, Stat
 from agent.pet.constants import LOOP_MS
 from hermes_constants import get_hermes_home
 from tests.agent.test_charsheet_pipeline import load_fixture_sheet
+from tests.charsheet_stages import cheap_files, no_flush, staged  # noqa: F401  (autouse)
 
 pytest.importorskip("PIL")
 
@@ -47,6 +48,8 @@ SPEC = SheetSpec(
 )
 CONCEPT = "an arrow knight"
 SLUG = "arrow-knight"
+
+EVERY_ROW = tuple(row.key for row in SPEC.authored_rows())
 
 STRIP_W, STRIP_H = 512, 192
 SQUARE_PX = 384
@@ -82,18 +85,35 @@ def write_base(directory):
     return path
 
 
-def run_to_rows(base, *, slug=SLUG):
+def draw_to_rows(base, *, slug=SLUG):
     draft = CharacterDraft.create(concept=CONCEPT, slug=slug, spec=SPEC, base_image=base)
     draft.run_turnaround()
     draft.approve_all_directions()
     return draft
 
 
-def run_to_composed(base, *, slug=SLUG):
-    draft = run_to_rows(base, slug=slug)
+def draw_to_composed(base):
+    draft = draw_to_rows(base)
     draft.run_rows()
     draft.compose()
     return draft
+
+
+def run_to_rows(strips=()):
+    """A draft at stage ``rows``, with *strips* drawn: a copy of the one this process drew."""
+
+    def draw(root):
+        draft = draw_to_rows(write_base(root / "src"))
+        if strips:
+            draft.run_rows(only=strips)
+        return draft.id
+
+    return CharacterDraft.load(staged(("rows", strips), draw))
+
+
+def run_to_composed():
+    """A composed, installed draft: a copy of the one this process drew."""
+    return CharacterDraft.load(staged("composed", lambda root: draw_to_composed(write_base(root / "src")).id))
 
 
 # ───────────────────────────────── fixtures ─────────────────────────────────
@@ -128,9 +148,10 @@ def _installed(tmp_path_factory):
     """One composed + installed character, shared read-only by several tests."""
     root = tmp_path_factory.mktemp("installed")
     with pytest.MonkeyPatch.context() as patch:
+        no_flush(patch)
         patch.setenv("HERMES_HOME", str(root / "home"))
         patch.setattr(pipeline.provider, "_generate_image", draftsman(root / "generated"))
-        draft = run_to_composed(write_base(root / "src"))
+        draft = draw_to_composed(write_base(root / "src"))
         return {"home": root / "home", "id": draft.id, "slug": draft.slug}
 
 
@@ -173,8 +194,8 @@ def test_a_row_or_compose_verb_is_refused_while_the_directions_are_unapproved(dr
         lambda d: d.approve_all_directions(),
     ],
 )
-def test_a_turnaround_verb_is_refused_once_the_stage_has_advanced(fake, base, verb):
-    draft = run_to_rows(base)
+def test_a_turnaround_verb_is_refused_once_the_stage_has_advanced(fake, verb):
+    draft = run_to_rows()
 
     with pytest.raises(ValueError, match="requires draft stage 'turnaround'"):
         verb(draft)
@@ -275,8 +296,8 @@ def test_approving_everything_before_anything_was_generated_is_refused(draft):
 # ───────────────────────────── rows: auto-approved ─────────────────────────────
 
 
-def test_every_accepted_row_strip_is_proposed_and_approved(fake, base):
-    draft = run_to_rows(base)
+def test_every_accepted_row_strip_is_proposed_and_approved(fake):
+    draft = run_to_rows()
 
     result = draft.run_rows()
 
@@ -287,8 +308,8 @@ def test_every_accepted_row_strip_is_proposed_and_approved(fake, base):
     assert all(draft.store.current(row_item(key)) is not None for key in authored)
 
 
-def test_a_directional_row_is_grounded_on_its_approved_direction_reference(fake, base):
-    draft = run_to_rows(base)
+def test_a_directional_row_is_grounded_on_its_approved_direction_reference(fake):
+    draft = run_to_rows()
 
     result = draft.run_rows(only=["walk-e"])
 
@@ -340,9 +361,8 @@ def test_a_row_whose_direction_reference_was_withdrawn_under_it_is_refused(fake,
     assert draft.stage == "rows"
 
 
-def test_re_rolling_a_row_keeps_it_approved_and_records_the_note(fake, base):
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+def test_re_rolling_a_row_keeps_it_approved_and_records_the_note(fake):
+    draft = run_to_rows(strips=("walk-e",))
 
     result = draft.reroll_row("walk-e", note="tighter step")
 
@@ -353,8 +373,8 @@ def test_re_rolling_a_row_keeps_it_approved_and_records_the_note(fake, base):
 
 
 @pytest.mark.parametrize("bad", ["walk-nope", "fly-e", "walk", ""])
-def test_a_row_key_the_sheet_does_not_author_is_refused(fake, base, bad):
-    draft = run_to_rows(base)
+def test_a_row_key_the_sheet_does_not_author_is_refused(fake, bad):
+    draft = run_to_rows()
 
     with pytest.raises(ValueError, match="not an authored row"):
         draft.reroll_row(bad)
@@ -362,9 +382,9 @@ def test_a_row_key_the_sheet_does_not_author_is_refused(fake, base, bad):
         draft.run_rows(only=[bad])
 
 
-def test_a_mirrored_row_cannot_be_generated(fake, base):
+def test_a_mirrored_row_cannot_be_generated(fake):
     """`walk-w` is FOUR_WAY's flip of `walk-e`: not drawn, and since 3-B not a row."""
-    draft = run_to_rows(base)
+    draft = run_to_rows()
 
     with pytest.raises(ValueError, match="not an authored row"):
         draft.reroll_row("walk-w")
@@ -374,7 +394,7 @@ def test_a_mirrored_row_cannot_be_generated(fake, base):
 
 
 def test_a_second_generation_on_one_draft_is_refused_rather_than_interleaved(
-    fake, base, monkeypatch
+    fake, monkeypatch
 ):
     """The whole of the row: two `characters` generations, one draft.
 
@@ -388,7 +408,7 @@ def test_a_second_generation_on_one_draft_is_refused_rather_than_interleaved(
     tested is the mid-flight moment rather than a tidy before-and-after.
     """
 
-    draft = run_to_rows(base)
+    draft = run_to_rows()
     refused: list[BaseException] = []
     arrived: list[str] = []
 
@@ -422,10 +442,10 @@ def test_a_second_generation_on_one_draft_is_refused_rather_than_interleaved(
         assert len(store.history(row_item(row.key))) == 1
 
 
-def test_the_generation_lock_is_gone_once_the_verb_ends(fake, base):
+def test_the_generation_lock_is_gone_once_the_verb_ends(fake):
     """A draft is not left wedged by a run that finished normally."""
 
-    draft = run_to_rows(base)
+    draft = run_to_rows()
     assert not (draft.directory / LOCK_FILENAME).exists()
     draft.run_rows()
     assert not (draft.directory / LOCK_FILENAME).exists()
@@ -436,9 +456,8 @@ def test_the_generation_lock_is_gone_once_the_verb_ends(fake, base):
 # ────────────────────────────── compose / install ──────────────────────────────
 
 
-def test_compose_refuses_while_any_authored_row_lacks_an_approved_strip(fake, base):
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+def test_compose_refuses_while_any_authored_row_lacks_an_approved_strip(fake):
+    draft = run_to_rows(strips=("walk-e",))
     missing = [row.key for row in SPEC.authored_rows() if row.key != "walk-e"]
 
     with pytest.raises(ValueError) as excinfo:
@@ -521,8 +540,8 @@ def test_status_publishes_the_loop_timing_compose_writes(installed):
     assert status["spec"]["loopMs"] == manifest["loopMs"]
 
 
-def test_reopen_returns_a_composed_draft_to_rows_for_a_fix_and_recompose_reinstalls(fake, base):
-    draft = run_to_composed(base)
+def test_reopen_returns_a_composed_draft_to_rows_for_a_fix_and_recompose_reinstalls(fake):
+    draft = run_to_composed()
     manifest_path = characters_dir() / draft.slug / MANIFEST_FILENAME
     installed_before = manifest_path.read_bytes()
 
@@ -538,8 +557,8 @@ def test_reopen_returns_a_composed_draft_to_rows_for_a_fix_and_recompose_reinsta
     assert json.loads(manifest_path.read_text(encoding="utf-8"))["draftId"] == draft.id
 
 
-def test_reopen_refuses_any_draft_that_is_not_composed(fake, base):
-    draft = run_to_rows(base)
+def test_reopen_refuses_any_draft_that_is_not_composed(fake):
+    draft = run_to_rows()
 
     with pytest.raises(ValueError, match="reopen requires draft stage 'composed'"):
         draft.reopen()
@@ -550,7 +569,7 @@ def test_reopen_refuses_any_draft_that_is_not_composed(fake, base):
 def test_a_second_draft_may_not_overwrite_another_characters_slug(installed, fake, tmp_path):
     manifest_path = characters_dir() / installed["slug"] / MANIFEST_FILENAME
     before = manifest_path.read_bytes()
-    second = run_to_rows(write_base(tmp_path / "src2"), slug=installed["slug"])
+    second = draw_to_rows(write_base(tmp_path / "src2"), slug=installed["slug"])
     second.run_rows()
     assert second.id != installed["id"]
 
@@ -626,8 +645,8 @@ def run_to_rows_keeping_the_older_attempt(base, *, direction=REROLLED_DIRECTION)
     return draft
 
 
-def test_adding_a_state_leaves_every_approved_row_exactly_as_it_was(fake_grown, base):
-    draft = run_to_composed(base)
+def test_adding_a_state_leaves_every_approved_row_exactly_as_it_was(fake_grown):
+    draft = run_to_composed()
     draft.reopen()
     # A reroll first, so the rows carry an attempt count, an approved index and
     # an operator note -- the three things "touches no approved row" is about.
@@ -653,8 +672,8 @@ def test_adding_a_state_leaves_every_approved_row_exactly_as_it_was(fake_grown, 
     assert status["pending"]["rows"] == result["rows"]
 
 
-def test_a_new_state_is_appended_so_no_installed_row_changes_index(fake_grown, base):
-    draft = run_to_composed(base)
+def test_a_new_state_is_appended_so_no_installed_row_changes_index(fake_grown):
+    draft = run_to_composed()
     installed = json.loads(
         (characters_dir() / draft.slug / MANIFEST_FILENAME).read_text(encoding="utf-8")
     )["rows"]
@@ -725,7 +744,7 @@ def test_the_new_rows_are_anchored_to_the_turnaround_already_approved(fake_grown
 
 
 def test_a_fixed_state_adds_one_row_and_it_grounds_on_the_base_image(
-    fake_grown_fixed, base
+    fake_grown_fixed
 ):
     """``:fixed`` is advertised, it works, and it never sees a turnaround.
 
@@ -735,8 +754,7 @@ def test_a_fixed_state_adds_one_row_and_it_grounds_on_the_base_image(
     operator already approved" for every row until 2026-08-25, and no test
     covered a fixed state at all.
     """
-    draft = run_to_rows(base)
-    draft.run_rows()
+    draft = run_to_rows(strips=EVERY_ROW)
 
     added = draft.add_state("cheer:4:fixed")
 
@@ -758,8 +776,8 @@ def test_a_fixed_state_adds_one_row_and_it_grounds_on_the_base_image(
     assert result["rows"]["cheer"]["reference"] not in turnaround_paths
 
 
-def test_compose_refuses_until_the_new_states_rows_are_generated(fake_grown, base):
-    draft = run_to_composed(base)
+def test_compose_refuses_until_the_new_states_rows_are_generated(fake_grown):
+    draft = run_to_composed()
     manifest_path = characters_dir() / draft.slug / MANIFEST_FILENAME
     installed_before = manifest_path.read_bytes()
     draft.reopen()
@@ -778,8 +796,8 @@ def test_compose_refuses_until_the_new_states_rows_are_generated(fake_grown, bas
     assert draft.stage == "rows"
 
 
-def test_the_recomposed_sheet_carries_the_new_state(fake_grown, base):
-    draft = run_to_composed(base)
+def test_the_recomposed_sheet_carries_the_new_state(fake_grown):
+    draft = run_to_composed()
     manifest_path = characters_dir() / draft.slug / MANIFEST_FILENAME
     draft.reopen()
     added = draft.add_state("jump:3")
@@ -804,8 +822,8 @@ def test_the_recomposed_sheet_carries_the_new_state(fake_grown, base):
     assert draft.stage == "composed"
 
 
-def test_add_state_refuses_a_state_the_sheet_already_has(fake_grown, base):
-    draft = run_to_rows(base)
+def test_add_state_refuses_a_state_the_sheet_already_has(fake_grown):
+    draft = run_to_rows()
 
     with pytest.raises(ValueError, match="is already on this sheet"):
         draft.add_state("walk:5")
@@ -813,8 +831,8 @@ def test_add_state_refuses_a_state_the_sheet_already_has(fake_grown, base):
     assert CharacterDraft.load(draft.id).spec.states == SPEC.states
 
 
-def test_add_state_takes_one_state_and_not_a_list(fake_grown, base):
-    draft = run_to_rows(base)
+def test_add_state_takes_one_state_and_not_a_list(fake_grown):
+    draft = run_to_rows()
 
     with pytest.raises(ValueError, match="takes ONE state"):
         draft.add_state("jump:3,cheer:4:fixed")
@@ -826,16 +844,14 @@ def test_add_state_takes_one_state_and_not_a_list(fake_grown, base):
     "build, stage",
     [
         (
-            lambda base: CharacterDraft.create(
-                concept=CONCEPT, slug=SLUG, spec=SPEC, base_image=base
-            ),
+            lambda: CharacterDraft.create(concept=CONCEPT, slug=SLUG, spec=SPEC),
             "turnaround",
         ),
         (run_to_composed, "composed"),
     ],
 )
-def test_add_state_is_refused_at_every_stage_but_rows(fake_grown, base, build, stage):
-    draft = build(base)
+def test_add_state_is_refused_at_every_stage_but_rows(fake_grown, build, stage):
+    draft = build()
     assert draft.stage == stage
 
     with pytest.raises(ValueError, match="add_state requires draft stage 'rows'"):
@@ -845,7 +861,7 @@ def test_add_state_is_refused_at_every_stage_but_rows(fake_grown, base, build, s
 
 
 def test_a_state_below_the_frame_floor_is_refused_before_a_generation_is_spent(
-    fake_grown, base
+    fake_grown
 ):
     """The trap A2 measured live, closed at the door A3 opens.
 
@@ -856,8 +872,7 @@ def test_a_state_below_the_frame_floor_is_refused_before_a_generation_is_spent(
     exactly that trap, so the floor moved to the declaration and the refusal
     lands before anything is generated.
     """
-    draft = run_to_rows(base)
-    draft.run_rows()
+    draft = run_to_rows(strips=EVERY_ROW)
     spent = len(fake_grown.calls)
 
     with pytest.raises(ValueError, match="out of range"):
@@ -868,7 +883,7 @@ def test_a_state_below_the_frame_floor_is_refused_before_a_generation_is_spent(
 
 
 def test_the_declaration_floor_is_the_number_the_prompt_builder_enforces(
-    fake_grown, base
+    fake_grown
 ):
     """Two modules, ONE number -- the half of the trap that was a duplicated floor."""
     from agent_runtime.characters.charsheet import prompts
@@ -915,7 +930,7 @@ def test_the_declaration_floor_is_the_number_the_prompt_builder_enforces(
         )
     assert prompts.build_directional_row_prompt("jump", "s", MIN_FRAMES_PER_ROW, CONCEPT)
 
-    draft = run_to_rows(base)
+    draft = run_to_rows()
     with pytest.raises(ValueError, match="out of range"):
         draft.add_state(f"jump:{MIN_FRAMES_PER_ROW - 1}")
     added = draft.add_state(f"jump:{MIN_FRAMES_PER_ROW}")
@@ -941,15 +956,14 @@ def test_the_declaration_floor_is_the_number_the_prompt_builder_enforces(
 # store genuinely does not care what the bytes are.
 
 
-def test_a_row_crop_is_named_the_way_the_store_names_the_attempt(fake, base):
+def test_a_row_crop_is_named_the_way_the_store_names_the_attempt(fake):
     """A filename is a human surface, so it counts the way the store's do.
 
     `revisions/row@walk-e/attempt-1.png` is the file this crop came from; a
     thumb called `walk-e-a0-x3.png` left an operator correlating the two off by
     one. The payload keeps the 0-based machine truth.
     """
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
 
     result = draft.row_thumb("walk-e", attempt=0, scale=3)
 
@@ -964,7 +978,7 @@ def test_a_row_crop_is_named_the_way_the_store_names_the_attempt(fake, base):
         assert crop.size == (result["width"], result["height"])
 
 
-def test_the_default_crop_is_one_frame_and_not_the_whole_strip(fake, base):
+def test_the_default_crop_is_one_frame_and_not_the_whole_strip(fake):
     """The §F.2 procedure is crop-THEN-upscale, and the crop is the half that
     removes pixels.
 
@@ -984,8 +998,7 @@ def test_the_default_crop_is_one_frame_and_not_the_whole_strip(fake, base):
     # the frame boundary has ONE authority and the charsheet package is not it.
     from agent_runtime.characters import frame_x_bounds
 
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
     frames = next(row.frames for row in SPEC.authored_rows() if row.key == "walk-e")
     source = draft.store.attempt_path(row_item("walk-e"), 0)
     with Image.open(source) as opened:
@@ -1007,15 +1020,14 @@ def test_the_default_crop_is_one_frame_and_not_the_whole_strip(fake, base):
         assert crop.size == (result["width"], result["height"])
 
 
-def test_each_frame_of_a_strip_crops_to_a_different_picture(fake, base):
+def test_each_frame_of_a_strip_crops_to_a_different_picture(fake):
     """`--frame` addresses a cell, so two cells are two pictures.
 
     Within-strip identity is the point of generating a row as one image; what
     differs between cells is the pose, which is exactly what an operator is
     looking at frame by frame.
     """
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
 
     first = draft.row_thumb("walk-e", frame=0, scale=1)
     second = draft.row_thumb("walk-e", frame=1, scale=1)
@@ -1026,7 +1038,7 @@ def test_each_frame_of_a_strip_crops_to_a_different_picture(fake, base):
     assert Path(first["path"]).read_bytes() != Path(second["path"]).read_bytes()
 
 
-def test_a_crop_keys_the_chroma_field_out_so_the_dark_backdrop_can_show(fake, base):
+def test_a_crop_keys_the_chroma_field_out_so_the_dark_backdrop_can_show(fake):
     """The §F.2 point, taken on the image the verb actually receives.
 
     A row strip off the provider is a full-bleed magenta field at alpha 255
@@ -1036,8 +1048,7 @@ def test_a_crop_keys_the_chroma_field_out_so_the_dark_backdrop_can_show(fake, ba
     is invisible AGAINST the magenta. Keying is what gives the flat dark ground
     something to show through, and what makes "is it opaque?" a real question.
     """
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
     source = draft.store.attempt_path(row_item("walk-e"), 0)
     with Image.open(source) as strip:
         strip = strip.convert("RGBA")
@@ -1058,15 +1069,14 @@ def test_a_crop_keys_the_chroma_field_out_so_the_dark_backdrop_can_show(fake, ba
         assert pipeline.MAGENTA not in drawn
 
 
-def test_a_crop_is_upscaled_with_nearest_so_a_one_pixel_defect_survives(fake, base):
+def test_a_crop_is_upscaled_with_nearest_so_a_one_pixel_defect_survives(fake):
     """Any smoothing filter averages a one-pixel seam into its neighbours.
 
     Pinned at a real edge of a real strip rather than at a synthetic pixel: the
     2x crop's block over that edge must be one flat colour equal to the 1x
     crop's pixel. A bilinear/bicubic resize blends there and the set grows.
     """
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
 
     one = draft.row_thumb("walk-e", frame=0, scale=1)
     two = draft.row_thumb("walk-e", frame=0, scale=2)
@@ -1085,9 +1095,9 @@ def test_a_crop_is_upscaled_with_nearest_so_a_one_pixel_defect_survives(fake, ba
         assert block == {small.getpixel((x, y))}
 
 
-def test_looking_at_a_row_is_never_out_of_order(fake, base):
+def test_looking_at_a_row_is_never_out_of_order(fake):
     """A composed draft is exactly when the operator goes hunting for a defect."""
-    draft = run_to_composed(base)
+    draft = run_to_composed()
 
     result = draft.row_thumb("walk-e")
 
@@ -1108,15 +1118,14 @@ def test_looking_at_a_row_is_never_out_of_order(fake, base):
         ({"row_key": "walk-e", "scale": "2"}, ValueError, "must be an integer"),
     ],
 )
-def test_a_crop_that_cannot_be_taken_is_refused_with_a_reason(fake, base, kwargs, error, message):
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+def test_a_crop_that_cannot_be_taken_is_refused_with_a_reason(fake, kwargs, error, message):
+    draft = run_to_rows(strips=("walk-e",))
 
     with pytest.raises(error, match=message):
         draft.row_thumb(**kwargs)
 
 
-def test_a_crop_budget_is_output_pixels_and_the_refusal_names_the_source(fake, base):
+def test_a_crop_budget_is_output_pixels_and_the_refusal_names_the_source(fake):
     """`--scale N` alone can never express what a caller cares about.
 
     A fixed 1-8 ceiling is a count unrelated to the source, so the same factor
@@ -1127,8 +1136,7 @@ def test_a_crop_budget_is_output_pixels_and_the_refusal_names_the_source(fake, b
     The budget is on the output and is checked before the resize, so nothing
     oversized is ever allocated, let alone written.
     """
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
     cell = draft.row_thumb("walk-e", scale=1)
     over = math.ceil(math.sqrt(pipeline.MAX_THUMB_PIXELS / (cell["width"] * cell["height"]))) + 1
     before = sorted(p.name for p in (draft.directory / "thumbs").iterdir())
@@ -1142,7 +1150,7 @@ def test_a_crop_budget_is_output_pixels_and_the_refusal_names_the_source(fake, b
     assert sorted(p.name for p in (draft.directory / "thumbs").iterdir()) == before
 
 
-def test_the_crop_budget_stays_under_pillows_decompression_bomb_threshold(fake, base):
+def test_the_crop_budget_stays_under_pillows_decompression_bomb_threshold(fake):
     """The invariant the budget exists for, stated where a raise would break it.
 
     A crop this package writes must be one a consumer can reopen — including a
@@ -1150,8 +1158,7 @@ def test_the_crop_budget_stays_under_pillows_decompression_bomb_threshold(fake, 
     """
     assert pipeline.MAX_THUMB_PIXELS < Image.MAX_IMAGE_PIXELS
 
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
     result = draft.row_thumb("walk-e", scale=2)
 
     with warnings.catch_warnings():
@@ -1160,7 +1167,7 @@ def test_the_crop_budget_stays_under_pillows_decompression_bomb_threshold(fake, 
             crop.load()
 
 
-def test_the_two_crop_bounds_answer_two_different_questions(fake, base):
+def test_the_two_crop_bounds_answer_two_different_questions(fake):
     """Three bounds, three values, and only one of them moves with the draft.
 
     `MAX_THUMB_PIXELS` answers "may this file exist?" and is set against
@@ -1206,7 +1213,7 @@ def test_the_two_crop_bounds_answer_two_different_questions(fake, base):
 
 
 def test_a_default_crop_over_the_console_ceiling_is_refused_rather_than_declared(
-    fake, base, tmp_path
+    fake, tmp_path
 ):
     """The default crop is the one an agent hands to a card, so it is bounded.
 
@@ -1218,8 +1225,7 @@ def test_a_default_crop_over_the_console_ceiling_is_refused_rather_than_declared
     A refusal, not a clamp, and it names the escape: `--scale 1` is the same
     pixels without the enlargement, and is what a one-frame row wanted anyway.
     """
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
     frames = next(row.frames for row in SPEC.authored_rows() if row.key == "walk-e")
     # Sized so ONE cell at the default 2x lands just over the console ceiling.
     big = tmp_path / "oversized-strip.png"
@@ -1249,7 +1255,7 @@ def test_a_default_crop_over_the_console_ceiling_is_refused_rather_than_declared
     assert draft.row_thumb("walk-e", scale=1)["withinConsoleBudget"] is True
 
 
-def test_a_deliberate_deep_zoom_is_written_and_labelled_viewer_only(fake, base):
+def test_a_deliberate_deep_zoom_is_written_and_labelled_viewer_only(fake):
     """Above the default the caller has asked for a zoom, and gets one.
 
     What they must not get is silence: `--scale 8` on the live draft wrote
@@ -1263,8 +1269,7 @@ def test_a_deliberate_deep_zoom_is_written_and_labelled_viewer_only(fake, base):
     A content-sized cell is narrower, and "deep enough to leave the budget" is
     the property this test is about.
     """
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
 
     default = draft.row_thumb("walk-e")
     cell = draft.row_thumb("walk-e", scale=1)
@@ -1382,15 +1387,14 @@ def test_a_crop_over_the_console_ceiling_can_be_LIGHTER_than_its_own_sheet(
     assert result["withinOwnSheet"] is True
 
 
-def test_both_flags_ride_in_every_crop_payload(fake, base):
+def test_both_flags_ride_in_every_crop_payload(fake):
     """Neither is conditional, and neither may be inferred from the other.
 
     The consumer rule is "inline card only when BOTH are true", which a consumer
     can only apply if both are always there — including on the ordinary crop
     where they agree.
     """
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
 
     for scale in (1, 2, 10):
         result = draft.row_thumb("walk-e", scale=scale)
@@ -1401,14 +1405,14 @@ def test_both_flags_ride_in_every_crop_payload(fake, base):
         )
 
 
-def test_a_row_with_no_attempt_yet_says_so_instead_of_cropping_nothing(fake, base):
-    draft = run_to_rows(base)
+def test_a_row_with_no_attempt_yet_says_so_instead_of_cropping_nothing(fake):
+    draft = run_to_rows()
 
     with pytest.raises(ValueError, match="has no attempt to crop yet"):
         draft.row_thumb("walk-e")
 
 
-def test_a_row_attempt_whose_image_vanished_is_refused_and_names_the_missing_file(fake, base):
+def test_a_row_attempt_whose_image_vanished_is_refused_and_names_the_missing_file(fake):
     """Recorded history, no file: the second of the two "nothing to crop" cases.
 
     The arc w16/ha named and left unwritten (``draft.py`` 1355→1356). It is NOT
@@ -1425,8 +1429,7 @@ def test_a_row_attempt_whose_image_vanished_is_refused_and_names_the_missing_fil
     would go looking for.
     """
 
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
     key = row_item("walk-e")
     vanished = draft.store.attempt_path(key, -1)
     assert vanished.is_file()
@@ -1454,7 +1457,7 @@ def test_a_row_attempt_whose_image_vanished_is_refused_and_names_the_missing_fil
 # content is already inside the square it will draw.
 
 
-def test_a_square_crop_pads_the_finished_cell_and_keeps_the_pose_whole(fake, base):
+def test_a_square_crop_pads_the_finished_cell_and_keeps_the_pose_whole(fake):
     """The pad is the LAST step, adds pixels only — and the card crop is
     TRANSPARENT.
 
@@ -1469,8 +1472,7 @@ def test_a_square_crop_pads_the_finished_cell_and_keeps_the_pose_whole(fake, bas
     crop shows; every transparent window pixel sits where the bare crop shows
     only backdrop; every margin pixel the pad added is fully transparent.
     """
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
 
     bare = draft.row_thumb("walk-e", scale=2)
     square = draft.row_thumb("walk-e", scale=2, square=True)
@@ -1522,15 +1524,14 @@ def test_a_square_crop_pads_the_finished_cell_and_keeps_the_pose_whole(fake, bas
         assert margin <= {(0, 0, 0, 0)}, f"the pad is not transparent: {margin}"
 
 
-def test_the_default_crop_is_still_the_tall_cell(fake, base):
+def test_the_default_crop_is_still_the_tall_cell(fake):
     """Default stays non-square: the compare viewer aligns panes.
 
     §13.17's compare guidance assumes today's shapes, and a pad changes the
     aspect. `--square` is opt-in for the hero card; a compare pair takes the
     bare crops.
     """
-    draft = run_to_rows(base)
-    draft.run_rows(only=["walk-e"])
+    draft = run_to_rows(strips=("walk-e",))
 
     result = draft.row_thumb("walk-e", scale=2)
 
@@ -1793,7 +1794,7 @@ def test_a_direction_with_no_attempt_yet_is_refused_before_anything_is_written(d
 
 
 def test_a_direction_attempt_whose_image_vanished_is_refused_and_names_the_missing_file(
-    fake, base
+    fake
 ):
     """The direction arm of the row case above (``draft.py`` 1433→1434).
 
@@ -1803,7 +1804,7 @@ def test_a_direction_attempt_whose_image_vanished_is_refused_and_names_the_missi
     exactly as unreached as it was.
     """
 
-    draft = run_to_rows(base)
+    draft = run_to_rows()
     key = turnaround_item("e")
     vanished = draft.store.attempt_path(key, -1)
     assert vanished.is_file()
@@ -1820,11 +1821,11 @@ def test_a_direction_attempt_whose_image_vanished_is_refused_and_names_the_missi
     assert not (draft.directory / "thumbs").exists(), "the refusal wrote a file anyway"
 
 
-def test_a_direction_crop_is_stage_free_like_a_row_crop(fake, base):
+def test_a_direction_crop_is_stage_free_like_a_row_crop(fake):
     """Looking is never out of order: a composed draft is exactly when an
     operator goes back to ask what the reference looked like.
     """
-    composed = run_to_composed(base)
+    composed = run_to_composed()
 
     assert composed.stage == "composed"
     assert composed.direction_thumb("e", scale=1)["direction"] == "e"
@@ -2143,8 +2144,8 @@ def test_status_only_lists_authored_rows_as_qa_items(draft):
     assert set(status["rows"]) & {"idle-w", "walk-w"} == set()
 
 
-def test_the_draft_on_disk_is_the_truth_across_instances(fake, base):
-    draft = run_to_rows(base)
+def test_the_draft_on_disk_is_the_truth_across_instances(fake):
+    draft = run_to_rows()
     reloaded = CharacterDraft.load(draft.id)
 
     assert reloaded.stage == "rows"
@@ -2473,7 +2474,7 @@ def defective_sheet(monkeypatch):
 
 
 def test_a_refused_compose_carries_the_accounting_it_used_to_discard(
-    fake, base, defective_sheet
+    fake, defective_sheet
 ):
     """On a refusal the whole handedness payload was thrown away.
 
@@ -2481,8 +2482,7 @@ def test_a_refused_compose_carries_the_accounting_it_used_to_discard(
     judged" never reached the caller — at exactly the moment an operator is
     deciding how much to trust the refusal.
     """
-    draft = run_to_rows(base)
-    draft.run_rows()
+    draft = run_to_rows(strips=EVERY_ROW)
 
     with pytest.raises(ValueError) as excinfo:
         draft.compose()
@@ -2495,7 +2495,7 @@ def test_a_refused_compose_carries_the_accounting_it_used_to_discard(
 
 
 def test_a_refusal_leads_with_the_failure_and_the_scope_it_was_judged_at(
-    fake, base, defective_sheet
+    fake, defective_sheet
 ):
     """SCOPE FIRST — the accounting used to be the tail of a run-on.
 
@@ -2508,8 +2508,7 @@ def test_a_refusal_leads_with_the_failure_and_the_scope_it_was_judged_at(
     text). Head-first is what lets a consumer show two lines and be honest: what
     failed, and how far the check could see.
     """
-    draft = run_to_rows(base)
-    draft.run_rows()
+    draft = run_to_rows(strips=EVERY_ROW)
 
     with pytest.raises(ValueError) as excinfo:
         draft.compose()
@@ -2525,7 +2524,7 @@ def test_a_refusal_leads_with_the_failure_and_the_scope_it_was_judged_at(
 
 
 def test_an_accepted_handedness_row_installs_and_is_recorded_on_the_character(
-    fake, base, defective_sheet
+    fake, defective_sheet
 ):
     """The override is a fact about the character, not a refusal that vanished.
 
@@ -2535,8 +2534,7 @@ def test_an_accepted_handedness_row_installs_and_is_recorded_on_the_character(
     the GAIN and the BASIS with the row, because accepting a +40% finding and an
     +8.1% one were indistinguishable the moment the compose was over.
     """
-    draft = run_to_rows(base)
-    draft.run_rows()
+    draft = run_to_rows(strips=EVERY_ROW)
 
     with pytest.raises(ValueError):
         draft.compose()
@@ -2571,7 +2569,7 @@ def test_an_accepted_handedness_row_installs_and_is_recorded_on_the_character(
 
 
 def test_a_bare_row_name_is_no_longer_enough_to_accept_a_two_basis_refusal(
-    fake, base, defective_sheet
+    fake, defective_sheet
 ):
     """A row refused by BOTH passes is refused by two bodies of evidence.
 
@@ -2581,8 +2579,7 @@ def test_a_bare_row_name_is_no_longer_enough_to_accept_a_two_basis_refusal(
     evidence, which placement cannot explain. The refusal now spells the token
     it wants, and `compose` does not advance.
     """
-    draft = run_to_rows(base)
-    draft.run_rows()
+    draft = run_to_rows(strips=EVERY_ROW)
 
     with pytest.raises(ValueError) as excinfo:
         draft.compose(accept_handedness=["idle-ne"])
@@ -2670,11 +2667,11 @@ def test_status_publishes_the_table_the_draft_carries(installed):
     assert draft.status_payload()["palette"] == on_disk
 
 
-def test_a_draft_that_has_not_composed_carries_NO_palette_key(fake, base):
+def test_a_draft_that_has_not_composed_carries_NO_palette_key(fake):
     """Absent stays absent. An uncomposed draft has no colour table, and `[]`
     would tell a consumer this sheet has no colours — a different fact, and one
     a validated sheet cannot have."""
-    draft = run_to_rows(base)
+    draft = run_to_rows()
 
     payload = draft.status_payload()
 

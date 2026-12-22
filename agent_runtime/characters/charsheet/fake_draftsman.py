@@ -34,8 +34,9 @@ This module is that missing arm, and it is deliberately three small things:
   the reach the e2e needed and nothing more.
 
 Pillow is imported only when the fake draws, so a runtime that never arms the
-seam never pays for it on this path and never resolves anything but the real
-door (:func:`agent_runtime.characters.charsheet.pipeline._draftsman`).
+seam never pays for it on this path. The import runs one way: the draft asks
+:meth:`DraftsmanSeam.resolve` and hands the answer to the pipeline as ``draw``;
+the pipeline does not know this module.
 
 The seam is also VISIBLE: every ``characters`` verb's ``--json`` result carries
 ``"draftsman": "fake"`` while it is armed (``hermes_cli/harness.py``'s
@@ -337,10 +338,9 @@ def _scratch_dir() -> Path:
 class DraftsmanSeam:
     """Which draftsman one owner's generations go through, and what it has said.
 
-    Built by the owner of the work — a
+    Built by the owner of the work, a
     :class:`~agent_runtime.characters.charsheet.draft.draft.CharacterDraft`
-    (one per verb run), or a bare pipeline call that was handed none — and
-    living exactly as long as it. It holds the fake it built (so one owner draws
+    (one per verb run), and living exactly as long as it. It holds the fake it built (so one owner draws
     through one draftsman, into one scratch directory, and its call counter keeps
     a re-roll a different file) and the unsupported values it has already
     reported (so a rows batch says so once, not once per strip and attempt). Both
@@ -367,9 +367,8 @@ class DraftsmanSeam:
     def resolve(self, env=None):
         """The fake while the seam is armed, else ``None`` (and one refusal line).
 
-        Reads the environment on EVERY call. ``None`` means "the caller keeps its
-        real door" — this never returns the real one, so the pipeline's own
-        resolution stays readable at the site that owns it.
+        Reads the environment on EVERY call. ``None`` means "the provider draws";
+        this never returns the real door.
         """
         raw = str((os.environ if env is None else env).get(DRAFTSMAN_ENV, "")).strip()
         if not raw:
