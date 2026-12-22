@@ -9,6 +9,7 @@ two client-message-id functions here call the assignment token policy.
 from __future__ import annotations
 
 import re
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import StrEnum
 from types import MappingProxyType
@@ -58,6 +59,7 @@ __all__ = [
     "canonical_chat_persona_id",
     "canonical_persona_chat_turn_id",
     "logical_persona_chat_client_message_id",
+    "notices_of_this_turn",
     "steer_runtime_notice",
 ]
 
@@ -160,16 +162,36 @@ def runtime_notice(text: str, *, title: str, code: str):
     return notice
 
 
+@contextmanager
+def notices_of_this_turn(agent: Any):
+    """The harness notices steered into ``agent`` meanwhile end with this turn: one no tool result took to the model is
+    taken back by its ticket. Without one upstream hands it on as the chat's next message, a paid turn that raises the
+    notice again and whose answer the person gets for their own. What a person steered carries no such ticket."""
+
+    tickets: list[str] = []
+    agent._turn_notice_tickets = tickets
+    try:
+        yield
+    finally:
+        agent._turn_notice_tickets = None
+        for ticket in tickets:
+            agent.withdraw_steer(ticket)
+
+
 def steer_runtime_notice(agent: Any, text: str, *, title: str, code: str) -> bool:
     """Steer a harness notice into the turn ``agent`` runs and keep it (the latest per code) for that turn's
     facts line (``agent_runtime.chat_turn.record_turn_facts`` takes them). False when the agent takes no steer
     or the steer failed: a notice never fails a turn."""
 
-    steer = getattr(agent, "steer", None)
-    if not callable(steer):
+    steer, tickets = getattr(agent, "steer", None), getattr(agent, "_turn_notice_tickets", ())
+    if not callable(steer) or tickets is None:  # None: its turn is over
         return False
+    ticket = {}
+    if isinstance(tickets, list):
+        ticket["ticket"] = f"notice:{code}:{len(tickets)}"
+        tickets.append(ticket["ticket"])
     try:
-        steer(runtime_notice(text, title=title, code=code))
+        steer(runtime_notice(text, title=title, code=code), **ticket)
         kept = getattr(agent, "_turn_runtime_notices", None) or {}
         setattr(agent, "_turn_runtime_notices", {**kept, code: {"code": code, "title": title, "text": text}})
     except Exception:

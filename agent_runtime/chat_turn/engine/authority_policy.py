@@ -602,6 +602,7 @@ def _door(turn, agent, ctx):
     from agent_runtime.chat_turn.engine.profile_runner.runner import _normalize_result
     from agent_runtime.chat_turn.engine.submission_lends import LendUnread
     from agent_runtime.chat_media import split_attached_block
+    from agent_runtime.chats import notices_of_this_turn
     from agent_runtime.vocabulary import positive_float
 
     original, request = agent.run_conversation, turn.request
@@ -636,10 +637,12 @@ def _door(turn, agent, ctx):
                 prepare_persona_skill_prompt(agent, system_message=request.system_message,
                                              conversation_history=kwargs.get("conversation_history"))
             refresh_changed_instructions(agent, request.system_message)
-            _steer_mcp_admission_notice(agent, request, turn.admission_outcome)
-            callbacks = _heard(turn, agent)
-            wall, cleanup = positive_float(request.max_wall_seconds), _notify_agent_ready(request, agent)
-            raw = (converse_unbounded(turn, cleanup) if wall is None else converse_under_wall(turn, wall, cleanup))[0]
+            # MUTATION: run them without it and test_a_notice_ends_with_its_turn's "hello" is two paid turns and more.
+            with notices_of_this_turn(agent):
+                _steer_mcp_admission_notice(agent, request, turn.admission_outcome)
+                callbacks = _heard(turn, agent)
+                wall, cleanup = positive_float(request.max_wall_seconds), _notify_agent_ready(request, agent)
+                raw = (converse_unbounded(turn, cleanup) if wall is None else converse_under_wall(turn, wall, cleanup))[0]
             turn.answered = answered_with(agent, raw)
             if added and raw.get("api_calls") and not agent._turn_added_text_sent:
                 raise LendUnread("What was added to this message did not reach the model.")
