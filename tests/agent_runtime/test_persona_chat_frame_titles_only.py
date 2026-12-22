@@ -18,7 +18,6 @@ import json
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import persona_chat_frame_history
 from agent_runtime.chats.sessions.persona_chat_history import thread_reader
-from agent_runtime.chats import chat_dispatch_deliveries
 from agent_runtime.running_work import build_harness_delivery_marker
 from agent_runtime.chat_views import operator_channel_rows
 from tests._downstream.state_db_scope import open_test_store
@@ -102,6 +101,8 @@ def test_chat_dispatch_deliveries(tmp_path):
     MUTATION (red recorded 2026-11-23): drop the ``seen`` check in ``chat_dispatch_deliveries``
     -> the resent delivery of ``dispatch_2`` is listed twice.
     """
+
+    from agent_runtime.chats import chat_dispatch_deliveries
 
     db = open_test_store(tmp_path / "state.db")
     try:

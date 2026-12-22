@@ -1,4 +1,4 @@
-"""A chat's stored rows are scrubbed, parsed and journal-read once, not again on every read.
+"""A chat's stored rows are scrubbed and parsed once, not again on every read.
 
 RT-FU-EVERY-NEKO-REPLY-RE-READS-THE-WHOLE-LIVE-CHAT-BEFORE-ETERNIA-SHOWS-IT: a chat opened in
 Eternia is read through ``runtime.persona.chat.history``, which curates the whole chat; on the
@@ -11,9 +11,7 @@ from __future__ import annotations
 
 from agent.redact import clear_vault_redaction_values, register_vault_redaction_value
 from agent_runtime.vocabulary import redaction
-from agent_runtime.chat_turn import persist_mission_chat_turn, reads
 from agent_runtime.chats import operator_envelopes
-from agent_runtime.chats import CurationState
 from agent_runtime.vocabulary import render_runtime_context_envelope
 
 _KEY = "ghp_" + "Ab3" * 12
@@ -86,6 +84,9 @@ def test_an_operator_rows_envelopes_are_parsed_once_and_each_reader_gets_its_own
 def test_turns_with_no_record_read_the_chats_journal_once(isolate_agent_runtime_root, monkeypatch):
     """MUTATION (red recorded 2026-11-23): call ``mission_chat_turn_elements`` per turn in
     ``CurationState.turn_elements_for`` -> one journal read per turn."""
+
+    from agent_runtime.chat_turn import persist_mission_chat_turn, reads
+    from agent_runtime.chats import CurationState
 
     for turn in (1, 2, 3):
         persist_mission_chat_turn(
