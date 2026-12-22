@@ -338,6 +338,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "adopt_legacy_chats": "agent_runtime.chats.sessions.legacy_adoption",
     "adopt_legacy_chats_rpc": "agent_runtime.chats.sessions.legacy_adoption",
     "settle_before_opening": "agent_runtime.chats.sessions.legacy_adoption",
+    "waited_messages_rpc": "agent_runtime.chats.sessions.waited_messages",
+    "waited_shown_rpc": "agent_runtime.chats.sessions.waited_messages",
     "archived_chats_rpc": "agent_runtime.chats.sessions.authority_chat_owner",
     "account_reaches_helper": "agent_runtime.chats.sessions.authority_chat_owner",
     "readable_profile_chats": "agent_runtime.chats.sessions.authority_chat_owner",

@@ -59,6 +59,7 @@ _REPLY = frozenset({
     "replay_epoch", "replayed", "resumed",
     "revision", "running", "scope", "sequence", "session_id", "session_ids", "sessions", "snapshot_required", "status",
     "stored_session_id", "subscription_id", "target_session_id", "title", "todo_state", "voice_stopped",
+    "others", "question", "unreadable", "waited",
     "available", "found", "reset", "rows", "subagent_id", "subagents", "text", "truncated",
     "client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id"})
 #: Of a model provider: never its endpoint, the name of its key, or the accounts signed in to it.
@@ -99,11 +100,13 @@ def device_result(verb: str, result: Any) -> dict[str, Any]:
         shown["path"] = result.get("path")  # the gate's name for it, never the staging path
     if isinstance(shown.get("info"), Mapping):
         shown["info"] = _only(shown["info"], _INFO)
-    for key, one in (("messages", _message), ("rows", _message), ("prompts", _prompt), ("events", device_event),
+    for key, one in (("messages", _message), ("rows", _message), ("waited", _said), ("prompts", _prompt), ("events", device_event),
                      ("subagents", _helper), ("providers", _provider)):
         if isinstance(shown.get(key), list):
             # The replay's sequence stays the owner's: a client accepts a gap in ``seq``.
             shown[key] = [row for row in map(one, shown[key]) if row is not None]
+    if "question" in shown:
+        shown["question"] = _masked(shown["question"])
     if "text" in shown:
         shown["text"] = _masked(shown["text"])
     if isinstance(shown.get("pending"), list):

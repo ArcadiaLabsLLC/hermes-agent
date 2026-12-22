@@ -548,6 +548,20 @@ def adopt_legacy_chats_rpc(params, **_context):
     return _adopt(params)
 
 
+def waited_messages_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.chat_owner.waited {session_id, client_scope}``: what the old engine never sent."""
+    from agent_runtime.plugin_doors.harness import waited_messages_rpc as _waited
+
+    return _waited(params, session_id=session_id)
+
+
+def waited_shown_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.chat_owner.waited_shown {session_id, client_scope, ids}``: the person has seen those."""
+    from agent_runtime.plugin_doors.harness import waited_shown_rpc as _shown
+
+    return _shown(params, session_id=session_id)
+
+
 def running_turns_rpc(params, **_context):
     """``plugin.eternia-harness.running.turns {turn_ids}``: what those turns, running here now, are doing."""
     from agent_runtime.plugin_doors.harness import running_turns_rpc as _turns
@@ -623,6 +637,8 @@ def register(ctx) -> None:
     ctx.register_rpc("chat_owner.readable", readable_chats_rpc)
     ctx.register_rpc("chat_owner.archived", archived_chats_rpc)
     ctx.register_rpc("chat_owner.adopt", adopt_legacy_chats_rpc)
+    ctx.register_rpc("chat_owner.waited", waited_messages_rpc)
+    ctx.register_rpc("chat_owner.waited_shown", waited_shown_rpc)
     # The skills, added text and course grant Eternia lends one message's turn, held here until that turn takes them.
     ctx.register_rpc("submission.lend", SubmissionLends(_loadable_skills, _course_grant, _lens_turn).lend)
     ctx.register_hook("pre_llm_call", begin_turn)
