@@ -10,6 +10,8 @@ from agent_runtime.upstream_doors import session_db_read_all
 import json
 import shutil
 import subprocess
+import uuid
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 import pytest
@@ -20,7 +22,6 @@ from agent_runtime.work import work_workspace_dir, default_brain_dir, work_workt
 from agent_runtime.office import office_dir
 from agent_runtime.serve import serve_rpc
 from agent_runtime.realm_rekey import realm_rekey
-from agent_runtime.chat_turn import turn_activity
 from agent_runtime.agents import perform_agent_place
 from tests.serve_authority import authorized_verb
 perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
@@ -28,7 +29,6 @@ from agent_runtime.flow_charts import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import default_persona_session_db
 from agent_runtime.realm_kit import parked_agents_dir
 from agent_runtime.realm_families.persona_instance_sync.pull import restore_parked_agents
 from agent_runtime.realm_rekey.realm_rekey import PlaceClass, leftover_ids, place_class, rekey_realm
@@ -38,9 +38,11 @@ from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import read_realm_shared_from
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore
+from tests.agent_runtime.chat_seed import chat_store, stored_chat
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
-pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
+pytestmark = pytest.mark.usefixtures("serve_liveness_bound", "recorded_owner")
 
 #: Only the top-level ``sceneId`` is the level's address; the same text deeper in the document is the author's.
 LEVEL = '{"version": 7,  "sceneId": "ws-%s", "props": [{"sceneId": "prop-ws-%s"}]}'
@@ -51,6 +53,22 @@ def _git(repo: Path, *args: str) -> str:
     # temp tree passes Windows' 260-character limit, and a git without it reads that card as gone.
     return subprocess.run(["git", "-c", "core.longpaths=true", "-C", str(repo), *args], check=True, capture_output=True,
                           text=True).stdout.strip()
+
+
+@contextmanager
+def replying():
+    """A chat's turn runs on the session owner meanwhile (``recorded_owner``)."""
+    from agent_runtime.chat_turn import AuthorityClient
+
+    owner = AuthorityClient()
+    with closing(chat_store()) as db:
+        if db.sessions.get("a_chat") is None:
+            stored_chat(db, "a_chat", "neko", persona_instance_id="personainst_neko_1")
+    owner.start("a_chat", submission_id=uuid.uuid4().hex)
+    try:
+        yield
+    finally:
+        owner.end("a_chat")
 
 
 def _left_realm(tmp_path):
@@ -77,7 +95,7 @@ def _left_realm(tmp_path):
     level.write_text(LEVEL % (first.id, first.id), encoding="utf-8")
     WorkspaceStore().set_active(first.id)
     assert publish_realm_sync(realm.id)["changed"] is True
-    with turn_activity.admitted_turn("a turn is live at the leave"):  # so the re-key it owes waits
+    with replying():  # so the re-key it owes waits
         left = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "rk", "method": "runtime.realm.revoked",
                                          "params": reviewed("runtime.realm.revoked", {"realm_id": realm.id, "reason": "membership_left"})})
     assert (left["result"]["became_local"], left["result"]["rekey"], left["result"]["rekeyed_to"],
@@ -89,14 +107,6 @@ def _left_realm(tmp_path):
     other = RealmStore().create(name="Mine", realm_id="realm_team_2")
     neighbour = WorkspaceStore().create(name="Neighbour", realm_id=other.id, workspace_id="ws_shared_2")
     return realm, first, second, _git(bare, "rev-parse", "main")
-
-
-@pytest.fixture(autouse=True)
-def _no_other_serves_idle_trigger(monkeypatch):
-    """An earlier test's serve leaves its re-key idle listener in the process; the turn this test ends would run the
-    owed re-key behind the test's back."""
-
-    monkeypatch.setattr(turn_activity._ACTIVITY, "idle_listeners", set())
 
 
 LEAD, HELPER = "personainst_qa_agent_1", "personainst_qa_agent_0a1b2c3d"
@@ -123,11 +133,8 @@ def _seat_two_agents(workspace_id: str, realm_id: str) -> None:
 
 
 def _session_ids() -> set[str]:
-    db = default_persona_session_db()
-    try:
+    with closing(chat_store()) as db:
         return {row[0] for row in session_db_read_all(db, "SELECT id FROM sessions")}
-    finally:
-        db.close()
 
 
 def _assert_local_copy_is_whole(journal, first, second) -> None:
