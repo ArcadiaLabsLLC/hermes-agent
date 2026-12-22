@@ -272,19 +272,10 @@ def pending_session_approvals(session_id: str) -> list[dict]:
                          approval_expires_at(session_id, row["request_id"])) for row in rows]
 
 
-#: An agent request target's chat root -> the ROOT lead chat it acts for, as its latest turn found it.
-#: Written by :func:`session_approval_scope` only: a dispatched turn records its root lead, any other
-#: turn of that chat drops the entry, so a target that sends an agent request in turn passes its own lead up the
-#: chain (``A -> B -> C``: C answers to A) and a chat a person drives again is its own root. Bounded;
-#: an evicted entry makes the requester its own lead (its chat's mode), never a looser one by design.
-_dispatch_leads: dict[str, str] = {}
 #: A dispatched turn in flight (its ``turn_key``) -> ``(target root, human-wait seconds at its start)``:
 #: what :func:`dispatched_person_wait_seconds` reads for the turn's budget clocks.
 _dispatched_turns: dict[str, tuple[str, float]] = {}
 _dispatch_lock = threading.Lock()
-_DISPATCH_LEADS_MAX = 1024
-
-
 @dataclass(frozen=True)
 class TurnApprovalPolicy:
     """What governs one turn's flagged steps: its mode, whether a person-wait expires, the lead's
@@ -339,36 +330,24 @@ def turn_approval_policy(session_id: str, *, requested_by_session: str | None = 
     (``requested_by_session``) follows the ROOT lead of its chain: that chat's mode, its profile's deny
     globs added to the target's own, and a person-wait with no expiry. A lead whose policy this install cannot read
     (another install's, one that is gone) makes the turn ask: the target's own mode is the word of nobody who sent it.
-    Any other turn: its own chat's saved mode, else its profile's. On the session owner the request names the root
+    Any other turn: its own chat's saved mode, else its profile's. The request names the root
     lead itself, so a lead that was asked something since answers for no one else."""
     from hermes_cli.config import is_managed
 
     from agent_runtime.chat_tools import approval_policy_mode
-    from agent_runtime.install_roots import session_owner_chats
 
     if is_managed():
         return TurnApprovalPolicy(mode=approval_policy_mode())
     requester = str(requested_by_session or "").strip()
     if requester and requester != session_id:
-        with _dispatch_lock:
-            lead_root = requester if session_owner_chats() else _dispatch_leads.get(requester, requester)
         try:
-            lead = _lead_policy(lead_root)
+            lead = _lead_policy(requester)
         except Exception:
-            logger.warning("the lead policy of %s was not read; the agent request's target asks", lead_root, exc_info=True)
+            logger.warning("the lead policy of %s was not read; the agent request's target asks", requester, exc_info=True)
             lead = None
         # MUTATION: fall to the target's own mode and test_a_request_follows_its_senders_chat's unknown lead runs on Off.
-        return lead or TurnApprovalPolicy(mode="manual", lead_root=lead_root)
+        return lead or TurnApprovalPolicy(mode="manual", lead_root=requester)
     return TurnApprovalPolicy(mode=SessionControlStore().read(session_id).get("approval_mode", approval_policy_mode()))
-
-
-def _record_turn_origin(session_id: str, policy: TurnApprovalPolicy) -> None:
-    with _dispatch_lock:
-        _dispatch_leads.pop(session_id, None)
-        if policy.lead_root and policy.lead_root != session_id:
-            while len(_dispatch_leads) >= _DISPATCH_LEADS_MAX:
-                _dispatch_leads.pop(next(iter(_dispatch_leads)))
-            _dispatch_leads[session_id] = policy.lead_root
 
 
 def dispatched_person_wait_seconds(turn_key: str | None) -> float:
@@ -408,7 +387,6 @@ def session_approval_scope(session_id: str | None, *, requested_by_session: str 
     from agent_runtime.chat_tools import scoped_approval_policy
 
     policy = turn_approval_policy(session_id, requested_by_session=requested_by_session)
-    _record_turn_origin(session_id, policy)
     token = set_current_session_key(session_id)
     # The existing queue is the replay authority, read by the attached console; a registered
     # notifier (approval cards, M4) is told as well.

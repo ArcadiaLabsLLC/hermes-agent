@@ -177,21 +177,6 @@ def test_the_real_entry_point_refuses_a_malformed_id_with_exit_2(base: Path):
     assert line["reason"] == "namespace_invalid_id"
 
 
-@pytest.mark.parametrize("started,line,answers", [(None, "1", "False None"), ("1", "0", "True 1")])
-def test_only_the_environment_a_process_starts_with_switches_its_chats(base: Path, started, line, answers):
-    """Not a profile's ``.env``, which an agent can write; the session owner a serve starts is handed the same."""
-    (base / ".env").write_text(f"HERMES_SESSION_OWNER_CHATS={line}\n", encoding="utf-8")
-    env = {**os.environ, **_launcher(base, **({"HERMES_SESSION_OWNER_CHATS": started} if started else {}))}
-    asks = ("import sys; sys.argv = ['hermes', 'status']; import hermes_cli.main, os\n"
-            "from agent_runtime.install_roots import session_owner_chats\n"
-            "from terminal_backends.local import gateway_child_env\n"
-            f"child = gateway_child_env({str(base)!r}, base=dict(os.environ))\n"
-            "print(session_owner_chats(), child.get('HERMES_SESSION_OWNER_CHATS'))")
-    proc = subprocess.run([sys.executable, "-c", asks], cwd=REPO, env=env, capture_output=True, text=True, timeout=120,
-                          check=False)
-    assert proc.stdout.splitlines()[-1:] == [answers], proc.stderr[-2000:]
-
-
 # -- hermes namespace probe ------------------------------------------------------------------------------
 
 

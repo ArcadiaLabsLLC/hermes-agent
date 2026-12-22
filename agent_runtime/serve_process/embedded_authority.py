@@ -30,7 +30,6 @@ from collections.abc import Iterator
 from concurrent.futures import Future
 from typing import Any, Callable
 
-from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
@@ -156,8 +155,6 @@ class EmbeddedAuthority:
 
     def send(self, line: str) -> None:
         frame = json.dumps(json.loads(line)["gw"])
-        if not session_owner_chats():
-            return self._refuse(frame, "chats run on the serve here")
         with self._lock:
             if not self._closed:
                 self._waiting.append(frame)

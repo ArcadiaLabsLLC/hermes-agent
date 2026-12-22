@@ -351,17 +351,3 @@ def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_
     client.clear_goal(authority.home, run.root_session_id)
     until(lambda: not live_runs())
 
-
-def test_until_the_switch_a_row_and_a_schedule_leave_an_older_chat_as_it_is(older_home_chat, monkeypatch):
-    """The old engine's way, which goes with it."""
-    from agent_runtime.work import PersonaTurnExecutor, RowRef
-    from agent_runtime.work.boards.work_store.executor import Assignment
-    from agent_runtime.work.boards.work_store.models import Brief
-
-    (_chat, agent, stored), turns = older_home_chat, PersonaTurnExecutor()
-    before = stored()
-    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS")
-    turns.queue_message(agent, "water the plants", request_id="daily:0", origin={}, cmid_prefix="schedule-",
-                        requested_by="schedule:daily:0")
-    turns.start_from(Assignment((RowRef("repo", "q.md", "RT-1"),), agent, Brief(title="Row", objective="Row"), "row-0"), {})
-    assert stored() == before and not any(row and row[1] for row in before)

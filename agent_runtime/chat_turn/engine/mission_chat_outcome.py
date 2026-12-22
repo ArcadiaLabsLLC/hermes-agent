@@ -185,9 +185,6 @@ class ChatErrorKind(StrEnum):
     UNKNOWN_CHAT_SESSION = "unknown_chat_session"
     FOREIGN_CHAT_SESSION = "foreign_chat_session"
     CHAT_BUSY = "chat_busy"
-    #: This install's chats run on the session owner (``install_roots.session_owner_chats``): two engines never share
-    #: a chat, so this one starts no turn in any. Goes with the switch.
-    CHAT_ON_SESSION_OWNER = "chat_on_session_owner"
 
     # -- persistence ---------------------------------------------------------
     CHAT_SESSION_DB_UNAVAILABLE = "chat_session_db_unavailable"
@@ -250,7 +247,6 @@ CHAT_ROOT_ERROR_KINDS = frozenset(
     {
         ChatErrorKind.UNKNOWN_CHAT_SESSION,
         ChatErrorKind.FOREIGN_CHAT_SESSION,
-        ChatErrorKind.CHAT_ON_SESSION_OWNER,
         ChatErrorKind.CHAT_BUSY,
     }
 )
@@ -399,7 +395,6 @@ _KIND_ADVICE: dict[ChatErrorKind, RetryAdvice] = {
     ChatErrorKind.QA_TURN_OVERRIDES_INVALID: RetryAdvice.FIX_FIRST,
     ChatErrorKind.UNKNOWN_CHAT_SESSION: RetryAdvice.FIX_FIRST,
     ChatErrorKind.FOREIGN_CHAT_SESSION: RetryAdvice.FIX_FIRST,
-    ChatErrorKind.CHAT_ON_SESSION_OWNER: RetryAdvice.FIX_FIRST,
     ChatErrorKind.CHAT_TURN_RESOLUTION_MISMATCH: RetryAdvice.FIX_FIRST,
     # The provider authored "this did not run", or none is set up: the same send meets the same wall.
     ChatErrorKind.CHAT_TURN_PROVIDER_REFUSED: RetryAdvice.FIX_FIRST,

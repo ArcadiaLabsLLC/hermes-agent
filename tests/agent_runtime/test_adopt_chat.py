@@ -30,7 +30,6 @@ def older(persona_turns, monkeypatch):  # noqa: F811
 
     head = Path(os.environ["HERMES_HOME"])
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     seat = mint_instance("neko")
     seats = [seat, dataclasses.replace(seat, id=f"{seat.id}_copy")]
     PersonaInstanceStore().write(seats[1])
@@ -128,7 +127,6 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
 
     head, model = _install(tmp_path, monkeypatch), _Model()
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     (head / "config.yaml").write_text(
         _signed_in(model) + f"providers:\n  other:\n    base_url: {model.base_url}\n    api_key: k\n", encoding="utf-8")
     init_harness_store()
@@ -207,7 +205,6 @@ def test_a_finished_chat_the_old_engine_left_hidden_is_shown_once(tmp_path, monk
 
     head = _install(tmp_path, monkeypatch)
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     init_harness_store()
     home, seat = get_profile_dir("base"), mint_instance("base").id
     kinds = ["finished", "still empty", "a discussion's member", "archived", "only a hidden note", "not an agent's chat"]
@@ -341,7 +338,6 @@ def two_stores(tmp_path, monkeypatch):
 
     head = _install(tmp_path, monkeypatch)
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     init_harness_store()
     home, seat = get_profile_dir("base"), mint_instance("base").id
     return head, home, [_old_chat(store, seat, number, persona="base")
@@ -401,8 +397,7 @@ def test_the_first_settle_is_made_behind_one_whole_backup(two_stores):
     assert (folder / "manifest.json").stat().st_mtime_ns == made  # one per namespace, never made again
 
 
-@pytest.mark.parametrize("fault", ["backup_no_space", "backup_failed", "an empty copy", "backup_busy", "killed",
-                                   "session_owner_off"])
+@pytest.mark.parametrize("fault", ["backup_no_space", "backup_failed", "an empty copy", "backup_busy", "killed"])
 def test_a_backup_that_is_not_whole_settles_nothing(two_stores, monkeypatch, fault):
     from agent_runtime.chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
     from agent_runtime.chats.sessions import switch_backup
@@ -443,8 +438,6 @@ def test_a_backup_that_is_not_whole_settles_nothing(two_stores, monkeypatch, fau
             folder.with_name(f"{folder.name}.partial").mkdir()
             assert len(adopt_legacy_chats(home)["adopted"]) == 2 and (folder / "manifest.json").is_file()
             return
-        else:
-            patch.delenv("HERMES_SESSION_OWNER_CHATS")
         answer = adopt_legacy_chats(home)
         assert (answer["adopted"], answer["waiting"], answer["left"]) == ([], {}, 3)
         assert answer["refused"]["reason"] == reason and ("needed" in answer["refused"]) is (fault == "backup_no_space")

@@ -2,7 +2,7 @@
 
 Upstream attaches to any running owner as it is, so an owner from before an update, or from before chats moved to
 it, would go on running the old code. An attach here first compares the owner with this install: its commit, whether
-it has this Eternia's chat route, and its data folder. An outdated owner is asked to leave with upstream's own verb,
+it is from before every chat ran on the owner, and its data folder. An outdated owner is asked to leave with upstream's own verb,
 which ends it once nothing runs and nothing is queued. Until then one that is only older goes on answering; one on
 the other route is refused in words, because the two routes may not mix.
 
@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from agent_runtime.install_roots import SESSION_OWNER_CHATS_ENV, pid_alive
+from agent_runtime.install_roots import pid_alive
 from agent_runtime.vocabulary import HarnessLockUnavailable, hold_file_lock, read_json_dict, write_json_atomic
 
 __layer__ = "lanes"
@@ -29,6 +29,9 @@ __all__ = ["ATTACH_SECONDS", "OwnerRefused", "OwnerStop", "current_owner", "no_n
 logger = logging.getLogger(__name__)
 
 RECORD = "session-owner.json"
+#: What an Eternia set for its owner while chats could still run on the serve; an owner older than that change and
+#: without it does not settle an old chat it opens.
+_ROUTE_ENV = "HERMES_SESSION_OWNER_CHATS"
 #: An attach may wait for another one that is replacing the owner, a cold start included.
 ATTACH_SECONDS = 90.0
 _LEAVES_WITHIN_S = 15.0
@@ -105,7 +108,7 @@ def _answering_owner(root: Path) -> _Owner | None:
     # A packaged owner names no commit (its stamp has none): what was kept beside it when it started does.
     commit = said.get("code_sha") or (record.get("commit") if record.get("instance") == instance else None)
     return _Owner(pid, instance, commit, "--idle-exit" in argv,
-                  None if env is None else env.get(SESSION_OWNER_CHATS_ENV) == "1",
+                  None if env is None else env.get(_ROUTE_ENV) == "1",
                   None if env is None else env.get("HERMES_AGENT_RUNTIME_ROOT") or str(root / "agent-runtime"))
 
 
@@ -121,16 +124,19 @@ def _process(pid: int) -> tuple[list[str], dict[str, str] | None, str | None]:
 
 
 def _differs(root: Path, owner: _Owner) -> str:
-    """``route`` (the other chat route or data folder), ``code`` (another version of it), or nothing."""
+    """``route`` (from before every chat ran on the owner, or another data folder), ``code`` (another version), or
+    nothing."""
 
-    from agent_runtime.install_roots import roots, same_path, session_owner_chats
+    from agent_runtime.install_roots import roots, same_path
 
-    if owner.route is not None and owner.route != session_owner_chats():
+    another = _another_version(owner.commit)
+    # MUTATION: ask for the variable whatever the version and an owner started by hand from this version is replaced.
+    if owner.route is False and another and _older(owner, read_json_dict(root / RECORD) or {}):
         return "route"
     # MUTATION: drop the folder and test_an_owner_of_another_data_folder_is_replaced reddens.
     if owner.store is not None and not same_path(owner.store, roots.store_root()):
         return "route"
-    return "code" if _another_version(owner.commit) else ""
+    return "code" if another else ""
 
 
 def _commit_on_disk() -> str | None:

@@ -32,7 +32,6 @@ from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESS
 from agent_runtime.chats.sessions.persona_chat_session import (
     _apply_chat_model_override, chat_model_override_from_config, chat_session_model_config, stored_reasoning_effort)
 from agent_runtime.chats.sessions.switch_backup import ChatNotAdopted, backup_chats_once
-from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.upstream_doors import session_db_execute_write, session_db_read_all, session_record_row
 from persistence.conversation.sessions import END_REASON_ADOPTED
 
@@ -66,8 +65,6 @@ def adopt_chat(profile_home: Path, session_id: str, *, wait_s: float | None = No
     the move fails, or ``PersonaChatBusyError`` while a turn runs in the chat (after *wait_s*): its lease is held for
     the whole move."""
 
-    if not session_owner_chats():
-        raise ChatNotAdopted("session_owner_off")
     return _adopt(profile_home, session_id, wait_s)
 
 
@@ -251,7 +248,7 @@ async def settle_before_opening(authority: Any, session: Any) -> None:
     settle it if it is an old one. Raises ``AuthorityRefusal`` with the reason, and the chat stays closed and as it is,
     when that cannot be done now. A chat the authority already ran stays open while it is busy."""
 
-    if isinstance(session, str) and session and session_owner_chats():
+    if isinstance(session, str) and session:
         # Off the event loop: a move, or the first one's backup, takes seconds.
         await asyncio.to_thread(_settle_before_opening, authority, session)
 
@@ -404,8 +401,6 @@ def adopt_legacy_chats(home: Path, *, only: Sequence[str] | None = None, limit: 
     due = [*moving, *(item for item in settling if item not in moving)]
     done, waiting, answer = [], dict.fromkeys(unread, "agent_unreadable"), {}
     try:
-        if not session_owner_chats():
-            raise ChatNotAdopted("session_owner_off")
         if due:
             backup_chats_once(home)
     except ChatNotAdopted as refused:

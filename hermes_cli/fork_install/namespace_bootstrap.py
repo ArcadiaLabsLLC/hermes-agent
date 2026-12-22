@@ -41,7 +41,6 @@ from agent_runtime.install_roots import (
     ENV,
     FENCE_DEFAULTS,
     PINNED_PATH_ENVS,
-    SESSION_OWNER_CHATS_ENV,
     SOURCE_ENV,
     Layout,
     NamespaceRefused,
@@ -192,10 +191,6 @@ def apply_cli_namespace(argv: list[str] | None = None, environ: MutableMapping[s
 
     A refusal prints one JSON line on stderr and exits 2 — the process never starts on a guess.
     """
-    import hermes_constants
-
-    # Before the first ``.env`` is read. MUTATION: skip this and a line in a profile's ``.env`` switches the chats.
-    hermes_constants.LAUNCH_ONLY_ENV_KEYS |= {SESSION_OWNER_CHATS_ENV}
     target = os.environ if environ is None else environ
     args = sys.argv if argv is None else argv
     try:

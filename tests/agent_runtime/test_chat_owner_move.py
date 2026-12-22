@@ -51,7 +51,6 @@ def test_a_chat_moves_for_its_own_account_alone(persona_turns, seat, heard, monk
     from persistence_assembly import open_persistence, open_persistence_reader, profile_scope
 
     authority, _model, _persona = persona_turns
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     mine, stranger = heard
     store, second, gone, theirs = _copies(seat, "second", "gone", "theirs")
     create_profile("mika", no_alias=True, no_skills=True)
@@ -126,7 +125,6 @@ def test_an_old_chat_is_moved_whole_or_refused(persona_turns, seat, monkeypatch)
     authority.identity = {"provider": "local", "user_id": host_owner_subject()}  # nobody else opens an old chat first
     head = Path(os.environ["HERMES_HOME"])
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     store, second, gone = _copies(seat, "second", "gone")
     store.retire(gone, reason="test")
     away, here = _old_chat(head, gone, 1, account=MINE), _old_chat(authority.home, gone, 2, account=MINE)
@@ -192,7 +190,6 @@ def test_a_running_reply_keeps_its_chat_and_its_copy(start_owner, persona_turns,
     from hermes_constants import set_hermes_home_override
 
     held, model, _persona = persona_turns
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     store, second = _copies(seat, "second")
     start_owner()
     client = AuthorityClient()

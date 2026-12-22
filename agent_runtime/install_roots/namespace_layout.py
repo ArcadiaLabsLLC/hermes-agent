@@ -46,9 +46,6 @@ __layer__ = "models"
 ENV = "HERMES_NAMESPACE"
 DIR_ENV = "HERMES_NAMESPACES_DIR"
 LAUNCHER_ENV = "HERMES_LAUNCHER_SPAWNED"
-#: ``1`` from an Eternia whose own chats run on the session owner; one that has not switched sets nothing. A
-#: launch-only name (``namespace_bootstrap.apply_cli_namespace``): no ``.env`` or config line can set it.
-SESSION_OWNER_CHATS_ENV = "HERMES_SESSION_OWNER_CHATS"
 #: How THIS process reached its namespace (``env`` | ``argv`` | ``active-file``) — exported for children.
 SOURCE_ENV = "HERMES_NAMESPACE_SOURCE"
 #: What KIND of namespace it is, which only the launcher knows (RT-NAMESPACE-ORIGIN, naming map ruling 2):
@@ -57,9 +54,6 @@ ORIGIN_ENV = "HERMES_NAMESPACE_ORIGIN"
 ORIGIN_ACCOUNT, ORIGIN_LAUNCHER_PROFILE = "account", "launcher-profile"
 ORIGINS = (ORIGIN_ACCOUNT, ORIGIN_LAUNCHER_PROFILE)
 DEPENDENCY_ENV = "HERMES_DEPENDENCY_ROOT"
-#: The QA provider pool (RT-QA-SHARED-PROVIDER-POOL, owner ruling 2026-11-06): the id of the QA
-#: namespace whose head home holds the provider sign-ins EVERY QA namespace in the same folder uses.
-QA_POOL_ENV = "HERMES_QA_PROVIDER_POOL"
 #: The shared-auth home a bound process reads and writes its provider credentials at
 #: (``agent_runtime.install_roots.profile_home.get_hermes_auth_home``).
 AUTH_HOME_ENV = "HERMES_AUTH_HOME"
@@ -348,13 +342,6 @@ def _active_record(base: Path) -> dict[str, str] | None:
 
 def launcher_spawned(env: Mapping[str, str]) -> bool:
     return str(env.get(LAUNCHER_ENV) or "") == "1"
-
-
-def session_owner_chats() -> bool:
-    """THE switch of the chat cut-over: whether this install's Eternia chats on the session owner, by the environment
-    this process was started with (a serve hands it to the owner it starts). Off, nothing settles an old chat for the
-    owner or sends a turn to it."""
-    return os.environ.get(SESSION_OWNER_CHATS_ENV) == "1"
 
 
 def requested_origin(env: Mapping[str, str]) -> str | None:
