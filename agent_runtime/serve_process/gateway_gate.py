@@ -292,10 +292,11 @@ class DeviceGate:
             raise _Refused("invalid_params", field="model_override")
         if isinstance(params.get("attachments"), list):
             params["attachments"] = [self._uploaded(item) for item in params["attachments"]]
-        if self._refs and isinstance(params.get("text"), str):
-            known = "|".join(map(re.escape, sorted(self._refs, key=len, reverse=True)))
-            # MUTATION: send the words as they came and the file's text never reaches the model.
-            params["text"] = re.sub(known, lambda ref: self._refs[ref[0]], params["text"])
+        if isinstance(params.get("text"), str):
+            from agent_runtime.chat_media import remote_words
+
+            # MUTATION: send the words as they came and test_a_device_names_no_file_of_this_computer reads another's.
+            params["text"] = remote_words(params["text"], self._refs)
 
     def _uploaded(self, item: Any) -> dict[str, Any]:
         path = self._staged.get(str(item.get("path"))) if isinstance(item, Mapping) else None

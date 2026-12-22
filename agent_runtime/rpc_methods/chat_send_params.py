@@ -416,11 +416,19 @@ def perform_chat_turn_from_params(
     *,
     verb: str,
     spawn: Callable[[str, list[str], str], None] | None,
+    caller: Any = None,
     peer_install_id: str | None = None,
 ) -> ChatTurnOutcome:
     """Read one chat verb's params and hand the send to :func:`perform_chat_turn`; a refused read answers the
-    same typed refusal the turn's own checks do."""
+    same typed refusal the turn's own checks do. Only ``caller``s at this computer may name a file of it in words."""
 
+    from agent_runtime.chat_media import unmarked
+    from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER
+
+    # MUTATION: keep a device's words and test_a_picture_a_device_only_typed_is_not_its_to_fetch lists it.
+    if getattr(caller, "kind", None) not in (CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER):
+        if isinstance(params.get("message"), str):
+            params = {**params, "message": unmarked(params["message"])}
     try:
         send = read_chat_send(verb, params, peer_install_id=peer_install_id)
     except ChatTurnInvalid as exc:

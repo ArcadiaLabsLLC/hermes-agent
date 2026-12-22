@@ -276,6 +276,7 @@ def _runtime_chat_message(
         params,
         verb=CHAT_MESSAGE_METHOD,
         spawn=None if context is None else context.spawn_chat_turn,
+        caller=None if context is None else context.caller,
     )
     if outcome.refusal is not None:
         return chat_turn_refused(rid, outcome.refusal)
@@ -315,6 +316,7 @@ def _runtime_chat_steer(
         params,
         verb=CHAT_STEER_METHOD,
         spawn=None if context is None else context.spawn_chat_turn,
+        caller=None if context is None else context.caller,
     )
     if outcome.refusal is not None:
         return chat_turn_refused(rid, outcome.refusal)

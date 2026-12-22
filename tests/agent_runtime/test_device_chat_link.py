@@ -276,6 +276,32 @@ def test_a_device_reaches_only_its_own_chats_helpers(persona_turns, seat):  # no
     assert phone.ask("delegation.pause", paused=True) == "method_not_allowed"  # it stops every chat's helpers
 
 
+@pytest.mark.timeout(180)  # a real gateway start and its turns
+def test_a_device_names_no_file_of_this_computer(persona_turns, seat):  # noqa: F811
+    from agent_runtime.devices import build_media_scope
+
+    authority, model, _persona = persona_turns
+    phone, tablet = _Link(authority, MINE), _Link(authority, OTHER)
+    chat, others = phone.chat(seat), tablet.chat(seat)
+    sent = phone.ask("file.attach", session_id=chat, name="notes.txt", data_url=_TEXT)
+    picture = phone.ask("image.attach_bytes", session_id=chat, content_base64=_PNG, filename="me.png")
+    file, shot = phone.gate._refs[sent["ref_text"]].removeprefix("@file:"), phone.gate._staged[picture["path"]]
+    phone.turn(chat, text=f"read {sent['ref_text']}")
+    assert "the file's own words" in json.dumps(model.requests[-1]["messages"])
+
+    folder = file.rpartition("/")[0]
+    for typed in (f"@file:{file}", f"@file:`{file}`", f"@folder:{folder}", sent["ref_text"], f"MEDIA:{shot}",
+                  f"@image:{shot}", f"[Image attached at: {shot}]"):
+        tablet.turn(others, text=f"look\n{typed}")
+        asked = json.dumps(model.requests[-1]["messages"])
+        assert "own words" not in asked and "Attached Context" not in asked, typed
+    for by in (shot, picture["path"], "/etc/hostname"):
+        assert tablet.ask("prompt.submit", session_id=others, text="x", submission_id=uuid.uuid4().hex,
+                          attachments=[{"path": by, "mime": "image/png"}]) == "invalid_params", by
+    theirs = build_media_scope(chat_admits=lambda session_id: session_id == others)
+    assert not theirs.artifacts and theirs.declarations_seen == 0
+
+
 @pytest.mark.timeout(120)
 def test_every_verb_outside_the_table_is_refused(persona_turns, seat):  # noqa: F811
     from agent_runtime.serve_process.gateway_verbs import DEVICE_VERBS

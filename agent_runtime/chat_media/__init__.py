@@ -11,6 +11,7 @@ modules here import one another, never this door. Its modules, lowest first:
 - ``artifacts``: a local artifact, a paired install's artifact, a refusal, and a scope of them.
 - ``declarations``: which ``MEDIA:`` / ``FILE:`` lines in a message body declare a file.
 - ``digests``: the per-file digest memo, keyed on the stat triple (the process's one memo).
+- ``typed_remotely``: what a device or install typed, naming no file of this computer.
 - ``stored_marks``: what upstream writes into a stored message for its attachments, taken back out.
 - ``mint``: one declared path to an artifact, and the handles one reply mints.
 
@@ -52,9 +53,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REASON_HANDLE_INVALID": "agent_runtime.chat_media.grammar",
     "REASON_UNKNOWN_HANDLE": "agent_runtime.chat_media.grammar",
     "RemoteMediaArtifact": "agent_runtime.chat_media.artifacts",
+    "remote_words": "agent_runtime.chat_media.typed_remotely",
     "shown_message": "agent_runtime.chat_media.stored_marks",
     "split_attached_block": "agent_runtime.chat_media.stored_marks",
     "typed_and_attached": "agent_runtime.chat_media.stored_marks",
+    "unmarked": "agent_runtime.chat_media.typed_remotely",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

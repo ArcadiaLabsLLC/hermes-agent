@@ -218,6 +218,7 @@ def _peer_agent_chat_execute(
         params,
         verb=PEER_CHAT_EXECUTE_METHOD,
         spawn=None if context is None else context.spawn_chat_turn,
+        caller=None if context is None else context.caller,
         peer_install_id=peer_install_id,
     )
     if outcome.refusal is not None:

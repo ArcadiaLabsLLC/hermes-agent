@@ -17,6 +17,7 @@ import re
 from typing import Any, NamedTuple
 
 from .grammar import ABSOLUTE_PATH_RE, MEDIA_DECLARATION_PREFIX
+from .typed_remotely import unmarked
 
 __layer__ = "models"
 
@@ -79,7 +80,8 @@ def typed_and_attached(content: Any) -> tuple[str, list[StoredAttachment]]:
         if kind not in ("file", "image"):
             return f"@{kind}:{_name(path)}{rest}"
         attached.append(StoredAttachment(kind, path))
-        return ("" if not text[ref.end():].strip() else _name(path)) + rest
+        # MUTATION: the bare name, and a file called "MEDIA:" with a path typed after it is a picture.
+        return ("" if not text[ref.end():].strip() else unmarked(_name(path))) + rest
 
     text = _REF.sub(shorten, text)
     text = _HINT_OPEN.sub(_short_hint, text)

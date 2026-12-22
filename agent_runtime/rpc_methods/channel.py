@@ -126,7 +126,8 @@ def _send_turn(rid: Any, params: dict, context: RpcContext | None, session: dict
         **({"correlation_id": params["correlation_id"]} if params.get("correlation_id") else {}),
     }
     outcome = perform_chat_turn_from_params(turn, verb=CHAT_MESSAGE_METHOD,
-                                spawn=None if context is None else context.spawn_chat_turn)
+                                spawn=None if context is None else context.spawn_chat_turn,
+                                caller=None if context is None else context.caller)
     if outcome.refusal is not None:
         return chat_turn_refused(rid, outcome.refusal)
     return ok(rid, {

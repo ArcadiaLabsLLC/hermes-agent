@@ -36,7 +36,8 @@ def message(rid, params: dict, context: RpcContext | None = None) -> dict:
     if "start" in params:
         return err(rid, -32602, "An attachment already names its conversation.", {"reason": "start_not_allowed"})
     outcome = perform_chat_turn_from_params(params, verb=CHAT_MESSAGE_METHOD,
-                                spawn=None if context is None else context.spawn_chat_turn)
+                                spawn=None if context is None else context.spawn_chat_turn,
+                                caller=None if context is None else context.caller)
     if outcome.refusal is not None:
         from agent_runtime.rpc_methods.chat_refusals import chat_turn_refused
 
