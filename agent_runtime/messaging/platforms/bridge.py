@@ -73,7 +73,7 @@ class MessagingBridge:
     def __init__(self, transport: Transport, turns: Any, *, platform: Platform = Platform.TELEGRAM,
                  bindings: BindingStore | None = None, operators: OperatorStore | None = None,
                  roster: Callable[[], list[Any]] = _instances, root_busy: Callable[[str], bool] = _root_busy,
-                 approvals: ApprovalCards | None = None) -> None:
+                 approvals: ApprovalCards | None = None, owner_turns: Callable[..., Any] | None = None) -> None:
         self.transport = transport
         self.turns = turns
         self.platform = platform
@@ -81,6 +81,9 @@ class MessagingBridge:
         self.operators = operators or OperatorStore()
         self._roster = roster
         self._root_busy = root_busy
+        #: Set on an install that chats on the session owner: ``owner_turns.OwnerTurns`` over this transport.
+        self._on_the_owner = None if owner_turns is None else owner_turns(transport, turns, platform=platform,
+                                                                         queued_notice=QUEUED_NOTICE)
         #: The approval cards' press handler (M4); None answers and drops a press.
         self.on_press: Callable[[CallbackPress], None] | None = None
         #: Told after a platform-side ``/persona`` wrote a binding (M4 re-registers its notifiers).
@@ -98,8 +101,12 @@ class MessagingBridge:
         if self.approvals is not None:
             self.approvals.refresh()
         self.transport.start(on_update or self.inbound)
+        if self._on_the_owner is not None:
+            self._on_the_owner.start()
 
     def stop(self) -> None:
+        if self._on_the_owner is not None:
+            self._on_the_owner.stop()
         self.transport.stop()
         if self.approvals is not None:
             self.approvals.close()
@@ -146,6 +153,11 @@ class MessagingBridge:
         binding = self.bindings.get(self.platform, msg.chat_id, msg.thread_id)
         if binding is None:
             self.roster_reply(msg)
+            return
+        if self._on_the_owner is not None:
+            if not self._on_the_owner.take(msg, binding.persona_instance_id):
+                emit("messaging.queued", platform=self.platform.value, update_id=msg.update_id, run_id=None,
+                     persona_instance_id=binding.persona_instance_id, position=0, replay=True)
             return
         origin = {"owner": None, "gateway": False, "kind": MESSAGING,
                   MESSAGING: {"platform": self.platform.value, "chat_id": msg.chat_id,

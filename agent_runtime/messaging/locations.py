@@ -15,6 +15,7 @@ __all__ = [
     "messaging_dir",
     "messaging_operators_dir",
     "messaging_refused_dir",
+    "messaging_turns_dir",
 ]
 
 
@@ -40,3 +41,9 @@ def messaging_refused_dir() -> Path:
     """One JSON file per platform: the last refused senders, so the console can offer Allow (``messaging/refused.py``)."""
 
     return messaging_dir() / "refused"
+
+
+def messaging_turns_dir() -> Path:
+    """One JSON file per platform message whose reply has not reached its platform yet (``platforms/owner_turns.py``)."""
+
+    return messaging_dir() / "turns"

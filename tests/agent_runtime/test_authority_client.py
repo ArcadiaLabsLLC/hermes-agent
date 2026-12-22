@@ -61,7 +61,7 @@ def test_each_sender_gets_its_own_turn_once_and_only_the_owners_reach_is_local(p
     model.script = [{"sleep": 2, "text": "first"}]
 
     def submit(n, author=WORK, text=None, subject=host_owner_subject()):
-        return client.submit(home, session_id, text or f"task {n}", subject=subject, submission_id=f"msg:{n}",
+        return client.submit(home, session_id, text or f"task {n}", subject=subject, submission_id=f"test:{n}",
                              turn_author=author)
 
     running, queued = submit(1), submit(2)
@@ -127,10 +127,10 @@ def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_abo
     model.script = [{"sleep": 60, "text": "late"}] * 3
     # An agent's message; a person's; and a paired device's, which it named as automation is named.
     sent = {}
-    for name, subject in (("msg:1", mine), ("typed", mine), ("dispatch:x", device)):
+    for name, subject in (("delivery:1", mine), ("typed", mine), ("dispatch:x", device)):
         chat = _answered(lambda: contextvars.copy_context().run(asyncio.run, new_chat(name)))
         sent[name] = (chat, submit(chat, name, subject)["admission_id"], subject)
-    behind = submit(sent["msg:1"][0], "msg:2", mine)["admission_id"]
+    behind = submit(sent["delivery:1"][0], "delivery:2", mine)["admission_id"]
     for _ in range(600):
         if len(model.requests) == 3:
             break
@@ -139,9 +139,9 @@ def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_abo
     owner.wait()
     start_owner()
 
-    ended = _wait(client, home, sent["msg:1"][0], sent["msg:1"][1], "unknown", "terminal")
+    ended = _wait(client, home, sent["delivery:1"][0], sent["delivery:1"][1], "unknown", "terminal")
     assert (ended["status"], ended["outcome"]) == ("terminal", "interrupted")
-    assert _wait(client, home, sent["msg:1"][0], behind, "terminal")["outcome"] == "completed"  # its chat goes on
+    assert _wait(client, home, sent["delivery:1"][0], behind, "terminal")["outcome"] == "completed"  # its chat goes on
     for name in ("typed", "dispatch:x"):
         chat, admission_id, subject = sent[name]
         lost = _wait(client, home, chat, admission_id, "unknown", "terminal")

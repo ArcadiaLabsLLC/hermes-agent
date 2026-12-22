@@ -3,7 +3,7 @@ a Lens Episode's token budget and act gate.
 
 One file per lent run, ``<store_root>/run_records/<sha256(submission_id)>.json``, written by the sender before its
 submit and read once by the policy door (:mod:`.authority_policy`), which removes it when the turn ends and refuses
-a lent run (``work:``, ``sched:``, ``run:``, ``lens:``) that has none. Nothing sweeps the folder: :func:`submit_lent_run`
+a lent run (``work:``, ``sched:``, ``run:``, ``lens:``, ``msg:``) that has none. Nothing sweeps the folder: :func:`submit_lent_run`
 takes back the record of a run that will not come to read it.
 
 Beside it, ``<sha256>.run`` keeps what a run is for (its ``origin``: a row, a schedule) until the run is over, past

@@ -32,6 +32,7 @@ __all__ = [
     "DEVICE_SUBJECT_PROVIDER",
     "LENS_CALLER",
     "LENS_SUBJECT_PROVIDER",
+    "MESSAGING_SUBJECT_PROVIDER",
     "LOCAL_CONSOLE",
     "PEER_REQUESTED_BY_PREFIX",
     "ROUTE_MACHINE_KIND",
@@ -144,6 +145,8 @@ DEVICE_KINDS: tuple[str, ...] = (DEVICE_KIND_DEVICE, DEVICE_KIND_CHANNEL)
 DEVICE_SUBJECT_PROVIDER = "eternia-device"
 #: The same, for a Lens monitor's turns.
 LENS_SUBJECT_PROVIDER = "eternia-lens"
+#: The same, for a chat platform's sender (``[provider, platform, user id]``): held as an outsider's turn is.
+MESSAGING_SUBJECT_PROVIDER = "eternia-messaging"
 
 
 #: The transport name the gateway listener tags its connections with. Named here

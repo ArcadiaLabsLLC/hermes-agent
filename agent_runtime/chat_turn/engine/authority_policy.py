@@ -27,7 +27,7 @@ __all__ = ["authority_turn"]
 logger = logging.getLogger(__name__)
 
 #: A submission named for a lent run (Work row, schedule, run, Lens Episode): its sender wrote a run record first.
-_LENT_RUN_PREFIXES = ("work:", "sched:", "run:", "lens:")
+_LENT_RUN_PREFIXES = ("work:", "sched:", "run:", "lens:", "msg:")
 
 
 @contextmanager

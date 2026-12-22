@@ -63,6 +63,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MessagingLane": "agent_runtime.messaging.platforms.serve_lane",
     "MessagingRefused": "agent_runtime.messaging.platforms.models",
     "OnUpdate": "agent_runtime.messaging.platforms.transport",
+    "OwnerApprovalCards": "agent_runtime.messaging.platforms.owner_approvals",
+    "OwnerTurns": "agent_runtime.messaging.platforms.owner_turns",
     "Operator": "agent_runtime.messaging.platforms.operators",
     "OperatorStore": "agent_runtime.messaging.platforms.operators",
     "Platform": "agent_runtime.messaging.platforms.models",

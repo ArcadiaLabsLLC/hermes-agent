@@ -18,7 +18,7 @@ Extraction: done (`RT-END-BUILD-IDENTITY-SPLITS-OUT-OF-INSTALL-ROOTS`); wave 4 o
 - Waits on: install-roots, vocabulary.
 - Waited on by: chat-tools, chat-turn, command-start, harness-cli, rpc-methods, serve, serve-process.
 - Uses (links): vocabulary (5), install-roots (2).
-- Used by (links): harness-cli (5), serve-process (4), chat-turn (2), serve (2), chat-tools (1), command-start (1), rpc-methods (1).
+- Used by (links): harness-cli (5), serve-process (4), serve (3), chat-turn (2), chat-tools (1), command-start (1), rpc-methods (1).
 
 ### Upward edges it owns
 

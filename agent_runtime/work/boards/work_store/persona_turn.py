@@ -205,14 +205,13 @@ class PersonaTurnExecutor:
         since the switch. An agent whose chat is in no store, or that never chatted, gets one made by the chat's
         owner, stamped as its own and selected as its default."""
 
-        from agent_runtime.agents import AgentStore, resolve_default_chat_session_id_for_instance
+        from agent_runtime.agents import resolve_default_chat_session_id_for_instance
         from agent_runtime.chats import ChatNotAdopted, PersonaChatBusyError, adopt_chat, bind_chat
-        from agent_runtime.install_roots import resolve_persona_profile
 
         if (refusal := self.can_start(persona_instance_id)) is not None:
             raise WorkRefused(refusal, persona_instance_id)
         instance = self._instance(persona_instance_id)
-        home = resolve_persona_profile(AgentStore().get(instance.persona_id)).profile_home
+        home = self.profile_home(persona_instance_id)
         if home is None:
             raise WorkRefused(Reason.PERSONA_UNAVAILABLE, f"{instance.persona_id} has no profile")
         root = resolve_default_chat_session_id_for_instance(self._instances, persona_id=instance.persona_id,
@@ -228,6 +227,27 @@ class PersonaTurnExecutor:
             bind_chat(self._instances, persona_id=instance.persona_id, session_id=root,
                       persona_instance_id=instance.id)
         return home, root
+
+    def profile_home(self, persona_instance_id: str) -> Path | None:
+        """The home of the agent's own profile; None when it has none, or is not here."""
+
+        from agent_runtime.agents import AgentStore
+        from agent_runtime.install_roots import resolve_persona_profile
+
+        instance = self._instance(persona_instance_id)
+        return None if instance is None else resolve_persona_profile(AgentStore().get(instance.persona_id)).profile_home
+
+    def submit_from_person(self, client: AuthorityClient, persona_instance_id: str, message: str, *, subject: str,
+                           submission_id: str, turn_author: dict[str, Any]) -> tuple[Path, str, dict[str, Any]]:
+        """Someone's message from a chat platform on the session authority: ``message`` verbatim as one lent turn of the
+        agent's home chat, acting for ``subject`` and nobody else; the chat's home, its id and the turn's receipt."""
+
+        from agent_runtime.chat_turn import submit_lent_run
+
+        with _answered():
+            home, root = self._ready_on(client, persona_instance_id, submission_id)
+            return home, root, submit_lent_run(client, home, root, message, subject=subject,
+                                               submission_id=submission_id, turn_author=turn_author)
 
     @staticmethod
     def _lent_skills(home: Path, root: str, a: Assignment) -> str | None:
