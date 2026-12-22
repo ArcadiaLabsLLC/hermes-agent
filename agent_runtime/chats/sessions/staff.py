@@ -26,6 +26,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from agent_runtime.agents import PersonaInstanceStore
+
 __layer__ = "lanes"
 __all__ = [
     "MAX_STAFF_COUNT",
@@ -127,7 +129,6 @@ def idle_instances(
     from agent_runtime.install_roots import roots
     from agent_runtime.install_roots import read_install_identity
     from agent_runtime.store import last_turn_started_by_instance, start_claimed_instances
-    from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     candidates = [
@@ -203,7 +204,6 @@ def reuse_idle_or_place(
 
 
 def _resolve_agent(agent: str) -> Any:
-    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import safe_assignment_text
     from agent_runtime.agents import persona_roster
 
@@ -295,7 +295,6 @@ def _budget_refusal(review: Any, asker: str, *, wanted: int, have: int) -> dict[
 
 def _asker_autonomy(asker: str) -> Any:
     from agent_runtime.vocabulary import AutonomyLevel
-    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.agents import resolve_persona
 
     try:
@@ -318,7 +317,6 @@ def coordinator_scope(asker: str) -> Any:
 
     from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.agents import scope_for_persona
-    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.agents import resolve_persona
 
     try:
@@ -423,7 +421,5 @@ def _row(instance: Any, *, reused: bool) -> dict[str, Any]:
 
 
 def _placed_row(result: dict[str, Any]) -> dict[str, Any]:
-    from agent_runtime.agents import PersonaInstanceStore
-
     instance = PersonaInstanceStore().get(result["persona_instance_id"])
     return _row(instance, reused=False)

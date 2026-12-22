@@ -784,6 +784,8 @@ class AuthorityConnection:
         return await snapshot_info(self.authority, ref, live_reconnect=live_reconnect, resume=True)
 
     async def resume(self, ref, params):
+        from agent_runtime.chats import settle_before_opening  # fork seam: an old engine's chat is settled first
+        await settle_before_opening(self.authority.profile_id, params.get('title') or ref.session_id)
         requested = ref.session_id
         replay_from = self.replay_cursors.get(requested)
         reconnect = requested in self.reconnects
