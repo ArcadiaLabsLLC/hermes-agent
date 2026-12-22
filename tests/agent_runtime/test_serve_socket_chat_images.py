@@ -1,26 +1,45 @@
 """Large picture sends over the authenticated serve socket."""
-import base64
-import hashlib
 import json
-import queue
 import socket
-import struct
 import threading
-import zlib
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from hermes_cli.harness_parts.parser import build_parser
-from tests.agent_runtime.test_serve_rpc_office import _read_rpc
-from tests.agent_runtime.test_serve_socket_lane import _read_until, client, running_serve
-from tests.hermes_cli.test_mission_chat_budget_payload import _SESSION_ID, _seed
-from hermes_cli.harness_parts.chat_turn_argv import serve_harness
+from tests.agent_runtime.test_device_chat_link import MINE, _pair, _until, dialed  # noqa: F401 - fixture
+from tests.agent_runtime.test_serve_gateway_lane import device_client, gateway_on, running_serve  # noqa: F401 - fixture
+
+
+def test_a_full_size_picture_crosses_a_devices_chat_link_and_a_bigger_line_ends_it(gateway_on, dialed, monkeypatch):  # noqa: F811
+    from agent_runtime.chat_turn import MAX_IMAGE_BYTES
+    from agent_runtime.serve import MAX_LINE_BYTES
+    from agent_runtime.serve.socket.serve_socket import chat_frames
+
+    slots = threading.BoundedSemaphore(1)
+    monkeypatch.setattr(chat_frames, "_LARGE_READS", slots)
+    full = 4 * ((MAX_IMAGE_BYTES + 2) // 3)
+
+    def upload(connection, size):
+        connection.send({"gw": {"jsonrpc": "2.0", "id": 1, "method": "image.attach_bytes", "params": {
+            "profile": "ghost", "session_id": "x", "content_base64": "A" * size}}})
+        return _until(connection, "gw")
+
+    with running_serve() as serve, device_client(serve, _pair(MINE)) as (connection, _hello):
+        for _picture in range(2):  # the link's own answer: the whole line came through, and its slot is free again
+            assert upload(connection, full)["gw"]["error"]["data"]["reason"] == "profile_not_available"
+        try:
+            assert upload(connection, full + MAX_LINE_BYTES) is None
+        except OSError:  # closed while it was still being sent
+            pass
+        assert slots.acquire(timeout=5)
+        slots.release()
 
 
 def _png_bytes(size, index):
     """A valid one-pixel RGB PNG with a printable comment bringing it to the requested size."""
+    import struct
+    import zlib
+
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
@@ -34,7 +53,17 @@ def _png_bytes(size, index):
 def test_full_size_pictures_reach_the_turn_and_one_byte_over_gets_a_typed_refusal(
     isolate_agent_runtime_root, monkeypatch, tmp_path,
 ):
+    import base64
+    import hashlib
+    import queue
+    from pathlib import Path
+
     from agent_runtime.serve.socket.serve_socket import chat_frames
+    from hermes_cli.harness_parts.chat_turn_argv import serve_harness
+    from hermes_cli.harness_parts.parser import build_parser
+    from tests.agent_runtime.test_serve_rpc_office import _read_rpc
+    from tests.agent_runtime.test_serve_socket_lane import _read_until, client, running_serve
+    from tests.hermes_cli.test_mission_chat_budget_payload import _SESSION_ID, _seed
 
     slots = threading.BoundedSemaphore(1)
     monkeypatch.setattr(chat_frames, "_LARGE_READS", slots)
@@ -123,19 +152,44 @@ def test_absolute_attachment_deadline_survives_idle_reads_and_releases_capacity(
     slots.release()
 
 
-def test_ordinary_budget_credits_only_the_declared_attachment_data():
+def _read(data, sock, connection=None):
     from agent_runtime.serve import AuthenticatedRequestReader, caller_may_send_pictures
+
+    reader = AuthenticatedRequestReader(sock, connection=connection, may_send_pictures=caller_may_send_pictures,
+                                        initial=json.dumps(data).encode() + b"\n")
+    try:
+        return reader.read_line(deadline_seconds=None)
+    finally:
+        reader.release_frame()
+
+
+def test_an_upload_pays_for_its_own_data_and_nothing_beside_it():
+    """A paired device's upload to its chat is credited one field, up to a picture's size."""
     from agent_runtime.serve import MAX_LINE_BYTES
     from agent_runtime.serve import _LineTooLong, parse_request_line
 
-    def read(data, sock, connection=None):
-        wire = json.dumps(data).encode()
-        reader = AuthenticatedRequestReader(sock, connection=connection, may_send_pictures=caller_may_send_pictures,
-                                            initial=wire + b"\n")
-        try:
-            return reader.read_line(deadline_seconds=None)
-        finally:
-            reader.release_frame()
+    def upload(method="file.attach", **params):
+        return {"gw": {"method": method, "params": params}}
+
+    data, near_limit_text = "a" * (3 * MAX_LINE_BYTES), "m" * (MAX_LINE_BYTES - 512)
+    whole = upload(name=near_limit_text, data_url=data)
+    with socket.socket() as sock:
+        sock.settimeout(1.0)
+        line = _read(whole, sock)
+        assert parse_request_line(line) == whole
+        assert parse_request_line(line) is parse_request_line(line)
+        read_only_device = SimpleNamespace(authenticated=True, transport="gateway", device_id="fixture", device_tier="read")
+        with pytest.raises(_LineTooLong):
+            _read(whole, sock, connection=read_only_device)
+        for frame in (upload(name="m" * MAX_LINE_BYTES, data_url=data), upload(data=data, data_url=data),
+                      upload("prompt.submit", name="a.pdf", data_url=data), upload(data_url="a" * (9 * MAX_LINE_BYTES))):
+            with pytest.raises(_LineTooLong):
+                _read(frame, sock)
+
+
+def test_ordinary_budget_credits_only_the_declared_attachment_data():
+    from agent_runtime.serve import MAX_LINE_BYTES
+    from agent_runtime.serve import _LineTooLong, parse_request_line
 
     # Two real field spellings together pay only for their own data. The text on
     # either side of that threshold remains ordinary request content.
@@ -145,26 +199,14 @@ def test_ordinary_budget_credits_only_the_declared_attachment_data():
     request = {"jsonrpc": "2.0", "id": "fixture", "params": params, "method": "runtime.chat.message"}
     with socket.socket() as sock:
         sock.settimeout(1.0)
-        line = read(request, sock)
-        assert parse_request_line(line) == request
-        assert parse_request_line(line) is parse_request_line(line)
-        read_only_device = SimpleNamespace(authenticated=True, transport="gateway", device_id="fixture", device_tier="read")
-        with pytest.raises(_LineTooLong):
-            read(request, sock, connection=read_only_device)
+        assert parse_request_line(_read(request, sock)) == request
         params["message"] = "m" * MAX_LINE_BYTES
         with pytest.raises(_LineTooLong):
-            read(request, sock)
+            _read(request, sock)
         request["method"] = "runtime.ping"
         params["message"] = near_limit_text
         with pytest.raises(_LineTooLong):
-            read(request, sock)
-        # A paired device's upload to its chat: the file is credited up to a picture's size, and nothing beside it.
-        upload = {"gw": {"method": "file.attach", "params": {"name": "a.pdf", "data_url": "a" * (3 * MAX_LINE_BYTES)}}}
-        assert parse_request_line(read(upload, sock)) == upload
-        for frame in ({"method": "prompt.submit", "params": upload["gw"]["params"]},
-                      {"method": "file.attach", "params": {"data_url": "a" * (9 * MAX_LINE_BYTES)}}):
-            with pytest.raises(_LineTooLong):
-                read({"gw": frame}, sock)
+            _read(request, sock)
 
 
 @pytest.mark.parametrize("stop_during_read", [False, True])
