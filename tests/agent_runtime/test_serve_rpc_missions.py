@@ -181,6 +181,32 @@ def test_a_turn_that_died_with_the_session_owner_reads_failed(placed_agent):
         assert not db.admissions.list_unknown() and phase() == "failed"
 
 
+def test_a_turn_that_failed_on_a_living_session_owner_reads_failed(placed_agent):
+    from agent_runtime.chats.sessions.chat_record import open_chat_writer
+    from persistence.conversation.messages import NewMessage
+
+    sid = arm(placed_agent)
+
+    def take(db, epoch, request_id, outcome):
+        db.admissions.admit(epoch=epoch, principal_id="human", session_id=sid, request_id=request_id,
+                            payload={"text": "go on"})
+        turn = db.admissions.claim(epoch=epoch, session_id=sid)
+        db.messages.append(sid, NewMessage(role="user", content="go on"))
+        db.admissions.settle(epoch=epoch, admission_id=turn.admission_id, generation=turn.generation, outcome=outcome,
+                             result={"result": {"final_response": ""}, "usage": {}})
+        [item] = read()["items"]
+        return item["phase"], item["needs_attention"], item["next_action"]
+
+    with open_chat_writer(sid) as db:
+        epoch = db.runtime.begin_epoch(instance_id="owner")
+        assert take(db, epoch, "one", "failed") == ("failed", True, "open_console")
+        assert take(db, epoch, "two", "completed")[0] == "unknown"  # the next turn is newer than the failure
+        assert take(db, epoch, "three", "interrupted")[0] == "unknown"  # the person's own Stop is no failure
+        take(db, epoch, "four", "failed")
+    chat_goal.manager(sid).set("Another goal")
+    assert read()["items"][0]["phase"] == "unknown"  # the failure is older than this goal
+
+
 def test_attention_order_and_cursor_bind_the_whole_visible_answer(placed_agent):
     blocked = arm(placed_agent, "First")
     goal = chat_goal.manager(blocked)

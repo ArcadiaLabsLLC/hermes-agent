@@ -40,7 +40,7 @@ class Root:
     raw: str
     goal: Any
     archived: bool
-    lost_turn: bool  # its last turn died with the session owner's process (:func:`_lost_turn`)
+    failed_turn: bool  # its last turn on the session owner failed or died (:func:`_failed_turn`)
 
 
 # One join per distinct head. A goal without a listed, stamped root is not a navigation target.
@@ -119,16 +119,25 @@ class _Roster:
             self.live(member)
         archived = retired or place.archived or bool(row["archived"] and not row["auto_archived"])
         return Root(sid, owner, wid, seat.persona_id, holder, assigned, row["value"], goal, archived,
-                    _lost_turn(db, sid))
+                    _failed_turn(db, sid, goal.created_at))
 
 
-def _lost_turn(db, session_id):
-    """Whether the chat's last turn died with the session owner's process, off upstream's own records: a person's
-    message waits as ``unknown`` until they decide; a goal's own follow-up is closed at the restart with a notice."""
+def _failed_turn(db, session_id, since):
+    """Whether the chat's last turn failed, or died with the session owner's process, off upstream's own records: a
+    failed turn's outcome says so (one from before the goal is not the goal's); a dead one's message waits as
+    ``unknown`` until its person decides, and a goal's own follow-up is closed at the restart with a notice."""
     from agent.turn_failure_copy import AUTOMATION_INTERRUPTED_NOTICE
 
     if session_db_read_all(db, "SELECT 1 FROM session_admissions WHERE target_session_id=? AND status='unknown' LIMIT 1",
                            (session_id,)):
+        return True
+    # Only a turn that started has a mark: a steer or a cancelled message after the failure is no newer turn.
+    last = session_db_read_all(db, "SELECT outcome, transcript_mark FROM session_admissions WHERE target_session_id=? "
+                               "AND transcript_mark IS NOT NULL ORDER BY seq DESC LIMIT 1", (session_id,))
+    # MUTATION: skip this and a turn that failed while its owner lives reads unknown, which asks nobody to look.
+    if last and last[0]["outcome"] == "failed" and session_db_read_all(
+            db, "SELECT 1 FROM messages WHERE session_id=? AND id>? AND timestamp>=? LIMIT 1",
+            (persona_chat_native_tip(db, session_id), last[0]["transcript_mark"], since)):
         return True
     last = session_db_read_all(db, "SELECT content FROM messages WHERE session_id=? AND active=1 AND role NOT IN "
                                "('session_meta','system') ORDER BY id DESC LIMIT 1",
