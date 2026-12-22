@@ -15,7 +15,6 @@ SAME decision the argv verb reaches (``harness work cancel``): ``running_work.st
 issued before this work started cannot have been aimed at it. ``console`` tier.
 """
 
-
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
 from agent_runtime.serve import method
