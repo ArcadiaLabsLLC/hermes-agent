@@ -21,8 +21,7 @@ import only the names in ``__all__``; the modules here import one another, never
   the session authority, acting for whoever sent the room message. A room from before goes on: its members' old chats move when first used.
 - ``room_state``: Room policy and read projection over the hosted-room journal: roster, limits, publish, retention
   and the room view.
-- ``room_commands``: Applies room commands idempotently: send, invite, remove, stop, cancel, respond, answer, retry,
-  abandon.
+- ``room_commands``: Applies room commands idempotently: send, invite, remove, stop, end, respond and answer.
 - ``room_definition``: The non-spatial room configuration and the execution-only projection a run uses.
 - ``room_display``: Resolves the words and state codes every discussion surface shows for a room and its tasks.
 - ``room_owner``: Scopes a room to the account that owns it and refuses other accounts.

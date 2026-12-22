@@ -147,7 +147,7 @@ class RoomState:
                     logger.warning("Discussion room disband deferred: %s (%s)", rid, type(exc).__name__)
                     return DISBAND_DEFERRED
         except rooms.RoomNotFoundError:
-            pass
+            pass  # stopped before it had a room, or pruned since
         return refusal
 
     def sweep(self) -> None:

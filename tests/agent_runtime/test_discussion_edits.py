@@ -179,7 +179,7 @@ def test_revocation_cancels_before_next_native_turn(engine, monkeypatch):
     # Admission has a grant. The first background dispatch observes its loss.
     def authorize(owner, **kwargs):
         import threading
-        if threading.current_thread().name.startswith("native-discussion"):
+        if threading.current_thread() is not threading.main_thread():
             return {}
         return allowed(owner, **kwargs)
 
@@ -187,4 +187,4 @@ def test_revocation_cancels_before_next_native_turn(engine, monkeypatch):
     run = begin(service)
     wait_until(lambda: context.calls or service.runs.get(run["run_id"])["phase"] == "paused")
     assert not context.calls
-    assert any(row["receipt"]["status"] == "cancelled" for row in service.attempts.rows(run["run_id"]))
+    assert [task["status"] for task in service.view("ws", run["run_id"])["tasks"]] == ["cancelled"]

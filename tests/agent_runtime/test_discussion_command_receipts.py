@@ -72,7 +72,7 @@ def test_lost_native_ack_never_retries_after_the_attempt_boundary(engine, monkey
         calls.append((row["native_id"], request_id, choice))
         raise RuntimeError("lost acknowledgement")
 
-    monkeypatch.setattr(service.turns, "respond_approval", lost_ack)
+    monkeypatch.setattr(service.execution, "respond_approval", lost_ack)
     try:
         assert context.entered.wait(timeout=20)
         task = wait_until(lambda: next((row for row in _get(service, rid)["tasks"] if row.get("native_id")), None))

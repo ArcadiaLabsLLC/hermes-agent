@@ -6,8 +6,7 @@ import os
 
 import pytest
 
-from tests.agent_runtime.test_discussion_runtime import ExecutionContext
-from agent_runtime.discussions import DiscussionService
+from tests.agent_runtime.test_discussion_runtime import ExecutionContext, room_service
 
 
 class _Frames:
@@ -31,33 +30,7 @@ class _Frames:
 def _serve(pipe, root, paused, release):
     from agent_runtime.serve_process.session import ServeSession
 
-    if isinstance(root, tuple):
-        from agent_runtime.discussions import NativeContext
-        from tests.agent_runtime.test_operator_session_models import _refuse_closed_port
-        from hermes_cli import inventory, models
-        inventory._prewarm_pricing_async = lambda *args, **kwargs: None
-        models._urlopen_model_catalog_request = _refuse_closed_port(models._urlopen_model_catalog_request)
-        service = DiscussionService(NativeContext(*root))
-        service.start()
-    else:
-        service = DiscussionService(ExecutionContext(root))
-    turns, attempts = service.turns, service.attempts
-    coords = ("run", "task", 1)
-
-    def cancel():
-        update = attempts.update
-
-        def contested(row, **kwargs):
-            paused.set()
-            assert release.wait(25)
-            return update(row, **kwargs)
-
-        attempts.update = contested
-        try:
-            return turns.interrupt(attempts.get(*coords))
-        finally:
-            attempts.update = update
-
+    service = room_service(ExecutionContext(root))
     connect = service.definitions._connect
 
     def barrier():
@@ -74,35 +47,9 @@ def _serve(pipe, root, paused, release):
 
     def lines():
         while (request := pipe.recv()) is not None:
-            if request in ("before", "after"):
-                from agent_runtime.agents.identity.persona_assignments import store
-                original = store.atomic_json_write
-
-                def crash(path, value, **kwargs):
-                    if "chat_model_resets" in value:
-                        if fault == "after":
-                            original(path, value, **kwargs)
-                        raise OSError("fault at the atomic rename")
-                    return original(path, value, **kwargs)
-
-                fault = request
-                store.atomic_json_write = crash
-                pipe.send(True)
-            elif request == "pause":
+            if request == "pause":
                 barrier()
                 pipe.send(True)
-            elif request == "begin":
-                attempts.begin(*coords, {"member_id": "m", "session_id": "session"}, "question")
-                pipe.send(True)
-            elif request == "cancel":
-                pipe.send(cancel())
-            elif request == "claim":
-                pipe.send(attempts.claim(attempts.get(*coords), pid=turns.pid, started=turns.started))
-            elif request == "settle":
-                row = attempts.get(*coords)
-                pipe.send(attempts.update(row, stage="terminal", receipt={"status": "settled", "text": "saved"}))
-            elif request == "read":
-                pipe.send(attempts.get(*coords)["receipt"])
             else:
                 yield json.dumps(request) + "\n"
 
@@ -149,40 +96,6 @@ def _pair(root):
                 process.kill()
                 process.join()
             client.close()
-
-
-@pytest.mark.timeout(150)
-def test_cancel_cannot_erase_a_winning_claim(tmp_path):
-    with _pair(tmp_path) as (a, b, paused, release):
-        assert _request(a, "begin")
-        b.send("cancel")
-        assert paused.wait(10)
-        assert _request(a, "claim")
-        release.set()
-        assert _receive(b) is False
-        assert _request(a, "settle")
-        assert _request(b, "read") == {"status": "settled", "text": "saved"}
-
-
-def test_stale_worker_cannot_clear_a_question_or_cancel_a_continuation(tmp_path):
-    service = DiscussionService(ExecutionContext(tmp_path))
-    try:
-        attempts = service.attempts
-        coords = ("run", "task", 1)
-        row = attempts.begin(*coords, {"member_id": "m", "session_id": "s"}, "question")
-        assert attempts.claim(row, pid=1, started=2)
-        running = attempts.get(*coords)
-        assert attempts.update(running, stage="waiting_input", question={"question": "A?"})
-        assert not attempts.update(running, stage="uncertain")
-        waiting = attempts.get(*coords)
-        assert waiting["question"] == {"question": "A?"}
-        next_row = attempts.answer(*coords, expected_native_id=row["native_id"], key="answer", answer="A")
-        assert not attempts.update(waiting, stage="terminal", receipt={"status": "cancelled"})
-        assert attempts.get(*coords) == next_row
-        assert service.turns.interrupt(next_row)
-        assert not attempts.claim(next_row, pid=1, started=2)
-    finally:
-        service.close()
 
 
 @pytest.mark.timeout(150)

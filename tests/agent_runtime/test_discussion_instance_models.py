@@ -1,32 +1,46 @@
-"""Native room model controls share exact-session storage and admission guards."""
-from contextlib import closing
+"""A room member's model is its own chat's: what a person may change from the room, and what nobody may.
+
+The inventory, the agents and the room are real; the session authority is stood in for (``RoomAuthority``)."""
+import json
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
-from agent_runtime.prompt_observability import chat_context_fill, persist_prompt_observability_context
-from agent_runtime.serve import RpcContext
-from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.install_roots import roots
-from agent_runtime.discussions import NativeContext
-from tests.agent_runtime.discussion_principal import call as execute
-from agent_runtime.discussions import DiscussionError
-from agent_runtime.discussions import DiscussionService
-from agent_runtime.install_roots import ensure_install_identity
-from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import default_persona_session_db
-from agent_runtime.chats import chat_session_model_config
-from agent_runtime.chats.sessions.persona_chat_session import chat_model_override_from_config
 from agent_runtime.chats import model_key
+from agent_runtime.discussions import DiscussionError, NativeContext
+from agent_runtime.install_roots import ensure_install_identity, roots
+from agent_runtime.serve import serve_rpc
 from hermes_constants import get_hermes_home
+from tests.agent_runtime.discussion_principal import call as execute
 from tests.agent_runtime.office_seed import seed_workspace_record
-from tests.agent_runtime.test_discussion_runtime import room_timings, wait_until
 from tests.agent_runtime.placed_agent import chat_head, OWNER, OTHER  # noqa: F401  (fixtures)
-from tests.agent_runtime.test_operator_session_models import catalog, PROVIDER
 from tests.agent_runtime.placed_agent import qa_persona, placed_agent, PERSONA, WORKSPACE  # noqa: F401  (fixtures)
+from tests.agent_runtime.test_discussion_runtime import RoomAuthority, room_service, wait_until
 
 pytestmark = pytest.mark.timeout(90)
+PROVIDER = "custom:test-endpoint"
+
+
+class _Context(NativeContext):
+    lose_callback = False
+
+    def member_home(self, _member):
+        return self.home
+
+    def invoke(self, turn):
+        return turn.ask("clarify", question="Which?", choices=["A", "B"]) or ""
+
+
+@pytest.fixture
+def catalog(monkeypatch):
+    """One endpoint with two models, as the agents' profile offers them; nothing listens there."""
+    monkeypatch.setattr("hermes_cli.inventory._prewarm_pricing_async", lambda *_a, **_k: None)
+    home = get_hermes_home()
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "config.yaml").write_text(json.dumps({"providers": {"test-endpoint": {
+        "name": "Test endpoint", "base_url": "http://127.0.0.1:1/v1", "key_env": "TEST_ENDPOINT_API_KEY",
+        "discover_models": False, "models": {"first": {}, "second": {}}}}}), encoding="utf-8")
+    (home / ".env").write_text("TEST_ENDPOINT_API_KEY=isolated-test-key\n", encoding="utf-8")
 
 
 @pytest.fixture
@@ -36,8 +50,9 @@ def native_room(placed_agent, catalog):
                     idempotency_key="second-model-member")))["result"]
     install = ensure_install_identity(roots.store_root()).install_id
     seed_workspace_record("ws_conversations")
-    context = NativeContext(roots.store_root(), get_hermes_home(), install)
-    service = DiscussionService(context, **room_timings(), context_fill=chat_context_fill)
+    context = _Context(roots.store_root(), get_hermes_home(), install)
+    context.authority = RoomAuthority(context)
+    service = room_service(context)
     service.start()
     try:
         run = execute(service, "run.start_room", dict(workspace_id="ws_conversations",
@@ -64,76 +79,42 @@ def model_call(service, run, member, *, owner=OWNER, **values):
     return execute(service, "run.member_models", identity, actor_id="operator")["facts"]
 
 
-def test_native_member_model_changes_only_exact_room_session(native_room):
+def _selection(service, run, member, key, *, owner=OWNER, **values):
+    return dict(workspace_id=run["workspace_id"], run_id=run["run_id"], member_id=member["member_id"],
+                client_scope=owner, expect_revision=service.runs.get(run["run_id"])["revision"],
+                idempotency_key=key, **values)
+
+
+def test_a_members_model_changes_only_its_own_chat(native_room):
     service, run, (first, second) = native_room
-    store = PersonaInstanceStore()
+    store, chats = PersonaInstanceStore(), service.context.authority.chats
     before = store.get(first["instance_id"])
-    facts = model_call(service, run, first)
     peer = model_call(service, run, second)
     chosen = model_call(service, run, first, model_id=model_key(PROVIDER, "first"))
-    assert chosen["session_id"] == facts["session_id"] == first["session_id"]
-    assert chosen["current_model_id"] == model_key(PROVIDER, "first")
+    assert chosen["session_id"] == first["session_id"] and chosen["current_model_id"] == model_key(PROVIDER, "first")
     assert model_call(service, run, second)["current_model_id"] == peer["current_model_id"]
+    assert chats[first["session_id"]]["info"] == {"provider": PROVIDER, "model": "first"}
+    assert not chats[second["session_id"]]["info"] and not service.context.authority.turns
     assert store.get(first["instance_id"]) == before
-    with closing(default_persona_session_db()) as db:
-        config = chat_session_model_config(db, first["session_id"])
-        assert config["client_scope"] == OWNER
-        assert chat_model_override_from_config(config)["model"] == "first"
-    assert not service.attempts.rows(run["run_id"])
-    saved = model_call(service, run, first, model_id=model_key(PROVIDER, "second"), save_default=True)
-    assert saved["default_model_id"] == model_key(PROVIDER, "second")
-    after = store.get(first["instance_id"])
-    assert after.model == "second"
-    assert after.default_chat_session_id == before.default_chat_session_id
-    assert after.workspace_id == WORKSPACE
 
 
-def test_native_member_model_refuses_foreign_owner_and_unsettled_turn(native_room):
+def test_a_pick_is_refused_to_others_and_while_the_member_works(native_room):
     service, run, (member, _) = native_room
     choice = dict(model_id=model_key(PROVIDER, "first"))
     with pytest.raises(DiscussionError, match="run not found"):
         model_call(service, run, member, owner=OTHER, **choice)
     with pytest.raises(DiscussionError, match="member not found"):
         model_call(service, run, {"member_id": "missing"}, **choice)
-    # A running turn is its chat root's held lease.
-    with persona_chat_root_lease(member["session_id"]), pytest.raises(DiscussionError, match="conversation busy"):
+    execute(service, "run.send", dict(workspace_id=run["workspace_id"], run_id=run["run_id"], client_scope=OWNER,
+        expect_revision=service.runs.get(run["run_id"])["revision"], idempotency_key="send", message="Go"), actor_id="operator")
+    wait_until(lambda: service.context.authority.turns)
+    # MUTATION (``member_models._select``): drop the unresolved check and a pick lands under a running turn.
+    with pytest.raises(DiscussionError, match="conversation busy"):
         model_call(service, run, member, **choice)
-    with closing(default_persona_session_db()) as db:
-        assert chat_model_override_from_config(chat_session_model_config(db, member["session_id"])) is None
+    assert not service.context.authority.chats[member["session_id"]]["info"]
 
 
-
-def test_member_model_answer_says_how_full_its_context_is(native_room):
-    service, run, (first, second) = native_room
-
-    def usage(member, **values):  # through runtime.discussion.run.member_model(s), as Eternia calls it
-        if values:
-            values.update(expect_revision=service.runs.get(run["run_id"])["revision"], idempotency_key="usage")
-        reply = serve_rpc.handle_request(dict(jsonrpc="2.0", id="m", params=dict(
-            workspace_id=run["workspace_id"], run_id=run["run_id"], member_id=member["member_id"],
-            client_scope=OWNER, **values), method="runtime.discussion.run.member_model" + ("" if values else "s")),
-            RpcContext(caller=STDIO_OWNER, discussions=lambda: service))
-        if values:
-            assert reply["result"]["command_result"]["state"] == "done"
-            return usage(member)
-        return {k: v for k, v in reply["result"]["facts"]["usage"].items() if k.startswith("context_")}
-
-    assert usage(first) == {}
-    with service.context.scope():  # the row a member's turn persists; Details draws the same budget
-        persist_prompt_observability_context({"context_id": "ctx-first", "persona_instance_id": first["instance_id"],
-            "session_id": first["session_id"], "context_budget": {"used_tokens": 1200, "window_tokens": 200000}})
-    fill = {"context_used": 1200, "context_max": 200000}
-    assert usage(first) == usage(first, model_id=model_key(PROVIDER, "first")) == fill
-    assert usage(second) == {}
-
-
-def _selection(service, run, member, key, **values):
-    return dict(workspace_id=run["workspace_id"], run_id=run["run_id"], member_id=member["member_id"],
-                client_scope=OWNER, expect_revision=service.runs.get(run["run_id"])["revision"],
-                idempotency_key=key, **values)
-
-
-def test_member_selection_b13_and_replay(native_room):
+def test_a_pick_is_checked_and_its_replay_changes_nothing_again(native_room):
     service, run, (member, _) = native_room
     pick = _selection(service, run, member, "first", model_id=model_key(PROVIDER, "first"))
 
@@ -142,6 +123,8 @@ def test_member_selection_b13_and_replay(native_room):
 
     with pytest.raises(DiscussionError, match="model unavailable"):
         change(model_id=model_key(PROVIDER, "not-offered"))
+    with pytest.raises(DiscussionError, match="invalid model selection"):  # an agent's default is its profile's
+        change(save_default=True)
     assert service.runs.commands(run["run_id"]) == []
     result = change()
     assert result["command_result"]["state"] == "done"
@@ -149,71 +132,10 @@ def test_member_selection_b13_and_replay(native_room):
         change(model_id=model_key(PROVIDER, "second"))
     with pytest.raises(DiscussionError, match="stale revision"):
         change(idempotency_key="stale")
-    with pytest.raises(DiscussionError, match="reasoning"):
-        model_call(service, run, member, reasoning_effort="turbo")
     assert len(service.runs.commands(run["run_id"])) == 1
-    saved = model_call(service, run, member, model_id=model_key(PROVIDER, "second"), save_default=True)
-    assert saved["current_model_id"] == saved["default_model_id"] == model_key(PROVIDER, "second")
+    second = model_call(service, run, member, model_id=model_key(PROVIDER, "second"))["current_model_id"]
     assert change() == result
-    assert model_call(service, run, member)["current_model_id"] == saved["default_model_id"]
-    later = model_call(service, run, member, model_id=pick["model_id"])
-    assert later["current_model_id"] == pick["model_id"]
-
-
-@pytest.mark.parametrize("fault", ["before", "after"])
-@pytest.mark.timeout(150)
-def test_two_serves_atomic_default(native_room, fault):
-    from tests.agent_runtime.test_discussion_processes import _pair, _request
-
-    service, run, (member, _) = native_room
-    first, second = (model_key(PROVIDER, name) for name in ("first", "second"))
-    context = service.context
-    before = model_call(service, run, member, model_id=first)
-    params = _selection(service, run, member, "atomic", model_id=second, save_default=True)
-    rpc = dict(jsonrpc="2.0", id="rpc", method="runtime.discussion.run.member_model", params=params)
-    with _pair((context.root, context.home, context.install_id)) as (a, b, _, _):
-        invalid = _request(a, dict(rpc, params=dict(params, model_id=model_key(PROVIDER, "missing"))))
-        assert invalid.get("error", {}).get("data", {}).get("reason") == "model_unavailable", invalid
-        assert _request(a, fault)
-        failed = _request(a, rpc)
-        assert failed["error"]["data"]["reason"] == "operation_outcome_unknown", failed
-        retry = _request(b, rpc)
-        assert retry["result"]["command_result"]["state"] == "unknown", retry
-        read = dict(rpc, method=rpc["method"]+"s",
-                    params={k: params[k] for k in ("workspace_id", "run_id", "member_id", "client_scope")})
-        facts = _request(b, read)["result"]["facts"]
-        expected = (first, before["default_model_id"]) if fault == "before" else (second, second)
-        assert (facts["current_model_id"], facts["default_model_id"]) == expected
-    with closing(default_persona_session_db()) as db:
-        effective = chat_model_override_from_config(chat_session_model_config(db, member["session_id"]))
-        assert (effective or {}).get("model") == ("first" if fault == "before" else None)
-
-
-def test_retained_effort_requires_positive_target_evidence(native_room, monkeypatch):
-    from agent_runtime.chat_verbs import operator_session_models as picker
-    service, run, (member, _) = native_room
-    first, second = (model_key(PROVIDER, name) for name in ("first", "second"))
-    model_call(service, run, member, model_id=first)
-    model_call(service, run, member, reasoning_effort="low")
-    revision = service.runs.get(run["run_id"])["revision"]
-    original = picker.operator_model_facts
-
-    def unavailable(params):
-        result = original(params)
-        for item in result["facts"]["models"]:
-            if item["id"] == second:
-                item["reasoning_capabilities"] = {"state": "unknown", "levels": None}
-        return result
-
-    with monkeypatch.context() as patch:
-        patch.setattr(picker, "operator_model_facts", unavailable)
-        with pytest.raises(DiscussionError, match="reasoning capabilities unavailable"):
-            model_call(service, run, member, model_id=second, save_default=True)
-    assert service.runs.get(run["run_id"])["revision"] == revision
-    assert model_call(service, run, member)["current_model_id"] == first
-    after = model_call(service, run, member, model_id=second, save_default=True)
-    assert after["current_model_id"] == after["default_model_id"] == second
-    assert after["reasoning_effort"] == "low"
+    assert model_call(service, run, member)["current_model_id"] == second == model_key(PROVIDER, "second")
 
 
 def _device(service, operation, params):
@@ -229,7 +151,7 @@ def test_an_account_starts_a_room_locally_and_changes_no_local_agent(native_room
     one in a workspace no account owns; the agent's own record is that workspace's content, the operator's alone.
 
     MUTATION (``definition_rpc.workspace_access``): ask write intent there and the device's room is refused.
-    MUTATION (``member_models._select``): drop the agent-default arm and the device saves the local agent's default.
+    MUTATION (``member_models._select``): let ``save_default`` by and the agent's pick is taken for the room's.
     MUTATION (``discussions.rpc._principal_request``): let no ``client_scope`` read as the operator and the
     unscoped device lists every account's rooms."""
     service, run, members = native_room
@@ -244,7 +166,7 @@ def test_an_account_starts_a_room_locally_and_changes_no_local_agent(native_room
     identity = dict(workspace_id=run["workspace_id"], run_id=run["run_id"], member_id=first["member_id"],
                     client_scope=OWNER)
     revision = service.runs.get(run["run_id"])["revision"]
-    with pytest.raises(DiscussionError, match="scope denied"):
+    with pytest.raises(DiscussionError, match="invalid model selection"):
         _device(service, "run.member_model", dict(identity, expect_revision=revision, idempotency_key="device-default",
                                                   model_id=model_key(PROVIDER, "second"), save_default=True))
     assert store.get(first["instance_id"]) == before

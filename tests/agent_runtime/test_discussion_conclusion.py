@@ -4,10 +4,7 @@ from dataclasses import replace
 import pytest
 
 from agent_runtime.discussions import DefinitionError
-from agent_runtime.discussions import DiscussionService
-from agent_runtime.chat_turn import transition_mission_chat_turn
-from agent_runtime.chats import persona_chat_root_lease
-from tests.agent_runtime.test_discussion_runtime import engine, room_timings, wait_until, settled, command
+from tests.agent_runtime.test_discussion_runtime import command, engine, room_service, settled, wait_until
 from tests.agent_runtime.test_native_discussion_room import spec
 
 pytestmark = pytest.mark.timeout(90)
@@ -35,7 +32,7 @@ def test_conclusion_is_opt_in_and_exactly_once_across_reconstruction(engine, ena
         assert ctx.calls[-1].client_message_id != ctx.calls[0].client_message_id
         assert view["log"]["events"][-1]["payload"]["reason_code"] == "conclusion_completed"
     service.close()
-    restored = DiscussionService(ctx, **room_timings())
+    restored = room_service(ctx)
     try:
         restored.start()
         restored.prepare(restored.bindings()[0])
@@ -68,7 +65,6 @@ def test_conclusion_failure_and_confirmed_stop_keep_public_history(engine, outco
         command(service, run, "stop")
         wait_until(lambda: service.runs.get(run["run_id"])["phase"] == "paused")
         view = service.view("ws", run["run_id"])
-        assert not service.turns._live
     assert len([e for e in view["log"]["events"] if e["kind"] == "message.member"]) == 2
     assert len(ctx.calls) == 3
 
@@ -81,41 +77,33 @@ def test_conclusion_requires_an_explicit_member():
         type(spec(2)).parse(value)
 
 
-def test_conclusion_approval_survives_owner_reconstruction_and_answers_exact_turn(engine):
+def test_a_question_survives_a_restart_and_its_answer_goes_to_the_same_turn(engine):
+    """MUTATION: drop the snapshot's prompts (``authority_members._follow``) and the restarted room shows no question."""
     service, ctx = engine
-    def invoke(args):
-        if "scheduled final synthesis" not in args.message:
-            return ctx.model(args)
-        ctx.calls.append(args)
-        with persona_chat_root_lease(args.session_id):
-            metadata = {"root_chat_session_id": args.session_id}
-            transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
-                turn_id=args.client_message_id, state="executing", metadata=metadata)
-            metadata.update(native_committed=True, stored_reply="Choose a conclusion format.",
-                auxiliary_result={"clarify": {"question": "Brief or detailed?", "choices": ["Brief", "Detailed"]}})
-            transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
-                turn_id=args.client_message_id, state="projected", metadata=metadata)
-            args.payload_sink({"ok": True, "reply": metadata["stored_reply"]})
-            return 0
+    heard = []
+
+    def invoke(turn):
+        if "scheduled final synthesis" in turn.message:
+            heard.append((turn.session_id, turn.ask("clarify", question="Brief or detailed?", choices=["Brief", "Detailed"])))
+        return ctx.model(turn)
+
     ctx.invoke = invoke
     run = start(service)
-    question = wait_until(lambda: next((t for t in service.view("ws", run["run_id"])["tasks"] if t["question"]), None))
-    assert len(ctx.calls) == 3
-    original = ctx.calls[-1]
+
+    def asked(where):
+        return next((task for task in where.view("ws", run["run_id"])["tasks"] if task["question"]), None)
+
+    question = wait_until(lambda: asked(service))
     service.close()
-    restored = DiscussionService(ctx, **room_timings())
+    restored = room_service(ctx)
     try:
         restored.start()
-        recovered = next(t for t in restored.view("ws", run["run_id"])["tasks"] if t["question"])
-        assert recovered["native_id"] == question["native_id"]
-        assert recovered["question"]["question"] == "Brief or detailed?"
-        assert len(ctx.calls) == 3
+        recovered = wait_until(lambda: asked(restored))
+        assert (recovered["native_id"], recovered["question"]) == (question["native_id"], question["question"])
         command(restored, run, "answer", task_id=recovered["task_id"], generation=recovered["generation"],
                 native_id=recovered["native_id"], answer="Brief")
         view = wait_until(lambda: settled(restored, run))
-        assert len(ctx.calls) == 4
-        assert ctx.calls[-1].message == "Brief"
-        assert ctx.calls[-1].session_id == original.session_id
+        assert heard == [(ctx.calls[0].session_id, "Brief")] and len(ctx.calls) == 3
         assert view["log"]["events"][-1]["payload"]["reason_code"] == "conclusion_completed"
     finally:
         restored.close()

@@ -61,7 +61,7 @@ def member_models(service, params, actor, *, select=False, granted, reader):
             if not granted() or _member_model_binding(service, current, member, reader.own) != target:
                 raise DiscussionError("scope_denied")
             return {"member_id": mid, "run_revision": run["revision"], "read_revision": result["read_revision"],
-                    "facts": _with_context_fill(service, result["facts"], member)}
+                    "facts": result["facts"]}
         except OperatorConversationRefused as exc:
             raise DiscussionError(exc.reason) from exc
 
@@ -70,16 +70,13 @@ def _select(service, params, signature, run, member, target, granted, reader):
     rid, key = run["run_id"], params["idempotency_key"]
     claimed = False
     choice = {k: params[k] for k in ("model_id", "reasoning_effort") if k in params}
-    scope = "agent_default" if params.get("save_default") else "conversation"
+    if params.get("save_default"):  # the default is the profile's, for every agent of that persona: no room sets it
+        raise DiscussionError("invalid_model_selection")
 
     def claim():
         nonlocal claimed
         from .definition_rpc import workspace_access
         workspace_access(service.context, run["workspace_id"], owner_reader(run["owner_scope"], reader.own), write=True)
-        # The agent's default lives in its own record, its workspace's content: write intent, the caller's reader.
-        # MUTATION: drop this arm and test_discussion_instance_models' account saves a local agent's default.
-        if scope == "agent_default" and not service.context.agent_writable(reader, target["workspace_id"]):
-            raise DiscussionError("scope_denied")
         if _member_model_binding(service, run, member, reader.own) != target:
             raise DiscussionError("profile_binding_changed")
         with service._lock:
@@ -94,7 +91,7 @@ def _select(service, params, signature, run, member, target, granted, reader):
             claimed = True
 
     try:
-        service.execution.select_member_model(member, dict(target, scope=scope, **choice), key, claim)
+        service.execution.select_member_model(member, dict(target, **choice), key, claim)
         return service.runs.finish_model(rid, key, signature)
     except DiscussionError as exc:
         if claimed and exc.reason != "operation_outcome_unknown":  # refused, not unknown: the room goes on
@@ -109,11 +106,3 @@ def _select(service, params, signature, run, member, target, granted, reader):
     finally:
         if claimed:
             service.announce((rid,))
-
-
-def _with_context_fill(service, facts, member):
-    """How full the member's context is, from the reader the serve hands the service at bind
-    (``chat_context_fill``: the figure Details shows for that chat). A member's turn runs the
-    mission-chat commit, which persists the row it reads. Absent until the session has one."""
-    fill = service.context_fill(member["instance_id"], member["session_id"]) if service.context_fill else None
-    return {**facts, "usage": {**(facts.get("usage") or {}), **fill}} if fill else facts

@@ -5,14 +5,14 @@ from types import SimpleNamespace
 import pytest
 
 from tests.agent_runtime.discussion_principal import call as execute_discussion
-from agent_runtime.discussions import DefinitionError, DiscussionError, DiscussionService
-from tests.agent_runtime.test_discussion_runtime import ExecutionContext
+from agent_runtime.discussions import DefinitionError
+from tests.agent_runtime.test_discussion_runtime import ExecutionContext, room_service
 from tests.agent_runtime.test_native_discussion_room import spec
 
 
 def test_account_pages_are_stable_scoped_and_batched(tmp_path, monkeypatch):
     context = ExecutionContext(tmp_path)
-    service = DiscussionService(context)
+    service = room_service(context)
     owner, other = "a"*64, "b"*64
     visible = {"ws": SimpleNamespace(name="One"), "second": SimpleNamespace(name="Two")}
     queries = []
