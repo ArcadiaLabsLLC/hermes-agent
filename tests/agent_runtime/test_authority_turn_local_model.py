@@ -22,6 +22,9 @@ from tests.agent_runtime.test_serve_socket_lane import running_serve
 KEY = "local-server-key"
 
 
+pytestmark = pytest.mark.timeout(180)  # a real gateway start
+
+
 class _Requests(list):
     """The model's requests, with the turns that held the model as each arrived."""
 
