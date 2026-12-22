@@ -80,7 +80,7 @@ def _episode_chat(client: AuthorityClient, persona_id: str, episode: Any, turn_i
     agent, refusal = reuse_or_place(persona_id)
     if agent is None:
         return home, "", str((refusal or {}).get("reason") or "open_chat_refused")
-    return home, _answered(lambda: client.create_chat(
+    return home, _until_the_owner_answers(lambda: client.create_chat(
         home, agent, title=episode_title(episode), request_id=f"{turn_id}:chat", client_scope=owner,
         lens_monitor_id=episode.monitor_id)), None
 
@@ -95,18 +95,18 @@ def _run(client: AuthorityClient, home: Any, session_id: str, message: str, subm
 
     subject = "auth:v1:" + json.dumps([LENS_SUBJECT_PROVIDER, "", episode.monitor_id], separators=(",", ":"))
     author = {"id": f"lens:{episode.monitor_id}", "name": episode.monitor_id, "is_bot": True}
-    receipt = _answered(lambda: submit_lent_run(client, home, session_id, message, subject=subject,
+    receipt = _until_the_owner_answers(lambda: submit_lent_run(client, home, session_id, message, subject=subject,
                                                 submission_id=submission_id, turn_author=author, lens=lent))
     while receipt["status"] not in ("terminal", "unknown"):
         time.sleep(_POLL_SECONDS)
-        receipt = _answered(lambda: client.receipt(home, session_id, receipt["admission_id"], include_result=True))
+        receipt = _until_the_owner_answers(lambda: client.receipt(home, session_id, receipt["admission_id"], include_result=True))
     if receipt["status"] == "unknown":
-        _answered(lambda: client.resolve_unknown(home, session_id, receipt["admission_id"],
+        _until_the_owner_answers(lambda: client.resolve_unknown(home, session_id, receipt["admission_id"],
                                                  receipt["execution_generation"]))
     return receipt, take_spent(submission_id)
 
 
-def _answered(call: Callable[[], Any]) -> Any:
+def _until_the_owner_answers(call: Callable[[], Any]) -> Any:
     """``call()``, asked again while the chat's owner does not answer; its refusal is raised. Every call here is safe
     to repeat."""
 
