@@ -3,8 +3,8 @@
 :meth:`DeviceGate.ask` takes a device's frame and answers what goes on to the owner, or the refusal the device gets;
 :meth:`DeviceGate.tell` takes the owner's and answers what the device may see, or None. Each first reads the pairing,
 the access switch and the bound account again (:class:`GateClosed` ends the link), so unpairing and turning access off
-hold from the next frame. It knows no socket: ``gateway_relay`` runs it on a computer, and a phone's own engine can run
-it over an in-process connection.
+hold from the next frame. On a phone the "device" is a computer the phone granted: its grant and the phone's live sign-in
+are read instead, and the computer is held to the same verbs. It knows no socket: ``gateway_relay`` runs it.
 """
 
 from __future__ import annotations
@@ -20,11 +20,14 @@ from typing import Any
 from agent_runtime.serve_process.gateway_verbs import (
     PLUGIN, ATTACHES, DEVICE_VERBS, DROPPED, HELPERS, LISTS, MUTATIONS, STAMPS, WRITES, DeviceVerb)
 from agent_runtime.serve_process.gateway_view import device_event, device_refusal, device_result
+from agent_runtime.vocabulary import CALLER_COMPUTER
 
 __layer__ = "lanes"
 __all__ = ["DeviceGate", "GateClosed"]
 
 logger = logging.getLogger(__name__)
+#: Old chats a list settles before it answers: 500 took over a minute. The next list settles the next ones.
+_AT_ONCE = 100
 
 
 class GateClosed(Exception):
@@ -42,13 +45,14 @@ class _Refused(Exception):
 
 
 class DeviceGate:
-    def __init__(self, caller: Any, computer: Any = None) -> None:
+    def __init__(self, caller: Any, computer: Any = None, *, grant: Any = None) -> None:
         """``computer`` calls the owner as this computer itself (``chat_turn.AuthorityClient``): the owner shows and
-        hands over a chat it has not opened yet to nobody else."""
+        hands over a chat it has not opened yet to nobody else. ``grant``: a calling computer's proven one
+        (``peer_calls.ComputerBinding``)."""
 
         from agent_runtime.chat_turn import AuthorityClient
 
-        self._caller, self._computer = caller, computer or AuthorityClient()
+        self._caller, self._computer, self._grant = caller, computer or AuthorityClient(), grant
         self._row: tuple[Any, Any] | None = None
         self.scope = self._standing()
         self._lock = threading.Lock()
@@ -57,8 +61,8 @@ class DeviceGate:
         #: The chats this link opened, whose events it hears; the ones it made, not yet stamped among them.
         self._open: set[str] = set()
         self._made: set[str] = set()
-        #: Profile home -> its old chats that a turn of the old engine still holds, once this link settled the rest.
-        self._waiting: dict[Path, frozenset[str]] = {}
+        #: The profiles this link found no old chat left in.
+        self._settled_homes: set[Path] = set()
         #: The chats known to be open to the owner, so to a device (:meth:`_open_as_computer`).
         self._opened: set[str] = set()
         #: ``(chat, helper)`` pairs this link was shown. A starting helper's record names its chat before its own id.
@@ -101,7 +105,8 @@ class DeviceGate:
             if unknown := sorted(set(params) - spec.params):
                 raise _Refused("invalid_params", fields=unknown)
             home, seats = self._agent(params.get("profile"))
-            self._settle_old_chats(home, again=verb in LISTS)
+            if verb in LISTS and home not in self._settled_homes:
+                self._settle_old_chats(home)
             chat = self._chat(verb, spec, params, home)
             params = self._settled(verb, params, seats)
             if chat is not None and chat not in self._made:
@@ -148,7 +153,8 @@ class DeviceGate:
         from agent_runtime.devices import on_own_account
         from agent_runtime.workspace_access import Access, AccessCheck, AccessReader
 
-        check = AccessCheck(AccessReader(self.scope, False, on_own_account(self._caller, self.scope)))
+        check = AccessCheck(AccessReader(self.scope, False, on_own_account(
+            self._caller, self.scope, grant_current=self._grant and self._grant.current)))
         return check.instance(seat) is Access.ALLOWED
 
     def _who_sent(self, line: Any) -> Any:
@@ -185,33 +191,36 @@ class DeviceGate:
                                                           and params.get("operation") == "delete"))
         # MUTATION: drop the read and test_another_accounts_chat_and_agent_are_refused reads the other's chat.
         if not made and chat not in self._readable(home, [chat]):
-            raise _Refused("conversation_owner_changed")
-        if chat in self._waiting[home]:
-            raise _Refused("session_busy", retryable=True)
+            why = self._settle_old_chats(home, chat)
+            if chat not in self._readable(home, [chat]):
+                raise _Refused(why or "conversation_owner_changed", **({"field": "old_chat"} if why else {}))
         helper = params.get("subagent_id")
         # MUTATION: drop the shown pairs and test_a_device_reaches_only_its_own_chats_helpers cannot open one that starts.
         if verb in HELPERS and (chat, str(helper)) not in self._helpers and not self._reaches(home, helper):
             raise _Refused("not_found", field="subagent_id")
         return chat
 
-    def _settle_old_chats(self, home: Path, *, again: bool) -> None:
+    def _settle_old_chats(self, home: Path, chat: str | None = None) -> str | None:
         """The profile's chats from before the session authority, made ready for it as this computer's own Eternia has
-        them made: before this link's first call for the profile, and at a list for the ones that were still busy."""
+        them made: the newest at each list until none is left, or ``chat`` alone when a device names one the profile
+        does not hold yet, and why it could not be. One the profile holds, the owner settles itself as it opens."""
 
-        from agent_runtime.chats import adopt_legacy_chats
+        from agent_runtime.chats import adopt_legacy_chats, chat_session_db_path
 
         # MUTATION: skip this and test_a_device_opens_an_old_chat_first finds no chat.
-        first = home not in self._waiting
-        if first or (again and self._waiting[home]):
-            settled = adopt_legacy_chats(home, wait_s=None if first else 0.0)
-            self._waiting[home] = frozenset(settled["waiting"])
+        settled = adopt_legacy_chats(home, only=None if chat is None else [chat], limit=_AT_ONCE, wait_s=0.0)
+        if not settled["left"]:
+            self._settled_homes.add(home)
+        why = settled["waiting"].get(chat) or settled.get("refused", {}).get("reason")
+        # MUTATION: answer the reason to anyone and the same test's other account learns the chat exists.
+        return why if why and chat and chat in self._readable(chat_session_db_path().parent, [chat]) else None
 
     def _hear(self, params: dict[str, Any]) -> None:
         self._open.add(params["session_id"])  # its events may come before the reply
 
     def _follow_here(self, params: dict[str, Any]) -> None:
         """This computer's Eternia, when it is open, answers the app tools of a chat only a device has open. Asked
-        once; without an answer the turn runs without those tools."""
+        once, and again after a refusal: its own connection to the owner may be back. Without them the turn runs."""
 
         from agent_runtime.chat_tools import FOLLOW_METHOD, ORIGIN_PAIRED_DEVICE, device_local_launcher_link
         from agent_runtime.vocabulary import ClientRequestFailed
@@ -224,6 +233,8 @@ class DeviceGate:
         try:
             link.request(FOLLOW_METHOD, {"profile": params["profile"], "session_id": chat})
         except ClientRequestFailed as failed:
+            if not failed.timed_out:
+                del self._followed[chat]
             logger.info("this computer's Eternia does not follow a device's chat: %s", failed.message)
 
     def _as_computer(self, home: Path, verb: str, params: dict[str, Any]) -> dict[str, Any]:
@@ -232,7 +243,8 @@ class DeviceGate:
         try:
             return self._computer.converse(home, lambda rpc, _next: rpc(verb, **params))
         except GatewayRPCError as refused:  # its text is the owner's bounded reason
-            raise _Refused(str(refused)) from None
+            raise _Refused(str(refused), **({"field": "old_chat"} if refused.data.get("field") == "old_chat" else {})
+                           ) from None
 
     def _open_as_computer(self, home: Path, chat: str) -> None:
         """An old chat is a device's to read and never to write in until this computer opened it once."""
@@ -387,12 +399,18 @@ class DeviceGate:
         # _a_live_link stays connected.
         if self._standing() != self.scope:
             raise GateClosed("unpaired")
-        if not gateway_access_allowed():
+        if self._grant is None and not gateway_access_allowed():  # a phone's switch for a computer is the grant
             raise GateClosed(REASON_ACCESS_OFF)
 
     def _standing(self) -> str:
         """The account the pairing binds now. One that is gone, or binds none, is no device: never "signed out"."""
 
+        if self._caller.kind == CALLER_COMPUTER:
+            # MUTATION: keep the first answer and test_a_computer_chats_with_a_phones_agent_until_the_grant_ends goes on.
+            scope = self._grant and self._grant.scope_for(self._caller.computer_id, self._caller.computer_grant)
+            if not scope:
+                raise GateClosed("unpaired")
+            return scope
         row = self._device_row()
         # MUTATION: answer None for a pairing with no account and it reads every account's chats.
         if row is None or row.revoked or row.client_scope is None:

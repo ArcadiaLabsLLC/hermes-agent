@@ -454,11 +454,10 @@ class ServeSession(
         self.original_stdout, self.original_stderr = sys.stdout, sys.stderr
         self.local_llama_bound_root = None
         self.discussion_owner = None
-        #: Paired devices' chat links to the session owner. None on a phone, whose engine is no separate process, and
-        #: where this computer's own Eternia still chats the old way: a link settles old chats for the new one.
+        #: The chat links to the session owner: a paired device's on a computer, a granted computer's on a phone. None
+        #: where this Eternia still chats the old way: a link settles old chats for the new one.
         # MUTATION: drop the switch and test_a_computer_before_the_switch_has_no_chat_link settles the chat.
-        linked = self.phone_account_scope is None and session_owner_chats()
-        self.gateway_relays = GatewayRelays() if linked else None
+        self.gateway_relays = GatewayRelays() if session_owner_chats() else None
         self.queued_send_runner = None
         sys.stdout, sys.stderr = self.stdout_proxy, self.stderr_proxy
 

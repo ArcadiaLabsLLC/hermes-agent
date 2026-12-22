@@ -242,10 +242,13 @@ def test_a_device_opens_an_old_chat_first(persona_turns, older, monkeypatch):  #
     with persona_chat_root_lease(own):
         assert chat in listed(phone) and retired not in listed(phone)
         assert phone.ask("prompt.submit", session_id=own, text="x", submission_id="s") == "session_busy"
+    assert phone.ask("session.resume", session_id=retired) == "chat_move_failed"  # a chat only its account hears of
+    assert tablet.ask("session.resume", session_id=retired) == "conversation_owner_changed"
     assert "remember the lighthouse" in json.dumps(phone.ask("session.resume", session_id=chat)["messages"])
     model.script = [{"text": "it is the lighthouse"}]
     assert "it is the lighthouse" in json.dumps(phone.turn(chat, text="what was it?"))
     monkeypatch.undo()
+    assert isinstance(phone.ask("session.resume", session_id=retired), dict)  # named before any list brought it
     assert {chat, own} <= listed(phone)
     assert isinstance(phone.ask("session.resume", session_id=own), dict)
     assert listed(tablet) == set() and tablet.ask("session.resume", session_id=chat) == "conversation_owner_changed"
@@ -345,7 +348,7 @@ def test_this_computers_app_calls_and_questions_never_reach_a_device(persona_tur
 class _Eternia:
     """This computer's Eternia, as the serve's connection to it: it answers what it is asked, or says nothing."""
 
-    def __init__(self, answers=True):
+    def __init__(self, answers={"result": {}}):
         self.answers, self.asked = answers, []
 
     def emit(self, frame):
@@ -353,7 +356,7 @@ class _Eternia:
 
         self.asked.append((frame["method"], frame["params"]))
         if self.answers:
-            resolve_response({"jsonrpc": "2.0", "id": frame["id"], "result": {}}, self)
+            resolve_response({"jsonrpc": "2.0", "id": frame["id"], **self.answers}, self)
 
 
 @pytest.mark.timeout(180)
@@ -366,12 +369,13 @@ def test_this_computers_eternia_follows_a_chat_before_a_devices_message(persona_
     monkeypatch.setattr(launcher_app_functions, "LIST_TIMEOUT_SECONDS", 0.2)
     try:
         phone.turn(chat, text="nobody is open")
-        for here in (_Eternia(), _Eternia(answers=False)):
+        refuses = _Eternia({"error": {"code": -32000, "message": "The chat could not be opened."}})
+        for here, asks in ((_Eternia(), 1), (_Eternia(answers=None), 1), (refuses, 2)):
             declare_answerer("here", True, owner_sink=here)
             phone.turn(chat, text="one")
             phone.turn(chat, text="two")
             assert here.asked == [("launcher.chat.follow", {
-                "profile": "neko", "session_id": chat, "_meta": {"origin": "paired_device"}})]
+                "profile": "neko", "session_id": chat, "_meta": {"origin": "paired_device"}})] * asks
     finally:
         declare_answerer("here", False)
 

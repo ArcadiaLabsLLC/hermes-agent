@@ -389,8 +389,9 @@ def _stamp_channel_source(instance: Any, session_id: Any, source: str, channel_k
 
     from agent_runtime.chats.sessions.chat_session_writer import acquired_writer
 
-    from agent_runtime.upstream_doors import session_store
+    from agent_runtime.upstream_doors import session_record_row, session_store
     from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
+    from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
     from agent_runtime.chats.sessions.persona_chat_durability import default_persona_session_db, persona_session_db_for
 
     if not isinstance(session_id, str) or not session_id:
@@ -399,6 +400,7 @@ def _stamp_channel_source(instance: Any, session_id: Any, source: str, channel_k
         db = persona_session_db_for(resolve_conversation_chat_scope(session_id=session_id, instance=instance),
                                     process=default_persona_session_db)
         with acquired_writer(db) as session_db:
+            recorded_client_scope(session_record_row(session_db, session_id) or {})  # one that does not read stays as it is
             session_store(session_db).sessions.patch_model_config(
                 session_id, {"channel_source": source, "channel_key": channel_key})
     except Exception:

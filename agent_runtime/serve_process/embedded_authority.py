@@ -7,6 +7,10 @@ Upstream's own socket handler (``tui_gateway.ws.handle_ws``) serves the pipe, so
 events are the desktop's; the app is the host owner, as Eternia's desktop ticket is, and one connection runs every
 agent of the store.
 
+A computer the phone granted chats through the same gateway: its connection's relay (``gateway_relay``) holds an
+:class:`OwnerLink` here where a computer's relay holds a socket to its owner, and the serve's own senders call it
+in-process (``chat_turn.AuthorityClient``). They find it by ``store.owner_in_this_process``.
+
 The first chat line starts it (owner 2026-12-21: when the AI page opens), so an app nobody chats in pays nothing.
 While it starts, lines wait in order. If it cannot start or ends, every unanswered line is refused with its reason and
 the next one starts it again. A connection the handler closes is reopened after a short, growing wait: the app sees a
@@ -19,21 +23,28 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import queue
 import threading
 from collections import deque
+from collections.abc import Iterator
+from concurrent.futures import Future
 from typing import Any, Callable
 
 from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
-__all__ = ["EmbeddedAuthority", "is_authority_line"]
+__all__ = ["EmbeddedAuthority", "OwnerLink", "is_authority_line"]
 
 logger = logging.getLogger(__name__)
 
 #: Seconds before a connection the handler closed is opened again, for each close in a row that answered nothing;
 #: past the last one the authority ends.
 REOPEN_AFTER = (0.5, 1.0, 2.0)
+#: Seconds a call waits for the gateway to start: a slow phone's first start, and well past it.
+START_WITHIN = 180.0
+#: Lines a computer may leave unread before its link ends.
+_UNREAD = 10_000
 
 
 def is_authority_line(line: str) -> bool:
@@ -41,12 +52,12 @@ def is_authority_line(line: str) -> bool:
 
 
 class _PipeSocket:
-    """The pipe as the WebSocket ``handle_ws`` serves; its frames are the app's whole lines."""
+    """One client's lines as the WebSocket ``handle_ws`` serves."""
 
     client = app = None
 
-    def __init__(self, authority: Any, receive: Callable[[], Any], write_line: Callable[[str], None]) -> None:
-        self.scope = {"hermes.session_authority": authority}
+    def __init__(self, receive: Callable[[], Any], write_line: Callable[[str], Any]) -> None:
+        self.scope: dict[str, Any] = {}
         self._receive, self._write_line, self._closed = receive, write_line, asyncio.Event()
         self.app_gone = self.answered = False
 
@@ -66,7 +77,7 @@ class _PipeSocket:
 
     async def send_text(self, text: str) -> None:
         try:
-            self._write_line(f'{{"gw": {text}}}')
+            self._write_line(text)
             self.answered = self.answered or json.loads(text).get("id") is not None
         except Exception:
             self.app_gone = True
@@ -74,6 +85,57 @@ class _PipeSocket:
 
     async def close(self, code: int = 1000) -> None:
         self._closed.set()
+
+
+class OwnerLink:
+    """One more client of the app's gateway, for a relay's threads: :meth:`send` a line, iterate the owner's, until
+    either side closes."""
+
+    def __init__(self, runner: Any, loop: asyncio.AbstractEventLoop, subject: str) -> None:
+        self._loop, self._in, self._out = loop, asyncio.Queue(), queue.SimpleQueue()
+        self._task = asyncio.run_coroutine_threadsafe(self._serve(runner, subject), loop)
+
+    async def _serve(self, runner: Any, subject: str) -> None:
+        try:
+            await _serve_client(runner, subject, _PipeSocket(self._in.get, self._put))
+        finally:
+            self._put(None)
+
+    def _put(self, line: str | None) -> None:
+        if line is not None and self._out.qsize() > _UNREAD:  # as a stalled socket's; the turns go on
+            raise ConnectionError("the computer reads nothing")
+        self._out.put(line)
+
+    def send(self, line: str) -> None:
+        self._loop.call_soon_threadsafe(self._in.put_nowait, line)
+
+    def __iter__(self) -> Iterator[str]:
+        while (line := self._out.get()) is not None:
+            yield line
+
+    def close(self) -> None:
+        self._task.cancel()
+
+
+async def _serve_client(runner: Any, subject: str, socket: _PipeSocket) -> None:
+    """Upstream's own handler over ``socket`` as a native client whose ticket names ``subject``."""
+
+    from gateway.runtime_bootstrap import TicketStore
+    from gateway.session_authorities import owner_scope
+    from tui_gateway.ws import handle_ws
+
+    launch = runner.session_authorities.launch
+    # The grant a native client's ticket carries. MUTATION: drop its capabilities and the person at the phone is a
+    # stranger to every rule about who sent a message (test_a_chat_runs_on_the_pipe reddens).
+    tickets, bound = TicketStore(launch.instance_id, frozenset({launch.profile_id})), launch.profile_id
+    grant = tickets.redeem(tickets.mint(profile_id=bound, subject=subject, purpose="interactive", scope="host"),
+                           profile_id=bound, purpose="interactive")
+    socket.scope = {"hermes.session_authority": launch}
+    with owner_scope(launch):
+        await handle_ws(socket, operator=True, auth_identity={
+            "user_id": grant["subject"], "provider": "local", "profile_id": bound, "native_bootstrap": True,
+            "instance_id": grant["instance_id"], "capabilities": grant["capabilities"],
+            "profile_scope": grant["scope"]})
 
 
 class EmbeddedAuthority:
@@ -86,6 +148,7 @@ class EmbeddedAuthority:
         self._running = False
         self._wake: Callable[[], None] | None = None  # set while the gateway's loop reads
         self._stop: Callable[[], None] | None = None
+        self._gateway: Future[tuple[Any, asyncio.AbstractEventLoop]] = Future()  # of the run that goes on, if one does
         self.thread: threading.Thread | None = None
 
     def send(self, line: str) -> None:
@@ -94,11 +157,33 @@ class EmbeddedAuthority:
             return self._refuse(frame, "chats run on the serve here")
         with self._lock:
             self._waiting.append(frame)
-            if not self._running:
-                self._running = True
-                self.thread = start_serve_thread(self._run, name="hermes-embedded-authority")
-            elif self._wake is not None:
+            self._ensure_running()
+            if self._wake is not None:
                 self._wake()
+
+    def _ensure_running(self) -> None:
+        if not self._running:
+            self._running, self._gateway = True, Future()
+            self.thread = start_serve_thread(self._run, name="hermes-embedded-authority")
+
+    def running(self) -> tuple[Any, asyncio.AbstractEventLoop] | None:
+        gateway = self._gateway
+        return gateway.result() if gateway.done() and gateway.exception() is None and self._running else None
+
+    def start(self) -> tuple[Any, asyncio.AbstractEventLoop]:
+        from hermes_cli.gateway_client import GatewayUnavailableError
+
+        with self._lock:
+            self._ensure_running()
+            gateway = self._gateway
+        try:
+            return gateway.result(START_WITHIN)
+        except Exception as exc:
+            raise GatewayUnavailableError(f"the chat engine did not start: {exc}", "inaccessible",
+                                          "authority_unavailable") from exc
+
+    def dial(self, subject: str) -> OwnerLink:
+        return OwnerLink(*self.start(), subject)
 
     def close(self) -> None:
         """The pipe ended: stop the gateway cleanly, if one runs. Returns at once."""
@@ -116,6 +201,8 @@ class EmbeddedAuthority:
         with self._lock:
             self._running, self._wake, self._stop = False, None, None
             unanswered, self._waiting = self._waiting, deque()
+            if not self._gateway.done():
+                self._gateway.set_exception(RuntimeError(reason))
         for frame in unanswered:
             self._refuse(frame, reason)
 
@@ -156,13 +243,11 @@ class EmbeddedAuthority:
 
     async def _serve_pipe(self, runner: Any) -> None:
         from gateway.owner_identity import host_owner_subject
-        from gateway.runtime_bootstrap import TicketStore
-        from gateway.session_authorities import owner_scope
-        from tui_gateway.ws import handle_ws
 
-        launch, loop, arrived = runner.session_authorities.launch, asyncio.get_running_loop(), asyncio.Event()
+        loop, arrived = asyncio.get_running_loop(), asyncio.Event()
         with self._lock:
             self._wake = lambda: loop.call_soon_threadsafe(arrived.set)
+            self._gateway.set_result((runner, loop))
 
         async def receive() -> str:
             while True:
@@ -172,19 +257,10 @@ class EmbeddedAuthority:
                         return self._waiting.popleft()
                 await arrived.wait()
 
-        # The grant a native client's ticket carries. MUTATION: drop its capabilities and the person at the phone is a
-        # stranger to every rule about who sent a message (test_a_chat_runs_on_the_pipe reddens).
-        tickets, bound = TicketStore(launch.instance_id, frozenset({launch.profile_id})), launch.profile_id
-        grant = tickets.redeem(tickets.mint(profile_id=bound, subject=host_owner_subject(), purpose="interactive",
-                                            scope="host"), profile_id=bound, purpose="interactive")
-        identity = {"user_id": grant["subject"], "provider": "local", "profile_id": bound, "native_bootstrap": True,
-                    "instance_id": grant["instance_id"], "capabilities": grant["capabilities"],
-                    "profile_scope": grant["scope"]}
         unanswered = 0  # closes in a row
         while True:
-            socket = _PipeSocket(launch, receive, self._write_line)
-            with owner_scope(launch):
-                await handle_ws(socket, auth_identity=identity, operator=True)
+            socket = _PipeSocket(receive, lambda text: self._write_line(f'{{"gw": {text}}}'))
+            await _serve_client(runner, host_owner_subject(), socket)
             if socket.app_gone:
                 return
             unanswered = 0 if socket.answered else unanswered + 1

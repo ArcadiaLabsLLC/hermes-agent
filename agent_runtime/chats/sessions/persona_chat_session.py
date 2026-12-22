@@ -23,6 +23,7 @@ from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
 )
 from agent_runtime.chats.sessions.chat_record import chat_holder
 from agent_runtime.chats.sessions.chat_model_override import safe_chat_model_override_value
+from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
 from agent_runtime.chats.sessions.session_store_reads import persona_chat_native_tip
 
 __layer__ = "stores"
@@ -207,6 +208,8 @@ def persist_chat_model_override(
     # read and the replace would otherwise be overwritten by this stale copy.
     # MUTATION: drop this lock and test_a_model_select_racing_a_rule_set_keeps_both reddens.
     with chat_root_config_lock(session_id):
+        # MUTATION: skip this and test_a_chat_that_does_not_read_stays_nobodys's pick writes the row anew.
+        recorded_client_scope(_session_row(session_db, session_id))  # one that does not read is not written anew
         current = _apply_chat_model_override(chat_session_model_config(session_db, session_id), override)
         session_db.sessions.replace_session_config(
             session_id, ReplaceSessionConfig(model_config=current, model=(override or {}).get("model") or None)

@@ -82,8 +82,10 @@ def old_chat_parts(read: Any, root: str) -> list[dict[str, Any]]:
         if len(following) > 1 or following and following[0] in ids:
             raise ChatNotAdopted("chat_diverged", f"{root}: two parts go on from {part}")
         ids.extend(following)
-        ((*facts,),) = read(f"SELECT {','.join(_FACTS)} FROM sessions WHERE id=?", (part,))
-        parts.append(dict(zip(_FACTS, facts)))
+        row = read(f"SELECT {','.join(_FACTS)} FROM sessions WHERE id=?", (part,))
+        if not row:
+            return []  # this store does not hold the chat
+        parts.append(dict(zip(_FACTS, row[0])))
         try:
             accounts.append((recorded_client_scope(parts[-1]), parts[-1]["user_id"]))
         except ConversationOwnerError:

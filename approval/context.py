@@ -119,6 +119,7 @@ def is_viewer_turn_with_approver() -> bool:
     a subscriber holding ``session:approve``, the only answer the gateway's approval resolver accepts. A plugin
     ``inject_message`` turn, a delegation completion, a background-process or watch notice, a /loop tick, a
     heartbeat or a hosted-room task is never a viewer turn."""
+    if surface_gateway_session(): return False  # fork: agent_runtime/chat_tools/approval_surface_policy.py
     try:
         from gateway.session_ingress import viewer_turn
     except ImportError:  # install without the gateway package: no admission is executing
