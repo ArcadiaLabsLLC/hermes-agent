@@ -61,6 +61,8 @@ def resolve_local_target(authority, actor, sid):
         authority.authorize(actor, ref, 'session:read')
         from gateway.session_local_recovery import restore_local_session
         return restore_local_session(authority, ref.session_id) if bound else ref
+    from agent_runtime.chats import old_chat_first_part  # fork seam: an agent's old compressed chat is adopted whole
+    row = old_chat_first_part(store, row)
     return adopt_legacy_session(authority, actor, row)
 
 
@@ -456,6 +458,8 @@ def adopt_legacy_session(authority, actor, row):
                                        detail='a turn is running in another session writer') from exc
     except ActiveSessionRegistryError as exc:
         raise registry_unprovable() from exc
+    from agent_runtime.chats import follow_old_chat_parts  # fork seam: its turns go on in its newest part
+    follow_old_chat_parts(authority, sid)
     return restore_local_session(authority, sid)
 
 

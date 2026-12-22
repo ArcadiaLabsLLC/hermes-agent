@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import threading
+import types
 from pathlib import Path
 
 import pytest
@@ -402,8 +403,6 @@ def test_the_first_settle_is_made_behind_one_whole_backup(two_stores):
 @pytest.mark.parametrize("fault", ["backup_no_space", "backup_failed", "an empty copy", "backup_busy", "killed",
                                    "session_owner_off"])
 def test_a_backup_that_is_not_whole_settles_nothing(two_stores, monkeypatch, fault):
-    import types
-
     from agent_runtime.chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
     from agent_runtime.chats.sessions import switch_backup
     from agent_runtime.vocabulary import hold_file_lock
@@ -526,7 +525,7 @@ def test_a_chat_that_does_not_read_stays_nobodys(two_stores, kind, place):
         adopt_chat(home, chat)
     for named in {chat, part}:
         with pytest.raises(AuthorityRefusal, match="chat_unreadable"):
-            _settle_before_opening(home, named)
+            _settle_before_opening(types.SimpleNamespace(profile_id=home), named)
     with open_persistence(profile_scope(home=store)) as db, pytest.raises(ConversationOwnerError):
         persist_chat_model_override(session_db=db, session_id=part, override={"model": "picked"})
     assert rows() == before
