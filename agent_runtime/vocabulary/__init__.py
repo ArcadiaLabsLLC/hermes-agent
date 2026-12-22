@@ -136,6 +136,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "BEARER_TOKEN_RE": "agent_runtime.vocabulary.redaction",
     "PERSONA_CHAT_SCRATCH_SOURCE": "agent_runtime.vocabulary.turn_binding",
     "bind_persona_turn_agent": "agent_runtime.vocabulary.turn_binding",
+    "bounded_operator_text": "agent_runtime.vocabulary.redaction",
     "bounded_text": "agent_runtime.vocabulary.serde",
     "cached_by_mtime": "agent_runtime.vocabulary.file_memo",
     "cached_file_sha256": "agent_runtime.vocabulary.file_memo",

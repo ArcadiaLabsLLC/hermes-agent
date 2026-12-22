@@ -51,7 +51,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "collect_pending_approvals": "agent_runtime.running_work.running.approval_presence",
     "approval_raised": "agent_runtime.running_work.running.approval_presence",
     "background_work_homes": "agent_runtime.running_work.running.ownership",
-    "bounded_operator_text": "agent_runtime.running_work.running.rows",
     "build_harness_delivery_marker": "agent_runtime.running_work.dispatch.relay_policy",
     "build_lens_episode_marker": "agent_runtime.running_work.dispatch.relay_policy",
     "build_relay_sender_marker": "agent_runtime.running_work.dispatch.relay_policy",

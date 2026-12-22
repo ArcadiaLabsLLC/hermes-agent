@@ -16,7 +16,7 @@ import sqlite3
 import time
 from typing import Any
 
-from agent_runtime.running_work.running.rows import bounded_operator_text
+from agent_runtime.vocabulary import bounded_operator_text
 from agent_runtime.store import OwnerChat, OwnerWork, chat_of_session_key, owner_profile_home, owner_work, turn_name
 
 __layer__ = "stores"

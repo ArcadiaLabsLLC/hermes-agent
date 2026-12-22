@@ -18,6 +18,7 @@ from agent_runtime.running_work.running.ended import (
     mark_ended,
 )
 from agent_runtime.running_work.running.ownership import _head_home, _owner_of, chat_session_of
+from agent_runtime.vocabulary import bounded_operator_text
 from agent_runtime.running_work.running.rows import (
     DurableLiveLane,
     _iso,
@@ -25,7 +26,6 @@ from agent_runtime.running_work.running.rows import (
     _source,
     stall_verdict,
     _store_unreadable,
-    bounded_operator_text,
     elapsed_seconds,
     work_row,
 )

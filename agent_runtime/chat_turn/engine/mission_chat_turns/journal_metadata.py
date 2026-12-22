@@ -17,7 +17,7 @@ from agent_runtime.vocabulary import (
     HEX_DIGITS,
     safe_assignment_text,
 )
-from agent_runtime.running_work import bounded_operator_text
+from agent_runtime.vocabulary import bounded_operator_text
 from agent_runtime.chat_turn.record.turn_outcome import FILE_OPS as _TURN_OUTCOME_FILE_OPS, SHA_RE as _TURN_OUTCOME_SHA_RE, TEST_VERDICTS as _TURN_OUTCOME_VERDICTS, TURN_OUTCOME_KEY, TURN_OUTCOME_MAX_COMMITS, TURN_OUTCOME_MAX_FILES, TURN_OUTCOME_MAX_TESTS, TURN_OUTCOME_SCHEMA, TURN_OUTCOME_TEXT_LIMIT
 from agent_runtime.chat_turn.record.turn_usage import TURN_USAGE_KEY, safe_turn_usage
 

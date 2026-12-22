@@ -14,7 +14,8 @@ from typing import Any
 
 from sqlite_support import read_only_db_uri
 
-from agent_runtime.running_work.running.rows import _module, bounded_operator_text, work_id_of
+from agent_runtime.vocabulary import bounded_operator_text
+from agent_runtime.running_work.running.rows import _module, work_id_of
 from agent_runtime.running_work.running.vocabulary import KIND_DISPATCH, STATE_DB_FILENAME
 
 __layer__ = "lanes"

@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.running_work.running.rows import bounded_operator_text
+from agent_runtime.vocabulary import bounded_operator_text
 
 __layer__ = "lanes"
 

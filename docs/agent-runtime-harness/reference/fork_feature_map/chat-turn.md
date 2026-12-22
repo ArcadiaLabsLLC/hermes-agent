@@ -17,7 +17,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **dispatch-delivery** (Delivering finished work): Delivers finished work back into the chat that is waiting for it.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,828; not sorted yet 16 / 3,143.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,823; not sorted yet 16 / 3,143.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -44,7 +44,7 @@ Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); w
 
 - Waits on: agents, build-identity, chat-media, chat-tools, chats, console, install-roots, local-llm, long-tool-calls, mcp, observability, providers, runtime-config, skills, speech, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: agent-requests, chat-undo, chat-verbs, chat-views, course, discussions, harness-cli, lens, messaging, prompt-observability, public-access, realm-rekey, rpc-methods, running-work, serve, serve-process, work, work-schedules.
-- Uses (links): vocabulary (236), chats (146), agents (60), install-roots (50), providers (35), chat-tools (25), store (25), upstream-doors (20), running-work (18), skills (17), local-llm (15), observability (14), runtime-config (12), chat-media (7), workspaces (7), console (6), long-tool-calls (5), mcp (5), build-identity (2), lens (1), speech (1).
+- Uses (links): vocabulary (238), chats (146), agents (60), install-roots (50), providers (35), chat-tools (25), store (25), upstream-doors (20), skills (17), running-work (16), local-llm (15), observability (14), runtime-config (12), chat-media (7), workspaces (7), console (6), long-tool-calls (5), mcp (5), build-identity (2), lens (1), speech (1).
 - Used by (links): chats (60), rpc-methods (43), serve-process (41), running-work (38), agent-requests (37), agents (22), chat-views (22), harness-cli (21), work (21), chat-verbs (17), serve (12), messaging (9), lens (8), prompt-observability (8), chat-tools (7), discussions (6), realm-rekey (5), work-schedules (4), chat-undo (3), course (1), public-access (1).
 
 ### Upward edges it owns
@@ -229,7 +229,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/record/summary_call_usage.py` | The iteration-summary call's usage, read at the HTTP client the fork already hooks. | record | 195 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/tool_turn_history.py` | The last few tool turns' model input per persona chat, kept on disk so a later turn can read them back. | record | 161 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/turn_outcome.py` | What one persona turn left behind: tests run, commits made, files written. | record | 214 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/record/turn_outcome_hook.py` | The tool-call hook that folds a turn's terminal commands, commits and file writes into the turn's outcome record. | record | 124 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/record/turn_outcome_hook.py` | The tool-call hook that folds a turn's terminal commands, commits and file writes into the turn's outcome record. | record | 119 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/turn_states.py` | The turn-state words, the turn facts and ``turn_state``, which reads a record's state off its stored ended word or its chat's root lease, and a send's whole address. | record | 130 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/turn_token_budget.py` | A token and provider-call ceiling for ONE turn, checked between provider calls. | record | 228 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/turn_usage.py` | What one persona turn cost in provider tokens: the ``provider_usage`` block of a turn record. | record | 185 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

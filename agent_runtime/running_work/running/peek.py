@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.running_work.running.rows import _module, bounded_operator_text, _strip_ansi
+from agent_runtime.vocabulary import bounded_operator_text
+from agent_runtime.running_work.running.rows import _module, _strip_ansi
 from agent_runtime.running_work.running.surface import find_work_row, split_work_id
 from agent_runtime.running_work.running.vocabulary import KIND_TERMINAL, KIND_TOOL_CALL, PEEK_TAIL_LIMIT, REASON_NOT_IN_PROCESS
 

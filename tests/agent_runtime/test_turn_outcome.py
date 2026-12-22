@@ -240,7 +240,7 @@ def test_the_module_imports_first_in_a_fresh_interpreter():
     """Red-fix pass 2026-11-21: ``running_work`` came to import ``mission_chat_turns`` (f2f183a6db),
     whose ``records`` imports this module, so a module-level ``running_work.rows`` import here made
     ``import agent_runtime.chat_turn.record.turn_outcome`` alone a circular ImportError — the phone bundle's closure
-    refused it. Killing mutation: move the ``bounded_operator_text`` import back to module level."""
+    refused it. Killing mutation: import ``running_work`` at the module level of ``turn_outcome_hook``."""
 
     import subprocess
     import sys

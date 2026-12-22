@@ -22,7 +22,7 @@ from agent_runtime.chat_turn.record.turn_outcome import (
     TURN_OUTCOME_TEXT_LIMIT,
     _exit_code,
 )
-from agent_runtime.vocabulary import run_git
+from agent_runtime.vocabulary import bounded_operator_text, run_git
 
 __layer__ = "lanes"
 __all__ = ["on_post_tool_call"]
@@ -101,11 +101,6 @@ def on_post_tool_call(tool_name: Any = None, args: Any = None, result: Any = Non
     fold = _FOLD.get()
     if fold is None:
         return
-    # Read here, not at import: ``running_work``'s package imports ``mission_chat_turns``
-    # (``running_work/ended.py``), whose ``records`` imports this module, so a module-level
-    # import makes ``import agent_runtime.chat_turn.record.turn_outcome`` alone a circular ImportError.
-    from agent_runtime.running_work import bounded_operator_text
-
     args = args if isinstance(args, dict) else {}
     if tool_name == TERMINAL_TOOL:
         command = bounded_operator_text(args.get("command"), limit=TURN_OUTCOME_TEXT_LIMIT)
