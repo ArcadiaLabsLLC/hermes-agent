@@ -16,6 +16,7 @@ budgets it, and pushes when it settles. Its modules:
 - ``authority_policy``: The fork's turn policy around a persona's turn on upstream's session authority, entered by
   the one seam in ``TurnRunner.run_sync``; refuses whatever it cannot govern.
 - ``authority_text``: A chat message on the session authority is words for the model, never a gateway command.
+- ``admission_sender``: who an admission on the session owner proves sent it.
 - ``authority_turn_facts``: The one facts line a turn on the session authority leaves (run budget, checkpoint,
   sender, notices), sent live as ``turn.facts`` and read back by the ``turn_facts`` RPC.
 - ``background_completion``: Background-process completion policy the eternia-harness plugin applies at spawn.

@@ -34,9 +34,9 @@ def settle_lost_automation() -> None:
 def _is_the_forks(row) -> bool:
     """The id says automation only from a sender proven to be this computer or its Lens: a paired device names its
     own messages, and those are a person's whatever they are called."""
-    from agent_runtime.chat_turn.engine.authority_policy import _principal_caller
+    from agent_runtime.chat_turn.engine.admission_sender import principal_caller
     from agent_runtime.vocabulary import LENS_CALLER, LOCAL_CONSOLE
 
     # MUTATION: drop the sender check and test_a_killed_owners_turn_is_never_run_again ends the device's unasked.
-    return (row.get("request_id") or "").startswith(_AUTOMATION) and _principal_caller(
+    return (row.get("request_id") or "").startswith(_AUTOMATION) and principal_caller(
         row.get("principal_id") or "") in (LOCAL_CONSOLE, LENS_CALLER)

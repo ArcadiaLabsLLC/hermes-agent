@@ -16,6 +16,7 @@ import time
 import pytest
 
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.test_authority_turn_requester import _PEER, _owner
 
 _FACTS, _SPOKEN = "plugin.eternia-harness.turn.facts", "plugin.eternia-harness.spoken_sentence"
 
@@ -31,6 +32,7 @@ def served(persona_turns, monkeypatch):  # noqa: F811
 
     authority, model, _persona = persona_turns
     monkeypatch.setattr(run_api, "_ACTIVE_RUNNER", authority.held["runner"])
+    authority.identity = _owner()
     frames, write = [], policy._Transport.write
     monkeypatch.setattr(policy._Transport, "write", lambda self, frame: (frames.append(frame.get("params") or {}),
                                                                          write(self, frame))[1])
@@ -118,3 +120,41 @@ def test_the_spoken_sentences_end_on_one_final_before_the_reply(served):
     assert [s["index"] for s in spoken] == list(range(len(spoken)))
     assert [s["final"] for s in spoken] == [False] * (len(spoken) - 1) + [True]
     assert max(i for i, kind in enumerate(kinds) if kind == _SPOKEN) < kinds.index("message.complete")
+
+
+def test_a_waiting_message_says_who_sent_it_by_its_proven_sender(served):
+    """While it waits and while it runs. What a sender calls its message proves nothing about the sender."""
+    from tests.agent_runtime.test_authority_turn_account import ACCOUNT, _phone
+
+    authority, turn, model = served
+    session_id = turn("hello", submission_id="mine-1").session_id
+    model.script = [{"sleep": 4, "text": "slow"}, {"text": "a"}, {"text": "b"}, {"text": "c"}]
+
+    async def send(identity, submission_id, **author):
+        authority.identity = identity
+        rpc, _ = await authority.client()
+        await rpc("session.resume", session_id=session_id)
+        return await rpc("prompt.submit", session_id=session_id, text="x", submission_id=submission_id, **author)
+
+    asker = {"id": "agent:personainst_a", "name": "Mimi", "is_bot": True}
+    for identity, submission_id, author in (
+            (_owner(), "mine-2", {}), (_phone(ACCOUNT), "work:phone", {}),
+            (_PEER, "work:row:7", {"turn_author": {"id": "work:row", "name": "Row", "is_bot": True}}),
+            (_PEER, "dispatch:d1", {"turn_author": asker})):
+        authority.run(send(identity, submission_id, **author))
+    told = {line["submission_id"]: line for line in _reload(authority, session_id)}
+    assert {key: (line["origin"]["kind"], line["origin"]["ref"]) for key, line in told.items()} == {
+        "mine-1": ("user", "mine-1"), "mine-2": ("user", "mine-2"), "work:phone": ("user", "work:phone"),
+        "work:row:7": ("other", "work:row:7"), "dispatch:d1": ("agent", "d1")}
+    assert told["work:row:7"]["origin"]["sender"] == {"id": "other-install", "name": "Row"}
+    assert told["dispatch:d1"]["origin"]["sender"] == {"id": "agent:personainst_a", "name": "Mimi"}
+    assert set(told["mine-2"]) == {"v", "session_id", "submission_id", "submission_ids", "origin"}
+    assert [line["submission_id"] for line in _reload(authority, session_id, ["dispatch:d1"])] == ["dispatch:d1"]
+    for _ in range(300):
+        lines = _reload(authority, session_id)
+        if len(lines) == 5 and all("run_budget" in line for line in lines):
+            break
+        time.sleep(0.1)
+    # Ended, each is one full line, and says the same of its sender.
+    assert {line["submission_id"]: line["origin"] for line in lines} == {key: line["origin"] for key, line in told.items()}
+    assert all("run_budget" in line for line in lines)
