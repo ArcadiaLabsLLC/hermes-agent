@@ -126,6 +126,7 @@ class _Authority:
         async def no_stop(*_a, **_k):
             run_api._ACTIVE_RUNNER = None
 
+        self.real_api = run_api.start_gateway_api, run_api.stop_gateway_api
         run_api.start_gateway_api, run_api.stop_gateway_api = no_api, no_stop
         self.loop.add_signal_handler = lambda *a, **k: None
         init = gateway_run.GatewayRunner.__init__
@@ -155,8 +156,11 @@ class _Authority:
         await asyncio.wait_for(self.held["runner"].stop(), 15)
 
     def close(self):
+        import gateway.run_api as run_api
+
         self.loop.call_soon_threadsafe(self.stop.set)
         self.thread.join(30)
+        run_api.start_gateway_api, run_api.stop_gateway_api = self.real_api
 
     async def client(self, transport=None):
         """``(rpc, transport)``: one more connection to the persona profile's authority."""

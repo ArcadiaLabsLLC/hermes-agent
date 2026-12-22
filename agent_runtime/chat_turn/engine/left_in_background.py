@@ -16,9 +16,13 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 __layer__ = "lanes"
-__all__ = ["BackgroundAnswers", "background_answers", "promises_an_answer", "reply_text"]
+__all__ = ["BackgroundAnswers", "background_answers", "promises_an_answer", "reply_text", "rows_of_the_turn",
+           "started_in_background"]
 
 _DEPTH = 6
+_PROCESS_TOOLS = frozenset({"terminal", "process_manage"})
+#: What ``tools.terminal_tool`` adds to the result of a foreground command it made, or left, a background one.
+_HANDED_OVER = ("promoted_from_foreground", "auto_backgrounded", "yielded_to_background")
 #: Told when the work's result was answered together with somebody else's message.
 ELSEWHERE = "(The work left in the background has ended. Its result was answered in the agent's own chat.)"
 
@@ -112,6 +116,45 @@ def _tells(row: Any, left: set[str]) -> tuple[set[str], set[str]]:
             if kind == "completion" or (kind == "async_delegation" and rest == [""]):
                 ended.add(work)
     return told, ended
+
+
+def rows_of_the_turn(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """The rows an ended turn wrote; of a chat compressed meanwhile, whose result holds the earlier turns too, those after
+    the last user row."""
+
+    rows = [row for row in result.get("messages") or () if isinstance(row, dict)]
+    if result.get("_messages_are_turn_suffix"):
+        return rows
+    return rows[max((at for at, row in enumerate(rows) if row.get("role") == "user"), default=-1) + 1:]
+
+
+def started_in_background(result: dict[str, Any]) -> dict[str, bool]:
+    """The ids of the work a turn started in the background -> whether its end is told to the chat."""
+
+    rows = rows_of_the_turn(result)
+    asked = {call.get("id") for row in rows for call in row.get("tool_calls") or () if _asks_for_background(call)}
+    commands, others = set(), []
+    for row in rows:
+        if row.get("role") != "tool" or row.get("name") not in _PROCESS_TOOLS:
+            others.append(row)
+            continue
+        try:
+            said = json.loads(row.get("content"))
+        except (TypeError, ValueError):
+            continue
+        # MUTATION: count every result with a session_id and what a command printed of an older job is started again.
+        if row["name"] == "terminal" and isinstance(said, dict) and said.get("session_id") and (
+                row.get("tool_call_id") in asked or any(mark in said or mark == said.get("status") for mark in _HANDED_OVER)):
+            commands.add(str(said["session_id"]))
+    told = _left_behind({"messages": rows})
+    return {**dict.fromkeys(_left_behind({"messages": others}), True), **{each: each in told for each in commands}}
+
+
+def _asks_for_background(call: dict[str, Any]) -> bool:
+    try:
+        return json.loads((call.get("function") or {}).get("arguments") or "{}").get("background") is True
+    except (AttributeError, TypeError, ValueError):
+        return False
 
 
 def _left_behind(result: Any) -> set[str]:

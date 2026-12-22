@@ -160,6 +160,7 @@ class HandshakeOps:
         """The version handshake, enforced end to end at the door."""
         from agent_runtime.serve import manifest as rpc_manifest
 
+        from agent_runtime.install_roots import session_owner_chats
         from agent_runtime.serve import HELLO_CONTRACT_VERSION
 
         return {
@@ -242,6 +243,10 @@ class HandshakeOps:
             # "Allow access" (RT-ACCOUNT-ONLY-A-COMPUTER-WITH-ALLOW-ACCESS-OFF-…), for a device or peer only:
             # the hello is admitted either way, and this says whether its calls will be answered.
             **_access_block(connection),
+            # Whether this serve was started with the chat cut-over's switch: an Eternia that finds a kept serve without
+            # it replaces it, the same build or not. Goes with the switch.
+            # MUTATION: always answer True and test_a_computer_before_the_switch_has_no_chat_link reddens.
+            "session_owner_chats": session_owner_chats(),
             # This serve relays a device's chat frames to the session owner (``gateway_relay``).
             **({"gateway_frames": 1} if self.gateway_relays is not None and self.gateway_relays.serves(connection)
                else {}),
