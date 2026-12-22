@@ -8,7 +8,7 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents import AgentStore
 from hermes_cli import profiles
-from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent, PERSONA
+from tests.agent_runtime.placed_agent import qa_persona, placed_agent, PERSONA  # noqa: F401  (fixtures)
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 

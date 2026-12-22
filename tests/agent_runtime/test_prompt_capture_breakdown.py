@@ -11,9 +11,9 @@ from agent_runtime import prompt_observability as prompts
 from agent_runtime.prompt_observability import context_store
 from agent_runtime.serve import release_all, serve_rpc
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
-from tests.agent_runtime.test_instance_conversation_owner import OWNER, OTHER, chat_head  # noqa: F401
+from tests.agent_runtime.placed_agent import OWNER, OTHER, chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_operator_session_inspection import target
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401
+from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 LANE = {"persona_instance_id": "inst", "session_id": "chat"}
 

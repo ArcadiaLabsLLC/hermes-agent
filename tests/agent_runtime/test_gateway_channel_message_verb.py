@@ -34,7 +34,7 @@ from tests.agent_runtime.test_serve_gateway_lane import (
     gateway_on,  # fixture
     running_serve,
 )
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # fixtures
+from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 
 @pytest.fixture(autouse=True)

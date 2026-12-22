@@ -15,10 +15,9 @@ from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.upstream_doors import session_db_execute_write
 from agent_runtime.chats import default_persona_session_db
-from tests.agent_runtime.test_instance_conversation_owner import chat_head
-from tests.agent_runtime.test_serve_rpc_open_chat import (
-    PERSONA, _call, qa_persona, placed_agent,
-)
+from tests.agent_runtime.placed_agent import chat_head  # noqa: F401  (fixtures)
+from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.placed_agent import PERSONA, qa_persona, placed_agent  # noqa: F401  (fixtures)
 
 OWNER, OTHER = "a" * 64, "b" * 64
 

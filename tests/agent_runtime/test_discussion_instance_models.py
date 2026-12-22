@@ -22,9 +22,9 @@ from agent_runtime.chats import model_key
 from hermes_constants import get_hermes_home
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_discussion_runtime import room_timings, wait_until
-from tests.agent_runtime.test_instance_conversation_owner import chat_head, OWNER, OTHER
+from tests.agent_runtime.placed_agent import chat_head, OWNER, OTHER  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_operator_session_models import catalog, PROVIDER
-from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent, PERSONA, WORKSPACE
+from tests.agent_runtime.placed_agent import qa_persona, placed_agent, PERSONA, WORKSPACE  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(90)
 

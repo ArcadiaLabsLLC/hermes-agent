@@ -45,7 +45,7 @@ from agent_runtime.chat_turn.engine import first_send_start
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from tests.agent_runtime.office_seed import seed_workspace_record
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, WORKSPACE, qa_persona
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, qa_persona  # noqa: F401  (fixtures)
 
 SCOPE = "c" * 64
 OTHER_SCOPE = "d" * 64

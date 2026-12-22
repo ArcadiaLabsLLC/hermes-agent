@@ -6,7 +6,7 @@ from agent_runtime import chat_views, chats
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.work import Reason, WorkRefused, conversation_targets
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, WORKSPACE, qa_persona, placed_agent
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, qa_persona, placed_agent  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_instance_history import create, chat_head
 from tests.agent_runtime.test_work_service import work, call, rows_of, start
 

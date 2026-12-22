@@ -31,9 +31,8 @@ import pytest
 from agent.turn_failure_copy import FAILED_TURN_DISPLAY_KIND, FAILED_TURN_NOTICE
 from agent_runtime.chat_views.conversation import _conversation_contract
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, operator_call, operator_params, operator_turn
-from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
-    PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
-)
+from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(180)
 CUT_OFF = "The model's reply was cut off before it finished"

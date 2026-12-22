@@ -61,11 +61,12 @@ def call(operation, params, *, spawn=None):
         serve_rpc.RpcContext(spawn_chat_turn=spawn))
 
 
-def chat_store():
-    """The store this process reads its agents' chats from, opened to write; closed when the test ends."""
+def chat_store(home=None):
+    """The store this process reads its agents' chats from, or the one in ``home``, opened to write; closed when the
+    test ends."""
     from agent_runtime.chats import chat_session_db_path
 
-    return open_test_store(db_path=chat_session_db_path())
+    return open_test_store(db_path=chat_session_db_path() if home is None else home / "state.db")
 
 
 def stored_chat(db, session_id, persona_id, *, title=None, messages=(), **owner):
@@ -82,3 +83,18 @@ def stored_chat(db, session_id, persona_id, *, title=None, messages=(), **owner)
     for role, text in messages:
         db.messages.append(session_id, NewMessage(role=role, content=text))
     return session_id
+
+
+def agent_with_profile(name, *, placement="1"):
+    """``(profile home, agent)``: the agent ``name`` with a profile of its own and one placed copy, as every agent whose
+    chats the session owner runs has. ``HERMES_HOME`` is the test's already."""
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.vocabulary import AgentPersona
+    from hermes_cli.profiles import create_profile, get_profile_dir
+
+    create_profile(name, no_alias=True, no_skills=True)
+    AgentStore().save(AgentPersona(id=name, display_name=name.title(), role="agent", hermes_profile=name))
+    agent = PersonaInstance(id=f"personainst_{name}_{placement}", persona_id=name, role="agent",
+                            display_name=name.title(), runtime_root="", workspace_id="ws1")
+    PersonaInstanceStore().write(agent)
+    return get_profile_dir(name), agent

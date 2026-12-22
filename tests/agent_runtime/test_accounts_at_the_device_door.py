@@ -20,7 +20,7 @@ from tests.agent_runtime.test_instance_history import OTHER, OWNER, _computer, c
 from tests.agent_runtime.test_serve_gateway_lane import (  # noqa: F401 - the fixture
     _rpc, device_client, gateway_on, loopback_client, running_serve)
 from tests.agent_runtime.test_serve_rpc_agent_create import _seed_workspace
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona  # noqa: F401 - fixtures
+from tests.agent_runtime.placed_agent import PERSONA, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 LIST = "runtime.operator.conversation.list"
 

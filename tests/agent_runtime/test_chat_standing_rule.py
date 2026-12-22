@@ -24,9 +24,9 @@ from agent_runtime.chat_turn import AgentRunRequest, OperatorTurn, operator_turn
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.test_operator_session_inspection import inspect
 from tests.agent_runtime.test_operator_session_controls import chat  # noqa: F401
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401
+from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, create
-from tests.agent_runtime.test_instance_conversation_owner import chat_head  # noqa: F401 -- autouse: the chat head home
+from tests.agent_runtime.placed_agent import chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
 from tests.agent_runtime.chat_seed import call as history_call
 from tests.agent_runtime.chat_seed import fixture as attachment_fixture

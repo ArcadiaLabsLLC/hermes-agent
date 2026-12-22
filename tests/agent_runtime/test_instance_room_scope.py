@@ -9,7 +9,7 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import AgentStore
 from agent_runtime.workspace_admin import conversations_workspace
 from hermes_constants import get_hermes_home
-from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent, PERSONA, WORKSPACE
+from tests.agent_runtime.placed_agent import qa_persona, placed_agent, PERSONA, WORKSPACE  # noqa: F401  (fixtures)
 
 
 def test_explicit_room_member_keeps_placement_and_table_scope(monkeypatch, placed_agent):

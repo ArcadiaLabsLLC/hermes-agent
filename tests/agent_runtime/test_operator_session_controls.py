@@ -19,8 +19,7 @@ from agent_runtime.agents import AgentStore
 from agent_runtime.chats import persona_chat_root_lease
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
 from agent_runtime.vocabulary import UNKNOWN_CALLER
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, qa_persona, placed_agent
-from tests.agent_runtime.test_instance_conversation_owner import chat_head, OWNER, OTHER
+from tests.agent_runtime.placed_agent import PERSONA, qa_persona, placed_agent, chat_head, OWNER, OTHER  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_profile_runner import FakeAgent
 from tests.waiting import wait_until
 

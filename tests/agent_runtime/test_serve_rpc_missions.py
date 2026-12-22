@@ -17,7 +17,7 @@ from tests.agent_runtime.test_chat_head_cross_agent_reads import heads
 from tests.agent_runtime.test_identity_edits import INSTANCE, PREVIEW, reason, result, target
 from tests.agent_runtime.test_instance_history import OWNER, OTHER, create
 from tests.agent_runtime.test_persona_chat_move import two_qa_instances
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, WORKSPACE, placed_agent, qa_persona
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 METHOD = "runtime.mission.list"
 

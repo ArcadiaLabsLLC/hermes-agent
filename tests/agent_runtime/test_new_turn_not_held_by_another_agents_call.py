@@ -37,9 +37,8 @@ from agent_runtime.chat_turn import TERMINAL_TURN_STATES
 from agent_runtime.chat_turn import ProfileRunnerError
 from agent_runtime.chat_turn.engine.profile_runner.workdir import _posix_process_home
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, Running, operator_turn
-from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
-    PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
-)
+from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 pytestmark = [pytest.mark.timeout(180), pytest.mark.skipif(os.name == "nt", reason="HOME is not written on Windows")]
 HELD = "HOLD-THIS-ONE: write me a long essay."

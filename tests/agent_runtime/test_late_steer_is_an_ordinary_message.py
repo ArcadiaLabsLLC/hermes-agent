@@ -45,7 +45,7 @@ from agent_runtime.serve_process import queued_turn_origin
 from agent_runtime.serve_process.frames import _request_id, _request_sink
 from agent_runtime.serve_process.manifest import GATEWAY_TRANSPORT
 from tests.agent_runtime.held_model_turn import Running, operator_call, operator_params, turn_args
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, WORKSPACE, placed_agent, qa_persona  # fixtures
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_work_turn_takes_a_steer import chat, chat_head, model  # fixtures
 
 pytestmark = pytest.mark.timeout(180)

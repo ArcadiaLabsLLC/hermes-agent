@@ -22,8 +22,7 @@ from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_PEER, RpcCaller
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from agent_runtime.serve_process.lanes import ArgvLanes
-from tests.agent_runtime.test_instance_conversation_owner import chat_head  # noqa: F401 (autouse fixture)
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401 (fixtures)
+from tests.agent_runtime.placed_agent import chat_head, placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.chat_turn_request import unserved_turn
 
 A, B = "install-a", "install-b"
@@ -135,7 +134,8 @@ def test_no_adoption(lane, config):
 
 
 def test_implicit_uses_only_the_peers_root(lane, owned):
-    from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, _call
+    from tests.agent_runtime.test_serve_rpc_open_chat import _call
+    from tests.agent_runtime.placed_agent import PERSONA  # noqa: F401  (fixtures)
 
     selected = _call(dict(persona_id=PERSONA, persona_instance_id=lane.target, new_session=True,
                           idempotency_key="ordinary"))["result"]["session_id"]

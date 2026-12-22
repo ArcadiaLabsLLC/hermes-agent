@@ -11,10 +11,10 @@ from agent_runtime.chat_verbs import operator_session_models as models
 from agent_runtime.providers import record_control_catalog
 from agent_runtime.serve import release_all
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
-from tests.agent_runtime.test_instance_conversation_owner import OWNER, OTHER, chat_head  # noqa: F401
+from tests.agent_runtime.placed_agent import OWNER, OTHER, chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
 from tests.agent_runtime.test_operator_session_models import PROVIDER, catalog, choose, effort, stored  # noqa: F401
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401
+from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 
 def _choices(result):

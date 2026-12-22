@@ -16,10 +16,10 @@ from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
 
 from agent_runtime import chats
 from agent_runtime.lens import trigger
-from tests.agent_runtime.test_instance_conversation_owner import chat_head
+from tests.agent_runtime.placed_agent import chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_instance_history import create, read_history
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, qa_persona
+from tests.agent_runtime.placed_agent import PERSONA, qa_persona  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_subscription_account_filter import connections, _subscribe_all
 
 SCOPE = "a" * 64

@@ -35,9 +35,8 @@ from agent_runtime.chats import STOPPED_TURN_MARKER_TEXT
 from tests.agent_runtime.held_model_turn import (
     OWNER, HeldModel, Running, operator_call, operator_params, operator_turn,
 )
-from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
-    PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
-)
+from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(180)
 STOPPED = "stopped-turn"

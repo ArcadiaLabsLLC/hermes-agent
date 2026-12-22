@@ -12,8 +12,7 @@ from agent.subagents.child_run import _register_child
 from agent.subagents.registry import _unregister_subagent
 from agent.subagents.live_log import LiveTranscriptWriter
 from tests.agent_runtime.test_operator_session_inspection import target, inspect
-from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent
-from tests.agent_runtime.test_instance_conversation_owner import chat_head, OTHER
+from tests.agent_runtime.placed_agent import qa_persona, placed_agent, chat_head, OTHER  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_subagent_worker_ownership import Child
 
 

@@ -25,7 +25,8 @@ from agent_runtime.chats import (
 from agent_runtime.agents import AgentStore
 from hermes_constants import get_hermes_home
 from tests.agent_runtime.held_model_turn import HeldModel, OWNER, operator_turn
-from tests.agent_runtime.test_serve_rpc_open_chat import WORKSPACE, _call, placed_agent, qa_persona
+from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.placed_agent import WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(180)
 

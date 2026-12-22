@@ -15,7 +15,7 @@ from tests.agent_runtime.test_dispatched_helper_approvals import (
     HELPER, RISKY_PROBE, _answer, _helper_step, _waiting_card, lead, placed_agent, qa_persona,
 )
 from tests.agent_runtime.test_install_approval_inventory import _guard, _install
-from tests.agent_runtime.test_instance_conversation_owner import chat_head
+from tests.agent_runtime.placed_agent import chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
 from tests.waiting import wait_until
 

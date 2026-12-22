@@ -24,7 +24,7 @@ from agent_runtime.serve import LISTS_CHANGED_METHOD, release_all
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, RpcCaller
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, create
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona  # noqa: F401
+from tests.agent_runtime.placed_agent import PERSONA, placed_agent, qa_persona  # noqa: F401  (fixtures)
 from agent_runtime.chat_verbs import dismiss_clarify_question
 from tests.agent_runtime.chat_seed import ask
 

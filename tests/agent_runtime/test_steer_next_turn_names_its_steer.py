@@ -38,9 +38,7 @@ from tests.agent_runtime import test_dead_turn_steer_boot_requeue as boot
 from tests.agent_runtime import test_steer_accepted_as_reply_ends as gap
 from tests.agent_runtime.held_model_turn import Running, operator_call, operator_params, turn_args
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT
-from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
-    PERSONA, WORKSPACE, placed_agent, qa_persona,
-)
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_work_turn_takes_a_steer import chat, chat_head, model  # fixtures: a chat, a held model
 
 pytestmark = pytest.mark.timeout(180)

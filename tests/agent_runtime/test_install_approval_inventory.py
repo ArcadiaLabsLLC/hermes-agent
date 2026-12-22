@@ -10,10 +10,10 @@ from agent_runtime.running_work.running import approval_presence
 from agent_runtime.serve import release_all
 from tests.agent_runtime.test_agent_list_pushes_waits_and_approvals import _manual_approvals
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
-from tests.agent_runtime.test_instance_conversation_owner import OWNER, OTHER, chat_head  # noqa: F401
+from tests.agent_runtime.placed_agent import OWNER, OTHER, chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_instance_history import create
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401
+from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.waiting import wait_until
 
 

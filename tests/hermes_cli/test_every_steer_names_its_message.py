@@ -28,7 +28,7 @@ from agent_runtime.upstream_doors import PendingSteer
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.leftover_steer import steer_ids
 from run_agent import AIAgent
 from tests.agent_runtime.held_model_turn import Running, turn_args
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # fixtures
+from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_steer_next_turn_names_its_steer import _stored_rows
 from tests.agent_runtime.test_work_turn_takes_a_steer import chat, chat_head, model  # fixtures
 from tests.hermes_cli.test_mission_chat_budget_payload import isolate_agent_runtime_root  # fixture

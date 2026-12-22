@@ -33,9 +33,8 @@ from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_token
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, Running, operator_call, operator_params, operator_turn, turn_args
-from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
-    PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
-)
+from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(180)
 REQUEST = "ws_x:repo:RT-A:2026-11-21:5e2b1c"

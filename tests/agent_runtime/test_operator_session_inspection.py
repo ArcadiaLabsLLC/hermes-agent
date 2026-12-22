@@ -21,10 +21,8 @@ from agent_runtime.chats.sessions.persona_chat_session import persist_chat_model
 from agent_runtime.agents import AgentStore
 from hermes_cli import profiles
 from hermes_constants import get_hermes_home
-from tests.agent_runtime.test_serve_rpc_open_chat import (
-    PERSONA, WORKSPACE, _call, qa_persona, placed_agent,
-)
-from tests.agent_runtime.test_instance_conversation_owner import chat_head, OWNER, OTHER
+from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, qa_persona, placed_agent, chat_head, OWNER, OTHER  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_skill_inspection import put_skill
 
 
