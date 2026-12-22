@@ -128,7 +128,7 @@ def test_an_agent_sees_and_stops_its_own_requests_alone(asker, other):  # noqa: 
 
     refused = _dispatches(asker.root, cancel=foreign)
     assert (refused["ok"], refused["error_kind"]) == (False, "dispatch_not_yours")
-    assert [note["dispatch_id"] for note in asker.notes()] == [mine, foreign]
+    assert {note["dispatch_id"] for note in asker.notes()} == {mine, foreign}  # stored under random ids, no order
     listed = _dispatches(asker.root)
     assert [row["dispatch_id"] for row in listed["dispatches"]] == [mine] and listed["running"] == 1
     assert foreign not in json.dumps(listed) and "errand" not in json.dumps(listed)

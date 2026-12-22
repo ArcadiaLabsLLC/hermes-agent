@@ -128,39 +128,11 @@ archives its bound office actors (`delete` is an alias; the RPC twin is
 the active placements and inspect any reported per-actor failures.
 **Launcher counterpart:** remove placed agent. See [retirement](06-office-and-board.md).
 
-## Chat with an instance — WRITE / EXECUTE
+## Chat with an instance — READ
 
-Create a new empty session on the existing instance (**WRITE**, no agent turn):
-
-```bash
-hermes harness persona instance open-chat --persona PERSONA_ID --persona-instance-id INSTANCE_ID --new-session --idempotency-key UNIQUE_REQUEST_ID --json
-```
-
-Use the returned session ID for the next commands. Opening selects/binds a chat;
-it does not run a turn. The Launcher counterpart is its new-chat/session selection.
-
-Send work (**EXECUTE**):
-
-```bash
-hermes harness mission-chat message --persona PERSONA_ID --persona-instance-id INSTANCE_ID --session-id SESSION_ID --client-message-id UNIQUE_REQUEST_ID --message "Inspect the requested change and report findings." --json
-```
-
-Capture the response's turn/session identity. Accepted or queued is not completed;
-read the transcript and runtime state. A provider refusal is not a successful turn.
-`--image REF` / `--file REF` (repeatable) name a pasted image or a reviewed file that
-`runtime.chat.message` stored, by reference (`sha256:<hex>.<ext>`), never by path; a file
-reaches the agent as a `FILE:<path>` line it reads with `read_file`.
-Do not blindly retry an outcome-unknown response; see [chat error handling](05-chat-turn-lane.md).
-
-Read the transcript (**READ**), one tool call's full input and result — a turn element
-carries a head-cut copy; `tool-io` joins its `tool_call_id` to the whole SessionDB record
-(**READ**) — or steer an in-flight turn (**EXECUTE**):
-
-```bash
-hermes harness persona chat history --session-id SESSION_ID --json
-hermes harness persona chat tool-io --session-id SESSION_ID --tool-call-id TOOL_CALL_ID --json
-hermes harness mission-chat steer --session-id SESSION_ID --client-message-id UNIQUE_REQUEST_ID --message "Limit this to inspection; do not edit." --json
-```
+A chat has no command here: the client's own chat calls serve it, the same ones upstream's
+clients use. `session.create` / `session.resume` open a chat, `prompt.submit` sends work,
+`session.steer` and `session.interrupt` act on the running turn, `session.history` reads it.
 
 Audit what an instance's turns did — every tool call (command, exit, duration, timed out),
 files written, worktrees and branches, commits, model and tokens, each turn's address — and
@@ -171,9 +143,8 @@ RPC twin `runtime.chat.turn_audit`):
 hermes harness mission-chat audit --persona-instance-id INSTANCE_ID --limit 5 --json
 ```
 
-**Launcher counterpart:** Agent Console / Operator Channel. These are the operator
-CLI doors to the canonical chat lane. In-model agents use `agent_chat_send` when
-available, not a new subprocess. [Chat turn lane](05-chat-turn-lane.md) owns the contract.
+**Launcher counterpart:** Agent Console / Operator Channel. In-model agents use
+`agent_chat_send` when available, not a new subprocess.
 
 ## Environment, maps and folders — READ / WRITE
 
