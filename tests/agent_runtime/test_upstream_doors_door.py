@@ -100,6 +100,13 @@ def test_operation_reaches_the_live_dependency_with_its_native_signature(operati
         monkeypatch.setattr(owner, name, modes)
         assert call() is modes
         return
+    if operation == "hold_turn_profile":
+        before, read = owner.get(), (object(), {})
+        token = call(read)
+        assert owner.get() is read
+        owner.reset(token)
+        assert owner.get() is before
+        return
     args = _CALLS[operation]
     native = create_autospec(getattr(owner, name))
     expected = object()

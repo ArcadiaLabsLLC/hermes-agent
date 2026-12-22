@@ -18,7 +18,7 @@ Its modules, by upstream area:
 - ``skill_lookups``: the skills tools' lookups and sync hash.
 - ``agent_loop``: the main model, compression threshold, surrogate sanitizing, streaming and the OpenAI class.
 - ``subagents``: the live subagent registry and the delegation settings.
-- ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel and bundled platforms.
+- ``gateway_state``: pid liveness, async delivery, a turn's profile read, the pending-agent sentinel and bundled platforms.
 - ``install_and_update``: startup, kept commands, checkout recovery, Git, backup, desktop and update completion.
 - ``plugins``: plugin admission filters and module eviction.
 - ``cli_home``: platform home, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases, the gateway command's
@@ -125,6 +125,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "frame_is_blank": "agent_runtime.upstream_doors.pet_art",
     "gateway_profile_arg": "agent_runtime.upstream_doors.cli_home",
     "has_configured_provider": "agent_runtime.upstream_doors.install_and_update",
+    "hold_turn_profile": "agent_runtime.upstream_doors.gateway_state",
     "hosted_room_actor_id": "agent_runtime.upstream_doors.hosted_rooms",
     "hosted_room_id": "agent_runtime.upstream_doors.hosted_rooms",
     "hosted_room_positive_int": "agent_runtime.upstream_doors.hosted_rooms",

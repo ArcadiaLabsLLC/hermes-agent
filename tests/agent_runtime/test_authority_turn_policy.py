@@ -169,7 +169,7 @@ class _Authority:
         rpc, transport = await self.client()
         if session_id is None:
             session_id = (await rpc("session.create", request_id=uuid.uuid4().hex, cwd=str(self.home),
-                                    source="gui"))["session_id"]
+                                    source="gui", follow_profile_config=True))["session_id"]
         else:
             await rpc("session.resume", session_id=session_id)
         if before is not None and asyncio.iscoroutine(prepared := before(session_id)):
@@ -191,6 +191,23 @@ class _Authority:
         return asyncio.run_coroutine_threadsafe(self._turn(text, submission_id, session_id, before, submit), self.loop).result(90)
 
 
+def _install(tmp_path, monkeypatch):
+    """An empty install root this process serves."""
+    root = tmp_path / "install"
+    root.mkdir()
+    for key, value in {"HERMES_HOME": root, "HERMES_AGENT_RUNTIME_ROOT": tmp_path / "store",
+                       "NO_PROXY": "127.0.0.1,localhost", "HERMES_DISABLE_LAZY_INSTALLS": "1",
+                       "HERMES_KANBAN_DISPATCH_IN_GATEWAY": "0"}.items():
+        monkeypatch.setenv(key, str(value))
+    monkeypatch.delenv("HERMES_LAUNCHER_SPAWNED", raising=False)
+    return root
+
+
+def _signed_in(model) -> str:
+    return (f"model:\n  provider: custom\n  base_url: {model.base_url}\n  default: test-model\n  api_key: k\n"
+            "  context_length: 128000\n")
+
+
 @pytest.fixture
 def persona_turns(tmp_path, monkeypatch, request):
     """``(authority, model, persona)``: persona ``neko`` owns profile ``neko``, served by a real authority; an
@@ -200,19 +217,12 @@ def persona_turns(tmp_path, monkeypatch, request):
     from agent_runtime.agents import AgentStore
     from agent_runtime.vocabulary import AgentPersona
 
-    root = tmp_path / "install"
-    root.mkdir()
-    for key, value in {"HERMES_HOME": root, "HERMES_AGENT_RUNTIME_ROOT": tmp_path / "store",
-                       "NO_PROXY": "127.0.0.1,localhost", "HERMES_DISABLE_LAZY_INSTALLS": "1",
-                       "HERMES_KANBAN_DISPATCH_IN_GATEWAY": "0"}.items():
-        monkeypatch.setenv(key, str(value))
-    monkeypatch.delenv("HERMES_LAUNCHER_SPAWNED", raising=False)
+    _install(tmp_path, monkeypatch)
     model = _Model()
     create_profile("neko", no_alias=True, no_skills=True)
     home = get_profile_dir("neko")
     (home / "config.yaml").write_text(
-        f"model:\n  provider: custom\n  base_url: {model.base_url}\n  default: test-model\n  api_key: k\n"
-        "  context_length: 128000\nagent:\n  reasoning_effort: high\n" + getattr(request, "param", ""), encoding="utf-8")
+        _signed_in(model) + "agent:\n  reasoning_effort: high\n" + getattr(request, "param", ""), encoding="utf-8")
     persona = AgentPersona(id="neko", display_name="Neko", role="agent", hermes_profile="neko")
     AgentStore().save(persona)
     authority = _Authority(home)
@@ -228,6 +238,25 @@ def test_a_persona_turn_runs_under_its_persona_and_profile(persona_turns):
 
     assert "Neko" in model.requests[0]["messages"][0]["content"]  # the persona's system prompt, not the gateway's
     assert model.requests[0]["reasoning_effort"] == "high"  # the persona profile's effort reaches the model
+
+
+def test_a_shipped_agent_that_names_no_model_answers_on_the_installs(tmp_path, monkeypatch):
+    from hermes_cli.harness_parts.init_commands import init_harness_store
+    from hermes_cli.profiles import get_profile_dir
+
+    root, model = _install(tmp_path, monkeypatch), _Model()
+    (root / "config.yaml").write_text(_signed_in(model), encoding="utf-8")
+    init_harness_store()
+    authority = _Authority(get_profile_dir("base"))
+    try:
+        first = authority.turn("hello")
+        assert (first.outcome, model.requests[0]["model"]) == ("completed", "test-model")
+        (root / "config.yaml").write_text(_signed_in(model).replace("test-model", "other-model"), encoding="utf-8")
+        assert authority.turn("again", session_id=first.session_id).outcome == "completed"
+        assert model.requests[-1]["model"] == "other-model"  # the chat follows a later change, as today
+    finally:
+        authority.close()
+        model.server.shutdown()
 
 
 def test_a_read_only_chat_is_offered_and_runs_no_writing_tool(persona_turns, tmp_path):

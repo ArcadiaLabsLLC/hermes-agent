@@ -89,6 +89,7 @@ def _policy(turn_runner, run, record, lent, seen):
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
     with _counted_agent_run(), operator_turn_scopes.scopes(turn, "converse") as scope:
         _refuse_without_the_harness_guard(ProfileRunnerError)
+        _follow_the_installs_model(turn_runner)
         turn.tail += lent_text(*lent, ctx.session_id)
         turn.mcp_scope = scope
         refuse_an_unusable_chosen_credential(request)
@@ -117,6 +118,36 @@ def _policy(turn_runner, run, record, lent, seen):
         finally:
             if record is not None:
                 record.unlink(missing_ok=True)  # read once: the run it lent is over
+
+
+def _model_or_the_installs(config):
+    """``config`` naming the model a turn of its profile runs: its own, else (every shipped agent's profile) the
+    install's, as the provider resolver reads it."""
+    from hermes_cli.runtime_provider import frozen_runtime_config, load_config
+
+    config = config or {}
+    if config.get("model"):
+        return config
+    with frozen_runtime_config(config):
+        model = load_config().get("model")
+    return {**config, "model": model} if model else config
+
+
+def _follow_the_installs_model(turn_runner):
+    """A chat that follows its agent (``follow_profile_config``) and has no pick of its own runs the install's model
+    when the agent's profile names none: filled into this turn's one profile read (``gateway.session_policy``)."""
+    from agent_runtime.upstream_doors import hold_turn_profile
+    from gateway.session_authorities import active_authority
+    from gateway.session_policy import policy_for_source
+
+    runner, ctx = turn_runner._runner, turn_runner._ctx
+    policy = policy_for_source(runner, ctx.source)
+    if policy is None:  # a messaging chat: its model is read from the turn's own config
+        ctx.user_config = _model_or_the_installs(ctx.user_config)
+        return
+    live, frozen = policy.read_profile(active_authority(runner)), json.loads(policy.config_json).get("model")
+    if live is not None and not (isinstance(frozen, dict) and frozen.get("selection_profile")):
+        hold_turn_profile((policy, _model_or_the_installs(live)))  # the gateway's own policy scope ends it
 
 
 @contextmanager
@@ -255,7 +286,11 @@ def _policy_agent(turn, blocked, **kwargs):
     """The gateway's own agent arguments under the operator lane's construction policy."""
     from agent_runtime.chat_turn.engine.operator_agent_build import build_agent
     from agent_runtime.chat_turn.engine.operator_gateway_door import refuse_an_unshipped_transport
+    from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 
+    if not kwargs.get("model"):  # a chat frozen with no model: never an empty id to the provider
+        raise ProfileRunnerError("No model is chosen for this chat, so nothing was sent. Choose a model for the "
+                                 "chat or its agent, then send the message again.")
     request = turn.request
     kwargs.update(skip_context_files=request.skip_context_files, skip_memory=request.skip_memory,
                   load_soul_identity=False, blocked_tool_names=blocked, max_iterations=request.max_iterations,
@@ -377,12 +412,16 @@ def _run_record(submission_id, refusal):
 def _policy_from_persona(ctx, run):
     """``(runner, request)`` for the persona whose profile this turn runs in, composed by its chat lane, with what
     a lent run lent it; None when no persona owns the profile."""
-    from hermes_constants import get_hermes_home
+    from hermes_constants import get_hermes_home, get_process_hermes_home
 
     from agent_runtime.agents import profile_persona_request
+    from agent_runtime.runtime_config import load_agent_runtime_config
 
     sid, model = ctx.session_id, (ctx.user_config or {}).get("model")
     model = model if isinstance(model, dict) else {"default": model}
+    if not model.get("default"):  # the install's default, as every chat lane falls to it
+        install = load_agent_runtime_config(get_process_hermes_home() / "config.yaml")
+        model = {"provider": install.default_provider, "default": install.default_model}
     found = profile_persona_request(
         get_hermes_home(), ctx.message, default_provider=model.get("provider"), default_model=model.get("default"),
         session_id=sid, root_chat_session_id=sid, client_message_id=str(ctx.inbound_message_id or ""),

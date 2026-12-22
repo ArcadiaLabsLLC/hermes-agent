@@ -1,4 +1,4 @@
-"""Gateway process and delivery state and the bundled platform names used by pairing.
+"""Gateway process and delivery state, a turn's profile read and the bundled platform names used by pairing.
 
 Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-THE-GATEWAY-PUBLISHES-ITS-PROCESS-AND-DELIVERY-STATE``
@@ -10,6 +10,7 @@ from __future__ import annotations
 __layer__ = "models"
 __all__ = [
     "declare_async_delivery_channel",
+    "hold_turn_profile",
     "pid_exists",
     "scan_bundled_platform_names",
 ]
@@ -39,6 +40,13 @@ def declare_async_delivery_channel() -> None:
     from gateway.session_context import _SESSION_ASYNC_DELIVERY
 
     _SESSION_ASYNC_DELIVERY.set(True)
+
+
+def hold_turn_profile(read):
+    """``read`` (policy, config) is the one read of its profile the running turn resolves from."""
+    from gateway.session_policy import _TURN_PROFILE
+
+    return _TURN_PROFILE.set(read)
 
 
 def scan_bundled_platform_names() -> set[str]:
