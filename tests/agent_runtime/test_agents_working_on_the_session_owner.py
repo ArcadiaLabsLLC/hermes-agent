@@ -106,7 +106,7 @@ def test_a_message_sent_while_files_are_restored_waits_or_is_refused(two_nekos, 
 @pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 1\n"], indirect=True)
 def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path):
     """The agent's light, the chat's listeners, an approvals watcher and the agent-turn webhook follow the turn."""
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore, readied_persona_ids
     from agent_runtime.chats import add_chat_activity_listener
     from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
     from agent_runtime.serve import list_changes, serve_rpc
@@ -148,6 +148,7 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path):
     assert {key: ended["payload"][key] for key in ("persona_instance_id", "root_chat_session_id", "state")} == {
         "persona_instance_id": "personainst_neko_one", "root_chat_session_id": chat[0], "state": "projected"}
     assert "session_owner" not in ended["payload"]
+    assert "neko" in readied_persona_ids()  # its list row is checked from now on
 
 
 @pytest.mark.parametrize("submission_id", ["msg-1", "mail:one"])  # an app's message; an id that is no plain word

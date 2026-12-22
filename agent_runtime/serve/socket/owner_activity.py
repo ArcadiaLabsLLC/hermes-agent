@@ -48,6 +48,7 @@ class OwnerActivity:
                 self._tell_ended(root)
             tell_chat_activity(root, change, agent)
             if change is ChatActivity.TURN_STARTED:
+                _ready(agent)
                 _light(agent)
             elif change is ChatActivity.APPROVALS_CHANGED:
                 CHAT_APPROVAL_SUBSCRIPTIONS.publish(root, {"session_id": root})
@@ -70,6 +71,16 @@ class OwnerActivity:
         agent = self._ending.pop(root)
         tell_chat_activity(root, ChatActivity.TURN_ENDED, agent)
         _light(agent)
+
+
+def _ready(agent: str) -> None:
+    """An agent's first message readies it: the agent list checks it from now on (owner 2026-11-22)."""
+
+    from agent_runtime.agents import mark_readied, persona_id_from_instance_id
+
+    if agent:
+        # MUTATION: leave it out and test_the_serve_hears_an_owners_turn_and_its_approval's agent is never checked.
+        mark_readied(persona_id_from_instance_id(agent))
 
 
 def _light(agent: str) -> None:
