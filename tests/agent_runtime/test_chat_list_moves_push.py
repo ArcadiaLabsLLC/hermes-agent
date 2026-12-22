@@ -15,6 +15,7 @@ import os
 import subprocess
 import sys
 import time
+from contextlib import closing
 
 import pytest
 
@@ -23,10 +24,11 @@ from agent_runtime.serve import RpcContext
 from agent_runtime.serve import LISTS_CHANGED_METHOD, release_all
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, RpcCaller
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.test_instance_history import OTHER, OWNER, create
-from tests.agent_runtime.placed_agent import PERSONA, placed_agent, qa_persona  # noqa: F401  (fixtures)
-from agent_runtime.chat_verbs import dismiss_clarify_question
-from tests.agent_runtime.chat_seed import ask
+from tests.agent_runtime.chat_seed import agent_with_profile, chat_store, stored_chat
+from tests.agent_runtime.placed_agent import (  # noqa: F401  (fixtures)
+    OTHER, OWNER, PERSONA, WORKSPACE, placed_agent, qa_persona)
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
+from tests.agent_runtime.test_instance_history import create
 
 pytestmark = pytest.mark.timeout(120)
 
@@ -39,20 +41,14 @@ EventLog().append(Event(type="persona_chat.deleted", task_id=None, run_id=None, 
                                  "persona_instance_id": "personainst_cli", "client_scope": "a" * 64}))
 """
 
-_OTHER_PROCESS_MINT = """
+_OTHER_PROCESS_PLACE = """
 import sys
-from agent_runtime.vocabulary import persona_chat_session_id_for
-from agent_runtime.chats import ensure_persona_chat_session
-from pathlib import Path
-from persistence_assembly import open_persistence, profile_scope
-db = open_persistence(profile_scope(home=Path(sys.argv[1]).parent), eager=True)
-session_id = persona_chat_session_id_for("personainst_cli_1")
-assert ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id="qa", required=True,
-                                   client_scope="a" * 64)
-assert ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id="qa", required=True,
-                                   client_scope="a" * 64)
-db.close()
-print(session_id)
+import agent_runtime.rpc_methods
+from agent_runtime.serve import serve_rpc
+for _again in range(2):
+    reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "p", "method": "runtime.agent.place", "params": {
+        "persona_id": "qa", "workspace_id": sys.argv[1], "idempotency_key": "from-cli", "client_scope": "a" * 64}})
+print(reply["result"]["default_chat_session_id"])
 """
 
 
@@ -117,24 +113,24 @@ def test_a_chats_delete_archive_and_rename_each_push_one_notice(placed_agent):  
     assert heard_by_stranger == []
 
 
-def test_a_chat_made_from_the_command_line_is_heard_as_created(isolate_agent_runtime_root, tmp_path):
-    """Another process's mint reaches the serve's chats push once, and only its account hears it.
+def test_a_chat_another_process_made_is_heard_as_created(placed_agent):  # noqa: F811
+    """A new agent's chat, made by another process, reaches the serve's chats push once, and only its account hears it.
 
     KILLING MUTATION (seen red): ``ensure_persona_chat_session`` not announcing ``created`` -> unheard."""
 
     _quiet_follower()
     watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
     try:
-        minted = subprocess.run([sys.executable, "-c", _OTHER_PROCESS_MINT, str(tmp_path / "state.db")],
-                                check=True, env=dict(os.environ), cwd=os.getcwd(), timeout=60,
-                                capture_output=True, text=True).stdout.strip().splitlines()[-1]
+        made = subprocess.run([sys.executable, "-c", _OTHER_PROCESS_PLACE, WORKSPACE], env=dict(os.environ),
+                              cwd=os.getcwd(), timeout=60, capture_output=True, text=True)
+        assert made.returncode == 0, made.stderr[-2000:]
         heard = watcher.wait_for(1, created=True)
         heard_by_stranger = stranger.moves(created=True)
     finally:
         release_all("w")
         release_all("s")
 
-    assert heard == [(minted, "created")]
+    assert heard == [(made.stdout.strip().splitlines()[-1], "created")]
     assert heard_by_stranger == []
 
 
@@ -194,62 +190,66 @@ def test_a_chat_deleted_from_the_command_line_is_heard_as_deleted(placed_agent):
     assert heard_by_stranger == []
 
 
-def _directory_runtime_state(chat: str) -> str:
-    """The chat's word on ``runtime.operator.conversation.list`` (Eternia's AI Chat history)."""
+def _row(chat: str) -> dict:
+    """The chat's row on ``runtime.operator.conversation.list`` (Eternia's AI Chat history)."""
 
-    from agent_runtime.install_roots import ensure_install_identity
-    from agent_runtime.install_roots import roots
+    from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.vocabulary import LOCAL_CONSOLE
 
     install = ensure_install_identity(roots.store_root()).install_id
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "dir", "method": "runtime.operator.conversation.list",
-                                      "params": {"install_id": install, "all_accounts": True}},
+                                      "params": {"install_id": install, "client_scope": OWNER}},
                                      RpcContext(caller=LOCAL_CONSOLE))
-    return next(row for row in reply["result"]["conversations"] if row["session_id"] == chat)["runtime_state"]
+    return next(row for row in reply["result"]["conversations"] if row["session_id"] == chat)
 
 
-@pytest.mark.parametrize("resident_chats", [False, True], ids=["hot-sessions-off", "hot-sessions-on"])
-def test_a_running_turn_reads_busy_on_both_chat_lists(placed_agent, resident_chats):  # noqa: F811
-    """Rows RT-FU-THE-CHAT-LISTS-SAY-A-CHAT-IS-RUNNING-WITH-HOT-SESSIONS-OFF and
-    RT-PKG-THE-CHAT-LIST-SAYS-WHICH-CHATS-ARE-RUNNING-OR-WAITING-ON-A-QUESTION-AND-TELLS-WHEN-THAT-CHANGES. The serve
-    sets up its registry slot as its boot does (resident chats off by default); a turn's own presence starts and
-    ends it. KILLING MUTATIONS (each seen red): the presence not calling ``chat_turn_ended`` -> busy after the
-    turn; the presence not calling ``chat_turn_started`` -> cold mid-turn and no notices; no busy overlay in
-    ``ServeChatRuntimeObserver.observation`` -> cold mid-turn; ``chat_turn_ended`` not telling -> no
-    ``turn_ended``."""
+def _turn_with_a_question(owner, chat: str, home=None) -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[tuple]]:
+    """A turn of the chat asks, is answered and ends: what its account heard, what another heard, and the chat's
+    ``(runtime_state, clarify_token)`` while it ran, asked, went on and was over."""
 
-    from agent_runtime.chat_turn.engine.chat_turn_presence import ChatTurnPresence
-    from agent_runtime.chats import initialize_persona_chat_runtime_registry, reset_persona_chat_runtime_registry
-
-    instance = placed_agent["persona_instance_id"]
-    chat = create(placed_agent, "running")
-
-    def row() -> dict:
-        rows = _verb("runtime.persona.chat.list", {"persona_instance_id": instance, "client_scope": OWNER})
-        return next(item for item in rows["result"]["chats"] if item["session_id"] == chat)
-
-    initialize_persona_chat_runtime_registry(enabled=resident_chats)
     watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
-    turn = ChatTurnPresence()
+    seen = []
+
+    def look() -> None:
+        row = _row(chat)
+        seen.append((row["runtime_state"], row["clarify_token"]))
+
     try:
-        turn.publish_started(session_id=chat, client_message_id="m1", turn_id="t1", persona_id=PERSONA,
-                             persona_instance_id=instance)
-        running = (row()["runtime_state"], _directory_runtime_state(chat))
-        turn.publish_ended()
-        idle = (row()["runtime_state"], _directory_runtime_state(chat))
-        token = ask(chat, "Ship it?", instance_id=instance)
-        waiting = row()["clarify_token"]
-        assert dismiss_clarify_question(session_id=chat, clarify_token=token)["outcome"] == "dismissed"
-        heard, heard_by_stranger = watcher.wait_for(4), stranger.moves()
+        owner.start(chat, home)
+        look()
+        token = owner.ask(chat, "Ship it?")
+        look()
+        running = owner._running[chat]
+        owner.waiting.pop(chat)
+        running["unit"]["waiting_for_user"] = False
+        owner._tell(running["home"], "persona_chat.question_settled", chat, None, question_id=token)
+        look()
+        owner.end(chat)
+        look()
+        heard = watcher.wait_for(4)
+        return heard, stranger.moves(), [(state, asked and asked == token) for state, asked in seen]
     finally:
         release_all("w")
         release_all("s")
-        reset_persona_chat_runtime_registry()
 
-    assert running == ("busy", "busy")
-    assert idle == ("cold", "cold")
-    assert waiting == token and row()["clarify_token"] is None
-    assert heard == [(chat, "turn_started"), (chat, "turn_ended"), (chat, "asked"), (chat, "answered")]
+
+_HEARD = ["turn_started", "asked", "answered", "turn_ended"]
+
+
+def test_a_running_turn_reads_busy_and_only_its_account_hears_it(placed_agent, recorded_owner):  # noqa: F811
+    """Row RT-PKG-THE-CHAT-LIST-SAYS-WHICH-CHATS-ARE-RUNNING-OR-WAITING-ON-A-QUESTION-AND-TELLS-WHEN-THAT-CHANGES.
+    KILLING MUTATIONS (each seen red): ``LiveChats.mark_running`` doing nothing -> not busy mid-turn;
+    ``OwnerActivity.settle`` telling nothing -> no ``turn_ended``; ``list_changes._chat_activity`` publishing with no
+    owner -> the other account hears it."""
+
+    chat = create(placed_agent, "running")
+    _quiet_follower()
+
+    heard, heard_by_stranger, seen = _turn_with_a_question(recorded_owner, chat)
+
+    assert seen[:3] == [("busy", None), ("busy", True), ("busy", None)]
+    assert seen[3][0] != "busy" and seen[3][1] is None
+    assert heard == [(chat, change) for change in _HEARD]
     assert heard_by_stranger == []
 
 
@@ -292,41 +292,22 @@ def test_a_chats_permission_change_tells_its_owner_and_moves_its_row(placed_agen
     assert heard_by_stranger == []
 
 
-def test_a_placed_agents_own_store_chat_tells_its_owner(placed_agent, tmp_path, monkeypatch):  # noqa: F811
-    """Row RT-FU-A-PLACED-AGENTS-CHAT-TELLS-THE-CHAT-LISTS-WHEN-IT-STARTS-OR-ENDS-A-TURN-OR-ASKS: a placed agent whose
-    chats live in its own profile store (``profiles/agent-<id>/state.db``, not the serve's ``profiles/base``) tells
-    its owner a held turn's start and end and a question asked and answered; the other account hears nothing.
+def test_an_agents_own_store_chat_tells_its_owner(tmp_path, monkeypatch, isolate_agent_runtime_root, recorded_owner):  # noqa: F811
+    """Row RT-FU-A-PLACED-AGENTS-CHAT-TELLS-THE-CHAT-LISTS-WHEN-IT-STARTS-OR-ENDS-A-TURN-OR-ASKS: a chat in its agent's
+    own profile store, not the serve's, tells its owner all the same; the other account hears nothing.
     KILLING MUTATION (seen red): ``chat_list_moves.listed_chat_owner`` opening the process store -> nothing heard."""
 
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chat_turn.engine.chat_turn_presence import ChatTurnPresence
-    from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
+    from hermes_constants import get_hermes_home
 
-    base, own = tmp_path / "profiles" / "base", tmp_path / "profiles" / "agent-a"
-    for home in (base, own):
-        home.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(base))
-    instance = placed_agent["persona_instance_id"]
-    store = PersonaInstanceStore()
-    record = store.get(instance)
-    record.chat_head_home, record.chat_head_kind = str(own), CHAT_HEAD_KIND_PER_PROFILE
-    store.update(record)
-    chat = create(placed_agent, "own-store")
-    assert (own / "state.db").is_file() and not (base / "state.db").is_file()
-
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
+    home, agent = agent_with_profile("neko")
+    with closing(chat_store(home)) as db:
+        chat = stored_chat(db, f"persona_chat_{agent.id}_0123456789ab", "neko", client_scope=OWNER)
+    with closing(chat_store()) as db:
+        assert db.sessions.get(chat) is None
     _quiet_follower()
-    watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
-    turn = ChatTurnPresence()
-    try:
-        turn.publish_started(session_id=chat, client_message_id="m1", turn_id="t1", persona_id=PERSONA,
-                             persona_instance_id=instance)
-        turn.publish_ended()
-        token = ask(chat, "Ship it?", instance_id=instance)
-        assert dismiss_clarify_question(session_id=chat, clarify_token=token)["outcome"] == "dismissed"
-        heard, heard_by_stranger = watcher.wait_for(4), stranger.moves()
-    finally:
-        release_all("w")
-        release_all("s")
 
-    assert heard == [(chat, "turn_started"), (chat, "turn_ended"), (chat, "asked"), (chat, "answered")]
+    heard, heard_by_stranger, _seen = _turn_with_a_question(recorded_owner, chat, home)
+
+    assert heard == [(chat, change) for change in _HEARD]
     assert heard_by_stranger == []
