@@ -1,0 +1,183 @@
+"""Upstream's session authority inside the phone app, on the embedded engine's own pipe.
+
+A desktop's chats dial the sessions-only gateway over ``/api/ws`` (``runtime.gateway.attach``). A phone starts no
+process and serves no one over a port, so the embedded serve runs the same gateway on a thread of the app: one line
+``{"gw": <hermes-gateway-v1 frame>}`` each way (Eternia's ``GatewayPipeTransport``), beside the serve's own lines.
+Upstream's own socket handler (``tui_gateway.ws.handle_ws``) serves the pipe, so its lanes, replay, plugin RPCs and
+events are the desktop's; the app is the host owner, as Eternia's desktop ticket is, and one connection runs every
+agent of the store.
+
+The first chat line starts it (owner 2026-12-21: when the AI page opens), so an app nobody chats in pays nothing.
+While it starts, lines wait in order. If it cannot start or ends, every unanswered line is refused with its reason and
+the next one starts it again. A connection the handler closes is reopened at once: the app sees a new
+``gateway.ready`` and resumes its chats, as after a dropped socket.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import threading
+from collections import deque
+from typing import Any, Callable
+
+from agent_runtime.install_roots import session_owner_chats
+from agent_runtime.vocabulary import start_serve_thread
+
+__layer__ = "lanes"
+__all__ = ["EmbeddedAuthority", "is_authority_line"]
+
+logger = logging.getLogger(__name__)
+
+
+def is_authority_line(line: str) -> bool:
+    return line.startswith('{"gw"')
+
+
+class _PipeSocket:
+    """The pipe as the WebSocket ``handle_ws`` serves; its frames are the app's whole lines."""
+
+    client = app = None
+
+    def __init__(self, authority: Any, receive: Callable[[], Any], write_line: Callable[[str], None]) -> None:
+        self.scope = {"hermes.session_authority": authority}
+        self._receive, self._write_line, self._closed = receive, write_line, asyncio.Event()
+        self.app_gone = False
+
+    async def accept(self) -> None:
+        return None
+
+    async def receive_text(self) -> str:
+        frame, closed = asyncio.ensure_future(self._receive()), asyncio.ensure_future(self._closed.wait())
+        try:
+            await asyncio.wait({frame, closed}, return_when=asyncio.FIRST_COMPLETED)
+            if frame.done():
+                return frame.result()
+            raise ConnectionError("the authority closed this connection")
+        finally:
+            frame.cancel()
+            closed.cancel()
+
+    async def send_text(self, text: str) -> None:
+        try:
+            self._write_line(f'{{"gw": {text}}}')
+        except Exception:
+            self.app_gone = True
+            raise
+
+    async def close(self, code: int = 1000) -> None:
+        self._closed.set()
+
+
+class EmbeddedAuthority:
+    """The app's one session authority: :meth:`send` its lines from any thread, the first one starts it."""
+
+    def __init__(self, write_line: Callable[[str], None]) -> None:
+        self._write_line = write_line
+        self._lock = threading.Lock()
+        self._waiting: deque[str] = deque()  # frames read off the pipe and not yet handed to the handler
+        self._running = False
+        self._wake: Callable[[], None] | None = None  # set while the gateway's loop reads
+        self._stop: Callable[[], None] | None = None
+        self.thread: threading.Thread | None = None
+
+    def send(self, line: str) -> None:
+        frame = json.dumps(json.loads(line)["gw"])
+        if not session_owner_chats():
+            return self._refuse(frame, "chats run on the serve here")
+        with self._lock:
+            self._waiting.append(frame)
+            if not self._running:
+                self._running = True
+                self.thread = start_serve_thread(self._run, name="hermes-embedded-authority")
+            elif self._wake is not None:
+                self._wake()
+
+    def close(self) -> None:
+        """The pipe ended: stop the gateway cleanly, if one runs. Returns at once."""
+        with self._lock:
+            if self._stop is not None:
+                self._stop()
+
+    def _run(self) -> None:
+        reason = "the chat engine stopped"
+        try:
+            asyncio.run(self._serve_gateway())
+        except BaseException as exc:  # health: allow BLE001 -- the thread's boundary: logged, and every waiting call answered
+            logger.exception("the embedded session authority ended")
+            reason = f"the chat engine could not run: {type(exc).__name__}: {exc}"
+        with self._lock:
+            self._running, self._wake, self._stop = False, None, None
+            unanswered, self._waiting = self._waiting, deque()
+        for frame in unanswered:
+            self._refuse(frame, reason)
+
+    def _refuse(self, frame: str, reason: str) -> None:
+        request = json.loads(frame)
+        if isinstance(request, dict) and request.get("id") is not None and request.get("method"):
+            error = {"code": -32000, "message": reason, "data": {"reason": "authority_unavailable"}}
+            self._write_line(json.dumps({"gw": {"jsonrpc": "2.0", "id": request["id"], "error": error}}))
+
+    async def _serve_gateway(self) -> None:
+        from agent_runtime.install_roots import publish_catalog_without_pydantic
+        from agent_runtime.phone import install_authority_stand_ins, listen_in_memory
+
+        publish_catalog_without_pydantic()
+        install_authority_stand_ins()
+        ready: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
+        listen_in_memory(ready.set_result)
+        from gateway.run_bootstrap import start_gateway
+
+        gateway = asyncio.create_task(start_gateway(sessions_only=True))
+        await asyncio.wait({gateway, ready}, return_when=asyncio.FIRST_COMPLETED)
+        if not ready.done():
+            raise RuntimeError(f"the gateway did not start: {gateway.result()}")
+        runner = ready.result()
+        pipe = asyncio.create_task(self._serve_pipe(runner))
+        loop = asyncio.get_running_loop()
+        with self._lock:
+            self._stop = lambda: loop.call_soon_threadsafe(pipe.cancel)
+        try:
+            await asyncio.wait({gateway, pipe}, return_when=asyncio.FIRST_COMPLETED)
+            if pipe.done():
+                await runner.stop()
+            await gateway
+        finally:
+            pipe.cancel()
+        if pipe.done() and not pipe.cancelled():
+            pipe.result()  # a pipe that failed, not one that was closed
+
+    async def _serve_pipe(self, runner: Any) -> None:
+        from gateway.owner_identity import host_owner_subject
+        from gateway.runtime_bootstrap import TicketStore
+        from gateway.session_authorities import owner_scope
+        from tui_gateway.ws import handle_ws
+
+        launch, loop, arrived = runner.session_authorities.launch, asyncio.get_running_loop(), asyncio.Event()
+        with self._lock:
+            self._wake = lambda: loop.call_soon_threadsafe(arrived.set)
+
+        async def receive() -> str:
+            while True:
+                arrived.clear()
+                with self._lock:
+                    if self._waiting:
+                        return self._waiting.popleft()
+                await arrived.wait()
+
+        # The grant a native client's ticket carries. MUTATION: drop its capabilities and the person at the phone is a
+        # stranger to every rule about who sent a message (test_a_chat_runs_on_the_pipe reddens).
+        tickets, bound = TicketStore(launch.instance_id, frozenset({launch.profile_id})), launch.profile_id
+        grant = tickets.redeem(tickets.mint(profile_id=bound, subject=host_owner_subject(), purpose="interactive",
+                                            scope="host"), profile_id=bound, purpose="interactive")
+        identity = {"user_id": grant["subject"], "provider": "local", "profile_id": bound, "native_bootstrap": True,
+                    "instance_id": grant["instance_id"], "capabilities": grant["capabilities"],
+                    "profile_scope": grant["scope"]}
+        while True:
+            socket = _PipeSocket(launch, receive, self._write_line)
+            with owner_scope(launch):
+                await handle_ws(socket, auth_identity=identity, operator=True)
+            if socket.app_gone:
+                return
+            logger.warning("the embedded authority's connection closed; reopening it")

@@ -666,9 +666,8 @@ def upstream_file_tools_shipped() -> bool:
 
 
 def register_phone_file_tools(register) -> list[str]:
-    """Register the four tools through ``register(name, toolset=, schema=, handler=, emoji=)`` (a plugin
-    context's ``register_tool``, or the registry's own ``register``), only where upstream's are not
-    shipped; the names registered."""
+    """Register the four tools through ``register(name, toolset=, schema=, handler=, emoji=)`` (the
+    registry's own), only where upstream's are not shipped; the names registered."""
 
     # MUTATION: register them on a desktop too and they shadow upstream's file tools
     # (test_phone_file_tools: test_a_desktop_keeps_upstreams_file_tools).
@@ -681,8 +680,8 @@ def register_phone_file_tools(register) -> list[str]:
 
 
 def ensure_phone_file_tools() -> list[str]:
-    """The embedded entry's registration (``EmbeddedServe.start``): a phone ships no eternia-harness plugin,
-    so nothing else registers them there, and the packager's walk keeps this module through that call.
+    """The embedded entry's registration (``EmbeddedServe.start``), and the packager's walk keeps this module
+    through that call.
 
     Upstream's module, where it ships pinned, is imported FIRST: its module-level ``registry.register``
     calls take the same names in the same toolset, so the first lazy import of it (the turn-end
@@ -707,8 +706,7 @@ def ensure_phone_file_tools() -> list[str]:
 def _layer_v4a_on_patch() -> None:
     """Give the registered ``patch`` upstream's V4A layer, re-read at every schema build as upstream's is.
 
-    A plugin's ``register_tool`` takes no ``dynamic_schema_overrides`` (upstream's ``registry.register``
-    does), so it is set on the entry the registration made, found by its handler. Fork-side only."""
+    Set on the entry the registration made, found by its handler. Fork-side only."""
 
     from tools.registry import registry
 

@@ -49,6 +49,10 @@ def _startswith_truth(test: ast.Call, env: dict) -> bool | None:
     return _agreed(_platform_value(test.func.value, env), lambda value: value.startswith(prefix))
 
 
+#: Where ``runs_here`` is published: its own door, and the harness plugin's, which hands on the same function.
+_PROFILE_PROBE_DOORS = ("agent_runtime.install_roots", "agent_runtime.plugin_doors.harness")
+
+
 def _uses_profile_probe(tree: ast.AST) -> bool:
     """Trust only an unambiguous import of the profile's own ``runs_here``."""
     found = False
@@ -59,7 +63,7 @@ def _uses_profile_probe(tree: ast.AST) -> bool:
                     if (alias.asname or alias.name.split(".")[0]) != "runs_here":
                         continue
                     if not (isinstance(node, ast.ImportFrom) and not node.level
-                            and node.module == "agent_runtime.install_roots" and alias.name == "runs_here"):
+                            and node.module in _PROFILE_PROBE_DOORS and alias.name == "runs_here"):
                         return False
                     found = True
             case (ast.Name(id="runs_here", ctx=ast.Store() | ast.Del())

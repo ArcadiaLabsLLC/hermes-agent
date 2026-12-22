@@ -91,11 +91,14 @@ def publish_catalog_without_pydantic() -> None:
     Upstream code that imports the registry by its own name, never through :data:`gateway_contracts`
     (``tui_gateway.connection_capabilities``, which answers the in-process worker's ``client.capabilities``),
     would import the pydantic package and fail; every phone turn then failed "could not open the chat's
-    gateway". Call it before ``tui_gateway.server`` is imported."""
+    gateway". The session authority reads two more by name: the registry's canonical half and
+    ``canonical_hello``'s one bound (``gateway.session_hello``). Call it before ``tui_gateway.server`` is imported."""
     if "tui_gateway.contracts.registry" in sys.modules or importlib.util.find_spec("pydantic") is not None:
         return
     import agent_runtime.install_roots.contract_catalog as contract_catalog
 
-    package = ModuleType("tui_gateway.contracts")
-    package.__path__, package.registry = [], contract_catalog
-    sys.modules["tui_gateway.contracts"], sys.modules["tui_gateway.contracts.registry"] = package, contract_catalog
+    package, hello = ModuleType("tui_gateway.contracts"), ModuleType("tui_gateway.contracts.canonical_hello")
+    hello.MAX_HELLO_SESSIONS = contract_catalog.MAX_HELLO_SESSIONS
+    package.__path__, package.registry, package.canonical_hello = [], contract_catalog, hello
+    sys.modules.update({"tui_gateway.contracts": package, "tui_gateway.contracts.registry": contract_catalog,
+                        "tui_gateway.contracts.canonical_hello": hello})

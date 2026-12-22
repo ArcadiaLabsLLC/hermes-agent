@@ -4,6 +4,8 @@ The door of the fork feature ``phone``: upstream code, the serve's RPC methods, 
 fork feature import only the names in ``__all__``; the modules here import one another, never this door. The
 phone's embedded entry calls them in this order before anything else imports. Its modules:
 
+- ``authority_stand_ins``: what upstream's session authority imports and a phone does not ship, and its listener
+  that binds no port.
 - ``file_tools``: a phone agent's file tools: read, search and edit files in the phone's project folders, with no
   process.
 - ``native_libs``: the phone's native image libraries, loaded by path before Pillow, on Android only.
@@ -33,15 +35,16 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ensure_spawn_stand_ins": "agent_runtime.phone.spawn_stand_ins",
     "ensure_terminal_ui_stand_in": "agent_runtime.phone.terminal_ui_stand_in",
     "file_tools": "agent_runtime.phone.file_tools",
+    "install_authority_stand_ins": "agent_runtime.phone.authority_stand_ins",
     "install_spawn_stand_ins": "agent_runtime.phone.spawn_stand_ins",
     "is_shim": "agent_runtime.phone.provider_sdk_shim",
     "is_spawn_stand_in": "agent_runtime.phone.spawn_stand_ins",
+    "listen_in_memory": "agent_runtime.phone.authority_stand_ins",
     "load_phone_native_libs": "agent_runtime.phone.native_libs",
     "native_libs": "agent_runtime.phone.native_libs",
     "PHONE_DROPPED_METHODS": "agent_runtime.phone.spawn_stand_ins",
     "provider_sdk_shim": "agent_runtime.phone.provider_sdk_shim",
     "psutil_stand_in": "agent_runtime.phone.psutil_stand_in",
-    "register_phone_file_tools": "agent_runtime.phone.file_tools",
     "spawn_stand_in_of": "agent_runtime.phone.spawn_stand_ins",
     "SPAWN_STAND_INS": "agent_runtime.phone.spawn_stand_ins",
     "spawn_stand_ins": "agent_runtime.phone.spawn_stand_ins",

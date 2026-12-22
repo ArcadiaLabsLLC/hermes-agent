@@ -26,7 +26,6 @@ from persistence.gateway.hosted_rooms import HostedPlacement
 from agent_runtime.upstream_doors import (
     hosted_room_actor_id,
     hosted_room_id,
-    hosted_room_positive_int,
     hosted_room_read,
     hosted_room_require_authority,
     hosted_room_row_with_bytes,
@@ -90,7 +89,6 @@ def pin_room_history(
     """
     room_id = hosted_room_id(room_id)
     expected_gateway_id = hosted_room_actor_id(expected_gateway_id, "expected_gateway_id")
-    hosted_room_positive_int(expected_epoch, "expected_epoch")
     cap = rooms.MAX_RETAINED_ROOM_HISTORIES
 
     def write(conn: sqlite3.Connection) -> None:
@@ -119,7 +117,6 @@ def unpin_room_history(
     """
     room_id = hosted_room_id(room_id)
     expected_gateway_id = hosted_room_actor_id(expected_gateway_id, "expected_gateway_id")
-    expected_epoch = hosted_room_positive_int(expected_epoch, "expected_epoch")
 
     def write(conn: sqlite3.Connection) -> bool:
         if not hosted_room_table_exists(conn, "hosted_room_history_pins"):
