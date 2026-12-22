@@ -65,7 +65,7 @@ from typing import Any
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.observability import receipts
-from agent_runtime.store import owner_work, send_queue_has_entries
+from agent_runtime.store import owner_runs_chat, send_queue_has_entries
 from agent_runtime.work import (
     Action, Armed, Fire, GoalMode, KEY, PersonaPrompt, Reason, RowRef, RunAssignment, RunTask, ScheduleRecord,
     Trigger, TriggerKind, WorkRefused, schedule_clock, schedule_store, this_machine,
@@ -136,8 +136,7 @@ def _root_idle(root: str) -> bool:
     from agent_runtime.chats import chat_root_is_busy
 
     if session_owner_chats():
-        work = owner_work()
-        return work.answered and all(chat.session_id != root for chat in work.chats)
+        return not owner_runs_chat(root)
     return not send_queue_has_entries(root) and not chat_root_is_busy(root, probe_owner=QUEUED_SEND_PROBE_OWNER)
 
 

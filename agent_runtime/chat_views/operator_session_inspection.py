@@ -123,6 +123,7 @@ def _operator_skill_history(db: Any, session_id: str) -> dict[str, Any]:
     from agent_runtime.chat_turn import mission_chat_turn_records
     from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
     from agent_runtime.skills import skill_load_history
+    from agent_runtime.store import owner_runs_chat
 
     tip = persona_chat_native_tip(db, session_id)
     history = persona_chat_native_history(db, tip)
@@ -130,7 +131,7 @@ def _operator_skill_history(db: Any, session_id: str) -> dict[str, Any]:
                     for turn in mission_chat_turn_records(session_id=session_id))
     return {"loaded": skill_load_history(history),
             "preloadHistoryIncluded": True,
-            "historyComplete": not unsettled and not unsettled_chat_receipts(session_id)}
+            "historyComplete": not (unsettled or unsettled_chat_receipts(session_id) or owner_runs_chat(session_id))}
 
 
 _MEMORY_PENDING_KEYS = ("id", "action", "summary", "origin", "created_at")

@@ -299,6 +299,7 @@ def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_
     from datetime import UTC, datetime
 
     from agent_runtime.chat_turn import chat_root_send_queue, lent_runs
+    from agent_runtime.running_work import KIND_SCHEDULED_TURN, build_running_work
     from agent_runtime.work import PersonaPrompt, PersonaTurnExecutor, RowRef, Trigger
     from agent_runtime.work.boards.work_store.executor import (
         REPEATS_ORIGIN_KEY, WORKSPACE_ORIGIN_KEY, Assignment, GoalMode)
@@ -326,7 +327,14 @@ def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_
     scheduler.arm("daily", Trigger.at_utc(at), PersonaPrompt(agent, "water the plants"))
     [fire] = scheduler.tick(at)
     assert fire["refused"] is None and [run.run_id for run in lent_runs("schedule")] == [fire["run_id"]]
+
+    def fires():
+        return [(row["owner"]["session_id"], row["schedule_key"], row["phase"]) for row in build_running_work()["rows"]
+                if row["kind"] == KIND_SCHEDULED_TURN]
+
+    until(lambda: fires() == [(fire["run_id"].partition("/")[0], "daily", "running")])
     until(lambda: not lent_runs("schedule"))
+    assert not fires()
 
     brief = Brief(title="Finish it", objective="Finish it", tests=(f"test -f {tmp_path / 'finished'}",))
     model.script = [{"text": "working"}, {"sleep": 4, "text": "still working"}]
