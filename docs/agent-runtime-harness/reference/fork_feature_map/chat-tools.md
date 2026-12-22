@@ -12,7 +12,7 @@ Decides which tools a chat lane sees and may run: toolsets, permissions, the ter
 - **file-tools** (File tool clocks): Path identity and version clocks for the file tools.
 - **app-functions** (Eternia's app functions as tools): Eternia's app functions offered to agents as tools, their answers and the caller's placement.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 55 / 11,241; not sorted yet 1 / 109.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 55 / 11,241; not sorted yet 1 / 111.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.per-call-reads
@@ -44,7 +44,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/chat_tools/__init__.py` |  | scope | 254 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-turn, chat-undo, chat-views, chats, console, discussions, harness-cli, lens, plugin-doors, rpc-methods, serve-process, shared-chats, upstream | agent/ (1), approval/ (3), speech/ (1), terminal_backends/ (2), tools/ (9), tui_gateway/ (2) |
 | `agent_runtime/chat_tools/app_functions/__init__.py` |  | app-functions | 13 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
-| `agent_runtime/chat_tools/app_functions/authority_answerers.py` | on a session-authority turn, the one connection per chat that declared it answers app functions, and the turn's link to it. | app-functions | 109 | not sorted yet |  |  |  |  |
+| `agent_runtime/chat_tools/app_functions/authority_answerers.py` | on a session-authority turn, the one connection per chat that declared it answers app functions, and the turn's link to it. | app-functions | 111 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_tools/app_functions/launcher_app_function_answers.py` | what an app-function answer means to the model (a typed refusal or a result). | app-functions | 155 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
 | `agent_runtime/chat_tools/app_functions/launcher_app_functions.py` | Eternia's app functions as agent tools (the catalog listed over the serve connection, one tool per entry, each call a request on that connection). | app-functions | 549 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
 | `agent_runtime/chat_tools/app_functions/launcher_invocation.py` | runtime-owned placement identity (channel, session, turn) stamped on app-function requests. | app-functions | 33 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |

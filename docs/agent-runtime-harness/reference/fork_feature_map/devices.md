@@ -27,6 +27,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.gateway.peers.revoke`: no Eternia caller
 - `runtime.gateway.peers.roster`: hermes-connection.feeds
 - `runtime.gateway.peers.subscribe`: hermes-connection.feeds
+- `runtime.gateway.turn_token`: no Eternia caller
 - `runtime.media.context_file.write`: hermes-connection.per-call-reads, hermes-connection.rpc-clients
 - `runtime.media.get`: hermes-connection.per-call-reads, hermes-connection.rpc-clients
 - `runtime.media.index`: hermes-connection.per-call-reads, hermes-connection.rpc-clients
@@ -50,7 +51,7 @@ Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`
 - Waits on: agents, chat-media, chats, install-roots, runtime-config, secret-files, store, upstream-doors, vocabulary.
 - Waited on by: console, harness-cli, peer-calls, rpc-methods, running-work, serve, serve-process.
 - Uses (links): vocabulary (49), chat-media (33), install-roots (24), chats (12), secret-files (10), agents (8), store (6), runtime-config (3), upstream-doors (2).
-- Used by (links): peer-calls (65), harness-cli (39), rpc-methods (34), serve (27), running-work (21), serve-process (7), console (2).
+- Used by (links): peer-calls (65), harness-cli (39), rpc-methods (37), serve (27), running-work (21), serve-process (7), console (2).
 
 ### Upward edges it owns
 

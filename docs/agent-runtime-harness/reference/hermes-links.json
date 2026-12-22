@@ -937,6 +937,7 @@
     "runtime.gateway.peers.revoke",
     "runtime.gateway.peers.roster",
     "runtime.gateway.peers.subscribe",
+    "runtime.gateway.turn_token",
     "runtime.media.context_file.write",
     "runtime.media.get",
     "runtime.media.index"
