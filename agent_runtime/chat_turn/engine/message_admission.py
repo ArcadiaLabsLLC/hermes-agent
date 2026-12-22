@@ -5,7 +5,7 @@ from typing import Any
 from agent_runtime.chat_turn.engine.chat_turn_reservations import ChatTurnReservationError
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import turn_facts, turn_may_have_run
+from agent_runtime.chat_turn.record.turn_states import turn_facts, turn_may_have_run
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import journal_has_message
 from agent_runtime.chats import existing_chat_session
 

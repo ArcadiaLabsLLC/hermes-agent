@@ -17,7 +17,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_ENDED_AT_KEY, _safe_elements
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import safe_journal_metadata
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, TERMINAL_TURN_STATES, TURN_STATE_INTERRUPTED, TURN_STATE_PROJECTED, MissionChatTurnPersistOutcome, TurnResolution, _record_state
+from agent_runtime.chat_turn.record.turn_states import INFLIGHT_TURN_STATES, TERMINAL_TURN_STATES, TURN_STATE_INTERRUPTED, TURN_STATE_PROJECTED, MissionChatTurnPersistOutcome, TurnResolution, _record_state
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _apply_session_turn_cap, _gc_session_files, _read_session_map, _session_file_path, _session_lock_path, _write_session_file, try_session_lock
 
 __layer__ = "stores"
@@ -164,7 +164,7 @@ def transition_mission_chat_turn(
             record.pop("started_at", None)
         # Only admission may supply sender evidence. Never backfill from a replaying reader.
         if origin is not None:
-            from agent_runtime.chat_turn.engine.mission_chat_turns.records import operator_origin
+            from agent_runtime.chat_turn.record.turn_states import operator_origin
 
             installation, account = origin.get("install_id"), origin.get("client_scope")
             prior = record.get("execution_install"), record.get("execution_account")

@@ -1,6 +1,6 @@
 """The durable record shape: the read projection, the turn counts and the segment and tool elements.
 
-``_safe_record`` (the read projection, with the journal metadata from ``journal_metadata``), ``operator_origin``
+``_safe_record`` (the read projection, with the journal metadata from ``journal_metadata``)
 and the elements (segment / tool), whose bounded sub-shapes are ``plan_fields``'. One-directional sanitizers:
 each drops what it cannot read and supplies nothing.
 """
@@ -10,16 +10,15 @@ from __future__ import annotations
 from typing import Any, Callable, Mapping
 
 from agent_runtime.vocabulary import (
-    HEX_DIGITS,
     non_negative_int,
     safe_assignment_text,
     safe_assignment_token,
 )
 
 from agent_runtime.chat_turn.engine.tool_call_outcome import carried_tool_outcome
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import TURN_STATE_PROJECTED, _record_state, turn_state
+from agent_runtime.chat_turn.record.turn_states import TURN_STATE_PROJECTED, _record_state, operator_origin, turn_state
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import safe_journal_metadata
-from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import safe_exit_code, safe_file_label, safe_plan_progress, safe_todo_state
+from agent_runtime.chat_turn.record.plan_fields import safe_exit_code, safe_file_label, safe_plan_progress, safe_todo_state
 from agent_runtime.vocabulary import (
     OPERATOR_COMMAND_MAX,
     OPERATOR_PATCH_ARTIFACT_MAX,
@@ -32,7 +31,7 @@ from agent_runtime.vocabulary import (
 
 __layer__ = "policy"
 
-__all__ = ["ELEMENT_KINDS", "TURN_COUNTS_KEY", "TURN_ENDED_AT_KEY", "operator_origin", "turn_counts"]
+__all__ = ["ELEMENT_KINDS", "TURN_COUNTS_KEY", "TURN_ENDED_AT_KEY", "turn_counts"]
 
 
 _MAX_ELEMENTS = 80
@@ -42,18 +41,6 @@ _MAX_TEXT = 20000
 # ---------------------------------------------------------------------------
 # Record / element normalization (unchanged from the monolith design)
 # ---------------------------------------------------------------------------
-
-
-def operator_origin(installation, account, session_id, turn_id, request_id):
-    """The stream token is lossy. Only the complete execution address identifies a send."""
-    if (not all(isinstance(part, str) and part and part == part.strip()
-                for part in (installation, account, session_id, turn_id, request_id))
-            or len(account) != 64 or not set(account) <= HEX_DIGITS
-            or request_id != safe_assignment_text(request_id, limit=200)
-            or turn_id != safe_assignment_token(request_id)):
-        return None
-    return {"install_id": installation, "client_scope": account, "channel": "operator",
-            "session_id": session_id, "turn_id": turn_id, "turn_request_id": request_id}
 
 
 def _safe_record(

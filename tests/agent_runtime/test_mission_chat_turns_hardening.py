@@ -18,7 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_turn.engine.mission_chat_turns import plan_fields as turn_plan_fields, records as turn_records, storage as turn_storage
+from agent_runtime.chat_turn.record import plan_fields as turn_plan_fields
+from agent_runtime.chat_turn.engine.mission_chat_turns import records as turn_records, storage as turn_storage
 from agent_runtime.vocabulary import file_locks
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.chat_turn.engine import chat_frame_emitter
@@ -109,7 +110,7 @@ import os, sys
 sys.path.insert(0, {repo_root!r})
 os.environ["HERMES_AGENT_RUNTIME_ROOT"] = {runtime_root!r}
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal import persist_mission_chat_turn
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import MissionChatTurnPersistOutcome
+from agent_runtime.chat_turn.record.turn_states import MissionChatTurnPersistOutcome
 session = sys.argv[1]
 for index in range(25):
     outcome = persist_mission_chat_turn(
@@ -491,7 +492,7 @@ def test_safe_provider_refusal_keeps_a_numeric_reset_at_bounds_text_and_drops_a_
     ``reset_at`` arms in ONE fixture, so a coercion that answers ``None`` for a
     number — or admits a bool as one — cannot stay green."""
 
-    from agent_runtime.chat_turn import safe_provider_refusal
+    from agent_runtime.providers import safe_provider_refusal
 
     as_number = safe_provider_refusal({"status_code": 429, "reset_at": 1_900_000_000.5})
     as_text = safe_provider_refusal({"status_code": 429, "reset_at": "2030-01-01T00:00:00Z" + "x" * 200})

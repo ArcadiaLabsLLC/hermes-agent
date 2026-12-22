@@ -8,7 +8,7 @@ import pytest
 
 from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, classify_turn_failure
 from agent_runtime.providers import AMBIGUOUS_400_FAILURE_REASONS, PROVIDER_REFUSAL_STATUS_CODES, ProviderRefusal, provider_refusal_verdict
-from agent_runtime.chat_turn import safe_provider_refusal
+from agent_runtime.providers import safe_provider_refusal
 from agent_runtime.chat_turn import ProfileRunnerError
 
 LIVE_SUMMARY = "HTTP 429: The usage limit has been reached"

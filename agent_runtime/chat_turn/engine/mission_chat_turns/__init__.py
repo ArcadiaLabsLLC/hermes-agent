@@ -1,16 +1,9 @@
-"""The chat-turn journal — one file per chat session.
+"""The chat-turn journal — one file per chat session. Its words and bounded scalars are ``chat_turn/record``'s.
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-Models:
-
-- ``states``: The turn-state words, the turn facts and ``turn_state``, which reads a record's state off its
-  stored ended word or its chat's root lease.
-
 Policy:
 
-- ``plan_fields``: The tool element's bounded scalars: the todo checklist, the plan count, the exit code and the
-  file labels.
 - ``journal_metadata``: The journal metadata whitelist: what a turn record's top-level fields may say (timing,
   workdir, provider refusal, ran-by, steers, turn outcome).
 - ``records``: The durable record shape: the read projection, the turn counts and the segment and tool elements.

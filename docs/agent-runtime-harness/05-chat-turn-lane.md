@@ -106,7 +106,7 @@ writer, the provider boundary, written immediately before the request leaves;
 absent, never `false`, means the model was never called), `stopped` (an
 operator Stop reached the turn) and `last_tool` (the last tool element, journaled
 when the tool starts, because every tool start is an immediate on-update persist).
-`turn_may_have_run` and `turn_facts` in `mission_chat_turns/states.py` read them;
+`turn_may_have_run` and `turn_facts` in `chat_turn/record/turn_states.py` read them;
 nothing else does. Once a turn may have run, its `client_message_id` never runs
 again on either lane, through a restart, a repair or a dismissal: a resend
 replays a recorded reply, else gets `chat_turn_may_have_run` with the facts, and

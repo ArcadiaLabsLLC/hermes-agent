@@ -9,8 +9,7 @@
   "chat-turn|lens": 1,
   "chat-turn|running-work": 18,
   "chats|chat-turn": 60,
-  "chats|running-work": 10,
-  "providers|chat-turn": 1
+  "chats|running-work": 10
  },
  "domain_upward": {},
  "door_only": {},
@@ -235,7 +234,6 @@
   "agents|chat-tools": 19,
   "agents|chat-turn": 22,
   "agents|chats": 51,
-  "agents|providers": 15,
   "chat-tools|agents": 22,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 4,
@@ -245,12 +243,10 @@
   "chat-turn|chats": 146,
   "chat-turn|console": 6,
   "chat-turn|lens": 1,
-  "chat-turn|providers": 33,
   "chat-turn|running-work": 18,
   "chats|agents": 84,
   "chats|chat-tools": 15,
   "chats|chat-turn": 60,
-  "chats|providers": 10,
   "chats|running-work": 10,
   "console|agents": 8,
   "console|chat-tools": 8,
@@ -262,13 +258,11 @@
   "lens|chat-tools": 7,
   "lens|chat-turn": 8,
   "lens|chats": 3,
-  "providers|chat-turn": 1,
   "running-work|agents": 27,
   "running-work|chat-turn": 38,
   "running-work|chats": 10,
   "running-work|console": 1,
-  "running-work|devices": 21,
-  "running-work|providers": 2
+  "running-work|devices": 21
  },
  "undeclared": []
 }

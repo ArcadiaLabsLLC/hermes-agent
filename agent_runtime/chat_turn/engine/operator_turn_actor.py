@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from agent_runtime.chat_turn.engine.operator_turn_agent import apply_chat_speed
+from agent_runtime.chat_turn.engine.operator_turn_agent import bind_turn_rules
 from agent_runtime.chat_turn.engine.resident_chat_agent import _prepare_resident_persona_chat_agent
 
 if TYPE_CHECKING:
@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 __layer__ = "lanes"
 
-__all__ = ["open_owned_session", "bind_turn_rules", "adopt_actor", "acquire_session"]
+__all__ = ["open_owned_session", "adopt_actor", "acquire_session"]
 
 
 def open_owned_session(turn: OperatorTurn) -> Any:
@@ -40,17 +40,6 @@ def open_owned_session(turn: OperatorTurn) -> Any:
     # Upstream's own-writer contract: the agent's close() ends its row and releases this handle.
     agent._owns_session_db = True
     return agent
-
-
-def bind_turn_rules(turn: OperatorTurn, agent: Any) -> None:
-    """The chat's standing rule and speed on ``agent`` for this turn (the old engine's actor and a session
-    authority's agent alike)."""
-
-    from agent_runtime.chats import bind_standing_rule
-
-    # MUTATION: drop this call and the warm-agent rule rows redden.
-    bind_standing_rule(agent, turn.request.root_chat_session_id)
-    apply_chat_speed(turn, agent)
 
 
 def adopt_actor(turn: OperatorTurn, agent: Any) -> None:

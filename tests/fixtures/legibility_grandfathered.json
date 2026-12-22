@@ -261,8 +261,8 @@
    "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_surface_update"
   },
   {
-   "depth": 3,
-   "lines": 131,
+   "depth": 2,
+   "lines": 129,
    "unit": "agent_runtime/running_work/dispatch/agent_chat/threads.py|agent_chat_threads"
   },
   {

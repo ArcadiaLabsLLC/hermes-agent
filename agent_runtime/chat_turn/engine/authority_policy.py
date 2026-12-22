@@ -478,7 +478,7 @@ def _run_folder(session_key, workdir, *, lent):
 def _policy_agent(turn, blocked, seen, **kwargs):
     """The gateway's own agent arguments under the operator lane's construction policy."""
     from agent_runtime.chat_turn.engine.operator_agent_build import build_agent
-    from agent_runtime.chat_turn.engine.operator_gateway_door import refuse_an_unshipped_transport
+    from agent_runtime.chat_turn.engine.operator_agent_build import refuse_an_unshipped_transport
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 
     if not kwargs.get("model"):  # a chat frozen with no model: never an empty id to the provider
@@ -524,7 +524,7 @@ def _door(turn, agent, ctx):
     """This turn's ``agent.run_conversation``: the policy's converse around the gateway's own call, then the
     post-run budgets."""
     from agent_runtime.chat_turn.engine.authority_turn_facts import answered_with, own_words
-    from agent_runtime.chat_turn.engine.operator_turn_actor import bind_turn_rules
+    from agent_runtime.chat_turn.engine.operator_turn_agent import bind_turn_rules
     from agent_runtime.chat_turn.engine.operator_turn_agent import bind_chat_root
     from agent_runtime.chat_turn.engine.operator_turn_conversation import converse_under_wall, converse_unbounded
     from agent_runtime.chat_turn.engine.operator_turn_policy import prepare_persona_skill_prompt
@@ -637,7 +637,7 @@ def _shown_origin(ctx, root, account):
     """Where what the turn makes in Eternia belongs: under the reply to this message, for the account its tools act
     for; None without one. The message is named by its submission id, which its viewers know it by."""
     from agent_runtime.agents import install_id
-    from agent_runtime.chat_turn.engine.mission_chat_turns.records import operator_origin
+    from agent_runtime.chat_turn.record.turn_states import operator_origin
     from agent_runtime.vocabulary import safe_assignment_token
 
     sent = str((ctx.persist_user_display_metadata or {}).get("submission_id") or "")

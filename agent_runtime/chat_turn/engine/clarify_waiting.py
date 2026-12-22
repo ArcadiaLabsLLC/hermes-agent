@@ -136,7 +136,7 @@ def dismiss_clarify_turn(
     from agent_runtime.chat_turn.engine.mission_chat_turns.reads import (
         mission_chat_turn_record, newest_mission_chat_turn_record, turn_record_by_client_message_id,
     )
-    from agent_runtime.chat_turn.engine.mission_chat_turns.states import MissionChatTurnPersistOutcome
+    from agent_runtime.chat_turn.record.turn_states import MissionChatTurnPersistOutcome
     from agent_runtime.vocabulary import now_iso_micro, parse_iso_utc, safe_assignment_text
 
     def seconds(stamp: Any) -> float | None:

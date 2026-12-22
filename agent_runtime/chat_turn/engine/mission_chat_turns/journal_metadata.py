@@ -10,14 +10,12 @@ from __future__ import annotations
 from typing import Any, Callable
 
 from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY, safe_turn_phases
-from agent_runtime.providers import ACTIVE_MODEL_ROUTE, MODEL_ROUTE, read_model_route
+from agent_runtime.providers import ACTIVE_MODEL_ROUTE, MODEL_ROUTE, read_model_route, safe_provider_refusal
 from agent_runtime.chat_turn.engine.mission_chat_workdir_words import TURN_WORKDIR_KEY, WORKDIR_SOURCES
 from agent_runtime.chat_turn.engine.run_budget import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY, safe_accounting_block as safe_run_budget_accounting
 from agent_runtime.vocabulary import (
     HEX_DIGITS,
-    number_or_bounded_text,
     safe_assignment_text,
-    safe_assignment_token,
 )
 from agent_runtime.running_work import bounded_operator_text
 from agent_runtime.chat_turn.record.turn_outcome import FILE_OPS as _TURN_OUTCOME_FILE_OPS, SHA_RE as _TURN_OUTCOME_SHA_RE, TEST_VERDICTS as _TURN_OUTCOME_VERDICTS, TURN_OUTCOME_KEY, TURN_OUTCOME_MAX_COMMITS, TURN_OUTCOME_MAX_FILES, TURN_OUTCOME_MAX_TESTS, TURN_OUTCOME_SCHEMA, TURN_OUTCOME_TEXT_LIMIT
@@ -30,7 +28,6 @@ __all__ = [
     "TURN_PROFILE_TIMING_KEY",
     "TURN_RAN_BY_KEY",
     "safe_journal_metadata",
-    "safe_provider_refusal",
     "safe_ran_by",
     "safe_steer_of",
     "safe_turn_outcome",
@@ -258,65 +255,6 @@ def safe_turn_workdir(value: Any) -> dict[str, Any] | None:
     return block
 
 
-#: The provider's own verdict on a turn it refused to run
-#: (``provider_refusal_verdict.ProviderRefusal.as_dict``), carried onto the record
-#: as ONE structured entry — the same treatment the run-budget accounting gets,
-#: and for the same reason: flattening it into six text fields would put six
-#: more keys in a whitelist that is read as "what a turn record may say".
-#:
-#: SANITIZED HERE rather than trusted from the caller, because the values
-#: originate in a provider's error body — attacker-influenced text on the far
-#: side of an HTTP boundary. Only these seven keys are admitted, ``status_code``
-#: and ``resets_in_seconds`` are coerced to ints, ``reset_at`` is admitted as a
-#: number or a bounded string, and everything else is dropped. Absent stays
-#: absent: a field the provider did not speak has no key.
-_JOURNAL_PROVIDER_REFUSAL_FIELD = "provider_refusal"
-_PROVIDER_REFUSAL_TEXT_FIELDS = {
-    "reason": 120,
-    "message": 400,
-    "provider": 80,
-    "model": 120,
-    "failure_reason": 80,
-}
-
-
-def safe_provider_refusal(value: Any) -> dict[str, Any] | None:
-    """The typed refusal block, or ``None`` when there is nothing readable."""
-
-    if not isinstance(value, dict):
-        return None
-    try:
-        status_code = int(value.get("status_code"))
-    except (TypeError, ValueError):
-        return None
-    # A refusal with no status code is not a refusal — the status IS the
-    # provider's verdict, and every consumer branches on it.
-    block: dict[str, Any] = {"status_code": status_code}
-    for key, limit in _PROVIDER_REFUSAL_TEXT_FIELDS.items():
-        text = safe_assignment_text(value.get(key), limit=limit)
-        if text:
-            block[key] = text
-    packages = value.get("missing_packages")
-    if isinstance(packages, list):
-        safe_packages = [safe_assignment_token(package) for package in packages if isinstance(package, str)]
-        safe_packages = list(dict.fromkeys(package for package in safe_packages if package))
-        if safe_packages:
-            block["missing_packages"] = safe_packages
-    hint = safe_assignment_text(value.get("repair_hint"), limit=4000)
-    if hint:
-        block["repair_hint"] = hint
-    reset_at = number_or_bounded_text(value.get("reset_at"), limit=80)
-    if reset_at is not None:
-        block["reset_at"] = reset_at
-    try:
-        resets_in = int(value["resets_in_seconds"])
-    except (KeyError, TypeError, ValueError):
-        resets_in = None
-    if resets_in is not None and resets_in > 0:
-        block["resets_in_seconds"] = resets_in
-    return block
-
-
 #: ``TURN_OUTCOME_KEY`` (``turn_outcome``): what the turn left behind, folded by
 #: ``agent_runtime.chat_turn.record.turn_outcome`` and persisted on the terminal record. No
 #: ``TURN_RECORD_SCHEMA_VERSION`` bump: the phases block bumped to v3 because it
@@ -416,9 +354,9 @@ def safe_journal_metadata(value: Any) -> dict[str, Any]:
     run_budget = safe_run_budget_accounting(value.get(_JOURNAL_RUN_BUDGET_FIELD))
     if run_budget is not None:
         result[_JOURNAL_RUN_BUDGET_FIELD] = run_budget
-    refusal = safe_provider_refusal(value.get(_JOURNAL_PROVIDER_REFUSAL_FIELD))
+    refusal = safe_provider_refusal(value.get("provider_refusal"))
     if refusal is not None:
-        result[_JOURNAL_PROVIDER_REFUSAL_FIELD] = refusal
+        result["provider_refusal"] = refusal
     # Turn-latency phase spans (schema v3). Same absent-stays-absent rule the
     # run-budget block states above, applied one level deeper: the block itself
     # is absent on a v2 record, and INSIDE the block a phase the turn never

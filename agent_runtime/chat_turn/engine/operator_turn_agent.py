@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
 __layer__ = "lanes"
 
-__all__ = ["build_turn_state", "observe_tool_started", "observe_tool_finished", "construct_agent", "apply_chat_speed", "bind_chat_root", "apply_compaction"]
+__all__ = ["build_turn_state", "observe_tool_started", "observe_tool_finished", "construct_agent", "apply_chat_speed", "bind_turn_rules", "bind_chat_root", "apply_compaction"]
 
 
 def build_turn_state(turn: OperatorTurn) -> None:
@@ -134,6 +134,17 @@ def apply_chat_speed(turn: OperatorTurn, agent) -> None:
         model=turn.runtime.get("model") or turn.request.model,
         **_run_transport(turn.request, turn.runtime))
     apply_session_speed(agent, controls)
+
+
+def bind_turn_rules(turn: OperatorTurn, agent: Any) -> None:
+    """The chat's standing rule and speed on ``agent`` for this turn (the old engine's actor and a session
+    authority's agent alike)."""
+
+    from agent_runtime.chats import bind_standing_rule
+
+    # MUTATION: drop this call and the warm-agent rule rows redden.
+    bind_standing_rule(agent, turn.request.root_chat_session_id)
+    apply_chat_speed(turn, agent)
 
 
 def bind_chat_root(turn: OperatorTurn) -> None:

@@ -12,7 +12,7 @@ from typing import Any, Callable
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements, _safe_record
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, TURN_FACT_STOPPED, TurnResolution, _record_state, turn_state
+from agent_runtime.chat_turn.record.turn_states import INFLIGHT_TURN_STATES, TURN_FACT_STOPPED, TurnResolution, _record_state, turn_state
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _iter_session_files, _read_session, _read_session_map, _root_busy
 
 __layer__ = "stores"

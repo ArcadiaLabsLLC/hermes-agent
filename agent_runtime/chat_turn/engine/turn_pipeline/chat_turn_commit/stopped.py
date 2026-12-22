@@ -24,7 +24,7 @@ from agent_runtime.chat_turn.engine.mission_chat_outcome import ExecutionState
 from agent_runtime.chat_turn.engine.mission_chat_finalization import FinalizationWarningKind
 from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal import stop_mission_chat_turn
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
+from agent_runtime.chat_turn.record.turn_states import (
     MissionChatTurnPersistOutcome,
     TURN_STATE_INTERRUPTED,
 )

@@ -12,7 +12,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.chat_turn.engine.chat_frame_emitter import _emit_chat_frame
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal import transition_mission_chat_turn
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import MissionChatTurnPersistOutcome, TURN_STATE_PROJECTED
+from agent_runtime.chat_turn.record.turn_states import MissionChatTurnPersistOutcome, TURN_STATE_PROJECTED
 from agent_runtime.chat_turn.engine.mission_chat_outcome import stamp_retry_answer
 from hermes_time import now
 

@@ -125,7 +125,7 @@ def note_plan_call(tool_name: Any = None, session_id: Any = None, **_context: An
 
 def _plan_of_the_turn(agent: Any) -> dict[str, Any]:
     from agent_runtime.chat_turn.engine.live_turns import todo_items_of
-    from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import safe_plan_progress
+    from agent_runtime.chat_turn.record.plan_fields import safe_plan_progress
     from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import todo_plan_progress
     from agent_runtime.vocabulary import scrub_secret_values
 

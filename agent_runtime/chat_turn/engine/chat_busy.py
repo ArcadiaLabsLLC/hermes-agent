@@ -15,7 +15,7 @@ def chat_may_be_busy(session_id: str, *, scopes: Collection[str] = (), peer_pref
     from agent_runtime.chat_turn.engine.chat_turn_reservations import unsettled_chat_receipts
     from agent_runtime.chat_turn.engine.clarify_waiting import waiting_clarify_ticket
     from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_records
-    from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES
+    from agent_runtime.chat_turn.record.turn_states import INFLIGHT_TURN_STATES
     from agent_runtime.install_roots import session_owner_chats
     from agent_runtime.store import owner_runs_chat
 

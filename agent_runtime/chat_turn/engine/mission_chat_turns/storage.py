@@ -20,7 +20,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.store import TURN_JOURNAL_DIRNAME, read_turn_journal as _read_session_map, turn_journal_files as _iter_session_files
 from agent_runtime.vocabulary import LockUnavailable, safe_assignment_text, try_lock_exclusive, unlock
 
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import _record_state
+from agent_runtime.chat_turn.record.turn_states import _record_state
 
 __layer__ = "stores"
 

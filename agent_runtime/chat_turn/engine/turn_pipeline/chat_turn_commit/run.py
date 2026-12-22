@@ -17,7 +17,7 @@ from agent_runtime.chat_turn.engine.mission_chat_phase_hooks import on_request_s
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal import (
     transition_mission_chat_turn,
 )
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
+from agent_runtime.chat_turn.record.turn_states import (
     MissionChatTurnPersistOutcome,
 )
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token

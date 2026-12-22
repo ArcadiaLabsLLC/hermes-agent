@@ -775,7 +775,7 @@ groups:
     side: fork
     sort: twice
     job: Bound an agent's todo checklist for the live frame and the saved turn.
-    keeps: agent_runtime/chat_turn/engine/mission_chat_turns/plan_fields.py (todo_state_items, one set of caps)
+    keeps: agent_runtime/chat_turn/record/plan_fields.py (todo_state_items, one set of caps)
     goes: []
     rec: Done (lane w1219aw-hmjobmap) - profile_runner/tool_payloads' copy and its caps are gone (coordinator, from hmsplit split 8).
   - id: saved-exit-code

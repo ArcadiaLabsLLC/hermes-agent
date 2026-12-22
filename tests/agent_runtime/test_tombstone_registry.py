@@ -4355,7 +4355,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "TURN_STATE_ABANDONED",
         "OPERATOR_RESOLVABLE_TURN_STATES",
         "RESEND_BLOCKING_TURN_STATES",
-        scope=("agent_runtime.chat_turn.engine.mission_chat_turns.states", "agent_runtime.chat_turn"),
+        scope=("agent_runtime.chat_turn.record.turn_states", "agent_runtime.chat_turn"),
     ),
     *rows(
         "s-w1218zu-restart",

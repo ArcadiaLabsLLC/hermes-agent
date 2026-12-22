@@ -30,7 +30,7 @@ class Queued(NamedTuple):
 
 def _ended(root: str, cmid: str) -> bool:
     from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
-    from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES
+    from agent_runtime.chat_turn.record.turn_states import TERMINAL_TURN_STATES
 
     record = mission_chat_turn_record(session_id=root, client_message_id=cmid)
     return isinstance(record, dict) and record.get("state") in TERMINAL_TURN_STATES

@@ -23,7 +23,7 @@ from agent_runtime.chat_turn.engine.mission_chat_turns.journal import (
 )
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import newest_mission_chat_turn_record
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_ENDED_AT_KEY
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import MissionChatTurnPersistOutcome
+from agent_runtime.chat_turn.record.turn_states import MissionChatTurnPersistOutcome
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.observability import begin_turn_attempts
 from agent_runtime.providers import execution_model_route
@@ -164,7 +164,7 @@ class _StreamPhases:
 
     def _operator_origin(self, account):
         from agent_runtime.agents import install_id
-        from agent_runtime.chat_turn.engine.mission_chat_turns.records import operator_origin
+        from agent_runtime.chat_turn.record.turn_states import operator_origin
 
         if not account or not account[0] or getattr(self.args, "client_scope", None) != account[0]:
             return None

@@ -1,4 +1,4 @@
-"""The turn-state words and how a record's state is read.
+"""The turn-state words, how a record's state is read, and a send's whole address (:func:`operator_origin`).
 
 A record stores a state word only when its turn ENDED (one of ``TERMINAL_TURN_STATES``, written once by
 the turn's own settle). A record with no ended word is read, never written, as ``executing`` while a turn
@@ -13,7 +13,7 @@ from __future__ import annotations
 from enum import Enum, StrEnum
 from typing import Any
 
-from agent_runtime.vocabulary import safe_assignment_token
+from agent_runtime.vocabulary import HEX_DIGITS, safe_assignment_text, safe_assignment_token
 
 __layer__ = "models"
 
@@ -116,3 +116,15 @@ def turn_state(record: Any, *, root_busy: bool) -> str:
     lease (``root_busy``), else ``interrupted``."""
 
     return _record_state(record) or (TURN_STATE_EXECUTING if root_busy else TURN_STATE_INTERRUPTED)
+
+
+def operator_origin(installation, account, session_id, turn_id, request_id):
+    """The stream token is lossy. Only the complete execution address identifies a send."""
+    if (not all(isinstance(part, str) and part and part == part.strip()
+                for part in (installation, account, session_id, turn_id, request_id))
+            or len(account) != 64 or not set(account) <= HEX_DIGITS
+            or request_id != safe_assignment_text(request_id, limit=200)
+            or turn_id != safe_assignment_token(request_id)):
+        return None
+    return {"install_id": installation, "client_scope": account, "channel": "operator",
+            "session_id": session_id, "turn_id": turn_id, "turn_request_id": request_id}

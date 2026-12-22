@@ -15,7 +15,7 @@ from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, Profile
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_target_label
 from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_adapter
 from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload, _tool_started_payload, _todo_items_from, _todo_state_payload
-from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import _TODO_STATE_MAX_CONTENT, _TODO_STATE_MAX_ITEMS
+from agent_runtime.chat_turn.record.plan_fields import _TODO_STATE_MAX_CONTENT, _TODO_STATE_MAX_ITEMS
 
 
 class FakeAgent:

@@ -6353,7 +6353,7 @@
     },
     {
       "id": "rev22-abandon-survives",
-      "path": "agent_runtime/chat_turn/engine/mission_chat_turns/states.py",
+      "path": "agent_runtime/chat_turn/record/turn_states.py",
       "symbol": "TurnResolution",
       "operator": "resurrect-abandon-alias",
       "find": "    DISMISS = \"dismiss\"\n",

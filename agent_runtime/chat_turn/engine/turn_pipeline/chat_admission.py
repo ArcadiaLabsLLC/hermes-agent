@@ -15,7 +15,7 @@ from agent_runtime.chat_turn.engine.chat_observation_policy import BUSY_RETRY_AF
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
 from agent_runtime.chat_turn.engine.chat_turn_reservations import ChatTurnReservationError
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
+from agent_runtime.chat_turn.record.turn_states import (
     INFLIGHT_TURN_STATES,
     TURN_STATE_INTERRUPTED,
     TURN_STATE_PROJECTED,

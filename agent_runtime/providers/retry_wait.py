@@ -130,12 +130,12 @@ def emit_provider_retry_wait(
 def safe_provider_retry_wait(payload: Any) -> Optional[dict[str, Any]]:
     """The closed-set copy of a retry-wait receipt, or ``None`` when *payload* is not one.
 
-    The refusal block passes ``safe_provider_refusal`` — the turn record's own whitelist —
+    The refusal block passes ``safe_provider_refusal`` — a turn record's whitelist —
     because its text originates in a provider's error body."""
 
     if not isinstance(payload, dict) or payload.get("phase") != PROVIDER_RETRY_WAIT_PHASE:
         return None
-    from agent_runtime.chat_turn import safe_provider_refusal
+    from agent_runtime.providers.provider_refusal_verdict import safe_provider_refusal
 
     safe: dict[str, Any] = {"type": "run.progress", "phase": PROVIDER_RETRY_WAIT_PHASE}
     for key in _COUNT_FIELDS:

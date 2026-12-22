@@ -1,7 +1,7 @@
 """The fork seams the gateway calls on an operator chat: building its agent, pinning its model, the turn door.
 
-Holds :func:`construct` (the gateway's agent build for an operator session) with the transport guard
-:func:`refuse_an_unshipped_transport`; :func:`pin_session` (before each turn); ``_install_door``, which wraps the
+Holds :func:`construct` (the gateway's agent build for an operator session) behind the transport
+guard (``operator_agent_build``); :func:`pin_session` (before each turn); ``_install_door``, which wraps the
 agent's ``run_conversation`` so the turn's policy runs around the real call; and the turns the gateway starts by
 itself on an operator chat (``_gateway_turn``: a goal continuation or a claimed completion is delivered and run
 inline, :func:`inline_turn`).
@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from agent_runtime.vocabulary import register_process_state
+from agent_runtime.chat_turn.engine.operator_agent_build import refuse_an_unshipped_transport
 from agent_runtime.chat_turn.engine.operator_gateway_goal import RELEASE_WAIT_SECONDS
 from agent_runtime.chat_turn.engine.operator_gateway_records import (
     _building,
@@ -36,7 +37,7 @@ from agent_runtime.chat_turn.engine.operator_harness_notice import (
 )
 
 __layer__ = "lanes"
-__all__ = ["bind_gateway_delivery", "construct", "inline_turn", "pin_session", "refuse_an_unshipped_transport"]
+__all__ = ["bind_gateway_delivery", "construct", "inline_turn", "pin_session"]
 
 logger = logging.getLogger(__name__)
 
@@ -102,43 +103,6 @@ def construct(sid: str) -> Any:
     _install_door(agent, sid, build.peer)
     build.agent = agent
     return agent
-
-
-#: The api_modes whose requests an in-tree transport builds (``agent.transports._TRANSPORT_MODULES``).
-_TRANSPORT_BACKED_MODES = frozenset({"anthropic_messages", "codex_responses", "chat_completions", "bedrock_converse"})
-
-
-def refuse_an_unshipped_transport(agent: Any) -> None:
-    """Refuse, typed and before any token, an agent whose api_mode has no transport in this build.
-
-    The registry answers None for a mode whose module did not import (``agent.transports.get_transport``),
-    and agent construction accepts the mode unchecked, so the turn died later on ``None.build_kwargs`` and
-    was retried three times as an unknown failure (RT-FU-A-PHONE-BUNDLE-SHIPS-EVERY-PROVIDER-TRANSPORT,
-    every Claude turn on the owner's phone). The bundle now ships every transport a phone serves; this is
-    the guard for a build that does not, read by the console as ``runtime_dependency_missing``.
-    MUTATION: return at the top and test_operator_gateway_turn's "an agent whose transport this build
-    lacks is refused before a token" reddens.
-    """
-
-    mode = str(getattr(agent, "api_mode", "") or "")
-    if mode not in _TRANSPORT_BACKED_MODES:
-        return
-    from agent.transports import get_transport
-
-    if get_transport(mode) is not None:
-        return
-    from agent_runtime.providers import ProviderDependencyError
-    from agent_runtime.vocabulary import ModelChoice
-
-    provider = str(getattr(agent, "provider", "") or "")
-    summary = (f"This build of the agent engine cannot send {mode} requests (no transport for it is "
-               f"installed), so {provider or 'this provider'}'s models cannot run here. Choose a model from "
-               f"another provider, or update Eternia.")
-    raise ProviderDependencyError(
-        f"Harness provider dependency preflight failed before token spend: no transport for {mode}",
-        choice=ModelChoice(provider=provider or None, model=getattr(agent, "model", None), api_mode=mode),
-        issues=[{"kind": "runtime_dependency_missing", "package": f"agent.transports ({mode})", "summary": summary}],
-    )
 
 
 def pin_session(session: dict | None) -> None:

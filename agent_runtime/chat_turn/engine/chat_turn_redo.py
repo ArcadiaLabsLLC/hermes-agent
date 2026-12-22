@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import TURN_STATE_PROJECTED
+from agent_runtime.chat_turn.record.turn_states import TURN_STATE_PROJECTED
 from agent_runtime.vocabulary import safe_assignment_text
 
 __layer__ = "policy"

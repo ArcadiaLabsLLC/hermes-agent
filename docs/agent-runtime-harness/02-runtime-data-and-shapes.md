@@ -1143,7 +1143,7 @@ the outline's order). One more additive key: rule (a) does not bump.
 
 54 KEPT (parent, 2026-11-14, RT-TODO-STATE-KEEPS-STEP-PARENT) — a ``todo_state`` item (the ``tool.finished``
 payload, ``profile_runner/tool_payloads.py::todo_state_items``, and its saved twin
-``mission_chat_turns/plan_fields.py::safe_todo_state``) may carry ``parent``: the id of ANOTHER item inside the
+``chat_turn/record/plan_fields.py::safe_todo_state``) may carry ``parent``: the id of ANOTHER item inside the
 same capped list, the todo tool's subtask link. Dropped when it names nothing kept (cut by the cap, unknown,
 itself). Live and saved stay byte-identical. Additive on a map: rule (a) does not bump.
 

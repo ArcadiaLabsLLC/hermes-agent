@@ -20,7 +20,7 @@ from agent_runtime.chat_turn.engine.message_admission import refuse_rerun
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal import transition_mission_chat_turn
 from agent_runtime.providers import MODEL_UNSET_REASON
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
+from agent_runtime.chat_turn.record.turn_states import (
     INFLIGHT_TURN_STATES,
     TURN_STATE_BUDGET_EXHAUSTED,
     TURN_STATE_INTERRUPTED,

@@ -4,7 +4,8 @@ Holds the statuses that are a refusal (``PROVIDER_REFUSAL_STATUS_CODES``) and th
 (``AMBIGUOUS_400_FAILURE_REASONS``); the harness-authored refusal's reason and status
 (``PROVIDER_UNAVAILABLE_REASON``, ``LOCAL_MODEL_NOT_READY_REASON``, ``PROVIDER_UNAVAILABLE_STATUS_CODE``) and
 :func:`refusal_never_left_hermes`; the value object :class:`ProviderRefusal` with its next-step sentence and wire
-block; and its readers :func:`provider_refusal` and :func:`provider_refusal_from_block`.
+block; its readers :func:`provider_refusal` and :func:`provider_refusal_from_block`; and the block's whitelist
+:func:`safe_provider_refusal`.
 """
 
 from __future__ import annotations
@@ -12,8 +13,9 @@ from __future__ import annotations
 import functools
 import time
 from dataclasses import dataclass
+from typing import Any
 
-from agent_runtime.vocabulary import stripped_str
+from agent_runtime.vocabulary import number_or_bounded_text, safe_assignment_text, safe_assignment_token, stripped_str
 
 __layer__ = "models"
 
@@ -27,6 +29,7 @@ __all__ = [
     "provider_refusal",
     "provider_refusal_from_block",
     "refusal_never_left_hermes",
+    "safe_provider_refusal",
 ]
 
 #: HTTP statuses on which the provider has AUTHORED a "this request did not
@@ -333,3 +336,61 @@ def _humanize_seconds(seconds: int) -> str:
     if seconds < 5400:
         return f"{round(seconds / 60)} min"
     return f"{round(seconds / 3600)} h"
+
+
+#: The provider's own verdict on a turn it refused to run
+#: (``provider_refusal_verdict.ProviderRefusal.as_dict``), carried onto the record
+#: as ONE structured entry — the same treatment the run-budget accounting gets,
+#: and for the same reason: flattening it into six text fields would put six
+#: more keys in a whitelist that is read as "what a turn record may say".
+#:
+#: SANITIZED HERE rather than trusted from the caller, because the values
+#: originate in a provider's error body — attacker-influenced text on the far
+#: side of an HTTP boundary. Only these seven keys are admitted, ``status_code``
+#: and ``resets_in_seconds`` are coerced to ints, ``reset_at`` is admitted as a
+#: number or a bounded string, and everything else is dropped. Absent stays
+#: absent: a field the provider did not speak has no key.
+_PROVIDER_REFUSAL_TEXT_FIELDS = {
+    "reason": 120,
+    "message": 400,
+    "provider": 80,
+    "model": 120,
+    "failure_reason": 80,
+}
+
+
+def safe_provider_refusal(value: Any) -> dict[str, Any] | None:
+    """The typed refusal block, or ``None`` when there is nothing readable."""
+
+    if not isinstance(value, dict):
+        return None
+    try:
+        status_code = int(value.get("status_code"))
+    except (TypeError, ValueError):
+        return None
+    # A refusal with no status code is not a refusal — the status IS the
+    # provider's verdict, and every consumer branches on it.
+    block: dict[str, Any] = {"status_code": status_code}
+    for key, limit in _PROVIDER_REFUSAL_TEXT_FIELDS.items():
+        text = safe_assignment_text(value.get(key), limit=limit)
+        if text:
+            block[key] = text
+    packages = value.get("missing_packages")
+    if isinstance(packages, list):
+        safe_packages = [safe_assignment_token(package) for package in packages if isinstance(package, str)]
+        safe_packages = list(dict.fromkeys(package for package in safe_packages if package))
+        if safe_packages:
+            block["missing_packages"] = safe_packages
+    hint = safe_assignment_text(value.get("repair_hint"), limit=4000)
+    if hint:
+        block["repair_hint"] = hint
+    reset_at = number_or_bounded_text(value.get("reset_at"), limit=80)
+    if reset_at is not None:
+        block["reset_at"] = reset_at
+    try:
+        resets_in = int(value["resets_in_seconds"])
+    except (KeyError, TypeError, ValueError):
+        resets_in = None
+    if resets_in is not None and resets_in > 0:
+        block["resets_in_seconds"] = resets_in
+    return block

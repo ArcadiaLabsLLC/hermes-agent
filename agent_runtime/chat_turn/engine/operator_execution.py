@@ -12,7 +12,7 @@ from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PH
 from agent_runtime.chat_turn.engine.mission_chat_turn_timing import turn_timing_block
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.chat_turn.record.turn_outcome import turn_outcome_block
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES, TURN_STATE_INTERRUPTED, turn_facts
+from agent_runtime.chat_turn.record.turn_states import TERMINAL_TURN_STATES, TURN_STATE_INTERRUPTED, turn_facts
 
 __layer__ = "lanes"
 

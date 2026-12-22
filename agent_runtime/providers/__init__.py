@@ -244,6 +244,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_chosen_anthropic_token": "agent_runtime.providers.anthropic_source",
     "route_persona_cache": "agent_runtime.providers.cache_routing",
     "runtime_health": "agent_runtime.providers.health",
+    "safe_provider_refusal": "agent_runtime.providers.provider_refusal_verdict",
     "safe_provider_retry_wait": "agent_runtime.providers.retry_wait",
     "save_control_capabilities": "agent_runtime.providers.reasoning_control_catalog",
     "save_provider_key": "agent_runtime.providers.account",
