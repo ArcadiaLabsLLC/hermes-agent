@@ -88,6 +88,8 @@ def _own_marks(authority: Any, ref: Any, row: dict[str, Any]) -> dict[str, Any]:
 
     from agent_runtime.chat_media import remote_words
 
+    if "text" not in (row.get("payload") or {}):
+        return row  # nothing to read
     try:
         here, uploads = _marks_that_open(authority, ref, row)
     except Exception:
