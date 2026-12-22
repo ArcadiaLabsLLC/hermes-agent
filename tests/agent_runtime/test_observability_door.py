@@ -28,7 +28,7 @@ def _run_fresh(script: str, tmp_path: Path) -> dict:
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
-# MUTATION: the door imports agent_log_files eagerly (``import agent_runtime.observability.agent_log_files`` after
+# MUTATION: the door imports receipt_sink eagerly (``import agent_runtime.observability.receipt_sink`` after
 # its ``__getattr__``) -> the bare import already holds it.
 def test_the_door_loads_a_module_only_when_its_name_is_read(tmp_path):
     seen = _run_fresh("""
@@ -36,12 +36,12 @@ def test_the_door_loads_a_module_only_when_its_name_is_read(tmp_path):
         import agent_runtime.observability as door
         mine = lambda: {m for m in sys.modules if m.startswith("agent_runtime.observability.")}
         at_import = sorted(mine())
-        door.agent_log_path
+        door.ReceiptSink
         print(json.dumps({"at_import": at_import, "after_read": sorted(mine())}))
     """, tmp_path)
 
     assert seen["at_import"] == []
-    assert seen["after_read"] == ["agent_runtime.observability.agent_log_files"]
+    assert seen["after_read"] == ["agent_runtime.observability.receipt_sink"]
 
 
 # MUTATION: delete the ``_run_request_sent(agent, window)`` call in ``phase_trace_for`` -> the held title

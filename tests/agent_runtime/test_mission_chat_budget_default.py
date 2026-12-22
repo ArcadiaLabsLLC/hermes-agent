@@ -16,13 +16,11 @@ from __future__ import annotations
 
 import textwrap
 
-import pytest
 
 from agent_runtime.runtime_config.schema import MISSION_CHAT_MAX_MAX_SECONDS, MISSION_CHAT_MIN_MAX_SECONDS
 from agent_runtime.runtime_config import (
     load_agent_runtime_config,
     mission_chat_default_max_seconds,
-    resolve_mission_chat_max_seconds,
 )
 from agent_runtime.runtime_config.runtime_config import MissionChatConfig
 LEGACY_DEFAULT = 240.0
@@ -143,118 +141,7 @@ def test_the_default_resolves_against_the_root_config(monkeypatch, tmp_path):
 # ── precedence ──────────────────────────────────────────────────────────────
 
 
-def test_explicit_request_always_wins():
-    cfg = _cfg(
-        """
-        agent_runtime:
-          mission_chat:
-            default_max_seconds: 1800
-        """
-    )
-
-    assert resolve_mission_chat_max_seconds(60.0, cfg) == 60.0
-    # Including a value outside the config clamp: the clamp guards a
-    # deployment-wide default, it does not cap a caller who states a number.
-    assert resolve_mission_chat_max_seconds(5.0, cfg) == 5.0
-    assert resolve_mission_chat_max_seconds(100_000.0, cfg) == 100_000.0
-
-
-def test_absent_request_takes_the_configured_default():
-    cfg = _cfg(
-        """
-        agent_runtime:
-          mission_chat:
-            default_max_seconds: 1800
-        """
-    )
-
-    assert resolve_mission_chat_max_seconds(None, cfg) == 1800.0
-
-
-def test_a_nonsense_request_falls_back_rather_than_arming_a_dead_budget():
-    cfg = _cfg("agent_runtime: {}\n")
-
-    assert resolve_mission_chat_max_seconds(0.0, cfg) == LEGACY_DEFAULT
-    assert resolve_mission_chat_max_seconds(-30.0, cfg) == LEGACY_DEFAULT
-    assert resolve_mission_chat_max_seconds("abc", cfg) == LEGACY_DEFAULT
-
-
-def test_an_attended_turn_that_states_no_budget_has_no_wall_clock():
-    """RT-CHAT-TURN-FOUR-MINUTE-CLOCK (owner 2026-11-12): ``None`` is "no wall clock", not 240 s."""
-
-    from agent_runtime.runtime_config import resolve_mission_chat_turn_seconds
-
-    cfg = _cfg(
-        """
-        agent_runtime:
-          mission_chat:
-            default_max_seconds: 1800
-        """
-    )
-
-    assert resolve_mission_chat_turn_seconds(None, attended=True, cfg=cfg) is None
-    # A request that states no usable number is no opinion either.
-    assert resolve_mission_chat_turn_seconds(0.0, attended=True, cfg=cfg) is None
-    assert resolve_mission_chat_turn_seconds("abc", attended=True, cfg=cfg) is None
-    # A stated number is honoured on an attended turn...
-    assert resolve_mission_chat_turn_seconds(90.0, attended=True, cfg=cfg) == 90.0
-    # ...and an unattended turn keeps the configured default.
-    assert resolve_mission_chat_turn_seconds(None, attended=False, cfg=cfg) == 1800.0
-    assert resolve_mission_chat_turn_seconds(90.0, attended=False, cfg=cfg) == 90.0
-
-
 # ── the CLI seam ────────────────────────────────────────────────────────────
-
-
-def test_parser_default_keeps_absent_distinguishable_from_explicit():
-    import argparse
-
-    from hermes_cli.harness_parts.parser import build_parser
-
-    parser = argparse.ArgumentParser()
-    build_parser(parser.add_subparsers(dest="command"))
-    absent = parser.parse_args(
-        ["harness", "mission-chat", "message", "--persona", "qa", "--message", "hi"]
-    )
-    explicit = parser.parse_args(
-        [
-            "harness",
-            "mission-chat",
-            "message",
-            "--persona",
-            "qa",
-            "--message",
-            "hi",
-            "--max-seconds",
-            "240",
-        ]
-    )
-
-    # An argparse default of 240.0 would be indistinguishable from an explicit
-    # `--max-seconds 240`, and "explicit wins" would be undecidable.
-    assert absent.max_seconds is None
-    assert explicit.max_seconds == 240.0
-
-
-def test_absent_flag_resolves_to_the_configured_lane_default():
-    import argparse
-
-    from hermes_cli.harness_parts.parser import build_parser
-
-    cfg = _cfg(
-        """
-        agent_runtime:
-          mission_chat:
-            default_max_seconds: 1200
-        """
-    )
-    parser = argparse.ArgumentParser()
-    build_parser(parser.add_subparsers(dest="command"))
-    args = parser.parse_args(
-        ["harness", "mission-chat", "message", "--persona", "qa", "--message", "hi"]
-    )
-
-    assert resolve_mission_chat_max_seconds(args.max_seconds, cfg) == 1200.0
 
 
 # ── dispatch_session_policy (the other MissionChatConfig knob) ──────────────

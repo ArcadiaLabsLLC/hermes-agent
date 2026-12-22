@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import AuthorityClient
-from agent_runtime.messaging import (Binding, BindingStore, MessagingBridge, Operator, OperatorStore, OwnerApprovalCards,
+from agent_runtime.messaging import (ApprovalCards, Binding, BindingStore, MessagingBridge, Operator, OperatorStore,
                                      OwnerTurns, Platform, SendResult)
 from hermes_cli.gateway_client import GatewayUnavailableError
 from tests._downstream.load_wait import wait_for
@@ -55,12 +55,11 @@ def chat(persona_turns, monkeypatch):  # noqa: F811
     def bridge():
         """The bridge of one serve; a second call is the next serve's, over the same platform."""
         from contextlib import nullcontext
-        from functools import partial
 
-        rig.cards = OwnerApprovalCards(rig.platform, client=client, home_of=turns.profile_home,
-                                       waiting=lambda: rig.cards.refresh())  # the test owner has no control socket
-        made = MessagingBridge(rig.platform, turns, approvals=rig.cards,
-                               owner_turns=partial(OwnerTurns, client=client, scope=nullcontext, look=rig.cards.look))
+        rig.cards = ApprovalCards(rig.platform, client=client, home_of=turns.profile_home,
+                                  waiting=lambda: rig.cards.refresh())  # the test owner has no control socket
+        made = MessagingBridge(rig.platform, OwnerTurns(rig.platform, turns, client, platform=TG, scope=nullcontext,
+                                                        look=rig.cards.look), approvals=rig.cards)
         made.start()
         return made
 
@@ -122,7 +121,7 @@ def test_a_reply_the_platform_does_not_take_is_kept_for_the_next_serve(chat):
     chat.model.script = [{"text": "kept for you"}]
     update = _say(chat, "are you there?")
     _until(lambda: chat.model.requests)
-    [(path, note)] = _until(lambda: [each for each in chat.bridge._on_the_owner.notes() if each[1]["state"] == "reply"])
+    [(path, note)] = _until(lambda: [each for each in chat.bridge.turns.notes() if each[1]["state"] == "reply"])
     chat.bridge.stop()
     chat.platform.up = True
     chat.bridge = chat.start()
@@ -224,7 +223,7 @@ def test_messages_that_waited_together_are_answered_once(chat):
     for text in ("first", "alpha", "beta"):
         _say(chat, text)
         time.sleep(0.5)
-    _until(lambda: not chat.bridge._on_the_owner.notes())
+    _until(lambda: not chat.bridge.turns.notes())
     assert [text for text in _texts(chat) if "Queued" not in text] == ["one", "two", "three"]
 
 

@@ -105,18 +105,13 @@ def test_a_turn_is_told_the_workspaces_guidance_with_and_without_a_slot(tmp_path
     assert given["workdir"].path == str(tmp_path / "launcher") and guidance in given["workspace_agents_content"]
 
 
-def test_an_unassigned_instance_keeps_its_agents_file_beside_the_guidance(tmp_path):
-    """The category block is its own turn field, not the slot context: the alias is not superseded."""
+def test_an_agent_with_no_assigned_folder_is_still_told_the_workspaces_guidance(tmp_path):
     from agent_runtime.chat_turn import workspace_content
     from agent_runtime.chat_turn.engine.mission_chat_workspace_context import _turn_workspace
     from agent_runtime.prompt_observability import chat_turn_resolvers
 
     _guided_agent(tmp_path)
-    agents = tmp_path / "AGENTS.md"
-    agents.write_text("the alias file", encoding="utf-8")
-    slot_context, alias, receipt, _workdir, categories = _turn_workspace(
-        chat_turn_resolvers(), None, PersonaInstanceStore().get("personainst_a"), str(agents))
-    assert slot_context is None and alias.content.strip() == "the alias file"
-    content = workspace_content(slot_context, alias, categories)
-    assert "the alias file" in content and "## Eternia — guidance\n\nA launcher.\n\nPrefer tokens." in content
-    assert [r["label"] for r in receipt["categories"]] == ["Eternia/guidance"]
+    slot_context, _workdir, categories = _turn_workspace(
+        chat_turn_resolvers(), None, PersonaInstanceStore().get("personainst_a"))
+    assert slot_context is None
+    assert "## Eternia — guidance\n\nA launcher.\n\nPrefer tokens." in workspace_content(slot_context, categories)

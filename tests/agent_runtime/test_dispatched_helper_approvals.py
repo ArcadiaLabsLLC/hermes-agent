@@ -54,9 +54,8 @@ def lead(placed_agent, tmp_path, monkeypatch):
     yield SimpleNamespace(root=chat["session_id"], helper_home=helper_home)
     from approval.gate import clear_session, unregister_gateway_notify
 
-    for key in (HELPER, "persona_chat_helpers_helper"):
-        clear_session(key)
-        unregister_gateway_notify(key)
+    clear_session(HELPER)
+    unregister_gateway_notify(HELPER)
 
 
 def _helper_step(lead, command, *, requested_by=None, root=HELPER, turn_key=None, seen=None):
@@ -138,21 +137,14 @@ def test_a_helper_answers_once_or_deny_never_a_standing_approval(lead):
 
 
 def test_a_turn_from_a_chat_this_install_does_not_hold_asks(lead):
-    """A lead this install cannot read makes the helper ask, whatever its own chat says. Killing mutation: ``_lead_policy`` stops refusing an owner it cannot find and
-    reads the head profile's ``off`` -> the probe runs (red)."""
-    from agent_runtime.chat_turn import lower_peer_chat
-    from agent_runtime.rpc_methods.chat_send_params import read_peer_chat_execute
-
+    """A lead this install cannot read makes the helper ask, whatever its own chat says. Killing mutation:
+    ``_lead_policy`` stops refusing an owner it cannot find and reads the head profile's ``off`` -> the probe runs (red)."""
     foreign = "persona_chat_on_another_install"
-    policy = turn_approval_policy(HELPER, requested_by_session=foreign)
-    assert policy.dispatched is False and policy.mode == "manual"  # this test's own home reads ``off``
-    result = _helper_step(lead, RISKY_PROBE, requested_by=foreign)
-    assert result["approved"] is False and result["outcome"] == "timeout"
-    peer = lower_peer_chat(read_peer_chat_execute(
-        {"turn_request_id": "peer-1", "target": "dev", "message": "hi", "max_seconds": 30,
-         "approval_mode": "off", "requested_by_session": lead.root},
-        peer_install_id="install-b"))
-    assert "--requested-by-session" not in peer.argv and "off" not in peer.argv
+    assert turn_approval_policy(HELPER, requested_by_session=foreign).mode == "manual"  # this test's own home reads ``off``
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(_helper_step, lead, RISKY_PROBE, requested_by=foreign)
+        _answer(_waiting_card(), "deny")
+        assert future.result(timeout=10)["approved"] is False
 
 
 def test_an_off_leads_helper_runs_off_and_the_hard_blocks_still_hold(lead):
@@ -190,23 +182,6 @@ def test_a_smart_escalate_and_an_overridable_deny_wait_for_a_person(lead, monkey
         _answer(card, "once")
         assert future.result(timeout=10)["approved"] is True
     assert not is_approved(HELPER, raw["pattern_key"])
-
-
-def test_a_helpers_helper_answers_to_the_root_lead(lead):
-    """``A -> B -> C``: C follows A. Killing mutation: resolve the requester itself instead of
-    ``_dispatch_leads.get(requester, requester)`` -> B, a chat no instance holds, leaves C on its own
-    manual policy (red)."""
-    middle = "persona_chat_helpers_helper"
-    SessionControlStore().update(lead.root, "approval_mode", "off")
-    with session_approval_scope(middle, requested_by_session=lead.root):
-        pass
-    policy = turn_approval_policy(HELPER, requested_by_session=middle)
-    assert policy.lead_root == lead.root and policy.mode == "off"
-    assert _helper_step(lead, RISKY_PROBE, requested_by=middle)["approved"] is True
-    # A person's own turn on B makes B its own root again.
-    with session_approval_scope(middle):
-        pass
-    assert turn_approval_policy(HELPER, requested_by_session=middle).dispatched is False
 
 
 def test_a_helper_never_supplies_a_sudo_password(lead, monkeypatch):

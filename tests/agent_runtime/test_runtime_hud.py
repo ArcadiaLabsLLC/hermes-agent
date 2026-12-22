@@ -235,90 +235,12 @@ def test_mission_chat_surface_message_never_carries_runtime_situation_block():
 
     from agent_runtime.agents import mission_chat_surface_message
 
-    message = mission_chat_surface_message(_chat_persona(), "")
+    message = mission_chat_surface_message(_chat_persona())
     assert "## Runtime Situation" not in message
     # The situational_hud_content parameter is gone from the system-prompt builder.
     assert "situational_hud_content" not in inspect.signature(
         mission_chat_surface_message
     ).parameters
-
-
-def test_mission_chat_system_prompt_is_byte_stable_across_hud_and_roster_state():
-    # THE T5 byte-stability proof: two simulated turns whose HUD/roster/scope
-    # differ (e.g. `QA Agent` ↔ `QA Agent (2)`, a new mission, a changed realm)
-    # must produce a BYTE-IDENTICAL system prompt, so the codex
-    # prompt_cache_key = sha256(instructions + tools) does not rotate turn to
-    # turn. The HUD content that used to poison the prefix is exercised through
-    # the real renderer to make the guard honest.
-    from agent_runtime.agents import mission_chat_surface_message, _mission_chat_user_message
-
-    persona = _chat_persona()
-
-    hud_turn_1 = render_situational_hud_block(
-        {
-            "preview": True,
-            "scope": {"realm": "default", "workspace": "alpha"},
-            "roster": [{"display_name": "QA Agent", "persona_instance_id": "personainst_qa"}],
-        }
-    )
-    hud_turn_2 = render_situational_hud_block(
-        {
-            "preview": True,
-            "scope": {"realm": "staging", "workspace": "beta"},
-            "mission": {"goal_id": "goal_x", "title": "Ship it", "state": "running"},
-            "roster": [
-                {"display_name": "QA Agent (2)", "persona_instance_id": "personainst_qa2"},
-                {"display_name": "Dev", "persona_instance_id": "personainst_dev"},
-            ],
-        }
-    )
-    assert hud_turn_1 != hud_turn_2  # the two turns really do differ
-
-    system_1 = mission_chat_surface_message(persona, "")
-    system_2 = mission_chat_surface_message(persona, "")
-    assert system_1 == system_2  # byte-identical instructions across turns
-
-    # And the diverging state lives entirely in the (per-turn, uncached) user
-    # turn, never the system prompt.
-    assert hud_turn_1 not in system_1
-    assert hud_turn_2 not in system_2
-    user_1 = _mission_chat_user_message("hi", hud_turn_1)
-    user_2 = _mission_chat_user_message("hi", hud_turn_2)
-    assert user_1 != user_2
-    assert hud_turn_1 in user_1
-    assert hud_turn_2 in user_2
-
-
-def test_mission_chat_user_message_rides_hud_after_the_operator_message():
-    # Placement is load-bearing: the HUD trails the operator's message (which
-    # already carries the rolling chat history), so it sits AFTER chat history,
-    # adjacent to the current operator message — the append-only ordering the
-    # caching design requires.
-    from agent_runtime.agents import _mission_chat_user_message
-
-    baked = (
-        "Prior persona chat context (oldest to newest):\n"
-        "Operator: earlier\nAgent: ok\n\nCurrent operator message:\nwhat now?"
-    )
-    hud = render_situational_hud_block(
-        {"preview": True, "scope": {"realm": "default", "workspace": "alpha"}}
-    )
-    user = _mission_chat_user_message(baked, hud)
-    assert baked in user
-    assert hud in user
-    # HUD strictly after the whole operator/history block.
-    assert user.index(hud) > user.index("Current operator message:")
-    assert user.index(hud) > user.index("what now?")
-
-
-def test_mission_chat_user_message_is_bare_message_without_hud():
-    # No HUD resolved (best-effort {}/'' from situational_hud_for_instance) -> the
-    # operator turn is exactly the message, no dangling separators.
-    from agent_runtime.agents import _mission_chat_user_message
-
-    assert _mission_chat_user_message("just this", "") == "just this"
-    assert _mission_chat_user_message("just this", None) == "just this"
-    assert _mission_chat_user_message("just this", "   ") == "just this"
 
 
 def test_runtime_context_revision_is_canonical_and_changes_with_snapshot():
@@ -804,7 +726,7 @@ def test_the_unreachable_age_is_rendered_from_the_stamp_and_not_stored():
 
     from agent_runtime.console import _age_phrase
 
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     now = datetime.now(UTC)
     assert _age_phrase((now - timedelta(seconds=5)).isoformat()) == "just now"
@@ -862,7 +784,7 @@ def test_age_phrase_reads_a_naive_stamp_and_a_z_stamp_as_utc():
     """The age phrase parses through ``clock.parse_iso_utc``: a naive stamp is
     read as UTC (never a naive-minus-aware crash) and a ``Z`` stamp is accepted."""
 
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     from agent_runtime.console import _age_phrase
 

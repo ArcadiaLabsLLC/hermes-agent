@@ -11,7 +11,6 @@ No test here spawns a real MCP server or connects a transport.
 
 from __future__ import annotations
 
-import json
 from types import SimpleNamespace
 
 import pytest
@@ -19,7 +18,6 @@ import pytest
 from agent_runtime.mcp import LANE_MISSION_CHAT, admit_mcp_servers, release_mcp_admission
 from agent_runtime.mcp.admission.outcomes import McpAdmission
 from agent_runtime.mcp.admission.release import teardown_mcp_admission
-from tests._downstream.split_package_source import patch_where_bound
 
 _SERVER = "memo_probe"
 _TOOLSET = f"mcp-{_SERVER}"
@@ -90,44 +88,3 @@ def test_the_second_admitting_turn_hits_the_tool_definitions_memo(warm_probe):
 
     probe_keys = [key for key in schemas._tool_defs_cache if key[1] == frozenset({_TOOLSET})]
     assert len(probe_keys) == 1
-
-
-class _Agent:
-    def __init__(self, **kwargs):
-        self.session_id = kwargs.get("session_id") or "session_memo"
-        self.provider = kwargs.get("provider")
-        self.model = kwargs.get("model")
-        self.base_url = None
-        self.tools = []
-
-    def run_conversation(self, user_message, system_message=None, task_id=None):
-        return {"final_response": "ok", "session_id": self.session_id, "messages": [],
-                "api_calls": 1, "total_tokens": 1}
-
-
-def test_the_runner_records_a_reused_admission_and_the_record_keeps_it(monkeypatch, warm_probe):
-    import agent_runtime.mcp.admission as mcp_admission
-    from agent_runtime.mcp.admission.transport import _default_registrar
-    from agent_runtime.chat_turn import safe_turn_profile_timing
-    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
-
-    # The production registrar, reached through the binding the runner's admission reads.
-    patch_where_bound(monkeypatch, mcp_admission, "_default_registrar", lambda servers: _default_registrar(servers))
-    events: list[dict] = []
-
-    def _run():
-        request = AgentRunRequest(root_chat_session_id="chat-run-122", profile=None, user_message="hi", mcp_admission=_admission(),
-                                  progress_callback=events.append)
-        return ProfileAgentRunner(agent_factory=_Agent).run(request).profile_timing
-
-    first, second = _run(), _run()
-
-    assert first["mcp_admission_reused"] == 0
-    assert second["mcp_admission_reused"] == 1
-    assert safe_turn_profile_timing(second)["mcp_admission_reused"] == 1
-    summaries = [e["summary"] for e in events if e.get("step") == "mcp_admission_resolved"]
-    # The first admission registers; every later one (the turn after its session's build, the next turn)
-    # reuses the resident scope.
-    assert summaries[0] == f"MCP admission (registered): {_SERVER}"
-    assert len(summaries) > 2 and set(summaries[1:]) == {f"MCP admission (reused): {_SERVER}"}
-    assert json.dumps(second)  # the flag is a plain int, safe on the wire

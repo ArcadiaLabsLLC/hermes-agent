@@ -1,7 +1,6 @@
 """The dispatch-start marker fires from the REAL loop, before the provider call.
 
-The seam tests in ``tests/hermes_cli/test_mission_chat_turn_phases.py`` prove
-the payload shape and the mapper; what they cannot prove is that
+What a test of the payload's shape cannot prove is that
 ``_run_conversation`` actually CALLS ``_emit_request_assembled_marker`` at the
 dispatch boundary. This file drives the real conversation loop with a mocked
 client and asserts the ordering fact the split depends on: the marker payload

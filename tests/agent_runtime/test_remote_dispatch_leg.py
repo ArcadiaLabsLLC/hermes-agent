@@ -412,7 +412,7 @@ def test_an_offline_install_is_one_dial_and_the_sender_is_told(store_home):
 
     install_peer_dialler(dead_dial)
 
-    result = remote.far_result("dispatch-remote1", _spec())
+    result = remote.far_result("dispatch-remote1", _spec(), sent=lambda: None)
 
     # One attempt, bounded by R8's per-attempt dial timeout; the answer IS the reply, not a retry.
     assert dials == [remote.PEER_DIAL_TIMEOUT_SECONDS]
@@ -430,7 +430,7 @@ def test_a_refusal_from_the_far_install_is_the_reply(store_home):
     }])
     _answer_with(connection)
 
-    result = remote.far_result("dispatch-remote1", _spec())
+    result = remote.far_result("dispatch-remote1", _spec(), sent=lambda: None)
 
     assert result["state"] == "error"
     assert result["remote"] == {"install_id": "install-b", "reason": "unknown_persona"}
@@ -449,7 +449,7 @@ def test_a_completed_remote_turn_is_the_reply_like_a_local_one(store_home):
     connection = _FakeConnection([_ack(RID)] + _turn_frames("chat-1", payload))
     _answer_with(connection)
 
-    result = remote.far_result("dispatch-remote1", _spec())
+    result = remote.far_result("dispatch-remote1", _spec(), sent=lambda: None)
 
     assert (result["state"], result["reply"], result["target_session_id"]) == (
         "completed", "suite is green, 4102 passed", "root-on-b")
@@ -471,7 +471,7 @@ def test_an_edge_that_dies_mid_turn_is_unknown_and_is_not_dialled_again(store_ho
     dead = _FakeConnection([_ack(RID)])  # ack, then the socket ends
     install_peer_dialler(lambda root, install_id, *, timeout_seconds, **_: (dialled.append(1), dead)[1:] + ({"event": "hello_ok"},))
 
-    result = remote.far_result("dispatch-remote1", _spec())
+    result = remote.far_result("dispatch-remote1", _spec(), sent=lambda: None)
 
     assert dialled == [1]
     assert result["state"] == "unknown"
@@ -491,7 +491,7 @@ def test_a_replayed_turn_is_unknown_and_points_at_the_thread_on_the_other_instal
     }])
     _answer_with(connection)
 
-    result = remote.far_result("dispatch-remote1", _spec())
+    result = remote.far_result("dispatch-remote1", _spec(), sent=lambda: None)
 
     assert result["state"] == "unknown"
     assert result["remote"]["reason"] == "peer_turn_replayed"
@@ -504,7 +504,7 @@ def test_a_turn_with_no_payload_is_unknown_rather_than_an_empty_reply(store_home
     connection = _FakeConnection([_ack(RID), {"id": "chat-1", "event": "exit", "code": 3}])
     _answer_with(connection)
 
-    result = remote.far_result("dispatch-remote1", _spec())
+    result = remote.far_result("dispatch-remote1", _spec(), sent=lambda: None)
 
     assert result["state"] == "unknown"
     assert "no reply came back" in result["error"]
@@ -519,4 +519,4 @@ def test_frames_for_another_request_on_the_same_socket_are_ignored(store_home):
     ])
     _answer_with(connection)
 
-    assert remote.far_result("dispatch-remote1", _spec())["reply"] == "ours"
+    assert remote.far_result("dispatch-remote1", _spec(), sent=lambda: None)["reply"] == "ours"

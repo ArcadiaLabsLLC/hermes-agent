@@ -166,32 +166,6 @@ def test_the_default_factory_prunes_and_never_hands_the_kwarg_to_upstream(monkey
     assert [t["function"]["name"] for t in agent.tools] == ["terminal"]
 
 
-def test_the_runner_binds_the_block_for_the_run(monkeypatch):
-    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
-
-    observed: dict = {}
-
-    class _RunAgent:
-        def __init__(self, **kwargs):
-            self.session_id = "s-run"
-            self.provider, self.model, self.base_url = kwargs.get("provider"), kwargs.get("model"), ""
-            self.tools = []
-
-        def run_conversation(self, user_message, system_message=None, task_id=None):
-            observed["during"] = blocked_tools_for(self.session_id)
-            return {"final_response": "ok", "session_id": self.session_id, "messages": []}
-
-    monkeypatch.setattr(
-        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider",
-        lambda requested, target_model: {"provider": requested, "model": target_model, "api_mode": "chat_completions"},
-    )
-    ProfileAgentRunner(agent_factory=_RunAgent).run(
-        AgentRunRequest(root_chat_session_id="chat-run-189", profile=None, provider="p", model="m", blocked_tool_names=["send_message"], user_message="hi")
-    )
-    assert "send_message" in observed["during"]
-    assert blocked_tools_for("s-run") == frozenset()
-
-
 def test_a_registry_refresh_mid_session_is_pruned_again_at_the_next_request():
     from agent_runtime.vocabulary import bind_persona_turn_agent
 

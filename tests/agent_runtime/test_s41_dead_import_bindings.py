@@ -112,8 +112,6 @@ REMOVED_BINDINGS = {
     # silently vanishing; the module's absence is asserted in
     # ``test_every_source_symbol_the_bindings_pointed_at_is_untouched`` below and
     # owned by tests/agent_runtime/test_s56_worker_session_lane_removal.py (deleted 2026-09-24).
-    # The ``agent_runtime.vocabulary.states`` line moved with the settle phase (lane H3).
-    "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py": {"_relay_time"},
 }
 
 #: The retained half of an import line that only lost some of its names, and the

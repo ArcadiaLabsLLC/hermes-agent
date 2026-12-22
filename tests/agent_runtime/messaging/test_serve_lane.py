@@ -149,7 +149,6 @@ def test_drain_stops_polling(built, monkeypatch):
 
     The bridge outlives the polling: a turn already sent still answers until ``liveness_stop``, when the bridge
     stops."""
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     credentials.set_token(TG, TOKEN)
     OperatorStore().allow(Operator(TG, "42", "Max", "test", "2026-10-19T00:00:00+00:00"))
     _enable()
@@ -164,7 +163,7 @@ def test_drain_stops_polling(built, monkeypatch):
     assert not transport.polling
     assert _lane_word(lane) == (LaneState.DRAINING.value, LaneReason.DRAINING.value)
     transport.deliver("hello after the drain")  # an update the long poll was already holding
-    turns = lane._running[TG].bridge._on_the_owner
+    turns = lane._running[TG].bridge.turns
     assert turns.notes() == [] and transport.sent == []
 
     def answered(text):
@@ -234,7 +233,6 @@ def test_the_tick_follows_a_root_the_launcher_moved(built, monkeypatch):
     drop the ``approvals.refresh()`` arm from ``_reconcile`` → the cards stay on the old root → red."""
     from agent_runtime.messaging import Binding, BindingStore
 
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     credentials.set_token(TG, TOKEN)
     _enable()
     roots = {"current": "persona_chat_root_before"}

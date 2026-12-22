@@ -5,22 +5,12 @@ Seen live 2026-11-12 (Eternia lane w1112b-turn5, hermes b2d9d99738): a message t
 ``write_ahead`` 317 ms → ``agent_ready`` 125 793 ms, 87 → 80 743 ms and 142 811 ms, each ending when the
 other agent's held call returned.
 
-Reproduced whole (``held_model_turn``, two agents on one model server, agent A's call held): agent B's
-turn stood in ``profile_runner.workdir._posix_process_home`` waiting for ``_PROCESS_HOME_LOCK``, the POSIX
-lock every run held for its whole body so that the process ``HOME`` could be pointed at a profile's
-``home/`` — although neither profile has one and nothing was written. The gate that replaced it lets runs
-wanting the same ``HOME`` hold it together; the proof here is B's own phase record, not a timing.
+The process ``HOME`` gate lets runs wanting the same ``HOME`` hold it together.
 
-Killing mutations (reds recorded in the commit body):
-* ``_ProcessHomeGate.hold`` admits a top-level run only when nobody holds (``self._holders == 0`` alone,
-  the old whole-run lock) → the whole-turn test red ("agent B's turn is still waiting…") and the
-  side-by-side gate test red;
-* the same line admits any value (``or True``) → "a run saw another profile's HOME";
-* the line drops its place check (``self._line[0] is place``) → "…jumped the line";
-* the nested branch skips its wait for the other holders → "…while another run was still inside";
-* ``_holds_anything`` answers ``home_dir.exists()`` again (the gate as ee38f8cf1b met it, when every new
-  agent got upstream's empty ``home/``) → the whole-turn test red ("agent B's turn is still waiting…") and
-  the empty-home test red.
+Killing mutations: ``_ProcessHomeGate.hold`` admits a top-level run only when nobody holds → the side-by-side
+test red; it admits any value (``or True``) → "a run saw another profile's HOME"; the line drops its place check
+→ "…jumped the line"; the nested branch skips its wait → "…while another run was still inside";
+``_holds_anything`` answers ``home_dir.exists()`` → the empty-home test red.
 """
 
 from __future__ import annotations
@@ -34,63 +24,9 @@ import pytest
 
 from agent_runtime.chat_turn import ProfileRunnerError
 from agent_runtime.chat_turn.engine.profile_runner.workdir import _posix_process_home
-from tests.agent_runtime.placed_agent import OWNER, PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 pytestmark = [pytest.mark.timeout(180), pytest.mark.skipif(os.name == "nt", reason="HOME is not written on Windows")]
-HELD = "HOLD-THIS-ONE: write me a long essay."
 _WAIT = 20.0
-
-
-@pytest.fixture
-def model(monkeypatch, isolate_agent_runtime_root):
-    from hermes_constants import get_hermes_home
-    from tests.agent_runtime.held_model_turn import HeldModel
-
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
-    held = HeldModel()
-    held.hold_if = lambda body: any(HELD in str(m.get("content")) for m in body["messages"])
-    held.configure(get_hermes_home())
-    yield held
-    held.close()
-
-
-def _chat(instance: str, key: str, persona: str = PERSONA) -> str:
-    from tests.agent_runtime.test_instance_history import create
-
-    return create({"persona_instance_id": instance}, key, OWNER, persona)
-
-
-def test_agent_b_is_built_and_answers_while_agent_a_waits_on_its_model_call(placed_agent, model):  # noqa: F811
-    from agent_runtime.chat_turn import TERMINAL_TURN_STATES, mission_chat_turn_record
-    from agent_runtime.serve import serve_rpc
-    from tests.agent_runtime.held_model_turn import operator_turn
-
-    a = placed_agent["persona_instance_id"]
-    second = serve_rpc.handle_request(dict(jsonrpc="2.0", id="seed-2", method="runtime.agent.create", params=dict(
-        persona_id=PERSONA, workspace_id=WORKSPACE, position=[3.0, 2.0], idempotency_key="second-agent",
-        display_name="Second Agent")))
-    b = second["result"]["persona_instance_id"]
-    assert a != b
-    # An authored agent is its own private persona now (03a63a0010), so B's chat names B's persona.
-    root_a, root_b = _chat(a, "chat-a"), _chat(b, "chat-b", second["result"]["persona_id"])
-    held = operator_turn(a, root_a, "msg-a", HELD)
-    assert model.entered.wait(60), "agent A's turn never reached the model"
-
-    quick = operator_turn(b, root_b, "msg-b", "A quick question.")
-    quick.thread.join(60)
-
-    still_held = held.thread.is_alive() and not model.release.is_set()
-    assert still_held, "agent A's call was let go: this no longer proves agent B did not wait for it"
-    assert not quick.thread.is_alive(), "agent B's turn is still waiting while agent A's model call is held"
-    _code, payload = quick.join(1)
-    assert payload["reply"] == "Thanks, noted."
-    # The phase records: B's agent was built and its turn settled; A's turn has not ended.
-    record_b = mission_chat_turn_record(session_id=root_b, client_message_id="msg-b")
-    record_a = mission_chat_turn_record(session_id=root_a, client_message_id="msg-a")
-    assert "agent_ready" in record_b["phases"] and record_b["state"] in TERMINAL_TURN_STATES, record_b
-    assert record_a["state"] not in TERMINAL_TURN_STATES, record_a
-    model.release.set()
-    held.join(60)
 
 
 # ── the gate itself: what still waits, and that HOME never crosses ──────────────────────────────

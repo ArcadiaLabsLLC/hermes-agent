@@ -5,16 +5,19 @@ points at it, a bare name on a list no longer loads, and a write refuses a bare 
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from tests.serve_authority import minted
 
+from agent_runtime.agents import AgentStore
 from agent_runtime.install_roots import get_shared_skills_dir
 from agent_runtime.realm_git import realm_skills_dir
 from agent_runtime.skills import resolve_skill, skill_pointer_scope, skill_pointers, skill_search_roots
 from agent_runtime.store import RealmStore
+from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
 
@@ -27,31 +30,18 @@ def _skill(folder: Path, name: str, body: str, *, required: bool = False) -> Pat
     return manifest
 
 
-def test_a_realm_pointed_skill_loads_from_the_realm_folder_in_a_turn():
-    # Mutation: operator_turn_policy binds skill_pointer_scope(()) -> the turn's skill_view lookup finds no
-    # skill named "review" in the search roots and this goes red.
-    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
-
+def test_a_realm_pointed_skill_loads_from_the_realm_folder_in_a_turn(persona_turns):  # noqa: F811
+    # Mutation: operator_turn_scopes binds skill_pointer_scope(()) -> the turn's skill_view finds no skill named
+    # "review" in the search roots and this goes red.
+    authority, model, persona = persona_turns
     realm = RealmStore().create(name="Team")
-    shared = _skill(realm_skills_dir(realm), "review", "the realm's")
-    seen: list = []
+    _skill(realm_skills_dir(realm), "review", "the realm's own text")
+    AgentStore().save(replace(persona, skills=[f"realm/{realm.id}/review"]))
+    model.script = [{"tool": "skill_view", "args": {"name": "review"}}, {"text": "ok"}]
 
-    class Agent:
-        def __init__(self, **kwargs):
-            pass
+    authority.turn("load review")
 
-        def run_conversation(self, user_message, system_message=None, task_id=None):
-            # The lookup upstream's skill_view makes (tools.skills_tool._collect_skill_candidates).
-            seen.append(resolve_skill("review", roots=skill_search_roots()))
-            return {"final_response": "ok", "messages": []}
-
-    ProfileAgentRunner(agent_factory=Agent).run(AgentRunRequest(
-        root_chat_session_id="chat-pointer-1", profile=None, user_message="load review",
-        skills=[f"realm/{realm.id}/review"],
-    ))
-
-    assert [r.status for r in seen] == ["resolved"]
-    assert seen[0].candidate.skill_md.resolve() == shared.resolve()
+    assert "the realm's own text" in model.tool_results()[0]
 
 
 def test_a_local_and_a_realm_skill_with_one_name_each_resolve_for_the_agent_pointing_at_it():
@@ -85,7 +75,7 @@ def test_a_bare_name_on_a_persona_list_no_longer_loads():
 
 def test_set_skills_refuses_a_bare_name():
     # Mutation: safe_skill_overrides keeps a bare name as it is -> the write lands and this goes red.
-    from agent_runtime.agents import AgentStore, apply_agent_edit
+    from agent_runtime.agents import apply_agent_edit
     from agent_runtime.install_roots import ensure_install_identity
     from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import AgentPersona
@@ -105,44 +95,6 @@ def test_set_skills_refuses_a_bare_name():
     assert "local/<skill>" in refused["error"]
     assert applied["skills"] == [{"pointer": "local/triage", "skill": "triage", "source": "local"}]
     assert AgentStore().get("qa").skills == ["local/triage"]
-
-
-def test_a_realm_skill_loaded_mid_chat_resolves_on_the_chat_turn(persisted_persona_samples):
-    # Mutation: persona_runtime drops ``skills=`` from the chat turn's AgentRunRequest -> the turn binds no
-    # pointer, skill_view's lookup finds no "review" in the search roots and this goes red.
-    from dataclasses import replace
-
-    from agent_runtime.agents import AgentStore, GPTPersonaRuntime
-    from agent_runtime.chat_turn import ProfileAgentRunner
-
-    realm = RealmStore().create(name="Team")
-    shared = _skill(realm_skills_dir(realm), "review", "the realm's")
-    persona = AgentStore().get("neko_supervisor")
-    persona.skills = [f"realm/{realm.id}/review"]
-    seen: list = []
-
-    class Agent:
-        def __init__(self, **kwargs):
-            pass
-
-        def run_conversation(self, user_message, system_message=None, task_id=None, **kwargs):
-            # The lookup upstream's skill_view makes mid-chat (tools.skills_tool._collect_skill_candidates).
-            seen.append(resolve_skill("review", roots=skill_search_roots()))
-            return {"final_response": "ok", "messages": []}
-
-    class Runner:
-        """The chat turn's own request, run by the real runner (its scope stack) on no profile home."""
-
-        def run(self, request):
-            return ProfileAgentRunner(agent_factory=Agent).run(replace(
-                request, profile=None, workdir=None, mcp_admission=None, agent_ready_callback=None))
-
-    GPTPersonaRuntime(default_provider="openai-codex", default_model="gpt-5.5", agent_runner=Runner()) \
-        .mission_chat_reply(persona, "load review", session_id="pointer-chat", permission_session_id="pointer-chat",
-                            turn_id="turn-1")
-
-    assert [r.status for r in seen] == ["resolved"]
-    assert seen[0].candidate.skill_md.resolve() == shared.resolve()
 
 
 def test_a_realm_pull_changes_what_a_pointing_agent_loads(tmp_path):

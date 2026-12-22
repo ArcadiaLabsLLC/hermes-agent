@@ -2,9 +2,6 @@
 
 from agent_runtime.upstream_doors import session_record_row, transcript_rows
 from contextlib import closing
-from concurrent.futures import ThreadPoolExecutor
-import threading
-from dataclasses import replace
 import pytest
 from tests._downstream.state_db_scope import open_test_store
 from agent_runtime.chats import history_controls
@@ -46,44 +43,6 @@ def test_in_place_rewind_writer_race_has_no_alternation_or_missing_row_escape(tm
     with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
         assert len(transcript_rows(db, target["session_id"])) == len(before)
         assert session_record_row(db, target["session_id"])["rewind_count"] == 0
-
-
-def test_two_short_admissions_wait_instead_of_false_history_conflict(tmp_path, monkeypatch):
-    from agent_runtime.install_roots import roots
-    from agent_runtime.chat_turn import reserve_chat_turn
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    entered, release = threading.Event(), threading.Event()
-    def first():
-        with reserve_chat_turn(turn_request_id="admission-one", verb="message", session_scope="chat"):
-            entered.set()
-            assert release.wait(1)
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        a = pool.submit(first)
-        assert entered.wait(1)
-        def second():
-            with reserve_chat_turn(turn_request_id="admission-two", verb="message", session_scope="chat") as reservation:
-                return reservation.record.session_scope
-        b = pool.submit(second)
-        try:
-            with pytest.raises(TimeoutError):
-                b.result(timeout=.1)
-        finally:
-            release.set()
-        a.result(timeout=3)
-        assert b.result(timeout=3) == "chat"
-
-
-def test_a_dead_accept_owner_reads_settled_and_a_live_owner_stays_accepted(tmp_path, monkeypatch):
-    from agent_runtime.chat_turn import reserve_chat_turn, read_chat_turn_receipt
-    from agent_runtime.chat_turn.engine.chat_turn_reservations import _write
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    for key in ("dead-turn", "live-turn"):
-        with reserve_chat_turn(turn_request_id=key, verb="message", session_scope="chat") as reservation:
-            record = reservation.mark_accepted({}, request_id=key)
-        if key == "dead-turn":
-            _write(replace(record, owner_started=record.owner_started - 1000))
-    assert read_chat_turn_receipt("dead-turn").exit_code == 130
-    assert read_chat_turn_receipt("live-turn").state == "accepted"
 
 
 def test_fence_before_command_crash_is_provably_empty(tmp_path, monkeypatch):

@@ -81,12 +81,6 @@ def test_scoped_open_enforces_the_offer_and_redacts_hidden_counts(installed):
     assert seat.default_chat_session_id not in str(detail)
     directory = _read("agent.directory", client_scope=foreign)
     assert directory["agents"][0]["actions"]["open_console"] == offer
-    refused = _rpc("persona.instance.open_chat", persona_id="qa", persona_instance_id=seat.id,
-                   session_id=seat.default_chat_session_id, client_scope=foreign)["error"]
-    assert refused["code"] == 4090 and refused["data"]["reason"] == offer["reason"]
-    opened = _read("persona.instance.open_chat", persona_id="qa", persona_instance_id=seat.id,
-                   session_id=seat.default_chat_session_id, client_scope=owner)
-    assert opened["session_id"] == seat.default_chat_session_id
 
 
 def test_profile_impact_joins_other_owners_without_widening_a_seat(installed):

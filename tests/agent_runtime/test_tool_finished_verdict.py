@@ -223,51 +223,6 @@ def test_a_held_half_is_never_claimed_from_another_thread():
     assert join.claim("terminal") == {}
 
 
-class _ToolCallingAgent:
-    """Drives the runner's bound callbacks in upstream's order, then replies."""
-
-    def __init__(self, **kwargs):
-        self.kwargs = kwargs
-        self.session_id = kwargs.get("session_id") or "session_fake"
-
-    def run_conversation(self, user_message, system_message=None, task_id=None):
-        self.kwargs["tool_start_callback"]("call_7", "terminal", {"command": "flutter build windows"})
-        self.kwargs["tool_progress_callback"](
-            "tool.completed", "terminal", None, None, duration=4.5, is_error=True, result="{}")
-        self.kwargs["tool_complete_callback"]("call_7", "terminal", {"command": "flutter build windows"}, "{}")
-        return {"final_response": "ok", "session_id": self.session_id, "messages": [], "api_calls": 1}
-
-
-def test_the_runner_binds_one_join_to_both_callbacks(monkeypatch):
-    """The join is per run and SHARED -- the guarantee lives in
-    ``execute.build_turn_state``, so it is pinned through the runner.
-
-    *Killing mutation:* drop ``join=tool_finish_join`` from the
-    ``tool_complete_callback`` line -> the finished event has no duration and
-    reads ``passed``.
-    """
-
-    from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
-
-    monkeypatch.setattr(
-        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider",
-        lambda requested, target_model: {"provider": requested, "model": target_model, "api_mode": "codex_responses"},
-    )
-    events = []
-    ProfileAgentRunner(agent_factory=_ToolCallingAgent).run(
-        AgentRunRequest(root_chat_session_id="chat-run-261", 
-            profile=None, provider="openai-codex", model="gpt-5.5", api_mode="codex_responses",
-            session_id="session_1", user_message="build it", system_message="system",
-            task_id="run_1", progress_callback=events.append,
-        )
-    )
-
-    finished = [event for event in events if event.get("step") == "tool_finished"]
-    assert [event["type"] for event in finished] == ["run.tool.finished"]
-    assert finished[0]["status"] == "failed"
-    assert finished[0]["duration_ms"] == 4500
-
-
 # --------------------------------------------------------------------------- #
 # Every tool start carries its input preview (w3-turn, 2026-10-01)             #
 # --------------------------------------------------------------------------- #

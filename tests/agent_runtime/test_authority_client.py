@@ -196,6 +196,27 @@ def test_a_lent_run_gets_its_folder_and_skills_once_and_a_refused_one_leaves_no_
     assert list(records.iterdir()) == [] and len(model.requests) == 3
 
 
+def test_a_run_nobody_watches_is_cut_at_the_default_time_and_a_persons_turn_is_not(persona_turns, monkeypatch):  # noqa: F811
+    from agent_runtime import runtime_config
+    from agent_runtime.chat_turn import submit_lent_run
+
+    authority, model, _persona = persona_turns
+    client, home = AuthorityClient(authority.held["runner"], authority.loop), authority.home
+    authority.identity = {"user_id": host_owner_subject(), "provider": "local", "capabilities": [
+        "session:read", "session:submit", "session:control", "session:create"]}
+    monkeypatch.setattr(runtime_config, "mission_chat_default_max_seconds", lambda: 2.0)
+    slow = {"sleep": 5, "text": "late"}
+    model.script = [slow]
+    person = authority.turn("take your time")
+    # MUTATION: fall to the default in ``_policy_from_persona`` for a turn nobody lent and the person's is cut too.
+    assert person.outcome == "completed"
+    model.script = [slow]
+    sent = submit_lent_run(client, home, person.session_id, "Tidy up.", subject=host_owner_subject(),
+                           submission_id="work:row:9", turn_author=WORK)
+    # MUTATION: ``max_wall_seconds or 0`` in ``submit_lent_run`` and the run goes on for as long as it likes.
+    assert _wait(client, home, person.session_id, sent["admission_id"], "terminal")["outcome"] == "failed"
+
+
 def test_a_row_and_a_schedule_each_run_once_and_an_until_done_row_is_continued_by_the_owner(
         persona_turns, tmp_path, monkeypatch):  # noqa: F811
     from agent_runtime.chats.sessions.authority_chat_owner import STAMP_KEYS

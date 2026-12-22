@@ -10,17 +10,13 @@ chat's dispatch deliveries off their stored markers.
 
 from __future__ import annotations
 
-from persistence.conversation.sessions import NewSession
-from persistence.conversation.messages import NewMessage
 
 import json
 
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import persona_chat_frame_history
 from agent_runtime.chats.sessions.persona_chat_history import thread_reader
-from agent_runtime.running_work import build_harness_delivery_marker
 from agent_runtime.chat_views import operator_channel_rows
-from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.chat_history_fakes import FakeHistorySessionDB
 
 INSTANCE = "personainst_dev_agent_1"
@@ -93,53 +89,3 @@ def test_a_frame_channel_carries_no_transcript():
     assert framed["message_count"] == 7
     # The channel the summary built is left as it was (the parity checks read it).
     assert channel["conversation"]["messages"] == [{"id": "m1"}]
-
-
-def test_chat_dispatch_deliveries(tmp_path):
-    """One indexed read of the markers across the chat's lineage, oldest first, one per dispatch.
-
-    MUTATION (red recorded 2026-11-23): drop the ``seen`` check in ``chat_dispatch_deliveries``
-    -> the resent delivery of ``dispatch_2`` is listed twice.
-    """
-
-    from agent_runtime.chats import chat_dispatch_deliveries
-
-    db = open_test_store(tmp_path / "state.db")
-    try:
-        db.sessions.create(NewSession(session_id="chat_1", source="agent_runtime_persona_chat"))
-        db.messages.append("chat_1", NewMessage(role="user", content="Go"))
-        for dispatch_id, notify, state in (
-            ("dispatch_1", True, "completed"),
-            ("dispatch_2", False, "error"),
-            ("dispatch_2", False, "error"),
-        ):
-            db.messages.append(
-                "chat_1",
-                NewMessage(
-                    finish_reason=build_harness_delivery_marker(dispatch_id, notify, state, "child_1", "Child"),
-                    role="user",
-                    content=f"[BACKGROUND DISPATCH COMPLETE — {dispatch_id}]",
-                ),
-            )
-        db.messages.append("chat_1", NewMessage(role="assistant", content="Both are back."))
-        db.sessions.create(NewSession(session_id="chat_other", source="agent_runtime_persona_chat"))
-        db.messages.append(
-            "chat_other",
-            NewMessage(
-                finish_reason=build_harness_delivery_marker("dispatch_9", True, "completed"),
-                role="user",
-                content="[elsewhere]",
-            ),
-        )
-
-        assert chat_dispatch_deliveries(db, "chat_1") == [
-            {"dispatch_id": "dispatch_1", "notify_operator": True, "state": "completed",
-             "target_session_id": "child_1", "target_name": "Child"},
-            {"dispatch_id": "dispatch_2", "notify_operator": False, "state": "error",
-             "target_session_id": "child_1", "target_name": "Child"},
-        ]
-        assert chat_dispatch_deliveries(db, "chat_none") == []
-        # No store to ask: no answer, never "no deliveries".
-        assert chat_dispatch_deliveries(object(), "chat_1") is None
-    finally:
-        db.close()

@@ -10,7 +10,6 @@ production name from growing back.
 from __future__ import annotations
 
 import re
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -28,7 +27,6 @@ __all__ = [
     "palette_colors",
     "repo_execution_context_for_task",
     "reset_runtime_resolve_cache",
-    "run_queued_sends_once",
 ]
 
 
@@ -49,7 +47,6 @@ IN_MODULE_SEAMS = (
     "agent_runtime/skills/root_registry.py::clear_root_registry_cache",
     "agent_runtime/skills/root_registry.py::reset_skill_root_walks_for_tests",
     "agent_runtime/skills/root_registry.py::skill_root_rebuilds_this_thread",
-    "agent_runtime/skills/root_registry.py::skill_root_walks_this_thread",
     "scripts/charsheet_payload_contract.py::build_flag_inventory",
     "agent_runtime/observability/agent_init.py::tool_defs_cache_hits_this_thread",
 )
@@ -271,30 +268,3 @@ def is_credential_key(key: object) -> bool:
     """Is ``key`` a credential-bearing header or field name (``_`` and ``-`` alike)?"""
 
     return str(key).strip().lower().replace("_", "-") in CREDENTIAL_KEYS
-
-
-# ── One waited-out pass of the queued-send runner ────────────────────────────
-# Fork-hygiene row (lane r-deadcode): production's ``run_queued_sends_once`` was
-# a synchronous copy of ``QueuedSendRunner.dispatch_once``'s loop that no serve
-# ran. The suites now drive the REAL dispatcher and wait its workers out.
-
-
-def run_queued_sends_once(policy, *, timeout: float = 30.0) -> dict[str, int]:
-    """``QueuedSendRunner(policy).dispatch_once()``, then wait until every worker it started ended.
-
-    Returns the dispatcher's own tally (``dispatched`` / ``busy`` / ``occupied``).
-    """
-
-    from agent_runtime.chat_turn import QueuedSendRunner
-
-    runner = QueuedSendRunner(policy)
-    try:
-        tally = runner.dispatch_once()
-        deadline = time.monotonic() + timeout
-        while runner.busy_roots():
-            if time.monotonic() > deadline:
-                raise TimeoutError(f"queued-send workers still running: {sorted(runner.busy_roots())}")
-            time.sleep(0.01)
-    finally:
-        runner.shutdown(wait=True)
-    return tally

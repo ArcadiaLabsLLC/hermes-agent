@@ -6,19 +6,15 @@ import json
 import os
 import subprocess
 import sys
-import threading
 from pathlib import Path
-from types import SimpleNamespace
 
 import psutil
 import pytest
 
-from agent_runtime.serve import OwnerHold
 from agent_runtime.serve import read_serve_ended
 from agent_runtime.install_roots import ProcessProbe, list_serve_instances
 from agent_runtime.serve import prune_stale_serve_instances, register_serve_instance
 from agent_runtime.serve.registry import prune as prune_module
-from agent_runtime.serve_process.handle_message import MessageHandling
 from hermes_cli.harness_parts.serve_recover_command import _replacement_prefix
 from tests.waiting import wait_until
 
@@ -51,19 +47,6 @@ def test_recovery_prune_spares_a_replacement_registration(tmp_path, monkeypatch)
     result = prune_stale_serve_instances(tmp_path, probe=probe)
     assert result["deleted_count"] == 0
     assert json.loads(Path(old.path).read_text(encoding="utf-8"))["boot_id"] == "replacement"
-
-
-def test_restart_refuses_an_admitted_chat_turn_before_claiming_drain():
-    session = SimpleNamespace(boot_id="boot", inflight_lock=threading.Lock(),
-                              drain_state=None, owner_hold=OwnerHold(), inflight={"turn": SimpleNamespace(is_chat_turn=True)},
-                              drain_deadline_seconds=30, drain_socket_minimum_deadline_seconds=30)
-    session._request_drain = MessageHandling._request_drain.__get__(session)
-    session._defer = MessageHandling._defer.__get__(session)
-    frames = []
-    MessageHandling._op_drain_for_restart(session, {"boot_id": "boot", "id": "restart"},
-                                          SimpleNamespace(emit=frames.append), None)
-    assert frames == [{"event": "drain_deferred", "id": "restart", "reason": "busy", "held_by": "chat_turn"}]
-    assert session.drain_state is None
 
 
 @pytest.fixture

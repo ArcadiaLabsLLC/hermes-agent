@@ -30,7 +30,6 @@ from pathlib import Path
 import pytest
 
 from agent import skill_utils
-from agent_runtime.skills import resolution as sr
 from agent_runtime.skills import content_hash
 from agent_runtime.skills import root_registry
 
@@ -100,22 +99,6 @@ def test_retired_org_marker_does_not_change_the_signature(root):
     first = root_registry.skill_root_registry(root)
     marker.write_text("org-22", encoding="utf-8")  # an org switch: no markdown moved
     assert root_registry.skill_root_registry(root) is first
-
-
-def test_the_turn_scope_reaches_a_resolver_that_takes_no_map(root, monkeypatch):
-    monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [root])
-    registries: dict = {}
-    root_registry.reset_skill_root_walks_for_tests()
-    with root_registry.skill_root_registry_scope(registries):
-        sr.resolve_skills(["alpha"])
-        for _ in range(3):
-            assert sr.resolve_skill("alpha").status == "resolved"
-    assert root_registry.skill_root_walks_this_thread() == 1, "one turn, one walk of its one root"
-    # Positive control: outside the scope every call walks again.
-    root_registry.reset_skill_root_walks_for_tests()
-    sr.resolve_skill("alpha")
-    sr.resolve_skill("alpha")
-    assert root_registry.skill_root_walks_this_thread() == 2
 
 
 def _reference_hash(skill_dir: Path) -> str:

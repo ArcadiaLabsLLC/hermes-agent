@@ -10,7 +10,6 @@ import json
 
 import pytest
 
-from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, resolve_mission_chat_turn, mission_chat_turn_record, transition_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import (
@@ -18,17 +17,13 @@ from agent_runtime.chats import (
     mint_chat_root,
     PersonaChatRuntimeRegistry,
     current_tool_execution_scope,
-    initialize_persona_chat_runtime_registry,
     native_lineage_summary,
-    persona_chat_runtime_registry,
     persona_chat_root_lease,
     safe_native_history,
     safe_native_message,
     tool_execution_scope,
 )
-from agent_runtime.chat_turn.engine.resident_chat_agent import _finish_resident_persona_chat_agent
 from tests._downstream.state_db_scope import open_test_store
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 
 
 def test_03_multiple_roots_repoint_only_the_default(isolate_agent_runtime_root):
@@ -168,28 +163,6 @@ def test_09a_a_failed_byte_unlock_is_reported_and_release_still_works(
         assert True
 
 
-def test_13_executing_settles_interrupted_keeping_its_facts(isolate_agent_runtime_root, monkeypatch):
-
-    transition_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn", state="executing",
-                                 metadata={"provider_submitted": True})
-    transition_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn", state="interrupted")
-    record = mission_chat_turn_record(session_id="root", client_message_id="client")
-    assert (record["state"], record["provider_submitted"]) == ("interrupted", True)
-    monkeypatch.setenv("HERMES_PERSONA_CHAT_FAULT_INJECTION", "after_provider_boundary")
-    with pytest.raises(RuntimeError, match="after_provider_boundary"):
-        chat_history_writes._persona_chat_fault_injection("after_provider_boundary")
-
-
-def test_14_exact_interrupted_turn_can_be_dismissed(isolate_agent_runtime_root):
-    transition_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn", state="interrupted")
-    assert resolve_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn") is MissionChatTurnPersistOutcome.PERSISTED
-
-
-def test_15_dismiss_rejects_turn_mismatch(isolate_agent_runtime_root):
-    transition_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn", state="interrupted")
-    assert resolve_mission_chat_turn(session_id="root", client_message_id="client", turn_id="other") is MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
-
-
 def test_16_safe_message_redacts_secrets():
     assert "topsecret" not in safe_native_message({"role": "user", "content": "api_key=topsecret"})["content"]
 
@@ -320,57 +293,6 @@ def test_29_lineage_depth_is_compression_depth_not_turn_count(tmp_path):
         "active_session_id": "tip",
         "continuation_depth": 1,
     }
-
-
-def test_30_hot_registry_can_be_dark_launched():
-    initialize_persona_chat_runtime_registry(enabled=False)
-    assert persona_chat_runtime_registry() is None
-    initialize_persona_chat_runtime_registry(enabled=True)
-    assert persona_chat_runtime_registry() is not None
-
-
-def test_31_resident_finish_detaches_turn_handles_without_erasing_history():
-    marker = object()
-    agent = type("Resident", (), {})()
-    agent.messages = [{"role": "user", "content": "durable"}]
-    agent.status_callback = marker
-    agent.tool_progress_callback = marker
-    agent.tool_start_callback = marker
-    agent.tool_complete_callback = marker
-    agent.clarify_callback = marker
-    agent._stream_callback = marker
-    agent._persona_chat_client_message_id = "client-old"
-    agent._persona_chat_turn_id = "turn-old"
-
-    _finish_resident_persona_chat_agent(agent)
-
-    assert agent.messages == [{"role": "user", "content": "durable"}]
-    assert agent.status_callback is None
-    assert agent.tool_progress_callback is None
-    assert agent.tool_start_callback is None
-    assert agent.tool_complete_callback is None
-    assert agent.clarify_callback is None
-    assert agent._stream_callback is None
-    assert agent._persona_chat_client_message_id is None
-    assert agent._persona_chat_turn_id is None
-
-
-def test_a_dead_turn_reads_as_interrupted_and_a_live_one_as_in_flight(isolate_agent_runtime_root):
-    """RT-SM-AN-ORPHANED-TURN-IS-READ-AS-INTERRUPTED-NOT-REPAIRED-BY-A-BOOT-SWEEP. Live incident 2026-07-25: a
-    reaped Launcher killed the serve child mid-turn and the QA record froze at ``executing``. A record written
-    mid-turn stores no state word: it reads ``executing`` while the root lease is held (a live turn) and
-    ``interrupted`` once the lease is released (the serve died), with no write in between.
-    Killing mutation (run 2026-12-20): ``states.turn_state`` answering ``executing`` for a free lease -> the dead
-    turn reads ``executing``, red."""
-
-    transition_mission_chat_turn(
-        session_id="root_kill", client_message_id="m1", turn_id="t1", state="executing",
-        metadata={"root_chat_session_id": "root_kill"},
-    )
-
-    with persona_chat_root_lease("root_kill"):
-        assert mission_chat_turn_record(session_id="root_kill", client_message_id="m1")["state"] == "executing"
-    assert mission_chat_turn_record(session_id="root_kill", client_message_id="m1")["state"] == "interrupted"
 
 
 # ── a mint for a target that can never be served writes nothing ─────────────

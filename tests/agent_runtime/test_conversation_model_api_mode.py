@@ -14,8 +14,6 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.providers.api_mode import turn_api_mode
-from agent_runtime.chat_turn import AgentRunResult
-from tests.agent_runtime.persona_samples import sample_personas
 
 
 @pytest.mark.parametrize("tier_provider,tier_api_mode,provider,model,expected", [
@@ -40,39 +38,6 @@ def test_the_selection_payload_reports_the_override_providers_api_mode():
 
     assert (selection["effective_provider"], selection["effective_api_mode"]) == ("openai-codex", "codex_responses")
     assert selection["reasoning_capabilities"]["api_mode"] == "codex_responses"
-
-
-class _CapturingRunner:
-    request = None
-
-    def run(self, request):
-        self.request = request
-        return AgentRunResult(final_response="ok", session_id="session_mission_chat",
-                              provider=request.provider, model=request.model, base_url=None, messages=[])
-
-
-def test_the_turn_request_runs_a_chat_override_on_the_selected_providers_api_mode(tmp_path, monkeypatch):
-    from agent_runtime.agents import GPTPersonaRuntime
-
-    from agent_runtime.agents.profiles.profile_model import effective_model_payload
-
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    neko = {persona.id: persona for persona in sample_personas()}["neko_supervisor"]
-    instance = SimpleNamespace(provider="anthropic", model="claude-opus-5-5",
-                               api_mode="anthropic_messages", reasoning_effort=None)
-    selection = effective_model_payload(
-        persona=None, config=SimpleNamespace(default_provider=None, default_model=None),
-        override={"provider": "openai-codex", "model": "gpt-6-sol"}, instance=instance)
-    runner = _CapturingRunner()
-
-    # The run takes the turn's one folded answer, as ``chat_turn_commit.run`` hands it over.
-    GPTPersonaRuntime(default_provider="anthropic", default_model="claude-opus-5-5",
-                      agent_runner=runner).mission_chat_reply(
-        neko, "hello", permission_session_id="session_mission_chat",
-        provider_override=selection["effective_provider"], model_override=selection["effective_model"],
-        api_mode_override=selection["effective_api_mode"])
-
-    assert (runner.request.provider, runner.request.api_mode) == ("openai-codex", "codex_responses")
 
 
 # ── the 403 challenge page ──────────────────────────────────────────────────

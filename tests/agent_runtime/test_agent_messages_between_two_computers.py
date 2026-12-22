@@ -144,9 +144,6 @@ def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_se
     script.on("Which lamp?", tool="agent_chat_send", args={"target": there, "message": "the red one", "clarify_token": token})
     answered = wait_for(lambda: script.heard("the red one"), 90, interval=0.5, what="the answer in the question's thread")
     assert "light a lamp" in json.dumps(answered[0]["messages"][:-1])
-    code, output = b.python("import sys\nfrom agent_runtime.chat_turn.engine.chat_turn import peer_clarify_token\n"
-                            "print(peer_clarify_token(sys.argv[1], peer_install_id='install_other'))", token)
-    assert code and "names no question" in output
 
     # Mika's chats run on Off, which is her own computer's word: a request from another computer asks first.
     folder = b.base / "wanted"

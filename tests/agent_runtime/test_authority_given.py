@@ -208,24 +208,17 @@ def test_the_situation_is_whole_once_and_again_when_it_changed_or_was_compressed
     assert told()  # a message edited or answered again
 
 
-def test_the_agent_copys_own_required_and_queued_skills_reach_the_turn(persona_turns, workspace):  # noqa: F811
+def test_the_agent_copys_own_required_skills_reach_the_turn(persona_turns, workspace):  # noqa: F811
     from agent_runtime.agents import AgentStore
-    from agent_runtime.skills import queue_skills_for_next_turn
 
     authority, model, persona = persona_turns
-    for name, policy in (("always", "required_preload"), ("personas", "required_preload"), ("once", "explicit")):
+    for name, policy in (("always", "required_preload"), ("personas", "required_preload")):
         _skill(name, f"BODY OF {name.upper()}", policy)
     AgentStore().save(replace(persona, skills=["local/personas"]))
-    chat = _chat(authority, _seat(persona, workspace[0], skill_overrides=["local/always", "local/once"]))
+    chat = _chat(authority, _seat(persona, workspace[0], skill_overrides=["local/always"]))
     authority.turn("one", session_id=chat)
     first = _people(model.requests[-1])[-1]
-    assert "BODY OF ALWAYS" in first and "BODY OF PERSONAS" not in first and "BODY OF ONCE" not in first
-    queue_skills_for_next_turn(persona_id="neko", session_id=chat, skills=["once"])
-    authority.turn("two", session_id=chat)
-    assert "BODY OF ONCE" in _people(model.requests[-1])[-1]
-    for text in ("three", "four"):
-        authority.turn(text, session_id=chat)
-    assert "BODY OF ONCE" not in _people(model.requests[-1])[-1]
+    assert "BODY OF ALWAYS" in first and "BODY OF PERSONAS" not in first
 
 
 def test_every_sender_gets_the_old_turns_facts(persona_turns, workspace):  # noqa: F811

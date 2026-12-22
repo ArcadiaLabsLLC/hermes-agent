@@ -15,11 +15,7 @@ quietly changes the shape of the state everybody already renders is a
 regression wearing a fix's clothes.
 """
 
-from tests._downstream.state_db_scope import message_repository
 
-from agent_runtime.chats import persona_chat_root_lease
-from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
-from agent_runtime.chat_turn import transition_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chat_views import operator_channel_summary
 from agent_runtime.chats.console.operator_channels.vocabulary import (
@@ -29,21 +25,6 @@ from agent_runtime.chats import (
     PERSONA_TURN_BUDGET_EXHAUSTED_KIND,
     PERSONA_TURN_INTERRUPTED_KIND,
 )
-from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
-from agent_runtime.chats.sessions.persona_chat_history.markers import _terminal_turn_marker_rows
-from agent_runtime.chats import TURN_SEQ_TERMINAL
-
-
-class FakeSessionDB:
-    def __init__(self, messages):
-        self._messages = messages
-
-    @property
-    def messages(self):
-        return message_repository(self._rows_for)
-
-    def _rows_for(self, session_id):
-        return list(self._messages)
 
 
 def _instance(instance_id: str, *, session_id: str, updated_at: str) -> PersonaInstance:
@@ -59,149 +40,10 @@ def _instance(instance_id: str, *, session_id: str, updated_at: str) -> PersonaI
     )
 
 
-def _settle_budget_exhausted(*, session_id: str, client_message_id: str, turn_id: str):
-    """Drive a turn to ``budget_exhausted`` through the real journal transitions."""
-
-    persist_mission_chat_turn(
-        session_id=session_id,
-        client_message_id=client_message_id,
-        turn_id=turn_id,
-        elements=[],
-        state="pending",
-        write_ahead=True,
-    )
-    transition_mission_chat_turn(
-        session_id=session_id,
-        client_message_id=client_message_id,
-        turn_id=turn_id,
-        elements=[],
-        state="executing",
-    )
-    outcome = transition_mission_chat_turn(
-        session_id=session_id,
-        client_message_id=client_message_id,
-        turn_id=turn_id,
-        elements=[],
-        state="budget_exhausted",
-        metadata={"provider_submitted": True, "budget_exhausted": True},
-    )
-    assert outcome is MissionChatTurnPersistOutcome.PERSISTED
-    return mission_chat_turn_record(
-        session_id=session_id, client_message_id=client_message_id
-    )
-
-
 # ── the marker table itself ──────────────────────────────────────────────────
 
 
 # ── history layer: the marker row ────────────────────────────────────────────
-
-
-def test_budget_exhausted_turn_synthesizes_a_typed_marker_row(
-    isolate_agent_runtime_root,
-):
-    record = _settle_budget_exhausted(
-        session_id="s-budget",
-        client_message_id="client_budget",
-        turn_id="turn_budget",
-    )
-    assert record["state"] == "budget_exhausted"
-
-    rows = _terminal_turn_marker_rows(
-        session_id="s-budget", assistant_client_message_ids=set()
-    )
-
-    assert len(rows) == 1
-    marker = rows[0]
-    assert marker["kind"] == PERSONA_TURN_BUDGET_EXHAUSTED_KIND
-    assert marker["id"] == "s-budget:turn-budget-exhausted:client_budget"
-    assert marker["role"] == "system"
-    assert marker["settled_state"] == "budget_exhausted"
-    assert marker["client_message_id"] == "client_budget"
-    assert marker["turn_id"] == "turn_budget"
-    assert marker["turn_seq"] == TURN_SEQ_TERMINAL
-    assert marker["redaction_status"] == "safe"
-    # The prose must say checkpoint, not death: this turn settled gracefully and
-    # its work may be committed. "Retry the message" would be a lie that costs
-    # the operator a re-run.
-    assert "wall budget" in marker["text"]
-    assert "Retry the message" not in marker["text"]
-
-
-def test_interrupted_marker_row_is_unchanged(isolate_agent_runtime_root):
-    """The legacy path, pinned byte-for-byte against the table rewrite."""
-
-    persist_mission_chat_turn(
-        session_id="s-int",
-        client_message_id="client_interrupted",
-        turn_id="turn_interrupted",
-        elements=[],
-        state="interrupted",
-    )
-
-    rows = _terminal_turn_marker_rows(
-        session_id="s-int", assistant_client_message_ids=set()
-    )
-
-    assert len(rows) == 1
-    marker = rows[0]
-    assert marker["kind"] == PERSONA_TURN_INTERRUPTED_KIND
-    assert marker["id"] == "s-int:turn-interrupted:client_interrupted"
-    assert marker["role"] == "system"
-    assert marker["turn_id"] == "turn_interrupted"
-    assert marker["turn_seq"] == TURN_SEQ_TERMINAL
-    assert marker["text"] == (
-        "Agent turn interrupted before a reply was recorded."
-    )
-
-
-def test_budget_exhausted_turn_with_a_recorded_reply_synthesizes_nothing(
-    isolate_agent_runtime_root,
-):
-    """The graceful case: the checkpoint landed a real reply. A marker on top of
-    it would double-terminate the turn."""
-
-    _settle_budget_exhausted(
-        session_id="s-budget-ok",
-        client_message_id="client_budget_ok",
-        turn_id="turn_budget_ok",
-    )
-    db = FakeSessionDB(
-        [
-            {
-                "id": "agent_1",
-                "role": "assistant",
-                "content": "Checkpoint: committed the branch.",
-                "platform_message_id": "client_budget_ok",
-            }
-        ]
-    )
-
-    rows, _status, _unread = _safe_recent_messages(db, session_id="s-budget-ok")
-
-    assert [row["role"] for row in rows] == ["agent"]
-    assert all("turn-budget-exhausted" not in row["id"] for row in rows)
-
-
-def test_inflight_turn_synthesizes_no_marker(isolate_agent_runtime_root):
-    """A running turn is not over. The table must never terminate it."""
-
-    transition_mission_chat_turn(
-        session_id="s-live",
-        client_message_id="client_live",
-        turn_id="turn_live",
-        elements=[],
-        write_ahead=True,
-        metadata={"root_chat_session_id": "s-live"},
-    )
-
-    with persona_chat_root_lease("s-live"):  # a live turn holds the root lease for its whole run
-        assert (
-            _terminal_turn_marker_rows(
-                session_id="s-live", assistant_client_message_ids=set()
-            )
-            == []
-        )
 
 
 # ── conversation layer: projection + tool settlement ─────────────────────────

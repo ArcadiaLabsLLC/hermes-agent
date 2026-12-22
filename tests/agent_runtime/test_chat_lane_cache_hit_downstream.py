@@ -232,7 +232,7 @@ def test_two_new_chats_turn_one_differ_first_inside_the_user_turn(chat):
     for root, text in (("persona_chat_personainst_neko_1_aaaa", "hi"),
                        ("persona_chat_personainst_neko_1_bbbb", "hello there")):
         tools, observability = turn(new_actor(root))
-        body = {"tools": tools, "instructions": mission_chat_surface_message(neko, ""),
+        body = {"tools": tools, "instructions": mission_chat_surface_message(neko),
                 "input": [{"role": "user", "content": text}]}
         wires.append((_bytes(body), _bytes({"tools": tools, "instructions": body["instructions"]})[:-1],
                       observability))

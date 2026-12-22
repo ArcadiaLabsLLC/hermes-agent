@@ -96,12 +96,8 @@ def _lose(monkeypatch, error, *, arrives):
 
 def _passes(monkeypatch):
     """The serve's pass over what its runs left, as if ``late`` seconds had gone by."""
-    from types import SimpleNamespace
-
     from agent_runtime.chat_turn.engine import run_record
-    from agent_runtime.serve_process.queued_turns import queued_turn_runner_policy
-
-    policy = queued_turn_runner_policy(SimpleNamespace())
+    from agent_runtime.serve_process.owed_pass import _pass
 
     def settle(*, late=False):
         with monkeypatch.context() as time_goes_by:
@@ -109,7 +105,7 @@ def _passes(monkeypatch):
             if late:
                 time_goes_by.setattr(run_record, "_SENDING_S", -1.0)
             # MUTATION: leave settle_runs out of the pass and test_a_row_whose_start_is_not_known is taken for good.
-            policy.on_owner(lambda call, *args, **kwargs: call(*args, **kwargs))
+            _pass(lambda call, *args, **kwargs: call(*args, **kwargs))
 
     return settle
 

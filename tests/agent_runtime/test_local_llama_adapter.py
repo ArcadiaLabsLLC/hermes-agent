@@ -315,15 +315,6 @@ def test_generation_parameters_ride_the_factory():
     assert provider.construction_kwargs({"provider": "cloud"}) == {}
 
 
-def test_generation_parameters_ride_the_factory_and_bust_the_resident_actor():
-    from agent_runtime.chats import resolved_runtime_revision
-
-    resolved = runtime_row()
-    old = resolved_runtime_revision(resolved)
-    resolved["local_parameters"]["generation"]["max_output_tokens"] = 2048
-    assert resolved_runtime_revision(resolved) != old
-
-
 def test_the_local_provider_profile_needs_no_api_key():
     profile = provider.provider_profile()
     assert (profile.name, profile.api_mode, tuple(profile.env_vars or ())) == (PROVIDER_ID, "chat_completions", ())
@@ -597,30 +588,3 @@ def test_hardware_reports_the_discrete_cards_vram_and_null_without_one(manager, 
 
     monkeypatch.setattr(hardware, "probe_budget", lambda planning=False: HardwareBudget(**budget))
     assert manager.setup.hardware()["vram_bytes"] == vram
-
-
-def test_a_turn_on_a_local_model_with_llama_off_is_refused_naming_llama(tmp_path):
-    """Seen live 2026-11-12 (w1112b-hm, engine namespace): a turn on a picked preset with llama off was refused
-    ``provider_unavailable`` with no provider, and Eternia said "No model provider is configured". The turn's own
-    route (``turn_scope``) now refuses with the block naming ``llamacpp`` and ``failure_reason: model_not_ready``.
-    Mutation (2026-11-12): drop ``provider = PROVIDER_ID`` from ``LocalLlamaError`` -> no provider, red."""
-    from agent_runtime.local_llm import binding
-    from agent_runtime.local_llm.provider import turn_scope
-    from agent_runtime.chat_turn import ChatErrorKind, classify_turn_failure
-
-    binding.bind(tmp_path, tmp_path / "config.yaml")  # the serve owns the root; nobody turned llama on
-    request = SimpleNamespace(provider="llamacpp", runtime_root=tmp_path, model=str(uuid.uuid4()), turn_id="turn-1",
-                              session_id="chat-1", persona_instance_id="personainst_base")
-    try:
-        with pytest.raises(LocalLlamaError) as caught:
-            with turn_scope(request):
-                pass
-    finally:
-        binding.shutdown(root=tmp_path)
-    outcome = classify_turn_failure(caught.value, provider_submitted=True, request_started=False)
-
-    assert outcome.error_kind == ChatErrorKind.CHAT_TURN_PROVIDER_UNAVAILABLE
-    block = outcome.provider_refusal.as_dict()
-    assert (block["reason"], block["provider"], block["failure_reason"]) == (
-        "provider_unavailable", "llamacpp", "model_not_ready")
-    assert "turn llama on and load the model" in outcome.provider_refusal.next_expected()

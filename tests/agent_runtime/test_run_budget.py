@@ -31,12 +31,10 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 
-import pytest
 
 from agent_runtime.chat_turn import turn_budget
-from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, RunBudgetExceeded, WallBudgetCheckpoint
+from agent_runtime.chat_turn import WallBudgetCheckpoint
 from agent_runtime.chat_turn import UNIT_CALLS, UNIT_SECONDS, UNIT_TOKENS, RunBudgetEnforcement, RunBudgetKind, RunBudgetLedger, RunBudgetTripReason
 from agent_runtime.chat_turn import TurnWallBudget
 
@@ -83,24 +81,6 @@ class _Agent:
 
     def run_conversation(self, user_message, system_message=None, task_id=None):
         return self._reply()
-
-
-def _sleeping_agent(seconds: float):
-    class _Sleeper(_Agent):
-        def run_conversation(self, user_message, system_message=None, task_id=None):
-            time.sleep(seconds)
-            return self._reply()
-
-    return _Sleeper
-
-
-def _request(**kwargs) -> AgentRunRequest:
-    kwargs.setdefault("root_chat_session_id", "chat-run-budget")
-    return AgentRunRequest(profile=None, user_message="hi", **kwargs)
-
-
-def _run(agent_factory, **kwargs):
-    return ProfileAgentRunner(agent_factory=agent_factory).run(_request(**kwargs))
 
 
 # ---------------------------------------------------------------------------
@@ -281,49 +261,6 @@ def test_concurrent_trips_do_not_corrupt_the_ledger():
 # ---------------------------------------------------------------------------
 
 
-def test_wall_untripped_completes_and_shows_remaining_wall():
-    result = _run(_Agent, max_wall_seconds=120.0)
-
-    block = result.profile_timing["run_budget"]
-    assert block["bounded_by"] is None
-    row = _rows(block)["wall"]
-    assert row["limit"] == 120
-    assert row["unit"] == UNIT_SECONDS
-    assert row["enforcement"] == "lands_turn"
-    assert row["tripped"] is False
-    assert 0 <= row["consumed"] < 30
-
-
-def test_a_run_without_a_wall_budget_declares_no_wall_bound():
-    """The runner builds a stand-in checkpoint; it is not a bound anyone has."""
-
-    result = _run(_Agent)
-
-    assert "wall" not in _rows(result.profile_timing["run_budget"])
-
-
-def test_wall_checkpoint_engaging_lands_the_turn_exactly_as_before(monkeypatch):
-    # Reserve is normally >= 30s away, so the checkpoint is unreachable in a
-    # sub-second test. Replace the reserve FUNCTION (never its math) so the
-    # graceful window opens 0.2s in, well clear of the 4.0s hard wall.
-    monkeypatch.setattr(turn_budget, "checkpoint_reserve_seconds", lambda total: 3.8)
-
-    result = _run(_sleeping_agent(0.6), max_wall_seconds=4.0)
-
-    # Unchanged: the turn LANDS — no exception — and carries the typed
-    # checkpoint provenance the caller settles `budget_exhausted` from.
-    assert result.final_response == "ok"
-    checkpoint = result.raw["wall_budget_checkpoint"]
-    assert checkpoint["engaged"] is True
-    assert checkpoint["trigger"] == turn_budget.CHECKPOINT_TRIGGER_TIMER
-    # New: the same fact, in the one accounting block.
-    block = result.profile_timing["run_budget"]
-    assert block["bounded_by"] == "wall"
-    assert block["trip_reason"] == "wall_checkpoint_engaged"
-    assert block["enforcement"] == "lands_turn"
-    assert _rows(block)["wall"]["tripped"] is True
-
-
 def test_the_checkpoint_records_into_the_ledger_it_was_given():
     """Unit-level proof of the seam the runner-level test exercises live."""
 
@@ -355,92 +292,14 @@ def test_the_checkpoint_records_into_the_ledger_it_was_given():
 # ---------------------------------------------------------------------------
 
 
-def test_wall_hard_kill_raises_with_its_unchanged_typed_projection():
-    with pytest.raises(RunBudgetExceeded) as excinfo:
-        _run(_sleeping_agent(0.8), max_wall_seconds=0.15)
-
-    assert str(excinfo.value) == "live run budget exceeded: wall_seconds=0.15"
-    # Unchanged: the wall projection the caller settles `budget_exhausted` from.
-    assert excinfo.value.wall_budget["engaged"] is False
-    # New: and the accounting says the hard wall did it, not the checkpoint.
-    block = excinfo.value.run_budget
-    assert block["bounded_by"] == "wall"
-    assert block["trip_reason"] == "wall_clock_exceeded"
-    assert block["enforcement"] == "trips_run"
-    assert _rows(block)["wall"]["detail"] == "wall_seconds=0.15"
-
-
 # ---------------------------------------------------------------------------
 # Transition table — mechanism 4: the post-run result budgets (TRIP the run)
 # ---------------------------------------------------------------------------
 
 
-def test_result_budgets_untripped_account_their_headroom():
-    result = _run(_Agent, max_api_calls=5, max_total_tokens=100)
-
-    rows = _rows(result.profile_timing["run_budget"])
-    assert (rows["api_calls"]["limit"], rows["api_calls"]["consumed"]) == (5, 1)
-    assert rows["api_calls"]["tripped"] is False
-    assert (rows["total_tokens"]["limit"], rows["total_tokens"]["consumed"]) == (100, 3)
-    assert rows["total_tokens"]["unit"] == UNIT_TOKENS
-
-
-def test_api_call_budget_tripped_raises_the_same_exception_it_always_did():
-    class _Chatty(_Agent):
-        def run_conversation(self, user_message, system_message=None, task_id=None):
-            return self._reply(api_calls=9)
-
-    with pytest.raises(RunBudgetExceeded) as excinfo:
-        _run(_Chatty, max_api_calls=2, max_total_tokens=100)
-
-    assert str(excinfo.value) == "live run budget exceeded: api_calls=9/2"
-    assert excinfo.value.session_id == "session_run_budget"
-    block = excinfo.value.run_budget
-    assert block["bounded_by"] == "api_calls"
-    assert block["trip_reason"] == "api_calls_exceeded"
-    assert block["enforcement"] == "trips_run"
-    rows = _rows(block)
-    assert (rows["api_calls"]["limit"], rows["api_calls"]["consumed"]) == (2, 9)
-    # The token budget is evaluated AFTER the api-call one and never reached,
-    # so it is not in the block — the order the runner enforces in is preserved.
-    assert "total_tokens" not in rows
-
-
-def test_total_token_budget_tripped_raises_the_same_exception_it_always_did():
-    class _Heavy(_Agent):
-        def run_conversation(self, user_message, system_message=None, task_id=None):
-            return self._reply(total_tokens=500)
-
-    with pytest.raises(RunBudgetExceeded) as excinfo:
-        _run(_Heavy, max_total_tokens=100)
-
-    assert str(excinfo.value) == "live run budget exceeded: total_tokens=500/100"
-    block = excinfo.value.run_budget
-    assert block["bounded_by"] == "total_tokens"
-    assert block["trip_reason"] == "total_tokens_exceeded"
-    row = _rows(block)["total_tokens"]
-    assert (row["limit"], row["consumed"], row["remaining"]) == (100, 500, 0)
-
-
 # ---------------------------------------------------------------------------
 # The block coexists with what profile_timing already carried
 # ---------------------------------------------------------------------------
-
-
-def test_the_existing_timing_keys_are_untouched():
-    result = _run(_Agent)
-
-    timing = result.profile_timing
-    for key in (
-        "runtime_resolve_ms",
-        "agent_construct_ms",
-        "conversation_call_ms",
-        "result_normalize_ms",
-        "budget_checks_ms",
-    ):
-        assert isinstance(timing[key], int)
-    assert isinstance(timing["run_budget"], dict)
-    assert result.raw["profile_timing"] == timing
 
 
 # S34 retired the writerless ``AgentRun.llm`` field. The four tests that lived

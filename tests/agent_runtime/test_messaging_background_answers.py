@@ -34,7 +34,7 @@ def test_a_background_answer_goes_where_its_message_came_from_once(chat, tmp_pat
     [later] = _until(lambda: [text for text in _texts(chat) if "BOTH ARE BUILT" in text])
     assert "hunter2" not in later
     assert len(chat.model.requests) == 6 and str(chat.model.requests[-1]["messages"][-1]).count("BUILT") >= 2
-    _until(lambda: {note["state"] for _path, note in chat.bridge._on_the_owner.notes()} == {"done"})
+    _until(lambda: {note["state"] for _path, note in chat.bridge.turns.notes()} == {"done"})
     chat.bridge.stop()
     chat.bridge = chat.start()
     time.sleep(2)
@@ -50,7 +50,7 @@ def test_a_result_answered_with_a_message_is_not_told_twice_nor_the_others_words
     chat.model.script = [_build(tmp_path / "go"), {"text": "started"}, {"sleep": 15, "text": "third"}, {"text": "private and BUILT"}]
     _say(chat, "build")
     _until(lambda: "started" in _texts(chat))
-    [(_path, note)] = chat.bridge._on_the_owner.notes()
+    [(_path, note)] = chat.bridge.turns.notes()
     _say(chat, "chat on")
     _until(lambda: len(chat.model.requests) == 3)
     (tmp_path / "go").touch()
@@ -60,7 +60,7 @@ def test_a_result_answered_with_a_message_is_not_told_twice_nor_the_others_words
     else:
         chat.client.submit(chat.home, note["root"], "a question of my own", subject=host_owner_subject(),
                            submission_id="typed", turn_author={"id": "me", "name": "Me"})
-    _until(lambda: not chat.bridge._on_the_owner.notes() or any("later" in p.name for p, _n in chat.bridge._on_the_owner.notes()))
+    _until(lambda: not chat.bridge.turns.notes() or any("later" in p.name for p, _n in chat.bridge.turns.notes()))
     time.sleep(2)
     assert len(chat.model.requests) == 4
     assert _texts(chat).count("private and BUILT") == int(here)
