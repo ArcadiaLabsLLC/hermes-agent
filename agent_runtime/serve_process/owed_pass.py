@@ -6,9 +6,9 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 from itertools import count
 from pathlib import Path
+from queue import SimpleQueue
 from typing import Any
 
 __layer__ = "lanes"
@@ -40,7 +40,8 @@ def start_owed_pass(*, stop_event: threading.Event, home: Path | str, head_home:
     from agent_runtime.install_roots import process_home_scope
     from agent_runtime.vocabulary import start_serve_thread
 
-    pool = ThreadPoolExecutor(max_workers=_MAX_FAR_CALLS, thread_name_prefix="harness-serve-owed")
+    calls: SimpleQueue[tuple[Any, ...] | None] = SimpleQueue()
+    workers: list[threading.Thread] = []
 
     def _guarded(call: Callable[..., Any], *args: Any, **kwargs: Any) -> None:
         try:
@@ -50,7 +51,15 @@ def start_owed_pass(*, stop_event: threading.Event, home: Path | str, head_home:
             logger.warning("what is owed between chats was not settled in this pass", exc_info=True)
 
     def _in_background(call: Callable[..., Any], *args: Any, **kwargs: Any) -> None:
-        pool.submit(_guarded, call, *args, **kwargs)
+        calls.put((call, args, kwargs))
+        # MUTATION: start them as plain threads and test_serve_threads_start_bound reddens.
+        if len(workers) < _MAX_FAR_CALLS:
+            workers.append(start_serve_thread(_work, name="harness-serve-owed-call"))
+
+    def _work() -> None:
+        while (item := calls.get()) is not None and not stop_event.is_set():
+            call, args, kwargs = item
+            _guarded(call, *args, **kwargs)
 
     def _loop() -> None:
         from agent_runtime.store import flush_disk_tiers
@@ -64,6 +73,7 @@ def start_owed_pass(*, stop_event: threading.Event, home: Path | str, head_home:
                     _guarded(flush_disk_tiers)
                 stop_event.wait(_TICK_SECONDS)
         finally:
-            pool.shutdown(wait=False, cancel_futures=True)
+            for _ in range(_MAX_FAR_CALLS):
+                calls.put(None)
 
     return start_serve_thread(_loop, name="harness-serve-owed")

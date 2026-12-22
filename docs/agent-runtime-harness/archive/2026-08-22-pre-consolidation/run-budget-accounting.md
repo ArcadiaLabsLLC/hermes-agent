@@ -171,7 +171,7 @@ verbatim shape:
   reader at every persistence boundary; `persona_runtime._safe_run_budget_block`
   delegates to it instead of keeping a second copy of the same logic.
 
-Pinned in `tests/agent_runtime/test_mission_chat_turn_run_budget.py`.
+Pinned in `tests/agent_runtime/test_mission_chat_turn_run_budget.py` (deleted with the old chat engine).
 
 ## 4. What deliberately did NOT change
 

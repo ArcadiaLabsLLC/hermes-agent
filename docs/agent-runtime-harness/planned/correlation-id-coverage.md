@@ -73,7 +73,7 @@ gesture behind it.
   open-chat --correlation-id` → `PersonaInstanceStore.add_instance(correlation_id=)` /
   `open_chat(correlation_id=)` → the `persona_instance.chat_opened` payload and its paired
   `state.patched` row (create and re-open arms), normalized at both, absent → byte-identical.
-  Pinned by `tests/hermes_cli/test_persona_open_chat_correlation_id.py`. Not on
+  Pinned by `tests/hermes_cli/test_persona_open_chat_correlation_id.py` (deleted with the old chat engine). Not on
   `--new-session` (a chat-root mint, no placement gesture). **Steer checked and left:** the
   launcher's `persona.instance.steer` callers (the Agent Flow doc push) mint no gesture token,
   so per the retire lesson there is no door to join. **Left:** the launcher arg

@@ -417,7 +417,7 @@ own commit in the worktree; the orchestrator lands them together.
 `tests/agent_runtime/test_persona_runtime_fake.py` (its `_unbounded_toolsets`
 helper at `:111-113` returns `all_registered_toolsets()`; change it to the
 declared set), and the docstrings in
-`tests/agent_runtime/test_persona_prewarm.py::test_the_warm_fills_the_exact_toolset_key_the_create_reads`.
+`tests/agent_runtime/test_persona_prewarm.py::test_the_warm_fills_the_exact_toolset_key_the_create_reads` (deleted with the old chat engine).
 Run `tests/agent_runtime/test_mcp_admission.py`,
 `test_mcp_admission_r2.py`, `test_chat_lane_bundle.py`,
 `test_mission_chat_turn_context.py`, `test_agent_create_subphases.py`,

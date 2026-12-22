@@ -189,8 +189,8 @@ one and wedges the demote lane for the life of the process once Stage 7 reads
 it. So it is a decorator, `_within_admitted_turn`, applied to the handler.
 `functools.wraps` keeps `inspect.getsource` and the AST gates over
 `_cmd_mission_chat_message` reading the real function (both re-run green:
-`test_s26_retired_mission_chat_task_goal_flags.py`,
-`test_mission_chat_relay_guard.py`). The window it opens is the handler's first
+`test_s26_retired_mission_chat_task_goal_flags.py` (deleted with the old chat engine),
+`test_mission_chat_relay_guard.py` (deleted with the old chat engine)). The window it opens is the handler's first
 instruction and the anchor is two local imports later, so for every purpose this
 counter has, they begin at the same instant.
 
@@ -303,8 +303,8 @@ Run: `pytest tests/agent_runtime/test_snapshot_demote_deferral.py tests/agent_ru
 | `test_snapshot_demote_deferral.py::test_admitted_before_runner_defers_demote` (deleted with the snapshot frame in `441d1294c5`) | **RED** | green |
 | `…::test_demote_bound_covers_two_seconds_but_releases_at_3500` (deleted with the snapshot frame in `441d1294c5`) | **RED** | green |
 | `…::test_the_bound_covers_the_measured_pre_admit_p95_and_is_a_constant` (deleted with the snapshot frame in `441d1294c5`) | **RED** | green |
-| `test_persona_chat_actor_prewarm.py::test_admitted_same_root_skips_before_prepare` | **RED** | green |
-| `…::test_admission_during_prepare_skips_before_construction` | **RED** | green |
+| `test_persona_chat_actor_prewarm.py::test_admitted_same_root_skips_before_prepare` (deleted with the old chat engine) | **RED** | green |
+| `…::test_admission_during_prepare_skips_before_construction` (deleted with the old chat engine) | **RED** | green |
 | `test_snapshot_demote_deferral.py::test_admission_release_exception_and_refusal_do_not_leak` (deleted with the snapshot frame in `441d1294c5`) | green (guard) | green |
 | `…::test_hydrate_full_core_and_cancel_preserve_bypass` (deleted with the snapshot frame in `441d1294c5`) | green (guard) | green |
 | `…::test_an_unreadable_admitted_counter_still_defers_for_a_live_run` (deleted with the snapshot frame in `441d1294c5`) | green (guard) | green |
