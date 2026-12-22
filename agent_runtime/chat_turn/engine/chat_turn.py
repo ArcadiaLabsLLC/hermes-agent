@@ -76,7 +76,7 @@ from agent_runtime.chat_turn.engine.chat_turn_reservations import STATE_ACCEPTED
 
 from agent_runtime.chat_turn.engine.chat_observation_policy import chat_observation_guidance
 from agent_runtime.chat_turn.engine.chat_verb_names import (
-    CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, PEER_CHAT_EXECUTE_METHOD, ChatTurnInvalid,
+    CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, CLARIFY_TOKEN_FOREIGN, PEER_CHAT_EXECUTE_METHOD, ChatTurnInvalid,
 )
 from agent_runtime.chat_turn.engine.operator_message import MAX_MESSAGE_LENGTH
 from agent_runtime.chats import (
@@ -302,11 +302,6 @@ def lower_chat_message(send: ChatMessageSend) -> ChatTurnRequest:
         secrets={"course_credential": send.course_credential} if send.course_credential is not None else {},
         start=send.start,
     )
-
-
-#: The one refusal for a peer's ``clarify_token`` this install will not take: unknown, or not that
-#: peer's. One kind for both, so a peer cannot tell whether a ticket exists (review w1127m.47).
-CLARIFY_TOKEN_FOREIGN = "clarify_token_foreign"
 
 
 def peer_clarify_token(token: str, *, peer_install_id: str) -> tuple[str, str]:
