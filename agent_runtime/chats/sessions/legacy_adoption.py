@@ -13,13 +13,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Sequence
+from collections.abc import Collection, Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
 from agent_runtime.agents import profile_agent
 from agent_runtime.chats.sessions import chat_session_db
-from agent_runtime.chats.sessions.chat_record import SETTLED_MARK, agent_chat_sql, chat_in, row_metadata
+from agent_runtime.chats.sessions.chat_record import SETTLED_MARK, agent_chat_sql, chat_holder, chat_in, row_metadata
 from agent_runtime.chats.sessions.compaction_marks import mark_compacted_rows
 from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, recorded_client_scope
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
@@ -71,7 +71,7 @@ def _adopt(profile_home: Path, session_id: str, wait_s: float | None, *, one_of_
 
     lease = {"observer_kind": "adoption", "timeout_seconds": _WAIT_S if wait_s is None else wait_s}
     head = chat_session_db.chat_session_db_path().parent
-    if _same_home(head, profile_home) or not _held_for(head, profile_home, session_id):
+    if _same_home(head, profile_home) or not (agent := _held_for(head, profile_home, session_id)):
         if session_id in _unsettled(profile_home, session_id):
             _require_readable(session_id, profile_home)
             backup_chats_once(profile_home)
@@ -103,7 +103,7 @@ def _adopt(profile_home: Path, session_id: str, wait_s: float | None, *, one_of_
             if not moved["adopted"] or not moved["donor_retired"]:
                 raise ChatNotAdopted("chat_move_failed", f"{session_id}: {moved.get('error') or moved.get('errors')}")
     if not one_of_many:
-        _keep_new_chats_here(profile_home)
+        _keep_new_chats_here(profile_home, agent=agent)
     return True
 
 
@@ -157,25 +157,46 @@ def _follow_the_heads_parts(store: Any, donor: Any, session_id: str) -> None:
         store.sessions.end(part, "compression")
 
 
-def _keep_new_chats_here(home: Path) -> None:
+def _keep_new_chats_here(home: Path, *, agent: str | None = None, left: Collection[str | None] = ()) -> None:
     """Point each agent of the profile at *home* whose chats all left the head at its own store. An agent placed before
-    agents had one (``chat_head_kind`` null or ``process``) names the head, and an older engine goes on writing there."""
+    agents had one (``chat_head_kind`` null or ``process``) names the head, and an older engine goes on writing there.
+    ``agent``: that one alone, and the head is asked; else ``left``, the agents the caller found chats of there."""
 
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
-    if _same_home(chat_session_db.chat_session_db_path().parent, home):
+    head = chat_session_db.chat_session_db_path().parent
+    if _same_home(head, home):
         return
-    seats = [seat for seat in PersonaInstanceStore().list_all()
-             if seat.chat_head_kind != CHAT_HEAD_KIND_PER_PROFILE and _runs_here(home, seat.id)]
-    if not seats:
-        return
-    left, _unread = _legacy_chats(home)
-    for seat in seats:
-        if seat.id not in left.values():
-            backup_chats_once(home)
-            PersonaInstanceStore().patch_fields(
-                seat.id, chat_head_home=str(home), chat_head_kind=CHAT_HEAD_KIND_PER_PROFILE)
+    for seat in PersonaInstanceStore().list_all():
+        if (seat.chat_head_kind == CHAT_HEAD_KIND_PER_PROFILE or seat.id in left or agent not in (None, seat.id)
+                or not _runs_here(home, seat.id) or agent and _head_holds_one_of(head, agent)):
+            continue
+        backup_chats_once(home)
+        PersonaInstanceStore().patch_fields(seat.id, chat_head_home=str(home), chat_head_kind=CHAT_HEAD_KIND_PER_PROFILE)
+
+
+def _head_holds_one_of(head: Path, agent: str) -> bool:
+    """Whether the store at *head* still holds a chat of *agent*; stops at the first. Its minted ids are asked first,
+    so that only an agent whose last chat left has every row looked at, once."""
+
+    from persistence_assembly import open_persistence_reader
+
+    minted = f"persona_chat_{agent}_"
+    with open_persistence_reader(head) as db:
+        return any(chat_holder(row) == agent and (chat := chat_in(db, row["id"])) is not None and chat.is_root
+                   for among in (("id BETWEEN ? AND ?", minted, f"{minted}~"), ("1",)) for row in _chat_rows(db, *among))
+
+
+def _chat_rows(db: Any, among: str, *facts: str) -> Iterator[dict[str, Any]]:
+    """What says whose each agent chat in *db* is, a hundred rows read at a time."""
+
+    after = ""
+    while rows := session_db_read_all(
+            db, f"SELECT id, source, model_config FROM sessions WHERE {among} AND id>? AND {agent_chat_sql()} "
+                "ORDER BY id LIMIT 100", [*facts, after]):
+        yield from ({"id": item, "source": source, "model_config": config} for item, source, config in rows)
+        after = rows[-1][0]
 
 
 async def settle_before_opening(profile_id: Any, session: Any) -> None:
@@ -285,37 +306,53 @@ def adopt_legacy_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str,
 def adopt_legacy_chats(home: Path, *, only: Sequence[str] | None = None, limit: int | None = None,
                        wait_s: float | None = None) -> dict[str, Any]:
     """``{adopted, waiting, left}``: moves the chats the chat head still holds for the agents of the profile at *home*
-    there, newest first, and settles the old engine's chats already there: all, or the ones in *only*, *limit* at most.
-    ``waiting``: the reason of each one it could not, for the next call. ``left``: how many are still to do. When none
-    may be settled now, ``refused`` says why (:class:`ChatNotAdopted`'s reason and facts)."""
+    there, newest first, and settles the old engine's chats already there, *limit* at most. ``waiting``: the reason of
+    each one it could not, for the next call. ``left``: how many are still to do. ``only``: these chats alone, in the
+    order named; no other is looked at, so the answer has no ``left``. When none may be settled now, ``refused`` says why
+    (:class:`ChatNotAdopted`'s reason and facts)."""
 
-    moving, unread = _legacy_chats(home)
-    due = [item for item in [*moving, *(item for item in _unsettled(home) if item not in moving)]
-           if only is None or item in only]
-    adopted, answer = [], {}
-    waiting = {item: "agent_unreadable" for item in unread if only is None or item in only}
+    moving, unread, settling = _named_chats(home, only) if only is not None else (*_legacy_chats(home), _unsettled(home))
+    due = [*moving, *(item for item in settling if item not in moving)]
+    done, waiting, answer = [], dict.fromkeys(unread, "agent_unreadable"), {}
     try:
         if not session_owner_chats():
             raise ChatNotAdopted("session_owner_off")
         if due:
             backup_chats_once(home)
-        else:
-            _keep_new_chats_here(home)
     except ChatNotAdopted as refused:
-        due, answer = [], {"refused": {"reason": refused.reason, **refused.facts}}
-    for session_id in due[:limit]:
+        answer = {"refused": {"reason": refused.reason, **refused.facts}}
+    for session_id in due[:limit] if not answer else ():
         try:
-            if _adopt(home, session_id, wait_s, one_of_many=True) and session_id in moving:
-                adopted.append(session_id)
+            if _adopt(home, session_id, wait_s, one_of_many=only is None):
+                done.append(session_id)
         except PersonaChatBusyError:
             waiting[session_id] = "session_busy"
         except Exception as exc:  # health: allow BLE001 -- one chat that cannot move must not keep the others
             logger.warning("chat %s was not settled for the session authority: %s", session_id, type(exc).__name__)
             waiting[session_id] = exc.reason if isinstance(exc, ChatNotAdopted) else "chat_move_failed"
-    if adopted:
-        _keep_new_chats_here(home)
-    left = {*_legacy_chats(home)[0], *_unsettled(home), *unread} if due or answer else unread
-    return {"adopted": adopted, "waiting": waiting, "left": len(left), **answer}
+    adopted = [item for item in done if item in moving]
+    if only is None:
+        if not answer and (adopted or not due):
+            _keep_new_chats_here(home, left={agent for item, agent in moving.items() if item not in adopted})
+        answer["left"] = len({*due, *unread} - {*done})
+    return {"adopted": adopted, "waiting": waiting, **answer}
+
+
+def _named_chats(home: Path, named: Sequence[str]) -> tuple[dict[str, str], list[str], list[str]]:
+    """:func:`_legacy_chats` and :func:`_unsettled` of the chats *named* alone."""
+
+    head = chat_session_db.chat_session_db_path().parent
+    moving, unread, settling = {}, [], []
+    for session_id in dict.fromkeys(named):
+        try:
+            agent = None if _same_home(head, home) else _held_for(head, home, session_id)
+        except ChatNotAdopted:  # its agent's record does not read
+            unread.append(session_id)
+            continue
+        if agent:
+            moving[session_id] = agent
+        settling += _unsettled(home, session_id)
+    return moving, unread, settling
 
 
 def _legacy_chats(home: Path) -> tuple[dict[str, str], list[str]]:
@@ -373,8 +410,9 @@ def _unsettled(home: Path, session_id: str | None = None) -> list[str]:
             db, "SELECT id FROM sessions WHERE CASE WHEN json_valid(model_config) THEN ?1 IN "
                 "(source, json_extract(model_config,'$.source')) "
                 f"AND json_extract(model_config,'$.{SETTLED_MARK}') IS NULL ELSE source=?1 END "
-                "AND COALESCE(end_reason,'')<>?2 AND id=COALESCE(?3,id) "
-                "ORDER BY started_at DESC, id", [PERSONA_CHAT_SESSION_SOURCE, END_REASON_ADOPTED, session_id])
+                f"AND COALESCE(end_reason,'')<>?2 {'' if session_id is None else 'AND id=?3'} "
+                "ORDER BY started_at DESC, id",
+            [PERSONA_CHAT_SESSION_SOURCE, END_REASON_ADOPTED, *([] if session_id is None else [session_id])])
         return [item for (item,) in rows if (chat := chat_in(db, item)) is not None and chat.is_root]
 
 
@@ -387,19 +425,21 @@ def _holds(home: Path, session_id: str) -> bool:
         return chat_in(db, session_id) is not None
 
 
-def _held_for(head: Path, home: Path, session_id: str) -> bool:
+def _held_for(head: Path, home: Path, session_id: str) -> str | None:
+    """The agent, of the profile at *home*, whose chat the store at *head* holds as *session_id*."""
+
     from persistence_assembly import open_persistence_reader
 
     if not (head / "state.db").is_file():
-        return False
+        return None
     with open_persistence_reader(head) as db:
         chat = chat_in(db, session_id)
     if chat is None or not chat.is_root:
-        return False
+        return None
     # MUTATION: drop the profile compare and test_an_older_chat_moves's other profile takes the chat.
     if (here := _runs_here(home, chat.instance_id)) is None:
         raise ChatNotAdopted("agent_unreadable", session_id)
-    return here
+    return chat.instance_id if here else None
 
 
 def _same_home(left: Path, right: Path) -> bool:

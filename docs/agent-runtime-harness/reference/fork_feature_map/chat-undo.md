@@ -14,7 +14,7 @@ Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 1
 
 - Waits on: agents, chat-tools, chat-turn, chat-views, chats, install-roots, runtime-config, store, upstream-doors, vocabulary.
 - Waited on by: rpc-methods.
-- Uses (links): chats (60), vocabulary (7), chat-turn (6), upstream-doors (6), store (4), chat-tools (2), install-roots (2), agents (1), chat-views (1), runtime-config (1).
+- Uses (links): chats (60), vocabulary (7), chat-turn (6), upstream-doors (6), store (5), chat-tools (2), install-roots (2), agents (1), chat-views (1), runtime-config (1).
 - Used by (links): rpc-methods (19).
 
 ### Upward edges it owns

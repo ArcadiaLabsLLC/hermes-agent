@@ -209,7 +209,7 @@ class DeviceGate:
 
         # MUTATION: skip this and test_a_device_opens_an_old_chat_first finds no chat.
         settled = adopt_legacy_chats(home, only=None if chat is None else [chat], limit=_AT_ONCE, wait_s=0.0)
-        if not settled["left"]:
+        if chat is None and not settled["left"]:
             self._settled_homes.add(home)
         why = settled["waiting"].get(chat) or settled.get("refused", {}).get("reason")
         # MUTATION: answer the reason to anyone and the same test's other account learns the chat exists.

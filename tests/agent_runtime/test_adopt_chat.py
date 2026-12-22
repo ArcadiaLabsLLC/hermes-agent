@@ -557,7 +557,9 @@ def test_the_newest_or_the_named_chats_are_settled_first(two_stores):
 
     _head, home, chats = two_stores
     assert adopt_legacy_chats(home, limit=1) == {"adopted": [chats[1]], "waiting": {}, "left": 2}
-    assert adopt_legacy_chats(home, only=[chats[2]]) == {"adopted": [], "waiting": {}, "left": 1}
+    with pytest.MonkeyPatch.context() as patch:  # one that is named is looked up alone, however many there are
+        patch.setattr("agent_runtime.chats.sessions.legacy_adoption._legacy_chats", None)
+        assert adopt_legacy_chats(home, only=[chats[2]]) == {"adopted": [], "waiting": {}}
     assert adopt_legacy_chats(home)["adopted"] == [chats[0]]
 
 
