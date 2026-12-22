@@ -17,7 +17,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **dispatch-delivery** (Delivering finished work): Delivers finished work back into the chat that is waiting for it.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,749; not sorted yet 15 / 2,817.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,751; not sorted yet 16 / 3,018.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -44,7 +44,7 @@ Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); w
 
 - Waits on: agents, build-identity, chat-media, chat-tools, chats, console, install-roots, local-llm, long-tool-calls, mcp, observability, providers, runtime-config, skills, speech, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: agent-requests, chat-undo, chat-verbs, chat-views, course, discussions, harness-cli, lens, messaging, prompt-observability, public-access, realm-rekey, rpc-methods, running-work, serve, serve-process, work, work-schedules.
-- Uses (links): vocabulary (230), chats (146), agents (60), install-roots (46), providers (35), chat-tools (25), store (24), upstream-doors (19), running-work (18), skills (17), local-llm (15), observability (14), runtime-config (12), chat-media (7), console (6), long-tool-calls (5), mcp (5), workspaces (5), build-identity (2), lens (1), speech (1).
+- Uses (links): vocabulary (233), chats (146), agents (60), install-roots (47), providers (35), chat-tools (25), store (24), upstream-doors (20), running-work (18), skills (17), local-llm (15), observability (14), runtime-config (12), chat-media (7), workspaces (7), console (6), long-tool-calls (5), mcp (5), build-identity (2), lens (1), speech (1).
 - Used by (links): chats (60), rpc-methods (43), serve-process (41), running-work (38), agent-requests (32), agents (22), chat-views (21), harness-cli (21), work (21), chat-verbs (17), serve (12), messaging (9), lens (8), prompt-observability (8), chat-tools (7), discussions (6), realm-rekey (5), work-schedules (4), chat-undo (3), course (1), public-access (1).
 
 ### Upward edges it owns
@@ -58,13 +58,14 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/chat_turn/__init__.py` |  | engine | 592 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agent-requests, agents, chat-tools, chat-undo, chat-verbs, chat-views, chats, course, discussions, harness-cli, lens, messaging, plugin-doors, prompt-observability, public-access, realm-rekey, rpc-methods, running-work, serve, serve-process, upstream, work, work-schedules | agent/ (5), approval/ (1), gateway/ (2), terminal_backends/ (1), tui_gateway/ (4) |
-| `agent_runtime/chat_turn/engine/__init__.py` |  | turn-engine | 189 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
+| `agent_runtime/chat_turn/engine/__init__.py` |  | turn-engine | 191 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/engine/admission_sender.py` | who an admission on the session owner proves sent it. | engine | 30 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/agent_commit_attribution.py` | Name the agent and turn on every commit a persona turn makes (RT-AGENT-COMMIT- ATTRIBUTION). | turn-engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/authority_client.py` | The fork's one client of upstream's session authority for a sender that is not a person (Work, schedules, Lens): submit, receipt, resolve an unknown turn; in-process or upstream's own client. | engine | 352 | not sorted yet |  |  |  |  |
-| `agent_runtime/chat_turn/engine/authority_policy.py` | The fork's turn policy around a persona's turn on upstream's session authority, entered by the one seam in ``TurnRunner.run_sync``; refuses whatever it cannot govern. | engine | 690 | not sorted yet |  |  |  |  |
+| `agent_runtime/chat_turn/engine/authority_given.py` | What an agent is given beside the message on upstream's session authority: its instructions, folder, skills and Runtime Situation, composed by the one turn-context builder. | engine | 130 | not sorted yet |  |  |  |  |
+| `agent_runtime/chat_turn/engine/authority_policy.py` | The fork's turn policy around a persona's turn on upstream's session authority, entered by the one seam in ``TurnRunner.run_sync``; refuses whatever it cannot govern. | engine | 745 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/authority_text.py` | A chat message on the session authority is words for the model, never a gateway command. | engine | 155 | not sorted yet |  |  |  |  |
-| `agent_runtime/chat_turn/engine/authority_turn_facts.py` | The one facts line a turn on the session authority leaves (run budget, checkpoint, sender, notices), sent live as ``turn.facts`` and read back by the ``turn_facts`` RPC. | engine | 452 | not sorted yet |  |  |  |  |
+| `agent_runtime/chat_turn/engine/authority_turn_facts.py` | The one facts line a turn on the session authority leaves (run budget, checkpoint, sender, notices), sent live as ``turn.facts`` and read back by the ``turn_facts`` RPC. | engine | 468 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/background_completion.py` | Background-process completion policy the eternia-harness plugin applies at spawn. | turn-engine | 30 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_actor_construction_spans.py` | The construction ledger: this process's chat-actor construction spans, read against a turn's window. | engine | 178 | good | move whole | prepare_first_turn_request is one step per job (the persona as the turn folds it, the next reply's model, the workspace, the actor signature, the request); the queue, worker, links and construction spans live in two declared owners on the shared PrewarmWorker (w1127m-hmdoors-chat-turn); split into one module per job: outcomes, construction spans, first-turn request, boot pass, worker (w1219au-hmsplit). |  |  |
 | `agent_runtime/chat_turn/engine/chat_busy.py` | Whether a chat may have a turn in it: what a change to the chat asks first. | engine | 27 | not sorted yet |  |  |  |  |

@@ -194,15 +194,19 @@ def _invocation(turn: MissionChatTurn, lane: MissionChatLane) -> Any:
 
 def profile_persona_request(home: Path, message: str, *, default_provider: str | None, default_model: str | None,
                             max_wall_seconds: float | None = None, by_a_person: bool = False,
+                            given: Callable[[AgentPersona, Any], dict] | None = None,
                             **turn_fields) -> tuple[ProfileAgentRunner, AgentRunRequest, Any] | None:
     """``(runner, request, invocation)`` the chat lane composes for the persona whose profile home is ``home``, for a
     turn another engine runs (the session authority's policy door, ``agent_runtime.chat_turn``), in
     ``workdir`` or, with none given, where the persona's chats work: the same lane, prompt, refusals and the persona's own wall, API-call and
     token budgets. ``invocation``, entered already and closed by the caller, names the turn to the app functions it calls
     and holds the chat's permission for it, spent when one given for a number of replies was used (``by_a_person``: a
-    person sent the turn). None when no persona owns ``home``; two personas on one profile is no single policy, refused."""
+    person sent the turn). ``given(persona, instance)`` answers the turn's folder and instructions, the agent copy's own
+    skill list applied. None when no persona owns ``home``; two personas on one profile is no single policy, refused."""
 
     from agent_runtime.agents.identity.agent_store import profile_personas
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.vocabulary import apply_instance_model_overrides
 
     personas = profile_personas(home)
     if not personas:
@@ -210,7 +214,15 @@ def profile_persona_request(home: Path, message: str, *, default_provider: str |
     if len(personas) > 1:
         raise ValueError(f"Agents {', '.join(sorted(p.id for p in personas))} share this profile, so no one "
                          "agent's rules govern its turn.")
-    persona = personas[0]
+    seat = turn_fields.get("persona_instance_id")  # none in a chat no agent copy is named in
+    try:
+        instance = PersonaInstanceStore().get(seat) if seat else None
+    except (NotFound, FileNotFoundError):  # retired since
+        instance = None
+    # MUTATION: keep the persona's list and test_an_agent_copys_own_skill_list_is_the_turns offers the persona's.
+    persona = apply_instance_model_overrides(personas[0], instance)
+    if given is not None:
+        turn_fields.update(given(persona, instance))
     runtime = GPTPersonaRuntime(default_provider=default_provider, default_model=default_model)
     turn = MissionChatTurn(
         persona=persona, message=message, max_api_calls=persona.max_api_calls, max_total_tokens=persona.max_total_tokens,

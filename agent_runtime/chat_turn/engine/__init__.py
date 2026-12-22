@@ -15,6 +15,8 @@ budgets it, and pushes when it settles. Its modules:
   ATTRIBUTION).
 - ``authority_client``: The fork's one client of upstream's session authority for a sender that is not a person
   (Work, schedules, Lens): submit, receipt, resolve an unknown turn; in-process or upstream's own client.
+- ``authority_given``: What an agent is given beside the message on upstream's session authority: its instructions,
+  folder, skills and Runtime Situation, composed by the one turn-context builder.
 - ``authority_policy``: The fork's turn policy around a persona's turn on upstream's session authority, entered by
   the one seam in ``TurnRunner.run_sync``; refuses whatever it cannot govern.
 - ``authority_text``: A chat message on the session authority is words for the model, never a gateway command.

@@ -161,12 +161,12 @@ class DeviceGate:
     def _who_sent(self, line: Any) -> Any:
         """A facts line with the agent that sent the message named only when this account may read that agent
         (``agent:<instance id>``); of another it learns that an agent wrote. What the turn spent, and on whose sign-in,
-        stays on this computer."""
+        stays on this computer; so do the words under a reply (``reply_added``), which name files by their path here."""
 
         from agent_runtime.agents import PersonaInstanceStore, instance_for_id
 
-        if isinstance(line, Mapping) and "usage" in line:
-            line = {key: value for key, value in line.items() if key != "usage"}
+        if isinstance(line, Mapping):
+            line = {key: value for key, value in line.items() if key not in ("usage", "reply_added")}
         origin = line.get("origin") if isinstance(line, Mapping) else None
         if not isinstance(origin, Mapping) or origin.get("kind") not in ("agent", "delivery"):
             return line
