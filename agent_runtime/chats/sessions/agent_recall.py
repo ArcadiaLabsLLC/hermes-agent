@@ -3,8 +3,8 @@
 The asker is the chat the turn runs in, as the runtime hands it to the tool, never an argument of the call. A chat that
 records an account reads as that account, under the one owner rule (``conversation_owner.owner_admits``). One that records
 none is this computer's operator's and reads everything, unless somebody else started the turn: then it reads what no
-account owns. A paired install's chat, and one nobody stamped, read themselves alone. A chat that may not be read is
-answered as one that does not exist, and is left out before any limit is counted.
+account owns. A paired install's chat, one nobody stamped and a run beside a chat (``/bg``) read themselves alone. A
+chat that may not be read is answered as one that does not exist, and is left out before any limit is counted.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from agent_runtime.chats.sessions.chat_record import ChatNotFound, ChatRecord, chat_in, open_chat, open_chat_stores, row_metadata
+from agent_runtime.chats.sessions.continuation_owner import nobodys_id
 from agent_runtime.chats.sessions.conversation_owner import (
     UNSTAMPED, ConversationOwnerError, current_chat_principal, owner_admits, recorded_client_scope, session_client_scope)
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER
@@ -74,7 +75,7 @@ def recall_reader(session_id: str | None) -> RecallReader:
         unread = any(db is None for _, db in stores)
         chat = next((chat for _, db in stores if db is not None and (chat := chat_in(db, session_id)) is not None), None)
     if chat is None:  # a terminal chat is saved with its first message
-        return RecallReader(unowned_only=outsider or unread)
+        return RecallReader(session_id, unowned_only=outsider or unread, alone=nobodys_id(session_id))
     root = chat.root["id"]
     try:
         account = recorded_client_scope(chat.root) or getattr(current_chat_principal(), "client_scope", None)

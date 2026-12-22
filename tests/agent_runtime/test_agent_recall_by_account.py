@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
 
@@ -66,6 +67,8 @@ def _asks(agent, store, asker, sid, word):
                                            store.messages.read_transcript(sid)[0].id}, asker, **search),
         "browse": _tool("session_search", {}, asker, **search),
         "sessions": _tool("harness_query", {"question": "sessions", "instance": agent}, asker),
+        "roster": _tool("harness_query", {"question": "roster"}, asker),
+        "instance": _tool("harness_query", {"question": "instance", "instance": agent}, asker),
     }
 
 
@@ -91,7 +94,10 @@ def test_an_agent_reads_its_accounts_chats_alone(chats):
         == gone.replace("gone", theirs)
 
     # Its own account's chats and the ones no account owns are all still found.
+    assert _tool("harness_query", {"question": "instance", "instance": agent}, mine)["next_models"]["new_dispatch"]
     for way, answer in _asks(agent, store, mine, untagged, "lighthouse").items():
+        if way in ("roster", "instance"):  # they name the agent's default chat alone
+            continue
         assert answer.get("ok", answer.get("success")) and "lighthouse" in str(answer), (way, answer)
     assert len(_tool("session_search", {"query": "lighthouse"}, mine, db=store, persistence=store)["results"]) == 2
     # This computer's operator, in a chat with no account, reads every chat.
@@ -115,6 +121,39 @@ def test_an_untagged_chat_somebody_else_drives_and_a_paired_installs_chat_read_n
     assert (found(peer, SECRET), found(peer, "lighthouse")) == (0, 0)
     assert _tool("agent_chat_open", {"persona_id": agent, "session_id": theirs}, peer)["error_kind"] == "foreign_session"
     assert found(untagged, SECRET) == 1
+
+
+def test_a_run_beside_a_chat_is_nobodys(chats):
+    """``/bg``'s row names no chat it came from: it reads itself alone, and no account's agent reads it. So does a helper
+    it starts. The person's own terminal's is theirs."""
+
+    agent, store, chat = chats
+    mine, theirs, untagged = chat("1", MINE, "hello"), chat("2", OTHER, SECRET), chat("3", None, "lighthouse")
+
+    def run(sid, source, text, **facts):
+        seed_session(store, sid, source, title=sid, **facts)
+        store.messages.append(sid, NewMessage(role="user", content=text))
+        return sid
+
+    beside = run("bg_1a2b3c", "desktop", "pelican")
+    helper = run("20261222_helper", "subagent", "pelican", parent_session_id=beside, model_config={"_delegate_from": beside})
+    messaged = run("bg_120001_7a8b9c", "telegram", "pelican", chat_id="4711")
+    terminals = run("bg_120000_4d5e6f", "cli", "heron")
+
+    def found(asker, word):
+        return {row["session_id"] for row in _tool(
+            "session_search", {"query": word}, asker, db=store, persistence=store)["results"]}
+
+    for asker in (beside, helper, messaged, "bg_unsaved"):
+        assert not found(asker, SECRET) and not found(asker, "lighthouse"), asker
+        for sid in (theirs, untagged):
+            assert not _tool("session_search", {"session_id": sid}, asker, db=store, persistence=store)["success"], asker
+    assert found(mine, "pelican") == set()
+    for sid in (beside, helper, messaged):
+        assert not _tool("session_search", {"session_id": sid}, mine, db=store, persistence=store)["success"], sid
+    assert _tool("session_search", {"session_id": beside}, beside, db=store, persistence=store)["success"]
+    assert found(untagged, "pelican") == {beside, messaged}
+    assert found(terminals, SECRET) == {theirs} and found(mine, "heron") == {terminals}
 
 
 def test_another_accounts_chats_do_not_shorten_a_page(chats):
@@ -175,3 +214,45 @@ def test_a_new_chats_turn_finds_nothing_of_the_other_account_or_its_branch(perso
             said = next(str(m["content"]) for m in model.requests[-1]["messages"] if m["role"] == "tool")
             told = any(mark in said for mark in ("the word is", "the code is", '"link": "@session:neko/' + theirs))
             assert told is leaks, (account[:1], tool, args, said[:400])
+
+
+@pytest.mark.timeout(180)  # a real gateway start and its turns
+def test_a_background_run_beside_a_chat_reads_and_leaves_nothing_across_accounts(persona_turns, monkeypatch):  # noqa: F811
+    """``/bg`` on the session authority, as upstream runs it beside each account's chat."""
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+
+    authority, model, _persona = persona_turns
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(authority.home.parent.parent))
+    agent = mint_instance("neko").id
+
+    def stamp(account):
+        async def go(session_id):
+            rpc, _ = await authority.client()
+            await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=session_id, persona_instance_id=agent,
+                      client_scope=account)
+        return go
+
+    async def beside(session_id, *script):
+        model.script = list(script)
+        rpc, transport = await authority.client()
+        await rpc("session.resume", session_id=session_id)
+        task = (await rpc("prompt.background", session_id=session_id, text="look"))["task_id"]
+        for _ in range(1200):
+            await asyncio.sleep(0.05)
+            if any((frame.get("params") or {}).get("type") == "background.complete" for frame in transport.events):
+                return task
+        raise AssertionError("the background run did not end")
+
+    def told():
+        return str([m["content"] for m in model.requests[-1]["messages"] if m["role"] == "tool"])
+
+    theirs = authority.turn(f"the word is {SECRET}", before=stamp(OTHER)).session_id
+    mine = authority.turn("hello", before=stamp(MINE)).session_id
+    for args in ({"query": SECRET}, {"session_id": theirs}):
+        authority.run(beside(mine, {"tool": "session_search", "args": args}, {"text": "ok"}))
+        assert "success" in told() and "the word is" not in told(), args
+    left = authority.run(beside(theirs, {"text": "the word is pelican"}))
+    for args in ({"query": "pelican"}, {"session_id": left}):
+        model.script = [{"tool": "session_search", "args": args}, {"text": "ok"}]
+        authority.turn("look", before=stamp(MINE))
+        assert "success" in told() and "the word is" not in told(), args
