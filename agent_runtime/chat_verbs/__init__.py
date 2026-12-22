@@ -49,6 +49,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "dismiss_clarify_question": "agent_runtime.chat_verbs.clarify_dismiss",
     "operator_approval_facts": "agent_runtime.chat_verbs.operator_session_controls",
     "operator_control_facts": "agent_runtime.chat_verbs.operator_session_controls",
+    "authority_model_facts": "agent_runtime.chat_verbs.operator_session_models",
+    "offered_model": "agent_runtime.chat_verbs.operator_session_models",
     "operator_model_facts": "agent_runtime.chat_verbs.operator_session_models",
     "operator_selected_model_facts": "agent_runtime.chat_verbs.operator_session_models",
     "operator_session_controls": "agent_runtime.chat_verbs.operator_session_controls",

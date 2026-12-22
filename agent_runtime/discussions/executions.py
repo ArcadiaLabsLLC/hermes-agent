@@ -83,6 +83,17 @@ class InstanceExecution(SessionExecution):
         self.turns.launch(run, member, row, callback)
 
 
+    def member_model(self, _member, target):
+        from agent_runtime.chat_verbs import operator_model_facts
+
+        return operator_model_facts(target)
+
+    def select_member_model(self, _member, request, _key, claim):
+        from agent_runtime.chat_verbs import select_member_model
+
+        select_member_model(request, claim=claim)
+
+
 class Executions:
     def __init__(self, context, attempts, *, runs, authority=None, activity_changed=None, stop_revoked=None):
         told = {"activity_changed": activity_changed, "stop_revoked": stop_revoked}

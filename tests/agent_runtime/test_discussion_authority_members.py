@@ -1,0 +1,188 @@
+"""A two-agent table whose members' turns run on a real session authority (``DiscussionService(authority=...)``)."""
+import json
+import threading
+import time
+import uuid
+
+import pytest
+
+from agent_runtime.discussions import DiscussionError, DiscussionService, NativeContext
+from tests.agent_runtime import test_authority_turn_policy as authority_fixture
+from tests.agent_runtime.discussion_principal import call
+from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
+from tests.agent_runtime.test_discussion_runtime import wait_until
+
+pytestmark = pytest.mark.timeout(240)
+OWNER = "a" * 64
+
+
+class _Table:
+    def __init__(self, service, model, seats):
+        self.service, self.model, self.seats = service, model, seats
+
+    def open(self, topic, **settings):
+        self.run = call(self.service, "run.start_room", dict(
+            workspace_id="ws", idempotency_key=uuid.uuid4().hex, topic=topic, client_scope=OWNER,
+            spec=dict(name="Table", participants=self.seats, settings=dict(
+                rounds=1, user_participates=True, allow_invitations=True, moderator=None) | settings)),
+            actor_id="operator")["run"]["run_id"]
+        wait_until(lambda: self.view["run"]["phase"] == "open")
+        self.members = self.service.runs.members(self.run)
+
+    @property
+    def view(self):
+        return self.service.view("ws", self.run)
+
+    def tell(self, op, **values):
+        return call(self.service, "run." + op, dict(
+            workspace_id="ws", run_id=self.run, client_scope=OWNER, idempotency_key=uuid.uuid4().hex,
+            expect_revision=self.service.runs.get(self.run)["revision"], **values), actor_id="operator")
+
+    def reply(self, op, task, **values):
+        return self.tell(op, native_id=task["native_id"], task_id=task["task_id"], generation=task["generation"], **values)
+
+    def asked(self):
+        wait_until(lambda: any(t["question"] for t in self.view["tasks"]), timeout=60)
+        return next(t for t in self.view["tasks"] if t["question"])
+
+    def finished(self):
+        wait_until(lambda: self.events and self.events[-1]["kind"] == "room.activity", timeout=60)
+        return [t["status"] for t in self.view["tasks"]]
+
+    @property
+    def events(self):
+        return self.view["log"]["events"]
+
+    def said(self):
+        return [e["payload"]["text"] for e in self.events if e["kind"] == "message.member"]
+
+
+@pytest.fixture
+def mimi(monkeypatch):
+    """A second persona with a profile and a model of its own, made before the gateway starts."""
+    started = authority_fixture._Authority
+
+    def start(home):
+        from agent_runtime.agents import AgentStore
+        from agent_runtime.vocabulary import AgentPersona
+        from hermes_cli.profiles import create_profile, get_profile_dir
+
+        create_profile("mimi", no_alias=True, no_skills=True)
+        config = (home / "config.yaml").read_text(encoding="utf-8") + "approvals:\n  mode: manual\n"
+        (home / "config.yaml").write_text(config, encoding="utf-8")
+        (get_profile_dir("mimi") / "config.yaml").write_text(config.replace("test-model", "mimi-model"), encoding="utf-8")
+        AgentStore().save(AgentPersona(id="mimi", display_name="Mimi", role="agent", hermes_profile="mimi"))
+        return started(home)
+
+    monkeypatch.setattr(authority_fixture, "_Authority", start)
+
+
+@pytest.fixture
+def table(mimi, persona_turns):  # noqa: F811
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.chats import bind_chat
+    from agent_runtime.install_roots import ensure_install_identity, roots
+    from hermes_constants import get_hermes_home
+    from tests.agent_runtime.office_seed import seed_workspace_record
+
+    authority, model, _persona = persona_turns
+    install, store, seats = ensure_install_identity(roots.store_root()).install_id, PersonaInstanceStore(), []
+    seed_workspace_record("ws")
+    for name in ("neko", "mimi"):
+        agent = bind_chat(store, persona_id=name, persona_instance_id=f"personainst_{name}_agent_1",
+                          session_id=f"persona_chat_personainst_{name}_agent_1_0123456789ab")
+        agent.workspace_id = "ws"
+        store.update(agent)
+        seats.append(dict(install_id=install, instance_id=agent.id))
+    service = DiscussionService(NativeContext(roots.store_root(), get_hermes_home(), install), active_poll_interval=.1,
+                                authority=AuthorityClient(authority.held["runner"], authority.loop))
+    service.start()
+    yield _Table(service, model, seats)
+    service.close()
+
+
+def test_a_table_asks_the_person_and_concludes(table):
+    from agent_runtime.chats import readable_profile_chats
+    from hermes_cli.profiles import get_profile_dir
+
+    table.model.script = [{"tool": "clarify", "args": {"questions": [{"question": "Which?", "choices": ["A", "B"]}]}},
+                          {"text": "Neko says A"}, {"text": "Mimi agrees"}, {"text": "We take A"}]
+    table.open("pick one", moderator=table.seats[0], synthesize=True)
+    task = table.asked()
+    assert task["question"]["question"] == "Which?"
+    table.reply("answer", task, answer="A please")
+
+    assert table.finished() == ["settled"] * 3
+    assert table.said() == ["Neko says A", "Mimi agrees", "We take A"]
+    assert "A please" in table.model.tool_results()[0]
+    assert [body["model"] for body in table.model.requests] == ["test-model", "test-model", "mimi-model", "test-model"]
+    chat, home = table.members[0]["session_id"], get_profile_dir("neko")
+    assert readable_profile_chats(home, [chat], client_scope=OWNER) == {chat}  # the room owner's, and nobody else's
+    assert not readable_profile_chats(home, [chat], client_scope="b" * 64)
+
+
+def test_a_stopped_or_overdue_member_leaves_no_late_reply_and_the_table_goes_on(table):
+    table.model.script = [{"sleep": 4, "text": "too late"}]
+    table.open("slow")
+    wait_until(lambda: table.model.requests)
+    table.tell("stop")
+    wait_until(lambda: table.view["run"]["phase"] == "paused")
+    time.sleep(4)
+    assert [t["status"] for t in table.view["tasks"]] == ["cancelled"] and not table.said()
+
+    # An unanswered question ends with the turn's own limit; the next member speaks.
+    table.service.runtime.turn_timeout_seconds = 12.0
+    table.model.script = [{"tool": "clarify", "args": {"questions": [{"question": "Anyone?", "choices": ["A", "B"]}]}},
+                          {"text": "Mimi goes on"}]
+    table.tell("send", message="go on")
+    wait_until(lambda: "Mimi goes on" in table.said(), timeout=90)
+    failed = next(e for e in table.events if e["kind"] == "turn.failed")
+    assert "time limit" in failed["payload"]["error"]
+
+
+def test_a_members_model_is_its_chats_own(table):
+    table.open("")
+    member = table.members[0]["member_id"]
+
+    def facts():
+        return call(table.service, "run.member_models", dict(
+            workspace_id="ws", run_id=table.run, member_id=member, client_scope=OWNER), actor_id="operator")["facts"]
+
+    before = facts()
+    assert json.loads(before["current_model_id"])[1] == "test-model" and before["reasoning_effort"] == "high"
+    # MUTATION: leave a refused pick unknown (``member_models._select``) and the next pick is refused busy.
+    for refused in (dict(reasoning_effort="no-such-level"), dict(model_id='["custom","not-offered"]')):
+        with pytest.raises(DiscussionError):
+            table.tell("member_model", member_id=member, **refused)
+    table.tell("member_model", member_id=member, reasoning_effort="low")
+    assert facts()["reasoning_effort"] == "low"
+    table.tell("send", message="go")
+    table.finished()
+    assert [(b["model"], b["reasoning_effort"]) for b in table.model.requests] == [("test-model", "low"), ("mimi-model", "high")]
+
+
+def test_a_room_approves_one_command_and_only_an_account_that_may_run_takes_turns(table, tmp_path, monkeypatch):
+    from agent_runtime.workspace_access import Intent
+
+    kept = tmp_path / "kept"
+    kept.mkdir()
+    table.model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {kept}"}}]
+    table.open("wipe")
+    task = table.asked()
+    assert task["question"]["request"]["params"]["choices"] == ["once", "deny"]
+    request = task["question"]["request"]["id"]
+    with pytest.raises(DiscussionError):
+        table.reply("respond", task, request_id=request, result={"choice": "always"})
+    table.reply("respond", task, request_id=request, result={"choice": "deny"})
+    table.finished()
+    assert kept.exists()
+
+    # Demoted after the message was taken: the member's turn asks again, on the room's own worker.
+    asked, read = len(table.model.requests), table.service.context.authorized_workspaces
+    monkeypatch.setattr(table.service.context, "authorized_workspaces", lambda reader, *, intent=None, **named: (
+        {} if intent is Intent.RUN and threading.current_thread() is not threading.main_thread()
+        else read(reader, intent=intent, **named)))
+    table.tell("send", message="again")
+    wait_until(lambda: table.view["run"]["phase"] == "paused")
+    assert len(table.model.requests) == asked

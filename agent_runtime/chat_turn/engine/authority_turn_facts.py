@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 _SESSION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}")
 #: The sender kind a submission id's prefix names; any other id is the person's own message.
 _ORIGINS = {"work": "work", "sched": "schedule", "run": "run", "dispatch": "agent", "delivery": "delivery",
-            "msg": "messaging", "lens": "lens"}
+            "msg": "messaging", "lens": "lens", "discussion": "discussion"}
 _FACTS_EVENT = "turn.facts"
 #: The agent attribute the turn's steered notices wait on, the latest per code: the one
 #: ``agent_runtime.chats.steer_runtime_notice`` writes.

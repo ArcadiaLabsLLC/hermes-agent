@@ -155,16 +155,57 @@ def _bare_custom_endpoint(inventory: dict, provider: str) -> str | None:
 
 
 def operator_model_facts(params: dict) -> dict:
-    from hermes_cli.config import is_managed
-
     revision = reserve_chat_read_revision()
     settings = inspect_operator_settings(params)
-    model = settings["model"]
     with operator_session_read(params) as (instance, _):
-        inventory = operator_model_inventory(instance)
-        image_mode = _image_input_mode(instance, model["effective_provider"], model["effective_model"])
-        billed_lane = _next_turn_billed_lane(instance, inventory, model["effective_provider"],
-                                             model["effective_model"])
+        facts = _model_facts(instance, params["session_id"], settings["model"], operator_model_inventory(instance))
+    return {**settings, "read_revision": revision, "facts": facts}
+
+
+def authority_model_facts(instance, session_id: str, info: dict) -> dict:
+    """The same facts for a chat on the session authority: ``info`` is its ``session.resume`` info, and the agent's
+    default is its profile's model (an instance keeps none there, so none is saved from here)."""
+    from hermes_cli.config import load_config_readonly
+    from hermes_cli.inventory import load_picker_context
+    from hermes_constants import resolve_reasoning_config
+    from agent_runtime.agents import reasoning_effort_label
+
+    revision, inventory = reserve_chat_read_revision(), operator_model_inventory(instance)
+    with _model_profile(instance):
+        default = load_picker_context()
+        default_effort = reasoning_effort_label(resolve_reasoning_config(load_config_readonly() or {}, info.get("model")))
+    provider, name = info.get("provider") or default.current_provider, info.get("model")
+    effort = info.get("reasoning_effort") or None
+    facts = _model_facts(instance, session_id, {
+        "effective_provider": provider, "effective_model": name,
+        "agent_provider": default.current_provider, "agent_model": default.current_model,
+        "effective_reasoning_effort": effort,
+        "reasoning_effort_source": "profile" if effort == default_effort else "conversation",
+        "reasoning_capabilities": None, "model_is_default": None}, inventory)
+    current = next((row for row in facts["models"] if row["id"] == facts["current_model_id"]), {})
+    return {"read_revision": revision, "facts": {
+        **facts, "can_save_model_default": False,
+        "model_is_default": facts["current_model_id"] == facts["default_model_id"],
+        "reasoning_capabilities": current.get("reasoning_capabilities")}}
+
+
+def offered_model(instance, choice: str) -> tuple[str, str]:
+    """``choice``'s provider and model as upstream's switch names them; one the agent's profile does not offer is
+    refused with why."""
+    inventory = operator_model_inventory(instance)
+    selection = choices(inventory).get(choice)
+    if selection is None:
+        raise OperatorConversationRefused(_unlisted_choice_reason(choice, inventory))
+    provider, model = selection
+    return ("custom" if _bare_custom_endpoint(inventory, provider) else provider), model
+
+
+def _model_facts(instance, session_id: str, model: dict, inventory: dict) -> dict:
+    from hermes_cli.config import is_managed
+
+    image_mode = _image_input_mode(instance, model["effective_provider"], model["effective_model"])
+    billed_lane = _next_turn_billed_lane(instance, inventory, model["effective_provider"],
+                                         model["effective_model"])
     effort = {"reasoning_effort": model["effective_reasoning_effort"],
               "reasoning_effort_source": model["reasoning_effort_source"],
               "reasoning_capabilities": model["reasoning_capabilities"]}
@@ -175,10 +216,10 @@ def operator_model_facts(params: dict) -> dict:
     name = model["agent_model"]
     provider = inventory_provider(model["agent_provider"], name, inventory)
     with _model_profile(instance):
-        projected = session_model_facts(params["session_id"], {"info": {
+        projected = session_model_facts(session_id, {"info": {
             "provider": model["effective_provider"], "model": model["effective_model"],
         }}, inventory, instance=instance, agent_provider=provider)
-    return {**settings, "read_revision": revision, "facts": {
+    return {
         **projected, "default_model_id": model_key(provider, name) if provider and name else None,
         "can_save_model_default": not is_managed(),
         "default_affects_inherited_sessions": True,
@@ -186,7 +227,7 @@ def operator_model_facts(params: dict) -> dict:
         "model_is_default": model["model_is_default"], **effort,
         "image_input_mode": image_mode,
         "billed_lane": billed_lane,
-    }}
+    }
 
 
 #: ``facts.billed_lane``: the account or plan lane the next turn bills, for the pre-send warning
