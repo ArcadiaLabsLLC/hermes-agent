@@ -2,13 +2,12 @@
 (RT-FU-A-CHATS-USAGE-NAMES-THE-EXACT-BILLED-LANE).
 
 Consumer doors: ``runtime.operator.conversation.models`` ``facts.billed_lane`` (the pre-send warning) and a
-turn's stored ``provider_usage.billed_lanes`` (what a finished turn spent). Both read the same lane: a
+turn's stored ``usage.billed_lanes`` (what a finished turn spent). Both read the same lane: a
 ``provider_usage`` account ``id``, never a display name. Killing mutations at the ``MUTATION:`` lines of
 ``agent_runtime/providers/billed_lane.py``, ``agent_runtime/chat_turn/record/turn_usage.py`` and
 ``agent_runtime/chat_turn/engine/operator_turn_runtime.py``."""
 import json
 import time
-from types import SimpleNamespace
 
 from tests.agent_runtime.placed_agent import chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
@@ -62,7 +61,7 @@ def test_two_lanes_of_one_label_are_billed_by_their_own_account_ids(placed_agent
 
 def test_a_rotation_between_turns_bills_each_turn_to_its_own_lane(placed_agent, catalog):
     from agent.credential_pool import load_pool
-    from agent_runtime.chat_turn import safe_turn_usage, turn_usage_block
+    from agent_runtime.chat_turn.record.turn_usage import usage_of_calls
     from agent_runtime.chat_turn.engine.operator_turn_runtime import _run_conversation_with_usage_ledger
     from agent_runtime.plugin_doors.harness import on_post_api_request
 
@@ -82,8 +81,7 @@ def test_a_rotation_between_turns_bills_each_turn_to_its_own_lane(placed_agent, 
 
     def billed(agent):
         ledger = _run_conversation_with_usage_ledger(agent, {})["usage_ledger"]
-        return safe_turn_usage(turn_usage_block(SimpleNamespace(provider="deepseek", model="m", usage_ledger=ledger)))[
-            "billed_lanes"]
+        return usage_of_calls(ledger, provider="deepseek", model="m")["billed_lanes"]
 
     def lane(account_id):
         return {"state": "account", "provider_id": "deepseek", "account_id": account_id, "kind": "api_key"}
