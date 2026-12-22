@@ -1,7 +1,7 @@
 """``ServeTickScheduler`` — the serve's scheduler over ``store/schedules/`` (dispatcher plan §2.3, §6 B4).
 
-The schedule files, the send queue and the instance's chat root are this test's isolated home; the
-executor's instance store and root lookup are fakes, the clock and the machine are pinned.
+The schedule files, the agent and its chat are this test's isolated home; the chat's session owner is a
+recorded one, the clock and the machine are pinned.
 
 Killing mutations (each recorded red in the B4 commit body):
 * ``tick`` ignores ``can_dispatch`` → ``test_tick_fires_nothing_once_the_drain_begins`` red;
@@ -19,10 +19,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import mission_chat_door
-from agent_runtime.install_roots import roots
+from agent_runtime.chat_turn import lent_runs
 from agent_runtime.work import schedules_dir
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.work import schedule_store
 from agent_runtime.work_schedules import schedule_ops
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
@@ -34,27 +32,21 @@ from agent_runtime.work import PersonaPrompt, RunAssignment, RunTask, Trigger
 from agent_runtime.work_schedules import ServeTickScheduler
 from agent_runtime.work_schedules.serve_scheduler import ABANDON_AFTER, ORIGIN_KEY
 
-from tests.agent_runtime.work_engine_support import queue_on
+from tests.agent_runtime.chat_seed import agent_with_profile
+from tests.agent_runtime.persona_instance_mint import mint_instance
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
 ROOT = "persona_chat_root_sched"
 T0 = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
-PROMPT = PersonaPrompt("inst-1", "Morning: read the queue and say what is READY.")
-
-
-class _Instances:
-    def get(self, instance_id):
-        if instance_id != "inst-1":
-            raise KeyError(instance_id)
-        return SimpleNamespace(id="inst-1", persona_id="neko", runtime_root=str(roots.store_root()))
+PROMPT = PersonaPrompt("personainst_neko_agent_1", "Morning: read the queue and say what is READY.")
 
 
 @pytest.fixture(autouse=True)
-def no_direct_turns(monkeypatch):
-    def refuse(args):
-        raise AssertionError("a scheduled fire ran a turn directly instead of queueing it")
-
-    monkeypatch.setattr(mission_chat_door, "run_mission_chat_turn", refuse)
-    queue_on(monkeypatch, lambda store, **_: ROOT)
+def sent(recorded_owner):  # noqa: F811
+    """What the owner of the agent's chat was sent."""
+    agent_with_profile("neko")
+    mint_instance("neko")
+    return recorded_owner.sent
 
 
 class _Clock:
@@ -67,13 +59,9 @@ class _Clock:
 
 def _scheduler(**kw):
     clock = kw.pop("clock", _Clock())
-    executor = PersonaTurnExecutor(instances=_Instances())
+    executor = PersonaTurnExecutor()
     kw.setdefault("machine", lambda: "machine-a")
     return ServeTickScheduler(executor=executor, clock=clock, **kw), clock
-
-
-def _scheduled_entries():
-    return send_queue.entries_from(ORIGIN_KEY)
 
 
 def test_a_schedule_due_while_no_serve_ran_fires_once_at_the_next_boot():
@@ -85,11 +73,11 @@ def test_a_schedule_due_while_no_serve_ran_fires_once_at_the_next_boot():
     booted, _ = _scheduler(clock=clock)  # the next boot: a fresh ticker over the same schedule files
     assert [receipt["kind"] for receipt in booted.tick()] == ["schedule.fire"]
     assert booted.tick() == []
-    assert len(_scheduled_entries()) == 1
+    assert len(lent_runs(ORIGIN_KEY)) == 1
     assert booted.armed()[0].next_fire > clock.now
 
 
-def test_every_fires_queues_a_turn_and_advances_next_fire():
+def test_every_fire_sends_a_turn_and_advances_next_fire(sent):
     scheduler, clock = _scheduler()
     armed = scheduler.arm("morning", Trigger.every(30), PROMPT)
     assert armed.next_fire == T0 + timedelta(minutes=30) and armed.owner_machine == "machine-a"
@@ -98,26 +86,26 @@ def test_every_fires_queues_a_turn_and_advances_next_fire():
     clock.now = T0 + timedelta(minutes=31)
     [receipt] = scheduler.tick()
     assert receipt["kind"] == "schedule.fire" and receipt["refused"] is None and receipt["waited_s"] == 0
-    [entry] = _scheduled_entries()
-    assert entry.root_session_id == ROOT and entry.args["message"] == PROMPT.prompt
-    assert entry.args[send_queue.ORIGIN_ARG][ORIGIN_KEY] == "morning"
+    [run] = lent_runs(ORIGIN_KEY)
+    assert [(ask["session_id"], ask["text"]) for ask in sent] == [(run.root_session_id, PROMPT.prompt)]
+    assert run.origin[ORIGIN_KEY] == "morning" and receipt["run_id"] == run.run_id
     [record] = schedule_store.load_all()
     assert record.last_fire == clock.now and record.next_fire == clock.now + timedelta(minutes=30)
-    # The same fire re-presented (a crash before the advance was written) converges on one entry.
+    # The same fire re-presented (a crash before the advance was written) is the same run.
     schedule_store.save(record.evolve(next_fire=T0 + timedelta(minutes=30)))
     scheduler.tick()
-    assert len(_scheduled_entries()) == 1
+    assert len(lent_runs(ORIGIN_KEY)) == 1
 
 
-def test_a_busy_root_holds_the_fire_behind_the_running_turn():
-    """RT-D3 by construction: a fire is a queued send behind whatever holds the root, never a steer."""
-
-    send_queue.enqueue(ROOT, "operator-1", {send_queue.ORIGIN_ARG: {"owner": "operator"}, "message": "hi"})
+def test_a_fire_waits_behind_the_turn_its_chat_runs(recorded_owner):  # noqa: F811
+    """RT-D3 by construction: a fire is a message of its own behind whatever the chat runs, never a steer."""
     scheduler, _ = _scheduler()
-    scheduler.arm("now", Trigger.at_utc(T0), PROMPT)
-    [receipt] = scheduler.tick(T0)
-    root, _sep, cmid = receipt["run_id"].partition("/")
-    assert send_queue.position(root, cmid) == 2
+    for key in ("now", "then"):
+        scheduler.arm(key, Trigger.at_utc(T0), PROMPT)
+        [receipt] = scheduler.tick(T0)
+        if key == "now":
+            recorded_owner.take(receipt["run_id"].partition("/")[0], recorded_owner.sent[0]["home"])
+    assert {run.origin[ORIGIN_KEY]: run.phase for run in lent_runs(ORIGIN_KEY)} == {"now": "running", "then": "queued"}
     assert schedule_store.load_all() == []  # AT is one-shot
 
 
@@ -145,7 +133,7 @@ def test_tick_fires_nothing_once_the_drain_begins():
     draining = {"on": True}
     scheduler, _ = _scheduler(can_dispatch=lambda: not draining["on"])
     scheduler.arm("now", Trigger.at_utc(T0), PROMPT)
-    assert scheduler.tick(T0 + timedelta(minutes=1)) == [] and _scheduled_entries() == []
+    assert scheduler.tick(T0 + timedelta(minutes=1)) == [] and lent_runs(ORIGIN_KEY) == []
     draining["on"] = False
     assert [r["kind"] for r in scheduler.tick(T0 + timedelta(minutes=1))] == ["schedule.fire"]
 
@@ -187,7 +175,7 @@ def test_when_idle_gives_up_after_fifteen_minutes():
     clock.now = T0 + ABANDON_AFTER + timedelta(seconds=1)
     [receipt] = scheduler.tick()
     assert receipt["kind"] == "schedule.abandoned" and receipt["waited_s"] == 901
-    assert schedule_store.load_all() == [] and _scheduled_entries() == []
+    assert schedule_store.load_all() == [] and lent_runs(ORIGIN_KEY) == []
 
 
 def test_only_the_owning_machine_fires():
@@ -198,9 +186,9 @@ def test_only_the_owning_machine_fires():
     assert [f.key for f in scheduler.due(T0)] == ["a"]
 
 
-def test_run_assignment_fire_queues_the_brief_naming_the_schedule():
+def test_run_assignment_fire_sends_the_brief_naming_the_schedule():
     brief = Brief(title="nightly", objective="Run the nightly row.")
-    action = RunAssignment(Assignment((RowRef("repo", "q.md", "RT-N"),), "inst-1", brief, "ws:repo:RT-N:x"))
+    action = RunAssignment(Assignment((RowRef("repo", "q.md", "RT-N"),), PROMPT.persona_instance_id, brief, "ws:repo:RT-N:x"))
     def door(ref, persona, request_id, goal_mode, origin, **_):
         return scheduler._turns().start_from(Assignment((ref,), persona, brief, request_id, goal_mode=goal_mode), origin)
 
@@ -208,8 +196,8 @@ def test_run_assignment_fire_queues_the_brief_naming_the_schedule():
     scheduler.arm("nightly", Trigger.at_utc(T0), action)
     assert schedule_store.load_one("nightly").action == action  # the wire round-trips
     scheduler.tick(T0)
-    [entry] = _scheduled_entries()
-    origin = entry.args[send_queue.ORIGIN_ARG]
+    [run] = lent_runs(ORIGIN_KEY)
+    origin = run.origin
     assert origin[ORIGIN_KEY] == "nightly" and origin["work"] == "ws:repo:RT-N:x"
 
 
@@ -236,7 +224,7 @@ def test_run_assignment_fire_without_a_bound_row_door_is_refused_and_advanced():
     scheduler, _ = _scheduler()
     scheduler.arm("orphan", Trigger.at_utc(T0), action)
     [fire] = scheduler.tick(T0)
-    assert fire["refused"] == Reason.DOOR_UNBOUND.value and _scheduled_entries() == []
+    assert fire["refused"] == Reason.DOOR_UNBOUND.value and lent_runs(ORIGIN_KEY) == []
 
 
 @pytest.mark.parametrize(("raw", "cap"), [(None, 4), ("1", 1), ("0", 0), ("-2", 4), ("true", 4), ("'3'", 4)])
@@ -387,12 +375,12 @@ def test_a_paused_schedule_never_fires_and_resume_counts_from_now():
     scheduler.arm("p", Trigger.every(5), PROMPT)
     assert scheduler.set_enabled("p", False).enabled is False
     clock.now = T0 + timedelta(hours=2)
-    assert scheduler.tick(clock.now) == [] and _scheduled_entries() == []
+    assert scheduler.tick(clock.now) == [] and lent_runs(ORIGIN_KEY) == []
     resumed = scheduler.set_enabled("p", True)
     assert resumed.enabled is True and resumed.next_fire == clock.now + timedelta(minutes=5)
     assert scheduler.tick(clock.now) == [], "the two paused hours are not caught up"
     [fire] = scheduler.tick(clock.now + timedelta(minutes=5))
-    assert fire["kind"] == "schedule.fire" and len(_scheduled_entries()) == 1
+    assert fire["kind"] == "schedule.fire" and len(lent_runs(ORIGIN_KEY)) == 1
     with pytest.raises(WorkRefused) as refused:
         scheduler.set_enabled("nope", False)
     assert refused.value.reason is Reason.SCHEDULE_NOT_FOUND
@@ -430,10 +418,10 @@ def test_a_schedule_ends_on_its_date():
     scheduler.arm("dated", Trigger.every(5), PROMPT, ends=(None, T0 + timedelta(minutes=7)))
     fire, ended = scheduler.tick(T0 + timedelta(minutes=5))
     assert fire["kind"] == "schedule.fire" and ended["kind"] == "schedule.ended"
-    assert schedule_store.load_one("dated") is None and len(_scheduled_entries()) == 1
+    assert schedule_store.load_one("dated") is None and len(lent_runs(ORIGIN_KEY)) == 1
     scheduler.arm("late", Trigger.every(5), PROMPT, ends=(None, T0 + timedelta(minutes=2)))
     [ended] = scheduler.tick(T0 + timedelta(minutes=5))
-    assert ended["kind"] == "schedule.ended" and len(_scheduled_entries()) == 1, "past its date it never fires"
+    assert ended["kind"] == "schedule.ended" and len(lent_runs(ORIGIN_KEY)) == 1, "past its date it never fires"
 
 
 def test_a_fire_while_the_last_run_is_still_going_is_skipped_not_counted():
@@ -487,7 +475,7 @@ def test_a_missed_slot_fires_once_and_its_last_result_counts_the_misses():
     clock.now = T0 + timedelta(hours=10, minutes=30)  # off since 12:30: twenty slots, 13:00 to 22:30, passed
     booted, _ = _scheduler(clock=clock)
     assert [receipt["kind"] for receipt in booted.tick()] == ["schedule.fire"]
-    assert booted.tick() == [] and len(_scheduled_entries()) == 2
+    assert booted.tick() == [] and len(lent_runs(ORIGIN_KEY)) == 2
     assert _last_result(booted, "half-hourly")["missed"] == 0, "the result before the restart missed nothing"
     schedule_store.write_result("half-hourly", "done", at=clock.now + timedelta(minutes=3))
     assert _last_result(booted, "half-hourly")["missed"] == 19, "one fire stood in for twenty slots"
@@ -525,7 +513,7 @@ import agent_runtime.serve_process.boot
 from agent_runtime.work_schedules import schedule_ops
 from agent_runtime.work_schedules.serve_scheduler import ServeTickScheduler
 now = [datetime(2027, 1, 4, 12, tzinfo=UTC)]
-turns = SimpleNamespace(queue_message=lambda *_a, **_k: SimpleNamespace(run_id="r"))
+turns = SimpleNamespace(submit_message=lambda *_a, **_k: SimpleNamespace(run_id="r"))
 scheduler = ServeTickScheduler(executor=turns, clock=lambda: now[0], machine=lambda: "machine-a")
 action = {"type": "persona_prompt", "persona_instance_id": "inst-1", "prompt": "hi"}
 for key, trigger in (("every", {"kind": "every", "minutes": 5}),

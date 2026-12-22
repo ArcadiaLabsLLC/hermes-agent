@@ -11,12 +11,9 @@ correction) keeps the notice: its owner replaces it.
 The store, the agent's flush and the closer are the production ones.
 
 RT-CONSOLE-STOP-STILL-SAYS-NOT-PROCESSED: the cases above passed while the live console Stop
-still wrote the notice, because they called the closer with a result typed by hand. The
-console's Stop is ``interrupt_operator_turn`` → ``InterruptScope.cancel("Stopped by the user",
-tool_reason=None)`` → a HARD stop that carries those words as the result's
-``interrupt_message``, which the first rule read as "an interrupt that names itself". The last
-tests run the whole turn (``run_conversation``, real finalizer) and stop it through that seam
-while the model call waits.
+still wrote the notice, because they called the closer with a result typed by hand. The last
+tests run the whole turn (``run_conversation``, real finalizer) and stop it as the session owner
+does (``SessionAuthority.interrupt``: ``request_hard_interrupt``) while the model call waits.
 """
 
 from __future__ import annotations
@@ -27,6 +24,7 @@ from persistence.conversation.sessions import NewSession
 import pytest
 
 from agent.agent_runtime_helpers_placeholders import _INTERRUPTED_PLACEHOLDER
+from agent.interrupt_compat import request_hard_interrupt
 from agent.conversation_loop import _close_durable_failed_turn
 from agent.turn_failure_copy import (
     FAILED_TURN_DISPLAY_KIND,
@@ -93,12 +91,10 @@ def test_a_turn_that_was_not_stopped_by_the_person_keeps_the_notice(tmp_path, mo
 
 def _run_and_stop(tmp_path, monkeypatch, stop):
     """One real turn whose model call is waiting when ``stop(agent)`` lands; returns (result, rows)."""
-    from types import SimpleNamespace
     from unittest.mock import patch
 
-    from agent.interrupt_scope import InterruptScope, bind_interrupt_scope
-    from agent_runtime.chats import persona_chat_native_history
-    from agent_runtime.serve_process.operator_interrupt import interrupt_operator_turn
+    from agent_runtime.upstream_doors import conversation_messages
+    from persistence.conversation.messages import ConversationRequest
     from tests._downstream.state_db_scope import open_test_store
     from run_agent import AIAgent
 
@@ -114,18 +110,12 @@ def _run_and_stop(tmp_path, monkeypatch, stop):
     agent._cached_system_prompt = "You are helpful."
     agent.compression_enabled = False
     agent.save_trajectories = False
-    scope = InterruptScope()
-    serve = SimpleNamespace(
-        inflight_lock=__import__("threading").Lock(),
-        inflight={"r": SimpleNamespace(turn_request_id="turn-1", interrupt_scope=scope)},
-    )
 
     def _waiting_model_call(*_a, **_k):
-        stop(agent, lambda: interrupt_operator_turn(serve, "turn-1"))
+        stop(agent)
         raise InterruptedError("Agent interrupted during API call")  # what the real call raises on the bit
 
     with (
-        bind_interrupt_scope(scope),
         patch.object(agent, "_interruptible_api_call", side_effect=_waiting_model_call),
         patch.object(agent, "_interruptible_streaming_api_call", side_effect=_waiting_model_call),
     ):
@@ -143,16 +133,17 @@ def _run_and_stop(tmp_path, monkeypatch, stop):
         patch.object(agent, "_interruptible_api_call", side_effect=_next_model_call),
         patch.object(agent, "_interruptible_streaming_api_call", side_effect=_next_model_call),
     ):
-        agent.run_conversation("something else", conversation_history=persona_chat_native_history(db, "s"))  # the harness read
+        agent.run_conversation("something else", conversation_history=conversation_messages(
+            db, "s", ConversationRequest(include_lineage=True, repair_alternation=True)))
     db.close()
     result["next_request"] = sent[0]
     return result, rows
 
 
 def test_the_consoles_stop_on_a_waiting_model_call_writes_no_failed_turn_notice(tmp_path, monkeypatch):
-    result, rows = _run_and_stop(tmp_path, monkeypatch, lambda agent, console_stop: console_stop())
+    result, rows = _run_and_stop(tmp_path, monkeypatch, request_hard_interrupt)
 
-    assert result["interrupted"] is True and result["interrupt_message"] == "Stopped by the user"
+    assert result["interrupted"] is True and result.get("interrupt_message") is None
     said = [row["content"] for row in rows if row["role"] == "assistant"]
     assert FAILED_TURN_NOTICE not in said and PARTIAL_FAILED_TURN_NOTICE not in said, (
         "the console's Stop still told the person their request was not processed")
@@ -165,7 +156,7 @@ def test_a_stopped_message_is_not_sent_to_the_model_again_inside_the_next_one(tm
     display-only notice is stripped before a provider request, so the stopped user row and the
     next one merged into one message. The hidden row stays on the wire as the assistant's
     placeholder, so the two stay apart."""
-    result, _rows = _run_and_stop(tmp_path, monkeypatch, lambda agent, console_stop: console_stop())
+    result, _rows = _run_and_stop(tmp_path, monkeypatch, request_hard_interrupt)
 
     last_user = [m for m in result["next_request"] if m.get("role") == "user"][-1]
     assert "something else" in str(last_user["content"]) and "please work" not in str(last_user["content"]), (
@@ -176,7 +167,7 @@ def test_a_run_budget_that_ends_a_waiting_model_call_keeps_the_notice(tmp_path, 
     """The harness wall ends the turn through the same interrupt seam, softly and with its own
     words (``operator_turn_policy``): not a person's stop."""
     result, rows = _run_and_stop(
-        tmp_path, monkeypatch, lambda agent, _console_stop: agent.interrupt("live run budget exceeded"))
+        tmp_path, monkeypatch, lambda agent: agent.interrupt("live run budget exceeded"))
 
     assert result["interrupted"] is True and result["interrupt_message"] == "live run budget exceeded"
     assert rows[-1]["content"] == FAILED_TURN_NOTICE and rows[-1]["display_kind"] == FAILED_TURN_DISPLAY_KIND

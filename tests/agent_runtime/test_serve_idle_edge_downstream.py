@@ -7,7 +7,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.serve.lifecycle import serve_idle
 from agent_runtime.serve.lifecycle.serve_busy import busy_frame, pump_sends
 from agent_runtime.serve.lifecycle.serve_lifecycle import recovery
@@ -34,7 +33,6 @@ def _session(pending):
 
 def test_the_idle_edge_waits_for_every_hold(monkeypatch):
     """Killing mutation: drop the discussion check from idle_hold (a discussion round reads idle)."""
-    monkeypatch.setattr(chat_root_send_queue, "entries_from", lambda origin: [])
     running = set()
     monkeypatch.setitem(sys.modules, "cron.scheduler", SimpleNamespace(get_running_job_ids=lambda: running))
 
