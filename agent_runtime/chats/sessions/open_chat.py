@@ -326,11 +326,12 @@ def _move_off_a_busy_holder(ask, session_db, holder, persona_id):
     from agent_runtime.agents import install_id
     from agent_runtime.chats.sessions.staff import StaffRefused, idle_instances, reuse_idle_or_place
     from agent_runtime.chats.sessions.persona_chat_continuity.lease import chat_root_is_busy
-    from agent_runtime.store import agent_staffing_lock, send_queue_has_entries
+    from agent_runtime.store import agent_staffing_lock, owner_runs_chat, send_queue_has_entries
 
     workspace_id = getattr(holder, "workspace_id", None)
     # A chat with a turn in it stays where the turn runs: opening it is watching it.
-    if not workspace_id or send_queue_has_entries(ask.session_id) or chat_root_is_busy(ask.session_id, probe_owner="open-chat"):
+    if (not workspace_id or send_queue_has_entries(ask.session_id) or owner_runs_chat(ask.session_id)
+            or chat_root_is_busy(ask.session_id, probe_owner="open-chat")):
         return None
     key = hashlib.sha256(str(ask.idempotency_key or ask.session_id).encode()).hexdigest()
     with agent_staffing_lock(install_id(), holder.persona_id, workspace_id):
