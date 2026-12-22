@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 __layer__ = "lanes"
-__all__ = ["BackgroundAnswers", "background_answers", "promises_an_answer", "reply_text"]
+__all__ = ["BackgroundAnswers", "background_answers", "promises_an_answer", "reply_text", "rows_of_the_turn"]
 
 _DEPTH = 6
 #: Told when the work's result was answered together with somebody else's message.
@@ -112,6 +112,16 @@ def _tells(row: Any, left: set[str]) -> tuple[set[str], set[str]]:
             if kind == "completion" or (kind == "async_delegation" and rest == [""]):
                 ended.add(work)
     return told, ended
+
+
+def rows_of_the_turn(result: dict[str, Any]) -> list[dict[str, Any]]:
+    """The rows an ended turn wrote; of a chat compressed meanwhile, whose result holds the earlier turns too, those after
+    the last user row."""
+
+    rows = [row for row in result.get("messages") or () if isinstance(row, dict)]
+    if result.get("_messages_are_turn_suffix"):
+        return rows
+    return rows[max((at for at, row in enumerate(rows) if row.get("role") == "user"), default=-1) + 1:]
 
 
 def _left_behind(result: Any) -> set[str]:

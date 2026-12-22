@@ -5,6 +5,7 @@ The door of the fork feature ``agent-requests``: the serve, the harness CLI and 
 (``running_work.install_owner_route``).
 
 - ``on_owner``: sends the request, keeps its note, delivers its answer or stops it.
+- ``ending``: how the request's turn ended, in the words the asking agent reads.
 - ``from_peer``: a paired install's request, run here.
 """
 

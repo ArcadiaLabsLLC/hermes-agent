@@ -504,6 +504,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "background_call_rpc": "agent_runtime.chat_turn.engine.owner_calls",
     "promises_an_answer": "agent_runtime.chat_turn.engine.left_in_background",
     "reply_text": "agent_runtime.chat_turn.engine.left_in_background",
+    "rows_of_the_turn": "agent_runtime.chat_turn.engine.left_in_background",
     "running_turns_rpc": "agent_runtime.chat_turn.engine.owner_calls",
     "stop_call_rpc": "agent_runtime.chat_turn.engine.owner_calls",
     "turn_stop_handle": "agent_runtime.chat_turn.engine.live_turns",
