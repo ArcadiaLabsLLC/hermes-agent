@@ -8,6 +8,7 @@ import contextvars
 import os
 import subprocess
 import sys
+import sqlite3
 import time
 import types
 
@@ -206,21 +207,21 @@ def test_a_row_and_a_schedule_each_run_once_and_an_until_done_row_is_continued_b
         raise AssertionError(asked())
 
     def fire():
-        return turns.submit_message(client, agent, "/yolo water the plants", key="Daily", fire_id="daily:1")
+        return turns.submit_message(client, agent, "/yolo water the plants", key="Daily", fire_id="daily:1", origin={})
 
     def claim(request_id, title):
         brief = Brief(title=title, objective=title, tests=(f"test -f {finished}",))
         return turns.submit_from(client, Assignment((RowRef("repo", "q.md", "RT-1"),), agent, brief, request_id,
-                                                    goal_mode=GoalMode.UNTIL_DONE))
+                                                    goal_mode=GoalMode.UNTIL_DONE), {})
 
     run = fire()  # an agent that never chatted: its home chat is made first
-    session_id = run.partition("/")[0]
+    session_id = run.root_session_id
     with open_persistence(profile_scope(home=home)) as db:
         assert {db.sessions.get(session_id).model_config.get(key) for key in STAMP_KEYS} >= {
             session_id, persona.id, agent}
     until(lambda: len(model.requests) == 1)
     assert fire() == run
-    assert claim("row-1", "Finish it") == f"{session_id}/work:row-1"
+    assert claim("row-1", "Finish it").run_id == f"{session_id}/work:row-1"
     with pytest.raises(WorkRefused) as busy:
         claim("row-2", "Another")
     assert busy.value.reason is Reason.EXECUTOR_BUSY
@@ -271,13 +272,88 @@ def test_an_older_home_chat_is_taken_over_only_for_a_run_on_the_session_authorit
     client = AuthorityClient(authority.held["runner"], authority.loop)
     with persona_chat_root_lease(chat), pytest.MonkeyPatch.context() as patch, pytest.raises(WorkRefused) as busy:
         patch.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)
-        turns.submit_message(client, agent, "water the plants", key="Daily", fire_id="daily:1")
+        turns.submit_message(client, agent, "water the plants", key="Daily", fire_id="daily:1", origin={})
     assert busy.value.reason is Reason.UNAVAILABLE and stored() == before  # the fire stays due
-    run = turns.submit_message(client, agent, "water the plants", key="Daily", fire_id="daily:1")
-    assert run == f"{chat}/sched:daily:1" and stored()[1] == (None, True)
+    run = turns.submit_message(client, agent, "water the plants", key="Daily", fire_id="daily:1", origin={})
+    assert run.run_id == f"{chat}/sched:daily:1" and stored()[1] == (None, True)
     for _ in range(600):
         if model.requests:
             break
         time.sleep(0.1)
     said = [m["content"] for m in model.requests[0]["messages"] if m["role"] == "user"]
     assert "remember the lighthouse" in said[0] and "water the plants" in said[-1]
+
+
+def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_turns, tmp_path, monkeypatch):  # noqa: F811
+    """On: nothing enters the old queue, and a run reads as live while its owner holds it or its goal goes on."""
+    from datetime import UTC, datetime
+
+    from agent_runtime.chat_turn import chat_root_send_queue, lent_runs
+    from agent_runtime.work import PersonaPrompt, PersonaTurnExecutor, RowRef, Trigger
+    from agent_runtime.work.boards.work_store.executor import (
+        REPEATS_ORIGIN_KEY, WORKSPACE_ORIGIN_KEY, Assignment, GoalMode)
+    from agent_runtime.work.boards.work_store.models import Brief
+    from agent_runtime.work.boards.work_store.persona_turn import live_runs
+    from agent_runtime.work_schedules import ServeTickScheduler
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+
+    monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    authority, model, persona = persona_turns
+    client, agent = AuthorityClient(authority.held["runner"], authority.loop), mint_instance(persona).id
+    monkeypatch.setattr("agent_runtime.chat_turn.AuthorityClient", lambda: client)
+    turns, at, ref = PersonaTurnExecutor(), datetime(2026, 10, 18, 12, tzinfo=UTC), RowRef("repo", "q.md", "RT-1")
+
+    def until(done):
+        for _ in range(600):
+            if done():
+                return
+            time.sleep(0.1)
+        raise AssertionError(len(model.requests))
+
+    model.script = [{"sleep": 2, "text": "watered"}]
+    scheduler = ServeTickScheduler(executor=turns, machine=lambda: "machine-a", clock=lambda: at)
+    scheduler.arm("daily", Trigger.at_utc(at), PersonaPrompt(agent, "water the plants"))
+    [fire] = scheduler.tick(at)
+    assert fire["refused"] is None and [run.run_id for run in lent_runs("schedule")] == [fire["run_id"]]
+    until(lambda: not lent_runs("schedule"))
+
+    brief = Brief(title="Finish it", objective="Finish it", tests=(f"test -f {tmp_path / 'finished'}",))
+    model.script = [{"text": "working"}, {"sleep": 4, "text": "still working"}]
+    run = turns.start_from(Assignment((ref,), agent, brief, "row-1", goal_mode=GoalMode.UNTIL_DONE),
+                           {WORKSPACE_ORIGIN_KEY: "ws", REPEATS_ORIGIN_KEY: True})
+    until(lambda: len(model.requests) >= 3)  # the first turn is over: its goal sent the next
+    [live] = live_runs()
+    assert (live.run_id, live.rows, live.repeats, live.workspace_id) == (run.run_id, (ref,), True, "ws")
+    client.clear_goal(authority.home, run.root_session_id)
+    until(lambda: not live_runs())
+    queue = chat_root_send_queue.chat_root_send_queue_dir()
+    assert not queue.is_dir() or not [entry for entry in queue.rglob("*") if entry.is_file()]
+
+
+def test_a_run_lost_with_its_owner_is_settled_by_the_chats_next_run(persona_turns, monkeypatch):  # noqa: F811
+    """Nobody watches a scheduled chat: a turn left ``unknown`` would hold every later run of it."""
+    from types import SimpleNamespace
+
+    from agent_runtime.chat_turn import lent_runs, submit_lent_run
+
+    authority, _model, _persona = persona_turns
+    client, home = AuthorityClient(authority.held["runner"], authority.loop), authority.home
+    session_id = authority.turn("hello").session_id
+    settled = []
+
+    def lend(submission_id, **patches):
+        fake = SimpleNamespace(submit=client.submit, resolve_unknown=lambda *row: settled.append(row), **patches)
+        return submit_lent_run(fake, home, session_id, "Tidy up.", subject=host_owner_subject(), origin={"schedule": "daily"},
+                               submission_id=submission_id, turn_author=WORK)
+
+    sent = lend("sched:daily:1")
+    _wait(client, home, session_id, sent["admission_id"], "terminal")
+    with sqlite3.connect(home / "state.db") as db:
+        db.execute("UPDATE session_admissions SET status='unknown', outcome=NULL, generation=7 WHERE admission_id=?",
+                   (sent["admission_id"],))
+    assert lent_runs("schedule") == []
+    lend("sched:daily:1")
+    assert settled == []  # the same run sent again is answered, never settled or run
+    lend("sched:daily:2")
+    assert settled == [(home, session_id, sent["admission_id"], 7)]

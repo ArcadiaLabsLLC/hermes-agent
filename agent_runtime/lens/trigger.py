@@ -652,14 +652,14 @@ class LensForge:
             stop_event.wait(TICK_SECONDS)
 
 
-def start_lens_forge(*, stop_event: threading.Event) -> threading.Thread | None:
+def start_lens_forge(*, stop_event: threading.Event, forge: Forge = forge_episode_turn) -> threading.Thread | None:
     """Start the exit door on a daemon thread beside the poller. None when Lens is not shipped."""
 
     from .poller import lens_shipped
 
     if not lens_shipped():
         return None
-    thread = threading.Thread(target=LensForge().run, args=(stop_event,), name="harness-serve-lens-forge",
+    thread = threading.Thread(target=LensForge(forge=forge).run, args=(stop_event,), name="harness-serve-lens-forge",
                               daemon=True)
     thread.start()
     return thread

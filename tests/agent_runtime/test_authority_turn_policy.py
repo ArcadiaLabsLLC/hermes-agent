@@ -20,6 +20,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
+pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway
+
 
 class _Model:
     """Scripted chat-completions endpoint: each request pops one reply (text, a tool call, or a slow text)."""

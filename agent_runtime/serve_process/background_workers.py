@@ -36,9 +36,17 @@ def _start_lens_workers(stop: threading.Event) -> None:
         start_lens_poller(stop_event=stop, push_bound_since=listener_bound_since)
 
     def _forge() -> None:
+        from agent_runtime.install_roots import session_owner_chats
         from agent_runtime.lens import start_lens_forge
 
-        start_lens_forge(stop_event=stop)
+        # MUTATION: start the default forge and test_an_episodes_turn_goes_by_the_switch finds the old one.
+        if session_owner_chats():
+            from agent_runtime.chat_turn import AuthorityClient
+            from agent_runtime.serve_process.lens_session_turn import session_episode_forge
+
+            start_lens_forge(stop_event=stop, forge=session_episode_forge(AuthorityClient()))
+        else:
+            start_lens_forge(stop_event=stop)
 
     def _ingress() -> None:
         from agent_runtime.lens import start_lens_ingress

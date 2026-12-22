@@ -5,19 +5,41 @@ One file per lent run, ``<store_root>/run_records/<sha256(submission_id)>.json``
 submit and read once by the policy door (:mod:`.authority_policy`), which removes it when the turn ends and refuses
 a lent run (``work:``, ``sched:``, ``run:``, ``lens:``) that has none. Nothing sweeps the folder: :func:`submit_lent_run`
 takes back the record of a run that will not come to read it.
+
+Beside it, ``<sha256>.run`` keeps what a run is for (its ``origin``: a row, a schedule) until the run is over, past
+the turn itself when a goal goes on with it. :func:`lent_runs` reads them against the chat's own store.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
+import time
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from agent_runtime.chat_turn.engine.authority_client import AuthorityClient
 
 __layer__ = "lanes"
-__all__ = ["lent_skills_prompt", "run_record_path", "submit_lent_run", "take_spent"]
+__all__ = ["LentRun", "lent_runs", "lent_skills_prompt", "run_record_path", "submit_lent_run", "take_spent"]
+
+logger = logging.getLogger(__name__)
+
+#: How long a run its owner holds no admission for may still be on its way there.
+_SENDING_S = 60.0
+
+
+class LentRun(NamedTuple):
+    """One run on its chat's owner: ``origin`` says what it is for, as a queued send's origin does."""
+
+    root_session_id: str
+    submission_id: str
+    origin: dict[str, Any]
+
+    @property
+    def run_id(self) -> str:
+        return f"{self.root_session_id}/{self.submission_id}"
 
 
 def run_record_path(submission_id: str) -> Path:
@@ -43,11 +65,13 @@ def take_spent(submission_id: str) -> dict[str, Any] | None:
 
 def submit_lent_run(client: AuthorityClient, profile_home: Path, session_id: str, text: str, *, subject: str,
                     submission_id: str, turn_author: dict[str, Any], workdir: str | None = None,
-                    skill_prompt: str | None = None, lens: dict[str, Any] | None = None) -> dict[str, Any]:
+                    skill_prompt: str | None = None, lens: dict[str, Any] | None = None,
+                    origin: dict[str, Any] | None = None, goal: str | None = None) -> dict[str, Any]:
     """Lend the run its record and submit it (:meth:`.AuthorityClient.submit`); its receipt.
 
     Unattended, on the chat lane's default wall. A submit whose outcome is unknown may be repeated: the same id
-    writes the same record and answers the same admission."""
+    writes the same record and answers the same admission. A run with an ``origin`` is one of :func:`lent_runs` until
+    it ends, and until the chat's ``goal`` does when it was sent for one."""
 
     from hermes_cli.gateway_client import GatewayRPCError, GatewayUnavailableError
     from utils.files import atomic_write_text
@@ -60,19 +84,85 @@ def submit_lent_run(client: AuthorityClient, profile_home: Path, session_id: str
         "submission_id": submission_id, "workdir": workdir, "skill_prompt": skill_prompt, "unattended": True,
         "max_wall_seconds": float(mission_chat_default_max_seconds()), **({"lens": lens} if lens else {})},
         ensure_ascii=False))
+    note = path.with_suffix(".run")
+    if origin is not None:
+        _settle_lost_runs(client, profile_home, session_id, submission_id)
+        atomic_write_text(note, json.dumps({"root_session_id": session_id, "submission_id": submission_id,
+                                            "origin": origin, "home": str(profile_home), "goal": goal}, ensure_ascii=False))
     try:
         receipt = client.submit(profile_home, session_id, text, subject=subject, submission_id=submission_id,
                                 turn_author=turn_author)
     except GatewayUnavailableError:
         path.unlink(missing_ok=True)
+        note.unlink(missing_ok=True)
         raise
     except GatewayRPCError as refusal:
         if str(refusal) != "admission_conflict":  # a conflict is an earlier run of this id: the record is its own
             path.unlink(missing_ok=True)
+            note.unlink(missing_ok=True)
         raise
     if receipt["status"] in ("terminal", "unknown"):
         path.unlink(missing_ok=True)  # the run is over, or lost with its owner: it reads no record again
     return receipt
+
+
+def lent_runs(origin_key: str) -> list[LentRun]:
+    """The runs alive on their chats' owners whose origin names ``origin_key``: queued, running, or carried on by the
+    goal they were sent for. One that cannot be read counts as alive: what asks is about to start another."""
+
+    return [LentRun(note["root_session_id"], note["submission_id"], note["origin"])
+            for path, note in _notes() if note["origin"].get(origin_key) and _alive(path, note)]
+
+
+def _notes() -> list[tuple[Path, dict[str, Any]]]:
+    found = []
+    for path in sorted(run_record_path("").parent.glob("*.run")):
+        try:
+            found.append((path, json.loads(path.read_text(encoding="utf-8"))))
+        except (OSError, ValueError):  # ended since the listing
+            continue
+    return found
+
+
+def _alive(path: Path, note: dict[str, Any]) -> bool:
+    """Whether the run goes on, by its admission in the chat's own store; the note of one that ended is dropped."""
+
+    from persistence_assembly import open_persistence_reader
+
+    try:
+        with open_persistence_reader(note["home"]) as db:
+            sent = db.admissions.match(request_id=note["submission_id"])
+            if not sent and time.time() - path.stat().st_mtime < _SENDING_S:
+                return True
+            if any(row.status in ("queued", "started") for row in sent):
+                return True
+            if any(row.status == "unknown" for row in sent):
+                return False  # its owner died with it: never run again, and settled by the next run of the chat
+            # MUTATION: drop the goal and test_the_switch_alone's run reads over while its goal still works it.
+            if sent and note["goal"]:
+                held = json.loads(db.state_meta.get(f"goal:{note['root_session_id']}") or "{}")
+                if held.get("status") == "active" and held.get("goal") == note["goal"]:
+                    return True
+    except Exception:
+        logger.warning("whether the run %s goes on cannot be read; counted as running", note["submission_id"], exc_info=True)
+        return True
+    path.unlink(missing_ok=True)
+    return False
+
+
+def _settle_lost_runs(client: AuthorityClient, profile_home: Path, session_id: str, submission_id: str) -> None:
+    """Settle the chat's lent runs that died with their owner: until then the chat starts no turn, and nobody is there
+    to say so. A run sent again under its own id stays as it is: it is answered, never run twice."""
+
+    from persistence_assembly import open_persistence_reader
+
+    lost = {note["submission_id"] for _path, note in _notes() if note["root_session_id"] == session_id} - {submission_id}
+    if not lost:
+        return
+    with open_persistence_reader(profile_home) as db:
+        rows = [row for row in db.admissions.list(session_id=session_id) if row.status == "unknown" and row.request_id in lost]
+    for row in rows:
+        client.resolve_unknown(profile_home, session_id, row.admission_id, row.generation)
 
 
 def lent_skills_prompt(profile_home: Path, session_id: str, skills: list[str]) -> str:
