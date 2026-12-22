@@ -42,13 +42,6 @@ def chat_head(monkeypatch, isolate_agent_runtime_root):
     monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
 
 
-def _create(**params) -> dict:
-    return serve_rpc.handle_request({
-        "jsonrpc": "2.0", "id": "create", "method": "runtime.persona.instance.create",
-        "params": {"persona_id": "qa", **params},
-    })
-
-
 def _make(**params) -> dict:
     """Eternia's Create independent copy: the one create, seated in a workspace (an unseated
     create makes a template with no chat to own, ``test_serve_rpc_agent_create_unseated``)."""
@@ -76,11 +69,6 @@ def _personas() -> set[str]:
     return {p.id for p in AgentStore().list_all()}
 
 
-def test_the_manifest_publishes_the_scope_so_a_client_can_refuse_an_older_runtime():
-    # Mutation: drop "client_scope" from twin_params' row -> red.
-    assert "client_scope" in serve_rpc.manifest()["params"]["runtime.persona.instance.create"]
-
-
 def test_a_scoped_copy_opens_for_its_maker_and_refuses_another_account(qa_persona):
     reply = _make(display_name="Scout", idempotency_key="copy-1", client_scope=OWNER)
     row = reply["result"]
@@ -97,47 +85,10 @@ def test_a_scoped_copy_opens_for_its_maker_and_refuses_another_account(qa_person
     assert "result" in told(OWNER, "Answer in French.")  # at the revision the refused write left alone
 
 
-@pytest.mark.parametrize(("key", "door"), [("add_instance", "runtime.agent.place"),
-                                           ("independent_agent", "runtime.agent.create")])
-def test_a_create_that_asks_to_place_or_copy_is_refused_naming_the_door(qa_persona, key, door):
-    before = (_personas(), set(_instances()))
-
-    reply = _create(display_name="QA desk", client_scope=OWNER, **{key: True})
-
-    assert "result" not in reply, reply
-    assert reply["error"]["data"]["reason"] == "placing_door_moved"
-    assert reply["error"]["data"]["use"] == door
-    assert (_personas(), set(_instances())) == before
-
-
-def test_a_scoped_operator_chat_belongs_to_its_maker(qa_persona):
-    # Mutation: drop ``client_scope=client_scope`` from ``durable_chat_root`` in
-    # ``create_operator_chat`` -> red: owner is None.
-    from agent_runtime.workspaces import ensure_default_scope
-
-    ensure_default_scope()
-    reply = _create(display_name="QA Agent", client_scope=OWNER)
-    assert "result" in reply, reply
-    row = reply["result"]
-    assert row["client_scope"] == OWNER
-    assert _owner_of(row) == OWNER
-
-
 def test_an_unscoped_create_keeps_the_operator_behaviour(qa_persona):
     row = _make(display_name="Lone", idempotency_key="copy-u")["result"]
     assert "client_scope" not in row
     assert _owner_of(row) is None
-
-
-@pytest.mark.parametrize("owner", [None, "", "someone@example.test", "A" * 64, 123])
-def test_a_malformed_scope_is_refused_before_any_write(qa_persona, owner):
-    # Mutation: remove the ``request_client_scope`` check in
-    # ``chat_verbs.instance_create.create_persona_instance`` -> red on ``None``:
-    # a JSON null passes the argv door's check and an unowned copy is minted.
-    before = (_personas(), set(_instances()))
-    reply = _create(display_name="Scout", client_message_id="chat-bad", client_scope=owner)
-    assert reply["error"]["data"]["reason"] == "invalid_client_scope", reply
-    assert (_personas(), set(_instances())) == before
 
 
 def test_the_argv_verb_refuses_a_malformed_scope_before_any_write(qa_persona, capsys):

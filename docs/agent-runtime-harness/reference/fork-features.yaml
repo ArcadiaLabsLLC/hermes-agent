@@ -559,7 +559,6 @@ features:
         does: >-
           Changes which agents exist: creates, copies, edits, retires or rebinds one.
         calls:
-          - runtime.persona.instance.create
           - runtime.agent.*
         commands:
           - harness persona instance create
@@ -632,9 +631,6 @@ features:
           activity.
         calls:
           - runtime.persona.chat.*
-        commands:
-          - harness persona chat *
-          - harness persona-instance chat-bindings
         paths:
           - agent_runtime/chats/__init__.py
           - agent_runtime/chats/locations.py
@@ -698,7 +694,6 @@ features:
           - agent_runtime/chats/sessions/conversation_access.py
           - agent_runtime/chats/sessions/operator_session_access.py
           - agent_runtime/chats/sessions/persona_chat_history/__init__.py
-          - agent_runtime/chats/sessions/persona_chat_history/content.py
           - agent_runtime/chats/sessions/persona_chat_history/curation.py
           - agent_runtime/chats/sessions/persona_chat_history/curation_memo.py
           - agent_runtime/chats/sessions/persona_chat_history/curation_state.py
@@ -707,7 +702,6 @@ features:
           - agent_runtime/chats/sessions/persona_chat_history/messages.py
           - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
           - agent_runtime/chats/sessions/persona_chat_history/role_curators.py
-          - agent_runtime/chats/sessions/persona_chat_history/search.py
           - agent_runtime/chats/sessions/persona_chat_history/media_messages.py
           - agent_runtime/chats/sessions/persona_chat_history/text.py
           - agent_runtime/chats/sessions/persona_chat_history/trace.py
@@ -781,11 +775,6 @@ features:
         name: Starting a chat
         does: >-
           Starts a chat: opens it, warms its agent, sends its first message.
-        calls:
-          - runtime.persona.instance.open_chat
-          - runtime.home.*
-        commands:
-          - harness persona instance open-chat
         paths:
           - agent_runtime/chats/sessions/home_next_chat.py
           - agent_runtime/chats/sessions/open_chat.py
@@ -983,8 +972,6 @@ features:
         name: Starting a chat
         does: >-
           Starts a chat: opens it, warms its agent, sends its first message.
-        calls:
-          - runtime.persona.prewarm
         paths:
           - agent_runtime/chat_turn/engine/first_send_start.py
           - agent_runtime/chat_turn/warmup/__init__.py
@@ -1108,13 +1095,11 @@ features:
       - runtime.skills.*
       - runtime.harness.skills.*
       - runtime.persona.set_skills
-      - runtime.chat.queue_skill
       - runtime.workspace.skills.*
       - runtime.realm.skills.*
     commands:
       - harness skills *
       - harness persona set-skills
-      - harness mission-chat queue-skill
     paths:
       - agent_runtime/skills/
     extraction: RT-PKG-FINDING-INSTALLING-AND-REVIEWING-SKILLS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR

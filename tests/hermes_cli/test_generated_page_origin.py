@@ -10,19 +10,17 @@ from agent_runtime.chat_turn import mission_chat_turn_record, operator_origin, t
 from agent_runtime.chats import persona_chat_session_messages
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
-from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message, chat_turn_root
 from persistence.conversation.messages import NewMessage
 from persistence.conversation.sessions import NewSession
 from tests._downstream.state_db_scope import open_test_store
-from tests.agent_runtime.chat_seed import call, fixture
+from tests.agent_runtime.chat_seed import fixture
 from tests.hermes_cli.test_mission_chat_budget_payload import (
-    _SESSION_ID, _TranscriptDB, _seed, isolate_agent_runtime_root,
+    _SESSION_ID, _TranscriptDB, _seed, isolate_agent_runtime_root,  # noqa: F401  (a fixture)
 )
 from tests.hermes_cli.test_mission_chat_turn_phases import _args
 from tests.chat_turn_request import unserved_turn
 
-__all__ = ["isolate_agent_runtime_root"]
 ACCOUNT = "a" * 64
 
 
@@ -111,74 +109,6 @@ def test_ambiguous_native_reply_is_never_chosen_by_order():
     assert operator_origin("install", None, "chat", "k_0", "k:0") is None
     assert operator_origin("install", ACCOUNT, "chat", "other", "k:0") is None
 
-
-def test_scoped_status_and_attachment_after_lost_ack(tmp_path, monkeypatch):
-    home = tmp_path / "home"
-    target = fixture(home, monkeypatch, "Page")
-    root = target["session_id"]
-    key = "k:0"
-    expected = _expected(target["install_id"], root, key)
-    params = {**target, "turn_request_id": key, "client_scope": ACCOUNT, "message": "same"}
-    with closing(open_test_store(db_path=home / "state.db")) as db:
-        db.sessions.patch_model_config(root, {"client_scope": ACCOUNT})
-    jobs = []
-    assert call("message", params, spawn=lambda *args: jobs.append(args))["result"]["accepted"]
-    # The accepted turn's native rows land after its accept receipt (a message recorded with no
-    # receipt is refused ``chat_turn_receipt_missing``, ``message_admission.require_new_message``);
-    # the ack is lost, and the resend replays the receipt instead of starting a second turn.
-    with closing(open_test_store(db_path=home / "state.db")) as db:
-        db.messages.append(root, NewMessage(role="user", content="same", platform_message_id=key))
-        db.messages.append(root, NewMessage(role="assistant", content="same", platform_message_id=key + ":assistant:1"))
-        [reply] = [r for r in persona_chat_session_messages(session_id=root, session_db=db,
-                   client_scope=ACCOUNT)["messages"] if r.get("client_message_id") == key + ":assistant:1"]
-    assert call("message", params, spawn=lambda *args: jobs.append(args))["result"]["accepted"]
-    assert len(jobs) == 1
-    for state in ("executing", "projected"):
-        metadata = {"root_chat_session_id": root}
-        if state == "projected":
-            metadata.update(native_committed=True, native_assistant_message_id=reply["id"], stored_reply="same")
-        result = transition_mission_chat_turn(session_id=root, client_message_id=key, turn_id="k_0",
-            origin=expected if state == "executing" else None, write_ahead=state == "executing", state=state, metadata=metadata)
-        assert result.value == "persisted", (state, result)
-    attached = call("read", params)["result"]
-    status = call("status", params)["result"]
-    assert status["origin"] == attached["requested_execution"]["origin"] == expected
-    assert status["receipt_state"] == "accepted" and status["journal_state"] == "projected"
-    assert status["reply_row_id"] == reply["id"] and status["read_revision"] > attached["read_revision"]
-    miss = call("status", {**params, "turn_request_id": "k_0"})["result"]
-    assert miss["outcome"] == "unsettled"
-    assert miss["receipt_state"] == "not_recorded" and miss["journal_state"] is None and "origin" not in miss
-    # No in-process history, emitter, identity or receipt cache survives this read.
-    import subprocess
-    import sys
-
-    child = subprocess.run([sys.executable, "-c",
-        "import json,sys; from tests.agent_runtime.chat_seed import call; "
-        "print(json.dumps(call('read', json.load(sys.stdin))['result']))"],
-        input=json.dumps(params), text=True, capture_output=True, timeout=15, check=True)
-    cold = json.loads(child.stdout.splitlines()[-1])
-    assert cold["requested_execution"]["origin"] == expected
-    history = serve_rpc.handle_request(dict(jsonrpc="2.0", id="history", method="runtime.persona.chat.history",
-        params={"session_id": root, "client_scope": ACCOUNT}), serve_rpc.RpcContext())
-    for page in (attached, history["result"], cold):
-        assert [r["id"] for r in page["messages"] if r.get("origin") == expected] == [reply["id"]]
-    for operation in ("read", "status"):
-        assert "error" in call(operation, {**params, "client_scope": "b" * 64})
-        assert "error" in call(operation, {**params, "install_id": "different"})
-    with closing(open_test_store(db_path=home / "state.db")) as db:
-        db.sessions.patch_model_config(root, {"client_scope": "b" * 64})
-    assert "error" in call("status", params)
-    assert "error" in call("read", params)
-    rebound = call("read", {**params, "client_scope": "b" * 64})["result"]
-    assert not any("origin" in row for row in rebound["messages"])
-    assert "origin" not in call("status", {**params, "client_scope": "b" * 64})["result"]
-    with monkeypatch.context() as other:
-        second = fixture(tmp_path / "second", other, "Page")
-        assert second["session_id"] == root and second["install_id"] != target["install_id"]
-        with closing(open_test_store(db_path=tmp_path / "second" / "state.db")) as db:
-            db.sessions.patch_model_config(root, {"client_scope": ACCOUNT})
-        other_status = call("status", {**params, **second})["result"]
-        assert other_status["receipt_state"] == "not_recorded" and "origin" not in other_status
 
 def test_cold_join_uses_root_and_native_identity_not_order_or_words(tmp_path, monkeypatch):
     from agent_runtime.chat_views.history_messages import _conversation_history_message

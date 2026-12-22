@@ -48,9 +48,7 @@ def clear_chat_session_binding(
     Nulls the chat pointer when it names ``session_id``, demotes a chat-holding
     mode to ``configured``, writes once and emits
     ``persona_instance.chat_binding_cleared``. Returns the repair record, or
-    ``None`` when the instance never pointed at that session. The ``persona chat
-    delete`` verb and the ``repair_missing_chat_session_bindings`` sweep both go
-    through here.
+    ``None`` when the instance never pointed at that session.
 
     :func:`rollback_chat_root_bind` is the one other unbind: it RESTORES the
     pointer a failed mint replaced and must never raise inside its caller's

@@ -553,10 +553,7 @@ class HistorySummary:
                 if self.accountant is not None:
                     # Anomalous on purpose: the instance still points at a session
                     # SessionDB no longer has. Hiding the row is correct here (this
-                    # projection is READ-ONLY), but the stale binding is a real
-                    # defect a write path must clear —
-                    # ``repair.repair_missing_chat_session_bindings``
-                    # via ``harness persona-instance reconcile``.
+                    # projection is READ-ONLY).
                     self.accountant.consider(1)
                     self.accountant.drop("session_not_in_db", entity_id=session_id)
                 continue
@@ -646,8 +643,8 @@ class HistorySummary:
                 transcript=self.transcript,
             )
             if session_id in self.retired_holder_sessions:
-                # The holder is retired: the row is its agent's saved chat. Opening it is
-                # ``runtime.persona.instance.open_chat`` with ``move: true`` onto a live instance.
+                # The holder is retired: the row is its agent's saved chat. Opening it moves
+                # it onto a live instance.
                 row["holder_retired"] = True
             visible.append(row)
         if self.accountant is not None:

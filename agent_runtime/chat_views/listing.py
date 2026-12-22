@@ -9,8 +9,7 @@ A call names the account it reads for (``client_scope``; ``None``: this install'
 row). Every chat part of a channel (its ``session_id``, ``conversation``, ``history``, ``trace`` and
 ``dispatch_deliveries``) then comes only from chats the chats' one owner rule opens to that account
 (``conversation_owner.owner_admits``, through ``chat_owners.readable_chat_ids`` and the history read's own
-``client_scope``): its own and untagged chats; another account's chat answers as no chat, as
-``runtime.persona.chat.list`` does (row ``RT-PKG-A-CHANNEL-READ-FROM-A-PAIRED-DEVICE-CARRIES-ONLY-ITS-ACCOUNTS-CHAT``).
+``client_scope``): its own and untagged chats; another account's chat answers as no chat (row ``RT-PKG-A-CHANNEL-READ-FROM-A-PAIRED-DEVICE-CARRIES-ONLY-ITS-ACCOUNTS-CHAT``).
 """
 
 from __future__ import annotations
@@ -49,8 +48,8 @@ def operator_channel_rows(channels: list) -> list:
     RT-FU-EVERY-NEKO-REPLY-RE-READS-THE-WHOLE-LIVE-CHAT-BEFORE-ETERNIA-SHOWS-IT): a channel's
     conversation once carried the chat's last transcript, re-read whole after every reply
     to fill it. The conversation keeps its title, state and counts, flagged
-    ``messages_evicted`` like the chat-list rows, so a reader takes the chat's own read
-    (``runtime.persona.chat.history``) when it is opened. The live turn still rides the
+    ``messages_evicted`` like the chat-list rows, so a reader takes the chat's own read when it is
+    opened. The live turn still rides the
     channel's ``trace``. The chat's dispatch deliveries ride the channel as
     ``dispatch_deliveries`` (off their stored markers), the banners' source."""
 

@@ -2,7 +2,7 @@
 
 Pinned elsewhere, not repeated: every door module declares ``__layer__``
 (``tests/tooling/test_fork_import_layers.py``); a missing persona id maps to ``ERR_INVALID_PARAMS`` and every code in
-the refusal table is one ``serve_rpc`` declares (``test_serve_rpc_open_chat.py``).
+the refusal table is one ``serve_rpc`` declares.
 Each check names the mutation it was watched red under."""
 
 from __future__ import annotations

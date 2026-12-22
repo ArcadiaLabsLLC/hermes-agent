@@ -76,21 +76,6 @@ runtime.realm.list               ``{realms: [{id, name, archived,             ``
                                  default_realm_id}`` — every realm, archived
                                  too (a handful), most recently updated first
 runtime.realm.get (``realm_id``) ``{realm}`` — the frame's realm row          ``workspace_lists.read_realm``
-runtime.persona.chat.list        ``{chats: [{session_id, persona_instance_id, ``persona_chat_history.chat_list.
-(``persona_instance_id?``,       title, state, updated_at, runtime_state,     read_persona_chat_list``
-``client_scope?``)               clarify_token, holder_retired}]}`` newest
-                                 first — the agent's chats (``runtime_state``
-                                 ``busy`` while a turn runs);
-                                 unscoped, the 5 newest; one chat's turns
-                                 are ``runtime.persona.chat.history``; an
-                                 account's: its own and untagged chats only
-runtime.persona.chat.trace       ``{trace: {persona_instance_id, persona_id,  ``persona_chat_history.trace.
-(``persona_instance_id``,        session_id, entries}}`` — the frame's        read_persona_chat_trace``
-``client_scope?``)               ``persona_chat_trace`` row for that agent's
-                                 chat (its recent turns' tool and progress
-                                 entries); none yet: ``entries: []``;
-                                 another account's chat: 4090
-                                 ``conversation_owner_changed``
 runtime.operator.channel.list    ``{channels: [{channel_id,                   ``operator_channels.listing.
                                  persona_instance_id, persona_id, session_id, read_operator_channel_list``
                                  display_name, state, conversation_status}]}``
@@ -123,10 +108,6 @@ delivery turn is forged into a chat (``delivery_turn.forge_delivery_turn``): re-
 ``runtime.lists.subscribe`` (``watch?``) answers ``{subscribed}``, then pushes ``runtime.lists.changed {kind, ...}``
 when a list moves: ``workspaces {workspace_id, realm_id?, change}``, ``realms {realm_id, change}``, ``agents
 {persona_instance_id, workspace_ids}``, ``chats {persona_instance_id, session_id}`` (``serve.list_changes``).
-
-``runtime.prompt_observability.revision`` (``instance_id``) answers ``{revision: {persona_instance_id,
-session_id, context_id, system_prompt_hash, revision}}`` (``prompt_observability.revision``): a token that
-moves when the agent's chat finishes a turn or its stored system prompt changes.
 
 **Whose facts** (owner ruling 2026-12-18, revision 23). Every call here that names or lists a workspace, realm,
 channel or agent answers only what THE workspace access rule (``workspaces.AccessCheck``) lets the asking
@@ -213,14 +194,11 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.workspace.get": ("workspace_id", "client_scope"),
     "runtime.realm.get": ("install_id", "realm_id", "client_scope"),
     "runtime.realm.agent_rekeys.resolve": ("realm_id", "persona_instance_ids", "client_scope"),
-    "runtime.persona.chat.list": ("persona_instance_id", "client_scope"),
     "runtime.persona.chat.get": ("session_id", "client_scope"),
-    "runtime.persona.chat.trace": ("persona_instance_id", "client_scope"),
     "runtime.operator.channel.list": ("client_scope",),
     "runtime.operator.channel.get": ("channel_id", "client_scope"),
     "runtime.operator.channel.deliveries.subscribe": ("watch", "client_scope"),
     "runtime.lists.subscribe": ("watch", "client_scope"),
-    "runtime.prompt_observability.revision": ("instance_id", "client_scope"),
     "runtime.persona.instance.resolve": ("persona_instance_ids", "install_id", "client_scope", "targets"),
     "runtime.skills.installed.get": ("skill",),
 }

@@ -28,7 +28,6 @@ gesture, so row 1's order alone no longer proves the wait); delete the ``self._p
 from __future__ import annotations
 from agent_runtime.prompt_observability import chat_turn_resolvers
 
-from types import SimpleNamespace
 
 import pytest
 
@@ -91,27 +90,6 @@ def test_the_method_lane_recovers_the_link_behind_its_requester():
     assert app.launcher_link_of(link.request) is link
     assert app.launcher_link_of(None) is None
     assert app.launcher_link_of(lambda method, args: {}) is None
-
-
-def test_the_argv_open_chat_binds_the_link_without_a_wire_request(monkeypatch):
-    from agent_runtime.serve_process import lanes
-
-    refreshed: list[object] = []
-    monkeypatch.setattr(lanes, "refresh_app_function_tools", lambda link: refreshed.append(link))
-    link = app.LauncherLink(sink=object(), origin=app.ORIGIN_LOCAL)
-    host = SimpleNamespace(_launcher_link=lambda owner, from_gateway, sink: link)
-    request = SimpleNamespace(
-        is_chat_turn=False, argv=["harness", "persona", "instance", "open-chat", "--persona-id", "dev"],
-        owner="stdio", from_gateway=False,
-    )
-    token = lanes.ArgvLanes._bind_launcher_link(host, request, sink=None)
-    try:
-        assert app.current_launcher_link() is link
-    finally:
-        app.reset_launcher_link(token)
-    assert refreshed == [], "the reader-side bind must never ask the Launcher anything"
-    other = SimpleNamespace(is_chat_turn=False, argv=["harness", "snapshot"], owner="stdio", from_gateway=False)
-    assert lanes.ArgvLanes._bind_launcher_link(host, other, sink=None) is None
 
 
 def test_a_first_turn_that_discards_an_unused_prewarm_records_it(stub_runtime, caplog):

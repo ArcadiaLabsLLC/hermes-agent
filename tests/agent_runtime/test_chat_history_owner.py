@@ -50,17 +50,15 @@ def _chat(tmp_path, monkeypatch, owner: str | None) -> dict:
 def _reads(target: dict) -> dict[str, dict]:
     session = target["session_id"]
     return {
-        "runtime.persona.chat.history": {"session_id": session},
-        "runtime.persona.chat.history.search": {"session_id": session, "query": "message"},
+        "runtime.persona.chat.rule.set": {"session_id": session, "text": "Answer in French.", "expected_revision": 0},
         "runtime.prompt_context.chat": {"session_id": session, "persona_instance_id": target["persona_instance_id"]},
     }
 
 
-@pytest.mark.parametrize("method", ["runtime.persona.chat.history", "runtime.persona.chat.history.search",
-                                    "runtime.prompt_context.chat"])
+@pytest.mark.parametrize("method", ["runtime.persona.chat.rule.set", "runtime.prompt_context.chat"])
 def test_a_device_of_another_account_cannot_read_the_chat(tmp_path, monkeypatch, method):
     """Kill-mutation: ``return None`` before ``require_session_owner`` in ``chat_owner_refusal`` -> the
-    page, the hits and the context row answer account B, red."""
+    rule is written and the context row answers account B, red."""
     target = _chat(tmp_path, monkeypatch, ACCOUNT_A)
     error = _call(method, _reads(target)[method], _device(monkeypatch, ACCOUNT_B))["error"]
     assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "conversation_owner_changed", error
@@ -71,19 +69,16 @@ def test_a_device_reads_its_own_accounts_chat_and_an_untagged_one(tmp_path, monk
     """Kill-mutation: refuse every scoped read in ``chat_owner_refusal`` -> red."""
     target = _chat(tmp_path, monkeypatch, owner)
     device = _device(monkeypatch, ACCOUNT_A)
-    page = _call("runtime.persona.chat.history", _reads(target)["runtime.persona.chat.history"], device)["result"]
-    assert page["count"] == 40 and page["messages"][-1]["text"] == "Amelia message 43"
-    hits = _call("runtime.persona.chat.history.search",
-                 _reads(target)["runtime.persona.chat.history.search"], device)["result"]
-    assert hits["count"] == 20
+    for method, params in _reads(target).items():
+        assert "result" in (reply := _call(method, params, device)), (method, reply)
 
 
 def test_a_same_install_caller_naming_no_account_reads_any_chat(tmp_path, monkeypatch):
     """Kill-mutation: answer a refusal for ``client_scope is None`` in ``chat_owner_refusal`` -> the
     install's own console is refused its chat, red."""
     target = _chat(tmp_path, monkeypatch, ACCOUNT_A)
-    page = _call("runtime.persona.chat.history", {"session_id": target["session_id"]}, _console())["result"]
-    assert page["count"] == 40
+    for method, params in _reads(target).items():
+        assert "result" in (reply := _call(method, params, _console())), (method, reply)
 
 
 def test_a_device_of_another_account_sees_none_of_the_chats_turns_in_the_audit(tmp_path, monkeypatch):
@@ -129,35 +124,6 @@ def _three_chats(tmp_path, monkeypatch) -> dict[str, dict]:
         bind_chat(store, persona_id=chat["persona_id"], persona_instance_id=chat["persona_instance_id"],
                         session_id=chat["session_id"])
     return chats
-
-
-def test_a_device_lists_none_of_another_accounts_chats(tmp_path, monkeypatch):
-    """Row ``RT-PKG-A-PAIRED-DEVICES-CHAT-AND-AGENT-LISTS-SHOW-ONLY-ITS-ACCOUNTS-CHATS``. Kill-mutation:
-    drop the ``owner_admits`` arm in ``chat_list.read_persona_chat_list`` -> account B lists A's chat, red."""
-    chats = _three_chats(tmp_path, monkeypatch)
-
-    def listed(params: dict, context: RpcContext) -> set[str]:
-        return {row["session_id"] for row in _call("runtime.persona.chat.list", params, context)["result"]["chats"]}
-
-    device_b = _device(monkeypatch, ACCOUNT_B)
-    assert listed({}, device_b) == {chats["b"]["session_id"], chats["untagged"]["session_id"]}
-    assert listed({"persona_instance_id": chats["a"]["persona_instance_id"]}, device_b) == set()
-    assert listed({"persona_instance_id": chats["b"]["persona_instance_id"]}, device_b) == {chats["b"]["session_id"]}
-    assert listed({}, _console()) == {chat["session_id"] for chat in chats.values()}
-
-
-def test_a_device_cannot_read_another_accounts_chat_trace(tmp_path, monkeypatch):
-    """Kill-mutation: skip the ``chat_owner_refusal`` check in ``messages.read_owned_persona_chat_trace`` ->
-    account B reads A's agent's trace, red."""
-    chats = _three_chats(tmp_path, monkeypatch)
-    params = {"persona_instance_id": chats["a"]["persona_instance_id"]}
-    error = _call("runtime.persona.chat.trace", params, _device(monkeypatch, ACCOUNT_B))["error"]
-    assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "conversation_owner_changed", error
-    for context in (_device(monkeypatch, ACCOUNT_A), _console()):
-        trace = _call("runtime.persona.chat.trace", params, context)["result"]["trace"]
-        assert trace["session_id"] == chats["a"]["session_id"]
-    untagged = {"persona_instance_id": chats["untagged"]["persona_instance_id"]}
-    assert "result" in _call("runtime.persona.chat.trace", untagged, _device(monkeypatch, ACCOUNT_B))
 
 
 def test_the_agent_list_says_role_profile_and_loaded_chat(tmp_path, monkeypatch):

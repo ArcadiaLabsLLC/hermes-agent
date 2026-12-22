@@ -1,4 +1,4 @@
-"""Coordinator scope for console verbs, and the ``mission chat steer`` / ``queue-skill`` verbs.
+"""Coordinator scope for console verbs, and the ``mission chat steer`` verb.
 
 Separate because the coordinator actor, scope and confirm payload are read by
 every lane that acts on another agent's behalf.
@@ -15,14 +15,12 @@ from agent_runtime.agents import CoordinatorPermissionScope, review_coordinator_
 from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.vocabulary import list_flag_or_empty
 from agent_runtime.vocabulary import CLI_CONSOLE, NotFound
 
 __layer__ = "lanes"
 __all__ = [
     "instance_budget_refusal",
     "terminal_request_actor",
-    "_cmd_mission_chat_queue_skill",
     "_cmd_mission_chat_steer",
     "_coordinator_actor_id",
     "_coordinator_confirm_payload",
@@ -209,23 +207,6 @@ def _cmd_mission_chat_steer(args) -> int:
         print(emit_json(data) if args.json else data["error"])
         return 2
     print(emit_json(data) if args.json else (data.get("error") or data.get("execution_state") or "accepted"))
-    return 0
-
-
-def _cmd_mission_chat_queue_skill(args) -> int:
-    """The argv door; the decision is ``agent_runtime.chats.sessions.queue_skill``."""
-    from agent_runtime.chats import queue_skills_next_turn
-
-    data = queue_skills_next_turn(
-        persona_id=getattr(args, "persona_id", None),
-        session_id=getattr(args, "session_id", None),
-        skills=[*list_flag_or_empty(args, "skill"), *list_flag_or_empty(args, "skills")],
-        persona_instance_id=getattr(args, "persona_instance_id", None),
-    )
-    if data["ok"] is not True:
-        print(emit_json(data) if args.json else data["error"])
-        return 2
-    print(emit_json(data) if args.json else f"queued {', '.join(data['skills'])} for next turn")
     return 0
 
 

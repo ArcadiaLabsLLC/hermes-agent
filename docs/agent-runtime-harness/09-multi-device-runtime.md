@@ -267,8 +267,7 @@ an additive `params` block (R-C8; 18 keys on `message`, 6 on `steer`), so an
 older runtime refuses a key it does not carry by name rather than losing it.
 The turn's frames ride the per-request lane; `ChatTurnPresence` publishes
 `persona_chat.turn_started` / `turn_ended` so a second console sees the row.
-Acceptance: `tests/agent_runtime/test_serve_gateway_chat_reply_lanes.py` and
-the launcher's `chat_turn_method_lane_real_serve_test.dart`.
+Acceptance: the launcher's `chat_turn_method_lane_real_serve_test.dart`.
 
 ### The runtime outlives the launcher
 

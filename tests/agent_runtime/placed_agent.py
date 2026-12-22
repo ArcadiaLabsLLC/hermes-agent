@@ -63,3 +63,34 @@ def placed_agent(qa_persona):
     )
     assert "result" in reply, reply
     return reply["result"]
+
+
+def rpc(method: str, params: dict) -> dict:
+    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "r", "method": method, "params": params})
+
+
+def save_persona(persona_id: str, name: str) -> None:
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.vocabulary import AgentPersona
+
+    AgentStore().save(AgentPersona(id=persona_id, display_name=name, role=persona_id))
+
+
+def chat_db(session_id: str):
+    from agent_runtime.chats import default_persona_session_db, persona_session_db_for, resolve_conversation_chat_scope
+
+    return persona_session_db_for(resolve_conversation_chat_scope(session_id=session_id), process=default_persona_session_db)
+
+
+def place_with_chat(persona_id: str, key: str) -> dict:
+    """One more instance of the existing agent, with a saved chat of its own from before the session owner."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chats import bind_chat, ensure_persona_chat_session
+
+    reply = rpc("runtime.agent.place", {"persona_id": persona_id, "workspace_id": WORKSPACE, "idempotency_key": key})
+    assert "result" in reply, reply
+    placed = reply["result"]
+    chat = f"persona_chat_{placed['persona_instance_id']}_{key.encode().hex():0<12.12}"
+    assert ensure_persona_chat_session(session_db=chat_db(chat), session_id=chat, persona_id=persona_id, title=key, required=True)
+    bind_chat(PersonaInstanceStore(), persona_id=persona_id, persona_instance_id=placed["persona_instance_id"], session_id=chat)
+    return {**placed, "default_chat_session_id": chat}

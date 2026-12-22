@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import base64
 import json
-import time
 import uuid
 from dataclasses import replace
 
 import pytest
 
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_authority_turn_account import ACCOUNT, _phone, _stamped
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_authority_turn_requester import _PEER, _mutate, _owner, _resumed
@@ -159,9 +159,7 @@ def test_a_worktree_cut_in_a_turn_is_recorded_on_its_slot(persona_turns, workspa
     for number, command in enumerate(commands):
         model.script = [{"tool": "terminal", "args": {"command": command}}, {"text": "done"}]
         assert authority.turn("go", session_id=chat, submission_id=f"cut {number}").outcome == "completed"
-    until = time.monotonic() + 30
-    while not (ledger.is_file() and "/cut\"" in ledger.read_text(encoding="utf-8")) and time.monotonic() < until:
-        time.sleep(0.05)
+    wait_for(lambda: ledger.is_file() and "/cut\"" in ledger.read_text(encoding="utf-8"), 30)
     (row,) = [row for path, row in json.loads(ledger.read_text(encoding="utf-8"))["worktrees"].items()
               if path.endswith("/cut")]
     assert chat in row["created_by_turn"] and row["created_by_turn"].endswith("turn:cut_1"), row

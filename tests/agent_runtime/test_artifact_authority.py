@@ -159,11 +159,11 @@ def test_context_visibility_precedes_frame_cap_and_dedup(shared, tmp_path):
 def test_archive_and_agent_projections_are_scoped(shared):
     a, _, _ = shared
     context("private", a, [])
-    for method in ("runtime.prompt_observability.agent", "runtime.prompt_observability.revision"):
-        own = call(A, method, instance_id="personainst_builder")
-        assert "private" in str(own), own
-        refused = call(B, method, instance_id="personainst_builder")
-        assert a not in str(refused) and "private" not in str(refused)
+    method = "runtime.prompt_observability.agent"
+    own = call(A, method, instance_id="personainst_builder")
+    assert "private" in str(own), own
+    refused = call(B, method, instance_id="personainst_builder")
+    assert a not in str(refused) and "private" not in str(refused)
     show = "runtime.prompt_context.show"
     path = prompt_observability.prompt_observability_dir() / "private.json"
     archive = prompt_observability.prompt_observability_archive_dir()

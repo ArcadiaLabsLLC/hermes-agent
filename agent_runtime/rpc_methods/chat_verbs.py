@@ -1,21 +1,10 @@
-"""The chat-family method twins: history, instance create, turn resolve, queue skill, delete.
+"""A chat's standing rule and its turns' audit.
 
-Argv census rows 11-15 (launcher ``argv-census-full-2026-10-03.md``): every
-chat open and first send rode argv, so none of them could reach a REMOTE aim
-(R-D23 refuses argv to one). Each method calls the one implementation in
-:mod:`agent_runtime.chat_verbs` and returns the argv verb's ``--json`` row
-verbatim on success.
+**Refusals.** The row's ``error`` is the message; ``data.reason`` is its ``error_kind`` (else its ``reason``,
+else its ``status``, else ``<verb>_refused``); every other key on the row rides ``data`` unchanged. The code is
+``chats.chat_refusal_code(reason)``.
 
-**Refusals.** The row's ``error`` is the message; ``data.reason`` is its
-``error_kind`` (else its ``reason``, else its ``status``, else
-``<verb>_refused``); every other key on the row rides ``data`` unchanged —
-``next_expected``, ``lease_owner``, ``rejected_skills``. The code is
-``chats.chat_refusal_code(reason)``, the one table the open-chat refusals read too.
-
-**Tiers.** All five are ``console``. Four write. History is the one row worth
-arguing: it writes nothing, but it hands back transcript text, and the read tier
-is open to ``unknown`` — every transcript read is ``console`` for the same reason. None is on ``LOCAL_CONSOLE_METHODS``: a paired console device
-working the chats of the install it is aimed at is the feature.
+**Tiers.** Both are ``console``: one writes, the other hands back commands and paths.
 """
 
 from __future__ import annotations
@@ -31,18 +20,7 @@ from agent_runtime.serve import CHAT_VERB_METHOD_PARAMS
 __layer__ = "lanes"
 
 __all__ = [
-    "_runtime_chat_clarify_dismiss",
-    "_runtime_chat_queue_skill",
     "_runtime_chat_turn_audit",
-    "_runtime_chat_turn_resolve",
-    "_runtime_persona_chat_archive",
-    "_runtime_persona_chat_delete",
-    "_runtime_persona_chat_history",
-    "_runtime_persona_chat_history_search",
-    "_runtime_persona_chat_queue",
-    "_runtime_persona_chat_unarchive",
-    "_runtime_persona_instance_create",
-    "rename_saved_chat",
     "set_chat_standing_rule_method",
     "row_reply",
 ]
@@ -67,186 +45,6 @@ def _params(params: Any) -> dict:
     return params if isinstance(params, dict) else {}
 
 
-def _caller(context: RpcContext | None):
-    return context.caller if context is not None else None
-
-
-@method("runtime.persona.chat.history", tier=TIER_CONSOLE)
-def _runtime_persona_chat_history(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness persona chat history``. Params: ``session_id`` (required),
-    ``limit`` (int, clamped 1..40), ``before`` (the previous page's cursor), ``client_scope`` (a
-    scoped caller reads its account's chat or an untagged one; another account's is refused
-    ``conversation_owner_changed``)."""
-    from agent_runtime.chats import request_client_scope
-    from agent_runtime.chat_views import persona_chat_history_page
-
-    params = _params(params)
-    session_id, limit, before = params.get("session_id"), params.get("limit"), params.get("before")
-    if (
-        not isinstance(session_id, str)
-        or not session_id.strip()
-        or (limit is not None and (isinstance(limit, bool) or not isinstance(limit, int)))
-        or (before is not None and not isinstance(before, str))
-    ):
-        return _invalid(rid, "history", "session_id (string) is required; limit is an integer, before a string")
-    return row_reply(rid, persona_chat_history_page(session_id.strip(), limit=limit, before=before,
-                                                    client_scope=request_client_scope(params)), "history")
-
-
-@method("runtime.persona.chat.queue", tier=TIER_CONSOLE)
-def _runtime_persona_chat_queue(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """The sends still waiting on a chat, so a reopened chat lists them in order. Params: ``session_id``
-    (required, the chat root), ``client_scope``; any other key is refused. Same tier and owner rule as the
-    history read. Answer: ``session_id``, ``root_chat_session_id`` and ``entries``, each ``{position,
-    client_message_id, state, queued_at, preview, attachments}`` (``chat_turn.queued_send_listing``)."""
-    from agent_runtime.chats import request_client_scope
-    from agent_runtime.chat_views import persona_chat_send_queue
-    from agent_runtime.serve import CHAT_VERB_METHOD_PARAMS
-
-    params = _params(params)
-    session_id = params.get("session_id")
-    if (
-        set(params) - set(CHAT_VERB_METHOD_PARAMS["runtime.persona.chat.queue"])
-        or not isinstance(session_id, str)
-        or not session_id.strip()
-    ):
-        return _invalid(rid, "queue", "session_id (string) is required; client_scope is the only other key")
-    return row_reply(rid, persona_chat_send_queue(session_id.strip(), client_scope=request_client_scope(params)),
-                     "queue")
-
-
-@method("runtime.persona.chat.history.search", tier=TIER_CONSOLE)
-def _runtime_persona_chat_history_search(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Search one conversation's history; hits open through ``runtime.persona.chat.history``.
-    Params: ``session_id`` and ``query`` (required), ``limit`` (int, clamped 1..20),
-    ``before`` (the previous page's ``next_before``), ``client_scope``. Same tier and owner rule as
-    the history read."""
-    from agent_runtime.chats import request_client_scope
-    from agent_runtime.chat_views import persona_chat_history_search
-
-    params = _params(params)
-    session_id, query = params.get("session_id"), params.get("query")
-    limit, before = params.get("limit"), params.get("before")
-    if (
-        not isinstance(session_id, str)
-        or not session_id.strip()
-        or not isinstance(query, str)
-        or (limit is not None and (isinstance(limit, bool) or not isinstance(limit, int)))
-        or (before is not None and not isinstance(before, str))
-    ):
-        return _invalid(rid, "search", "session_id and query (strings) are required; limit is an integer, before a string")
-    return row_reply(rid, persona_chat_history_search(session_id.strip(), query, limit=limit, before=before,
-                                                      client_scope=request_client_scope(params)), "search")
-
-
-@method("runtime.persona.instance.create", tier=TIER_CONSOLE)
-def _runtime_persona_instance_create(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness persona instance create`` — see :mod:`agent_runtime.chat_verbs.instance_create`."""
-    from agent_runtime.chat_verbs import create_persona_instance
-
-    row = create_persona_instance(_params(params), caller=_caller(context))
-    return row_reply(rid, row, "instance_create")
-
-
-@method("runtime.chat.turn.resolve", tier=TIER_CONSOLE)
-def _runtime_chat_turn_resolve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness mission-chat turn-resolve``. Params: ``session_id``,
-    ``client_message_id``, ``action`` (``dismiss``), ``persona_instance_id`` (all
-    required); ``turn_id`` (absent: the turn the sender's ``client_message_id`` names; given: it must
-    be that turn's own); ``reason``; ``client_scope`` (a scoped caller resolves only a turn in a chat
-    its scope owns)."""
-    from agent_runtime.chat_verbs import resolve_chat_turn
-
-    params = _params(params)
-    row = resolve_chat_turn(
-        session_id=params.get("session_id"),
-        client_message_id=params.get("client_message_id"),
-        **({"turn_id": params["turn_id"]} if "turn_id" in params else {}),
-        action=params.get("action"),
-        persona_instance_id=params.get("persona_instance_id"),
-        reason=params.get("reason"),
-        # Passed only when named, so the argv twin and this verb reach the one implementation alike.
-        **({"client_scope": params["client_scope"]} if "client_scope" in params else {}),
-    )
-    return row_reply(rid, row, "turn_resolve")
-
-
-@method("runtime.chat.clarify.dismiss", tier=TIER_CONSOLE)
-def _runtime_chat_clarify_dismiss(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Close an agent's waiting question without answering it — see
-    :mod:`agent_runtime.chat_verbs.clarify_dismiss`. Params: ``session_id`` and ``clarify_token``
-    (the chat read's ``clarify.clarify_token``), both required; ``client_scope`` (a scoped caller
-    dismisses only in a chat its scope owns). Method-lane only."""
-    from agent_runtime.chat_verbs import dismiss_clarify_question
-
-    params = _params(params)
-    row = dismiss_clarify_question(
-        session_id=params.get("session_id"),
-        clarify_token=params.get("clarify_token"),
-        **({"client_scope": params["client_scope"]} if "client_scope" in params else {}),
-    )
-    return row_reply(rid, row, "clarify_dismiss")
-
-
-@method("runtime.chat.queue_skill", tier=TIER_CONSOLE)
-def _runtime_chat_queue_skill(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness mission-chat queue-skill``. Params: ``persona_id``,
-    ``session_id``, and ``skills`` (a list) or ``skill`` (one string), all
-    required; ``persona_instance_id``; ``client_scope`` (a scoped caller queues only onto a chat
-    its account owns or an untagged one)."""
-    from agent_runtime.chats import queue_skills_next_turn, request_client_scope
-
-    params = _params(params)
-    asker = request_client_scope(params)
-    skills, one = params.get("skills"), params.get("skill")
-    if (skills is not None and not isinstance(skills, list)) or (one is not None and not isinstance(one, str)):
-        return _invalid(rid, "queue_skill", "skills is a list and skill a string")
-    row = queue_skills_next_turn(
-        persona_id=params.get("persona_id"),
-        session_id=params.get("session_id"),
-        skills=[*([one] if one else []), *(skills or [])],
-        persona_instance_id=params.get("persona_instance_id"),
-        # Passed only when named, so the argv twin and this verb reach the one implementation alike.
-        **({"client_scope": asker} if asker is not None else {}),
-    )
-    return row_reply(rid, row, "queue_skill")
-
-
-@method("runtime.persona.chat.delete", tier=TIER_CONSOLE)
-def _runtime_persona_chat_delete(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness persona chat delete`` — see :mod:`agent_runtime.chat_verbs.delete`."""
-    from agent_runtime.chat_verbs import delete_persona_chat
-
-    return row_reply(rid, delete_persona_chat(_params(params), caller=_caller(context)), "delete")
-
-
-@method("runtime.persona.chat.archive", tier=TIER_CONSOLE)
-def _runtime_persona_chat_archive(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Hide one saved agent chat from the Chat history; recoverable — see
-    :mod:`agent_runtime.chat_verbs.archive`. Refused on a running turn and on an instance's loaded chat."""
-    from agent_runtime.chat_verbs import set_persona_chat_archived
-
-    return row_reply(rid, set_persona_chat_archived(_params(params), archived=True, caller=_caller(context)),
-                     "archive")
-
-
-@method("runtime.persona.chat.unarchive", tier=TIER_CONSOLE)
-def _runtime_persona_chat_unarchive(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Bring an archived agent chat back into the Chat history (its whole lineage, every message kept)."""
-    from agent_runtime.chat_verbs import set_persona_chat_archived
-
-    return row_reply(rid, set_persona_chat_archived(_params(params), archived=False, caller=_caller(context)),
-                     "unarchive")
-
-
-@method("runtime.persona.chat.rename", tier=TIER_CONSOLE)
-def rename_saved_chat(rid: Any, params: dict, _context: RpcContext | None = None) -> dict:
-    """Set the title of the exact saved agent chat for the requesting account."""
-    from agent_runtime.chat_verbs import rename_persona_chat
-
-    return row_reply(rid, rename_persona_chat(_params(params)), "rename")
-
-
 _RULE_SET_KEYS = frozenset(CHAT_VERB_METHOD_PARAMS["runtime.persona.chat.rule.set"])
 
 
@@ -268,14 +66,6 @@ def set_chat_standing_rule_method(rid: Any, params: dict, _context: RpcContext |
                          "rule_set")
     return ok(rid, set_chat_standing_rule(session_id=session_id, text=params["text"], expected_revision=expected,
                                           client_scope=request_client_scope(params)))
-
-
-@method("runtime.persona.chat.content", tier=TIER_CONSOLE)
-def _runtime_persona_chat_content(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Read a bounded text window through the existing transcript authority."""
-    from agent_runtime.chats import read_chat_content
-
-    return row_reply(rid, read_chat_content(_params(params)), "content")
 
 
 @method("runtime.chat.turn_audit", tier=TIER_CONSOLE)

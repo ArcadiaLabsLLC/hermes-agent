@@ -25,13 +25,10 @@ def test_every_listed_file_exists_and_is_a_fork_file():
     assert [rel for rel in sorted(listed) if not (_REPO_ROOT / rel).is_file()] == []
 
 
-def test_the_three_timing_files_of_the_ruling_are_listed():
+def test_the_two_timing_files_of_the_ruling_are_listed():
     assert {
         "tests/agent_runtime/test_send_window_receipt.py",
         "tests/agent_runtime/test_stream_gap_receipt.py",
-        "tests/agent_runtime/test_turn_cost_guard_downstream.py",
-        # L5.07: the after-idle guard is a turn-cost file with an absolute 600 ms bound.
-        "tests/agent_runtime/test_idle_turn_guard_downstream.py",
     } <= idle_box.load_idle_box_files()
 
 

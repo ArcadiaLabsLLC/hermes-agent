@@ -25,7 +25,6 @@ Named mutations, red recorded 2026-11-22, each alone, restored:
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 
 import pytest
 
@@ -71,29 +70,6 @@ def test_a_prewarm_readies_the_agent_for_every_later_build(three_agents, monkeyp
     outcome = persona_prewarm.request_persona_prewarm({"persona_id": "qa_helper"})
     assert outcome.refusal is None
     assert "qa_helper" in readied_persona_ids()
-    persona_prewarm._PREWARMS.reset()
-
-
-def test_an_agents_first_message_readies_it(three_agents, monkeypatch):
-    import io
-    import json
-
-    from agent_runtime.chat_turn import chat_turn
-    from agent_runtime.chat_turn import persona_prewarm
-    from agent_runtime.rpc_methods import chat
-    from agent_runtime.serve_process import serve_loop
-
-    monkeypatch.setattr(persona_prewarm._PREWARMS.worker, "start", lambda: False)
-    # The serve wires the send's prewarm as it starts its workers. MUTATION: drop
-    # ``install_persona_prewarm`` from ``_start_background_workers`` and "base" is never readied, red.
-    assert serve_loop(iter([json.dumps({"op": "shutdown"}) + "\n"]), io.StringIO(), pool_size=1) == 0
-    monkeypatch.setattr(
-        chat_turn, "_perform_chat_turn",
-        lambda params, **_: SimpleNamespace(refusal=None, result={"accepted": True}),
-    )
-    reply = chat._runtime_chat_message("r1", {"persona_id": "base", "message": "hi", "turn_request_id": "t"})
-    assert "error" not in reply
-    assert "base" in readied_persona_ids()
     persona_prewarm._PREWARMS.reset()
 
 

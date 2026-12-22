@@ -12,18 +12,11 @@ from __future__ import annotations
 from tests._downstream.state_db_scope import message_repository
 
 import argparse
-import contextlib
-import io
 
 import pytest
 
 
 from hermes_cli.harness_parts.parser import build_parser
-from types import SimpleNamespace
-
-Task = SimpleNamespace
-
-
 
 # --------------------------------------------------------------------------- #
 # Fixtures / helpers
@@ -36,14 +29,6 @@ def parser():
     subs = root.add_subparsers()
     build_parser(subs)
     return root
-
-
-def _run(parser, argv):
-    ns = parser.parse_args(argv)
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        rc = ns.func(ns)
-    return rc, buf.getvalue()
 
 
 # --------------------------------------------------------------------------- #
@@ -59,32 +44,6 @@ def _run(parser, argv):
 # --------------------------------------------------------------------------- #
 # persona_chat_history — recency pointers, tail dropped
 # --------------------------------------------------------------------------- #
-
-
-def test_persona_chat_history_frame_strips_tail_keeps_anchors():
-    from agent_runtime.chats import chat_list_rows
-
-    rows = [
-        {
-            "session_id": "s1",
-            "persona_id": "alice",
-            "kind": "chat",
-            "live_mission": False,
-            "title": "Hello",
-            "last_message_preview": "hi",
-            "message_count": 12,
-            "created_at": "2026-07-16T00:00:00Z",
-            "updated_at": "2026-07-16T00:01:00Z",
-            "messages": [{"id": "m1", "role": "operator", "text": "hi"}],
-        }
-    ]
-    pointers = chat_list_rows(rows)
-    row = pointers[0]
-    assert row["messages"] == []
-    assert row["messages_evicted"] is True
-    # Recency anchors survive (chat-visibility-contract stays; it reads anchors).
-    for key in ("session_id", "persona_id", "kind", "message_count", "created_at", "updated_at", "last_message_preview"):
-        assert row[key] == rows[0][key]
 
 
 # --------------------------------------------------------------------------- #
@@ -217,27 +176,6 @@ def test_persona_chat_history_fetch_rejects_foreign_or_malformed_cursor():
     assert malformed["error_kind"] == "invalid_history_cursor"
 
 
-def test_persona_chat_history_cli_accepts_opaque_before_cursor(parser):
-    args = parser.parse_args(
-        [
-            "harness",
-            "persona",
-            "chat",
-            "history",
-            "--session-id",
-            "persona_chat_a",
-            "--limit",
-            "40",
-            "--before",
-            "opaque-cursor",
-            "--json",
-        ]
-    )
-    assert args.session_id == "persona_chat_a"
-    assert args.limit == 40
-    assert args.before == "opaque-cursor"
-
-
 def test_persona_chat_history_hides_runtime_envelope_but_keeps_turn_reference():
     from agent_runtime.chats import persona_chat_session_messages
     from agent_runtime.vocabulary import render_runtime_context_envelope
@@ -266,18 +204,3 @@ def test_persona_chat_history_hides_runtime_envelope_but_keeps_turn_reference():
         "revision": "hud_0123456789abcdef",
         "delivery": "snapshot",
     }
-
-
-def _extract_rows(data):
-    if isinstance(data, list):
-        return [row for row in data if isinstance(row, dict)]
-    if isinstance(data, dict):
-        for key in ("items", "rows", "goal_event", "events", "data"):
-            value = data.get(key)
-            if isinstance(value, list):
-                return [row for row in value if isinstance(row, dict)]
-        # stage42 list envelope: {"kind": "...", "items": [...]} or nested
-        for value in data.values():
-            if isinstance(value, list) and value and isinstance(value[0], dict):
-                return value
-    return []

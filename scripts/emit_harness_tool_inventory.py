@@ -93,10 +93,7 @@ TOOLSET_PURPOSE = {
 #: door. Hand-kept, and cross-checked below against the Operate table so a verb
 #: that grows a tool (or loses its row) reds the gate.
 CLI_ONLY_VERBS = (
-    "persona instance open-chat",
     "mission-chat steer",
-    "mission-chat turn-resolve",
-    "mission-chat queue-skill",
     "persona instance return-summary",
     "persona instance steer",
     "flow set",

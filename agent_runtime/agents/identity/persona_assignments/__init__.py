@@ -40,8 +40,6 @@ Stores:
   the receipt.
 - ``steering``: sets, adds, removes and clears an instance's parent agents, committing only a graph that stays
   acyclic.
-- ``repair``: repairs the roster: steering edges naming missing instances, chat bindings whose session is gone, and
-  task-bound rows.
 - ``chat_moves``: the ledger of saved chats moved to another instance: records, reads and restores a chat move.
 - ``chat_binding``: refuses an unbindable instance, clears a chat binding and rolls back a chat-root bind (the
   binds themselves are chats' ``chat_bind``).

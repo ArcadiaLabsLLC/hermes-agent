@@ -217,17 +217,6 @@ def test_each_row_says_whether_the_asking_client_may_open_it(placed_agent):
     assert all(row["openable"] for row in unscoped)
 
 
-def test_the_openable_flag_agrees_with_open_chat(placed_agent):
-    from tests.agent_runtime.test_serve_rpc_open_chat import _call
-
-    for account in (OWNER, OTHER, None):
-        chat = create(placed_agent, "asked", account)
-        row, = (row for row in read_history(all_accounts=True)["result"]["conversations"] if row["session_id"] == chat)
-        opened = _call(dict(persona_id=PERSONA, persona_instance_id=placed_agent["persona_instance_id"],
-                            session_id=chat, client_scope=OWNER))
-        assert ("result" in opened) is row["openable"], opened
-
-
 def _computer(grant):
     from agent_runtime.vocabulary import CALLER_COMPUTER, RpcCaller
 

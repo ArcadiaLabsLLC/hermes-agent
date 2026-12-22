@@ -120,17 +120,18 @@ def test_episode_directory_reads_and_pushes_follow_the_monitor(placed_agent, con
         allowed = account == owner
         assert (chats.chat_owner_refusal(session, account) is None) is allowed
         assert (chats.read_persona_chat(session, client_scope=account) is not None) is allowed
-        rows = chats.read_persona_chat_list(client_scope=account)
-        assert (session in {row["session_id"] for row in rows}) is allowed
         page = read_history(client_scope=account, all_accounts=True)["result"]["conversations"]
         assert (session in {row["session_id"] for row in page}) is allowed
 
 
 def test_a_missing_monitor_never_opens_a_chat(placed_agent):
-    before = chats.read_persona_chat_list()
+    def listed():
+        return [row["session_id"] for row in read_history(client_scope=SCOPE, all_accounts=True)["result"]["conversations"]]
+
+    before = listed()
     assert trigger._open_episode_chat(PERSONA, _episode(), "ep_1") == (
         None, {"ok": False, "error_kind": "monitor_not_found"})
-    assert chats.read_persona_chat_list() == before
+    assert listed() == before
 
 
 def test_follow_up_refuses_repointed_receipt_before_permissions_or_turn(placed_agent, monkeypatch):

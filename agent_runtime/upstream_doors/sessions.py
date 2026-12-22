@@ -15,12 +15,10 @@ __all__ = [
     "transcript_rows",
     "conversation_messages",
     "is_session_store",
-    "non_continuation_child_filter",
     "session_active_transcript_counts",
     "session_chain_search_where",
     "session_check_transcript_write_guards",
     "session_clone_message_rows",
-    "session_db_active_clause",
     "session_db_display_messages",
     "session_db_execute_write",
     "session_db_list_row",
@@ -116,14 +114,6 @@ def session_db_execute_write(session_db: object, fn, **kwargs: object):
     retry and commit), for a fork write upstream's storage interface has no verb for; *fn* gets the
     connection and its return value is returned."""
     return session_store_holder(session_db)._execute_write(fn, **kwargs)
-
-
-def session_db_active_clause(include_inactive: bool, include_compacted: bool) -> str:
-    """``persistence.sqlite.conversation._store.messages._active_clause`` — the ``AND active ...``
-    predicate the store's transcript reads use for a view; read by ``session_lineage_stamp``."""
-    from persistence.sqlite.conversation._store.messages import _active_clause
-
-    return _active_clause(include_inactive, include_compacted)
 
 
 def session_db_display_messages(session_db: object, rows: list, *, warn_context: str) -> list[dict]:
@@ -224,19 +214,6 @@ def session_list_columns_sql(alias: str = "s") -> str:
     from persistence.sqlite.conversation._store.sql_common import _sql_preview_raw, _sql_session_last_active
 
     return f"{_sql_preview_raw(f'{alias}.id')}, {_sql_session_last_active(alias)} AS last_active"
-
-
-def non_continuation_child_filter(alias: str = "") -> str:
-    """``persistence.sqlite.conversation._store.sessions._NON_CONTINUATION_CHILD_FILTER_SQL``
-    for column prefix *alias* (``""``, ``"c."``) — upstream's one owner of "this
-    child is NOT a compression continuation" (branch / delegate / reset forks,
-    tool sessions; markers bound to the parent id). Every ``?`` in the clause
-    binds the parent id. Read by
-    ``agent_runtime/chats/sessions/session_extensions.py::delete_compression_lineage``; upstream
-    2759f0fe97 keeps the constant, built by ``_non_continuation_child_sql``."""
-    from persistence.sqlite.conversation._store.sessions import _NON_CONTINUATION_CHILD_FILTER_SQL
-
-    return _NON_CONTINUATION_CHILD_FILTER_SQL.format(alias=alias)
 
 
 def session_chain_search_where(where_sql: str, id_needle: str, search_needle: str) -> tuple[str, list]:

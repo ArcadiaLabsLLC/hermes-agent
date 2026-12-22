@@ -15,7 +15,7 @@ This module is the ONE seating write: :func:`write_seat` builds the actor payloa
 and lets the store pick the free desk inside its lock. ``finish.place`` calls
 it. The old argv doors no longer mint on their own
 (RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT): ``persona instance create --add-instance``
-runs ``runtime.agent.place``'s sequence, and ``open-chat --add-instance`` is refused. An instance
+runs ``runtime.agent.place``'s sequence. An instance
 already standing in its workspace is never seated twice, so a re-bind, a resumed
 create, or a launcher upsert onto the same actor key never makes a second desk.
 """

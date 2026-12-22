@@ -36,7 +36,6 @@ from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
     model_and_skills_commands,
 )
-from agent_runtime.chat_verbs import chat_delete
 from agent_runtime.chats.sessions import open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
@@ -54,7 +53,7 @@ def _canonical_db():
     double is silently NOT canonical, and every guard in this file is a no-op
     against one."""
 
-    from tests.agent_runtime.test_persona_assignments import _TranscriptDB
+    from tests.agent_runtime.persona_assignments_helpers import _TranscriptDB
 
     db = _TranscriptDB()
     db.__hermes_canonical_session_persistence__ = True
@@ -63,7 +62,7 @@ def _canonical_db():
 
 def _chat_lane(monkeypatch, db):
     from hermes_cli.harness_parts import parser as harness_tree
-    from tests.agent_runtime.test_persona_assignments import _assignment_config
+    from tests.agent_runtime.persona_assignments_helpers import _assignment_config
 
     class _ProviderSpy:
         def __init__(self, *args, **kwargs):
@@ -83,9 +82,7 @@ def _chat_lane(monkeypatch, db):
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(model_and_skills_commands, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
-    monkeypatch.setattr("agent_runtime.chat_verbs.turn_resolve._default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
     return harness_tree

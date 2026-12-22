@@ -111,8 +111,7 @@ Native persistence:
   database flush.
 - ``compression_metadata.py``: keeps a chat's persona ownership on the new session when native compression
   rotates it.
-- ``session_extensions.py``: deletes a chat's whole native compression lineage and purges retired scratch
-  sessions.
+- ``session_extensions.py``: purges retired scratch sessions.
 - ``transcript_order.py``: orders a transcript's rows, the one ordering rule every reader uses.
 
 Outside code imports ``agent_runtime.chats``, never this folder.

@@ -3,7 +3,7 @@
 The state is the turn journal's and nothing else: the asking turn's record keeps
 ``auxiliary_result.clarify = {question, choices}`` (``chats.sessions.auxiliary_chat``), and a question waits
 in a chat while that record is the chat's NEWEST turn and carries no ``dismissed_at`` mark
-(``runtime.chat.clarify.dismiss`` writes it). Any later turn in the chat is the answer, so there is nothing to
+(an older Hermes wrote it). Any later turn in the chat is the answer, so there is nothing to
 settle. The question's ``clarify_token`` is the asking turn's ``client_message_id``.
 
 A question is also not waiting once the operator moved on in ANOTHER chat with the same agent: seen
@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import json
 import logging
-from collections.abc import Callable
 from datetime import datetime
 from functools import lru_cache
 from typing import Any
@@ -34,14 +33,11 @@ from agent_runtime.vocabulary import NotFound, safe_assignment_text
 
 __layer__ = "stores"
 __all__ = [
-    "clarify_asking_turn", "clarify_question_moved_past", "dismiss_clarify_turn", "dismissal_note",
-    "open_clarify_tickets", "waiting_clarify_question", "waiting_clarify_ticket",
+    "clarify_asking_turn", "clarify_question_moved_past",
+    "open_clarify_tickets", "waiting_clarify_ticket",
 ]
 
 logger = logging.getLogger(__name__)
-
-#: The write refusal's kind (the verb's own ``error_kind``, not a ``ChatErrorKind``).
-_STORE_UNAVAILABLE = "clarify_store_unavailable"
 
 #: Turn ids the runtime mints for what it delivers into a chat by itself:
 #: ``agent_chat_dispatch.local.delivery_client_message_id`` and the background-completion
@@ -203,97 +199,6 @@ def clarify_asking_turn(clarify_token: str | None) -> dict[str, Any] | None:
 
     record = turn_record_by_client_message_id(clarify_token)
     return _ticket(record, dismissed=True)
-
-
-def dismiss_clarify_turn(
-    chat_session_id: str, clarify_token: str, *, authorize: Callable[[], str | None] | None = None,
-) -> tuple[str, dict[str, Any] | None]:
-    """Close the question *clarify_token* names in *chat_session_id*: ``(outcome, the asking turn's question)``.
-
-    Writes ``clarify.dismissed_at`` onto the asking turn's journal record (``transition_mission_chat_turn`` to its
-    own state, which carries metadata). Outcomes: ``dismissed``, ``already_dismissed`` (the question carries the
-    mark), ``already_answered`` (a later turn is the chat's newest), ``unknown_ticket`` (no such question). The
-    question dict is :func:`waiting_clarify_ticket`'s shape, plus ``dismissed_at`` in epoch seconds once dismissed.
-
-    A refusal answers its ``error_kind`` as the outcome, with ``{"error": text}`` (and ``reason``): ``invalid_request``
-    (no chat or token), ``foreign_chat_session`` (``authorize`` named a reason the caller may not act in this chat, or
-    the question was asked in another chat), ``clarify_store_unavailable`` (the journal did not take the write)."""
-
-    from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
-    from agent_runtime.chat_turn.engine.mission_chat_turns.journal import transition_mission_chat_turn
-    from agent_runtime.chat_turn.engine.mission_chat_turns.reads import (
-        mission_chat_turn_record, newest_mission_chat_turn_record, turn_record_by_client_message_id,
-    )
-    from agent_runtime.chat_turn.record.turn_states import MissionChatTurnPersistOutcome
-    from agent_runtime.vocabulary import now_iso_micro, parse_iso_utc, safe_assignment_text
-
-    def seconds(stamp: Any) -> float | None:
-        parsed = parse_iso_utc(stamp)
-        return parsed.timestamp() if parsed else None
-
-    session = safe_assignment_text(chat_session_id, limit=240)
-    token = safe_assignment_text(clarify_token, limit=240)
-    if not session or not token:
-        return ChatErrorKind.INVALID_REQUEST, {"error": "session_id and clarify_token are required"}
-    if (reason := authorize() if authorize else None):
-        return ChatErrorKind.FOREIGN_CHAT_SESSION, {"error": "chat root is not owned by this client scope",
-                                                    "reason": reason}
-    asking = mission_chat_turn_record(session_id=session, client_message_id=token)
-    question = _ticket(asking, session, dismissed=True)
-    if question is None:
-        elsewhere = _ticket(turn_record_by_client_message_id(token), dismissed=True)
-        if elsewhere:
-            return ChatErrorKind.FOREIGN_CHAT_SESSION, {"error": "this question was asked in another chat"}
-        return "unknown_ticket", None
-    clarify = asking["auxiliary_result"]["clarify"]
-    if clarify.get("dismissed_at"):
-        return "already_dismissed", {**question, "dismissed_at": seconds(clarify["dismissed_at"])}
-    # MUTATION: drop this arm and test_an_answered_question_is_not_dismissed reddens.
-    if (newest_mission_chat_turn_record(session_id=session) or {}).get("client_message_id") != token:
-        return "already_answered", question
-    stamp = now_iso_micro()
-    written = transition_mission_chat_turn(
-        session_id=session, client_message_id=token, turn_id=asking["turn_id"], state=asking["state"],
-        metadata={"auxiliary_result": {"clarify": {**clarify, "dismissed_at": stamp}}})
-    if written is not MissionChatTurnPersistOutcome.PERSISTED:
-        return _STORE_UNAVAILABLE, {"error": f"the turn journal did not take the dismissal ({written.name})"}
-    return "dismissed", {**question, "dismissed_at": seconds(stamp)}
-
-
-#: The dismissal note's question, bounded for the volatile tail.
-_DISMISSAL_NOTE_QUESTION_LIMIT = 200
-
-
-def dismissal_note(chat_session_id: str | None) -> str:
-    """The one line the chat's next turn reads about a dismissed question, ``""`` for none.
-
-    Stateless: the newest turn before the one running now asked a question and carries the ``dismissed_at`` mark.
-    That turn is the newest only until the next one settles, so the line shows once."""
-
-    from agent_runtime.chat_turn.engine.mission_chat_turns.reads import newest_mission_chat_turn_record
-
-    record = newest_mission_chat_turn_record(session_id=chat_session_id, settled=True)
-    clarify = ((record or {}).get("auxiliary_result") or {}).get("clarify")
-    if not isinstance(clarify, dict) or not clarify.get("dismissed_at"):
-        return ""
-    question = " ".join(str(clarify.get("question") or "").split())
-    if len(question) > _DISMISSAL_NOTE_QUESTION_LIMIT:
-        question = question[: _DISMISSAL_NOTE_QUESTION_LIMIT - 1].rstrip() + "…"
-    asked = f' ("{question}")' if question else ""
-    return (f"The operator dismissed your earlier question{asked} without answering it; "
-            "do not wait for that answer.")
-
-
-def waiting_clarify_question(ticket: dict[str, Any] | None) -> dict[str, Any] | None:
-    """The waiting question a chat read names: ``{clarify_token, question, choices}``, else None.
-
-    A question asked in a turn no client waited on (an agent request's reply the runtime delivered) reaches its
-    chat only through this read."""
-
-    if not ticket or not ticket.get("clarify_token") or not ticket.get("question"):
-        return None
-    return {"clarify_token": ticket["clarify_token"], "question": ticket["question"],
-            "choices": [choice for choice in ticket.get("choices") or [] if isinstance(choice, str)]}
 
 
 def clarify_question_moved_past(ticket: dict[str, Any]) -> bool:

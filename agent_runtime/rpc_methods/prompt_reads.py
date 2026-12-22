@@ -1,4 +1,4 @@
-"""The prompt observability reads: an agent's prompt revision token and the installed skill catalog."""
+"""The installed skill catalog's reads."""
 
 from __future__ import annotations
 
@@ -7,35 +7,16 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_READ
 from agent_runtime.serve import RpcContext
 from agent_runtime.serve import method
-from agent_runtime.rpc_methods.account_fence import InstancePlaces, access_check
 from agent_runtime.rpc_methods.read_frames import (
-    fence, list_read, one_item,
+    list_read, one_item,
 )
 
 __layer__ = "lanes"
 
 __all__ = [
-    "_runtime_prompt_observability_revision",
     "_runtime_skills_installed_get",
     "_runtime_skills_installed_list",
 ]
-
-
-@method("runtime.prompt_observability.revision", tier=TIER_READ)
-def _runtime_prompt_observability_revision(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """One agent's prompt revision: ``{revision: {persona_instance_id, session_id, context_id, system_prompt_hash,
-    revision}}``; re-read ``runtime.prompt_observability.agent`` when ``revision`` moves."""
-
-    def read(instance_id: str) -> dict | None:
-        from agent_runtime.prompt_observability import read_prompt_revision
-
-        from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
-
-        fence(rid, InstancePlaces(access_check(params, context)).answer(instance_id), "instance_id", instance_id,
-               readable_missing=True)
-        return read_prompt_revision(instance_id, reader=artifact_reader(params, context))
-
-    return one_item(rid, params, context, "runtime.prompt_observability.revision", "revision", "instance_id", read)
 
 
 @method("runtime.skills.installed.list", tier=TIER_READ, takes_client_scope=False)

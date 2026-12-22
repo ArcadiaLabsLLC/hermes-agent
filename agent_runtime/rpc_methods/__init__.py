@@ -25,20 +25,15 @@ Modules (verb families and their shared helpers):
 - ``prefab``: ``runtime.prefab.*``: lists, reads, saves and clears a profile's prefab shelf.
 - ``agent``: ``runtime.agent.*``: creates, places, retires, duplicates, deletes and previews edits to agents, and
   lists templates and the agent directory.
-- ``chat``: opens an agent's chat, prewarms an agent, creates a conversation and sends or steers a chat message.
-- ``chat_send_params``: reads ``runtime.chat.message``, ``.steer`` and ``peer.agent_chat.execute`` params into the
-  chat turn's typed sends.
-- ``chat_verbs``: a chat's history, search, content, rename, archive, delete, queue, rules, turn resolve and audit,
-  and creating an agent instance.
+- ``chat_send_params``: reads ``peer.agent_chat.execute`` and channel message params into the chat turn's typed
+  sends.
+- ``chat_verbs``: a chat's standing rule and its turns' audit.
 - ``chat_goal``: ``runtime.chat.goal.*``: sets, reads, pauses, resumes and clears upstream's goal engine on a chat.
 - ``chat_prompt_context``: ``runtime.prompt_context.chat``: one chat's latest prompt context in one call.
 - ``channel``: ``runtime.channel.message``: takes one inbound message from the owner's own external gateway
   (Telegram and the like) into an agent.
 - ``client``: ``runtime.client.capabilities``: records which server-to-client requests a connected client can
   answer.
-- ``home``: ``runtime.home.next_chat.ensure/get``: makes sure Home has a ready next chat and reads it.
-- ``operator_conversation``: reads, messages, stops and reports the status of one existing operator
-  conversation.
 - ``operator_inspection``: a conversation's models, settings, controls, memory, permissions, skills and approval
   answers, without running a turn.
 - ``operator_history``: a conversation's checkpoints and undo/redo history: preview, apply, restore and recover.
@@ -69,11 +64,9 @@ Modules (verb families and their shared helpers):
   fence's refusal and the list and detail answers.
 - ``agent_reads``: ``runtime.persona.instance.list/subscribe/resolve`` and ``runtime.persona.list/get``: a
   workspace's agents as lean rows and their watch, agent templates and alias resolution.
-- ``chat_reads``: ``runtime.persona.chat.list/get/trace``: an agent's chats as lean rows, one chat by id and an
-  agent's chat trace.
+- ``chat_reads``: ``runtime.persona.chat.get``: one chat by its id.
 - ``list_watch``: ``runtime.lists.subscribe``: watches every list Eternia reads by call and pushes which one moved.
-- ``prompt_reads``: ``runtime.prompt_observability.revision`` and ``runtime.skills.installed.list/get``: an agent's
-  prompt revision token and the installed skill catalog.
+- ``prompt_reads``: ``runtime.skills.installed.list/get``: the installed skill catalog.
 - ``realm``: ``runtime.realm.sync.*``, ``.agents.*``, ``.adopt``, ``.publishing.push``: syncs, publishes and
   adopts a realm through the realms door.
 - ``media``: ``runtime.media.index/get``: lists and streams media by handle, in chunks shared with the peer lane.
@@ -143,10 +136,7 @@ from agent_runtime.rpc_methods import (
     map,
     prefab,
     agent,
-    chat,
-    home,
     channel,
-    operator_conversation,
     operator_history,
     operator_inspection,
     console_suggestions,

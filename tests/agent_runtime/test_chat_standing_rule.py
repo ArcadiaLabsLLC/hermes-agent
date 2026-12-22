@@ -30,8 +30,6 @@ from tests.agent_runtime.placed_agent import chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
 from tests.agent_runtime.chat_seed import call as history_call
 from tests.agent_runtime.chat_seed import fixture as attachment_fixture
-from tests.agent_runtime.test_persona_chat_move import _db, _rpc, two_qa_instances  # noqa: F401
-from agent_runtime.chats import OPEN_CHAT_METHOD
 
 
 def _set(session_id, text, expected, **extra):
@@ -92,17 +90,6 @@ def test_a_branch_starts_without_the_rule_and_a_rewind_keeps_it(tmp_path, monkey
             assert _rule_of(db, applied["result"]["result_session_id"]) is None
         else:
             assert len(transcript_rows(db, target["session_id"])) == 10
-
-
-def test_a_moved_chat_keeps_its_rule(two_qa_instances):  # noqa: F811
-    first, second = two_qa_instances
-    root = first["default_chat_session_id"]
-    set_reply = _set(root, "Stay terse.", 0)
-    assert "result" in set_reply, set_reply
-    moved = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
-                                    "session_id": root})
-    assert moved["result"]["moved_from_persona_instance_id"] == first["persona_instance_id"], moved
-    assert _rule_of(_db(root), root) == {"text": "Stay terse.", "revision": 1}
 
 
 def _turn(registry, root, factory):

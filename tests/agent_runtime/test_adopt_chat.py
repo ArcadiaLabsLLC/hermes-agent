@@ -101,15 +101,8 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
         assert [row.content for row in store.messages.read_transcript(grown)] == ["written later"]
 
     authority.identity = {"provider": "local", "user_id": host_owner_subject()}  # this computer's own Eternia
-    model.script, asked = [{"text": "the lighthouse", "sleep": 4}], len(model.requests)
-    turn = threading.Thread(target=lambda: answers.append(authority.turn("what was it?", session_id=chat).outcome))
-    turn.start()
-    while len(model.requests) == asked and turn.is_alive():
-        time.sleep(0.02)
-    # MUTATION: leave the owner out of chat_at_rest and the chat goes while its agent still writes the reply.
-    for verb in ("archive", "delete"):
-        assert _reason(_call(f"runtime.persona.chat.{verb}", session_id=chat, client_scope=MINE)) == "chat_busy"
-    turn.join(60)
+    model.script = [{"text": "the lighthouse"}]
+    answers.append(authority.turn("what was it?", session_id=chat).outcome)
     assert answers == ["completed"] * 2 and "remember the lighthouse" in str(model.requests[-1]["messages"])
     assert _call("runtime.chat.goal.status", session_id=chat, client_scope=MINE)["result"]["goal"]["goal"] == "ship it"
     for session_id in (chat, retired):
@@ -483,6 +476,7 @@ def test_a_chat_that_does_not_read_stays_nobodys(two_stores, kind, place):
     from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
     from agent_runtime.chats.sessions.legacy_adoption import _settle_before_opening
     from agent_runtime.chats.sessions.persona_chat_session import persist_chat_model_override
+    from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.vocabulary import LENS_EPISODE_FINISH_REASON_PREFIX
     from persistence.core.errors import AuthorityRefusal
     from persistence_assembly import open_persistence, profile_scope
@@ -509,13 +503,15 @@ def test_a_chat_that_does_not_read_stays_nobodys(two_stores, kind, place):
         with sqlite3.connect(store / "state.db") as db:
             return db.execute("SELECT * FROM sessions WHERE id IN (?,?)", [chat, part]).fetchall()
 
+    install = ensure_install_identity(roots.store_root()).install_id
+
     def nobody_reads():
         for account in (MINE, OTHER):
-            listed = _call("runtime.persona.chat.list", persona_instance_id=seat, client_scope=account)
-            assert chat not in json.dumps(listed.get("result", {}).get("chats", [])) or kind == "a later part"
+            listed = _call("runtime.operator.conversation.list", install_id=install, client_scope=account)
+            assert chat not in json.dumps(listed.get("result", {}).get("conversations", [])) or kind == "a later part"
             for item in {chat, part} if kind != "a later part" else {part}:
-                for verb, more in (("get", {}), ("history", {}), ("history.search", {"query": "question"})):
-                    reply = _call(f"runtime.persona.chat.{verb}", session_id=item, client_scope=account, **more)
+                for verb, more in (("persona.chat.get", {}), ("prompt_context.chat", {"persona_instance_id": seat})):
+                    reply = _call(f"runtime.{verb}", session_id=item, client_scope=account, **more)
                     assert "error" in reply, (verb, account, reply)
 
     before = rows()

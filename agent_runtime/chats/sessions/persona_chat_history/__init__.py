@@ -49,9 +49,7 @@ Lanes:
 - ``summary``: lists a persona's chat sessions newest first, with their bound instance and which are live.
 - ``messages``: answers one chat's curated transcript with an honest read status, after checking the caller owns
   it.
-- ``search``: finds a chat's messages matching a query without loading its whole history.
 - ``media_messages``: reads the saved chats' messages that declare media, newest first, from every chat head.
-- ``content``: reads a window of one displayed message's text or a native tool record's content.
 - ``chat_list``: lists the recent chats as Eternia reads them, live ones pinned, titles only.
 
 Stores written: none (reads SessionDB, the turn journal and the event log).

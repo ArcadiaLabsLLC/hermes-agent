@@ -14,7 +14,6 @@ from types import SimpleNamespace
 from hermes_cli.harness_parts.persona import inspect_commands
 from agent_runtime.agents.create.agent_create import roster as agent_roster
 
-Task = SimpleNamespace
 from agent_runtime.store import (
     RealmStore,
     WorkspaceStore,
@@ -51,31 +50,6 @@ def test_harness_init_materializes_an_idempotent_default_scope(capsys):
     assert second == first
     assert len(RealmStore().list_all()) == 1
     assert len(WorkspaceStore().list_all()) == 1
-
-
-def test_harness_parser_exposes_idempotent_exact_instance_chat_mint():
-    args = parser().parse_args(
-        [
-            "harness",
-            "persona",
-            "instance",
-            "open-chat",
-            "--persona",
-            "dev",
-            "--persona-instance-id",
-            "personainst_dev",
-            "--new-session",
-            "--idempotency-key",
-            "new-chat-dev-1",
-            "--json",
-        ]
-    )
-
-    assert args.persona_command == "instance"
-    assert args.persona_instance_command == "open-chat"
-    assert args.persona_instance_id == "personainst_dev"
-    assert args.new_session is True
-    assert args.idempotency_key == "new-chat-dev-1"
 
 
 def test_persona_instance_create_has_no_message_flag():
@@ -498,9 +472,6 @@ def _argument_dest(call: ast.Call) -> str | None:
 _FunctionId = tuple[str, str]
 _STAGE42_PRESENTATION_DESTS = {"output", "json", "quiet", "fields", "no_color"}
 
-_STAGE42_DELIBERATE_LOCAL_OVERRIDES: dict[tuple[_FunctionId, str], str] = {}
-
-
 def _literal_string_set(node: ast.AST | None) -> set[str]:
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
         if node.func.id == "frozenset" and node.args:
@@ -761,21 +732,6 @@ def _stage42_unhonored_registrations(
             if not honored:
                 unhonored.append((handler, dest))
     return sorted(unhonored)
-
-
-def _stage42_reachable(
-    handler: _FunctionId,
-    reads: dict[_FunctionId, set[str]],
-    calls: dict[_FunctionId, set[_FunctionId]],
-) -> set[_FunctionId]:
-    reachable = {handler}
-    pending = [handler]
-    while pending:
-        for callee in calls.get(pending.pop(), set()):
-            if callee in reads and callee not in reachable:
-                reachable.add(callee)
-                pending.append(callee)
-    return reachable
 
 
 def test_every_stage42_global_flag_is_honored():

@@ -75,7 +75,7 @@ def safe_auxiliary_result(value: Any) -> dict[str, Any] | None:
 
     kept = {"question": question, "choices": [
         choice[:MAX_CHOICE_CHARS] for choice in choices[:MAX_CHOICES] if isinstance(choice, str) and choice.strip()]}
-    # The operator closed the question unanswered (``runtime.chat.clarify.dismiss``): the asking record's own mark.
+    # The operator closed the question unanswered before the session owner: the asking record's own mark.
     if isinstance(raw.get("dismissed_at"), str) and raw["dismissed_at"].strip():
         kept["dismissed_at"] = raw["dismissed_at"].strip()[:80]
     return {"clarify": kept}

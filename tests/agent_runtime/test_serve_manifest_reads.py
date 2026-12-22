@@ -18,33 +18,3 @@ def test_the_greeting_names_the_permission_modes_a_person_may_pick_in_hermes_ord
         modes = hello_ok["rpc"]["permission_modes"]
 
     assert modes == ["profile_default", "bounded", "read_only", "unbounded"]
-
-
-def test_a_send_over_each_published_picture_limit_is_refused_with_it(isolate_agent_runtime_root):
-    """Killing mutation: publish ``max_count`` one higher than ``normalize_images`` refuses -> red."""
-    import base64
-
-    from tests.agent_runtime.test_serve_rpc_office import _read_rpc
-
-    def _send(connection, rid: str, images: list[dict]) -> dict:
-        connection.send({
-            "jsonrpc": "2.0", "id": rid, "method": "runtime.chat.message",
-            "params": {"turn_request_id": rid, "persona_id": "neko", "message": "hi", "images": images},
-        })
-        return _read_rpc(connection, rid)
-
-    with running_serve() as handle, client(handle) as (connection, hello_ok):
-        images = hello_ok["rpc"]["limits"]["images"]
-        assert set(images) == {"max_count", "max_image_bytes", "media_types"}
-        assert images["media_types"] == ["image/png", "image/jpeg"]
-        small = {"media_type": "image/png",
-                 "data_b64": base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\0" * 56).decode()}
-
-        too_many = _send(connection, "count", [small] * (images["max_count"] + 1))
-        gif = _send(connection, "type", [{"media_type": "image/gif", "data_b64": small["data_b64"]}])
-        at_count = _send(connection, "at-count", [small] * images["max_count"])
-
-    assert too_many["error"]["data"]["reason"] == "image_invalid"
-    assert gif["error"]["data"]["reason"] == "image_invalid"
-    # At the published count the pictures pass the door; whatever answers next is not a picture refusal.
-    assert at_count.get("error", {}).get("data", {}).get("reason") not in {"image_invalid", "image_too_large"}
