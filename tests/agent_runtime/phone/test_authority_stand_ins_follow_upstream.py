@@ -7,9 +7,11 @@ a chat that never opens.
 from __future__ import annotations
 
 import ast
+import asyncio
 import dataclasses
 import inspect
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -59,7 +61,9 @@ def test_a_replaced_module_has_exactly_the_names_its_importers_read(module, tabl
             assert upstream == answer
 
 
-def test_the_listener_that_binds_no_port_is_called_as_the_real_one(monkeypatch):
+@pytest.fixture
+def replaced(monkeypatch):
+    """What the phone's listener replaces, by name; put back after the case."""
     from agent_runtime.phone import listen_in_memory
     from gateway import run_api
     from gateway.control_socket import GatewayControlServer
@@ -67,14 +71,38 @@ def test_the_listener_that_binds_no_port_is_called_as_the_real_one(monkeypatch):
     real = {name: getattr(run_api, name)
             for name in ("start_gateway_api", "stop_gateway_api", "warm_gateway_dashboard", "_ACTIVE_RUNNER")}
     for name, value in real.items():
-        monkeypatch.setattr(run_api, name, value)  # put back what the stand-in replaces
+        monkeypatch.setattr(run_api, name, value)
     monkeypatch.setattr(GatewayControlServer, "start", start := GatewayControlServer.start)
     listen_in_memory(lambda runner: None)
+    return {**real, "start": start}
+
+
+def test_the_listener_that_binds_no_port_is_called_as_the_real_one(replaced):
+    from gateway import run_api
+    from gateway.control_socket import GatewayControlServer
+
+    real, start = replaced, replaced["start"]
     _called_alike(start, GatewayControlServer.start)
     for name in ("start_gateway_api", "stop_gateway_api", "warm_gateway_dashboard"):
         _called_alike(real[name], getattr(run_api, name))
     required = {f.name for f in dataclasses.fields(run_api.GatewayAPIHandle) if f.default is dataclasses.MISSING}
     assert required == {"api_origin", "server", "task", "app", "socket"}
+
+
+def test_upstream_finds_a_chat_through_the_phones_listener_until_it_stops(replaced):
+    from gateway import run_api
+    from gateway.session_config import local_voice_enabled
+
+    runner = SimpleNamespace(session_authority=SimpleNamespace(sessions={"chat": SimpleNamespace(source=None)}))
+
+    async def life():
+        handle = await run_api.start_gateway_api(runner)
+        while_it_runs = local_voice_enabled("chat")
+        await run_api.stop_gateway_api(handle)
+        return while_it_runs, local_voice_enabled("chat")
+
+    # MUTATION: name no runner in name_running_gateway and upstream answers None, "no owner in this process".
+    assert asyncio.run(life()) == (False, None)
 
 
 def test_the_catalog_answers_every_contract_name_the_authority_reads():

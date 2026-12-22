@@ -7,6 +7,7 @@ import sqlite3
 import time
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -157,6 +158,33 @@ def test_an_owners_start_masks_what_the_last_one_left(persona_turns):
 
     authority.run(give_up())
     assert _gone(authority.home, _key("mN5o"))
+
+
+def test_the_next_owner_masks_as_it_starts(persona_turns):
+    from gateway.config import GatewayConfig
+    from gateway.session import SessionStore
+    from gateway.session_authority import initialize_session_authority
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+
+    authority, _model, _persona = persona_turns
+    authority.identity = _owner()
+    authority.turn("hello", submission_id="ended")
+    authority.close()
+    with sqlite3.connect(authority.home / "state.db") as db:
+        db.execute("UPDATE session_admissions SET payload_json = json_set(payload_json, '$.text', ?)", (f"left {_key('vW8x')}",))
+
+    at = set_hermes_home_override(authority.home)
+    store = SessionStore(authority.home / "sessions", GatewayConfig())
+    runner = SimpleNamespace(session_store=store, _session_db=store.persistence, adapters={}, _draining=False,
+                             _cached_agent_for=lambda route: None, _adapter_for_source=lambda source: None)
+    try:  # upstream's own start of an owner, which looks the step up when it gets there
+        asyncio.run(initialize_session_authority(runner, profile_id=str(authority.home), instance_id="next", register=False))
+    finally:
+        store.close_all_db_handles()
+        reset_hermes_home_override(at)
+    # MUTATION: leave settle_recovered_unattended as upstream's and the key stays.
+    kept = _kept(authority.home, "ended")
+    assert kept.startswith("left ") and _key("vW8x") not in kept
 
 
 def test_upstream_still_calls_the_two_steps_the_masking_hangs_on():

@@ -3,6 +3,7 @@
 import asyncio
 
 from gateway.run_platform_reconcile import GatewayPlatformReconcileMixin
+from hermes_cli import plugins_manifest
 from hermes_cli.plugins_manifest import parse_manifest_file
 
 from agent_runtime.serve import quicken_owner_start
@@ -29,3 +30,6 @@ def test_an_updated_plugin_shows_its_new_version(tmp_path):
     for version in ("1.10", "1.11"):
         manifest.write_text(f"name: weather\nversion: {version}\n")
         assert parse_manifest_file(manifest, tmp_path, "user", "").version == version
+    known = plugins_manifest.declared_version.cache_info().hits
+    assert parse_manifest_file(manifest, tmp_path, "user", "").version == "1.11"
+    assert plugins_manifest.declared_version.cache_info().hits == known + 1  # upstream's own reader asked the kept answer

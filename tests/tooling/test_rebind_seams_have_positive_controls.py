@@ -36,6 +36,38 @@ ROOT = probe.ROOT
 
 #: site -> ``test file::test name`` driving upstream's caller through the rebound object.
 CONTROLS = {
+    "agent_runtime/chat_turn/engine/local_compression.py::session_mutation_compress.prepare_compress": (
+        "tests/agent_runtime/test_authority_turn_local_model.py"
+        "::test_a_long_chat_is_compressed_on_the_lent_model_before_a_turn_and_by_hand"
+    ),
+    "agent_runtime/chat_turn/engine/lost_automation.py::upstream.is_unattended": (
+        "tests/agent_runtime/test_authority_client.py"
+        "::test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_about"
+    ),
+    "agent_runtime/chat_turn/engine/turn_attendance.py::gate.detect_remote_writes": (
+        "tests/agent_runtime/test_unattended_approvals_on_the_owner.py"
+        "::test_pushes_and_merges_are_an_answer_of_their_own"
+    ),
+    "agent_runtime/chats/sessions/settled_input_text.py::session_ingress_media.release_admission_media": (
+        "tests/agent_runtime/test_settled_input_text.py"
+        "::test_a_typed_key_does_not_outlive_its_turn"
+    ),
+    "agent_runtime/chats/sessions/settled_input_text.py::session_unattended_unknown.settle_recovered_unattended": (
+        "tests/agent_runtime/test_settled_input_text.py"
+        "::test_the_next_owner_masks_as_it_starts"
+    ),
+    "agent_runtime/phone/authority_stand_ins.py::run_api.warm_gateway_dashboard": (
+        "tests/agent_runtime/phone/test_embedded_authority.py"
+        "::test_a_chat_runs_on_the_pipe_and_a_kill_settles_only_what_no_person_sent"
+    ),
+    "agent_runtime/serve/lifecycle/owner_start.py::plugins_manifest.declared_version": (
+        "tests/agent_runtime/test_owner_start.py"
+        "::test_an_updated_plugin_shows_its_new_version"
+    ),
+    "agent_runtime/upstream_doors/gateway_state.py::run_api._ACTIVE_RUNNER": (
+        "tests/agent_runtime/phone/test_authority_stand_ins_follow_upstream.py"
+        "::test_upstream_finds_a_chat_through_the_phones_listener_until_it_stops"
+    ),
     "agent_runtime/mcp/guardrail_names.py::tool_guardrails.IDEMPOTENT_TOOL_NAMES": (
         "tests/agent_runtime/test_guardrail_mcp_names_downstream.py"
         "::test_a_replayed_registry_spelled_read_is_blocked_as_no_progress"
