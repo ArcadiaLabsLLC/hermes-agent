@@ -78,27 +78,45 @@ def test_every_slot_is_a_board_the_boards_slot_is_its_default(tmp_path):
     assert [b.slot for b in preferred(found)] == ["launcher", "backend"]
 
 
-def test_an_unassigned_instance_gets_the_workspaces_guidance_and_keeps_its_agents_file(tmp_path):
-    """The category block is its own turn field, not the slot context.
+def _guided_agent(tmp_path):
+    """An agent with no slot, in a workspace that shares its guidance."""
+    workspace = _setup(tmp_path, "launcher")
+    set_category(workspace, "guidance", slot=None, subpath=None, shared=True, issued_at=T0)
+    set_guidance(workspace, description="A launcher.", instructions="Prefer tokens.", issued_at=T0)
+    set_instance_slots("personainst_a", [], issued_at="2026-10-29T12:00:00+00:00")
 
-    Positive control: the same instance, assigned, carries the same block after its slot sections.
-    """
+
+def test_a_turn_is_told_the_workspaces_guidance_with_and_without_a_slot(tmp_path):
+    """Mutation: drop the category context from ``workspace_content`` -> neither turn is told, red."""
+    from agent_runtime.chat_turn.engine.authority_given import TurnGiven, given_to_turn
+    from agent_runtime.vocabulary import AgentPersona
+
+    def told():
+        return given_to_turn(
+            TurnGiven(), AgentPersona(id="dev", display_name="Dev", role="dev"), PersonaInstanceStore().get("personainst_a"),
+            root="chat-1", turn_id="turn-1", history=[], max_seconds=None, folder_is_chosen=False, run_workdir=None,
+            kept_agent=None)
+
+    _guided_agent(tmp_path)
+    guidance = "## Eternia — guidance\n\nA launcher.\n\nPrefer tokens."
+    assert told()["workspace_agents_content"] == guidance
+    set_instance_slots("personainst_a", ["launcher"], issued_at="2026-10-29T13:00:00+00:00")
+    given = told()
+    assert given["workdir"].path == str(tmp_path / "launcher") and guidance in given["workspace_agents_content"]
+
+
+def test_an_unassigned_instance_keeps_its_agents_file_beside_the_guidance(tmp_path):
+    """The category block is its own turn field, not the slot context: the alias is not superseded."""
     from agent_runtime.chat_turn import workspace_content
     from agent_runtime.chat_turn.engine.mission_chat_workspace_context import _turn_workspace
     from agent_runtime.prompt_observability import chat_turn_resolvers
 
-    workspace = _setup(tmp_path, "launcher")
-    set_category(workspace, "guidance", slot=None, subpath=None, shared=True, issued_at=T0)
-    set_guidance(workspace, description="A launcher.", instructions="Prefer tokens.", issued_at=T0)
+    _guided_agent(tmp_path)
     agents = tmp_path / "AGENTS.md"
     agents.write_text("the alias file", encoding="utf-8")
-    set_instance_slots("personainst_a", [], issued_at="2026-10-29T12:00:00+00:00")
-    instance = PersonaInstanceStore().get("personainst_a")
-    slot_context, alias, receipt, _workdir, categories = _turn_workspace(chat_turn_resolvers(), None, instance, str(agents))
-    assert slot_context is None and alias.content.strip() == "the alias file"  # the alias is not superseded
+    slot_context, alias, receipt, _workdir, categories = _turn_workspace(
+        chat_turn_resolvers(), None, PersonaInstanceStore().get("personainst_a"), str(agents))
+    assert slot_context is None and alias.content.strip() == "the alias file"
     content = workspace_content(slot_context, alias, categories)
     assert "the alias file" in content and "## Eternia — guidance\n\nA launcher.\n\nPrefer tokens." in content
     assert [r["label"] for r in receipt["categories"]] == ["Eternia/guidance"]
-    set_instance_slots("personainst_a", ["launcher"], issued_at="2026-10-29T13:00:00+00:00")
-    assigned = _turn_workspace(chat_turn_resolvers(), None, PersonaInstanceStore().get("personainst_a"), None)
-    assert assigned[0] is not None and "## Eternia — guidance" in workspace_content(assigned[0], None, assigned[4])
