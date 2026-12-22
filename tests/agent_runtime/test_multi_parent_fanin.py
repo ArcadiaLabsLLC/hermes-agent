@@ -18,7 +18,6 @@ from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
     model_and_skills_commands,
 )
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 from agent_runtime.agents.identity.persona_assignments.steering import add_parent, detach_parents, remove_parent, set_parents
 
@@ -187,7 +186,6 @@ def _run_steer(harness_tree, capsys, args):
 def test_cli_steer_verbs_and_json_shape(monkeypatch, capsys):
     from hermes_cli.harness_parts import parser as harness_tree
 
-    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", _assignment_config)

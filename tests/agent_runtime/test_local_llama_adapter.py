@@ -309,16 +309,19 @@ def test_the_read_projection_pins_the_window_and_routes_aux_without_credentials(
     assert original == before
 
 
+def test_generation_parameters_ride_the_factory():
+    kwargs = provider.construction_kwargs(runtime_row())
+    assert (kwargs["requested_provider"], kwargs["max_tokens"], kwargs["request_overrides"]["extra_body"]["top_k"]) == (FLOOR_EXEMPTION_REQUESTED_PROVIDER, 1024, 40)
+    assert provider.construction_kwargs({"provider": "cloud"}) == {}
+
+
 def test_generation_parameters_ride_the_factory_and_bust_the_resident_actor():
     from agent_runtime.chats import resolved_runtime_revision
 
     resolved = runtime_row()
-    kwargs = provider.construction_kwargs(resolved)
-    assert (kwargs["requested_provider"], kwargs["max_tokens"], kwargs["request_overrides"]["extra_body"]["top_k"]) == (FLOOR_EXEMPTION_REQUESTED_PROVIDER, 1024, 40)
     old = resolved_runtime_revision(resolved)
     resolved["local_parameters"]["generation"]["max_output_tokens"] = 2048
     assert resolved_runtime_revision(resolved) != old
-    assert provider.construction_kwargs({"provider": "cloud"}) == {}
 
 
 def test_the_local_provider_profile_needs_no_api_key():

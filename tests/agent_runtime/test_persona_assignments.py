@@ -6,17 +6,15 @@ Split from one 5,169-line file so the per-file runner parallelises it
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
+from agent_runtime.chats import add_instance, bind_chat
 
 from agent_runtime.upstream_doors import session_record_row
-from persistence.conversation.sessions import NewSession
 from persistence.conversation.messages import NewMessage
 
 import json
 
 import pytest
 
-from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
 from agent_runtime.vocabulary import (
     persona_chat_session_id_for,
@@ -28,9 +26,8 @@ from agent_runtime.upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
     instance_commands,
     lifecycle_commands,
-    chat_commands,
 )
-from agent_runtime.chats.sessions import open_chat
+from tests.agent_runtime.chat_seed import chat_store
 from tests.agent_runtime.persona_assignments_helpers import (
     _assignment_config,
     _FailingTranscriptDB,
@@ -75,6 +72,8 @@ def test_disabled_and_mothballed_definitions_never_materialize_runtime_instances
 
 
 def test_create_operator_chat_from_same_template_gets_distinct_sessions(isolate_agent_runtime_root):
+    from agent_runtime.chats import create_operator_chat
+
     store = PersonaInstanceStore()
 
     first = create_operator_chat(
@@ -99,33 +98,14 @@ def test_create_operator_chat_from_same_template_gets_distinct_sessions(isolate_
 
 
 def test_operator_chat_history_binds_by_unique_session(isolate_agent_runtime_root):
-    from tests._downstream.state_db_scope import open_test_store
-
     store = PersonaInstanceStore()
-    first = create_operator_chat(
-        store,
-        persona_id="profile_reviewer",
-        display_name="Reviewer One",
+    first, second = (
+        add_instance(store, persona_id="profile_reviewer", placement_id="reviewer_agent_2", display_name="Reviewer")
+        for _ in range(2)
     )
-    second = create_operator_chat(
-        store,
-        persona_id="profile_reviewer",
-        display_name="Reviewer Two",
-    )
-    db = open_test_store()
-    for session_id, text in (
-        (first.default_chat_session_id, "first only"),
-        (second.default_chat_session_id, "second only"),
-    ):
-        db.sessions.create(
-            NewSession(
-                session_id=session_id,
-                source="agent_runtime_persona_chat",
-                model=None,
-                system_prompt="test persona chat",
-            )
-        )
-        db.messages.append(session_id, NewMessage(role="assistant", content=text))
+    db = chat_store()
+    for held, text in ((first, "first only"), (second, "second only")):
+        db.messages.append(held.default_chat_session_id, NewMessage(role="assistant", content=text))
 
     rows = persona_chat_history_summary(
         persona_instances=store.list_all(),
@@ -144,11 +124,7 @@ def test_operator_chat_history_binds_by_unique_session(isolate_agent_runtime_roo
 
 def test_additional_placement_does_not_reuse_another_instance_session(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
-    profile = create_operator_chat(
-        store,
-        persona_id="profile_alice",
-        display_name="Alice Agent",
-    )
+    profile = bind_chat(store, persona_id="profile_alice", session_id="chat_alice")
 
     placed = add_instance(store,
         persona_id="profile_alice",
@@ -195,11 +171,7 @@ def test_additional_placement_stamps_scope_pointers(isolate_agent_runtime_root):
 
 def test_scope_pointers_default_none_for_unscoped_lanes(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
-    chat = create_operator_chat(
-        store,
-        persona_id="profile_alice",
-        display_name="Alice Agent",
-    )
+    chat = bind_chat(store, persona_id="profile_alice", session_id="chat_alice")
     assert chat.workspace_id is None
     assert chat.realm_id is None
     summary = persona_instance_summary(chat)
@@ -466,6 +438,9 @@ def test_persona_instance_open_chat_binds_old_chat_without_ticking(
     capsys,
     isolate_agent_runtime_root,
 ):
+    from agent_runtime.chats import create_operator_chat
+    from agent_runtime.chats.sessions import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands
     from argparse import Namespace
 
     cfg = _assignment_config()
@@ -527,6 +502,9 @@ def test_persona_instance_open_chat_new_session_mints_exact_instance_and_replays
     capsys,
     isolate_agent_runtime_root,
 ):
+    from agent_runtime.chats import create_operator_chat
+    from agent_runtime.chats.sessions import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands
     from argparse import Namespace
 
     cfg = _assignment_config()
@@ -584,6 +562,9 @@ def test_persona_instance_open_chat_new_session_retry_recovers_reserved_root(
     capsys,
     isolate_agent_runtime_root,
 ):
+    from agent_runtime.chats import create_operator_chat
+    from agent_runtime.chats.sessions import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands
     from argparse import Namespace
 
     cfg = _assignment_config()
@@ -634,6 +615,9 @@ def test_persona_instance_open_chat_new_session_rejects_idempotency_scope_confli
     capsys,
     isolate_agent_runtime_root,
 ):
+    from agent_runtime.chats import create_operator_chat
+    from agent_runtime.chats.sessions import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands
     from argparse import Namespace
 
     cfg = _assignment_config()
@@ -668,6 +652,8 @@ def test_persona_instance_open_chat_session_persistence_failure_is_typed_and_not
     capsys,
     isolate_agent_runtime_root,
 ):
+    from agent_runtime.chats.sessions import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands
     from argparse import Namespace
 
     cfg = _assignment_config()
@@ -698,6 +684,8 @@ def test_persona_instance_open_chat_session_persistence_failure_is_typed_and_not
 
 
 def test_open_chat_cli_targets_the_session_owner_not_the_canonical(monkeypatch, isolate_agent_runtime_root):
+    from hermes_cli.harness_parts.persona import chat_commands
+
     # Poison origin fix: the console's open-chat of a sibling passes the sibling's
     # session with a bare persona id. The CLI must rebind the instance the session
     # was minted FOR (personainst_qa_agent_2), never overwrite the canonical
@@ -810,19 +798,14 @@ def test_open_chat_default_display_name_names_a_first_ever_holder(isolate_agent_
 
 
 def _chat_title(session_id):
-    from contextlib import closing
-
-    from agent_runtime.chats import default_persona_session_db
-
-    with closing(default_persona_session_db()) as db:
-        return session_store(db).sessions.get_title(session_id)
+    return session_store(chat_store()).sessions.get_title(session_id)
 
 
 def test_a_new_chat_on_a_held_seat_keeps_the_seats_name_and_titles_the_chat(isolate_agent_runtime_root):
     # A seat rename is a reviewed edit (test_identity_edits): a new chat's name titles the chat only.
     store = PersonaInstanceStore()
-    first = create_operator_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA One")
-    second = create_operator_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA Two")
+    first = add_instance(store, persona_id="qa", placement_id="qa_agent_1", display_name="QA One")
+    second = add_instance(store, persona_id="qa", placement_id="qa_agent_1", display_name="QA Two")
     assert second.id == first.id and second.default_chat_session_id != first.default_chat_session_id
     assert store.get(first.id).display_name == "QA One"
     assert _chat_title(second.default_chat_session_id) == "QA Two chat"
@@ -830,7 +813,7 @@ def test_a_new_chat_on_a_held_seat_keeps_the_seats_name_and_titles_the_chat(isol
 
 def test_the_first_chat_names_the_seat_it_makes(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
-    made = create_operator_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA One")
+    made = add_instance(store, persona_id="qa", placement_id="qa_agent_1", display_name="QA One")
     assert store.get(made.id).display_name == "QA One"
     assert _chat_title(made.default_chat_session_id) == "QA One chat"
 
@@ -887,7 +870,7 @@ def test_add_instance_default_never_overwrites_a_deliberate_name(
 
 def test_add_instance_mints_distinct_placement_backed_instance(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
-    primary = create_operator_chat(store, persona_id="profile_reviewer", display_name="Reviewer")
+    primary = bind_chat(store, persona_id="profile_reviewer", session_id="chat_reviewer", display_name="Reviewer")
     additional = add_instance(store,
         persona_id="profile_reviewer",
         placement_id="reviewer_agent_2",

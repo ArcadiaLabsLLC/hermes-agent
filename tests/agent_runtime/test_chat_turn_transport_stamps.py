@@ -27,7 +27,6 @@ import httpx
 import pytest
 
 from agent_runtime.observability import CONVERSATION_MARKER_STEPS
-from agent_runtime.chat_turn import PHASE_ORDER, TURN_TIMING_ORDER, TurnPhaseMarks, mark_from_trace_payload, turn_timing_block
 from agent_runtime.observability import install_transport_phase_trace
 from agent_runtime.observability import ReceiptSink
 
@@ -45,6 +44,9 @@ _NEW_MARKS = (
 
 
 def test_every_marker_step_becomes_its_mark_and_its_timing_key():
+    from agent_runtime.chat_turn import (
+        PHASE_ORDER, TURN_TIMING_ORDER, TurnPhaseMarks, mark_from_trace_payload, turn_timing_block)
+
     clock = iter(float(i) for i in range(100))
     marks = TurnPhaseMarks(monotonic=lambda: next(clock), wall_now=lambda: "t")
     for step in CONVERSATION_MARKER_STEPS:
@@ -60,6 +62,8 @@ def test_every_marker_step_becomes_its_mark_and_its_timing_key():
 
 
 def test_phase_order_puts_the_stamps_inside_the_provider_span():
+    from agent_runtime.chat_turn import PHASE_ORDER
+
     order = list(PHASE_ORDER)
     inside = order[order.index("provider_request_started") + 1 : order.index("provider_first_byte")]
     assert inside == [

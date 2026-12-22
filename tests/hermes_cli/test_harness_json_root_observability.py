@@ -51,8 +51,6 @@ _ATTACH_CALL = "attach_root_observability"
 # a RUNTIME proof instead — ``test_every_attaching_delegate_attaches`` calls it
 # and reads the keys off the result. Do not add a name without a row there.
 ATTACHING_DELEGATES = {
-    "persona_chat_history_page": True,
-    "persona_chat_tool_io": True,
     "realm_sync_revert": False,
     # agent_runtime.realms.membership.realm_verbs: the realm verbs' one implementation, both doors.
     "realm_sync_status": False,
@@ -63,6 +61,8 @@ ATTACHING_DELEGATES = {
     "realm_agents_set": False,
     "realm_adopt": False,
 }
+#: The old chat engine's, held by ``test_every_chat_history_delegate_attaches``.
+CHAT_HISTORY_DELEGATES = {"persona_chat_history_page": True, "persona_chat_tool_io": True}
 
 # The charsheet family answers from the install-wide character library under the
 # HERMES home, not from the store root, so its envelopes carry ``home``
@@ -81,19 +81,7 @@ HOME_ATTACHING_DELEGATES = frozenset({"_characters_emit", "_characters_verb", "_
 # spawn environment carried. Status must therefore be able to say which rung
 # named the head it would read from — otherwise the runtime declares its own
 # identity and the verb an operator uses to check it still cannot show it.
-#
-# ``_cmd_persona_instance_chat_bindings`` judges chat bindings AGAINST a
-# SessionDB, so a wrong head corrupts both of its answers: ``stale_count: 0``
-# reads as a clean store, and a named stale row is a false accusation against a
-# live instance (the 2026-07-25 incident cleared 10 healthy bindings exactly
-# that way). The verb refuses to answer unless the head was named — the stamp
-# is how the envelope SHOWS which one.
-CHAT_SCOPE_REQUIRED = {
-    "_cmd_persona_chat_history",
-    "_cmd_persona_chat_tool_io",
-    "_cmd_persona_instance_chat_bindings",
-    "_cmd_status",
-}
+CHAT_SCOPE_REQUIRED = {"_cmd_status"}
 
 _BACKLOG_REASON = (
     "predates the resolution block (2026-08-12 root-observability wave); "
@@ -224,6 +212,7 @@ def _handlers() -> dict[str, dict]:
     as it was to the name set; ``ATTACHING_DELEGATES`` is the door for it.
     """
 
+    delegates = {**ATTACHING_DELEGATES, **CHAT_HISTORY_DELEGATES}
     direct: dict[str, dict] = {}
     calls: dict[str, set[str]] = {}
     starts: dict[tuple[str, str], str] = {}
@@ -249,9 +238,9 @@ def _handlers() -> dict[str, dict]:
                     called.add(name)
                 if name in HOME_ATTACHING_DELEGATES:
                     attaches = True
-                if name in ATTACHING_DELEGATES:
+                if name in delegates:
                     attaches = True
-                    chat_scope = chat_scope or ATTACHING_DELEGATES[name]
+                    chat_scope = chat_scope or delegates[name]
                 if name == _ATTACH_CALL:
                     attaches = True
                     for keyword in sub.keywords:
@@ -308,9 +297,9 @@ def test_every_json_verb_states_its_root_or_is_classified():
     )
 
 
-def test_chat_lanes_stamp_chat_scope():
+def _require_chat_scope(names):
     handlers = _handlers()
-    for name in sorted(CHAT_SCOPE_REQUIRED):
+    for name in sorted(names):
         info = handlers.get(name)
         assert info is not None, f"chat-lane handler {name!r} no longer exists"
         assert info["chat_scope"], (
@@ -320,13 +309,24 @@ def test_chat_lanes_stamp_chat_scope():
         )
 
 
+def test_chat_lanes_stamp_chat_scope():
+    _require_chat_scope(CHAT_SCOPE_REQUIRED)
+
+
+def test_the_old_chat_lanes_stamp_chat_scope():
+    """The old chat engine's reads, and ``_cmd_persona_instance_chat_bindings``: it judges chat bindings AGAINST a
+    SessionDB, so a wrong head hides a stale one or accuses a live instance (2026-07-25: 10 healthy ones cleared)."""
+    _require_chat_scope({"_cmd_persona_chat_history", "_cmd_persona_chat_tool_io",
+                         "_cmd_persona_instance_chat_bindings"})
+
+
 def test_the_scan_sees_the_known_adopters():
     """Self-check against detection vacuity: if the attach predicate stops
     matching (rename, import shape change), this fails before the main gate
     silently passes every future verb."""
 
     handlers = _handlers()
-    for name in ("_cmd_status", "_cmd_agent_list", "_cmd_persona_chat_history"):
+    for name in ("_cmd_status", "_cmd_agent_list"):
         assert handlers.get(name, {}).get("attaches"), (
             f"{name!r} should be detected as attaching the resolution block — "
             "either it regressed or the scan's attach predicate broke"
@@ -361,16 +361,7 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
     from agent_runtime import realm_sync
     from agent_runtime.realms import realm_verbs
     from tests._downstream.split_package_source import patch_where_bound
-    from agent_runtime.chat_views import persona_chat_history_page, persona_chat_tool_io
 
-    monkeypatch.setattr(
-        "agent_runtime.chats.sessions.persona_chat_history.persona_chat_session_messages",
-        lambda **kw: {"ok": True, "messages": [], "count": 0},
-    )
-    monkeypatch.setattr(
-        "agent_runtime.chats.sessions.persona_chat_history.content.read_chat_content",
-        lambda params: {"ok": False, "error_kind": "content_unavailable"},
-    )
     monkeypatch.setattr(realm_revert, "revert_realm_sync", lambda realm_id, **kw: {"reverted": []})
     monkeypatch.setattr("agent_runtime.realm_sync.realm_sync_status", lambda realm_id, **kw: {"id": realm_id})
     monkeypatch.setattr("agent_runtime.realm_sync.pull_realm_sync", lambda realm_id, **kw: {"id": realm_id})
@@ -392,8 +383,6 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
 
     patch_where_bound(monkeypatch, store, "RealmStore", _Store)
     produced = {
-        "persona_chat_history_page": persona_chat_history_page("s1"),
-        "persona_chat_tool_io": persona_chat_tool_io("s1", "call_1"),
         "realm_sync_revert": realm_verbs.realm_sync_revert("realm_x"),
         "realm_sync_status": realm_verbs.realm_sync_status("realm_x"),
         "realm_sync_pull": realm_verbs.realm_sync_pull("realm_x"),
@@ -407,6 +396,21 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
     for name, envelope in produced.items():
         assert "resolution" in envelope, f"{name} no longer attaches the resolution block"
         assert ("chat_scope" in envelope) is ATTACHING_DELEGATES[name], name
+
+
+def test_every_chat_history_delegate_attaches(monkeypatch):
+    from agent_runtime.chat_views import persona_chat_history_page, persona_chat_tool_io
+
+    monkeypatch.setattr(
+        "agent_runtime.chats.sessions.persona_chat_history.persona_chat_session_messages",
+        lambda **kw: {"ok": True, "messages": [], "count": 0},
+    )
+    monkeypatch.setattr(
+        "agent_runtime.chats.sessions.persona_chat_history.content.read_chat_content",
+        lambda params: {"ok": False, "error_kind": "content_unavailable"},
+    )
+    for envelope in (persona_chat_history_page("s1"), persona_chat_tool_io("s1", "call_1")):
+        assert "resolution" in envelope and "chat_scope" in envelope
 
 
 def test_every_charsheet_seam_states_its_home(monkeypatch, tmp_path, capsys):

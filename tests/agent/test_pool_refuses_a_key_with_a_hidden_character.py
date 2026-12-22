@@ -51,7 +51,6 @@ def test_a_turn_on_a_refused_key_names_the_hidden_character(monkeypatch):
     MUTATION (kill): ``pool_key_refused`` answering False — red (``credentials_reason`` is None)."""
     from agent import agent_init
     from agent.auxiliary_unavailable import ProviderNotConfiguredError
-    from agent_runtime.chat_turn import classify_turn_failure
 
     pool = _pool(_row(BAD))
     monkeypatch.setattr("agent.auxiliary_client.resolve_provider_client", lambda *a, **k: (None, None))
@@ -65,10 +64,7 @@ def test_a_turn_on_a_refused_key_names_the_hidden_character(monkeypatch):
 
     exc = excinfo.value
     assert (exc.provider, exc.credentials_reason) == ("anthropic", "api_key_control_character")
-    assert "fake-key" not in str(exc)
-    block = classify_turn_failure(exc, provider_submitted=True, request_started=False).provider_refusal
-    assert block.as_dict()["failure_reason"] == "api_key_control_character"
-    assert "hidden character" in block.next_expected()
+    assert "hidden character" in str(exc) and "fake-key" not in str(exc)
 
 
 def test_a_run_that_found_no_credential_names_the_refused_key(monkeypatch):

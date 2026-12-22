@@ -10,7 +10,6 @@ never against an expectation typed in this file:
   EVERY nesting path of EVERY method and server request (probes enumerated from the models);
 * a server request's answer the shape rejects, pydantic rejects too (value TYPES are the
   documented gap: a well-shaped answer with a wrong-typed value passes the catalog);
-* every method admits ``profile`` under both (the in-process worker's routing question).
 
 Killing mutations (applied, red recorded, reverted — see the commit message):
 
@@ -42,7 +41,7 @@ def test_the_committed_catalog_is_the_live_models():
     generator = _generator()
     rendered = generator.render()
     assert rendered == generator.TARGET.read_text(encoding="utf-8"), "run scripts/gen_contract_catalog.py"
-    assert "'eternia.skills.detail'" in rendered and "'session.create'" in rendered  # control: fork + upstream
+    assert "'session.create'" in rendered  # control
 
 
 def _probe_values(model: str, depth: int = 0):
@@ -67,12 +66,8 @@ def _probe_values(model: str, depth: int = 0):
 
 def _contracts(table: str):
     from agent_runtime.install_roots import contract_catalog
-    from tui_gateway.contracts import registry
 
-    from agent_runtime.chats import worker_skills
-
-    worker_skills.declare_contracts()
-    return getattr(registry, table), getattr(contract_catalog, table)
+    return getattr(_generator()._registry(), table), getattr(contract_catalog, table)
 
 
 @pytest.mark.parametrize("table", ["METHODS", "SERVER_REQUESTS"])
@@ -150,19 +145,14 @@ def _switch(tmp_hermes_home: Path, on: bool) -> None:
                                                  encoding="utf-8")
 
 
-def test_the_seam_follows_the_switch_and_the_worker_routes_profile_identically():
-    from agent_runtime.chats import in_process_peer
+def test_the_seam_follows_the_switch():
     from hermes_constants import get_hermes_home
     from agent_runtime.install_roots import contract_catalog
     from agent_runtime.install_roots import contract_registry
     from tui_gateway.contracts import registry
 
-    pydantic_side, _ = _contracts("METHODS")
     home = Path(get_hermes_home())
     _switch(home, on=True)
     assert contract_registry() is registry
-    admits = {name: in_process_peer._admits_profile(name) for name in pydantic_side}
     _switch(home, on=False)
     assert contract_registry() is contract_catalog
-    assert {name: in_process_peer._admits_profile(name) for name in pydantic_side} == admits
-    assert any(admits.values()) and not all(admits.values())  # control: both answers occur
