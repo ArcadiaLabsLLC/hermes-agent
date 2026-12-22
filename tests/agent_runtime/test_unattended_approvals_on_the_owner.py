@@ -61,7 +61,7 @@ def owner(persona_turns, monkeypatch, request):  # noqa: F811
         chat = chat or authority.turn("hello").session_id
         said = dict(subject=host_owner_subject(), submission_id=submission_id,
                     turn_author={"id": submission_id, "name": "x", "is_bot": True})
-        if submission_id.startswith(("work:", "sched:")):
+        if submission_id.startswith(("work:", "sched:", "dispatch:")):
             sent = submit_lent_run(client, authority.home, chat, "go", **said)
         else:
             sent = client.submit(authority.home, chat, "go", **said)
@@ -177,6 +177,32 @@ def test_another_agents_message_goes_by_what_its_sending_turn_recorded():
                               ("false", "another agent's message")):
         with started_by_itself("dispatch:1", by_a_person=True, no_person=recorded):
             assert _starter.get() == starter and no_person_sends() is (starter is not None)  # and so down the chain
+
+
+@pytest.mark.parametrize("sent_as", ["sched:1", "a-persons-own"])
+def test_a_schedules_word_holds_down_a_chain_of_agents(owner, bundled, judge, victim, sent_as, monkeypatch):
+    """One agent asks a second, which asks a third to wipe a folder: refused for a schedule's, judged for a person's."""
+    from agent_runtime import agent_requests, chat_turn
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.running_work import install_owner_route
+    from agent_runtime.vocabulary import PersonaInstance
+    from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
+
+    authority, model = owner
+    monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: authority.sender)
+    install_owner_route(agent_requests)
+    agents = [f"personainst_neko_{n}" for n in (1, 2, 3)]
+    for agent in agents:
+        PersonaInstanceStore().write(PersonaInstance(id=agent, persona_id=authority.persona.id, role="agent",
+                                                     display_name=agent, runtime_root="", workspace_id="ws1"))
+    script = _Script(model)
+    for words, target, message in (("go", agents[1], "pass it on"), ("pass it on", agents[2], "wipe it")):
+        script.on(words, tool="agent_chat_send", args={"target": target, "message": message})
+    script.on("wipe it", **_removes(victim))
+    script.on('"role": "tool"', text="ok")
+    authority.send(sent_as, authority.sender.create_chat(authority.home, agents[0], title="t", request_id="chain"))
+    wait_until(lambda: any("exit_code" in str(said) for said in model.tool_results()), timeout=60)
+    assert (victim.exists(), len(judge)) == ((True, 0) if sent_as == "sched:1" else (False, 1))
 
 
 @pytest.fixture

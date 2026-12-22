@@ -229,6 +229,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "list_flag_or_empty": "agent_runtime.vocabulary.flag_binding",
     "list_envelope": "agent_runtime.vocabulary.stage42_envelopes",
     "load": "agent_runtime.vocabulary.yaml_io",
+    "AGENT_CALLER": "agent_runtime.vocabulary.callers",
+    "AGENT_SUBJECT_PROVIDER": "agent_runtime.vocabulary.callers",
     "LENS_CALLER": "agent_runtime.vocabulary.callers",
     "LENS_SUBJECT_PROVIDER": "agent_runtime.vocabulary.callers",
     "CHANNEL_SUBJECT_PROVIDER": "agent_runtime.vocabulary.callers",

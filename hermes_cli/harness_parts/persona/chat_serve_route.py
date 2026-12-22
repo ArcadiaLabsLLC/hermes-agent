@@ -225,12 +225,21 @@ def cmd_mission_chat_send(args: Any) -> int:
     """The parser's ``mission-chat message`` func: the serve's turn when one is live."""
 
     from agent_runtime.chat_turn import run_mission_chat_message
+    from agent_runtime.chats import current_chat_principal
+    from agent_runtime.install_roots import session_owner_chats
     from agent_runtime.serve_process import current_serve_request_id, serve_turn_request
 
     if not getattr(args, "in_process", False) and current_serve_request_id() is None:
         code = relay_send_via_serve(args)
         if code is not None:
             return code
+    if session_owner_chats() and (peer := current_chat_principal()) is not None and peer.peer_install_id:
+        from agent_runtime.chat_turn import mission_chat_emit
+        from agent_runtime.agent_requests import run_peer_request
+
+        answer = run_peer_request(args, peer.peer_install_id, peer.peer_session_id)
+        mission_chat_emit(args, answer)
+        return 0 if answer.get("ok") else 2
     # The turn runs here: it carries who asked for it, read from the same serve frames (none in a
     # one-shot CLI process: an unserved request).
     return run_mission_chat_message(args, request=serve_turn_request())

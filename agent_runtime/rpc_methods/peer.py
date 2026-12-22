@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.vocabulary import iso_stamp as _now_iso
 
@@ -227,6 +228,11 @@ def _peer_agent_chat_execute(
         return chat_turn_refused(rid, outcome.refusal)
     result = dict(outcome.result or {})
     result["peer"] = peer_install_id
+    if session_owner_chats():  # ``answer``: this install keeps the turn's outcome, null until it ended
+        from agent_runtime.agent_requests import peer_answer
+
+        again = result.get("idempotent_replay")
+        result["answer"] = peer_answer(peer_install_id, result["turn_request_id"]) if again else None
     return ok(rid, result)
 
 

@@ -12,7 +12,7 @@ its own.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -35,8 +35,8 @@ _HELPER_SOURCES = frozenset({"subagent", PERSONA_CHAT_SCRATCH_SOURCE})
 
 def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
                      agent: tuple[str, str] | None) -> dict[str, Any]:
-    """RPC ``chat_owner.stamp {session_id, persona_instance_id, client_scope, lens_monitor_id?, channel_source?,
-    channel_key?}`` -> the stamp. Only a chat with no
+    """RPC ``chat_owner.stamp {session_id, persona_instance_id, client_scope, title?, lens_monitor_id?, peer_install_id?,
+    channel_source?, channel_key?}`` -> the stamp. Only a chat with no
     message and no owner takes one, or a branch its origin's own; the same stamp again answers it; any other is refused.
     ``agent``: the ``(persona id, instance id)`` the asked instance is in this profile (``agents.profile_agent``)."""
 
@@ -50,9 +50,9 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
     persona_id, instance_id = agent
     stamp = {"client_scope": scope, "mission_chat_root_id": session_id, "persona_id": persona_id,
              "persona_instance_id": instance_id}
-    monitor = params.get("lens_monitor_id")
-    if monitor is not None:  # an Episode's chat: with no account it is the operator's alone
-        stamp["lens_monitor_id"] = str(monitor)
+    for key in ("lens_monitor_id", "peer_install_id"):  # with no account: the operator's alone, that install's alone
+        if params.get(key) is not None:
+            stamp[key] = str(params[key])
     # Where an external gateway's conversation came from, as its rows have always said: a fact, not whose chat it is.
     origin = {key: str(params[key]) for key in ("channel_source", "channel_key") if params.get(key)}
     with open_persistence(profile_scope(home=home)) as db, chat_root_config_lock(str(session_id or "")):
@@ -65,6 +65,7 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
         config = db.sessions.get(session_id).model_config
         held = {key: config.get(key) for key in {**dict.fromkeys(STAMP_KEYS), **stamp}}
         if held == stamp:
+            _title_chat(db, row, params.get("title"))
             return {"session_id": session_id, **stamp}
         settled = row_metadata(row)
         branch = bool(config.get("_branched_from")) and {key: settled.get(key) for key in held} == stamp
@@ -74,7 +75,20 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
                 row.get(UNSTAMPED) is not True and session_client_scope(row))):
             raise ConversationOwnerError("conversation_owner_changed")
         db.sessions.patch_model_config(session_id, {key: value for key, value in {**stamp, **origin}.items() if value})
+        _title_chat(db, row, params.get("title"))
     return {"session_id": session_id, **stamp}
+
+
+def _title_chat(db: Any, row: Mapping[str, Any], title: Any) -> None:
+    """Name the chat; a title is one chat's alone, so a second chat of the same work is told apart by its id."""
+
+    if not title or row.get("title"):
+        return
+    title = str(title)[:80]
+    try:
+        db.sessions.set_title(row["id"], title)
+    except ValueError:
+        db.sessions.set_title(row["id"], f"{title} · {row['id'][-8:]}")
 
 
 def readable_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any]:

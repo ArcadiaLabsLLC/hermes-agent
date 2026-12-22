@@ -193,6 +193,21 @@ def request_remote_cancel(far: dict[str, str], *, reason: str) -> dict[str, Any]
     return {**answer, "outcome": peer_outcome}
 
 
+def claim_far_call(dispatch_id: str, install_id: str, sender_root: str) -> bool:
+    """Take the one call this process may have open for a request; False while one is."""
+
+    with _FAR_LOCK:
+        if dispatch_id in _FAR:
+            return False
+        _FAR[dispatch_id] = (install_id, sender_root)
+    return True
+
+
+def release_far_call(dispatch_id: str) -> None:
+    with _FAR_LOCK:
+        _FAR.pop(dispatch_id, None)
+
+
 def start_far_request(dispatch_id: str, spec: dict[str, Any], request: dict[str, Any],
                       reply: Callable[[dict[str, Any], dict[str, Any]], Any]) -> None:
     """Make the request's one peer call on a thread of its own; ``reply(request, result)`` tells the sender."""
@@ -216,10 +231,15 @@ def _far_call(dispatch_id: str, spec: dict[str, Any], request: dict[str, Any],
     reply(request, result)
 
 
-def far_result(dispatch_id: str, spec: dict[str, Any]) -> dict[str, Any]:
-    """One ``peer.agent_chat.execute`` call: dial, ack, read the turn's frames; what came back, as a reply result."""
+def far_result(dispatch_id: str, spec: dict[str, Any], *, sent: Callable[[], Any] = lambda: None,
+               asked: bool | None = None) -> dict[str, Any] | None:
+    """One ``peer.agent_chat.execute`` call: dial, ack, read the turn's frames; what came back, as a reply result.
 
-    from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD, TurnVisibility
+    ``asked`` (whether an earlier call got as far as sending it; ``sent`` is told when this one does) is a caller that
+    asks again: for it None says the turn goes on there, or that the call ended before it was answered. An install that
+    keeps the answer for a later call is not waited on past the first seconds (a refusal, a quick turn)."""
+
+    from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
     from agent_runtime.devices import peer_store_root
 
     install_id = str(spec["remote_install_id"])
@@ -233,8 +253,11 @@ def far_result(dispatch_id: str, spec: dict[str, Any]) -> dict[str, Any]:
                 "error": (f"{display} did not answer ({REMOTE_UNREACHABLE_REASON}): {type(exc).__name__}: {exc}"[:400]
                           + ". The install may be off, asleep, or moved; send again later.")}
     try:
+        sent()
         ack = _call(connection, f"peer-exec-{dispatch_id}", PEER_CHAT_EXECUTE_METHOD,
                     build_peer_execute_params(dispatch_id, spec))
+        if ack is None and asked is not None:
+            return None
         if ack is None:
             return {"state": "unknown", "remote": remote,
                     "error": f"the connection to {display} closed before it accepted the request; it may have run."}
@@ -243,23 +266,42 @@ def far_result(dispatch_id: str, spec: dict[str, Any]) -> dict[str, Any]:
             return {"state": "error", "remote": {**remote, "reason": str((error.get("data") or {}).get("reason") or "")},
                     "error": f"{display} refused the request: {str(error.get('message') or 'no reason given')[:300]}"}
         result = ack.get("result") or {}
+        keeps = asked is not None and "answer" in result
+        if result.get("idempotent_replay") and keeps:
+            return _as_result(result["answer"], remote, bool(result["answer"].get("ok"))) if result["answer"] else None
         if result.get("idempotent_replay"):
             return {"state": "unknown", "remote": {**remote, "reason": "peer_turn_replayed"},
                     "error": f"{display} already ran this request; its answer is in the thread on that install."}
-        connection.set_timeout(float(spec["max_seconds"]) + KILL_GRACE_SECONDS)
-        answered = _remote_reply_payload(connection, str(result.get("request_id") or ""))
+        connection.set_timeout(_QUICK_SECONDS if keeps else float(spec["max_seconds"]) + KILL_GRACE_SECONDS)
+        try:
+            answered = _remote_reply_payload(connection, str(result.get("request_id") or ""))
+        except OSError:
+            if not keeps:
+                raise
+            answered = None
     finally:
         try:
             connection.close()
         except Exception:  # pragma: no cover - defensive
             pass
     payload = (answered or {}).get("payload")
+    if payload is None and keeps:
+        return None
     if payload is None:
         return {"state": "unknown", "remote": remote,
                 "error": f"{display} ran the turn but no reply came back; anything it wrote is in its own thread."}
-    ok = bool(payload.get("ok")) and answered.get("code") == 0
+    return _as_result(payload, remote, bool(payload.get("ok")) and answered.get("code") == 0)
+
+
+#: How long the first call to an install that keeps its answers stays on for a refusal or a quick turn.
+_QUICK_SECONDS = 3.0
+
+
+def _as_result(payload: dict[str, Any], remote: dict[str, Any], ok: bool) -> dict[str, Any]:
+    from agent_runtime.chat_turn import TurnVisibility
+
     return {
-        "state": "completed" if ok else "error",
+        "state": "completed" if ok else state if (state := payload.get("state")) in ("cancelled", "unknown") else "error",
         "reply": str(payload.get("reply") or ""),
         "error": "" if ok else _detached_error_text(payload),
         "target_session_id": str(payload.get("session_id") or payload.get("chat_session_id") or ""),
@@ -268,3 +310,4 @@ def far_result(dispatch_id: str, spec: dict[str, Any]) -> dict[str, Any]:
         # B's question and the token B minted for it, so the reply hands the asker a token to answer by (D6).
         "clarify_request": payload.get("clarify_request"),
     }
+

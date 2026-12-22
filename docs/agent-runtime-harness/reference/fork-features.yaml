@@ -107,6 +107,7 @@ order:
   - speech
   - chat-turn
   - running-work
+  - agent-requests
   - chat-views
   - chat-verbs
   - chat-undo
@@ -1600,6 +1601,20 @@ features:
         paths:
           - agent_runtime/running_work/__init__.py
           - agent_runtime/running_work/running/
+
+  - id: agent-requests
+    name: Agent requests between chats
+    does: >-
+      Sends one agent's request to another's chat on the session owner, here or on a paired computer, and brings
+      the answer back once.
+    layer: L2
+    home: agent_runtime/agent_requests/
+    door: agent_runtime/agent_requests/__init__.py
+    truth: hermes
+    extraction: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    paths:
+      - agent_runtime/agent_requests/
 
   - id: work
     name: Todo boards

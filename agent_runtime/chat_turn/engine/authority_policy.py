@@ -26,8 +26,9 @@ __all__ = ["authority_turn"]
 
 logger = logging.getLogger(__name__)
 
-#: A submission named for a lent run (Work row, schedule, run, Lens Episode): its sender wrote a run record first.
-_LENT_RUN_PREFIXES = ("work:", "sched:", "run:", "lens:", "msg:")
+#: A submission named for a lent run (Work row, schedule, run, Lens Episode, agent request, chat platform message): its
+#: sender wrote a run record first.
+_LENT_RUN_PREFIXES = ("work:", "sched:", "run:", "lens:", "dispatch:", "msg:")
 _NO_MODEL = ("No model is chosen for this chat, so nothing was sent. Choose a model for the chat or its agent, "
              "then send the message again.")
 _MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
@@ -243,15 +244,16 @@ def _author_scopes(turn_runner):
 
     owner = turn_runner._approval_owner
     requester = _turn_requester(owner)
+    sent = str((turn_runner._ctx.persist_user_display_metadata or {}).get("submission_id") or "")
     answerers = _answerers()
     if answerers is None:
-        with turn_authority_scope(requester, ""):
+        with turn_authority_scope(requester, "", sent):
             yield
         return
     # The Launcher's reach: anyone but the machine owner gets the narrower one.
     origin = "local" if requester is LOCAL_CONSOLE else "paired_device"
     lent = contextlib.nullcontext("") if requester.kind == CALLER_UNKNOWN else answerers.lent_turn_token(origin)
-    with lent as token, turn_authority_scope(requester, token), \
+    with lent as token, turn_authority_scope(requester, token, sent), \
             answerers.turn_link(owner[1] if owner else turn_runner._ctx.session_id, origin):
         yield
 

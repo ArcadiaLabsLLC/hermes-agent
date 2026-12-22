@@ -123,14 +123,17 @@ def queued_turn_runner_policy(session: Any) -> Any:
     """The runner policy a serve starts its queued-send runner with.
 
     ``on_settle`` answers an agent request's settle with its reply to the sender, and a platform message's with
-    its reply to that platform's chat (``session.messaging_lane``, read at settle time).
+    its reply to that platform's chat (``session.messaging_lane``, read at settle time). While chats run on
+    the session owner its pass answers agent requests there instead.
     """
 
     from agent_runtime.chat_turn import RunnerPolicy
+    from agent_runtime.agent_requests import settle_requests
 
     return RunnerPolicy(
         stream=lambda entry: _queued_turn_stream(session, entry),
         on_settle=lambda entry, exit_code, payload: _work_settled(session, entry, exit_code, payload),
+        on_owner=settle_requests,
     )
 
 

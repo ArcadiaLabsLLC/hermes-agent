@@ -94,6 +94,10 @@ class RunnerPolicy:
     #: (``serve_process/queued_turns.py::_work_settled``).
     on_settle: Callable[[queue.QueuedSend, int, dict | None], None] | None = None
 
+    #: One pass over what is owed between chats on the session owner, given the pool's ``submit``: this runner's whole
+    #: work while they run there.
+    on_owner: Callable[[Callable[..., Any]], None] | None = None
+
 
 DEFAULT_RUNNER_POLICY = RunnerPolicy()
 
@@ -188,6 +192,9 @@ class QueuedSendRunner:
         tally = {"dispatched": 0, "busy": 0, "occupied": 0}
         # MUTATION: drop this and test_no_route_starts_an_old_engine_turn's waiting send is refused and lost.
         if session_owner_chats():  # what waited before the switch stays in its file: a refused entry is dropped
+            if self.policy.on_owner is not None:
+                with self._home():
+                    self.policy.on_owner(self._in_background)
             return tally
         try:
             with self._home():
@@ -221,6 +228,16 @@ class QueuedSendRunner:
             )
             tally["dispatched"] += 1
         return tally
+
+    def _in_background(self, call: Callable[..., Any], *args: Any, **kwargs: Any) -> None:
+        def run() -> None:
+            try:
+                with self._home():
+                    call(*args, **kwargs)
+            except Exception:
+                logger.warning("a call for the session owner's requests failed", exc_info=True)
+
+        self._pool.submit(run)
 
     def busy_roots(self) -> set[str]:
         with self._lock:

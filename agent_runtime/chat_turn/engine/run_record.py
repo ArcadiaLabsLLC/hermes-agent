@@ -22,7 +22,8 @@ from typing import Any, NamedTuple
 from agent_runtime.chat_turn.engine.authority_client import AuthorityClient
 
 __layer__ = "lanes"
-__all__ = ["LentRun", "lent_runs", "lent_skills_prompt", "run_record_path", "submit_lent_run", "take_spent"]
+__all__ = ["LentRun", "drop_run", "lent_runs", "lent_skills_prompt", "note_run", "relay_chain_of", "run_record_path",
+           "sent_runs", "submit_lent_run", "take_spent"]
 
 logger = logging.getLogger(__name__)
 
@@ -66,10 +67,14 @@ def take_spent(submission_id: str) -> dict[str, Any] | None:
 def submit_lent_run(client: AuthorityClient, profile_home: Path, session_id: str, text: str, *, subject: str,
                     submission_id: str, turn_author: dict[str, Any], workdir: str | None = None,
                     skill_prompt: str | None = None, lens: dict[str, Any] | None = None,
-                    origin: dict[str, Any] | None = None, goal: str | None = None) -> dict[str, Any]:
+                    origin: dict[str, Any] | None = None, goal: str | None = None,
+                    max_wall_seconds: float | None = None, relay_chain: tuple[str, ...] = (),
+                    no_person: bool | None = None) -> dict[str, Any]:
     """Lend the run its record and submit it (:meth:`.AuthorityClient.submit`); its receipt.
 
-    Unattended, on the chat lane's default wall. A submit whose outcome is unknown may be repeated: the same id
+    Unattended, on the chat lane's default wall unless ``max_wall_seconds`` names one. ``relay_chain``: the agents already
+    on an agent request's way here; ``no_person``: what its sending turn says of itself
+    (:func:`.turn_attendance.no_person_sends`). A submit whose outcome is unknown may be repeated: the same id
     writes the same record and answers the same admission. A run with an ``origin`` is one of :func:`lent_runs` until
     it ends, and until the chat's ``goal`` does when it was sent for one."""
 
@@ -82,12 +87,13 @@ def submit_lent_run(client: AuthorityClient, profile_home: Path, session_id: str
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(path, json.dumps({
         "submission_id": submission_id, "workdir": workdir, "skill_prompt": skill_prompt, "unattended": True,
-        "max_wall_seconds": float(mission_chat_default_max_seconds()), **({"lens": lens} if lens else {})},
+        "max_wall_seconds": float(max_wall_seconds or mission_chat_default_max_seconds()), **({"lens": lens} if lens else {}),
+        **({"relay_chain": list(relay_chain)} if relay_chain else {}),
+        **({} if no_person is None else {"no_person": no_person})},
         ensure_ascii=False))
     note = path.with_suffix(".run")
     if origin is not None:
-        atomic_write_text(note, json.dumps({"root_session_id": session_id, "submission_id": submission_id,
-                                            "origin": origin, "home": str(profile_home), "goal": goal}, ensure_ascii=False))
+        note_run(submission_id, session_id, origin, home=str(profile_home), goal=goal)
     try:
         receipt = client.submit(profile_home, session_id, text, subject=subject, submission_id=submission_id,
                                 turn_author=turn_author)
@@ -103,6 +109,36 @@ def submit_lent_run(client: AuthorityClient, profile_home: Path, session_id: str
     if receipt["status"] in ("terminal", "unknown"):
         path.unlink(missing_ok=True)  # the run is over, or lost with its owner: it reads no record again
     return receipt
+
+
+def note_run(submission_id: str, session_id: str, origin: dict[str, Any], **facts: Any) -> None:
+    """Keep what the run is for, until :func:`drop_run` or :func:`lent_runs` finds it over."""
+
+    from utils.files import atomic_write_text
+
+    path = run_record_path(submission_id).with_suffix(".run")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write_text(path, json.dumps({"root_session_id": session_id, "submission_id": submission_id, "origin": origin,
+                                        **facts}, ensure_ascii=False))
+
+
+def sent_runs(origin_key: str) -> list[dict[str, Any]]:
+    """The notes of every run whose origin names ``origin_key``, ended or not: its sender drops each itself."""
+
+    return [note for _path, note in _notes() if note["origin"].get(origin_key)]
+
+
+def drop_run(submission_id: str) -> None:
+    run_record_path(submission_id).with_suffix(".run").unlink(missing_ok=True)
+
+
+def relay_chain_of(submission_id: str) -> list[str]:
+    """The agents already on the way of the request a running turn answers; none for any other turn."""
+
+    try:
+        return list(json.loads(run_record_path(submission_id).read_text(encoding="utf-8")).get("relay_chain") or ())
+    except (OSError, ValueError):
+        return []
 
 
 def lent_runs(origin_key: str) -> list[LentRun]:

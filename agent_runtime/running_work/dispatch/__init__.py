@@ -6,6 +6,7 @@
 - ``agent_request_route.py``: where an agent request goes, one route from the target an agent names.
 - ``delivery_turn.py``: the reply turn a settled request queues on its sender's root, and the block it carries.
 - ``dispatch_session_policy.py``: which chat session a dispatched agent-to-agent task lands in, one authority.
+- ``owner_route.py``: the slot for the route a request takes while chats run on the session owner.
 - ``relay_policy.py``: the relay policy for agent-to-agent chat orchestration.
 - ``target_policy.py``: the target-ambiguity policy for agent-chat and mission-chat targeting.
 
