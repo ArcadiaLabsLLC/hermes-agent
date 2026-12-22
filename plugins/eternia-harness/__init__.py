@@ -453,6 +453,18 @@ def _session_stream(ctx):
     return after_tool_call, hear_stream_delta, after_llm_call
 
 
+def _loadable_skills(raw):
+    from agent_runtime.plugin_doors.harness import require_loadable_turn_skills
+
+    return require_loadable_turn_skills(raw)
+
+
+def _course_grant(raw):
+    from agent_runtime.plugin_doors.harness import course_grant
+
+    return course_grant(raw)
+
+
 def turn_facts_rpc(params, *, session_id=None, **_context):
     """``plugin.eternia-harness.turn_facts {session_id, submission_ids?}`` -> ``{facts: [line, ...]}``, the chat's
     turn facts for a reload. The gateway has already checked that the connection may control that chat."""
@@ -514,7 +526,7 @@ def register(ctx) -> None:
     ctx.register_middleware("llm_request", brief_tool_descriptions)
     ctx.register_middleware("tool_request", default_background_notify)
     ctx.register_middleware("llm_execution", time_provider_dispatch)
-    from agent_runtime.plugin_doors.harness import AuthorityAnswerers
+    from agent_runtime.plugin_doors.harness import AuthorityAnswerers, SubmissionLends
 
     # Eternia's app functions on a session-authority turn: one answerer per chat, held by this registration.
     answerers = AuthorityAnswerers(ctx)
@@ -522,6 +534,8 @@ def register(ctx) -> None:
     ctx.register_rpc("app_functions.answer", answerers.answer)
     ctx.register_rpc("chat_owner.stamp", stamp_chat_owner_rpc)
     ctx.register_rpc("chat_owner.readable", readable_chats_rpc)
+    # The skills and course grant Eternia lends one message's turn, held here until that turn takes them.
+    ctx.register_rpc("submission.lend", SubmissionLends(_loadable_skills, _course_grant).lend)
     ctx.register_hook("pre_llm_call", settle_turn_tools)
     ctx.register_hook("pre_tool_call", refuse_tool_call)
     ctx.register_hook("post_api_request", record_usage_ledger_row)
