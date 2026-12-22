@@ -40,6 +40,7 @@ import agent_runtime.chat_turn.engine.chat_root_send_queue as queue
 from agent_runtime.chat_turn.engine.send_runner_wake import WAKE, wake_queued_send_runner
 from agent_runtime.chat_turn.engine.turn_request import TurnRequest
 from agent_runtime.chats import chat_root_is_busy
+from agent_runtime.install_roots import session_owner_chats
 
 __layer__ = "lanes"
 
@@ -185,6 +186,9 @@ class QueuedSendRunner:
         """Hand every idle, unoccupied root's head to a worker. Never raises."""
 
         tally = {"dispatched": 0, "busy": 0, "occupied": 0}
+        # MUTATION: drop this and test_no_route_starts_an_old_engine_turn's waiting send is refused and lost.
+        if session_owner_chats():  # what waited before the switch stays in its file: a refused entry is dropped
+            return tally
         try:
             with self._home():
                 roots = queue.roots_with_entries()

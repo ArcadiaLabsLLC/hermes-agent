@@ -24,7 +24,8 @@ from typing import Any, Mapping
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import roots
+from agent_runtime.install_roots import roots, session_owner_chats
+from agent_runtime.chat_turn.engine.chat_verb_names import ChatTurnInvalid
 from agent_runtime.chat_turn.locations import chat_root_send_queue_dir
 from agent_runtime.store import chat_root_send_queue_lock
 from agent_runtime.vocabulary import now_iso_micro, read_versioned_receipt
@@ -87,6 +88,11 @@ def persistable_args(args: Any, *, origin: Mapping[str, Any] | None = None) -> d
     return kept
 
 
+#: Why the old engine starts no turn while the install's chats run on the session owner.
+ON_THE_SESSION_OWNER = ("This install's chats run on the session owner, so this way of sending starts no turn. "
+                        "Nothing was sent.")
+
+
 def enqueue(
     root_session_id: str, client_message_id: str, args: Mapping[str, Any]
 ) -> tuple[QueuedSend, int, bool]:
@@ -94,9 +100,13 @@ def enqueue(
 
     Idempotent on (root, client message id): an entry that already exists is
     returned unchanged with ``replay`` True, so a re-presented message never
-    queues a second turn. ``position`` is 1-based among the root's entries.
+    queues a second turn. ``position`` is 1-based among the root's entries. An
+    install whose chats run on the session owner queues nothing here: no engine
+    would run it.
     """
 
+    if session_owner_chats():
+        raise ChatTurnInvalid("chat_on_session_owner", ON_THE_SESSION_OWNER)
     root, cmid = _queued_send_key(root_session_id, client_message_id)
     with chat_root_send_queue_lock(root):
         existing = _read_or_none(root, cmid)

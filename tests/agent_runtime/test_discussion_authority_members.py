@@ -222,8 +222,10 @@ def test_a_member_acts_for_whoever_sent_the_message_and_their_eternia_alone_answ
     assert sum(len([f for f in link.sent if f.get("method") == "launcher.navigation.open"]) for link in sent) == 3
 
 
-def test_a_room_from_before_the_switch_goes_on_with_its_history_and_its_picked_model(table):
+def test_a_room_from_before_the_switch_goes_on_with_its_history_and_its_picked_model(table, monkeypatch):
     from hermes_cli.profiles import get_profile_dir
+
+    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS")
 
     new, client = table.service, table.service.executions.instances.client
     new.close()
@@ -239,6 +241,7 @@ def test_a_room_from_before_the_switch_goes_on_with_its_history_and_its_picked_m
     table.tell("send", message="ask me")
     table.asked()
     old.close()
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     config = get_profile_dir("neko") / "config.yaml"
     config.write_text(config.read_text(encoding="utf-8").replace("test-model", "newer-model"), encoding="utf-8")
 
