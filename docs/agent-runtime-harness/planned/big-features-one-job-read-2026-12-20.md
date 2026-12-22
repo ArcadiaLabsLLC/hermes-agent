@@ -1,5 +1,8 @@
 # The big final features: is each one job, does it repeat upstream, what is bloat (hermes-agent, read-only)
 
+> Replaced 2026-12-22 by `docs/agent-runtime-harness/planned/target-modules-2026-12-22.md`: the list of features, their homes, the cuts and
+> the order of landings are there. Kept for its evidence.
+
 Lane w1220zg-hmbigfeatures, 2026-12-20. Measured on `origin/main` `6424fcc9c4` (the serve move B has landed;
 `serve`, `rpc_methods`, `serve_process` are at their final homes). Nothing committed. Built on `docs/agent-runtime-harness/planned/end-state-target-map-2026-12-20.md`,
 `docs/agent-runtime-harness/planned/end-state-target-map-review-2026-12-20.md`, `docs/agent-runtime-harness/planned/end-state-lower-target-map-2026-12-20.md`, `docs/agent-runtime-harness/planned/end-state-lower-target-map-review-2026-12-20.md` (final feature per file from their

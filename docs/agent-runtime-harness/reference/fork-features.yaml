@@ -140,28 +140,9 @@ order:
   - harness-cli
   - test-quality
 
-# The final order (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR; owner 2026-12-20 "once the intended features are
-# scoped out, write a description for each in the feature map"): every final feature of the end state, lowest first.
-# A final feature whose files have not moved yet is a part of the feature holding them today, named <feature>.<final id>,
-# with its layer, home, door and slot in the comment above it; it takes this slot (and an id in `order:`) when its
-# files move. Sources, later wins, all in
-# docs/agent-runtime-harness/planned/ dated 2026-12-20: TARGET_MAP (end-state-target-map) + its review
-# (end-state-target-map-review), TARGET_MAP_LOWER (end-state-lower-target-map) + its review, BIG_FEATURES
-# (big-features-one-job-read), MIDSIZE_LOWER (midsize-lower-one-job-read), MIDSIZE_UPPER (midsize-upper-one-job-read),
-# and the owner's rulings on the task row. Every import between final features points down this list except 26 sites the design leaves to code
-# cuts (MIDSIZE_UPPER's 28 less the 2 the builds slot makes legal) and 6 type-only imports from realm-git into
-# realm-membership (walked on MIDSIZE_UPPER's import index with this list).
-#   upstream-doors vocabulary install-roots build-identity runtime-config store secret-files observability
-#   chat-media realm-kit realm-git realm-membership office project-files workspace-access workspaces flow-charts
-#   mcp skills skill-review chats chat-wire local-llm local-inference providers chat-turn live-turn
-#   agents subagents board builds chat-tools long-tool-calls characters chat-heads
-#   workspace-checkpoints chat-history chat-live-log chat-settings chat-mint chat-goals chat-lists devices console
-#   speech turn-context operator-turn turn-engine dispatch dispatch-delivery running-work
-#   agent-lifecycle chat-start chat-views chat-verbs chat-undo discussions launcher-supervision lens work
-#   shared-chats course row-turns work-batches work-schedules workspace-admin messaging phone realm-families
-#   realm-sync realm-rekey realm-revert realm-publishing realms prompt-observability serve rpc-methods
-#   public-access peer-calls command-start hermes-install hermes-update serve-process plugin-doors harness-cli
-#   test-quality
+# The final order and the final homes: docs/agent-runtime-harness/planned/target-modules-2026-12-22.md (one table, lowest first,
+# with each feature's job, the cuts and the order of landings). It replaces the list of 2026-12-20 that stood here. A part named
+# <feature>.<final id> below keeps its old name until the landing that moves its files; where the two differ, the document wins.
 
 features:
   - id: vocabulary
