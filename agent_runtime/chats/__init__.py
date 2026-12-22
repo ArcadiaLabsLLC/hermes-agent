@@ -37,6 +37,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_history_row": "agent_runtime.chats.sessions.persona_chat_history.history_rows",
     "INTERNAL_SCAFFOLDING_MARKERS": "agent_runtime.chats.sessions.persona_chat_history.text",
     "latest_history": "agent_runtime.chats.console.operator_channels.instances",
+    "chat_agent": "agent_runtime.chats.sessions.chat_record",
     "chat_in_lane": "agent_runtime.chats.sessions.chat_record",
     "chat_store_home": "agent_runtime.chats.sessions.chat_record",
     "chat_lineage_aggregate": "agent_runtime.chats.sessions.persona_chat_history.history_rows",

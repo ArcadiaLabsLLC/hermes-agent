@@ -112,6 +112,7 @@ def permission_preview(rid, params, context=None):
 
 
 @method("runtime.persona.permission.set", tier=TIER_CONSOLE)
+@changes("session_id")
 def permission_set(rid, params, context=None):
     return _operation(rid, params, context, "runtime.persona.permission.set", lambda p: _permission(p, False))
 
