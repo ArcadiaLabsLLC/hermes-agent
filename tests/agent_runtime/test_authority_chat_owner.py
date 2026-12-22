@@ -4,11 +4,11 @@ another account is neither shown nor given it (``plugin.eternia-harness.chat_own
 from __future__ import annotations
 
 import json
-import time
 import uuid
 
 import pytest
 
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 
 STAMP, READABLE, ARCHIVED = ("plugin.eternia-harness.chat_owner." + verb for verb in ("stamp", "readable", "archived"))
@@ -214,9 +214,7 @@ def test_a_helper_is_its_parent_chats_accounts(persona_turns, seat):  # noqa: F8
         await rpc(STAMP, session_id=session_id, persona_instance_id=seat, client_scope=MINE)
 
     chat = authority.turn("go", before=stamp).session_id
-    deadline = time.monotonic() + 60
-    while not (helpers := _helpers_of(authority.home, chat)) and time.monotonic() < deadline:
-        time.sleep(0.2)
+    helpers = wait_for(lambda: _helpers_of(authority.home, chat), 60)
     ((child, subagent_id),) = helpers
 
     def reached(account):

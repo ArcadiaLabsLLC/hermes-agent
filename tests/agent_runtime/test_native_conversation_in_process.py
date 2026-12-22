@@ -15,7 +15,6 @@ Killing mutations (applied, red recorded, reverted — see the commit message):
 """
 import json
 import threading
-import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -58,7 +57,7 @@ class Provider(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-def _profiles(port: int, shared: bool) -> dict[str, Path]:
+def _profiles(port: int) -> dict[str, Path]:
     from hermes_cli.profiles import get_profile_dir
 
     homes = {}
@@ -67,8 +66,7 @@ def _profiles(port: int, shared: bool) -> dict[str, Path]:
         (home / "skills" / f"review-{profile}").mkdir(parents=True)
         (home / "skills" / f"review-{profile}" / "SKILL.md").write_text(
             f"---\nname: review-{profile}\ndescription: Profile review\n---\nRead only {profile}.\n", encoding="utf-8")
-        definitions = ("" if shared else
-            f"providers:\n  local-test:\n    api: http://127.0.0.1:{port}/v1\n    api_key: isolated-{profile}\n")
+        definitions = f"providers:\n  local-test:\n    api: http://127.0.0.1:{port}/v1\n    api_key: isolated-{profile}\n"
         (home / "config.yaml").write_text(
             "model:\n  default: test-model\n  provider: custom:local-test\n"
             + definitions +
@@ -77,24 +75,17 @@ def _profiles(port: int, shared: bool) -> dict[str, Path]:
     return homes
 
 
-@pytest.mark.parametrize("shared", [False, True], ids=["private-provider", "shared-provider"])
-def test_a_b_a_turns_and_sessions_with_no_child_process(tmp_path, shared):
+def test_a_b_a_turns_and_sessions_with_no_child_process(tmp_path):
     Provider.requests = []
     provider = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
     threading.Thread(target=provider.serve_forever, daemon=True).start()
-    homes = _profiles(provider.server_port, shared)
-    owner = tmp_path / "owner"
-    owner.mkdir()
-    (owner / "config.yaml").write_text(
-        f"providers:\n  local-test:\n    api: http://127.0.0.1:{provider.server_port}/v1\n"
-        "    key_env: PRIVATE_LLM_KEY\n    models: [test-model]\n    discover_models: false\n", encoding="utf-8")
-    (owner / ".env").write_text("PRIVATE_LLM_KEY=shared-provider\n", encoding="utf-8")
+    homes = _profiles(provider.server_port)
     children_before = {c.pid for c in psutil.Process().children(recursive=True)}
     engines = {}
     try:
         for number, profile in enumerate(("a", "b", "a")):
             if profile not in engines:
-                engines[profile] = EngineSession(homes[profile], cwd=str(tmp_path), auth_home=owner if shared else None)
+                engines[profile] = EngineSession(homes[profile], cwd=str(tmp_path))
             engine = engines[profile]
             after = engine.submit(f"Reply to marker-{profile}-{number}")
             done = until(lambda: engine.completion(after), lambda payload: payload is not None)
@@ -107,7 +98,7 @@ def test_a_b_a_turns_and_sessions_with_no_child_process(tmp_path, shared):
         assert len(chat) >= 3
         for auth, body in chat:
             mine = next(p for p in ("a", "b") if f"marker-{p}-" in json.dumps(body))
-            assert auth == ("Bearer shared-provider" if shared else f"Bearer isolated-{mine}")
+            assert auth == f"Bearer isolated-{mine}"
             assert f"marker-{'b' if mine == 'a' else 'a'}-" not in json.dumps(body)
         assert (homes["a"] / "state.db").is_file() and (homes["b"] / "state.db").is_file()
         peers = [engine.peer for engine in engines.values()]

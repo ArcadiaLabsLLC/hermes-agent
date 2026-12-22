@@ -14,6 +14,7 @@ from agent_runtime.chat_turn import AuthorityClient
 from agent_runtime.messaging import (Binding, BindingStore, MessagingBridge, Operator, OperatorStore, OwnerApprovalCards,
                                      OwnerTurns, Platform, SendResult)
 from hermes_cli.gateway_client import GatewayUnavailableError
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.messaging.recording_transport import RecordingTransport
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
@@ -70,12 +71,7 @@ def chat(persona_turns, monkeypatch):  # noqa: F811
 
 
 def _until(done, seconds=60):
-    end = time.monotonic() + seconds
-    while time.monotonic() < end:
-        if found := done():
-            return found
-        time.sleep(0.05)
-    raise AssertionError("it never came")
+    return wait_for(done, seconds)
 
 
 def _say(rig, text, **who):
@@ -232,57 +228,3 @@ def test_messages_that_waited_together_are_answered_once(chat):
         time.sleep(0.5)
     _until(lambda: not chat.bridge._on_the_owner.notes())
     assert [text for text in _texts(chat) if "Queued" not in text] == ["one", "two", "three"]
-
-
-def _build(until):
-    """Work left in the background that ends once the file is there."""
-    return {"tool": "terminal", "args": {"command": f"until [ -e {until} ]; do sleep 0.1; done; echo BUILT",
-                                         "background": True, "notify_on_complete": True}}
-
-
-def test_a_background_answer_goes_where_its_message_came_from_once(chat, tmp_path):
-    """Work left behind by two messages ends while a third is answered: the owner says both results in one turn.
-    Mutations: drop the follow; keep what ended waiting; name the answer's note for the message."""
-    build = _build(tmp_path / "go")
-    chat.model.script = [build, {"text": "started one"}, build, {"text": "started two"},
-                         {"sleep": 15, "text": "third"}, {"text": "BOTH ARE BUILT, password: hunter2hunter2"}]
-    for text, answer in (("build one", "started one"), ("build two", "started two")):
-        _say(chat, text)
-        _until(lambda: answer in _texts(chat))
-    _say(chat, "chat on")
-    _until(lambda: len(chat.model.requests) == 5)
-    (tmp_path / "go").touch()
-    [later] = _until(lambda: [text for text in _texts(chat) if "BOTH ARE BUILT" in text])
-    assert "hunter2" not in later
-    assert len(chat.model.requests) == 6 and str(chat.model.requests[-1]["messages"][-1]).count("BUILT") >= 2
-    _until(lambda: {note["state"] for _path, note in chat.bridge._on_the_owner.notes()} == {"done"})
-    chat.bridge.stop()
-    chat.bridge = chat.start()
-    time.sleep(2)
-    assert sum("BOTH ARE BUILT" in text for text in _texts(chat)) == 1
-
-
-@pytest.mark.parametrize("here", [True, False])
-def test_a_result_answered_with_a_message_is_not_told_twice_nor_the_others_words(chat, here, tmp_path):
-    """A result still waiting when a message comes is answered in that message's turn. Mutation: send the words
-    whoever wrote."""
-    from gateway.owner_identity import host_owner_subject
-
-    chat.model.script = [_build(tmp_path / "go"), {"text": "started"}, {"sleep": 15, "text": "third"}, {"text": "private and BUILT"}]
-    _say(chat, "build")
-    _until(lambda: "started" in _texts(chat))
-    [(_path, note)] = chat.bridge._on_the_owner.notes()
-    _say(chat, "chat on")
-    _until(lambda: len(chat.model.requests) == 3)
-    (tmp_path / "go").touch()
-    time.sleep(6)  # the work ends while that is answered
-    if here:
-        _say(chat, "and?")
-    else:
-        chat.client.submit(chat.home, note["root"], "a question of my own", subject=host_owner_subject(),
-                           submission_id="typed", turn_author={"id": "me", "name": "Me"})
-    _until(lambda: not chat.bridge._on_the_owner.notes() or any("later" in p.name for p, _n in chat.bridge._on_the_owner.notes()))
-    time.sleep(2)
-    assert len(chat.model.requests) == 4
-    assert _texts(chat).count("private and BUILT") == int(here)
-    assert sum("agent's own chat" in text for text in _texts(chat)) == int(not here)

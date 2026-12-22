@@ -11,7 +11,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket, the meth
 - **authorization** (Who may call what): Decides whether a caller may run a call and hands the features it guards the authority that proves it, and tells which live connections are your devices.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 59 / 10,208; not sorted yet 3 / 524.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 59 / 10,208; not sorted yet 3 / 526.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.events.after`: hermes-connection.event-plumbing
@@ -30,7 +30,7 @@ Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 
 - Waits on: agents, build-identity, chat-turn, chat-views, chats, devices, discussions, install-roots, local-llm, messaging, phone, realms, running-work, store, vocabulary, work.
 - Waited on by: harness-cli, peer-calls, public-access, rpc-methods, serve-process.
-- Uses (links): vocabulary (85), install-roots (46), devices (28), chats (25), chat-turn (12), store (10), agents (8), build-identity (4), discussions (3), running-work (3), chat-views (2), local-llm (2), realms (2), work (2), messaging (1), phone (1).
+- Uses (links): vocabulary (86), install-roots (46), devices (28), chats (25), chat-turn (12), store (10), agents (8), build-identity (4), discussions (3), running-work (3), chat-views (2), local-llm (2), realms (2), work (2), messaging (1), phone (1).
 - Used by (links): rpc-methods (445), serve-process (68), peer-calls (41), harness-cli (24), public-access (1).
 
 ### Upward edges it owns
@@ -57,7 +57,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/lifecycle/gateway_listener/policy.py` | decides whether a running LAN listener may keep its address when the requested one changes, and names a bind failure (address in use, unavailable, socket error). | lifecycle | 23 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
 | `agent_runtime/serve/lifecycle/gateway_listener/publication.py` | publishes each listener generation to discovery, paired peers and local watchers, one ordered outbox per connection, and builds the gateway block. | lifecycle | 149 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
 | `agent_runtime/serve/lifecycle/gateway_listener/reconciler.py` | starts, re-binds and stops the desktop serve's LAN gateway listener to match the saved listen and access settings, retrying a failed bind. | lifecycle | 304 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
-| `agent_runtime/serve/lifecycle/owner_change.py` | which session owner may serve this root: an outdated one leaves before a new one starts, and the clean stop before an install's files are replaced. | lifecycle | 335 | not sorted yet |  |  | phone |  |
+| `agent_runtime/serve/lifecycle/owner_change.py` | which session owner may serve this root: an outdated one leaves before a new one starts, and the clean stop before an install's files are replaced. | lifecycle | 337 | not sorted yet |  |  | phone |  |
 | `agent_runtime/serve/lifecycle/serve_busy.py` | the ``busy`` frame, when the liveness pump announces it, and the quiet-request ``request_progress`` frame. | lifecycle | 133 | good | move whole | Whether the serve is busy or idle and the busy frame it sends, moved out of the command-line layer behind the serve door; the session keeps the thread and the drain ops. |  |  |
 | `agent_runtime/serve/lifecycle/serve_idle.py` | what holds an idle drain or a drain for restart (``IdleDrainHold``). | lifecycle | 177 | good | move whole | Whether the serve is busy or idle and the busy frame it sends, moved out of the command-line layer behind the serve door; the session keeps the thread and the drain ops. |  |  |
 | `agent_runtime/serve/lifecycle/serve_lifecycle/__init__.py` |  | lifecycle | 17 | good | move whole | The local command calls the one recovery facade and returns its result. |  |  |

@@ -8,13 +8,13 @@ from __future__ import annotations
 import asyncio
 import functools
 import json
-import time
 import uuid
 
 import pytest
 
 from agent_runtime.serve import TurnRequesters
 from agent_runtime.vocabulary import CALLER_DEVICE, LOCAL_CONSOLE, UNKNOWN_CALLER
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
 from tests.agent_runtime.test_serve_socket_lane import running_serve
@@ -256,7 +256,5 @@ def test_your_turns_shell_carries_a_token_the_serve_answers_until_the_turn_ends(
             authority.turn()
             token = json.loads(model.tool_results()[-1])["output"].strip("[]\n ")
             assert (held[token][1].kind if token else None) == kind
-            deadline = time.monotonic() + 5
-            while token and held[token][0].requester_for_token(token) and time.monotonic() < deadline:
-                time.sleep(0.02)  # the serve hears the closed connection on its own thread
-            assert not token or held[token][0].requester_for_token(token) is None
+            if token:  # the serve hears the closed connection on its own thread
+                wait_for(lambda held=held[token][0], token=token: held.requester_for_token(token) is None, 5)

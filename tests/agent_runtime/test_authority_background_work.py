@@ -11,6 +11,7 @@ import types
 
 import pytest
 
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the fixture
 
 
@@ -29,9 +30,7 @@ def _told(model, words):
     def heard():
         return [body for body in model.requests if words in json.dumps(body["messages"][-1], ensure_ascii=False)]
 
-    deadline = time.monotonic() + 40
-    while not heard() and time.monotonic() < deadline:
-        time.sleep(0.2)
+    wait_for(heard, 40)
     time.sleep(3)  # the queue is read every 2 s: a second telling would be here
     return len(heard())
 
@@ -114,7 +113,7 @@ def test_work_lost_with_its_process_tells_its_chat_when_the_gateway_takes_over(p
     chat = authority.turn("hello").session_id
     route = authority.held["authority"].sessions[chat].route
     lost = {"status": "running", "session_key": route, "parent_session_id": chat, "started_at": time.time() - 60,
-            "expires_at": time.time() + 3600, "pid": 4194303 + 77, "host_start_time": 1}  # a pid no host hands out
+            "expires_at": 4102444800, "pid": 4194303 + 77, "host_start_time": 1}  # a pid no host hands out
     for _again in range(2):  # the second time, as if the process had died between telling the chat and clearing the row
         for filename, row in ((long_tool_calls.CHECKPOINT_FILENAME, {"handle": "bg:1", "tool_name": "slow"}),
                               # MUTATION: take over running rows alone and a job that had ended is never told.

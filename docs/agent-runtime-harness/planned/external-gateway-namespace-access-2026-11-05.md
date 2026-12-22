@@ -158,6 +158,8 @@ message; while `ask_again_after_ms` is set, send the SAME call again (same `chan
 - `turn_request_id` is the gateway's own id within one `channel_key`; a platform's message id serves. Another text under
   a used id is refused `turn_request_conflict`.
 - An error with `retryable: true` (the owner is starting or stopping) sent nothing it will send twice: repeat the call.
+- Withdrawing the credential (`harness gateway devices revoke`) stops a connected gateway at its next call,
+  `device_account_unbound`; its connection may stay open, but no answer goes out on it any more.
 - A person who deletes the conversation in Eternia ends it: its messages answer `conversation_deleted` and are not sent
   again; the next new message starts a new chat.
 - The turn runs as the gateway (`auth:v1:["eternia-channel","",<device id>]`), never as the machine's owner. Like a

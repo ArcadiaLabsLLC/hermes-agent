@@ -22,7 +22,6 @@ import subprocess
 import sys
 import sysconfig
 import threading
-import time
 import uuid
 from pathlib import Path
 
@@ -35,6 +34,7 @@ from scripts.bundles.bundle_files import tracked_files
 from scripts.bundles.judged_absences import absence_problems
 from scripts.bundles.plan import Plan, first_party_plan
 from scripts.bundles.targets import marker_env
+from tests._downstream.load_wait import async_wait_for
 
 pytestmark = [pytest.mark.timeout(280),
               pytest.mark.skipif(not sys.platform.startswith("linux"), reason="assembles and runs the Linux bundle")]
@@ -162,11 +162,11 @@ async def _turns(serve, agent, *scripts):
             script()
             admitted = (await client.rpc("prompt.submit", profile="neko", session_id=chat, text="go",
                                          submission_id=uuid.uuid4().hex))["admission_id"]
-            until = time.monotonic() + 60
-            while (receipt := await client.rpc("prompt.receipt", profile="neko", session_id=chat,
-                                               admission_id=admitted))["status"] != "terminal":
-                assert time.monotonic() < until, receipt
-                await asyncio.sleep(0.1)
+            async def ended():
+                receipt = await client.rpc("prompt.receipt", profile="neko", session_id=chat, admission_id=admitted)
+                return receipt if receipt["status"] == "terminal" else None
+
+            receipt = await async_wait_for(ended, 60)
             assert receipt["outcome"] == "completed", receipt
 
 
