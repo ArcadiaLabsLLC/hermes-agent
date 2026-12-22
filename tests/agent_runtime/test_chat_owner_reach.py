@@ -4,7 +4,9 @@ Rows ``RT-PKG-QUEUEING-A-SKILL-INTO-A-CHAT-CHECKS-WHICH-ACCOUNT-OWNS-IT``,
 ``RT-PKG-AN-AGENTS-TRACE-GOAL-AND-FILE-READS-CHECK-WHICH-ACCOUNT-ASKS`` (the goal verbs) and
 ``RT-PKG-A-COMPRESSED-CHATS-CONTINUATION-CARRIES-ITS-ACCOUNT``. Driven through
 ``serve_rpc.handle_request`` as a paired device: the dispatcher hands the device's checked account
-down and each door takes the one owner rule (``persona_chat_history.messages.chat_owner_refusal``).
+down and each door takes the one owner rule: the goal verbs through ``existing_chat_session``, the pictures through
+``chat_owner_refusal``. A skill for the next message has its door on the session owner
+(``test_device_chat_link::test_another_accounts_chat_and_agent_are_refused``, ``submission.lend``).
 The device's own account and untagged chats pass; another account's is refused 4090
 ``conversation_owner_changed``.
 """
@@ -12,6 +14,7 @@ The device's own account and untagged chats pass; another account's is refused 4
 from __future__ import annotations
 from agent_runtime import rpc_methods  # noqa: E402
 
+import json
 import os
 from contextlib import closing
 from unittest.mock import patch
@@ -21,7 +24,7 @@ import pytest
 from agent_runtime.serve import serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.serve import ERR_CONFLICT, RpcContext
-from agent_runtime.upstream_doors import session_store
+from agent_runtime.upstream_doors import session_record_row, session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
 from tests._downstream.state_db_scope import open_test_store, seed_chat_message
 from tests.agent_runtime.chat_seed import fixture
@@ -162,21 +165,28 @@ def _compress(home, session_id: str) -> str:
     return agent.session_id
 
 
+def _stamped(home, session_id: str) -> dict:
+    with closing(open_test_store(home / "state.db")) as db:
+        return json.loads(session_record_row(db, session_id)["model_config"])
+
+
 def test_a_compressed_chats_continuation_is_refused_to_another_account(tmp_path, monkeypatch):
-    """Kill-mutation: drop ``client_scope`` from ``compression_metadata.CHILD_INHERITED_KEYS`` -> the
-    child reads as untagged and account B reads it, red."""
+    """Two guards: the child carries its chat's account, and ``ChatRecord.require_owner`` asks the chat's root too.
+    Kill-mutation: drop ``client_scope`` from ``compression_metadata.CHILD_INHERITED_KEYS`` -> the child's own row
+    reads as untagged, red."""
     target = _chat(tmp_path, monkeypatch, ACCOUNT_A)
     child = _compress(tmp_path / "home", target["session_id"])
-    assert _refused(_call("runtime.persona.chat.history", {"session_id": child}, _device(monkeypatch, ACCOUNT_B)))
-    assert "result" in _call("runtime.persona.chat.history", {"session_id": child}, _device(monkeypatch, ACCOUNT_A))
+    assert _stamped(tmp_path / "home", child)["client_scope"] == ACCOUNT_A
+    assert _refused(_goal("status", {"session_id": child}, _device(monkeypatch, ACCOUNT_B)))
+    assert "result" in _goal("status", {"session_id": child}, _device(monkeypatch, ACCOUNT_A))
 
 
 def test_an_operator_only_episode_stays_private_after_compression(tmp_path, monkeypatch):
     target = _chat(tmp_path, monkeypatch, None, episode=True)
     child = _compress(tmp_path / "home", target["session_id"])
-    params = {"session_id": child}
-    assert "result" in _call("runtime.persona.chat.history", params, _console())
-    assert _refused(_call("runtime.persona.chat.history", params, _device(monkeypatch, ACCOUNT_B)))
+    assert _stamped(tmp_path / "home", child)["lens_monitor_id"] == "status"
+    assert "result" in _goal("status", {"session_id": child}, _console())
+    assert _refused(_goal("status", {"session_id": child}, _device(monkeypatch, ACCOUNT_B)))
 
 
 # ── a remembered chat's presence ─────────────────────────────────────────

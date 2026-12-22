@@ -436,7 +436,7 @@ def test_a_call_that_stays_up_lets_no_device_use_a_computer_whose_access_is_off(
     # The lane it already had, before it is closed, and a new one.
     _call, again = device.lane_client(computer)
     for lane in (before, again):
-        for method in ("runtime.health", "runtime.chat.message", "runtime.persona.chat.history", "runtime.agent.directory",
+        for method in ("runtime.health", "runtime.persona.chat.rule.set", "runtime.persona.chat.get", "runtime.agent.directory",
                        "runtime.media.get", "runtime.agent.files.tree", "runtime.lens.subscribe", "peer.agent_chat.execute"):
             answer = lane.request(method, {}, timeout=WAIT)
             assert answer["error"]["data"]["reason"] == "access_off", (method, answer)

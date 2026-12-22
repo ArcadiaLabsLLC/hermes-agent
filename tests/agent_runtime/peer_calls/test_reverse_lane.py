@@ -270,9 +270,11 @@ def test_the_computer_reaches_the_phones_engine_as_one_of_your_own_computers(pho
         assert "result" in _rpc(client, "runtime.health")
         directory = _rpc(client, "runtime.agent.directory")
         assert not _scope_denied(directory), directory
-        # A chat verb and any read verb: answered as a console-tier paired device is.
-        assert not _scope_denied(_rpc(client, "runtime.chat.message", {"persona_instance_id": "x", "message": "hi"}))
-        assert not _scope_denied(_rpc(client, "runtime.characters.list"))
+        # A chat's verbs and any read verb: answered as a console-tier paired device is. The talk itself goes over the
+        # chat link, with a phone's agents until the grant ends:
+        # test_every_agent_of_the_account_chats_with_the_person_and_with_a_granted_computer.
+        for verb in ("runtime.persona.chat.rule.set", "runtime.persona.chat.get", "runtime.characters.list"):
+            assert not _scope_denied(_rpc(client, verb)), verb
         status = phone.rpc("runtime.gateway.reverse.lanes")["result"]
         assert [d["state"] for d in status["dialing"]] == ["connected"]
         assert status["dialing"][0]["computer_id"] == credential.computer_id
