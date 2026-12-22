@@ -397,12 +397,13 @@ def dispatched_person_wait_seconds(turn_key: str | None) -> float:
 
 @contextmanager
 def session_approval_scope(session_id: str | None, *, requested_by_session: str | None = None,
-                           turn_key: str | None = None):
+                           turn_key: str | None = None, person_answers: bool = False):
     """Use Hermes' authoritative queue/wait/timeout lifecycle on this operator root.
 
     The queue is always this chat's own (an agent request target's card shows in its lead's chat through the
     dispatch thread binding); the POLICY is :func:`turn_approval_policy`'s. ``turn_key`` (the turn's
-    ``client_message_id``) names a dispatched turn for :func:`dispatched_person_wait_seconds`."""
+    ``client_message_id``) names a dispatched turn for :func:`dispatched_person_wait_seconds`. ``person_answers``: the second model may
+    not approve alone, so Smart asks as Manual does."""
     if not session_id:
         yield
         return
@@ -420,7 +421,8 @@ def session_approval_scope(session_id: str | None, *, requested_by_session: str 
     register_gateway_notify(session_id, lambda data: _notify_root(session_id, data, expires=not policy.dispatched))
     key = str(turn_key or "") if policy.dispatched else ""
     try:
-        with scoped_approval_policy(policy.mode, gateway_session=True, wait_without_expiry=policy.dispatched,
+        with scoped_approval_policy("manual" if person_answers and policy.mode == "smart" else policy.mode,
+                                    gateway_session=True, wait_without_expiry=policy.dispatched,
                                     also_deny=policy.lead_deny):
             if key:
                 baseline = human_wait_seconds(session_id)

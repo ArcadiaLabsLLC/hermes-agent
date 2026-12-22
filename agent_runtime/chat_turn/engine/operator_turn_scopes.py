@@ -35,6 +35,7 @@ def scopes(turn: OperatorTurn, stage: str = "run"):
     from agent_runtime.chat_tools import terminal_envelope_scope
     from agent_runtime.skills import CORE_SKILL_POINTERS, skill_pointer_scope, skill_pointers, skill_runtime_scope
     from agent_runtime.chats import session_approval_scope
+    from agent_runtime.chat_turn.engine.turn_attendance import person_must_answer
 
     pointers = skill_pointers(request.skills)
     if request.scoped_skill_index:
@@ -61,7 +62,7 @@ def scopes(turn: OperatorTurn, stage: str = "run"):
         chat_root_session_key_scope(request.tool_execution_scope_id),
         session_approval_scope(None if request.prewarm_only else request.root_chat_session_id,
                                requested_by_session=request.requested_by_session,
-                               turn_key=request.client_message_id),
+                               turn_key=request.client_message_id, person_answers=person_must_answer()),
         # Bound for the whole run so the terminal tool can resolve which
         # lane/role it is executing under. Deliberately INSIDE
         # persona_profile_context but independent of it: the envelope's

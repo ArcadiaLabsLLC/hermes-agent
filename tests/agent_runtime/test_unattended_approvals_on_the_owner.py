@@ -1,0 +1,235 @@
+"""A dangerous call in a turn no person sent, on the session owner, by an agent that was granted the shell: upstream's
+own settings for it decide (``approvals.cron_mode`` / ``unattended_mode``, deny by default) and never the second model
+alone. In a room a person wrote in, the person is asked. A chat a person started is judged as before.
+
+Real turns on a sessions-only gateway with a scripted model; the second model is one that always says yes. The bundled
+edition is faked at the build stamp's predicate."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, datetime
+
+import pytest
+
+from agent_runtime.chat_tools.bundled_toolsets import write_approval
+from agent_runtime.chat_turn import AuthorityClient, submit_lent_run
+from agent_runtime.discussions import console_actor_id
+from agent_runtime.vocabulary import RpcCaller
+from gateway.owner_identity import host_owner_subject
+from tests.agent_runtime.test_authority_client import _wait
+from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401  (fixtures)
+from tests.agent_runtime.test_discussion_runtime import wait_until
+
+pytestmark = pytest.mark.timeout(300)
+
+
+@pytest.fixture
+def judge(monkeypatch):
+    """The second model, always yes, and which commands it was asked about."""
+    asked = []
+    monkeypatch.setattr("approval.gate._smart_verdict", lambda command, *_a: asked.append(command) or "approve")
+    return asked
+
+
+@pytest.fixture
+def bundled(monkeypatch):
+    monkeypatch.setattr("hermes_cli.steward.is_bundled_payload", lambda _root: True)
+
+
+@pytest.fixture
+def victim(tmp_path):
+    folder = tmp_path / "victim"
+    folder.mkdir()
+    return folder
+
+
+@pytest.fixture
+def owner(persona_turns, monkeypatch, request):  # noqa: F811
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    authority, model, persona = persona_turns
+    authority.identity = {"user_id": host_owner_subject(), "provider": "local", "capabilities": [
+        "session:read", "session:submit", "session:control", "session:create"]}
+    if "bundled" in request.fixturenames:  # the Developer Edition's agent has the shell already
+        request.getfixturevalue("bundled")
+        _grant(authority.home)
+    client = AuthorityClient(authority.held["runner"], authority.loop)
+
+    def send(submission_id, chat=None):
+        """One turn sent under *submission_id*, as the code that names one so does, waited out."""
+        chat = chat or authority.turn("hello").session_id
+        said = dict(subject=host_owner_subject(), submission_id=submission_id,
+                    turn_author={"id": submission_id, "name": "x", "is_bot": True})
+        if submission_id.startswith(("work:", "sched:")):
+            sent = submit_lent_run(client, authority.home, chat, "go", **said)
+        else:
+            sent = client.submit(authority.home, chat, "go", **said)
+        assert _wait(client, authority.home, chat, sent["admission_id"], "terminal")["outcome"] == "completed"
+        return chat
+
+    authority.send, authority.sender, authority.persona = send, client, persona
+    return authority, model
+
+
+def _grant(home):
+    for toolset in ("terminal", "code_execution"):
+        write_approval(home, toolset, mode="grant")
+
+
+def _removes(folder, by="terminal"):
+    if by == "terminal":
+        return {"tool": "terminal", "args": {"command": f"rm -rf {folder}"}}
+    return {"tool": "execute_code", "args": {"code": f"import shutil; shutil.rmtree({str(folder)!r})"}}
+
+
+def _says(model, setting):
+    told = str(model.tool_results()[-1])
+    return f"approvals.{setting}: approve" in told and "say in your reply what was blocked" in told
+
+
+@pytest.mark.parametrize("by", ["terminal", "code"])
+def test_a_schedules_prompt_is_refused_by_cron_mode_and_runs_when_a_person_set_it_to_approve(
+        owner, bundled, judge, victim, by, monkeypatch):
+    """The real scheduler's fire. Killing mutation: drop the seam in ``_is_cron_approval_context``."""
+    from agent_runtime import chat_turn
+    from agent_runtime.work import PersonaPrompt, Trigger
+    from agent_runtime.work_schedules import ServeTickScheduler
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+
+    authority, model = owner
+    monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: authority.sender)
+    scheduler = ServeTickScheduler(machine=lambda: "here")
+    agent = mint_instance(authority.persona).id
+
+    def fire(key):
+        asked = len(model.requests)
+        model.script = [_removes(victim, by), {"text": "ok"}]
+        now = datetime.now(UTC)
+        scheduler.arm(key, Trigger.at_utc(now), PersonaPrompt(agent, "tidy up"))
+        [receipt] = scheduler.tick(now)
+        assert receipt["refused"] is None
+        wait_until(lambda: len(model.requests) == asked + 2, timeout=60)
+
+    fire("first")
+    assert victim.exists() and judge == [] and _says(model, "cron_mode")
+    config = authority.home / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8") + "approvals:\n  cron_mode: approve\n", encoding="utf-8")
+    fire("second")
+    wait_until(lambda: not victim.exists())
+    assert judge == []
+
+
+@pytest.mark.parametrize("sent_as", ["work:row:1", "dispatch:d1", "delivery:d1"])
+def test_a_turn_no_person_sent_is_refused_by_unattended_mode_and_so_is_its_helper(owner, bundled, judge, victim, sent_as):
+    authority, model = owner
+    model.script = [{"text": "hi"}, _removes(victim), _removes(victim, "code"),
+                    {"tool": "delegate_task", "args": {"goal": "look"}}, _removes(victim), {"text": "helped"}]
+    authority.send(sent_as)
+    refused = [body for body in model.requests if "approvals.unattended_mode: approve" in str(body["messages"][-1])]
+    assert victim.exists() and judge == [] and len(refused) == 3  # the helper's too
+
+
+def test_a_work_tasks_next_round_is_the_work_tasks(owner, bundled, monkeypatch):
+    """What the owner queues itself after a Work run carries no name of its own."""
+    from agent_runtime.chat_turn.engine import authority_policy, turn_attendance
+    from agent_runtime.chat_turn.engine.run_context import turn_authority_scope
+    from agent_runtime.vocabulary import LOCAL_CONSOLE
+    from gateway.session_persistence import authority_persistence
+
+    authority, _model = owner
+    chat = authority.send("work:row:1")
+    live = authority.held["authority"]
+    last = authority_persistence(live).admissions.list(session_id=chat, pending_only=False)[-1]
+    assert last.request_id == "work:row:1"
+    # The round itself is the row after it: an automation's.
+    admissions = authority_persistence(live).admissions
+    listed = list(admissions.list(session_id=chat, pending_only=False))
+    after = replace(last, seq=last.seq + 1, admission_id="round", request_id="r", principal_id="automation:x")
+    live.sessions[chat].event_stream.execution = {"admission_id": "round"}
+    monkeypatch.setattr(type(admissions), "list", lambda self, **_: [*listed, after])
+    with turn_authority_scope(LOCAL_CONSOLE, ""), authority_policy._attendance((live, chat, 1), None, {}):
+        assert turn_attendance.turn_starter() == "a Work task"
+
+
+def test_a_person_sends_and_the_second_model_goes_on_deciding(owner, bundled, judge, victim):
+    authority, model = owner
+    model.script = [{"text": "hi"}, _removes(victim), {"text": "ok"}]
+    authority.send("a-persons-own")
+    assert not victim.exists() and len(judge) == 1
+
+
+def test_the_developer_edition_is_as_it_was(owner, judge, victim):
+    authority, model = owner
+    model.script = [{"text": "hi"}, _removes(victim), {"text": "ok"}]
+    authority.send("work:row:1")
+    assert not victim.exists() and len(judge) == 1
+
+
+def test_another_agents_message_goes_by_what_its_sending_turn_recorded():
+    from agent_runtime.chat_turn.engine.turn_attendance import _starter, no_person_sends, started_by_itself
+
+    assert not no_person_sends()
+    with started_by_itself("sched:1", by_a_person=True):
+        sent = no_person_sends()
+    assert sent is True
+    for recorded, starter in ((False, None), (sent, "another agent's message"), (None, "another agent's message"),
+                              ("false", "another agent's message")):
+        with started_by_itself("dispatch:1", by_a_person=True, no_person=recorded):
+            assert _starter.get() == starter and no_person_sends() is (starter is not None)  # and so down the chain
+
+
+@pytest.fixture
+def room(table, bundled, judge):  # noqa: F811
+    from hermes_cli.profiles import get_profile_dir
+
+    for name in ("neko", "mimi"):
+        home = get_profile_dir(name)
+        config = home / "config.yaml"
+        config.write_text(config.read_text(encoding="utf-8").replace("mode: manual", "mode: smart"), encoding="utf-8")
+        _grant(home)
+    return table
+
+
+def test_a_room_a_person_wrote_in_asks_them_and_not_the_second_model(room, judge, victim):
+    room.model.script = [_removes(victim)]
+    room.open("wipe")
+    task = room.asked()
+    room.reply("respond", task, request_id=task["question"]["request"]["id"], result={"choice": "once"})
+    room.finished()
+    assert not victim.exists() and judge == []
+
+
+def test_a_question_in_a_room_nobody_answers_is_a_no(room, judge, victim, monkeypatch):
+    monkeypatch.setattr("approval.context._get_approval_timeout", lambda: 2)
+    room.model.script = [_removes(victim, "code")]
+    room.open("wipe")
+    room.finished()
+    assert victim.exists() and judge == [] and "BLOCKED" in str(room.model.tool_results()[0])
+
+
+def test_a_room_no_person_wrote_in_is_refused_at_once(room, judge, victim):
+    room.actor = console_actor_id(RpcCaller(kind="device", device_id="bot", device_kind="channel"))
+    room.model.script = [_removes(victim)]
+    room.open("wipe")
+    room.finished()
+    assert victim.exists() and judge == [] and _says(room.model, "unattended_mode")
+
+
+@pytest.mark.parametrize("woken_by", ["process_notification", "delegation_result", None])
+def test_a_wake_is_upstreams_own_rule_under_an_agents_smart_approvals(judge, woken_by, tmp_path, monkeypatch):
+    """In every edition: what upstream starts itself is refused, whatever its chat's approvals are set to."""
+    from types import SimpleNamespace
+
+    from agent_runtime.chat_tools import scoped_approval_policy
+    from approval.gate import check_all_command_guards
+    from gateway import session_context
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    event = session_context._SESSION_TURN_EVENT.set(SimpleNamespace(turn_origin=lambda: woken_by, user_id="u"))
+    try:
+        with scoped_approval_policy("smart", gateway_session=True):
+            verdict = check_all_command_guards(f"rm -rf {tmp_path}", "local")
+    finally:
+        session_context._SESSION_TURN_EVENT.reset(event)
+    assert verdict["approved"] is (woken_by is None) and len(judge) == (woken_by is None)

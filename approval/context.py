@@ -14,6 +14,7 @@ from typing import Any
 from agent.i18n import t
 from agent.turn_lineage import launched_by_hermes_turn
 from agent_runtime.chat_tools import surface_gateway_session, surface_mode  # fork
+from agent_runtime.chat_turn import turn_starter  # fork
 from gateway.session_context import bound_turn_origin
 from gateway.session_finite import finite_turn_required, hermes_launched_turn
 from hermes_cli.config import cfg_get, get_config_path
@@ -220,6 +221,7 @@ def _get_session_platform() -> str:
 
 def _is_cron_approval_context() -> bool:
     """True when the current approval decision is running inside cron."""
+    if turn_starter(schedule=True): return True  # fork: agent_runtime/chat_turn/engine/turn_attendance.py
     return is_truthy_value(_session_env("HERMES_CRON_SESSION"))
 
 
@@ -262,6 +264,7 @@ _UNATTENDED_TURN_STARTERS = {"kanban_wake": "a Kanban notification",
 
 def _unattended_turn_starter() -> str | None:
     """What started the running gateway turn when Hermes started it by itself, else None."""
+    if starter := turn_starter(): return starter  # fork: agent_runtime/chat_turn/engine/turn_attendance.py
     return _UNATTENDED_TURN_STARTERS.get(bound_turn_origin())
 
 

@@ -26,6 +26,7 @@ are kept.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 __layer__ = "policy"
@@ -61,6 +62,12 @@ CARRY_ON_SENTENCE = (
     "need it, and name this command in your reply so the user can approve it later."
 )
 
+#: What upstream's refusal of a turn no person sent ends in, and what it advises there: another way to the same end.
+_NOBODY_THERE = re.compile(r"approvals\.(?:cron|unattended)_mode: approve")
+_ANOTHER_WAY = re.compile(r"Find an alternative approach that avoids this \w+\.|Use normal tools instead, or set")
+TELL_THE_PERSON = ("It did not run. Do not reach the same end another way: go on with the rest, and say in your reply "
+                   "what was blocked and which setting allows it.")
+
 SAFETY_BLOCK_GUIDANCE = (
     "A terminal result with `status: blocked` carries `block_class`: on `fixable`, respell the command "
     "once in this same turn as its error says (spell the directory out, or assign the variable in an "
@@ -72,10 +79,29 @@ SAFETY_BLOCK_GUIDANCE = (
 )
 
 
-def classify_terminal_block(tool_name: Any = None, result: Any = None, **_kwargs: Any) -> str | None:
-    """``transform_tool_result`` hook: the blocked terminal result with ``block_class`` added, else None."""
+def _refused_with_nobody_there(result: str) -> str | None:
+    """A call refused because no person sent the turn tells its agent to say so, not to look for another way round.
+    None for any other result."""
 
-    if tool_name != "terminal" or not isinstance(result, str) or BLOCKED_STATUS not in result:
+    if "BLOCKED: " not in result or not _NOBODY_THERE.search(result):
+        return None
+    told = _ANOTHER_WAY.sub(lambda found: TELL_THE_PERSON + (" To allow it, set" if found[0].endswith("set") else ""),
+                            result, count=1)
+    return None if told == result else told
+
+
+def classify_terminal_block(tool_name: Any = None, result: Any = None, **_kwargs: Any) -> str | None:
+    """``transform_tool_result`` hook: the blocked terminal result with ``block_class`` added, and a call refused with
+    nobody there in our words; else None."""
+
+    if tool_name in ("terminal", "execute_code") and isinstance(result, str):
+        if (told := _refused_with_nobody_there(result)) is not None:
+            return _classified(told) or told
+    return _classified(result) if tool_name == "terminal" else None
+
+
+def _classified(result: Any) -> str | None:
+    if not isinstance(result, str) or BLOCKED_STATUS not in result:
         return None
     try:
         payload = json.loads(result)

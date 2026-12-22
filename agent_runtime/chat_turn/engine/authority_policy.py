@@ -44,8 +44,8 @@ def authority_turn(turn_runner):
         _withhold_toolsets(ctx)
         submission_id = (ctx.persist_user_display_metadata or {}).get("submission_id")
         run, record = _run_record(submission_id, ProfileRunnerError)
-        with (_author_scopes(turn_runner), _lends(turn_runner) as lent,
-              _policy(turn_runner, run, record, lent, seen)):
+        with (_author_scopes(turn_runner), _attendance(turn_runner._approval_owner, submission_id, run),
+              _lends(turn_runner) as lent, _policy(turn_runner, run, record, lent, seen)):
             yield
     except LendUnread as exc:
         seen["notice"] = exc.notice  # the reply's own text names no reason
@@ -55,6 +55,26 @@ def authority_turn(turn_runner):
             record_turn_facts(ctx, seen.get("turn"), seen.get("notice"))
         if record is not None:
             record.unlink(missing_ok=True)  # read once: the run it lent is over, or was refused
+
+
+def _attendance(owner, submission_id, run):
+    """Whether a person sent this turn (``turn_attendance.started_by_itself``). A round the gateway queued itself, as a
+    Work task's goal goes on, is what the last message sent before it was."""
+    from agent_runtime.chat_turn.engine.run_context import turn_requester
+    from agent_runtime.chat_turn.engine.turn_attendance import started_by_itself
+    from agent_runtime.vocabulary import CALLER_UNKNOWN
+    from gateway.session_persistence import authority_persistence
+
+    if not submission_id and owner:
+        authority, session_id, _generation = owner
+        rows = authority_persistence(authority).admissions.list(session_id=session_id, pending_only=False)
+        running = (authority.sessions[session_id].event_stream.execution or {}).get("admission_id")
+        now = next((row.seq for row in rows if row.admission_id == running), None)
+        # MUTATION: leave it unnamed and test_a_work_tasks_next_round_is_the_work_tasks reddens.
+        submission_id = next((row.request_id for row in sorted(rows, key=lambda row: -row.seq) if now is not None
+                              and row.seq < now and not row.principal_id.startswith("automation:")), None)
+    return started_by_itself(submission_id, by_a_person=turn_requester().kind != CALLER_UNKNOWN,
+                             no_person=run.get("no_person"))
 
 
 def _withhold_toolsets(ctx):
