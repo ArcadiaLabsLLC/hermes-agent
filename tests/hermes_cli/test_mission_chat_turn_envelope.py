@@ -44,7 +44,6 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     _TranscriptDB,
     isolate_agent_runtime_root,  # (re-exported fixture)
 )
-from agent_runtime.chat_verbs import chat_delete
 from agent_runtime.chats.sessions import open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_admission, chat_turn_commit, chat_turn_message
 from agent_runtime.chat_turn.engine import persona_chat_events
@@ -150,7 +149,7 @@ def lease_witness(monkeypatch, isolate_agent_runtime_root):
     depth: list[int] = []
     seen: dict[str, bool] = {}
 
-    real_lease = chat_delete.persona_chat_root_lease
+    real_lease = chat_turn_message.persona_chat_root_lease
 
     @contextmanager
     def _tracking_lease(session_id, **kwargs):
@@ -161,7 +160,6 @@ def lease_witness(monkeypatch, isolate_agent_runtime_root):
         finally:
             depth.pop()
 
-    monkeypatch.setattr(chat_delete, "persona_chat_root_lease", _tracking_lease)
     monkeypatch.setattr(chat_turn_message, "persona_chat_root_lease", _tracking_lease)
 
     def _witness(name, target, attr):
