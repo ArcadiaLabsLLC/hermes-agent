@@ -33,7 +33,6 @@ __all__ = [
     "chat_agent",
     "chat_holder",
     "chat_in",
-    "chat_in_lane",
     "chat_store_home",
     "open_chat",
     "open_chat_stores",
@@ -211,16 +210,3 @@ def chat_store_home(session_id: str) -> Any:
             return chat.scope.head_home
     except ChatNotFound:
         return None
-
-
-def chat_in_lane(session_id: str, *, handle: str, default_session: str | None) -> bool:
-    """Whether *session_id* is a chat of the agent instance *handle*: its default chat, or one whose row names it.
-    Any other agent's chat, a worker's session or one no store holds is not."""
-
-    if default_session and session_id == default_session:
-        return True
-    try:
-        with open_chat(session_id) as (chat, _):
-            return bool(handle) and chat.is_root and chat.instance_id == handle
-    except ChatNotFound:
-        return False

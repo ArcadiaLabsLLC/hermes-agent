@@ -1,0 +1,228 @@
+"""Which saved chats an agent's own tools may read in the turn it is running: those the account it works for may open.
+
+The asker is the chat the turn runs in, as the runtime hands it to the tool, never an argument of the call. A chat that
+records an account reads as that account, under the one owner rule (``conversation_owner.owner_admits``). One that records
+none is this computer's operator's and reads everything, unless somebody else started the turn: then it reads what no
+account owns. A paired install's chat, and one nobody stamped, read themselves alone. A chat that may not be read is
+answered as one that does not exist, and is left out before any limit is counted.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field, replace
+from typing import Any
+
+from agent_runtime.chats.sessions.chat_record import ChatNotFound, ChatRecord, chat_in, open_chat, open_chat_stores, row_metadata
+from agent_runtime.chats.sessions.conversation_owner import (
+    UNSTAMPED, ConversationOwnerError, current_chat_principal, owner_admits, recorded_client_scope, session_client_scope)
+from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER
+
+__layer__ = "stores"
+__all__ = ["RecallReader", "agent_recall_store", "chat_in_lane", "recall_reader", "recall_scope"]
+
+
+@dataclass(frozen=True, slots=True)
+class RecallReader:
+    """Who reads: the chat's root, and the account it acts for (``None``: the operator). ``unowned_only``: somebody
+    else started a turn in an untagged chat. ``alone``: no chat but its own."""
+
+    root: str | None = None
+    account: str | None = None
+    unowned_only: bool = False
+    alone: bool = False
+
+    def admits(self, chat: ChatRecord) -> bool:
+        if self.root is not None and chat.root["id"] == self.root:
+            return True
+        if self.alone:
+            return False
+        try:
+            owners = {session_client_scope(row) for row in (chat.root, chat.row)}
+        except ConversationOwnerError:
+            return False
+        # MUTATION: answer True here and every row of test_an_agent_reads_its_accounts_chats_alone reddens.
+        return owners == {None} if self.unowned_only else all(owner_admits(owner, self.account) for owner in owners)
+
+    @property
+    def everything(self) -> bool:
+        return self.account is None and not (self.unowned_only or self.alone)
+
+    def readable(self, session_ids: Iterable[str | None]) -> frozenset[str]:
+        """Those of *session_ids* this reader may read; one no store holds is not among them."""
+
+        if self.everything:
+            return frozenset(item for item in session_ids if item)
+        with open_chat_stores() as stores:
+            return frozenset(item for item in {*session_ids} if item and any(
+                self.admits(chat) for _, db in stores if db is not None and (chat := chat_in(db, item)) is not None))
+
+
+def recall_reader(session_id: str | None) -> RecallReader:
+    """The reader a turn in chat *session_id* is, before any argument of the tool call is looked at."""
+
+    from agent_runtime.chat_turn import turn_requester
+
+    requester = turn_requester()
+    # MUTATION: treat every requester as the operator and test_an_untagged_chat_somebody_else_drives reads an account's.
+    outsider = requester is not None and requester.kind not in (CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER)
+    if not session_id:
+        return RecallReader(unowned_only=True)
+    with open_chat_stores() as stores:
+        unread = any(db is None for _, db in stores)
+        chat = next((chat for _, db in stores if db is not None and (chat := chat_in(db, session_id)) is not None), None)
+    if chat is None:  # a terminal chat is saved with its first message
+        return RecallReader(unowned_only=outsider or unread)
+    root = chat.root["id"]
+    try:
+        account = recorded_client_scope(chat.root) or getattr(current_chat_principal(), "client_scope", None)
+    except ConversationOwnerError:
+        return RecallReader(root, alone=True)
+    alone = "peer_install_id" in row_metadata(chat.root) or chat.root.get(UNSTAMPED) is True
+    return RecallReader(root, account, unowned_only=outsider and account is None, alone=alone)
+
+
+def chat_in_lane(session_id: str, *, handle: str, default_session: str | None, asker: str | None, peer: bool) -> bool:
+    """Whether *session_id* is a chat of the agent instance *handle*, its default chat or one whose row names it, that
+    chat *asker*'s turn may read. ``peer``: another install asks, which its own rule judges (``require_peer_owner``)."""
+
+    try:
+        with open_chat(session_id) as (chat, _):
+            theirs = session_id == default_session or bool(handle) and chat.is_root and chat.instance_id == handle
+            # MUTATION: skip the reader and test_an_agent_reads_its_accounts_chats_alone opens the other's thread.
+            return theirs and (peer or recall_reader(asker).admits(chat))
+    except ChatNotFound:
+        return session_id == default_session  # the read itself says why
+
+
+_reader: ContextVar[RecallReader | None] = ContextVar("agent_recall_reader", default=None)
+
+
+@contextmanager
+def recall_scope(reader: RecallReader | None) -> Iterator[None]:
+    """The agent tool call inside reads as *reader*; ``None`` for a store that is shared on purpose."""
+
+    token = _reader.set(reader)
+    try:
+        yield
+    finally:
+        _reader.reset(token)
+
+
+def agent_recall_store(store: Any) -> Any:
+    """*store* as the agent tool call around this one may read it: the seam in ``tools/session_search_tool.py``. A call
+    outside one is a person's or a test's own and reads *store* itself."""
+
+    reader = _reader.get()
+    return store if reader is None or reader.everything else _RecallStore(store, reader)
+
+
+class _RecallStore:
+    """The reads ``session_search`` makes of a store, over the chats its reader may read. It offers those alone: a read
+    upstream adds later fails here instead of answering unfiltered."""
+
+    def __init__(self, store: Any, reader: RecallReader) -> None:
+        view = _View(store, reader)
+        self.sessions, self.search = _Sessions(view), _Search(view)
+        self.messages, self.lineage = _Messages(view), _Lineage(view)
+
+
+@dataclass(slots=True)
+class _View:
+    store: Any
+    reader: RecallReader
+    seen: dict[str, bool] = field(default_factory=dict)
+
+    def admits(self, session_id: str | None) -> bool:
+        if not session_id:
+            return False
+        if session_id not in self.seen:
+            chat = chat_in(self.store, session_id)
+            self.seen[session_id] = chat is not None and self.reader.admits(chat)
+        return self.seen[session_id]
+
+
+@dataclass(slots=True)
+class _Sessions:
+    view: _View
+
+    def get(self, session_id: str) -> Any:
+        return self.view.store.sessions.get(session_id) if self.view.admits(session_id) else None
+
+    def resolve_by_title(self, title: str) -> str | None:
+        found = self.view.store.sessions.resolve_by_title(title)
+        return found if self.view.admits(found) else None
+
+    def list_recent_sessions(self, query: Any) -> list[Any]:
+        """The newest ``query.limit`` readable rows: the store is asked for more until it has no more."""
+
+        wanted = asked = query.limit
+        while True:
+            rows = self.view.store.sessions.list_recent_sessions(
+                replace(query, limit=asked, candidate_limit=None, lineage_limit=None))
+            kept = [row for row in rows if self.view.admits(row.session_id)]
+            # MUTATION: return after the first round and test_another_accounts_chats_do_not_shorten_a_page reddens.
+            if len(kept) >= wanted or len(rows) < asked or asked >= _BROWSE_MOST:
+                return kept[:wanted]
+            asked = min(asked * 4, _BROWSE_MOST)
+
+
+#: As many recent chats as upstream's own browse ever weighs (``RECENT_BROWSE_CANDIDATE_CAP``).
+_BROWSE_MOST = 2048
+
+
+@dataclass(slots=True)
+class _Search:
+    view: _View
+
+    def search_messages(self, *, limit: int, offset: int = 0, **query: Any) -> list[Any]:
+        """The best *limit* readable hits after *offset*, however many of another account's lie between them."""
+
+        kept: list[Any] = []
+        at, size = 0, max(limit + offset, 100)
+        while len(kept) < limit + offset:
+            page = self.view.store.search.search_messages(limit=size, offset=at, **query)
+            kept += [hit for hit in page if self.view.admits(hit.session_id)]
+            if len(page) < size:
+                break
+            at += size
+        return kept[offset:offset + limit]
+
+    def any_term_query(self, query: str) -> str | None:
+        return self.view.store.search.any_term_query(query)
+
+    def search_index_rebuild_status(self) -> Any:
+        return self.view.store.search.search_index_rebuild_status()
+
+
+@dataclass(slots=True)
+class _Messages:
+    view: _View
+
+    def message_storage_state(self, message_id: Any) -> Any:
+        state = self.view.store.messages.message_storage_state(message_id)
+        return state if state is not None and self.view.admits(state.session_id) else None
+
+    def read_transcript(self, session_id: str, *args: Any, **kwargs: Any) -> Any:
+        return self._read("read_transcript", session_id, *args, **kwargs)
+
+    def read_around(self, session_id: str, *args: Any, **kwargs: Any) -> Any:
+        return self._read("read_around", session_id, *args, **kwargs)
+
+    def read_anchored_view(self, session_id: str, *args: Any, **kwargs: Any) -> Any:
+        return self._read("read_anchored_view", session_id, *args, **kwargs)
+
+    def _read(self, name: str, session_id: str, *args: Any, **kwargs: Any) -> Any:
+        if not self.view.admits(session_id):
+            raise LookupError("session_not_found")
+        return getattr(self.view.store.messages, name)(session_id, *args, **kwargs)
+
+
+@dataclass(slots=True)
+class _Lineage:
+    view: _View
+
+    def lineage(self, session_id: str) -> tuple[str, ...]:
+        return tuple(item for item in self.view.store.lineage.lineage(session_id) if self.view.admits(item))

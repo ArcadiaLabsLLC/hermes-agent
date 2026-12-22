@@ -54,6 +54,7 @@ Scope contract (V2 — chained relays enabled 2026-07-08):
 """
 
 from agent_runtime.running_work.dispatch.agent_chat.detached import agent_chat_dispatches
+from agent_runtime.chats import recall_reader
 from agent_runtime.running_work.dispatch.agent_chat.instances import (
     AGENT_ADD_INSTANCE_SCHEMA,
     agent_add_instance,
@@ -153,6 +154,7 @@ registry.register(
         persona_id=args.get("persona_id"),
         machine=args.get("machine"),
         requested_by_session=kw.get("session_id"),
+        reader=recall_reader(kw.get("session_id")),
     ),
     description="List your agent-to-agent chat threads with reachable teammates (read-only, no mint).",
     emoji="🧵",
@@ -194,6 +196,7 @@ registry.register(
         args.get("question"),
         instance=args.get("instance"),
         limit=args.get("limit"),
+        reader=recall_reader(kw.get("session_id")),
     ),
     description="Read-only harness lookup: roster, one instance, its chat sessions' runtime state, live QA sessions.",
     emoji="🔎",

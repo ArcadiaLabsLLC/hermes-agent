@@ -45,7 +45,7 @@ HARNESS_QUERY_SCHEMA = {
 }
 
 
-def harness_query(question: Any = None, *, instance: Any = None, limit: Any = None) -> str:
+def harness_query(question: Any = None, *, instance: Any = None, limit: Any = None, reader: Any = None) -> str:
     """One core answer as JSON; an unknown or missing question is a typed refusal."""
 
-    return json.dumps(answer(str(question or ""), instance=instance, limit=limit), default=str)
+    return json.dumps(answer(str(question or ""), instance=instance, limit=limit, reader=reader), default=str)

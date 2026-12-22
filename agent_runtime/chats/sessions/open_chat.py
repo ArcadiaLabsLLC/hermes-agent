@@ -27,7 +27,7 @@ from agent_runtime.vocabulary import (
     chat_session_owner_instance_id,
     persona_instance_id_for,
 )
-from agent_runtime.chat_turn import retired_persona_instance_payload
+from agent_runtime.chat_turn import ChatErrorKind, retired_persona_instance_payload
 from agent_runtime.chats.sessions.chat_bind import bind_chat
 from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.chats.sessions.chat_session_policy import is_canonical_session_persistence
@@ -111,8 +111,6 @@ def _conversation_session_db(ask: OpenChatAsk):
 def open_persona_chat(ask: OpenChatAsk) -> VerbAnswer:
     """Open the chat *ask* names (or mint a new one) and bind it to its instance."""
 
-    from agent_runtime.chat_turn import ChatErrorKind
-
     persona_id = normalize_persona_or_template_id(ask.persona_id)
     if ask.new_session:
         return _open_new_chat(ask, persona_id=persona_id)
@@ -174,8 +172,6 @@ def open_persona_chat(ask: OpenChatAsk) -> VerbAnswer:
 
 def _bind_saved_chat(ask: OpenChatAsk, persona_id: str):
     """Bind the saved chat ``ask.session_id`` names: ``(instance, previous instance, moved from)``, or a refusal."""
-
-    from agent_runtime.chat_turn import ChatErrorKind
 
     previous_instance = None
     move_to = moved_from = None
@@ -258,8 +254,6 @@ def _bind_saved_chat(ask: OpenChatAsk, persona_id: str):
 def _owner_move(ask: OpenChatAsk, session_db, persona_id: str, target_instance_id: str | None):
     """For a canonical store: the account and ownership fences, then where the chat lands: ``(move_to, target
     instance id)``, ``move_to`` a ``ChatMoved``, an instance id or ``None`` (bind in place); or a refusal."""
-
-    from agent_runtime.chat_turn import ChatErrorKind
 
     try:
         require_session_owner(owner_row(session_db, ask.session_id), ask.client_scope)
@@ -382,7 +376,6 @@ def _bind_for_open(ask, session_db, move_to, persona_id, target_instance_id):
 def _move_chat_for_open(ask, session_db, move_to: str, persona_id: str, *, staffing_held: bool = False):
     """The move lane's answer, or its refusal."""
 
-    from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError
     from agent_runtime.chats.sessions.persona_chat_move import ChatMoveRefused, move_chat
 
@@ -485,8 +478,6 @@ def _an_agent_this_runtime_has(persona_id: str) -> bool:
 def _open_new_chat(ask: OpenChatAsk, *, persona_id: str) -> VerbAnswer:
     """Mint one exact-instance chat root with durable retry semantics."""
 
-    from agent_runtime.chat_turn import ChatErrorKind
-
     if safe_assignment_text(ask.session_id, limit=200):
         return _open_chat_error(error_kind=ChatErrorKind.INVALID_REQUEST,
                                 error="session_id must be omitted when new_session is true", persona_id=persona_id)
@@ -547,8 +538,6 @@ def _open_new_chat(ask: OpenChatAsk, *, persona_id: str) -> VerbAnswer:
 
 def _new_chat_target(ask: OpenChatAsk, persona_id: str) -> tuple[str | None, str, VerbAnswer | None]:
     """``(target instance id, persona id, None)`` for a new chat's open, or ``(None, persona id, refusal)``."""
-
-    from agent_runtime.chat_turn import ChatErrorKind
 
     requested_instance_id = safe_assignment_token(ask.persona_instance_id)
     hidden_copy_of = _unplaced_hidden_copy_persona(

@@ -31,7 +31,7 @@ from agent_runtime.chats.sessions.persona_chat_history.messages import _cursor_r
 from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _bounded_message_tail
 
 __layer__ = "lanes"
-__all__ = ["SEARCH_PAGE_MAX", "SEARCH_QUERY_MAX_CHARS", "persona_chat_session_search"]
+__all__ = ["SEARCH_PAGE_MAX", "SEARCH_QUERY_MAX_CHARS", "chat_page_or_hits", "persona_chat_session_search"]
 
 #: Hits per page ceiling (and the default).
 SEARCH_PAGE_MAX = 20
@@ -119,3 +119,10 @@ def persona_chat_session_search(
             "history_revision": _history_revision(session_id, messages, session_db=db),
             "redaction_status": status, "hits": hits,
         }, scope)
+
+
+def chat_page_or_hits(*, query: str | None = None, **read: Any) -> dict[str, Any]:
+    """A page of the chat's messages, or of those matching ``query``."""
+    from agent_runtime.chats.sessions.persona_chat_history.messages import persona_chat_session_messages
+
+    return persona_chat_session_search(query=query, **read) if query else persona_chat_session_messages(**read)

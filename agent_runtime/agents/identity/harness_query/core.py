@@ -214,7 +214,7 @@ def _next_models(instance: Any) -> dict[str, Any]:
         return {"basis": "unresolved", "reason": f"{type(exc).__name__}"}
 
 
-def _session_rows(instance_ids: frozenset[str], limit: int) -> list[dict[str, Any]]:
+def _session_rows(instance_ids: frozenset[str], limit: int, reader: Any) -> list[dict[str, Any]]:
     from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
     from agent_runtime.chats import persona_chat_history_summary
 
@@ -223,6 +223,7 @@ def _session_rows(instance_ids: frozenset[str], limit: int) -> list[dict[str, An
         limit=limit,
         message_tail=1,
         only_instance_ids=instance_ids,
+        reader=reader,
     )
     return [
         {
@@ -252,7 +253,7 @@ def _sessions(args: dict[str, Any]) -> dict[str, Any]:
     instance = resolve_instance(args.get("instance"))
     if instance is None:
         return _miss(args)
-    rows = _session_rows(frozenset({instance.id}), _limit(args))
+    rows = _session_rows(frozenset({instance.id}), _limit(args), args.get("reader"))
     for row in rows:
         row["is_default"] = row["session_id"] == instance.default_chat_session_id
     return {"persona_instance_id": instance.id, "sessions": rows, "count": len(rows)}
@@ -275,7 +276,7 @@ def _live_qa(args: dict[str, Any]) -> dict[str, Any]:
         for instance in PersonaInstanceStore().list_all()
         if canonical_chat_persona_id(instance.persona_id) == QA_PERSONA_ID
     )
-    rows = _session_rows(qa_ids, _limit(args)) if qa_ids else []
+    rows = _session_rows(qa_ids, _limit(args), args.get("reader")) if qa_ids else []
     open_rows = [row for row in rows if row["state"] == "open"]
     live = [row for row in open_rows if row["runtime_state"] in LIVE_RUNTIME_STATES]
     resumable = [row for row in open_rows if row["runtime_state"] not in LIVE_RUNTIME_STATES]

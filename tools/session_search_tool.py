@@ -1038,6 +1038,9 @@ def session_search(query: str = "", role_filter: str | None = None, limit: int |
             persistence = _quiet(_open_own, None, "session store unavailable for session_search")
             if persistence is None:
                 return tool_error(format_session_db_unavailable(), success=False)
+        # fork seam: an agent reads the chats of the account it works for (agent_runtime/chats/sessions/agent_recall.py)
+        from agent_runtime.chats import agent_recall_store
+        persistence = agent_recall_store(persistence)
         return _dispatch(query, role_filter, limit, persistence, current_session_id, session_id,
                          around_message_id, window, sort, profile, detail,
                          after=after, before=before, exclude_session_ids=exclude_session_ids)
