@@ -87,13 +87,10 @@ def test_conclusion_approval_survives_owner_reconstruction_and_answers_exact_tur
             return ctx.model(args)
         ctx.calls.append(args)
         metadata = {"root_chat_session_id": args.session_id}
-        for state in ("pending", "executing"):
-            transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
-                turn_id=args.client_message_id, state=state, metadata=metadata)
         metadata.update(native_committed=True, stored_reply="Choose a conclusion format.",
             auxiliary_result={"clarify": {"question": "Brief or detailed?", "choices": ["Brief", "Detailed"]}})
         transition_mission_chat_turn(session_id=args.session_id, client_message_id=args.client_message_id,
-            turn_id=args.client_message_id, state="native_committed", metadata=metadata)
+            turn_id=args.client_message_id, state="projected", metadata=metadata)
         args.payload_sink({"ok": True, "reply": metadata["stored_reply"]})
         return 0
     ctx.invoke = invoke
