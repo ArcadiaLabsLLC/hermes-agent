@@ -18,8 +18,8 @@ Handlers: the serve-side ones. In a serve request the full tree's ``message`` fu
 full tree's own ``chat_coordinator._cmd_mission_chat_steer``. Any other root or verb is refused by the
 parser, as a desktop serve refuses an unknown verb (``argv_parse_failed``).
 
-Lanes, not wiring: the argv lane's embedded entry (lanes) builds from it, and it imports nothing above
-``argparse`` at module level.
+Wiring: what a serve's entry hands the serve, the start setup included. It imports nothing above ``argparse`` at
+module level.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from __future__ import annotations
 import argparse
 from typing import Any
 
-__layer__ = "lanes"
+__layer__ = "wiring"
 
 __all__ = ["add_mission_chat_message_args", "add_mission_chat_steer_args", "build_turn_parser", "serve_harness"]
 
@@ -164,12 +164,13 @@ def build_turn_parser(parent_subparsers: Any) -> None:
 def serve_harness(add_tree: Any = build_turn_parser) -> Any:
     """What a serve's entry lends it from the command line (``serve.argv_lane.ServeHarness``): *add_tree*
     (the phone's two turn verbs by default; the desktop ``serve`` trampoline passes the whole tree), the
-    harness error envelope (``errors.emit_harness_error``) and what the serve binds at boot inside its scope
-    (``mission_chat_door_binding.bind_serve_doors``: the mission-chat door and the scope's listeners). The phone's entry hands
-    ``EmbeddedServe(harness=serve_harness())``; the serve imports none of these itself."""
+    harness error envelope (``errors.emit_harness_error``) and what the serve binds at boot inside its scope:
+    the same start setup as any harness entry (``start_time_setup.run_start_time_setup``). The phone's entry hands
+    ``EmbeddedServe(harness=serve_harness())``, so a phone holds what a desktop serve holds; the serve imports
+    none of these itself."""
 
     from hermes_cli.harness_parts.errors import emit_harness_error
-    from hermes_cli.harness_parts.mission_chat_door_binding import bind_serve_doors
+    from hermes_cli.harness_parts.start_time_setup import run_start_time_setup
     from agent_runtime.serve_process import ServeHarness
 
-    return ServeHarness(add_tree=add_tree, render_error=emit_harness_error, bind_doors=bind_serve_doors)
+    return ServeHarness(add_tree=add_tree, render_error=emit_harness_error, bind_doors=run_start_time_setup)

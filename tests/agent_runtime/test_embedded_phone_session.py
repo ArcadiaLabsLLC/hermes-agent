@@ -208,10 +208,13 @@ def _sign_in(phone: Phone) -> None:
 
 def _reserved_chat_turn(phone: Phone, install_id: str) -> dict:
     """The turn a phone's chat sends: ``runtime.chat.message``, which reserves the turn (its accept
-    records the serve's process identity) before a worker runs it; read to its ``exit`` frame."""
+    records the serve's process identity) before a worker runs it; read to its ``exit`` frame. It is sent into
+    Home's ready chat, hidden until the serve's send-accepted hook shows it."""
     asked = len(Provider.requests)
+    ready = phone.call("runtime.home.next_chat.ensure", {"persona_id": "phone_agent", "client_scope": "c" * 64})
     params = {"install_id": install_id, "client_scope": "c" * 64, "turn_request_id": "phone-reserved-1",
-              "persona_id": "profile_default", "new_session": True, "message": f"Please remember {CHAT}"}
+              "persona_id": "phone_agent", "persona_instance_id": ready["persona_instance_id"],
+              "session_id": ready["session_id"], "message": f"Please remember {CHAT}"}
     phone.serve.send(json.dumps({"jsonrpc": "2.0", "id": "reserved", "method": "runtime.chat.message",
                                  "params": params}))
     frame = phone.frames.wait_for(lambda f: f.get("id") == "reserved" and ("result" in f or "error" in f))
@@ -226,7 +229,10 @@ def _reserved_chat_turn(phone: Phone, install_id: str) -> dict:
     # The work engine's start (RT-PHONE-WORK-ENGINE-START-FAILS-ON-A-MISSING-BATCH-MODULE).
     work = [f["line"] for f in phone.frames.frames if f.get("event") == "stderr"
             and "work engine did not start" in f.get("line", "")]
+    listed = phone.call("runtime.operator.conversation.list",
+                        {"install_id": install_id, "client_scope": "c" * 64, "limit": 100})["conversations"]
     return {"ack": ack, "exit_code": exit_frame and exit_frame.get("code"), "lines": lines[-40:],
+            "listed": ready["session_id"] in {row["session_id"] for row in listed},
             "discussion": discussion, "work_engine_failed": work, "model_requests": len(Provider.requests) - asked,
             "reply_seen": any(REPLY in json.dumps(f) for f in lines)}
 
@@ -287,8 +293,10 @@ def _store_the_phone_agent() -> None:
     (default) profile is given its persona row before the serve starts."""
     from agent_runtime.agents import AgentStore
     from agent_runtime.vocabulary import AgentPersona
+    from hermes_cli.harness_parts.init_commands import init_harness_store
 
-    AgentStore().save(AgentPersona("profile_default", "Default", "profile", hermes_profile="default"))
+    AgentStore().save(AgentPersona("phone_agent", "Default", "profile", hermes_profile="default"))
+    init_harness_store()  # as the phone's boot does: the default workspace Home's ready chat is placed in
 
 
 def phone_turn(app: Path, wheel: str = "phone") -> dict:
@@ -303,6 +311,7 @@ def phone_turn(app: Path, wheel: str = "phone") -> dict:
         Path(value).mkdir(parents=True, exist_ok=True)
         os.environ[name] = value
     os.environ.pop(KEY_ENV, None)
+    os.environ["HERMES_HEAD_HOME"] = os.environ["HERMES_HOME"]  # as the phone's host sets it
     home = Path(os.environ["HERMES_HOME"])
     Provider.requests = []
     provider = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
@@ -608,6 +617,8 @@ def test_sign_in_and_one_chat_turn_leave_no_secret_on_disk_and_protect_the_histo
 
     assert result["turn"] == "completed", result["turn_tail"]
     assert result["reply"] == REPLY
+    # MUTATION: bind the phone's serve doors without the chat core's hooks and the finished chat stays hidden.
+    assert result["reserved"]["listed"], "a chat finished on the embedded serve is not listed"
     assert result["exit_code"] is not None, "the embedded serve did not end at EOF"
     # Positive controls: the key and the chat really travelled, and the history holds the chat.
     assert result["chat_auth"] and all(auth == f"Bearer {SECRET}" for auth in result["chat_auth"])

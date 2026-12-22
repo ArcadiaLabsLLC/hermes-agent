@@ -9,8 +9,8 @@ It also binds the turn's context-resolver composer (prompt-observability's ``cha
 chat-turn), so the
 turn asks the door for its resolvers instead of importing the harness; composed per turn, as before.
 
-Called from the plugin's ``register`` (and so from every ``hermes harness`` entry's
-``run_start_time_setup``) and from ``ServeSession._boot_and_serve``.
+Both are bound by ``start_time_setup.install_harness_globals``: a plugin load, a ``hermes harness`` entry
+and every serve's boot.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from __future__ import annotations
 from agent_runtime.chat_turn import INSTANCE_CREATE_VERB, bind_chat_verb, bind_turn_resolvers
 
 __layer__ = "lanes"
-__all__ = ["bind_mission_chat_door", "bind_serve_doors", "wire_scope_listeners"]
+__all__ = ["bind_mission_chat_door", "wire_scope_listeners"]
 
 
 def _instance_create_via_cli(args) -> int:
@@ -46,11 +46,3 @@ def wire_scope_listeners() -> None:
 
     register_brain_paths_listener(BRAIN_PATH_INPUTS)
     register_chats_unshared_listener(CHATS_UNSHARED)
-
-
-def bind_serve_doors() -> None:
-    """What a serve binds at boot, inside its own scope (``ServeHarness.bind_doors``): the mission-chat door
-    (ruling Q10) and the scope's listeners (:func:`wire_scope_listeners`)."""
-
-    bind_mission_chat_door()
-    wire_scope_listeners()
