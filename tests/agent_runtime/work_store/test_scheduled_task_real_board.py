@@ -30,7 +30,7 @@ from agent_runtime.work_schedules import execute
 from agent_runtime.work.boards.work_store.board import workspace_boards
 from agent_runtime.work import fire_row
 from agent_runtime.work.boards.work_store import engine
-from agent_runtime.chat_turn.engine.queue_turn import Queued
+from agent_runtime.chat_turn import LentRun
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef, parse_note
@@ -66,7 +66,7 @@ class _Executor:
 
     def start_from(self, a, origin, workdir=None):
         self.started.append(a)
-        return Queued(f"root/work-{a.request_id}", "now", 1, False)
+        return LentRun("root", f"work:{a.request_id}", dict(origin))
 
 
 @pytest.fixture

@@ -140,27 +140,17 @@ def test_last_activity_is_the_newer_of_the_task_time_and_the_last_chat_turn(tmp_
     assert read_activity(WS)["last_activity_at"] == "2026-11-12T09:30:00Z"
 
 
-def test_a_turn_end_stamps_the_instances_workspace_and_a_workspaceless_turn_stamps_nothing(monkeypatch):
-    """Mutations: drop ``workspace_id`` at the turn commit's hook call -> the workspace is never stamped, red;
+def test_a_turn_end_stamps_the_instances_workspace_and_a_workspaceless_turn_stamps_nothing():
+    """Mutations: drop ``workspace_id`` from ``export_after_owner_turn``'s call -> the workspace is never stamped, red;
     drop ``record_chat_turn`` from ``export_after_turn`` -> red."""
     from types import SimpleNamespace
 
-    from agent_runtime.shared_chats import export_after_turn
-    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run
+    from agent_runtime.shared_chats import export_after_owner_turn
+    from agent_runtime.vocabulary.turn_binding import bind_persona_turn_agent
+    from tests.agent_runtime.persona_instance_mint import mint_instance, mint_placed_instance
 
-    assert export_after_turn(None, "chat_free") is None
-    assert read_activity(WS)["last_activity_at"] is None
-    monkeypatch.setattr(run, "persist_tool_turn_actual", lambda *args, **kwargs: None)
-    # The turn's prompt-observability writers come in with its resolvers.
-    writers = SimpleNamespace(
-        attach_prompt_observability_turn_results=lambda *args, **kwargs: {},
-        persist_prompt_observability_context=lambda *args, **kwargs: {},
-        turn_usage_from_result=lambda *args, **kwargs: None,
-    )
-    turn = SimpleNamespace(turn_resolvers=writers,
-        chat_result=SimpleNamespace(raw={}), turn_context=SimpleNamespace(skills=SimpleNamespace(missing=[])),
-        prompt_context={}, model_selection=None, trace_payloads=[], persona=None, normalized_persona="dev",
-        session_id="chat_1", client_message_id="m1", session_db=None,
-        instance=SimpleNamespace(id="inst-1", workspace_id=WS))
-    run._RunPhases._attach_turn_results(turn)
+    with bind_persona_turn_agent(SimpleNamespace(_session_db=None)):
+        export_after_owner_turn("chat_free", mint_instance("dev").id)
+        assert read_activity(WS)["last_activity_at"] is None
+        export_after_owner_turn("chat_1", mint_placed_instance("dev", workspace_id=WS).id)
     assert read_activity(WS)["last_activity_at"] is not None

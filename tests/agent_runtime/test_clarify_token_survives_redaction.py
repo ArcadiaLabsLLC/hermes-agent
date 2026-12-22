@@ -74,7 +74,7 @@ def _stored_block() -> str:
 def _history_of(content: str):
     from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
     from agent_runtime.running_work import build_harness_delivery_marker
-    from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
+    from tests.agent_runtime.chat_history_fakes import FakeSessionDB
 
     db = FakeSessionDB([{
         "id": "m1", "role": "user", "content": content,

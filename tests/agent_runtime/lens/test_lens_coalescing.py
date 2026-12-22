@@ -2,8 +2,8 @@
 ``LENS_EXTENSIONS_2026-10-27.md`` §3; rows ``RT-LENS-TRIGGER-COALESCING``,
 ``RT-LENS-GLOBAL-TURN-BUDGET``, ``RT-LENS-DIGEST-WINDOW``).
 
-The exit door's own harness (``test_lens_exit_door.py``): a fake mission-chat handler
-bound on the real door, a fixed clock, the test's isolated ``HERMES_HOME``.
+The exit door's own harness (``test_lens_exit_door.py``): a recorded session
+owner, a fixed clock, the test's isolated ``HERMES_HOME``.
 
 Gates and their killing mutations (each red recorded in the row's commit):
 
@@ -40,8 +40,8 @@ def _with(manifest: dict, **automation) -> dict:
     return out
 
 
-def _at(delta: timedelta) -> LensForge:
-    return LensForge(clock=lambda: T0 + delta)
+def _at(door, delta: timedelta) -> LensForge:
+    return LensForge(clock=lambda: T0 + delta, forge=door.forge)
 
 
 def test_a_manifest_without_the_new_keys_keeps_its_seal_digest():
@@ -53,17 +53,17 @@ def test_a_manifest_without_the_new_keys_keeps_its_seal_digest():
 
 def test_a_re_breach_inside_the_cooldown_is_cooled_and_outside_it_forges(door):
     store = _armed(_with(_monitor(), cooldown_ms=10 * 60_000))
-    assert _at(timedelta(0)).tick() == ["forged"]
+    assert _at(door, timedelta(0)).tick() == ["forged"]
 
     store.save_episode(_episode(2))
-    assert _at(timedelta(minutes=5)).tick() == ["cooled"]
+    assert _at(door, timedelta(minutes=5)).tick() == ["cooled"]
     assert len(door.calls) == 1
     assert store.receipt(_episode(2).id)["tool_admission"] == "none"
     assert store.receipts_today("status", T0) == 1  # a cooled Episode spends no cap
 
     # Positive control: past the cooldown (measured from the forged receipt, not the cooled one).
     store.save_episode(_episode(3))
-    assert _at(timedelta(minutes=11)).tick() == ["forged"]
+    assert _at(door, timedelta(minutes=11)).tick() == ["forged"]
     assert len(door.calls) == 2
 
 
@@ -99,7 +99,7 @@ def test_past_the_global_budget_a_turn_is_downgraded_to_a_visible_notify(door):
     store = _armed(_monitor(), 1, 2)
     _armed_other()
 
-    outcomes = _at(timedelta(0)).tick()
+    outcomes = _at(door, timedelta(0)).tick()
 
     assert sorted(outcomes) == ["forged", "forged", "notified_over_budget"]
     assert len(door.calls) == 2
@@ -126,12 +126,12 @@ def test_episodes_owed_inside_one_window_share_one_turn_and_a_restart_forges_not
     from agent_runtime.lens.store_digests import digest_id
 
     store = _armed(_with(_monitor(), digest_window_ms=60_000), 1, 2, 3)
-    assert _at(timedelta(0)).tick() == []  # the window opens; every member waits
-    assert _at(timedelta(seconds=30)).tick() == [] and door.calls == []  # a restart mid-window
+    assert _at(door, timedelta(0)).tick() == []  # the window opens; every member waits
+    assert _at(door, timedelta(seconds=30)).tick() == [] and door.calls == []  # a restart mid-window
 
     # A second door (a restart) arrives while the digest's turn runs.
-    door.during = lambda args: _at(timedelta(seconds=61)).tick()
-    assert _at(timedelta(seconds=60)).tick() == ["forged"]
+    door.during = lambda args: _at(door, timedelta(seconds=61)).tick()
+    assert _at(door, timedelta(seconds=60)).tick() == ["forged"]
 
     [args] = door.calls
     digest = digest_id("status", to_ms(T0))
@@ -143,18 +143,18 @@ def test_episodes_owed_inside_one_window_share_one_turn_and_a_restart_forges_not
         ("forged", lens_client_message_id(digest), digest)] + [
         ("digested", lens_client_message_id(digest), digest)] * 2
     assert store.receipts_today("status", T0) == 1 and turns_today(store, T0) == 1
-    assert _at(timedelta(minutes=5)).tick() == [] and len(door.calls) == 1
+    assert _at(door, timedelta(minutes=5)).tick() == [] and len(door.calls) == 1
 
 
-def test_a_notify_digest_writes_one_notified_leader_and_its_members():
+def test_a_notify_digest_writes_one_notified_leader_and_its_members(door):
     store = _armed(_with(_monitor(level="notify"), digest_window_ms=60_000), 1, 2)
-    _at(timedelta(0)).tick()
+    _at(door, timedelta(0)).tick()
 
-    assert _at(timedelta(minutes=1)).tick() == ["notified"]
+    assert _at(door, timedelta(minutes=1)).tick() == ["notified"]
     assert sorted(r["outcome"] for r in store.receipts()) == ["digested", "notified"]
     # Positive control: an Episode owed after the settle opens the NEXT window, it is not swept in.
     store.save_episode(_episode(3))
-    assert _at(timedelta(minutes=1, seconds=1)).tick() == []
+    assert _at(door, timedelta(minutes=1, seconds=1)).tick() == []
 
 
 def test_a_digest_carries_each_missed_members_outage_and_no_other_member_gets_one(door):
@@ -175,9 +175,9 @@ def test_a_digest_carries_each_missed_members_outage_and_no_other_member_gets_on
     store.save_episode(Episode(monitor_id="status", rule_id="cpu_hot", ordinal=1, first_seen=before,
                                last_seen=deadline, count=1, state=EpisodeState.MISSED,
                                missed_deadline_ms=to_ms(deadline)))
-    _at(timedelta(0)).tick()
+    _at(door, timedelta(0)).tick()
 
-    assert _at(timedelta(minutes=1)).tick() == ["forged"]
+    assert _at(door, timedelta(minutes=1)).tick() == ["forged"]
 
     [args] = door.calls
     assert "Episode #1: monitor status's rule cpu_hot (urgent) MISSED its deadline" in args.message

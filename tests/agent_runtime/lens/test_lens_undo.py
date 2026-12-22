@@ -16,8 +16,8 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from test_lens_act import _act, _actions, _forge, hooks
-from test_lens_exit_door import _armed, _rpc, door
+from test_lens_act import _act, _actions, hooks
+from test_lens_exit_door import _armed, _forge, _rpc, door
 
 
 def _writes(door, hooks, monkeypatch, *writes):
@@ -48,7 +48,7 @@ def test_an_edited_file_and_a_created_file_are_both_undone(door, hooks, guardian
     _armed(_act())
     seen = _writes(door, hooks, monkeypatch, ("write_file", edited, "lens wrote this\n"),
                    ("write_file", created, "a new note\n"))
-    assert _forge().tick() == ["forged"] and seen == [None, None]
+    assert _forge(door).tick() == ["forged"] and seen == [None, None]
     first, second = _actions()
     assert first["undo_handle"] == {"kind": "file", "path": str(edited), "existed": True} and first["undoable"]
     assert second["undo_handle"] == {"kind": "file", "path": str(created), "existed": False}
@@ -69,7 +69,7 @@ def test_an_edited_file_and_a_created_file_are_both_undone(door, hooks, guardian
 def test_what_cannot_be_undone_says_so(door, hooks, guardian, monkeypatch, tmp_path):
     _armed(_act(("write_file", "apply_patch")))
     seen = _writes(door, hooks, monkeypatch, ("write_file", tmp_path, "a directory"))  # no image of a directory
-    _forge().tick()
+    _forge(door).tick()
 
     [proposed] = _actions()
     assert (proposed["result"], proposed["why"], proposed["undo_handle"]) == ("proposed", "cannot_be_undone", None)

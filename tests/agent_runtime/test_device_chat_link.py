@@ -301,6 +301,7 @@ def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkey
 
     for verb, params in (("session.resume", {}), ("session.events.since", {"last_sequence": 0}),
                          ("prompt.submit", {"text": "x", "submission_id": "s"}), (PLUGIN + "turn_facts", {}),
+                         (PLUGIN + "suggestion.request", {}),
                          ("session.interrupt", {"execution_generation": 0}),
                          ("session.mutate", {"operation": "delete", "payload": {}, "expected_revision": 0}),
                          ("session.mutate", {"operation": "rewind", "payload": {"target_message_id": 1}}),

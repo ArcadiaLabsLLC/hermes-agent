@@ -1,53 +1,36 @@
 """``RT-WORK-CLAIM-RUNS-UNTIL-DONE``: a claim can ask its run to keep going until the task is done.
 
 Owner ruling 2026-11-12: at most upstream's default goal budget of passes, 30 minutes per pass, a visible Stop, done judged against the
-task's text and its tests. The send queue and the claim's kept goal mode are real files
-on this test's isolated home; the goal engine is ``contract_fakes.FakeGoals``.
-
-Killing mutation (recorded red in the commit body): ``goal_turns.arm`` drops ``max_turns`` →
-``test_a_run_takes_at_most_upstreams_default_passes`` red.
+task's text and its tests. What the chat's owner is asked is read off a recorded one.
 """
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 from agent_runtime.chat_turn import chat_goal
-from agent_runtime.install_roots import roots
-from agent_runtime.work import until_done
+from agent_runtime.work import PersonaTurnExecutor, RowRef, until_done
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.models import Brief
-from agent_runtime.work import RowRef
-from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
-
-from tests.agent_runtime.work_engine_support import queue_on
-from tests.agent_runtime.work_store.contract_fakes import FakeGoals
-
-ROOT = "persona_chat_root_until_done"
-REF = RowRef("repo", "q.md", "RT-A")
+from tests.agent_runtime.chat_seed import agent_with_profile
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
 
-class _Instances:
-    def get(self, instance_id):
-        return SimpleNamespace(id=instance_id, persona_id="neko", runtime_root=str(roots.store_root()))
-
-
-def _started(monkeypatch, request_id="run-1", **brief):
-    goals = FakeGoals()
-    queue_on(monkeypatch, lambda store, **_: ROOT)
-    executor = PersonaTurnExecutor(instances=_Instances(), goals=goals)
-    brief = Brief(title="Sweep the inbox", objective="Sweep the inbox\n\nAnswer every thread.", **brief)
-    run = executor.start_from(Assignment((REF,), "inst-1", brief, request_id, goal_mode=GoalMode.UNTIL_DONE), {})
-    return executor, goals(ROOT), run
-
-
-def test_a_run_takes_at_most_upstreams_default_passes(monkeypatch):
+def test_a_run_takes_at_most_upstreams_default_passes_and_its_gates_unless_they_are_off(recorded_owner):  # noqa: F811
+    """Killing mutations: ``_submit_from`` drops ``max_turns``, ``acceptance`` or ``gates``, or gates whatever
+    ``goal_gates`` says -> red."""
     from hermes_cli.goals import DEFAULT_MAX_TURNS
 
     assert chat_goal.MAX_PASSES == DEFAULT_MAX_TURNS
-    _executor, goal, _run = _started(monkeypatch, tests=("pytest tests/inbox",))
-    assert goal.state.max_turns == DEFAULT_MAX_TURNS, "the run states its own cap; a configured default cannot widen it"
-    assert goal.state.goal == "Sweep the inbox\n\nAnswer every thread." and goal.gates == ["pytest tests/inbox"]
+    _home, agent = agent_with_profile("neko")
+    brief = Brief(title="Sweep the inbox", objective="Sweep the inbox\n\nAnswer every thread.",
+                  acceptance="the test is green", tests=("pytest tests/inbox",))
+    for gated, gates in ((True, ("pytest tests/inbox",)), (False, ())):
+        recorded_owner.goals.clear()
+        run = PersonaTurnExecutor().submit_from(recorded_owner, Assignment(
+            (RowRef("repo", "q.md", "RT-A"),), agent.id, brief, f"run-{gated}", goal_mode=GoalMode.UNTIL_DONE,
+            goal_gates=gated), {})
+        # The run states its own cap; a configured default cannot widen it.
+        assert recorded_owner.goals == {run.root_session_id: {
+            "objective": brief.objective, "acceptance": brief.acceptance, "gates": gates, "max_turns": DEFAULT_MAX_TURNS}}
 
 
 def test_the_goal_mode_words_are_the_contracts():

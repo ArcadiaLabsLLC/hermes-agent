@@ -5,7 +5,7 @@ import pytest
 
 from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
 from agent_runtime.vocabulary import render_runtime_context_envelope, render_skill_preload_envelope
-from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
+from tests.agent_runtime.chat_history_fakes import FakeSessionDB
 
 
 _DETAILED = "\n\n[Image attached at: /qa/photo.png]\n[Image attached at: /qa/second.png]\n[screenshot]\n[screenshot detail=high]"

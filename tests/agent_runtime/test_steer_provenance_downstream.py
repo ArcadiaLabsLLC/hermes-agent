@@ -1,8 +1,7 @@
 """The harness uses upstream's one steer buffer without promoting machine notices."""
 from __future__ import annotations
 
-from tests._downstream.state_db_scope import message_repository
-
+from persistence.conversation.messages import TranscriptRead, TranscriptView
 from persistence.conversation.sessions import NewSession
 
 import threading
@@ -12,6 +11,7 @@ from agent.interrupt_control import InterruptControlMixin
 from agent.agent_runtime_helpers import apply_pending_steer_to_tool_results
 from agent.completion_notices.rendering import TimelineNotification
 from agent_runtime.chats import project_native_message
+from agent_runtime.upstream_doors import transcript_rows
 
 
 class Agent(InterruptControlMixin):
@@ -56,6 +56,7 @@ def test_native_steer_keeps_identity_and_parent_turn_position():
 
 
 def test_steer_stays_between_tools_and_reply_after_projection(isolate_agent_runtime_root):
+    from tests._downstream.state_db_scope import message_repository
     from agent_runtime.upstream_doors import PendingSteer
     from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
     from agent_runtime.chat_views.history_messages import _conversation_history_message
@@ -92,6 +93,35 @@ def test_requeue_keeps_arrival_order_and_notification_identity():
     messages = [{"role": "tool", "content": "done"}]
     apply_pending_steer_to_tool_results(agent, messages, 1)
     assert [row.get("display_kind") for row in messages[1:]] == ["process_completed", "steer"]
+
+
+def test_a_flushed_steer_and_notice_are_stored_apart(tmp_path):
+    """MUTATION: drain the notice as the person's words (``steer`` hands on ``str(text) + ""``) and its row reads ``steer``."""
+    from agent.session_persistence import SessionPersistenceMixin
+    from tests._downstream.state_db_scope import open_test_store
+
+    class NativeAgent(Agent, SessionPersistenceMixin):
+        pass
+
+    with open_test_store(tmp_path / "state.db") as db:
+        db.sessions.create(NewSession(session_id="chat", source="test"))
+        agent = NativeAgent()
+        agent.session_id = "chat"
+        # AIAgent init's own derivation: an agent handed a SessionDB writes through the handle it holds.
+        agent._session_db = agent.persistence = db
+        agent._session_db_created = True
+        agent._last_flushed_db_idx = 0
+        agent.steer(TimelineNotification("Build finished: 0", "Build finished", "process_completed"))
+        agent.steer("Check tests")
+        messages = [{"role": "user", "content": "Start"}, {"role": "tool", "content": "done"}]
+        apply_pending_steer_to_tool_results(agent, messages, 1)
+        messages.append({"role": "assistant", "content": "Finished"})
+        assert agent._flush_messages_to_session_db(messages)
+    with open_test_store(tmp_path / "state.db") as db:
+        rows = transcript_rows(db, "chat", TranscriptRead(view=TranscriptView.DISPLAY))
+    assert [(row["role"], row.get("display_kind")) for row in rows] == [
+        ("user", None), ("tool", None), ("user", "process_completed"), ("user", "steer"), ("assistant", None)]
+    assert "Build finished" in rows[2]["content"] and "Build finished" not in rows[3]["content"]
 
 
 def test_real_inbox_flush_and_reopen_keep_user_and_notice_separate(tmp_path, isolate_agent_runtime_root):

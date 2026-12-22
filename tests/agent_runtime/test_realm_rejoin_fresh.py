@@ -10,14 +10,13 @@ import json
 
 import pytest
 
-pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
+pytestmark = pytest.mark.usefixtures("serve_liveness_bound", "recorded_owner")
 
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.store import workspace_path
 from agent_runtime.serve import serve_rpc
 from agent_runtime.realm_membership import realm_membership
-from agent_runtime.chat_turn import turn_activity
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.realm_families.persona_instance_sync.sidecars import instance_conflict_path
 from agent_runtime.realm_kit import RekeyState, read_rekey_journal, rekeyed_from
@@ -26,7 +25,8 @@ from agent_runtime.realm_rekey import RekeyTrigger, run_owed_rekeys
 from agent_runtime.realm_sync import pull_realm_sync
 from agent_runtime.realm_kit import RealmRevokedReason, read_realm_shared_from, write_realm_shared_from
 from agent_runtime.store import RealmStore, WorkspaceStore
-from tests.agent_runtime.test_realm_rekey_census import HELPER, LEAD, _git, _left_realm, _session_ids
+from tests.agent_runtime.test_realm_rekey_census import HELPER, LEAD, _git, _left_realm, _session_ids, replying
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
 CREDENTIAL = {
     "schema_version": 1, "realm_id": "realm_team", "api_base": "https://api.test.invalid/api", "api_token": "etk_t",
@@ -77,7 +77,7 @@ def test_leave_then_rejoin_the_local_copy_keeps_your_changes_and_the_servers_rea
     WorkspaceStore().archive(spare.id)
 
     # A re-join while a turn is live: refused, retryable, nothing adopted, nothing moved.
-    with turn_activity.admitted_turn("still working"):
+    with replying():
         refused = _join(monkeypatch, tmp_path)["error"]
     assert (refused["data"]["reason"], refused["data"]["retryable"], refused["data"]["running"],
             refused["data"]["realm_id"], refused["data"]["retry_after_ms"]) == ("realm_busy", True, "turn", realm.id, 5000)

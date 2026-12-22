@@ -1,14 +1,16 @@
 """Real profile stores and the RPC dispatcher; no serve or provider process."""
 
-from tests.agent_runtime.chat_seed import ask, call, fixture
+from tests.agent_runtime.chat_seed import call, fixture
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
-from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chat_turn import persist_mission_chat_turn
 
 
 def test_attach_reuses_history_questions_and_send_owner_across_profiles(tmp_path, monkeypatch):
+    from agent_runtime.chat_turn import persist_mission_chat_turn
+    from agent_runtime.chats import persona_chat_root_lease
+    from tests.agent_runtime.chat_seed import ask
+
     a = fixture(tmp_path / "a", monkeypatch, "Amelia")
     ticket = ask(a["session_id"], instance_id=a["persona_instance_id"])
     assert call("read", a)["result"]["clarify_token"] == ticket
@@ -90,6 +92,9 @@ def test_read_names_a_question_asked_in_a_turn_no_client_waited_on(tmp_path, mon
 
     MUTATION: drop the read's ``"clarify": waiting_clarify_question(ticket)`` and the read reddens
     (KeyError); make a later turn not move past the question and the second read still names it."""
+    from agent_runtime.chat_turn import persist_mission_chat_turn
+    from tests.agent_runtime.chat_seed import ask
+
     a = fixture(tmp_path / "a", monkeypatch, "Amelia")
     question = "How should I unblock the sixth pass?"
     choices = ["Switch to smart approvals", "Keep manual approvals"]
@@ -128,6 +133,7 @@ def test_a_long_choice_reads_whole_and_the_tools_own_limit_bounds_it(tmp_path, m
     MUTATION: restore ``choice[:300]`` in ``safe_auxiliary_result`` and the read reddens."""
     from tools import clarify_tool
     from agent_runtime.chats import safe_auxiliary_result
+    from tests.agent_runtime.chat_seed import ask
 
     a = fixture(tmp_path / "a", monkeypatch, "Amelia")
     long_choice = ("Keep manual approvals and raise the timeout to ten minutes. " * 7)[:400].strip() + " Then I'd stop."

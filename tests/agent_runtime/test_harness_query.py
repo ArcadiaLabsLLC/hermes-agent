@@ -19,11 +19,9 @@ Killing mutations (each applied, red recorded, reverted — see the commit):
 
 from __future__ import annotations
 
-from persistence.conversation.sessions import NewSession
-from persistence.conversation.messages import NewMessage
-
 import argparse
 import json
+from contextlib import closing
 
 import pytest
 
@@ -33,9 +31,11 @@ from hermes_cli.harness_parts.query_serve_route import query_argv
 from agent_runtime.agents.identity.harness_query import core
 import tools.agent_chat_tool  # noqa: F401 — importing registers harness_query, as discovery does
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import bind_chat, runtime_registry
+from agent_runtime.chats import bind_chat
 from tools.registry import discover_builtin_tools, registry
+from tests.agent_runtime.chat_seed import chat_store, stored_chat
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
 QA_ROOT = "persona_chat_personainst_qa_agent_1_root01"
 DEV_ROOT = "persona_chat_personainst_dev_agent_1_root01"
@@ -46,35 +46,9 @@ def _tools_loaded():
     discover_builtin_tools()
 
 
-@pytest.fixture
-def no_resident_registry(monkeypatch):
-    """A CLI one-shot: no process-owned resident-actor registry."""
-    monkeypatch.setattr(runtime_registry._SLOT, "registry", None)
-    monkeypatch.setattr(runtime_registry._SLOT, "initialized", False)
-
-
-@pytest.fixture
-def resident_registry(monkeypatch):
-    """The serve's registry, owned by this process."""
-    registry_ = runtime_registry.PersonaChatRuntimeRegistry()
-    monkeypatch.setattr(runtime_registry._SLOT, "registry", registry_)
-    monkeypatch.setattr(runtime_registry._SLOT, "initialized", True)
-    return registry_
-
-
-def _session(session_id: str, text: str = "hello") -> None:
-    from tests._downstream.state_db_scope import open_test_store
-
-    db = open_test_store()
-    db.sessions.create(
-        NewSession(
-            session_id=session_id,
-            source="agent_runtime_persona_chat",
-            model=None,
-            system_prompt="test persona chat",
-        )
-    )
-    db.messages.append(session_id, NewMessage(role="assistant", content=text))
+def _session(session_id: str, instance) -> None:
+    with closing(chat_store()) as db:
+        stored_chat(db, session_id, instance.persona_id, persona_instance_id=instance.id, messages=[("assistant", "hello")])
 
 
 def _qa_and_dev():
@@ -85,8 +59,8 @@ def _qa_and_dev():
     dev = mint_placed_instance("dev", placement="agent_1", workspace_id="ws_default", store=store)
     qa = bind_chat(store, persona_id="qa", persona_instance_id=qa.id, session_id=QA_ROOT)
     dev = bind_chat(store, persona_id="dev", persona_instance_id=dev.id, session_id=DEV_ROOT)
-    _session(QA_ROOT)
-    _session(DEV_ROOT)
+    _session(QA_ROOT, qa)
+    _session(DEV_ROOT, dev)
     return qa, dev
 
 
@@ -136,7 +110,7 @@ def test_instance_says_whether_this_process_has_an_mcp_client(monkeypatch):
     assert harness_query.answer("instance", instance=qa.id)["mcp"]["sdk"] == "available"
 
 
-def test_sessions_returns_only_the_named_instances_sessions(no_resident_registry):
+def test_sessions_returns_only_the_named_instances_sessions():
     qa, dev = _qa_and_dev()
 
     qa_reply = harness_query.answer("sessions", instance=qa.id)
@@ -151,9 +125,9 @@ def test_sessions_returns_only_the_named_instances_sessions(no_resident_registry
     assert qa_reply["observer"]["observes_runtime_state"] is False
 
 
-def test_live_qa_with_no_qa_instance_says_so(no_resident_registry):
-    bind_chat(PersonaInstanceStore(), persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id=DEV_ROOT)
-    _session(DEV_ROOT)
+def test_live_qa_with_no_qa_instance_says_so():
+    _session(DEV_ROOT, bind_chat(PersonaInstanceStore(), persona_id="dev",
+                                 persona_instance_id="personainst_dev_agent_1", session_id=DEV_ROOT))
 
     reply = harness_query.answer("live_qa")
 
@@ -161,7 +135,7 @@ def test_live_qa_with_no_qa_instance_says_so(no_resident_registry):
     assert reply["verdict"] == "no_qa_session"
 
 
-def test_live_qa_off_the_serve_names_the_session_but_will_not_call_it_live(no_resident_registry):
+def test_live_qa_off_the_serve_names_the_session_but_will_not_call_it_live():
     qa, _dev = _qa_and_dev()
 
     reply = harness_query.answer("live_qa")
@@ -171,14 +145,32 @@ def test_live_qa_off_the_serve_names_the_session_but_will_not_call_it_live(no_re
     assert reply["verdict"] == "runtime_state_unobservable_here"
 
 
-def test_live_qa_on_the_serve_with_a_cold_qa_session_is_not_live(resident_registry):
+def test_live_qa_on_the_serve_with_a_cold_qa_session_is_not_live(monkeypatch):
+    from agent_runtime.chats import runtime_registry
+
+    resident = runtime_registry.PersonaChatRuntimeRegistry()
+    monkeypatch.setattr(runtime_registry._SLOT, "registry", resident)
+    monkeypatch.setattr(runtime_registry._SLOT, "initialized", True)
     _qa_and_dev()
-    resident_registry.transition(QA_ROOT, "cold")
+    resident.transition(QA_ROOT, "cold")
 
     reply = harness_query.answer("live_qa")
 
     assert reply["live"] == [] and [row["session_id"] for row in reply["resumable"]] == [QA_ROOT]
     assert reply["verdict"] == "no_live_session"
+
+
+def test_live_qa_names_the_qa_chat_that_replies_now(recorded_owner):  # noqa: F811
+    qa, _dev = _qa_and_dev()
+    recorded_owner.start(DEV_ROOT, submission_id="dev-turn")
+    assert harness_query.answer("live_qa")["live"] == []  # another agent's reply is no QA session
+
+    recorded_owner.start(QA_ROOT)
+    reply = harness_query.answer("live_qa")
+
+    assert [(row["persona_instance_id"], row["session_id"], row["runtime_state"]) for row in reply["live"]] == [
+        (qa.id, QA_ROOT, "busy")]
+    assert reply["verdict"] == "live_session" and reply["resumable"] == []
 
 
 def test_an_unknown_question_is_a_typed_refusal_naming_the_real_ones():

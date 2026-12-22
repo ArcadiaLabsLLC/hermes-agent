@@ -2,9 +2,10 @@
 
 Rows RT-AGENT-INSTANCE-SAYS-WHEN-IT-WAS-LAST-USED and RT-AGENT-INSTANCE-SAYS-WHEN-IT-SITS-IN-A-RUNNING-GROUP-CHAT:
 Eternia reuses an idle instance (newest use first) before it places a new one, and "busy" includes a seat in a
-running room between that member's turns. Both facts are derived from their one owner (the turn journal, the
-discussion run store), so each test writes the owner's record and reads ``runtime.agent.directory``.
+running room between that member's turns. Both facts are derived from their one owner (the session owner's admissions,
+the discussion run store), so each test writes the owner's record and reads ``runtime.agent.directory``.
 """
+import time
 from contextlib import closing
 
 import pytest
@@ -16,10 +17,12 @@ from agent_runtime.discussions import DefinitionStore
 from agent_runtime.discussions import RoomSpec
 from agent_runtime.discussions import RunStore
 from agent_runtime.install_roots import ensure_install_identity
-from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.vocabulary import iso_timestamp
 from tests.agent_runtime.test_native_discussion_room import spec
 from tests.agent_runtime.test_discussion_runtime import command, engine, settled, wait_until
+from tests.agent_runtime.chat_seed import chat_store, stored_chat
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 from tests.agent_runtime.placed_agent import qa_persona, placed_agent, PERSONA  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(90)
@@ -30,13 +33,6 @@ def directory():
     return {row["instance_id"]: row for row in reply["result"]["agents"]}
 
 
-def turn(instance_id, key):
-    session = "persona_chat_session_" + instance_id
-    persist_mission_chat_turn(session_id=session, client_message_id=key, turn_id=key, elements=[],
-                              state="executing", write_ahead=True, metadata={"persona_instance_id": instance_id})
-    return mission_chat_turn_record(session_id=session, client_message_id=key)["started_at"]
-
-
 def instances():
     """The fixture's placement and a second instance of the same agent (the directory mints no hidden copy)."""
     from tests.agent_runtime.persona_instance_mint import mint_placed_instance
@@ -45,20 +41,26 @@ def instances():
     return placed, mint_placed_instance(PERSONA, placement="second").id
 
 
-def test_last_used_is_the_newest_turn_start_on_that_instance(placed_agent):
-    """Mutation (run, red): keep the first stamp seen (``instance_id not in newest`` for the ``>`` compare)
-    -> the second-turn assert reds."""
+def test_last_used_is_the_newest_turn_start_on_that_instance(placed_agent, recorded_owner):  # noqa: F811
+    """Mutation (run, red): the oldest turn of a chat (``MIN(seq)`` in ``_LAST_TURNS``) -> the second-turn assert reds."""
     ensure_install_identity(roots.store_root())
     placed, canonical = instances()
     assert {row["last_used_at"] for row in directory().values()} == {None}
-    first = turn(placed, "cm-1")
-    assert directory()[placed]["last_used_at"] == first
+    with closing(chat_store()) as db:
+        for instance_id in (placed, canonical):
+            stored_chat(db, "chat-" + instance_id, PERSONA, persona_instance_id=instance_id)
+
+    def turn(instance_id, key, since):
+        recorded_owner.start("chat-" + instance_id, submission_id=key, since=since)
+        recorded_owner.end("chat-" + instance_id)
+        return directory()[instance_id]["last_used_at"]
+
+    now = time.time()
+    assert turn(placed, "cm-1", now - 60) == iso_timestamp(now - 60)
     assert directory()[canonical]["last_used_at"] is None
-    second = turn(placed, "cm-2")
-    assert second > first
-    assert directory()[placed]["last_used_at"] == second
-    turn(canonical, "cm-3")
-    assert directory()[placed]["last_used_at"] == second
+    assert turn(placed, "cm-2", now - 30) == iso_timestamp(now - 30)
+    turn(canonical, "cm-3", now)
+    assert directory()[placed]["last_used_at"] == iso_timestamp(now - 30)
 
 
 def test_seated_instances_follow_a_room_from_open_to_end(engine):

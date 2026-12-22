@@ -1,5 +1,6 @@
 """Work Board RPC contracts at the Work facade, against real disposable git boards."""
 from tests.serve_authority import minted
+from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 import subprocess
@@ -8,7 +9,10 @@ import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.work import Reason, WorkRefused, default_brain_dir, work_request
-from tests.agent_runtime.test_work_service import work, call, start, rows_of
+from tests.agent_runtime.chat_seed import chat_store, stored_chat
+from tests.agent_runtime.persona_instance_mint import mint_placed_instance
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
+from tests.agent_runtime.test_work_service import work, call, start, rows_of  # noqa: F401  (``work`` is a fixture)
 from tests.agent_runtime.test_work_observation_read import _workspace
 
 
@@ -150,29 +154,40 @@ def test_reviewed_close_is_replayable_and_archive_failure_is_incomplete(work, mo
     assert listed["boards"][0]["refused"]["reason"] == "work_unavailable"
 
 
-def test_live_attempt_requires_exact_session_message_and_workspace(work, monkeypatch):
-    """MUTATION: join on message alone or return the task ID for Stop."""
-    from agent_runtime import running_work, chat_turn
-    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+def test_live_attempt_requires_exact_session_message_and_workspace(work, recorded_owner):  # noqa: F811
+    """MUTATION: join on the chat or the message alone, or show another workspace's run."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.work import RowRef
+    from agent_runtime.work.boards.work_store.executor import WORKSPACE_ORIGIN_KEY, Assignment
+    from agent_runtime.work.boards.work_store.models import Brief
 
     task = start(work)["task"]
-    send_queue.enqueue("root", "message", {send_queue.ORIGIN_ARG: {
-        "kind": "work", "work": "run-1", "work_workspace": work.ws, "rows": [[task["slot"], task["note"], task["id"]]]}})
-    turn = dict(root_chat_session_id="other", client_message_id="message", turn_id="turn")
-    monkeypatch.setattr(chat_turn, "all_mission_chat_turn_records", lambda: [turn])
-    live = dict(workspace_id=work.ws, work_id="chat_turn:turn", cancellable=True)
-    monkeypatch.setattr(running_work, "running_work_in_scope", lambda **kwargs: {"rows": [live]})
+    agent = mint_placed_instance("neko", workspace_id=work.ws).id
+    work.executor.owner, root = recorded_owner, f"root-{agent}"
+
+    def lend(run, workspace):
+        work.executor.start_from(Assignment((RowRef(task["slot"], task["note"], task["id"]),), agent,
+                                            Brief("Review", "Review"), run), {WORKSPACE_ORIGIN_KEY: workspace})
 
     def facts():
         return rows_of(call(work, "list"))[0]["board"]
 
-    assert not facts()["runs"]
-    turn["root_chat_session_id"] = "root"
+    lend("elsewhere", "ws_other")
+    recorded_owner.take(root)
+    assert not facts()["runs"] and facts()["runs_complete"]  # the agent replies, for another workspace's row
+    lend("run-1", work.ws)
+    assert not facts()["runs"] and not facts()["offers"]["stop"]["offered"]  # it waits behind that reply
+    with closing(chat_store()) as db:
+        stored_chat(db, "other-chat", "neko", persona_instance_id=agent)
+    recorded_owner.start("other-chat", submission_id="work:run-1", subject='auth:v1:["eternia-test","ns","phone"]')
+    assert not facts()["runs"]  # someone else's message of the same name, in another chat of the agent
+    recorded_owner.end(root)
+    turn = recorded_owner.take(root)
     active = facts()
-    assert active["runs"][0]["work_id"] == "chat_turn:turn"
+    assert [run["work_id"] for run in active["runs"]] == [f"chat_turn:{turn}"]
     assert active["offers"]["stop"]["offered"]
     assert active["offers"]["run_again"]["reason"] == "restart_unsupported"
-    live["workspace_id"] = "other"
+    PersonaInstanceStore().patch_fields(agent, workspace_id="ws_other")
     assert not facts()["offers"]["stop"]["offered"]
 
 

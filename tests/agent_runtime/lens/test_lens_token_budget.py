@@ -1,8 +1,8 @@
 """RT-LENS-INVESTIGATE-TOKEN-BUDGET — investigating stops at a token budget, and every limit is editable.
 
 Design ``docs/agent-runtime-harness/planned/lens-act-and-safe-investigate.md`` §3 (owner RULED
-2026-11-14: "the budget limits should be easily editable"). No serve, no model: the turn is the fake
-mission-chat handler of ``test_lens_exit_door``; its provider calls are ``usage_ledger.record_usage``
+2026-11-14: "the budget limits should be easily editable"). No serve, no model: the turn is the
+recorded owner's of ``test_lens_exit_door``; its provider calls are ``usage_ledger.record_usage``
 calls made inside the persona-turn binding, exactly where the ``post_api_request`` hook makes them.
 
 Gates and their killing mutations (each red recorded in the commit):
@@ -35,7 +35,7 @@ from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.store_values import MonitorState
 from agent_runtime.chat_turn import TurnTokenBudget, armed_turn_budget
 
-from tests.agent_runtime.lens.test_lens_exit_door import T0, _Door, _OpenChat, _episode, _monitor, _rpc
+from tests.agent_runtime.lens.test_lens_exit_door import T0, _episode, _forge, _monitor, _rpc, door  # noqa: F401  (fixture)
 
 
 class _Iterations:
@@ -118,17 +118,6 @@ def test_an_unarmed_turn_and_another_turns_calls_are_not_counted():
 # --- the exit door ----------------------------------------------------------------
 
 
-@pytest.fixture
-def door(monkeypatch):
-    from agent_runtime.chats.sessions import open_chat
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
-
-    bound, opener = _Door(), _OpenChat()
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", bound)
-    monkeypatch.setattr(open_chat, "open_persona_chat", opener)
-    yield bound
-
-
 def _armed_store(*ordinals: int) -> LensStore:
     store = LensStore()
     manifest = _monitor(cap=8)
@@ -151,19 +140,13 @@ def _spending(*sizes: int):
     return during, agents
 
 
-def _forge(clock=None):
-    from agent_runtime.lens.trigger import LensForge
-
-    return LensForge(clock=clock or (lambda: T0))
-
-
 def test_a_turn_that_spends_its_budget_lands_and_its_receipt_says_so(door):
     _armed_store()
     assert _rpc("runtime.lens.budget.set", {"scope": "monitor", "monitor_id": "status",
                                             "limits": {"episode_tokens": 5_000}})["result"]
     door.during, agents = _spending(1_000, 1_500)
 
-    assert _forge().tick() == ["budget_spent"]
+    assert _forge(door).tick() == ["budget_spent"]
 
     [agent] = agents
     assert agent.iteration_budget.left == 0
@@ -178,7 +161,7 @@ def test_a_turn_inside_its_budget_is_forged_and_counted(door):
     store = _armed_store()
     door.during, _ = _spending(1_200, 800)
 
-    assert _forge().tick() == ["forged"]
+    assert _forge(door).tick() == ["forged"]
 
     # Two turn calls plus the rules check (212 tokens, one call; RT-LENS-RULES-CHECK-BEFORE-INVESTIGATE).
     assert store.receipt(_episode(1).id)["budget"] == {"tokens_used": 2_212, "token_limit": 150_000,
@@ -197,7 +180,7 @@ def test_a_notify_receipt_carries_no_budget(door):
     store.set_state("status", MonitorState.ENABLED)
     store.save_episode(_episode(1))
 
-    assert _forge().tick() == ["notified"]
+    assert _forge(door).tick() == ["notified"]
     assert store.receipt(_episode(1).id)["budget"] is None
 
 
@@ -209,15 +192,15 @@ def test_a_day_over_its_tokens_downgrades_the_next_investigate_to_a_notify(door,
     assert _rpc("runtime.lens.budget.set", params)["result"]
     door.during, _ = _spending(1_000, 2_000)
 
-    assert sorted(_forge().tick()) == ["budget_spent", "notified_over_budget"]
+    assert sorted(_forge(door).tick()) == ["budget_spent", "notified_over_budget"]
     assert len(door.calls) == 1
     # The next UTC day starts fresh: the turn runs again (and lands on the same small daily limit).
     store.save_episode(_episode(3))
-    assert _forge(lambda: T0 + timedelta(days=1)).tick() == ["budget_spent"]
+    assert _forge(door, T0 + timedelta(days=1)).tick() == ["budget_spent"]
     assert len(door.calls) == 2
 
 
-def test_the_episodes_ceiling_never_exceeds_what_the_monitor_has_left_today(door):
+def test_the_episodes_ceiling_never_exceeds_what_the_monitor_has_left_today():
     from agent_runtime.lens.budget import episode_limits, record_spend
 
     store = _armed_store()
@@ -286,5 +269,5 @@ def test_the_edited_lens_turn_budget_is_the_one_admission_reads(door):
     _armed_store(1, 2)
     _rpc("runtime.lens.budget.set", {"scope": "lens", "limits": {"daily_turns": 1}})
 
-    assert sorted(_forge().tick()) == ["forged", "notified_over_budget"]
+    assert sorted(_forge(door).tick()) == ["forged", "notified_over_budget"]
 

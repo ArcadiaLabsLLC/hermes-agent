@@ -6,7 +6,6 @@ import json
 import pytest
 
 from agent_runtime.serve import caller_for_connection
-from agent_runtime.chat_turn import read_chat_turn_receipt
 from agent_runtime.chats import current_chat_principal
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.devices.hello_address import hello_fields
@@ -21,7 +20,7 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import defer_or_inline
 
 A, B = "a" * 64, "b" * 64
 STRICT = "runtime.skills.installed.list"  # install-wide: it never hears the account (account_fence)
-TURN = "runtime.chat.message"
+SCOPED = "runtime.persona.list"  # hears the account the connection proved
 
 
 def call(context, method, **params):
@@ -32,7 +31,6 @@ class Phone:
     def __init__(self, root):
         self.root = root
         self.account = A
-        self.spawned = []
         self.machine = hello_fields()["machine_id"]
         self.lanes = ReverseLanes(root, phone_account_scope=self.signed_in)
         self.owner = RpcContext(reverse_lanes=lambda: self.lanes, phone_account_scope=self.signed_in)
@@ -66,8 +64,7 @@ class Phone:
         assert proof.ok
         connection = SimpleNamespace(authenticated=True, key="conn-1", transport="gateway",
                                      computer_grant=proof.computer_grant, computer_id=proof.computer_id)
-        return RpcContext(caller=caller_for_connection(connection), computer_binding=proof.computer_binding,
-                          spawn_chat_turn=lambda *args: self.spawned.append(args))
+        return RpcContext(caller=caller_for_connection(connection), computer_binding=proof.computer_binding)
 
 
 @pytest.fixture
@@ -75,6 +72,15 @@ def phone(tmp_path):
     phone = Phone(tmp_path)
     yield phone
     phone.lanes.close()
+
+
+@pytest.fixture
+def heard(monkeypatch):
+    """The params of each call that reached ``SCOPED``'s own handler."""
+    calls = []
+    monkeypatch.setitem(serve_rpc._METHODS, SCOPED,
+                        lambda rid, params, _request: calls.append(params) or {"result": "read"})
+    return calls
 
 
 def test_only_the_host_can_issue_and_reoffer(phone, monkeypatch):
@@ -139,20 +145,17 @@ def test_each_transport_requires_a_bound_account(phone, route):
     assert not grants.list_grants(phone.root)
 
 
-def test_omitted_scope_inherits_and_conflict_stops_before_admission(phone):
+def test_omitted_scope_inherits_and_conflict_never_reaches_the_verb(phone, heard):
     context = phone.connect()
-    params = dict(persona_id="qa", new_session=True, message="hello")
-    reply = call(context, TURN, **params, turn_request_id="omitted")
-    assert "result" in reply, reply
-    _, argv, _ = phone.spawned.pop()
-    assert argv[argv.index("--client-scope") + 1] == A
-    conflict = call(context, TURN, **params, turn_request_id="spoof", client_scope=B)
+    assert "result" in call(context, SCOPED)
+    assert heard == [{"client_scope": A}]
+    conflict = call(context, SCOPED, client_scope=B)
     assert conflict["error"]["data"]["reason"] == "device_account_mismatch"
-    assert not phone.spawned and read_chat_turn_receipt("spoof") is None
+    assert len(heard) == 1
 
 
 @pytest.mark.parametrize("change", ["missing", "wrong_id", "revoked", "replaced", "switched", "signed_out"])
-def test_open_connection_loses_authority_before_admission(phone, change):
+def test_open_connection_loses_authority_before_the_verb(phone, change, heard):
     context = phone.connect()
     if change == "missing":
         context = replace(context, computer_binding=None)
@@ -164,13 +167,12 @@ def test_open_connection_loses_authority_before_admission(phone, change):
         phone.grant()
     else:
         phone.account = B if change == "switched" else None
-    result = call(context, TURN, persona_id="qa", message="hello", new_session=True,
-                  turn_request_id="stale", client_scope=A)
+    result = call(context, SCOPED, client_scope=A)
     assert result["error"]["data"]["reason"] == "device_account_unbound"
-    assert not phone.spawned and read_chat_turn_receipt("stale") is None
+    assert not heard
 
 
-@pytest.mark.parametrize("method, expected", [(STRICT, {}), ("runtime.persona.list", {"client_scope": A})])
+@pytest.mark.parametrize("method, expected", [(STRICT, {}), (SCOPED, {"client_scope": A})])
 def test_strict_and_deferred_handlers_keep_an_immutable_principal(phone, monkeypatch, method, expected):
     work = []
     context = replace(phone.connect(), spawn_reply=lambda build: work.append(build) or True)

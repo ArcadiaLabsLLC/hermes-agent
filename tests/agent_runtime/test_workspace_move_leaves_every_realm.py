@@ -15,22 +15,21 @@ Killing mutations are named per test.
 """
 from __future__ import annotations
 
-import shutil
-
 import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chat_turn import turn_activity
 from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import read_rekey_journal
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.test_realm_leave import _adopt, _team_realm
 from tests.agent_runtime.test_realm_leave import _git as _git_out
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
+from tests.agent_runtime.test_realm_rekey_census import replying
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _move, _shared_workspace
 
-pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
+pytestmark = pytest.mark.usefixtures("serve_liveness_bound", "recorded_owner")
 
 
 def _rpc(method, **params):
@@ -173,7 +172,7 @@ def test_a_workspace_moved_out_while_the_realm_was_local_stays_yours_and_the_tea
     RealmStore().save(realm)
     publish_realm_sync(realm.id)
     team_head = _git_out(bare, "rev-parse", "main")
-    with turn_activity.admitted_turn("a live turn"):  # the re-key the leave owes waits: the move is made first
+    with replying():  # the re-key the leave owes waits: the move is made first
         _rpc("runtime.realm.revoked", realm_id=realm.id, reason="membership_left", server_name="The Guild")
     home = RealmStore().create(name="Home")
     moved = _move(workspace_id=workspace.id, realm_id=home.id)["result"]  # a local realm: no confirm asked
@@ -203,7 +202,7 @@ def test_a_realms_default_workspace_cannot_be_moved_out_while_the_realm_is_local
     bound = RealmStore().get(realm.id)
     bound.default_workspace_id = default.id
     RealmStore().save(bound)
-    with turn_activity.admitted_turn("a live turn"):  # read while the realm still has the id it left with
+    with replying():  # read while the realm still has the id it left with
         _rpc("runtime.realm.revoked", realm_id=realm.id, reason="membership_left")
     home = RealmStore().create(name="Home")
     refused = _move(workspace_id=default.id, realm_id=home.id)["error"]["data"]

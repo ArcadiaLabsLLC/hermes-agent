@@ -22,7 +22,7 @@ from agent_runtime.work import Reason, WorkRefused, WorkScope
 from agent_runtime.work import WORK_ID
 from tests.agent_runtime.persona_instance_mint import mint_instance, mint_placed_instance
 from agent_runtime.work.boards.work_store import engine
-from tests.agent_runtime.work_engine_support import QueueingExecutor
+from tests.agent_runtime.work_engine_support import LendingExecutor
 
 
 @pytest.fixture
@@ -36,7 +36,7 @@ def work():
     owner = next(row for row in caps["owners"] if row["workspace_id"] == ws)
     scope = {"install_id": caps["install_id"], "owner": owner["owner"], "client_scope": "a" * 64}
     service.work_request("create_brain", {**scope, "request_id": "setup"}, minted("runtime.work.create_brain", caller=STDIO_OWNER))
-    return SimpleNamespace(ws=ws, caps=caps, scope=scope, executor=QueueingExecutor())
+    return SimpleNamespace(ws=ws, caps=caps, scope=scope, executor=LendingExecutor())
 
 
 def call(work, operation, caller=STDIO_OWNER, **params):

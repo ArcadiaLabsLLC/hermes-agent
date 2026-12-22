@@ -1,26 +1,25 @@
-"""PersonaTurnExecutor: a claimed row runs as one queued chat turn of the claiming instance (W3).
-
-Plan ``docs/agent-runtime-harness/archive/work-on-markdown-2026-10-18.md`` §6.3 / §8. The queue is the real one on this test's isolated home; the instance store, the root lookup and
-the open-chat door are fakes.
+"""PersonaTurnExecutor: a claimed row runs as one chat turn of the claiming instance (W3), or is refused with nothing
+sent. Plan ``docs/agent-runtime-harness/archive/work-on-markdown-2026-10-18.md`` §6.3 / §8.
 """
 
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.store import send_queue_has_entries
-from agent_runtime.chat_turn import mission_chat_door
+from agent_runtime.chat_turn.engine.run_record import run_record_path
 from agent_runtime.install_roots import roots
-from agent_runtime.work.boards.work_store.executor import Assignment
+from hermes_constants import get_hermes_home
+from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef
 from agent_runtime.work.boards.work_store.persona_turn import BRIEF_MAX_LINES, PersonaTurnExecutor, render_brief
 from agent_runtime.work import Reason, WorkRefused
 
-from tests.agent_runtime.work_engine_support import queue_on
+from tests.agent_runtime.chat_seed import agent_with_profile
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
 ROOT = "persona_chat_root_work"
 REF = RowRef("repo", "Repo_Brain/20 — Active Initiatives/q.md", "RT-A")
@@ -46,6 +45,8 @@ def _assignment(request_id="ws:repo:RT-A:2026-10-18:abc", **kw):
 
 
 def _executor(monkeypatch, *instances, root=ROOT, **kw):
+    from tests.agent_runtime.work_engine_support import queue_on
+
     woken = queue_on(monkeypatch, lambda store, **_: root)
     return PersonaTurnExecutor(instances=_Instances(*(instances or (_instance(),))), **kw), woken
 
@@ -53,6 +54,7 @@ def _executor(monkeypatch, *instances, root=ROOT, **kw):
 @pytest.fixture
 def no_direct_turns(monkeypatch):
     """A Work run never runs a turn itself: the door's turn must not be called by ``start``."""
+    from agent_runtime.chat_turn import mission_chat_door
 
     def refuse(args):
         raise AssertionError("start ran a chat turn directly instead of queueing it")
@@ -61,6 +63,8 @@ def no_direct_turns(monkeypatch):
 
 
 def test_start_enqueues_on_the_instance_root_with_a_work_origin_and_wakes(no_direct_turns, monkeypatch):
+    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+
     executor, woken = _executor(monkeypatch)
     run = executor.start_from(_assignment(), {})
     cmid = run.run_id.partition("/")[2]
@@ -98,6 +102,8 @@ def test_no_root_opens_a_chat_through_the_door(no_direct_turns, monkeypatch):
     ``new_session=False`` with no ``session_id`` was refused by the verb on every tick and the lane sat CLAIMED.
     Killing mutation: ``_open`` back to ``new_session=False`` -> refused ``persona_unavailable``, red."""
 
+    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+
     opened: list[SimpleNamespace] = []
 
     def open_chat(args):
@@ -112,20 +118,23 @@ def test_no_root_opens_a_chat_through_the_door(no_direct_turns, monkeypatch):
     assert send_queue.find("persona_chat_opened", run.run_id.partition("/")[2]) is not None
 
 
-def test_can_start_refuses_missing_instance_other_root_and_drain(monkeypatch):
+def test_a_missing_agent_one_of_another_machine_and_a_drain_are_refused_with_nothing_sent(recorded_owner):  # noqa: F811
+    """Killing mutation: ``_ready_on`` skips ``can_start`` -> another machine's agent is run here, red."""
     draining = [False]
-    executor, _ = _executor(monkeypatch, _instance(), _instance("inst-far", runtime_root="Z:/another/machine/store"),
-                            _instance("inst-blank", runtime_root=""), draining=lambda: draining[0])
+    executor = PersonaTurnExecutor(draining=lambda: draining[0], instances=_Instances(
+        _instance(), _instance("inst-far", runtime_root="Z:/another/machine/store"), _instance("inst-blank", runtime_root="")))
     assert executor.can_start("inst-1") is None
-    assert executor.can_start("inst-gone") is Reason.PERSONA_UNAVAILABLE
-    assert executor.can_start("inst-far") is Reason.PERSONA_UNAVAILABLE
-    assert executor.can_start("inst-blank") is Reason.PERSONA_UNAVAILABLE
+
+    def refused(agent):
+        with pytest.raises(WorkRefused) as caught:
+            executor.submit_from(recorded_owner, _assignment(persona_instance_id=agent), {})
+        assert executor.can_start(agent) is caught.value.reason
+        return caught.value.reason
+
+    assert {refused(agent) for agent in ("inst-gone", "inst-far", "inst-blank")} == {Reason.PERSONA_UNAVAILABLE}
     draining[0] = True
-    assert executor.can_start("inst-1") is Reason.DRAIN_BEGUN
-    with pytest.raises(WorkRefused) as refused:
-        executor.start_from(_assignment(), {})
-    assert refused.value.reason is Reason.DRAIN_BEGUN
-    assert not send_queue_has_entries(ROOT)
+    assert refused("inst-1") is Reason.DRAIN_BEGUN
+    assert recorded_owner.sent == recorded_owner.made == []
 
 
 def test_render_brief_is_under_forty_lines_and_names_the_row_and_pointers():
@@ -141,34 +150,24 @@ def test_render_brief_is_under_forty_lines_and_names_the_row_and_pointers():
     assert "Make it work." in short and "`docs/plan.md`" in short and len(short.split("\n")) <= BRIEF_MAX_LINES
 
 
-def test_start_queues_the_assignments_skills_on_the_root_and_refuses_an_unloadable_one(no_direct_turns, monkeypatch):
-    """p10-work S1: the row's skills are queued for the run's turn BEFORE the turn is queued; one unloadable
-    skill refuses the run ``skills_not_loadable`` with nothing enqueued."""
-
-    calls: list[dict] = []
-
-    def queue_skills(**kwargs):
-        calls.append(kwargs)
-        return {"ok": True, "skills": kwargs["skills"]}
-
-    executor, _ = _executor(monkeypatch, queue_skills=queue_skills)
-    run = executor.start_from(_assignment(skills=("git-workflow", "eternia/qa")), {})
-    assert calls == [{"persona_id": "neko", "session_id": ROOT, "persona_instance_id": "inst-1",
-                      "skills": ["git-workflow", "eternia/qa"]}]
-    assert send_queue.find(ROOT, run.run_id.partition("/")[2]) is not None
-
-    def unloadable(**kwargs):
-        return {"ok": False, "error_kind": "skills_not_loadable", "rejected_skills": {"ghost": "not_found"}}
-
-    executor, woken = _executor(monkeypatch, root="persona_chat_root_refused", queue_skills=unloadable)
+def test_a_rows_skills_are_lent_to_its_run_and_an_unloadable_one_refuses_it_with_nothing_sent(recorded_owner):  # noqa: F811
+    """p10-work S1. Killing mutation: ``_submit_from`` sets the goal before it asks ``_lent_skills`` -> the chat keeps
+    the goal of a run that never came, red."""
+    home, agent = agent_with_profile("neko")
+    for base in (home, get_hermes_home()):  # the check reads this process's home, the loader the agent's
+        (base / "skills" / "greeter").mkdir(parents=True)
+        (base / "skills" / "greeter" / "SKILL.md").write_text(
+            "---\nname: greeter\ndescription: greets\n---\nBow first.\n", encoding="utf-8")
+    executor = PersonaTurnExecutor()
     with pytest.raises(WorkRefused) as refused:
-        executor.start_from(_assignment(request_id="refused", skills=("ghost",)), {})
-    assert refused.value.reason is Reason.SKILLS_NOT_LOADABLE
-    assert refused.value.data == {"rejected_skills": {"ghost": "not_found"}}
-    assert send_queue._entries("persona_chat_root_refused") == [] and woken == []
+        executor.submit_from(recorded_owner, _assignment(persona_instance_id=agent.id, skills=("ghost",),
+                                                         goal_mode=GoalMode.UNTIL_DONE), {})
+    assert refused.value.reason is Reason.SKILLS_NOT_LOADABLE and refused.value.data == {"rejected_skills": {"ghost": "unresolved"}}
+    assert recorded_owner.sent == [] and recorded_owner.goals == {}
 
-    # A row lending nothing never touches the skill queue.
-    calls.clear()
-    executor, _ = _executor(monkeypatch, root="persona_chat_root_plain", queue_skills=queue_skills)
-    executor.start_from(_assignment(request_id="plain"), {})
-    assert calls == []
+    def lent(request_id, **skills):
+        run = executor.submit_from(recorded_owner, _assignment(request_id, persona_instance_id=agent.id, **skills), {})
+        assert (recorded_owner.sent[-1]["session_id"], ROW in recorded_owner.sent[-1]["text"]) == (run.root_session_id, True)
+        return json.loads(run_record_path(run.submission_id).read_text(encoding="utf-8"))["skill_prompt"]
+
+    assert "Bow first." in lent("r1", skills=("greeter",)) and lent("r2") is None

@@ -1,11 +1,10 @@
-"""RT-PHONE-TURN-RESERVATION-NEEDS-PROCESS-IDENTITY: a turn reservation records its owner without psutil."""
+"""RT-PHONE-TURN-RESERVATION-NEEDS-PROCESS-IDENTITY: a process is named, and proven gone, without psutil."""
 
 from __future__ import annotations
 
 import os
 import subprocess
 import sys
-from dataclasses import replace
 
 import pytest
 
@@ -50,6 +49,8 @@ def test_a_reservation_without_psutil_records_this_process(runtime_root, no_psut
 
 @linux_only
 def test_without_psutil_a_live_owner_stays_and_a_reused_pid_settles(runtime_root, no_psutil):
+    from dataclasses import replace
+
     from agent_runtime.chat_turn import read_chat_turn_receipt
     from agent_runtime.chat_turn.engine.chat_turn_reservations import _write
 
@@ -62,18 +63,20 @@ def test_without_psutil_a_live_owner_stays_and_a_reused_pid_settles(runtime_root
 
 
 @linux_only
-def test_without_psutil_an_exited_owner_is_proven_gone(runtime_root, no_psutil):
+def test_without_psutil_only_an_exited_or_reused_pid_is_proven_gone(no_psutil):
     child = subprocess.Popen([sys.executable, "-c", "pass"])
     started = process_start.process_started(child.pid)
     child.wait()
-    record = replace(_accept("gone-turn"), owner_pid=child.pid, owner_started=started)
-    assert process_start.process_proven_gone(record.owner_pid, record.owner_started)
+    assert process_start.process_proven_gone(child.pid, started)
+    live, born = os.getppid(), process_start.process_started(os.getppid())
+    # Red under the stand-in's NoSuchProcess read as death: the live process is gone too.
+    assert not process_start.process_proven_gone(live, born)
+    assert process_start.process_proven_gone(live, born - 1000)
 
 
-def test_unreadable_owner_evidence_stays_unknown(runtime_root, monkeypatch):
-    record = _accept("unknown-turn")
+def test_unreadable_owner_evidence_stays_unknown(monkeypatch):
     monkeypatch.setattr(process_start, "_read_started", lambda pid: None)
-    assert not process_start.process_proven_gone(os.getpid() + 1, record.owner_started)
+    assert not process_start.process_proven_gone(os.getpid() + 1, 1.0)
 
 
 def test_own_identity_survives_no_platform_read(monkeypatch):

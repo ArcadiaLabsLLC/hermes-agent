@@ -2,7 +2,7 @@
 (plan ``planned/LENS_EXTENSIONS_2026-10-27.md`` §4, ``RT-LENS-MISSED-DEADLINES``).
 
 No real network and no model: reads go through an ``httpx.MockTransport``, the exit door's turn is
-an injected ``forge`` callable, the clock is fixed and the home is the test's isolated
+an injected ``forge`` callable (``NO_OWNER`` where no turn is due), the clock is fixed and the home is the test's isolated
 ``HERMES_HOME``.
 """
 
@@ -21,9 +21,11 @@ from agent_runtime.lens.rules import Verdict
 from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.store_values import MonitorState, to_ms
 from agent_runtime.lens.wire_value import WireError
+from agent_runtime.serve_process.lens_session_turn import session_episode_forge
 
 T0 = datetime(2026, 10, 27, 12, tzinfo=UTC)
 LEAD = timedelta(minutes=10)
+NO_OWNER = session_episode_forge(None)  # no session owner to ask: a turn sent to it fails
 
 
 def _manifest(*, level: str = "notify", persona_id: str | None = None) -> dict:
@@ -126,7 +128,7 @@ def test_a_missed_episode_is_admitted_and_painted_and_never_open():
     episode = store.latest_episode("auction", "ending")
     assert needs_admission(episode, resume)
 
-    assert LensForge(store_factory=lambda: store, clock=lambda: resume).tick() == ["notified"]
+    assert LensForge(store_factory=lambda: store, clock=lambda: resume, forge=NO_OWNER).tick() == ["notified"]
     assert [row["state"] for row in lens_fold(store)["open_episodes"]] == ["missed"]
     # Not open: a later real breach is the next ordinal, the missed row is kept.
     nxt = observe(monitor_id="auction", rule_id="ending", next_ordinal=2, verdict=Verdict.FIRING,
@@ -204,7 +206,7 @@ def test_a_fresh_read_of_the_missed_deadline_opens_no_second_episode():
     store, _, resume = _missed_then_read(float(to_ms(T0 + timedelta(minutes=20))))
 
     assert [(row["ordinal"], row["state"]) for row in _episodes(store)] == [(1, "missed")]
-    assert LensForge(store_factory=lambda: store, clock=lambda: resume).tick() == ["notified"]
+    assert LensForge(store_factory=lambda: store, clock=lambda: resume, forge=NO_OWNER).tick() == ["notified"]
 
 
 def test_the_clock_spends_no_confirming_read_on_the_missed_deadline():
@@ -227,7 +229,7 @@ def test_a_different_deadline_after_a_missed_one_is_a_new_episode():
     store, _, _ = _missed_then_read(float(to_ms(resume + LEAD / 2)))
 
     assert [(row["ordinal"], row["state"]) for row in _episodes(store)] == [(2, "active"), (1, "missed")]
-    assert sorted(LensForge(store_factory=lambda: store, clock=lambda: resume).tick()) == ["notified", "notified"]
+    assert sorted(LensForge(store_factory=lambda: store, clock=lambda: resume, forge=NO_OWNER).tick()) == ["notified", "notified"]
 
 
 def test_a_dismissed_missed_episode_is_still_that_deadline():

@@ -22,7 +22,6 @@ from hermes_cli.harness_parts.parser import build_parser
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.chats import chat_list_rows
 
 
 
@@ -63,6 +62,8 @@ def _run(parser, argv):
 
 
 def test_persona_chat_history_frame_strips_tail_keeps_anchors():
+    from agent_runtime.chats import chat_list_rows
+
     rows = [
         {
             "session_id": "s1",

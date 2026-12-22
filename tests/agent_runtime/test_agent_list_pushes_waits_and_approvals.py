@@ -19,15 +19,14 @@ from __future__ import annotations
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 
-from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.store import EventLog
-from tests.agent_runtime.chat_seed import ask
-from agent_runtime.chats import persona_chat_frame_history
+from agent_runtime.chats import RECENT_CHATS_LIMIT, persona_chat_frame_history
 from agent_runtime.running_work import EVENT_APPROVAL_RAISED, EVENT_APPROVAL_SETTLED
-from tests.agent_runtime.test_persona_chat_frame_bound import INSTANCE, _chats, _instance
-from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
-from tests.agent_runtime.chat_root_helpers import home
+from agent_runtime.vocabulary import PersonaInstance
+from tests.agent_runtime.chat_seed import chat_store, stored_chat
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 from tests.waiting import wait_until
 
 
@@ -40,28 +39,28 @@ def _log_end() -> int:
     return events[-1][0] if events else 0
 
 
-def _rows(sessions) -> dict[str, dict]:
-    rows = persona_chat_frame_history(persona_instances=[_instance(INSTANCE, "chat_029")],
-                                      session_db=FakeHistorySessionDB(sessions))
-    return {row["session_id"]: row for row in rows}
+def test_a_waiting_question_puts_its_token_on_its_chats_row(recorded_owner):  # noqa: F811
+    agent = "personainst_dev_agent_1"
+    chats = [f"persona_chat_{agent}_{number:012d}" for number in range(RECENT_CHATS_LIMIT + 4)]
+    bound = PersonaInstance(id=agent, persona_id="dev", role="dev", display_name="Dev", runtime_root="",
+                            default_chat_session_id=chats[-1])
+    with closing(chat_store()) as db:
+        for number, chat in enumerate(chats):
+            stored_chat(db, chat, "dev", messages=[("user", f"hello {number}")])
 
+    def tokens():
+        with closing(chat_store()) as db:
+            return {row["session_id"]: row["clarify_token"]
+                    for row in persona_chat_frame_history(persona_instances=[bound], session_db=db)}
 
-def test_a_waiting_question_puts_its_token_on_its_chats_row(isolate_agent_runtime_root):
-    sessions = _chats(30)
-    token = ask("chat_003", "Which branch?")
-
-    rows = _rows(sessions)
-
-    assert rows["chat_003"]["clarify_token"] == token
-    assert {session: row["clarify_token"] for session, row in rows.items() if session != "chat_003"} == {
-        session: None for session in rows if session != "chat_003"}
-
-    persist_mission_chat_turn(session_id="chat_003", client_message_id="answer-1", turn_id="answer-1",
-                              state="executing", elements=[{"kind": "segment", "text": "main"}])
-    rows = _rows(sessions)
-    # Answered: the token clears, and the old chat is no longer pinned into the frame.
-    assert "chat_003" not in rows
-    assert all(row["clarify_token"] is None for row in rows.values())
+    assert chats[0] not in tokens()
+    recorded_owner.start(chats[0], since=1.0)
+    token = recorded_owner.ask(chats[0], "Which branch?")
+    # The question alone keeps an old chat in the list, and no other row carries a token.
+    assert {chat: held for chat, held in tokens().items() if held} == {chats[0]: token}
+    recorded_owner.end(chats[0], at=2.0)
+    # Answered: no token, and the old chat is no longer pinned into the list.
+    assert chats[0] not in tokens() and not any(tokens().values())
 
 
 def _manual_approvals():

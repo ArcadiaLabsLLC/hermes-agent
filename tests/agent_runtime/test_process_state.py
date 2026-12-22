@@ -52,13 +52,6 @@ def _dirty_and_read(module_name: str):
     """(dirty the owner's global, read whether it is clean) for each declared owner."""
 
     module = importlib.import_module(module_name)
-    if module_name == "agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry":
-        return (
-            lambda: module.initialize_persona_chat_runtime_registry(enabled=True),
-            lambda: module.persona_chat_runtime_registry() is None,
-        )
-    if module_name == "agent_runtime.chat_turn.engine.idle_turn_keeper":
-        return lambda: module.register_refresh("leak", lambda: None), lambda: not module._KEEPER.refreshes
     if module_name == "agent_runtime.chat_tools.chat_lane_bundle":
         return lambda: module._memo.__setitem__(("leak", "leak"), None), lambda: not module._memo
     if module_name == "agent_runtime.agents.profiles.profile_persona_discovery":
@@ -76,8 +69,6 @@ def _dirty_and_read(module_name: str):
 
 OWNERS = (
     "agent_runtime.chat_tools.chat_lane_bundle",
-    "agent_runtime.chat_turn.engine.idle_turn_keeper",
-    "agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry",
     "agent_runtime.prompt_observability.skills_resolver",
     "agent_runtime.agents.profiles.profile_persona_discovery",
 )
@@ -85,7 +76,10 @@ OWNERS = (
 
 @pytest.mark.parametrize("module_name", OWNERS)
 def test_each_owner_is_reset_by_the_one_call(module_name):
-    dirty, is_clean = _dirty_and_read(module_name)
+    _assert_reset(module_name, *_dirty_and_read(module_name))
+
+
+def _assert_reset(module_name, dirty, is_clean):
     dirty()
     assert not is_clean(), "the control did not dirty the global -- the reset below would prove nothing"
 
@@ -93,3 +87,14 @@ def test_each_owner_is_reset_by_the_one_call(module_name):
 
     assert module_name in process_state.registered_process_state()
     assert is_clean()
+
+
+def test_the_old_engines_owners_are_reset_by_the_one_call():
+    from agent_runtime.chat_turn.engine import idle_turn_keeper
+    from agent_runtime.chats.sessions.persona_chat_continuity import runtime_registry
+
+    _assert_reset(runtime_registry.__name__,
+                  lambda: runtime_registry.initialize_persona_chat_runtime_registry(enabled=True),
+                  lambda: runtime_registry.persona_chat_runtime_registry() is None)
+    _assert_reset(idle_turn_keeper.__name__, lambda: idle_turn_keeper.register_refresh("leak", lambda: None),
+                  lambda: not idle_turn_keeper._KEEPER.refreshes)

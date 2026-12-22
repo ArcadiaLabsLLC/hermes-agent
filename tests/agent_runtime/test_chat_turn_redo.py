@@ -139,7 +139,7 @@ def test_the_redone_reply_names_its_redo_and_the_redo_reply_names_its_model(isol
     from agent_runtime.chat_turn import persist_mission_chat_turn
     from agent_runtime.chat_views.history_messages import _conversation_history_message
     from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
-    from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
+    from tests.agent_runtime.chat_history_fakes import FakeSessionDB
 
     session = "s-redo"
     persist_mission_chat_turn(session_id=session, client_message_id="cm-orig", turn_id="cm-orig", elements=[],

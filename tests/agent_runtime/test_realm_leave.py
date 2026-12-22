@@ -11,13 +11,11 @@ import pytest
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.realm_kit import realm_sync_clone_dir, office_baseline_path
-from agent_runtime.store import realm_path
 from agent_runtime.serve import serve_rpc
 from agent_runtime.realms.membership import realm_leave
-from agent_runtime.chat_turn import turn_activity
 from agent_runtime.realm_kit import read_rekey_journal
+from agent_runtime.realm_rekey import set_serve_liveness
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
-from agent_runtime.realm_sync import realm_sync_status
 from agent_runtime.realm_git import sync_repo_path
 from agent_runtime.realm_kit import (
     HOST_STATE_REASONS,
@@ -36,12 +34,15 @@ from agent_runtime.store import RealmStore, WorkspaceStore
 SECRET = "ghs_s3cr3tT0ken"
 
 
+@pytest.fixture(autouse=True)
+def _the_rekey_waits():
+    """No serve has said it may run, so the re-key the leave owes WAITS: these tests read the leave itself, the realm
+    still under the id it had. What the re-key and a re-join then do is ``test_realm_rejoin_fresh.py``."""
+    set_serve_liveness(None)
+
+
 def _rpc(method, **params):
-    """Every call here is made while a turn is live, so the re-key the leave owes WAITS: these tests read the
-    leave itself, the realm still under the id it had. What the re-key and a re-join then do is
-    ``test_realm_rejoin_fresh.py``."""
-    with turn_activity.admitted_turn("a live turn"):
-        return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "lv", "method": method, "params": reviewed(method, params)})
+    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "lv", "method": method, "params": reviewed(method, params)})
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -282,8 +283,7 @@ def test_an_adopt_converts_a_realm_still_bound_under_an_old_member_mark(monkeypa
     mark_realm_revoked(host, RealmRevokedReason.GIT_HOST_UNBOUND)
     mark_realm_revoked(held, RealmRevokedReason.TIMEOUT_STARTED)
 
-    with turn_activity.admitted_turn("a live turn"):  # the re-key the conversion owes waits (read here: the leave)
-        _adopt(monkeypatch, {"id": held.id, "server_id": "srv_team", "name": "Held", "slug": "held", "git_url": ""})
+    _adopt(monkeypatch, {"id": held.id, "server_id": "srv_team", "name": "Held", "slug": "held", "git_url": ""})
 
     assert realms.get(old.id).server_id is None
     assert read_rekey_journal(old.id)["state"] == "owed" and read_rekey_journal(held.id) is None
