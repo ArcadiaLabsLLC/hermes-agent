@@ -16,9 +16,12 @@ from types import MappingProxyType
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 
 __layer__ = "models"
-__all__ = ["ATTACHES", "DEVICE_VERBS", "DROPPED", "HELPERS", "MUTATIONS", "PLUGIN", "STAMPS", "WRITES", "DeviceVerb"]
+__all__ = ["ATTACHES", "DEVICE_VERBS", "DROPPED", "HELPERS", "LISTS", "MUTATIONS", "PLUGIN", "STAMPS", "WRITES",
+           "DeviceVerb"]
 
 PLUGIN = "plugin.eternia-harness."
+#: They answer a profile's chats, so they first ask again for the ones a running turn kept in the old engine.
+LISTS = frozenset({"session.list", PLUGIN + "chat_owner.archived"})
 #: The operations of ``session.mutate`` a device has today; folder, import, branch and the rest it has not.
 MUTATIONS = frozenset({"rename", "archive", "delete", "model", "reasoning", "rewind"})
 
@@ -40,8 +43,8 @@ WRITES = frozenset({"prompt.submit", "prompt.replace_queued", "session.steer"})
 STAMPS = PLUGIN + "chat_owner.stamp"
 #: They name one delegated helper of the chat (``chats.account_reaches_helper``).
 HELPERS = frozenset({"session.transcript", "subagent.interrupt", "subagent.steer", "subagent.tail"})
-#: Taken off a device's frame, not refused: the socket's own identity says who sent it.
-DROPPED = frozenset({"turn_author"})
+#: Taken off a device's frame, not refused: the socket's own identity says who sent it, and from a device it is words.
+DROPPED = frozenset({"surface", "turn_author"})
 
 DEVICE_VERBS: Mapping[str, DeviceVerb] = MappingProxyType({
     "session.list": _verb(TIER_READ, "cursor", "limit", "picker", "query", "scope", chat=False),
@@ -67,8 +70,8 @@ DEVICE_VERBS: Mapping[str, DeviceVerb] = MappingProxyType({
     STAMPS: _verb(TIER_CONSOLE, "client_scope", "persona_instance_id"),
     "session.mutate": _verb(TIER_CONSOLE, "expected_generation", "expected_revision", "operation", "payload",
                             "request_id"),
-    "prompt.submit": _verb(TIER_CONSOLE, "attachments", "interrupted", "model_override", "submission_id", "surface",
-                           "text", "voice_turn"),
+    "prompt.submit": _verb(TIER_CONSOLE, "attachments", "interrupted", "model_override", "submission_id", "text",
+                            "voice_turn"),
     "prompt.replace_queued": _verb(TIER_CONSOLE, "admission_id", "attachments", "submission_id", "text"),
     "prompt.cancel": _verb(TIER_CONSOLE, "admission_id"),
     "prompt.resume_queue": _verb(TIER_CONSOLE),

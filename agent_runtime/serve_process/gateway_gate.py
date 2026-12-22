@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.serve_process.gateway_verbs import (
-    ATTACHES, DEVICE_VERBS, DROPPED, HELPERS, MUTATIONS, STAMPS, WRITES, DeviceVerb)
+    ATTACHES, DEVICE_VERBS, DROPPED, HELPERS, LISTS, MUTATIONS, STAMPS, WRITES, DeviceVerb)
 from agent_runtime.serve_process.gateway_view import device_event, device_refusal, device_result
 
 __layer__ = "lanes"
@@ -39,8 +39,13 @@ class _Refused(Exception):
 
 
 class DeviceGate:
-    def __init__(self, caller: Any) -> None:
-        self._caller = caller
+    def __init__(self, caller: Any, computer: Any = None) -> None:
+        """``computer`` calls the owner as this computer itself (``chat_turn.AuthorityClient``): the owner shows and
+        hands over a chat it has not opened yet to nobody else."""
+
+        from agent_runtime.chat_turn import AuthorityClient
+
+        self._caller, self._computer = caller, computer or AuthorityClient()
         self._row: tuple[Any, Any] | None = None
         self.scope = self._standing()
         self._lock = threading.Lock()
@@ -49,6 +54,10 @@ class DeviceGate:
         #: The chats this link opened, whose events it hears; the ones it made, not yet stamped among them.
         self._open: set[str] = set()
         self._made: set[str] = set()
+        #: Profile home -> its old chats that a turn of the old engine still holds, once this link settled the rest.
+        self._waiting: dict[Path, frozenset[str]] = {}
+        #: The chats known to be open to the owner, so to a device (:meth:`_open_as_computer`).
+        self._opened: set[str] = set()
         #: What this link uploaded: the file's name -> the owner's staging path, which the device never learns.
         self._staged: dict[str, str] = {}
         #: The same for a file, which a message names in its words: the device's ``@file:`` reference -> the owner's.
@@ -85,8 +94,15 @@ class DeviceGate:
             if unknown := sorted(set(params) - spec.params):
                 raise _Refused("invalid_params", fields=unknown)
             home, seats = self._agent(params.get("profile"))
+            self._settle_old_chats(home, again=verb in LISTS)
             chat = self._chat(verb, spec, params, home)
             params = self._settled(verb, params, seats)
+            if chat is not None and chat not in self._made:
+                self._open_as_computer(home, chat)
+            # The chats no window holds open, asked as this computer; ``_listed`` keeps this account's.
+            if verb == "session.list" and params.get("scope") == "stored":
+                stored = self._as_computer(home, verb, {k: v for k, v in params.items() if k != "profile"})
+                return None, {"jsonrpc": "2.0", "id": rid, "result": self._answer(verb, home, None, stored)}
             with self._lock:
                 # MUTATION: allow a second and one reply is shown under the other verb's rule.
                 if rid in self._asked:
@@ -136,9 +152,45 @@ class DeviceGate:
         # MUTATION: drop the read and test_another_accounts_chat_and_agent_are_refused reads the other's chat.
         if not made and chat not in self._readable(home, [chat]):
             raise _Refused("conversation_owner_changed")
+        if chat in self._waiting[home]:
+            raise _Refused("session_busy", retryable=True)
         if verb in HELPERS and not self._reaches(home, params.get("subagent_id")):
             raise _Refused("not_found", field="subagent_id")
         return chat
+
+    def _settle_old_chats(self, home: Path, *, again: bool) -> None:
+        """The profile's chats from before the session authority, made ready for it as this computer's own Eternia has
+        them made: before this link's first call for the profile, and at a list for the ones that were still busy."""
+
+        from agent_runtime.chats import adopt_legacy_chats
+
+        # MUTATION: skip this and test_a_device_opens_an_old_chat_first finds no chat.
+        first = home not in self._waiting
+        if first or (again and self._waiting[home]):
+            settled = adopt_legacy_chats(home, wait_s=None if first else 0.0)
+            self._waiting[home] = frozenset(settled["waiting"])
+
+    def _as_computer(self, home: Path, verb: str, params: dict[str, Any]) -> dict[str, Any]:
+        from hermes_cli.gateway_client import GatewayRPCError
+
+        try:
+            return self._computer.converse(home, lambda rpc, _next: rpc(verb, **params))
+        except GatewayRPCError as refused:  # its text is the owner's bounded reason
+            raise _Refused(str(refused)) from None
+
+    def _open_as_computer(self, home: Path, chat: str) -> None:
+        """An old chat is a device's to read and never to write in until this computer opened it once."""
+
+        from persistence_assembly import open_persistence_reader
+
+        if chat in self._opened:
+            return
+        with open_persistence_reader(home) as db:
+            row = db.sessions.get(chat)
+        # MUTATION: skip the call and test_a_device_opens_an_old_chat_first is answered session_read_only.
+        if row is not None and not row.chat_id:
+            self._as_computer(home, "session.resume", {"session_id": chat, "omit_messages": True})
+        self._opened.add(chat)
 
     def _reaches(self, home: Path, helper: Any) -> bool:
         from agent_runtime.chats import account_reaches_helper
@@ -156,34 +208,42 @@ class DeviceGate:
 
         if "client_scope" in DEVICE_VERBS[verb].params:
             params["client_scope"] = self.scope
-        if verb == "session.create":
-            params["source"] = "gui"
-            if type(params.get("follow_profile_config", True)) is not bool:
-                raise _Refused("invalid_params", field="follow_profile_config")
-        elif verb == STAMPS:
-            from agent_runtime.agents import instance_for_id
-
-            if instance_for_id(params.get("persona_instance_id"), seats) is None:
-                raise _Refused("profile_not_available")
-        elif verb == "session.mutate" and params.get("operation") not in MUTATIONS:
-            raise _Refused("method_not_allowed")
-        elif verb == "file.attach":
-            name = params.get("name")
-            if not isinstance(name, str) or not name.strip() or re.search(r"[\\/]", name):
-                raise _Refused("invalid_params", field="name")
-            if not isinstance(params.get("data_url"), str):
-                raise _Refused("invalid_params", field="data_url")
-        elif verb in WRITES:
-            override = params.get("model_override")
-            if override is not None and (not isinstance(override, Mapping) or set(override) - {"model", "provider"}):
-                raise _Refused("invalid_params", field="model_override")
-            if isinstance(params.get("attachments"), list):
-                params["attachments"] = [self._uploaded(item) for item in params["attachments"]]
-            if self._refs and isinstance(params.get("text"), str):
-                known = "|".join(map(re.escape, sorted(self._refs, key=len, reverse=True)))
-                # MUTATION: send the words as they came and the file's text never reaches the model.
-                params["text"] = re.sub(known, lambda ref: self._refs[ref[0]], params["text"])
+        if (settle := _ASKS.get(verb)) is not None:
+            settle(self, params, seats)
         return params
+
+    def _creates(self, params: dict[str, Any], _seats: list[Any]) -> None:
+        params["source"] = "gui"
+        if type(params.get("follow_profile_config", True)) is not bool:
+            raise _Refused("invalid_params", field="follow_profile_config")
+
+    def _stamps(self, params: dict[str, Any], seats: list[Any]) -> None:
+        from agent_runtime.agents import instance_for_id
+
+        if instance_for_id(params.get("persona_instance_id"), seats) is None:
+            raise _Refused("profile_not_available")
+
+    def _changes(self, params: dict[str, Any], _seats: list[Any]) -> None:
+        if params.get("operation") not in MUTATIONS:
+            raise _Refused("method_not_allowed")
+
+    def _attaches(self, params: dict[str, Any], _seats: list[Any]) -> None:
+        name = params.get("name")
+        if not isinstance(name, str) or not name.strip() or re.search(r"[\\/]", name):
+            raise _Refused("invalid_params", field="name")
+        if not isinstance(params.get("data_url"), str):
+            raise _Refused("invalid_params", field="data_url")
+
+    def _writes(self, params: dict[str, Any], _seats: list[Any]) -> None:
+        override = params.get("model_override")
+        if override is not None and (not isinstance(override, Mapping) or set(override) - {"model", "provider"}):
+            raise _Refused("invalid_params", field="model_override")
+        if isinstance(params.get("attachments"), list):
+            params["attachments"] = [self._uploaded(item) for item in params["attachments"]]
+        if self._refs and isinstance(params.get("text"), str):
+            known = "|".join(map(re.escape, sorted(self._refs, key=len, reverse=True)))
+            # MUTATION: send the words as they came and the file's text never reaches the model.
+            params["text"] = re.sub(known, lambda ref: self._refs[ref[0]], params["text"])
 
     def _uploaded(self, item: Any) -> dict[str, Any]:
         path = self._staged.get(str(item.get("path"))) if isinstance(item, Mapping) else None
@@ -293,6 +353,9 @@ class DeviceGate:
         return self._row[1]
 
 
+#: What a verb's parameters must hold, and what the gate says of them itself, before the owner gets them.
+_ASKS = {"session.create": DeviceGate._creates, STAMPS: DeviceGate._stamps, "session.mutate": DeviceGate._changes,
+         "file.attach": DeviceGate._attaches, **dict.fromkeys(WRITES, DeviceGate._writes)}
 #: What a verb's reply settles in the gate before it is shown.
 _SETTLES = {"session.create": DeviceGate._created, "session.resume": DeviceGate._resumed,
             "session.detach": DeviceGate._detached, "session.list": DeviceGate._listed,

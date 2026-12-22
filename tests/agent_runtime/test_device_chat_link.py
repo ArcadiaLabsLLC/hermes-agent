@@ -13,6 +13,7 @@ import uuid
 
 import pytest
 
+from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 - fixture
 from tests.agent_runtime.test_authority_chat_owner import seat  # noqa: F401 - fixture
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 from tests.agent_runtime.test_serve_gateway_lane import (  # noqa: F401 - fixture
@@ -37,12 +38,14 @@ class _Link:
     """A device's link with the owner in this process: the gate, over an ``AuthorityConnection``."""
 
     def __init__(self, authority, scope):
+        from agent_runtime.chat_turn import AuthorityClient
         from agent_runtime.serve_process.gateway_gate import DeviceGate
         from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, TIER_CONSOLE, RpcCaller
         from tests.agent_runtime.test_authority_turn_policy import _Transport
 
         self.gate = DeviceGate(RpcCaller(kind=CALLER_DEVICE, device_id=_pair(scope).device_id, device_tier=TIER_CONSOLE,
-                                         device_kind=DEVICE_KIND_DEVICE, transport="gateway"))
+                                         device_kind=DEVICE_KIND_DEVICE, transport="gateway"),
+                               AuthorityClient(authority.held["runner"], authority.loop))
         self.authority, self.transport, self._owner = authority, _Transport(), None
 
     def ask(self, verb, **params):
@@ -191,6 +194,48 @@ def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkey
         Access.ALLOWED if check.reader.scope == MINE else Access.DENIED))
     assert tablet.ask("session.create") == tablet.ask("session.list") == "profile_not_available"
     assert phone.ask("session.list")["sessions"]
+
+
+@pytest.mark.timeout(180)  # a real gateway start and a turn
+def test_a_device_opens_an_old_chat_first(persona_turns, older, monkeypatch):  # noqa: F811
+    """This computer's Eternia never opened the profile on the new route: the device's own first call settles it."""
+    import lineage_adoption
+    from agent_runtime.chats import persona_chat_root_lease
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.agent_runtime.test_authority_chat_verbs import MINE as ACCOUNT
+    from tests.fixtures.storage_seed import seed_session
+
+    authority, model, _persona = persona_turns
+    _head, (chat, retired) = older
+    own = chat[:-1] + "c"  # an old chat already in its profile's own store
+    with open_persistence(profile_scope(home=authority.home)) as db:
+        seed_session(db, own, "agent_runtime_persona_chat", model_config={
+            "client_scope": ACCOUNT, "persona_id": "neko", "mission_chat_root_id": own,
+            "persona_instance_id": chat.removeprefix("persona_chat_").rsplit("_", 1)[0]})
+    move = lineage_adoption.adopt_session_lineage
+    phone, tablet = _Link(authority, ACCOUNT), _Link(authority, OTHER)
+
+    def listed(link):
+        return {row["session_id"] for scope in ("live", "stored")
+                for row in link.ask("session.list", scope=scope)["sessions"]}
+
+    def broken(store, donor, session_id):
+        if session_id == retired:
+            raise OSError("disk")
+        return move(store, donor, session_id)
+
+    monkeypatch.setattr(lineage_adoption, "adopt_session_lineage", broken)
+    monkeypatch.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)
+    with persona_chat_root_lease(own):
+        assert chat in listed(phone) and retired not in listed(phone)
+        assert phone.ask("prompt.submit", session_id=own, text="x", submission_id="s") == "session_busy"
+    assert "remember the lighthouse" in json.dumps(phone.ask("session.resume", session_id=chat)["messages"])
+    model.script = [{"text": "it is the lighthouse"}]
+    assert "it is the lighthouse" in json.dumps(phone.turn(chat, text="what was it?"))
+    monkeypatch.undo()
+    assert {chat, own} <= listed(phone)
+    assert isinstance(phone.ask("session.resume", session_id=own), dict)
+    assert listed(tablet) == set() and tablet.ask("session.resume", session_id=chat) == "conversation_owner_changed"
 
 
 @pytest.mark.timeout(180)  # a real gateway start and a turn with a helper

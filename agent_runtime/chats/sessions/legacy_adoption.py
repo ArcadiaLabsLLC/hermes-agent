@@ -9,6 +9,7 @@ engine did. Nothing sweeps at a start: whoever is about to list or run the chat 
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +23,9 @@ from agent_runtime.upstream_doors import session_db_read_all
 from persistence.conversation.sessions import END_REASON_ADOPTED
 
 __layer__ = "lanes"
-__all__ = ["ChatNotAdopted", "adopt_chat", "adopt_legacy_chats_rpc"]
+__all__ = ["ChatNotAdopted", "adopt_chat", "adopt_legacy_chats", "adopt_legacy_chats_rpc"]
+
+logger = logging.getLogger(__name__)
 
 #: A root's mark that :func:`_settle` ran: a model or a hide chosen since is the person's own.
 _SETTLED = "old_engine_settled"
@@ -43,24 +46,25 @@ class ChatNotAdopted(RuntimeError):
     """The chat's rows did not all reach its profile's store; the head's copy stands."""
 
 
-def adopt_chat(profile_home: Path, session_id: str) -> bool:
+def adopt_chat(profile_home: Path, session_id: str, *, wait_s: float | None = None) -> bool:
     """Whether the store of the profile at *profile_home* holds chat *session_id* now, moved there when the chat head
     held it for an agent, live or retired, of that profile. False when neither store has it for one.
 
     Safe to repeat and to call from two processes at once. Raises :class:`ChatNotAdopted` when the move fails, or
-    ``PersonaChatBusyError`` while a turn runs in the chat: its lease is held for the whole move."""
+    ``PersonaChatBusyError`` while a turn runs in the chat (after *wait_s*): its lease is held for the whole move."""
 
     from lineage_adoption import adopt_session_lineage
     from persistence_assembly import open_persistence, profile_scope
 
+    lease = {"observer_kind": "adoption", "timeout_seconds": _WAIT_S if wait_s is None else wait_s}
     head = chat_session_db.chat_session_db_path().parent
     if _same_home(head, profile_home) or not _held_for(head, profile_home, session_id):
         if session_id in _unsettled(profile_home, session_id):
-            with (persona_chat_root_lease(session_id, observer_kind="adoption", timeout_seconds=_WAIT_S),
+            with (persona_chat_root_lease(session_id, **lease),
                   open_persistence(profile_scope(home=profile_home)) as store):
                 _settle(store, head, session_id)
         return _holds(profile_home, session_id)
-    with persona_chat_root_lease(session_id, observer_kind="adoption", timeout_seconds=_WAIT_S):
+    with persona_chat_root_lease(session_id, **lease):
         if not _holds(head, session_id):  # another caller moved it meanwhile
             return _holds(profile_home, session_id)
         with (open_persistence(profile_scope(home=profile_home)) as store,
@@ -113,19 +117,28 @@ def _settle(db: Any, head: Path, session_id: str) -> None:
 
 
 def adopt_legacy_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any]:
-    """RPC ``chat_owner.adopt {}`` -> ``{adopted, waiting}``: moves each chat the chat head still holds for this
-    profile's agents here, and settles the old engine's chats already here. ``waiting``: the ones a running turn or a
-    failed move left, for the next call."""
+    """RPC ``chat_owner.adopt {}``: :func:`adopt_legacy_chats` for this profile."""
 
     from hermes_constants import get_hermes_home
 
-    home, adopted, waiting = Path(get_hermes_home()), [], []
+    return adopt_legacy_chats(Path(get_hermes_home()))
+
+
+def adopt_legacy_chats(home: Path, *, wait_s: float | None = None) -> dict[str, list[str]]:
+    """``{adopted, waiting}``: moves each chat the chat head still holds for the agents of the profile at *home* there,
+    and settles the old engine's chats already there. ``waiting``: the ones a running turn or a failed move left, for
+    the next call."""
+
+    adopted, waiting = [], []
     moving = _legacy_chats(home)
     for session_id in [*moving, *_unsettled(home)]:
         try:
-            if adopt_chat(home, session_id) and session_id in moving:
+            if adopt_chat(home, session_id, wait_s=wait_s) and session_id in moving:
                 adopted.append(session_id)
-        except (ChatNotAdopted, PersonaChatBusyError):
+        except PersonaChatBusyError:
+            waiting.append(session_id)
+        except Exception as exc:  # health: allow BLE001 -- one chat that cannot move must not keep the others
+            logger.warning("chat %s was not settled for the session authority: %s", session_id, type(exc).__name__)
             waiting.append(session_id)
     return {"adopted": adopted, "waiting": waiting}
 

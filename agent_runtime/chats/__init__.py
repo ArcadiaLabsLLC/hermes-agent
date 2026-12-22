@@ -333,6 +333,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "recall_scope": "agent_runtime.chats.sessions.agent_recall",
     "adopt_chat": "agent_runtime.chats.sessions.legacy_adoption",
     "ChatNotAdopted": "agent_runtime.chats.sessions.legacy_adoption",
+    "adopt_legacy_chats": "agent_runtime.chats.sessions.legacy_adoption",
     "adopt_legacy_chats_rpc": "agent_runtime.chats.sessions.legacy_adoption",
     "archived_chats_rpc": "agent_runtime.chats.sessions.authority_chat_owner",
     "account_reaches_helper": "agent_runtime.chats.sessions.authority_chat_owner",
