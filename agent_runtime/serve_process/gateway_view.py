@@ -37,7 +37,8 @@ _TOOL = frozenset({"tool_id", "tool_call_id", "name", "duration_s", "is_error", 
 _ROW = frozenset({"row_id", "role", "content", "reasoning", "tool_calls", "tool_call_id", "tool_name", "name",
                   "timestamp", "finish_reason", "display_kind", "display_metadata", "message_id", "row_kind", "text"})
 #: Of a person's row: its metadata names the attachments and the stored text too.
-_SAID = frozenset({"display_text", "interrupted", "model_only", "steering", "submission_id", "submission_ids"})
+_SAID = frozenset({"display_text", "first_at", "interrupted", "model_only", "steering", "submission_id",
+                   "submission_ids"})
 _WAITING = frozenset({"admission_id", "automation", "controls", "display_kind", "execution_generation", "input_id",
                       "outcome", "sequence", "status", "steering", "text"})
 _ASKED = frozenset({"choices", "command", "description", "execution_generation", "kind", "multi_select", "prompt_id",
