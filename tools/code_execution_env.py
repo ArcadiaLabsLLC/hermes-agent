@@ -11,7 +11,7 @@ import platform
 import subprocess
 import sys
 from typing import Dict
-from agent_runtime.chat_tools import denotes_same_file
+from agent_runtime.tool_guards import denotes_same_file
 
 from agent.runtime_cwd import process_cwd, scope_terminal_cwd
 from agent.turn_lineage import mark_turn_child_env

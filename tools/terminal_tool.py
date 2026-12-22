@@ -1687,7 +1687,7 @@ def _degraded_result(e: EnvironmentConnectionError, task_id: Optional[str]) -> s
     }, ensure_ascii=False)
 
 
-from agent_runtime.chat_tools import chat_container_scope, gated_terminal_call  # fork
+from agent_runtime.tool_guards import chat_container_scope, gated_terminal_call  # fork
 
 def terminal_tool(
     command: str,

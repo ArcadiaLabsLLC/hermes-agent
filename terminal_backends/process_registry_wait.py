@@ -22,7 +22,7 @@ logger = logging.getLogger("terminal_backends.process_registry")
 def max_wait_timeout() -> int:
     """``TERMINAL_TIMEOUT``: the default wait, and the cap on a requested one."""
     # fork: the mission-chat lane's floor rides the same ceiling (agent_runtime/chat_tools/terminal_wait_ceiling.py)
-    from agent_runtime.chat_tools import wait_ceiling_seconds
+    from agent_runtime.tool_guards import wait_ceiling_seconds
     return wait_ceiling_seconds()
 
 

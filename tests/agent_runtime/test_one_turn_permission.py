@@ -170,7 +170,7 @@ def test_a_grant_with_an_end_holds_until_then_and_one_whose_end_cannot_be_read_i
 def test_a_helper_loses_the_wider_right_when_its_turn_ends(grants, monkeypatch):
     """What a tool call sees in the context a helper copies from its turn, while that turn runs and after it."""
     from agent_runtime.chat_tools import blocked_call_message
-    from agent_runtime.chat_tools.terminal_envelope import envelope_decision
+    from agent_runtime.tool_guards.terminal_envelope import envelope_decision
     from tools.registry import registry
 
     authority, model, allow, _left = grants

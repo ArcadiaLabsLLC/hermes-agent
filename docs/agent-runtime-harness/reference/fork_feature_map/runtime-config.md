@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 9 / 2,0
 Extraction: done (`RT-END-STORE-SPLITS-OUT-RUNTIME-CONFIG-AND-SECRET-FILES`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, vocabulary.
-- Waited on by: agents, characters, chat-tools, chat-turn, chat-undo, chat-verbs, chat-views, chats, console, devices, discussions, harness-cli, lens, local-llm, mcp, messaging, providers, realm-families, realm-sync, rpc-methods, running-work, serve-process, store, work-schedules.
+- Waited on by: agents, characters, chat-tools, chat-turn, chat-undo, chat-verbs, chat-views, chats, console, devices, discussions, harness-cli, lens, local-llm, mcp, messaging, providers, realm-families, realm-sync, rpc-methods, running-work, serve-process, store, tool-guards, work-schedules.
 - Uses (links): vocabulary (22), install-roots (4).
-- Used by (links): agents (26), chat-turn (12), harness-cli (12), chat-tools (7), providers (7), running-work (7), chats (4), devices (3), lens (3), messaging (3), chat-verbs (2), chat-views (2), console (2), mcp (2), realm-sync (2), rpc-methods (2), serve-process (2), store (2), characters (1), chat-undo (1), discussions (1), local-llm (1), realm-families (1), work-schedules (1).
+- Used by (links): agents (26), chat-turn (12), harness-cli (12), providers (7), running-work (7), chat-tools (5), chats (4), devices (3), lens (3), messaging (3), chat-verbs (2), chat-views (2), console (2), mcp (2), realm-sync (2), rpc-methods (2), serve-process (2), store (2), tool-guards (2), characters (1), chat-undo (1), discussions (1), local-llm (1), realm-families (1), work-schedules (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/runtime_config/__init__.py` |  |  | 101 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. | agents, characters, chat-tools, chat-turn, chat-undo, chat-verbs, chat-views, chats, console, devices, discussions, harness-cli, lens, local-llm, mcp, messaging, providers, realm-families, realm-sync, rpc-methods, running-work, serve-process, store, work-schedules |  |
+| `agent_runtime/runtime_config/__init__.py` |  |  | 101 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. | agents, characters, chat-tools, chat-turn, chat-undo, chat-verbs, chat-views, chats, console, devices, discussions, harness-cli, lens, local-llm, mcp, messaging, providers, realm-families, realm-sync, rpc-methods, running-work, serve-process, store, tool-guards, work-schedules |  |
 | `agent_runtime/runtime_config/harness_settings.py` | the one reader of the harness's own config keys, under the plugin manifest, and the setter a whole-config save uses. |  | 55 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. |  |  |
 | `agent_runtime/runtime_config/knobs.py` | reads the per-turn root-config knobs (chat-lane tools, workdir, ``mission_chat_*`` limits, redaction) and resolves their precedence. |  | 335 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. |  |  |
 | `agent_runtime/runtime_config/loader.py` | loads the runtime config (profile-aware or root), resolves which config owns the default model, and reports where each value came from. |  | 406 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. |  |  |

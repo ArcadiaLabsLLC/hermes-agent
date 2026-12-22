@@ -11,7 +11,7 @@ on what the resolution reads from the process -- the resolver function itself, `
 still a file. A bash installed later under the same key is picked up by the next process.
 The memo belongs to the wrapper :func:`memoize_find_bash` returns and lives as long as it does;
 its ``cache_clear()`` drops it (the test chain calls it per test). Pinned by
-``tests/agent_runtime/chat_tools/test_bash_resolution_memo.py``.
+``tests/agent_runtime/tool_guards/test_bash_resolution_memo.py``.
 """
 
 from __future__ import annotations

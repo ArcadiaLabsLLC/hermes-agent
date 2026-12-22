@@ -15,7 +15,7 @@ Writers: ``operator_turn_policy`` registers a turn around its conversation and
 feeds the runner's ``run.tool.started`` / ``run.tool.finished`` callbacks in.
 Those callbacks fire on the tool's worker thread, so the thread id recorded at
 start is the one ``BaseEnvironment.execute`` waits on — the exact join to
-:mod:`agent_runtime.chat_tools.foreground_watch`, never a match on command text.
+:mod:`agent_runtime.tool_guards.foreground_watch`, never a match on command text.
 
 Reads never block a writer for longer than a dict copy, and nothing here signals
 a process: :func:`interrupt_tool_call` sets ONE call's thread interrupt bit — the bit the
@@ -61,7 +61,7 @@ __all__ = [
     "turn_stop_handle",
 ]
 
-_FOREGROUND_WATCH = "agent_runtime.chat_tools.foreground_watch"
+_FOREGROUND_WATCH = "agent_runtime.tool_guards.foreground_watch"
 
 
 @dataclass(frozen=True)

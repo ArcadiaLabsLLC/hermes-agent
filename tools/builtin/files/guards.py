@@ -28,7 +28,7 @@ from terminal_backends.workspace_paths import (
     _expand_tilde, _resolve_path_for_task, _ssh_path_escapes_home, _terminal_env_type_for_task)
 from tools.builtin.files.tracking import _file_version
 import itertools
-from agent_runtime.chat_tools import denotes_same_file, posix_match_forms
+from agent_runtime.tool_guards import denotes_same_file, posix_match_forms
 
 # Prefixes matched after realpath. macOS: /private/var mirrors /var — block the
 # sensitive subtrees only; a blanket "/private/var/" refuses every temp-file

@@ -52,7 +52,7 @@ from agent_runtime.vocabulary import (
 )
 from agent_runtime.chat_tools.permission_default import default_permission_mode
 from agent_runtime.chat_tools.tool_names import READ_ONLY_BLOCKS
-from agent_runtime.chat_tools.turn_grant import turn_grant
+from agent_runtime.tool_guards import held_turn_grant as turn_grant
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, permission_state_for_persona
 
 __layer__ = "stores"

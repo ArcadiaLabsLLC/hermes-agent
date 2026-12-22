@@ -10,7 +10,7 @@ from typing import Any
 from agent_runtime.chat_tools.chat_lane_bundle import chat_lane_bundle
 from agent_runtime.chat_tools.tool_names import tool_names_for_toolsets
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
-from agent_runtime.chat_tools.turn_grant import TurnGrant, hold_turn_grant
+from agent_runtime.tool_guards import TurnGrant, hold_turn_grant
 from agent_runtime.vocabulary import HarnessLockUnavailable, PERMISSION_MODE_PROFILE_DEFAULT, permission_mode_is_restriction
 
 __layer__ = "stores"

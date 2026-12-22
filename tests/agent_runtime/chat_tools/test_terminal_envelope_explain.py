@@ -23,7 +23,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.vocabulary import PERMISSION_MODE_PROFILE_DEFAULT
 from agent_runtime.runtime_config import TerminalEnvelopeConfig
-from agent_runtime.chat_tools.terminal_envelope import (
+from agent_runtime.tool_guards.terminal_envelope import (
     COMMAND_CLASSES,
     DESTRUCTIVE_GIT,
     GIT_PUSH,

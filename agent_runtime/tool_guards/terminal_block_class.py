@@ -4,7 +4,7 @@ Plan ``docs/agent-runtime-harness/planned/safety-block-recovery-2026-10-25.md`` 
 self-repo guard's refusal is an ordinary tool result (``{"exit_code": 1, "error": …, "status":
 "blocked"}``); its envelope did not say whether the model can fix it, so neither the model nor the
 Launcher could branch on it. The eternia-harness plugin's ``transform_tool_result`` hook adds
-``block_class: "fixable" | "final"`` (``agent_runtime.chat_tools.self_repo_guard_vars.block_class``) and the
+``block_class: "fixable" | "final"`` (``agent_runtime.tool_guards.self_repo_guard_vars.block_class``) and the
 tool-guidance section carries :data:`SAFETY_BLOCK_GUIDANCE`, which tells the model what each class
 asks of it. No retry loop in the runtime: the model respells a fixable block once, itself.
 
@@ -115,7 +115,7 @@ def _classified(result: Any) -> str | None:
         payload["error"] = error.replace(NO_OTHER_ROUTE_SENTENCE, CHANGE_NO_OTHER_ROUTE_SENTENCE).replace(
             STOP_WORKFLOW_SENTENCE, CARRY_ON_SENTENCE)
         return json.dumps(payload, ensure_ascii=False)
-    from agent_runtime.chat_tools.self_repo_guard_vars import block_class
+    from agent_runtime.tool_guards.self_repo_guard_vars import block_class
 
     payload["block_class"] = block_class(error)
     return json.dumps(payload, ensure_ascii=False)

@@ -16,8 +16,8 @@ from typing import Any, Iterator
 
 from agent_runtime.vocabulary import permission_mode_is_unbounded
 
-from agent_runtime.chat_tools.terminal_envelope.classes import GOVERNED_LANES, LANE_MISSION_CHAT
-from agent_runtime.chat_tools.turn_grant import ended_grant
+from agent_runtime.tool_guards.terminal_envelope.classes import GOVERNED_LANES, LANE_MISSION_CHAT
+from agent_runtime.tool_guards.turn_grant import ended_grant
 
 __layer__ = "models"
 

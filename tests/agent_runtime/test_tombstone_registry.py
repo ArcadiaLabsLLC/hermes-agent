@@ -2332,7 +2332,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "HARNESS_LANES",
         "ENVELOPE_LANE_NOT_GOVERNED",
         "_ungoverned_lane_fix_hint",
-        scope=("agent_runtime.chat_tools.terminal_envelope",),
+        scope=("agent_runtime.tool_guards.terminal_envelope",),
     ),
     *rows(
         "s61",

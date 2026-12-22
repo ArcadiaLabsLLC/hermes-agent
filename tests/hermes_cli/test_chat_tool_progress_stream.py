@@ -20,7 +20,7 @@ import pytest
 from agent_runtime.chat_turn import live_turns
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements
 from agent_runtime.chat_turn.engine import chat_frame_emitter
-from agent_runtime.chat_tools import foreground_watch
+from agent_runtime.tool_guards import foreground_watch
 
 
 @pytest.fixture

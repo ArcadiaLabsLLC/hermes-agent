@@ -96,6 +96,7 @@ order:
   - mcp
   - skills
   - skill-review
+  - tool-guards
   - app-functions
   - chat-tools
   - long-tool-calls
@@ -1016,10 +1017,23 @@ features:
       - agent_runtime/agent_readiness/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
+  - id: tool-guards
+    name: Stops risky terminal and file calls
+    does: >-
+      Stops a terminal or file call that must not run: the command envelope, the build guard, path identity, the wait
+      ceiling.
+    layer: L2
+    home: agent_runtime/tool_guards/
+    door: agent_runtime/tool_guards/__init__.py
+    truth: hermes
+    paths:
+      - agent_runtime/tool_guards/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
   - id: chat-tools
     name: Which tools a chat may run
     does: >-
-      Decides which tools a chat lane sees and may run: toolsets, permissions, the terminal's command gate, approvals.
+      Decides which tools a chat lane sees and may run: toolsets, permissions, approvals.
     layer: L2
     home: agent_runtime/chat_tools/
     door: agent_runtime/chat_tools/__init__.py
@@ -1065,30 +1079,17 @@ features:
         paths:
           - agent_runtime/chat_tools/tool_permissions.py
           - agent_runtime/chat_tools/turn_permission.py
-          - agent_runtime/chat_tools/turn_grant.py
           - agent_runtime/chat_tools/permission_default.py
           - agent_runtime/chat_tools/permission_operations.py
           - agent_runtime/chat_tools/tool_blocks.py
           - agent_runtime/chat_tools/approval_surface_policy.py
           - agent_runtime/chat_tools/other_shells.py
           - agent_runtime/chat_tools/approval_read_only_code.py
-          - agent_runtime/chat_tools/self_repo_guard_vars.py
       - id: chat-tools.terminal
-        name: The agent's terminal
-        does: The terminal safety envelope, its timeouts, and guards against risky commands.
+        name: Why a terminal command was refused
+        does: Tells the operator why a terminal command was allowed or refused.
         paths:
-          - agent_runtime/chat_tools/terminal_*.py
-          - agent_runtime/chat_tools/terminal_envelope/
-          - agent_runtime/chat_tools/bash_resolution_memo.py
-          - agent_runtime/chat_tools/flutter_argv.py
-          - agent_runtime/chat_tools/flutter_build_guard.py
-          - agent_runtime/chat_tools/foreground_watch.py
-      - id: chat-tools.file-tools
-        name: File tool clocks
-        does: Path identity and version clocks for the file tools.
-        paths:
-          - agent_runtime/chat_tools/path_identity.py
-          - agent_runtime/chat_tools/file_version_clocks.py
+          - agent_runtime/chat_tools/terminal_envelope_explain.py
   - id: long-tool-calls
     name: Tool calls that outlive their turn
     does: >-

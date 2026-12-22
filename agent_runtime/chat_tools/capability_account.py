@@ -80,9 +80,9 @@ def capability_block_for_persona(
 
     envelope: dict[str, Any] | None = None
     try:
-        from agent_runtime.chat_tools.terminal_envelope.classes import LANE_MISSION_CHAT
-        from agent_runtime.chat_tools.terminal_envelope.decision import explain_terminal_envelope
-        from agent_runtime.chat_tools.terminal_envelope.records import scope_for_persona
+        from agent_runtime.tool_guards import LANE_MISSION_CHAT
+        from agent_runtime.tool_guards import explain_terminal_envelope
+        from agent_runtime.tool_guards import terminal_envelope_scope_for_persona as scope_for_persona
 
         envelope = explain_terminal_envelope(
             role=scope_for_persona(persona).role,

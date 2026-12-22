@@ -29,7 +29,7 @@ from contextvars import ContextVar, Token
 from dataclasses import dataclass
 from typing import Any, Iterable, Iterator
 
-from agent_runtime.chat_tools.turn_grant import ended_grant
+from agent_runtime.tool_guards import ended_grant
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "policy"

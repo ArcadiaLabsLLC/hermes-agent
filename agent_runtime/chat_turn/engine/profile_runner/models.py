@@ -145,7 +145,7 @@ class AgentRunRequest:
     # feature's memo (the skill catalog) the engine may not import. Ignored on a real run.
     first_turn_warm_steps: tuple[tuple[str, Callable[[Any], None]], ...] = ()
     # Lane/role identity for the terminal safety envelope
-    # (agent_runtime.chat_tools.terminal_envelope.TerminalEnvelopeScope). Set ONLY by
+    # (agent_runtime.tool_guards.terminal_envelope.TerminalEnvelopeScope). Set ONLY by
     # lanes the envelope grant policy governs — mission-chat today. Left None
     # everywhere else, which is how "no other lane changes" is enforced
     # structurally: with no scope bound, ``envelope_decision`` returns None and

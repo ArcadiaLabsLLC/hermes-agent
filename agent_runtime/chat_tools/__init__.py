@@ -1,4 +1,4 @@
-"""What an agent's turn may use: its tools and toolsets, what it may run in its terminal, and what needs approval.
+"""What an agent's turn may use: its tools and toolsets, and what needs approval.
 
 The door of the fork feature ``chat-tools``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules, by part:
@@ -34,25 +34,11 @@ Which tools ride a turn
 - ``tool_full_descriptions``: the full descriptions ``tool_describe`` serves for fork tools whose wire text is
   a brief.
 
-The agent's terminal
-- ``terminal_policy``: the terminal tool's gate: the envelope decision, the interactive-CLI refusal and the chat's
-  container scope.
-- ``terminal_envelope/``: the governed lanes' command envelope (command classes, grants, the per-command
-  decision, receipts and the run scope).
+The agent's terminal (the guards themselves are the feature ``tool-guards``)
 - ``terminal_envelope_explain``: the operator's read of why a command was allowed or refused.
-- ``terminal_block_class``: classifies a terminal refusal into the guidance the model reads.
-- ``terminal_timeout``: the Windows timeout result of a terminal command.
-- ``terminal_wait_ceiling``: the longest ``process wait`` a lane may block for (the mission-chat floor).
-- ``terminal_pinned_hermes``: puts the serving install's ``hermes`` first on an agent terminal's PATH.
-- ``bash_resolution_memo``: remembers the resolved bash so a command does not probe for it again.
-- ``flutter_build_guard``: refuses an agent's ``flutter build`` that would collide with the operator's running
-  Eternia build.
-- ``flutter_argv``: which ``flutter`` command a shell line runs, and where (``cd`` segments move the directory).
-- ``foreground_watch``: the read-only registry of the terminal tool's running foreground commands.
 
 Tool permissions and approvals
 - ``turn_permission``: the chat permission that counts turns, spent around one turn.
-- ``turn_grant``: what the running turn holds of such a permission, and what a helper that outlives the turn has left.
 - ``tool_blocks``: a run's blocked tools, bound per session and enforced at construction, on the wire and at the call.
 - ``tool_permissions``: a chat's permission mode, the tools each mode blocks, and the per-chat store.
 - ``permission_default``: the runtime-wide default chat permission mode, the one reader of its root-config knob.
@@ -61,14 +47,8 @@ Tool permissions and approvals
   withheld from.
 - ``approval_surface_policy``: the task-scoped approval policy of an interactive surface (Mission Chat's root).
 - ``approval_read_only_code``: inline ``python -c`` / ``powershell -Command`` code that only reads or waits.
-- ``self_repo_guard_vars``: ``$VAR`` targets of ``cd`` / ``-C`` / ``--work-tree`` for the self-repo guard.
 
-The file and MCP tools' helpers
-- ``path_identity``: whether two path spellings (Windows, MSYS, WSL, POSIX) name the same file.
-- ``file_version_clocks``: decides whether a file read is still current by comparing each stat clock with
-  itself, so Windows ``ctime`` quirks do not break the check.
-
-The surface is exported lazily (PEP 562): upstream's ``terminal_backends`` and ``tools`` modules import this door
+The surface is exported lazily (PEP 562): upstream's ``tools`` modules import this door
 while ``agent_runtime`` modules import them, so eager submodule imports here would close an import cycle.
 """
 
@@ -110,18 +90,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bundled_profile": "agent_runtime.chat_tools.bundled_toolsets",
     "capability_account": "agent_runtime.chat_tools.capability_account",
     "capability_block_for_persona": "agent_runtime.chat_tools.capability_account",
-    "chat_container_scope": "agent_runtime.chat_tools.terminal_policy",
     "chat_lane_capability_drops": "agent_runtime.chat_tools.chat_lane_bundle",
     "chat_lane_tool_drops": "agent_runtime.chat_tools.chat_lane_toolsets",
     "ChatLaneBundle": "agent_runtime.chat_tools.chat_lane_bundle",
     "ChatToolPermissionStore": "agent_runtime.chat_tools.tool_permissions",
-    "classify_terminal_block": "agent_runtime.chat_tools.terminal_block_class",
     "COMPACT_ATTR": "agent_runtime.chat_tools.chat_lane_skill_index",
     "compact_skill_categories": "agent_runtime.chat_tools.chat_lane_skill_index",
     "compute_tool_surface": "agent_runtime.chat_tools.tool_surface",
-    "current_terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope",
     "default_permission_mode": "agent_runtime.chat_tools.permission_default",
-    "denotes_same_file": "agent_runtime.chat_tools.path_identity",
     "direct_describe_defs": "agent_runtime.chat_tools.tool_describe",
     "drop_blocked_request_tools": "agent_runtime.chat_tools.tool_blocks",
     "DROP_KIND_SKILL": "agent_runtime.chat_tools.chat_lane_toolsets",
@@ -132,38 +108,26 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ensure_plugin_tools_discovered": "agent_runtime.chat_tools.tool_defs_observability",
     "ensure_plugin_tools_registered": "agent_runtime.chat_tools.registry_population",
     "ensure_tool_describe_present": "agent_runtime.chat_tools.tool_describe",
-    "ENVELOPE_DECISION_LOG": "agent_runtime.chat_tools.terminal_envelope.records",
     "estimate_model_tool_tokens": "agent_runtime.chat_tools.tool_names",
-    "expand_target": "agent_runtime.chat_tools.self_repo_guard_vars",
     "refuse_unknown_profile_toolsets": "agent_runtime.chat_tools.bundled_toolsets",
     "explain_persona_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope_explain",
-    "explain_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope.decision",
     "extra_blocked_tools_for_permission_mode": "agent_runtime.chat_tools.tool_permissions",
     "FILE_WRITE_TOOLS": "agent_runtime.chat_tools.tool_names",
-    "flutter_build_refusal": "agent_runtime.chat_tools.flutter_build_guard",
-    "foreground_watch": "agent_runtime.chat_tools.foreground_watch",
-    "front_move_line": "agent_runtime.chat_tools.terminal_pinned_hermes",
     "full_tool_description": "agent_runtime.chat_tools.tool_full_descriptions",
-    "gated_terminal_call": "agent_runtime.chat_tools.terminal_policy",
     "generated_tree_read_result": "agent_runtime.chat_tools.generated_tree_teach",
     "generated_tree_write_refusal": "agent_runtime.chat_tools.generated_tree_teach",
     "is_lifecycle_placeholder": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "is_profile_subject": "agent_runtime.chat_tools.tool_permissions",
-    "is_unresolved": "agent_runtime.chat_tools.self_repo_guard_vars",
     "key_material_moves_since": "agent_runtime.chat_tools.chat_lane_bundle",
     "key_material_moves_this_thread": "agent_runtime.chat_tools.chat_lane_bundle",
-    "LANE_MISSION_CHAT": "agent_runtime.chat_tools.terminal_envelope.classes",
     "log_serve_toolset_census": "agent_runtime.chat_tools.toolset_census",
     "mark_direct_hits": "agent_runtime.chat_tools.bridge_rebinds",
-    "memoize_find_bash": "agent_runtime.chat_tools.bash_resolution_memo",
     "mutating_tools": "agent_runtime.chat_tools.tool_names",
     "never_defer_tool_names": "agent_runtime.chat_tools.never_defer",
     "hold_other_shells": "agent_runtime.chat_tools.other_shells",
     "not_computed": "agent_runtime.chat_tools.tool_surface",
     "not_shipped": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "parse_never_defer": "agent_runtime.chat_tools.never_defer",
-    "path_clock_before": "agent_runtime.chat_tools.file_version_clocks",
-    "path_identity": "agent_runtime.chat_tools.path_identity",
     "permission_mode_is_unbounded": "agent_runtime.chat_tools.tool_permissions",
     "PERMISSION_MODE_READ_ONLY": "agent_runtime.chat_tools.tool_permissions",
     "permission_options_for_chat": "agent_runtime.chat_tools.tool_permissions",
@@ -173,8 +137,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "permission_state_for_subject": "agent_runtime.chat_tools.tool_permissions",
     "persona_tool_diff": "agent_runtime.chat_tools.permission_operations",
     "persona_toolset_offers": "agent_runtime.chat_tools.bundled_toolsets",
-    "pinned_launcher_dir": "agent_runtime.chat_tools.terminal_pinned_hermes",
-    "posix_match_forms": "agent_runtime.chat_tools.path_identity",
     "probe_rounds_this_thread": "agent_runtime.chat_tools.registry_probe_accounting",
     "profile_permission_preview": "agent_runtime.chat_tools.permission_operations",
     "profile_subject_name": "agent_runtime.chat_tools.tool_permissions",
@@ -187,22 +149,16 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_chat_lane_bundle": "agent_runtime.chat_tools.chat_lane_bundle:chat_lane_bundle",
     "resolve_tool_visibility": "agent_runtime.chat_tools.tool_visibility",
     "RUN_TOOL_BLOCKS": "agent_runtime.chat_tools.tool_blocks",
-    "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools.terminal_block_class",
     "scope_chat_lane_toolsets": "agent_runtime.chat_tools.chat_lane_toolsets",
     "scoped_approval_policy": "agent_runtime.chat_tools.approval_surface_policy",
     "scoped_turn_defer": "agent_runtime.chat_tools.turn_defer",
     "set_chat_permission": "agent_runtime.chat_tools.permission_operations",
     "settle_turn_tool_form": "agent_runtime.chat_tools.chat_lane_tool_form",
     "settled_surface_receipt": "agent_runtime.chat_tools.chat_lane_tool_form",
-    "shell_path_operand": "agent_runtime.chat_tools.path_identity",
-    "ShellVars": "agent_runtime.chat_tools.self_repo_guard_vars",
     "shipped": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "surface_buckets": "agent_runtime.chat_tools.capability_block",
     "surface_gateway_session": "agent_runtime.chat_tools.approval_surface_policy",
     "surface_mode": "agent_runtime.chat_tools.approval_surface_policy",
-    "terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope.records",
-    "terminal_envelope_scope_for_persona": "agent_runtime.chat_tools.terminal_envelope:scope_for_persona",
-    "TerminalEnvelopeScope": "agent_runtime.chat_tools.terminal_envelope",
     "tool_definition_name": "agent_runtime.chat_tools.tool_blocks",
     "tool_describe_schema": "agent_runtime.chat_tools.tool_describe",
     "TOOLSET_APPROVAL_MODES": "agent_runtime.chat_tools.bundled_toolsets:APPROVAL_MODES",
@@ -211,11 +167,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "turn_permission_scope": "agent_runtime.chat_tools.turn_permission",
     "turn_tool_context_for_persona": "agent_runtime.chat_tools.tool_visibility",
     "undeclared_registered_toolsets": "agent_runtime.chat_tools.toolset_census",
-    "unresolved_message": "agent_runtime.chat_tools.self_repo_guard_vars",
-    "unresolved_operation": "agent_runtime.chat_tools.self_repo_guard_vars",
-    "windows_timeout_result": "agent_runtime.chat_tools.terminal_timeout",
-    "MISSION_CHAT_WAIT_MAX_SECONDS": "agent_runtime.chat_tools.terminal_wait_ceiling",
-    "wait_ceiling_seconds": "agent_runtime.chat_tools.terminal_wait_ceiling",
     "wire_tool_chars": "agent_runtime.chat_tools.downstream_schema",
     "with_tool_describe": "agent_runtime.chat_tools.tool_defs_observability",
     "with_turn_defer": "agent_runtime.chat_tools.turn_defer",

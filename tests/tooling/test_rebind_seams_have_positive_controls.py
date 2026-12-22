@@ -90,7 +90,7 @@ CONTROLS = {
         "::test_a_replayed_registry_spelled_read_is_blocked_as_no_progress"
     ),
     "terminal_backends/local.py::_find_bash": (
-        "tests/agent_runtime/chat_tools/test_bash_resolution_memo.py::test_upstreams_own_caller_reaches_the_memo"
+        "tests/agent_runtime/tool_guards/test_bash_resolution_memo.py::test_upstreams_own_caller_reaches_the_memo"
     ),
 }
 

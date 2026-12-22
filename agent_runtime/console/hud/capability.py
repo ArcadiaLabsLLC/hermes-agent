@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from agent_runtime.chat_tools import ENVELOPE_DECISION_LOG, surface_buckets
+from agent_runtime.chat_tools import surface_buckets
+from agent_runtime.tool_guards import ENVELOPE_DECISION_LOG
 from agent_runtime.console.hud.fields import SITUATIONAL_HUD_CAPABILITY_CAP, section
 
 __layer__ = "policy"

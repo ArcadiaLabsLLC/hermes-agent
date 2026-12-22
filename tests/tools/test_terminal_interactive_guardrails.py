@@ -34,6 +34,6 @@ def test_interactive_hermes_setup_command_is_rejected_before_execution(monkeypat
 
 def test_hermes_version_is_not_blocked(monkeypatch):
     # Unit-test the classifier rather than executing the real command.
-    from agent_runtime.chat_tools.terminal_policy import _interactive_cli_guidance
+    from agent_runtime.tool_guards.terminal_policy import _interactive_cli_guidance
 
     assert _interactive_cli_guidance("hermes --version") is None

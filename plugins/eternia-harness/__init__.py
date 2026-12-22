@@ -290,7 +290,7 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     did not allow (``agent_runtime.lens.act``), an agent's write to a skill set to manual
     (``agent_runtime.skill_review.skill_modes``), a host write to a generated-document
     path (``agent_runtime.chat_tools.generated_tree_teach``), then a ``flutter build`` that collides with the live
-    Launcher (``agent_runtime.chat_tools.flutter_build_guard``); a paused profile's new ``delegate_task`` spawn
+    Launcher (``agent_runtime.tool_guards.flutter_build_guard``); a paused profile's new ``delegate_task`` spawn
     (``agent_runtime.subagents.spawning``) right after the block; last, a remote requester's turn that
     manages agents or reads the serve's secrets is held for your approval (``agent_runtime.public_access.remote_turn_approval``).
     One callback for all nine.

@@ -32,7 +32,7 @@ def scopes(turn: OperatorTurn, stage: str = "run"):
         chat_root_session_key_scope,
         tool_execution_scope,
     )
-    from agent_runtime.chat_tools import terminal_envelope_scope
+    from agent_runtime.tool_guards import terminal_envelope_scope
     from agent_runtime.skills import CORE_SKILL_POINTERS, skill_pointer_scope, skill_pointers, skill_runtime_scope
     from agent_runtime.chats import session_approval_scope
     from agent_runtime.chat_turn.engine.turn_attendance import person_must_answer

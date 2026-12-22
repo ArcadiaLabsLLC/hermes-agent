@@ -345,7 +345,7 @@ packaging:
     - terminal_backends.environment_wait
     - terminal_backends.fd_wait
     - terminal_backends.file_sync
-    - agent_runtime.chat_tools.foreground_watch
+    - agent_runtime.tool_guards.foreground_watch
     - terminal_backends.local
     - terminal_backends.local_pythonpath
     - terminal_backends.local_secret_handoff

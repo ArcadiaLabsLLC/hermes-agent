@@ -10,8 +10,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Mapping
 
-from agent_runtime.chat_tools.terminal_envelope.classes import COMMAND_CLASSES, GRANTABLE_COMMAND_CLASSES
-from agent_runtime.chat_tools.terminal_envelope.records import (
+from agent_runtime.tool_guards.terminal_envelope.classes import COMMAND_CLASSES, GRANTABLE_COMMAND_CLASSES
+from agent_runtime.tool_guards.terminal_envelope.records import (
     GRANT_CLASS_NOT_GRANTABLE,
     GRANT_MALFORMED,
     GRANT_UNKNOWN_COMMAND_CLASS,

@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING, Callable
 if TYPE_CHECKING:
     from agent_runtime.install_roots import PersonaProfileBinding
     from agent_runtime.agents.identity.progress import ChatProgressSink
-    from agent_runtime.chat_tools import ChatLaneBundle, TerminalEnvelopeScope
+    from agent_runtime.chat_tools import ChatLaneBundle
+    from agent_runtime.tool_guards import TerminalEnvelopeScope
     from agent_runtime.chat_turn import MissionChatClarifyCapture
     from agent_runtime.chat_turn import MissionChatWorkdir
     from agent_runtime.vocabulary import AgentPersona

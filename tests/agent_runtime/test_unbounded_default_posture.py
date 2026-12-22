@@ -41,7 +41,7 @@ from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
 from agent_runtime.runtime_config import TerminalEnvelopeConfig
 from agent_runtime.chat_tools import resolve_capability_block
 from agent_runtime.console import render_capability_block
-from agent_runtime.chat_tools.terminal_envelope import (
+from agent_runtime.tool_guards.terminal_envelope import (
     DESTRUCTIVE_GIT,
     ENVELOPE_COMMAND_REQUIRES_GRANT,
     ENVELOPE_DECISION_LOG,
@@ -429,7 +429,7 @@ def test_terminal_tool_seam_executes_and_receipts_a_mode_granted_command(tmp_pat
     command is no longer blocked, AND a receipt exists for it.
     """
 
-    from agent_runtime.chat_tools import terminal_policy as terminal_tool_module
+    from agent_runtime.tool_guards import terminal_policy as terminal_tool_module
 
     root = tmp_path / "seam"
     scope = _scope(PERMISSION_MODE_UNBOUNDED, runtime_root=root)
@@ -446,7 +446,7 @@ def test_permission_mode_never_lifts_a_hard_floor(monkeypatch):
     """R-2 left the floor empty, but the BRANCH is the guarantee. A future
     re-instated floor must not be liftable by a mode."""
 
-    import agent_runtime.chat_tools.terminal_envelope as te
+    import agent_runtime.tool_guards.terminal_envelope as te
 
     monkeypatch.setattr(te.decision, "GRANTABLE_COMMAND_CLASSES", frozenset())
     decision = te.envelope_decision(
