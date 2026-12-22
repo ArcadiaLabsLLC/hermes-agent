@@ -35,7 +35,7 @@ _FIELDS = {**_MISSING, "workspace_archived": "workspace_id", "managed_model_defa
            "reasoning_capabilities_unavailable": "reasoning_effort", "invalid_limit": "limit"}
 _UNAVAILABLE = ("discussion_service_unavailable", "runtime_stopping", "storage_unavailable",
                 "authority_unavailable", "response_too_large", "operation_outcome_unknown",
-                "unsupported_schema", "unsupported_run_schema", "unsupported_attempt_schema",
+                "unsupported_schema", "unsupported_run_schema",
                 "corrupt_definition", "roster_unreadable", "session_db_unavailable")
 
 

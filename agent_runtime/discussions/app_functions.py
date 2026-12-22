@@ -63,4 +63,3 @@ class DiscussionAppFunctions:
         with self._lock:
             self._requests.clear()
             self._pending.clear()
-

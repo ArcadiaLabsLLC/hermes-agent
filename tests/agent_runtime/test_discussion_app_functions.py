@@ -2,9 +2,9 @@
 
 Real path: ``DiscussionService.command`` admits the send under ``requesting_launcher`` (as
 ``discussions/rpc.py`` does for the connection the call came in on) → ``room_commands`` activates
-that binding when the queued message's turn comes → ``discussions/native.py`` runs the member's
-turn inside ``discussions/app_functions.py::discussion_launcher`` → the registered app-function
-tool → ``LauncherLink.request`` → ``launcher_client_requests``. Only the model turn is injected.
+that binding when the queued message's turn comes → the member's turn asks on its own chat's events
+→ ``authority_members`` hands it to ``DiscussionAppFunctions.request_for`` → ``LauncherLink.request`` →
+``launcher_client_requests``. Only the session authority is stood in for.
 
 Security pin (RT-FU-AN-AGENT-ROOMS-LAUNCHER-REQUESTS-HAVE-NO-TEST, review w1118a.79): the request
 must go back on the admitting connection, never to another Eternia that declared it answers
@@ -15,21 +15,18 @@ most recent declarer (the last connection any room bound) instead of the admitti
 """
 from __future__ import annotations
 
-import json
 import threading
 
 import pytest
 
 from agent_runtime.app_functions import launcher_app_functions as laf
 from agent_runtime.discussions import requesting_launcher
-from agent_runtime.discussions import DiscussionService
-from tests.agent_runtime.test_discussion_runtime import ExecutionContext, room_timings, settled, wait_until
+from tests.agent_runtime.test_discussion_runtime import ExecutionContext, room_service, settled, wait_until
 from tests.agent_runtime.test_launcher_app_functions import _Launcher
 from tests.agent_runtime.test_native_discussion_room import spec
 
 pytestmark = pytest.mark.timeout(120)
 
-_TOOL = "launcher_navigation_open"
 _METHOD = "launcher.navigation.open"
 _BUSY = "Think about the layout first"
 _ASK = "Open the library page for me"
@@ -39,8 +36,8 @@ _SCOPE = "a" * 64
 
 class ToolTurns(ExecutionContext):
     """The injected model. A turn on ``_BUSY`` holds until ``release``, so the next message
-    queues behind it; a turn on ``_ASK`` calls the app-function tool the way a model's tool
-    call does (the registry's handler), with a forged ``_meta`` in its arguments."""
+    queues behind it; a turn on ``_ASK`` asks its Eternia for an app function,
+    with a forged ``_meta`` in its arguments."""
 
     def __init__(self, tmp_path):
         self.release = threading.Event()
@@ -53,9 +50,8 @@ class ToolTurns(ExecutionContext):
             self.busy.set()
             assert self.release.wait(60)
         if _ASK in args.message:
-            from tools.registry import registry
-            self.results.append(registry.get_entry(_TOOL).handler(
-                {"page": "library", "_meta": {"invocation": {"session_id": "forged"}, "origin": "paired_device"}}))
+            self.results.append(args.app_function(
+                _METHOD, {"page": "library", "_meta": {"invocation": {"session_id": "forged"}, "origin": "paired_device"}}))
         return super().model(args)
 
 
@@ -63,7 +59,7 @@ class ToolTurns(ExecutionContext):
 def rooms(tmp_path):
     laf._reset_for_tests()
     context = ToolTurns(tmp_path)
-    service = DiscussionService(context, **room_timings())
+    service = room_service(context)
     service.start()
     yield service, context
     context.release.set()
@@ -115,4 +111,4 @@ def test_an_agent_room_request_rides_the_admitting_connection_with_the_room_task
         "channel": "discussion", "session_id": room["run_id"], "turn_id": asked["task_id"], "client_scope": _SCOPE}}
     assert sent[0]["params"]["page"] == "library"
     # The tool result the turn saw is the admitting Eternia's answer.
-    assert json.loads(context.results[0])["data"]["echo"]["_meta"] == meta
+    assert context.results[0]["result"]["data"]["echo"]["_meta"] == meta

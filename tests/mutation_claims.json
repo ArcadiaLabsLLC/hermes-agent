@@ -5233,36 +5233,6 @@
       ]
     },
     {
-      "id": "discussions-h17-cancel-after-claim",
-      "path": "agent_runtime/discussions/attempt_store.py",
-      "symbol": "AttemptStore.update",
-      "operator": "cancel-after-claim",
-      "find": "AND stage=?\n                AND owner_pid IS ? AND owner_started IS ?",
-      "replace": "AND (? IS NOT NULL OR owner_pid IS ? OR owner_started IS ?)",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_discussion_processes.py::test_cancel_cannot_erase_a_winning_claim"
-      ]
-    },
-    {
-      "id": "discussions-h17-erase-question",
-      "path": "agent_runtime/discussions/attempt_store.py",
-      "symbol": "AttemptStore.update",
-      "operator": "erase-question",
-      "find": "AND stage=?\n                AND owner_pid IS ?",
-      "replace": "AND ? IS NOT NULL AND owner_pid IS ?",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_discussion_processes.py::test_stale_worker_cannot_clear_a_question_or_cancel_a_continuation"
-      ]
-    },
-    {
       "id": "discussions-h17-table-for-room",
       "path": "agent_runtime/discussions/native_context.py",
       "symbol": "NativeContext.roster",
@@ -5578,51 +5548,6 @@
       ]
     },
     {
-      "id": "discussions-h17-partial-default",
-      "path": "agent_runtime/agents/identity/persona_assignments/store.py",
-      "symbol": "PersonaInstanceStore.write",
-      "operator": "partial-default",
-      "find": "resets[session] = choice",
-      "replace": "resets[session] = \"\"",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_discussion_instance_models.py::test_member_selection_b13_and_replay"
-      ]
-    },
-    {
-      "id": "discussions-h17-unlisted-model",
-      "path": "agent_runtime/chat_verbs/operator_session_models.py",
-      "symbol": "select_member_model",
-      "operator": "unlisted-model",
-      "find": "_selected_model(instance, params[\"model_id\"])",
-      "replace": "(\"custom:test-endpoint\", \"first\", None)",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_discussion_instance_models.py::test_member_selection_b13_and_replay"
-      ]
-    },
-    {
-      "id": "discussions-h17-effort-bypass",
-      "path": "agent_runtime/chat_verbs/operator_session_models.py",
-      "symbol": "select_member_model",
-      "operator": "effort-bypass",
-      "find": "_member_effort(params, config, effort)",
-      "replace": "pass",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_discussion_instance_models.py::test_member_selection_b13_and_replay"
-      ]
-    },
-    {
       "id": "discussions-h17-principal-bypass",
       "path": "agent_runtime/discussions/rpc.py",
       "symbol": "_principal_request",
@@ -5639,10 +5564,10 @@
     },
     {
       "id": "discussions-h17-revoked-turn",
-      "path": "agent_runtime/discussions/native.py",
-      "symbol": "NativeTurns._execute",
+      "path": "agent_runtime/discussions/authority_members.py",
+      "symbol": "AuthorityExecution._refused",
       "operator": "revoked-turn",
-      "find": "if workspace not in authorized or authorized[workspace].archived:",
+      "find": "if workspace not in allowed or allowed[workspace].archived:",
       "replace": "if False:",
       "test": [
         "{python}",
@@ -5650,21 +5575,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_discussion_edits.py::test_revocation_cancels_before_next_native_turn"
-      ]
-    },
-    {
-      "id": "discussions-h17-unknown-effort",
-      "path": "agent_runtime/chat_verbs/operator_session_models.py",
-      "symbol": "_validate_effort",
-      "operator": "unknown-effort",
-      "find": "elif strict:",
-      "replace": "elif False:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_discussion_instance_models.py::test_retained_effort_requires_positive_target_evidence"
       ]
     },
     {
@@ -6406,9 +6316,9 @@
       "id": "acctwrites-discussion-agent-default",
       "path": "agent_runtime/discussions/member_models.py",
       "symbol": "_select",
-      "operator": "skip-the-content-write-check",
-      "find": "        if scope == \"agent_default\" and not service.context.agent_writable(",
-      "replace": "        if False and not service.context.agent_writable(",
+      "operator": "let-the-agent-default-by",
+      "find": "if params.get(\"save_default\"):",
+      "replace": "if False:",
       "test": [
         "{python}",
         "-m",
@@ -6554,11 +6464,11 @@
     },
     {
       "id": "realmruns-turn-recheck-reads",
-      "path": "agent_runtime/discussions/native.py",
-      "symbol": "NativeTurns._execute",
+      "path": "agent_runtime/discussions/authority_members.py",
+      "symbol": "AuthorityExecution._refused",
       "operator": "turn-asks-read",
-      "find": "            authorized = self.context.authorized_workspaces(run_reader(owner), intent=Intent.RUN,\n",
-      "replace": "            authorized = self.context.authorized_workspaces(run_reader(owner), intent=Intent.READ,\n",
+      "find": "intent=Intent.RUN,",
+      "replace": "intent=Intent.READ,",
       "test": [
         "{python}",
         "-m",

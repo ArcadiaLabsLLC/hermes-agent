@@ -112,8 +112,6 @@ def run_schema_ready(conn):
             conn.rollback()
     tables = {row[0] for row in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'mc_discussion_%'")}
-    if "mc_discussion_attempts_schema" in tables and _version(conn, "mc_discussion_attempts_schema") != 1:
-        raise DiscussionError("unsupported_attempt_schema")
     version = _version(conn, _SCHEMA) if _SCHEMA in tables else 0
     runs = _version(conn, _RUNS) if _RUNS in tables else 0
     if version not in (0, 1, 2) or (version == 0 and (_SCHEMA in tables or tables.intersection(_CATALOG))):
