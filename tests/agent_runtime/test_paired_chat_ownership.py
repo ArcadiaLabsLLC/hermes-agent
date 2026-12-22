@@ -134,11 +134,9 @@ def test_no_adoption(lane, config):
 
 
 def test_implicit_uses_only_the_peers_root(lane, owned):
-    from tests.agent_runtime.test_serve_rpc_open_chat import _call
-    from tests.agent_runtime.placed_agent import PERSONA  # noqa: F401  (fixtures)
+    from tests.agent_runtime.test_instance_history import create
 
-    selected = _call(dict(persona_id=PERSONA, persona_instance_id=lane.target, new_session=True,
-                          idempotency_key="ordinary"))["result"]["session_id"]
+    selected = create({"persona_instance_id": lane.target}, "ordinary", None)
     assert PersonaInstanceStore().get(lane.target).default_chat_session_id == selected
     assert selected != owned
     assert "result" in lane.execute(B, "first-b")

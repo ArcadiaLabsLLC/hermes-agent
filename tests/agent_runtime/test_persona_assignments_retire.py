@@ -8,12 +8,9 @@ Split from one 5,169-line file so the per-file runner parallelises it
 from __future__ import annotations
 from agent_runtime.chats import add_instance, bind_chat
 
-from agent_runtime.upstream_doors import session_record_row
-from persistence.conversation.sessions import NewSession
 
 import json
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
@@ -302,81 +299,6 @@ def test_assert_bindable_answers_the_binds_refusals_without_writing(
     assert live.id not in {row.id for row in PersonaInstanceStore().list_all()}
 
 
-def test_open_chat_cli_reports_a_retired_root_as_retired_not_unknown(
-    monkeypatch,
-    capsys,
-    isolate_agent_runtime_root,
-):
-    from hermes_cli.harness_parts.persona import chat_commands
-    from argparse import Namespace
-
-    cfg = _assignment_config()
-    monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    instance = _placement_instance(placement_id="dev_agent_2")
-    session_id = instance.default_chat_session_id
-    assert session_id
-    PersonaInstanceStore().retire(instance.id, reason="placement deleted")
-
-    code = chat_commands._cmd_persona_instance_open_chat(
-        Namespace(
-            persona_id=instance.persona_id,
-            session_id=session_id,
-            add_instance=False,
-            json=True,
-        )
-    )
-
-    assert code == 2
-    payload = json.loads(capsys.readouterr().out)
-    assert payload["ok"] is False
-    # `retired_persona_instance`, not `unknown_chat_session`. Retiring a
-    # placement archives the row and deliberately PRESERVES its chat on disk,
-    # so re-opening that thread has a typed end-of-life answer: the tombstone
-    # path and "history preserved". "unknown chat session" named the wrong
-    # fact (the root is known; its owner ended) and offered the wrong next
-    # step. The genuinely-unknown case is a different case, pinned below.
-    assert payload["persona_instance_id"] == instance.id
-    assert payload["history_preserved"] is True
-    assert payload["error_kind"] == "retired_persona_instance"
-    assert instance.id not in {
-        row.id for row in PersonaInstanceStore().list_all()
-    }
-
-
-def test_open_chat_cli_still_rejects_a_genuinely_unknown_root(
-    monkeypatch,
-    capsys,
-    isolate_agent_runtime_root,
-):
-    """The case `unknown_chat_session` is actually for, kept distinct.
-
-    A LIVE instance whose named root was never persisted: nothing was
-    retired, nothing has an archive to point at, and "open a server-minted
-    chat root before sending" is the right next step. The retirement
-    pre-flight must not swallow it."""
-
-    from hermes_cli.harness_parts.persona import chat_commands
-    from argparse import Namespace
-
-    cfg = _assignment_config()
-    monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    instance = _placement_instance(placement_id="dev_agent_3")
-    assert instance.id in {row.id for row in PersonaInstanceStore().list_all()}
-
-    code = chat_commands._cmd_persona_instance_open_chat(
-        Namespace(
-            persona_id=instance.persona_id,
-            session_id=f"persona_chat_{instance.id}_abcdef123456",
-            add_instance=False,
-            json=True,
-        )
-    )
-
-    assert code == 2
-    payload = json.loads(capsys.readouterr().out)
-    assert payload["error_kind"] == "unknown_chat_session"
-
-
 def test_an_old_hidden_copy_retires_and_stays_retired(isolate_agent_runtime_root):
     """The canonical guard left with the mint (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT): an old
     hidden copy retires like any instance, and the archive refuses a later bind onto its id."""
@@ -530,54 +452,3 @@ def test_only_two_paths_may_move_an_instances_chat_pointers():
         # keyed on the root identity it bound, and never raises.
         "rollback_chat_root_bind",
     }
-
-
-def test_persona_chat_delete_takes_the_compression_lineage_with_a_real_session_db(
-    monkeypatch, capsys, isolate_agent_runtime_root, tmp_path
-):
-    """A real SessionDB goes through ``session_extensions.delete_compression_lineage``:
-    the root's compression continuation leaves with it, an explicit branch stays."""
-    from agent_runtime.chat_verbs import chat_delete
-    from agent_runtime.chats import create_operator_chat
-    from agent_runtime.chats.sessions import open_chat
-    from hermes_cli.harness_parts.persona import chat_commands
-    from tests._downstream.state_db_scope import open_test_store
-
-    cfg = _assignment_config()
-    db = open_test_store(tmp_path / "state.db")
-    monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
-    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
-
-    instance = create_operator_chat(
-        PersonaInstanceStore(),
-        persona_id="profile_reviewer",
-        display_name="Reviewer",
-    )
-    root = instance.default_chat_session_id
-    db.sessions.create(NewSession(session_id=root, source="agent_runtime_persona_chat"))
-    db.sessions.end(root, "compression")
-    db.sessions.create(NewSession(session_id="tip", source="agent_runtime_persona_chat", parent_session_id=root))
-    db.sessions.create(
-        NewSession(
-            session_id="branch",
-            source="agent_runtime_persona_chat",
-            parent_session_id=root,
-            model_config={"_branched_from": root},
-        )
-    )
-
-    code = chat_commands._cmd_persona_chat_delete(
-        SimpleNamespace(
-            session_id=root,
-            persona_id=instance.persona_id,
-            persona_instance_id=instance.id,
-            requested_by="test",
-            json=True,
-        )
-    )
-
-    assert code == 0, capsys.readouterr()
-    assert session_record_row(db, root) is None
-    assert session_record_row(db, "tip") is None
-    assert session_record_row(db, "branch")["parent_session_id"] is None

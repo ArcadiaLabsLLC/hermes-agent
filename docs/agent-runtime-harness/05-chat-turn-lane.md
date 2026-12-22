@@ -117,25 +117,14 @@ The facts are on the execution status read (`runtime.operator…execution_status
 for an interrupted turn), on the `turn_interrupted` history marker and on the
 refusal. A record stored in a retired state (`outcome_unknown`, `abandoned`)
 decodes as no known state and reads settled; its `provider_submitted` still
-refuses its id. Controls: `tests/agent_runtime/test_turn_that_may_have_run.py`
-and the revision-22 test in `test_chat_turn_continuity.py`.
+refuses its id. Controls: `tests/agent_runtime/test_turn_that_may_have_run.py`.
 Retry availability depends on an actually available original message; the
 marker text does not promise one. Controls are in
 `tests/agent_runtime/test_transcript_recovery.py` and
 `tests/agent_runtime/test_steer_provenance_downstream.py`.
 
 An agent's waiting question (an open clarify ticket) is settled by the next turn
-in its chat, or dismissed by the operator through `runtime.chat.clarify.dismiss`
-(`session_id`, `clarify_token`, optional `client_scope`;
-`agent_runtime/chat_verbs/clarify_dismiss.py`). The ticket store records the
-ticket `dismissed` where it records `answered`, so `clarify_waiting` stops naming
-it, and leaves one note the chat's next turn reads on its volatile tail
-(`clarify_dismissed`, consumed by that read). An already-settled or unknown ticket
-answers `ok` with its `outcome`; a ticket of another chat is `foreign_chat_session`.
-A dismissal appends `persona_chat.metadata_updated` (`change_kind: clarify_dismissed`), so the
-chat's row in the agent list clears its `clarify_token` in place (doc 03, `persona_chat_turn`).
-Controls are in `tests/agent_runtime/test_clarify_dismiss.py` and
-`tests/agent_runtime/test_agent_list_pushes_waits_and_approvals.py`.
+in its chat. Controls are in `tests/agent_runtime/test_agent_list_pushes_waits_and_approvals.py`.
 
 `agent_runtime/chat_turn/engine/operator_message.py::normalize_operator_message` is the admission
 policy for RPC, CLI and steering: nonempty text up to 64,000 Unicode characters,
@@ -148,25 +137,6 @@ another post-admission slice. The real admission/handler proof is
 
 `agent_runtime/chats/sessions/persona_chat_history/text.py::message_preview` marks abbreviated
 history rows with `text_truncated`, `text_total_chars` and `content_ref`.
-`rpc_methods/chat_verbs.py` registers `runtime.persona.chat.content` on the existing
-Console tier. Its reader, `persona_chat_history/content.py::read_chat_content`,
-uses the existing scoped, read-only SessionDB door. A reference names a message
-or a real tool-call input/result; an offset selects at most 16,000 Unicode
-characters. Continuations require the returned content revision. Changed content,
-wrong ownership, hidden/missing rows and unavailable storage receive refusals.
-Display reads use upstream's compacted/ancestor history; model replay still uses
-upstream's separate replay policy. No new transcript store exists. Each window
-currently scans the session; the indexed-lookup improvement is in `runtime-queue`.
-Tests: `tests/agent_runtime/test_chat_content_read.py`.
-
-`runtime.persona.chat.history.search` (same file, same Console tier as the history read) searches one
-conversation's history without loading it: `persona_chat_history/search.py::persona_chat_session_search`
-scans the curated, un-truncated rows the history read pages (the whole compression lineage), so a hit
-never shows text that read hides. Every query term must occur in one message (case-folded substring,
-so CJK needs no tokenizer); hits come newest-first with a snippet and an `open_before` history cursor
-whose page ends at the hit. Upstream's FTS `search_messages` was not used: it reads raw rows and has no
-session filter (L5.05).
-
 The existing SQLite flush seam calls
 `agent_runtime/chats/sessions/native_persistence.py::project_native_sidecar` after upstream has
 assembled `api_content`, including synthesized sidecars. New native writes use
@@ -377,9 +347,7 @@ to clear a refusal. With both markers absent the first write seals the existing
 set. No local test can distinguish a fresh installation from one whose store
 and independent witness were both erased or rolled back together. Nor can
 the seal reconstruct evidence already lost before its first write or detect
-arbitrary in-place edits to receipt contents. Controls live in
-`tests/agent_runtime/test_chat_turn_continuity.py` and
-`tests/agent_runtime/test_first_send_start.py`.
+arbitrary in-place edits to receipt contents. 
 
 ### Admission and attachments
 
@@ -1197,7 +1165,7 @@ normal walk, and one typed field names it: `cut_off: "continuation_limit"` on th
 journal record (`native_committed` onward) and on the agent's reply row on reload (persona history and the
 operator conversation message); absent on every other reply. The window-filled exit and a cut tool call
 carry none: their reply already says so. Owner: `agent_runtime/chat_turn/engine/reply_cut_off.py`; Eternia's mirror
-`tests/fixtures/reply_cut_off_v1.json`. Pins: `tests/agent_runtime/test_reply_cut_off.py`.
+`tests/fixtures/reply_cut_off_v1.json`.
 
 **A cut-off turn says so on reload, and a steer it accepted is not lost** (2026-11-12). A dead executor's
 in-flight record reads as `interrupted` while its root lease is free (`persona_chat_history.markers`), and the
@@ -1219,8 +1187,7 @@ turn's own send in `active.json` (`send_args`, the busy-root queue's persisted s
 whose lease is free at once, rather than at the operator's next send; a held lease is a live turn and is
 skipped (`tests/agent_runtime/test_dead_turn_steer_boot_requeue.py`). Each `steer-next-…` send names the
 operator steers it delivers (`steer_of`, a list of their client message ids; `leftover_steer._name_steers`), the
-turn writes that ahead on its journal record, and the stored operator row carries it
-(`tests/agent_runtime/test_steer_next_turn_names_its_steer.py`). All three sites write the send through
+turn writes that ahead on its journal record, and the stored operator row carries it. All three sites write the send through
 `leftover_steer._next_turn_send`: a steer typed at an until-done pass keeps that pass's send (it is a turn
 of the run); any other late steer is queued as the operator's own ordinary message (owner ruling 2026-11-12:
 "an ordinary chat message") — their requester, no time budget, the agent's own folder, none of the first
@@ -1229,11 +1196,9 @@ is reported ended once and a steer typed on a paired device is answered on that 
 its sender on the accepted record (`send_origin()` at `_cmd_mission_chat_steer` → the record's `send_origin`,
 `mission_chat_steer.accepted_steer_origin`); a record naming none is answered as a send whose sender has gone.
 Of an operator's own send the late turn keeps only the chat's choices (`_CHAT_CHOICES`: model, provider,
-`use_agent_default`, surface prompt, intent) (`tests/agent_runtime/test_late_steer_at_a_work_turn.py`,
-`tests/agent_runtime/test_late_steer_is_an_ordinary_message.py`). The next turn is sent the hand-back
+`use_agent_default`, surface prompt, intent). The next turn is sent the hand-back
 minus the ended turn's own runtime notices (`leftover_steer._next_turn_text`: the wall checkpoint's nudge
-speaks to the turn it was steered into), and a hand-back holding nothing else queues no turn
-(`tests/agent_runtime/test_late_steer_without_the_ended_turns_notice.py`). The door also redacts a steer before the agent takes it
+speaks to the turn it was steered into), and a hand-back holding nothing else queues no turn. The door also redacts a steer before the agent takes it
 (`redacted_chat_text`, idempotent): a steer row is the one row sent BEFORE its first flush, and the flush's wire
 boundary rewrites the live row, so an unredacted steer was sent in two forms and broke the cached
 prefix from that row on (`tests/agent_runtime/test_steer_redacted_at_the_door.py`). Pins: `tests/agent_runtime/test_cut_off_turn_marker_after_tool_step.py`,

@@ -464,33 +464,10 @@ def test_explicit_profile_creation_gets_its_own_identity_over_rpc(qa_persona):
     # Its own name: a second agent never takes the first's
     # (RT-INDEPENDENT-AGENT-COPY-HAS-ONE-ACTION).
     second = create("second-profile-copy", display_name="Another new agent")
-    # The operator chat opens on a placed instance (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT),
-    # so the Default workspace the serve boot makes has to exist.
-    from agent_runtime.workspaces import ensure_default_scope
-
-    ensure_default_scope(boot=True)
-    chat_reply = serve_rpc.handle_request({
-        "jsonrpc": "2.0", "id": "chat", "method": "runtime.persona.instance.create",
-        "params": {"persona_id": "qa", "display_name": "A new agent", "client_message_id": "existing-persona-chat"},
-    })
-    chat = chat_reply["result"]
     keys = ("persona_id", "profile_id", "persona_instance_id", "session_id")
     assert [first[key] for key in keys] == [retry[key] for key in keys]
     assert all(first[key] != second[key] for key in keys)
-    assert chat["persona_id"] == qa_persona.id
     assert first["persona_id"] != qa_persona.id
-
-    opened = serve_rpc.handle_request({
-        "jsonrpc": "2.0", "id": "new-chat", "method": "runtime.persona.instance.open_chat",
-        "params": {
-            "persona_id": first["persona_id"],
-            "persona_instance_id": first["persona_instance_id"],
-            "idempotency_key": "new-chat",
-            "new_session": True,
-        },
-    })["result"]
-    assert opened["persona_instance_id"] == first["persona_instance_id"]
-    assert opened["session_id"] != first["session_id"]
 
 
 def test_a_rolled_back_key_refuses_its_own_replay(qa_persona):

@@ -72,8 +72,7 @@ budgets it, and pushes when it settles. Its modules:
   folded into one digest.
 - ``mission_chat_clarify``: Non-blocking ``clarify`` bridge for the Mission Control operator/relay lane.
 - ``mission_chat_door``: The runtime's door onto the CLI's mission-chat turn (program ruling Q10).
-- ``mission_chat_slots``: The handlers the CLI binds onto the mission-chat door (the instance-create verb, the turn's
-  context resolvers), one table per process.
+- ``mission_chat_slots``: The composer of a turn's context resolvers the CLI binds, one per process.
 - ``mission_chat_finalization``: A mission-chat turn's bookkeeping after its reply: deferred past the chat-root
   lease, and warned on, never silent.
 - ``mission_chat_outcome``: Mission-chat turn OUTCOME vocabulary — ``execution_state`` / ``error_kind``.

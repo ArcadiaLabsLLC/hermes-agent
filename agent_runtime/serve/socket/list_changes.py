@@ -31,7 +31,7 @@ chats          ``persona_instance_id``, ``session_id``,        a new chat of the
                                                                (``turn_started``, ``turn_ended``),
                                                                or its question was ``asked`` or
                                                                ``answered`` (answered or dismissed);
-                                                               ``runtime.persona.chat.list``
+                                                               ``runtime.operator.conversation.list``
 calls          (none)                                          a paired computer's call opened, was
                                                                forgotten, or a dialer's state or last
                                                                failure moved; ``runtime.gateway.call.calls``

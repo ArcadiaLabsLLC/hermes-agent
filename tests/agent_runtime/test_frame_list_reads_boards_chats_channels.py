@@ -101,9 +101,9 @@ def test_an_unknown_id_is_not_found(method, params):
 @pytest.mark.parametrize(
     "method,params",
     [
-        ("runtime.persona.chat.list", {"persona_instance_id": 7}),
-        ("runtime.persona.chat.list", {"persona_instance_id": " "}),
-        ("runtime.persona.chat.list", {"workspace_id": "w"}),
+        ("runtime.persona.chat.get", {"session_id": 7}),
+        ("runtime.persona.chat.get", {"session_id": " "}),
+        ("runtime.persona.chat.get", {"session_id": "s", "workspace_id": "w"}),
         ("runtime.operator.channel.get", {"channel_id": 3}),
         ("runtime.operator.channel.list", {"workspace_id": "w"}),
         ("runtime.persona.instance.resolve", {"persona_instance_ids": "personainst_x"}),

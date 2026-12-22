@@ -11,8 +11,8 @@ and RT-FU-PERSONA-PREWARM-PAYS-SECONDS-FOR-EVERY-AGENT-TYPE).
 * :func:`home_agent_persona_id` is the ONE ordering of Home's agent — Neko Mission
   Lead, else Base, else the only agent. Eternia reads its answer off the
   ``home_agent`` key of that agent's row and keeps no ordering of its own.
-* :func:`mark_readied` is the demand: ``runtime.persona.prewarm`` (Eternia sends
-  it when an agent is selected or opened) and a chat turn's admission call it.
+* :func:`mark_readied` is the demand: a chat opened or worked in on the session owner
+  (``serve.socket.owner_activity``) and an agent copy made call it.
   It is state, not a cache: it says only which agents were asked for, and the
   serve's process holds it for its life.
 * A build walks Home's agent and the readied set; every other agent's row says

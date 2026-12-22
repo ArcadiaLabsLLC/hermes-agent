@@ -2,16 +2,14 @@
 
 * RT-FU-THE-AGENT-LIST-SAYS-WHICH-CHATS-WAIT-FOR-YOUR-ANSWER: every frame chat row carries
   ``clarify_token`` (the waiting question's token, or ``None``), in the core and in the root's
-  ``persona_chat_turn`` overlay; an answer clears it, and a dismissal clears it through an event
-  that rides that root's overlay.
+  ``persona_chat_turn`` overlay; an answer clears it.
 * RT-FU-A-PENDING-APPROVAL-ARRIVES-AS-AN-UPDATE: a chat turn's approval is in the ``running_work``
   section's ``pending_approvals`` while it waits, announced by ``running_work.approval_raised`` and
   ``running_work.approval_settled``, which ride the section frame (alone) or the turn overlay (in a
   turn batch).
 
 Real stores, the real overlay read, the real gateway queue; no serve or provider process.
-Killing mutations, each red recorded in the landing commit: the row stamp writing ``None``; the
-``clarify_dismissed`` change kind dropped from ``stream.frames``; ``_notify_root`` without its
+Killing mutations, each red recorded in the landing commit: the row stamp writing ``None``; ``_notify_root`` without its
 ``approval_raised`` call; the approval arm of ``_is_running_work_event`` dropped.
 """
 

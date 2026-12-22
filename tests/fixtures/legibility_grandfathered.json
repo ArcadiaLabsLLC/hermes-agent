@@ -162,7 +162,7 @@
   },
   {
    "depth": 2,
-   "lines": 119,
+   "lines": 113,
    "unit": "agent_runtime/chats/sessions/persona_open_chat.py|perform_persona_instance_open_chat"
   },
   {
@@ -282,7 +282,7 @@
   },
   {
    "depth": 1,
-   "lines": 125,
+   "lines": 111,
    "unit": "agent_runtime/serve/rpc/serve_rpc/method_manifest.py|manifest"
   },
   {

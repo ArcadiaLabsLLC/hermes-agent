@@ -45,19 +45,13 @@ def _row(*_args: Any, **_kwargs: Any) -> dict:
 
 
 RULE_SET = "runtime.persona.chat.rule.set"
-#: Verbs of the old chat engine; they go with it.
-OLD_ENGINE_TWINS = (
-    "runtime.chat.clarify.dismiss", "runtime.chat.queue_skill", "runtime.chat.turn.resolve", "runtime.chat.turn_audit",
-    "runtime.persona.chat.archive", "runtime.persona.chat.delete", "runtime.persona.chat.history",
-    "runtime.persona.chat.queue", "runtime.persona.chat.rename", "runtime.persona.chat.unarchive",
-    "runtime.persona.instance.create",
-)
+TURN_AUDIT = "runtime.chat.turn_audit"
 
 
 def test_every_twin_is_published_sorted():
     published = serve_rpc.manifest()["params"]
     rows = {**HEALTH_METHOD_PARAMS, **CHAT_VERB_METHOD_PARAMS, **REALM_METHOD_PARAMS}
-    assert set(rows) - set(OLD_ENGINE_TWINS) == {"runtime.health", RULE_SET, *REALM_METHODS}
+    assert set(rows) == {"runtime.health", RULE_SET, TURN_AUDIT, *REALM_METHODS}
     assert set(REALM_METHOD_PARAMS) == set(REALM_METHODS) and len(REALM_METHODS) == 9
     for name, keys in rows.items():
         assert name in serve_rpc.registry._METHODS
@@ -73,40 +67,6 @@ def test_the_standing_rule_publishes_exactly_the_keys_it_reads(monkeypatch):
     reply = serve_rpc.registry._METHODS[RULE_SET]("r", recorder)
     assert reply.get("result") == {"ok": True}, reply
     assert sorted(recorder.asked) == list(CHAT_VERB_METHOD_PARAMS[RULE_SET])
-
-
-@pytest.mark.parametrize("name", OLD_ENGINE_TWINS)
-def test_a_chat_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
-    from contextlib import nullcontext
-    from types import SimpleNamespace
-
-    from agent_runtime.chats import queue_skill
-    from agent_runtime.chat_verbs import clarify_dismiss, turn_resolve
-    from agent_runtime.chat_verbs import archive, chat_delete, door, rename
-    from agent_runtime.chat_views import audit, history
-
-    values = {
-        "action": "dismiss", "before": None, "clarify_token": "clarify-0123456789ab", "client_message_id": "c1",
-        "client_scope": "a" * 64, "display_name": "D", "limit": 5, "persona_id": "neko", "persona_instance_id": "pi_1",
-        "reason": None, "requested_by": None, "session_id": "s1", "skill": "sk", "skills": None, "title": "T",
-        "turn_id": "t1",
-    }
-    monkeypatch.setattr(door, "run_cli_chat_verb", _row)
-    # The delete is the chats feature's own sequence (c0ca08e8ea), no longer the CLI verb door.
-    monkeypatch.setattr(chat_delete, "delete_chat", lambda _ask: (0, _row(), ""))
-    monkeypatch.setattr(history, "persona_chat_history_page", _row)
-    monkeypatch.setattr(history, "persona_chat_send_queue", _row)
-    monkeypatch.setattr(turn_resolve, "resolve_chat_turn", _row)
-    monkeypatch.setattr(queue_skill, "queue_skills_next_turn", _row)
-    monkeypatch.setattr(audit, "turn_audit", _row)
-    monkeypatch.setattr(archive, "apply_persona_chat_archived", _row)
-    monkeypatch.setattr(rename, "saved_chat", lambda *_args, **_kwargs: nullcontext(SimpleNamespace(db=None)))
-    monkeypatch.setattr(rename, "_write_title", _row)
-    monkeypatch.setattr(clarify_dismiss, "dismiss_clarify_question", _row)
-    recorder = _RecordingParams({key: values[key] for key in CHAT_VERB_METHOD_PARAMS[name]})
-    reply = serve_rpc.registry._METHODS[name]("r", recorder)
-    assert reply.get("result") == {"ok": True}, reply
-    assert sorted(recorder.asked) == list(CHAT_VERB_METHOD_PARAMS[name])
 
 
 @pytest.mark.parametrize("name", sorted(REALM_METHOD_PARAMS))

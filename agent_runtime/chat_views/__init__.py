@@ -1,5 +1,5 @@
 """What the operator sees of a chat: the console's channel rows, one conversation, session inspection, the mission
-list, a history page and the turn audit.
+list and the turn audit.
 
 The door of the fork feature ``chat-views``: the serve's RPC methods, the harness CLI and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules:
@@ -14,13 +14,10 @@ import only the names in ``__all__``; the modules here import one another, never
   tool calls).
 - ``turn_interleave.py``: seats a turn's tool calls between the things it said, in the order its recorded elements
   ran.
-- ``operator_conversation.py``: validates the exact operator chat a console call addresses and reads its
-  conversation and status from the existing stores.
+- ``operator_conversation.py``: validates the exact operator chat a console call addresses.
 - ``operator_session_inspection.py``: reads what a console session runs with: its settings, permissions, skills and
   memory.
 - ``mission_list.py``: one live projection for the mission deck, attention list, exact navigation and list notices.
-- ``history.py``: answers one chat's transcript page, its history search, its pending send queue and one tool call's
-  input and output.
 - ``audit.py``: reads what a persona's or chat's turns did from the turn journal: tool calls, files written,
   worktrees, branches, commits, model and tokens, newest first.
 """
@@ -42,16 +39,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "operator_channel_rows": "agent_runtime.chat_views.listing",
     "operator_channel_summary": "agent_runtime.chat_views.summary",
     "operator_conversation": "agent_runtime.chat_views.operator_conversation",
-    "operator_conversation_status": "agent_runtime.chat_views.operator_conversation",
     "operator_session_read": "agent_runtime.chat_views.operator_session_inspection",
-    "persona_chat_history_page": "agent_runtime.chat_views.history",
-    "persona_chat_history_search": "agent_runtime.chat_views.history",
-    "persona_chat_send_queue": "agent_runtime.chat_views.history",
-    "persona_chat_tool_io": "agent_runtime.chat_views.history",
     "as_read_by": "agent_runtime.chat_views.listing",
     "read_operator_channel": "agent_runtime.chat_views.listing",
     "read_operator_channel_list": "agent_runtime.chat_views.listing",
-    "read_operator_conversation": "agent_runtime.chat_views.operator_conversation",
     "turn_audit": "agent_runtime.chat_views.audit",
     "validate_operator_conversation": "agent_runtime.chat_views.operator_conversation",
 }

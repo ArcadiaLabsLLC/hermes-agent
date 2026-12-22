@@ -68,6 +68,7 @@ REPLY = "vermilion-harbour-sonnet"
 NEEDLES = (SECRET, CHAT, REPLY)
 KEY_ENV = "PHONE_E2E_PROVIDER_KEY"
 PROVIDER = "phone-test"
+ACCOUNT = "c" * 64
 
 
 class Provider(BaseHTTPRequestHandler):
@@ -206,22 +207,27 @@ def _sign_in(phone: Phone) -> None:
     assert view["state"] == "succeeded", view
 
 
-def _reserved_chat_turn(phone: Phone, install_id: str) -> dict:
-    """The turn a phone's chat sends: ``runtime.chat.message``, which reserves the turn (its accept
-    records the serve's process identity) before a worker runs it; read to its ``exit`` frame. It is sent into
-    Home's ready chat, hidden until the serve's send-accepted hook shows it."""
-    asked = len(Provider.requests)
-    ready = phone.call("runtime.home.next_chat.ensure", {"persona_id": "phone_agent", "client_scope": "c" * 64})
-    params = {"install_id": install_id, "client_scope": "c" * 64, "turn_request_id": "phone-reserved-1",
-              "persona_id": "phone_agent", "persona_instance_id": ready["persona_instance_id"],
-              "session_id": ready["session_id"], "message": f"Please remember {CHAT}"}
-    phone.serve.send(json.dumps({"jsonrpc": "2.0", "id": "reserved", "method": "runtime.chat.message",
-                                 "params": params}))
-    frame = phone.frames.wait_for(lambda f: f.get("id") == "reserved" and ("result" in f or "error" in f))
-    ack = frame.get("result") or {"error": frame.get("error")}
-    rid = ack.get("request_id")
-    exit_frame = phone.frames.wait_for(lambda f: f.get("id") == rid and f.get("event") == "exit", 120) if rid else None
-    lines = [f for f in phone.frames.frames if f.get("id") == rid and f.get("event") != "exit"]
+def _gateway(phone: Phone, method: str, **params) -> dict:
+    """One chat line on the app's pipe, as Eternia writes it: the session owner's raw answer frame."""
+    phone._n += 1
+    rid = f"g{phone._n}"
+    phone.serve.send(json.dumps({"gw": {"jsonrpc": "2.0", "id": rid, "method": method, "params": params}}))
+    return phone.frames.wait_for(lambda f: f.get("gw", {}).get("id") == rid)["gw"]
+
+
+def _chat_turn(phone: Phone, install_id: str, seat: str) -> dict:
+    """The turn a phone's chat sends, on the session owner inside the app, in a chat of the account's own."""
+    asked, on = len(Provider.requests), {"profile": "default"}
+    made = _gateway(phone, "session.create", request_id="phone-1", source="gui", follow_profile_config=True, **on)
+    assert "result" in made, made
+    chat = {"session_id": made["result"]["session_id"], **on}
+    stamped = _gateway(phone, "plugin.eternia-harness.chat_owner.stamp", persona_instance_id=seat,
+                       client_scope=ACCOUNT, **chat)
+    assert "result" in stamped, stamped
+    sent = _gateway(phone, "prompt.submit", text=f"Please remember {CHAT}", submission_id="phone-turn-1", **chat)
+    assert "result" in sent, sent
+    done = phone.frames.wait_for(lambda f: f.get("gw", {}).get("params", {}).get("type") == "message.complete"
+                                 and f["gw"]["params"].get("session_id") == chat["session_id"], 120)["gw"]["params"]
     # Intelligence Chat's first call (RT-PHONE-DISCUSSION-SERVICE-NOT-BOUND-IN-THE-APP).
     phone.serve.send(json.dumps({"jsonrpc": "2.0", "id": "discussion", "method": "runtime.discussion.capabilities",
                                  "params": {}}))
@@ -230,11 +236,10 @@ def _reserved_chat_turn(phone: Phone, install_id: str) -> dict:
     work = [f["line"] for f in phone.frames.frames if f.get("event") == "stderr"
             and "work engine did not start" in f.get("line", "")]
     listed = phone.call("runtime.operator.conversation.list",
-                        {"install_id": install_id, "client_scope": "c" * 64, "limit": 100})["conversations"]
-    return {"ack": ack, "exit_code": exit_frame and exit_frame.get("code"), "lines": lines[-40:],
-            "listed": ready["session_id"] in {row["session_id"] for row in listed},
-            "discussion": discussion, "work_engine_failed": work, "model_requests": len(Provider.requests) - asked,
-            "reply_seen": any(REPLY in json.dumps(f) for f in lines)}
+                        {"install_id": install_id, "client_scope": ACCOUNT, "limit": 100})["conversations"]
+    return {"payload": done["payload"], "chat": chat, "discussion": discussion, "work_engine_failed": work,
+            "listed": chat["session_id"] in {row["session_id"] for row in listed},
+            "model_requests": len(Provider.requests) - asked}
 
 
 def _what_the_turn_left(home: Path, store: FakeHostSecureStore) -> dict:
@@ -254,52 +259,34 @@ def _what_the_turn_left(home: Path, store: FakeHostSecureStore) -> dict:
     }
 
 
-def _gateway_answer(peer, method: str, params: dict) -> dict:
-    """The in-process gateway's raw answer frame (``peer.call`` keeps only the error code)."""
-    import uuid
-    from concurrent.futures import Future
-
-    rid, future = uuid.uuid4().hex, Future()
-    with peer._lock:
-        peer._pending[rid] = future
-    try:
-        peer.write({"jsonrpc": "2.0", "id": rid, "method": method, "params": params})
-        return future.result(timeout=60)
-    finally:
-        with peer._lock:
-            peer._pending.pop(rid, None)
-
-
-def _absent_features(wheel: str) -> dict:
-    """What the owner's phone decisions left out (2026-09-30), asked of the live in-process gateway
-    after the turn: D3 the secrets vault (``vault.*``), D5 typed slash commands (``slash.exec``: the
-    worker it would start is a stand-in), D4 DuckDuckGo search (``plugins.web.ddgs``)."""
+def _absent_features(phone: Phone) -> dict:
+    """What the owner's phone decisions left out (2026-09-30), asked of the session owner after the turn: D3 the
+    secrets vault (``vault.*``), D4 DuckDuckGo search (``plugins.web.ddgs``)."""
     from agent.web_search_registry import list_providers
-    from agent_runtime.chat_turn import operator_gateway_session
 
     out = {"web_providers": sorted(p.name for p in list_providers()),
            "ddgs_loaded": sorted(m for m in sys.modules if m.startswith("plugins.web.ddgs"))}
-    if wheel != "phone":  # the full wheel's vault is real: listing it would open an OS keyring
-        return out
-    actor = next(iter(operator_gateway_session._actors.values()))
-    peer, session_id = actor.peer.transport, actor.sid
-    out["vault"] = {m: _gateway_answer(peer, m, {}) for m in ("vault.list", "vault.sources", "vault.lock")}
-    out["slash"] = _gateway_answer(peer, "slash.exec", {"session_id": session_id, "command": "/help"})
+    out["vault"] = {m: _gateway(phone, m) for m in ("vault.list", "vault.sources")}
     return out
 
 
-def _store_the_phone_agent() -> None:
+def _store_the_phone_agent() -> str:
     """The stored agent the chat turn addresses: only a stored persona takes a turn, so the app's own
-    (default) profile is given its persona row before the serve starts."""
+    (default) profile is given its persona row before the serve starts. Answers its copy's id."""
     from agent_runtime.agents import AgentStore
     from agent_runtime.vocabulary import AgentPersona
     from hermes_cli.harness_parts.init_commands import init_harness_store
 
     AgentStore().save(AgentPersona("phone_agent", "Default", "profile", hermes_profile="default"))
-    init_harness_store()  # as the phone's boot does: the default workspace Home's ready chat is placed in
+    init_harness_store()  # as the phone's boot does
+    from agent_runtime.chats import reuse_or_place
+
+    placed, refused = reuse_or_place("phone_agent")
+    assert placed, refused
+    return placed
 
 
-def phone_turn(app: Path, wheel: str = "phone") -> dict:
+def phone_turn(app: Path) -> dict:
     """Sign in and run one chat turn over ``EmbeddedServe`` frames; report what the turn left.
 
     Runs in the child interpreter the test starts (:data:`_CHILD`), so the phone wheel's absent
@@ -312,12 +299,13 @@ def phone_turn(app: Path, wheel: str = "phone") -> dict:
         os.environ[name] = value
     os.environ.pop(KEY_ENV, None)
     os.environ["HERMES_HEAD_HOME"] = os.environ["HERMES_HOME"]  # as the phone's host sets it
+    os.environ["HERMES_SESSION_OWNER_CHATS"] = "1"
     home = Path(os.environ["HERMES_HOME"])
     Provider.requests = []
     provider = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
     threading.Thread(target=provider.serve_forever, daemon=True).start()
     _phone_config(home, provider.server_port)
-    _store_the_phone_agent()
+    seat = _store_the_phone_agent()
     wire._DRIVERS[PROVIDER] = _sign_in_driver
     store = FakeHostSecureStore()
     store.bind(profile="phone-e2e", store_root=app)
@@ -331,7 +319,7 @@ def phone_turn(app: Path, wheel: str = "phone") -> dict:
 
     subprocess.Popen = RecordingPopen
     frames = Frames()
-    serve = EmbeddedServe(frames.on_frame, harness=serve_harness())
+    serve = EmbeddedServe(frames.on_frame, harness=serve_harness(), phone_account_scope=lambda: ACCOUNT)
     serve.start()
     phone = Phone(serve, frames)
     try:
@@ -339,18 +327,15 @@ def phone_turn(app: Path, wheel: str = "phone") -> dict:
         assert install_id
         _sign_in(phone)
         os.environ.pop(KEY_ENV, None)  # the chat must find the key through the host store, not this process
-        reserved = _reserved_chat_turn(phone, install_id)
-        absent = _absent_features(wheel)
+        turn = _chat_turn(phone, install_id, seat)
+        absent = _absent_features(phone)
     finally:
         serve.close()
         exit_code = serve.wait(60)
         provider.shutdown()
         provider.server_close()
         subprocess.Popen = real_popen
-    return {"turn": "completed" if reserved["exit_code"] == 0 else reserved["exit_code"],
-            "turn_tail": json.dumps(reserved["lines"])[-3000:],
-            "reply": REPLY if reserved["reply_seen"] else None, "exit_code": exit_code, "spawned": spawned,
-            "absent": absent, "reserved": reserved, "psutil_stand_in": _psutil_is_the_stand_in(),
+    return {"turn": turn, "exit_code": exit_code, "spawned": spawned, "absent": absent, "psutil_stand_in": _psutil_is_the_stand_in(),
             **_what_the_turn_left(home, store)}
 
 
@@ -360,20 +345,18 @@ def _psutil_is_the_stand_in() -> bool:
     return psutil_stand_in.is_stand_in(sys.modules.get("psutil"))
 
 
-#: The child. ``phone``: its only first-party tree is the phone wheel's app tree
+#: The child. Its only first-party tree is the phone wheel's app tree
 #: (:func:`_stage_phone_wheel`) — directory scans (the tool registry, the plugin loader) see only the
 #: files the wheel ships, and with no ``.git`` nothing asks ``git`` for Hermes's version. A finder on
 #: top records every import of a switched-off module outside a ``find_spec`` presence probe, with the
-#: line that made it — a turn that swallows the ImportError still reached into the switched-off
-#: tree. ``full``: the checkout, every module installed, the version primed as a wheel's stamp.
+#: line that made it — a turn that swallows the ImportError still reached into the switched-off tree.
 _CHILD = r"""
 import json, sys
 from pathlib import Path
 
-app, test_file, wheel, checkout = Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4]).resolve()
-OFF = tuple(json.loads(sys.argv[5]))
-OMITTED = frozenset(json.loads(sys.argv[6]))
-FORCED = frozenset(json.loads(sys.argv[7]))  # switched off, yet the profile ships it by name
+app, test_file, checkout = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]).resolve()
+OFF = tuple(json.loads(sys.argv[4]))
+OMITTED = frozenset(json.loads(sys.argv[5]))
 root = Path.cwd().resolve()
 if sys.platform == "win32":
     # CPython's platform module asks WMI for the Windows version and, when WMI times out on a busy
@@ -386,8 +369,7 @@ if sys.platform == "win32":
         return system or "Microsoft Windows", release, f"{w.major}.{w.minor}.{w.build}"
 
     _platform._syscmd_ver = _ver_without_a_subprocess
-if wheel == "phone":
-    sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() != checkout]
+sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() != checkout]
 
 class _NoOmitted:
     # The phone wheel ships no psutil, pydantic, ...; the test venv has them. Every finder answers "not found",
@@ -404,14 +386,15 @@ class _NoOmitted:
     def __getattr__(self, name):
         return getattr(self.inner, name)
 
-if wheel == "phone":
-    if "psutil" not in OMITTED or (loaded := OMITTED & set(sys.modules)):
-        raise SystemExit(f"control failed: the phone child could not hide {loaded or 'psutil'}")
-    sys.meta_path[:] = [_NoOmitted(f) for f in sys.meta_path]
+if "psutil" not in OMITTED or (loaded := OMITTED & set(sys.modules)):
+    raise SystemExit(f"control failed: the phone child could not hide {loaded or 'psutil'}")
+sys.meta_path[:] = [_NoOmitted(f) for f in sys.meta_path]
 attempts = []
 
-def _off(name):
-    return name not in FORCED and any(name == m or name.startswith(m + ".") for m in OFF)
+def _off(name):  # switched off, and in neither of the wheel's two trees (the packager ships what kept code imports lazily)
+    rel = name.replace(".", "/")
+    return any(name == m or name.startswith(m + ".") for m in OFF) and not any(
+        (tree / (rel + ".py")).exists() or (tree / rel).is_dir() for tree in (root, root.parent / "phone_forced"))
 
 def _importer(frame):
     probe = False
@@ -436,49 +419,44 @@ class PhoneWheel:
                 attempts.append({"module": name, "site": rel, "line": line})
             raise ModuleNotFoundError(f"not in the phone wheel: {name}", name=name)
 
-if wheel == "phone":
-    sys.meta_path.insert(0, PhoneWheel())
-    import hermes_cli
-    if not Path(hermes_cli.__file__).resolve().is_relative_to(root):
-        raise SystemExit(f"control failed: hermes_cli imported from {hermes_cli.__file__}, not the staged wheel")
-    try:
-        import tools.terminal_tool  # noqa: F401
-        raise SystemExit("control failed: tools.terminal_tool imported")
-    except ModuleNotFoundError:
-        pass
+sys.meta_path.insert(0, PhoneWheel())
+import hermes_cli
+if not Path(hermes_cli.__file__).resolve().is_relative_to(root):
+    raise SystemExit(f"control failed: hermes_cli imported from {hermes_cli.__file__}, not the staged wheel")
+try:
+    import tools.terminal_tool  # noqa: F401
+    raise SystemExit("control failed: tools.terminal_tool imported")
+except ModuleNotFoundError:
+    pass
 
 scanned = []
-if wheel == "phone":  # what upstream's directory scan imported (model_tools calls it at its import)
-    import tools.registry as _registry
+# What upstream's directory scan imported (model_tools calls it at its import).
+import tools.registry as _registry
 
-    _real_discover = _registry.discover_builtin_tools
+_real_discover = _registry.discover_builtin_tools
 
-    def _recording_discover(*args, **kwargs):
-        found = _real_discover(*args, **kwargs)
-        scanned.extend(found)
-        return found
+def _recording_discover(*args, **kwargs):
+    found = _real_discover(*args, **kwargs)
+    scanned.extend(found)
+    return found
 
-    _registry.discover_builtin_tools = _recording_discover
-
-if wheel == "full":  # a checkout carries .git; the wheel's version is its stamp, never `git describe`'s
-    import hermes_cli.version_info as version_info
-    version_info._cached_version_info = version_info.VersionInfo("0.0.0", "0.0.0", 0, "0" * 39 + "1", None, "build")
+_registry.discover_builtin_tools = _recording_discover
 
 import importlib.util
 spec = importlib.util.spec_from_file_location("phone_turn_scenario", test_file)
 scenario = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(scenario)
-result = scenario.phone_turn(app, wheel)
+result = scenario.phone_turn(app)
 result["attempted"] = attempts
 result["registry_loaded"] = "terminal_backends.process_registry" in sys.modules
 result["scanned"] = scanned
-if wheel == "phone":  # the forced tree resolves through the path the entry mounted (the recorder bypassed)
-    import importlib.machinery
-    import tools
+# The forced tree resolves through the path the entry mounted (the recorder bypassed).
+import importlib.machinery
+import tools
 
-    result["tools_path"] = list(tools.__path__)
-    found = importlib.machinery.PathFinder.find_spec("tools.terminal_tool", tools.__path__)
-    result["forced_origin"] = found.origin if found else None
+result["tools_path"] = list(tools.__path__)
+found = importlib.machinery.PathFinder.find_spec("tools.terminal_tool", tools.__path__)
+result["forced_origin"] = found.origin if found else None
 print("RESULT " + json.dumps(result), flush=True)
 # The turn's daemon threads (auto-title, the token writer) outlive the serve; interpreter exit with
 # one of them holding the import lock hangs in SessionDB.__del__'s lazy import (a runtime-queue row).
@@ -490,13 +468,11 @@ os._exit(0)
 
 
 def _stage_phone_wheel(dest: Path) -> tuple[str, ...]:
-    """Lay out the phone wheel's app tree at *dest*: the profile gate's kept modules (the closure walk,
-    their enclosing packages) with the packager's own file list (package data, resources, the build
-    stamp), and beside it (``dest.parent / phone_forced``) the packager's sibling tree — the forced set's
-    ``tools`` / ``plugins`` modules, which the embedded entry mounts and upstream's directory scans must
-    never see. The rest of the forced set is not staged: the switched-off modules kept code imports
-    unguarded are the gate's work list, and the turn must not reach them (the recorder refuses every
-    switched-off name, staged or not). Returns the switched-off prefixes."""
+    """Lay out the phone wheel at *dest*, file for file as the packager does: the modules the profile keeps AND the
+    switched-off ones kept code imports lazily (``scripts/bundles/plan.py::forced_modules``), with the packager's own
+    file list (package data, resources, the build stamp). Beside it (``dest.parent / phone_forced``) lies the packager's
+    sibling tree: the forced ``tools`` / ``plugins`` modules, which the embedded entry mounts and upstream's directory
+    scans must never see. Returns the switched-off prefixes."""
     from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_closure import walking_for
     from tests._downstream.import_rows_memo import memoized_import_rows
@@ -520,9 +496,9 @@ def _stage_phone_wheel_uncached(dest: Path) -> tuple[str, ...]:
 
     manifest = load_profile("bundled-phone")
     walk, index = profile_walk(manifest, parents=True)
-    kept = _with_parents(set(walk.kept) | set(manifest.packaging_forced_modules), index)
     loaded = forced_modules(walk, index)
-    sibling = forced_tree_plan(manifest, _with_parents(kept | loaded, index), loaded)
+    kept = _with_parents(set(walk.kept) | set(manifest.packaging_forced_modules) | loaded, index)
+    sibling = forced_tree_plan(manifest, kept, loaded)
     plan = Plan(profile=manifest.profile, target="android_arm64", python_version="3.14",
                 first_party=kept | sibling, pinned=loaded, distributions=set(), sibling=sibling)
     files = first_party_files(plan, index, tracked_files(), manifest.packaging_resources,
@@ -579,7 +555,8 @@ def _device_env() -> dict[str, str]:
         keep.append(str(Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32"))
     else:
         keep += ["/usr/bin", "/bin"]
-    return {**os.environ, "PATH": os.pathsep.join(keep)}
+    # INVOCATION_ID: a test host's own systemd unit, whose stop time the gateway asks ``systemctl`` for.
+    return {**{k: v for k, v in os.environ.items() if k != "INVOCATION_ID"}, "PATH": os.pathsep.join(keep)}
 
 
 @pytest.mark.parametrize("platform", ["android", "ios"])
@@ -596,34 +573,26 @@ def test_phone_boot_skips_relaunch_when_the_module_is_present(monkeypatch, platf
 
 
 @pytest.mark.slow_native
-@pytest.mark.timeout(300)  # the phone case stages the wheel first (the packager's walk, ~40 s)
-@pytest.mark.parametrize("wheel", ["phone", "full"])
-def test_sign_in_and_one_chat_turn_leave_no_secret_on_disk_and_protect_the_history(tmp_path, wheel):
-    """``phone``: the switched-off modules are absent. ``full``: every module is installed, so the
-    background drain loads the process registry, whose import-time delegation recovery opens the
-    state DB — the key must still be only in the host store."""
+@pytest.mark.timeout(300)  # it stages the wheel first (the packager's walk, ~40 s)
+def test_sign_in_and_one_chat_turn_leave_no_secret_on_disk_and_protect_the_history(tmp_path):
+    """In the phone wheel's own files (:func:`_stage_phone_wheel`). The turn loads the process registry, whose first
+    read opens the state DB: the key must still be only in the host store."""
     from agent_runtime.install_roots import load_profile
 
-    app = tmp_path / "app"
-    profile = load_profile("bundled-phone")
-    omitted = [top for row in profile.omitted_distributions for top in row["imports"]]
-    if wheel == "phone":
-        cwd = tmp_path / "wheel"
-        off = _stage_phone_wheel(cwd)
-    else:
-        cwd, off = REPO_ROOT, tuple(profile.switched_off_modules)
-    proc = subprocess.run([sys.executable, "-c", _CHILD, str(app), __file__, wheel, str(REPO_ROOT), json.dumps(off),
-                           json.dumps(omitted), json.dumps(sorted(profile.packaging_forced_modules))],
+    app, cwd = tmp_path / "app", tmp_path / "wheel"
+    omitted = [top for row in load_profile("bundled-phone").omitted_distributions for top in row["imports"]]
+    off = _stage_phone_wheel(cwd)
+    proc = subprocess.run([sys.executable, "-c", _CHILD, str(app), __file__, str(REPO_ROOT), json.dumps(off),
+                           json.dumps(omitted)],
                           cwd=cwd, env=_device_env(), capture_output=True, text=True, encoding="utf-8",
                           errors="replace", timeout=200, check=False)
     lines = [line for line in proc.stdout.splitlines() if line.startswith("RESULT ")]
     assert proc.returncode == 0 and lines, (proc.stdout[-3000:], proc.stderr[-6000:])
     result = json.loads(lines[-1][len("RESULT "):])
 
-    assert result["turn"] == "completed", result["turn_tail"]
-    assert result["reply"] == REPLY
-    # MUTATION: bind the phone's serve doors without the chat core's hooks and the finished chat stays hidden.
-    assert result["reserved"]["listed"], "a chat finished on the embedded serve is not listed"
+    turn = result["turn"]
+    assert turn["payload"]["text"] == REPLY and turn["model_requests"] >= 1, turn
+    assert turn["listed"], "a chat finished in the app is not listed"
     assert result["exit_code"] is not None, "the embedded serve did not end at EOF"
     # Positive controls: the key and the chat really travelled, and the history holds the chat.
     assert result["chat_auth"] and all(auth == f"Bearer {SECRET}" for auth in result["chat_auth"])
@@ -631,59 +600,33 @@ def test_sign_in_and_one_chat_turn_leave_no_secret_on_disk_and_protect_the_histo
     assert result["state_db_bytes"] > 0 and result["transcript"] == [CHAT, REPLY]
     # The phone boot asked the host to protect the history folder, once, before the serve ran.
     assert result["protected"] == [result["home"]]
-    # The turn a phone's chat sends (runtime.chat.message) is RESERVED: its accept records the serve's
-    # process identity, which on a phone (no psutil: the stand-in) comes from the platform's own read
-    # (agent_runtime/vocabulary/process_start.py). The host's real psutil is hidden in the phone child, so a
-    # psutil-only read refuses the accept here as it did on the Android emulator
-    # (RT-PHONE-TURN-RESERVATION-NEEDS-PROCESS-IDENTITY). Positive control: the stand-in is in place.
-    reserved = result["reserved"]
-    if wheel == "phone":
-        assert result["psutil_stand_in"], "the phone child ran on the host's psutil, not the stand-in"
-    assert reserved["ack"].get("accepted") is True, reserved
-    # The phone wheel: nothing on the turn path reached a switched-off module except through a
-    # module-level seam (not even into an ImportError it swallowed), and no process was started —
-    # no worker, no `hermes auth login`, no python/pip probe, no git probe. Positive control: the
-    # recorder saw the auxiliary client probe for the optional managed runtime at its existing import seam.
-    if wheel == "phone":
-        assert (unseamed := _unseamed(result["attempted"])) == [], unseamed
-        assert any(a["module"] == "hermes_cli.local_runtime" and
-                   a["site"] == "agent/auxiliary_local_runtime.py" for a in result["attempted"]), result["attempted"]
-        # The forced tree (lane G6): no directory scan — the tool registry's, the plugin loader's —
-        # reached a forced module. Positive controls: the scan ran and imported the kept tools, and
-        # the forced tree was there to find, through the path the entry mounted.
-        scans = [a for a in result["attempted"]
-                 if a["site"] == "tools/registry.py" or a["site"].startswith("hermes_cli/plugins")]
-        assert scans == [], scans
-        assert "tools.todo_tool" in result["scanned"], result["scanned"]
-        forced = tmp_path / "phone_forced"
-        assert str(forced / "tools") in result["tools_path"], result["tools_path"]
-        assert Path(result["forced_origin"]) == forced / "tools" / "terminal_tool.py", result["forced_origin"]
-        # Owner decisions D3-D5: every vault.* RPC answers that the vault is not here; a typed slash
-        # command answers that slash commands are unavailable, from the worker's stand-in, before
-        # any process; DuckDuckGo is not a web provider and its plugin never loaded. Positive
-        # control: the other web providers registered (and the full wheel's ddgs does, below).
-        absent = result["absent"]
-        for method, frame in absent["vault"].items():
-            assert "not in this installation" in frame["error"]["message"], (method, frame)
-        assert "slash commands are unavailable on this device" in absent["slash"]["error"]["message"], absent
-        assert "ddgs" not in absent["web_providers"] and absent["ddgs_loaded"] == [], absent
-        assert absent["web_providers"], absent
-    else:
-        assert result["registry_loaded"]  # the full wheel really ran the recovery the seam routes
-        assert "ddgs" in result["absent"]["web_providers"], result["absent"]  # the phone's check can see it
+    # Positive control: the phone ships no psutil, and the child hides the host's.
+    assert result["psutil_stand_in"], "the phone child ran on the host's psutil, not the stand-in"
+    # The phone wheel: the turn reached no module the wheel lacks except through a module-level seam (not even into an
+    # ImportError it swallowed), and no process was started. Positive control: the vault calls below reach one.
+    beyond = {a["module"] for a in _unseamed(result["attempted"])}
+    assert beyond == {"agent.vault_backends.bitwarden"}, result["attempted"]
+    # The forced tree (lane G6): no directory scan (the tool registry's, the plugin loader's) reached a forced
+    # module. Positive controls: the scan ran, and the tree was there through the path the entry mounted.
+    assert "tools.terminal_tool" not in result["scanned"], result["scanned"]
+    assert "tools.todo_tool" in result["scanned"], result["scanned"]
+    forced = tmp_path / "phone_forced"
+    assert str(forced / "tools") in result["tools_path"], result["tools_path"]
+    assert Path(result["forced_origin"]) == forced / "tools" / "terminal_tool.py", result["forced_origin"]
+    # Owner decisions D3 and D4: the vault answers no list and no source, and DuckDuckGo is no web provider and its
+    # plugin never loaded. Positive control: the other web providers registered.
+    absent = result["absent"]
+    assert all("error" in frame for frame in absent["vault"].values()), absent["vault"]
+    assert "ddgs" not in absent["web_providers"] and absent["ddgs_loaded"] == [], absent
+    assert absent["web_providers"], absent
+    assert result["registry_loaded"]
     assert result["spawned"] == []
     leaks = _leaks(app)
     assert SECRET not in leaks, leaks  # the key is only in the host store
     assert CHAT in leaks, leaks  # positive control: the scan reads the (OS-protected) history
-    # Last, so every check above has run: the reserved turn runs on the serve's argv lane, with the turn
-    # parser the embedded entry binds (this child has no conftest binding; RT-PHONE-TURN-NEEDS-THE-HARNESS-PARSER),
-    # reaches the model (RT-PHONE-TURN-REFUSED-FOR-A-PROVIDER-SDK-THE-PHONE-DOES-NOT-USE) and replies.
     # Intelligence Chat's discussion service answered, and the work engine started.
-    assert "result" in reserved["discussion"], reserved["discussion"]
-    assert reserved["work_engine_failed"] == [], reserved["work_engine_failed"]
-    if reserved["exit_code"] != 0:
-        pytest.fail("the reserved turn did not complete: " + "\n".join(str(f.get("line", f)) for f in reserved["lines"]))
-    assert reserved["model_requests"] >= 1 and reserved["reply_seen"], reserved
+    assert "result" in turn["discussion"], turn["discussion"]
+    assert turn["work_engine_failed"] == [], turn["work_engine_failed"]
 
 
 def test_an_unbound_host_store_is_refused_before_any_request(app):

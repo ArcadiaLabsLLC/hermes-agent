@@ -6,7 +6,6 @@ session-presence probe the chat-binding repair reads.
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row
 
 import json
 from pathlib import Path
@@ -23,7 +22,6 @@ __all__ = [
     "decode_stored_instance",
     "read_instance_row",
     "PersonaScanRefusal",
-    "_session_presence_probe",
 ]
 
 
@@ -89,81 +87,3 @@ class PersonaScanRefusal(NamedTuple):
 
     def as_dict(self) -> dict[str, Any]:
         return {"scope": self.scope, "reason": self.reason, "unreadable": self.unreadable}
-
-
-def _session_presence_probe(readers, session_db: Any | None = None) -> tuple[Any | None, str | None]:
-    """Return ``(probe, skip_reason)`` for chat-session existence checks.
-
-    The probe answers ``"present" | "absent" | "unknown"`` — tri-state on
-    purpose. ``get_session`` swallowing an error and returning ``None`` would
-    make an unreadable database indistinguishable from a deleted chat, and a
-    repair built on that would reap live pointers on a transient failure.
-
-    Three preconditions must hold before ANY binding may be called stale, and
-    all fail closed (probe ``None`` + a typed skip reason):
-
-    * when the database is self-resolved, the head home must be EXPLICITLY
-      named by this process — relay context or ``HERMES_HEAD_HOME``
-      (``head_home_not_authoritative``). ``chat_session_scope`` otherwise falls
-      back to the shared runtime root's recorded head pointer and, failing
-      that, to the ambient ``HERMES_HOME``; both are fine for reading or
-      minting a transcript and neither may decide that a live binding is
-      stale. Without that rule a maintenance verb run under a profile home
-      probes that profile's database and reads every operator chat as absent —
-      a POPULATED wrong database sails straight past the empty-DB guard (live
-      2026-07-25: a reconcile under the alice profile home cleared 10 live
-      chat bindings on a false ``session_missing_from_session_db`` verdict).
-      A caller that passes ``session_db`` explicitly owns its own routing;
-    * a database must resolve at all (``session_db_unavailable``);
-    * it must positively enumerate at least one session (``session_db_empty``).
-      A zero-row database is indistinguishable from a fresh or misrouted
-      ``HERMES_HOME``, and "the home moved" must never present as "every chat
-      was deleted".
-    """
-
-    db = session_db
-    if db is None:
-        try:
-            from agent_runtime.chats import (
-                chat_session_db_read_scope,
-                chat_session_store_exists,
-                resolve_process_chat_scope,
-            )
-
-            # DESTRUCTIVE posture: a head RECORDED for the shared runtime root
-            # is enough to read or mint a transcript, and deliberately NOT
-            # enough to clear a live binding. This lane still requires that THIS
-            # process named the head — byte-identical to the shipped 8c3942a21
-            # guard. The acquisition itself is ``chat_session_scope``'s one
-            # opener — the owner every history read goes through — so there is
-            # still exactly one.
-            # A PROCESS question — "did this process name a head" — not a
-            # per-conversation one, so it resolves on the process ladder.
-            if not resolve_process_chat_scope().explicitly_named:
-                return None, "head_home_not_authoritative"
-            db = readers.enter_context(chat_session_db_read_scope())
-            # A READ never creates the store; an ABSENT one holds no session,
-            # so it takes the empty-store refusal below, not "unavailable".
-            if db is None and not chat_session_store_exists():
-                return None, "session_db_empty"
-        except Exception:
-            db = None
-    if db is None:
-        return None, "session_db_unavailable"
-    try:
-        from persistence.conversation.sessions import SessionQuery, SessionWindow
-
-        sample = db.sessions.list_sessions(SessionQuery(include_archived=True), SessionWindow(limit=1))
-    except Exception:
-        return None, "session_db_unavailable"
-    if not sample:
-        return None, "session_db_empty"
-
-    def probe(session_id: str) -> str:
-        try:
-            row = session_record_row(db, session_id)
-        except Exception:
-            return "unknown"
-        return "present" if row else "absent"
-
-    return probe, None

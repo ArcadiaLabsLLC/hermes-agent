@@ -33,7 +33,6 @@ __all__ = [
     "TURN_MODEL_RECEIPT",
     "chat_model_override_from_config",
     "explicit_root_owner",
-    "persona_chat_bound_owner",
     "persona_chat_native_history",
     "persona_chat_native_read",
     "persona_chat_native_revision",
@@ -166,31 +165,6 @@ def explicit_root_owner(
     ):
         return None
     return owner
-
-
-def persona_chat_bound_owner(session_id: str | None) -> str | None:
-    """Resolve a uniquely bound root when its canonical transcript is gone.
-
-    This is deliberately narrower than trusting a caller-supplied instance id:
-    the persisted instance binding itself must name the exact root, and an
-    ambiguous binding is treated as unowned.  It preserves safe cleanup of a
-    stale binding without permitting a foreign-root delete.
-    """
-
-    exact_session = safe_assignment_text(session_id, limit=240)
-    if not exact_session:
-        return None
-    matches = []
-    try:
-        instances = PersonaInstanceStore().list_all()
-    except Exception:
-        return None
-    for instance in instances:
-        bound = safe_assignment_text(getattr(instance, "default_chat_session_id", None), limit=240)
-        if bound == exact_session:
-            matches.append(safe_assignment_token(getattr(instance, "id", None)))
-    unique = {item for item in matches if item}
-    return next(iter(unique)) if len(unique) == 1 else None
 
 
 def persist_chat_model_override(

@@ -11,6 +11,7 @@ import json
 import queue
 import threading
 import uuid
+from dataclasses import replace
 
 import pytest
 
@@ -454,6 +455,9 @@ def test_every_verb_outside_the_table_is_refused(persona_turns, seat):  # noqa: 
     for operation in ("branch", "import", "workspace", "edit_policy"):
         assert phone.ask("session.mutate", session_id=chat, operation=operation, payload={}) == "method_not_allowed"
     assert phone.gate.ask({"jsonrpc": "2.0", "id": 1, "result": {"password": "x"}}) == (None, None)  # answers nothing
+    # MUTATION: skip _authorize and a device below the console level sends a message.
+    phone.gate._caller = replace(phone.gate._caller, device_tier="read")
+    assert phone.ask("prompt.submit", session_id=chat, text="hi", submission_id="s1") == "scope_denied"
 
 
 @pytest.mark.timeout(120)

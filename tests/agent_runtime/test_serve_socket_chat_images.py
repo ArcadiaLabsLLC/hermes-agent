@@ -35,88 +35,6 @@ def test_a_full_size_picture_crosses_a_devices_chat_link_and_a_bigger_line_ends_
         slots.release()
 
 
-def _png_bytes(size, index):
-    """A valid one-pixel RGB PNG with a printable comment bringing it to the requested size."""
-    import struct
-    import zlib
-
-    def chunk(kind, data):
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-
-    header = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
-    pixels = chunk(b"IDAT", zlib.compress(bytes([0, index, 0, 0]))) + chunk(b"IEND", b"")
-    keyword = b"Comment\0"
-    comment = keyword + b"x" * (size - len(header) - len(pixels) - 12 - len(keyword))
-    return header + chunk(b"tEXt", comment) + pixels
-
-
-def test_full_size_pictures_reach_the_turn_and_one_byte_over_gets_a_typed_refusal(
-    isolate_agent_runtime_root, monkeypatch, tmp_path,
-):
-    import base64
-    import hashlib
-    import queue
-    from pathlib import Path
-
-    from agent_runtime.serve.socket.serve_socket import chat_frames
-    from hermes_cli.harness_parts.chat_turn_argv import serve_harness
-    from hermes_cli.harness_parts.parser import build_parser
-    from tests.agent_runtime.test_serve_rpc_office import _read_rpc
-    from tests.agent_runtime.test_serve_socket_lane import _read_until, client, running_serve
-    from tests.hermes_cli.test_mission_chat_budget_payload import _SESSION_ID, _seed
-
-    slots = threading.BoundedSemaphore(1)
-    monkeypatch.setattr(chat_frames, "_LARGE_READS", slots)
-    delivered = queue.Queue()
-
-    class FixtureModel:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def mission_chat_reply(self, persona, message, *args, user_image_paths=(), **kwargs):
-            delivered.put([hashlib.sha256(Path(path).read_bytes()).hexdigest() for path in user_image_paths])
-            return SimpleNamespace(final_response="received pictures", input_tokens=1, output_tokens=2,
-                                   total_tokens=3, latency_ms=1, profile_timing={}, raw={}, turn_outcome=None)
-
-    home = tmp_path / "image-profile"
-    home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    (home / "config.yaml").write_text("agent:\n  image_input_mode: native\n", encoding="utf-8")
-    from contextlib import closing
-    from persistence.conversation.sessions import NewSession
-    from tests._downstream.state_db_scope import open_test_store
-
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
-    with closing(open_test_store(db_path=home / "state.db")) as db:
-        db.sessions.create(NewSession(session_id=_SESSION_ID, source="mission_chat"))
-    _seed(monkeypatch, FixtureModel)
-
-    def send(connection, rid, images):
-        # JSON object order is immaterial. The method deliberately follows the large params.
-        connection.send({"jsonrpc": "2.0", "id": rid,
-                         "params": {"turn_request_id": rid, "persona_id": "dev", "session_id": _SESSION_ID,
-                                    "persona_instance_id": "personainst_dev_agent_1", "message": "read", "images": images},
-                         "method": "runtime.chat.message"})
-        return _read_rpc(connection, rid)
-
-    with running_serve(harness=serve_harness(build_parser), dispatch=None) as handle, client(handle) as (connection, hello):
-        limit = hello["rpc"]["limits"]["images"]
-        size = limit["max_image_bytes"]
-        pictures = [_png_bytes(size, i) for i in range(limit["max_count"])]
-        parts = [{"media_type": "image/png", "data_b64": base64.b64encode(pic).decode()} for pic in pictures]
-        accepted = send(connection, "full-size", parts)
-        assert accepted.get("result", {}).get("accepted"), accepted
-        assert delivered.get(timeout=12) == [hashlib.sha256(pic).hexdigest() for pic in pictures]
-        exit_frame = _read_until(connection, "exit")
-        assert (exit_frame["id"], exit_frame["code"]) == (accepted["result"]["request_id"], 0)
-
-        parts[0]["data_b64"] = base64.b64encode(_png_bytes(size + 1, 0)).decode()
-        refused = send(connection, "one-over", parts)
-        assert refused["error"]["data"]["reason"] == "image_too_large"
-        assert slots.acquire(timeout=2), "the authenticated socket retained the slot after dispatch"
-        slots.release()
-
-
 def test_absolute_attachment_deadline_survives_idle_reads_and_releases_capacity(monkeypatch):
     from agent_runtime.serve.socket.serve_socket import chat_frames
     from agent_runtime.serve import MAX_LINE_BYTES
@@ -185,28 +103,6 @@ def test_an_upload_pays_for_its_own_data_and_nothing_beside_it():
                       upload("prompt.submit", name="a.pdf", data_url=data), upload(data_url="a" * (9 * MAX_LINE_BYTES))):
             with pytest.raises(_LineTooLong):
                 _read(frame, sock)
-
-
-def test_ordinary_budget_credits_only_the_declared_attachment_data():
-    from agent_runtime.serve import MAX_LINE_BYTES
-    from agent_runtime.serve import _LineTooLong, parse_request_line
-
-    # Two real field spellings together pay only for their own data. The text on
-    # either side of that threshold remains ordinary request content.
-    smaller = "a" * (MAX_LINE_BYTES // 3)
-    near_limit_text = "m" * (MAX_LINE_BYTES - 512)
-    params = {"images": [{"data_b64": smaller}], "files": [{"data": smaller}], "message": near_limit_text}
-    request = {"jsonrpc": "2.0", "id": "fixture", "params": params, "method": "runtime.chat.message"}
-    with socket.socket() as sock:
-        sock.settimeout(1.0)
-        assert parse_request_line(_read(request, sock)) == request
-        params["message"] = "m" * MAX_LINE_BYTES
-        with pytest.raises(_LineTooLong):
-            _read(request, sock)
-        request["method"] = "runtime.ping"
-        params["message"] = near_limit_text
-        with pytest.raises(_LineTooLong):
-            _read(request, sock)
 
 
 @pytest.mark.parametrize("stop_during_read", [False, True])

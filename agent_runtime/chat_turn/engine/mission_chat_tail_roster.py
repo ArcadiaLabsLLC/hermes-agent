@@ -38,17 +38,8 @@ def _compose_volatile_tail(
         render_turn_budget_line(wall_budget),
         render_capability_block(capability),
         _safe_admission_line(persona, session_id=session_id, resolvers=resolvers),
-        _safe_clarify_dismissal_line(session_id=session_id, resolvers=resolvers),
     )
     return "\n".join(line for line in lines if line)
-
-
-def _safe_clarify_dismissal_line(*, session_id: str, resolvers: MissionChatTurnResolvers) -> str:
-    try:
-        return str(resolvers.clarify_dismissal_line(session_id) or "")
-    except Exception:  # pragma: no cover - a context line must never fail a turn
-        logger.debug("clarify dismissal note unavailable for this turn", exc_info=True)
-        return ""
 
 
 def _safe_admission_line(

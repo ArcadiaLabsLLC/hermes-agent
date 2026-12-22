@@ -58,16 +58,6 @@ __all__ = ["ArgvLanes"]
 
 
 
-#: ``harness persona instance open-chat`` -- the argv twin of the open method.
-_OPEN_CHAT_ARGV = ("persona", "instance", "open-chat")
-
-
-def _is_open_chat_argv(argv: Any) -> bool:
-    tail = list(argv or [])
-    if tail and tail[0] == "harness":
-        tail = tail[1:]
-    return tuple(tail[: len(_OPEN_CHAT_ARGV)]) == _OPEN_CHAT_ARGV
-
 def accept_chat_turn(request: _ArgvRequest) -> Any:
     """A chat turn's accepted-not-anchored hold, taken before its pool submit (h-prewarm-order)."""
 
@@ -109,7 +99,7 @@ def _requester_scopes(request: _ArgvRequest, session: Any) -> Iterator[None]:
 
 
 def _argv_label(argv: Any) -> str:
-    """Up to three argv words after ``harness`` (``persona.instance.open-chat``), flags left out, for a receipt."""
+    """Up to three argv words after ``harness`` (``persona.instance.create``), flags left out, for a receipt."""
 
     tail = [str(item) for item in argv or ()]
     if tail and tail[0] == "harness":
@@ -271,13 +261,7 @@ class ArgvLanes:
         """
 
         if not request.is_chat_turn:
-            if not _is_open_chat_argv(request.argv):
-                return None
-            # h-chatperf: an open-chat binds the link WITHOUT refreshing on this
-            # thread; its chat-actor prewarm refreshes on the prewarm worker, so
-            # the actor is built against the tools the first turn will see.
-            link = self._launcher_link(request.owner, request.from_gateway, sink)
-            return None if link is None else bind_launcher_link(link)
+            return None
         link = self._launcher_link(request.owner, request.from_gateway, sink)
         if link is None:
             return None

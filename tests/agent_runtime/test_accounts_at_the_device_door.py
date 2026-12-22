@@ -4,7 +4,6 @@ account's chats, and only this computer's own console may ask for everybody's.""
 from __future__ import annotations
 
 import json
-from contextlib import closing
 
 import pytest
 
@@ -19,7 +18,6 @@ from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, _computer, create
 from tests.agent_runtime.test_serve_gateway_lane import (  # noqa: F401 - the fixture
     _rpc, device_client, gateway_on, loopback_client, running_serve)
-from tests.agent_runtime.test_serve_rpc_agent_create import _seed_workspace
 from tests.agent_runtime.placed_agent import PERSONA, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 LIST = "runtime.operator.conversation.list"
@@ -99,28 +97,3 @@ def test_only_the_console_lists_every_accounts_chats(placed_agent, monkeypatch):
         frame = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": LIST, "params": {
             "install_id": install, "client_scope": OWNER, "all_accounts": True}}, context)
         assert (theirs in json.dumps(frame)) is (caller == LOCAL_CONSOLE), caller
-
-
-@pytest.mark.timeout(120)  # a serve, its listener and a client
-def test_a_new_agent_is_never_bound_to_another_accounts_chat(placed_agent, gateway_on):  # noqa: F811
-    """The session owner names a chat with an id that says no agent, in its profile's own store."""
-    from hermes_cli.profiles import create_profile, get_profile_dir
-    from persistence.conversation.sessions import NewSession
-    from persistence_assembly import open_persistence, profile_scope
-
-    from agent_runtime.chats import default_persona_session_db
-
-    seat, theirs = placed_agent["persona_instance_id"], "local-0123456789abcdef"
-    create_profile("neko", no_alias=True, no_skills=True)
-    with open_persistence(profile_scope(home=get_profile_dir("neko"))) as db:
-        db.sessions.create(NewSession(session_id=theirs, source="gui", model_config={
-            "client_scope": OTHER, "persona_id": PERSONA, "persona_instance_id": seat, "mission_chat_root_id": theirs}))
-    before = {item.id: item.default_chat_session_id for item in PersonaInstanceStore().list_all()}
-    with running_serve() as serve, device_client(serve, _phone(OWNER)) as (phone, _hello):
-        named = {"persona_id": PERSONA, "display_name": "Mine"}
-        refused = _rpc(phone, "runtime.persona.instance.create", {**named, "session_id": theirs})
-        assert refused["error"]["data"]["error_kind"] == "conversation_owner_changed", refused
-        assert {item.id: item.default_chat_session_id for item in PersonaInstanceStore().list_all()} == before
-        with closing(default_persona_session_db()) as head:
-            assert head.sessions.get(theirs) is None
-        assert "result" in _rpc(phone, "runtime.persona.instance.create", {**named, "session_id": "local-fedcba9876543210"})

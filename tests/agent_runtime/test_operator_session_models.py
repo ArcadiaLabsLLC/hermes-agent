@@ -22,7 +22,7 @@ from agent_runtime.chats.sessions.persona_chat_session import (
 from agent_runtime.chats import model_key
 from hermes_cli import models as hermes_models
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
-from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.test_instance_history import create
 from tests.agent_runtime.placed_agent import PERSONA, qa_persona, placed_agent, chat_head, OWNER, OTHER  # noqa: F401  (fixtures)
 
 PROVIDER = "custom:test-endpoint"
@@ -119,9 +119,7 @@ def test_return_to_agent_default_clears_only_this_chat_and_preserves_permissions
     caplog.set_level(logging.INFO, logger="agent_runtime.chats.sessions.persona_chat_session")
     params = target(placed_agent["persona_instance_id"])
     assert "result" in choose(params, "first", "agent_default")
-    opened = _call(dict(persona_id=PERSONA, persona_instance_id=params["persona_instance_id"],
-        new_session=True, idempotency_key="reset-other-chat", client_scope=OWNER))["result"]
-    other = {**params, "session_id": opened["session_id"]}
+    other = {**params, "session_id": create(placed_agent, "reset-other-chat")}
     assert other["session_id"] != params["session_id"]
     assert "result" in choose(params, "second")
     assert "result" in choose(other, "second")
@@ -250,10 +248,9 @@ def test_select_then_facts_then_the_next_turn_name_one_model(placed_agent, catal
     agree(params, "first", "override")
     assert "result" in choose(params, "second", "agent_default")
     agree(params, "second", "instance")
-    fresh = _call(dict(persona_id=PERSONA, persona_instance_id=params["persona_instance_id"],
-        new_session=True, idempotency_key="model-pick-new-chat", client_scope=OWNER))["result"]
-    assert fresh["session_id"] != params["session_id"]
-    agree({**params, "session_id": fresh["session_id"]}, "second", "instance")
+    fresh = create(placed_agent, "model-pick-new-chat")
+    assert fresh != params["session_id"]
+    agree({**params, "session_id": fresh}, "second", "instance")
     verb = "model_selection verb=runtime.operator.conversation.model.select"
     assert receipts(caplog, verb) == [
         f"{verb} target={params['session_id']} scope=conversation chosen={model_key(PROVIDER, 'first')} "
@@ -365,9 +362,7 @@ def test_a_chat_effort_runs_this_chat_only_and_survives_a_model_pick(placed_agen
     chat, a model pick keeps it, and only "use the agent default" resets it."""
     caplog.set_level(logging.INFO)
     params = target(placed_agent["persona_instance_id"])
-    opened = _call(dict(persona_id=PERSONA, persona_instance_id=params["persona_instance_id"],
-        new_session=True, idempotency_key="effort-other-chat", client_scope=OWNER))["result"]
-    other = {**params, "session_id": opened["session_id"]}
+    other = {**params, "session_id": create(placed_agent, "effort-other-chat")}
     original = PersonaInstanceStore().get(params["persona_instance_id"])
 
     reply = effort(params, "low")

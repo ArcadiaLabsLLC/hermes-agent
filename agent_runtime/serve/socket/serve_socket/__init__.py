@@ -16,8 +16,8 @@ Modules, lowest layer first (no module imports one above it — W0-G6):
   limits, the hello contract version, the ``REJECT_*`` reasons, timeouts and owner states.
 - ``wire``: reads bounded newline-framed lines, parses a frame's JSON object, coerces text, classifies accept
   errors and stamps ``reached_at``.
-- ``chat_frames``: after the hello, reads one enlarged line for a caller allowed to send pictures, a
-  ``runtime.chat.message`` with images or files, bounded so only the attachment bytes exceed the ordinary limit.
+- ``chat_frames``: after the hello, reads one enlarged line for a caller allowed to send pictures: a chat
+  link's upload, bounded so only the attachment bytes exceed the ordinary limit.
 - ``hello``: the hello's checks: the per-peer rate limiter, the HMAC proof and its verification, the protocol and
   pin-mismatch errors and the typed authentication outcome.
 - ``owner_lock``: decides which one serve owns a runtime root's socket, through a byte-range file lock and an

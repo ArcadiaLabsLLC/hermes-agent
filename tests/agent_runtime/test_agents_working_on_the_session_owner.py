@@ -178,25 +178,11 @@ def test_an_owners_turn_is_told_under_its_running_rows_id(two_nekos, submission_
 
 
 def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, monkeypatch):
-    """And its workspace card, by the conversation's own read; a question of before the switch waits for nobody."""
+    """A question of before the switch waits for nobody."""
     from agent_runtime.chat_turn import open_clarify_tickets
     from agent_runtime.chat_turn.engine import authority_client
     from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
-    from agent_runtime.install_roots import ensure_install_identity, roots
-    from tests.agent_runtime.chat_seed import ask, call
-
-    install = ensure_install_identity(roots.store_root()).install_id
-
-    def address(chat):
-        return {"install_id": install, "workspace_id": "ws1", "persona_id": "neko",
-                "persona_instance_id": "personainst_neko_one", "session_id": chat}
-
-    def refusal(chat):
-        return call("read", address(chat))["error"]["data"]["reason"]
-
-    def card(chat):
-        read = call("read", address(chat))["result"]
-        return len(read["active_turns"]), read["clarify"]
+    from tests.agent_runtime.chat_seed import ask
 
     authority, model, _store = two_nekos
     client = authority_client.AuthorityClient(authority.held["runner"], authority.loop)  # this owner opens no socket to dial
@@ -210,15 +196,9 @@ def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, mon
     # MUTATION: leave _owner_tickets out of open_clarify_tickets and the chat never says it waits.
     [(chat, token)] = waiting.items()
     assert chat in live_chats().owner_running
-    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS", raising=False)
-    old = ask(chat, "An old one?", instance_id="personainst_neko_one")
-    assert card(chat)[1]["clarify_token"] == old  # the old engine's own answers
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    ask(chat, "An old one?", instance_id="personainst_neko_one")
     assert live_chats().waiting == {chat: token}
-    assert card(chat) == (1, {"clarify_token": token, "question": "Which?", "choices": ["a (Recommended)", "b"]})
-    with monkeypatch.context() as unread:  # it says that a chat waits, and not what for
-        unread.setattr(client, "prompts", lambda *_: (_ for _ in ()).throw(ConnectionError()))
-        assert refusal(chat) == "session_owner_silent"
 
     async def answer():
         rpc, _transport = await authority.client()
@@ -230,15 +210,16 @@ def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, mon
     authority.run(answer())
     assert not live_chats().waiting
     turn.join(60)
-    wait_for(lambda: card(chat) == (0, None), 20)
 
     monkeypatch.setattr("gateway.control_socket.query_gateway_control_checked", lambda *a, **k: (None, True))
     with pytest.raises(OSError):  # an owner that does not answer is not "no question open"
         open_clarify_tickets(strict=True)
     from agent_runtime.chats.sessions.suggestion_context import suggestion_context
+    from agent_runtime.install_roots import ensure_install_identity, roots
 
-    assert refusal(chat) == "session_owner_silent"
-    assert suggestion_context(address(chat))["reason"] == "context_unavailable"
+    address = {"install_id": ensure_install_identity(roots.store_root()).install_id, "workspace_id": "ws1",
+               "persona_id": "neko", "persona_instance_id": "personainst_neko_one", "session_id": chat}
+    assert suggestion_context(address)["reason"] == "context_unavailable"
 
 
 def test_only_a_dead_owners_reply_ends(start_owner, persona_turns, monkeypatch):  # noqa: F811

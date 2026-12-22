@@ -153,28 +153,6 @@ _STORED = {
 }
 
 
-# 7. Mutation: default ``left_behind`` to {} -> the key appears, empty, on a turn with no block.
-def test_execution_status_carries_left_behind_only_for_a_turn_with_a_block(tmp_path, monkeypatch):
-    from agent_runtime.chat_turn import persist_mission_chat_turn
-    from agent_runtime.chat_turn import execution_status
-    from tests.agent_runtime.operator_lane_fixture import OperatorLane
-    from tests.agent_runtime.chat_seed import fixture
-
-    target = fixture(tmp_path / "home", monkeypatch, "Amelia")
-    lane = OperatorLane(tmp_path / "home", lambda _argv: 0)
-    for turn, extra in (("with-block", {"turn_outcome": dict(_STORED)}), ("no-block", {})):
-        send = {**target, "turn_request_id": turn, "message": "Work"}
-        assert lane.rpc("runtime.chat.message", send)["result"]["accepted"]
-        persist_mission_chat_turn(
-            session_id=target["session_id"], client_message_id=turn, turn_id=turn, state="projected",
-            elements=[], metadata={"root_chat_session_id": target["session_id"],
-                                   "persona_instance_id": target["persona_instance_id"], **extra})
-    status = execution_status(target["session_id"], "with-block")
-    assert status["outcome"] == "finished"
-    assert status["left_behind"] == _STORED
-    assert "left_behind" not in execution_status(target["session_id"], "no-block")
-
-
 # 8. Mutation: drop the ``_carry_turn_outcome`` call at the agent-row site -> the
 #    history row of a settled turn has no block.
 def test_the_history_row_carries_the_block_and_an_older_record_leaves_it_untouched(monkeypatch):

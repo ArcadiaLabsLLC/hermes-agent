@@ -31,19 +31,6 @@ from tests._downstream.state_db_scope import open_test_store
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 
 
-def _instance(**overrides) -> PersonaInstance:
-    values = {
-        "id": "personainst_dev_agent_1",
-        "persona_id": "dev",
-        "role": "dev",
-        "display_name": "Dev",
-        "profile_id": "dev",
-        "runtime_root": "runtime",
-    }
-    values.update(overrides)
-    return PersonaInstance(**values)
-
-
 def test_03_multiple_roots_repoint_only_the_default(isolate_agent_runtime_root):
     store = PersonaInstanceStore()
     first = bind_chat(store, persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_first")
@@ -284,65 +271,6 @@ def test_25_tool_scope_is_root_stable_and_restored():
     with tool_execution_scope("root"):
         assert current_tool_execution_scope() == "root"
     assert current_tool_execution_scope() is None
-
-
-def test_26_delete_root_removes_compression_lineage_but_preserves_branch(tmp_path):
-    db = open_test_store(tmp_path / "state.db")
-    db.sessions.create(NewSession(session_id="root", source="agent_runtime_persona_chat"))
-    db.sessions.end("root", "compression")
-    db.sessions.create(NewSession(session_id="tip", source="agent_runtime_persona_chat", parent_session_id="root"))
-    db.sessions.create(
-        NewSession(
-            session_id="branch",
-            source="agent_runtime_persona_chat",
-            parent_session_id="root",
-            model_config={"_branched_from": "root"},
-        )
-    )
-    from agent_runtime.chats import delete_compression_lineage
-
-    assert delete_compression_lineage(db, "root") == ["root", "tip"]
-    assert session_record_row(db, "branch")["parent_session_id"] is None
-
-
-def test_26b_delete_root_keeps_reset_and_tool_children_and_follows_inherited_markers(tmp_path):
-    """The lineage edge is upstream's non-continuation predicate: a reset fork and a
-    ``source='tool'`` child of a compression-ended root survive, while a continuation
-    whose inherited marker names ANOTHER row is still lineage, two links deep."""
-    db = open_test_store(tmp_path / "state.db")
-    db.sessions.create(NewSession(session_id="root", source="agent_runtime_persona_chat"))
-    db.sessions.end("root", "compression")
-    db.sessions.create(
-        NewSession(
-            session_id="reset",
-            source="agent_runtime_persona_chat",
-            parent_session_id="root",
-            model_config={"_reset_from": "root"},
-        )
-    )
-    db.sessions.create(NewSession(session_id="tool", source="tool", parent_session_id="root"))
-    db.sessions.create(
-        NewSession(
-            session_id="tip",
-            source="agent_runtime_persona_chat",
-            parent_session_id="root",
-            model_config={"_branched_from": "elsewhere"},
-        )
-    )
-    db.sessions.end("tip", "compression")
-    db.sessions.create(
-        NewSession(
-            session_id="tip2",
-            source="agent_runtime_persona_chat",
-            parent_session_id="tip",
-            model_config={"_branched_from": "elsewhere"},
-        )
-    )
-    from agent_runtime.chats import delete_compression_lineage
-
-    assert delete_compression_lineage(db, "root") == ["root", "tip", "tip2"]
-    assert session_record_row(db, "reset")["parent_session_id"] is None
-    assert session_record_row(db, "tool")["parent_session_id"] is None
 
 
 def test_27_json_shaped_tool_secret_is_redacted():

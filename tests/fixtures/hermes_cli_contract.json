@@ -3602,9 +3602,7 @@
       "subcommands": [
         "audit",
         "message",
-        "queue-skill",
-        "steer",
-        "turn-resolve"
+        "steer"
       ]
     },
     "harness mission-chat audit": {
@@ -4026,82 +4024,6 @@
       "positionals": [],
       "subcommands": []
     },
-    "harness mission-chat queue-skill": {
-      "exclusive_groups": [],
-      "options": {
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--persona": {
-          "action": "store",
-          "canonical": "--persona",
-          "choices": null,
-          "nargs": 1,
-          "required": true,
-          "type": null
-        },
-        "--persona-instance-id": {
-          "action": "store",
-          "canonical": "--persona-instance-id",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--session-id": {
-          "action": "store",
-          "canonical": "--session-id",
-          "choices": null,
-          "nargs": 1,
-          "required": true,
-          "type": null
-        },
-        "--skill": {
-          "action": "append",
-          "canonical": "--skill",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--skills": {
-          "action": "store",
-          "canonical": "--skills",
-          "choices": null,
-          "nargs": "+",
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "mission-chat",
-        "queue-skill"
-      ],
-      "positionals": [],
-      "subcommands": []
-    },
     "harness mission-chat steer": {
       "exclusive_groups": [],
       "options": {
@@ -4174,84 +4096,6 @@
         "harness",
         "mission-chat",
         "steer"
-      ],
-      "positionals": [],
-      "subcommands": []
-    },
-    "harness mission-chat turn-resolve": {
-      "exclusive_groups": [],
-      "options": {
-        "--action": {
-          "action": "store",
-          "canonical": "--action",
-          "choices": [
-            "dismiss"
-          ],
-          "nargs": 1,
-          "required": true,
-          "type": null
-        },
-        "--client-message-id": {
-          "action": "store",
-          "canonical": "--client-message-id",
-          "choices": null,
-          "nargs": 1,
-          "required": true,
-          "type": null
-        },
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--persona-instance-id": {
-          "action": "store",
-          "canonical": "--persona-instance-id",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--session-id": {
-          "action": "store",
-          "canonical": "--session-id",
-          "choices": null,
-          "nargs": 1,
-          "required": true,
-          "type": null
-        },
-        "--turn-id": {
-          "action": "store",
-          "canonical": "--turn-id",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "mission-chat",
-        "turn-resolve"
       ],
       "positionals": [],
       "subcommands": []
@@ -5411,7 +5255,6 @@
       ],
       "positionals": [],
       "subcommands": [
-        "chat",
         "instance",
         "list",
         "permission",
@@ -5422,229 +5265,6 @@
         "slots",
         "tool-diff"
       ]
-    },
-    "harness persona chat": {
-      "exclusive_groups": [],
-      "options": {
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "persona",
-        "chat"
-      ],
-      "positionals": [],
-      "subcommands": [
-        "delete",
-        "history",
-        "tool-io"
-      ]
-    },
-    "harness persona chat delete": {
-      "exclusive_groups": [],
-      "options": {
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--persona": {
-          "action": "store",
-          "canonical": "--persona",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--persona-instance-id": {
-          "action": "store",
-          "canonical": "--persona-instance-id",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--requested-by": {
-          "action": "store",
-          "canonical": "--requested-by",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--session-id": {
-          "action": "store",
-          "canonical": "--session-id",
-          "choices": null,
-          "nargs": 1,
-          "required": true,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "persona",
-        "chat",
-        "delete"
-      ],
-      "positionals": [],
-      "subcommands": []
-    },
-    "harness persona chat history": {
-      "exclusive_groups": [],
-      "options": {
-        "--before": {
-          "action": "store",
-          "canonical": "--before",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--limit": {
-          "action": "store",
-          "canonical": "--limit",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": "int"
-        },
-        "--session-id": {
-          "action": "store",
-          "canonical": "--session-id",
-          "choices": null,
-          "nargs": 1,
-          "required": true,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "persona",
-        "chat",
-        "history"
-      ],
-      "positionals": [],
-      "subcommands": []
-    },
-    "harness persona chat tool-io": {
-      "exclusive_groups": [],
-      "options": {
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--offset": {
-          "action": "store",
-          "canonical": "--offset",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": "int"
-        },
-        "--session-id": {
-          "action": "store",
-          "canonical": "--session-id",
-          "choices": null,
-          "nargs": 1,
-          "required": true,
-          "type": null
-        },
-        "--tool-call-id": {
-          "action": "store",
-          "canonical": "--tool-call-id",
-          "choices": null,
-          "nargs": 1,
-          "required": true,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "persona",
-        "chat",
-        "tool-io"
-      ],
-      "positionals": [],
-      "subcommands": []
     },
     "harness persona instance": {
       "exclusive_groups": [],
@@ -5675,7 +5295,6 @@
       "subcommands": [
         "create",
         "delete",
-        "open-chat",
         "retire",
         "return-summary",
         "set-model",
@@ -5916,107 +5535,6 @@
           "type": null
         }
       ],
-      "subcommands": []
-    },
-    "harness persona instance open-chat": {
-      "exclusive_groups": [],
-      "options": {
-        "--coordinator-id": {
-          "action": "store",
-          "canonical": "--coordinator-id",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--correlation-id": {
-          "action": "store",
-          "canonical": "--correlation-id",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--idempotency-key": {
-          "action": "store",
-          "canonical": "--idempotency-key",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--new-session": {
-          "action": "store_true",
-          "canonical": "--new-session",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--persona": {
-          "action": "store",
-          "canonical": "--persona",
-          "choices": null,
-          "nargs": 1,
-          "required": true,
-          "type": null
-        },
-        "--persona-instance-id": {
-          "action": "store",
-          "canonical": "--persona-instance-id",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--requested-by": {
-          "action": "store",
-          "canonical": "--requested-by",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "--session-id": {
-          "action": "store",
-          "canonical": "--session-id",
-          "choices": null,
-          "nargs": 1,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "persona",
-        "instance",
-        "open-chat"
-      ],
-      "positionals": [],
       "subcommands": []
     },
     "harness persona instance retire": {
@@ -7318,45 +6836,8 @@
       ],
       "positionals": [],
       "subcommands": [
-        "chat-bindings",
         "detail"
       ]
-    },
-    "harness persona-instance chat-bindings": {
-      "exclusive_groups": [],
-      "options": {
-        "--help": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "--json": {
-          "action": "store_true",
-          "canonical": "--json",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
-        "-h": {
-          "action": "help",
-          "canonical": "--help",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        }
-      },
-      "path": [
-        "harness",
-        "persona-instance",
-        "chat-bindings"
-      ],
-      "positionals": [],
-      "subcommands": []
     },
     "harness persona-instance detail": {
       "exclusive_groups": [],

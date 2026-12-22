@@ -1,63 +1,12 @@
-"""Fork-specific native compression lineage deletion for a SessionDB.
+"""Purges the retired scratch sessions of a SessionDB.
 
-Free functions over a session store handle: one writer transaction through the store holder
-(``upstream_doors.session_db_execute_write``), then upstream's ``session_retention.remove_session_files``.
+One writer transaction through the store holder (``upstream_doors.session_db_execute_write``), then upstream's
+``session_retention.remove_session_files``.
 """
 from pathlib import Path
 from typing import Any, Optional
 
 __layer__ = "policy"
-
-
-def delete_compression_lineage(
-    db: Any,
-    root_session_id: str,
-    sessions_dir: Optional[Path] = None,
-) -> list[str]:
-    """Delete a root and only its native compression continuation chain.
-
-    A child is lineage when its parent ended in ``'compression'`` and upstream's
-    non-continuation predicate (``upstream_doors.non_continuation_child_filter``)
-    does not reject it: branch, delegate and reset forks of THAT parent, and
-    ``source='tool'`` children, are preserved and detached, matching
-    ``delete_session``'s public child semantics.
-    """
-    from agent_runtime.upstream_doors import non_continuation_child_filter
-
-    child_filter = non_continuation_child_filter("c.")
-    parent_binds = child_filter.count("?")
-    continuation_sql = (
-        "SELECT c.id FROM sessions c JOIN sessions p ON p.id = c.parent_session_id"
-        " WHERE c.parent_session_id = ? AND p.end_reason = 'compression'\n" + child_filter
-    )
-    removed: list[str] = []
-
-    def _do(conn):
-        if conn.execute("SELECT 1 FROM sessions WHERE id = ?", (root_session_id,)).fetchone() is None:
-            return []
-        lineage = {root_session_id}
-        frontier = [root_session_id]
-        while frontier:
-            parent_id = frontier.pop()
-            for row in conn.execute(continuation_sql, (parent_id, *([parent_id] * parent_binds))).fetchall():
-                if row[0] not in lineage:
-                    lineage.add(row[0])
-                    frontier.append(row[0])
-        ids = sorted(lineage)
-        placeholders = ",".join("?" for _ in ids)
-        conn.execute(
-            f"UPDATE sessions SET parent_session_id = NULL "
-            f"WHERE parent_session_id IN ({placeholders}) AND id NOT IN ({placeholders})",
-            tuple(ids + ids),
-        )
-        conn.execute(f"DELETE FROM messages WHERE session_id IN ({placeholders})", tuple(ids))
-        conn.execute(f"DELETE FROM sessions WHERE id IN ({placeholders})", tuple(ids))
-        removed.extend(ids)
-        return ids
-
-    _write_and_remove_files(db, _do, removed, sessions_dir)
-    return removed
-
 
 
 # The source persona scratch turns carried before they adopted upstream's hidden

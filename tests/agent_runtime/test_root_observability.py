@@ -91,35 +91,6 @@ def test_attach_leaves_non_dict_payloads_alone():
     assert attach_root_observability(["not", "a", "dict"]) == ["not", "a", "dict"]
 
 
-def test_empty_chat_history_envelope_now_carries_its_frame_of_reference(
-    tmp_path, monkeypatch, capsys
-):
-    """THE incident pin — INVERTED 2026-08-12 (same day, next wave). As first
-    written this pinned the diagnose-only posture: the ambient read still
-    answered ``ok: true, count: 0`` and the ``chat_scope`` block was the tell a
-    reader had to notice. A chat no store holds is now a typed refusal, never "no messages". The envelope still carries the same frame
-    of reference, now on the refusal."""
-
-    home = tmp_path / "home"
-    home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
-    args = SimpleNamespace(session_id="sess_not_here", json=True, limit=40, before=None)
-    assert runtime_commands._cmd_persona_chat_history(args) == 2
-    envelopes = _decode_stdout_envelopes(capsys.readouterr().out)
-    assert len(envelopes) == 1, "expected exactly one --json envelope on stdout"
-    envelope = envelopes[0]
-
-    assert envelope["ok"] is False
-    assert envelope["error_kind"] == "session_not_found"
-    assert "count" not in envelope and "messages" not in envelope
-    # The three facts the incident's envelope lacked entirely — still carried,
-    # now on the refusal:
-    assert envelope["resolution"]["store_root"]
-    assert envelope["chat_scope"]["head_home"]
-    assert envelope["chat_scope"]["source"] == "ambient_home"
-
-
 def test_status_envelope_carries_resolution(capsys):
 
     args = SimpleNamespace(json=True)

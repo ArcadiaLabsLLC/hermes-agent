@@ -581,18 +581,6 @@ def test_resolve_situational_hud_carries_the_budget_for_operator_parity():
 # ---------------------------------------------------------------------------
 
 
-def test_synthesized_summary_names_what_ran_and_refuses_to_ask_for_a_resolve():
-    summary = synthesize_checkpoint_summary(
-        TurnWallBudget(total_seconds=540.0, deadline_epoch=1_540.0),
-        tool_names=["read_file", "agent_chat_send"],
-        now=1_541.0,
-    )
-    assert "read_file, agent_chat_send" in summary
-    assert "no turn resolution is required" in summary
-    assert "turn-resolve" not in summary
-    assert "new client_message_id" in summary
-
-
 def test_synthesized_summary_is_honest_when_nothing_ran():
     summary = synthesize_checkpoint_summary(None, tool_names=[])
     assert "No tool call completed" in summary

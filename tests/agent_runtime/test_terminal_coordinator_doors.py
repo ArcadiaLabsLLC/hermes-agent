@@ -213,7 +213,6 @@ def test_steer_and_update_profile_review_the_terminals_agent_against_the_stores_
 
 @pytest.mark.parametrize("verb", [
     ["create", "--persona", "qa", "--title", "t"],
-    ["open-chat", "--persona", "qa"],
     ["retire", "personainst_x"],
     ["steer", "personainst_x"],
     ["update-profile", "personainst_x"],

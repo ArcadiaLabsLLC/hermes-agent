@@ -42,32 +42,12 @@ from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
     model_and_skills_commands,
 )
-from agent_runtime.chat_verbs import chat_delete
 from agent_runtime.chats.sessions import open_chat
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_commit, chat_turn_message, chat_turn_root
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import stream as commit_stream
 from tests._downstream.persona_source import package_source, turn_body
 from tests.chat_turn_request import unserved_turn
-
-# Imperative resolve language — the copy that sent the 2026-07-26 operator to
-# `turn-resolve --action abandon`. A budget-ended turn must never carry any of
-# it. Mentioning the verb only to NEGATE it ("no turn-resolve is required") is
-# the point of the fix, so the verb itself is checked separately below.
-_RESOLVE_INSTRUCTIONS = (
-    "resolve the exact",
-    "resolve this turn",
-    "action=abandon",
-    "before resending",
-)
-_RESOLVE_VERBS = ("turn-resolve", "turn_resolve")
-_NEGATIONS = (
-    "no turn-resolve",
-    "no turn_resolve",
-    "needs no",
-    "requires no",
-    "without turn-resolve",
-)
 
 _SESSION_ID = "persona_chat_personainst_dev_agent_1"
 
@@ -133,9 +113,7 @@ def _seed(monkeypatch, provider):
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
     monkeypatch.setattr(model_and_skills_commands, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
-    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: _TranscriptDB())
-    monkeypatch.setattr("agent_runtime.chat_verbs.turn_resolve._default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", provider)
     return harness_tree
@@ -271,25 +249,6 @@ def test_budget_payloads_declare_that_no_resolution_is_required(envelope, reques
     assert "turn_resolution_required" not in payload
     assert payload["budget_exhausted"] is True
     assert "new client_message_id" in payload["next_expected"]
-
-
-@pytest.mark.parametrize("envelope", ["budget_envelope", "spent_envelope"])
-def test_budget_payloads_never_tell_the_operator_to_turn_resolve(envelope, request):
-    _, payload = request.getfixturevalue(envelope)
-    texts = [value for value in payload.values() if isinstance(value, str)]
-    assert texts
-    for text in texts:
-        lowered = text.lower()
-        for phrase in _RESOLVE_INSTRUCTIONS:
-            assert phrase not in lowered, (
-                "a budget-ended turn is settled: it must never route the "
-                f"operator to a resolution verb (found {phrase!r} in {text!r})"
-            )
-        if any(verb in lowered for verb in _RESOLVE_VERBS):
-            assert any(negation in lowered for negation in _NEGATIONS), (
-                "a budget-ended payload may name turn-resolve only to say it "
-                f"is NOT needed (found an unnegated mention in {text!r})"
-            )
 
 
 def test_the_budget_settle_writes_the_typed_terminal_state_not_outcome_unknown(

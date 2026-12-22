@@ -81,10 +81,6 @@ REMOTE_COCKPIT_METHODS: dict[str, str] = {
     "runtime.office.resolve_conflict": TIER_CONSOLE,
     "runtime.agent.create": TIER_CONSOLE,
     "runtime.agent.retire": TIER_CONSOLE,
-    # A read, and argued as one on ``_METHOD_TIERS``: it writes no store state,
-    # emits no event and mints no id. A viewer device that may not place an agent
-    # may certainly warm the cache that makes its own reads fast.
-    "runtime.persona.prewarm": TIER_READ,
     # The workspace-level family (2026-09-22): the launcher's
     # ``HermesWorkspaceSceneStore`` binds all three through
     # ``missionAimedMethodLaneCallProvider``, the same aim seam as the seven
@@ -162,5 +158,5 @@ def test_the_table_is_the_launchers_refusal_set_and_not_a_sample():
     went unpinned, which is the vacuity this house sweeps for.
     """
 
-    assert len(REMOTE_COCKPIT_METHODS) == 14
+    assert len(REMOTE_COCKPIT_METHODS) == 13
     assert set(REMOTE_COCKPIT_METHODS) <= set(serve_rpc.method_names())

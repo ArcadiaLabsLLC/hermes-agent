@@ -48,6 +48,9 @@ def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_tur
         assert first == await rpc(STAMP, **stamp)  # a retry answers the same stamp
         assert first == {"session_id": mine, "persona_instance_id": seat, "client_scope": MINE, "persona_id": "neko",
                          "mission_chat_root_id": mine}
+        # MUTATION: read a malformed account as none given and the operator's chat is stamped.
+        for malformed in ("not-a-digest", "A" * 64, 7):
+            await rpc(STAMP, refused=True, session_id=unstamped, persona_instance_id=seat, client_scope=malformed)
         for refused in ({"client_scope": OTHER}, {"client_scope": None}, {"persona_instance_id": "personainst_nobody"}):
             await rpc(STAMP, refused=True, **{**stamp, **refused})
         # MUTATION: answer a retired copy in ``agents.profile_agent`` and it is given a new chat.

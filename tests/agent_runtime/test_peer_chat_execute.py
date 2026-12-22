@@ -108,12 +108,11 @@ def test_the_peer_surface_is_exactly_seven_verbs_wide():
     assert allowed == sorted(PEER_METHOD_ALLOWLIST)
 
 
-def test_the_console_tier_declaration_is_the_same_answer_chat_message_gives():
+def test_a_paired_computers_turn_is_declared_console():
     """A chat turn runs an agent with tools, so anything softer would be a door
     around ``console``. What admits a PEER is the allowlist, not this word."""
 
     assert serve_rpc.method_tier(PEER_CHAT_EXECUTE_METHOD) == TIER_CONSOLE
-    assert serve_rpc.method_tier("runtime.chat.message") == TIER_CONSOLE
 
 
 # ── who is asking ────────────────────────────────────────────────────────────

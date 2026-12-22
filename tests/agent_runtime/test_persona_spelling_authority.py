@@ -1,11 +1,9 @@
 """Canonical persona/instance comparisons preserve delivery ownership guards."""
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance, create_operator_chat
+from agent_runtime.chats import create_operator_chat
 
-from agent_runtime.upstream_doors import session_record_row
 from persistence.conversation.sessions import NewSession
-from persistence.conversation.messages import NewMessage
 
 import json
 from types import SimpleNamespace
@@ -18,9 +16,7 @@ from hermes_cli.harness_parts.persona import (
     instance_commands,
     lifecycle_commands,
     model_and_skills_commands,
-    chat_commands,
 )
-from agent_runtime.chat_verbs import chat_delete
 from agent_runtime.chats.sessions import open_chat
 from agent_runtime.chats.sessions.open_chat import OpenChatAsk
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
@@ -88,7 +84,7 @@ def _canonical_db():
     name, which is exactly the seam the predicate exists to offer.
     """
 
-    from tests.agent_runtime.test_persona_assignments import _TranscriptDB
+    from tests.agent_runtime.persona_assignments_helpers import _TranscriptDB
 
     db = _TranscriptDB()
     db.__hermes_canonical_session_persistence__ = True
@@ -107,7 +103,7 @@ def _chat_lane(monkeypatch, db):
     """The real ``_cmd_mission_chat_message`` on a stub provider + the test DB."""
 
     from hermes_cli.harness_parts import parser as harness_tree
-    from tests.agent_runtime.test_persona_assignments import _assignment_config
+    from tests.agent_runtime.persona_assignments_helpers import _assignment_config
 
     class _ProviderSpy:
         def __init__(self, *args, **kwargs):
@@ -130,9 +126,7 @@ def _chat_lane(monkeypatch, db):
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(model_and_skills_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(runtime_commands, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
-    monkeypatch.setattr("agent_runtime.chat_verbs.turn_resolve._default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
     for profile in ("alice", "bob"):
@@ -385,54 +379,6 @@ def test_a_matching_pin_carries_a_root_whose_owner_persona_is_unreadable(
 # --------------------------------------------------------------------------- #
 
 
-def test_open_chat_accepts_the_colon_token_cross(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    """``persona instance open-chat``, same two-normalizer shape, same fix."""
-
-    db = _canonical_db()
-    _chat_lane(monkeypatch, db)
-    owner = _owned_root(db)
-
-    code = chat_commands._cmd_persona_instance_open_chat(
-        SimpleNamespace(
-            persona_id="profile_alice",  # colon form vs the stored token fold
-            persona_instance_id=owner.id,
-            session_id=owner.default_chat_session_id,
-            add_instance=False,
-            json=True,
-        )
-    )
-
-    payloads = _envelopes(capsys)
-    assert not any(
-        row.get("error_kind") == "foreign_chat_session" for row in payloads
-    ), f"open-chat refused the owner of its own root: {payloads[-1] if payloads else None}"
-    assert code == 0
-
-
-def test_open_chat_still_refuses_a_foreign_root(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    db = _canonical_db()
-    _chat_lane(monkeypatch, db)
-    owner = _owned_root(db)
-    _owned_root(db, persona_id="profile_bob", display_name="Bob")
-
-    code = chat_commands._cmd_persona_instance_open_chat(
-        SimpleNamespace(
-            persona_id="profile_bob",
-            persona_instance_id=None,
-            session_id=owner.default_chat_session_id,
-            add_instance=False,
-            json=True,
-        )
-    )
-
-    assert code == 2
-    assert _envelopes(capsys)[-1]["error_kind"] == "foreign_chat_session"
-
-
 def test_open_new_chat_instance_mismatch_accepts_the_colon_token_cross(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
@@ -476,138 +422,6 @@ def test_open_new_chat_still_refuses_a_genuinely_foreign_instance(
     assert answer.row["error_kind"] == "persona_instance_mismatch"
 
 
-def test_chat_delete_accepts_the_colon_token_cross(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    """``persona chat delete``, third site of the shape."""
-
-    db = _canonical_db()
-    _chat_lane(monkeypatch, db)
-    owner = _owned_root(db)
-    db.messages.append(owner.default_chat_session_id, NewMessage(role="user", content="hello"))
-
-    code = chat_commands._cmd_persona_chat_delete(
-        SimpleNamespace(
-            session_id=owner.default_chat_session_id,
-            persona_id="profile_alice",  # token form vs the stored colon form
-            persona_instance_id=owner.id,
-            requested_by="test",
-            json=True,
-        )
-    )
-
-    payloads = _envelopes(capsys)
-    assert not any(
-        row.get("error_kind") == "foreign_chat_session" for row in payloads
-    ), f"delete refused the owner of its own root: {payloads[-1] if payloads else None}"
-    assert code == 0
-
-
-def test_chat_delete_still_refuses_a_foreign_instance(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    db = _canonical_db()
-    _chat_lane(monkeypatch, db)
-    owner = _owned_root(db)
-    foreign = _owned_root(db, persona_id="profile_bob", display_name="Bob")
-    db.messages.append(owner.default_chat_session_id, NewMessage(role="user", content="must survive"))
-
-    code = chat_commands._cmd_persona_chat_delete(
-        SimpleNamespace(
-            session_id=owner.default_chat_session_id,
-            persona_id="profile_bob",
-            persona_instance_id=foreign.id,
-            requested_by="test",
-            json=True,
-        )
-    )
-
-    assert code == 2
-    assert _envelopes(capsys)[-1]["error_kind"] == "foreign_chat_session"
-    assert session_record_row(db, owner.default_chat_session_id) is not None
-
-
 # --------------------------------------------------------------------------- #
 # a retired owner's chat stays deletable                                      #
 # --------------------------------------------------------------------------- #
-
-
-def _retired_root(db, *, persona_id="dev", placement_id="dev_agent_retired_agent_1"):
-    """A placement instance with its own chat root, then retired: the root stays."""
-
-    store = PersonaInstanceStore()
-    instance = add_instance(store, persona_id=persona_id, placement_id=placement_id)
-    db.sessions.create(
-        NewSession(
-            session_id=instance.default_chat_session_id,
-            source="agent_runtime_persona_chat",
-            model_config={"source": "agent_runtime_persona_chat", "persona_instance_id": instance.id},
-        )
-    )
-    store.retire(instance.id, reason="placement deleted")
-    assert instance.id not in {row.id for row in store.list_all()}
-    return instance
-
-
-def _delete_args(session_id, *, persona_id=None, persona_instance_id=None):
-    return SimpleNamespace(
-        session_id=session_id,
-        persona_id=persona_id,
-        persona_instance_id=persona_instance_id,
-        requested_by="test",
-        json=True,
-    )
-
-
-def test_chat_delete_deletes_a_retired_owners_chat_unpinned(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    """2026-10-09 live: "Amelia (2) chat" refused ``foreign_chat_session`` twice.
-
-    The fence read the owner through the LIVE store only; a retired owner's row
-    lives in the ``*_retire`` archive, so ``owner_instance`` was ``None``.
-    """
-
-    db = _canonical_db()
-    _chat_lane(monkeypatch, db)
-    retired = _retired_root(db)
-
-    code = chat_commands._cmd_persona_chat_delete(_delete_args(retired.default_chat_session_id))
-
-    assert code == 0, _envelopes(capsys)
-    assert session_record_row(db, retired.default_chat_session_id) is None
-
-
-def test_chat_delete_accepts_a_pin_to_the_personas_live_instance_for_a_retired_owner(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    """The launcher projects the orphan under the persona's live instance and pins that."""
-
-    db = _canonical_db()
-    _chat_lane(monkeypatch, db)
-    live = create_operator_chat(PersonaInstanceStore(), persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Dev")
-    retired = _retired_root(db)
-
-    code = chat_commands._cmd_persona_chat_delete(
-        _delete_args(retired.default_chat_session_id, persona_id="dev", persona_instance_id=live.id)
-    )
-
-    assert code == 0, _envelopes(capsys)
-    assert session_record_row(db, retired.default_chat_session_id) is None
-
-
-def test_chat_delete_refuses_a_retired_owners_chat_to_another_persona(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    db = _canonical_db()
-    _chat_lane(monkeypatch, db)
-    bob = create_operator_chat(PersonaInstanceStore(), persona_id="profile_bob", display_name="Bob")
-    retired = _retired_root(db)
-
-    code = chat_commands._cmd_persona_chat_delete(
-        _delete_args(retired.default_chat_session_id, persona_instance_id=bob.id)
-    )
-
-    assert code == 2
-    assert _envelopes(capsys)[-1]["error_kind"] == "foreign_chat_session"
-    assert session_record_row(db, retired.default_chat_session_id) is not None

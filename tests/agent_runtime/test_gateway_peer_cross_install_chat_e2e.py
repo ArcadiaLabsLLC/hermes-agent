@@ -22,7 +22,7 @@ import json
 
 import pytest
 
-from tests.agent_runtime._serve_fixtures import two_installs  # a fixture
+from tests.agent_runtime._serve_fixtures import two_installs  # noqa: F401  (a fixture)
 from tests.agent_runtime.test_gateway_peer_two_roots_e2e import (
     E2E_TEST_TIMEOUT_SECONDS,
     _payload_of,
@@ -118,63 +118,6 @@ print(json.dumps({
 }))
 """
 
-#: Run in A's environment. An agent request sent through ``agent_chat_send`` itself
-#: (owner 2026-12-04: every request is sent at once, no wait) to B's agent by its
-#: address, from a sending turn's lane: a declared delivery channel and a sender
-#: root the drain resolves, answered here as a serve turn binds them. The handle
-#: comes back, the real supervisor runs the remote leg on its own thread, and one
-#: delivery pass hands the sender's chat B's answer as its own message.
-_SEND_SOURCE = r"""
-import json, sys, time
-import agent_runtime.running_work.dispatch.delivery_turn as delivery_turn
-from agent_runtime.running_work.dispatch.relay_policy import parse_delivery_requested_by
-from agent_runtime.install_roots import here
-from agent_runtime.vocabulary import Kind
-from agent_runtime.upstream_doors import declare_async_delivery_channel
-from agent_runtime.chat_turn import chat_root_send_queue, chat_root_send_runner
-from agent_runtime.store import send_queue_has_entries
-from agent_runtime.chat_turn.engine.chat_root_send_runner import QueuedSendRunner, RunnerPolicy
-from tools.agent_chat_tool import agent_chat_send
-
-SENDER_ROOT = "persona_chat_personainst_sender_aaaaaaaaaaaa"
-SENDER = ("sender", "personainst_sender")
-declare_async_delivery_channel()
-delivery_turn.sender_persona = lambda root: SENDER if root == SENDER_ROOT else None
-
-address = f"machine:{sys.argv[1]}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev"
-handle = json.loads(agent_chat_send(
-    target=address, message="Stage 7 acceptance: an agent request.", requested_by_session=SENDER_ROOT,
-))
-if handle.get("dispatched"):
-    give_up = time.monotonic() + 120
-    # The far call runs on its own thread and queues the reply on the sender's root when B answers.
-    while time.monotonic() < give_up and not send_queue_has_entries(SENDER_ROOT):
-        time.sleep(0.05)
-delivered = []
-
-
-def _run_turn(args, request):
-    delivered.append({"dispatch_id": parse_delivery_requested_by(args.requested_by).dispatch_id,
-                      "message": args.message})
-    return 0, {"ok": True}
-
-
-# One pass of the chat send queue, only the delivery's chat turn stubbed.
-chat_root_send_runner.LANE_RETRY_SECONDS = 0.0
-runner = QueuedSendRunner(RunnerPolicy(
-    root_is_idle=lambda root: True, run_turn=_run_turn,
-))
-runner.dispatch_once()
-while runner.busy_roots():
-    time.sleep(0.01)
-runner.shutdown(wait=True)
-print(json.dumps({
-    "handle": handle,
-    "delivered": [{"dispatch_id": call["dispatch_id"], "message": call["message"]} for call in delivered],
-}, default=str))
-"""
-
-
 def _last_json(output: str) -> dict:
     """The last JSON object in a child's combined output.
 
@@ -206,123 +149,6 @@ def _bound_machine(a, b) -> str:
 @pytest.fixture
 def on_the_session_owner(monkeypatch):
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")  # each install's processes start with this environment
-
-
-@_REAL_CHILD_SPAWN
-@pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_a_chat_turn_crosses_an_operator_approved_install_edge(two_installs):
-    """The stage's acceptance, in the order the lane performs it."""
-
-    a, b = two_installs
-
-    # ── 0. Two installs, and they are genuinely two ──────────────────────────
-    assert a.ready["install"]["install_id"] != b.ready["install"]["install_id"]
-    assert a.ready["gateway"]["outcome"] == "listening", a.ready["gateway"]
-    assert b.ready["gateway"]["outcome"] == "listening", b.ready["gateway"]
-
-    # ── 1. The Stage 6 ceremony, both operator halves ────────────────────────
-    code, minted, output = a.cli("gateway", "peers", "pair", "--note", "install B")
-    assert code == 0, output
-    code, joined, output = b.cli(
-        "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
-    )
-    assert code == 0, output
-    assert joined["peer_install_id"] == a.ready["install"]["install_id"]
-    b_machine = _bound_machine(a, b)
-
-    # ── 2. A cross-install target resolves on A, against A's own store ───────
-    # …and nothing here reached B: the name, the id and the endpoint all come
-    # from the row the ceremony wrote.
-    _c, a_rows, _o = a.cli("gateway", "peers", "list")
-    row = a_rows["items"][0]
-    assert row["peer_install_id"] == b.ready["install"]["install_id"]
-
-    # ── 3. peer.agent_chat.execute, A → B, over B's gateway listener ─────────
-    code, output = a.python(
-        _EXECUTE_SOURCE,
-        b_machine,
-        "agent-dispatch-dispatch-accept00",
-        "peer.agent_chat.execute",
-    )
-    assert code == 0, output
-    answer = _last_json(output)
-
-    # The address routed to the install the ceremony paired, by its machine.
-    assert answer["resolved"]["install_id"] == b.ready["install"]["install_id"]
-    assert answer["resolved"]["target"] == "dev"
-    # A reached B and not itself.
-    assert answer["hello_install"] == b.ready["install"]["install_id"]
-
-    # The ack is an ACCEPT — B's dispatcher answers the method lane inline, so
-    # it cannot run a turn there — and it names the install B PROVED about A.
-    ack = answer["ack"]["result"]
-    assert ack["accepted"] is True
-    assert ack["peer"] == a.ready["install"]["install_id"]
-    assert ack["request_id"].startswith("chat-")
-    assert ack["idempotent_replay"] is False
-
-    # …and the turn then ran on B and answered out of B's OWN roster. These two
-    # roots are fresh, so `dev` does not exist there — which is the proof: the
-    # argv reached B's real mission-chat handler and was answered by B's state.
-    assert answer["exit_code"] == 2, answer["stdout_lines"]
-    payload = answer["payload"]
-    assert payload is not None, json.dumps(answer["turn_frames"])[:2000]
-    assert payload["capability_id"] == "mission.chat.message"
-    assert payload["ok"] is False
-    assert payload["error_kind"] == "unsupported_persona"
-    assert payload["error"] == "unknown persona dev"
-    assert payload["persona_id"] == "dev"
-
-    # ── 3b. …and the SAME turn_request_id replays rather than running twice ──
-    # This is the property R8's retry posture rests on, proven on the real wire
-    # rather than against a fake connection: a dial that dies after B accepted
-    # the turn is retried with the same key, and B answers out of its receipt.
-    code, output = a.python(
-        _EXECUTE_SOURCE,
-        b_machine,
-        "agent-dispatch-dispatch-accept00",
-        "peer.agent_chat.execute",
-    )
-    assert code == 0, output
-    replay = _last_json(output)["ack"]["result"]
-    assert replay["idempotent_replay"] is True
-    assert replay["request_id"] == ack["request_id"]
-
-    # ── 4. The edge is still exactly two verbs wide ──────────────────────────
-    code, output = a.python(
-        _EXECUTE_SOURCE,
-        b_machine,
-        "agent-dispatch-dispatch-accept02",
-        "runtime.chat.message",
-    )
-    assert code == 0, output
-    refused = _last_json(output)["ack"]
-    assert refused["error"]["data"]["reason"] == "scope_denied"
-    assert refused["error"]["data"]["caller"] == "peer"
-
-    # ── 5. The credential never appeared in anything either side printed ─────
-    verifier = json.loads(
-        (a.root / "gateway" / "peers.json").read_bytes().decode("utf-8")
-    )["peers"][b.ready["install"]["install_id"]]["secret_verifier"]
-    assert verifier not in json.dumps(minted)
-    assert verifier not in json.dumps(joined)
-    assert verifier not in json.dumps(a_rows)
-    assert verifier not in output
-    assert verifier not in json.dumps(answer)
-
-    # ── 6. An agent request through the tool: sent at once, B's answer its own message ──
-    # Killing mutation: ``Send.remote`` refuses every paired target again -> no handle, nothing delivered, red.
-    code, output = a.python(_SEND_SOURCE, b_machine)
-    assert code == 0, output
-    sent = _last_json(output)
-    handle = sent["handle"]
-    assert (handle["ok"], handle["dispatched"]) == (True, True), handle
-    assert "reply" not in handle
-    # B answered out of its own roster, on its own serve: `dev` is not there.
-    (delivered,) = sent["delivered"]
-    assert delivered["dispatch_id"] == handle["dispatch_id"]
-    assert "unknown persona dev" in delivered["message"], delivered
-    assert verifier not in output
 
 
 @_REAL_CHILD_SPAWN
