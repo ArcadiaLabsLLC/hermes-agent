@@ -96,6 +96,7 @@ Who may read a chat:
 - ``owner_events.py``: tells the event log, from inside the session owner, when a chat's turn starts and ends and when
   its question or approval opens and settles.
 - ``agent_recall.py``: says which saved chats an agent's own tools may read in the turn it runs.
+- ``agent_chat_list.py``: lists an agent's chats for the agent tools and a paired install's roster.
 - ``chat_owners.py``: picks which of a set of chats an account may read, by each chat's recorded owner.
 - ``instance_history.py``: answers account-scoped pages of an instance's past conversations from native
   history.

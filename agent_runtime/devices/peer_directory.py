@@ -152,7 +152,7 @@ def peer_roster_projection(*, scope_workspace_id: str | None, resolve_persona: C
     a persona's canonical row shadowed behind an in-scope placement), and every
     surviving row is proven reachable before it is offered.
 
-    ``last_turn_at`` comes from the same ``persona_chat_history_summary``
+    ``last_turn_at`` comes from the same ``saved_chat_rows``
     projection the local threads list reads, keyed by each instance's default
     session. It is the one field that makes a roster useful rather than merely
     true: an operator scanning two machines wants to know who has been working,
@@ -162,7 +162,7 @@ def peer_roster_projection(*, scope_workspace_id: str | None, resolve_persona: C
     from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
     from agent_runtime.vocabulary import is_machine_local_instance
     from agent_runtime.vocabulary import safe_assignment_text
-    from agent_runtime.chats import persona_chat_history_summary
+    from agent_runtime.chats import saved_chat_rows
     from agent_runtime.agents import addressable_roster
 
     store = PersonaInstanceStore()
@@ -177,10 +177,7 @@ def peer_roster_projection(*, scope_workspace_id: str | None, resolve_persona: C
 
     history_by_session: dict[str, dict] = {}
     try:
-        for row in persona_chat_history_summary(persona_instances=instances, transcript=False):
-            session_id = row.get("session_id")
-            if session_id:
-                history_by_session[session_id] = row
+        history_by_session = saved_chat_rows({instance.default_chat_session_id: instance.id for instance in instances})
     except Exception:  # pragma: no cover - a projection glitch must not blank it
         history_by_session = {}
 

@@ -106,6 +106,19 @@ def list_instance_conversations(params: dict) -> dict:
     return {"conversations": rows, "next_cursor": cursor}
 
 
+def read_instance_chats(instance_id, *, limit, before=None):
+    """``(rows, the next page's position or None)``: one agent's chats, newest first, of EVERY account: it checks none.
+    For ``agent_chat_list`` alone, which leaves out what the asking agent may not read. The first page also has the ones
+    that run or wait for an answer; a later page has them again."""
+
+    live, page = live_chats(), {"asker": None, "owner": None, "instance_id": instance_id}
+    raw, rows = _account_page(None, limit=limit, before=before, live=live, **page)
+    if before is None:
+        rows += _running_or_waiting(None, {row["session_id"] for row in rows}, live, **page)
+    last = raw[limit - 1][1] if len(raw) > limit else None
+    return rows, last and (last["started_at"], last["id"])
+
+
 def _running_or_waiting(install_id, shown, live, **page):
     """The rows of the asker's chats with a turn in flight or a question waiting that the first page is too short for,
     newest first; a later page has them again. The same reader and filters as the page's own rows."""

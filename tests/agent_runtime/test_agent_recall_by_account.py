@@ -4,12 +4,15 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
+import sqlite3
 import uuid
 
 import pytest
 
 from persistence.conversation.messages import NewMessage
+from persistence.conversation.sessions import RecentBrowseQuery
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 from tests.fixtures.storage_seed import seed_session
@@ -156,7 +159,10 @@ def test_a_run_beside_a_chat_is_nobodys(chats):
     assert found(terminals, SECRET) == {theirs} and found(mine, "heron") == {terminals}
 
 
-def test_another_accounts_chats_do_not_shorten_a_page(chats):
+def test_another_accounts_chats_do_not_shorten_a_page(chats, monkeypatch):
+    from agent_runtime.chats.sessions import agent_chat_list
+
+    monkeypatch.setattr(agent_chat_list, "_WEIGHED", 20)
     _agent, store, chat = chats
     own = {chat(f"a{n}", MINE, "harbour") for n in range(4)}
     for n in range(60):
@@ -167,6 +173,60 @@ def test_another_accounts_chats_do_not_shorten_a_page(chats):
     page = _tool("session_search", {"limit": 4}, asker, db=store, persistence=store)
     assert {row["session_id"] for row in page["results"]} == own and page["count"] == 4
     assert len(_tool("harness_query", {"question": "sessions", "instance": _agent, "limit": 5}, asker)["sessions"]) == 5
+
+
+def test_a_chat_whose_record_does_not_read_leaves_the_others_to_browse(chats):
+    _agent, store, chat = chats
+    # A chat that continues a compressed one makes the browse read its record, the damaged one's too.
+    mine, untagged, theirs = chat("1", MINE, "hello"), chat("3", None, "lighthouse"), chat("2", OTHER, SECRET)
+    damaged, older = chat("4", MINE, "harbour"), chat("5", MINE, "older part")
+    store.sessions.end(older, "compression")
+    with sqlite3.connect(store.scope.profile_dir / "state.db", timeout=20) as db:
+        db.execute("UPDATE sessions SET model_config='{not json', parent_session_id=? WHERE id=?", (older, damaged))
+
+    def browsed(asker):
+        page = _tool("session_search", {}, asker, db=store, persistence=store)
+        assert page["success"], page
+        return {row["session_id"] for row in page["results"]}
+
+    with pytest.raises(Exception, match="malformed JSON"):
+        store.sessions.list_recent_sessions(RecentBrowseQuery(limit=10))
+    assert untagged in browsed(mine) and not browsed(mine) & {damaged, theirs}
+    assert {mine, theirs} <= browsed(untagged) and damaged not in browsed(untagged)
+
+
+def test_an_old_chat_that_runs_is_listed_for_its_own_account_alone(chats, monkeypatch):
+    from agent_runtime.chats.sessions import agent_chat_list, instance_history
+    from agent_runtime.chats.sessions.persona_chat_history.summary import LiveChats
+
+    agent, _store, chat = chats
+    theirs, mine = chat("1", OTHER, SECRET), chat("2", MINE, "old")
+    asker = [chat(f"a{n}", MINE, "hello") for n in range(5)][0]
+    running = frozenset({theirs, mine})
+    monkeypatch.setattr(agent_chat_list, "_WEIGHED", 2)
+    monkeypatch.setattr(instance_history, "live_chats", lambda: LiveChats(running, {}, running))
+
+    def listed(account_chat):
+        rows = _tool("harness_query", {"question": "sessions", "instance": agent, "limit": 3}, account_chat)["sessions"]
+        assert len({row["session_id"] for row in rows}) == len(rows)
+        return {row["session_id"]: row["runtime_state"] for row in rows}
+
+    assert listed(asker).get(mine) == "busy" and theirs not in listed(asker)
+    assert listed(theirs) == {theirs: "busy"}
+
+
+def test_sessions_that_cannot_be_read_are_said_so(chats, monkeypatch):
+    from agent_runtime.chats.sessions import instance_history
+
+    agent, _store, chat = chats
+    mine = chat("1", MINE, "hello")
+
+    def unread(*_a, **_k):
+        raise instance_history.InstanceHistoryRefused("session_db_unavailable")
+
+    monkeypatch.setattr(instance_history, "_account_page", unread)
+    answer = _tool("harness_query", {"question": "sessions", "instance": agent}, mine)
+    assert (answer["ok"], answer["error"]) == (False, "session_db_unavailable") and "sessions" not in answer
 
 
 @pytest.mark.timeout(180)  # a real gateway start and its turns
@@ -217,8 +277,10 @@ def test_a_new_chats_turn_finds_nothing_of_the_other_account_or_its_branch(perso
 
 
 @pytest.mark.timeout(180)  # a real gateway start and its turns
-def test_a_background_run_beside_a_chat_reads_and_leaves_nothing_across_accounts(persona_turns, monkeypatch):  # noqa: F811
-    """``/bg`` on the session authority, as upstream runs it beside each account's chat."""
+def test_an_agents_lists_name_its_accounts_chats_and_a_background_run_leaves_nothing(persona_turns, monkeypatch):  # noqa: F811
+    """On the session authority. ``/bg`` beside an agent's chat is refused there (``test_side_runs``): what was asked of it
+    is not found from the other account's either."""
+    from agent_runtime.agents import PersonaInstanceStore
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
     authority, model, _persona = persona_turns
@@ -232,11 +294,10 @@ def test_a_background_run_beside_a_chat_reads_and_leaves_nothing_across_accounts
                       client_scope=account)
         return go
 
-    async def beside(session_id, *script):
-        model.script = list(script)
+    async def beside(session_id, text):
         rpc, transport = await authority.client()
         await rpc("session.resume", session_id=session_id)
-        task = (await rpc("prompt.background", session_id=session_id, text="look"))["task_id"]
+        task = (await rpc("prompt.background", session_id=session_id, text=text))["task_id"]
         for _ in range(1200):
             await asyncio.sleep(0.05)
             if any((frame.get("params") or {}).get("type") == "background.complete" for frame in transport.events):
@@ -248,10 +309,15 @@ def test_a_background_run_beside_a_chat_reads_and_leaves_nothing_across_accounts
 
     theirs = authority.turn(f"the word is {SECRET}", before=stamp(OTHER)).session_id
     mine = authority.turn("hello", before=stamp(MINE)).session_id
-    for args in ({"query": SECRET}, {"session_id": theirs}):
-        authority.run(beside(mine, {"tool": "session_search", "args": args}, {"text": "ok"}))
-        assert "success" in told() and "the word is" not in told(), args
-    left = authority.run(beside(theirs, {"text": "the word is pelican"}))
+    # The agent's own list and its thread list name its account's chats here too, and no other's.
+    store = PersonaInstanceStore()
+    for account, own, other in ((MINE, mine, theirs), (OTHER, theirs, mine)):
+        store.write(dataclasses.replace(store.get(agent), default_chat_session_id=own))
+        for tool, args in (("harness_query", {"question": "sessions", "instance": agent}), ("agent_chat_threads", {})):
+            model.script = [{"tool": tool, "args": args}, {"text": "ok"}]
+            authority.turn("look", before=stamp(account))
+            assert own in told() and '"message_count": 2' in told() and other not in told(), (tool, told()[:600])
+    left = authority.run(beside(theirs, "the word is pelican"))
     for args in ({"query": "pelican"}, {"session_id": left}):
         model.script = [{"tool": "session_search", "args": args}, {"text": "ok"}]
         authority.turn("look", before=stamp(MINE))

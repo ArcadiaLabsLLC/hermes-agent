@@ -13,15 +13,19 @@ from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
+import logging
+from types import SimpleNamespace
 from typing import Any
 
 from agent_runtime.chats.sessions.chat_record import ChatNotFound, ChatRecord, chat_in, open_chat, open_chat_stores, row_metadata
 from agent_runtime.chats.sessions.continuation_owner import nobodys_id
 from agent_runtime.chats.sessions.conversation_owner import (
     UNSTAMPED, ConversationOwnerError, current_chat_principal, owner_admits, recorded_client_scope, session_client_scope)
+from agent_runtime.upstream_doors import session_db_read_all
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER
 
 __layer__ = "stores"
+logger = logging.getLogger(__name__)
 __all__ = ["RecallReader", "agent_recall_store", "chat_in_lane", "recall_reader", "recall_scope"]
 
 
@@ -117,7 +121,59 @@ def agent_recall_store(store: Any) -> Any:
     outside one is a person's or a test's own and reads *store* itself."""
 
     reader = _reader.get()
-    return store if reader is None or reader.everything else _RecallStore(store, reader)
+    if reader is None:
+        return store
+    return _WholeStore(store) if reader.everything else _RecallStore(store, reader)
+
+
+#: SQLite's word for a record that is no JSON; the store's error class for it is that of a damaged file.
+_NO_JSON = "malformed JSON"
+
+
+def _recent(store: Any, query: Any) -> tuple[Any, ...]:
+    """The store's recent chats, less any whose record does not read. Upstream's browse reads every candidate's record in
+    one query, so one that is no JSON fails it for the whole store; its plain listing passes over the damage."""
+
+    from persistence.conversation.sessions import SessionQuery, SessionWindow
+    from persistence.core.errors import PermanentStoreError
+
+    try:
+        return store.sessions.list_recent_sessions(query)
+    except PermanentStoreError as exc:
+        # MUTATION: raise here always and test_a_chat_whose_record_does_not_read_leaves_the_others_to_browse reddens.
+        if _NO_JSON not in str(exc):  # the store itself is damaged
+            raise
+        logger.warning("a chat's record does not read; the recent chats are listed without it")
+    unread = {row["id"] for row in session_db_read_all(
+        store, "SELECT id FROM sessions WHERE model_config IS NOT NULL AND NOT json_valid(model_config)", ())}
+    listed = store.sessions.list_sessions(SessionQuery(exclude_sources=query.exclude_sources),
+                                          SessionWindow(limit=query.candidate_limit), compact_rows=True)
+    kept = [SimpleNamespace(session_id=row.session.session_id, title=row.session.title, source=row.session.source,
+                            started_at=row.session.started_at, last_active=row.last_active,
+                            message_count=row.session.message_count, preview=row.preview)
+            for row in listed if row.session.session_id not in unread]
+    return tuple(sorted(kept, key=lambda row: row.last_active or row.started_at or 0, reverse=True)[:query.limit])
+
+
+class _WholeStore:
+    """*store* for a reader that may read every chat of it."""
+
+    def __init__(self, store: Any) -> None:
+        self._store, self.sessions = store, _WholeSessions(store)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._store, name)
+
+
+class _WholeSessions:
+    def __init__(self, store: Any) -> None:
+        self._store = store
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._store.sessions, name)
+
+    def list_recent_sessions(self, query: Any) -> tuple[Any, ...]:
+        return _recent(self._store, query)
 
 
 class _RecallStore:
@@ -161,8 +217,7 @@ class _Sessions:
 
         wanted = asked = query.limit
         while True:
-            rows = self.view.store.sessions.list_recent_sessions(
-                replace(query, limit=asked, candidate_limit=None, lineage_limit=None))
+            rows = _recent(self.view.store, replace(query, limit=asked, candidate_limit=None, lineage_limit=None))
             kept = [row for row in rows if self.view.admits(row.session_id)]
             # MUTATION: return after the first round and test_another_accounts_chats_do_not_shorten_a_page reddens.
             if len(kept) >= wanted or len(rows) < asked or asked >= _BROWSE_MOST:

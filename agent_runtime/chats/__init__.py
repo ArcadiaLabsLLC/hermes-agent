@@ -333,6 +333,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_turn_checkpoint": "agent_runtime.chats.history.turn_checkpoints",
     "readable_chat_ids": "agent_runtime.chats.sessions.chat_owners",
     "readable_chats_rpc": "agent_runtime.chats.sessions.authority_chat_owner",
+    "agent_chat_rows": "agent_runtime.chats.sessions.agent_chat_list",
+    "saved_chat_rows": "agent_runtime.chats.sessions.agent_chat_list",
     "agent_recall_store": "agent_runtime.chats.sessions.agent_recall",
     "recall_reader": "agent_runtime.chats.sessions.agent_recall",
     "recall_scope": "agent_runtime.chats.sessions.agent_recall",

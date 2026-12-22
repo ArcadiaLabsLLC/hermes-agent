@@ -7,7 +7,7 @@ answered with the exact instance and session ids it rests on.
 
 Reads only the first-class readers the CLI verbs already call:
 ``PersonaInstanceStore.scan_all`` / ``.get`` (the roster rows),
-``persona_chat_history_summary`` (the chat directory, including the runtime
+``agent_chat_rows`` (the chat list, including the runtime
 observation), ``AgentStore`` + ``resolve_mcp_admission`` (the MCP resolution an
 instance would get). Writes nothing: no ``ensure_*``, no mint, no event.
 
@@ -227,31 +227,13 @@ def _next_models(instance: Any, *, withheld: bool = False) -> dict[str, Any]:
         return {"basis": "unresolved", "reason": f"{type(exc).__name__}"}
 
 
-def _session_rows(instance_ids: frozenset[str], limit: int, reader: Any) -> list[dict[str, Any]]:
-    from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
-    from agent_runtime.chats import persona_chat_history_summary
+def _session_rows(instance: Any, limit: int, reader: Any) -> list[dict[str, Any]]:
+    from agent_runtime.chats import agent_chat_rows
 
-    rows = persona_chat_history_summary(
-        persona_instances=PersonaInstanceStore().list_all(),
-        limit=limit,
-        transcript=False,
-        only_instance_ids=instance_ids,
-        reader=reader,
-    )
-    return [
-        {
-            "persona_instance_id": row.get("persona_instance_id"),
-            "session_id": row.get("session_id"),
-            "active_session_id": row.get("active_session_id"),
-            "title": row.get("title"),
-            "state": row.get("state"),
-            "runtime_state": row.get("runtime_state"),
-            "runtime_observer_id": row.get("runtime_observer_id"),
-            "message_count": row.get("message_count"),
-            "updated_at": row.get("updated_at"),
-        }
-        for row in rows
-    ]
+    rows = agent_chat_rows(instance.id, limit=limit, default_chat=instance.default_chat_session_id or None, reader=reader)
+    return [{"persona_instance_id": instance.id, **{key: row.get(key) for key in (
+        "session_id", "active_session_id", "title", "state", "runtime_state", "runtime_observer_id", "message_count",
+        "updated_at")}} for row in rows]
 
 
 def _limit(args: dict[str, Any]) -> int:
@@ -266,7 +248,7 @@ def _sessions(args: dict[str, Any]) -> dict[str, Any]:
     instance = resolve_instance(args.get("instance"))
     if instance is None:
         return _miss(args)
-    rows = _session_rows(frozenset({instance.id}), _limit(args), args.get("reader"))
+    rows = _session_rows(instance, _limit(args), args.get("reader"))
     for row in rows:
         row["is_default"] = row["session_id"] == instance.default_chat_session_id
     return {"persona_instance_id": instance.id, "sessions": rows, "count": len(rows)}
@@ -284,17 +266,16 @@ def _live_qa(args: dict[str, Any]) -> dict[str, Any]:
     from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
     from agent_runtime.chats import canonical_chat_persona_id
 
-    qa_ids = frozenset(
-        instance.id
-        for instance in PersonaInstanceStore().list_all()
-        if canonical_chat_persona_id(instance.persona_id) == QA_PERSONA_ID
-    )
-    rows = _session_rows(qa_ids, _limit(args), args.get("reader")) if qa_ids else []
+    limit = _limit(args)
+    qa = [instance for instance in PersonaInstanceStore().list_all()
+          if canonical_chat_persona_id(instance.persona_id) == QA_PERSONA_ID]
+    rows = [row for instance in qa for row in _session_rows(instance, limit, args.get("reader"))]
+    rows = sorted(rows, key=lambda row: str(row["updated_at"] or ""), reverse=True)[:limit]
     open_rows = [row for row in rows if row["state"] == "open"]
     live = [row for row in open_rows if row["runtime_state"] in LIVE_RUNTIME_STATES]
     resumable = [row for row in open_rows if row["runtime_state"] not in LIVE_RUNTIME_STATES]
     return {
-        "qa_instance_ids": sorted(qa_ids),
+        "qa_instance_ids": sorted(instance.id for instance in qa),
         "live": live,
         "resumable": resumable,
         "verdict": _qa_verdict(live, resumable, observes=observer()["observes_runtime_state"]),
@@ -335,5 +316,11 @@ def answer(question: str, **args: Any) -> dict[str, Any]:
     handler = _HANDLERS.get(str(question or "").strip())
     if handler is None:
         return {"ok": False, "error": "unknown_question", "question": question, "questions": list(QUESTIONS)}
-    body = handler(args)
+    from agent_runtime.vocabulary import Refusal
+
+    try:
+        body = handler(args)
+    except Refusal as refused:  # chats that cannot be read are never answered as none
+        # MUTATION: answer no sessions here and test_sessions_that_cannot_be_read_are_said_so reddens.
+        return {"ok": False, "error": str(refused), "question": question, "observer": observer()}
     return {"ok": True, **body, "question": question, "observer": observer()}

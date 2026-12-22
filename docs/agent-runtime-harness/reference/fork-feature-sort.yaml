@@ -1230,6 +1230,7 @@ sorts:
       - agent_runtime/chats/sessions/authority_chat_owner.py
       - agent_runtime/chats/sessions/chat_record.py
       - agent_runtime/chats/sessions/compaction_marks.py
+      - agent_runtime/chats/sessions/agent_chat_list.py
       - agent_runtime/chats/sessions/agent_recall.py
       - agent_runtime/chats/sessions/legacy_adoption.py
       - agent_runtime/chats/sessions/old_chat_parts.py

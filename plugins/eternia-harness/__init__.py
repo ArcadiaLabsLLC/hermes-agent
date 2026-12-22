@@ -285,7 +285,7 @@ def _generated_tree_write(tool_name, args):
 
 
 def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_call_id="", **_context):
-    """``pre_tool_call`` hook: a blocked tool, a bundled install's write to the namespace root's or another
+    """``pre_tool_call`` hook: a run beside an agent's chat, a blocked tool, a bundled install's write to the namespace root's or another
     profile's config (``agent_runtime.install_roots.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
     did not allow (``agent_runtime.lens.act``), an agent's write to a skill set to manual
     (``agent_runtime.skill_review.skill_modes``), a host write to a generated-document
@@ -293,12 +293,16 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     Launcher (``agent_runtime.chat_tools.flutter_build_guard``); a paused profile's new ``delegate_task`` spawn
     (``agent_runtime.agents.subagents.spawning``) right after the block; last, a remote requester's turn that
     manages agents or reads the serve's secrets is held for your approval (``agent_runtime.public_access.remote_turn_approval``).
-    One callback for all eight.
+    One callback for all nine.
     """
     from agent_runtime.plugin_doors.harness import (
-        agent_skill_write_refusal, flutter_build_refusal, gate_tool_call, spawn_pause_refusal,
+        agent_skill_write_refusal, flutter_build_refusal, gate_tool_call, side_run_refusal, spawn_pause_refusal,
     )
 
+    # Again here: a ``pre_llm_call`` that fails or runs out of time lets the run go on, this hook does not.
+    side_run = side_run_refusal(session_id)
+    if side_run is not None:
+        return {"action": "block", "message": side_run}
     blocked = refuse_blocked_tool(tool_name=tool_name, session_id=session_id)
     if blocked is not None:
         return blocked
@@ -549,11 +553,15 @@ def archived_chats_rpc(params, **_context):
 
 
 def begin_turn(**kwargs):
-    """``pre_llm_call``: the turn's tools are settled, then the serve is told a turn of the session owner began."""
-    from agent_runtime.plugin_doors.harness import owner_turn_started
+    """``pre_llm_call``: the turn's tools are settled, then the serve is told a turn of the session owner began.
+    A run beside an agent's chat is refused before its model is asked."""
+    from agent_runtime.plugin_doors.harness import owner_turn_started, side_run_refusal
 
+    if (refused := side_run_refusal(kwargs.get("session_id"))) is not None:
+        return {"action": "block", "message": refused}
     settle_turn_tools(**kwargs)
     owner_turn_started(**kwargs)
+    return None
 
 
 def end_turn(**kwargs):

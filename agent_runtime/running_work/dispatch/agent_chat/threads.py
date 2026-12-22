@@ -46,7 +46,7 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
     from agent_runtime.agents import workspace_scope
     from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance, sender_scope_workspace_id
     from agent_runtime.vocabulary import canonical_persona_instance_id, safe_assignment_text
-    from agent_runtime.chats import persona_chat_history_summary
+    from agent_runtime.chats import saved_chat_rows
     from agent_runtime.chat_turn import resolve_mission_chat_persona_id
 
     # Optional filter → the canonical persona the caller means (accepts a handle).
@@ -87,10 +87,8 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
 
     history_by_session: dict[str, dict] = {}
     try:
-        for row in persona_chat_history_summary(persona_instances=instances, transcript=False, reader=reader):
-            session_id = row.get("session_id")
-            if session_id:
-                history_by_session[session_id] = row
+        history_by_session = saved_chat_rows(
+            {instance.default_chat_session_id: instance.id for instance in instances}, reader=reader)
     except Exception:  # pragma: no cover - defensive; a projection glitch must not blank the list
         history_by_session = {}
 
