@@ -1,4 +1,4 @@
-"""Exact member controls. Chats owns validation, the session lease and the one model write."""
+"""Exact member controls. The execution adapter owns the model's read, its validation and the one write."""
 from __future__ import annotations
 
 from .native_context import owner_reader
@@ -32,7 +32,6 @@ def _member_model_binding(service, run, member):
 
 def member_models(service, params, actor, *, select=False, granted, reader):
     from agent_runtime.chats import OperatorConversationRefused
-    from agent_runtime.chat_verbs import operator_model_facts
 
     rid, mid = params["run_id"], params["member_id"]
     run = service.runs.get(rid, params["workspace_id"])
@@ -56,7 +55,7 @@ def member_models(service, params, actor, *, select=False, granted, reader):
             if select:
                 receipt = _select(service, params, signature, run, member, target, granted, reader)
                 return {"member_id": mid, "command_result": receipt}
-            result = operator_model_facts(target)
+            result = service.executions.for_run(run).member_model(member, target)
             current = service.runs.get(rid, params["workspace_id"])
             expect_run_revision(current, run["revision"])
             if not granted() or _member_model_binding(service, current, member) != target:
@@ -68,8 +67,6 @@ def member_models(service, params, actor, *, select=False, granted, reader):
 
 
 def _select(service, params, signature, run, member, target, granted, reader):
-    from agent_runtime.chat_verbs import select_member_model
-
     rid, key = run["run_id"], params["idempotency_key"]
     claimed = False
     choice = {k: params[k] for k in ("model_id", "reasoning_effort") if k in params}
@@ -97,8 +94,12 @@ def _select(service, params, signature, run, member, target, granted, reader):
             claimed = True
 
     try:
-        select_member_model(dict(target, scope=scope, **choice), claim=claim)
+        service.executions.for_run(run).select_member_model(member, dict(target, scope=scope, **choice), key, claim)
         return service.runs.finish_model(rid, key, signature)
+    except DiscussionError as exc:
+        if claimed and exc.reason != "operation_outcome_unknown":  # refused, not unknown: the room goes on
+            service.runs.finish_model(rid, key, signature, refused=exc.reason)
+        raise
     except _Replayed:
         return service.runs.model_receipt(rid, key, signature)
     except Exception as exc:

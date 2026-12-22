@@ -319,14 +319,14 @@ class RunStore:
                          (rid, key, signature, encode(dict(member=member, placement=placement, receipt=receipt)), time.time()))
         return None
 
-    def finish_model(self, run_id, key, signature):
+    def finish_model(self, run_id, key, signature, *, refused=None):
         with transaction(self._model_writer(), immediate=True) as conn:
             run = read_run_record(conn, run_id)
             receipt = self._model_receipt(conn, run_id, key, signature)
-            receipt.update(state="done", run_revision=run["revision"]+1)
-            updated = conn.execute("""UPDATE mc_discussion_commands SET state='done',
+            receipt.update(state="failed" if refused else "done", reason=refused, run_revision=run["revision"]+1)
+            updated = conn.execute("""UPDATE mc_discussion_commands SET state=?,
                 body=json_set(body,'$.receipt',json(?)) WHERE run_id=? AND command_key=? AND state='unknown'""",
-                (encode(receipt), run_id, key))
+                ("failed:" + refused if refused else "done", encode(receipt), run_id, key))
             if updated.rowcount != 1:
                 raise DiscussionError("operation_outcome_unknown")
             advance_run(conn, run)

@@ -27,6 +27,8 @@ logger = logging.getLogger(__name__)
 _PLUGIN = "plugin.eternia-harness."
 #: A turn's end is read from its receipt: at ``message.complete``, and this often in case that event was missed.
 _RECEIPT_EVERY_SECONDS = 1.0
+#: A room approves one command at a time: a standing approval would outlive the table.
+_ROOM_APPROVALS = ("once", "deny")
 #: The room's task state as the attempt stage every discussion surface reads.
 _STAGES = {"running": "running", "stopping": "running", "indeterminate": "uncertain", "deferred": "uncertain",
            "settled": "terminal", "failed": "terminal", "cancelled": "terminal"}
@@ -42,6 +44,11 @@ class _Turn:
         self.prompt: dict[str, Any] | None = None
         self.receipt: dict[str, Any] | None = None
         self.stopped = False  # its room asked it to stop
+
+    @property
+    def ended_by_stop(self) -> bool:
+        """The room says how such a turn ended: stopped by the person, or past its time limit."""
+        return self.stopped and (self.receipt or {}).get("status") == "cancelled"
 
 
 class AuthorityExecution:
@@ -79,6 +86,43 @@ class AuthorityExecution:
 
     def _ask(self, member, verb) -> Any:
         return self.client.converse(self.context.member_home(member), verb)
+
+    # -- the member's model: the session's own, read and changed through ``session.mutate``
+
+    def member_model(self, member, target) -> dict[str, Any]:
+        from agent_runtime.agents import PersonaInstanceStore
+        from agent_runtime.chat_verbs import authority_model_facts
+
+        info = self._ask(member, lambda rpc, _next: rpc(
+            "session.resume", session_id=member["session_id"], omit_messages=True))["info"]
+        return authority_model_facts(PersonaInstanceStore().get(target["persona_instance_id"]), member["session_id"], info)
+
+    def select_member_model(self, member, request, key, claim) -> None:
+        from hermes_cli.gateway_client import GatewayRPCError
+        from agent_runtime.agents import PersonaInstanceStore
+        from agent_runtime.chat_verbs import offered_model
+
+        if request["scope"] != "conversation":  # the default is the profile's, for every agent of that persona
+            raise DiscussionError("invalid_model_selection")
+        if "reasoning_effort" in request:
+            operation, payload = "reasoning", {"effort": request["reasoning_effort"].strip().lower() or None}
+        else:
+            provider, model = offered_model(PersonaInstanceStore().get(request["persona_instance_id"]), request["model_id"])
+            operation, payload = "model", {"provider": provider, "model": model}
+        claim()
+
+        async def verb(rpc, _next):
+            chat = await rpc("session.resume", session_id=member["session_id"], omit_messages=True)
+            return await rpc("session.mutate", session_id=member["session_id"], request_id=f"discussion-model:{key}",
+                             expected_revision=chat["revision"], expected_generation=chat["execution_generation"],
+                             operation=operation, payload=payload)
+
+        try:
+            changed = self._ask(member, verb)
+        except GatewayRPCError as exc:
+            raise DiscussionError(str(exc)) from exc
+        if changed.get("status") == "confirmation_required":  # upstream asks the person first; a room has no such ask
+            raise DiscussionError("model_confirmation_required")
 
     # -- the turn
 
@@ -145,7 +189,7 @@ class AuthorityExecution:
                 turn_author={"id": f"discussion:{key[0]}", "name": execution_spec(run).name, "is_bot": True})
             turn.admitted.set_result(turn.admission)
             for prompt_row in snapshot["prompts"]:
-                self._waits(run, turn, prompt_row)
+                await asyncio.to_thread(self._waits, run, turn, prompt_row)
             answering: set = set()
             while (receipt := await rpc("prompt.receipt", session_id=session, include_result=True,
                                         admission_id=turn.admission["admission_id"]))["status"] not in (
@@ -159,9 +203,9 @@ class AuthorityExecution:
                     if kind == "message.complete":
                         break
                     if kind in ("approval.request", "clarify.request"):
-                        self._waits(run, turn, payload)
+                        await asyncio.to_thread(self._waits, run, turn, payload)
                     elif kind in ("approval.settled", "clarify.settled"):
-                        self._waits(run, turn, None)
+                        await asyncio.to_thread(self._waits, run, turn, None)
                     elif kind == _PLUGIN + "app_function.request" and launcher:
                         task = asyncio.ensure_future(_answer(rpc, session, token, launcher, payload))
                         answering.add(task)
@@ -183,10 +227,12 @@ class AuthorityExecution:
                 logger.warning("the connection to a discussion member's turn ended", exc_info=True)
             return
         self._waits(run, turn, None)
-        if on_terminal is not None:
+        if on_terminal is not None and not turn.ended_by_stop:
             on_terminal(turn.receipt)
 
     def _waits(self, run, turn, prompt) -> None:
+        """What the turn waits for, shown in the room. Never on the authority's loop: the room's lock may be held by
+        a command that waits for that loop."""
         turn.prompt = prompt
         if self._activity_changed is not None:
             self._activity_changed(run["run_id"])
@@ -233,7 +279,8 @@ class AuthorityExecution:
         if prompt is None:
             return None
         return {"request": {"id": prompt["prompt_id"], "method": "approval", "params": {
-            "command": prompt["command"], "description": prompt["description"], "choices": prompt["choices"]}}}
+            "command": prompt["command"], "description": prompt["description"],
+            "choices": [c for c in prompt["choices"] if c in _ROOM_APPROVALS]}}}
 
     def unresolved(self, _row) -> bool:
         return False  # the room's task says it all
@@ -249,7 +296,8 @@ class AuthorityExecution:
         prompt = row["prompt"]
         if prompt is None or prompt["prompt_id"] != request_id:
             raise DiscussionError("approval_expired")
-        if choice not in prompt["choices"]:
+        # MUTATION: take any offered choice and test_discussion_authority_members' room approves for always.
+        if choice not in _ROOM_APPROVALS or choice not in prompt["choices"]:
             raise DiscussionError("invalid_approval_response")
         self._settle_prompt(row, "approval.respond", {"choice": choice}, "approval_expired")
 
@@ -259,11 +307,20 @@ class AuthorityExecution:
         self._settle_prompt(row, "clarify.respond", {"answer": body["answer"]}, "clarification_changed")
 
     def _settle_prompt(self, row, method, answer, gone) -> None:
+        from hermes_cli.gateway_client import GatewayRPCError
+
         prompt = row["prompt"]
         member = next(m for m in self.runs.members(row["run_id"]) if m["member_id"] == row["member_id"])
-        settled = self._ask(member, lambda rpc, _next: rpc(
-            method, session_id=member["session_id"], prompt_id=prompt["prompt_id"],
-            execution_generation=prompt["execution_generation"], **answer))
+
+        async def verb(rpc, _next):
+            await rpc("session.resume", session_id=member["session_id"], omit_messages=True)  # only a subscriber answers
+            return await rpc(method, session_id=member["session_id"], prompt_id=prompt["prompt_id"],
+                             execution_generation=prompt["execution_generation"], **answer)
+
+        try:
+            settled = self._ask(member, verb)
+        except GatewayRPCError as exc:
+            raise DiscussionError(gone) from exc
         if settled["status"] != "resolved":
             raise DiscussionError(gone)
 
@@ -284,6 +341,10 @@ class AuthorityMemberRPC(NativeSessionRPC):
             raise DiscussionError("attachments_unsupported_on_route")
         if task.task_id != self.task_id or member_id != self.member["member_id"] or task.room_id != self.run["run_id"]:
             raise DiscussionError("attempt_identity_conflict")
+        # The driver made this transport before it claimed the task: the attempt is the claim's generation.
+        # MUTATION: drop these lines and test_discussion_authority_members' question never reaches its room.
+        self.generation = execution_generation
+        self.task = {**self.task, "execution_generation": execution_generation, "status": "running"}
         turn = self.execution.attach(self.run, self.member, self.task, prompt, on_terminal)
         if turn.receipt is not None:
             return {"accepted": True}
@@ -306,9 +367,9 @@ class AuthorityMemberRPC(NativeSessionRPC):
     def history(self, *, profile, session_id, source):
         self._validate(profile, source, session_id)
         turn = self._turn()
-        if turn is None or (receipt := turn.receipt) is None:
+        if turn is None or (receipt := turn.receipt) is None or turn.ended_by_stop:
             return []
-        if receipt["status"] == "cancelled" and not turn.stopped:  # stopped past its room, which waits for an answer
+        if receipt["status"] == "cancelled":  # stopped past its room, which waits for an answer
             receipt = {"status": "failed", "text": "", "error": "Native turn interrupted"}
         return [{"task_id": self.task_id, "execution_generation": self.generation, "role": "assistant",
                  "status": receipt["status"], "message_id": submission_id(_key(self.run["run_id"], self.task)),
@@ -316,11 +377,13 @@ class AuthorityMemberRPC(NativeSessionRPC):
 
     def info(self, *, profile, session_id, source):
         self._validate(profile, source, session_id)
-        turn, facts = self._turn(), {"task_id": self.task_id, "execution_generation": self.generation}
-        if turn is None:
-            active = bool(self.execution.open_admissions(self.member))
-            return {**facts, "active": active, "status": "running" if active else "cancelled"}
-        return {**facts, "active": turn.receipt is None, "status": (turn.receipt or {}).get("status", "running")}
+        turn = self._turn()
+        active = bool(self.execution.open_admissions(self.member)) if turn is None else turn.receipt is None
+        ended = "cancelled" if turn is None else (turn.receipt or {}).get("status")
+        if ended == "cancelled" and str(self.task.get("cancel_id") or "").startswith("deadline:"):
+            ended = "timed_out"  # the driver reads "cancelled" as the person's stop, and the room would not say why
+        return {"task_id": self.task_id, "execution_generation": self.generation, "active": active,
+                "status": "running" if active else ended}
 
     def interrupt(self, *, profile, session_id, source, expected_task_id):
         self._validate(profile, source, session_id)

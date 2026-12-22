@@ -19,6 +19,8 @@ import only the names in ``__all__``; the modules here import one another, never
 - ``native``: Runs and recovers a member's instance-bound turn on the native Mission Control execution lane.
 - ``native_context``: Resolves the host-selected runtime and the Mission Control participants, read as the account
   that owns the discussion.
+- ``authority_members``: A member's turn, question, approval and model as those of a hidden chat of its own profile on
+  the session authority; the service takes it instead of ``native`` when it is given an ``AuthorityClient``.
 - ``executions``: The execution adapter: runs native member turns on the room scheduler and settles a turn whose
   serve died at the room's next command.
 - ``session_rpc``: Carries one room task to a member's native session over either execution adapter.
@@ -29,8 +31,8 @@ import only the names in ``__all__``; the modules here import one another, never
 - ``room_definition``: The non-spatial room configuration and the execution-only projection a run uses.
 - ``room_display``: Resolves the words and state codes every discussion surface shows for a room and its tasks.
 - ``room_owner``: Scopes a room to the account that owns it and refuses other accounts.
-- ``member_models``: Reads and switches a room member's model, with its context fill, through the chat's one
-  model write.
+- ``member_models``: Reads and switches a room member's model, with its context fill, through the execution
+  adapter's one model write.
 - ``member_schema``: The discussion member table's columns and the record a member row reads as.
 - ``app_functions``: Connection-bound app functions for admitted runs.
 - ``hosted_room_driver_ext``: Independent-member observation for upstream's hosted-room runtime.
