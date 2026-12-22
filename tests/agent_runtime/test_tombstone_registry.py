@@ -4372,8 +4372,8 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.CLASS_ATTR,
         "RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART: ``dismiss`` is the one turn-resolve action "
         "(no alias), and a may-have-run refusal is ``chat_turn_may_have_run``",
-        "states.TurnResolution.ABANDON",
-        scope=("agent_runtime.chat_turn.engine.mission_chat_turns",),
+        "turn_states.TurnResolution.ABANDON",
+        scope=("agent_runtime.chat_turn.record",),
     ),
     *rows(
         "s-w1218zu-restart",
