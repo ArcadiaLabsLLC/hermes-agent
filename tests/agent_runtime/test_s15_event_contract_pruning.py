@@ -305,7 +305,8 @@ REMOVED_EVENT_TYPES = frozenset(
 # 60 (w1221m-hmsmall): persona_chat.skill_changed de-registered with the review's change record, its only emitter.
 # 59 (w1218yh-hmconn): worktree.orphans_reaped de-registered with the worktree reaper, its only emitter.
 # Then -2 (w1222j): flow_graph.pruned and persona_instance.pruned, whose emitters the legacy cut (70bdde532ea) deleted.
-SURVIVING_EVENT_COUNT = 57
+# Then +2 (a709615ff94): persona_chat.question_asked and .question_settled, a question the session owner holds.
+SURVIVING_EVENT_COUNT = 59
 
 
 def test_the_unemittable_event_types_are_no_longer_registered():
