@@ -14,8 +14,12 @@ walks the parent chain and cannot reach such an orphan: ``tests/docker/``'s
 
 from __future__ import annotations
 
+import atexit
+import json
 import os
 import sys
+import threading
+import time
 from pathlib import Path
 
 COVERAGE_RC_ENV = "HERMES_TEST_COVERAGE_RC"
@@ -151,6 +155,7 @@ def start(file: Path, pytest_args: list[str], repo_root: Path, env: dict[str, st
     wrap, node-id selection, the Windows Job Object wrapper) is spawned here, in a session
     of its own and, on Windows, without inheriting the operator's console."""
 
+    note_time(file, repo_root)
     cmd = pytest_argv(file, pytest_args)
     if cmd == [sys.executable, "-m", "pytest", str(file), *pytest_args]:
         return upstream_start(file, pytest_args, repo_root, env, scratch_dir)
@@ -168,6 +173,83 @@ def start(file: Path, pytest_args: list[str], repo_root: Path, env: dict[str, st
         return proc, os.getpgid(proc.pid)
     except (ProcessLookupError, PermissionError):
         return proc, None
+
+
+# ── every ordinary run keeps its files' times ───────────────────────────────────────────────────
+# Owner 2026-12-22: "we should have a lane time all the tests too". The upstream runner writes each
+# clean file's wall seconds to the tree's own ``test_durations.json``, where no other tree sees them
+# and nothing says when or how busy the box was. When the runner exits, one line per file it timed
+# goes to ONE file every worktree of the clone shares::
+#
+#     {"f": "tests/a/test_x.py", "s": 3.21, "t": 1798000000, "load": 12, "run": "4711-1798000000"}
+#
+# ``s`` is the wall of the file's own process, start-up included. The bundled runner keeps its own
+# times (the gate store's ``diagnosis.jsonl``). Nothing here can fail a run.
+
+#: the record, in ``git rev-parse --git-common-dir``
+TIMES_RECORD = "hermes-test-times.jsonl"
+#: past this size the record is moved aside once (``.prev``)
+TIMES_ROTATE_BYTES = 20_000_000
+_started: set[str] = set()
+_started_lock = threading.Lock()
+
+
+def common_git_dir(root: Path) -> Path | None:
+    """The clone's shared git directory, read from the files (no git process)."""
+
+    dot = root / ".git"
+    if dot.is_dir():
+        return dot
+    try:
+        own = root / dot.read_text(encoding="utf-8").split("gitdir:", 1)[1].strip()
+        return (own / (own / "commondir").read_text(encoding="utf-8").strip()).resolve()
+    except (OSError, IndexError):
+        return None
+
+
+def note_time(file, root) -> None:
+    """The runner is about to start ``file``."""
+
+    root = Path(root).resolve()
+    try:
+        rel = Path(os.path.abspath(str(file))).relative_to(root).as_posix()
+    except ValueError:  # a throwaway file outside the checkout
+        return
+    with _started_lock:  # the runner starts files from several threads
+        if not _started:
+            atexit.register(keep_times, root, _clean_times(root))
+        _started.add(rel)
+
+
+def _clean_times(root: Path) -> dict[str, float]:
+    try:
+        data = json.loads((root / "test_durations.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    return {str(k).replace("\\", "/"): v for k, v in data.items()}
+
+
+def keep_times(root: Path, before: dict[str, float]) -> int:
+    """One line per file this run timed; the number written. ``before`` is the runner's record at the
+    start: a file that went red keeps its old entry there, and an old time is not this run's."""
+
+    try:
+        common = common_git_dir(root)
+        if common is None:
+            return 0
+        record = common / TIMES_RECORD
+        times = {rel: s for rel, s in _clean_times(root).items() if before.get(rel) != s}
+        now, load = int(time.time()), round(os.getloadavg()[0]) if hasattr(os, "getloadavg") else None
+        lines = [json.dumps({"f": rel, "s": times[rel], "t": now, "load": load, "run": f"{os.getpid()}-{now}"})
+                 for rel in sorted(_started) if rel in times]
+        if record.is_file() and record.stat().st_size > TIMES_ROTATE_BYTES:
+            record.replace(record.with_name(record.name + ".prev"))
+        with record.open("a", encoding="utf-8", newline="\n") as out:
+            out.write("".join(line + "\n" for line in lines))
+        return len(lines)
+    except (OSError, ValueError) as exc:
+        print(f"test times: not kept ({exc})")
+        return 0
 
 
 _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION = 9
