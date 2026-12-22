@@ -11,7 +11,6 @@ import pytest
 
 from agent_runtime.chat_turn.engine.run_record import run_record_path
 from agent_runtime.install_roots import roots
-from hermes_constants import get_hermes_home
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef
@@ -154,15 +153,15 @@ def test_a_rows_skills_are_lent_to_its_run_and_an_unloadable_one_refuses_it_with
     """p10-work S1. Killing mutation: ``_submit_from`` sets the goal before it asks ``_lent_skills`` -> the chat keeps
     the goal of a run that never came, red."""
     home, agent = agent_with_profile("neko")
-    for base in (home, get_hermes_home()):  # the check reads this process's home, the loader the agent's
-        (base / "skills" / "greeter").mkdir(parents=True)
-        (base / "skills" / "greeter" / "SKILL.md").write_text(
-            "---\nname: greeter\ndescription: greets\n---\nBow first.\n", encoding="utf-8")
+    (home / "skills" / "greeter").mkdir(parents=True)
+    (home / "skills" / "greeter" / "SKILL.md").write_text(
+        "---\nname: greeter\ndescription: greets\n---\nBow first.\n", encoding="utf-8")
     executor = PersonaTurnExecutor()
     with pytest.raises(WorkRefused) as refused:
         executor.submit_from(recorded_owner, _assignment(persona_instance_id=agent.id, skills=("ghost",),
                                                          goal_mode=GoalMode.UNTIL_DONE), {})
-    assert refused.value.reason is Reason.SKILLS_NOT_LOADABLE and refused.value.data == {"rejected_skills": {"ghost": "unresolved"}}
+    (rejected, why), = refused.value.data["rejected_skills"].items()
+    assert (refused.value.reason, rejected) == (Reason.SKILLS_NOT_LOADABLE, "ghost") and "no skill of that name" in why
     assert recorded_owner.sent == [] and recorded_owner.goals == {}
 
     def lent(request_id, **skills):
