@@ -275,7 +275,7 @@ def apply_operator_history(params):
                 plan = _plan(params, session)
                 if plan["preview_token"] != params.get("preview_token"):
                     raise OperatorConversationRefused("history_changed")
-                config = json.loads(session.row.get("model_config") or "{}")
+                config = _own_config(params, session)
                 title = session.row.get("title") or "Conversation"
             db = chat_session_db.open_chat_session_db(scope, access=chat_session_db.SessionDbAccess.WRITE)
             if db is None:
@@ -289,6 +289,23 @@ def apply_operator_history(params):
         raise OperatorConversationRefused("conversation_busy") from exc
     except CompressionSessionClosedError as exc:
         raise OperatorConversationRefused("history_changed") from exc
+
+
+def _own_config(params, session):
+    """What a branch keeps of the chat's metadata. For a chat the session owner has opened, that is the model and effort
+    picked for it as they are now; what the owner wrote there about its own runs stays behind."""
+    from agent_runtime.chat_views import inspect_operator_settings
+    from agent_runtime.chats import unsettled_config
+    from agent_runtime.upstream_doors import session_next_run
+
+    config = json.loads(session.row.get("model_config") or "{}")
+    if session_next_run(session.db, params["session_id"]) is None:
+        return config
+    model = inspect_operator_settings(params)["model"]
+    picked = {"provider": model["chat_provider"], "model": model["chat_model"],
+              "reasoning_effort": model["chat_reasoning_effort"], "source": "session"}
+    # MUTATION: answer ``config`` and test_a_branch_takes_a_message_at_once's branch runs the agent's model.
+    return unsettled_config(config, picked if model["chat_model"] or model["chat_reasoning_effort"] else None)
 
 
 def _apply_native(db, params, plan, config, title, key, request_digest):
