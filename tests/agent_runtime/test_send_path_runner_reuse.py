@@ -18,10 +18,9 @@ import time
 
 import pytest
 
-from agent_runtime.chats import PersonaChatRuntimeRegistry
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 from agent_runtime.chat_turn import RUNTIME_RESOLVE_CACHE_TTL_SECONDS
-from agent_runtime.chat_turn.engine.operator_turn_runtime import _runtime_resolve_cache_key
+from agent_runtime.chat_turn.engine.operator_turn_runtime import _resolve_request_runtime, _runtime_resolve_cache_key
 from tests._downstream._seams import reset_runtime_resolve_cache
 
 
@@ -279,6 +278,8 @@ def _chat_request(*, signature="sig-1", revision="rev-1", registry, **overrides)
 
 
 def test_the_second_send_on_a_warm_root_constructs_no_agent(stub_runtime):
+    from agent_runtime.chats import PersonaChatRuntimeRegistry
+
     registry = PersonaChatRuntimeRegistry()
     runner = ProfileAgentRunner(agent_factory=_BoundaryAgent)
 
@@ -295,6 +296,8 @@ def test_the_second_send_on_a_warm_root_constructs_no_agent(stub_runtime):
 
 
 def test_a_changed_signature_still_constructs(stub_runtime):
+    from agent_runtime.chats import PersonaChatRuntimeRegistry
+
     registry = PersonaChatRuntimeRegistry()
     runner = ProfileAgentRunner(agent_factory=_BoundaryAgent)
 
@@ -307,6 +310,8 @@ def test_a_changed_signature_still_constructs(stub_runtime):
 
 
 def test_a_changed_native_revision_still_constructs(stub_runtime):
+    from agent_runtime.chats import PersonaChatRuntimeRegistry
+
     registry = PersonaChatRuntimeRegistry()
     runner = ProfileAgentRunner(agent_factory=_BoundaryAgent)
 
@@ -325,6 +330,8 @@ def test_the_reused_actor_reports_progress_to_THIS_turn_s_listener(stub_runtime)
     FIRST turn's callback would still have a non-``None`` handle, so pinning
     "a callback is attached" would pass against exactly the bug.
     """
+
+    from agent_runtime.chats import PersonaChatRuntimeRegistry
 
     registry = PersonaChatRuntimeRegistry()
     runner = ProfileAgentRunner(agent_factory=_BoundaryAgent)
@@ -387,6 +394,8 @@ def test_a_signature_rebuild_names_the_components_on_the_turn_record(stub_runtim
     free text by construction.
     """
 
+    from agent_runtime.chats import PersonaChatRuntimeRegistry
+
     from agent_runtime.chat_turn import safe_turn_profile_timing
 
     registry = PersonaChatRuntimeRegistry()
@@ -428,6 +437,8 @@ def test_a_reused_actor_writes_no_component_flags(stub_runtime):
     """The flags belong to a rebuild. A warm turn that names components would
     read as a rebuild that did not happen."""
 
+    from agent_runtime.chats import PersonaChatRuntimeRegistry
+
     registry = PersonaChatRuntimeRegistry()
     runner = ProfileAgentRunner(agent_factory=_BoundaryAgent)
     components = {"persona_revision": "aa", "tool_contract": "bb"}
@@ -456,34 +467,31 @@ def test_a_reused_actor_writes_no_component_flags(stub_runtime):
 # ---------------------------------------------------------------------------
 
 
-def test_the_second_send_reuses_the_resolved_runtime(stub_runtime):
-    runner = ProfileAgentRunner(agent_factory=_BoundaryAgent)
+def _resolved(**overrides):
+    """``(runtime, whether it was cached)`` for a turn's request, as every turn resolves it (``OperatorTurn``)."""
+    timing: dict = {}
+    return _resolve_request_runtime(_request(**overrides), timing), timing["runtime_resolve_cached"]
 
-    first = runner.run(_request())
-    second = runner.run(_request())
+
+def test_the_second_send_reuses_the_resolved_runtime(stub_runtime):
+    first, second = _resolved(), _resolved()
 
     assert stub_runtime == [("openai-codex", "gpt-5.6-luna")]
-    assert first.profile_timing["runtime_resolve_cached"] == 0
-    assert second.profile_timing["runtime_resolve_cached"] == 1
-    assert second.provider == "openai-codex"
+    assert (first[1], second[1]) == (0, 1)
+    assert second[0] == first[0] and second[0]["provider"] == "openai-codex"
 
 
 def test_a_model_switch_re_resolves(stub_runtime):
-    runner = ProfileAgentRunner(agent_factory=_BoundaryAgent)
-
-    runner.run(_request())
-    result = runner.run(_request(model="gpt-5.6-nova"))
+    _resolved()
+    runtime, cached = _resolved(model="gpt-5.6-nova")
 
     assert len(stub_runtime) == 2
-    assert result.profile_timing["runtime_resolve_cached"] == 0
-    assert result.model == "gpt-5.6-nova"
+    assert (runtime["model"], cached) == ("gpt-5.6-nova", 0)
 
 
 def test_a_provider_switch_re_resolves(stub_runtime):
-    runner = ProfileAgentRunner(agent_factory=_BoundaryAgent)
-
-    runner.run(_request())
-    runner.run(_request(provider="anthropic"))
+    _resolved()
+    _resolved(provider="anthropic")
 
     assert len(stub_runtime) == 2
 
@@ -526,36 +534,20 @@ def test_the_memo_ttl_stays_under_the_token_refresh_skew():
 
 
 def test_an_expired_memo_re_resolves(stub_runtime, monkeypatch):
-    runner = ProfileAgentRunner(agent_factory=_BoundaryAgent)
-    runner.run(_request())
+    _resolved()
     assert len(stub_runtime) == 1
 
     clock = time.monotonic() + RUNTIME_RESOLVE_CACHE_TTL_SECONDS + 1
-    monkeypatch.setattr(
-        "agent_runtime.chat_turn.engine.profile_runner.budget.time.monotonic", lambda: clock
-    )
-    monkeypatch.setattr(
-        "agent_runtime.chat_turn.engine.profile_runner.runner.time.monotonic", lambda: clock
-    )
-    monkeypatch.setattr(
-        "agent_runtime.chat_turn.engine.operator_turn_runtime.time.monotonic", lambda: clock
-    )
-    monkeypatch.setattr(
-        "agent_runtime.chat_turn.engine.profile_runner.status.time.monotonic", lambda: clock
-    )
+    monkeypatch.setattr("agent_runtime.chat_turn.engine.operator_turn_runtime.time.monotonic", lambda: clock)
 
-    result = runner.run(_request())
-
+    assert _resolved()[1] == 0
     assert len(stub_runtime) == 2
-    assert result.profile_timing["runtime_resolve_cached"] == 0
 
 
 def test_resetting_the_memo_forces_a_re_resolve(stub_runtime):
-    runner = ProfileAgentRunner(agent_factory=_BoundaryAgent)
-    runner.run(_request())
+    _resolved()
     reset_runtime_resolve_cache()
-
-    runner.run(_request())
+    _resolved()
 
     assert len(stub_runtime) == 2
 
