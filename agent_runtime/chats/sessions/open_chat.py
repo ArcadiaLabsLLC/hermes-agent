@@ -10,7 +10,8 @@ open needs one) and prewarms its actor; it never runs a turn.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import NamedTuple
+import logging
+from typing import Any, NamedTuple
 
 from agent_runtime.agents import (
     AgentNotPlacedError,
@@ -47,7 +48,9 @@ from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.vocabulary import is_profile_persona, safe_assignment_text, safe_assignment_token
 
 __layer__ = "lanes"
-__all__ = ["OpenChatAsk", "VerbAnswer", "instance_session_db", "open_persona_chat"]
+__all__ = ["OpenChatAsk", "VerbAnswer", "instance_session_db", "make_current", "open_persona_chat"]
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -345,6 +348,22 @@ def _move_off_a_busy_holder(ask, session_db, holder, persona_id):
         except StaffRefused as exc:
             return _open_chat_error(error_kind=exc.reason, error=str(exc), persona_id=persona_id)
         return _move_chat_for_open(ask, session_db, target, persona_id, staffing_held=True)
+
+
+def make_current(chat: Any) -> None:
+    """Make ``chat`` (a ``ChatRecord``) its agent's current one: the chat its schedules, Work runs and messaging apps
+    go on in. A chat that is current already costs one small read, and nothing raises: the caller is the person's own
+    turn, and their message goes first."""
+
+    if chat is None or chat.instance_id is None:
+        return
+    try:
+        store = PersonaInstanceStore()
+        agent = store.get(chat.instance_id)
+        if agent.default_chat_session_id != (root := str(chat.root["id"])):
+            bind_chat(store, persona_id=agent.persona_id, persona_instance_id=agent.id, session_id=root)
+    except Exception:  # a removed agent's chat, a record that does not read
+        logger.warning("chat %s was not made its agent's current one", chat.session_id, exc_info=True)
 
 
 def _live_instance(instance_id: str):
