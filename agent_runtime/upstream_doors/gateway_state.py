@@ -17,6 +17,7 @@ __layer__ = "models"
 __all__ = [
     "declare_async_delivery_channel",
     "hygiene_agent_build",
+    "name_running_gateway",
     "pid_exists",
     "scan_bundled_platform_names",
     "session_next_run",
@@ -54,6 +55,14 @@ def hygiene_agent_build() -> Any:
     from gateway.run_turn_hygiene import GatewayTurnHygieneMixin
 
     return GatewayTurnHygieneMixin._hmwa_hygiene_build_agent
+
+
+def name_running_gateway(runner: Any) -> None:
+    """*runner* (None: none) is this process's gateway, as its real listener sets it: plugin events find their
+    chat through it. For a phone's listener, which binds no port."""
+    from gateway import run_api
+
+    run_api._ACTIVE_RUNNER = runner
 
 
 def scan_bundled_platform_names() -> set[str]:

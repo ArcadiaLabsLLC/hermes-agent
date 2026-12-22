@@ -45,16 +45,17 @@ def install_authority_stand_ins() -> None:
 def listen_in_memory(on_ready: Callable[[Any], None]) -> None:
     """The gateway's listener binds no port; ``on_ready(runner)`` runs on its loop once it is READY, where upstream
     would mount the dashboard."""
+    from agent_runtime.upstream_doors import name_running_gateway
     from gateway import run_api
 
     async def start_gateway_api(runner, *, host="127.0.0.1", port=0, webapp=None):
-        run_api._ACTIVE_RUNNER = runner  # as the real listener does: plugin events find their session through it
+        name_running_gateway(runner)
         until_stopped = asyncio.create_task(asyncio.Event().wait(), name="gateway-api")
         return run_api.GatewayAPIHandle(api_origin="http://127.0.0.1:0", server=SimpleNamespace(should_exit=False),
                                         task=until_stopped, app=None, socket=None)
 
     async def stop_gateway_api(handle) -> None:
-        run_api._ACTIVE_RUNNER = None
+        name_running_gateway(None)
         handle.task.cancel()
 
     run_api.start_gateway_api, run_api.stop_gateway_api = start_gateway_api, stop_gateway_api
