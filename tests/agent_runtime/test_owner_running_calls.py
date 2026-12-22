@@ -49,7 +49,7 @@ class _Desk:
 
     def rows(self, kind, caller=LOCAL_CONSOLE, session=None):
         rows = self.ask(SCOPED, caller, session_id=session or self.chat["session_id"])["result"]["rows"]
-        return [row for row in rows if row["kind"] == kind]
+        return [row for row in rows if row["kind"] == kind and not row.get("finished_at")]
 
     def send(self, *script, session=None):
         self.model.requests.clear()

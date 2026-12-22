@@ -138,7 +138,7 @@ def test_a_turn_the_session_owner_runs_is_running_work_its_account_sees_and_stop
         shown = [row for row in answer["items" if verb == "list" else "rows"] if row["kind"] == "chat_turn"]
         assert answer["counts"]["total"] == len(shown) and answer["sources"]["chat_turn"]["status"] == "ok"
         assert verb != "list" or answer["completeness"]["considered"] == len(shown)
-        return shown
+        return [row for row in shown if not row.get("finished_at")]  # a turn that ended stays listed for a while
 
     def running(script, until):
         model.requests.clear()
