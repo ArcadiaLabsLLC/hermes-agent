@@ -27,6 +27,7 @@ from agent_runtime.serve import (
     _workspace_id_param,
 )
 from agent_runtime.rpc_methods.office_read import log_office_write
+from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
 
@@ -37,6 +38,7 @@ __all__ = [
 
 
 @method("runtime.office.surface.update", tier=TIER_CONSOLE)
+@changes("workspace_id")
 def _runtime_office_surface_update(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:
@@ -146,6 +148,7 @@ def _runtime_office_surface_update(
 
 
 @method("runtime.office.resolve_conflict", tier=TIER_CONSOLE)
+@changes("workspace_id")
 def _runtime_office_resolve_conflict(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:

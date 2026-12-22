@@ -45,6 +45,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "create_realm": "agent_runtime.workspace_admin.realm_manage",
     "create_workspace": "agent_runtime.workspace_admin.workspace_create",
     "declare_as_publisher": "agent_runtime.workspace_admin.workspace_slot_declare",
+    "default_realm_id": "agent_runtime.workspace_admin.default_realm",
     "default_realm_row": "agent_runtime.workspace_admin.default_realm",
     "delete_workspace": "agent_runtime.workspace_admin.workspace_manage",
     "move_workspace_realm": "agent_runtime.workspace_admin.workspace_manage",

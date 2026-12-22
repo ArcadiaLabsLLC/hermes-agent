@@ -17,6 +17,7 @@ The setup recipe lives in the repository (plan ``slot-setup-recipe-2026-11-15.md
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import ok
 from agent_runtime.serve import method, publish_params
+from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
 
@@ -51,6 +52,7 @@ def _slots_show(params):
 
 
 @method("runtime.workspace.slots.declare", tier=TIER_CONSOLE)
+@changes("workspace_id")
 @_guarded
 def _slots_declare(params):
     from agent_runtime.realm_membership import RealmSyncCredential
@@ -174,6 +176,7 @@ def _instance_slots_show(params):
 
 
 @method("runtime.persona.instance.slots.set", tier=TIER_CONSOLE)
+@changes("persona_instance_id")
 @_guarded
 def _instance_slots_set(params):
     from agent_runtime.agents import set_instance_slots
@@ -184,6 +187,7 @@ def _instance_slots_set(params):
 
 
 @method("runtime.persona.instance.recall.set", tier=TIER_CONSOLE)
+@changes("persona_instance_id")
 @_guarded
 def _instance_recall_set(params):
     """Turn this agent's recall across its workspace's shared chat store on or off (default off)."""
@@ -220,6 +224,7 @@ def _inline_credential(params: dict):
 
 
 @method("runtime.workspace.category.set", tier=TIER_CONSOLE)
+@changes("workspace_id")
 @_guarded
 def _category_set(params):
     from agent_runtime.workspaces import set_category
@@ -230,6 +235,7 @@ def _category_set(params):
 
 
 @method("runtime.workspace.guidance.set", tier=TIER_CONSOLE)
+@changes("workspace_id")
 @_guarded
 def _guidance_set(params):
     from agent_runtime.workspaces import set_guidance
@@ -250,6 +256,7 @@ def _artifacts_list(params):
 
 
 @method("runtime.workspace.chat.share", tier=TIER_CONSOLE)
+@changes("workspace_id")
 @_guarded
 def _chat_share(params):
     """Share one chat into the workspace's chats folder (backfill, then every turn end) or stop sharing it.

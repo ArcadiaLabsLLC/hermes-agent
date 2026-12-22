@@ -26,6 +26,7 @@ from agent_runtime.serve import (
     _workspace_id_param,
 )
 from agent_runtime.rpc_methods.office_read import log_office_write
+from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
 
@@ -36,6 +37,7 @@ __all__ = [
 
 
 @method("runtime.office.upsert", tier=TIER_CONSOLE)
+@changes("workspace_id")
 def _runtime_office_upsert(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:
@@ -144,6 +146,7 @@ def _runtime_office_upsert(
 
 
 @method("runtime.office.remove", tier=TIER_CONSOLE)
+@changes("workspace_id")
 def _runtime_office_remove(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:

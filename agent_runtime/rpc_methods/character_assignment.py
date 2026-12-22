@@ -9,6 +9,7 @@ from agent_runtime.agents import read_character_assignment
 from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND, defer_read, err, ok
 from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve import method
+from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
 
@@ -40,6 +41,7 @@ def _fenced_character(rid, params, handler, context):
 
 
 @method("runtime.character.appearance.set", tier=TIER_CONSOLE)
+@changes("id")
 def _runtime_character_appearance_set(rid, params, context=None):
     return edit_reply(rid, params, context, "runtime.character.appearance.set")
 
@@ -56,10 +58,12 @@ def _runtime_character_assignment_get(rid, params, context=None):
 
 
 @method("runtime.character.assignment.set", tier=TIER_CONSOLE)
+@changes("id")
 def _runtime_character_assignment_set(rid, params, context=None):
     return edit_reply(rid, params, context, "runtime.character.assignment.set")
 
 
 @method("runtime.character.assignment.restore_previous", tier=TIER_CONSOLE)
+@changes("id")
 def _runtime_character_assignment_restore(rid, params, context=None):
     return edit_reply(rid, params, context, "runtime.character.assignment.restore_previous")

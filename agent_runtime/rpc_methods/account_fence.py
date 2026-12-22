@@ -18,6 +18,9 @@ or this install's own unscoped operator. A workspace the reader may not read ans
 * :attr:`Answers.LOCAL`: ``LOCAL_CONSOLE_METHODS``, the machine owner's alone, so no paired account reaches it;
 * :attr:`Answers.CALLER`: the calling device's or peer's own record, answered as that authenticated caller.
 
+A console-tier call that changes a server realm's workspace, realm or agent declares what it changes with
+:func:`changes`, and a paired caller's is answered only where its account may publish that realm now.
+
 ``test_read_accounts.py`` fails for a read-tier method with no declaration, and for a WORKSPACE method a paired
 device's account would not reach (its published params must list ``client_scope``).
 """
@@ -27,6 +30,7 @@ from __future__ import annotations
 import functools
 
 from collections.abc import Callable
+from dataclasses import replace
 from enum import StrEnum
 from typing import Any
 
@@ -39,6 +43,7 @@ __all__ = [
     "Answers",
     "InstancePlaces",
     "access_check",
+    "changes",
     "list_notice_readable",
     "readable_placements",
     "refusal",
@@ -170,6 +175,93 @@ def refusal(rid: Any, answer, key: str, value: Any, missing: Callable[[], dict] 
         return missing()
     # MUTATION: answer a distinct reason for DENIED and test_read_accounts' stranger tells it from a missing id.
     return err(rid, ERR_NOT_FOUND, f"No such {key.removesuffix('_id')}.", {"reason": "not_found", key: value})
+
+
+def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True):
+    """Declare, under ``@method``, the params naming what a call changes (``workspace_id``, ``realm_id``, an agent's id;
+    dotted for a nested one). A paired caller's call on a SERVER realm's workspace, realm or agent then runs only if
+    its account may ``publish`` that realm now, asked of THE access rule; else it answers as a missing thing does,
+    before any param is judged. The proof is this install's own credential: one sent inline names the server that
+    vouches for it, so it proves nothing here. What no account owns is unchanged by this: any paired account."""
+
+    def declare(handler):
+        @functools.wraps(handler)
+        def fenced(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+            from agent_runtime.serve import defer_or_inline, is_machine_owner
+
+            if context is None or is_machine_owner(context.caller) or not isinstance(params, dict) or not when(params):
+                return handler(rid, params, context)
+            named = [(key.rpartition(".")[2], *found) for key in keys for found in _server_realms(key, params)]
+            if not named:
+                return handler(rid, params, context)
+
+            def answer() -> dict:
+                from agent_runtime.workspace_access import AccessCheck, AccessReader, Intent
+
+                # The dispatcher's checked account: a strict verb is handed no ``client_scope`` param.
+                scope = context.principal.client_scope if context.principal is not None else None
+                check = AccessCheck(AccessReader(scope, False), intent=Intent.WRITE)
+                # MUTATION: skip this loop and test_paired_account_writes' stranger changes another account's realm.
+                for key, value, realm in named:
+                    frame = refusal(rid, check.realm(realm), key, value)
+                    if frame is not None:
+                        return frame
+                return handler(rid, params, replace(context, spawn_reply=None))
+
+            # The backend is asked, so off the reader lane; the handler then answers on that worker.
+            return defer_or_inline(rid, "account_fence.changes", context, answer)
+
+        fenced.changes = keys
+        return fenced
+
+    return declare
+
+
+def _server_realms(key: str, params: dict) -> list[tuple[Any, Any]]:
+    """``(the id sent, its realm)`` for each server realm holding what ``params[key]`` names. An id is looked up as
+    sent and as the handlers clean it, so no spelling of it passes unasked; one that names nothing is the handler's."""
+
+    from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.vocabulary import NotFound, safe_id
+
+    value: Any = params
+    for part in key.split("."):
+        value = value.get(part) if isinstance(value, dict) else None
+    if key == "realm_id" and not value:
+        from agent_runtime.workspace_admin import default_realm_id
+
+        value = default_realm_id()  # where a workspace created with no realm lands
+    ids = {str(value or "").strip(), safe_id(value)} - {"", None}
+
+    def stored(store, item: str):
+        try:
+            return store.get(item)
+        except (NotFound, FileNotFoundError):
+            return None
+
+    if key == "realm_id":
+        realms = [stored(RealmStore(), item) for item in ids]
+    else:
+        spaces = ids if key.endswith("workspace_id") else {seat.workspace_id for seat in _seats(key, ids)} - {"", None}
+        homes = [stored(WorkspaceStore(), item) for item in spaces]
+        realms = [stored(RealmStore(), home.realm_id) for home in homes if home is not None and home.realm_id]
+    return [(value, realm) for realm in realms if realm is not None and realm.server_id]
+
+
+def _seats(key: str, ids: set[str]) -> list[Any]:
+    """The agents *ids* name by id or alias; for a ``persona_id``, every agent placed from that template."""
+
+    from agent_runtime.agents import PersonaInstanceStore, instance_for_id, persona_instance_path
+
+    if not ids:
+        return []
+    seats = list(PersonaInstanceStore().scan_all().instances)
+    if key == "persona_id":
+        return [seat for seat in seats if seat.persona_id in ids]
+    found = [instance_for_id(item, seats) for item in ids]
+    paths = {persona_instance_path(item) for item in ids}
+    return [pair[1] for pair in found if pair is not None] + [
+        seat for seat in seats if persona_instance_path(seat.id) in paths]
 
 
 class InstancePlaces:

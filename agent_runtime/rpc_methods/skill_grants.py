@@ -8,6 +8,7 @@ Each checks its exact params, calls the door and shapes the answer; a refusal an
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
 from agent_runtime.serve import ERR_INVALID_PARAMS, err, ok
 from agent_runtime.serve import method
+from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
 
@@ -77,6 +78,7 @@ class _Unavailable(Refusal):
 
 
 @method("runtime.workspace.skills.add", tier=TIER_CONSOLE, takes_client_scope=False)
+@changes("workspace_id")
 def runtime_workspace_skills_add(rid, params, context=None):
     """``{workspace_id, skill, credential?}`` -> ``{workspace_id, realm_id, skills, added}``: ``skill`` is a
     pointer (``local/<skill>`` or ``realm/<realm>/<skill>``; a bare name is ``invalid_request``, one whose skill
@@ -93,6 +95,7 @@ def runtime_workspace_skills_add(rid, params, context=None):
 
 
 @method("runtime.workspace.skills.remove", tier=TIER_CONSOLE, takes_client_scope=False)
+@changes("workspace_id")
 def runtime_workspace_skills_remove(rid, params, context=None):
     """``{workspace_id, skill, credential?}`` -> ``{workspace_id, realm_id, skills, removed}``: ``skill`` is a
     pointer; the publish right as for add."""
@@ -139,5 +142,6 @@ def runtime_realm_skills_list(rid, params, context=None):
 
 
 @method("runtime.realm.skills.share", tier=TIER_CONSOLE, takes_client_scope=False)
+@changes("realm_id")
 def runtime_realm_skills_share(rid, params, context=None):
     return _realm_skill("skills.share", rid, params, context)

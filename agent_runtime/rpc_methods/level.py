@@ -22,6 +22,7 @@ from agent_runtime.serve import (
     _level_workspace_id_or_error,
 )
 from agent_runtime.rpc_methods.office_read import log_office_write
+from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
 
@@ -93,6 +94,7 @@ def _runtime_level_get(
 
 
 @method("runtime.level.set", tier=TIER_CONSOLE)
+@changes("workspace_id")
 def _runtime_level_set(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:
@@ -181,6 +183,7 @@ def _runtime_level_set(
 
 
 @method("runtime.level.clear", tier=TIER_CONSOLE)
+@changes("workspace_id")
 def _runtime_level_clear(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:

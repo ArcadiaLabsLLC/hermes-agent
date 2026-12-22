@@ -4,6 +4,7 @@ THE-RUNNING-HERMES: the argv verbs' typed twins, one implementation each in ``ag
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import ERR_INVALID_PARAMS, err, ok
 from agent_runtime.serve import method
+from agent_runtime.rpc_methods.account_fence import changes
 from agent_runtime.workspace_admin import create_workspace
 
 __layer__ = "lanes"
@@ -24,6 +25,7 @@ _CREATE_OPTIONAL = {"realm_id", "template_workspace_id", "copy_scopes"}
 
 
 @method("runtime.workspace.create", tier=TIER_CONSOLE, takes_client_scope=False)
+@changes("realm_id", "template_workspace_id")
 def runtime_workspace_create(rid, params, context=None):
     """The argv verb's contract (``harness workspace create``): one
     implementation in ``agent_runtime.workspace_admin.workspace_create``, fenced by the key."""
@@ -42,6 +44,7 @@ def runtime_workspace_create(rid, params, context=None):
 
 
 @method("runtime.workspace.assign_realm", tier=TIER_CONSOLE, takes_client_scope=False)
+@changes("workspace_id", "realm_id")
 def runtime_workspace_assign_realm(rid, params, context=None):
     """Home a realm-less workspace in a realm (RT-WORKSPACE-REALM-ASSIGN-VERB): ``{workspace_id, realm_id}``
     -> the workspace row plus ``assigned`` (false when that realm already owned it whole)."""
@@ -67,6 +70,7 @@ def _manage(rid, keys, params, call, optional=frozenset()):
 
 
 @method("runtime.workspace.rename", tier=TIER_CONSOLE, takes_client_scope=False)
+@changes("workspace_id")
 def runtime_workspace_rename(rid, params, context=None):
     """Rename a workspace (argv twin ``harness workspace rename``): ``{workspace_id, name}`` -> the workspace
     row. Refusals: ``invalid_request`` (a blank name too), ``workspace_not_found``."""
@@ -100,6 +104,7 @@ def runtime_workspace_delete(rid, params, context=None):
 
 
 @method("runtime.workspace.unarchive", tier=TIER_CONSOLE, takes_client_scope=False)
+@changes("workspace_id")
 def runtime_workspace_unarchive(rid, params, context=None):
     """Bring an archived workspace back (RT-WORKSPACE-UNARCHIVE; argv twin ``harness workspace unarchive``):
     ``{workspace_id}`` -> the full workspace row (``archived: false``) plus ``restored`` (false when it was not
@@ -114,6 +119,7 @@ def runtime_workspace_unarchive(rid, params, context=None):
 
 
 @method("runtime.workspace.move_realm", tier=TIER_CONSOLE, takes_client_scope=False)
+@changes("workspace_id", "realm_id")
 def runtime_workspace_move_realm(rid, params, context=None):
     """Move a workspace into another realm (RT-WORKSPACE-MOVE-REALM; argv twin ``harness workspace move-realm``):
     ``{workspace_id, realm_id}`` plus, for a move OUT of a server-bound realm (RT-WORKSPACE-MOVE-OUT-OF-SERVER-REALM),

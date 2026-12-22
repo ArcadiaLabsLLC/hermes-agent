@@ -21,6 +21,7 @@ from agent_runtime.chat_verbs import (
 from agent_runtime.skills import SkillInspectionError
 from agent_runtime.serve import RpcContext, defer_or_inline, defer_read, err, ok
 from agent_runtime.serve import method
+from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
 
@@ -81,6 +82,7 @@ def model_facts(rid, params: dict, context: RpcContext | None = None):
 
 
 @method("runtime.operator.conversation.model.select", tier=TIER_CONSOLE)
+@changes("persona_instance_id", when=lambda params: params.get("scope") == "agent_default")
 def select_model(rid, params: dict, context: RpcContext | None = None):
     from agent_runtime.chat_verbs import select_model_and_rewarm
     from agent_runtime.chat_tools import launcher_link_of

@@ -11,6 +11,7 @@ from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok
 from agent_runtime.serve import method
+from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
 
@@ -154,6 +155,7 @@ def _scope_use(rid: Any, params: dict, key: str, activate: Any) -> dict:
 
 
 @method("runtime.realm.set_default", tier=TIER_CONSOLE, takes_client_scope=False)
+@changes("realm_id")
 def _runtime_realm_set_default(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:
@@ -210,6 +212,7 @@ def _runtime_realm_create(
 
 
 @method("runtime.realm.archive", tier=TIER_CONSOLE, takes_client_scope=False)
+@changes("realm_id")
 def _runtime_realm_archive(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:
@@ -229,6 +232,7 @@ def _runtime_realm_archive(
 
 
 @method("runtime.realm.unarchive", tier=TIER_CONSOLE, takes_client_scope=False)
+@changes("realm_id")
 def _runtime_realm_unarchive(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:

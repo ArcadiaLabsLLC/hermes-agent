@@ -9,6 +9,7 @@ from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve import method
 from agent_runtime.serve import read_text
 from agent_runtime.vocabulary import SUPPORTED_PERMISSION_MODES
+from agent_runtime.rpc_methods.account_fence import changes
 __layer__ = "lanes"
 
 
@@ -47,6 +48,7 @@ def _console_model(params, instance):
 
 
 @method("runtime.persona.instance.set_model", tier=TIER_CONSOLE)
+@changes("persona_instance_id")
 def instance_model(rid, params, context=None):
     return _operation(rid, params, context, "runtime.persona.instance.set_model", lambda p: _console_model(p, True))
 
@@ -255,6 +257,7 @@ def _flags(params, *names):
 
 
 @method("runtime.persona.instance.update_profile", tier=TIER_CONSOLE)
+@changes("persona_instance_id")
 def instance_update_profile(rid, params, context=None):
     return edit_reply(rid, params, context, "runtime.persona.instance.update_profile")
 

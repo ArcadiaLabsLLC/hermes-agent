@@ -15,6 +15,7 @@ from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import RpcContext, err, ok
 from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve import method
+from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
 
@@ -51,16 +52,19 @@ def _running_group_chat_seats(install_id: str) -> frozenset[str] | None:
 
 
 @method("runtime.agent.edit.preview", tier=TIER_CONSOLE)
+@changes("subject.id", "copy.workspace_id")
 def _runtime_agent_edit_preview(rid, params, context=None):
     return edit_reply(rid, params, context, "runtime.agent.edit.preview")
 
 
 @method("runtime.agent.duplicate", tier=TIER_CONSOLE)
+@changes("instance_id")
 def _runtime_agent_duplicate(rid, params, context=None):
     return edit_reply(rid, params, context, "runtime.agent.duplicate")
 
 
 @method("runtime.agent.delete", tier=TIER_CONSOLE)
+@changes("persona_id")
 def _runtime_agent_delete(rid, params, context=None):
     return edit_reply(rid, params, context, "runtime.agent.delete")
 
@@ -80,6 +84,7 @@ def _runtime_agent_templates(rid: Any, params: dict, context: RpcContext | None 
 
 
 @method("runtime.agent.create", tier=TIER_CONSOLE)
+@changes("workspace_id", "source_instance_id")
 def _runtime_agent_create(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:
@@ -172,6 +177,7 @@ def _runtime_agent_create(
 
 
 @method("runtime.agent.place", tier=TIER_CONSOLE)
+@changes("workspace_id")
 def _runtime_agent_place(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:
@@ -263,6 +269,7 @@ def _prewarm_created_chat_root(result: Any, context: RpcContext | None) -> None:
 
 
 @method("runtime.agent.retire", tier=TIER_CONSOLE)
+@changes("persona_instance_id")
 def _runtime_agent_retire(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:

@@ -18,6 +18,7 @@ from agent_runtime.serve import (
     ok,
 )
 from agent_runtime.serve import method
+from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
 
@@ -223,8 +224,16 @@ def _runtime_realm_agent_rekeys_resolve(rid: Any, params: dict, context: RpcCont
     return defer_read(rid, name, context, answer)
 
 
+#: The realm verbs that change the realm they name (its shared copy, or this install's copy of it).
+_CHANGE_THE_REALM = frozenset({
+    "runtime.realm.sync.pull", "runtime.realm.sync.publish", "runtime.realm.sync.revert", "runtime.realm.sync.resolve",
+    "runtime.realm.agents.set", "runtime.realm.publishing.push",
+})
+
+
 def _register(name: str, body: Callable[[dict], dict]) -> None:
     @method(name, tier=TIER_CONSOLE)
+    @changes(*(("realm_id",) if name in _CHANGE_THE_REALM else ()))
     def _handler(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
         def _answer() -> dict:
             with _REALM_VERB_LOCK:
