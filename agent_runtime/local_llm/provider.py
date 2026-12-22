@@ -14,12 +14,16 @@ sub-64K floor exemptions (``agent_init.py`` / ``conversation_compression.py``, o
 KEEP, "configurable floor PR, held") key on exactly that pin.
 """
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
-from agent_runtime.local_llm.llama_words import DISPLAY_NAME, FLOOR_EXEMPTION_REQUESTED_PROVIDER, PROVIDER_ID, is_local_llama_provider
+from agent_runtime.local_llm.llama_words import DISPLAY_NAME, FLOOR_EXEMPTION_REQUESTED_PROVIDER, PROVIDER_ID, is_local_llama_provider, model_alias, saved_model_id
 from agent_runtime.local_llm.config import ConfigStore, LocalLlamaError
 
 __layer__ = "stores"
+
+#: The route of the turn on this thread, while it holds its model.
+_HELD: ContextVar[dict | None] = ContextVar("hermes_local_llama_held", default=None)
 
 
 def provider_profile():
@@ -49,7 +53,10 @@ def _manager(*, root):
     return get_manager(root=root, create=False)
 
 
-def resolve(model_id, *, root=None):
+def resolve(model, *, root=None):
+    held, model_id = _HELD.get(), saved_model_id(model)
+    if held is not None and held["model"] == model_alias(model_id):
+        return held
     return _manager(root=root).runtime(model_id)
 
 
@@ -81,15 +88,21 @@ def _routed(runtime):
 
 
 @contextmanager
-def turn_scope(request):
+def turn_scope(request, borrow=None):
+    """The turn holds its saved model for as long as it runs, and runs on its route (yielded; None for a turn on any
+    other provider). ``borrow``: the session owner's way to the serve that holds the manager
+    (``serve.lent_local_model``); without it this process is that serve."""
     if not is_local_llama_provider(request.provider):
-        yield
+        yield None
         return
-    manager = _manager(root=request.runtime_root)
-    with manager.lease(request.model, request.turn_id or request.session_id or "local-turn",
-                       request.persona_instance_id or "local-agent") as runtime:
-        with _routed(runtime):
-            yield
+    lease = borrow or _manager(root=request.runtime_root).lease
+    with lease(saved_model_id(request.model), request.turn_id or request.session_id or "local-turn",
+               request.persona_instance_id or "local-agent") as runtime, _routed(runtime):
+        held = _HELD.set(runtime)
+        try:
+            yield runtime
+        finally:
+            _HELD.reset(held)
 
 
 @contextmanager

@@ -66,9 +66,9 @@ class _AuthorityLink(LauncherLink):
 class AuthorityAnswerers:
     """Per plugin registration: session id -> its declared answerer."""
 
-    def __init__(self, ctx, lent_turn_token) -> None:
-        #: ``serve.lent_turn_token``, for the policy door: it sits below the serve and cannot import it.
-        self._ctx, self.lent_turn_token = ctx, lent_turn_token
+    def __init__(self, ctx, lent_turn_token, lent_local_model) -> None:
+        #: What the serve lends a turn, for the policy door: it sits below the serve and cannot import it.
+        self._ctx, self.lent_turn_token, self.lent_local_model = ctx, lent_turn_token, lent_local_model
         self._lock, self._answerers = threading.Lock(), {}
 
     def declare(self, params, *, session_id=None, **_):

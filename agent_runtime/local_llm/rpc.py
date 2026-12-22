@@ -55,10 +55,15 @@ SETUP = {
     "operations.cancel": (TIER_CONSOLE, {"operation_id"}, _cancel),
 }
 
+#: The session owner's own call (``serve.lent_local_model``), never Eternia's.
+LEND = "runtime.local_llama.lend"
+_LEND_FIELDS = ("model_id", "persona_instance_id", "turn_id")
+
 #: The keys each ``runtime.local_llama.*`` verb takes, for the manifest's ``params`` block: the setup
 #: verbs and the queued operations refuse any other key, so they publish theirs (and the serve hands a
 #: paired device's account scope to none of them).
 METHOD_PARAMS: dict[str, tuple[str, ...]] = {
+    LEND: _LEND_FIELDS,
     "runtime.local_llama.status": (),
     "runtime.local_llama.config.get": (),
     "runtime.local_llama.logs.get": ("cursor", "limit"),
@@ -79,7 +84,24 @@ def _lifecycle(operation, params):
     return LIFECYCLE[operation][1](get_manager(), params)
 
 
+def _lend(rid, params, context, ok, err):
+    """A saved model that is loaded, held for one turn running in the session owner's process: its route, the
+    credential included, so it answers this machine's own console only and the dispatcher logs no result. The hold
+    lasts as long as the caller's connection, however that ends."""
+    values = [params.get(key) for key in _LEND_FIELDS]
+    if set(params) != set(_LEND_FIELDS) or not all(isinstance(value, str) and value for value in values):
+        return err(rid, -32602, "lend takes " + ", ".join(_LEND_FIELDS), {"reason": "invalid_parameter"})
+    if context is None or context.hold is None:
+        return err(rid, 4090, "a model is lent for as long as its connection, and this caller has none", {})
+    model_id, persona_instance_id, turn_id = values
+    try:
+        return ok(rid, context.hold(get_manager(create=False).lease(model_id, turn_id, persona_instance_id)))
+    except LocalLlamaError as exc:
+        return err(rid, exc.code, str(exc), {"reason": exc.reason, **exc.details})
+
+
 def register(method, ok, err):
+    method(LEND, tier=TIER_CONSOLE)(lambda rid, params, context: _lend(rid, params, context, ok, err))
     verbs = [(suffix, tier, _lifecycle) for suffix, (tier, _handler) in LIFECYCLE.items()]
     verbs += [(suffix, tier, _setup) for suffix, (tier, _fields, _handler) in SETUP.items()]
     for suffix, tier, dispatch in verbs:

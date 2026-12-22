@@ -25,7 +25,7 @@ import os
 import socket
 import uuid
 from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable
@@ -38,6 +38,7 @@ __all__ = [
     "FallbackPolicy",
     "RelayKind",
     "RelayOutcome",
+    "lent_local_model",
     "lent_turn_token",
     "relay_argv",
 ]
@@ -226,37 +227,71 @@ def _read_to_end(
 
 
 @contextmanager
-def lent_turn_token(origin: str) -> Iterator[str]:
-    """The token this root's live serve lends a turn that runs in THIS process (the session owner's), for the turn:
-    it is good while the connection stays open, so the turn's end, or this process's, ends it. ``""`` when no serve
-    lends one: the turn runs, and its shell's ``harness`` changes are refused. ``origin``: the RPC's word."""
+def _asked(method: str, params: dict[str, Any], timeout_seconds: float) -> Iterator[dict[str, Any] | None]:
+    """This root's live serve's answer to one call from THIS process (the session owner's), on a connection kept open
+    for the block: what the serve lends lasts as long. ``None`` when no serve runs."""
 
     from agent_runtime.install_roots import roots
     from agent_runtime.serve.registry.serve_auth import read_token
     from agent_runtime.serve.socket.serve_socket.client import ServeSocketClient
     from agent_runtime.serve.socket.serve_socket.target import resolve_socket_target
 
-    connection, lent = None, ""
+    store_root = roots.store_root()
+    target, auth = resolve_socket_target(store_root), read_token(store_root)
+    if target is None or not auth:
+        yield None
+        return
+    connection = ServeSocketClient(target.host, target.port, timeout_seconds=timeout_seconds)
     try:
-        store_root = roots.store_root()
-        target, auth = resolve_socket_target(store_root), read_token(store_root)
-        if target is not None and auth:
-            connection = ServeSocketClient(target.host, target.port, timeout_seconds=3.0)
-            connection.connect()
-            connection.hello(token=auth, client="session-owner-turn")
-            connection.send({"jsonrpc": "2.0", "id": "turn-token", "method": "runtime.gateway.turn_token",
-                             "params": {"origin": origin}})
-            while (frame := connection.read_frame()) is not None:
-                if frame.get("id") == "turn-token":
-                    lent = str((frame.get("result") or {}).get("token") or "")
-                    break
-        if not lent:
-            logger.warning("no serve lent this turn a token (%s); its harness changes are refused",
-                           "none is running" if connection is None else "it answered without one")
-    except Exception:  # health: allow BLE001 -- no token is the closed answer: the turn's shell is refused
-        logger.warning("no serve lent this turn a token; its harness changes are refused", exc_info=True)
-    try:
-        yield lent
+        connection.connect()
+        connection.hello(token=auth, client="session-owner-turn")
+        connection.send({"jsonrpc": "2.0", "id": method, "method": method, "params": params})
+        while (frame := connection.read_frame()) is not None and frame.get("id") != method:
+            pass
+        yield frame or {}
     finally:
-        if connection is not None:
-            connection.close()
+        connection.close()
+
+
+@contextmanager
+def lent_turn_token(origin: str) -> Iterator[str]:
+    """The token this root's live serve lends a turn that runs in THIS process (the session owner's), for the turn:
+    it is good while the connection stays open, so the turn's end, or this process's, ends it. ``""`` when no serve
+    lends one: the turn runs, and its shell's ``harness`` changes are refused. ``origin``: the RPC's word."""
+
+    with ExitStack() as connection:
+        lent = ""
+        try:
+            frame = connection.enter_context(_asked("runtime.gateway.turn_token", {"origin": origin}, 3.0))
+            lent = str(((frame or {}).get("result") or {}).get("token") or "")
+            if not lent:
+                logger.warning("no serve lent this turn a token (%s); its harness changes are refused",
+                               "none is running" if frame is None else "it answered without one")
+        except Exception:  # health: allow BLE001 -- no token is the closed answer: the turn's shell is refused
+            logger.warning("no serve lent this turn a token; its harness changes are refused", exc_info=True)
+        yield lent
+
+
+@contextmanager
+def lent_local_model(model_id: str, turn_id: str, persona_instance_id: str) -> Iterator[dict[str, Any]]:
+    """The route of a saved local model this root's live serve lends a turn that runs in THIS process (the session
+    owner's), held while the connection stays open. The serve's own refusal is raised here in its words."""
+
+    from agent_runtime.local_llm import LocalLlamaError
+
+    with ExitStack() as connection:
+        frame, cause = None, None
+        try:
+            frame = connection.enter_context(_asked("runtime.local_llama.lend", {
+                "model_id": model_id, "persona_instance_id": persona_instance_id, "turn_id": turn_id}, 15.0))
+        except Exception as exc:
+            logger.warning("the serve that holds the local models did not answer", exc_info=True)
+            cause = exc
+        refusal = (frame or {}).get("error") or {}
+        details = dict(refusal.get("data") or {})
+        if reason := details.pop("reason", None):
+            raise LocalLlamaError(reason, str(refusal.get("message") or reason), code=refusal.get("code", -32000), **details)
+        if not (runtime := (frame or {}).get("result")):
+            raise LocalLlamaError("manager_unavailable", "The Hermes service that runs local models does not answer. "
+                                  "Open Eternia on this computer, then send the message again.", code=-32000) from cause
+        yield runtime

@@ -22,3 +22,8 @@ def is_local_llama_provider(provider) -> bool:
 
 def model_alias(model_id: str) -> str:
     return MODEL_ALIAS_PREFIX + model_id
+
+
+def saved_model_id(model: str) -> str:
+    """The saved model a chat's or an agent's ``model`` names: its id, or its router alias."""
+    return str(model).removeprefix(MODEL_ALIAS_PREFIX)

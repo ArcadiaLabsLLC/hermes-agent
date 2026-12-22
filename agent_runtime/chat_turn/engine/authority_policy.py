@@ -13,6 +13,7 @@ with a warning.
 from __future__ import annotations
 
 import contextlib
+import copy
 import functools
 import json
 import logging
@@ -97,6 +98,7 @@ def _policy(turn_runner, run, record, lent, seen):
         turn.tail += lent_text(*lent, ctx.session_id)
         turn.mcp_scope = scope
         refuse_an_unusable_chosen_credential(request)
+        scope.enter_context(_local_model(turn_runner, request, seen))
         turn.prepare(turn.ledger)
         blocked = _blocked_tool_names_for_run(request)
         turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)
@@ -160,14 +162,12 @@ def _author_scopes(turn_runner):
     app functions reach the connection that declared it answers them in this chat, by the turn's origin. The
     eternia-harness plugin's registration (``AuthorityAnswerers``, reached through its RPC handler) holds the last
     two; with the plugin off a persona turn is refused by the harness guard and a plain one has neither."""
-    from hermes_cli.plugin_rpc import plugin_rpc_handler
-
     from agent_runtime.chat_turn.engine.run_context import turn_authority_scope
     from agent_runtime.vocabulary import CALLER_UNKNOWN, LOCAL_CONSOLE
 
     owner = turn_runner._approval_owner
     requester = _turn_requester(owner)
-    answerers = getattr(plugin_rpc_handler("plugin.eternia-harness.app_functions.declare"), "__self__", None)
+    answerers = _answerers()
     if answerers is None:
         with turn_authority_scope(requester, ""):
             yield
@@ -178,6 +178,59 @@ def _author_scopes(turn_runner):
     with lent as token, turn_authority_scope(requester, token), \
             answerers.turn_link(owner[1] if owner else turn_runner._ctx.session_id, origin):
         yield
+
+
+def _answerers():
+    """The eternia-harness plugin's ``AuthorityAnswerers``; None with the plugin off."""
+    from hermes_cli.plugin_rpc import plugin_rpc_handler
+
+    return getattr(plugin_rpc_handler("plugin.eternia-harness.app_functions.declare"), "__self__", None)
+
+
+@contextmanager
+def _local_model(turn_runner, request, seen):
+    """A turn on a saved local model holds it until it ends and runs on the server this machine's serve lends it. A
+    model that is not loaded, or no serve, refuses the turn in words the chat shows; no other provider is tried. The
+    server's address and key stay on the agent: the chat's row keeps the model it names."""
+    from agent_runtime.chat_turn.engine.operator_turn_runtime import _local_engine_shipped
+
+    if not _local_engine_shipped():
+        yield
+        return
+    from agent_runtime.local_llm import (
+        LocalLlamaError, local_llama_construction_kwargs, local_llama_turn_config, local_llama_turn_scope)
+    from gateway.session_cli_turn import turn_selects_route
+
+    with contextlib.ExitStack() as held:
+        try:
+            runtime = held.enter_context(local_llama_turn_scope(request, getattr(_answerers(), "lent_local_model", None)))
+        except LocalLlamaError as exc:
+            seen["notice"] = {"code": exc.reason, "title": str(exc), "text": str(exc)}
+            raise
+        if runtime is None or turn_selects_route(turn_runner):  # `/model --once`: this one turn runs its own pick
+            yield
+            return
+        ctx, resolve_agent, sync = turn_runner._ctx, turn_runner._resolve_turn_agent, turn_runner._sync_session_after_run
+
+        def on_the_lent_route(route, *args):
+            built = local_llama_construction_kwargs(runtime)
+            route.update(model=runtime["model"], service_tier=None, request_overrides=built["request_overrides"])
+            route["runtime"].update({key: runtime[key] for key in ("provider", "base_url", "api_key", "api_mode")},
+                                    requested_provider=built["requested_provider"], max_tokens=built["max_tokens"],
+                                    credential_pool=None, command=None, args=[])
+            # Read for the agent's cache key: a model loaded again with another context gets a new agent.
+            with _swapped(ctx, "user_config", local_llama_turn_config(copy.deepcopy(ctx.user_config or {}), runtime)):
+                agent, reused = resolve_agent(route, *args)
+            turn_runner._runner._apply_fallback_chain_to_agent(agent, None)
+            return agent, reused
+
+        def without_the_route(history):
+            with _swapped(ctx.agent_holder[0], "model", ""):  # upstream records no route of an agent that names none
+                return sync(history)
+
+        with _swapped(turn_runner, "_resolve_turn_agent", on_the_lent_route), \
+                _swapped(turn_runner, "_sync_session_after_run", without_the_route):
+            yield
 
 
 def _lends(turn_runner):

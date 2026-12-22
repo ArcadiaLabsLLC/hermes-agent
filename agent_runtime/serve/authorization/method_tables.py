@@ -193,6 +193,8 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.gateway.attach",
         # Mints the token a turn's shell acts with: only this machine's own session owner asks for one.
         "runtime.gateway.turn_token",
+        # Its answer is the local model server's address and key: only this machine's own session owner asks.
+        "runtime.local_llama.lend",
         "runtime.gateway.devices.list",
         "runtime.gateway.id",
         "runtime.gateway.introduce",

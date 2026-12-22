@@ -23,6 +23,7 @@ import sys
 import threading
 import uuid
 from concurrent.futures import Future
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, Callable, TextIO
 
@@ -167,6 +168,8 @@ class ServeSession(
         #: This serve's live turn tokens (``serve.authorization.turn_tokens``): a token minted here is unknown to
         #: any other serve in the process, and goes with this session.
         self.turn_requesters = TurnRequesters()
+        #: connection key -> the scopes ``_hold_for`` entered for it.
+        self.connection_holds: dict[str, ExitStack] = {}
         #: This serve's scope (``vocabulary.serve_scope``): its features' owner objects, made on first use, bound
         #: around this serve's run, each frame it answers and each piece of pool work, and closed when it stops.
         self.scope = ServeScope("serve")

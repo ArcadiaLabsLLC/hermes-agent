@@ -219,6 +219,7 @@
     "runtime.local_llama.installations.activate",
     "runtime.local_llama.installations.detect",
     "runtime.local_llama.installations.validate",
+    "runtime.local_llama.lend",
     "runtime.local_llama.load",
     "runtime.local_llama.logs.get",
     "runtime.local_llama.operations.cancel",
@@ -1017,6 +1018,11 @@
     "runtime.local_llama.installations.detect": [],
     "runtime.local_llama.installations.validate": [
       "executable_path"
+    ],
+    "runtime.local_llama.lend": [
+      "model_id",
+      "persona_instance_id",
+      "turn_id"
     ],
     "runtime.local_llama.load": [
       "generation",
@@ -2077,6 +2083,7 @@
     "runtime.local_llama.installations.activate": "console",
     "runtime.local_llama.installations.detect": "console",
     "runtime.local_llama.installations.validate": "console",
+    "runtime.local_llama.lend": "console",
     "runtime.local_llama.load": "console",
     "runtime.local_llama.logs.get": "console",
     "runtime.local_llama.operations.cancel": "console",

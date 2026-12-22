@@ -9,6 +9,7 @@ its pushes are the per-call feeds in ``agent_runtime.serve``.
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 from typing import Any
 
 from agent_runtime.serve_process.frames import _SafeSink
@@ -78,6 +79,12 @@ class SubscriptionLanes:
 
         return caller_for_connection(connection).route_owner()
 
+    def _hold_for(self, connection: Any, scope: Any) -> Any:
+        """Enter *scope* until *connection* closes. A connection's requests and its close run on its own thread, one
+        after the other, so a scope is never entered after its connection was released."""
+
+        return self.connection_holds.setdefault(self._owner_of(connection), ExitStack()).enter_context(scope)
+
     def _release_subscription(self, connection: Any) -> None:
         """A client left. Unsubscribe it, and do NOTHING else.
 
@@ -92,6 +99,9 @@ class SubscriptionLanes:
             # MUTATION: skip this and test_your_turns_shell_carries_a_token_the_serve_answers_until_the_turn_ends
             # sees an ended turn's token answered.
             self.turn_requesters.drop(key)
+            # MUTATION: skip this and test_a_turn_on_a_saved_local_model sees an ended turn's hold.
+            if (held := self.connection_holds.pop(key, None)) is not None:
+                held.close()
         listener = getattr(self, "gateway_listener", None)
         if listener:
             listener.release(None if connection is None else key)
