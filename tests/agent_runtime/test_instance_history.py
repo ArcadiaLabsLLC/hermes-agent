@@ -30,11 +30,12 @@ def create(instance, _key, owner=OWNER, persona=PERSONA):
     """A new chat of the agent, in the store its chats are in; the agent's current one now."""
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.chats import bind_chat
-    from agent_runtime.vocabulary import persona_chat_session_id_for
+    from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, persona_chat_session_id_for
 
     store, seat = PersonaInstanceStore(), instance["persona_instance_id"]
-    home = store.get(seat).chat_head_home
-    with closing(chat_store(home and Path(home))) as db:
+    held = store.get(seat)
+    own = held.chat_head_kind == CHAT_HEAD_KIND_PER_PROFILE
+    with closing(chat_store(Path(held.chat_head_home) if own else None)) as db:
         chat = stored_chat(db, persona_chat_session_id_for(seat), persona, client_scope=owner)
     bind_chat(store, persona_id=persona, persona_instance_id=seat, session_id=chat)
     return chat
@@ -214,6 +215,17 @@ def test_each_row_says_whether_the_asking_client_may_open_it(placed_agent):
         serve_rpc.RpcContext(caller=LOCAL_CONSOLE))["result"]["conversations"]
     assert {own, other, legacy} <= {row["session_id"] for row in unscoped}
     assert all(row["openable"] for row in unscoped)
+
+
+def test_the_openable_flag_agrees_with_open_chat(placed_agent):
+    from tests.agent_runtime.test_serve_rpc_open_chat import _call
+
+    for account in (OWNER, OTHER, None):
+        chat = create(placed_agent, "asked", account)
+        row, = (row for row in read_history(all_accounts=True)["result"]["conversations"] if row["session_id"] == chat)
+        opened = _call(dict(persona_id=PERSONA, persona_instance_id=placed_agent["persona_instance_id"],
+                            session_id=chat, client_scope=OWNER))
+        assert ("result" in opened) is row["openable"], opened
 
 
 def _computer(grant):
