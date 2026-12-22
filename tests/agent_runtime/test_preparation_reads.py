@@ -1,5 +1,4 @@
 """Request-only reuse; fresh authorities and filesystem edits remain observable."""
-from agent_runtime.chats.sessions.chat_bind import _session_owned_by_other_instance
 import json
 import os
 import threading
@@ -8,7 +7,6 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_turn import InstanceReadEpoch
 from agent_runtime.skills import SkillPreparationEpoch
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
@@ -35,6 +33,8 @@ def instances(tmp_path, monkeypatch):
 
 
 def test_256_row_epoch_reuses_decodes_but_authority_reads_fresh(instances, monkeypatch):
+    from agent_runtime.chat_turn import InstanceReadEpoch
+    from agent_runtime.chats.sessions.chat_bind import _session_owned_by_other_instance
     original = Path.read_text
     reads = []
     def read(path, *args, **kwargs):
@@ -65,6 +65,7 @@ def test_256_row_epoch_reuses_decodes_but_authority_reads_fresh(instances, monke
 
 @pytest.mark.parametrize("mutation", ["create", "delete", "rename", "corrupt", "edit", "replace"])
 def test_instance_middle_mutation_and_new_request_are_fresh(instances, mutation):
+    from agent_runtime.chat_turn import InstanceReadEpoch
     store = PersonaInstanceStore(); epoch = InstanceReadEpoch(); before = epoch.scan(store)
     fingerprint_before = epoch._entry[0]
     file = instances / "i0.json"
@@ -84,6 +85,7 @@ def test_instance_middle_mutation_and_new_request_are_fresh(instances, mutation)
 
 
 def test_store_write_invalidates_epoch_even_without_stamp_change(instances, monkeypatch):
+    from agent_runtime.chat_turn import InstanceReadEpoch
     epoch = InstanceReadEpoch(); store = PersonaInstanceStore(preparation_epoch=epoch)
     epoch.scan(store); assert epoch._entry is not None
     unchanged_receipt = epoch._fingerprint(instances)
@@ -96,6 +98,7 @@ def test_store_write_invalidates_epoch_even_without_stamp_change(instances, monk
 
 
 def test_concurrent_instance_requests_keep_root_and_values_separate(tmp_path, monkeypatch):
+    from agent_runtime.chat_turn import InstanceReadEpoch
     root_scope = ContextVar("test_instance_root")
     for module in ("agent_runtime.agents.locations", "agent_runtime.agents.identity.persona_assignments.store"):
         monkeypatch.setattr(f"{module}.persona_instances_dir", root_scope.get)
@@ -177,6 +180,7 @@ def test_skill_create_delete_corruption_and_root_isolation(tmp_path):
 
 
 def test_the_actual_target_reads_one_projection_scan(instances, monkeypatch):
+    from agent_runtime.chat_turn import InstanceReadEpoch
     # The roster ensure that once shared this scan is gone with the hidden copies
     # (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT); the target decision still reads the
     # instance directory exactly once per epoch.
@@ -255,6 +259,7 @@ def test_actual_preload_and_catalog_share_request_manifest_epoch(tmp_path, monke
 
 
 def test_retirement_explicitly_invalidates_preparation_rows(instances, monkeypatch, tmp_path):
+    from agent_runtime.chat_turn import InstanceReadEpoch
     from agent_runtime.agents import _archive_instance_row
     epoch = InstanceReadEpoch(); store = PersonaInstanceStore(preparation_epoch=epoch)
     epoch.scan(store)
