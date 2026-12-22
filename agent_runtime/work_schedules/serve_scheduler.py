@@ -63,8 +63,9 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.observability import receipts
-from agent_runtime.store import send_queue_has_entries
+from agent_runtime.store import owner_work, send_queue_has_entries
 from agent_runtime.work import (
     Action, Armed, Fire, GoalMode, KEY, PersonaPrompt, Reason, RowRef, RunAssignment, RunTask, ScheduleRecord,
     Trigger, TriggerKind, WorkRefused, schedule_clock, schedule_store, this_machine,
@@ -134,11 +135,16 @@ def _root_idle(root: str) -> bool:
     from agent_runtime.chat_turn import QUEUED_SEND_PROBE_OWNER
     from agent_runtime.chats import chat_root_is_busy
 
+    if session_owner_chats():
+        work = owner_work()
+        return work.answered and all(chat.session_id != root for chat in work.chats)
     return not send_queue_has_entries(root) and not chat_root_is_busy(root, probe_owner=QUEUED_SEND_PROBE_OWNER)
 
 
 def _in_flight() -> int:
-    return len(send_queue.entries_from(ORIGIN_KEY))
+    from agent_runtime.chat_turn import lent_runs
+
+    return len(send_queue.entries_from(ORIGIN_KEY)) + len(lent_runs(ORIGIN_KEY))
 
 
 def _stamp(when: datetime) -> str:
@@ -446,9 +452,15 @@ class ServeTickScheduler:
             self._executor = PersonaTurnExecutor(draining=lambda: not self._can_dispatch())
         return self._executor
 
-    def _fire_prompt(self, _record: ScheduleRecord, action: PersonaPrompt, fire_id: str, origin: dict[str, Any]) -> dict[str, Any]:
-        run = self._turns().queue_message(action.persona_instance_id, action.prompt, request_id=fire_id,
-                                          origin={"owner": None, "gateway": False, **origin},
+    def _fire_prompt(self, record: ScheduleRecord, action: PersonaPrompt, fire_id: str, origin: dict[str, Any]) -> dict[str, Any]:
+        origin = {"owner": None, "gateway": False, **origin}
+        if session_owner_chats():
+            from agent_runtime.chat_turn import AuthorityClient
+
+            run = self._turns().submit_message(AuthorityClient(), action.persona_instance_id, action.prompt,
+                                               key=record.key, fire_id=fire_id, origin=origin)
+            return {"run_id": run.run_id}
+        run = self._turns().queue_message(action.persona_instance_id, action.prompt, request_id=fire_id, origin=origin,
                                           cmid_prefix="schedule-", requested_by=f"schedule:{fire_id}")
         return {"run_id": run.run_id}
 
