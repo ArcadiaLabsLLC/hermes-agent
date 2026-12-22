@@ -262,6 +262,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DEFAULT_USAGE_TIMEOUT": "agent_runtime.providers.usage_lanes.detect",
     "usage_envelope": "agent_runtime.providers.usage_lanes.fetch",
     "empty_usage_envelope": "agent_runtime.providers.usage_lanes.serialize",
+    "unsent_reason": "agent_runtime.providers.credential_source",
     "usage_lanes_suppressed": "agent_runtime.providers.usage_lanes.serialize",
     "without_login_email": "agent_runtime.providers.usage_lanes.serialize",
 }

@@ -155,6 +155,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.chat_turn.engine.submission_lends import lent_text
     from agent_runtime.chats import chat_in
     from agent_runtime.install_roots import launcher_spawned
+    from agent_runtime.providers import unsent_reason
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
 
@@ -187,7 +188,13 @@ def _policy(turn_runner, run, record, lent, seen, held):
         turn.mcp_scope = scope
         refuse_an_unusable_chosen_credential(request)
         scope.enter_context(_local_model(turn_runner, request, seen))
-        turn.prepare(turn.ledger)
+        try:
+            turn.prepare(turn.ledger)
+        except Exception as exc:  # asked here, where the install's keys are the ones read
+            # MUTATION: raise it as it is and test_a_provider_that_cannot_be_used's chat only says something went wrong.
+            if (unsent := unsent_reason(exc, request.provider)) is not None:
+                _refuse(seen, *unsent)
+            raise
         blocked = _blocked_tool_names_for_run(request)
         _leave_an_agent_built_with_other_tools(turn_runner, blocked)
         turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)
