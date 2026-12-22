@@ -539,10 +539,10 @@ def gate(profile: str) -> dict:
     if unknown:
         raise ValueError(f"packaging.targets names no known target: {unknown}")
     with walking_for(manifest.packaging_targets):
-        return _judged(manifest)
+        return _profile_report(manifest)
 
 
-def _judged(manifest) -> dict:
+def _profile_report(manifest) -> dict:
     # One walk for the kept modules AND every target's distribution half (the packager's own
     # WalkFacts / GraphFacts): the full closure() report re-walked per target and added the
     # excludable walk and the size facts, which the gate never reads (5m23s cold, 2026-11-16;
