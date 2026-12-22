@@ -57,15 +57,16 @@ class AuthorityClient:
 
         return self._run(profile_home, verb, subject)
 
-    def create_chat(self, profile_home: Path, persona_instance_id: str, *, title: str, request_id: str) -> str:
-        """A new chat of the agent, stamped as its own (no account) before any prompt; one chat per
-        ``request_id`` however often it is asked."""
+    def create_chat(self, profile_home: Path, persona_instance_id: str, *, title: str, request_id: str,
+                    client_scope: str | None = None, **stamp: str) -> str:
+        """A new chat of the agent, stamped as its own before any prompt: no account's unless ``client_scope`` names
+        one, a monitor's when ``lens_monitor_id`` does. One chat per ``request_id`` however often it is asked."""
 
         async def verb(rpc):
             made = await rpc("session.create", request_id=request_id, source="gui", title=title,
                              follow_profile_config=True)  # its agent's current model, as today
             await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=made["session_id"],
-                      persona_instance_id=persona_instance_id, client_scope=None)
+                      persona_instance_id=persona_instance_id, client_scope=client_scope, **stamp)
             return made["session_id"]
 
         return self._run(profile_home, verb)

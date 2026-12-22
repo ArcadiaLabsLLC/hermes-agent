@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import contextlib
 import functools
-import hashlib
 import json
 import logging
 import os
@@ -26,8 +25,8 @@ __all__ = ["authority_turn"]
 
 logger = logging.getLogger(__name__)
 
-#: A submission named for a lent run (Work row, schedule, run): its sender wrote a run record first.
-_LENT_RUN_PREFIXES = ("work:", "sched:", "run:")
+#: A submission named for a lent run (Work row, schedule, run, Lens Episode): its sender wrote a run record first.
+_LENT_RUN_PREFIXES = ("work:", "sched:", "run:", "lens:")
 
 
 @contextmanager
@@ -39,7 +38,7 @@ def authority_turn(turn_runner):
 
     from agent_runtime.chat_turn.engine.submission_lends import LendUnread
 
-    ctx, seen = turn_runner._ctx, {}
+    ctx, seen, record = turn_runner._ctx, {}, None
     try:
         submission_id = (ctx.persist_user_display_metadata or {}).get("submission_id")
         run, record = _run_record(submission_id, ProfileRunnerError)
@@ -52,6 +51,8 @@ def authority_turn(turn_runner):
     finally:  # a refused turn's line too, before message.complete; it never raises: the turn's outcome stands
         if not seen.get("plain"):
             record_turn_facts(ctx, seen.get("turn"), seen.get("notice"))
+        if record is not None:
+            record.unlink(missing_ok=True)  # read once: the run it lent is over, or was refused
 
 
 @contextmanager
@@ -74,8 +75,12 @@ def _policy(turn_runner, run, record, lent, seen):
     if found is None:
         from agent_runtime.install_roots import launcher_spawned
 
-        if launcher_spawned(os.environ):  # owner 2026-12-21 (Q4): plain hermes outside the launcher is unaffected
-            raise ProfileRunnerError("No agent owns this profile, so Eternia runs no turn in it.")
+        # Owner 2026-12-21 (Q4): a person's plain hermes outside the launcher is unaffected; a lent run is not theirs.
+        # MUTATION: drop the record and test_a_turn_no_one_persona_governs' Work run is run without its agent's rules.
+        if launcher_spawned(os.environ) or record is not None:
+            text = "No agent owns this profile, so Eternia runs no turn in it."
+            seen["notice"] = {"code": "profile_without_agent", "title": text, "text": text}
+            raise ProfileRunnerError(text)
         seen["plain"] = True
         yield
         return
@@ -101,7 +106,8 @@ def _policy(turn_runner, run, record, lent, seen):
         # Union: what the authority already took away (a room's clarify) stays away.
         ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ())}) or None
         scope.enter_context(bound_tool_block(blocked, session_ids=(ctx.session_id, request.session_id)))
-        scope.enter_context(live_turns.live_turn(
+        scope.enter_context(_lens_limits(turn_runner, run, record, request, ProfileRunnerError))
+        turn.live = scope.enter_context(live_turns.live_turn(
             turn_id=request.turn_id or "", session_id=ctx.session_id or "",
             persona_instance_id=request.persona_instance_id or "", agent=None, request=request))
         ctx.AIAgent = functools.partial(_policy_agent, turn, blocked, seen)
@@ -111,12 +117,40 @@ def _policy(turn_runner, run, record, lent, seen):
             with _door(turn, agent), _run_folder(ctx.session_key, request.workdir):
                 return run_conversation(agent, *args)
 
+        with _swapped(turn_runner, "_run_conversation_with_approval", with_policy):
+            yield
+
+
+@contextmanager
+def _lens_limits(turn_runner, run, record, request, refusal):
+    """A Lens Episode's token budget and act gate, armed in this process around its turn, the account its Lens tools
+    act for, and what it spent left for its sender (``run_record.take_spent``). The arming is Lens's own, reached
+    through the plugin's registration as the answerers are. Only Lens lends one, and a turn it cannot arm is refused."""
+    if "lens" not in run:
+        yield
+        return
+    from types import SimpleNamespace
+
+    from agent_runtime.chat_turn.engine.run_context import turn_requester
+    from agent_runtime.chats import verified_turn_account
+    from agent_runtime.vocabulary import LENS_CALLER
+    from gateway.session_authorities import active_authority
+    from gateway.session_persistence import authority_persistence
+    from hermes_cli.plugin_rpc import plugin_rpc_handler
+    from utils.files import atomic_write_text
+
+    lends = getattr(plugin_rpc_handler("plugin.eternia-harness.submission.lend"), "__self__", None)
+    # MUTATION: drop the requester test and test_only_lens_lends_a_lens_turn's device gets a monitor's reach.
+    if lends is None or turn_requester() != LENS_CALLER:
+        raise refusal("Lens's limits could not be put on this turn, so it was not run.")
+    request.turn_account = verified_turn_account(
+        authority_persistence(active_authority(turn_runner._runner)), turn_runner._ctx.session_id,
+        SimpleNamespace(client_scope=None, _lens_monitor_id=run["lens"]["monitor_id"]))
+    with lends.lens_turn(run["lens"], request.client_message_id) as budget:
         try:
-            with _swapped(turn_runner, "_run_conversation_with_approval", with_policy):
-                yield
+            yield
         finally:
-            if record is not None:
-                record.unlink(missing_ok=True)  # read once: the run it lent is over
+            atomic_write_text(record.with_suffix(".spent"), json.dumps(budget.summary()))
 
 
 @contextmanager
@@ -363,6 +397,8 @@ def _door(turn, agent):
         callbacks = {}
         try:
             turn.agent = agent
+            if turn.live is not None:  # its tools, its stop and its plan are found by the agent
+                turn.live.agent = agent
             # The policy's per-turn tail (skill preload, HUD, what Eternia lent): in the turn's requests, never stored.
             agent._turn_added_text, agent._turn_added_text_sent = added, False
             bind_turn_rules(turn, agent)
@@ -406,9 +442,9 @@ def _run_record(submission_id, refusal):
     A lent run whose record is missing is refused: it would otherwise run in the wrong folder."""
     if not str(submission_id or "").startswith(_LENT_RUN_PREFIXES):
         return {}, None
-    from agent_runtime.install_roots import roots
+    from agent_runtime.chat_turn.engine.run_record import run_record_path
 
-    path = roots.store_root() / "run_records" / (hashlib.sha256(submission_id.encode()).hexdigest() + ".json")
+    path = run_record_path(submission_id)
     if not path.is_file():
         raise refusal(f"The run {submission_id} lent no record of its folder and limits, so it is refused.")
     return json.loads(path.read_text(encoding="utf-8")), path

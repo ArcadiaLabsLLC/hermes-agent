@@ -50,6 +50,9 @@ class _Model:
                         finish = "tool_calls"
                 asked = step.get("prompt_tokens", 10)
                 usage = {"prompt_tokens": asked, "completion_tokens": 4, "total_tokens": asked + 4}
+                if not body.get("stream"):  # upstream's closing call, when a turn runs out of iterations
+                    return self._send("application/json", json.dumps({"id": "c", "model": "m", "usage": usage, "choices": [
+                        {"index": 0, "message": reply, "finish_reason": finish}]}).encode())
                 chunks = [{"choices": [{"index": 0, "delta": reply, "finish_reason": None}]},
                           {"choices": [{"index": 0, "delta": {}, "finish_reason": finish}], "usage": usage}]
                 payload = ("".join("data: " + json.dumps({"id": "c", "object": "chat.completion.chunk", "created": 1,
@@ -346,6 +349,7 @@ def test_a_persona_turn_past_its_budget_or_wall_fails_and_a_lent_run_keeps_its_f
 
 def test_a_turn_no_one_persona_governs_is_refused_before_the_model(persona_turns, monkeypatch, caplog):
     from agent_runtime.agents import AgentStore
+    from agent_runtime.chat_turn.engine.run_record import run_record_path
     from agent_runtime.vocabulary import AgentPersona
 
     authority, model, _persona = persona_turns
@@ -361,6 +365,12 @@ def test_a_turn_no_one_persona_governs_is_refused_before_the_model(persona_turns
     for refused in ("work:row:9 lent no record", "mimi, neko share this profile", "No agent owns this profile"):
         assert refused in caplog.text
     monkeypatch.delenv("HERMES_LAUNCHER_SPAWNED")
+    lent = run_record_path("work:row:10")
+    lent.parent.mkdir(parents=True, exist_ok=True)
+    lent.write_text("{}", encoding="utf-8")
+    refused = authority.turn(submission_id="work:row:10")  # nor a Work run or schedule's, whoever started the owner
+    assert refused.outcome == "failed" and "No agent owns this profile" in str(refused.events)
+    assert model.requests == [] and not lent.exists()
     assert authority.turn().outcome == "completed"  # plain hermes outside the launcher is unaffected
 
 

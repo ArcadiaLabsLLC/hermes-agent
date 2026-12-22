@@ -78,6 +78,7 @@ DOOR: dict[str, str] = {
     "remote_turn_approval": "agent_runtime.public_access",
     "gate_tool_call": "agent_runtime.lens",
     "finish_tool_call": "agent_runtime.lens",
+    "lent_lens_turn": "agent_runtime.lens",
     "agent_skill_write_refusal": "agent_runtime.skill_review",
     "namespace_config_write_refusal": "agent_runtime.install_roots",
     "attribute_commits": "agent_runtime.chat_turn",

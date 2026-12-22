@@ -1,8 +1,9 @@
-"""What a sender lends one run beside its text: its folder, its skills, its wall, that nobody is there to answer.
+"""What a sender lends one run beside its text: its folder, its skills, its wall, that nobody is there to answer, and
+a Lens Episode's token budget and act gate.
 
 One file per lent run, ``<store_root>/run_records/<sha256(submission_id)>.json``, written by the sender before its
 submit and read once by the policy door (:mod:`.authority_policy`), which removes it when the turn ends and refuses
-a lent run (``work:``, ``sched:``, ``run:``) that has none. Nothing sweeps the folder: :func:`submit_lent_run`
+a lent run (``work:``, ``sched:``, ``run:``, ``lens:``) that has none. Nothing sweeps the folder: :func:`submit_lent_run`
 takes back the record of a run that will not come to read it.
 """
 
@@ -16,12 +17,33 @@ from typing import Any
 from agent_runtime.chat_turn.engine.authority_client import AuthorityClient
 
 __layer__ = "lanes"
-__all__ = ["lent_skills_prompt", "submit_lent_run"]
+__all__ = ["lent_skills_prompt", "run_record_path", "submit_lent_run", "take_spent"]
+
+
+def run_record_path(submission_id: str) -> Path:
+    from agent_runtime.install_roots import roots
+
+    return roots.store_root() / "run_records" / (hashlib.sha256(submission_id.encode()).hexdigest() + ".json")
+
+
+def take_spent(submission_id: str) -> dict[str, Any] | None:
+    """What an ended Lens run spent (``TurnTokenBudget.summary``), as the policy door left it, and the last of its
+    files gone; None for one that never reached its agent."""
+
+    record = run_record_path(submission_id)
+    record.unlink(missing_ok=True)  # a run that never started did not read it
+    spent = record.with_suffix(".spent")
+    try:
+        return json.loads(spent.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    finally:
+        spent.unlink(missing_ok=True)
 
 
 def submit_lent_run(client: AuthorityClient, profile_home: Path, session_id: str, text: str, *, subject: str,
                     submission_id: str, turn_author: dict[str, Any], workdir: str | None = None,
-                    skill_prompt: str | None = None) -> dict[str, Any]:
+                    skill_prompt: str | None = None, lens: dict[str, Any] | None = None) -> dict[str, Any]:
     """Lend the run its record and submit it (:meth:`.AuthorityClient.submit`); its receipt.
 
     Unattended, on the chat lane's default wall. A submit whose outcome is unknown may be repeated: the same id
@@ -30,14 +52,14 @@ def submit_lent_run(client: AuthorityClient, profile_home: Path, session_id: str
     from hermes_cli.gateway_client import GatewayRPCError, GatewayUnavailableError
     from utils.files import atomic_write_text
 
-    from agent_runtime.install_roots import roots
     from agent_runtime.runtime_config import mission_chat_default_max_seconds
 
-    path = roots.store_root() / "run_records" / (hashlib.sha256(submission_id.encode()).hexdigest() + ".json")
+    path = run_record_path(submission_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_write_text(path, json.dumps({
         "submission_id": submission_id, "workdir": workdir, "skill_prompt": skill_prompt, "unattended": True,
-        "max_wall_seconds": float(mission_chat_default_max_seconds())}, ensure_ascii=False))
+        "max_wall_seconds": float(mission_chat_default_max_seconds()), **({"lens": lens} if lens else {})},
+        ensure_ascii=False))
     try:
         receipt = client.submit(profile_home, session_id, text, subject=subject, submission_id=submission_id,
                                 turn_author=turn_author)

@@ -108,6 +108,13 @@ class ActTurn:
     _own_reads: dict[str, tuple[str, str]] = field(default_factory=dict)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
+    def lend(self) -> dict[str, Any]:
+        """The gate as another process arms it (:func:`lent_lens_turn`): what its calls are judged against."""
+
+        return {"episode_id": self.episode_id, "monitor_id": self.monitor_id, "turn_id": self.turn_id,
+                "actions": sorted(self.actions), "guidance": self.guidance, "episode": self.episode,
+                "free_text": self.free_text, "preadmitted": self.preadmitted}
+
     def decide(self, tool: str, arguments: Any, tool_call_id: str | None, task_id: str | None = None) -> str | None:
         """None: the call runs. Else the message the model reads instead of a result."""
 
@@ -213,17 +220,43 @@ _ARMED_LOCK = threading.Lock()
 
 
 @contextmanager
-def armed_act_turn(turn: ActTurn) -> Iterator[ActTurn]:
-    """Bind ``turn`` to its client message id (``turn.turn_id``) for the ``with`` block."""
+def armed_act_turn(turn: ActTurn, key: str | None = None) -> Iterator[ActTurn]:
+    """Bind ``turn`` to its client message id for the ``with`` block: ``turn.turn_id``, or the ``key`` the session
+    owner gave the turn."""
 
+    key = key or turn.turn_id
     with _ARMED_LOCK:
-        _ARMED[turn.turn_id] = turn
+        _ARMED[key] = turn
     try:
         yield turn
     finally:
         with _ARMED_LOCK:
-            if _ARMED.get(turn.turn_id) is turn:
-                del _ARMED[turn.turn_id]
+            if _ARMED.get(key) is turn:
+                del _ARMED[key]
+
+
+def armed_act(turn_id: str) -> ActTurn | None:
+    with _ARMED_LOCK:
+        return _ARMED.get(turn_id)
+
+
+@contextmanager
+def lent_lens_turn(lent: dict[str, Any], key: str) -> Iterator[Any]:
+    """In the process that runs an Episode's turn: arm the token budget and the act gate its sender lent it
+    (``chat_turn.run_record``) under ``key``, the turn's client message id there. Yields the budget."""
+
+    from contextlib import nullcontext
+
+    from agent_runtime.chat_turn import TurnTokenBudget, armed_turn_budget
+
+    budget, act = TurnTokenBudget(**lent["budget"]), lent["act"]
+    gate = nullcontext()
+    if act is not None:
+        called = act.pop("preadmitted")
+        gate = armed_act_turn(ActTurn(**{**act, "actions": frozenset(act["actions"])}, budget=budget,
+                                      preadmitted=called and tuple(called)), key)
+    with armed_turn_budget(key, budget), gate:
+        yield budget
 
 
 def _current() -> ActTurn | None:

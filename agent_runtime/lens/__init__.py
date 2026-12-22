@@ -127,6 +127,8 @@ __layer__ = "models"
 _LAZY_EXPORTS: dict[str, str] = {
     "finish_tool_call": "agent_runtime.lens.act",
     "act_gate_armed": "agent_runtime.lens.act",
+    "armed_act": "agent_runtime.lens.act",
+    "lent_lens_turn": "agent_runtime.lens.act",
     "gate_tool_call": "agent_runtime.lens.act",
     "action_page": "agent_runtime.lens.store_actions",
     "active_workspace_id": "agent_runtime.lens.store_scope",
@@ -169,6 +171,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "LensOwnerError": "agent_runtime.lens.store_owner",
     "LensRefusal": "agent_runtime.lens.wire_value",
     "LensStore": "agent_runtime.lens.store",
+    "LensStoreError": "agent_runtime.lens.store_values",
+    "episode_title": "agent_runtime.lens.tool",
+    "lens_client_message_id": "agent_runtime.lens.provenance",
     "monitor_detail": "agent_runtime.lens.calls",
     "monitor_list": "agent_runtime.lens.calls",
     "MonitorState": "agent_runtime.lens.store_values",

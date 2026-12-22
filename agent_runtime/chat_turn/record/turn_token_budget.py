@@ -40,7 +40,7 @@ from typing import Any
 
 __layer__ = "policy"
 
-__all__ = ["NUDGE_RATIO", "TurnTokenBudget", "armed_turn_budget", "drain_iteration_budget", "on_provider_call", "usage_tokens"]
+__all__ = ["NUDGE_RATIO", "TurnTokenBudget", "armed_budget", "armed_turn_budget", "drain_iteration_budget", "on_provider_call", "usage_tokens"]
 
 logger = logging.getLogger(__name__)
 
@@ -133,6 +133,20 @@ class TurnTokenBudget:
             return f"{self.tokens:,} tokens", f"{self.token_limit:,}"
         return f"{self.calls} calls", f"{self.call_limit}"
 
+    def lend(self) -> dict[str, int | None]:
+        """What another process needs to go on counting where this one stands."""
+
+        with self._lock:
+            return {"token_limit": self.token_limit, "call_limit": self.call_limit, "tokens": self.tokens,
+                    "calls": self.calls}
+
+    def settle(self, spent: Mapping[str, Any]) -> None:
+        """Take over the :meth:`summary` of the budget :meth:`lend` made, once its turn ended."""
+
+        with self._lock:
+            self.tokens, self.calls = spent["tokens_used"], spent["calls_used"]
+            self.nudged, self.stopped_by = spent["nudged"], spent["stopped_by"]
+
     def summary(self) -> dict[str, Any]:
         with self._lock:
             return {"tokens_used": self.tokens, "token_limit": self.token_limit, "calls_used": self.calls,
@@ -155,6 +169,11 @@ def armed_turn_budget(client_message_id: str, budget: TurnTokenBudget) -> Iterat
         with _ARMED_LOCK:
             if _ARMED.get(client_message_id) is budget:
                 del _ARMED[client_message_id]
+
+
+def armed_budget(client_message_id: str) -> TurnTokenBudget | None:
+    with _ARMED_LOCK:
+        return _ARMED.get(client_message_id)
 
 
 def on_provider_call(usage: Any) -> None:

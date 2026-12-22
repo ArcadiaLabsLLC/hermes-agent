@@ -224,8 +224,10 @@ def turn_stop_handle(args: Any) -> Iterator[None]:
 @contextmanager
 def live_turn(
     *, turn_id: str, session_id: str, persona_instance_id: str, agent: Any, request: Any = None,
-) -> Iterator[None]:
+) -> Iterator[Any]:
     """Register a turn for the duration of its conversation. A blank id is a no-op.
+
+    Yields the registered turn: a turn registered before its agent is built sets ``agent`` on it then.
 
     ``request`` is the run's request: its ``workdir`` is the folder the card shows and its
     ``persona_chat_user_finish_reason`` the relay marker that says who asked.
@@ -247,7 +249,7 @@ def live_turn(
     with _LIVE.lock:
         _LIVE.turns[key] = turn
     try:
-        yield
+        yield turn
     finally:
         with _LIVE.lock:
             if _LIVE.turns.get(key) is turn:

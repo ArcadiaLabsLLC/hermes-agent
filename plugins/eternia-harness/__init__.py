@@ -462,6 +462,12 @@ def _loadable_skills(raw):
     return require_loadable_turn_skills(raw)
 
 
+def _lens_turn(lent, key):
+    from agent_runtime.plugin_doors.harness import lent_lens_turn
+
+    return lent_lens_turn(lent, key)
+
+
 def _course_grant(raw):
     from agent_runtime.plugin_doors.harness import course_grant
 
@@ -586,7 +592,7 @@ def register(ctx) -> None:
     ctx.register_rpc("chat_owner.archived", archived_chats_rpc)
     ctx.register_rpc("chat_owner.adopt", adopt_legacy_chats_rpc)
     # The skills, added text and course grant Eternia lends one message's turn, held here until that turn takes them.
-    ctx.register_rpc("submission.lend", SubmissionLends(_loadable_skills, _course_grant).lend)
+    ctx.register_rpc("submission.lend", SubmissionLends(_loadable_skills, _course_grant, _lens_turn).lend)
     ctx.register_hook("pre_llm_call", begin_turn)
     ctx.register_hook("on_session_end", end_turn)
     ctx.register_hook("on_session_prompt", open_prompt)
