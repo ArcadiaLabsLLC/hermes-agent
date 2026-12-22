@@ -4,8 +4,9 @@ Upstream's compressor writes for the model: a summary as a row of its own, a sum
 request repeated in a frame. Its own screens take that text off as they draw; whoever reads the rows themselves
 (``session.resume``'s ``messages``) needs it said in ``display_metadata``: ``model_only`` for a row with nothing of the
 person's or the agent's in it (a tool result cut short too: the whole one is shown), ``display_text`` for the real words
-of one that has some. What a row's earlier copy
-recorded and the rewrite dropped (``submission_id``, which joins a turn to its facts) comes back with it.
+of one that has some, and ``first_at``, when they were first said (such a row has the compression's own time; a
+plain copy keeps its first one, so a compressed chat reads in order by time). What a row's earlier copy recorded and
+the rewrite dropped (``submission_id``, which joins a turn to its facts) comes back with it.
 """
 
 from __future__ import annotations
@@ -38,19 +39,28 @@ def mark_compacted_rows(db: Any, session_id: str) -> None:
             "AND role='tool' AND message_uid IS NOT NULL AND (active=1 OR compacted=1)) "
             "SELECT m.id FROM messages m JOIN whole w ON w.message_uid=m.message_uid AND w.id<m.id "
             "WHERE m.session_id=? AND m.role='tool' AND w.content<>m.content", [*chat, session_id])}
-    marks = []
-    for row in db.messages.read_transcript(session_id, TranscriptRead(view=TranscriptView.ALL)):
+    marks, rows = [], list(db.messages.read_transcript(session_id, TranscriptRead(view=TranscriptView.ALL)))
+    said_again = {row.message_uid for row in rows if row.visibility is RowVisibility.ACTIVE and not row.compressed_summary}
+    for row in rows:
         if row.role not in ("user", "assistant", "tool") or row.visibility is RowVisibility.REWOUND:
             continue
         held, mark = row.display_metadata or {}, {}
         for uid in (row.message_uid, *json.loads(row.absorbed_message_uids or "[]")):  # a summary took the request in
             mark = mark or {key: value for key, value in recorded.get(uid, {}).items() if key not in held}
-        shown = None if row.id in cut else project_compaction_message_for_display(row.as_wire_row())
+        # A summary around the running request, which stands again after it.
+        # MUTATION: leave that out and test_a_message_the_summary_took_in finds it twice.
+        twice = row.compressed_summary and row.message_uid in said_again
+        shown = None if row.id in cut or twice else project_compaction_message_for_display(row.as_wire_row())
         # MUTATION: mark neither and test_authority_compressed_chat reads the summary in the chat.
         if shown is None:
             mark[MODEL_ONLY_DISPLAY_METADATA_KEY] = True
         elif shown.get("content") != row.content and not row.display_kind:  # a report row's display_text is its own line
-            mark["display_text"] = flatten_message_text(shown.get("content"))
+            mark["display_text"] = words = flatten_message_text(shown.get("content"))
+            ((first,),) = session_db_read_all(
+                db, f"SELECT MIN(timestamp) FROM messages WHERE session_id IN ({parts}) AND role=? AND content=?",
+                [*chat, row.role, words])
+            if first is not None and first < row.timestamp:
+                mark["first_at"] = first
         if any(held.get(key) != value for key, value in mark.items()):
             marks.append((json.dumps(mark), row.id))
     if marks:

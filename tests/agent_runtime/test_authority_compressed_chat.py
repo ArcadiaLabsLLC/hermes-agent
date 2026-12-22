@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,7 +36,8 @@ def _ask(authority, method, **params):
 
 
 def _shown(rows):
-    """What Eternia draws: no ``model_only`` row, ``display_text`` in place of the stored text."""
+    """What Eternia draws, by time: no ``model_only`` row, ``display_text`` in place of the stored text."""
+    rows = sorted(rows, key=lambda row: (row.get("display_metadata") or {}).get("first_at") or row["timestamp"])
     marks = [(row, row.get("display_metadata") or {}) for row in rows]
     return [(row["role"], mark.get("display_text") or row["content"], mark.get("submission_id"))
             for row, mark in marks if not mark.get("model_only")]
@@ -120,12 +122,16 @@ def test_a_message_the_summary_took_in_and_the_results_it_cut_are_still_shown(pe
     chat, asked = None, ["read it all @image:/tmp/x.png", "read it all again"]
     for text in asked:
         model.script = [{"tool": "read_file", "args": {"path": str(notes), "offset": 1 + part * 100, "limit": 100},
-                         "prompt_tokens": 120000 if part == 8 else 10} for part in range(9)]
+                         "prompt_tokens": 120000 if part in (3, 6, 8) else 10} for part in range(9)]
         chat = authority.turn(text, session_id=chat, submission_id=text).session_id
 
     shown = _shown(_ask(authority, "session.resume", session_id=chat)["messages"])
     # MUTATION: leave absorbed_message_uids out and the first message has no submission id.
     assert [(text, sent) for role, text, sent in shown if role == "user"] == [(text, text) for text in asked]
+    # MUTATION: leave ``first_at`` out and the reply before the second request is read after its first results.
+    assert [role for role, text, _sent in shown if text] == ["user", *["tool"] * 9, "assistant"] * 2, shown
+    firsts = [int(re.search(r"(\d+)\|", text)[1]) for role, text, _sent in shown if role == "tool"]
+    assert firsts == [1 + part * 100 for part in range(9)] * 2
     # MUTATION: leave ``cut`` empty and a tool's result is replaced by the note the model reads.
     assert not any(mark in json.dumps(shown) for mark in MODEL_TEXT)
 
