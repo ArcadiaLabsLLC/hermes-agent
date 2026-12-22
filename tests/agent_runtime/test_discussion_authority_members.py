@@ -3,6 +3,8 @@ import json
 import threading
 import time
 import uuid
+from contextlib import closing
+from pathlib import Path
 
 import pytest
 
@@ -18,8 +20,9 @@ OWNER = "a" * 64
 
 
 class _Table:
-    def __init__(self, service, model, seats):
-        self.service, self.model, self.seats = service, model, seats
+    def __init__(self, serve, model, seats):
+        self.serve, self.model, self.seats = serve, model, seats
+        self.service = serve()
         self.actor = console_actor_id(STDIO_OWNER)
 
     def open(self, topic, **settings):
@@ -98,11 +101,12 @@ def table(mimi, persona_turns):  # noqa: F811
         agent.workspace_id = "ws"
         store.update(agent)
         seats.append(dict(install_id=install, instance_id=agent.id))
-    service = DiscussionService(NativeContext(roots.store_root(), get_hermes_home(), install), active_poll_interval=.1,
-                                authority=AuthorityClient(authority.held["runner"], authority.loop))
-    service.start()
-    yield _Table(service, model, seats)
-    service.close()
+    owner = AuthorityClient(authority.held["runner"], authority.loop)
+    made = _Table(lambda: DiscussionService(NativeContext(roots.store_root(), get_hermes_home(), install),
+                                            active_poll_interval=.1, authority=owner), model, seats)
+    made.service.start()
+    yield made
+    made.service.close()
 
 
 def test_a_table_asks_the_person_and_concludes(table):
@@ -155,6 +159,7 @@ def test_a_members_model_is_its_chats_own(table):
 
     before = facts()
     assert json.loads(before["current_model_id"])[1] == "test-model" and before["reasoning_effort"] == "high"
+    assert before["usage"] == {}  # nothing measured yet
     # MUTATION: leave a refused pick unknown (``member_models._select``) and the next pick is refused busy.
     for refused in (dict(reasoning_effort="no-such-level"), dict(model_id='["custom","not-offered"]')):
         with pytest.raises(DiscussionError):
@@ -164,6 +169,9 @@ def test_a_members_model_is_its_chats_own(table):
     table.tell("send", message="go")
     table.finished()
     assert [(b["model"], b["reasoning_effort"]) for b in table.model.requests] == [("test-model", "low"), ("mimi-model", "high")]
+    # MUTATION: leave the meter out (``authority_members.member_model``) and Eternia shows no context for the member.
+    usage = facts()["usage"]
+    assert set(usage) == {"context_used", "context_max"} and 0 < usage["context_used"] < usage["context_max"]
 
 
 def test_a_room_approves_one_command_and_only_an_account_that_may_run_takes_turns(table, tmp_path, monkeypatch):
@@ -222,48 +230,46 @@ def test_a_member_acts_for_whoever_sent_the_message_and_their_eternia_alone_answ
     assert sum(len([f for f in link.sent if f.get("method") == "launcher.navigation.open"]) for link in sent) == 3
 
 
-def test_a_room_from_before_the_switch_goes_on_with_its_history_and_its_picked_model(table, monkeypatch):
-    from agent_runtime import chat_turn
-    from agent_runtime.discussions import bind_discussions
+def _store_the_room_from_before_the_switch(table):
+    """Put in the rows a room of two members left in ``state.db`` under the old engine (written by it, 2026-12-22): one
+    round spoken, Neko's model and effort picked, and Neko's second turn waiting on a question."""
+    rows = (Path(__file__).parent / "fixtures/room_from_before_the_switch.json").read_text(encoding="utf-8")
+    stored = json.loads(rows.replace("INSTALL", table.seats[0]["install_id"]))
+    with closing(table.service.runs.connect()) as conn, conn:
+        for name, kept in stored.items():
+            for row in kept:
+                if isinstance(row, str):  # the table as that room's Hermes made it
+                    conn.execute(row)
+                    continue
+                conn.execute(f"INSERT OR REPLACE INTO {name}({','.join(row)}) VALUES({','.join('?' * len(row))})",
+                             list(row.values()))
+    table.run = stored["mc_discussion_runs"][-1]["run_id"]
+    table.members = table.service.runs.members(table.run)
+
+
+def test_a_room_from_before_the_switch_opens_with_its_messages_and_takes_a_new_run(table):
     from hermes_cli.profiles import get_profile_dir
 
-    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS")
-
-    new, client = table.service, table.service.executions.instances.client
-    new.close()
-    serve = dict(root=new.context.root, home=new.context.home, install_id=new.context.install_id,
-                 context_fill=lambda _chat, _head: None)
-    monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: client)
-    table.service = old = bind_discussions(**serve)
-    assert not hasattr(old.executions.instances, "client")  # the switch is off: the old engine
-    old.start()
-    table.model.script = [{"text": "Neko before"}, {"text": "Mimi before"}]
-    table.open("remember the lighthouse")
-    table.finished()
-    member = table.members[0]["member_id"]
-    table.tell("member_model", member_id=member, model_id='["custom:custom","test-model"]')
-    table.tell("member_model", member_id=member, reasoning_effort="low")
-    table.model.script = [{"tool": "clarify", "args": {"questions": [{"question": "Which?", "choices": ["A", "B"]}]}}]
-    table.tell("send", message="ask me")
-    table.asked()
-    old.close()
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    table.service.close()
+    table.service = table.serve()
+    _store_the_room_from_before_the_switch(table)
+    assert table.said() == ["Neko before", "Mimi before"]
     config = get_profile_dir("neko") / "config.yaml"
     config.write_text(config.read_text(encoding="utf-8").replace("test-model", "newer-model"), encoding="utf-8")
+    table.model.script = [{"text": "Mimi goes on"}]
 
-    table.service = bind_discussions(**serve)
     table.service.start()
+    member = table.members[0]["member_id"]
     facts = call(table.service, "run.member_models", dict(
         workspace_id="ws", run_id=table.run, member_id=member, client_scope=OWNER), actor_id=table.actor)["facts"]
     assert facts["reasoning_effort"] == "low"  # asking changes nothing: the old turn is still to be settled
     # The question went with the old engine: its member failed, once and not run again, and the next one spoke.
     wait_until(lambda: len(table.said()) == 3, timeout=60)
     assert [e["kind"] for e in table.events].count("turn.failed") == 1
-    asked = len(table.model.requests)
+    assert [body["model"] for body in table.model.requests] == ["mimi-model"]
     table.tell("send", message="go on")
     wait_until(lambda: len(table.said()) == 5, timeout=60)
-    turn = table.model.requests[asked]
+    turn = table.model.requests[1]
     assert (turn["model"], turn["reasoning_effort"]) == ("test-model", "low") and "lighthouse" in json.dumps(turn["messages"])
-    assert table.said()[:2] == ["Neko before", "Mimi before"]
+    assert table.said()[:3] == ["Neko before", "Mimi before", "Mimi goes on"]
     assert not table.view["progress"]["working_member_ids"]
-    table.service.close()

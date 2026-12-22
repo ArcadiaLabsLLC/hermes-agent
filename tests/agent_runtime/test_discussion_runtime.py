@@ -122,6 +122,9 @@ class RoomAuthority:
                 "pending": [{"admission_id": turn.admission_id, "status": "started",
                              "execution_generation": turn.generation} for turn in running]}
 
+    def _session_context_breakdown(self, _p):
+        return {"context_used": 0, "context_max": 0}
+
     def _client_capabilities(self, _p):
         return {}
 
@@ -264,7 +267,8 @@ def owner_on(monkeypatch):
 
 
 @pytest.fixture
-def engine(tmp_path, owner_on):
+def engine(tmp_path, monkeypatch):
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     context = ExecutionContext(tmp_path)
     service = room_service(context, feed=DISCUSSION_SUBSCRIPTIONS)
     service.start()
@@ -422,6 +426,25 @@ def test_stop_is_exact_and_end_waits_for_turn_exit(engine):
     assert ended
     assert len(ctx.calls) == 1  # Unstarted second member never ran.
     assert ctx.calls[0].outcome == "interrupted"
+
+
+def test_a_stop_that_meets_the_reply_it_would_stop_still_stops_the_room(engine, monkeypatch):
+    """MUTATION: let the driver's refusal through (``RoomCommands._cancel``) and the person's Stop is refused."""
+    service, ctx = engine
+    ctx.hold.set()
+    run = begin(service)
+    assert ctx.entered.wait(10)
+    cancel = service.runtime.cancel
+
+    def late(identity, **kwargs):
+        ctx.hold.clear()  # the reply arrives between the room's look and its stop
+        wait_until(lambda: service.view("ws", run["run_id"])["tasks"][0]["status"] == "settled")
+        return cancel(identity, **kwargs)
+
+    monkeypatch.setattr(service.runtime, "cancel", late)
+    command(service, run, "stop")
+    wait_until(lambda: service.runs.get(run["run_id"])["phase"] == "paused", timeout=10)
+    assert len(ctx.calls) == 1
 
 
 def test_wire_shapes_validate_and_produce_real_authoring_response(engine):

@@ -17,9 +17,9 @@ from agent_runtime.discussions import DiscussionService
 from agent_runtime.discussions import hosted_room_history_pins as pins
 from gateway import hosted_rooms
 from tests.agent_runtime.test_discussion_runtime import (
-    ExecutionContext, begin, command, room_timings, settled, wait_until)
+    ExecutionContext, begin, command, owner_on, room_service, settled, wait_until)  # noqa: F401  (owner_on: a fixture)
 
-pytestmark = pytest.mark.timeout(180)
+pytestmark = [pytest.mark.timeout(180), pytest.mark.usefixtures("owner_on")]
 
 
 class _Crash(BaseException):
@@ -27,7 +27,7 @@ class _Crash(BaseException):
 
 
 def _service(tmp_path, *, start_worker: bool = True) -> DiscussionService:
-    service = DiscussionService(ExecutionContext(tmp_path), **room_timings())
+    service = room_service(ExecutionContext(tmp_path))
     if not start_worker:
         service.runtime.start = lambda: None
     service.start()

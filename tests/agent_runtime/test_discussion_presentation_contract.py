@@ -1,29 +1,23 @@
 """Discussion consumer contracts over the real run, hosted-task and receipt stores."""
 from __future__ import annotations
 
-from contextlib import ExitStack, closing
-from queue import Queue
+from contextlib import closing
 import sqlite3
 import time
-from types import SimpleNamespace
 
 import pytest
 
 from tests.agent_runtime.discussion_principal import call as discussion_call
-from agent_runtime.chats import ChatPrincipal
-from agent_runtime.discussions import rpc
-from agent_runtime.rpc_methods import discussion as discussion_methods
-from agent_runtime.discussions import DiscussionService
 from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
 from gateway import hosted_room_driver as driver
-from tests.agent_runtime.test_discussion_runtime import ExecutionContext, begin, room_timings
+from tests.agent_runtime.test_discussion_runtime import ExecutionContext, begin, owner_on, room_service  # noqa: F401  (owner_on: a fixture)
 
 
 @pytest.fixture
-def controlled_room(tmp_path, monkeypatch):
-    """Keep the worker asleep until the test supplies exact attempt evidence."""
+def controlled_room(tmp_path, monkeypatch, owner_on):  # noqa: F811
+    """The worker stays asleep: only the test moves the room."""
     context = ExecutionContext(tmp_path)
-    service = DiscussionService(context, feed=DISCUSSION_SUBSCRIPTIONS, **room_timings())
+    service = room_service(context, feed=DISCUSSION_SUBSCRIPTIONS)
     with monkeypatch.context() as patch:
         patch.setattr(service.runtime, "start", lambda: None)
         service.start()
@@ -43,26 +37,16 @@ def _read(service, operation, run_id, **extra):
     return response["rooms"][0] if operation == "run.active" else response
 
 
-def _start_attempt(service, run_id, binding):
+@pytest.mark.parametrize("operation", ("run.get", "run.active"))
+def test_an_active_discussion_read_does_not_write_sqlite(controlled_room, monkeypatch, operation):
+    """Killing mutation: settle a dead turn from ``RoomState``'s task read instead of from the room's commands."""
+    service, _context, run_id, binding = controlled_room
+    service.prepare(binding)
     queued = driver.list_tasks(service.store, placement=service.state.placement, room_id=run_id)[0]
     lease = service.runtime._ensure_lease(binding)
     attempt = driver.start_task(service.store, queued["identity"], lease, placement=service.state.placement,
                                 expected_cancel_generation=queued["cancel_generation"], clock=time.time)
-    member = service.runs.members(run_id)[0]
-    row = service.attempts.begin(run_id, queued["identity"].task_id, attempt.execution_generation, member, "Go")
-    return attempt, lease, row
-
-
-@pytest.mark.parametrize("operation", ("run.get", "run.active"))
-def test_an_active_discussion_read_does_not_write_sqlite(controlled_room, monkeypatch, operation):
-    """Killing mutation: turn the shared attempt fold back to record=True."""
-    service, context, run_id, binding = controlled_room
-    service.prepare(binding)
-    attempt, lease, row = _start_attempt(service, run_id, binding)
-    assert service.attempts.claim(row, pid=service.turns.pid, started=service.turns.started)
     driver.mark_attempt_indeterminate(service.store, attempt, lease, placement=service.state.placement, clock=time.time)
-    committed = {"native_committed": True, "auxiliary_result": {"clarify": None}, "stored_reply": "Verified"}
-    monkeypatch.setattr(context, "journal", lambda session_id, native_id, **_: committed)
 
     statements, writes = [], []
     connect = sqlite3.connect
@@ -80,108 +64,24 @@ def test_an_active_discussion_read_does_not_write_sqlite(controlled_room, monkey
         connection.set_authorizer(observe_sql)
         return connection
 
-    # An independent connection to each database also detects writes committed
-    # through a connection the store already had open before tracing began.
-    with ExitStack() as stack:
-        readers = [stack.enter_context(closing(connect(path))) for path in
-                   (service.db_path, service.attempts.db_path)]
-        before = [reader.execute("PRAGMA data_version").fetchone() for reader in readers]
+    # An independent connection also detects writes committed through a connection the store already
+    # had open before tracing began.
+    with closing(connect(service.db_path)) as reader:
+        before = reader.execute("PRAGMA data_version").fetchone()
         with monkeypatch.context() as patch:
             patch.setattr(sqlite3, "connect", traced_connect)
             payload = _read(service, operation, run_id)
-        after = [reader.execute("PRAGMA data_version").fetchone() for reader in readers]
+        after = reader.execute("PRAGMA data_version").fetchone()
 
     assert payload["run"]["phase"] == "open"
-    assert payload["tasks"][0]["attempt_stage"] == "terminal"
+    assert payload["tasks"][0]["attempt_stage"] == "uncertain"
     assert payload["progress"]["label"] and payload["members"][0]["display"]["code"]
     if operation != "run.get":
         assert "log" not in payload
-    assert any("mc_discussion_attempt" in sql.lower() for sql in statements)
+    assert any("mc_discussion_runs" in sql.lower() for sql in statements)
     assert before == after
     assert writes == []
     assert not [sql for sql in statements if sql.lstrip().upper().startswith(("BEGIN IMMEDIATE", "BEGIN EXCLUSIVE"))]
-    assert service.attempts.get(run_id, row["task_id"], row["generation"])["stage"] == "running"
-
-
-def test_subscribed_discussion_hears_attempt_changes_at_an_unchanged_watermark(controlled_room, monkeypatch):
-    """Killing mutation: omit attempts from announce's mark, or drop the runtime's maintenance binding."""
-    service, _context, run_id, binding = controlled_room
-    handlers = {}
-    def method(name, *, tier):
-        return lambda handler: handlers.setdefault(name, handler)
-
-    discussion_methods.register(method, lambda _rid, result: result, lambda *args: pytest.fail(str(args)))
-    changes = Queue()
-    key = object()
-    from agent_runtime.vocabulary import STDIO_OWNER
-    peer = SimpleNamespace(principal=ChatPrincipal(client_scope="a"*64), caller=STDIO_OWNER,
-                           connection_key=key, emit=changes.put, discussions=lambda: service)
-    try:
-        subscribed = handlers["runtime.discussion.subscribe"]("watch", {"client_scope": "a"*64, "workspace_id": "ws"}, peer)
-        watermark, = subscribed["runs"]
-        service.announce((run_id,))
-        assert changes.get(timeout=2)["params"] == watermark
-
-        service.prepare(binding)
-        assert changes.get(timeout=2)["params"] == watermark
-        assert _read(service, "run.get", run_id)["tasks"][0]["display"]["code"] == "queued"
-
-        attempt, lease, row = _start_attempt(service, run_id, binding)
-        owner_stamp = 100
-        observed = owner_stamp
-        from gateway import status
-        monkeypatch.setattr(status, "get_process_start_time", lambda _pid: observed)
-        monkeypatch.setattr(status, "_pid_exists", lambda _pid: True)  # the faked owner is alive; only its stamp moves
-        assert service.attempts.claim(row, pid=123456, started=owner_stamp)
-        # Use the actual supervisor's maintenance callback, with scheduling frozen so
-        # nothing else can write a journal event or emit the tested invalidations.
-        monkeypatch.setattr(service.runtime, "_run_cycle", lambda: None)
-        service.runtime.start()
-        assert changes.get(timeout=5)["params"] == watermark
-        detail = _read(service, "run.get", run_id)
-        summary = _read(service, "run.active", run_id)
-        displayed = detail["tasks"][0]["display"]
-        assert displayed["code"] == "working"
-        assert detail["members"][0]["display"]["label"] == displayed["label"]
-        assert detail["progress"] == summary["progress"]
-        assert summary["progress"]["working_member_ids"] == [row["member_id"]]
-
-        coords = run_id, row["task_id"], row["generation"]
-        row = service.attempts.get(*coords)
-        assert service.attempts.update(row, stage="waiting_input", question={"question": "Which one?", "choices": ["A", "B"]})
-        service.runtime.wakeup()
-        assert changes.get(timeout=5)["params"] == watermark
-        assert _read(service, "run.get", run_id)["tasks"][0]["display"]["code"] == "waiting_input"
-
-        row = service.attempts.answer(*coords, expected_native_id=row["native_id"], key="resume", answer="A")
-        assert service.attempts.claim(row, pid=123456, started=owner_stamp)
-        row = service.attempts.get(*coords)
-        assert service.attempts.update(row, stage="uncertain")
-        service.runtime.wakeup()
-        assert changes.get(timeout=5)["params"] == watermark
-        assert _read(service, "run.get", run_id)["tasks"][0]["display"]["code"] == "uncertain"
-
-        driver.mark_attempt_indeterminate(service.store, attempt, lease, placement=service.state.placement, clock=time.time)
-        service.runtime.wakeup()
-        assert changes.get(timeout=5)["params"] == watermark
-        assert "recovery_actions" not in _read(service, "run.get", run_id)["tasks"][0]
-
-        # The last worker disappeared and the OS has reused its PID. There is no
-        # attempt write or callback to distinguish this case from a live process.
-        observed = owner_stamp + 1
-        # A turn whose serve died is a normal turn in a normal chat: the next message settles it and is taken.
-        # Mutation: drop ``settle_dead`` from ``RoomCommands.process`` -> the send waits on the dead turn.
-        view = _read(service, "run.get", run_id)
-        assert "recovery_actions" not in view["tasks"][0]
-        discussion_call(service, "run.send", {"client_scope": "a"*64, "workspace_id": "ws", "run_id": run_id,
-                        "expect_revision": view["run"]["revision"], "idempotency_key": "after-death",
-                        "message": "Carry on"}, actor_id="console")
-        saved = service.attempts.get(run_id, row["task_id"], row["generation"])
-        assert saved["stage"] == "terminal"
-        assert saved["receipt"]["error"] == "indeterminate_outcome_explicitly_abandoned"
-    finally:
-        DISCUSSION_SUBSCRIPTIONS.release(key)
-
 
 
 def test_progress_uses_durable_outcomes_even_when_tasks_and_transcript_page_are_empty(controlled_room):

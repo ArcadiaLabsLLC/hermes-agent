@@ -10,11 +10,10 @@ __layer__ = "lanes"
 
 def workspace_access(context, workspace, reader, *, write):
     """The workspace a discussion operation sits in, by THE rule: *write* (placing a table, preset or member
-    default, starting or commanding a run) asks it with run intent, else read intent. A discussion's records are its
+    model, starting or commanding a run) asks it with run intent, else read intent. A discussion's records are its
     owner's, not the workspace's own content, so an account starts one in a workspace no account owns (revision
     24); in a server realm it needs the member's ``publish`` (revision 25, owner: "in a shared realm read only means
-    read only"), and an archived workspace refuses it. A write to the workspace's own content asks the rule with
-    write intent (``agent_writable``)."""
+    read only"), and an archived workspace refuses it."""
     from agent_runtime.workspace_access import Intent
 
     # MUTATION: ask ``Intent.WRITE`` here and test_discussion_instance_models' account never starts a room locally.

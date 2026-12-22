@@ -9,13 +9,13 @@ from tests.agent_runtime.discussion_principal import call as execute
 from agent_runtime.discussions import DiscussionError
 from tests.agent_runtime.test_discussion_definition_store import access, write_definition
 from tests.agent_runtime.discussion_wire_cases import wire_cases
-from tests.agent_runtime.test_discussion_runtime import engine, begin
+from tests.agent_runtime.test_discussion_runtime import engine, begin, owner_on
 from tests.agent_runtime.test_discussion_definitions import table_value
 
 pytestmark = pytest.mark.timeout(90)
 
 
-def test_producer_fixture(tmp_path):
+def test_producer_fixture(tmp_path, owner_on):
     cases = wire_cases(tmp_path)
     live, ended = cases["live"], cases["ended"]
     assert len({m["instance_id"] for m in live["members"]}) == 2

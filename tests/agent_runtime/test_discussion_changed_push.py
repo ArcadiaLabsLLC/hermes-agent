@@ -14,12 +14,12 @@ from agent_runtime.chats import ChatPrincipal
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.rpc_methods import discussion as discussion_methods
 from agent_runtime.serve import DISCUSSION_CHANGED_METHOD, DISCUSSION_SUBSCRIPTIONS
-from agent_runtime.discussions import DiscussionService
 from tests.agent_runtime.test_discussion_runtime import (
     ExecutionContext,
     begin,
     command,
-    room_timings,
+    owner_on,  # noqa: F401  (a fixture)
+    room_service,
     settled,
     wait_until,
 )
@@ -29,9 +29,9 @@ from tests.agent_runtime.test_serve_socket_lane import client, running_serve
 pytestmark = pytest.mark.timeout(180)
 
 @pytest.fixture
-def engine(tmp_path):
+def engine(tmp_path, owner_on):  # noqa: F811
     context = ExecutionContext(tmp_path)
-    service = DiscussionService(context, feed=DISCUSSION_SUBSCRIPTIONS, **room_timings())
+    service = room_service(context, feed=DISCUSSION_SUBSCRIPTIONS)
     service.start()
     yield service, context
     service.close()
