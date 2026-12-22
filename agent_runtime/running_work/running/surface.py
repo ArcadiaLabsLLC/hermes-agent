@@ -194,6 +194,7 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
       lanes_delegation.py lanes background delegations, keyed on a chat session's durable
                                 store: DelegationLane (DELEGATION_STATUS_BY_RECORD)
       lanes_chat_turn.py lanes  the in-flight mission-chat turn lane: ChatTurnLane
+      owner_running.py  stores  the turns the session owner runs, each with what its chat's row says
       lanes_dispatch.py lanes   the detached-dispatch lane: DispatchLane
       chat_turn_facts.py lanes  what a chat-turn row reads beside the journal (titles, steer,
                                 plan, run pass, the request a turn serves)
@@ -228,6 +229,7 @@ attribute reaches none of them — patch the binding module.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.vocabulary import ProjectionAccountant, Refusal
@@ -269,7 +271,7 @@ _COLLECTORS = (
 
 
 def build_running_work(
-    accountant: ProjectionAccountant | None = None,
+    accountant: ProjectionAccountant | None = None, *, sees: Callable[[dict[str, Any]], bool] | None = None,
 ) -> dict[str, Any]:
     """The ``running_work`` projection: rows + per-source health + counts + ambient.
 
@@ -281,6 +283,8 @@ def build_running_work(
     machine-local context (see :func:`_ambient_context`), carried in its own
     named block precisely so it can never again be concatenated into a field a
     consumer branches on.
+
+    ``sees`` is a paired account's rule: a row it refuses is in no row, count or accounting.
     """
 
     now = time.time()
@@ -288,7 +292,8 @@ def build_running_work(
     sources: dict[str, Any] = {}
 
     for name, collector, takes_now in _COLLECTORS:
-        kwargs: dict[str, Any] = {"now": now, "accountant": accountant} if takes_now else {"accountant": accountant}
+        lane_accountant = accountant if sees is None else None
+        kwargs: dict[str, Any] = {"accountant": lane_accountant, **({"now": now} if takes_now else {})}
         try:
             lane_rows, source = collector(**kwargs)
         except Exception as exc:  # a lane must never break the frame
@@ -297,6 +302,12 @@ def build_running_work(
                 reason="collector_failed",
                 detail=type(exc).__name__,
             )
+        if sees is not None:
+            # MUTATION: skip this and a paired device reads another account's running rows and counts.
+            lane_rows = [row for row in lane_rows if sees(row)]
+            if accountant is not None:
+                accountant.consider(len(lane_rows))
+                accountant.include(len(lane_rows))
         rows.extend(lane_rows)
         sources[name] = source
 
@@ -361,7 +372,8 @@ class UnknownWorkKind(Refusal, ValueError):
         self.data = {"field": "kind", "supported": self.supported}
 
 
-def running_work_listing(*, kind: str = "", limit: int | None = None, sort: str | None = None) -> dict[str, Any]:
+def running_work_listing(*, kind: str = "", limit: int | None = None, sort: str | None = None,
+                         sees: Callable[[dict[str, Any]], bool] | None = None) -> dict[str, Any]:
     """``harness work list`` / ``runtime.work.running.list``: the running-now list envelope, ONE builder.
 
     The stage42 list envelope of the projection's rows (filtered by ``kind``, sorted by ``sort``, cut
@@ -378,7 +390,7 @@ def running_work_listing(*, kind: str = "", limit: int | None = None, sort: str 
     # The snapshot lane accounts its drops through the parity envelope; the list
     # accounts the same rows (exited PIDs, recycled PIDs, capped lanes) the same way.
     accountant = ProjectionAccountant("running_work")
-    projection = build_running_work(accountant)
+    projection = build_running_work(accountant, sees=sees)
     rows = [row for row in projection["rows"] if not kind or row.get("kind") == kind]
     # Counted before the limit cut: a truncated list still says how much of its kind is running.
     # MUTATION: count projection["rows"] here and test_a_kind_filtered_list_counts_only_its_kind reddens.

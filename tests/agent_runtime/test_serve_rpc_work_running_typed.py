@@ -31,7 +31,7 @@ ROWS = [
 
 @pytest.fixture
 def projection(monkeypatch):
-    def build(accountant):
+    def build(accountant, sees=None):
         return {"rows": [dict(row) for row in ROWS], "sources": {"terminal": "ok"}, "counts": {"rows": 3},
                 "ambient": {"home": "here"}}
 

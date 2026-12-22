@@ -113,6 +113,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RUNNING_ROOM_PHASE": "agent_runtime.store.chat_facts",
     "OwnerChat": "agent_runtime.store.session_owner",
     "OwnerWork": "agent_runtime.store.session_owner",
+    "chat_of_session_key": "agent_runtime.store.session_owner",
+    "owner_profile_home": "agent_runtime.store.session_owner",
     "owner_work": "agent_runtime.store.session_owner",
     "TURN_JOURNAL_DIRNAME": "agent_runtime.store.chat_facts",
     "instances_in_turn": "agent_runtime.store.chat_facts",

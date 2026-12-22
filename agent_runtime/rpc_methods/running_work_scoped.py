@@ -13,7 +13,8 @@ running-now kind) and ``since_revision`` (the ``revision`` of the caller's last 
 ``since_revision``. A lean row: ``work_id, kind, label, title, status, outcome, started_at,
 finished_at, elapsed_seconds, parent_work_id, cancellable, background, owner {persona_id,
 persona_instance_id, session_id}, workspace_id``, ``current_tool {name, call_id, preview, promotable,
-elapsed_seconds, timeout_seconds}`` when a tool runs, a ``chat_turn``'s ``steerable``, and a
+elapsed_seconds, timeout_seconds}`` when a tool runs, a ``chat_turn``'s ``steerable``, ``model_route {provider,
+model}`` and, on the session owner, ``waiting`` (for a person's answer), and a
 ``tool_call``'s ``tool_call_id, command, tool_name, timeout_seconds, seconds_since_output,
 tail_preview`` (each as the projection wrote it; absent stays absent). The scope rules and why a
 poll is enough:
@@ -71,9 +72,10 @@ def running_work_scoped(rid: Any, params: dict, context: RpcContext | None = Non
     scope = (named[0], values[named[0]]) if named else None
 
     def answer() -> dict:
+        from agent_runtime.rpc_methods.work import seen_by
         from agent_runtime.running_work import running_work_in_scope
 
         return ok(rid, running_work_in_scope(scope=scope, kind=values["kind"] or "",
-                                             since_revision=values["since_revision"] or ""))
+                                             since_revision=values["since_revision"] or "", sees=seen_by(context)))
 
     return defer_read(rid, RUNNING_WORK_SCOPED_METHOD, context, answer)

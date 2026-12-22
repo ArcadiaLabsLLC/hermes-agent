@@ -120,6 +120,49 @@ class AuthorityClient:
             "prompt.resolve_unknown", session_id=session_id, admission_id=admission_id,
             execution_generation=execution_generation))
 
+    def stop(self, profile_home: Path, session_id: str, admission_id: str) -> bool:
+        """A person's Stop of the turn ``admission_id`` and no other, its chat's queue held as their Stop in the chat
+        holds it; False when it no longer runs."""
+        from hermes_cli.gateway_client import GatewayRPCError
+
+        async def verb(rpc):
+            turn = await rpc("prompt.receipt", session_id=session_id, admission_id=admission_id)
+            if turn["status"] != "started":
+                return False
+            try:
+                await rpc("session.interrupt", session_id=session_id, hold_queue=True,
+                          execution_generation=turn["execution_generation"])
+            except GatewayRPCError as exc:
+                if str(exc) != "stale_generation":
+                    raise
+                return False  # it ended between the two
+            return True
+
+        return self._run(profile_home, verb)
+
+    def stop_process(self, profile_home: Path, session_id: str, process_id: str) -> bool:
+        """End one command a turn of this chat left running; False when the chat has no such command."""
+        from hermes_cli.gateway_client import GatewayRPCError
+
+        try:
+            self._run(profile_home, lambda rpc: rpc("process.kill", session_id=session_id, process_id=process_id))
+        except GatewayRPCError as exc:
+            if str(exc) != "process_not_found":
+                raise
+            return False
+        return True
+
+    def stop_helper(self, profile_home: Path, session_id: str, delegation_id: str) -> bool:
+        """Stop the helpers of one delegation this chat made, and no other's; False when none of them runs."""
+
+        async def verb(rpc):
+            helpers = (await rpc("subagent.list", session_id=session_id))["subagents"]
+            told = [(await rpc("subagent.interrupt", session_id=session_id, subagent_id=helper["subagent_id"]))["found"]
+                    for helper in helpers if helper.get("delegation_id") == delegation_id]
+            return any(told)
+
+        return self._run(profile_home, verb)
+
     def prompts(self, profile_home: Path, session_id: str) -> list[dict[str, Any]]:
         """The approvals and questions the chat waits on now, as its viewers are shown them."""
 

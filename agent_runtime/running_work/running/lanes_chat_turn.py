@@ -51,6 +51,12 @@ __layer__ = "lanes"
 __all__ = ["ChatTurnLane"]
 
 
+def _running_states() -> frozenset[str]:
+    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
+
+    return frozenset(INFLIGHT_TURN_STATES)
+
+
 def _stoppable_here(turn_id: str) -> bool:
     from agent_runtime.chat_turn import stoppable_here
 
@@ -98,8 +104,7 @@ class ChatTurnLane(LanePass):
     def collect(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         try:
             from agent_runtime.chat_turn import running_work_turn_rows
-            from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
-
+            running_states = _running_states()
             records, settled = running_work_turn_rows(
                 settled_states=ENDED_TURN_STATES, settled_since=ended_since(self.now),
                 settled_limit=MAX_ENDED_ROWS_PER_LANE,
@@ -111,7 +116,7 @@ class ChatTurnLane(LanePass):
                 reason="journal_unreadable",
                 detail=type(exc).__name__,
             )
-        self.running_states = frozenset(INFLIGHT_TURN_STATES)
+        self.running_states = running_states
         for record in records:
             if isinstance(record, dict):
                 self.turn_row(record)
@@ -119,7 +124,48 @@ class ChatTurnLane(LanePass):
             if isinstance(record, dict):
                 self.turn_row(record, ended=True)
         self.attach_titles()
-        return self.finish(self.rows), _source(SOURCE_OK, lane=self.lane)
+        answered = self.owner_rows()
+        # MUTATION: say ok here and an owner that is running but silent reads as nothing running.
+        return self.finish(self.rows), (_source(SOURCE_OK, lane=self.lane) if answered else _source(
+            SOURCE_UNAVAILABLE, lane=self.lane, reason="session_owner_silent"))
+
+    def owner_rows(self) -> bool:
+        """The turns the session owner runs, in no journal of ours; whether it answered. A chat the journal says is
+        running has its row already."""
+
+        from agent_runtime.running_work.running.owner_running import owner_turns
+
+        turns, answered = owner_turns()
+        told = {row["owner"]["session_id"] for row in self.rows if not row.get("finished_at")}
+        for turn in turns:
+            if not turn.session_id or turn.session_id not in told:
+                self.owner_row(turn)
+        return answered
+
+    def owner_row(self, turn: Any) -> None:
+        self.consider()
+        self.lane, chat = LANE_LIVE, turn.chat
+        self.rows.append(work_row(
+            kind=KIND_CHAT_TURN,
+            stable_id=turn.turn_id,
+            label=self.named(turn.instance_id) or turn.instance_id or chat.profile,
+            # A turn that waits for a person is not stalled, however long it is quiet.
+            status=STATUS_RUNNING if chat.waiting else stall_verdict(chat.idle, in_tool=bool(chat.tool)),
+            source_lane=LANE_LIVE,
+            persona_id=turn.persona_id,
+            persona_instance_id=turn.instance_id,
+            session_id=turn.session_id,
+            started_at=_iso(turn.started),
+            elapsed_seconds=elapsed_seconds(turn.started, now=self.now),
+            progress=_progress(in_tool=chat.tool, seconds_since_progress=chat.idle, available=True),
+            cancellable=bool(turn.admission_id),
+            # The owner takes a steer (``session.steer``) for as long as the turn runs.
+            extra={"title": bounded_operator_text(turn.title, limit=160),
+                   "current_tool": {"call_id": None, "name": chat.tool, "preview": "", "elapsed_seconds": None,
+                                    "timeout_seconds": None, "promotable": False} if chat.tool else None,
+                   **({MODEL_ROUTE: turn.route} if turn.route else {}),
+                   "steerable": bool(turn.admission_id), "waiting": chat.waiting,
+                   "asked_by": None, "cwd": None, **self.context.workspace(turn.instance_id)}))
 
     def named(self, instance_id: str) -> str:
         if not instance_id:
@@ -293,7 +339,7 @@ class ChatTurnLane(LanePass):
 def root_work(root: str, since: float) -> tuple[float, str | None]:
     """The latest attempt in this goal's lifetime, without the display's retention cutoff. A turn that ended with no
     reply and that no person put down died: ``failed``."""
-    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, root_turn_activity
+    from agent_runtime.chat_turn import root_turn_activity
 
     turns = [turn for turn in root_turn_activity(root) if turn[0] >= since]
     if not turns:
@@ -303,7 +349,7 @@ def root_work(root: str, since: float) -> tuple[float, str | None]:
     if len(ends) != 1:
         return latest, "unknown"
     [(state, put_down)] = ends
-    if state in INFLIGHT_TURN_STATES:
+    if state in _running_states():
         return latest, "running"
     outcome = OUTCOME_BY_TURN_STATE.get(state, "unknown")
     # MUTATION: drop this and a turn whose process died reads unknown, which asks nobody to look.

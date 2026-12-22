@@ -29,6 +29,7 @@ __layer__ = "stores"
 __all__ = [
     "ChatNotFound",
     "ChatRecord",
+    "account_reads_chat",
     "agent_chat_sql",
     "chat_agent",
     "chat_holder",
@@ -187,6 +188,20 @@ def open_chat_writer(session_id: str) -> Iterator[Any]:
         yield db
     finally:
         db.close()
+
+
+def account_reads_chat(session_id: str, client_scope: str | None) -> bool:
+    """Whether the account may see what this agent's chat runs: the chat list's own rule. False for no account, and
+    for a chat that no store holds, that no agent holds or that does not read."""
+
+    if not session_id or not client_scope:
+        return False
+    try:
+        with open_chat(session_id) as (chat, _):
+            chat.require_owner(client_scope)
+            return chat.instance_id is not None
+    except (ChatNotFound, ValueError):
+        return False
 
 
 def chat_agent(session_id: str) -> str | None:

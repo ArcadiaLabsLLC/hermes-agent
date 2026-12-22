@@ -17,7 +17,7 @@ from agent_runtime.running_work.running.ended import (
     ended_since,
     mark_ended,
 )
-from agent_runtime.running_work.running.ownership import _head_home, _owner_of
+from agent_runtime.running_work.running.ownership import _head_home, _owner_of, chat_session_of
 from agent_runtime.running_work.running.rows import (
     DurableLiveLane,
     _iso,
@@ -254,8 +254,8 @@ class DelegationLane(DurableLiveLane):
             if str(state or "") == DELEGATION_STATE_FINALIZING
             else (STATUS_RUNNING if verified else STATUS_UNKNOWN)
         )
-        session_id = bounded_operator_text(parent_session_id or origin_session, limit=200)
-        owner_persona, owner_instance = _owner_of(session_id, memo=self.owners)
+        session_id = chat_session_of(parent_session_id or origin_session)
+        owner_persona, owner_instance = _owner_of(origin_session or session_id, memo=self.owners)
         durable = work_row(
             kind=KIND_DELEGATION,
             stable_id=delegation_id,

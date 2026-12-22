@@ -349,6 +349,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "recorded_chat_head_home": "agent_runtime.chats.sessions.chat_head_records",
     "recorded_instance_chat_head": "agent_runtime.chats.sessions.chat_session_scope",
     "recorded_runtime_registry": "agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry",
+    "account_reads_chat": "agent_runtime.chats.sessions.chat_record",
     "redacted_chat_text": "agent_runtime.chats.sessions.persona_chat_continuity.bounds",
     "rejected_chat_skills": "agent_runtime.chats.sessions.queue_skill",
     "release_expired_restore_checkpoints": "agent_runtime.chats.history.checkpoint_reviewed_restore",

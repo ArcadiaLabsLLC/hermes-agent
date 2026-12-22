@@ -26,7 +26,7 @@ reading from the big frame"). The call ``runtime.work.running.scoped`` answers w
   running row shows: the current tool's command, the tool card's clock and limit, Steer, a tool
   call's quiet time and last output line; row
   ``RT-PKG-THE-SCOPED-RUNNING-WORK-ROWS-CARRY-WHAT-ETERNIA-SHOWS-AT-A-GLANCE``).
-  The rest (plan, goal, model route, pid, progress, any other kind's command and tail) is the
+  The rest (plan, goal, pid, progress, any other kind's command and tail) is the
   detail call's, ``runtime.work.running.peek`` by ``work_id``. Stop and promote are
   ``runtime.work.cancel`` and ``runtime.work.background.promote``, unchanged.
 * **Followed by polling.** ``revision`` digests the answer's rows without their ticking keys
@@ -43,8 +43,10 @@ from __future__ import annotations
 import hashlib
 import json
 import time
+from collections.abc import Callable
 from typing import Any
 
+from agent_runtime.running_work.running.lanes_chat_turn import MODEL_ROUTE
 from agent_runtime.running_work.running.row_context import RowContext
 from agent_runtime.running_work.running.rows import _iso
 from agent_runtime.running_work.running.surface import UnknownWorkKind, build_running_work, running_counts
@@ -75,10 +77,11 @@ LEAN_KEYS = (
 )
 
 #: A kind's own keys its list row shows, copied the same way. A chat turn: whether a steer sent now
-#: lands in it. An agent request: where it runs. A tool call: how its card finds it, the tool, its
+#: lands in it, whether it waits for a person (a turn on the session owner) and its model route (owner ruling
+#: 2026-12-06). An agent request: where it runs. A tool call: how its card finds it, the tool, its
 #: limit, its quiet time and its last output line (the card's clock and the agent's live activity word).
 KIND_LEAN_KEYS = {
-    KIND_CHAT_TURN: ("steerable",),
+    KIND_CHAT_TURN: ("steerable", "waiting", MODEL_ROUTE),
     # The target's address and, on a paired machine, its name; facts, not ticking keys.
     KIND_DISPATCH: ("target_address", "target_machine_name"),
     KIND_TOOL_CALL: (
@@ -88,7 +91,7 @@ KIND_LEAN_KEYS = {
 
 #: The current tool's keys a running row shows: what it is, the command it runs (``preview``, the
 #: projection's bounded text; row ``RT-PKG-THE-SCOPED-RUNNING-ROW-CARRIES-ITS-CURRENT-TOOLS-COMMAND``),
-#: its clock and limit, and promote's facts. The model route stays the peek's.
+#: its clock and limit, and promote's facts.
 CURRENT_TOOL_KEYS = ("name", "call_id", "preview", "promotable", "elapsed_seconds", "timeout_seconds")
 
 #: Keys that move with the clock alone, left out of ``revision`` (else every poll answers rows).
@@ -154,6 +157,7 @@ def _revision(rows: list[dict[str, Any]], sources: dict[str, Any], counts: dict[
 
 def running_work_in_scope(
     *, scope: tuple[str, str] | None = None, kind: str = "", since_revision: str = "",
+    sees: Callable[[dict[str, Any]], bool] | None = None,
 ) -> dict[str, Any]:
     """The scope's running work: ``{scope, rows, sources, counts, generated_at, revision}``; ``counts`` is
     ``surface.running_counts`` over the scope's rows (``runtime.work.running.list``'s shape).
@@ -161,6 +165,7 @@ def running_work_in_scope(
     ``scope`` is ``(key, value)`` with ``key`` in :data:`SCOPE_KEYS`, or ``None`` for the
     :data:`UNSCOPED_RECENT` most recent rows. ``sources`` is each lane's health
     (``{status, reason?}``): an unreadable lane is said, never read as nothing running.
+    ``sees`` leaves out the rows a paired account may not see (``build_running_work``).
     ``since_revision`` equal to the answer's revision -> ``{scope, unchanged: true,
     generated_at, revision}``. Raises :class:`UnknownWorkKind` for a kind no lane produces.
     """
@@ -169,7 +174,7 @@ def running_work_in_scope(
     if kind and kind not in RUNNING_WORK_KINDS:
         raise UnknownWorkKind(kind)
     generated_at = _iso(time.time())
-    projection = build_running_work()
+    projection = build_running_work(sees=sees)
     context = RowContext()
     every = [row for row in projection.get("rows") or [] if isinstance(row, dict)]
     placed = [(row, _workspace_of(row, context)) for row in every]

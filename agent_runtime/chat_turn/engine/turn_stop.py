@@ -63,13 +63,14 @@ class TurnStop:
 
 
 def stop_turn(session_id: str, turn_id: str, *, reason: str, cancel_dispatches: CancelDispatches,
-              scope_checked: bool = False) -> TurnStop | None:
+              scope_checked: bool = False, on_owner: Callable[[], bool] | None = None) -> TurnStop | None:
     """Stop the reply ``turn_id`` of conversation ``session_id``; None when it names no reply of it here.
 
     ``turn_id`` is the client message id or its turn-id spelling (``safe_assignment_token``: the
     running-work row's ``chat_turn:<turn id>``). ``scope_checked``: the caller proved the turn belongs to
     this conversation already (an admitted send's receipt, ``operator_execution_reservation``), so a reply
-    whose handle has not learnt its conversation yet is reached too.
+    whose handle has not learnt its conversation yet is reached too. ``on_owner`` stops it where the session owner
+    runs it, and says whether it did: asked when no reply here is named so.
     """
 
     from agent_runtime.chat_turn.engine.live_turns import stop_live_turn, stop_when_started
@@ -86,7 +87,7 @@ def stop_turn(session_id: str, turn_id: str, *, reason: str, cancel_dispatches: 
         waiting = stop_when_started(live_id, session_id=session)
         # It started between the two reads: its handle is there now, so it is stopped as a running reply.
         reached = not waiting and stop_live_turn(live_id, session_id=session, reason=reason, any_session=scope_checked)
-    if not waiting and not reached:
+    if not waiting and not reached and not (on_owner is not None and on_owner()):
         return None
     return TurnStop(turn_id=named, owner_observed=True, ends=ENDS_NOW,
                     dependent_dispatches=cancel_dispatches(session, live_id, reason=reason))

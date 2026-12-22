@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 __layer__ = "models"
-__all__ = ["OwnerChat", "OwnerWork", "owner_work"]
+__all__ = ["OwnerChat", "OwnerWork", "chat_of_session_key", "owner_profile_home", "owner_work"]
 
 logger = logging.getLogger(__name__)
 
@@ -21,22 +21,30 @@ _ANSWER_WITHIN_S = 2.0
 #: The units that are one chat's turn, and those that are other agent work that may be writing files.
 _TURN_KINDS = frozenset({"chat", "session", "managed", "side_agent"})
 _OTHER_KINDS = frozenset({"delegation", "cron", "api", "deferred"})
+#: The units a turn left running behind it, and the key each is named by.
+_BACKGROUND_IDS = {"delegation": "delegation_id", "process": "process_id"}
 
 
 class OwnerChat(NamedTuple):
     """One running turn: its profile's name and home, its chat (empty when the owner names none), and whether it waits
-    for a person's answer or approval."""
+    for a person's answer or approval; how long it has run, the tool it is in, how long it has been quiet and its
+    model, where the owner says so."""
 
     profile: str
     home: Path
     session_id: str
     waiting: bool = False
+    elapsed: float | None = None
+    tool: str = ""
+    idle: float | None = None
+    model: str = ""
 
 
 class OwnerWork(NamedTuple):
     chats: tuple[OwnerChat, ...] = ()
     other: bool = False
     answered: bool = True
+    background: tuple[tuple[str, OwnerChat], ...] = ()  # each helper or command that runs on: its id, its chat
 
     @property
     def busy(self) -> bool:
@@ -68,18 +76,42 @@ def owner_work() -> OwnerWork:
 
 def _read(root: Path, units: list[dict[str, Any]]) -> OwnerWork:
     chats = tuple(_chat(root, unit) for unit in units if unit.get("kind") in _TURN_KINDS)
-    return OwnerWork(chats, other=any(unit.get("kind") in _OTHER_KINDS for unit in units))
+    return OwnerWork(chats, other=any(unit.get("kind") in _OTHER_KINDS for unit in units),
+                     background=tuple((str(unit[key]), _chat(root, {**unit, "session": unit.get("route") or unit.get("session")}))
+                                      for unit in units if (key := _BACKGROUND_IDS.get(unit.get("kind", ""))) in unit))
 
 
 def _chat(root: Path, unit: dict[str, Any]) -> OwnerChat:
-    """A unit's profile and chat. A ``chat`` unit names both in its session key
-    (``agent:<profile>:local:dm:<session id>``, ``main`` for the root's own profile); the others name them apart."""
+    """A unit's profile and chat. A ``chat`` unit names both in its session key; the others name them apart."""
 
-    session, profile = str(unit.get("session") or ""), str(unit.get("profile") or "")
-    if session.startswith("agent:"):
-        namespace, _, rest = session.removeprefix("agent:").partition(":")
-        profile = {"main": "default", "main~": "main"}.get(namespace, namespace)
-        session = rest.rpartition(":")[2]
-    profile = profile or "default"
-    return OwnerChat(profile, root if profile == "default" else root / "profiles" / profile, session,
-                     unit.get("waiting_for_user") is True)
+    profile, session = chat_of_session_key(str(unit.get("session") or ""))
+    profile = profile or str(unit.get("profile") or "") or "default"
+    return OwnerChat(profile, _home(root, profile), session,
+                     unit.get("waiting_for_user") is True, _seconds(unit.get("elapsed_s")),
+                     str(unit.get("current_tool") or ""), _seconds(unit.get("idle_s")),
+                     str(unit.get("model") or ""))
+
+
+def chat_of_session_key(key: str) -> tuple[str, str]:
+    """``(profile, session id)`` of the owner's own key of a chat (``agent:<profile>:local:dm:<session id>``, ``main``
+    for the root's own profile). A plain session id names no profile and comes back as it is."""
+
+    if not key.startswith("agent:"):
+        return "", key
+    namespace, _, rest = key.removeprefix("agent:").partition(":")
+    return {"main": "default", "main~": "main"}.get(namespace, namespace), rest.rpartition(":")[2]
+
+
+def owner_profile_home(profile: str) -> Path:
+    """The home of a profile the owner serves, by the name its session keys carry."""
+    from hermes_constants import get_default_hermes_root, get_hermes_home
+
+    return _home(get_default_hermes_root(home=get_hermes_home()), profile)
+
+
+def _home(root: Path, profile: str) -> Path:
+    return root if profile == "default" else root / "profiles" / profile
+
+
+def _seconds(value: Any) -> float | None:
+    return float(value) if isinstance(value, (int, float)) else None

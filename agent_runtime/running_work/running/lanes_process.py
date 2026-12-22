@@ -14,7 +14,7 @@ from typing import Any
 from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
 
 from agent_runtime.running_work.running.ended import MAX_ENDED_ROWS_PER_LANE, ended_since, mark_ended, terminal_outcome
-from agent_runtime.running_work.running.ownership import _head_home, _owner_of
+from agent_runtime.running_work.running.ownership import _head_home, _owner_of, chat_session_of
 from agent_runtime.running_work.running.rows import (
     DurableLiveLane,
     LanePass,
@@ -122,12 +122,12 @@ class TerminalLane(DurableLiveLane):
             )
             return
         started = entry.get("started_at")
-        owning_session = bounded_operator_text(entry.get("session_key"), limit=200)
+        owning_session = chat_session_of(entry.get("session_key"))
         # Same resolver, same rule as the delegation lane. A terminal spawned
         # outside a persona turn carries a gateway session key that no chat root
         # owns; it resolves to nothing and ships an empty owner, which is the
         # truthful answer rather than a lane-specific guess.
-        owner_persona, owner_instance = _owner_of(owning_session, memo=self.owners)
+        owner_persona, owner_instance = _owner_of(entry.get("session_key"), memo=self.owners)
         row = work_row(
             kind=KIND_TERMINAL,
             stable_id=session_id,
@@ -241,8 +241,8 @@ class TerminalLane(DurableLiveLane):
         self.consider()
         started = record.get("started_at")
         started = float(started) if isinstance(started, (int, float)) else None
-        owning_session = bounded_operator_text(record.get("session_key"), limit=200)
-        owner_persona, owner_instance = _owner_of(owning_session, memo=self.owners)
+        owning_session = chat_session_of(record.get("session_key"))
+        owner_persona, owner_instance = _owner_of(record.get("session_key"), memo=self.owners)
         row = work_row(
             kind=KIND_TERMINAL,
             stable_id=session_id,

@@ -15,6 +15,8 @@ SAME decision the argv verb reaches (``harness work cancel``): ``running_work.st
 issued before this work started cannot have been aimed at it. ``console`` tier.
 """
 
+import functools
+
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
 from agent_runtime.serve import method
@@ -40,6 +42,29 @@ def _work_id(rid, params):
     return work_id, None
 
 
+def seen_by(context):
+    """What a paired account may see of the running work: the rows of the chats its chat list would show it. None for
+    this computer's own console, which sees every row."""
+    from agent_runtime.chats import account_reads_chat
+
+    principal = context.principal if context is not None else None
+    if principal is None:
+        return None
+    # One answer per chat and per call.
+    reads = functools.cache(lambda session: account_reads_chat(session, principal.client_scope))
+    return lambda row: reads((row.get("owner") or {}).get("session_id") or "")
+
+
+def _hidden(rid, context, work_id):
+    """The refusal of a row the caller's account may not see, as of one that is not there; None when it may."""
+    from agent_runtime.running_work import find_work_row
+
+    # MUTATION: answer None and a paired device stops another account's reply by its id.
+    if (sees := seen_by(context)) is None or ((row := find_work_row(work_id)) is not None and sees(row)):
+        return None
+    return _refused_target(rid, {"code": "not_found", "work_id": work_id})
+
+
 def _refused_target(rid, result):
     code = result["code"]
     error, message = _REFUSALS[code]
@@ -57,6 +82,8 @@ def _runtime_work_cancel(rid, params, context=None):
     work_id, refusal = _work_id(rid, params)
     if refusal is not None:
         return refusal
+    if (hidden := _hidden(rid, context, work_id)) is not None:
+        return hidden
     result = stop_running(work_id, issued_at=str(params.get("issued_at") or ""),
                           reason=str(params.get("reason") or "operator_cancel"))
     if result.get("status") == "refused":
@@ -80,7 +107,10 @@ def _runtime_work_background_promote(rid, params, context=None):
     from agent_runtime.running_work import promote_to_background
 
     params = params or {}
-    answer = promote_to_background(str(params.get("work_id") or ""), str(params.get("tool_call_id") or ""))
+    work_id = str(params.get("work_id") or "")
+    if work_id and (hidden := _hidden(rid, context, work_id)) is not None:
+        return hidden
+    answer = promote_to_background(work_id, str(params.get("tool_call_id") or ""))
     if answer.get("status") == "invalid_request":
         return err(rid, ERR_INVALID_PARAMS, "work_id (a chat turn with tool_call_id, or a foreground tool call) is required.",
                    {"reason": "invalid_request"})
@@ -115,7 +145,7 @@ def runtime_work_running_list(rid, params, context=None):
         return err(rid, ERR_INVALID_PARAMS, "kind and sort are text; limit is a positive whole number.",
                    {"reason": "invalid_request"})
     # MUTATION: drop ``limit=limit`` and test_the_list_cuts_at_its_limit reddens.
-    return ok(rid, running_work_listing(kind=kind or "", limit=limit, sort=sort))
+    return ok(rid, running_work_listing(kind=kind or "", limit=limit, sort=sort, sees=seen_by(context)))
 
 
 @method("runtime.work.running.peek", tier=TIER_CONSOLE, takes_client_scope=False)
@@ -131,6 +161,8 @@ def runtime_work_running_peek(rid, params, context=None):
     work_id = params.get("work_id") if isinstance(params, dict) else None
     if set(params or {}) != {"work_id"} or not isinstance(work_id, str) or not work_id.strip():
         return err(rid, ERR_INVALID_PARAMS, "work_id is required.", {"reason": "invalid_request"})
+    if (hidden := _hidden(rid, context, work_id.strip())) is not None:
+        return hidden
     payload = peek_work(work_id.strip())
     if payload.get("found"):
         return ok(rid, payload)

@@ -113,6 +113,103 @@ def test_a_new_chat_answers_its_account_and_refuses_every_other(persona_turns, c
             "conversation_owner_changed", "session_not_found"), method
 
 
+@pytest.mark.timeout(180)  # a real gateway start and three turns
+@pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 60\n"], indirect=True)
+def test_a_turn_the_session_owner_runs_is_running_work_its_account_sees_and_stops(
+        persona_turns, chat, monkeypatch, tmp_path):  # noqa: F811
+    import agent_runtime.chat_turn as chat_turn
+    from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, TIER_CONSOLE, RpcCaller
+    from tests.agent_runtime.test_device_chat_link import _pair
+
+    authority, model, _persona = persona_turns
+    client = chat_turn.AuthorityClient(authority.held["runner"], authority.loop)  # no socket to dial here
+    monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: client, raising=False)
+    callers = {scope: RpcCaller(kind=CALLER_DEVICE, device_id=_pair(scope).device_id, device_tier=TIER_CONSOLE,
+                                device_kind=DEVICE_KIND_DEVICE, transport="gateway") for scope in (MINE, OTHER)}
+
+    def ask(method, caller=LOCAL_CONSOLE, **params):
+        late = []
+        context = RpcContext(caller=caller, spawn_reply=lambda reply: late.append(reply()) or True)
+        reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, context)
+        return late[0] if late else reply
+
+    def rows(caller=LOCAL_CONSOLE, verb="list"):
+        answer = ask("runtime.work.running." + verb, caller)["result"]
+        shown = [row for row in answer["items" if verb == "list" else "rows"] if row["kind"] == "chat_turn"]
+        assert answer["counts"]["total"] == len(shown) and answer["sources"]["chat_turn"]["status"] == "ok"
+        assert verb != "list" or answer["completeness"]["considered"] == len(shown)
+        return shown
+
+    def running(script, until):
+        model.requests.clear()
+        model.script = script
+        turn = threading.Thread(target=authority.turn, kwargs={"session_id": chat["session_id"]})
+        turn.start()
+        deadline = time.monotonic() + 60
+        while not until() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        return turn
+
+    assert rows() == []
+    turn = running([{"sleep": 20, "text": "too late"}], lambda: model.requests)
+    [row], [lean] = rows(), rows(verb="scoped")
+    assert row["owner"] == {"persona_id": "neko", "persona_instance_id": chat["persona_instance_id"],
+                            "session_id": chat["session_id"]} == lean["owner"]
+    assert (row["status"], row["waiting"], row["cancellable"], row["steerable"]) == ("running", False, True, True)
+    assert row["started_at"] and lean["started_at"] == row["started_at"]
+    assert lean["model_route"] == row["model_route"] == {"provider": "custom", "model": "test-model"}
+    assert rows(callers[MINE]) and rows(callers[OTHER]) == [] == rows(callers[OTHER], "scoped")
+    named = {"work_id": row["work_id"]}
+    for method in ("runtime.work.running.peek", "runtime.work.cancel", "runtime.work.background.promote"):
+        assert _reason(ask(method, callers[OTHER], **named)) == "not_found", method
+
+    stopped = ask("runtime.work.cancel", callers[MINE], **named)["result"]
+    assert (stopped["status"], stopped["outcome"]) == ("cancelled", "stop_requested")
+    turn.join(15)  # the reply had twenty seconds to go
+    assert not turn.is_alive() and rows() == []
+
+    victim = tmp_path / "victim"
+    victim.mkdir()
+    turn = running([{"tool": "terminal", "args": {"command": f"rm -rf {victim}"}}, {"text": "ok"}],
+                   lambda: any(row["waiting"] for row in rows()))
+    [row] = rows()
+    assert (row["waiting"], row["status"]) == (True, "running")
+    assert ask("runtime.work.cancel", **{"work_id": row["work_id"]})["result"]["status"] == "cancelled"
+    turn.join(30)
+    assert victim.is_dir()
+
+    # A command the turn leaves running is its chat's, and its agent's.
+    running([{"tool": "terminal", "args": {"command": "sleep 60", "background": True}}, {"text": "ok"}],
+            lambda: len(model.requests) == 2).join(30)
+    left = [[item for item in ask("runtime.work.running.list", callers[scope])["result"]["items"]
+             if item["kind"] == "terminal"] for scope in (MINE, OTHER)]
+    assert left[1] == [] and left[0][0]["owner"] == row["owner"]
+    assert ask("runtime.work.cancel", callers[MINE], work_id=left[0][0]["work_id"])["result"]["status"] == "cancelled"
+
+
+def test_an_owner_that_does_not_answer_is_said_never_shown_as_nothing_running(monkeypatch):
+    from agent_runtime.running_work import build_running_work
+    from agent_runtime.store import OwnerWork
+
+    assert build_running_work()["sources"]["chat_turn"]["status"] == "ok"  # no owner runs nothing
+    monkeypatch.setattr("agent_runtime.running_work.running.owner_running.owner_work", lambda: OwnerWork(answered=False))
+    source = build_running_work()["sources"]["chat_turn"]
+    assert (source["status"], source["reason"]) == ("unavailable", "session_owner_silent")
+
+
+def test_a_turn_the_journal_and_the_session_owner_both_know_is_one_row(monkeypatch, tmp_path):
+    import agent_runtime.chat_turn as chat_turn
+    from agent_runtime.running_work import build_running_work
+    from agent_runtime.store import OwnerChat, OwnerWork
+
+    record = {"turn_id": "t1", "session_id": "chat-1", "state": "executing", "started_at": "2026-12-21T10:00:00Z"}
+    monkeypatch.setattr(chat_turn, "running_work_turn_rows", lambda **_: ([record], []), raising=False)
+    monkeypatch.setattr("agent_runtime.running_work.running.owner_running.owner_work", lambda: OwnerWork(
+        tuple(OwnerChat("neko", tmp_path, session) for session in ("chat-1", "chat-2"))))
+    # MUTATION: skip ``told`` and chat-1 is there twice.
+    assert sorted(row["owner"]["session_id"] for row in build_running_work()["rows"]) == ["chat-1", "chat-2"]
+
+
 @pytest.mark.timeout(120)  # a real gateway start and two turns
 def test_a_secret_in_a_reply_is_masked_where_it_is_spoken_saved_and_listed(persona_turns, chat):  # noqa: F811
     from persistence_assembly import open_persistence_reader

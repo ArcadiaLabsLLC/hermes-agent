@@ -83,7 +83,7 @@ def _cancel_terminal(work_id: str, kind: str, stable: str, row: dict[str, Any], 
         # The same positive-ownership rule the read lanes apply: falling
         # through to `kill_process` would return `not_found` and report
         # "no such work" about work that is demonstrably running.
-        return {
+        return _stopped_by_the_owner(work_id, kind, stable) or {
             "status": "error",
             "code": "cancel_unavailable",
             "work_id": work_id,
@@ -121,7 +121,7 @@ def _cancel_delegation(work_id: str, kind: str, stable: str, row: dict[str, Any]
         # dispatched the child. From anywhere else the interrupt
         # matches nothing and returns 0, which the caller would otherwise
         # read as "the cancel failed" rather than "ask the owning lane".
-        return {
+        return _stopped_by_the_owner(work_id, kind, stable) or {
             "status": "error",
             "code": "cancel_unavailable",
             "work_id": work_id,
@@ -155,6 +155,30 @@ def _cancel_delegation(work_id: str, kind: str, stable: str, row: dict[str, Any]
     }
 
 
+def _stopped_by_the_owner(work_id: str, kind: str, stable: str) -> dict[str, Any] | None:
+    """The answer for a command or a helper a turn on the session owner started, stopped where it runs; None when no
+    owner runs it."""
+
+    from agent_runtime.store import owner_work
+
+    try:
+        chat = dict(owner_work().background).get(stable)
+        if chat is None:
+            return None
+        client = _owner_client()
+        stop = client.stop_process if kind == KIND_TERMINAL else client.stop_helper
+        stopped = stop(chat.home, chat.session_id, stable)
+    except Exception as exc:
+        return {"status": "error", "code": "cancel_failed", "work_id": work_id, "detail": type(exc).__name__}
+    return {"status": "cancelled", "code": "", "work_id": work_id, "kind": kind} if stopped else None
+
+
+def _owner_client() -> Any:
+    from agent_runtime.chat_turn import AuthorityClient
+
+    return AuthorityClient()
+
+
 def _cancel_chat_turn(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
     """A reply's row: the conversation's own Stop, ONE function (``agent_runtime.chat_turn.engine.turn_stop.stop_turn``).
 
@@ -170,12 +194,23 @@ def _cancel_chat_turn(work_id: str, kind: str, stable: str, row: dict[str, Any],
     from agent_runtime.chat_turn import stop_turn
 
     session = str((row.get("owner") or {}).get("session_id") or "")
-    stop = stop_turn(session, stable, reason=reason, cancel_dispatches=cancel_turn_dispatches)
+    stop = stop_turn(session, stable, reason=reason, cancel_dispatches=cancel_turn_dispatches,
+                     on_owner=lambda: _stop_on_the_owner(session, stable))
     if stop is None:
         return {"status": "error", "code": "cancel_unavailable", "work_id": work_id, "kind": kind,
                 "detail": REASON_NOT_IN_PROCESS, "owning_lane": "serve"}
     return {"status": "cancelled" if stop.owner_observed else "cancel_requested", "code": "", "work_id": work_id,
             "kind": kind, **stop.block()}
+
+
+def _stop_on_the_owner(session: str, turn_id: str) -> bool:
+    """Stop the turn ``turn_id`` the session owner runs in this chat; False when it runs no such turn any more."""
+
+    from agent_runtime.running_work.running.owner_running import owner_turns
+
+    turn = next((turn for turn in owner_turns()[0]
+                 if (turn.session_id, turn.turn_id) == (session, turn_id) and turn.admission_id), None)
+    return turn is not None and _owner_client().stop(turn.chat.home, turn.chat.session_id, turn.admission_id)
 
 
 def cancel_turn_dispatches(session_id: str, turn_id: str, *, reason: str = "operator_stop") -> list[dict]:

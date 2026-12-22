@@ -146,15 +146,18 @@ def _owner_of(
     a projection that exists to stop stale claims must not manufacture one.
     """
 
-    token = bounded_operator_text(session_id, limit=240)
+    token = chat_session_of(session_id)
     if not token:
         return "", ""
     if memo is not None and token in memo:
         return memo[token]
     try:
         from agent_runtime.agents import chat_session_owner_persona
+        from agent_runtime.running_work.running.owner_running import recorded_agent
 
-        resolved = chat_session_owner_persona(token)
+        # A chat made on the session owner has an id that says nothing: the owner's key of it finds its row.
+        # MUTATION: leave the second out and the helper and the command an owner's turn started show no agent.
+        resolved = chat_session_owner_persona(token) or recorded_agent(str(session_id))
     except Exception:
         # The projection answers with what it has rather than failing a lane:
         # an unresolved owner is already a modelled, visible state.
@@ -163,6 +166,14 @@ def _owner_of(
     if memo is not None:
         memo[token] = owner
     return owner
+
+
+def chat_session_of(session_key: Any) -> str:
+    """The chat a stored row names: a session id, or the session owner's own key of one."""
+
+    from agent_runtime.store import chat_of_session_key
+
+    return bounded_operator_text(chat_of_session_key(str(session_key or ""))[1], limit=240)
 
 
 def _ambient_context() -> dict[str, str]:
