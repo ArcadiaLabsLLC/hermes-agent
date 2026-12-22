@@ -306,6 +306,40 @@ def test_this_computers_app_calls_and_questions_never_reach_a_device(persona_tur
     assert replay["result"] == {"events": [], "replay_epoch": "e"}
 
 
+class _Eternia:
+    """This computer's Eternia, as the serve's connection to it: it answers what it is asked, or says nothing."""
+
+    def __init__(self, answers=True):
+        self.answers, self.asked = answers, []
+
+    def emit(self, frame):
+        from agent_runtime.vocabulary import resolve_response
+
+        self.asked.append((frame["method"], frame["params"]))
+        if self.answers:
+            resolve_response({"jsonrpc": "2.0", "id": frame["id"], "result": {}}, self)
+
+
+@pytest.mark.timeout(180)
+def test_this_computers_eternia_follows_a_chat_before_a_devices_message(persona_turns, seat, monkeypatch):  # noqa: F811
+    from agent_runtime.chat_tools import declare_answerer
+    from agent_runtime.chat_tools.app_functions import launcher_app_functions
+
+    phone = _Link(persona_turns[0], MINE)
+    chat = phone.chat(seat)
+    monkeypatch.setattr(launcher_app_functions, "LIST_TIMEOUT_SECONDS", 0.2)
+    try:
+        phone.turn(chat, text="nobody is open")
+        for here in (_Eternia(), _Eternia(answers=False)):
+            declare_answerer("here", True, owner_sink=here)
+            phone.turn(chat, text="one")
+            phone.turn(chat, text="two")
+            assert here.asked == [("launcher.chat.follow", {
+                "profile": "neko", "session_id": chat, "_meta": {"origin": "paired_device"}})]
+    finally:
+        declare_answerer("here", False)
+
+
 class _Owner:
     """The session owner's socket: whom it acts for, and what it says."""
 

@@ -10,6 +10,7 @@ it over an in-process connection.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import threading
 from collections.abc import Mapping
@@ -22,6 +23,8 @@ from agent_runtime.serve_process.gateway_view import device_event, device_refusa
 
 __layer__ = "lanes"
 __all__ = ["DeviceGate", "GateClosed"]
+
+logger = logging.getLogger(__name__)
 
 
 class GateClosed(Exception):
@@ -58,6 +61,8 @@ class DeviceGate:
         self._waiting: dict[Path, frozenset[str]] = {}
         #: The chats known to be open to the owner, so to a device (:meth:`_open_as_computer`).
         self._opened: set[str] = set()
+        #: Chat -> the connection of this computer's Eternia last asked to follow it.
+        self._followed: dict[str, Any] = {}
         #: What this link uploaded: the file's name -> the owner's staging path, which the device never learns.
         self._staged: dict[str, str] = {}
         #: The same for a file, which a message names in its words: the device's ``@file:`` reference -> the owner's.
@@ -108,8 +113,8 @@ class DeviceGate:
                 if rid in self._asked:
                     raise _Refused("invalid_params", field="id")
                 self._asked[rid] = (verb, home, chat)
-            if verb == "session.resume":
-                self._open.add(str(chat))  # its events may come before the reply
+            if (first := _FIRST.get(verb)) is not None:
+                first(self, params)
         except _Refused as refused:
             return None, _error(rid, {"code": 4001, "message": refused.data["reason"], "data": refused.data})
         return {"jsonrpc": "2.0", "id": rid, "method": verb, "params": params}, None
@@ -170,6 +175,26 @@ class DeviceGate:
         if first or (again and self._waiting[home]):
             settled = adopt_legacy_chats(home, wait_s=None if first else 0.0)
             self._waiting[home] = frozenset(settled["waiting"])
+
+    def _hear(self, params: dict[str, Any]) -> None:
+        self._open.add(params["session_id"])  # its events may come before the reply
+
+    def _follow_here(self, params: dict[str, Any]) -> None:
+        """This computer's Eternia, when it is open, answers the app tools of a chat only a device has open. Asked
+        once; without an answer the turn runs without those tools."""
+
+        from agent_runtime.chat_tools import FOLLOW_METHOD, ORIGIN_PAIRED_DEVICE, device_local_launcher_link
+        from agent_runtime.vocabulary import ClientRequestFailed
+
+        chat, link = params["session_id"], device_local_launcher_link(ORIGIN_PAIRED_DEVICE)
+        # MUTATION: ask each time and a silent Eternia holds every message of a device for the whole wait.
+        if link is None or self._followed.get(chat) is link.sink:
+            return
+        self._followed[chat] = link.sink
+        try:
+            link.request(FOLLOW_METHOD, {"profile": params["profile"], "session_id": chat})
+        except ClientRequestFailed as failed:
+            logger.info("this computer's Eternia does not follow a device's chat: %s", failed.message)
 
     def _as_computer(self, home: Path, verb: str, params: dict[str, Any]) -> dict[str, Any]:
         from hermes_cli.gateway_client import GatewayRPCError
@@ -357,6 +382,8 @@ class DeviceGate:
 #: What a verb's parameters must hold, and what the gate says of them itself, before the owner gets them.
 _ASKS = {"session.create": DeviceGate._creates, STAMPS: DeviceGate._stamps, "session.mutate": DeviceGate._changes,
          "file.attach": DeviceGate._attaches, **dict.fromkeys(WRITES, DeviceGate._writes)}
+#: What happens here just before the owner gets the verb.
+_FIRST = {"session.resume": DeviceGate._hear, "prompt.submit": DeviceGate._follow_here}
 #: What a verb's reply settles in the gate before it is shown.
 _SETTLES = {"session.create": DeviceGate._created, "session.resume": DeviceGate._resumed,
             "session.detach": DeviceGate._detached, "session.list": DeviceGate._listed,
