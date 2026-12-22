@@ -1,26 +1,8 @@
-"""Opening a chat on the method lane — ONE implementation, two doors.
+"""The open of a persona chat, asked by Hermes itself (the first send, a lens follow-up).
 
-Plan ``EterniaLauncher/docs/archive/mission_control/remote-chat-parity.md``,
-stage C1h, ruling **R-C5**: *"Opening a chat is a method."* Until this module
-existed the runtime registered nineteen ``runtime.*`` verbs and none of them
-opened a chat, so a console aimed at another install could place an agent, move
-it, retire it and send it a turn — and could not start the conversation. The
-launcher's only lowering was argv, and the argv lane is refused to a remote aim
-on purpose (it would open a chat on the machine the operator is sitting at,
-under a gesture aimed at the other one).
-
-**One sequence, every door.** The open itself is ``open_chat.open_persona_chat`` (``add_instance``
-refused, the retirement tombstone, the ``foreign_chat_session`` ownership
-fence, the ``new_session`` mint reservation and the actor prewarm); this method reads its params into that
-sequence's :class:`~agent_runtime.chats.sessions.open_chat.OpenChatAsk`, as the CLI verb reads its
-words, and answers the row the CLI prints.
-
-The dispatcher verifies the console tier. On an explicit seat, the Agents
-door verifies the exact binding and loaded root. A rebind or mint still
-uses the chat handler's session-owner checks.
-See :data:`OPEN_CHAT_METHOD` for why the name is NOT in
-``LOCAL_CONSOLE_METHODS`` — a paired console device opening a chat on the
-machine it is looking at is the feature this plan exists to ship.
+It reads its params into ``open_chat.open_persona_chat``'s :class:`~agent_runtime.chats.sessions.open_chat.OpenChatAsk`
+and answers that sequence's row. The RPC and CLI verbs that ran it went with the old chat engine; it goes with its
+callers (H6 slice 3).
 """
 
 from __future__ import annotations
@@ -33,45 +15,13 @@ from agent_runtime.vocabulary import ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR
 __layer__ = "lanes"
 
 __all__ = [
-    "CREATE_CONVERSATION_METHOD",
     "INSTALLATION_CHANGED",
-    "KILL_ACTIVE_RETIRED",
-    "OPEN_CHAT_METHOD",
     "PERSONA_ID_REQUIRED",
-    "ChannelChatInstanceMissing",
     "PersonaOpenChatOutcome",
     "PersonaOpenChatRefusal",
-    "open_channel_chat",
     "perform_persona_instance_open_chat",
 ]
 
-
-#: The method name, spelled once. The launcher gates its lowering on membership
-#: of this exact string in the ``rpc.methods`` manifest set (the D12 pattern
-#: ``mission_scope_use_rpc.dart`` already uses for the scope pointers), so a
-#: rename here is a wire change and reads as one in a diff.
-#:
-#: NOT a member of ``serve.authorization.LOCAL_CONSOLE_METHODS``, and that
-#: absence is the decision rather than an omission. That set is for verbs whose
-#: subject is the MACHINE OWNER'S OWN SESSION — the scope pointers a remote
-#: credential must not park, the peer directory that is the operator's map of
-#: their own network. Opening a chat on the install a paired console device is
-#: aimed at is the opposite: it is the gesture the pairing was built for, and
-#: ``runtime.chat.message`` (which can run an agent with tools) already sits at
-#: the same tier with the same reasoning written out.
-OPEN_CHAT_METHOD = "runtime.persona.instance.open_chat"
-OPEN_CHAT_METHOD_PARAMS = (
-    "persona_id", "persona_instance_id", "session_id", "new_session",
-    "idempotency_key", "client_message_id", "requested_by",
-    "correlation_id", "install_id", "client_scope",
-)
-
-#: The refusal a ``kill_active`` key earns on every chat-open lane (RT-KILL-ACTIVE-REFUSE): it
-#: killed nothing since the mission lane went, and the launcher stopped sending it.
-KILL_ACTIVE_RETIRED = "kill_active_retired"
-KILL_ACTIVE_RETIRED_MESSAGE = (
-    "kill_active is retired: nothing is killed on open; stop a turn in flight with "
-    "runtime.operator.conversation.stop")
 
 #: This module's own refusal kinds, for the cases that happen before (or
 #: around) the open-chat handler, so no handler row names them. Each answers its
@@ -88,8 +38,6 @@ CHAT_REFUSAL_CODES: dict[str, int] = {
     "unknown_chat_session": ERR_NOT_FOUND,
     "skills_not_loadable": ERR_INVALID_PARAMS,
     "placement_id_not_discriminable": ERR_INVALID_PARAMS,
-    "placing_door_moved": ERR_INVALID_PARAMS,
-    KILL_ACTIVE_RETIRED: ERR_INVALID_PARAMS,
     PERSONA_ID_REQUIRED: ERR_INVALID_PARAMS,
     "idempotency_key_required": ERR_INVALID_PARAMS,
     "open_chat_refused": ERR_INVALID_PARAMS,
@@ -111,12 +59,6 @@ def chat_refusal_code(reason: str) -> int:
     """The wire code of a refusal row's ``error_kind``: its row in :data:`CHAT_REFUSAL_CODES`, else its spelling's."""
 
     return CHAT_REFUSAL_CODES.get(reason, reason_code(reason))
-
-CREATE_CONVERSATION_METHOD = "runtime.agent.conversation.create"
-CREATE_CONVERSATION_METHOD_PARAMS = (
-    "persona_id", "persona_instance_id", "idempotency_key", "client_scope", "install_id",
-    "requested_by", "correlation_id",
-)
 
 
 @dataclass(frozen=True)
@@ -223,19 +165,16 @@ def perform_persona_instance_open_chat(
     params: dict, *, authority: Any | None = None, select_session: bool = True,
     lens_monitor_id: str | None = None,
 ) -> PersonaOpenChatOutcome:
-    """The method lane's door onto the open (``open_chat``), the one ``harness persona instance open-chat`` runs.
+    """The method lane's door onto the open (``open_chat``).
 
     Params: ``persona_id`` (required); ``persona_instance_id``, ``session_id``,
     ``new_session``, ``idempotency_key`` (alias
     ``client_message_id``), ``title``, ``requested_by``, ``correlation_id`` (all
-    optional). ``kill_active`` is retired and REFUSED ``-32602``
-    ``kill_active_retired`` (RT-KILL-ACTIVE-REFUSE): the lane ignores unknown
-    params by contract, so the refusal is explicit.
+    optional).
 
     Result: the CLI's own success row, verbatim — including the two keys the
     launcher's bridge reads (``session_id`` and ``persona_instance_id``), plus
-    ``correlation_id`` when the caller sent one. A create (``new_session``: ``open_chat``'s and
-    ``runtime.agent.conversation.create``'s) adds ``chat_row``: the new chat's row exactly as the asker's
+    ``correlation_id`` when the caller sent one. A create (``new_session``) adds ``chat_row``: the new chat's row exactly as the asker's
     ``runtime.operator.conversation.list`` shows it (``instance_history.read_account_chat_row``), ``None``
     where that list would not show it (no ``install_id`` or ``client_scope``, another account's chat).
 
@@ -274,9 +213,6 @@ def perform_persona_instance_open_chat(
 
     if not isinstance(params, dict):
         params = {}
-    if "kill_active" in params:
-        return PersonaOpenChatOutcome(refusal=PersonaOpenChatRefusal(
-            error_kind=KILL_ACTIVE_RETIRED, message=KILL_ACTIVE_RETIRED_MESSAGE, data={"reason": KILL_ACTIVE_RETIRED}))
 
     try:
         verify_instance_install(params)
@@ -338,70 +274,3 @@ def perform_persona_instance_open_chat(
             data=data,
         )
     )
-
-
-class ChannelChatInstanceMissing(LookupError):
-    """:func:`open_channel_chat`'s bound instance is not in the persona instance store."""
-
-
-def open_channel_chat(*, authority: Any, instance_id: str, channel_key: str, idempotency_key: str, source: str,
-                      client_scope: str | None) -> PersonaOpenChatOutcome:
-    """Mint-or-replay a gateway channel's chat root through the open's own ``new_session`` arm.
-
-    ``idempotency_key`` is the (device, channel_key) pair's key, so the first message mints the root
-    and every later one replays it. The root is titled ``<source> · <channel_key>`` and its meta stamped
-    with ``channel_source`` / ``channel_key`` (best effort: the turn still runs). The result adds
-    ``persona_id``, ``session_created`` and the paired ``client_scope``. Raises
-    :class:`ChannelChatInstanceMissing` when ``instance_id`` does not read."""
-
-    from agent_runtime.agents import PersonaInstanceStore
-
-    try:
-        instance = PersonaInstanceStore().get(instance_id)
-    except Exception as exc:
-        raise ChannelChatInstanceMissing(instance_id) from exc
-    outcome = perform_persona_instance_open_chat(
-        {
-            "persona_id": instance.persona_id,
-            "persona_instance_id": instance_id,
-            "new_session": True,
-            "idempotency_key": idempotency_key,
-            "title": f"{source} · {channel_key}",
-            "requested_by": source,
-            **({"client_scope": client_scope} if client_scope else {}),
-        },
-        authority=authority,
-        select_session=False,
-    )
-    if outcome.refusal is not None:
-        return outcome
-    result = dict(outcome.result or {})
-    result["persona_id"] = instance.persona_id
-    result["session_created"] = not bool(result.get("idempotent_replay"))
-    if client_scope:
-        result["client_scope"] = client_scope
-    _stamp_channel_source(instance, result.get("session_id"), source, channel_key)
-    return PersonaOpenChatOutcome(result=result)
-
-
-def _stamp_channel_source(instance: Any, session_id: Any, source: str, channel_key: str) -> None:
-    """``channel_source`` / ``channel_key`` into the root's meta. Best effort: the turn still runs."""
-
-    from agent_runtime.chats.sessions.chat_session_writer import acquired_writer
-
-    from agent_runtime.upstream_doors import session_record_row, session_store
-    from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
-    from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
-    from agent_runtime.chats.sessions.persona_chat_durability import default_persona_session_db, persona_session_db_for
-
-    if not isinstance(session_id, str) or not session_id:
-        return
-    try:
-        db = persona_session_db_for(resolve_conversation_chat_scope(session_id=session_id, instance=instance),
-                                    process=default_persona_session_db)
-        with acquired_writer(db) as session_db:
-            recorded_client_scope(session_record_row(session_db, session_id) or {})  # one that does not read stays as it is
-            session_store(session_db).sessions.patch_model_config(
-                session_id, {"channel_source": source, "channel_key": channel_key})
-    except Exception:
-        return

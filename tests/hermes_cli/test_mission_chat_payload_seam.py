@@ -21,7 +21,6 @@ import pytest
 
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.chat_turn import with_turn_request
-from agent_runtime.chat_verbs import chat_delete
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_setup
 from agent_runtime.chat_turn.engine import persona_chat_events
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import context as commit_run
@@ -152,7 +151,6 @@ def test_a_serve_with_hot_sessions_disabled_still_delivers(
 
     from gateway.session_context import async_delivery_supported
 
-    monkeypatch.setattr(chat_delete, "persona_chat_runtime_registry", lambda: None)
     monkeypatch.setattr(commit_run, "persona_chat_runtime_registry", lambda: None)
     monkeypatch.setattr(chat_turn_setup._DRAIN, "is_live", lambda: True)
 
@@ -218,7 +216,6 @@ def test_a_serve_hosted_turn_is_observed_as_serve_with_hot_sessions_disabled(
 
     from agent_runtime import serve_process as serve_module
 
-    monkeypatch.setattr(chat_delete, "persona_chat_runtime_registry", lambda: None)
     monkeypatch.setattr(commit_run, "persona_chat_runtime_registry", lambda: None)
     token = serve_module.frames._request_id.set("req-42")
     try:
@@ -234,7 +231,6 @@ def test_a_cli_turn_is_observed_as_cli_even_with_the_cache_enabled(monkeypatch):
 
     from agent_runtime import serve_process as serve_module
 
-    monkeypatch.setattr(chat_delete, "persona_chat_runtime_registry", lambda: object())
     monkeypatch.setattr(commit_run, "persona_chat_runtime_registry", lambda: object())
     assert serve_module.frames._request_id.get() is None
     args = with_turn_request(SimpleNamespace(), serve_module.serve_turn_request())

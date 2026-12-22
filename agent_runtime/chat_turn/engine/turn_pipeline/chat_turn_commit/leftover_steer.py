@@ -112,8 +112,6 @@ def _operators_own_send(send_args: dict, *, sender: dict | None) -> dict:
     (RT-LATE-STEER-AT-YOUR-OWN-MESSAGE-CARRIES-ITS-ATTACHMENTS-AGAIN), and the origin is the STEER's sender
     — the device it was typed on hears the answer (RT-LATE-STEER-TYPED-ON-A-PAIRED-DEVICE-IS-NOT-ANSWERED-THERE)
     — naming no run, rows, lane or lent skills. Of an operator's own send it keeps :data:`_CHAT_CHOICES`.
-    ``tests/agent_runtime/test_late_steer_at_a_work_turn.py`` holds each field to what the real parser gives
-    the app's own send; ``tests/agent_runtime/test_late_steer_is_an_ordinary_message.py`` the rest.
     """
 
     own = {

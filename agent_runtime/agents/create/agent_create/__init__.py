@@ -7,8 +7,7 @@ about everything that sits ABOVE them:
 * the argv lane, ``harness persona instance create --add-instance`` /
   ``--independent-agent`` (``hermes_cli/harness_parts/persona/lifecycle_commands.py``), which
   since RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT maps argv onto the method's params
-  and runs :func:`perform_agent_place` / :func:`perform_agent_create` (``open-chat
-  --add-instance`` and ``runtime.persona.instance.create``'s placing keys are refused), and
+  and runs :func:`perform_agent_place` / :func:`perform_agent_create`, and
 * the method lane, ``runtime.agent.create`` / ``runtime.agent.place`` (``serve_rpc.py``).
 
 Since 2026-11-19 the method lane has two verbs over the ONE sequence (owner:

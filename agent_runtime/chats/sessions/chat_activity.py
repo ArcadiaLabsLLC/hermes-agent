@@ -6,8 +6,7 @@ write-ahead puts it in flight and :func:`chat_turn_ended` when the turn leaves, 
 the running chats from those two calls (the one record of it, read by the chat lists as ``busy`` whether or
 not resident chats are on) and tells ``turn_started``/``turn_ended`` when a chat starts or stops running. The
 clarify path
-(``chat_request._mission_chat_clarify_request_payload``) says ``asked`` when a turn asks a question and
-``runtime.chat.clarify.dismiss`` says ``answered`` when it is dismissed; the chat permission store (``chat_tools.tool_permissions``) says
+(``chat_request._mission_chat_clarify_request_payload``) says ``asked`` when a turn asks a question; the chat permission store (``chat_tools.tool_permissions``) says
 ``permission_changed`` when an operator sets a chat's permission mode. The serve's ``chats`` list notice registers here (``serve.socket.list_changes``),
 so the stores call DOWN into a listener list and never import the serve. Turns run in the serve, so that
 is where these are heard; a question asked by a command-line turn is not.

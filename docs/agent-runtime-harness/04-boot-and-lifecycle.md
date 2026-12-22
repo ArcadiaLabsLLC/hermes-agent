@@ -621,58 +621,6 @@ token, its second channel and its census rule; `test_core_cache_channel_table.py
 directions (a token no row names, a row naming a token no writer emits); and
 `core_cache_census.py` executes those rules as code (`scripts/core_cache_demote_census.py`).
 
-## Stage 9 — persona prewarm
-
-`agent_runtime/chat_turn/warmup/persona_prewarm.py`. Not a boot stage — it is **gesture-triggered**, via the
-JSON-RPC verb `runtime.persona.prewarm` (`agent_runtime/rpc_methods/chat.py::_runtime_persona_prewarm`), which the launcher
-fires per persona chip when the palette opens.
-
-The verb resolves the persona SYNCHRONOUSLY through `agent_create.resolve_persona` — the same
-lookup `runtime.agent.create` refuses on, so "unknown persona" is one fact with one spelling
-across the pair — then queues and returns
-`{persona_id, accepted: true, state: "started" | "already_running"}` without waiting. `profile:`
-ids are refused with their own reason: their memo keys are keyed on the instance the create
-mints, so there is nothing to warm beforehand.
-
-The work is `warm_persona_memos` (`persona_prewarm.py:225-285`): run the create's own
-visibility resolution and DISCARD it. It fills process-lifetime memos and nothing else — no
-store write, no event, no minted id, no lock — which is why it can be fire-and-forget.
-
-**ONE daemon worker, serialized, and that is measured rather than assumed.** N threads would
-each find the `check_fn` TTL cache cold and each run the full toolset sweep — N concurrent
-`docker version` subprocesses. In the **bench series** — six synthetic personas warmed back to
-back — the costs were `2172 / 0 / 16 / 0 / 16 / 0` ms: the queue's whole cost is ONE item, so a
-second worker could buy at best 16 ms while running a second cold sweep beside it. Bounded
-concurrency is therefore NOT implemented. But that premise is the bench's, and the live series
-below does not have that shape — every warm after the first costs 109-375 ms, not ~0 — so warm
-#2 on a REAL roster is the number to re-measure before revisiting the decision.
-
-**KEEP, ruled 2026-09-04 (operator).** The stage was re-opened on the reading that the
-`check_fn` sweep leaving this path had taken its value with it. It had not: the FIRST warm
-in a cold process still costs 1,418–1,543 ms of registry import that the first create would
-otherwise pay inline, while the SECOND costs 1–2 ms. So the worker, the verb and the
-launcher trigger all stay, and any per-persona warm beyond the first is ruled OUT. The
-argument and both measurements are in `agent_runtime/chat_turn/warmup/persona_prewarm.py`; the refusal is
-listed in doc 08.
-
-Receipt, format-pinned by `tests/agent_runtime/test_persona_prewarm.py` —
-`persona_prewarm done persona=<id> elapsed_ms=<n>`. Live 2026-08-22 15:46:39-40:
-`backend_dev 515`, `base 109`, `dev 235`, `neko_supervisor 375`, `qa 171`. That is NOT "the
-first warm pays the sweep, the rest ride it": `neko_supervisor` alone costs 73% of the first
-warm, and no later warm falls to the bench's ~0. The riding is partial, and how much of each
-later warm is residual per-persona work is unattributed.
-
-**The toolset-key warm, and where it is load-bearing.** `warm_persona_memos` applies
-`apply_chat_lane_tool_scope` before resolving, to land on the EXACT `(toolsets, blocked)` key the
-create reads. The older claim that warming without it "primes nothing the create reads" was
-**measured false on 2026-08-22** and is corrected in place: every expensive input (registry
-populate, plugin discovery, `check_fn` probes) is process/callable-keyed and warms either way.
-The alignment is load-bearing on exactly one configuration — an install whose runtime default is
-the BOUNDED posture, root `config.yaml` `agent_runtime.tool_permissions.default_mode:
-profile_default` (`agent_runtime/runtime_config/sections.py:237-271`). The shipped default is `unbounded`, under which the two
-keys coincide and the call is free; `test_the_warm_fills_the_exact_toolset_key_the_create_reads`
-is the gate that reds if the line is removed.
-
 ## Stage 9a — persona-chat actor prewarm (2026-08-23)
 
 `agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py`. Both a boot stage and a gesture-triggered one,

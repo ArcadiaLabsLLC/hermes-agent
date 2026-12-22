@@ -469,8 +469,7 @@ under gate load the OS starves the GIL hog instead of the reader, and a 500 ms s
 by design.
 
 When a batch touches `agent_runtime/send_window_receipt.py`, `agent_runtime/stream_gap_receipt.py`,
-`agent_runtime/transport_phase_trace.py` or the turn-cost path (anything
-`tests/agent_runtime/test_turn_cost_guard_downstream.py` imports), the landing runs
+or `agent_runtime/transport_phase_trace.py`, the landing runs
 `scripts/run_tests_idle.sh` AFTER the gate, with nothing else running. It refuses (exit 3) and names
 every live pytest / `run_tests` process while the box is busy, and the measured 1-min load average
 while it is at or over `HERMES_IDLE_LOAD_FRACTION` (default 0.10) of the online cores — other repos'

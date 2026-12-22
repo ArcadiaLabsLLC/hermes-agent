@@ -11,7 +11,7 @@ __layer__ = "lanes"
 
 #: The read a listed row opens through. Whether THIS caller may make it is the front-door gate's
 #: own answer for that verb (one owner), never a second rule here.
-_ROW_READ_METHOD = "runtime.persona.chat.history"
+_ROW_READ_METHOD = "runtime.persona.chat.rule.set"
 
 
 # The agent's existing chats (RT-FU-A-LOOK-COMPUTER-LISTS-THE-PHONES-EXISTING-CHATS, owner "rest as

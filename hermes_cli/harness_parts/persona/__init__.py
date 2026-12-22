@@ -27,12 +27,9 @@ Lanes:
   default skills.
 - ``context_memory_commands``: ``persona set-context``: turns an agent's core-context file and profile memory on
   or off.
-- ``chat_commands``: ``persona instance open-chat`` and ``persona chat delete``: read the words, call the chats
-  door, print.
 - ``chat_coordinator``: the coordinator's scope and refusals for console verbs, and the ``mission-chat steer``
-  and ``queue-skill`` verbs.
-- ``chat_tickets_commands``: the mission-chat repair verbs: dispatch redeliver, turn resolve and
-  audit.
+  verb.
+- ``chat_tickets_commands``: ``mission-chat audit``.
 - ``chat_serve_route``: ``mission-chat message`` from a shell hands the turn to the live serve, or runs it here
   inside a serve request.
 - ``slots_commands``: ``persona slots show`` and ``set``: the argv mirror of the persona-instance repo-slot RPCs.

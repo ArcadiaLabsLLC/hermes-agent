@@ -121,13 +121,6 @@ def test_stale_preview_and_busy_root_never_mutate(tmp_path, monkeypatch, action)
         assert len(transcript_rows(db, target["session_id"])) == len(before) + 1
 
 
-def test_accepted_send_blocks_history_before_worker_has_started(tmp_path, monkeypatch):
-    target, _, _, request = setup(tmp_path, monkeypatch, "rewind")
-    sent = call("message", {**target, "message": "queued", "turn_request_id": "queued-turn"}, spawn=lambda *args: None)
-    assert sent["result"]["accepted"]
-    assert call("history.apply", request)["error"]["data"]["reason"] == "conversation_busy"
-
-
 def test_native_branch_revision_pin_is_checked_inside_writer(tmp_path):
     with closing(open_test_store(db_path=tmp_path / "state.db")) as db:
         db.sessions.create(NewSession(session_id="source", source="mission_chat"))
@@ -194,43 +187,6 @@ def test_profile_switch_rejects_old_install_and_can_return_to_original(tmp_path,
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path / "home"))
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "home" / "runtime"))
     assert call("history.apply", request)["result"]["session_id"] == a["session_id"]
-
-
-def test_archived_marker_is_hidden_and_branch_keeps_inherited_trace(tmp_path, monkeypatch):
-    from agent_runtime.chat_turn import persist_mission_chat_turn
-    target = fixture(tmp_path / "home", monkeypatch, "Amelia")
-    root = target["session_id"]
-    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
-        db.messages.clear_transcript(root)
-        db.messages.append(root, NewMessage(platform_message_id="first", role="user", content="first"))
-        db.messages.append(root, NewMessage(platform_message_id="first", role="assistant", content="done"))
-        db.messages.append(root, NewMessage(platform_message_id="second", role="user", content="second"))
-    persist_mission_chat_turn(session_id=root, client_message_id="first", turn_id="first", state="projected",
-        elements=[{"kind": "segment", "id": "first-thought", "turn_id": "first", "seq": 1,
-                   "state": "done", "seg_type": "plan", "text": "Saved reasoning"}])
-    persist_mission_chat_turn(session_id=root, client_message_id="second", turn_id="second", state="interrupted", elements=[])
-    original = call("read", target)["result"]["messages"]
-    assert any(row.get("kind") == "turn_interrupted" and row.get("client_message_id") == "second"
-               for row in original), original
-    plan = call("history.preview", {**target, "action": "branch", "client_message_id": "second"})
-    assert "result" in plan, plan
-    request = {**target, "action": "branch", "row_id": plan["result"]["row_id"],
-               "preview_token": plan["result"]["preview_token"], "operation_id": "branch-with-trace-one"}
-    branch = call("history.apply", request)
-    assert "result" in branch, branch
-    child = branch["result"]["result_session_id"]
-    read = call("read", {**target, "session_id": child})["result"]
-    assert any(row.get("turn_elements") for row in read["messages"])
-    assert [row["retry_offer"]["reason"] for row in read["messages"] if "retry_offer" in row] == ["wrong_root"]
-    assert [row["retry_offer"]["action"] for row in original if "retry_offer" in row] == ["redo_on_model", "retry"]
-    rewind = call("history.preview", {**target, "action": "rewind", "client_message_id": "second"})["result"]
-    result = call("history.apply", {**request, "action": "rewind", "preview_token": rewind["preview_token"],
-                                    "operation_id": "rewind-with-marker-one"})
-    assert "result" in result, result
-    visible = call("read", target)["result"]["messages"]
-    assert not any(row.get("client_message_id") == "second" for row in visible)
-    after_source_rewind = call("read", {**target, "session_id": child})["result"]
-    assert after_source_rewind["messages"] == read["messages"]
 
 
 def test_compacted_or_attached_targets_are_explicit_refusals(tmp_path, monkeypatch):

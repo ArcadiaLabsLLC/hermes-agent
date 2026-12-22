@@ -43,7 +43,6 @@ from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
     model_and_skills_commands,
 )
-from agent_runtime.chat_verbs import chat_delete
 from agent_runtime.chats.sessions import open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run, settle as commit_settle
@@ -69,7 +68,7 @@ def _install_chat_lane(monkeypatch, reply: str = "the recorded reply"):
 
     from types import SimpleNamespace
 
-    from tests.agent_runtime.test_persona_assignments import (
+    from tests.agent_runtime.persona_assignments_helpers import (
         _TranscriptDB,
         _assignment_config,
     )
@@ -92,7 +91,6 @@ def _install_chat_lane(monkeypatch, reply: str = "the recorded reply"):
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(model_and_skills_commands, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)

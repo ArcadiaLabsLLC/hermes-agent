@@ -260,13 +260,7 @@ every span over 1.5x (and 25 ms over) the committed baseline `tests/fixtures/tur
 `builds_overlapped`, `prewarm_overlapped`) is regressed when it is over its baseline at all, and the
 two provider segments are named apart. The agent.log it reads is the LIVE serve's
 (`serve_instances/<pid>.json` `hermes_home`), never the CLI's sticky profile
-(`agent_runtime/observability/turn_timing_census.py`). Its test-side twin is the fork-gate guard
-`tests/agent_runtime/test_turn_cost_guard_downstream.py`: a new chat and three turns through the
-serve's lanes against a loopback provider, failing on any full snapshot core on the open or a turn,
-a turn-section read off the worker, a turn-1 bundle build or un-reused prewarm, an inline catalog
-walk on a warm turn, a request prefix that moved, a turn queued behind parked hydrate riders, a
-second handler for one client message id, or a span over its budget (accept -> anchor 600 ms,
-anchor -> request sent 2.5 s on turn 1 and 1.5 s warm).
+(`agent_runtime/observability/turn_timing_census.py`).
 
 `hermes harness observe turn-timing --check [--last N] [--from T] [--to T] [--json]` is the live
 regression check (h-live-check, decision 0014): it reads the newest N turns' receipts —

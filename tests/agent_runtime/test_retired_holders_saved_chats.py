@@ -21,7 +21,7 @@ import pytest
 from agent_runtime.agents import persona_instances_dir
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_history_summary
-from tests.agent_runtime.test_persona_chat_move import OPEN_CHAT_METHOD, _db, _place, _rpc, _save_persona
+from tests.agent_runtime.placed_agent import WORKSPACE, chat_db as _db, place_with_chat as _place, rpc as _rpc, save_persona as _save_persona
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
 
@@ -30,7 +30,6 @@ pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
 def qa_workspace():
     from agent_runtime.office import OfficeStore
     from tests.agent_runtime.office_seed import seed_workspace_record
-    from tests.agent_runtime.test_persona_chat_move import WORKSPACE
 
     _save_persona("qa", "QA Agent")
     seed_workspace_record(WORKSPACE)
@@ -71,20 +70,6 @@ def test_with_another_live_instance_the_chat_stays_the_agents_not_that_instances
     assert row["persona_instance_id"] == placed["persona_instance_id"] != sibling["persona_instance_id"]
     assert row["holder_retired"] is True
     assert "holder_retired" not in (_history(sibling["default_chat_session_id"]) or {})
-
-
-def test_it_opens_onto_a_placement_with_its_turns(qa_workspace):
-    """Opening it is the existing ``open_chat`` with ``move: true`` onto a placement; the row then
-    lists as that live instance's chat, no longer flagged."""
-    _, chat = _retired_chat("hist-d")
-    target = _place("qa", "hist-e")
-    reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": target["persona_instance_id"],
-                                    "session_id": chat})
-    assert "result" in reply, reply
-    row = _history(chat)
-    assert row["persona_instance_id"] == target["persona_instance_id"]
-    assert "holder_retired" not in row
-    assert [m["content"] for m in transcript_rows(_db(chat), chat)] == ["written before the retire"]
 
 
 def test_an_operator_channel_does_not_warn_about_a_retired_holders_chat(qa_workspace):
@@ -312,110 +297,17 @@ def _moved_events() -> list[dict]:
     return [e for e in map(json.loads, lines) if e.get("type") == CHAT_MOVED_EVENT]
 
 
-def test_a_retired_holders_chat_in_its_own_profile_moves_onto_a_live_instance_of_its_agent(profile_heads):
-    """Kill-mutation: ``chat_heads._load_instance`` returns ``None`` where it now falls back to
-    ``retired_instance_row`` -> ``unknown_chat_session`` (the process store answered), red."""
-    from contextlib import closing
-
-    from agent_runtime.chats import persona_chat_session_owner
-
-    holder = _retired_profile_holder(profile_heads)
-    target = _live_profile_instance(profile_heads, "qa", "personainst_qa_agent_2", TARGET_CHAT)
-
-    reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": target,
-                                    "session_id": PROFILE_CHAT})
-
-    assert "result" in reply, reply
-    assert (reply["result"]["persona_instance_id"], reply["result"]["moved_from_persona_instance_id"]) == (
-        target, holder)
-    assert PersonaInstanceStore().get(target).default_chat_session_id == PROFILE_CHAT
-    with closing(_alice_db(profile_heads)) as db:
-        assert [m["content"] for m in transcript_rows(db, PROFILE_CHAT)] == ["saved in its own profile"]
-        assert persona_chat_session_owner(db, PROFILE_CHAT) == target
-    moved = _moved_events()
-    assert [(e["payload"]["session_id"], e["payload"]["from_persona_instance_id"],
-             e["payload"]["to_persona_instance_id"]) for e in moved] == [(PROFILE_CHAT, holder, target)]
-
-
-def test_a_retired_holders_chat_in_its_own_profile_never_moves_to_a_different_agent(profile_heads):
-    """With the holder's own store now found, the same-agent check runs on it. Kill-mutation:
-    ``move_chat``'s ``if not personas_equal(holder_persona, target.persona_id)`` made ``if False`` -> the ``qa``
-    open moves the chat onto ``qb``'s instance, red. (``chat_open``'s ``persona_ok`` alone made ``True`` stays
-    green: the move lane's check still refuses, the two are defence in depth.)"""
-    from contextlib import closing
-
-    from agent_runtime.chats import persona_chat_session_owner
-
-    holder = _retired_profile_holder(profile_heads)
-    other = _live_profile_instance(profile_heads, "qb", "personainst_qb_agent_1",
-                                   "persona_chat_personainst_qb_agent_1_00000000000d")
-
-    for persona in ("qa", "qb"):
-        reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": persona, "persona_instance_id": other,
-                                        "session_id": PROFILE_CHAT})
-        expected = "foreign_chat_session" if persona == "qb" else "target_mismatch"
-        assert reply["error"]["data"]["reason"] == expected, reply
-    assert _moved_events() == []
-    with closing(_alice_db(profile_heads)) as db:
-        assert persona_chat_session_owner(db, PROFILE_CHAT) == holder
-
-
-def test_a_retired_holders_chat_in_its_own_profile_never_moves_for_another_account(profile_heads):
-    """With the holder's own store now found, the account check runs on it. Kill-mutation: drop
-    ``require_session_owner`` in ``chat_open`` -> the other account's move goes through, red."""
-    from contextlib import closing
-
-    from agent_runtime.chats import persona_chat_session_owner
-
-    holder = _retired_profile_holder(profile_heads, client_scope=OWNER_SCOPE)
-    target = _live_profile_instance(profile_heads, "qa", "personainst_qa_agent_2", TARGET_CHAT)
-
-    reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": target, "session_id": PROFILE_CHAT,
-                                    "client_scope": OTHER_SCOPE})
-
-    assert reply["error"]["data"]["reason"] == "conversation_owner_changed", reply
-    assert _moved_events() == []
-    with closing(_alice_db(profile_heads)) as db:
-        assert persona_chat_session_owner(db, PROFILE_CHAT) == holder
-    owned = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": target, "session_id": PROFILE_CHAT,
-                                    "client_scope": OWNER_SCOPE})
-    assert "result" in owned, owned
-
-
 # --- Deleting that retired holder's chat checks the account, as archiving and opening do --------------------
 #
 # Row RT-FU-DELETING-A-SAVED-CHAT-CHECKS-WHICH-ACCOUNT-IT-BELONGS-TO-AS-ARCHIVING-DOES: since the resolver change
 # above, ``runtime.persona.chat.delete`` finds a retired ``per_profile`` holder's chat (before, the process store
 # answered ``not_found``), so the account fence must hold there too. Driven through Eternia's delete method.
 
-DELETE_METHOD = "runtime.persona.chat.delete"
-
-
-def test_a_retired_holders_chat_in_its_own_profile_is_deleted_only_by_its_account(profile_heads):
-    """Kill-mutation: drop ``require_session_owner`` in ``chat_delete._cmd_persona_chat_delete`` -> the other
-    account's delete removes the chat from ``alice``, red."""
-    from contextlib import closing
-
-    _retired_profile_holder(profile_heads, client_scope=OWNER_SCOPE)
-
-    refused = _rpc(DELETE_METHOD, {"persona_id": "qa", "session_id": PROFILE_CHAT, "client_scope": OTHER_SCOPE})
-
-    assert refused["error"]["data"]["reason"] == "conversation_owner_changed", refused
-    with closing(_alice_db(profile_heads)) as db:
-        assert [m["content"] for m in transcript_rows(db, PROFILE_CHAT)] == ["saved in its own profile"]
-    owned = _rpc(DELETE_METHOD, {"persona_id": "qa", "session_id": PROFILE_CHAT, "client_scope": OWNER_SCOPE})
-    assert "result" in owned and owned["result"]["deleted_session"] is True, owned
-    with closing(_alice_db(profile_heads)) as db:
-        assert session_record_row(db, PROFILE_CHAT) is None
-
-
-def test_the_chat_list_call_says_which_chats_holder_was_retired(qa_workspace):
+def test_a_chat_read_by_its_id_says_whether_its_holder_was_retired(qa_workspace):
     """Row ``RT-PKG-AN-AGENTS-CHAT-LIST-SAYS-WHO-OWNS-EACH-CHAT-AND-WHETHER-ITS-SESSION-IS-STILL-THERE``:
-    ``runtime.persona.chat.list`` answers the frame row's flag. Kill-mutation: answer ``False`` in
+    ``runtime.persona.chat.get`` answers the frame row's flag. Kill-mutation: answer ``False`` in
     ``chat_list.chat_list_row`` -> the retired holder's chat reads live, red."""
     placed, chat = _retired_chat("hist-list")
     live = _place("qa", "hist-list-live")
-    rows = {row["session_id"]: row for row in _rpc("runtime.persona.chat.list", {})["result"]["chats"]}
-    assert rows[chat]["holder_retired"] is True
-    assert rows[live["default_chat_session_id"]]["holder_retired"] is False
-
+    for held, retired in ((chat, True), (live["default_chat_session_id"], False)):
+        assert _rpc("runtime.persona.chat.get", {"session_id": held})["result"]["chat"]["holder_retired"] is retired

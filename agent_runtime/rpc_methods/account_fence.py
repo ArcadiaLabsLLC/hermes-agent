@@ -114,8 +114,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.operator.channel.get": (_W, "fenced: the channel's agent's workspace"),
     "runtime.operator.channel.list": (_W, "fenced: the readable workspaces' agents' channels"),
     "runtime.persona.chat.get": (_C, "chats.read_persona_chat(client_scope): the chat's owner rule"),
-    "runtime.persona.chat.list": (_C, "chats.read_persona_chat_list(client_scope): the chat's owner rule"),
-    "runtime.persona.chat.trace": (_C, "chats.read_owned_persona_chat_trace: the chat's owner rule"),
     "runtime.persona.get": (_W, "the install's template; its placements fenced to the readable workspaces"),
     "runtime.persona.instance.detail": (_W, "fenced: the agent's workspace (a persona id answers its template)"),
     "runtime.persona.instance.list": (_W, "fenced: the workspace or realm asked, or the readable workspaces' newest"),
@@ -123,7 +121,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.persona.instance.steering": (_W, "fenced: the workspace, and each parent's own workspace"),
     "runtime.persona.instance.subscribe": (_W, "fenced: the workspace, at subscribe"),
     "runtime.persona.list": (_W, "the install's templates; their placements fenced to the readable workspaces"),
-    "runtime.persona.prewarm": (_I, "warms a template's visibility memos; answers no fact"),
     "runtime.pets.gallery": (_I, "the install's pet library"),
     "runtime.pets.sprite": (_I, "the install's pet library"),
     "runtime.pets.thumb": (_I, "the install's pet library"),
@@ -131,8 +128,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.profiles.avatar": (_I, "an agent profile's avatar, an install-wide template"),
     "runtime.prompt_observability.agent": (_W, "fenced: the agent's workspace; then only its own chat's prompt "
                                                "(ArtifactReader.admits)"),
-    "runtime.prompt_observability.revision": (_W, "fenced: the agent's workspace; then only its own chat's prompt "
-                                                  "(ArtifactReader.admits)"),
     "runtime.provider.list": (_I, "the install's model providers"),
     "runtime.provider.models": (_I, "the install's model providers"),
     "runtime.provider.usage": (_I, "the install's model providers"),

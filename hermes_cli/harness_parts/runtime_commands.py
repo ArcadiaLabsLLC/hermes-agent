@@ -22,101 +22,9 @@ __all__ = [
     "_cmd_config",
     "_cmd_contracts_dump",
     "_cmd_health",
-    "_cmd_persona_chat_history",
-    "_cmd_persona_instance_chat_bindings",
     "_cmd_status",
 ]
 
-
-
-def _cmd_persona_instance_chat_bindings(args) -> int:
-    """READ-ONLY: which persona instances point at a chat session SessionDB lost.
-
-    H4 of ``docs/agent-runtime-harness/archive/realm-pull-live-projection.md``.
-    This is the ONE question behind Mission Control's amber
-    ``projection drops N`` chip when the reason code is ``session_not_in_db``:
-    ``persona_chat_history`` is a READ-ONLY projection, so it can only hide the
-    row and account a permanent parity drop, and until H3 the drop shipped with
-    no sample at all. Answering it used to mean a Python join over a saved
-    snapshot.
-
-    This verb has no write mode. It is the chat-binding probe alone, called with ``apply=False``, which the store method's own tests pin as
-    writing no row and emitting no event.
-
-    THE SKIP IS THE POINT, not an error path. ``repair_missing_chat_session_
-    bindings`` fails closed unless THIS process explicitly named the head home
-    (``HERMES_HEAD_HOME``, or a relay context): a maintenance verb run under a
-    profile home probes that profile's POPULATED database and reads every
-    operator chat as absent — the live 2026-07-25 incident cleared 10 healthy
-    bindings exactly that way. A read-only view built on a misrouted database
-    would not clear them, it would just NAME ten innocent instances, which is
-    the same lie one step earlier. So the guard stays, the skip reason is
-    printed with the way through, and the exit code says the question was not
-    answered rather than answering "nothing is stale".
-
-    Exit 0 = answered (whether or not anything is stale). Exit 1 = not answered.
-    A zero for "I could not tell" is the silent drop this runtime keeps refusing.
-    """
-
-    from agent_runtime.agents import PersonaInstanceStore, repair_missing_chat_session_bindings
-    from agent_runtime.chats import resolve_process_chat_scope
-    from agent_runtime.install_roots import attach_root_observability
-
-    report = repair_missing_chat_session_bindings(PersonaInstanceStore(), apply=False)
-    skipped = report.get("skipped")
-    # ``repaired`` is the report-only arm's list of CANDIDATES — nothing was
-    # repaired here and the word at this surface says so.
-    stale = list(report.get("repaired") or [])
-    held = list(report.get("held") or [])
-    # ``chat_scope`` is this verb's whole subject, stated on the wire. The
-    # answer is a judgement about a SessionDB, so both of its shapes are read
-    # off the head this process resolved: ``stale_count: 0`` is "clean" only if
-    # the probed state.db is the operator's, and a named stale row is an
-    # accusation against a live instance that is false the same way. ``source:
-    # "ambient_home"`` beside either says nobody named the head (the 2026-08-12
-    # ambient chat-history incident), the same tell ``persona-chat history``
-    # stamps.
-    data = attach_root_observability(
-        {
-            "read_only": True,
-            "answered": skipped is None,
-            "skipped": skipped,
-            "stale": stale,
-            "stale_count": len(stale),
-            "held": held,
-            "held_count": len(held),
-        },
-        chat_scope=resolve_process_chat_scope,
-    )
-    if getattr(args, "json", False):
-        print(emit_json(data))
-    elif skipped:
-        print(
-            f"chat bindings: NOT ANSWERED ({skipped}) — nothing was judged stale, "
-            "and nothing was written."
-        )
-        if skipped == "head_home_not_authoritative":
-            print(
-                "  this process did not name the head home, so the session "
-                "database it would probe is not provably the operator's. Re-run "
-                "with HERMES_HEAD_HOME=<the head home> set."
-            )
-    else:
-        print(
-            f"chat bindings (read-only): stale={len(stale)} held={len(held)}; "
-            "nothing was written"
-        )
-        for item in stale:
-            print(
-                f"  - stale: {item['persona_instance_id']} -> missing session "
-                f"{item['session_id']} ({', '.join(item.get('cleared_fields') or [])})"
-            )
-        for item in held:
-            print(
-                f"  - held ({item['reason']}): {item['persona_instance_id']} "
-                f"-> {item['session_id']}"
-            )
-    return 1 if skipped else 0
 
 
 # S54 removed ``_archived_task_summary``: an archived-task formatter left over
@@ -276,58 +184,6 @@ def _cmd_contracts_dump(args) -> int:
 # ``_incident_history_row`` / ``_incident_cursor_ts`` pair (incident paging)
 # were removed here. Their readers were the mission-record verbs S8/S9 deleted;
 # the cursor helper's only caller was the row helper, so the pair went as one.
-
-
-def _cmd_persona_chat_history(args) -> int:
-    """Paged on-demand read of one persona chat session's message tail — the
-    fetch that replaces the tail S2 evicts from the frame. The frame carries the
-    recency pointer (session id + anchors); this returns the messages."""
-
-    from agent_runtime.chat_views import persona_chat_history_page
-
-    # ``chat_scope`` is the incident tell: a ``count: 0`` envelope says WHICH
-    # state.db it read (see ``agent_runtime.chat_views.history``).
-    data = persona_chat_history_page(
-        args.session_id, limit=getattr(args, "limit", 40), before=getattr(args, "before", None)
-    )
-    if getattr(args, "json", False):
-        print(emit_json(data))
-    elif data.get("ok") is False:
-        # A read that FAILED must never render as "no messages" — that is the
-        # exact sentence that makes an operator conclude the transcript is gone.
-        detail = str(data.get("error") or "").strip()
-        print(
-            f"could not read {args.session_id}: {data.get('error_kind') or 'error'}"
-            + (f" — {detail}" if detail else "")
-        )
-    else:
-        lines = []
-        for message in data.get("messages") or []:
-            text = str(message.get("text") or "").splitlines()
-            head = text[0][:120] if text else ""
-            lines.append(f"{message.get('timestamp') or '-'} {message.get('role')}: {head}")
-        print("\n".join(lines) if lines else f"no messages for {args.session_id}")
-    return 0 if data.get("ok") is not False else 2
-
-
-def _cmd_persona_chat_tool_io(args) -> int:
-    """One tool call's full input and result, joined by ``tool_call_id`` — see
-    :func:`agent_runtime.chat_views.history.persona_chat_tool_io`."""
-
-    from agent_runtime.chat_views import persona_chat_tool_io
-
-    data = persona_chat_tool_io(args.session_id, args.tool_call_id, offset=getattr(args, "offset", 0))
-    if getattr(args, "json", False):
-        print(emit_json(data))
-    else:
-        for kind in ("tool_input", "tool_result"):
-            half = data.get(kind) or {}
-            if half.get("ok"):
-                more = f" (more from --offset {half['next_offset']})" if half.get("next_offset") is not None else ""
-                print(f"{kind} [{half.get('total_chars')} chars]{more}:\n{half.get('text') or ''}")
-            else:
-                print(f"{kind}: unavailable ({half.get('error_kind') or 'error'})")
-    return 0 if data.get("ok") else 2
 
 
 # STAGE 6 (2026-08-22): ``_cmd_rebuild_read_model`` and ``_cmd_read_projection``

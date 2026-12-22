@@ -9,10 +9,8 @@ with their Hermes profiles: placement refuses an agent whose profile is gone (``
 """
 
 from __future__ import annotations
-from agent_runtime.chats import bind_chat
 
 import json
-from types import SimpleNamespace
 
 import pytest
 
@@ -95,49 +93,6 @@ def test_an_agents_send_is_refused_in_the_sending_turn(monkeypatch):
     assert seen == []
 
 
-def test_an_operator_open_of_an_unplaced_agent_places_it():
-    """``persona instance open-chat --new-session`` naming only the agent.
-    Kill-mutation: answer ``persona_instance_id_for`` in ``open_chat._new_chat_target`` → red."""
-    from hermes_cli.harness_parts.persona.chat_commands import _cmd_persona_instance_open_chat
-
-    ensure_default_scope(boot=True)
-    payloads = []
-    args = SimpleNamespace(
-        persona_id=DEV, persona_instance_id=None, session_id=None, new_session=True, add_instance=False,
-        idempotency_key="open-1", title=None, select_session=True, client_scope=None, json=True,
-        payload_sink=payloads.append,
-    )
-    assert _cmd_persona_instance_open_chat(args) == 0, payloads
-    opened = payloads[-1]["persona_instance_id"]
-    assert opened != HIDDEN
-    assert PersonaInstanceStore().get(opened).workspace_id == DEFAULT_WORKSPACE_ID
-
-
-def test_an_open_naming_a_missing_hidden_copy_places_the_agent():
-    """Eternia's template console names ``personainst_<persona>`` on its New chat (read live 2026-11-21,
-    w1118a-mint: "persona instance not found: personainst_base"). With no row under that id the open means
-    the agent and places it. Kill-mutation: drop ``_unplaced_hidden_copy_persona`` in
-    ``open_chat._new_chat_target`` → refused ``persona_instance_not_found``, red."""
-    from hermes_cli.harness_parts.persona.chat_commands import _cmd_persona_instance_open_chat
-
-    ensure_default_scope(boot=True)
-    opened = set()
-    # Eternia sends the agent as ``persona:dev`` beside the id (read live); the id names the agent too.
-    for n, persona in enumerate((DEV, f"persona:{DEV}")):
-        payloads = []
-        args = SimpleNamespace(
-            persona_id=persona, persona_instance_id=HIDDEN, session_id=None, new_session=True, add_instance=False,
-            idempotency_key=f"open-hidden-{n}", title=None, select_session=True, client_scope=None, json=True,
-            payload_sink=payloads.append,
-        )
-        assert _cmd_persona_instance_open_chat(args) == 0, payloads
-        opened.add(payloads[-1]["persona_instance_id"])
-    (placed,) = opened  # the second open reuses the idle instance the first placed
-    assert placed.startswith(f"{HIDDEN}_agent_")
-    assert PersonaInstanceStore().get(placed).workspace_id == DEFAULT_WORKSPACE_ID
-    assert HIDDEN not in _stored_ids()
-
-
 def test_reading_the_addressable_roster_writes_no_row():
     """Kill-mutation: mint the scope's rows in ``addressing._addressable`` again → red."""
     from agent_runtime.running_work.dispatch.agent_chat.addressing import _addressable
@@ -161,93 +116,4 @@ def test_an_operator_send_from_another_workspace_reuses_the_idle_default_instanc
     idle = mint_placed_instance(DEV, workspace_id=DEFAULT_WORKSPACE_ID)
     before = _stored_ids()
     assert _resolve() == (idle.id, None)
-    assert _stored_ids() == before
-
-
-def test_a_refused_open_places_nothing():
-    """Seen in the lane's CLI read: ``open-chat --persona dev --new-session`` with no idempotency key
-    placed an instance, then refused ``idempotency_key_required``. The key is checked first now.
-    Kill-mutation: drop the key check before ``reuse_or_place`` in the open → red."""
-    from hermes_cli.harness_parts.persona.chat_commands import _cmd_persona_instance_open_chat
-
-    ensure_default_scope(boot=True)
-    before = _stored_ids()
-    payloads = []
-    args = SimpleNamespace(
-        persona_id=DEV, persona_instance_id=None, session_id=None, new_session=True, add_instance=False,
-        idempotency_key=None, title=None, select_session=True, client_scope=None, json=True,
-        payload_sink=payloads.append,
-    )
-    assert _cmd_persona_instance_open_chat(args) == 2
-    assert payloads[-1]["error_kind"] == "idempotency_key_required"
-    assert _stored_ids() == before
-
-
-def _discovered_profile_agent(name: str) -> str:
-    """Profile discovery's record for hermes profile ``name`` (``reconcile_profile_personas``), over the
-    real profile it discovered: an agent whose profile is gone is never placed."""
-    from hermes_cli.profiles import create_profile
-    from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.vocabulary import AutonomyLevel
-    from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
-    from agent_runtime.agents import AgentStore
-
-    persona_id = f"profile_{name}"
-    create_profile(name, no_alias=True, no_skills=True)
-    AgentStore().save(AgentPersona(
-        id=persona_id, display_name=name.title(), role=PROFILE_ROLE_SENTINEL,
-        autonomy=AutonomyLevel.PROPOSE_ONLY.value, hermes_profile=name,
-        include_profile_memory=True, readiness={"auto_discovered_profile": True},
-    ))
-    return persona_id
-
-
-def _open_new_chat(persona_id: str, instance_id: str, key: str) -> tuple[int, dict]:
-    from hermes_cli.harness_parts.persona.chat_commands import _cmd_persona_instance_open_chat
-
-    payloads = []
-    args = SimpleNamespace(
-        persona_id=persona_id, persona_instance_id=instance_id, session_id=None, new_session=True,
-        add_instance=False, idempotency_key=key, title=None, select_session=True, client_scope=None, json=True,
-        payload_sink=payloads.append,
-    )
-    return _cmd_persona_instance_open_chat(args), payloads[-1]
-
-
-def test_a_new_chat_on_a_profile_agent_with_no_channel_places_it():
-    """Eternia row MC-FU-A-CHAT-CAN-BE-STARTED-ON-YOUR-PHONES-AGENT-FROM-THE-PHONE-AND-FROM-YOUR-COMPUTER, seen
-    live 2026-11-26: on a fresh account namespace Base is profile discovery's ``profile_base``, a template
-    only, and Eternia's first send names ``personainst_profile_base``; the open answered "persona instance
-    not found: personainst_profile_base". With no row under the channel id the open means the agent and
-    places it. Kill-mutations: answer None for every ``profile_`` candidate in
-    ``_unplaced_hidden_copy_persona``, or drop ``and hidden_copy_of is None`` in ``_new_chat_target`` → red."""
-    ensure_default_scope(boot=True)
-    persona_id = _discovered_profile_agent("base")
-    channel = persona_instance_id_for(persona_id)
-    opened = set()
-    for n, persona in enumerate((persona_id, f"persona:{persona_id}")):
-        code, payload = _open_new_chat(persona, channel, f"open-profile-{n}")
-        assert code == 0, payload
-        opened.add(payload["persona_instance_id"])
-    (placed,) = opened  # the second open reuses the idle instance the first placed
-    assert placed.startswith(f"{channel}_agent_")
-    assert PersonaInstanceStore().get(placed).workspace_id == DEFAULT_WORKSPACE_ID
-    assert channel not in _stored_ids()
-
-
-def test_a_profile_agents_standing_channel_still_opens_as_itself():
-    """A row under ``personainst_profile_<name>`` (a profile's own held channel) is opened as itself; a profile
-    the roster does not hold is not placed and stays not found."""
-
-    ensure_default_scope(boot=True)
-    persona_id = _discovered_profile_agent("alice")
-    channel = persona_instance_id_for(persona_id)
-    bind_chat(PersonaInstanceStore(), persona_id=persona_id, session_id=f"persona_chat_{channel}_0123456789ab")
-    code, payload = _open_new_chat(persona_id, channel, "open-channel")
-    assert code == 0, payload
-    assert payload["persona_instance_id"] == channel
-
-    before = _stored_ids()
-    code, payload = _open_new_chat("profile_nobody", persona_instance_id_for("profile_nobody"), "open-nobody")
-    assert code == 2 and payload["error_kind"] == "persona_instance_not_found", payload
     assert _stored_ids() == before

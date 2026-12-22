@@ -61,8 +61,6 @@ ATTACHING_DELEGATES = {
     "realm_agents_set": False,
     "realm_adopt": False,
 }
-#: The old chat engine's, held by ``test_every_chat_history_delegate_attaches``.
-CHAT_HISTORY_DELEGATES = {"persona_chat_history_page": True, "persona_chat_tool_io": True}
 
 # The charsheet family answers from the install-wide character library under the
 # HERMES home, not from the store root, so its envelopes carry ``home``
@@ -122,10 +120,8 @@ LEDGER: dict[str, str] = {
         # the profile:<name> branch of tool_diff (w1015b-con-x, 7c6d1e1fce6)
         "_cmd_profile_permission_preview",
         "_cmd_persona_permission_set",
-        "_cmd_persona_instance_create", "_cmd_persona_instance_open_chat",
-        "_cmd_persona_chat_delete",
-        "_cmd_mission_chat_steer", "_cmd_mission_chat_queue_skill",
-        "_cmd_mission_chat_turn_resolve",
+        "_cmd_persona_instance_create",
+        "_cmd_mission_chat_steer",
         "_cmd_persona_instance_retire",
         "_cmd_persona_instance_steer",
         "_cmd_persona_instance_return_summary",
@@ -212,7 +208,7 @@ def _handlers() -> dict[str, dict]:
     as it was to the name set; ``ATTACHING_DELEGATES`` is the door for it.
     """
 
-    delegates = {**ATTACHING_DELEGATES, **CHAT_HISTORY_DELEGATES}
+    delegates = ATTACHING_DELEGATES
     direct: dict[str, dict] = {}
     calls: dict[str, set[str]] = {}
     starts: dict[tuple[str, str], str] = {}
@@ -313,13 +309,6 @@ def test_chat_lanes_stamp_chat_scope():
     _require_chat_scope(CHAT_SCOPE_REQUIRED)
 
 
-def test_the_old_chat_lanes_stamp_chat_scope():
-    """The old chat engine's reads, and ``_cmd_persona_instance_chat_bindings``: it judges chat bindings AGAINST a
-    SessionDB, so a wrong head hides a stale one or accuses a live instance (2026-07-25: 10 healthy ones cleared)."""
-    _require_chat_scope({"_cmd_persona_chat_history", "_cmd_persona_chat_tool_io",
-                         "_cmd_persona_instance_chat_bindings"})
-
-
 def test_the_scan_sees_the_known_adopters():
     """Self-check against detection vacuity: if the attach predicate stops
     matching (rename, import shape change), this fails before the main gate
@@ -396,21 +385,6 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
     for name, envelope in produced.items():
         assert "resolution" in envelope, f"{name} no longer attaches the resolution block"
         assert ("chat_scope" in envelope) is ATTACHING_DELEGATES[name], name
-
-
-def test_every_chat_history_delegate_attaches(monkeypatch):
-    from agent_runtime.chat_views import persona_chat_history_page, persona_chat_tool_io
-
-    monkeypatch.setattr(
-        "agent_runtime.chats.sessions.persona_chat_history.persona_chat_session_messages",
-        lambda **kw: {"ok": True, "messages": [], "count": 0},
-    )
-    monkeypatch.setattr(
-        "agent_runtime.chats.sessions.persona_chat_history.content.read_chat_content",
-        lambda params: {"ok": False, "error_kind": "content_unavailable"},
-    )
-    for envelope in (persona_chat_history_page("s1"), persona_chat_tool_io("s1", "call_1")):
-        assert "resolution" in envelope and "chat_scope" in envelope
 
 
 def test_every_charsheet_seam_states_its_home(monkeypatch, tmp_path, capsys):

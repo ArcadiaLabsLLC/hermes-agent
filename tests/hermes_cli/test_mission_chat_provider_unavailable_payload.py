@@ -27,9 +27,6 @@ from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 
 from .test_mission_chat_budget_payload import (
-    _NEGATIONS,
-    _RESOLVE_INSTRUCTIONS,
-    _RESOLVE_VERBS,
     _SESSION_ID,
     _args,
     _seed,
@@ -98,16 +95,6 @@ def test_the_record_is_terminal_and_carries_the_harness_block(unavailable_envelo
     assert record["state"] not in INFLIGHT_TURN_STATES
     assert record["provider_refusal"]["status_code"] == 0
     assert record["provider_refusal"]["reason"] == "provider_unavailable"
-
-
-def test_the_payload_never_routes_the_operator_to_turn_resolve(unavailable_envelope):
-    _, payload = unavailable_envelope
-    for text in (value for value in payload.values() if isinstance(value, str)):
-        lowered = text.lower()
-        for phrase in _RESOLVE_INSTRUCTIONS:
-            assert phrase not in lowered, f"{phrase!r} in {text!r}"
-        if any(verb in lowered for verb in _RESOLVE_VERBS):
-            assert any(negation in lowered for negation in _NEGATIONS), text
 
 
 def test_a_resend_of_the_same_id_reports_the_same_typed_pair(

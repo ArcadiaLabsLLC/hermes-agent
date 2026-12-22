@@ -262,8 +262,5 @@ ACCESS_OFF_ANSWERS: frozenset[str] = frozenset(
 CHANNEL_METHOD_ALLOWLIST: frozenset[str] = frozenset(
     {
         "runtime.channel.message",
-        "runtime.chat.message",
-        "runtime.chat.steer",
-        "runtime.persona.instance.open_chat",
     }
 )

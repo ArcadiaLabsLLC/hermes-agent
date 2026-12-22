@@ -29,9 +29,6 @@ from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 
 from .test_mission_chat_budget_payload import (
-    _NEGATIONS,
-    _RESOLVE_INSTRUCTIONS,
-    _RESOLVE_VERBS,
     _SESSION_ID,
     _args,
     _seed,
@@ -155,29 +152,6 @@ def test_a_resend_of_a_refused_id_reports_the_same_typed_pair(
     assert payload["journal_state"] == "provider_refused"
     assert "turn_resolution_required" not in payload
     assert payload["provider_refusal"]["reason"] == "usage_limit_reached"
-
-
-@pytest.mark.parametrize(
-    "envelope", ["refusal_envelope", "refused_spent_envelope"]
-)
-def test_refusal_payloads_never_tell_the_operator_to_turn_resolve(envelope, request):
-    """The sentence that cost the operator their second `hi`."""
-
-    _, payload = request.getfixturevalue(envelope)
-    texts = [value for value in payload.values() if isinstance(value, str)]
-    assert texts
-    for text in texts:
-        lowered = text.lower()
-        for phrase in _RESOLVE_INSTRUCTIONS:
-            assert phrase not in lowered, (
-                "a refused request never ran: it must never route the operator "
-                f"to a resolution verb (found {phrase!r} in {text!r})"
-            )
-        if any(verb in lowered for verb in _RESOLVE_VERBS):
-            assert any(negation in lowered for negation in _NEGATIONS), (
-                "a refusal payload may name turn-resolve only to say it is NOT "
-                f"needed (found an unnegated mention in {text!r})"
-            )
 
 
 def test_the_next_expected_names_the_wait(refusal_envelope):

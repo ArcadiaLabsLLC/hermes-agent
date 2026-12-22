@@ -8,7 +8,9 @@
    "door": "agent_runtime/vocabulary/__init__.py",
    "calls": [],
    "commands": [],
-   "pushes": []
+   "pushes": [
+    "runtime.chat.message"
+   ]
   },
   "install-roots": {
    "package": "agent_runtime",
@@ -144,7 +146,6 @@
     "runtime.admission.release",
     "runtime.admission.reserve",
     "runtime.admission.status",
-    "runtime.agent.conversation.create",
     "runtime.agent.create",
     "runtime.agent.delete",
     "runtime.agent.directory",
@@ -166,7 +167,6 @@
     "runtime.files.diff",
     "runtime.files.status",
     "runtime.persona.get",
-    "runtime.persona.instance.create",
     "runtime.persona.instance.detail",
     "runtime.persona.instance.list",
     "runtime.persona.instance.recall.set",
@@ -197,7 +197,10 @@
     "harness persona-instance detail"
    ],
    "pushes": [
-    "runtime.persona.instance.changed"
+    "runtime.chat.message",
+    "runtime.persona.instance.changed",
+    "runtime.persona.instance.create",
+    "runtime.persona.prewarm"
    ]
   },
   "chats": {
@@ -205,31 +208,21 @@
    "module": "agent_runtime.chats",
    "door": "agent_runtime/chats/__init__.py",
    "calls": [
+    "runtime.persona.chat.get",
+    "runtime.persona.chat.rule.set"
+   ],
+   "commands": [],
+   "pushes": [
+    "runtime.chat.message",
+    "runtime.chat.queue_skill",
+    "runtime.conversation.send",
     "runtime.home.next_chat.ensure",
     "runtime.home.next_chat.get",
     "runtime.persona.chat.archive",
-    "runtime.persona.chat.content",
-    "runtime.persona.chat.delete",
-    "runtime.persona.chat.get",
     "runtime.persona.chat.history",
-    "runtime.persona.chat.history.search",
     "runtime.persona.chat.list",
-    "runtime.persona.chat.queue",
-    "runtime.persona.chat.rename",
-    "runtime.persona.chat.rule.set",
     "runtime.persona.chat.trace",
-    "runtime.persona.chat.unarchive",
     "runtime.persona.instance.open_chat"
-   ],
-   "commands": [
-    "harness persona chat delete",
-    "harness persona chat history",
-    "harness persona chat tool-io",
-    "harness persona instance open-chat",
-    "harness persona-instance chat-bindings"
-   ],
-   "pushes": [
-    "runtime.conversation.send"
    ]
   },
   "chat-turn": {
@@ -237,25 +230,27 @@
    "module": "agent_runtime.chat_turn",
    "door": "agent_runtime/chat_turn/__init__.py",
    "calls": [
-    "runtime.chat.clarify.dismiss",
     "runtime.chat.goal.clear",
     "runtime.chat.goal.pause",
     "runtime.chat.goal.resume",
     "runtime.chat.goal.set",
     "runtime.chat.goal.status",
-    "runtime.chat.message",
-    "runtime.chat.steer",
-    "runtime.chat.turn.resolve",
-    "runtime.chat.turn_audit",
-    "runtime.persona.prewarm"
+    "runtime.chat.turn_audit"
    ],
    "commands": [
     "harness mission-chat audit",
     "harness mission-chat message",
-    "harness mission-chat steer",
-    "harness mission-chat turn-resolve"
+    "harness mission-chat steer"
    ],
-   "pushes": []
+   "pushes": [
+    "runtime.chat.message",
+    "runtime.chat.steer",
+    "runtime.home.next_chat.ensure",
+    "runtime.operator.conversation.status",
+    "runtime.operator.conversation.stop",
+    "runtime.persona.instance.open_chat",
+    "runtime.persona.prewarm"
+   ]
   },
   "app-functions": {
    "package": "agent_runtime",
@@ -293,7 +288,6 @@
    "module": "agent_runtime.skills",
    "door": "agent_runtime/skills/__init__.py",
    "calls": [
-    "runtime.chat.queue_skill",
     "runtime.harness.skills.sync",
     "runtime.persona.set_skills",
     "runtime.realm.skills.list",
@@ -306,7 +300,6 @@
     "runtime.workspace.skills.remove"
    ],
    "commands": [
-    "harness mission-chat queue-skill",
     "harness persona set-skills",
     "harness skills catalog",
     "harness skills delete",
@@ -854,19 +847,15 @@
     "runtime.operator.conversation.history.status",
     "runtime.operator.conversation.list",
     "runtime.operator.conversation.memory",
-    "runtime.operator.conversation.message",
     "runtime.operator.conversation.model.facts",
     "runtime.operator.conversation.model.select",
     "runtime.operator.conversation.models",
     "runtime.operator.conversation.permissions",
-    "runtime.operator.conversation.read",
     "runtime.operator.conversation.redo.apply",
     "runtime.operator.conversation.redo.available",
     "runtime.operator.conversation.redo.preview",
     "runtime.operator.conversation.settings",
     "runtime.operator.conversation.skills",
-    "runtime.operator.conversation.status",
-    "runtime.operator.conversation.stop",
     "runtime.operator.conversation.subagents.capabilities",
     "runtime.operator.conversation.subagents.history",
     "runtime.operator.conversation.subagents.list",
@@ -1073,8 +1062,7 @@
     "runtime.persona.set_context",
     "runtime.prompt_context.chat",
     "runtime.prompt_context.show",
-    "runtime.prompt_observability.agent",
-    "runtime.prompt_observability.revision"
+    "runtime.prompt_observability.agent"
    ],
    "commands": [
     "harness persona set-context",
@@ -1179,6 +1167,8 @@
    "commands": [],
    "pushes": [
     "runtime.character",
+    "runtime.chat.message",
+    "runtime.chat.steer",
     "runtime.discussion.changed",
     "runtime.gateway.listen.changed",
     "runtime.gateway.peers.changed",
@@ -1188,7 +1178,6 @@
     "runtime.office.surface_update",
     "runtime.operator.channel.deliveries.subscribe",
     "runtime.persona.instance.changed",
-    "runtime.persona_instance.open_chat",
     "runtime.speech.recognize.partial",
     "runtime.speech.synthesize.chunk"
    ]
@@ -1236,7 +1225,10 @@
     "harness update check",
     "harness verify"
    ],
-   "pushes": []
+   "pushes": [
+    "runtime.chat.message",
+    "runtime.chat.steer"
+   ]
   },
   "command-start": {
    "package": "hermes_cli",

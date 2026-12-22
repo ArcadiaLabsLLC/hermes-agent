@@ -2,8 +2,7 @@
 
 **What it cost.** Live 2026-10-07 00:44-00:45 (``dev_agent_8b319ebf``, serve w18) the first turn
 after 35 s and after 2.5 min idle took 1139 / 1729 ms anchor -> ``request_sent`` and opened a new
-connection; the next turn, 10 s later, 481 ms on a pooled one. Two causes, both reproduced offline
-(``tests/agent_runtime/test_idle_turn_guard_downstream.py``):
+connection; the next turn, 10 s later, 481 ms on a pooled one. Two causes, both reproduced offline:
 
 * **Expired memos rebuilt inside the window.** The installed-skill catalog memo
   (``prompt_observability.skills_resolver``, 15 s TTL) answered stale and started its refresh walk

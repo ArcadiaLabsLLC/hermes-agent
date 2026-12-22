@@ -1155,11 +1155,11 @@ def _mission_chat_door_bound(_reset_snapshot_catalog_memos):
     from hermes_cli.harness_parts.start_time_setup import wire_chat_core_hooks
 
     door = mission_chat_slots._DOOR
-    previous = dict(door.verbs), door.resolvers
+    previous = door.resolvers
     bind_mission_chat_door()
     wire_chat_core_hooks()
     yield
-    door.verbs, door.resolvers = previous
+    door.resolvers = previous
 
 
 @pytest.fixture(autouse=True)

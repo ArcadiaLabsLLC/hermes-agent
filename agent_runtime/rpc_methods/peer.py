@@ -210,8 +210,7 @@ def _peer_agent_chat_execute(
         return _not_a_peer(
             rid,
             "peer.agent_chat.execute runs a turn on behalf of a PAIRED INSTALL, "
-            "and this connection proved none; a local client sends chat turns "
-            "with runtime.chat.message",
+            "and this connection proved none",
         )
 
     if session_owner_chats():
@@ -293,8 +292,8 @@ def _peer_agent_chat_cancel(
         return _not_a_peer(
             rid,
             "peer.agent_chat.cancel stops a turn a PAIRED INSTALL asked for, and "
-            "this connection proved none; a local client stops its turns with "
-            "runtime.operator.conversation.stop or runtime.work.cancel",
+            "this connection proved none; a local client stops its work with "
+            "runtime.work.cancel",
         )
     dispatch_id = _text_param(params, "dispatch_id")
     if dispatch_id is None or len(dispatch_id) > 160:

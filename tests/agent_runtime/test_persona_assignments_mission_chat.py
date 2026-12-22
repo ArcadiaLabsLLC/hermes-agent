@@ -6,7 +6,7 @@ Split from one 5,169-line file so the per-file runner parallelises it
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
+from agent_runtime.chats import bind_chat
 
 from agent_runtime.upstream_doors import transcript_rows
 from persistence.conversation.sessions import NewSession
@@ -27,13 +27,6 @@ from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary,
 from agent_runtime.chats import persona_chat_history_summary
 from agent_runtime.chat_tools.permission_default import default_permission_mode
 from agent_runtime.upstream_doors import session_store
-from hermes_cli.harness_parts.persona import (
-    chat_coordinator,
-    chat_tickets_commands,
-    lifecycle_commands,
-    chat_commands,
-)
-from agent_runtime.chats.sessions import open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_target, chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine import chat_frame_emitter
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
@@ -181,69 +174,6 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
     assert "mission_control_chat_model_override" not in config_row
 
 
-def test_a_draft_chats_first_send_pins_its_model_to_the_new_session_only(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    """Owner ruling 2026-10-15: a model picked in a DRAFT chat is held by the Launcher and
-    rides the first send; hermes pins it to the session that draft minted. The next send
-    (no model) keeps it, and the agent's other chat and its default are untouched."""
-
-    from argparse import Namespace
-
-    cfg = _assignment_config()
-    cfg.personas["dev"] = {"hermes_profile": "profile-dev"}
-    # The agent's model is its profile's (owner 2026-12-20).
-    hold_model("profile-dev", model="gpt-default", provider="openai-codex", api_mode="codex_responses")
-    db = _TranscriptDB()
-    for module in (chat_turn_anchor, lifecycle_commands):
-        monkeypatch.setattr(module, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
-    monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
-    seen: list[str | None] = []
-
-    class _FakeRuntime:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def mission_chat_reply(self, persona_arg, message, **kwargs):
-            seen.append(kwargs.get("model_override"))
-            return SimpleNamespace(final_response="ok", input_tokens=1, output_tokens=1,
-                                   total_tokens=2, raw={})
-
-    monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
-    instance = create_operator_chat(PersonaInstanceStore(), persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Dev")
-    first_thread = instance.default_chat_session_id
-    assert chat_commands._cmd_persona_instance_open_chat(Namespace(
-        persona_id="dev", persona_instance_id=instance.id, session_id=None, new_session=True,
-        idempotency_key="draft-chat-1", add_instance=False, json=True,
-    )) == 0
-    draft_session = json.loads(capsys.readouterr().out)["session_id"]
-    assert draft_session and draft_session != first_thread
-
-    def send(client_message_id, model):
-        return chat_turn_message._cmd_mission_chat_message(unserved_turn(SimpleNamespace(
-            persona_id="dev", persona_instance_id=instance.id, session_id=draft_session,
-            task_id=None, goal_id=None, title=None, message="hello", provider=None,
-            model=model, use_agent_default=False, surface_prompt="", intent_hint="chat",
-            requested_by="test", client_message_id=client_message_id, stream=False,
-            max_seconds=5.0, json=True,
-        )))
-
-    assert send("draft_first", "anthropic/claude-sonnet-4") == 0
-    first = json.loads(capsys.readouterr().out)
-    assert first["session_id"] == draft_session
-    assert first["model_selection"]["effective_model"] == "anthropic/claude-sonnet-4"
-    assert send("draft_second", None) == 0
-    second = json.loads(capsys.readouterr().out)
-    assert second["model_selection"]["effective_model"] == "anthropic/claude-sonnet-4"
-    assert seen == ["anthropic/claude-sonnet-4", "anthropic/claude-sonnet-4"]
-    pinned = stored_config(db, draft_session)
-    assert pinned["mission_control_chat_model_override"]["model"] == "anthropic/claude-sonnet-4"
-    assert "mission_control_chat_model_override" not in stored_config(db, first_thread)
-    assert _profile_model("profile-dev") == "gpt-default"
-
-
 def test_mission_chat_model_override_rejects_bad_values_before_turn_is_written(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
@@ -281,152 +211,6 @@ def test_mission_chat_model_override_rejects_bad_values_before_turn_is_written(
     assert payload["error_kind"] == "invalid_chat_model_override"
     assert "Hermes profile defaults were not changed" in payload["next_expected"]
     assert transcript_rows(db, "persona_chat_personainst_dev_agent_1") == []
-
-
-def test_mission_chat_queues_skill_for_next_turn_once(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    from agent_runtime.skills import pending_skills_for_next_turn
-
-    cfg = _assignment_config()
-    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
-    db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
-
-    from agent import skill_utils
-
-    skill_root = isolate_agent_runtime_root / "skills"
-    manifest = skill_root / "deep-audit" / "SKILL.md"
-    manifest.parent.mkdir(parents=True)
-    manifest.write_text("---\nname: deep-audit\n---\nbody\n", encoding="utf-8")
-    monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [skill_root])
-
-    code = chat_coordinator._cmd_mission_chat_queue_skill(
-        SimpleNamespace(
-            persona_id="dev",
-            persona_instance_id="personainst_dev_agent_1",
-            session_id="persona_chat_personainst_dev_agent_1",
-            skill="deep-audit",
-            json=True,
-        )
-    )
-
-    assert code == 0
-    payload = json.loads(capsys.readouterr().out)
-    assert payload["queued_skills"] == ["deep-audit"]
-    assert pending_skills_for_next_turn(
-        persona_id="dev",
-        session_id="persona_chat_personainst_dev_agent_1",
-    ) == ["deep-audit"]
-
-    from agent import skill_commands
-
-    monkeypatch.setattr(
-        skill_commands,
-        "build_preloaded_skills_prompt",
-        lambda skills, task_id=None: ("PRELOADED SKILL PROMPT", list(skills), []),
-    )
-    captured_prompts: list[str | None] = []
-
-    class _FakeRuntime:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def mission_chat_reply(self, persona_arg, message, **kwargs):
-            captured_prompts.append(kwargs.get("preloaded_skill_prompt"))
-            return SimpleNamespace(
-                final_response="skill queued",
-                input_tokens=1,
-                output_tokens=2,
-                total_tokens=3,
-                raw={
-                    "model_input_observability": {
-                        "kind": "redaction_safe_final_model_input",
-                        "message_count": 1,
-                        "messages": [],
-                    }
-                },
-            )
-
-    monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
-
-    def _message_args(client_id: str):
-        return SimpleNamespace(
-            persona_id="dev",
-            persona_instance_id="personainst_dev_agent_1",
-            session_id="persona_chat_personainst_dev_agent_1",
-            task_id=None,
-            goal_id=None,
-            title="Operator message",
-            message=f"turn {client_id}",
-            provider=None,
-            model=None,
-            use_agent_default=False,
-            surface_prompt="",
-            intent_hint="chat",
-            requested_by="test",
-            client_message_id=client_id,
-            stream=False,
-            max_seconds=5.0,
-            json=True,
-        )
-
-    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_message_args("client_skill_1"))) == 0
-    payload = json.loads(capsys.readouterr().out)
-    # The preload reaches the runtime inside its structural envelope so the
-    # transcript projection can strip it from the displayed operator text.
-    from agent_runtime.vocabulary import render_skill_preload_envelope
-
-    expected_preload = render_skill_preload_envelope(
-        skill_names=["deep-audit"],
-        skill_preload_content="PRELOADED SKILL PROMPT",
-    )
-    assert captured_prompts == [expected_preload]
-    assert "PRELOADED SKILL PROMPT" in expected_preload
-    assert payload["queued_skills_loaded"] == ["deep-audit"]
-    used = payload["prompt_observability"]["used_skills"]
-    assert used[0]["name"] == "deep-audit"
-    assert used[0]["source"] == "queued_next_turn_skill"
-    assert used[0]["resolution_status"] == "resolved"
-    assert used[0]["hash_tracked"] is True
-    assert used[0]["content_hash"]
-    assert pending_skills_for_next_turn(
-        persona_id="dev",
-        session_id="persona_chat_personainst_dev_agent_1",
-    ) == []
-
-    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_message_args("client_skill_2"))) == 0
-    json.loads(capsys.readouterr().out)
-    # No skill queued on the second turn -> no envelope at all.
-    assert captured_prompts == [expected_preload, ""]
-
-
-def test_queue_skill_rejects_missing_skill_without_pending_state(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    from agent_runtime.skills import pending_skills_for_next_turn
-    from tools import skills_tool
-
-    monkeypatch.setattr(skills_tool, "find_all_skills", list)
-
-    code = chat_coordinator._cmd_mission_chat_queue_skill(
-        SimpleNamespace(
-            persona_id="dev",
-            persona_instance_id="personainst_dev_agent_1",
-            session_id="persona_chat_personainst_dev_agent_1",
-            skill="missing-skill",
-            json=True,
-        )
-    )
-
-    assert code == 2
-    payload = json.loads(capsys.readouterr().out)
-    assert payload["ok"] is False
-    assert pending_skills_for_next_turn(
-        persona_id="dev",
-        session_id="persona_chat_personainst_dev_agent_1",
-    ) == []
 
 
 def test_prompt_observability_reports_redaction_safe_available_skill_catalog(
@@ -711,75 +495,6 @@ def test_mission_chat_retry_recovers_native_reply_before_refusing_a_rerun(
     ]
     assert len(projected) == 1
     assert projected[0].payload["persona_instance_id"] == instance.id
-
-
-def test_mission_chat_turn_resolve_requires_exact_owner_and_records_dismissal(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-
-    db = _TranscriptDB()
-    from agent_runtime.chat_verbs import turn_resolve as turn_resolve_verb
-
-    monkeypatch.setattr(turn_resolve_verb, "_default_persona_session_db", lambda: db)
-    owner = bind_chat(PersonaInstanceStore(),
-        persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_personainst_dev_agent_1"
-    )
-    foreign = add_instance(PersonaInstanceStore(),
-        persona_id="qa", placement_id="foreign-placement_agent_2"
-    )
-    db.sessions.create(
-        NewSession(
-            session_id=owner.default_chat_session_id,
-            source="agent_runtime_persona_chat",
-            model_config={"source": "agent_runtime_persona_chat", "persona_instance_id": owner.id},
-        )
-    )
-    for state in ("executing", "interrupted"):
-        transition_mission_chat_turn(
-            session_id=owner.default_chat_session_id,
-            client_message_id="client_ambiguous",
-            turn_id="client_ambiguous",
-            state=state,
-        )
-
-    bad_code = chat_tickets_commands._cmd_mission_chat_turn_resolve(
-        SimpleNamespace(
-            session_id=owner.default_chat_session_id,
-            client_message_id="client_ambiguous",
-            turn_id="client_ambiguous",
-            action="dismiss",
-            persona_instance_id=foreign.id,
-            reason="wrong owner",
-            json=True,
-        )
-    )
-    bad = json.loads(capsys.readouterr().out)
-    assert bad_code == 2
-    assert bad["error_kind"] == "foreign_chat_session"
-    assert mission_chat_turn_record(
-        session_id=owner.default_chat_session_id, client_message_id="client_ambiguous"
-    ).get("resolution") is None
-
-    code = chat_tickets_commands._cmd_mission_chat_turn_resolve(
-        SimpleNamespace(
-            session_id=owner.default_chat_session_id,
-            client_message_id="client_ambiguous",
-            turn_id="client_ambiguous",
-            action="dismiss",
-            persona_instance_id=owner.id,
-            reason="operator confirmed unknown outcome",
-            json=True,
-        )
-    )
-    payload = json.loads(capsys.readouterr().out)
-    record = mission_chat_turn_record(
-        session_id=owner.default_chat_session_id, client_message_id="client_ambiguous"
-    )
-    assert code == 0
-    assert payload["journal_state"] == "interrupted"
-    assert (record["state"], record["resolution"]) == ("interrupted", "dismiss")
-    assert record["resolution_actor"] == owner.id
-    assert record["resolution_reason"] == "operator confirmed unknown outcome"
 
 
 def test_mission_chat_new_turn_interrupts_prior_running_turn(

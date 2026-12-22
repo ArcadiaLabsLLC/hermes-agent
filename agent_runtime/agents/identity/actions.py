@@ -44,7 +44,7 @@ _METHOD = {
     _Action.COPY: "runtime.agent.create",
     _Action.DELETE: "runtime.agent.delete",
     _Action.PLACE: "runtime.agent.place",
-    _Action.OPEN: "runtime.persona.instance.open_chat",
+    _Action.OPEN: "runtime.persona.chat.rule.set",
 }
 
 

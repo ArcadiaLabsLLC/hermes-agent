@@ -411,19 +411,6 @@ GenUI editor. Calls outside a bound invocation remain valid library operations.
 `test_discussion_app_functions` and `test_persona_runtime_fake` prove wire
 provenance, native relay, logical task identity and operator context.
 
-## Existing operator conversation attachment
-
-`agent_runtime/rpc_methods/operator_conversation.py` registers three exact-target
-methods: `runtime.operator.conversation.read` at read tier, and `.message` and
-`.stop` at console tier. All validate installation, workspace, instance and
-existing session; none selects a default or creates a conversation worker.
-Read projects SessionDB, the turn journal, admission receipts and clarify tickets.
-Message calls the existing `perform_chat_turn`; Stop targets its exact admitted
-execution. See [turn ownership](05-chat-turn-lane.md#existing-operator-conversations).
-A settled turn's history row carries `turn_outcome` and its `executions[]` entry
-`left_behind` — the same stored block, copied, absent when nothing was recorded
-([what the turn left behind](05-chat-turn-lane.md#7-turn-durability-and-the-run-budget)).
-
 ## 1. The serve process model
 
 `hermes harness serve --ndjson` is one warm process replacing the per-call CLI
@@ -1282,7 +1269,6 @@ Office and chat operations. Agent Identity clients require contract 1 at revisio
 | `runtime.agent.create` | `_runtime_agent_create` | new template, plus one seat, chat root and actor when scoped |
 | `runtime.agent.place` | `_runtime_agent_place` | one more instance of an EXISTING agent + chat root + actor (no persona or profile) |
 | `runtime.agent.retire` | `_runtime_agent_retire` | the inverse of the above |
-| `runtime.persona.prewarm` | `_runtime_persona_prewarm` | warm a persona |
 | `runtime.chat.message` | `_runtime_chat_message` | send one mission-chat turn |
 | `runtime.chat.steer` | `_runtime_chat_steer` | steer the running turn |
 | `runtime.media.index` | `_runtime_media_index` | what media this install can hand over |
@@ -1398,8 +1384,7 @@ the origin `{owner: null, gateway: false}` — no `kind: work`, request, rows, l
 `chat_turn` running-work row carries no `work_request`, its settle goes to the chat (not to the Work
 executor's listeners), and the run is reported ended once, on its own turn's reply: `work.exec_settle` is
 emitted once per run and the board card shows the run as it ended. A steer too late for THAT turn is again
-the operator's own message. `steer_of` is stated the same way in every case. Pins:
-`tests/agent_runtime/test_late_steer_at_a_work_turn.py`.
+the operator's own message. `steer_of` is stated the same way in every case.
 
 **`images` on `runtime.chat.message` (RT-OPERATOR-CHAT-SEND-PERSONA, 2026-10-18).**
 `[{media_type: image/png|image/jpeg, data_b64}]`, at most 4, each at most 5 MiB
@@ -2130,9 +2115,7 @@ Every frame chat-history row (core and overlay, `persona_chat_frame_history`) ca
 the chat's waiting question's token, or `null` (row `RT-FU-THE-AGENT-LIST-SAYS-WHICH-CHATS-WAIT-FOR-YOUR-ANSWER`).
 A chat with a waiting question is always pinned into the frame, so a chat the frame lacks waits for
 nothing; the question itself stays in `conversation.read` (titles only). A turn that asks or answers
-moves it on its own overlay; a dismissal (`runtime.chat.clarify.dismiss`) appends
-`persona_chat.metadata_updated` with `change_kind: clarify_dismissed`, a turn-batch metadata kind
-beside `auto_title_updated`, so that root's overlay clears it.
+moves it on its own overlay.
 
 With the resident snapshot worker bound, the sections are read IN the worker
 (`snapshot.turn_section`, `turn_section_read.read_turn_sections`) on their own

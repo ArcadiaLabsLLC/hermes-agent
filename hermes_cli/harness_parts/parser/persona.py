@@ -15,7 +15,6 @@ from .lazy import lazy_module
 
 agent_commands = lazy_module("hermes_cli.harness_parts.agent_commands")
 chat_coordinator = lazy_module("hermes_cli.harness_parts.persona.chat_coordinator")
-chat_commands = lazy_module("hermes_cli.harness_parts.persona.chat_commands")
 chat_tickets_commands = lazy_module("hermes_cli.harness_parts.persona.chat_tickets_commands")
 context_memory_commands = lazy_module("hermes_cli.harness_parts.persona.context_memory_commands")
 chat_serve_route = lazy_module("hermes_cli.harness_parts.persona.chat_serve_route")
@@ -42,7 +41,7 @@ def add_persona(subs) -> None:
     persona = subs.add_parser("persona", help="Run bounded live-token diagnostics for one persona")
     persona_subs = persona.add_subparsers(dest="persona_command")
     _add_persona_read_verbs(persona_subs)
-    _add_persona_chat_and_model_verbs(persona_subs)
+    _add_persona_model_verbs(persona_subs)
     _add_persona_instance_verbs(persona_subs)
     _add_persona_slots_verbs(persona_subs)
 
@@ -156,32 +155,8 @@ def _add_persona_read_verbs(persona_subs) -> None:
     persona_permission_set.set_defaults(func=inspect_commands._cmd_persona_permission_set)
 
 
-def _add_persona_chat_and_model_verbs(persona_subs) -> None:
-    """``hermes harness persona chat / set-model / set-skills / set-context``."""
-    persona_chat = persona_subs.add_parser("chat", help="Manage durable persona chat sessions")
-    persona_chat_subs = persona_chat.add_subparsers(dest="persona_chat_command")
-    persona_chat_delete = persona_chat_subs.add_parser("delete", help="Delete a persona chat session and clear active persona bindings")
-    persona_chat_delete.add_argument("--session-id", required=True)
-    persona_chat_delete.add_argument("--persona", dest="persona_id", default=None)
-    persona_chat_delete.add_argument("--persona-instance-id", default=None)
-    persona_chat_delete.add_argument("--requested-by", default="cli")
-    persona_chat_delete.add_argument("--json", action="store_true")
-    persona_chat_delete.set_defaults(func=chat_commands._cmd_persona_chat_delete)
-    persona_chat_history = persona_chat_subs.add_parser("history", help="Page a persona chat session's complete redaction-safe transcript")
-    persona_chat_history.add_argument("--session-id", dest="session_id", required=True)
-    persona_chat_history.add_argument("--limit", type=int, default=40, help="Page size (clamped 1..40)")
-    persona_chat_history.add_argument("--before", default=None, help="Opaque cursor returned by the previous page")
-    persona_chat_history.add_argument("--json", action="store_true")
-    persona_chat_history.set_defaults(func=runtime_commands._cmd_persona_chat_history)
-    persona_chat_tool_io = persona_chat_subs.add_parser(
-        "tool-io", help="Read one tool call's full redacted input and result (the transcript keeps a head-cut copy)"
-    )
-    persona_chat_tool_io.add_argument("--session-id", dest="session_id", required=True)
-    persona_chat_tool_io.add_argument("--tool-call-id", dest="tool_call_id", required=True, help="The tool element's tool_call_id")
-    persona_chat_tool_io.add_argument("--offset", type=int, default=0, help="Window start; pass the previous answer's next_offset")
-    persona_chat_tool_io.add_argument("--json", action="store_true")
-    persona_chat_tool_io.set_defaults(func=runtime_commands._cmd_persona_chat_tool_io)
-
+def _add_persona_model_verbs(persona_subs) -> None:
+    """``hermes harness persona set-model / set-skills / set-context``."""
     persona_set_model = persona_subs.add_parser("set-model", help="Set an agent's provider/model in its Hermes profile's config.yaml (instances without their own override follow it)")
     persona_set_model.add_argument("persona_id", help="Persona id or profile_<name>")
     persona_set_model.add_argument("--provider", default=None, help="Provider lane (canonical name or alias; api_mode is derived from it)")
@@ -225,7 +200,7 @@ def _add_persona_instance_verbs(persona_subs) -> None:
 
 
 def _add_persona_instance_lifecycle_verbs(persona_instance_subs) -> None:
-    """``hermes harness persona instance create / open-chat / retire``."""
+    """``hermes harness persona instance create / retire``."""
     persona_instance_create = persona_instance_subs.add_parser("create", help="Create an Agent Profile (operator chat channel; requires --display-name), place one more instance of an agent (--add-instance, runtime.agent.place) or make a new agent (--independent-agent, runtime.agent.create)")
     persona_instance_create.add_argument("--persona", dest="persona_id", required=True)
     persona_instance_create.add_argument("--title", required=True, help="Fallback display name when --display-name is empty (launcher wire-compat)")
@@ -248,26 +223,6 @@ def _add_persona_instance_lifecycle_verbs(persona_instance_subs) -> None:
     # the live display-name fallback above.
     persona_instance_create.add_argument("--json", action="store_true")
     persona_instance_create.set_defaults(func=lifecycle_commands._cmd_persona_instance_create)
-    persona_instance_open = persona_instance_subs.add_parser("open-chat", help="Bind a persona instance to a durable chat session without ticking")
-    persona_instance_open.add_argument("--persona", dest="persona_id", required=True)
-    persona_instance_open.add_argument("--persona-instance-id", default=None, help="Exact existing persona instance to bind when minting a new chat")
-    persona_instance_open.add_argument("--session-id", default=None)
-    persona_instance_open.add_argument("--new-session", action="store_true", help="Mint and select a fresh server-owned chat session for the target instance")
-    persona_instance_open.add_argument("--idempotency-key", default=None, help="Stable retry key required with --new-session")
-    persona_instance_open.add_argument("--requested-by", default="cli")
-    # Correlation-id plan P2: the gesture token. Rides ``persona_instance.chat_opened`` and its paired row;
-    # absent → both byte-identical. Not on ``--new-session``: that branch is a
-    # chat-root mint with no placement gesture behind it.
-    persona_instance_open.add_argument("--correlation-id", dest="correlation_id", default=None)
-    _add_coordinator_permission_args(persona_instance_open)
-    persona_instance_open.add_argument("--json", action="store_true")
-    persona_instance_open.set_defaults(func=chat_commands._cmd_persona_instance_open_chat)
-    # `persona instance resolve-chat-turn` lived here until 2026-08-19: a
-    # second parser binding the SAME handler as `mission-chat turn-resolve`,
-    # with the same four required flags and the instance id positional instead
-    # of a flag. Two spellings for one operation, zero invocations in either
-    # repo, and the launcher has always emitted `turn-resolve` — so the alias
-    # could only ever be reached by a human who read the wrong doc line.
     # S70 removed `persona instance message`. It queued a "free-floating
     # persona assignment" — a lane whose only durable consumer was the tick
     # loop removed by the 2026-07-30 chat-only purge (a queued row dead-ended
@@ -377,28 +332,9 @@ def add_mission_chat(subs) -> None:
     mission_chat = subs.add_parser("mission-chat", help="Canonical Mission Control chat path")
     mission_chat_subs = mission_chat.add_subparsers(dest="mission_chat_command")
     _add_mission_chat_message(mission_chat_subs)
-    mission_chat_queue_skill = mission_chat_subs.add_parser("queue-skill", help="Load a skill on the next Mission Control chat turn")
-    mission_chat_queue_skill.add_argument("--persona", dest="persona_id", required=True)
-    mission_chat_queue_skill.add_argument("--persona-instance-id", default=None)
-    mission_chat_queue_skill.add_argument("--session-id", required=True)
-    mission_chat_queue_skill.add_argument("--skill", action="append", default=[])
-    mission_chat_queue_skill.add_argument("--skills", nargs="+", default=[])
-    mission_chat_queue_skill.add_argument("--json", action="store_true")
-    mission_chat_queue_skill.set_defaults(func=chat_coordinator._cmd_mission_chat_queue_skill)
     mission_chat_steer = mission_chat_subs.add_parser("steer", help="Steer an active streamed Mission Control chat turn")
     add_mission_chat_steer_args(mission_chat_steer)
     mission_chat_steer.set_defaults(func=chat_coordinator._cmd_mission_chat_steer)
-    mission_chat_resolve = mission_chat_subs.add_parser(
-        "turn-resolve", help="Dismiss an interrupted turn's notice (its state and facts are kept)"
-    )
-    mission_chat_resolve.add_argument("--session-id", required=True)
-    mission_chat_resolve.add_argument("--client-message-id", required=True)
-    mission_chat_resolve.add_argument("--turn-id", default=None)
-    mission_chat_resolve.add_argument("--persona-instance-id", default=None)
-    from agent_runtime.chat_turn import TurnResolution
-    mission_chat_resolve.add_argument("--action", choices=list(TurnResolution), required=True)
-    mission_chat_resolve.add_argument("--json", action="store_true")
-    mission_chat_resolve.set_defaults(func=chat_tickets_commands._cmd_mission_chat_turn_resolve)
     _add_mission_chat_audit(mission_chat_subs)
 
 
@@ -417,18 +353,6 @@ def add_persona_instance(subs) -> None:
     persona_instance_subs = persona_instance.add_subparsers(
         dest="persona_instance_command", required=True
     )
-    # H4 (plan realm-pull-live-projection). Read-only by construction: it has no write mode.
-    persona_instance_chat_bindings = persona_instance_subs.add_parser(
-        "chat-bindings",
-        help=(
-            "READ-ONLY: name every persona instance whose bound chat session "
-            "SessionDB no longer holds — the producer of the snapshot's "
-            "`session_not_in_db` parity drop. Never writes"
-        ),
-    )
-    persona_instance_chat_bindings.add_argument("--json", action="store_true")
-    persona_instance_chat_bindings.set_defaults(func=runtime_commands._cmd_persona_instance_chat_bindings)
-
     persona_instance_detail = persona_instance_subs.add_parser(
         "detail",
         help=(

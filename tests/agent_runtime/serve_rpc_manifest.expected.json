@@ -38,7 +38,6 @@
     "runtime.admission.release",
     "runtime.admission.reserve",
     "runtime.admission.status",
-    "runtime.agent.conversation.create",
     "runtime.agent.create",
     "runtime.agent.delete",
     "runtime.agent.directory",
@@ -78,16 +77,11 @@
     "runtime.characters.status",
     "runtime.characters.thumb",
     "runtime.characters.turnaround",
-    "runtime.chat.clarify.dismiss",
     "runtime.chat.goal.clear",
     "runtime.chat.goal.pause",
     "runtime.chat.goal.resume",
     "runtime.chat.goal.set",
     "runtime.chat.goal.status",
-    "runtime.chat.message",
-    "runtime.chat.queue_skill",
-    "runtime.chat.steer",
-    "runtime.chat.turn.resolve",
     "runtime.chat.turn_audit",
     "runtime.client.capabilities",
     "runtime.console_suggestions.settings.get",
@@ -167,8 +161,6 @@
     "runtime.gateway.turn_token",
     "runtime.harness.skills.sync",
     "runtime.health",
-    "runtime.home.next_chat.ensure",
-    "runtime.home.next_chat.get",
     "runtime.lens.actions",
     "runtime.lens.artifact",
     "runtime.lens.budget.get",
@@ -279,19 +271,15 @@
     "runtime.operator.conversation.history.status",
     "runtime.operator.conversation.list",
     "runtime.operator.conversation.memory",
-    "runtime.operator.conversation.message",
     "runtime.operator.conversation.model.facts",
     "runtime.operator.conversation.model.select",
     "runtime.operator.conversation.models",
     "runtime.operator.conversation.permissions",
-    "runtime.operator.conversation.read",
     "runtime.operator.conversation.redo.apply",
     "runtime.operator.conversation.redo.available",
     "runtime.operator.conversation.redo.preview",
     "runtime.operator.conversation.settings",
     "runtime.operator.conversation.skills",
-    "runtime.operator.conversation.status",
-    "runtime.operator.conversation.stop",
     "runtime.operator.conversation.subagents.capabilities",
     "runtime.operator.conversation.subagents.history",
     "runtime.operator.conversation.subagents.list",
@@ -316,23 +304,11 @@
     "runtime.operator.conversation.undo.preview",
     "runtime.operator.conversation.undo.recover",
     "runtime.operator.conversation.undo.status",
-    "runtime.persona.chat.archive",
-    "runtime.persona.chat.content",
-    "runtime.persona.chat.delete",
     "runtime.persona.chat.get",
-    "runtime.persona.chat.history",
-    "runtime.persona.chat.history.search",
-    "runtime.persona.chat.list",
-    "runtime.persona.chat.queue",
-    "runtime.persona.chat.rename",
     "runtime.persona.chat.rule.set",
-    "runtime.persona.chat.trace",
-    "runtime.persona.chat.unarchive",
     "runtime.persona.get",
-    "runtime.persona.instance.create",
     "runtime.persona.instance.detail",
     "runtime.persona.instance.list",
-    "runtime.persona.instance.open_chat",
     "runtime.persona.instance.recall.set",
     "runtime.persona.instance.resolve",
     "runtime.persona.instance.set_model",
@@ -344,7 +320,6 @@
     "runtime.persona.list",
     "runtime.persona.permission.preview",
     "runtime.persona.permission.set",
-    "runtime.persona.prewarm",
     "runtime.persona.set_context",
     "runtime.persona.set_model",
     "runtime.persona.set_skills",
@@ -365,7 +340,6 @@
     "runtime.prompt_context.chat",
     "runtime.prompt_context.show",
     "runtime.prompt_observability.agent",
-    "runtime.prompt_observability.revision",
     "runtime.provider.configure",
     "runtime.provider.credential.remove",
     "runtime.provider.dependency.install",
@@ -484,15 +458,6 @@
     "runtime.workspace.use"
   ],
   "params": {
-    "runtime.agent.conversation.create": [
-      "persona_id",
-      "persona_instance_id",
-      "idempotency_key",
-      "client_scope",
-      "install_id",
-      "requested_by",
-      "correlation_id"
-    ],
     "runtime.agent.create": [
       "persona_id",
       "workspace_id",
@@ -663,67 +628,6 @@
       "row",
       "scale",
       "square"
-    ],
-    "runtime.chat.clarify.dismiss": [
-      "clarify_token",
-      "client_scope",
-      "session_id"
-    ],
-    "runtime.chat.message": [
-      "clarify_token",
-      "client_scope",
-      "correlation_id",
-      "course_credential",
-      "files",
-      "images",
-      "input_mode",
-      "intent_hint",
-      "interrupted",
-      "max_seconds",
-      "message",
-      "model",
-      "new_session",
-      "persona_id",
-      "persona_instance_id",
-      "prepare_spoken_reply",
-      "provider",
-      "retry_of",
-      "session_id",
-      "skills",
-      "start",
-      "stream",
-      "surface_prompt",
-      "title",
-      "turn_model",
-      "turn_provider",
-      "turn_request_id",
-      "use_agent_default"
-    ],
-    "runtime.chat.queue_skill": [
-      "client_scope",
-      "persona_id",
-      "persona_instance_id",
-      "session_id",
-      "skill",
-      "skills"
-    ],
-    "runtime.chat.steer": [
-      "client_scope",
-      "correlation_id",
-      "message",
-      "persona_id",
-      "persona_instance_id",
-      "session_id",
-      "turn_request_id"
-    ],
-    "runtime.chat.turn.resolve": [
-      "action",
-      "client_message_id",
-      "client_scope",
-      "persona_instance_id",
-      "reason",
-      "session_id",
-      "turn_id"
     ],
     "runtime.chat.turn_audit": [
       "client_scope",
@@ -978,17 +882,6 @@
       "origin"
     ],
     "runtime.health": [],
-    "runtime.home.next_chat.ensure": [
-      "persona_id",
-      "persona_instance_id",
-      "client_scope",
-      "install_id",
-      "requested_by"
-    ],
-    "runtime.home.next_chat.get": [
-      "client_scope",
-      "install_id"
-    ],
     "runtime.lists.subscribe": [
       "watch",
       "client_scope"
@@ -1262,44 +1155,9 @@
       "owner",
       "slot"
     ],
-    "runtime.persona.chat.archive": [
-      "client_scope",
-      "persona_id",
-      "persona_instance_id",
-      "requested_by",
-      "session_id"
-    ],
-    "runtime.persona.chat.delete": [
-      "client_scope",
-      "persona_id",
-      "persona_instance_id",
-      "requested_by",
-      "session_id"
-    ],
     "runtime.persona.chat.get": [
       "session_id",
       "client_scope"
-    ],
-    "runtime.persona.chat.history": [
-      "before",
-      "client_scope",
-      "limit",
-      "session_id"
-    ],
-    "runtime.persona.chat.list": [
-      "persona_instance_id",
-      "client_scope"
-    ],
-    "runtime.persona.chat.queue": [
-      "client_scope",
-      "session_id"
-    ],
-    "runtime.persona.chat.rename": [
-      "client_scope",
-      "persona_id",
-      "persona_instance_id",
-      "session_id",
-      "title"
     ],
     "runtime.persona.chat.rule.set": [
       "client_scope",
@@ -1307,29 +1165,9 @@
       "session_id",
       "text"
     ],
-    "runtime.persona.chat.trace": [
-      "persona_instance_id",
-      "client_scope"
-    ],
-    "runtime.persona.chat.unarchive": [
-      "client_scope",
-      "persona_id",
-      "persona_instance_id",
-      "requested_by",
-      "session_id"
-    ],
     "runtime.persona.get": [
       "persona_id",
       "client_scope"
-    ],
-    "runtime.persona.instance.create": [
-      "client_message_id",
-      "client_scope",
-      "display_name",
-      "persona_id",
-      "requested_by",
-      "session_id",
-      "title"
     ],
     "runtime.persona.instance.detail": [
       "instance_id",
@@ -1338,18 +1176,6 @@
     "runtime.persona.instance.list": [
       "workspace_id",
       "realm_id",
-      "client_scope"
-    ],
-    "runtime.persona.instance.open_chat": [
-      "persona_id",
-      "persona_instance_id",
-      "session_id",
-      "new_session",
-      "idempotency_key",
-      "client_message_id",
-      "requested_by",
-      "correlation_id",
-      "install_id",
       "client_scope"
     ],
     "runtime.persona.instance.recall.set": [
@@ -1445,10 +1271,6 @@
       "profile",
       "client_scope",
       "review"
-    ],
-    "runtime.prompt_observability.revision": [
-      "instance_id",
-      "client_scope"
     ],
     "runtime.realm.adopt": [
       "credential",
@@ -2154,7 +1976,6 @@
     "runtime.admission.release": "console",
     "runtime.admission.reserve": "console",
     "runtime.admission.status": "read",
-    "runtime.agent.conversation.create": "console",
     "runtime.agent.create": "console",
     "runtime.agent.delete": "console",
     "runtime.agent.directory": "console",
@@ -2194,16 +2015,11 @@
     "runtime.characters.status": "read",
     "runtime.characters.thumb": "read",
     "runtime.characters.turnaround": "console",
-    "runtime.chat.clarify.dismiss": "console",
     "runtime.chat.goal.clear": "console",
     "runtime.chat.goal.pause": "console",
     "runtime.chat.goal.resume": "console",
     "runtime.chat.goal.set": "console",
     "runtime.chat.goal.status": "console",
-    "runtime.chat.message": "console",
-    "runtime.chat.queue_skill": "console",
-    "runtime.chat.steer": "console",
-    "runtime.chat.turn.resolve": "console",
     "runtime.chat.turn_audit": "console",
     "runtime.client.capabilities": "console",
     "runtime.console_suggestions.settings.get": "console",
@@ -2283,8 +2099,6 @@
     "runtime.gateway.turn_token": "console",
     "runtime.harness.skills.sync": "console",
     "runtime.health": "read",
-    "runtime.home.next_chat.ensure": "console",
-    "runtime.home.next_chat.get": "console",
     "runtime.lens.actions": "console",
     "runtime.lens.artifact": "console",
     "runtime.lens.budget.get": "console",
@@ -2395,19 +2209,15 @@
     "runtime.operator.conversation.history.status": "console",
     "runtime.operator.conversation.list": "console",
     "runtime.operator.conversation.memory": "console",
-    "runtime.operator.conversation.message": "console",
     "runtime.operator.conversation.model.facts": "console",
     "runtime.operator.conversation.model.select": "console",
     "runtime.operator.conversation.models": "console",
     "runtime.operator.conversation.permissions": "console",
-    "runtime.operator.conversation.read": "console",
     "runtime.operator.conversation.redo.apply": "console",
     "runtime.operator.conversation.redo.available": "console",
     "runtime.operator.conversation.redo.preview": "console",
     "runtime.operator.conversation.settings": "console",
     "runtime.operator.conversation.skills": "console",
-    "runtime.operator.conversation.status": "console",
-    "runtime.operator.conversation.stop": "console",
     "runtime.operator.conversation.subagents.capabilities": "console",
     "runtime.operator.conversation.subagents.history": "console",
     "runtime.operator.conversation.subagents.list": "console",
@@ -2432,23 +2242,11 @@
     "runtime.operator.conversation.undo.preview": "console",
     "runtime.operator.conversation.undo.recover": "console",
     "runtime.operator.conversation.undo.status": "console",
-    "runtime.persona.chat.archive": "console",
-    "runtime.persona.chat.content": "console",
-    "runtime.persona.chat.delete": "console",
     "runtime.persona.chat.get": "read",
-    "runtime.persona.chat.history": "console",
-    "runtime.persona.chat.history.search": "console",
-    "runtime.persona.chat.list": "read",
-    "runtime.persona.chat.queue": "console",
-    "runtime.persona.chat.rename": "console",
     "runtime.persona.chat.rule.set": "console",
-    "runtime.persona.chat.trace": "read",
-    "runtime.persona.chat.unarchive": "console",
     "runtime.persona.get": "read",
-    "runtime.persona.instance.create": "console",
     "runtime.persona.instance.detail": "read",
     "runtime.persona.instance.list": "read",
-    "runtime.persona.instance.open_chat": "console",
     "runtime.persona.instance.recall.set": "console",
     "runtime.persona.instance.resolve": "read",
     "runtime.persona.instance.set_model": "console",
@@ -2460,7 +2258,6 @@
     "runtime.persona.list": "read",
     "runtime.persona.permission.preview": "console",
     "runtime.persona.permission.set": "console",
-    "runtime.persona.prewarm": "read",
     "runtime.persona.set_context": "console",
     "runtime.persona.set_model": "console",
     "runtime.persona.set_skills": "console",
@@ -2481,7 +2278,6 @@
     "runtime.prompt_context.chat": "console",
     "runtime.prompt_context.show": "console",
     "runtime.prompt_observability.agent": "read",
-    "runtime.prompt_observability.revision": "read",
     "runtime.provider.configure": "console",
     "runtime.provider.credential.remove": "console",
     "runtime.provider.dependency.install": "console",

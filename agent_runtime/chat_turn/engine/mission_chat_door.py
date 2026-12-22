@@ -21,16 +21,9 @@ A turn run through the door carries who asked for it: both turn functions take a
 before the handler runs — every caller says who it is, no "unbound means CLI" fallback (coordinator
 ruling, row ``RT-PKG-A-CHAT-TURNS-ADMIT-RUN-AND-SETTLE-LIVE-IN-THE-CHAT-TURN-FEATURE``).
 
-The CLI still binds what stays in the CLI (the table is ``mission_chat_slots``, below this door and the
-pipeline): by NAME, the chat verb ``persona instance create``
-(``bind_chat_verb`` / ``run_chat_verb``, name :data:`INSTANCE_CREATE_VERB`), bound by
-``hermes_cli.harness_parts.mission_chat_door_binding`` at plugin registration and serve boot. Opening and
-deleting a chat are the chats feature's own (``agent_runtime.chats``), called without a binding. An unbound
-handler raises ``MissionChatDoorUnbound`` — a typed refusal, never a silent no-op.
-
-The same binding hands the turn its context resolvers: ``bind_turn_resolvers`` takes the harness's
-composer (``agent_runtime.prompt_observability.chat_turn_resolvers``, above chat-turn) once at
-start-up, and the turn asks ``bound_turn_resolvers`` for a fresh
+The harness hands the turn its context resolvers: ``bind_turn_resolvers`` (``mission_chat_slots``) takes its
+composer (``agent_runtime.prompt_observability.chat_turn_resolvers``, above chat-turn) once at plugin
+registration and serve boot (``hermes_cli.harness_parts.mission_chat_door_binding``), and the turn asks ``bound_turn_resolvers`` for a fresh
 :class:`MissionChatTurnResolvers` per turn. Unbound, it raises ``MissionChatDoorUnbound``.
 
 Layer: ``lanes`` — it runs the turn pipeline (a lane), imported inside the functions that run it, so the
@@ -46,13 +39,9 @@ from agent_runtime.chat_turn.engine.turn_request import TurnRequest, with_turn_r
 
 __layer__ = "lanes"
 __all__ = [
-    "INSTANCE_CREATE_VERB",
     "run_mission_chat_message",
     "run_mission_chat_turn",
 ]
-
-INSTANCE_CREATE_VERB = "persona.instance.create"
-
 
 def _turn(args: Any, request: TurnRequest) -> int:
     from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message

@@ -142,12 +142,6 @@ def test_a_session_owned_by_an_unbound_instance_is_refused_even_naming_a_bound_o
     assert reply["error"]["data"]["reason"] == "channel_instance_not_bound", reply
 
 
-def test_a_chat_verb_naming_no_instance_is_refused(switch_on):
-    reply = _call("runtime.chat.message", {"turn_request_id": "t-3", "persona_id": "qa", "message": "hi"},
-                  _channel())
-    assert reply["error"]["data"]["reason"] == "channel_instance_not_bound", reply
-
-
 def test_a_chat_verb_for_the_bound_instance_is_admitted(switch_on):
     """Admitted past the gate: the refusal, if any, is the HANDLER's (no worker lane here)."""
 

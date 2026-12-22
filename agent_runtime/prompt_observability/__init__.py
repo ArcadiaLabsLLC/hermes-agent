@@ -46,7 +46,6 @@ Lanes:
 - ``turn_resolvers``: Fills chat-turn's resolver seams with this package's readers and writers, bound into chat-turn
   from above.
 - ``agent_section``: Builds one agent's prompt-observability section on demand when an inspection panel opens.
-- ``revision``: Answers one agent's prompt revision token, which moves when what its chat sends the model changes.
 
 Stores written: ``prompt_observability_dir`` / ``_index_path`` /
 ``_archive_dir`` (``context_store``), ``prompt_observability_catalogs_dir``
@@ -73,7 +72,6 @@ from .locations import (
     prompt_observability_index_path,
 )
 from .mission_chat import mission_chat_prompt_observability
-from .revision import read_prompt_revision
 from .safe_views import turn_usage_from_result
 from .skills_resolver import _SkillObservabilityResolver, warm_skill_catalog
 from .spans import PROMPT_OBSERVABILITY_TIMINGS_KEY
@@ -103,7 +101,6 @@ __all__ = [
     "prompt_observability_index_path",
     "read_installed_skill",
     "read_installed_skill_list",
-    "read_prompt_revision",
     "skills_catalog_by_hash",
     "slim_chat_final_observability",
     "turn_usage_from_result",

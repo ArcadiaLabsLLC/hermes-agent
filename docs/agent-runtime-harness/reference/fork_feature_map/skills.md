@@ -9,7 +9,6 @@ Finds, resolves, installs and shows skills for every agent.
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 23 / 4,098; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.chat.queue_skill`: no Eternia caller
 - `runtime.harness.skills.sync`: hermes-connection.agents
 - `runtime.persona.set_skills`: hermes-connection.per-call-reads
 - `runtime.realm.skills.list`: realms.sync
@@ -22,7 +21,6 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.workspace.skills.remove`: agent-chat.skills
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
-- `hermes harness mission-chat queue-skill`: no Eternia caller
 - `hermes harness persona set-skills`: no Eternia caller
 - `hermes harness skills catalog`: no Eternia caller
 - `hermes harness skills delete`: no Eternia caller

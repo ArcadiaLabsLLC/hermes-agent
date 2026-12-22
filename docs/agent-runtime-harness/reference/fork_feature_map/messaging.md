@@ -34,7 +34,7 @@ Extraction: done (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 - Waits on: agents, chat-turn, chat-verbs, chats, install-roots, observability, runtime-config, secret-files, store, upstream-doors, vocabulary, work.
 - Waited on by: harness-cli, hermes-install, peer-calls, rpc-methods, serve, serve-process.
 - Uses (links): vocabulary (19), work (10), chat-turn (9), install-roots (9), agents (8), observability (5), chats (3), runtime-config (3), store (2), chat-verbs (1), secret-files (1), upstream-doors (1).
-- Used by (links): rpc-methods (8), hermes-install (3), harness-cli (2), peer-calls (1), serve (1), serve-process (1).
+- Used by (links): rpc-methods (7), hermes-install (3), harness-cli (2), peer-calls (1), serve (1), serve-process (1).
 
 ### Upward edges it owns
 

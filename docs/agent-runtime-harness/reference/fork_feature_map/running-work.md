@@ -35,7 +35,7 @@ Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLD
 - Waits on: agents, chat-turn, chats, console, devices, install-roots, long-tool-calls, providers, runtime-config, store, vocabulary.
 - Waited on by: agent-requests, chat-verbs, chat-views, discussions, harness-cli, rpc-methods, serve, serve-process, work.
 - Uses (links): vocabulary (59), chat-turn (38), agents (27), devices (21), store (16), chats (10), install-roots (7), runtime-config (7), providers (2), console (1), long-tool-calls (1).
-- Used by (links): agent-requests (19), chat-turn (16), rpc-methods (15), chats (10), harness-cli (7), chat-views (4), serve (4), serve-process (2), work (2), chat-verbs (1), discussions (1).
+- Used by (links): agent-requests (19), chat-turn (16), rpc-methods (12), chats (10), harness-cli (7), serve (4), chat-views (3), serve-process (2), work (2), chat-verbs (1), discussions (1).
 
 ### Upward edges it owns
 

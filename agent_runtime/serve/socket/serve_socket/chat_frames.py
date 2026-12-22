@@ -6,7 +6,7 @@ import threading
 import time
 
 from agent_runtime.chat_turn import MAX_FILE_COUNT, MAX_FILES_TOTAL_BYTES
-from agent_runtime.chat_turn import MAX_IMAGE_BYTES, MAX_IMAGES
+from agent_runtime.chat_turn import MAX_IMAGE_BYTES
 from agent_runtime.serve.socket.serve_socket.vocabulary import MAX_LINE_BYTES
 from agent_runtime.serve.socket.serve_socket.wire import ParsedRequestLine, _LineReader, _LineTooLong
 
@@ -20,7 +20,7 @@ def _b64_size(size: int) -> int:
 _IMAGE_BYTES = _b64_size(MAX_IMAGE_BYTES)
 # Independent file parts have independent padding.
 _FILE_BYTES = _b64_size(MAX_FILES_TOTAL_BYTES) + 4 * (MAX_FILE_COUNT - 1)
-_MAX_CHAT_FRAME = MAX_LINE_BYTES + MAX_IMAGES * _IMAGE_BYTES + _FILE_BYTES
+_MAX_CHAT_FRAME = MAX_LINE_BYTES + max(_IMAGE_BYTES, _FILE_BYTES)
 _BASE64 = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/="
 
 # An active listener can serve dozens of clients. Only two large buffers (and their
@@ -33,42 +33,21 @@ class AttachmentReadTimeout(Exception):
     pass
 
 
-def _data_lengths(parts: list, count: int, field: str):
-    for part in parts[:count]:
-        if isinstance(part, dict) and isinstance(part.get(field), str):
-            yield len(part[field])
-
-
 def _attachment_credit(message) -> int:
-    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
-
-    if isinstance(message, dict) and set(message) == {"gw"}:
-        return _uploaded(message["gw"])
-    if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or message.get("op") is not None:
-        return 0
-    if message.get("method") != CHAT_MESSAGE_METHOD or not isinstance(params := message.get("params"), dict):
-        return 0
-    images = params.get("images")
-    if not isinstance(images, list) or not images:
-        return 0
-    credit = sum(min(size, _IMAGE_BYTES) for size in _data_lengths(images, MAX_IMAGES, "data_b64"))
-    files = params.get("files")
-    if isinstance(files, list):
-        credit += min(_FILE_BYTES, sum(_data_lengths(files, MAX_FILE_COUNT, "data")))
-    return credit
-
-
-def _uploaded(frame) -> int:
     """The one file a chat link's upload carries (``serve_process.gateway_relay``)."""
 
+    if not isinstance(message, dict) or set(message) != {"gw"}:
+        return 0
+    frame = message["gw"]
     bound = {"file.attach": _IMAGE_BYTES, "image.attach_bytes": _IMAGE_BYTES, "media.attach_bytes": _FILE_BYTES}.get(
         frame.get("method") if isinstance(frame, dict) and isinstance(frame.get("method"), str) else None, 0)
     params = frame.get("params") if bound else None
-    return min(bound, max(sum(_data_lengths([params], 1, key)) for key in ("content_base64", "data", "data_url")))
+    texts = [params.get(key) for key in ("content_base64", "data", "data_url")] if isinstance(params, dict) else []
+    return min(bound, max((len(text) for text in texts if isinstance(text, str)), default=0))
 
 
 class AuthenticatedRequestReader(_LineReader):
-    """Read an enlarged line only after hello; the RPC still validates every attachment."""
+    """Read an enlarged line only after hello."""
 
     def __init__(self, sock, *, connection, may_send_pictures, initial=b""):
         super().__init__(sock, max_line_bytes=_MAX_CHAT_FRAME, initial=initial)

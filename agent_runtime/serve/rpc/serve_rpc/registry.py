@@ -52,18 +52,9 @@ _METHODS: dict[str, Callable[[Any, dict, RpcContext], dict]] = {}
 #: canon 06 already used), while ``get`` / ``subscribe`` / ``unsubscribe`` are
 #: ``read``.
 #:
-#: ``runtime.persona.prewarm`` is the one row worth arguing, and it is ``read``:
-#: its contract is that it "writes no store state, emits no event and mints no
-#: id", which is the same sentence that makes ``runtime.office.get`` a read. It
-#: spends CPU, but spending CPU is a rate-limiting question and rate limiting is
-#: not a tier — a verb that writes nothing is ``read`` whoever calls it.
-#:
-#: The gateway's two chat verbs (Stage 3) are the row that stretches the one-line
-#: rule, and they are ``console``: a chat turn is not itself a level mutation,
-#: but it RUNS AN AGENT WITH TOOLS, which can place, retire, write and dispatch.
-#: A tier below ``console`` for them would be a door around ``console``. The full
-#: argument, including why a new ``chat`` word would have refused every
-#: already-paired console device, is on ``_runtime_chat_message``.
+#: A call that starts a chat turn (``runtime.channel.message``) stretches the one-line rule, and is ``console``: a
+#: turn is not itself a level mutation, but it RUNS AN AGENT WITH TOOLS, which can place, retire, write and
+#: dispatch. A tier below ``console`` for it would be a door around ``console``.
 _METHOD_TIERS: dict[str, str] = {}
 
 #: The methods registered ``takes_client_scope=False``: they refuse a key they do not know and read no
@@ -178,15 +169,14 @@ def method_tier(name: str) -> str:
 
 
 def caller_may_send_pictures(connection) -> bool:
-    """Whether the caller behind a socket connection may call ``runtime.chat.message`` (so send its pictures): the
-    socket admitter is handed this and reads it before it accepts an enlarged chat line."""
+    """Whether the caller behind a socket connection may send pictures: a chat is worked at the console tier
+    (``runtime.persona.chat.rule.set``'s). The socket admitter reads it before it accepts an enlarged chat line."""
 
     from agent_runtime.serve.authorization.callers import caller_for_connection
     from agent_runtime.serve.authorization.decision import authorize_call
-    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
 
-    return authorize_call(method_tier(CHAT_MESSAGE_METHOD), caller_for_connection(connection),
-                          method=CHAT_MESSAGE_METHOD).ok
+    name = "runtime.persona.chat.rule.set"
+    return authorize_call(method_tier(name), caller_for_connection(connection), method=name).ok
 
 
 def method_takes_client_scope(name: str) -> bool:

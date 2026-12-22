@@ -48,36 +48,26 @@ def manifest() -> dict[str, Any]:
     do not exist and would make the addition of one look like a shape change.
 
     ``params`` (R-C8) says WHICH KEYS a method honours, for the same reason and
-    under the same additive rule. The C5 field run is why: a console send to the
-    Mac was refused before a byte left the launcher, because the launcher's
-    lowering could see that ``runtime.chat.message`` EXISTS and not that it
-    ignores ``workspace_name``, and a client that cannot tell "ignored" from
+    under the same additive rule. A client that cannot tell "ignored" from
     "honoured" must assume the worst about every key it is not certain of. This
     lane ignores unknown params by contract — a client cannot be refused for a
     key a runtime has never heard of — so the only way to make that safe is to
-    publish what is heard. It covers opening and sending chats: they are the
-    ones whose surface an operator types into, and a block that claimed to be
+    publish what is heard. It does not cover every method: a block that claimed to be
     exhaustive over twenty-six methods would be a promise this function cannot
     keep. A client reading a manifest with NO ``params`` block reads it as "the
     runtime that predates R-C8", not as "no params" — the same way a runtime
     with no ``rpc`` block at all reads as "argv only".
 
-    Send parameters come from ``chat_turn``'s normalizer tuples; open parameters
-    come from ``persona_open_chat``. Scoped opens never fall back to an older,
-    account-blind lane. The argv twins publish theirs too (owner ruling L4.22,
-    2026-10-10): ``serve_rpc.twin_params.TWIN_METHOD_PARAMS`` (characters, health,
-    the five chat-family verbs and the ten ``runtime.realm.*`` verbs).
+    The argv twins publish theirs too (owner ruling L4.22, 2026-10-10):
+    ``serve_rpc.twin_params.TWIN_METHOD_PARAMS``.
 
     ``limits`` says how much a client may SEND, under the same additive rule.
     ``operator_text`` is ``operator_message.operator_text_admission()``: the length
-    every operator-text door (``runtime.chat.message``, ``runtime.chat.steer``,
-    ``runtime.operator.conversation.message``, the CLI) admits, and the unit it counts
-    in, so a composer can refuse before send instead of copying the number.
-    ``files`` is ``files_capability()`` — the native conversation lane's
-    ``files_capability()``, one owner of the number (D2.01) — the bound on
-    ``runtime.chat.message``'s ``files`` (RT-MISSION-CHAT-MESSAGE-TAKES).
+    every operator-text door admits, and the unit it counts in, so a composer can
+    refuse before send instead of copying the number.
+    ``files`` is ``files_capability()``, one owner of the number (D2.01).
     ``images`` is ``operator_images.images_limits()``: the count, decoded bytes per
-    picture and media types ``runtime.chat.message``'s ``images`` is refused on.
+    picture and media types a message's pictures may have.
 
     ``permission_modes`` is ``permission_modes.PERMISSION_MODES``: the modes a person
     may pick for a session (``runtime.persona.permission.set``), in the order a
@@ -96,8 +86,6 @@ def manifest() -> dict[str, Any]:
     from agent_runtime.chat_views import MISSION_PARAMS
     from agent_runtime.vocabulary import PERMISSION_MODES
     from agent_runtime.chat_turn import images_limits, operator_text_admission
-    from agent_runtime.chats import (OPEN_CHAT_METHOD, OPEN_CHAT_METHOD_PARAMS,
-                                     CREATE_CONVERSATION_METHOD, CREATE_CONVERSATION_METHOD_PARAMS)
     from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
     from agent_runtime.realms import REALM_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.twin_params import (COURSE_METHOD_PARAMS, PERSONA_TOOLSET_METHOD_PARAMS, SKILL_MODE_METHOD_PARAMS,
@@ -128,8 +116,6 @@ def manifest() -> dict[str, Any]:
                    for op, (_, required, optional) in DISCUSSION_METHODS.items()},
                 "runtime.agent.create": AGENT_CREATE_METHOD_PARAMS,
                 "runtime.agent.place": AGENT_PLACE_METHOD_PARAMS,
-                OPEN_CHAT_METHOD: OPEN_CHAT_METHOD_PARAMS,
-                CREATE_CONVERSATION_METHOD: CREATE_CONVERSATION_METHOD_PARAMS,
                 CONVERSATION_LIST_METHOD: CONVERSATION_LIST_METHOD_PARAMS,
                 "runtime.mission.list": MISSION_PARAMS,
                 **TWIN_METHOD_PARAMS,

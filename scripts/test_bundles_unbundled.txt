@@ -14,7 +14,6 @@ tests/hermes_cli/test_web_server.py  # observed: bundle #87 died in this file; 8
 tests/hermes_cli/test_web_server_profile_unification.py  # observed: bundle #88 died in this file; 8 later members unreached, all passed alone
 tests/hermes_cli/test_custom_provider_key_env_scope.py  # observed: bundle #37 died while this file ran ({'passed': 2} recorded); 13 later members unreached; the file passed alone
 # Red in a bundle, green alone (isolation leaks):
-tests/agent_runtime/test_serve_gateway_chat_reply_lanes.py  # observed: bundle #16 {'failed': 2} after 14 earlier members; passed alone
 tests/hermes_cli/test_dashboard_param_clamps.py  # observed: bundle #38 {'failed': 9} after 9 earlier members; passed alone
 tests/hermes_cli/test_install_identity.py  # observed: bundle #47 {'failed': 1, 'passed': 2} after 18 earlier members; passed alone
 tests/hermes_cli/test_resolve_provider_custom_endpoint.py  # observed: bundle #69 {'failed': 1, 'passed': 8} after 18 earlier members; passed alone

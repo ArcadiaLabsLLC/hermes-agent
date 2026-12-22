@@ -10,7 +10,7 @@ import pytest
 from agent_runtime.chats import auxiliary_chat, is_auxiliary_chat
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import mission_chat_turn_record
-from tests.agent_runtime.test_persona_assignments import (
+from tests.agent_runtime.persona_assignments_helpers import (
     _assignment_config, _TranscriptDB, _persona,
 )
 from tests.agent_runtime.test_persona_assignments_chat_history import _mission_chat_test_args

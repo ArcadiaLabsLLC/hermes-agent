@@ -139,8 +139,6 @@ sorts:
     by: lane w1219aj-hmmods3
   - paths:
       - agent_runtime/chats/sessions/open_chat.py
-      - agent_runtime/chat_verbs/chat_delete.py
-      - hermes_cli/harness_parts/persona/chat_commands.py
     kind: good
     why: "w1219aj-hmmods3: opening and deleting a chat are the chats feature's sequences (a typed ask in, the verb's code, row and plain line out), called by the CLI verbs, the methods and work without a mission-chat binding; the CLI verbs only read their flags and print"
     by: lane w1219aj-hmmods3
@@ -998,7 +996,6 @@ sorts:
       - agent_runtime/agents/identity/persona_assignments/lookups.py
       - agent_runtime/agents/identity/persona_assignments/profile.py
       - agent_runtime/agents/identity/persona_assignments/profile_writes.py
-      - agent_runtime/agents/identity/persona_assignments/repair.py
       - agent_runtime/agents/identity/persona_assignments/roster.py
       - agent_runtime/agents/identity/persona_assignments/scan.py
       - agent_runtime/agents/identity/persona_assignments/visibility.py
@@ -1190,17 +1187,8 @@ sorts:
       - agent_runtime/chat_undo/operator_undo.py
       - agent_runtime/chats/history/turn_checkpoints.py
       - agent_runtime/chat_verbs/__init__.py
-      - agent_runtime/chat_verbs/archive.py
-      - agent_runtime/chat_verbs/clarify_dismiss.py
-      - agent_runtime/chat_verbs/delete.py
-      - agent_runtime/chat_verbs/door.py
-      - agent_runtime/chat_views/history.py
-      - agent_runtime/chat_verbs/instance_create.py
       - agent_runtime/chats/sessions/queue_skill.py
-      - agent_runtime/chat_verbs/rename.py
-      - agent_runtime/chat_verbs/saved_chat.py
       - agent_runtime/chat_views/audit.py
-      - agent_runtime/chat_verbs/turn_resolve.py
       - agent_runtime/chats/sessions/conversations/__init__.py
       - agent_runtime/chats/sessions/conversations/model.py
       - agent_runtime/chats/sessions/conversations/native_peer.py
@@ -1215,13 +1203,11 @@ sorts:
       - agent_runtime/chats/sessions/persona_chat_continuity/wire.py
       - agent_runtime/chats/sessions/persona_chat_history/__init__.py
       - agent_runtime/chats/sessions/persona_chat_history/chat_list.py
-      - agent_runtime/chats/sessions/persona_chat_history/content.py
       - agent_runtime/chats/sessions/persona_chat_history/deliveries.py
       - agent_runtime/chats/sessions/persona_chat_history/history_evidence.py
       - agent_runtime/chats/sessions/persona_chat_history/history_rows.py
       - agent_runtime/chats/sessions/persona_chat_history/messages.py
       - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
-      - agent_runtime/chats/sessions/persona_chat_history/search.py
       - agent_runtime/chats/sessions/persona_chat_history/media_messages.py
       - agent_runtime/chats/sessions/suggestion_context.py
       - agent_runtime/chats/sessions/persona_chat_history/summary.py
@@ -2219,7 +2205,6 @@ sorts:
       - agent_runtime/rpc_methods/agent_reads.py
       - agent_runtime/rpc_methods/channel.py
       - agent_runtime/rpc_methods/character_assignment.py
-      - agent_runtime/rpc_methods/chat.py
       - agent_runtime/rpc_methods/chat_goal.py
       - agent_runtime/rpc_methods/chat_prompt_context.py
       - agent_runtime/rpc_methods/chat_reads.py
@@ -2235,7 +2220,6 @@ sorts:
       - agent_runtime/rpc_methods/gateway_peers.py
       - agent_runtime/rpc_methods/peer_roster.py
       - agent_runtime/rpc_methods/health.py
-      - agent_runtime/rpc_methods/home.py
       - agent_runtime/rpc_methods/instance_history.py
       - agent_runtime/rpc_methods/lens.py
       - agent_runtime/rpc_methods/lazy_families.py
@@ -2248,7 +2232,6 @@ sorts:
       - agent_runtime/rpc_methods/office_actor_writes.py
       - agent_runtime/rpc_methods/office_read.py
       - agent_runtime/rpc_methods/office_surface_writes.py
-      - agent_runtime/rpc_methods/operator_conversation.py
       - agent_runtime/rpc_methods/operator_history.py
       - agent_runtime/rpc_methods/operator_inspection.py
       - agent_runtime/rpc_methods/operator_subagents.py
@@ -2389,11 +2372,6 @@ sorts:
       - agent_runtime/chat_turn/engine/turn_pipeline/__init__.py
     kind: good
     why: 'A docstring-only package map of the admit, run and settle pipeline; no behaviour and an empty surface (sorted 2026-12-19, w1219ak-hmdomain2).'
-    by: modules lane (w1219ak-hmdomain2)
-  - paths:
-      - agent_runtime/prompt_observability/revision.py
-    kind: good
-    why: 'One read-only token from two held facts (the newest context id and the stored system prompt hash), through the agents and chats doors; no prompt text leaves it (sorted 2026-12-19, w1219ak-hmdomain2).'
     by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/serve_process/drain_ops.py
@@ -2792,7 +2770,6 @@ sorts:
       - agent_runtime/install_roots/this_address.py
       - agent_runtime/workspace_access/access.py
       - agent_runtime/observability/agent_log_files.py
-      - agent_runtime/prompt_observability/revision.py
       - agent_runtime/peer_calls/pair_call/changes.py
       - agent_runtime/chat_turn/engine/message_admission.py
     kind: good

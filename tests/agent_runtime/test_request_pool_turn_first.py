@@ -14,7 +14,6 @@ Killing mutation (recorded in the CHANGE commit): ``_hold_for_turn_prep`` return
 from __future__ import annotations
 
 import logging
-import threading
 import time
 
 import pytest
@@ -40,21 +39,6 @@ def _open_window():
     marks = _Marks()
     idle_turn_keeper.note_window_opened(marks)
     return marks
-
-
-@pytest.mark.timeout(30)
-def test_a_read_waits_for_a_preparing_turn_to_send(pool, caplog):
-    marks = _open_window()
-    sent_at: list[float] = []
-    try:
-        threading.Timer(0.4, lambda: (sent_at.append(time.monotonic()), idle_turn_keeper.note_window_closed(marks))).start()
-        with caplog.at_level(logging.INFO, logger=request_pool.__name__):
-            ran_at = pool.submit_read(time.monotonic, label="runtime.operator.conversation.read").result(timeout=10)
-    finally:
-        idle_turn_keeper.note_window_closed(marks)
-    assert sent_at and ran_at >= sent_at[0], "the read ran while the turn was still preparing its request"
-    held = [r.getMessage() for r in caplog.records if r.getMessage().startswith("lane_held_for_turn")]
-    assert held and "lane=read" in held[0] and "label=runtime.operator.conversation.read" in held[0], held
 
 
 @pytest.mark.timeout(30)

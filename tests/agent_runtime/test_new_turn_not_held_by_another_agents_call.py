@@ -55,10 +55,9 @@ def model(monkeypatch, isolate_agent_runtime_root):
 
 
 def _chat(instance: str, key: str, persona: str = PERSONA) -> str:
-    from tests.agent_runtime.test_serve_rpc_open_chat import _call
+    from tests.agent_runtime.test_instance_history import create
 
-    return _call(dict(persona_id=persona, persona_instance_id=instance, new_session=True,
-                      idempotency_key=key, client_scope=OWNER))["result"]["session_id"]
+    return create({"persona_instance_id": instance}, key, OWNER, persona)
 
 
 def test_agent_b_is_built_and_answers_while_agent_a_waits_on_its_model_call(placed_agent, model):  # noqa: F811

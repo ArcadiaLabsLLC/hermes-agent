@@ -19,6 +19,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import canonical_chat_instance_id, persona_instance_id_for
 
 pytestmark = pytest.mark.usefixtures(
@@ -38,6 +39,9 @@ def test_the_first_new_chat_places_an_instance_in_the_default_workspace():
     assert refusal is None and instance_id.startswith(f"{persona_instance_id_for('dev')}_agent_")
     assert PersonaInstanceStore().get(instance_id).workspace_id == DEFAULT_WORKSPACE_ID
     assert _hidden_copies() == []
+    # MUTATION: drop the announce of the placement and no client hears of the new instance.
+    assert [event.payload.get("persona_instance_id") for _, event in EventLog().iter_from_offset(0)
+            if event.type == "persona_instance.created"] == [instance_id]
 
 
 def test_a_bare_agent_names_no_hidden_copy():
@@ -87,32 +91,6 @@ def test_an_instance_kind_is_read_from_its_id_and_agent(row, kind, chat):
     read = PersonaInstanceStore().get(row["id"])
     assert (InstanceKind.of(read.id, read.persona_id), holds_chat(read)) == (kind, chat)
 
-
-def test_a_cli_open_on_an_agents_bare_name_says_it_is_not_placed(monkeypatch, capsys):
-    """The CLI open of a saved root on an agent's bare id goes through placement; with no Default workspace
-    to place in it refuses in its own words (``agent_not_placed``, naming the place step), never "foreign
-    chat session", and makes no row. Kill-mutation: answer ``foreign_chat_session`` in
-    ``open_chat._place_for_bare_open`` → red. The placed and reused arms:
-    ``test_bare_name_chat_open.py``."""
-    import json
-    from argparse import Namespace
-
-    from agent_runtime.chats.sessions import open_chat
-    from hermes_cli.harness_parts.persona import chat_commands, lifecycle_commands
-    from tests.agent_runtime.persona_assignments_helpers import _assignment_config, _TranscriptDB
-
-    db = _TranscriptDB()
-    monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
-
-    code = chat_commands._cmd_persona_instance_open_chat(
-        Namespace(persona_id="dev", session_id="chat_old_123", json=True))
-
-    payload = json.loads(capsys.readouterr().out)
-    assert code == 2
-    assert payload["error_kind"] == "agent_not_placed"
-    assert payload["persona_instance_id"] == persona_instance_id_for("dev")
-    assert _hidden_copies() == []
 
 def test_retire_acts_on_an_adopted_hidden_copy_with_no_guard():
     """Plan §3(c): with no mint the retire guard is deleted; an adopted copy retires like any instance.
