@@ -111,12 +111,12 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 ## Kept large, and why it is one job
 - **rpc-methods, harness-cli:** one handler per call or command; the domain logic in them goes back to its feature under its own row.
 - **lens:** its store and its rules import each other in both directions (50 and 58 sites).
-- **work:** boards read the store at 131 sites and the store reads the default brain (14, and 35 back). No part has readers of its own.
-- **characters:** one drawing pipeline with one caller. It shrinks when `fake_draftsman.py` leaves production.
+- **work:** one connected group. Boards and the default brain import the store (131 and 35 sites) and the store imports both back (7 and 14).
+- **characters:** one drawing pipeline, called only by the RPC methods and one command file. It shrinks when `fake_draftsman.py` leaves production.
 - **serve:** the socket, the serves' records and their start and end. The method lane shares no import with it, so that part leaves.
 - **devices:** pairing, trust and addresses import each other in a ring; only the media part stands alone.
 - **chat-tools:** the toolset files and the permission files import each other (13 and 11 sites).
-- **turn-run:** `authority_policy.py` uses the operator, runner and text files in every turn. No part is read alone.
+- **turn-run:** one connected group: `authority_policy.py` drives the operator and runner files, and those import each other both ways (18 and 2 sites).
 - **providers:** sign-in, model choice and package health import each other. **serve-process:** one connected group read by the CLI alone.
 - **agents:** 6k of it is records, roster and seats; the catalog, the look and the edit receipts are bound to those both ways.
 - **vocabulary:** shared words by design. A word with one reader goes home; the toolset words go to chat-tools in step 1.
