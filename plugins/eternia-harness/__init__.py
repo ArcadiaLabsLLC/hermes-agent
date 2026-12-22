@@ -718,10 +718,8 @@ def register(ctx) -> None:
     from agent_runtime.plugin_doors.harness import install_stream_observers
 
     install_stream_observers(ctx.register_hook, hear_stream_delta)
-    ctx.register_hook("transform_tool_result", skill_view_result)
-    ctx.register_hook("transform_tool_result", terminal_block_result)
-    ctx.register_hook("transform_tool_result", terminal_timeout_result)
-    ctx.register_hook("transform_tool_result", generated_tree_result)
+    for transform in (skill_view_result, terminal_block_result, terminal_timeout_result, generated_tree_result):
+        ctx.register_hook("transform_tool_result", transform)
     # Joins the built-in `skills` toolset by registry membership: a platform bundle reaches it through
     # `skills` (hermes_cli.tools_config._get_platform_tools maps a bundle onto its member toolsets), and
     # stays in the direct tool list through the never-defer set in agent_runtime/chat_tools/never_defer.py.
