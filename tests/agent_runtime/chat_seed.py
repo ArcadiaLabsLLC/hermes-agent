@@ -59,3 +59,42 @@ def call(operation, params, *, spawn=None):
     return serve_rpc.handle_request(dict(jsonrpc="2.0", id="read",
         method=f"runtime.operator.conversation.{operation}", params=params),
         serve_rpc.RpcContext(spawn_chat_turn=spawn))
+
+
+def chat_store(home=None):
+    """The store this process reads its agents' chats from, or the one in ``home``, opened to write; closed when the
+    test ends."""
+    from agent_runtime.chats import chat_session_db_path
+
+    return open_test_store(db_path=chat_session_db_path() if home is None else home / "state.db")
+
+
+def stored_chat(db, session_id, persona_id, *, title=None, messages=(), **owner):
+    """An agent's chat as the store holds it: its agent's name on the row, and ``client_scope``, ``lens_monitor_id`` or
+    another owner fact where ``owner`` names one. ``messages`` are ``(role, text)``."""
+    from agent_runtime.vocabulary import chat_session_owner_instance_id
+
+    named = {"persona_id": persona_id, "persona_instance_id": chat_session_owner_instance_id(session_id),
+             "mission_chat_root_id": session_id, **owner}
+    db.sessions.create(NewSession(session_id=session_id, source=PERSONA_CHAT_SESSION_SOURCE,
+                                  model_config={key: value for key, value in named.items() if value is not None}))
+    if title:
+        db.sessions.set_title(session_id, title)
+    for role, text in messages:
+        db.messages.append(session_id, NewMessage(role=role, content=text))
+    return session_id
+
+
+def agent_with_profile(name, *, placement="1"):
+    """``(profile home, agent)``: the agent ``name`` with a profile of its own and one placed copy, as every agent whose
+    chats the session owner runs has. ``HERMES_HOME`` is the test's already."""
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.vocabulary import AgentPersona
+    from hermes_cli.profiles import create_profile, get_profile_dir
+
+    create_profile(name, no_alias=True, no_skills=True)
+    AgentStore().save(AgentPersona(id=name, display_name=name.title(), role="agent", hermes_profile=name))
+    agent = PersonaInstance(id=f"personainst_{name}_{placement}", persona_id=name, role="agent",
+                            display_name=name.title(), runtime_root="", workspace_id="ws1")
+    PersonaInstanceStore().write(agent)
+    return get_profile_dir(name), agent

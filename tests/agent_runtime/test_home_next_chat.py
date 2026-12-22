@@ -26,7 +26,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import home_next_chat
 from agent_runtime.vocabulary import LOCAL_CONSOLE, TIER_CONSOLE
 from agent_runtime.serve import RpcContext
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona
+from tests.agent_runtime.placed_agent import PERSONA, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 SCOPE = "a" * 64
 
@@ -68,7 +68,7 @@ def second_persona(placed_agent):
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.agents import AgentStore
 
-    from tests.agent_runtime.test_serve_rpc_open_chat import WORKSPACE
+    from tests.agent_runtime.placed_agent import WORKSPACE  # noqa: F401  (fixtures)
 
     AgentStore().save(AgentPersona(id="dev", display_name="Dev Agent", role="dev"))
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "seed-dev", "method": "runtime.agent.create", "params": {

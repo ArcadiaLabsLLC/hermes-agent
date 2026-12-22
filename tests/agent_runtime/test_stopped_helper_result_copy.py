@@ -33,9 +33,8 @@ from agent_runtime.chat_turn import helper_ended_by_its_delegation as _helper_en
 from agent.interrupt_control import HELPER_DELEGATION_ENDED_REASON
 from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.held_model_turn import OWNER, HeldModel, operator_turn
-from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
-    PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
-)
+from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(180)
 ASK = "Please delegate the star count."

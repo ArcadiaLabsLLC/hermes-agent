@@ -42,9 +42,7 @@ from agent_runtime.running_work import build_running_work
 from agent_runtime.running_work import KIND_CHAT_TURN
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import stream as turn_run
 from tests.agent_runtime.held_model_turn import Running, turn_args
-from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
-    PERSONA, placed_agent, qa_persona,
-)
+from tests.agent_runtime.placed_agent import PERSONA, placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_work_turn_takes_a_steer import chat, chat_head, model  # fixtures: a chat, a held model
 
 pytestmark = pytest.mark.timeout(180)

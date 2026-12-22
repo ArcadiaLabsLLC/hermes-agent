@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import LOCAL_CONSOLE
 from tests.agent_runtime.chat_seed import ask
 from tests.agent_runtime.test_clarify_dismiss import _dismiss
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, read_history
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona  # noqa: F401
+from tests.agent_runtime.placed_agent import PERSONA, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(120)
 

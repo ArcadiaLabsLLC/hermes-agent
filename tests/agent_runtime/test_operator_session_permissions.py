@@ -8,8 +8,8 @@ from agent_runtime.chats import default_persona_session_db
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
 from tests.agent_runtime.test_operator_session_inspection import target, inspect
 from agent_runtime.vocabulary import UNKNOWN_CALLER
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, _call, qa_persona, placed_agent
-from tests.agent_runtime.test_instance_conversation_owner import chat_head, OTHER
+from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.placed_agent import PERSONA, qa_persona, placed_agent, chat_head, OTHER  # noqa: F401  (fixtures)
 
 
 def test_permissions_read_exact_chat_and_preserve_grant_and_default(placed_agent):

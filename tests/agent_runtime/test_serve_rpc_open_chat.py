@@ -28,7 +28,6 @@ from __future__ import annotations
 
 from agent_runtime.upstream_doors import session_store
 import argparse
-import json
 
 import pytest
 
@@ -55,11 +54,8 @@ from agent_runtime.serve import (
     ERR_NOT_FOUND,
     RpcContext,
 )
-from tests.agent_runtime.office_seed import seed_workspace_record
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 from agent_runtime.chats.sessions import open_chat
-
-WORKSPACE = "ws_open_chat_test"
-PERSONA = "qa"
 
 
 class _Connection:
@@ -93,51 +89,6 @@ def _call(params: dict, *, rid: str = "oc-1", caller: RpcCaller | None = None) -
         {"jsonrpc": "2.0", "id": rid, "method": OPEN_CHAT_METHOD, "params": params},
         context=RpcContext(caller=caller if caller is not None else LOCAL_CONSOLE),
     )
-
-
-@pytest.fixture
-def qa_persona(isolate_agent_runtime_root):
-    """One roster persona. An isolated root ships none, so the subject of every
-    test below has to be put there first."""
-
-    from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.agents import AgentStore
-
-    persona = AgentPersona(
-        id=PERSONA,
-        display_name="QA Agent",
-        role="qa",
-    )
-    AgentStore().save(persona)
-    return persona
-
-
-@pytest.fixture
-def placed_agent(qa_persona):
-    """An existing agent placement whose persona and chat binding must still work."""
-
-    from agent_runtime.office import OfficeStore
-
-    seed_workspace_record(WORKSPACE)
-    OfficeStore().ensure_surface(WORKSPACE, created_by="seed")
-    placement_id = "qa_open_chat_agent_2"
-    reply = serve_rpc.handle_request(
-        {
-            "jsonrpc": "2.0",
-            "id": "seed",
-            "method": "runtime.agent.place",
-            "params": {
-                "persona_id": PERSONA,
-                "placement_id": placement_id,
-                "workspace_id": WORKSPACE,
-                "position": [1.0, 2.0],
-                "idempotency_key": "open-chat-seed",
-                "display_name": "QA Agent",
-            },
-        }
-    )
-    assert "result" in reply, reply
-    return reply["result"]
 
 
 # ── registration, the manifest, and the door it is NOT behind ────────────────

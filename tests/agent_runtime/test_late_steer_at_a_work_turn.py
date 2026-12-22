@@ -54,7 +54,7 @@ from tests.agent_runtime import test_steer_accepted_as_reply_ends as gap
 from tests.agent_runtime.held_model_turn import Running, turn_args
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT
 from tests.agent_runtime.test_persona_assignments_chat_history import _mission_chat_test_args
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # fixtures
+from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_work_turn_takes_a_steer import chat, chat_head, model  # fixtures: a chat, a held model
 from tests.agent_runtime.work_engine_support import queue_on
 

@@ -12,10 +12,9 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import default_persona_session_db
 from agent_runtime.chats import CREATE_CONVERSATION_METHOD
 from agent_runtime.vocabulary import UNKNOWN_CALLER
-from tests.agent_runtime.test_instance_conversation_owner import OWNER, chat_head
-from tests.agent_runtime.test_serve_rpc_open_chat import (
-    PERSONA, WORKSPACE, _call, _device, qa_persona, placed_agent,
-)
+from tests.agent_runtime.placed_agent import OWNER, chat_head  # noqa: F401  (fixtures)
+from tests.agent_runtime.test_serve_rpc_open_chat import _call, _device
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, qa_persona, placed_agent  # noqa: F401  (fixtures)
 
 
 def create_params(instance):

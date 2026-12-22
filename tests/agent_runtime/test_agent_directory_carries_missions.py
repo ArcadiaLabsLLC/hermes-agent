@@ -10,7 +10,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
 from tests.agent_runtime.test_agent_directory_use_facts import directory
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona
+from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 MISSION = ("state", "goal_id", "current_chat_goal")
 

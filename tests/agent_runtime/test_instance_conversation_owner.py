@@ -12,18 +12,8 @@ from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import default_persona_session_db
 from agent_runtime.chats import persona_chat_history_summary
-from tests.agent_runtime.test_serve_rpc_open_chat import (
-    PERSONA, WORKSPACE, _call, qa_persona, placed_agent,
-)
-
-OWNER = "a" * 64
-OTHER = "b" * 64
-
-
-@pytest.fixture(autouse=True)
-def chat_head(monkeypatch, isolate_agent_runtime_root):
-    from hermes_constants import get_hermes_home
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
+from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.placed_agent import OTHER, OWNER, PERSONA, WORKSPACE, chat_head, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 
 def open_params(instance):

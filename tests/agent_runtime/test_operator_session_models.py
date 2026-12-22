@@ -22,8 +22,8 @@ from agent_runtime.chats.sessions.persona_chat_session import (
 from agent_runtime.chats import model_key
 from hermes_cli import models as hermes_models
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
-from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, _call, qa_persona, placed_agent
-from tests.agent_runtime.test_instance_conversation_owner import chat_head, OWNER, OTHER
+from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.placed_agent import PERSONA, qa_persona, placed_agent, chat_head, OWNER, OTHER  # noqa: F401  (fixtures)
 
 PROVIDER = "custom:test-endpoint"
 

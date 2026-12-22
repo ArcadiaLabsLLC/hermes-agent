@@ -11,8 +11,7 @@ from agent_runtime.agents import CommandReceipts
 from tests.agent_runtime.test_subagent_worker_ownership import gateway, request
 from agent.subagents.child_run import _register_child
 from agent.subagents.registry import _unregister_subagent
-from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent
-from tests.agent_runtime.test_instance_conversation_owner import chat_head
+from tests.agent_runtime.placed_agent import qa_persona, placed_agent, chat_head  # noqa: F401  (fixtures)
 
 
 class Child(InterruptControlMixin):
@@ -178,7 +177,7 @@ def test_an_async_operator_child_stays_addressable_after_its_spawning_turn(place
                 selected = {**params, "child_ref": during["child_ref"],
                             "expected_generation": roster["generation"], "request_id": "operator"}
                 from agent_runtime.vocabulary import UNKNOWN_CALLER
-                from tests.agent_runtime.test_instance_conversation_owner import OTHER
+                from tests.agent_runtime.placed_agent import OTHER  # noqa: F401  (fixtures)
                 for key, value in (("install_id", "other"), ("workspace_id", "other"),
                                    ("persona_id", "other"), ("persona_instance_id", "other"),
                                    ("session_id", "other"), ("client_scope", OTHER)):

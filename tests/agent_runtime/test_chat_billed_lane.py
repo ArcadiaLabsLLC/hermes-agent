@@ -10,10 +10,10 @@ import json
 import time
 from types import SimpleNamespace
 
-from tests.agent_runtime.test_instance_conversation_owner import chat_head  # noqa: F401 (autouse)
+from tests.agent_runtime.placed_agent import chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
 from tests.agent_runtime.test_operator_session_models import catalog  # noqa: F401
-from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401
+from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 
 def _row(i, token, **extra):

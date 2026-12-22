@@ -22,9 +22,8 @@ import pytest
 from agent_runtime.chat_views.conversation import _conversation_contract
 from agent_runtime.chat_turn import CONTINUATION_LIMIT_ERROR, CUT_OFF_CAUSES, CUT_OFF_CONTINUATION_LIMIT, CUT_OFF_KEY, reply_cut_off
 from tests.agent_runtime.held_model_turn import HeldModel, operator_call, operator_params, operator_turn
-from tests.agent_runtime.test_serve_rpc_open_chat import (  # placed_agent / qa_persona are fixtures
-    PERSONA, WORKSPACE, _call, placed_agent, qa_persona,
-)
+from tests.agent_runtime.test_serve_rpc_open_chat import _call
+from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.agent_runtime.held_model_turn import OWNER
 
 pytestmark = pytest.mark.timeout(180)

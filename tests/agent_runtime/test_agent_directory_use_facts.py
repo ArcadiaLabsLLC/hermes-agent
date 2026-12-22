@@ -20,7 +20,7 @@ from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_ch
 from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.test_native_discussion_room import spec
 from tests.agent_runtime.test_discussion_runtime import command, engine, settled, wait_until
-from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent, PERSONA
+from tests.agent_runtime.placed_agent import qa_persona, placed_agent, PERSONA  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(90)
 
