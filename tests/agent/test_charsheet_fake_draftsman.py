@@ -17,11 +17,11 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.agents import fake_draftsman, pipeline
-from agent_runtime.agents.characters.charsheet.fake_draftsman import DraftsmanSeam
-from agent_runtime.agents.characters.charsheet import prompts
-from agent_runtime.agents import DRAFTSMAN_ENV, DraftsmanCannotRead, FakeDraftsman, active_draftsman_name, slots_for, square_image
-from agent_runtime.agents import EIGHT_WAY, FOUR_WAY, SheetSpec, StateSpec, row_key
+from agent_runtime.characters import fake_draftsman, pipeline
+from agent_runtime.characters.charsheet.fake_draftsman import DraftsmanSeam
+from agent_runtime.characters.charsheet import prompts
+from agent_runtime.characters import DRAFTSMAN_ENV, DraftsmanCannotRead, FakeDraftsman, active_draftsman_name, slots_for, square_image
+from agent_runtime.characters import EIGHT_WAY, FOUR_WAY, SheetSpec, StateSpec, row_key
 
 pytest.importorskip("PIL")
 

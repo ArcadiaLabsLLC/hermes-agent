@@ -26,14 +26,14 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.agents import pipeline
-from agent_runtime.agents import FakeDraftsman
-from agent_runtime.agents import square_image as _square_image
-from agent_runtime.agents import strip_image as _strip_image
-from agent_runtime.agents import drafts_dir
-from agent_runtime.agents import LOCK_FILENAME, STALE_HOLDER_SECONDS
-from agent_runtime.agents import STATE_FILENAME
-from agent_runtime.agents import FOUR_WAY, SheetSpec, StateSpec
+from agent_runtime.characters import pipeline
+from agent_runtime.characters import FakeDraftsman
+from agent_runtime.characters import square_image as _square_image
+from agent_runtime.characters import strip_image as _strip_image
+from agent_runtime.characters import drafts_dir
+from agent_runtime.characters import LOCK_FILENAME, STALE_HOLDER_SECONDS
+from agent_runtime.characters import STATE_FILENAME
+from agent_runtime.characters import FOUR_WAY, SheetSpec, StateSpec
 from hermes_cli.harness_parts.parser import build_parser
 from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import get_shared_characters_dir
@@ -41,7 +41,7 @@ from agent_runtime.install_roots import get_shared_characters_dir
 pytest.importorskip("PIL")
 
 from PIL import Image, ImageDraw
-from agent_runtime.agents.characters.verbs import auto as characters_auto
+from agent_runtime.characters.verbs import auto as characters_auto
 
 SPEC = SheetSpec(
     states=(StateSpec("idle", 2, True), StateSpec("walk", 2, True)),
@@ -85,7 +85,7 @@ def run(argv, capsys):
 # ────────────────────────── the fake draftsman ──────────────────────────
 #
 # It used to be spelled out here, and again in two other test modules. It now
-# lives in `agent_runtime/agents/characters/charsheet/fake_draftsman.py`, because a SPAWNED runtime has to
+# lives in `agent_runtime/characters/charsheet/fake_draftsman.py`, because a SPAWNED runtime has to
 # be able to import it (RL-26) — and one copy is the point of moving it, so this
 # module reads it from there. Only the GEOMETRY stays local: this file's crop,
 # thumb and console-budget assertions are written against a 512x192 strip.
@@ -712,7 +712,7 @@ def test_thumb_writes_the_crop_its_payload_describes(fake, base_image, capsys, t
         # ONE frame cell of the strip, then upscaled — not the whole strip. The
         # width is the content-aware frame boundary's, not `source.width / 2`:
         # that arithmetic IS the 2026-08-28 half-a-character defect.
-        from agent_runtime.agents import frame_x_bounds
+        from agent_runtime.characters import frame_x_bounds
 
         left, right = frame_x_bounds(source, payload["frames"])[payload["frame"]]
         assert (crop.width, crop.height) == ((right - left) * 2, source.height * 2)
@@ -1005,7 +1005,7 @@ def test_the_line_says_when_a_crop_is_heavier_than_the_draft_s_OWN_sheet(
     the sentence would have declared it. The rule the line now enforces is the
     one `row_thumb` states: inline only when BOTH bounds hold.
     """
-    from agent_runtime.agents import CharacterDraft, row_item
+    from agent_runtime.characters import CharacterDraft, row_item
 
     draft_id = start_draft(capsys, "--base-image", str(base_image))
     # A hand-sized attempt, because the fake draftsman draws 512x192 strips and
@@ -2081,7 +2081,7 @@ def test_a_given_picture_wins_and_the_autopilot_draws_no_base(fake, base_image, 
 
 def test_drawing_a_base_refuses_a_draft_that_already_has_one(fake, base_image, capsys):
     """Re-drawing someone's chosen anchor is never a side effect."""
-    from agent_runtime.agents import CharacterDraft
+    from agent_runtime.characters import CharacterDraft
 
     draft_id = start_draft(capsys, "--base-image", str(base_image))
     draft = CharacterDraft.load(draft_id)
@@ -2406,7 +2406,7 @@ def test_an_installed_row_and_the_draft_status_publish_the_SAME_table(
 ):
     """The launcher reads both payloads, and a swatch strip drawn from one must
     not disagree with a strip drawn from the other."""
-    from agent_runtime.agents import PALETTE_FILENAME
+    from agent_runtime.characters import PALETTE_FILENAME
 
     draft_id, slug = _compose_one(capsys, base_image)
 
@@ -2429,7 +2429,7 @@ def test_a_character_composed_before_the_table_existed_carries_NO_key(
 ):
     """Absent, never `[]`. The launcher owes an old character a blank strip and a
     colourless one a defect report, and one value for both facts destroys that."""
-    from agent_runtime.agents import PALETTE_FILENAME
+    from agent_runtime.characters import PALETTE_FILENAME
 
     _draft_id, slug = _compose_one(capsys, base_image)
     (get_shared_characters_dir() / slug / PALETTE_FILENAME).unlink()

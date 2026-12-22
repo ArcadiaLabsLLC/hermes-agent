@@ -2,7 +2,7 @@
 
 Ruling Q9 (god-file program, 2026-09-25) guarded the charsheet skill's wheel story: the package
 had to import from the shipped wheel, which then did not ship ``agent_runtime``. The package now
-lives at ``agent_runtime/agents/characters/charsheet/`` and ``agent_runtime`` ships in the one
+lives at ``agent_runtime/characters/charsheet/`` and ``agent_runtime`` ships in the one
 wheel, so what Q9 wanted holds when the wheel's package discovery finds the package and its two
 inner packages.
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 from setuptools import find_packages
 
 REPO = Path(__file__).resolve().parents[2]
-CHARSHEET = "agent_runtime.agents.characters.charsheet"
+CHARSHEET = "agent_runtime.characters.charsheet"
 
 
 def test_the_wheel_ships_the_charsheet_package_and_its_inner_packages():

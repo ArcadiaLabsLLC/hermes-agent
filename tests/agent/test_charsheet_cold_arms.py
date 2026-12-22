@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.agents import draft_lock
-from agent_runtime.agents import DRAFT_FILENAME, CharacterDraft, drafts_dir
+from agent_runtime.characters import draft_lock
+from agent_runtime.characters import DRAFT_FILENAME, CharacterDraft, drafts_dir
 
 
 @pytest.fixture(autouse=True)
@@ -29,7 +29,7 @@ def _write_draft(draft_id: str, text: str) -> None:
     (directory / DRAFT_FILENAME).write_text(text, encoding="utf-8")
 
 
-# ── agent_runtime/agents/characters/charsheet/draft/draft.py ─────────────────────────────────────────
+# ── agent_runtime/characters/charsheet/draft/draft.py ─────────────────────────────────────────
 
 
 def test_a_draft_file_that_is_not_json_is_named_corrupt():
@@ -47,7 +47,7 @@ def test_list_drafts_skips_an_unreadable_draft_and_keeps_the_rest(caplog):
     assert "skipping unreadable draft d_bad" in caplog.text
 
 
-# ── agent_runtime/agents/characters/charsheet/draft_lock.py ──────────────────────────────────────────
+# ── agent_runtime/characters/charsheet/draft_lock.py ──────────────────────────────────────────
 
 
 def test_a_holder_whose_lock_vanished_before_stat_reads_age_zero(tmp_path, monkeypatch):
@@ -79,13 +79,13 @@ def test_a_claim_whose_holder_record_cannot_be_written_still_holds(tmp_path, mon
     assert draft_lock._claim(lock, {"pid": 2}) is False  # positive control: the claim excludes
 
 
-# ── agent_runtime/agents/characters/charsheet/draft/ package (draft.py was split into it) ────────────
+# ── agent_runtime/characters/charsheet/draft/ package (draft.py was split into it) ────────────
 
 from types import SimpleNamespace
 
-from agent_runtime.agents import MANIFEST_FILENAME, SHEET_FILENAME, characters_dir, sprite_payload
-from agent_runtime.agents import Composer
-from agent_runtime.agents import sheet_revision
+from agent_runtime.characters import MANIFEST_FILENAME, SHEET_FILENAME, characters_dir, sprite_payload
+from agent_runtime.characters import Composer
+from agent_runtime.characters import sheet_revision
 
 
 def test_the_revision_of_a_missing_sheet_is_empty(tmp_path):
@@ -117,10 +117,10 @@ def test_a_corrupt_prior_manifest_does_not_block_composing_over_the_slug():
 
 from PIL import Image
 
-from agent_runtime.agents import fake_draftsman, pipeline
-from agent_runtime.agents.characters.charsheet import prompts
-from agent_runtime.agents import DraftsmanCannotRead, slots_for
-from agent_runtime.agents import frame_x_bounds
+from agent_runtime.characters import fake_draftsman, pipeline
+from agent_runtime.characters.charsheet import prompts
+from agent_runtime.characters import DraftsmanCannotRead, slots_for
+from agent_runtime.characters import frame_x_bounds
 
 
 @pytest.mark.parametrize("frame_count", [0, -1, True, 2.0, "3"])

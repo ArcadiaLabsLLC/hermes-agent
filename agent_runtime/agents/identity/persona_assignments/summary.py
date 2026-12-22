@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable
 from typing import Any
 
 from agent_runtime.install_roots import persona_instance_address_field
-from agent_runtime.agents.characters.character_assignment import resolve_character_assignment
+from agent_runtime.agents.look.character_assignment import resolve_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents.profiles.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.vocabulary import safe_assignment_token, skill_pointer_row

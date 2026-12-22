@@ -15,7 +15,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.office import office_actor_path
 from agent_runtime.agents import CharacterAssignmentRefused, resolve_character_assignment
 from agent_runtime.agents import read_character_assignment
-from agent_runtime.agents.characters.character_assignment_service import write_character_assignment
+from agent_runtime.agents.look.character_assignment_service import write_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore

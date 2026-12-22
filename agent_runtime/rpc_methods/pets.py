@@ -1,6 +1,6 @@
 """``runtime.pets.thumb`` — a pet's idle-frame portrait, bytes inline, for a remote reader.
 
-The argv verb ``harness pets thumb`` (``agent_runtime/agents/characters/pets.py``)
+The argv verb ``harness pets thumb`` (``agent_runtime/characters/pets.py``)
 answers a ``data:`` URI to the LOCAL launcher; a launcher reading a REMOTE install has
 no argv lane to it, so its Agent Console showed initials for every remote companion
 (launcher plan ``REMOTE_COMPANION_PORTRAIT_TRANSPORT_2026-10-31.md`` §D1, H1).
@@ -11,7 +11,7 @@ scope is DERIVED from chat logs and admits no registration
 ``media_handles.grammar.handle_for_bytes`` of exactly those bytes, so the launcher files them in
 its content-addressed media cache under the same contract as the media lane.
 
-The answer is ``agents.pet_thumbnail``'s; upstream's ``thumbnail_png`` stays the one producer and
+The answer is ``characters.read_pet_thumbnail``'s; upstream's ``thumbnail_png`` stays the one producer and
 keeps the URL rule: the installed sheet first, else ``url`` only when it is petdex-hosted. Result::
 
     {ok: true, slug, handle: "sha256:<hex>", media_type: "image/png", data_base64}
@@ -53,7 +53,7 @@ def _param_refused(key: str, sentence: str) -> ParamRefused:
 def _runtime_pets_thumb(rid: Any, params: dict, context=None) -> dict:
     """Params: ``slug`` (required); ``url`` (optional, a petdex-hosted spritesheet URL)."""
 
-    from agent_runtime.agents import pet_thumbnail
+    from agent_runtime.characters import read_pet_thumbnail as pet_thumbnail
 
     params = params if isinstance(params, dict) else {}
     slug = read_text(params, "slug", refuse=_param_refused, required=True)
@@ -63,7 +63,7 @@ def _runtime_pets_thumb(rid: Any, params: dict, context=None) -> dict:
 
 @method("runtime.pets.gallery", tier=TIER_READ)
 def _runtime_pets_gallery(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness pets gallery``'s payload (``agent_runtime.agents.characters.pets``, the verb's own body).
+    """``harness pets gallery``'s payload (``agent_runtime.characters.pets``, the verb's own body).
 
     RT-PETS-PAIRING-GATEWAY-ID-AND-UNPAIR-HAVE-THEIR-OWN-CALLS-ON-THE-RUNNING-HERMES. Params: ``query``
     (optional substring), ``limit`` (optional, remote rows, 0 = all), ``local_only`` (optional bool: skip the
@@ -91,7 +91,7 @@ def _pets_verb(rid: Any, name: str, context: RpcContext | None, verb: str, **fla
     """
 
     def build() -> dict:
-        from agent_runtime.agents import pets_operation_result
+        from agent_runtime.characters import pets_operation_result
 
         return ok(rid, pets_operation_result(verb, **flags))
 

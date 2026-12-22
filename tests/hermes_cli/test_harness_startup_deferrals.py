@@ -114,7 +114,7 @@ def _probe(code: str) -> list:
     return json.loads(result.stdout.strip().splitlines()[-1])
 
 
-_DEFERRED = "m == 'PIL' or m.startswith(('PIL.', 'agent_runtime.agents.characters.charsheet.draft'))"
+_DEFERRED = "m == 'PIL' or m.startswith(('PIL.', 'agent_runtime.characters.charsheet.draft'))"
 
 
 def test_the_harness_parser_does_not_import_the_charsheet_pipeline_or_pil():
@@ -123,7 +123,7 @@ def test_the_harness_parser_does_not_import_the_charsheet_pipeline_or_pil():
         "import hermes_cli.harness_parts.parser\n"
         f"before = sorted(m for m in sys.modules if {_DEFERRED})\n"
         "from pathlib import Path\n"
-        "from agent_runtime.agents.characters import pets\n"
+        "from agent_runtime.characters import pets\n"
         "pets._pet_sheet_revision(Path('missing.png'))\n"
         f"after = sorted(m for m in sys.modules if {_DEFERRED})\n"
         "print(json.dumps([before, after]))\n"
@@ -131,7 +131,7 @@ def test_the_harness_parser_does_not_import_the_charsheet_pipeline_or_pil():
 
     assert before == []
     # Positive control: the probe sees the pipeline the moment a pet verb needs it.
-    assert "agent_runtime.agents.characters.charsheet.draft.installed" in after
+    assert "agent_runtime.characters.charsheet.draft.installed" in after
 
 
 def test_the_memo_module_is_stdlib_only():

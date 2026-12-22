@@ -898,13 +898,13 @@ sorts:
     by: lane w1127m-hmdoors-store
   # agents
   - paths:
-      - agent_runtime/agents/characters/verbs/__init__.py
-      - agent_runtime/agents/characters/verbs/auto.py
-      - agent_runtime/agents/characters/verbs/commands.py
-      - agent_runtime/agents/characters/verbs/operation.py
-      - agent_runtime/agents/characters/verbs/payloads.py
-      - agent_runtime/agents/characters/verbs/steps.py
-      - agent_runtime/agents/characters/pets.py
+      - agent_runtime/characters/verbs/__init__.py
+      - agent_runtime/characters/verbs/auto.py
+      - agent_runtime/characters/verbs/commands.py
+      - agent_runtime/characters/verbs/operation.py
+      - agent_runtime/characters/verbs/payloads.py
+      - agent_runtime/characters/verbs/steps.py
+      - agent_runtime/characters/pets.py
     kind: good
     why: "w1218yn-hmmods2: the character verbs (draft steps, autopilot, library reads, the RPC operation table) and the pet verbs moved from the harness CLI behind the agents door, kind unchanged; the CLI and the runtime.characters/pets methods both call them through the door."
     by: lane w1218yn-hmmods2
@@ -925,39 +925,39 @@ sorts:
     why: Design notes that describe live persona-instance store behaviour (orphan prune, retired-id reuse); docs, not code, so the import graph never reaches them.
     by: sort sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/agents/characters/charsheet/__init__.py
-      - agent_runtime/agents/characters/charsheet/_support.py
-      - agent_runtime/agents/characters/charsheet/draft/__init__.py
-      - agent_runtime/agents/characters/charsheet/draft/cells.py
-      - agent_runtime/agents/characters/charsheet/draft/compose.py
-      - agent_runtime/agents/characters/charsheet/draft/directions.py
-      - agent_runtime/agents/characters/charsheet/draft/draft.py
-      - agent_runtime/agents/characters/charsheet/draft/installed.py
-      - agent_runtime/agents/characters/charsheet/draft/layout.py
-      - agent_runtime/agents/characters/charsheet/draft/payloads.py
-      - agent_runtime/agents/characters/charsheet/draft/recolour.py
-      - agent_runtime/agents/characters/charsheet/draft/rows.py
-      - agent_runtime/agents/characters/charsheet/draft/status.py
-      - agent_runtime/agents/characters/charsheet/draft/thumbs.py
-      - agent_runtime/agents/characters/charsheet/draft_lock.py
-      - agent_runtime/agents/characters/charsheet/errors.py
-      - agent_runtime/agents/characters/charsheet/fake_draftsman.py
-      - agent_runtime/agents/characters/charsheet/frame_bounds.py
-      - agent_runtime/agents/characters/charsheet/palette.py
-      - agent_runtime/agents/characters/charsheet/pipeline/__init__.py
-      - agent_runtime/agents/characters/charsheet/pipeline/compose.py
-      - agent_runtime/agents/characters/charsheet/pipeline/findings.py
-      - agent_runtime/agents/characters/charsheet/pipeline/generate.py
-      - agent_runtime/agents/characters/charsheet/pipeline/geometry.py
-      - agent_runtime/agents/characters/charsheet/pipeline/grounding.py
-      - agent_runtime/agents/characters/charsheet/pipeline/handedness.py
-      - agent_runtime/agents/characters/charsheet/pipeline/handedness_report.py
-      - agent_runtime/agents/characters/charsheet/pipeline/provider.py
-      - agent_runtime/agents/characters/charsheet/pipeline/registration.py
-      - agent_runtime/agents/characters/charsheet/prompts.py
-      - agent_runtime/agents/characters/charsheet/revisions.py
-      - agent_runtime/agents/characters/charsheet/spec.py
-      - agent_runtime/agents/characters/charsheet/encoding.py
+      - agent_runtime/characters/charsheet/__init__.py
+      - agent_runtime/characters/charsheet/_support.py
+      - agent_runtime/characters/charsheet/draft/__init__.py
+      - agent_runtime/characters/charsheet/draft/cells.py
+      - agent_runtime/characters/charsheet/draft/compose.py
+      - agent_runtime/characters/charsheet/draft/directions.py
+      - agent_runtime/characters/charsheet/draft/draft.py
+      - agent_runtime/characters/charsheet/draft/installed.py
+      - agent_runtime/characters/charsheet/draft/layout.py
+      - agent_runtime/characters/charsheet/draft/payloads.py
+      - agent_runtime/characters/charsheet/draft/recolour.py
+      - agent_runtime/characters/charsheet/draft/rows.py
+      - agent_runtime/characters/charsheet/draft/status.py
+      - agent_runtime/characters/charsheet/draft/thumbs.py
+      - agent_runtime/characters/charsheet/draft_lock.py
+      - agent_runtime/characters/charsheet/errors.py
+      - agent_runtime/characters/charsheet/fake_draftsman.py
+      - agent_runtime/characters/charsheet/frame_bounds.py
+      - agent_runtime/characters/charsheet/palette.py
+      - agent_runtime/characters/charsheet/pipeline/__init__.py
+      - agent_runtime/characters/charsheet/pipeline/compose.py
+      - agent_runtime/characters/charsheet/pipeline/findings.py
+      - agent_runtime/characters/charsheet/pipeline/generate.py
+      - agent_runtime/characters/charsheet/pipeline/geometry.py
+      - agent_runtime/characters/charsheet/pipeline/grounding.py
+      - agent_runtime/characters/charsheet/pipeline/handedness.py
+      - agent_runtime/characters/charsheet/pipeline/handedness_report.py
+      - agent_runtime/characters/charsheet/pipeline/provider.py
+      - agent_runtime/characters/charsheet/pipeline/registration.py
+      - agent_runtime/characters/charsheet/prompts.py
+      - agent_runtime/characters/charsheet/revisions.py
+      - agent_runtime/characters/charsheet/spec.py
+      - agent_runtime/characters/charsheet/encoding.py
       - agent_runtime/agents/identity/account_name.py
       - agent_runtime/agents/create/agent_create/__init__.py
       - agent_runtime/agents/create/agent_create/outcome.py
@@ -969,7 +969,7 @@ sorts:
       - agent_runtime/agents/create/agent_create_reservations.py
       - agent_runtime/agents/create/agent_duplicate.py
       - agent_runtime/agents/files/agent_file_handles.py
-      - agent_runtime/agents/characters/agent_portrait.py
+      - agent_runtime/agents/look/agent_portrait.py
       - agent_runtime/agents/create/agent_profile_create.py
       - agent_runtime/agents/create/agent_retire.py
       - agent_runtime/agents/profiles/agent_settings_summary.py
@@ -978,8 +978,8 @@ sorts:
       - agent_runtime/agents/create/bundled_agents/realm.py
       - agent_runtime/agents/create/bundled_agents/resolve.py
       - agent_runtime/agents/create/bundled_agents/sort_existing.py
-      - agent_runtime/agents/characters/character_assignment.py
-      - agent_runtime/agents/characters/character_assignment_service.py
+      - agent_runtime/agents/look/character_assignment.py
+      - agent_runtime/agents/look/character_assignment_service.py
       - agent_runtime/subagents/child_events.py
       - agent_runtime/agents/create/fresh_install_seed.py
       - agent_runtime/agents/identity/harness_query/__init__.py
@@ -2653,11 +2653,12 @@ sorts:
       - agent_runtime/agents/create/agent_create/display_name.py
       - agent_runtime/agents/create/agent_create/placement_id.py
       - agent_runtime/agents/identity/mission_chat_turn_inputs.py
-      - agent_runtime/agents/characters/__init__.py
+      - agent_runtime/characters/__init__.py
+      - agent_runtime/agents/look/__init__.py
       - agent_runtime/agents/create/__init__.py
       - agent_runtime/agents/profiles/__init__.py
-      - agent_runtime/agents/characters/charsheet/_upstream_doors.py
-      - agent_runtime/agents/characters/pet_thumbnail.py
+      - agent_runtime/characters/charsheet/_upstream_doors.py
+      - agent_runtime/characters/pet_thumbnail.py
     kind: good
     why: Rebuilt or re-read by the agents lane - the spawning pause is a marker in the profile home, the mint is
       named steps (gates, mint, resume, finish), the instance reconcile and the profile rebind are short

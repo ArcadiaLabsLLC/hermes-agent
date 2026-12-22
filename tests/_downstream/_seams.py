@@ -231,7 +231,7 @@ def reset_runtime_resolve_cache() -> None:
     _execute._RUNTIME_RESOLVE_MEMO.clear()
 
 
-# ── The charsheet palette reader, from ``agent_runtime.agents.characters.charsheet.palette`` ───────────
+# ── The charsheet palette reader, from ``agent_runtime.characters.charsheet.palette`` ───────────
 # Plan l5-17-test-only-names (bucket D, lane h5-deadcode): no production caller;
 # the pipeline suites assert the locked image's colours against it.
 

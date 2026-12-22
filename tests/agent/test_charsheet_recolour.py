@@ -6,7 +6,7 @@ Runs the real draft machine under a temp ``HERMES_HOME`` with the deterministic 
 
 Killing mutations (applied, red recorded, reverted — see the commit message):
 * ``Composer._validate`` skips :func:`replay` -> ``test_a_recompose_replays_the_log_to_the_same_sheet`` red.
-* :func:`agent_runtime.agents.characters.charsheet.palette.recolour` drops the ``alpha > 0`` term of its mask
+* :func:`agent_runtime.characters.charsheet.palette.recolour` drops the ``alpha > 0`` term of its mask
   -> ``test_recolour_is_exact_keeps_alpha_and_never_paints_the_backdrop`` red.
 """
 
@@ -21,8 +21,8 @@ pytest.importorskip("PIL")
 
 from PIL import Image
 
-from agent_runtime.agents import palette, pipeline
-from agent_runtime.agents import DRAFT_FILENAME, MANIFEST_FILENAME, PALETTE_FILENAME, PALETTE_OPS_KEY, SHEET_FILENAME, CharacterDraft, characters_dir
+from agent_runtime.characters import palette, pipeline
+from agent_runtime.characters import DRAFT_FILENAME, MANIFEST_FILENAME, PALETTE_FILENAME, PALETTE_OPS_KEY, SHEET_FILENAME, CharacterDraft, characters_dir
 from tests.agent.test_charsheet_draft import draftsman, run_to_composed, run_to_rows, write_base
 
 

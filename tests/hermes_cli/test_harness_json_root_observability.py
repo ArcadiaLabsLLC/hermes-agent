@@ -171,8 +171,8 @@ LEDGER.update(
 )
 
 
-# The character and pet verbs moved behind the agents door; the CLI still runs them.
-_CHARACTERS_DIR = _REPO_ROOT / "agent_runtime" / "agents" / "characters"
+# The character and pet verbs moved behind the characters door; the CLI still runs them.
+_CHARACTERS_DIR = _REPO_ROOT / "agent_runtime" / "characters"
 
 
 def _scan_files() -> list[Path]:
@@ -421,8 +421,8 @@ def test_every_charsheet_seam_states_its_home(monkeypatch, tmp_path, capsys):
     import json
     from argparse import Namespace
 
-    from agent_runtime.agents import CharacterDraft
-    from agent_runtime.agents.characters.verbs import auto, payloads
+    from agent_runtime.characters import CharacterDraft
+    from agent_runtime.characters.verbs import auto, payloads
 
     library = tmp_path / "shared" / "characters"
     monkeypatch.setenv("HERMES_SHARED_CHARACTERS", str(library))

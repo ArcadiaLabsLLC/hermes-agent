@@ -1502,7 +1502,7 @@
     },
     {
       "id": "dcw-h4-the-autopilot-regenerates-rows-that-already-landed",
-      "path": "agent_runtime/agents/characters/verbs/auto.py",
+      "path": "agent_runtime/characters/verbs/auto.py",
       "symbol": "module",
       "operator": "drop-the-pending-rows-skip",
       "find": "            done=lambda status: not status[\"pending\"][\"rows\"],\n",
@@ -1517,7 +1517,7 @@
     },
     {
       "id": "dcw-h4-the-autopilot-skips-a-turnaround-it-has-not-generated",
-      "path": "agent_runtime/agents/characters/verbs/auto.py",
+      "path": "agent_runtime/characters/verbs/auto.py",
       "symbol": "module",
       "operator": "invert-the-missing-turnaround-test",
       "find": "            done=lambda status: not status[\"missing\"][\"turnaround\"],\n",
@@ -1532,7 +1532,7 @@
     },
     {
       "id": "dcw-h4-a-stopped-autopilot-never-writes-its-summary",
-      "path": "agent_runtime/agents/characters/verbs/auto.py",
+      "path": "agent_runtime/characters/verbs/auto.py",
       "symbol": "_characters_auto_steps",
       "operator": "return-instead-of-breaking",
       "find": "            stopped_at, error = step, str(exc)\n            break\n",
@@ -1547,7 +1547,7 @@
     },
     {
       "id": "dcw-h4-an-autopilot-with-nothing-to-do-reports-success",
-      "path": "agent_runtime/agents/characters/verbs/auto.py",
+      "path": "agent_runtime/characters/verbs/auto.py",
       "symbol": "_characters_auto_steps",
       "operator": "swallow-the-empty-plan-refusal",
       "find": "        stopped_at, error = \"plan\", message\n",
@@ -2675,7 +2675,7 @@
     },
     {
       "id": "longrun-draft-lock-admits-the-second-writer",
-      "path": "agent_runtime/agents/characters/charsheet/draft_lock.py",
+      "path": "agent_runtime/characters/charsheet/draft_lock.py",
       "symbol": "_claim",
       "operator": "admit-a-taken-lock",
       "find": "    except FileExistsError:\n        return False",
@@ -2690,7 +2690,7 @@
     },
     {
       "id": "longrun-a-reentrant-acquire-contends-with-itself",
-      "path": "agent_runtime/agents/characters/charsheet/draft_lock.py",
+      "path": "agent_runtime/characters/charsheet/draft_lock.py",
       "symbol": "draft_generation_lock",
       "operator": "deny-same-thread-reentry",
       "find": "    if (ident, key) in held:",
@@ -2705,7 +2705,7 @@
     },
     {
       "id": "longrun-rows-generates-without-the-draft-lock",
-      "path": "agent_runtime/agents/characters/charsheet/draft/rows.py",
+      "path": "agent_runtime/characters/charsheet/draft/rows.py",
       "symbol": "RowStage.run_rows",
       "operator": "drop-the-generation-lock",
       "find": "        with draft.generation_lock(\"rows\"):",
@@ -2750,7 +2750,7 @@
     },
     {
       "id": "longrun-provider-deadline-never-refuses",
-      "path": "agent_runtime/agents/characters/charsheet/pipeline/provider.py",
+      "path": "agent_runtime/characters/charsheet/pipeline/provider.py",
       "symbol": "_within_deadline",
       "operator": "never-notice-the-abandoned-call",
       "find": "    if worker.is_alive():",
@@ -2765,7 +2765,7 @@
     },
     {
       "id": "longrun-busy-refusal-loses-its-typed-code",
-      "path": "agent_runtime/agents/characters/verbs/payloads.py",
+      "path": "agent_runtime/characters/verbs/payloads.py",
       "symbol": "_characters_refusal_extra",
       "operator": "drop-the-refusal-code",
       "find": "    extra: dict = {\"code\": code}",
@@ -2780,7 +2780,7 @@
     },
     {
       "id": "longrun-autopilot-runs-without-holding-the-draft",
-      "path": "agent_runtime/agents/characters/verbs/auto.py",
+      "path": "agent_runtime/characters/verbs/auto.py",
       "symbol": "_cmd_characters_auto",
       "operator": "drop-the-plan-wide-lock",
       "find": "        holding.enter_context(draft.generation_lock(\"auto\"))",
@@ -2900,7 +2900,7 @@
     },
     {
       "id": "charsheet-no-sheet-still-reads-and-inlines-the-bytes",
-      "path": "agent_runtime/agents/characters/charsheet/draft/installed.py",
+      "path": "agent_runtime/characters/charsheet/draft/installed.py",
       "symbol": "sprite_payload",
       "operator": "ignore-the-metadata-only-mode",
       "find": "            if include_sheet\n            else {\"sheet\": str(sheet_path)}",
@@ -2915,7 +2915,7 @@
     },
     {
       "id": "charsheet-sprite-verb-ignores-the-no-sheet-flag",
-      "path": "agent_runtime/agents/characters/verbs/commands.py",
+      "path": "agent_runtime/characters/verbs/commands.py",
       "symbol": "_cmd_characters_sprite",
       "operator": "drop-the-flag-on-the-way-through",
       "find": "            slug, include_sheet=not bool(getattr(args, \"no_sheet\", False))",
@@ -3308,7 +3308,7 @@
     },
     {
       "id": "ph-draftsman-seam-never-honoured",
-      "path": "agent_runtime/agents/characters/charsheet/pipeline/provider.py",
+      "path": "agent_runtime/characters/charsheet/pipeline/provider.py",
       "symbol": "_draftsman",
       "operator": "ignore-the-declared-seam",
       "find": "    fake = seam.resolve()\n    return _generate_image if fake is None else fake",
@@ -3324,7 +3324,7 @@
     },
     {
       "id": "ph-draftsman-resolved-once-per-process",
-      "path": "agent_runtime/agents/characters/charsheet/pipeline/provider.py",
+      "path": "agent_runtime/characters/charsheet/pipeline/provider.py",
       "symbol": "_draftsman",
       "operator": "resolve-at-import-time",
       "find": "def _draftsman(seam):",
@@ -3339,7 +3339,7 @@
     },
     {
       "id": "ph-any-value-arms-the-fake",
-      "path": "agent_runtime/agents/characters/charsheet/fake_draftsman.py",
+      "path": "agent_runtime/characters/charsheet/fake_draftsman.py",
       "symbol": "DraftsmanSeam.resolve",
       "operator": "drop-the-exact-word-refusal",
       "find": "        if raw != FAKE_DRAFTSMAN:\n            self._refuse(raw)\n            return None",
@@ -3354,7 +3354,7 @@
     },
     {
       "id": "ph-refusal-line-per-generation",
-      "path": "agent_runtime/agents/characters/charsheet/fake_draftsman.py",
+      "path": "agent_runtime/characters/charsheet/fake_draftsman.py",
       "symbol": "DraftsmanSeam._refuse",
       "operator": "report-every-time",
       "find": "            if value in self._reported:\n                return\n            self._reported.add(value)",
@@ -3369,7 +3369,7 @@
     },
     {
       "id": "ph-fake-bytes-vary-per-call",
-      "path": "agent_runtime/agents/characters/charsheet/fake_draftsman.py",
+      "path": "agent_runtime/characters/charsheet/fake_draftsman.py",
       "symbol": "FakeDraftsman.__call__",
       "operator": "leak-the-call-index-into-the-picture",
       "find": "        image = self.draw(prompt, prefix)",
@@ -3384,7 +3384,7 @@
     },
     {
       "id": "ph-row-frames-not-read-from-the-request",
-      "path": "agent_runtime/agents/characters/charsheet/fake_draftsman.py",
+      "path": "agent_runtime/characters/charsheet/fake_draftsman.py",
       "symbol": "slots_for",
       "operator": "hardcode-the-frame-count",
       "find": "        frames = _layout_count(prompt, prefix)\n        facing = _ROW_FACING.search(prompt)",
@@ -3399,7 +3399,7 @@
     },
     {
       "id": "ph-payload-hides-the-fake-door",
-      "path": "agent_runtime/agents/characters/verbs/payloads.py",
+      "path": "agent_runtime/characters/verbs/payloads.py",
       "symbol": "_characters_print",
       "operator": "drop-the-draftsman-stamp",
       "find": "    report_operation_result(args, {**data, **draftsman()}, human)\n    return 0",
@@ -3415,7 +3415,7 @@
     },
     {
       "id": "ph-payload-stamps-the-provider-door-too",
-      "path": "agent_runtime/agents/characters/charsheet/draft/payloads.py",
+      "path": "agent_runtime/characters/charsheet/draft/payloads.py",
       "symbol": "draftsman",
       "operator": "name-the-real-door-as-well",
       "find": "    name = active_draftsman_name()\n    return {\"draftsman\": name} if name else {}",
@@ -3430,7 +3430,7 @@
     },
     {
       "id": "ph-autopilot-stream-hides-the-fake-door",
-      "path": "agent_runtime/agents/characters/verbs/auto.py",
+      "path": "agent_runtime/characters/verbs/auto.py",
       "symbol": "_characters_auto_write",
       "operator": "drop-the-draftsman-stamp",
       "find": "    report_operation_result(args, {**data, **draftsman()}, human)",
@@ -3475,7 +3475,7 @@
     },
     {
       "id": "w18hd-an-occupied-lock-path-is-taken-on-both-hosts",
-      "path": "agent_runtime/agents/characters/charsheet/draft_lock.py",
+      "path": "agent_runtime/characters/charsheet/draft_lock.py",
       "symbol": "_claim",
       "operator": "drop-the-eacces-arm",
       "find": "    except PermissionError:\n        if path.exists():\n            return False\n        raise\n",
@@ -3490,7 +3490,7 @@
     },
     {
       "id": "w18hd-an-unwritable-draft-is-not-a-busy-one",
-      "path": "agent_runtime/agents/characters/charsheet/draft_lock.py",
+      "path": "agent_runtime/characters/charsheet/draft_lock.py",
       "symbol": "_claim",
       "operator": "read-every-eacces-as-a-held-lock",
       "find": "    except PermissionError:\n        if path.exists():\n            return False\n        raise\n",

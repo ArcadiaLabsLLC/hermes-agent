@@ -4,7 +4,7 @@ Argv census rows 16-19 (launcher ``argv-census-full-2026-10-03.md``): the four
 ``harness characters`` read verbs rode ``dispatch_argv``, so their payloads were
 untyped and a remote aim could not read them — ``thumb`` and ``sprite --no-sheet``
 answer a PATH, which is useless off-box. Each twin builds the argv verb's
-``--json`` payload from the same builders (``agent_runtime.agents.characters.charsheet.draft.payloads``,
+``--json`` payload from the same builders (``agent_runtime.characters.charsheet.draft.payloads``,
 ``status_payload``, ``sprite_payload``) and adds the pixels a remote reader needs
 in the ``runtime.media.get`` block shape (:func:`rpc_methods.media.media_block`).
 
@@ -25,7 +25,7 @@ draft or uninstalled slug is ``not_found`` (``ERR_NOT_FOUND``); a wrong request
 
 **Tiers.** The four twins are ``read``: views of the install's character library,
 no write beyond the crop cache a thumb renders into. ``runtime.characters.recolour``
-(the ``harness characters recolour`` verb, ``agent_runtime.agents.characters.charsheet.draft.recolour``) writes
+(the ``harness characters recolour`` verb, ``agent_runtime.characters.charsheet.draft.recolour``) writes
 the draft's palette op log and the installed sheet, so it is ``console``; it runs
 under the draft's generation lock and a second writer is refused as ``DraftBusy``.
 """
@@ -83,7 +83,7 @@ def _expected() -> tuple[type[BaseException], ...]:
 
 def _payload(data: dict) -> dict:
     """The argv ``_characters_emit`` envelope: stamped with the ``home`` it read, plus the draftsman."""
-    from agent_runtime.agents import draftsman
+    from agent_runtime.characters import draftsman
     from agent_runtime.install_roots import attach_characters_home
 
     return {**attach_characters_home(dict(data)), **draftsman()}
@@ -108,7 +108,7 @@ def _params(params: Any) -> dict:
 
 def _draft_verb(rid: Any, draft_id: str, call) -> dict:
     """Load the draft, run one read, answer the argv ``_characters_verb`` payload."""
-    from agent_runtime.agents import CharacterDraft
+    from agent_runtime.characters import CharacterDraft
 
     try:
         draft = CharacterDraft.load(draft_id)
@@ -124,7 +124,7 @@ def _draft_verb(rid: Any, draft_id: str, call) -> dict:
 @method("runtime.characters.list", tier=TIER_READ)
 def _runtime_characters_list(rid: Any, params: dict, context=None) -> dict:
     """``harness characters list --json``: ``{ok, drafts: [row], characters: [row]}``."""
-    from agent_runtime.agents import character_library
+    from agent_runtime.characters import character_library
 
     try:
         library = character_library()
@@ -163,7 +163,7 @@ def _runtime_characters_thumb(rid: Any, params: dict, context=None) -> dict:
     Params: ``draft`` (required); ``row`` or ``direction``; ``attempt`` (int,
     default -1: the latest); ``frame``, ``scale`` (int); ``square`` (bool).
     """
-    from agent_runtime.agents import thumb_result
+    from agent_runtime.characters import thumb_result
 
     params = _params(params)
     try:
@@ -232,7 +232,7 @@ def _runtime_characters_sprite(rid: Any, params: dict, context=None) -> dict:
     """
     from pathlib import Path
 
-    from agent_runtime.agents import draft as charsheet_draft
+    from agent_runtime.characters import draft as charsheet_draft
     from agent_runtime.chat_media import MAX_FETCH_BYTES, handle_for_bytes
     from agent_runtime.rpc_methods.media import media_block
 
@@ -259,7 +259,7 @@ def _runtime_characters_sprite(rid: Any, params: dict, context=None) -> dict:
 # ── the generation verbs (RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-THE-RUNNING-HERMES) ───────────────
 #
 # ``runtime.characters.<verb>`` for the ten ``harness characters`` verbs Eternia ran as a command line. Each
-# runs the argv handler itself (``agent_runtime.agents.characters.verbs.operation``), so the payload is the
+# runs the argv handler itself (``agent_runtime.characters.verbs.operation``), so the payload is the
 # verb's ``--json`` payload. The IMAGE-GENERATING ones (turnaround, reroll_direction, rows, reroll_row,
 # compose, auto) take the serve's long-run posture: the worker lane through ``defer_or_refuse`` — never the
 # reader loop, refused ``runtime_stopping`` when no worker lane takes it — and are bounded only at their
@@ -294,7 +294,7 @@ class _Malformed(ValueError):
 
 
 def _generation_params(verb: str, params: Any) -> None:
-    from agent_runtime.agents import _CHARACTERS_AUTO_STEPS
+    from agent_runtime.characters import _CHARACTERS_AUTO_STEPS
 
     required, optional = _GENERATION_PARAMS[verb]
     if not isinstance(params, dict):
@@ -336,7 +336,7 @@ def _generation(rid: Any, params: dict, context: Any, verb: str) -> dict:
         return err(rid, ERR_INVALID_PARAMS, "Invalid character request.", {"reason": "invalid_request", "field": exc.field})
 
     def build() -> dict:
-        from agent_runtime.agents import characters_operation_result
+        from agent_runtime.characters import characters_operation_result
 
         payload = characters_operation_result(verb, params)
         if payload.get("ok") is False:
