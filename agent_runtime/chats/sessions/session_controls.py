@@ -60,15 +60,6 @@ class ApprovalNotifiers:
 approval_notifiers = ApprovalNotifiers()
 
 
-def register_approval_notifier(session_id: str, cb: Callable[[dict], None]) -> None:
-    approval_notifiers.register(session_id, cb)
-
-
-def unregister_approval_notifier(session_id: str, cb: Callable[[dict], None] | None = None) -> None:
-    """Remove the root's notifier (only ``cb``'s, when given — a newer registration is kept)."""
-    approval_notifiers.unregister(session_id, cb)
-
-
 #: ``(chat root, approval id)`` -> the ISO-8601 UTC deadline its wait enforces, or None for a person-wait
 #: with no expiry (a dispatched turn). Written by :func:`_notify_root` when upstream raises the approval,
 #: dropped by the queue entry's settle observer, so a deadline lives exactly as long as its pending row.

@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 class RoomCommands:
     def __init__(self, state, runtime, context):
         self.state, self.runtime, self.context = state, runtime, context
-        self.runs, self.attempts = state.runs, state.attempts
+        self.runs, self.execution = state.runs, state.execution
         self._processing = set()
         self._handlers = {
             "stop": self._stop, "end": self._stop, "send": self._send,
@@ -33,7 +33,7 @@ class RoomCommands:
         try:
             pending = self.runs.pending(rid)
             if pending:
-                self.state.executions.for_run(run).settle_dead(rid, driver.list_tasks(
+                self.execution.settle_dead(driver.list_tasks(
                     self.state.store, placement=self.state.placement, room_id=rid), self.runtime.request_reconciliation)
             pending.sort(key=lambda c: (c["operation"] not in {"stop", "end"}, c["created_at"]))
             for cmd in pending:
@@ -68,8 +68,7 @@ class RoomCommands:
                 expected_gateway_id=self.context.install_id, expected_epoch=1)
             self._cancel(run, key)
         except rooms.RoomNotFoundError:
-            if self.attempts.rows(rid):
-                raise
+            pass
         if self.state.unresolved(rid):
             return
         refusal = self.state.finalize_room(run) if op == "end" else None
@@ -99,7 +98,7 @@ class RoomCommands:
             resolve = self.context.room_resolver(run_reader(room_client_scope(run)))
         live = resolve(participant, run["workspace_id"])
         member = self.runs.join(run["run_id"], live)
-        self.state.executions.for_run(run).ensure_session(run, member)
+        self.execution.ensure_session(run, member)
         self.runs.set_member_status(run["run_id"], member["member_id"], "active")
         self.runs.finish_command(run["run_id"], key)
 
@@ -116,36 +115,25 @@ class RoomCommands:
             self.runs.set_member_status(rid, mid, "removed")
         self.runs.finish_command(rid, key)
 
-    def _attempt(self, run, body):
-        """The command's task, its attempt row and the run's execution lane."""
-        rid = run["run_id"]
-        task = self.state.task(rid, body["task_id"], body["generation"])
-        execution = self.state.executions.for_run(run)
-        row = execution.row(rid, task)
-        if row is None:
-            raise DiscussionError("attempt_not_found")
-        return task, row, execution
-
     def _respond(self, run, key, body, _op):
         rid = run["run_id"]
         task = self.state.task(rid, body["task_id"], body["generation"])
-        execution = self.state.executions.for_run(run)
-        row = execution.row(rid, task, record=False)
+        row = self.execution.row(rid, task)
         if row is None or row["native_id"] != body["native_id"] or row["stage"] != "running":
             raise DiscussionError("stale_attempt")
         if not self.runs.claim_response(rid, key):
             return
         try:
-            execution.turns.respond_approval(row, body["request_id"], body["result"]["choice"])
+            self.execution.respond_approval(row, body["request_id"], body["result"]["choice"])
         except DiscussionError as exc:
             self.runs.finish_command(rid, key, attempted=True, error=exc.reason)
         else:
             self.runs.finish_command(rid, key, attempted=True)
 
     def _answer(self, run, key, body, _op):
-        task, row, execution = self._attempt(run, body)
-        member = next(m for m in self.runs.members(run["run_id"]) if m["member_id"] == row["member_id"])
-        execution.answer(run, member, row, key, body,
-            lambda _receipt: self.runtime.request_reconciliation(task["identity"]))
+        rid = run["run_id"]
+        row = self.execution.row(rid, self.state.task(rid, body["task_id"], body["generation"]))
+        if row is None:
+            raise DiscussionError("attempt_not_found")
+        self.execution.answer(row, body)
         self.runs.finish_command(run["run_id"], key)
-

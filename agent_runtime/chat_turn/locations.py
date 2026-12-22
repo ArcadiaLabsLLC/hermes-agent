@@ -7,16 +7,13 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent_runtime import install_roots
-from agent_runtime.store import CHAT_ROOT_SEND_QUEUE_DIRNAME, CHAT_TURN_RESERVATIONS_DIRNAME, MISSION_CHAT_STEER_DIRNAME
+from agent_runtime.store import MISSION_CHAT_STEER_DIRNAME
 
 __layer__ = "models"
 
 __all__ = [
     "chat_folder",
     "CHAT_FOLDERS_DIRNAME",
-    "chat_root_send_queue_dir",
-    "chat_turn_reservation_path",
-    "chat_turn_reservations_dir",
     "MISSION_CHAT_STEER_DIRNAME",
     "patch_diffs_archive_dir",
     "patch_diffs_dir",
@@ -26,36 +23,6 @@ __all__ = [
 #: Parent of every chat's scratch folder (naming-map ruling 5,
 #: ``docs/agent-runtime-harness/archive/chat-folder-in-namespace-2026-10-26.md`` §2.1).
 CHAT_FOLDERS_DIRNAME = "chat_folders"
-
-
-def chat_turn_reservations_dir() -> Path:
-    """ACCEPT receipts for ``runtime.chat.message`` / ``runtime.chat.steer``.
-
-    A sibling of ``agent_create_reservations`` for its reason and NOT for the
-    obvious one: these receipts do not record a turn's progress. The mission
-    chat turn journal already owns that, keyed on the same ``client_message_id``
-    these receipts key on (see ``chat_turn_reservations`` module docstring), and
-    a second progress ledger over one fact is the duplicate-authority shape this
-    lane keeps retiring. What lives here is strictly the SPAWN decision — "this
-    runtime already handed this id to a worker" — which the journal provably
-    cannot answer because the journal's first write happens inside the chat-root
-    lease, after the worker is already running.
-    """
-    return install_roots.store_root() / CHAT_TURN_RESERVATIONS_DIRNAME
-
-
-def chat_turn_reservation_path(key_digest: str) -> Path:
-    return chat_turn_reservations_dir() / f"{install_roots.safe_path_token(key_digest)}.json"
-
-
-def chat_root_send_queue_dir() -> Path:
-    """Operator sends accepted while their chat root was busy, waiting to run.
-
-    One sub-directory per chat root, one JSON entry per ``client_message_id``
-    (``chat_root_send_queue``). Not a turn-outcome authority (the journal is):
-    the entry is deleted once its turn has run.
-    """
-    return install_roots.store_root() / CHAT_ROOT_SEND_QUEUE_DIRNAME
 
 
 def chat_folder(instance_id: str, session_id: str, *, root: Path | None = None) -> Path:

@@ -15,7 +15,7 @@ Extraction: done (`RT-END-SIX-PARTS-THAT-SHARE-NO-IMPORTS-WITH-THEIR-FEATURE-MOV
 - Waits on: vocabulary.
 - Waited on by: agents, chat-tools, chat-turn, chats, discussions, rpc-methods, serve-process, shared-chats.
 - Uses (links): vocabulary (7).
-- Used by (links): serve-process (19), chat-tools (8), discussions (6), rpc-methods (6), chats (2), agents (1), chat-turn (1), shared-chats (1).
+- Used by (links): serve-process (9), chat-tools (8), rpc-methods (6), chats (2), agents (1), chat-turn (1), discussions (1), shared-chats (1).
 
 ### Upward edges it owns
 

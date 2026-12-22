@@ -62,17 +62,13 @@ the monitor and all Lens have left today. At 80 % the model is told to write wha
 next call would pass a limit the turn lands (receipt ``budget_spent``). What it spent is the
 receipt's ``budget`` block and counts toward the day.
 
-The turn goes through the one mission-chat door
-(:func:`agent_runtime.chat_turn.engine.mission_chat_door.run_mission_chat_turn`), as a dispatch
-delivery's does (``delivery_turn.forge_delivery_turn``): a NEW chat
+The turn runs on the session owner (``serve_process/lens_session_turn.py``): a NEW chat
 titled ``<monitor> · <rule> · #<n>``, under the manifest's ``persona_id``, with
 Lens provenance (``lens/provenance.py``) and the Episode's idempotency key.
 
 **Tool admission is read-only** (owner RULED 2026-10-22, ``RT-LENS-FORGED-TURN-TOOL-ADMISSION``):
-nobody attends a forged turn, so the chat is minted FIRST — through the open-chat door, keyed by the
-Episode — and held at ``read_only`` in the session-scoped permission store
-(``tool_permissions.ChatToolPermissionStore``) before the turn runs on it; the turn's tool surface
-then blocks every mutating tool (``READ_ONLY_BLOCKS``) and keeps the read-only ones, the lens tools
+nobody attends a forged turn, so its chat is held at ``read_only`` before the turn runs on it; the turn's
+tool surface then blocks every mutating tool (``READ_ONLY_BLOCKS``) and keeps the read-only ones, the lens tools
 among them. The receipt says so (``tool_admission: read_only``); a receipt that ran no turn says
 ``none``. An ``act`` turn (RT-LENS-ACT-LEVEL) is held at ``bounded`` instead (``tool_admission: bounded``),
 with its mutating calls gated one by one (``act.py``).
@@ -85,7 +81,6 @@ import logging
 import threading
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, UTC
-from types import SimpleNamespace
 from typing import Any, Callable
 
 from agent_runtime.chat_turn import TurnTokenBudget, armed_turn_budget
@@ -95,7 +90,7 @@ from .episode import ADMITTED_STATES, Episode, needs_admission
 from .evidence import DEFAULT_MAXIMUM_BYTES, MAXIMUM_SPAN, EvidenceRefused, build_evidence
 from .feed import Observation
 from .manifest import TURN_LEVELS, AutomationLevel, AutomationWhen
-from .provenance import lens_client_message_id, lens_requested_by
+from .provenance import lens_client_message_id
 from .rules_check import RulesCheck, RulesVerdict, check_investigate, fired_values
 from .rules import Severity, is_source_broken, manifest_rule, rule_feed_ids
 from .store import LensStore
@@ -112,7 +107,6 @@ TOOL_ADMISSION_READ_ONLY = "read_only"
 TOOL_ADMISSION_BOUNDED = "bounded"
 #: A receipt that forged no turn (notified, capped, skipped, refused before the turn).
 TOOL_ADMISSION_NONE = "none"
-_PERMISSION_SOURCE = "lens"
 #: The evidence window is halved this many times before the turn goes without it.
 _EVIDENCE_SHRINKS = 12
 
@@ -125,102 +119,6 @@ Check = Callable[..., RulesCheck]
 
 def _utc_now() -> datetime:
     return datetime.now(UTC)
-
-
-def _open_episode_chat(persona_id: str, episode: Episode, turn_key: str, mode: str | None = None
-                       ) -> tuple[str | None, dict[str, Any]]:
-    """Mint the Episode's own chat (never selected over the operator's), titled, held ``read_only``
-    (``bounded`` for an ``act`` turn, whose mutating calls the act gate judges one by one).
-
-    ``(session_id, {})`` or ``(None, refusal payload)``. Keyed by the Episode, so a restart that finds the
-    ``forging`` receipt and re-enters here answers the same root rather than a second one.
-    """
-
-    from agent_runtime.chats import perform_persona_instance_open_chat
-    from agent_runtime.chat_tools import ChatToolPermissionStore
-    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
-    from .store_values import LensStoreError
-
-    # Never borrow an account from the persona's selected chat. An absent owner
-    # is operator-only, and failure to read the monitor cannot mint anything.
-    try:
-        owner = LensStore().owner_of(episode.monitor_id)
-    except LensStoreError:
-        return None, {"ok": False, "error_kind": "monitor_not_found"}
-    outcome = perform_persona_instance_open_chat({
-        "persona_id": persona_id, "new_session": True,
-        "idempotency_key": f"{lens_client_message_id(turn_key)}:chat",
-        "requested_by": lens_requested_by(episode.id, episode.monitor_id),
-        "title": episode_title(episode),
-        **({"client_scope": owner} if owner is not None else {}),
-    }, select_session=False, lens_monitor_id=episode.monitor_id)
-    if outcome.refusal is not None:
-        return None, {"ok": False, "error_kind": str((outcome.refusal.data or {}).get("reason") or "open_chat_refused")}
-    session_id = str((outcome.result or {}).get("session_id") or "")
-    if not session_id:
-        return None, {"ok": False, "error_kind": "open_chat_refused"}
-    ChatToolPermissionStore().set(persona_id=persona_id, session_id=session_id, mode=mode or PERMISSION_MODE_READ_ONLY,
-                                  reason=f"unattended Lens turn ({episode.id})", source=_PERMISSION_SOURCE)
-    return session_id, {}
-
-
-def forge_episode_turn(*, manifest: dict[str, Any], episode: Episode, message: str,
-                       max_seconds: float | None = None, turn_key: str | None = None,
-                       permission_mode: str | None = None, session_id: str | None = None,
-                       client_message_id: str | None = None) -> tuple[bool, dict[str, Any] | None]:
-    """Run the Episode's turn as a real mission-chat turn in its own read-only chat. ``(ok, payload)``.
-
-    ``turn_key`` names the turn when it is not the Episode's own: a digest's ``digest_id`` (W6);
-    ``permission_mode`` holds the chat at ``bounded`` for an ``act`` turn (default ``read_only``);
-    ``session_id`` runs it in the Episode's EXISTING chat (an approved proposal's follow-up), under
-    ``client_message_id``, instead of minting one."""
-
-    from agent_runtime.runtime_config import mission_chat_default_max_seconds
-    from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
-
-    # One new chat per Episode: a storm never splices into an operator's conversation.
-    key = turn_key or episode.id
-    if session_id is None:
-        session_id, refused = _open_episode_chat(manifest["persona_id"], episode, key, permission_mode)
-        if session_id is None:
-            return False, refused
-    else:
-        from agent_runtime.chats import episode_chat_matches
-        from agent_runtime.chat_tools import ChatToolPermissionStore
-
-        if not episode_chat_matches(session_id, episode.monitor_id, LensStore().owner_of(episode.monitor_id)):
-            return False, {"ok": False, "error_kind": "episode_chat_mismatch"}
-        ChatToolPermissionStore().set(persona_id=manifest["persona_id"], session_id=session_id,
-                                      mode=permission_mode or TOOL_ADMISSION_READ_ONLY,
-                                      reason=f"unattended Lens follow-up turn ({episode.id})", source=_PERMISSION_SOURCE)
-    args = SimpleNamespace(
-        _lens_monitor_id=episode.monitor_id,
-        persona_id=manifest["persona_id"],
-        persona_instance_id=None,
-        session_id=session_id,
-        clarify_token=None,
-        new_session=False,
-        task_id=None,
-        goal_id=None,
-        title=None,
-        message=message,
-        provider=None,
-        model=None,
-        use_agent_default=False,
-        surface_prompt="",
-        intent_hint="chat",
-        requested_by=lens_requested_by(episode.id, episode.monitor_id),
-        client_message_id=client_message_id or lens_client_message_id(key),
-        stream=False,
-        max_seconds=float(max_seconds or mission_chat_default_max_seconds()),
-        json=True,
-        requested_by_session=None,
-        relay_chain=[],
-        relay_deadline_epoch=None,
-    )
-    # A Lens episode turn runs under no serve request.
-    exit_code, payload = run_mission_chat_turn(args, request=TurnRequest.unserved())
-    return exit_code == 0 and bool((payload or {}).get("ok")), payload
 
 
 def _evidence(store: LensStore, manifest: dict[str, Any], rule: dict[str, Any], episode: Episode, now: datetime,
@@ -311,9 +209,9 @@ def _over_budget(store: LensStore, now: datetime) -> bool:
 
 @dataclass
 class LensForge:
+    forge: Forge
     store_factory: Callable[[], LensStore] = LensStore
     clock: Clock = _utc_now
-    forge: Forge = forge_episode_turn
     check: Check = check_investigate
 
     def tick(self) -> list[str]:
@@ -652,7 +550,7 @@ class LensForge:
             stop_event.wait(TICK_SECONDS)
 
 
-def start_lens_forge(*, stop_event: threading.Event, forge: Forge = forge_episode_turn) -> threading.Thread | None:
+def start_lens_forge(*, stop_event: threading.Event, forge: Forge) -> threading.Thread | None:
     """Start the exit door on a daemon thread beside the poller. None when Lens is not shipped."""
 
     from .poller import lens_shipped

@@ -64,7 +64,7 @@ from agent_runtime.serve_process.lanes import ArgvLanes
 from agent_runtime.serve_process.launcher_supervision import LauncherSupervision
 from agent_runtime.serve_process.liveness import LivenessPump
 from agent_runtime.serve_process.ready_frame import ready_frame, start_prewarms
-from agent_runtime.serve_process.request_pool import RequestPool, TurnClaims
+from agent_runtime.serve_process.request_pool import RequestPool
 from agent_runtime.serve_process.serve_ending import ServeEnding
 from agent_runtime.serve_process.serve_homes import capture_serve_homes, install_skills, publish_root_anchor
 from agent_runtime.serve_process.shell import ServeShell, default_shell
@@ -361,14 +361,11 @@ class ServeSession(
             homes.request, homes.head, homes.suggestion)
 
     def _console_suggestions_service(self):
-        from agent_runtime.chat_views import validate_operator_conversation
         from agent_runtime.console import ConsoleSuggestions
 
         with self.inflight_lock:
             if self._suggestions is None:
-                self._suggestions = ConsoleSuggestions(self.serve_suggestion_home,
-                                                       install_id=suggestion_install_id,
-                                                       validate=validate_operator_conversation)
+                self._suggestions = ConsoleSuggestions(self.serve_suggestion_home, install_id=suggestion_install_id)
             return self._suggestions
 
     def _provider_signins_service(self):
@@ -402,8 +399,6 @@ class ServeSession(
         # request is uninterruptible, and the client is told its side effect may still land).
         self.inflight_futures: dict[str, Future] = {}
         self.inflight_lock = threading.Lock()
-        #: One handler per chat turn (``request_pool.TurnClaims``).
-        self.turn_claims = TurnClaims()
 
         # ``None`` until a `drain` op arrives; then the one answer to "are we still accepting work".
         self.drain_state: _DrainState | None = None
@@ -458,7 +453,7 @@ class ServeSession(
         #: where this Eternia still chats the old way: a link settles old chats for the new one.
         # MUTATION: drop the switch and test_a_computer_before_the_switch_has_no_chat_link settles the chat.
         self.gateway_relays = GatewayRelays() if session_owner_chats() else None
-        self.queued_send_runner = None
+        self.owed_pass_thread = None
         sys.stdout, sys.stderr = self.stdout_proxy, self.stderr_proxy
 
     def _bind_subscription_lanes(self) -> None:

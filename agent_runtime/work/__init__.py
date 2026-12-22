@@ -72,7 +72,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "fire_row": "agent_runtime.work.boards.work_store.engine",
     "git_shipped": "agent_runtime.work.boards.work_store.worktrees",
     "github_request": "agent_runtime.work.boards.work_store.git_host_account",
-    "goal_turns": "agent_runtime.work.boards.work_store.goal_turns",
     "GoalMode": "agent_runtime.work.boards.work_store.executor",
     "grammar": "agent_runtime.work.boards.work_store.grammar",
     "handle_work_row": "agent_runtime.work.boards.row_tool",

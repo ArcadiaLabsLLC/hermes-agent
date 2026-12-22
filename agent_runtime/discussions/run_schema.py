@@ -5,7 +5,7 @@ import sqlite3
 import logging
 
 from .definitions import DefinitionError
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 
 from .run_values import DiscussionError
 from .member_schema import MEMBER_COLUMNS
@@ -50,31 +50,6 @@ def connect(
             conn.close()
             raise
     return conn
-
-
-def versioned_schema(version_table: str, version: int, ddl: Sequence[str], refusal: Callable[[], Exception],
-                     ) -> tuple[Callable[[sqlite3.Connection], bool], Callable[[sqlite3.Connection], None]]:
-    """A single-version schema's ``ready``/``initialize`` pair for ``connect``.
-
-    ``ready`` is False with no version table, True at exactly one row equal to *version*, and raises
-    ``refusal()`` for anything else. ``initialize`` runs *ddl* (which creates *version_table*) and
-    records *version*; it rechecks ``ready`` first, AFTER ``connect`` takes the IMMEDIATE lock."""
-    def ready(conn: sqlite3.Connection) -> bool:
-        if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (version_table,)).fetchone() is None:
-            return False
-        rows = conn.execute(f"SELECT version FROM {version_table}").fetchall()
-        if len(rows) != 1 or rows[0][0] != version:
-            raise refusal()
-        return True
-
-    def initialize(conn: sqlite3.Connection) -> None:
-        if ready(conn):
-            return
-        for statement in ddl:
-            conn.execute(statement)
-        conn.execute(f"INSERT INTO {version_table}(singleton, version) VALUES (1, ?)", (version,))
-
-    return ready, initialize
 
 
 # One migration owner. The run marker also fences older pinned harnesses.

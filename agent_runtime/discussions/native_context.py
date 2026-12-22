@@ -1,11 +1,9 @@
 """Host-selected runtime and Mission Control participant resolution."""
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row
-
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, Iterator, Mapping
+from typing import Any, Iterator, Mapping
 
 from agent_runtime.install_roots import resolve_runtime, runtime_resolution_scope
 from agent_runtime.vocabulary import NotFound
@@ -15,7 +13,7 @@ from .definitions import ParticipantRef
 from .run_values import DiscussionError
 from .app_functions import DiscussionAppFunctions
 
-__layer__ = "lanes"  # runs a member's turn through the chat-turn door (a lane)
+__layer__ = "lanes"
 
 
 def owner_reader(owner, own):
@@ -42,11 +40,9 @@ def _placement_visible(instance, workspace, visible):
 
 class NativeContext:
     """Captured by the socket-owning serve, never from client parameters."""
-    def __init__(self, root: Path, home: Path, install_id: str,
-                 *, invoke: Callable[[Any], int] | None = None) -> None:
+    def __init__(self, root: Path, home: Path, install_id: str) -> None:
         self.root, self.home, self.install_id = root.resolve(), home.resolve(), install_id
         self.resolution = resolve_runtime({"HERMES_AGENT_RUNTIME_ROOT": str(self.root), "HERMES_HOME": str(self.home)})
-        self.invoke = invoke or _invoke_native
         self.launcher = DiscussionAppFunctions()
 
     @contextmanager
@@ -205,63 +201,3 @@ class NativeContext:
                            "profile_ready": False}
                 result.append(dict(row, available=reason is None, reason=reason, seat=None, role=None))
             return result
-
-    def ensure_session(self, run: Mapping[str, Any], member: Mapping[str, Any]) -> None:
-        """Write the member's room session where its turn reads it.
-
-        The chat-turn guard (``chat_turn_message``: ``unknown_chat_session``) opens
-        the store ``resolve_conversation_chat_scope`` names — the member's OWN
-        profile home for a ``per_profile`` record, which every agent
-        ``runtime.agent.create`` places has. Writing into the head home's
-        ``state.db`` here left every such member's turn refused
-        (RT-GROUP-CHAT-OF-AGENTS-WITH-THEIR-OWN-PROFILE-REFUSES-EVERY-TURN), so the
-        same resolution picks the store; a process record keeps the head home. The
-        writer is this call's own (never a request owner's lease), so it closes here.
-        """
-        from agent_runtime.chats import ChatHeadSource, ChatSessionScope
-        from agent_runtime.chats import resolve_conversation_chat_scope
-        from agent_runtime.chats import SessionDbAccess, open_chat_session_db
-        from agent_runtime.upstream_doors import session_store
-        from agent_runtime.chats import ensure_persona_chat_session
-        with self.scope():
-            chat = resolve_conversation_chat_scope(session_id=member["session_id"],
-                                                   persona_instance_id=member["instance_id"],
-                                                   persona_id=member["persona_id"])
-            if not chat.per_profile:
-                chat = ChatSessionScope(self.home, ChatHeadSource.RELAY_CONTEXT)
-            db = open_chat_session_db(chat, access=SessionDbAccess.WRITE)
-            if db is None:
-                raise DiscussionError("profile_unavailable", instance_id=member["instance_id"])
-            try:
-                existing = session_record_row(db, member["session_id"])
-                if existing is not None:
-                    import json
-                    config = existing.get("model_config") or {}
-                    if isinstance(config, str):
-                        config = json.loads(config)
-                    if (config.get("persona_instance_id"), config.get("persona_id")) != (member["instance_id"], member["persona_id"]):
-                        raise DiscussionError("session_owner_conflict")
-                ensure_persona_chat_session(session_db=db, session_id=member["session_id"],
-                    persona_id=member["persona_id"], title=f"Discussion {run['run_id'][-8:]} · {member['handle']}",
-                    required=True, client_scope=run["owner_scope"])
-                session_store(db).sessions.set_hidden(member["session_id"], True)
-            finally:
-                db.close()
-
-    def journal(self, session_id: str, native_id: str) -> dict[str, Any] | None:
-        from agent_runtime.chat_turn import mission_chat_turn_record
-        with self.scope():
-            return mission_chat_turn_record(session_id=session_id, client_message_id=native_id)
-
-
-def _invoke_native(args: Any) -> int:
-    """One turn through the mission-chat door (ruling Q10) — never the CLI
-    namespace. The door installs its own sink, so the last payload is handed
-    on to the worker's."""
-    from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
-    sink = args.payload_sink
-    # The discussion worker runs its turns under no serve request.
-    code, payload = run_mission_chat_turn(args, request=TurnRequest.unserved())
-    if payload is not None:
-        sink(payload)
-    return code

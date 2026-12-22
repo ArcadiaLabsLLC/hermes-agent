@@ -47,7 +47,6 @@ ACCEPTED_TYPES: dict[str, tuple[bytes, str]] = {
     "image/jpeg": (b"\xff\xd8\xff", ".jpg"),
 }
 IMAGES_DIRNAME = "operator_images"
-IMAGE_FLAG = "--image"
 _REF_RE = re.compile(r"^sha256:([0-9a-f]{64})(\.png|\.jpg)$")
 
 REASON_IMAGE_INVALID = "image_invalid"

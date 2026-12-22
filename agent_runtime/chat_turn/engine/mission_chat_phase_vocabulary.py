@@ -15,7 +15,6 @@ from typing import Any
 __layer__ = "models"
 
 __all__ = [
-    "PHASE_COUNTERS",
     "PHASE_FLAGS",
     "PHASE_LABELS",
     "PHASE_ORDER",
@@ -23,7 +22,6 @@ __all__ = [
     "TURN_RECORD_SCHEMA_VERSION",
     "_ANCHORED_AT_KEY",
     "_BLOCK_ORDER",
-    "_KNOWN_COUNTERS",
     "_KNOWN_FLAGS",
     "_KNOWN_LABELS",
     "_KNOWN_MARKS",
@@ -98,27 +96,6 @@ PHASE_LABELS: dict[str, frozenset[str]] = {
     "agent_init_source": frozenset({"resident", "constructed", "constructed_no_registry"}),
 }
 
-#: Non-negative counts (Stage 4 attribution). Absent when unobservable — see
-#: the field notes in :meth:`TurnPhaseMarks.count`.
-#:
-#: ``visibility_bundle_builds`` is the receipt for "one chat-lane visibility
-#: resolve per turn" (``agent_runtime.chat_tools.chat_lane_bundle``). Like
-#: ``registry_probe_rounds`` it is a DELTA across the turn of a thread-cumulative
-#: counter, and like it, ``0`` is the interesting answer: a warm steady-state
-#: turn of an unchanged chat reuses the bundle and builds none. ``1`` is the
-#: honest cost of the first turn after any keyed input moved; anything above ``1``
-#: means something is re-resolving what the bundle was supposed to hold.
-#: ``prewarm_overlapped`` is chat-turn-prep Stage 6's CP-2 recorder — spans on one
-#: monotonic clock, intersected with the turn's own window: on 2026-09-07 a chat-open actor prewarm
-#: for the operator's own root ran 5,750 ms across the whole of a turn's
-#: pre-admit span, and nothing on the record could say so. ``None`` (absent)
-#: for a process that has never constructed one; ``0`` is a finding.
-PHASE_COUNTERS: tuple[str, ...] = (
-    "registry_probe_rounds",
-    "visibility_bundle_builds",
-    "prewarm_overlapped",
-)
-
 #: Every key the block may carry, in the order a human reads the turn.
 #: ``agent_init_cold`` sits next to ``agent_ready`` because it qualifies it.
 #:
@@ -160,8 +137,6 @@ _BLOCK_ORDER: tuple[str, ...] = (
 _KNOWN_MARKS = frozenset(PHASE_ORDER)
 _KNOWN_FLAGS = frozenset(PHASE_FLAGS)
 _KNOWN_LABELS = PHASE_LABELS
-_KNOWN_COUNTERS = frozenset(PHASE_COUNTERS)
-
 #: A turn is bounded by its wall budget (240 s by default, minutes at worst). A
 #: "phase" a full day after the anchor is not a slow turn, it is a corrupt or
 #: adversarial record, and admitting it would let one bad row blow up a

@@ -236,23 +236,6 @@ def bounded_text(value: Any, limit: int) -> str:
     return str(value)[:limit]
 
 
-def safe_block(value: Any, *, limit: int) -> str | None:
-    """Newline-PRESERVING bounded text; ``None`` when nothing is left.
-
-    Where :func:`safe_text` whitespace-collapses, this keeps line structure
-    (a key-per-line tool-input block stays readable): NULs become spaces, line
-    endings normalise to LF, and text past ``limit`` is cut with a visible
-    ``…(rest truncated)…`` marker rather than silently.
-    """
-
-    text = str(value or "").replace("\x00", " ").replace("\r\n", "\n").replace("\r", "\n").strip()
-    if not text:
-        return None
-    if len(text) > limit:
-        text = f"{text[:limit]}\n…(rest truncated)…"
-    return text
-
-
 def safe_int(value: Any) -> int | None:
     """``int(value)``, or ``None`` when it does not coerce. Never raises."""
 

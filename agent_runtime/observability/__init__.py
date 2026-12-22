@@ -12,8 +12,6 @@ Receipts a turn writes
 - ``conversation``: Fork turn timing and dispatch receipts, shared by upstream turn phases.
 - ``codex_stream``: Provider stream timing receipts, read off upstream's stream observer hooks.
 - ``turn_context_timing``: Exclusive turn-context laps, logged once without consuming durable timing keys.
-- ``context_build_receipt``: Where a chat turn's ``context_built`` span goes, part by part.
-- ``send_prep_receipt``: Where a chat turn's anchor -> ``request_sent`` time goes.
 - ``send_window_receipt``: Where a request's send -> first-event time goes.
 - ``stream_gap_receipt``: Where the first-event -> first-text gap goes.
 
@@ -57,9 +55,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "compaction_progress_payload": "agent_runtime.observability.conversation",
     "compaction_state": "agent_runtime.observability.conversation",
     "compare": "agent_runtime.observability.turn_timing_census",
-    "contention_fields": "agent_runtime.observability.send_prep_receipt",
-    "CONTEXT_BUILD_PARTS": "agent_runtime.observability.context_build_receipt",
-    "ContextBuildLaps": "agent_runtime.observability.context_build_receipt",
     "CONVERSATION_MARKER_STEPS": "agent_runtime.observability.conversation",
     "CONVERSATION_PREFLIGHT_DONE_STEP": "agent_runtime.observability.conversation",
     "CONVERSATION_PROVIDER_RETURNED_STEP": "agent_runtime.observability.conversation",
@@ -67,10 +62,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CONVERSATION_REQUEST_BUILT_STEP": "agent_runtime.observability.conversation",
     "CONVERSATION_STARTED_STEP": "agent_runtime.observability.conversation",
     "CONVERSATION_TURN_CONTEXT_BUILT_STEP": "agent_runtime.observability.conversation",
-    "CpuAnchor": "agent_runtime.observability.send_prep_receipt",
     "default_baseline_path": "agent_runtime.observability.turn_timing_census",
     "default_launcher_log": "agent_runtime.observability.turn_timing_census",
-    "emit_send_prep_receipt": "agent_runtime.observability.send_prep_receipt",
     "emit_turn_context_timing": "agent_runtime.observability.conversation",
     "format_check": "agent_runtime.observability.turn_latency_check",
     "format_report": "agent_runtime.observability.turn_timing_census",
@@ -92,7 +85,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "parse_duration": "agent_runtime.observability.agent_log_files",
     "phase_trace_for": "agent_runtime.observability.transport_phase_trace",
     "preconnect_checkout": "agent_runtime.observability.transport_phase_trace",
-    "prep_segments": "agent_runtime.observability.send_prep_receipt",
     "PROVIDER_SPANS": "agent_runtime.observability.turn_timing_census",
     "read_hops": "agent_runtime.observability.correlation_acceptance",
     "read_lines": "agent_runtime.observability.agent_log_files",
@@ -103,7 +95,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ReceiptSink": "agent_runtime.observability.receipt_sink",
     "record_dispatched_route": "agent_runtime.observability.transport_dispatch_evidence",
     "record_reply_route": "agent_runtime.observability.transport_dispatch_evidence",
-    "send_prep_line": "agent_runtime.observability.send_prep_receipt",
     "SEND_WINDOW_RECEIPT": "agent_runtime.observability.send_window_receipt",
     "SendWindow": "agent_runtime.observability.send_window_receipt",
     "serve_boots": "agent_runtime.observability.turn_latency_check",

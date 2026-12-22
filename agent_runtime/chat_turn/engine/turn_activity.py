@@ -48,7 +48,7 @@ import logging
 import threading
 import time
 import weakref
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -105,12 +105,6 @@ def notify_turn_idle() -> None:
             listener()
         except Exception:
             _logger.warning("turn idle listener failed", exc_info=True)
-
-
-def inside_admitted_turn() -> bool:
-    """True on the thread (context) of an admitted turn's own handler."""
-
-    return _IN_TURN.get()
 
 
 def chat_turns_admitted() -> int:
@@ -207,19 +201,6 @@ def chat_turns_accepted() -> int:
 
 
 @contextmanager
-def accepted_turn_scope(accepted: AcceptedTurn | None) -> Iterator[None]:
-    """Bind *accepted* for the worker's run; release it on the way out, whatever the path."""
-
-    token = _CURRENT_ACCEPT.set(accepted)
-    try:
-        yield
-    finally:
-        _CURRENT_ACCEPT.reset(token)
-        if accepted is not None:
-            accepted.release()
-
-
-@contextmanager
 def admitted_turn(turn_id=None):
     """Hold the admitted count for the life of one turn.
 
@@ -261,9 +242,7 @@ def admitted_turn(turn_id=None):
 __all__ = [
     "ACCEPT_TO_ANCHOR_RECEIPT",
     "AcceptedTurn",
-    "accepted_turn_scope",
     "admitted_turn",
     "chat_turns_accepted",
     "chat_turns_admitted",
-    "inside_admitted_turn",
 ]

@@ -11,9 +11,8 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
 
 * **State is files** (``schedule_store``): every verb and every tick reads ``store/schedules/``; the
   ticker holds nothing of its own.
-* **A fire is a queued turn.** ``PersonaPrompt`` and ``RunAssignment`` enqueue on the instance's chat root
-  through ``chat_turn.queue_turn`` (``chat_root_send_queue``), so a busy root holds the fire until idle and
-  never steers (RT-D3 by construction); the entry's origin names the schedule, which is what the
+* **A fire is one lent turn** of the agent's home chat on its session owner, which holds it behind a running reply
+  and never steers (RT-D3 by construction); the run's origin names the schedule, which is what the
   ``running_work`` ``scheduled_turn`` lane reads. A ``RunAssignment`` goes through the row door the serve
   binds (``engine.fire_row``: claim, start the row's turn; ``door_unbound`` until it does); the agent marks the
   row itself. An Action is never a script (RT-D1).
@@ -43,8 +42,8 @@ Manual by default: nothing fires unless an operator armed it (``runtime.schedule
 * **A refused fire is never lost** (coordinator 2026-12-21). One refused for now (:data:`_FOR_NOW`: a drain, a chat
   owner that does not answer) stays due under the same fire id, so the next tick's try is the same run. One refused
   for good is that fire's ``last_result``; a schedule with no fire left after it stays, paused, instead of going.
-* **WHEN_IDLE** is the Launcher's ``AfterReplyScheduler`` rule: the root reads idle (no turn holds its lease,
-  nothing queued on it) on ``settle_ticks`` consecutive ticks, else it gives up after 15 minutes
+* **WHEN_IDLE** is the Launcher's ``AfterReplyScheduler`` rule: the root reads idle (its chat's owner runs
+  no turn of it) on ``settle_ticks`` consecutive ticks, else it gives up after 15 minutes
   (``schedule.abandoned``).
 * **Never during a drain** (``can_dispatch``), and only the owning machine fires a record.
 
@@ -62,10 +61,9 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.install_roots import session_owner_chats
+from agent_runtime.chat_turn import SCHEDULE_ORIGIN_KEY
 from agent_runtime.observability import receipts
-from agent_runtime.store import owner_runs_chat, send_queue_has_entries
+from agent_runtime.store import owner_runs_chat
 from agent_runtime.work import (
     Action, Armed, Fire, GoalMode, KEY, PersonaPrompt, Reason, RowRef, RunAssignment, RunTask, ScheduleRecord,
     Trigger, TriggerKind, WorkRefused, schedule_clock, schedule_store, this_machine,
@@ -83,7 +81,7 @@ ABANDON_AFTER = timedelta(minutes=15)
 #: Counting a catch-up walks the schedule slot by slot; a once-a-minute schedule off for a month stops here.
 MAX_COUNTED_SLOTS = 1000
 #: The send-queue origin key a scheduled fire carries (the ``scheduled_turn`` lane reads it).
-ORIGIN_KEY = send_queue.SCHEDULE_ORIGIN_KEY
+ORIGIN_KEY = SCHEDULE_ORIGIN_KEY
 _ONE_SHOT = frozenset({TriggerKind.AT, TriggerKind.WHEN_IDLE})
 #: Refusals that pass by themselves: the fire waits for the next tick.
 _FOR_NOW = frozenset({Reason.DRAIN_BEGUN, Reason.UNAVAILABLE, Reason.UNKNOWN, Reason.INDEX_LOCKED, Reason.PUSH_CONTENDED})
@@ -130,20 +128,15 @@ _NEXT_FIRE: dict[TriggerKind, Callable[[Trigger, datetime], datetime | None]] = 
 
 
 def _root_idle(root: str) -> bool:
-    """No turn holds the root's lease and nothing waits on it — the unresolved-turn count is zero."""
+    """The chat's owner runs no turn of it and holds none back; an owner that does not answer reads busy."""
 
-    from agent_runtime.chat_turn import QUEUED_SEND_PROBE_OWNER
-    from agent_runtime.chats import chat_root_is_busy
-
-    if session_owner_chats():
-        return not owner_runs_chat(root)
-    return not send_queue_has_entries(root) and not chat_root_is_busy(root, probe_owner=QUEUED_SEND_PROBE_OWNER)
+    return not owner_runs_chat(root)
 
 
 def _in_flight() -> int:
     from agent_runtime.chat_turn import lent_runs
 
-    return len(send_queue.entries_from(ORIGIN_KEY)) + len(lent_runs(ORIGIN_KEY))
+    return len(lent_runs(ORIGIN_KEY))
 
 
 def _stamp(when: datetime) -> str:
@@ -453,14 +446,10 @@ class ServeTickScheduler:
 
     def _fire_prompt(self, record: ScheduleRecord, action: PersonaPrompt, fire_id: str, origin: dict[str, Any]) -> dict[str, Any]:
         origin = {"owner": None, "gateway": False, **origin}
-        if session_owner_chats():
-            from agent_runtime.chat_turn import AuthorityClient
+        from agent_runtime.chat_turn import AuthorityClient
 
-            run = self._turns().submit_message(AuthorityClient(), action.persona_instance_id, action.prompt,
-                                               key=record.key, fire_id=fire_id, origin=origin)
-            return {"run_id": run.run_id}
-        run = self._turns().queue_message(action.persona_instance_id, action.prompt, request_id=fire_id, origin=origin,
-                                          cmid_prefix="schedule-", requested_by=f"schedule:{fire_id}")
+        run = self._turns().submit_message(AuthorityClient(), action.persona_instance_id, action.prompt,
+                                           key=record.key, fire_id=fire_id, origin=origin)
         return {"run_id": run.run_id}
 
     def _row_door(self) -> Callable[..., Any]:
@@ -499,8 +488,7 @@ def start_schedule_ticker(
 ) -> threading.Thread:
     """Tick ``scheduler`` on a daemon thread until ``stop_event``; a failed tick is logged, never fatal.
 
-    ``home`` is the serve's request home, bound around every tick (``engine.home_scope``) so the
-    schedules and the send queue are read where the queued-send runner reads them.
+    ``home`` is the serve's request home, bound around every tick (``engine.home_scope``).
     """
 
     from agent_runtime.work import home_scope

@@ -25,7 +25,6 @@ from agent_runtime.chats import (
 )
 from .chat_coordinator import (
     _coordinator_actor_id,
-    _coordinator_confirm_payload,
     _coordinator_spawn_scope,
     _maybe_stamp_spawned_by,
     terminal_request_actor,
@@ -365,7 +364,7 @@ def _place_or_make_through_agent_create(args, *, persona_id: str, persona, indep
         "independent_agent": independent,
         **({"client_scope": owner} if owner is not None else {}),
         "coordinator_permission_scope": asdict(coordinator_scope) if coordinator_scope is not None else None,
-        "next_expected": "send on session_id with `harness mission-chat message`" if session_id else
+        "next_expected": "open chat session_id in Eternia and write to the agent there" if session_id else
                          "the agent has no instance until it is placed: its first chat places it",
     }
     plain = (f"created {data['agent_profile_id']} on chat {session_id}" if session_id else
@@ -380,8 +379,7 @@ def _retired_assignment_lane_refusal(args, persona_id: str) -> int:
     # chat lane). The queue's only durable consumer was the tick loop the
     # 2026-07-30 chat-only purge removed — a queued row dead-ended forever, the
     # advertised `persona instance run-once` follow-up verb never existed, and
-    # the auto-run turn was a second, parallel turn authority beside
-    # `mission-chat message`. The lane is retired; refuse loudly instead of
+    # the auto-run turn was a second, parallel turn authority. The lane is retired; refuse loudly instead of
     # silently minting work nothing will ever pick up.
     data = {
         "ok": False,
@@ -392,7 +390,7 @@ def _retired_assignment_lane_refusal(args, persona_id: str) -> int:
         "persona_id": persona_id,
         "next_expected": (
             "pass --display-name to create the agent profile/placement, then "
-            "send messages with `harness mission-chat message`"
+            "write to it in Eternia"
         ),
     }
     emit_persona_verb_payload(args, data)

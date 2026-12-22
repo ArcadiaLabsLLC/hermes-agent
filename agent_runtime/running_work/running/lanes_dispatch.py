@@ -1,17 +1,11 @@
-"""The agent-request lane: a request to another agent from the moment it queues until its turn settles.
-
-Row ``RT-SM-A-DISPATCH-RUNS-ITS-TARGET-TURN-ON-THE-NORMAL-SEND-RUNNER``: a request is a QUEUED send on the
-target's chat root whose origin carries an ``agent_request`` block (``agent_chat_dispatch.local``); the
-send-queue entry lives until the runner has settled the turn, so the entry IS the record, read from any
-process, as the ``messaging_turn`` and ``scheduled_turn`` lanes read theirs. ``phase`` says whether the
-turn waits for its root (``queued``) or runs (``running``).
-"""
+"""The agent-request lane: a request to another agent until its sender has the answer. ``phase`` says whether its turn
+waits for the target's chat (``queued``) or runs (``running``)."""
 
 from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import STATE_RUNNING
 from agent_runtime.vocabulary import ProjectionAccountant
 
 from agent_runtime.running_work.running.lanes_schedule import _epoch
@@ -33,7 +27,7 @@ __all__ = ["DispatchLane"]
 
 
 class DispatchLane(LanePass):
-    """Durable: the send-queue entries whose origin carries an ``agent_request`` block."""
+    """Durable: the requests whose answer is still owed (``agent_requests``' notes)."""
 
     kind = KIND_DISPATCH
 
@@ -66,7 +60,7 @@ class DispatchLane(LanePass):
             self.names[handle] = persona_instance_display_name(handle)
         return self.names[handle] or persona
 
-    def row(self, entry: send_queue.QueuedSend) -> dict[str, Any]:
+    def row(self, entry: Any) -> dict[str, Any]:
         from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import request_of
 
         self.consider()
@@ -93,14 +87,13 @@ class DispatchLane(LanePass):
             elapsed_seconds=elapsed_seconds(_epoch(entry.queued_at), now=self.now),
             progress=_progress(available=False),
             tail_preview=_preview(request.get("ask"), self.accountant),
-            # Stop is ``cancel._cancel_dispatch`` → ``request_cancel``: the queued entry goes, or the running
-            # turn gets its own Stop.
+            # Stop is ``cancel._cancel_dispatch`` → ``request_cancel``.
             cancellable=True,
             extra={
                 "asked_by": self.context.agent(sender_persona, sender_instance),
                 "cwd": None,
                 **self.context.workspace(request.get("target_instance_id")),
-                "phase": "running" if entry.state == send_queue.STATE_RUNNING else "queued",
+                "phase": "running" if entry.state == STATE_RUNNING else "queued",
             },
         )
 

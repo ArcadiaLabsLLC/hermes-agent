@@ -9,7 +9,7 @@ Lets your agents talk on chat platforms such as Telegram, and keeps the fork's s
 - **platforms** (The Telegram bridge): Binds a platform chat to an agent, admits its senders, carries its messages and approval cards, and answers the runtime.messaging calls.
 - **upstream_gateway** (Upstream's messaging gateway, fork side): What an external gateway's channel credential may reach and when, which home a gateway booted under, and the hermes gateway command's fork half.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 19 / 2,919; not sorted yet 3 / 527.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 19 / 2,830; not sorted yet 2 / 429.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.messaging.binding.clear`: hermes-connection
@@ -31,9 +31,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 19 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-turn, chat-verbs, chats, install-roots, observability, runtime-config, secret-files, store, upstream-doors, vocabulary, work.
+- Waits on: agents, chat-turn, chats, install-roots, observability, runtime-config, secret-files, store, upstream-doors, vocabulary, work.
 - Waited on by: harness-cli, hermes-install, peer-calls, rpc-methods, serve, serve-process.
-- Uses (links): vocabulary (19), work (10), chat-turn (9), install-roots (9), agents (8), observability (5), chats (3), runtime-config (3), store (2), chat-verbs (1), secret-files (1), upstream-doors (1).
+- Uses (links): vocabulary (19), work (8), chat-turn (7), agents (6), install-roots (6), observability (5), runtime-config (3), chats (2), store (2), secret-files (1), upstream-doors (1).
 - Used by (links): rpc-methods (7), hermes-install (3), harness-cli (2), peer-calls (1), serve (1), serve-process (1).
 
 ### Upward edges it owns
@@ -46,19 +46,18 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/messaging/__init__.py` |  | platforms | 109 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. | harness-cli, hermes-install, peer-calls, rpc-methods, serve, serve-process, upstream | hermes_cli/ (3) |
+| `agent_runtime/messaging/__init__.py` |  | platforms | 108 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. | harness-cli, hermes-install, peer-calls, rpc-methods, serve, serve-process, upstream | hermes_cli/ (3) |
 | `agent_runtime/messaging/locations.py` | where messaging keeps its machine-local JSON state: chat bindings, allowed operators and recently refused senders. | platforms | 49 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
-| `agent_runtime/messaging/platforms/__init__.py` |  | platforms | 23 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. | rpc-methods, serve-process |  |
+| `agent_runtime/messaging/platforms/__init__.py` |  | platforms | 22 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. | rpc-methods, serve-process |  |
 | `agent_runtime/messaging/platforms/approvals.py` | shows an exec approval on a bound root to the operator as a platform card. | platforms | 255 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/bindings.py` | platform chat to persona instance bindings, a pointer and never a session. | platforms | 148 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
-| `agent_runtime/messaging/platforms/bridge.py` | turns a platform message into a queued turn of a bound persona instance and sends the reply back. | platforms | 234 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
+| `agent_runtime/messaging/platforms/bridge.py` | turns a platform message into a queued turn of a bound persona instance and sends the reply back. | platforms | 164 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/credentials.py` | the platform bot tokens, one file behind the host-store seam. | platforms | 133 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/models.py` | the messaging vocabularies: the platforms the fork carries and every refusal, as enums. | platforms | 52 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/operators.py` | who may talk to the runtime from a platform, failing closed. | platforms | 103 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
-| `agent_runtime/messaging/platforms/owner_approvals.py` | the approval cards of a chat on the session owner. | platforms | 99 | not sorted yet |  |  |  |  |
-| `agent_runtime/messaging/platforms/owner_turns.py` | a platform message as one turn on the session owner, kept until its reply is on the platform. | platforms | 291 | not sorted yet |  |  |  |  |
+| `agent_runtime/messaging/platforms/owner_turns.py` | a platform message as one turn on the session owner, kept until its reply is on the platform. | platforms | 292 | not sorted yet |  |  |  |  |
 | `agent_runtime/messaging/platforms/refused.py` | the last platform users the bridge refused as strangers. | platforms | 66 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
-| `agent_runtime/messaging/platforms/serve_lane.py` | the bridge as a serve lane, reconciled per tick. | platforms | 391 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
+| `agent_runtime/messaging/platforms/serve_lane.py` | the bridge as a serve lane, reconciled per tick. | platforms | 374 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/status_feed.py` | the settled messaging lane and its connection-scoped status feed. | platforms | 156 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/transport.py` | the ``Transport`` protocol every platform transport implements, and its values. | platforms | 80 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/upstream_adapter_transport.py` | wraps upstream's Telegram adapter behind the fork's ``Transport``, with the fork's sender gate at the adapter's intake. | platforms | 404 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |

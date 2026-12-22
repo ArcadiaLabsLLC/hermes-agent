@@ -25,11 +25,11 @@ PLACEMENT = "profile"
 
 
 class RoomState:
-    def __init__(self, store, install_id, runs, attempts, executions, checkpoints):
+    def __init__(self, store, install_id, runs, execution, checkpoints):
         """``store`` is the profile's store handle; the room, its log and its driver tasks are read and written
         through it at :data:`PLACEMENT`."""
         self.store, self.placement, self.install_id = store, PLACEMENT, install_id
-        self.runs, self.attempts, self.executions = runs, attempts, executions
+        self.runs, self.execution = runs, execution
         self.checkpoints = checkpoints
 
     @staticmethod
@@ -68,7 +68,7 @@ class RoomState:
 
     def initialize(self, run: Mapping[str, Any]) -> None:
         members = self.runs.members(run["run_id"])
-        self.executions.for_run(run).initialize(run, members)
+        self.execution.initialize(run, members)
         rooms.create_room(self.store, placement=self.placement, room_id=run["run_id"],
             name=execution_spec(run).name[:200], members=self.roster(members),
             authority_gateway_id=self.install_id)
@@ -96,17 +96,8 @@ class RoomState:
     def unresolved(self, run_id: str, member_id: str | None = None) -> bool:
         # Only CURRENT task generations count. Earlier generations stay as audit
         # rows after an explicitly approved retry; they cannot lock a new run.
-        execution = self.executions.for_run(self.runs.get(run_id))
-        attempts = None
-        for task in driver.list_tasks(self.store, placement=self.placement, room_id=run_id):
-            if member_id is not None and task["payload"]["target_member_id"] != member_id:
-                continue
-            if task["status"] in _LIVE_TASKS:
-                return True
-            attempts = execution.attempt_rows(run_id) if attempts is None else attempts
-            if execution.unresolved(execution.row(run_id, task, attempts)):
-                return True
-        return False
+        return any(task["status"] in _LIVE_TASKS and member_id in (None, task["payload"]["target_member_id"])
+                   for task in driver.list_tasks(self.store, placement=self.placement, room_id=run_id))
 
     def append_user(self, run: Mapping[str, Any], key: str, message: str, *, actor_id: str,
                      response: Mapping[str, Any] | None = None) -> None:
@@ -156,8 +147,7 @@ class RoomState:
                     logger.warning("Discussion room disband deferred: %s (%s)", rid, type(exc).__name__)
                     return DISBAND_DEFERRED
         except rooms.RoomNotFoundError:
-            if self.attempts.rows(rid):
-                raise
+            pass
         return refusal
 
     def sweep(self) -> None:
@@ -226,13 +216,11 @@ class RoomState:
             driver_tasks = driver.list_tasks(self.store, placement=self.placement, room_id=run_id)
         if not driver_tasks:
             return tasks
-        execution = self.executions.for_run(run)
-        attempts = execution.attempt_rows(run_id)
         for task in driver_tasks:
-            row = execution.row(run_id, task, attempts, record=False)  # a view folds, never writes
+            row = self.execution.row(run_id, task)
             question = row["question"] if row else None
             if row is not None and row["stage"] == "running":
-                question = execution.approval_question(row)
+                question = self.execution.approval_question(row)
             shown = {"task_id": task["identity"].task_id, "member_id": task["payload"]["target_member_id"],
                 "round_index": policy.task_round_index(task["identity"]),
                 "source_event_seq": task["payload"]["source_event_seq"],

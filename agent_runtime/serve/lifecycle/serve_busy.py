@@ -43,23 +43,13 @@ def busy_frame(inflight: Mapping[Any, Any], inflight_lock: Any, discussion_owner
     ``None`` when nothing holds the serve, the same answer a restart ``--if-idle`` gets."""
     with inflight_lock:
         pending = len(inflight)
-        chat_turns = sum(1 for item in inflight.values() if item.is_chat_turn)
         long_runs = sum(1 for item in inflight.values() if item.is_long_run)
-    # ``long_runs`` and ``work`` are ADDITIVE.
-    # ``chat_turns`` and ``pending`` keep their exact meanings and their
-    # exact names because the launcher decodes them by those names
-    # (`mission_control_serve_session_io.dart`, the `busy` case →
-    # `MissionServeBusySignal.chatTurns`), and a supervisor that learned to
-    # read a renamed key would be a supervisor that stopped reading the old
-    # one mid-upgrade.
-    #
     # ``work`` is the in-flight requests plus the native discussions: the
     # number that goes back to zero on an idle service, and what the
     # liveness pump keys on.
     discussions = native_pending_count(discussion_owner)
     return {
         "event": "busy",
-        "chat_turns": chat_turns,
         "long_runs": long_runs,
         "pending": pending,
         "work": pending + discussions,

@@ -97,7 +97,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "pending_skills_for_next_turn": "agent_runtime.skills.queued",
     "publishability": "agent_runtime.skills.publishability",
     "queue_after_request_sent": "agent_runtime.skills.root_freshness",
-    "queue_skills_for_next_turn": "agent_runtime.skills.queued",
     "REASON_EXTERNAL_DIR_ONLY": "agent_runtime.skills.publishability",
     "REASON_PROFILE_LOCAL_ONLY": "agent_runtime.skills.publishability",
     "REASON_SHARED_ROOT": "agent_runtime.skills.publishability",

@@ -1,10 +1,9 @@
 """The boot sweeps a serve runs before ``ready``, in order, each fail-open and timed.
 
 Serve boot is the moment a launcher restart replaces a dead runtime, and the first hydrate is only
-asked for after ``ready``: so whatever a dead process left frozen (an in-flight turn, a long call, an owed
-re-key) is settled here, before the socket accepts and before the read model is first built, and no client
-of this serve sees the old state. A dead turn's journal record is the exception: the chat reads it as
-interrupted, and its next turn writes it.
+asked for after ``ready``: so whatever a dead process left frozen (a lost dispatch, an owed re-key) is settled
+here, before the socket accepts and before the read model is first built, and no client of this serve sees the
+old state.
 """
 
 from __future__ import annotations
@@ -29,36 +28,6 @@ def _default_scope_created() -> bool:
     return bool(scope.created_realm or scope.created_workspace)
 
 
-def _requeue_dead_turn_steers() -> None:
-    """The other half of a dead turn: the steers it had accepted become their root's next turn now.
-    The steer directory is listed first, so a boot with no ledger imports nothing of the chat lane."""
-
-    from agent_runtime.chat_turn import roots_owing_steers
-    from agent_runtime.install_roots import roots, session_owner_chats
-
-    # MUTATION: drop the switch here and test_the_switch_leaves_a_dead_turns_steer_on_disk loses it: it is taken off
-    # its file for a queue that refuses it. The person is shown it instead (``chats.sessions.waited_messages``).
-    if not session_owner_chats() and roots_owing_steers(runtime_root=roots.store_root()):
-        from agent_runtime.chat_turn import requeue_dead_turn_steers
-
-        requeue_dead_turn_steers()
-
-
-def _sweep_lost_long_calls() -> list[str]:
-    """A long tool call promoted to the background whose writer is gone is re-owned as ``lost`` and
-    its session woken (RT-LONG-CALL-WAKE-LOST-ON-RESTART). The session owner does it at its own start for the chats it
-    runs: a wake queued here would never reach them."""
-
-    from agent_runtime.install_roots import session_owner_chats
-
-    if session_owner_chats():
-        return []
-    from agent_runtime.long_tool_calls import sweep_orphaned_rows
-    from agent_runtime.running_work import background_work_homes
-
-    return sweep_orphaned_rows(background_work_homes())
-
-
 def _run_owed_rekeys() -> None:
     """A realm whose server the member left owes a re-key (RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START):
     nothing runs yet, so it runs now. Fail-open: the idle tick tries again."""
@@ -77,10 +46,6 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
 
     scope_created = best_effort(_default_scope_created, fallback=False)
     mark("default_scope_ms")
-    best_effort(_requeue_dead_turn_steers)
-    mark("orphaned_turn_sweep_ms")
-    long_calls_lost = best_effort(_sweep_lost_long_calls, fallback=[])
-    mark("long_call_sweep_ms")
     # This serve answers the re-key's ``serve`` fact for every trigger it runs from here on.
     # Unguarded on purpose: a bundle's import walk skips a guarded import, and the phone must ship
     # the registry it asks.
@@ -94,6 +59,4 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
     earned: dict[str, Any] = {}
     if scope_created:
         earned["default_scope_created"] = True
-    if long_calls_lost:
-        earned["long_calls_lost"] = len(long_calls_lost)
     return earned

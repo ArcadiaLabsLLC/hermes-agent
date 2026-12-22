@@ -406,10 +406,9 @@ def generated_tree_result(**kwargs):
 
 def keep_console_turn(**kwargs):
     """``post_llm_call`` hook: a persona chat's finished turn, kept for its next-message suggestion."""
-    from agent_runtime.plugin_doors.harness import keep_owner_capture, keep_turn_capture
+    from agent_runtime.plugin_doors.harness import keep_owner_capture
 
-    if not keep_owner_capture(_suggestion_setting, **kwargs):
-        keep_turn_capture(**kwargs)
+    keep_owner_capture(_suggestion_setting, **kwargs)
 
 
 def _suggestion_setting():

@@ -7,7 +7,6 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.vocabulary import iso_stamp as _now_iso
 
@@ -172,9 +171,9 @@ def _peer_agent_chat_execute(
     only a question asked in a turn THIS peer sent, judged against the proven id
     (``chat_turn.peer_clarify_token``); any other is ``clarify_token_foreign``.
 
-    Result: :func:`runtime.chat.message`'s ack, plus ``peer`` — the install id
-    THIS server proved about the caller, echoed for the same reason
-    ``peer.ping`` echoes it.
+    Result: the ack, plus ``peer`` — the install id THIS server proved about the
+    caller, echoed for the same reason ``peer.ping`` echoes it — and ``answer``:
+    this install keeps the turn's outcome, null until it ended.
 
     **Attribution comes off the CONNECTION, and this handler is where that is
     enforced.** ``context.caller.peer_install_id`` is set by
@@ -184,25 +183,19 @@ def _peer_agent_chat_execute(
     here without one is REFUSED rather than defaulted — including a perfectly
     legitimate local console client, which is the case that makes the refusal
     worth spelling: a turn run under "some console asked" would be a turn whose
-    provenance nobody can audit, and the local console already has
-    ``runtime.chat.message`` for turns of its own.
+    provenance nobody can audit.
 
     **The tier says ``console`` and the tier is not what admits a peer.** It is
     the honest answer to what the map asks — *what strength of credential does
-    this verb want* — and it is the same answer ``runtime.chat.message`` gives
-    for the same reason: a chat turn runs an agent with tools, so anything
+    this verb want*: a chat turn runs an agent with tools, so anything
     softer would be a door around ``console``. What admits a peer is
     ``serve.authorization.PEER_METHOD_ALLOWLIST``, which now names two verbs and
     still names neither ``runtime.agent.create`` nor ``runtime.agent.retire`` —
     canon 06's exclusion, holding by construction rather than by anybody
     remembering it.
 
-    **The ack is an ACCEPT.** Stage 3's constraint, unchanged and inherited: this
-    dispatcher answers inline on the reader loop, so the turn goes to the worker
-    pool and its frames ride the per-request lane under ``request_id``. The
-    dialling install reads those frames exactly as the local launcher does. That
-    is what makes a remote turn and a local turn one execution rather than two
-    implementations that agree today.
+    **The ack is an ACCEPT.** The turn runs on the chat's session owner
+    (``agent_requests.from_peer``) and its frames follow on this connection.
     """
 
     peer_install_id = _proven_peer(context)
@@ -212,32 +205,6 @@ def _peer_agent_chat_execute(
             "peer.agent_chat.execute runs a turn on behalf of a PAIRED INSTALL, "
             "and this connection proved none",
         )
-
-    if session_owner_chats():
-        return _execute_on_the_owner(rid, params, peer_install_id, context)
-
-    from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
-    from agent_runtime.rpc_methods.chat_send_params import perform_chat_turn_from_params
-
-    outcome = perform_chat_turn_from_params(
-        params,
-        verb=PEER_CHAT_EXECUTE_METHOD,
-        spawn=None if context is None else context.spawn_chat_turn,
-        caller=None if context is None else context.caller,
-        peer_install_id=peer_install_id,
-    )
-    if outcome.refusal is not None:
-        from agent_runtime.rpc_methods.chat_refusals import chat_turn_refused
-
-        return chat_turn_refused(rid, outcome.refusal)
-    result = dict(outcome.result or {})
-    result["peer"] = peer_install_id
-    return ok(rid, result)
-
-
-def _execute_on_the_owner(rid: Any, params: dict, peer_install_id: str, context: RpcContext) -> dict:
-    """The same while chats run on the session owner (``agent_requests.from_peer``). ``answer`` in the ack: this install
-    keeps the turn's outcome, null until it ended."""
 
     from agent_runtime.agent_requests import accept_peer_request
     from agent_runtime.chat_media import unmarked
@@ -264,7 +231,7 @@ def _execute_on_the_owner(rid: Any, params: dict, peer_install_id: str, context:
 # the turn runs here, so the supervisor of the work — the only party that may
 # cancel it — is this install; the sender asks by dispatch id over the same
 # authenticated peer edge, at the same tier. The logic is
-# :func:`agent_runtime.chat_turn.engine.peer_turn_cancel.cancel_peer_turn`.
+# :func:`agent_runtime.agent_requests.stop_peer_request`.
 
 
 @method("peer.agent_chat.cancel", tier=TIER_CONSOLE)
@@ -307,24 +274,10 @@ def _peer_agent_chat_cancel(
 
     turn_request_id, reason = dispatch_turn_request_id(dispatch_id), _text_param(params, "reason")
     named = {"peer": peer_install_id, **({} if reason is None else {"reason": reason[:80]})}
-    if session_owner_chats():
-        from agent_runtime.agent_requests import stop_peer_request
+    from agent_runtime.agent_requests import stop_peer_request
 
-        return ok(rid, {"dispatch_id": dispatch_id, "turn_request_id": turn_request_id,
-                        **stop_peer_request(peer_install_id, turn_request_id), **named})
-    interrupt = None if context is None else context.interrupt_operator
-    if interrupt is None:
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            "this transport has no turn-interrupt seam; a peer cancel is answered on a serve loop",
-            {"reason": RpcRefusal.CONTROL_UNAVAILABLE},
-        )
-
-    from agent_runtime.chat_turn import cancel_peer_turn
-
-    return ok(rid, {**cancel_peer_turn(dispatch_id, turn_request_id=turn_request_id, peer_install_id=peer_install_id,
-                                       interrupt=interrupt), **named})
+    return ok(rid, {"dispatch_id": dispatch_id, "turn_request_id": turn_request_id,
+                    **stop_peer_request(peer_install_id, turn_request_id), **named})
 
 
 # ── peer.media.get ───────────────────────────────────────────────────────────

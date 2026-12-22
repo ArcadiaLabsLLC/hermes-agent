@@ -146,10 +146,8 @@ def recover_operator_checkpoint(params):
 
 @contextmanager
 def workspace_writer():
-    """Hold the workspace for a file restore, refused while an agent run is in flight, here or on the
-    session owner. A restore must not interleave with a chat's tools; a run passes through the same hold
-    before it starts (``workdir._workspace_turnstile``)."""
-    from agent_runtime.chat_turn import agent_runs_in_flight
+    """Hold the workspace for a file restore, refused while an agent run is in flight on the
+    session owner: a restore must not interleave with a chat's tools."""
     from agent_runtime.store import owner_work, workspace_writer_lock
     from agent_runtime.vocabulary import HarnessLockUnavailable
 
@@ -158,6 +156,6 @@ def workspace_writer():
             held.enter_context(workspace_writer_lock())
         except HarnessLockUnavailable as exc:
             raise OperatorConversationRefused("workspace_busy") from exc
-        if agent_runs_in_flight() or owner_work().busy:
+        if owner_work().busy:
             raise OperatorConversationRefused("workspace_busy")
         yield

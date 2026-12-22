@@ -8,11 +8,9 @@ from __future__ import annotations
 import argparse
 import time
 from dataclasses import dataclass
-from agent.interrupt_scope import InterruptScope
 from typing import Any, Callable
 
 from agent_runtime.serve_process.constants import (
-    _CHAT_TURN_COMMANDS,
     _LONG_RUN_COMMANDS,
 )
 
@@ -33,24 +31,17 @@ __all__ = [
 
 class _ArgvRequest:
     __slots__ = (
-        "accepted",
         "argv",
-        "from_gateway",
-        "interrupt_scope",
-        "is_chat_turn",
         "is_long_run",
         "key",
         "owner",
-        "principal",
         "progress_monotonic",
         "relayed_session",
         "requester",
         "rid",
-        "secrets",
         "sink",
         "started_monotonic",
         "submitted_monotonic",
-        "turn_request_id",
     )
 
     def __init__(
@@ -60,12 +51,7 @@ class _ArgvRequest:
         *,
         owner: str = "stdio",
         sink: Any = None,
-        turn_request_id: str | None = None,
-        from_gateway: bool = False,
     ):
-        self.principal = None
-        #: The turn's secrets the method lane handed over (``chat_turn.turn_secrets``), bound for its run only.
-        self.secrets: dict[str, Any] = {}
         #: The ``RpcCaller`` this request runs as (``serve.authorization.turn_tokens``): the connection's, or the
         #: turn requester a relayed verb's token names. ``None`` runs as before (a direct dispatch in a test).
         self.requester = None
@@ -74,21 +60,10 @@ class _ArgvRequest:
         self.rid = rid
         self.argv = argv
         tail = argv[1:] if argv and argv[0] == "harness" else argv
-        self.is_chat_turn = any(
-            tuple(tail[: len(shape)]) == shape for shape in _CHAT_TURN_COMMANDS
-        )
-        #: A generate verb that runs for minutes. Derived from the same argv
-        #: tail, by the same prefix match, so the two marks cannot disagree
-        #: about where a command name starts — and a sibling flag rather than a
-        #: `holds_drain` union because the drain frame reports the two
-        #: separately: an operator asking why a restart is waiting needs to know
-        #: WHICH kind of work is holding it, and the counts have different
-        #: cures (a chat turn ends in seconds; a generation may be fifteen
-        #: minutes from done).
+        #: A generate verb that runs for minutes: a drain waits for it past its deadline.
         self.is_long_run = any(
             tuple(tail[: len(shape)]) == shape for shape in _LONG_RUN_COMMANDS
         )
-        self.interrupt_scope = InterruptScope()
         #: Which connection asked. ``stdio`` for the inherited pipe.
         self.owner = owner
         #: The inflight-table key. Request ids are chosen by CLIENTS, so two
@@ -99,16 +74,6 @@ class _ArgvRequest:
         self.key = rid if owner == "stdio" else f"{owner}:{rid}"
         #: Where this request's frames go. None means stdout.
         self.sink = sink
-        #: Set only for a turn started by the METHOD lane (gateway Stage 3): the
-        #: ``turn_request_id`` whose accept receipt this worker settles when it
-        #: exits. ``None`` for every argv request, including the argv chat turns
-        #: a local launcher sends — the receipt exists to close the RPC lane's
-        #: accept window and a local send never opens one.
-        self.turn_request_id = turn_request_id
-        #: The turn was started by a paired device or peer over the gateway
-        #: lane. Read by the app-function link: the Launcher is told the
-        #: caller's origin on every app-function request it answers.
-        self.from_gateway = from_gateway
         #: When the dispatcher took it. Set HERE rather than in ``_run``,
         #: because the gap between the two is the whole point: it is the time
         #: the request spent in the pool's queue, and that time is invisible to
@@ -123,10 +88,6 @@ class _ArgvRequest:
         #: When the liveness pump last described this request, so a long turn
         #: is reported on a cadence rather than on every pump tick.
         self.progress_monotonic: float | None = None
-        #: A chat turn's accepted-not-anchored hold (``turn_activity.AcceptedTurn``),
-        #: taken by the lane that submits it; ``None`` for every other request.
-        self.accepted: Any = None
-
 
 class HarnessParserUnbound(RuntimeError):
     """An argv request reached a lane whose serve was handed no harness parser tree."""
@@ -213,11 +174,10 @@ class ServeHarness:
     of the CLI.
 
     ``add_tree`` adds the ``harness`` parser tree to a subparsers action (the desktop ``serve``
-    trampoline's whole tree, the phone's two chat-turn verbs); ``render_error`` turns an exception a
+    trampoline's whole tree, none for the phone); ``render_error`` turns an exception a
     handler raised into the harness error envelope and its exit code (``errors.emit_harness_error``);
-    ``bind_doors`` binds the CLI's handlers the mission-chat door runs, before any request can run a
-    turn (``mission_chat_door_binding.bind_mission_chat_door``, ruling Q10). Built by
-    ``chat_turn_argv.serve_harness``.
+    ``bind_doors`` is the start setup of any harness process (``start_time_setup.run_start_time_setup``).
+    Built by ``chat_turn_argv.serve_harness``.
     """
 
     add_tree: Callable[[Any], None]
@@ -230,7 +190,7 @@ class ArgvLane:
 
     The entry that starts the serve owns the harness: the desktop ``serve`` trampoline hands in the
     whole ``hermes harness`` tree (``serve_verbs._cmd_serve_trampoline`` → ``_cmd_serve``), the
-    phone's entry the two chat-turn verbs (``chat_turn_argv.serve_harness()``, handed to
+    phone's entry one with no verb (``chat_turn_argv.serve_harness()``, handed to
     :class:`~agent_runtime.serve_process.in_memory.EmbeddedServe`). So this package never imports
     the parser package (which imports every verb family) or the CLI's error envelope, and two serves in
     one process each parse with their own tree.

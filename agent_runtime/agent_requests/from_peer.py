@@ -94,11 +94,12 @@ def accept_peer_request(send: PeerChatSend, emit: Callable[[dict[str, Any]], Any
     """``acknowledge`` the request install ``send.peer_install_id`` asked for, then run it on a thread of its own and
     ``emit`` its reply. A repeat is acknowledged with the ``answer`` once there is one, and runs nothing."""
 
+    from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
     from agent_runtime.chats import require_peer_chat
 
     peer = send.peer_install_id
     submission_id, chat = _submission(peer, send.turn_request_id), _its_chat(send, peer)
-    ack = {"turn_request_id": send.turn_request_id, "accepted": True, "state": "accepted", "verb": send.verb,
+    ack = {"turn_request_id": send.turn_request_id, "accepted": True, "state": "accepted", "verb": PEER_CHAT_EXECUTE_METHOD,
            "request_id": f"peer-{uuid.uuid4().hex[:16]}", "peer": peer, "idempotent_replay": True, "settled": False,
            "answer": None, **({"correlation_id": send.correlation_id} if send.correlation_id else {})}
     with _LOCK:

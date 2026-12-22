@@ -9,20 +9,11 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from pathlib import Path
-from typing import Any, Iterable, Mapping
+from typing import Any, Mapping
 
 __layer__ = "lanes"
-__all__ = ["QUEUE_SKILL_CAPABILITY", "queue_skills_next_turn", "rejected_chat_skills",
+__all__ = ["rejected_chat_skills",
            "require_loadable_turn_skills", "skills_refusal", "turn_skill_names"]
-
-QUEUE_SKILL_CAPABILITY = "mission.chat.queue_skill_for_next_turn"
-
-
-def _skill_tokens(skills: Iterable[Any]) -> list[str]:
-    from agent_runtime.vocabulary import safe_assignment_token
-
-    return list(dict.fromkeys(token for item in skills if (token := safe_assignment_token(item))))
-
 
 #: Why a skill does not load, by the resolver's or the compatibility check's word, and what to do about it.
 _WHY = {
@@ -88,46 +79,3 @@ def require_loadable_turn_skills(raw: Any) -> list[str]:
         raise ValueError(skills_refusal(rejected))
     return names
 
-
-def queue_skills_next_turn(
-    *, persona_id: Any, session_id: Any, skills: Iterable[Any], persona_instance_id: Any = None,
-    client_scope: str | None = None,
-) -> dict:
-    """The verb's row. Refusals: ``invalid_request`` (a missing persona,
-    session or skill), ``skills_not_loadable`` (with ``rejected_skills``:
-    slug -> why, and what to do) and the one owner rule's
-    (``persona_chat_history.messages.chat_owner_refusal``): a scoped caller queues onto its
-    account's chat or an untagged one and is refused another account's
-    (``conversation_owner_changed``), nothing queued."""
-    from agent_runtime.agents import agent_home
-    from agent_runtime.chats.sessions.persona_chat_history.messages import chat_owner_refusal
-    from agent_runtime.vocabulary import safe_assignment_token
-    from agent_runtime.skills import queue_skills_for_next_turn
-
-    persona = safe_assignment_token(persona_id)
-    session = safe_assignment_token(session_id)
-    # "Flag absent" and "flag given empty" reach the same refusal: at least one
-    # skill must survive tokenising, and no store can tell the two apart.
-    tokens = _skill_tokens(skills)
-    if not persona or not session or not tokens:
-        return {"ok": False, "error_kind": "invalid_request",
-                "error": "persona, session-id, and at least one skill are required"}
-    # MUTATION: skip this check and test_chat_owner_reach's other-account queue answers ok, red.
-    if (refused := chat_owner_refusal(session, client_scope)) is not None:
-        return refused
-    rejected = rejected_chat_skills(tokens, agent_home(persona))
-    if rejected:
-        return {"ok": False, "error_kind": "skills_not_loadable",
-                "error": skills_refusal(rejected), "rejected_skills": rejected}
-    queued = queue_skills_for_next_turn(
-        persona_id=persona, session_id=session, persona_instance_id=persona_instance_id, skills=tokens)
-    return {
-        "ok": True,
-        "capability_id": QUEUE_SKILL_CAPABILITY,
-        "persona_id": persona,
-        "persona_instance_id": safe_assignment_token(persona_instance_id),
-        "session_id": session,
-        "skills": tokens,
-        "queued_skills": queued.get("skills", []),
-        "next_expected": "send the next Mission Control chat message; queued skills will be preloaded for that turn only",
-    }

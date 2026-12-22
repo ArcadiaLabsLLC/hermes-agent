@@ -40,20 +40,6 @@ ALLOWED: dict[tuple[str, str], str] = {
         "a paired device's turn, so that chat's app functions are answered; never listed, never offered to a model",
     ("scripts/vendor_launcher_catalog.py", "launcher.app_functions.list"):
         "names the discovery request whose answer the vendored fixture copies",
-    **{("evals/genui_first_response_ab.py", f"launcher.generated.{verb}"):
-        "the A/B's SUBJECT (RT-VERIFY-IMPROVE-FIRST-RESPONSE): it scores whether these entries are chosen "
-        "first; their tool names are read from the vendored catalog, never spelled"
-       for verb in ("list", "inspect", "create", "update", "edit")},
-    ("evals/genui_first_response_ab.py", "launcher.agent_chat.new"):
-        "the launcher_qa MCP server's own tool (opens a QA chat), not an app-function intent",
-    ("evals/genui_first_response_ab.py", "launcher.agent_chat.send"):
-        "the launcher_qa MCP server's own tool (sends a QA turn), not an app-function intent",
-    **{("evals/genui_first_response_ab.py", ident):
-        "a launcher_qa driver verb the A/B's step list names for the orchestrating session (select the "
-        "agent, set and read back the model route, read the chat list), not an intent hermes offers; "
-        "checked against the vendored catalog at import"
-       for ident in ("launcher.mission_control.agent.select", "launcher.agent.model.set",
-                     "launcher.agent.model.list", "launcher.agent_chat.list")},
 }
 
 

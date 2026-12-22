@@ -1,21 +1,17 @@
 """The cross-install leg (Gateway Stage 7): the peer params, one call to the paired install, and its answer
-sent back to the sender as the request's reply (row ``RT-SM-A-DISPATCH-RUNS-ITS-TARGET-TURN-ON-THE-NORMAL-SEND-RUNNER``:
-no retry loop and no record; an install that does not answer is the reply).
+(``agent_requests.on_owner`` notes the request, asks again and tells the sender).
 
 Map: ``agent_runtime/running_work/dispatch/agent_chat_dispatch/__init__.py``.
 """
 
 from __future__ import annotations
 
-import logging
 import threading
 from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.vocabulary import dial_installed_peer, register_process_state
 from agent_runtime.running_work.dispatch.agent_chat_dispatch.outcome import KILL_GRACE_SECONDS, SERVE_STDOUT_EVENT, _detached_error_text, parse_reply_payload
-
-logger = logging.getLogger(__name__)
 
 __layer__ = "lanes"
 
@@ -126,28 +122,12 @@ def _cancel_params(dispatch_id: str, reason: str) -> dict[str, Any]:
 #: The outcome named when the paired install could not be reached.
 REMOTE_UNREACHABLE_REASON = "peer_unreachable"
 
-#: The requests whose peer call is open in THIS process: dispatch id -> (paired install id, sender root). What a
-#: Stop reads to know whom to ask, and whose request it is; an entry lives exactly as long as its call.
-_FAR: dict[str, tuple[str, str]] = {}
+#: The requests whose peer call is open in THIS process; an entry lives exactly as long as its call.
+_FAR: set[str] = set()
 _FAR_LOCK = threading.Lock()
 
 
-def _reset_far() -> None:
-    with _FAR_LOCK:
-        _FAR.clear()
-
-
-register_process_state(__name__, _reset_far, holds=("_FAR",))
-
-
-def far_request(dispatch_id: str) -> dict[str, str] | None:
-    """``{dispatch_id, remote_install_id, sender_root}`` of a request whose peer call is open here, else None."""
-
-    with _FAR_LOCK:
-        held = _FAR.get(str(dispatch_id or ""))
-    if held is None:
-        return None
-    return {"dispatch_id": str(dispatch_id), "remote_install_id": held[0], "sender_root": held[1]}
+register_process_state(__name__, _FAR.clear, holds=("_FAR",))
 
 
 def request_remote_cancel(far: dict[str, str], *, reason: str) -> dict[str, Any]:
@@ -193,51 +173,27 @@ def request_remote_cancel(far: dict[str, str], *, reason: str) -> dict[str, Any]
     return {**answer, "outcome": peer_outcome}
 
 
-def claim_far_call(dispatch_id: str, install_id: str, sender_root: str) -> bool:
+def claim_far_call(dispatch_id: str) -> bool:
     """Take the one call this process may have open for a request; False while one is."""
 
     with _FAR_LOCK:
         if dispatch_id in _FAR:
             return False
-        _FAR[dispatch_id] = (install_id, sender_root)
+        _FAR.add(dispatch_id)
     return True
 
 
 def release_far_call(dispatch_id: str) -> None:
     with _FAR_LOCK:
-        _FAR.pop(dispatch_id, None)
+        _FAR.discard(dispatch_id)
 
 
-def start_far_request(dispatch_id: str, spec: dict[str, Any], request: dict[str, Any],
-                      reply: Callable[[dict[str, Any], dict[str, Any]], Any]) -> None:
-    """Make the request's one peer call on a thread of its own; ``reply(request, result)`` tells the sender."""
-
-    with _FAR_LOCK:
-        _FAR[dispatch_id] = (str(spec["remote_install_id"]), str(request.get("sender_root") or ""))
-    threading.Thread(target=_far_call, args=(dispatch_id, spec, request, reply), daemon=True,
-                     name=f"agent-request-far-{dispatch_id[:28]}").start()
-
-
-def _far_call(dispatch_id: str, spec: dict[str, Any], request: dict[str, Any],
-              reply: Callable[[dict[str, Any], dict[str, Any]], Any]) -> None:
-    try:
-        result = far_result(dispatch_id, spec)
-    except Exception as exc:  # the sender is told rather than left waiting
-        logger.exception("request %s to a paired install failed", dispatch_id)
-        result = {"state": "error", "error": f"the request to the paired install failed: {type(exc).__name__}: {exc}"}
-    finally:
-        with _FAR_LOCK:
-            _FAR.pop(dispatch_id, None)
-    reply(request, result)
-
-
-def far_result(dispatch_id: str, spec: dict[str, Any], *, sent: Callable[[], Any] = lambda: None,
-               asked: bool | None = None) -> dict[str, Any] | None:
+def far_result(dispatch_id: str, spec: dict[str, Any], *, sent: Callable[[], Any]) -> dict[str, Any] | None:
     """One ``peer.agent_chat.execute`` call: dial, ack, read the turn's frames; what came back, as a reply result.
 
-    ``asked`` (whether an earlier call got as far as sending it; ``sent`` is told when this one does) is a caller that
-    asks again: for it None says the turn goes on there, or that the call ended before it was answered. An install that
-    keeps the answer for a later call is not waited on past the first seconds (a refusal, a quick turn)."""
+    ``sent`` is told when the request goes out. None says the turn goes on there, or that the call ended before it was
+    answered: the caller asks again. An install that keeps the answer for a later call is not waited on past the first
+    seconds (a refusal, a quick turn); one that does not is a paired computer with an older Eternia."""
 
     from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
     from agent_runtime.devices import peer_store_root
@@ -256,17 +212,14 @@ def far_result(dispatch_id: str, spec: dict[str, Any], *, sent: Callable[[], Any
         sent()
         ack = _call(connection, f"peer-exec-{dispatch_id}", PEER_CHAT_EXECUTE_METHOD,
                     build_peer_execute_params(dispatch_id, spec))
-        if ack is None and asked is not None:
-            return None
         if ack is None:
-            return {"state": "unknown", "remote": remote,
-                    "error": f"the connection to {display} closed before it accepted the request; it may have run."}
+            return None
         if "error" in ack:
             error = ack["error"] or {}
             return {"state": "error", "remote": {**remote, "reason": str((error.get("data") or {}).get("reason") or "")},
                     "error": f"{display} refused the request: {str(error.get('message') or 'no reason given')[:300]}"}
         result = ack.get("result") or {}
-        keeps = asked is not None and "answer" in result
+        keeps = "answer" in result
         if result.get("idempotent_replay") and keeps:
             return _as_result(result["answer"], remote, bool(result["answer"].get("ok"))) if result["answer"] else None
         if result.get("idempotent_replay"):
@@ -312,4 +265,3 @@ def _as_result(payload: dict[str, Any], remote: dict[str, Any], ok: bool) -> dic
         "media": payload.get("media"),  # the handles B minted for the pictures its reply names
         "background_jobs": payload.get("background_jobs"),
     }
-

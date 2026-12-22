@@ -15,39 +15,12 @@ as Lens, never as the operator. Same road as a dispatch delivery
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 
 __layer__ = "models"
 
 LENS_REQUESTED_BY = "lens-episode"
 
 
-@dataclass(frozen=True)
-class LensEpisodeOrigin:
-    """A decoded ``requested_by``. ``monitor_id`` is None when the segment was absent."""
-
-    episode_id: str
-    monitor_id: str | None = None
-
-
-def lens_requested_by(episode_id: str, monitor_id: str) -> str:
-    return f"{LENS_REQUESTED_BY}:{str(episode_id).strip()}:{str(monitor_id).strip()}"
-
-
 def lens_client_message_id(episode_id: str) -> str:
     return f"{LENS_REQUESTED_BY}-{str(episode_id).strip()}"
 
-
-def parse_lens_requested_by(value) -> LensEpisodeOrigin | None:
-    """The origin, or None for every other value (an Episode id is required)."""
-
-    if not isinstance(value, str):
-        return None
-    prefix = f"{LENS_REQUESTED_BY}:"
-    token = value.strip()
-    if not token.startswith(prefix):
-        return None
-    episode_id, _, monitor_id = token[len(prefix):].partition(":")
-    if not episode_id.strip():
-        return None
-    return LensEpisodeOrigin(episode_id=episode_id.strip(), monitor_id=monitor_id.strip() or None)

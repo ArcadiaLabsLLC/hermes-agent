@@ -1,4 +1,4 @@
-"""A platform message on an install that chats on the session owner: one turn there, its reply sent back once.
+"""A platform message: one turn of the bound agent's home chat on its session owner, its reply sent back once.
 
 The message is written down before anything is sent (``store/messaging/turns/<platform>/<update id>.json``) and its
 note goes only when the reply is on the platform, so neither a stopped serve, a dead owner nor a dead network loses
@@ -48,6 +48,7 @@ RETRY_SECONDS = (5.0, 15.0, 60.0, 300.0)
 KEEP_REPLY_SECONDS = 24 * 3600.0
 #: How long the answers of work left in the background are waited for, and how often they are looked for.
 FOLLOW_SECONDS, FOLLOW_LOOK_SECONDS = 7 * 24 * 3600.0, 5.0
+QUEUED_NOTICE = "Queued behind the current reply."
 KEPT_NOTICE = "Hermes can't take messages right now. Yours is kept and goes in as soon as it can."
 TEXT_ONLY = "Only text reaches the agent from here. Send it as words."
 MAYBE_TWICE = "(You may have this answer already.)\n"
@@ -57,12 +58,12 @@ _LATER = frozenset({WorkReason.UNAVAILABLE, WorkReason.UNKNOWN, WorkReason.DRAIN
 
 class OwnerTurns:
     """``turns`` is the serve's ``PersonaTurnExecutor``; ``client`` its ``AuthorityClient``; ``scope`` the serve's
-    home; ``look`` the approval cards' own round (``OwnerApprovalCards.look``), run on this thread."""
+    home; ``look`` the approval cards' own round (``ApprovalCards.look``), run on this thread."""
 
     def __init__(self, transport: Transport, turns: Any, client: Any, *, platform: Platform,
-                 queued_notice: str, scope: Callable[[], Any], look: Callable[[], None] = lambda: None) -> None:
+                 scope: Callable[[], Any], look: Callable[[], None] = lambda: None) -> None:
         self.transport, self.turns, self.client, self.platform = transport, turns, client, platform
-        self._queued_notice, self._scope, self._look = queued_notice, scope, look
+        self._scope, self._look = scope, look
         self._wake, self._stop = threading.Event(), threading.Event()
         self._thread: threading.Thread | None = None
         self._due: dict[str, float] = {}  # note name -> when it is tried again
@@ -199,7 +200,7 @@ class OwnerTurns:
              position=ahead + 1, replay=False)
         self.transport.typing(note["chat_id"], note["thread_id"])
         if ahead:
-            self.transport.send(note["chat_id"], self._queued_notice, note["thread_id"], note["message_id"])
+            self.transport.send(note["chat_id"], QUEUED_NOTICE, note["thread_id"], note["message_id"])
         return note
 
     def _sent(self, path: Path, note: dict[str, Any]) -> dict[str, Any] | None:

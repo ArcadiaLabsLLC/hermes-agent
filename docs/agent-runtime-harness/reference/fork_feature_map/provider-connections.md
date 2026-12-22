@@ -15,7 +15,7 @@ Extraction: done (`RT-END-SIX-PARTS-THAT-SHARE-NO-IMPORTS-WITH-THEIR-FEATURE-MOV
 - Waits on: install-roots, observability, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, phone, providers.
 - Uses (links): vocabulary (5), upstream-doors (3), install-roots (1), observability (1).
-- Used by (links): chat-turn (6), phone (6), providers (2), agents (1).
+- Used by (links): phone (6), chat-turn (5), providers (2), agents (1).
 
 ### Upward edges it owns
 

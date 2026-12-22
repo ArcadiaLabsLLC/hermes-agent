@@ -213,7 +213,6 @@
    ],
    "commands": [],
    "pushes": [
-    "runtime.chat.message",
     "runtime.chat.queue_skill",
     "runtime.conversation.send",
     "runtime.home.next_chat.ensure",
@@ -238,16 +237,10 @@
     "runtime.chat.turn_audit"
    ],
    "commands": [
-    "harness mission-chat audit",
-    "harness mission-chat message",
-    "harness mission-chat steer"
+    "harness mission-chat audit"
    ],
    "pushes": [
     "runtime.chat.message",
-    "runtime.chat.steer",
-    "runtime.home.next_chat.ensure",
-    "runtime.operator.conversation.status",
-    "runtime.operator.conversation.stop",
     "runtime.persona.instance.open_chat",
     "runtime.persona.prewarm"
    ]
@@ -1094,8 +1087,7 @@
    ],
    "commands": [],
    "pushes": [
-    "runtime.console_suggestions.settings",
-    "runtime.operator.conversation.suggestions"
+    "runtime.console_suggestions.settings"
    ]
   },
   "launcher-supervision": {
@@ -1167,8 +1159,6 @@
    "commands": [],
    "pushes": [
     "runtime.character",
-    "runtime.chat.message",
-    "runtime.chat.steer",
     "runtime.discussion.changed",
     "runtime.gateway.listen.changed",
     "runtime.gateway.peers.changed",
@@ -1225,10 +1215,7 @@
     "harness update check",
     "harness verify"
    ],
-   "pushes": [
-    "runtime.chat.message",
-    "runtime.chat.steer"
-   ]
+   "pushes": []
   },
   "command-start": {
    "package": "hermes_cli",

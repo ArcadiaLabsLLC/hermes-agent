@@ -9,9 +9,7 @@ them only deferred a stale-code restart by the launcher's whole recheck
 interval (2026-10-08: attach at 04:25:14, drain at 04:26:05). A cron job
 running in this process holds it too: it runs on the scheduler's own pool,
 outside every turn table, so only ``cron.scheduler.get_running_job_ids()``
-sees it (upstream's gateway drain reads the same set); a fire of the serve's own
-scheduler still on its root's send queue holds it the same way (``scheduled_turn``), and so does a
-platform message the messaging bridge queued (``messaging_turn``). The refusal
+sees it (upstream's gateway drain reads the same set). The refusal
 names WHICH hold answered, so the launcher reads the reason and never guesses
 at idleness from a ``work`` count.
 
@@ -25,9 +23,8 @@ import sys
 import time
 from contextlib import nullcontext
 from enum import Enum
-from typing import Any, Iterable, NamedTuple
+from typing import Any, NamedTuple
 
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.discussions import DiscussionError
 
 __layer__ = "lanes"
@@ -54,14 +51,10 @@ class OwnerHold(NamedTuple):
 
 
 def read_owner_hold(last: OwnerHold) -> OwnerHold:
-    """Ask the owner (up to two seconds when it is silent, so never under the admission lock). Nothing is asked where
-    this Eternia's chats do not run on it."""
+    """Ask the owner (up to two seconds when it is silent, so never under the admission lock). """
 
-    from agent_runtime.install_roots import session_owner_chats
     from agent_runtime.store import owner_work
 
-    if not session_owner_chats():
-        return OwnerHold()
     work = owner_work()
     if work.answered:
         return OwnerHold(replying=bool(work.chats))
@@ -75,8 +68,6 @@ class IdleDrainHold(str, Enum):
     LONG_RUN = "long_run"
     DISCUSSION = "discussion"
     CRON_JOB = "cron_job"
-    SCHEDULED_TURN = "scheduled_turn"
-    MESSAGING_TURN = "messaging_turn"
     UNREADABLE = "unreadable"
 
     @property
@@ -85,10 +76,10 @@ class IdleDrainHold(str, Enum):
         return "unavailable" if self is IdleDrainHold.UNREADABLE else "busy"
 
 
-def claim_restart_drain(inflight: Iterable[Any], owner: OwnerHold = OwnerHold()) -> IdleDrainHold | None:
+def claim_restart_drain(owner: OwnerHold = OwnerHold()) -> IdleDrainHold | None:
     """A drain for restart waits only on a chat turn; called under the serve admission lock."""
     # MUTATION: drop silent_too_long and test_a_silent_session_owner_holds_a_restart_for_a_minute_only reddens.
-    if any(item.is_chat_turn for item in inflight) or (owner.holds and not owner.silent_too_long):
+    if owner.holds and not owner.silent_too_long:
         return IdleDrainHold.CHAT_TURN
     return None
 
@@ -99,11 +90,11 @@ def idle_hold(session: Any, owner: OwnerHold = OwnerHold()) -> IdleDrainHold | N
     frame carries it as ``held_by`` (``serve_busy.busy_frame``), so the busy light goes out exactly when a
     restart ``--if-idle`` would be let through. Discussion ownership that cannot be read holds it as ``unreadable``."""
     items = list(session.inflight.values())
-    if owner.holds or any(getattr(item, "is_chat_turn", False) for item in items):
+    if owner.holds:
         return IdleDrainHold.CHAT_TURN
     if any(getattr(item, "is_long_run", False) for item in items):
         return IdleDrainHold.LONG_RUN
-    held = _cron_job_hold() or _queued_turn_hold()
+    held = _cron_job_hold()
     if held is not None:
         return held
     owner = session.discussion_owner
@@ -154,24 +145,3 @@ def native_pending_count(owner: Any) -> int:
         return owner.pending_count()
     except Exception:
         return 1  # Unreadable ownership cannot prove idle.
-
-
-def _queued_turn_hold() -> IdleDrainHold | None:
-    """A send-queue entry (queued or running) whose origin names a row of :data:`_QUEUED_TURN_HOLDS` holds the
-    drain: the queued-send runner runs it outside every turn table (``running_work`` kinds ``scheduled_turn``,
-    ``messaging_turn``). Read in table order; the first origin with an entry answers."""
-    for origin_key, hold in _QUEUED_TURN_HOLDS.items():
-        try:
-            waiting = send_queue.entries_from(origin_key)
-        except OSError:
-            return IdleDrainHold.UNREADABLE
-        if waiting:
-            return hold
-    return None
-
-
-#: send-queue origin key -> the hold an entry carrying it is.
-_QUEUED_TURN_HOLDS: dict[str, IdleDrainHold] = {
-    send_queue.SCHEDULE_ORIGIN_KEY: IdleDrainHold.SCHEDULED_TURN,
-    send_queue.MESSAGING_ORIGIN_KEY: IdleDrainHold.MESSAGING_TURN,
-}

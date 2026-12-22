@@ -24,7 +24,6 @@ from agent_runtime.observability import agent_receipt_callback
 __layer__ = "policy"
 
 __all__ = [
-    "PROVIDER_RETRY_WAIT_FRAME",
     "PROVIDER_RETRY_WAIT_PHASE",
     "emit_provider_retry_wait",
     "provider_reset_seconds",
@@ -35,9 +34,6 @@ __all__ = [
 
 #: The ``run.progress`` phase a retry-wait receipt carries between the agent and the stream.
 PROVIDER_RETRY_WAIT_PHASE = "provider_retry_wait"
-#: The protocol-v2 frame type the Launcher reads.
-PROVIDER_RETRY_WAIT_FRAME = "provider.retry_wait"
-
 _COUNT_FIELDS = ("retry_in_seconds", "attempt", "max_attempts")
 
 _logger = logging.getLogger(__name__)

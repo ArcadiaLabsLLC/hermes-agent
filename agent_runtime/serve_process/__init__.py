@@ -1,5 +1,4 @@
-"""One serve process (fork feature ``serve-process``): boot, lanes, drain, request pool, queued turns and settle
-push; ``hermes harness serve`` is only its entry in harness-cli.
+"""One serve process (fork feature ``serve-process``): boot, lanes, drain and request pool; ``hermes harness serve`` is only its entry in harness-cli.
 
 Entry points (what calls in; ``__all__`` is the door, production names only):
 
@@ -11,8 +10,6 @@ Entry points (what calls in; ``__all__`` is the door, production names only):
   mission-chat door binding), so no part of this package imports the parser package, the error envelope or
   the door binding.
 * ``current_serve_request_id`` (``frames``) — read by the harness verbs to learn the request they run under.
-* ``serve_turn_request`` / ``send_origin`` (``queued_turn_origin``) — the ``TurnRequest`` a harness verb hands
-  the chat turn it starts (its serve request and send origin, read here).
 * ``EmbeddedServe`` / ``configure_app_folder`` / ``delete_namespace`` (``in_memory``) — the third transport, for
   a runtime embedded in its host app (Eternia's phone entry).
 
@@ -55,14 +52,10 @@ Lanes:
   prewarms and the skill install.
 - ``drain``: the drain: its state, the deadline policy and the lane that sends the one terminal frame and
   watches the exit.
-- ``request_pool``: the serve's request workers, and the rule that one handler takes each chat turn's client
-  message id.
-- ``lanes``: runs one argv request end to end on the pool, and lets the method lane put a chat turn or a
-  deferred reply on it.
-- ``queued_turns``: streams a queued chat turn on the control channel like a sent one.
+- ``request_pool``: the serve's request workers.
+- ``lanes``: runs one argv request end to end on the pool, and lets the method lane put a deferred reply on it.
 - ``work_engine``: starts the serve's Work executor, scheduler, shared-chat fold and messaging bridge.
 - ``lens_session_turn``: runs a Lens Episode's turn on the session authority: its own private chat, its limits lent.
-- ``queued_turn_origin``: records who sent a queued chat send and where its turn answers when it runs.
 - ``subscriptions``: the socket lanes' plumbing: per-connection sinks, broadcast, disconnect and socket teardown.
 - ``handshake``: the handshake and identity ops: hello, version, connections, subscribe, and the ``hello_ok``
   greeting.
@@ -72,15 +65,13 @@ Lanes:
 - ``liveness``: the pump that sends the ``busy`` frame and per-request silence reports, and ``ping``'s answer.
 - ``launcher_supervision``: answers Eternia's ``launcher_beat`` op and drains the serve when its parent app is
   gone.
-- ``operator_interrupt``: interrupts exactly one operator chat turn found in the serve's in-flight table.
 - ``reverse_lanes``: opens and closes the serve's reverse lanes to a paired phone or computer beside the pool.
-- ``suggestion_wiring``: hands console drafts this install's id.
+- ``suggestion_wiring``: hands the suggestion setting this install's id.
 - ``boot_steps``: the boot's rule for bookkeeping steps: a step that raises is logged and never fails the boot.
 - ``boot_greeting``: reads the store root and the build, auth and install blocks a serve greets with before
   ``ready``.
 - ``boot_records``: the serve's records on disk: its registry row, boot prunes, stderr log and end reason.
-- ``boot_sweeps``: the repair sweeps a serve runs before ``ready`` (orphaned accept receipts, dead steers, lost dispatches
-  and calls), each fail-open and timed.
+- ``boot_sweeps``: the repair sweeps a serve runs before ``ready`` (lost dispatches), each fail-open and timed.
 - ``ready_frame``: builds the ``ready`` frame a serve announces and starts the prewarm thread just before it.
 - ``serve_homes``: captures the serve's homes at boot, opens its chat registry and publishes the root anchor.
 - ``boot_sockets``: opens the serve's sockets at boot: the loopback lane or embedded call door, the gateway lane
@@ -114,7 +105,6 @@ import agent_runtime.rpc_methods  # noqa: E402,F401  (registration at start-up: 
 
 from agent_runtime.serve_process.constants import DEFAULT_POOL_SIZE  # noqa: E402
 from agent_runtime.serve_process.frames import current_serve_request_id  # noqa: E402
-from agent_runtime.serve_process.queued_turn_origin import send_origin, serve_turn_request  # noqa: E402
 from agent_runtime.serve_process.argv_lane import ServeHarness  # noqa: E402
 from agent_runtime.serve_process.boot import (  # noqa: E402
     _prewarm_persona_chat_actors,
@@ -140,7 +130,5 @@ __all__ = [
     "current_serve_request_id",
     "delete_namespace",
     "install_harness_skills_at_boot",
-    "send_origin",
     "serve_loop",
-    "serve_turn_request",
 ]

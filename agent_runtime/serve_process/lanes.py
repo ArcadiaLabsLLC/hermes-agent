@@ -1,19 +1,15 @@
-"""The pool lanes: one argv request run end to end, and the two seams the METHOD
-lane uses to put work on the same pool (a whole chat turn; a deferred reply).
+"""The pool lanes: one argv request run end to end, and the seam the METHOD
+lane uses to put work on the same pool (a deferred reply).
 
 ``_run`` is ADMIT (the running stamp and the request's contextvars), then
 EXECUTE (the poll-cache replay or the dispatch, under the request's own home
-and cancel scope), then REPLY (settle, flush, account, the exit frame). One
-implementation for both lanes: an RPC chat turn is the same ``_ArgvRequest``
-through the same ``_run``, so the drain ledger counts it exactly as it counts
-a local one.
+and cancel scope), then REPLY (flush, account, the exit frame).
 """
 
 from __future__ import annotations
 
 import logging
 import time
-from functools import partial
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
@@ -23,10 +19,7 @@ from agent_runtime.app_functions import (
     ORIGIN_PAIRED_DEVICE,
     LauncherLink,
     answers_launcher_requests,
-    bind_launcher_link,
     latest_answerer,
-    refresh_app_function_tools,
-    reset_launcher_link,
 )
 
 from agent_runtime.serve_process.argv_lane import (
@@ -42,47 +35,18 @@ from agent_runtime.serve_process.frames import (
     _request_sink,
 )
 from agent_runtime.serve_process.manifest import _is_gateway
-from agent_runtime.serve_process.request_pool import (
-    DUPLICATE_IN_FLIGHT_EXIT_CODE,
-    DUPLICATE_REFUSED_RECEIPT,
-    turn_claim_key,
-)
 from agent_runtime.serve import READ_LANE
-from agent_runtime.chat_turn import accepted_turn_scope
 
 __layer__ = "lanes"
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["ArgvLanes"]
-
-
-
-def accept_chat_turn(request: _ArgvRequest) -> Any:
-    """A chat turn's accepted-not-anchored hold, taken before its pool submit (h-prewarm-order)."""
-
-    from agent_runtime.chat_turn import AcceptedTurn
-
-    return AcceptedTurn(request.rid)
-
-
-def _run_with_turn_secrets(run: Any, turn_request_id: str, request: _ArgvRequest) -> Any:
-    """``run(request)`` with the turn's secrets (kept on *request*) bound as CURRENT for the run only
-    (RT-COURSE-TURN-SECRETS; ``agent_runtime.chat_turn.engine.turn_secrets``)."""
-
-    from agent_runtime.chat_turn import turn_secrets
-
-    from agent_runtime.chats import chat_principal_scope
-
-    with turn_secrets.bound(turn_request_id, request.secrets), chat_principal_scope(request.principal):
-        return run(request)
+__all__ = ["ArgvLanes", "argv_label"]
 
 
 @contextmanager
-def _requester_scopes(request: _ArgvRequest, session: Any) -> Iterator[None]:
-    """Run *request* as its requester: a relayed ``harness`` verb mints for it (``cli_authority``), and a chat turn
-    holds a token for it in its serve *session*'s ``turn_requesters`` that its commands carry
-    (``serve.authorization.turn_tokens``)."""
+def _requester_scope(request: _ArgvRequest) -> Iterator[None]:
+    """Run *request* as its requester: a relayed ``harness`` verb mints for it (``cli_authority``)."""
 
     from agent_runtime.serve import cli_requester_scope
 
@@ -91,35 +55,16 @@ def _requester_scopes(request: _ArgvRequest, session: Any) -> Iterator[None]:
         yield
         return
     with cli_requester_scope(requester):
-        if not request.is_chat_turn:
-            yield
-            return
-        with session.turn_requesters.scope(requester):
-            yield
+        yield
 
 
-def _argv_label(argv: Any) -> str:
+def argv_label(argv: Any) -> str:
     """Up to three argv words after ``harness`` (``persona.instance.create``), flags left out, for a receipt."""
 
     tail = [str(item) for item in argv or ()]
     if tail and tail[0] == "harness":
         tail = tail[1:]
     return "argv:" + (".".join(word for word in tail[:3] if not word.startswith("-")) or "-")
-
-
-def submit_accepted(pool: Any, run: Any, request: _ArgvRequest) -> Any:
-    """``run(request)`` on the pool -- a chat turn on its own lane (``RequestPool.submit_turn``,
-    lane h-pool-starve), anything else on the shared one; a submit that raises
-    releases the request's hold."""
-
-    try:
-        if request.is_chat_turn:
-            return pool.submit_turn(run, request)
-        return pool.submit(run, request, label=_argv_label(request.argv))
-    except BaseException:
-        if request.accepted is not None:
-            request.accepted.release()
-        raise
 
 
 class _RunState:
@@ -135,57 +80,13 @@ class _RunState:
         self.code = 1
 
 
-def _tag_worker_session(request: Any) -> None:
-    """A pooled worker's log ``[session]`` tag is THIS request's (RT-SERVE-LOG-SESSION-TAG-LEAK).
+def _clear_worker_session() -> None:
+    """A pooled worker's log ``[session]`` tag starts empty (RT-SERVE-LOG-SESSION-TAG-LEAK): ``hermes_logging``'s tag
+    is thread-local, and whatever the request before left on the thread is not this one's."""
 
-    ``hermes_logging``'s tag is thread-local and nothing cleared it between requests, so a turn's
-    admission lines (``chat_turn_effort``, ``context_build_receipt``) carried the PREVIOUS turn's
-    session until the agent set its own. A chat turn is tagged with its ``--session-id`` (the root
-    it names) at admission; any other request, or a ``--new-session`` turn, starts untagged. Reset at
-    the START of every request, so this is the one chokepoint: whatever a request leaves on the thread
-    is overwritten before the next one logs.
-    """
+    from hermes_logging import clear_session_context
 
-    from hermes_logging import clear_session_context, set_session_context
-
-    argv = [str(item) for item in getattr(request, "argv", None) or ()]
-    session = None
-    if getattr(request, "is_chat_turn", False):
-        for index, item in enumerate(argv):
-            if item == "--session-id" and index + 1 < len(argv):
-                session = argv[index + 1] or None
-            elif item.startswith("--session-id="):
-                session = item.split("=", 1)[1] or None
-    if session:
-        set_session_context(session)
-    else:
-        clear_session_context()
-
-
-class _AuthorizedTurnSink:
-    """Queued work may outlive its grant. Recheck the original root before releasing output."""
-
-    def __init__(self, sink, principal, turn_id):
-        self._sink = sink
-        self._principal = principal
-        self._turn_id = turn_id
-
-    def emit(self, frame):
-        from agent_runtime.chats import require_peer_chat
-        from agent_runtime.chat_turn import read_chat_turn_receipt
-
-        try:
-            self._principal.require_live()
-            peer = self._principal.peer_install_id
-            if peer:
-                record = read_chat_turn_receipt(self._turn_id)
-                if record is None or not record.session_scope.startswith(f"peer:{peer}/"):
-                    return
-                if record.peer_root:
-                    require_peer_chat(record.peer_root, peer)
-        except Exception:
-            return  # No delivery when the owning store cannot be read.
-        self._sink.emit(frame)
+    clear_session_context()
 
 
 class ArgvLanes:
@@ -198,78 +99,17 @@ class ArgvLanes:
         # request that is inside its handler as still waiting for a worker,
         # which is the exact confusion this field exists to end.
         request.started_monotonic = time.monotonic()
-        if getattr(self, "_suggestions", None) is not None and request.is_chat_turn:
-            self._suggestions.turn_changed(request.argv, started=True)
         token = _request_id.set(request.rid)
         # Answers go back to whoever asked. ``request.sink`` is None on stdio,
         # which leaves the contextvar unset and the proxy on stdout — the
         # pre-socket path, unchanged.
         sink_token = _request_sink.set(request.sink)
-        _tag_worker_session(request)
-        accepted = request.accepted
-        if accepted is not None:
-            accepted.started = request.started_monotonic
+        _clear_worker_session()
         state = _RunState(request.sink if request.sink is not None else self.frames)
-        claim_key = turn_claim_key(request.argv) if request.is_chat_turn else None
-        twin = self.turn_claims.claim(claim_key, request.key)
-        with accepted_turn_scope(accepted):
-            if twin is not None:
-                try:
-                    self._refuse_duplicate_turn(request, state, twin, claim_key)
-                finally:
-                    self._reply_exit(request, state, token, sink_token)
-                return
-            link_token = self._bind_launcher_link(request, state.sink)
-            if accepted is not None:
-                accepted.link_bound = time.monotonic()
-            try:
-                self._execute_request(request, state)
-            finally:
-                self.turn_claims.release(claim_key, request.key)
-                if link_token is not None:
-                    reset_launcher_link(link_token)
-                self._reply_exit(request, state, token, sink_token)
-
-    def _refuse_duplicate_turn(self, request: _ArgvRequest, state: _RunState, twin: str, key) -> None:
-        """A second presentation of a turn another worker is running: no handler (``request_pool``)."""
-
-        verb, client_message_id = key
-        logger.info(DUPLICATE_REFUSED_RECEIPT, request.rid, twin, verb.replace(" ", "."), client_message_id)
-        state.code = DUPLICATE_IN_FLIGHT_EXIT_CODE
-        state.sink.emit(
-            {
-                "id": request.rid,
-                "event": "error",
-                "error": "chat_turn_duplicate_in_flight",
-                "client_message_id": client_message_id,
-                "detail": (
-                    "this turn is already running in this runtime; re-present the same "
-                    "client_message_id for its outcome, never a new one"
-                ),
-            }
-        )
-
-    def _bind_launcher_link(self, request: _ArgvRequest, sink: Any) -> Any:
-        """A chat turn's app-function link (Stage 7): refresh the tools, bind the link.
-
-        The Launcher that answers app functions is the local client, and only a
-        connection that declared it answers ``launcher.`` requests is asked. A
-        turn it started gets its own sink; a turn a paired device started over
-        the gateway gets the stdio starter's pipe while that pipe is attached and
-        declared, else the local socket connection that most recently declared
-        it answers (a Launcher attached over the local socket), else none.
-        """
-
-        if not request.is_chat_turn:
-            return None
-        link = self._launcher_link(request.owner, request.from_gateway, sink)
-        if link is None:
-            return None
         try:
-            refresh_app_function_tools(link)
-        except Exception:  # a tool list must never cost the turn
-            logger.warning("launcher app-function refresh failed", exc_info=True)
-        return bind_launcher_link(link)
+            self._dispatch_guarded(request, state)
+        finally:
+            self._reply_exit(request, state, token, sink_token)
 
     def _launcher_link(self, owner, from_gateway, sink):
         if from_gateway:
@@ -295,20 +135,9 @@ class ArgvLanes:
         owner = latest_answerer(live)
         return None if owner is None else live[owner]
 
-    def _execute_request(self, request: _ArgvRequest, state: _RunState) -> None:
-        if request.principal is not None:
-            from agent_runtime.chats import ConversationOwnerError
-            try:
-                request.principal.require_live()
-            except ConversationOwnerError:
-                state.code = 2
-                return
-        self._dispatch_guarded(request, state)
-
     def _dispatch_guarded(self, request: _ArgvRequest, state: _RunState) -> None:
         from agent_runtime.install_roots import process_home_scope
         from gateway.session_context import scoped_current_session_id
-        from agent_runtime.serve_process.operator_interrupt import operator_interrupt_scope
 
         try:
             # THE REQUEST'S OWN HOME, pinned for the width of the dispatch.
@@ -330,36 +159,20 @@ class ArgvLanes:
             # is one. Binding at the seam covers all of them, including the
             # ones added tomorrow.
             #
-            # Chat turns arrive here too, on both lanes (the RPC
-            # ``spawn_chat_turn`` builds an ``_ArgvRequest`` and submits it
-            # to this same ``_run``). This does not disturb them: a turn's
-            # own ``persona_profile_context`` binds INSIDE this scope and
-            # its ContextVar override nests over this one, so the persona
-            # still gets its profile home. What changes is only the turn's
-            # STARTING home, which is now this serve's rather than whatever
-            # another lane last left in the environment.
-            #
-            # NO CHAT SESSION for a press. A request the serve runs that is not
-            # a chat turn is Eternia's, the operator's: its session is bound
-            # empty, which wins over the environment in ``get_session_env``.
-            # A turn's agent build publishes its session process-wide
-            # (``agent_init._publish_session_id`` writes ``os.environ``), so
-            # without this a press made after a chat turn read that turn's
-            # session and was judged as its agent (``terminal_request_actor``;
+            # NO CHAT SESSION for a press. A request the serve runs is
+            # Eternia's, the operator's: its session is bound empty (or to the
+            # turn's shell it was relayed from), which wins over the environment
+            # in ``get_session_env``: an agent build publishes its session
+            # process-wide (``agent_init._publish_session_id`` writes
+            # ``os.environ``), and a press made after it was judged as that
+            # agent (``terminal_request_actor``;
             # row RT-FU-AN-ETERNIA-PRESS-AFTER-A-CHAT-TURN-IS-JUDGED-AS-THAT-
-            # CHATS-AGENT). A chat turn binds nothing here (``None``): its own
-            # build or the environment names its session, as before. Either way
-            # the scope restores the worker's prior value on exit, so a pooled
-            # worker never carries one request's session into the next.
+            # CHATS-AGENT). The scope restores the worker's prior value on exit.
             # MUTATION: bind None for every request and
             # test_a_press_after_a_chat_turn_acts_as_you reddens.
-            relayed = request.relayed_session or ""
-            with scoped_current_session_id(None if request.is_chat_turn else relayed), process_home_scope(
+            with scoped_current_session_id(request.relayed_session or ""), process_home_scope(
                 self.serve_request_home, head_home=getattr(self, "serve_head_home", None)
-            ), operator_interrupt_scope(request) as stopped, _requester_scopes(request, self):
-                if stopped:
-                    state.code = 130
-                    return
+            ), _requester_scope(request):
                 state.code = self.dispatch(list(request.argv))
         except ArgvRootUnsupported as exc:
             # RL-24, refused before a parser existed. Ordered ABOVE the
@@ -421,35 +234,6 @@ class ArgvLanes:
     def _reply_exit(
         self, request: _ArgvRequest, state: _RunState, token: Any, sink_token: Any
     ) -> None:
-        if request.turn_request_id:
-            # Gateway Stage 3. The accept receipt learns its worker ended,
-            # and the code goes on it.
-            #
-            # Placed FIRST in the finally, and that position was found by a
-            # test rather than reasoned to. It has to be before the exit
-            # frame, or a client that reads the exit and immediately retries
-            # the same ``turn_request_id`` can observe a receipt still
-            # saying ``accepted``. But putting it between the inflight POP
-            # and the frame is worse than either: the drain monitor polls
-            # the pending set, so a request that is out of ``inflight`` and
-            # not yet emitted is a window in which the drain can complete
-            # and close the lane UNDER the exit frame — reproduced, as a
-            # lost exit, the first time this was written that way. Before
-            # the pop, the monitor still counts this request and the window
-            # does not exist.
-            #
-            # Best-effort by contract (``settle_chat_turn`` never raises):
-            # the ack it settles is long since on the wire, the receipt's
-            # REPLAY answer does not depend on the exit code, and a
-            # bookkeeping failure must never take the place of a turn's own
-            # exit frame.
-            from agent_runtime.chat_turn import settle_chat_turn
-            from agent_runtime.install_roots import process_home_scope
-
-            with process_home_scope(self.serve_request_home, head_home=getattr(self, "serve_head_home", None)):
-                settle_chat_turn(
-                    turn_request_id=request.turn_request_id, exit_code=state.code
-                )
         self.stdout_proxy.flush_request(request.rid)
         self.stderr_proxy.flush_request(request.rid)
         _request_id.reset(token)
@@ -478,84 +262,9 @@ class ArgvLanes:
             if self.drain_state is not None:
                 self.drain_state.note_completed()
         state.sink.emit({"id": request.rid, "event": "exit", "code": state.code})
-        if getattr(self, "_suggestions", None) is not None and request.is_chat_turn:
-            self._suggestions.turn_changed(request.argv, started=False)
-
-    def _spawn_chat_turn(
-        self,
-        sink: Any,
-        connection: Any,
-        request_id: str,
-        argv: list[str],
-        turn_request_id: str,
-    ) -> None:
-        """The METHOD lane's chat-turn seam, bound per frame to its sink and connection.
-
-        ``spawn_chat_turn`` is the ONE exception to "answered inline", and it
-        proves the rule rather than breaking it: the chat methods do not run
-        their turn on the dispatcher, they put it on the pool through this seam
-        and ack. Everything the argv lane does for a chat turn happens here too —
-        the same ``_ArgvRequest``, so ``is_chat_turn`` is derived from the same
-        ``_CHAT_TURN_COMMANDS`` shapes and the drain ledger counts an RPC turn
-        exactly as it counts a local one; the same inflight table, so
-        ``connections`` and cancel see it; the same ``_run``, so the frames, the
-        exit code and the completion accounting are one implementation. A serve
-        that recycled mid-turn because the turn arrived on the other lane is the
-        exact defect ``held_by_chat_turns`` exists to prevent.
-        """
-
-        from agent_runtime.chat_turn import ChatTurnSpawnRefused
-
-        chat_request = _ArgvRequest(
-            request_id,
-            [str(item) for item in argv],
-            owner=self._owner_of(connection),
-            sink=None if connection is None else sink,
-            turn_request_id=turn_request_id,
-            from_gateway=_is_gateway(connection),
-        )
-        from agent_runtime.chats import current_chat_principal
-
-        chat_request.principal = current_chat_principal()
-        from agent_runtime.chat_turn import turn_secrets
-
-        chat_request.secrets = turn_secrets.handed_secrets()
-        from agent_runtime.serve import caller_for_connection
-
-        chat_request.requester = caller_for_connection(connection)
-        principal = chat_request.principal
-        if principal is not None and (principal.peer_install_id or principal.computer_grant_current):
-            chat_request.sink = _AuthorizedTurnSink(sink, principal, turn_request_id)
-        chat_request.accepted = accept_chat_turn(chat_request)
-        with self.inflight_lock:
-            if self.drain_state is not None:
-                chat_request.accepted.release()
-                self.drain_state.note_refused()
-                raise ChatTurnSpawnRefused(
-                    "draining",
-                    "serve is draining; reconnect and retry with the same turn_request_id",
-                )
-            # The id is server-minted and random, so a collision here is
-            # not a client behaviour — it is a bug, and it refuses
-            # rather than silently replacing a live request's entry.
-            if chat_request.key in self.inflight:
-                chat_request.accepted.release()
-                raise ChatTurnSpawnRefused(
-                    "request_id_collision",
-                    "a request with this server-minted id is already in flight",
-                )
-            self.inflight[chat_request.key] = chat_request
-        chat_future = submit_accepted(self.pool, partial(_run_with_turn_secrets, self._run, turn_request_id),
-                                      chat_request)
-        with self.inflight_lock:
-            if chat_request.key in self.inflight:
-                self.inflight_futures[chat_request.key] = chat_future
 
     def _spawn_reply(self, sink: Any, build: Any) -> bool:
-        """The SECOND seam onto the pool, and the general one.
-
-        A chat turn is a whole request handed over and acked; this is the TAIL
-        of one request handed over — a callable that returns the very frame the
+        """The seam onto the pool: the TAIL of one request handed over — a callable that returns the very frame the
         handler would have returned — so the method lane keeps its
         request/response shape and only the thread that finishes the work moves.
         ``runtime.media.get``'s proxy arm is the first caller: it dials another

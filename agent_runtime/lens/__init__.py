@@ -179,7 +179,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MonitorState": "agent_runtime.lens.store_values",
     "opaque_id": "agent_runtime.lens.wire_value",
     "OwnerRefusal": "agent_runtime.lens.store_owner",
-    "parse_lens_requested_by": "agent_runtime.lens.provenance",
     "preview_monitor": "agent_runtime.lens.calls",
     "read_artifact": "agent_runtime.lens.artifacts",
     "receipt_page": "agent_runtime.lens.calls",

@@ -30,11 +30,10 @@ a notice is not the approval, and a raising notify would make upstream deny it f
 
 from __future__ import annotations
 
-from contextlib import contextmanager
 from contextvars import ContextVar
 import logging
 import threading
-from typing import Any, Callable, Iterator
+from typing import Any, Callable
 
 from agent_runtime.vocabulary import WorkspaceSubscriptions
 
@@ -49,7 +48,6 @@ __all__ = [
     "approval_raised",
     "collect_pending_approvals",
     "pending_approvals",
-    "observe_turn_approvals",
 ]
 
 logger = logging.getLogger(__name__)
@@ -72,16 +70,6 @@ _roots: dict[str, object] = {}
 _lock = threading.Lock()
 ApprovalObserver = Callable[[str, str, bool], None]
 _turn_observer: ContextVar[ApprovalObserver | None] = ContextVar("turn_approval_observer", default=None)
-
-
-@contextmanager
-def observe_turn_approvals(observer: ApprovalObserver) -> Iterator[None]:
-    """Observe approval IDs from the running turn and their exact settle callbacks."""
-    token = _turn_observer.set(observer)
-    try:
-        yield
-    finally:
-        _turn_observer.reset(token)
 
 
 def _publish_change(root: str, request_id: str, pending: bool, observer: ApprovalObserver | None) -> None:

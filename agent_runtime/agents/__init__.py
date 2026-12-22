@@ -254,7 +254,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "profile_context": "agent_runtime.agents.profiles.profile_context",
     "profile_readiness": "agent_runtime.agents.profiles.profile_readiness",
     "profile_readiness_for_persona": "agent_runtime.agents.profiles.profile_readiness",
-    "cached_provider_readiness": "agent_runtime.agents.profiles.provider_readiness",
     "ProfileAvatarRefused": "agent_runtime.agents.profiles.profile_avatar",
     "promote_profile_to_persona": "agent_runtime.agents.profiles.persona_profiles",
     "QUESTIONS": "agent_runtime.agents.identity.harness_query.core",
