@@ -137,6 +137,22 @@ def _refuse(seen, code, text):
 
 
 @contextmanager
+def _a_copy_that_is_here(seen, chat):
+    """Refuses the turn composed inside when its chat's agent copy was removed, or its record does not read."""
+    from agent_runtime.vocabulary import NotFound, PersonaInstancesUnreadable
+
+    try:
+        yield
+    except NotFound as gone:
+        if chat is None or str(gone) != chat.instance_id:
+            raise
+        _refuse(seen, "retired_persona_instance", "The agent of this chat was removed, so nothing was sent. Start a new "
+                                                  "chat with an agent to go on.")
+    except PersonaInstancesUnreadable:
+        _refuse(seen, "agent_unreadable", "The record of this chat's agent can't be read, so nothing was sent.")
+
+
+@contextmanager
 def _policy(turn_runner, run, record, lent, seen, held):
     """The persona's policy around the turn, composed with this chat's app functions already bound (the lane
     offers their toolset only while the registry holds them)."""
@@ -158,7 +174,6 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.chat_turn.engine.turn_attendance import sent_by_a_person
     from agent_runtime.install_roots import launcher_spawned
     from agent_runtime.providers import unsent_reason
-    from agent_runtime.vocabulary import NotFound, PersonaInstancesUnreadable
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
 
@@ -175,19 +190,12 @@ def _policy(turn_runner, run, record, lent, seen, held):
     root = str(chat.root["id"]) if chat is not None else ctx.session_id
     given, folder_is_chosen = TurnGiven(), bool(run.get("workdir")) or _folder_is_chosen(store, chat)
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
-    try:
+    with _a_copy_that_is_here(seen, chat):
         runner, request, invocation = _policy_from_persona(
             ctx, run, root, chat.instance_id if chat is not None else None, _turn_account(store, ctx.session_id, run),
             functools.partial(given_to_turn, given, root=root, turn_id=str(ctx.inbound_message_id or ctx.run_generation or ""),
                               history=_history(ctx), folder_is_chosen=folder_is_chosen, run_workdir=run.get("workdir"),
                               kept_agent=_kept_agent(turn_runner)))
-    except NotFound as gone:
-        if chat is None or str(gone) != chat.instance_id:
-            raise
-        _refuse(seen, "retired_persona_instance", "The agent of this chat was removed, so nothing was sent. Start a new "
-                                                  "chat with an agent to go on.")
-    except PersonaInstancesUnreadable:
-        _refuse(seen, "agent_unreadable", "The record of this chat's agent can't be read, so nothing was sent.")
     held.enter_context(invocation)
     held.enter_context(own_character())
     _validate_workdir(request.workdir)
