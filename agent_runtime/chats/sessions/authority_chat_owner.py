@@ -26,7 +26,7 @@ from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE
 
 __layer__ = "lanes"
 __all__ = ["STAMP_KEYS", "archived_chats_rpc", "readable_chats_rpc", "readable_profile_chats", "stamp_chat_owner",
-           "unstamped_chat"]
+           "unstamped_chat", "account_reaches_helper"]
 
 STAMP_KEYS = ("client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id")
 #: A delegated helper's rows and an agent run's scratch ones carry its agent but are no chat of the person's.
@@ -149,6 +149,41 @@ def _metadata(row: dict[str, Any]) -> dict[str, Any]:
     except ValueError:
         return {}
     return config if isinstance(config, dict) else {}
+
+
+def account_reaches_helper(home: Path, helper: str, *, client_scope: str | None) -> bool:
+    """Whether the account may see or act on a delegated helper of the profile at ``home``: THE rule for every
+    ``subagent.*`` verb and a helper's ``session.transcript``. ``helper`` is its ``subagent_id`` or its own session id.
+    A helper is its parent chat's, so the chat at the top of its delegations decides, under the one owner rule. False
+    for no account, for an id that names no helper and for one whose parent is gone or does not read: a caller answers
+    all of them as a helper that does not exist."""
+
+    from agent.subagents.sessions import SUBAGENT_ID_KEY
+    from persistence_assembly import open_persistence_reader
+
+    if not helper or not client_scope:
+        return False
+    with open_persistence_reader(home) as db:
+        parents = [_parent_chat(db, item) for item in db.sessions.subagent_session_ids(helper, SUBAGENT_ID_KEY) or [helper]]
+        try:
+            # MUTATION: answer True and test_a_helper_is_its_parent_chats_accounts' other account reaches the helper.
+            return all(row is not None and owner_admits(session_client_scope(row), client_scope) for row in parents)
+        except ConversationOwnerError:
+            return False
+
+
+def _parent_chat(db: Any, session_id: str) -> dict[str, Any] | None:
+    """The owner row of the chat a helper's session was delegated from, through helpers of helpers; None when
+    ``session_id`` is no helper's or a parent is gone."""
+
+    row, seen = owner_row(db, session_id), {session_id}
+    while row is not None and (parent := _metadata(row).get("_delegate_from")):
+        if parent in seen:
+            return None
+        seen.add(parent)
+        row = owner_row(db, parent)
+    # MUTATION: return the helper's own row and the test's unstamped parent lends its helper to every account.
+    return row if len(seen) > 1 else None
 
 
 def unstamped_chat(session_id: str) -> bool:

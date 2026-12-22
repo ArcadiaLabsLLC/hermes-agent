@@ -3,6 +3,8 @@ another account is neither shown nor given it (``plugin.eternia-harness.chat_own
 
 from __future__ import annotations
 
+import json
+import time
 import uuid
 
 import pytest
@@ -197,3 +199,46 @@ def test_a_chat_compressed_in_the_middle_of_a_reply_stays_its_accounts(persona_t
         assert tip != root, "no turn compressed the chat"
         assert chat_owner_refusal(tip, OTHER, session_db=db)["error_kind"] == "conversation_owner_changed"
     assert readable_profile_chats(authority.home, [tip], client_scope=MINE) == frozenset({tip})
+
+
+@pytest.mark.timeout(180)  # a real gateway start and a turn with a helper
+def test_a_helper_is_its_parent_chats_accounts(persona_turns, seat):  # noqa: F811
+    """``subagent.list`` / ``.tail`` / ``.steer`` / ``.interrupt`` and a helper's ``session.transcript`` name a helper by
+    one of its two ids; the account that may not reach its parent chat reaches it by neither."""
+    from agent_runtime.chats import account_reaches_helper
+    from persistence_assembly import open_persistence, profile_scope
+
+    authority, model, _persona = persona_turns
+    model.script = [{"tool": "delegate_task", "args": {"goal": "look around", "context": "x"}}]
+
+    async def stamp(session_id):
+        rpc, _ = await authority.client()
+        await rpc(STAMP, session_id=session_id, persona_instance_id=seat, client_scope=MINE)
+
+    chat = authority.turn("go", before=stamp).session_id
+    deadline = time.monotonic() + 60
+    while not (helpers := _helpers_of(authority.home, chat)) and time.monotonic() < deadline:
+        time.sleep(0.2)
+    ((child, subagent_id),) = helpers
+
+    def reached(account):
+        return [account_reaches_helper(authority.home, helper, client_scope=account) for helper in (subagent_id, child)]
+
+    assert reached(MINE) == [True, True]
+    assert reached(OTHER) == reached(None) == [False, False]
+    # A chat is no helper, and an id nobody has names none.
+    for other in (chat, "sa-0-00000000", ""):
+        assert not account_reaches_helper(authority.home, other, client_scope=MINE)
+    with open_persistence(profile_scope(home=authority.home)) as db:
+        db.sessions.patch_model_config(chat, dict.fromkeys(("client_scope", "persona_id", "persona_instance_id")))
+    assert reached(MINE) == reached(OTHER) == [False, False]  # nobody's chat, nobody's helper
+
+
+def _helpers_of(home, chat):
+    """``(session id, subagent id)`` of each helper session delegated from ``chat``."""
+    import sqlite3
+
+    with sqlite3.connect(f"file:{home / 'state.db'}?mode=ro", uri=True) as db:
+        rows = db.execute("SELECT id, model_config FROM sessions WHERE source='subagent'").fetchall()
+    return [(sid, made["_subagent_id"]) for sid, config in rows
+            if (made := json.loads(config or "{}")).get("_delegate_from") == chat]
