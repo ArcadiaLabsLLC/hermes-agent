@@ -86,6 +86,7 @@ def stored_messages(db: Any, session_id: str) -> list[dict[str, Any]]:
     from agent_runtime.chat_media import shown_message
     from agent_runtime.chats.sessions.chat_session_policy import is_canonical_session_persistence
     from agent_runtime.upstream_doors import session_store
+    from session_rules.turns import project_compaction_message_for_display
 
     if is_canonical_session_persistence(db):
         try:
@@ -95,6 +96,10 @@ def stored_messages(db: Any, session_id: str) -> list[dict[str, Any]]:
         rows = transcript_rows(db, tip, TranscriptRead(view=TranscriptView.DISPLAY, include_lineage=True))
     else:
         rows = transcript_rows(db, session_id)
+    # The model's summary of what a compression took out is nobody's message; a reply inside its row is.
+    # MUTATION: keep the rows and test_a_thread_is_read_as_its_words shows the summary.
+    rows = [row for raw in rows
+            if (row := project_compaction_message_for_display(raw) if raw.get("_compressed_summary") else raw)]
     # MUTATION: return ``rows`` and a chat's history and its search show an attached file's text and path.
     return [shown_message(row) for row in rows]
 
