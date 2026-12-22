@@ -119,11 +119,11 @@ def readable_profile_chats(home: Path, session_ids: Iterable[str], *, client_sco
 
     with open_persistence_reader(home) as db:
         roots = {item: next(iter(db.lineage.lineage(item)), item) for item in {*session_ids} if item}
-        open_ = {item for item in {*roots, *roots.values()} if _listed(owner_row(db, item), client_scope)}
+        open_ = {item for item in {*roots, *roots.values()} if _account_chat_listed(owner_row(db, item), client_scope)}
     return frozenset(item for item, root in roots.items() if item in open_ and root in open_)
 
 
-def _listed(row: dict[str, Any] | None, scope: str | None) -> bool:
+def _account_chat_listed(row: dict[str, Any] | None, scope: str | None) -> bool:
     if row is None:
         return False
     source, config = row.get("source"), _metadata(row)
