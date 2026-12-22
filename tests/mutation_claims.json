@@ -2071,12 +2071,12 @@
       ]
     },
     {
-      "id": "ws4-local-console-arm-runs-before-the-device-equality",
-      "path": "agent_runtime/chat_tools/call_authorization.py",
-      "symbol": "authorize_call",
-      "operator": "drop-the-kind-restriction",
-      "find": "    if name and name in LOCAL_CONSOLE_METHODS and resolved.kind not in _CONSOLE_KINDS:",
-      "replace": "    if False and name in LOCAL_CONSOLE_METHODS and resolved.kind not in _CONSOLE_KINDS:",
+      "id": "ws4-a-device-or-computer-is-let-into-the-local-console",
+      "path": "agent_runtime/serve/authorization/decision.py",
+      "symbol": "module",
+      "operator": "forget-the-local-console-verbs",
+      "find": "    LOCAL_CONSOLE_METHODS,\n    PEER_METHOD_ALLOWLIST,\n)",
+      "replace": "    PEER_METHOD_ALLOWLIST,\n)\nLOCAL_CONSOLE_METHODS = frozenset()",
       "test": [
         "{python}",
         "-m",
