@@ -21,8 +21,6 @@ __layer__ = "stores"
 _LAZY_EXPORTS: dict[str, str] = {
     "_age_phrase": "agent_runtime.console.hud.hud",
     "ambient": "agent_runtime.console.hud.ambient",
-    "capability_account": "agent_runtime.console.hud.capability_account",
-    "capability_block_for_persona": "agent_runtime.console.hud.capability_account",
     "CAPABILITY_HUD_KEY": "agent_runtime.console.hud.fields",
     "CHAT_PREFIX": "agent_runtime.console.drafts.service",
     "ConsoleSuggestions": "agent_runtime.console.drafts.service",
@@ -35,7 +33,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "register_summary_tasks": "agent_runtime.console.drafts.text_summary",
     "render_capability_block": "agent_runtime.console.hud.capability",
     "render_situational_hud_block": "agent_runtime.console.hud.hud",
-    "resolve_capability_block": "agent_runtime.console.hud.capability",
     "resolve_situational_hud": "agent_runtime.console.hud.hud",
     "service": "agent_runtime.console.drafts.service",
     "SETTINGS_PREFIX": "agent_runtime.console.drafts.service",

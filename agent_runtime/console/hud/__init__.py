@@ -52,8 +52,8 @@ Entry points, and the modules an agent opens to follow each:
   ``hud`` -> ``fields``;
 * one agent's prompt observability read (``prompt_observability/agent_section``) ->
   ``hud.resolve_situational_hud`` + ``ambient.installs_block``;
-* the capability account (``chat_lane_bundle``) -> ``capability_account`` ->
-  ``capability``;
+* the capability lines (``mission_chat_tail_roster``) -> ``capability``, over the account
+  ``chat_tools.capability_account`` assembles;
 * the envelope round-trip (``persona_chat_history/curation``,
   ``persona_chat_continuity``, ``mission_chat_turn_context``) -> the vocabulary's ``row_envelopes``
   (moved down 2026-12-11: the grammar is read by chat history, continuity and skills, not only the HUD).
@@ -69,13 +69,8 @@ Policy:
 
 - ``hud``: resolves the situational HUD (scope, mission, lane, steering, roster) from loaded facts and renders
   it as the hashed prompt block.
-- ``capability``: resolves and renders this lane's capability account: tools the chat-lane cost policy dropped
-  and commands the terminal envelope will refuse.
-
-Stores:
-
-- ``capability_account``: builds one persona's capability account from its permission posture, chat-lane drops
-  and envelope view.
+- ``capability``: renders this lane's capability account: tools the chat-lane cost policy dropped and commands
+  the terminal envelope will refuse.
 
 Lanes:
 
@@ -83,9 +78,7 @@ Lanes:
   resolvers for one instance.
 
 Stores written: none (``ambient`` READS the persona, workspace, realm
-and peer stores). The ``chat_lane_bundle`` <-> ``runtime_hud`` cycle stays lazy
-on both sides and lives in ``capability_account`` only — no policy module names
-``chat_lane_bundle``.
+and peer stores).
 
 Outside code imports ``agent_runtime.console``, never this folder.
 """

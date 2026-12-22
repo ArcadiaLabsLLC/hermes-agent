@@ -985,6 +985,7 @@ features:
           - runtime.persona.toolset.*
         paths:
           - agent_runtime/chat_tools/__init__.py
+          - agent_runtime/chat_tools/capability_account.py
           - agent_runtime/chat_tools/chat_lane_*.py
           - agent_runtime/chat_tools/tool_surface.py
           - agent_runtime/chat_tools/tool_visibility.py

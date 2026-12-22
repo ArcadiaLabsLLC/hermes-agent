@@ -425,7 +425,6 @@ sorts:
       - agent_runtime/console/hud/__init__.py
       - agent_runtime/console/hud/ambient.py
       - agent_runtime/console/hud/capability.py
-      - agent_runtime/console/hud/capability_account.py
       - agent_runtime/console/hud/fields.py
       - agent_runtime/console/hud/hud.py
       - agent_runtime/chat_tools/app_functions/__init__.py
@@ -1479,6 +1478,7 @@ sorts:
       - agent_runtime/chat_tools/approval_surface_policy.py
       - agent_runtime/chat_tools/bash_resolution_memo.py
       - agent_runtime/chat_tools/bundled_toolsets.py
+      - agent_runtime/chat_tools/capability_account.py
       - agent_runtime/chat_tools/chat_lane_bundle.py
       - agent_runtime/chat_tools/chat_lane_defer.py
       - agent_runtime/chat_tools/chat_lane_scope.py

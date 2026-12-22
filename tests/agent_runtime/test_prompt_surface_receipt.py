@@ -204,7 +204,8 @@ def test_the_wire_names_are_the_surface_eager_set_plus_bridge(harness_lane):
 
 
 def test_hud_renders_the_deferred_line(harness_lane):
-    from agent_runtime.console import render_capability_block, resolve_capability_block
+    from agent_runtime.chat_tools import resolve_capability_block
+    from agent_runtime.console import render_capability_block
     from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR
 
     receipt = getattr(_factory_agent(harness_lane), AGENT_SURFACE_ATTR)
