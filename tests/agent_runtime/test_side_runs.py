@@ -57,22 +57,21 @@ def test_a_run_beside_an_agents_chat_is_refused_in_words_and_a_plain_profiles_ru
     assert _beside(authority, chat, "prompt.background", text="look") == "ok" and ran.exists()
 
 
-def test_a_side_run_whose_agent_does_not_read_is_refused(monkeypatch, tmp_path):
+def test_a_side_run_whose_agent_does_not_read_is_refused(monkeypatch):
     from gateway import session_cron
 
-    from agent_runtime import agents
+    def owned(session_id):
+        return side_run_refusal(session_id, lambda _home: ["neko"])
 
-    monkeypatch.setattr(agents, "profile_personas", lambda _home: [object()])
-    assert side_run_refusal("bg_1a2b3c") is None  # the person's own terminal: this process runs no chats
+    assert owned("bg_1a2b3c") is None  # the person's own terminal: this process runs no chats
     monkeypatch.setattr(session_cron, "owner_for_home", lambda _home: ("authority", "loop"))
-    assert side_run_refusal("bg_1a2b3c") and side_run_refusal("preview_1a2b3c")
-    assert side_run_refusal("local-1") is side_run_refusal(None) is None
+    assert owned("bg_1a2b3c") and owned("preview_1a2b3c")
+    assert owned("local-1") is owned(None) is side_run_refusal("bg_1a2b3c", lambda _home: []) is None
 
     def unread(_home):
         raise OSError("unreadable")
 
-    monkeypatch.setattr(agents, "profile_personas", unread)
-    assert side_run_refusal("bg_120000_1a2b3c")
+    assert side_run_refusal("bg_120000_1a2b3c", unread)
 
 
 def test_a_side_runs_tool_call_is_refused_too(monkeypatch):

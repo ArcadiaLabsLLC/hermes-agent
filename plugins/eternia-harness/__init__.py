@@ -296,11 +296,12 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     One callback for all nine.
     """
     from agent_runtime.plugin_doors.harness import (
-        agent_skill_write_refusal, flutter_build_refusal, gate_tool_call, side_run_refusal, spawn_pause_refusal,
+        agent_skill_write_refusal, flutter_build_refusal, gate_tool_call, profile_personas, side_run_refusal,
+        spawn_pause_refusal,
     )
 
     # Again here: a ``pre_llm_call`` that fails or runs out of time lets the run go on, this hook does not.
-    side_run = side_run_refusal(session_id)
+    side_run = side_run_refusal(session_id, profile_personas)
     if side_run is not None:
         return {"action": "block", "message": side_run}
     blocked = refuse_blocked_tool(tool_name=tool_name, session_id=session_id)
@@ -555,9 +556,9 @@ def archived_chats_rpc(params, **_context):
 def begin_turn(**kwargs):
     """``pre_llm_call``: the turn's tools are settled, then the serve is told a turn of the session owner began.
     A run beside an agent's chat is refused before its model is asked."""
-    from agent_runtime.plugin_doors.harness import owner_turn_started, side_run_refusal
+    from agent_runtime.plugin_doors.harness import owner_turn_started, profile_personas, side_run_refusal
 
-    if (refused := side_run_refusal(kwargs.get("session_id"))) is not None:
+    if (refused := side_run_refusal(kwargs.get("session_id"), profile_personas)) is not None:
         return {"action": "block", "message": refused}
     settle_turn_tools(**kwargs)
     owner_turn_started(**kwargs)

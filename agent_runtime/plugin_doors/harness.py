@@ -123,6 +123,7 @@ DOOR: dict[str, str] = {
     # what the session owner tells the serve: a chat's turns and open prompts
     "owner_turn_started": "agent_runtime.chats",
     "side_run_refusal": "agent_runtime.chat_turn",
+    "profile_personas": "agent_runtime.agents",
     "owner_turn_ended": "agent_runtime.chats",
     "owner_prompt_opened": "agent_runtime.chats",
     "owner_prompt_settled": "agent_runtime.chats",
