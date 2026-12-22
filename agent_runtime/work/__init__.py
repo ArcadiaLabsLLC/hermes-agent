@@ -86,6 +86,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "listing_line": "agent_runtime.work.boards.work_store.waits",
     "live_rows": "agent_runtime.work.boards.work_store.close_step",
     "live_runs": "agent_runtime.work.boards.work_store.persona_turn",
+    "settle_runs": "agent_runtime.work.boards.work_store.engine",
     "make_checkout_remote": "agent_runtime.work.boards.work_store.checkout_remote",
     "model": "agent_runtime.work.boards.model",
     "note_history": "agent_runtime.work.boards.work_store.note_history",

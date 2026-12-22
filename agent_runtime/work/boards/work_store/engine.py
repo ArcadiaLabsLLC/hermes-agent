@@ -7,7 +7,8 @@ while the claimant's chat holds a queued or running Work turn, or a goal binding
 A claim or a schedule fire (:func:`fire_row`) calls :func:`start_row_turn`, which checks the start may go
 (:func:`start_refusal`: the agent is available and on this machine, and the workspace's lane cap, read from the chat
 queues), renders the row's brief and queues it on the agent's chat. The agent marks its own row with its row tool
-(``boards.row_tool``); nothing writes an ending back. A row the agent never marks stays claimed. A claim for an agent
+(``boards.row_tool``); nothing writes an ending back. A row the agent never marks stays claimed, but for one whose
+turn never reached its chat's owner (:func:`settle_runs`). A claim for an agent
 on another machine is refused (``persona_unavailable``).
 
 Receipts: ``work.run_start``.
@@ -42,6 +43,7 @@ __all__ = [
     "default_cap",
     "fire_row",
     "home_scope",
+    "settle_runs",
     "start_refusal",
     "start_row_turn",
 ]
@@ -111,7 +113,7 @@ def start_row_turn(executor: Any, workspace_id: str, row: Row, writer: Any, *, p
     if refusal is not None:
         raise WorkRefused(refusal, persona)
     tail = _token(claim_request) if claim_request else os.urandom(4).hex()
-    request_id = f"{_token(workspace_id)}:{_token(row.ref.slot)}:{row.ref.id}:{tail}"
+    request_id = _run_request(workspace_id, row.ref, tail)
     body = brief_text(row, getattr(writer, "worktree", None))
     goal_mode = GoalMode(goal_mode)
     keeps_going = goal_mode is GoalMode.UNTIL_DONE
@@ -125,6 +127,35 @@ def start_row_turn(executor: Any, workspace_id: str, row: Row, writer: Any, *, p
     receipts.emit("work.run_start", ref=asdict(row.ref), request_id=request_id, workspace_id=workspace_id,
                   persona_instance_id=persona, run_id=run.run_id)
     return run
+
+
+def _run_request(workspace_id: str, ref: RowRef, tail: str) -> str:
+    return f"{_token(workspace_id)}:{_token(ref.slot)}:{ref.id}:{tail}"
+
+
+def settle_runs(sync: Callable[[str], Any] | None = None, workspaces: Callable[[], list[str]] | None = None) -> None:
+    """The serve's pass over what rows' runs left on the session owner (``chat_turn.settle_lent_runs``): a row whose
+    run never arrived is free again, unless somebody else's by now."""
+
+    from agent_runtime.chat_turn import AuthorityClient, settle_lent_runs
+
+    def release(note: dict[str, Any]) -> None:
+        from agent_runtime.work.boards.work_store.writer import RowOp
+
+        origin = note["origin"]
+        for ref in filter(None, map(RowRef.of, origin["rows"])):
+            try:
+                _, row, writer = _find_row(ref, sync or _no_boards, workspaces or list,
+                                           workspace_id=origin[WORKSPACE_ORIGIN_KEY])
+            except WorkRefused as gone:
+                if gone.reason is Reason.ROW_GONE:
+                    continue
+                raise
+            if (row.taken is not None and row.taken.persona_instance_id == origin.get("persona_instance_id")
+                    and _live_run_of(ref) is None):
+                writer.apply(RowOp(row.ref, Op.RELEASE, row.taken.who, f"{origin['work']}:{os.urandom(4).hex()}", {}))
+
+    settle_lent_runs(AuthorityClient(), release)
 
 
 def fire_row(executor: Any, ref: RowRef, persona: str, request_id: str, goal_mode: GoalMode,
@@ -145,17 +176,30 @@ def fire_row(executor: Any, ref: RowRef, persona: str, request_id: str, goal_mod
     if row.taken is not None and row.taken.place != who:
         raise WorkRefused(Reason.ALREADY_TAKEN, row.taken.who)
     live = _live_run_of(row.ref)
+    if live is not None and live.request_id == _run_request(workspace_id, row.ref, _token(request_id)):
+        # MUTATION: refuse it as taken and test_a_fire_whose_answer_is_lost is skipped, its schedule none the wiser.
+        if live.arrived:
+            return live  # this very fire, sent before its answer was lost
+        raise WorkRefused(Reason.UNKNOWN, f"run {live.request_id} may still arrive")
     if live is not None:
         raise WorkRefused(Reason.ALREADY_TAKEN, f"run {live.request_id}", data={"live_run": live.run_id})
     refusal = start_refusal(executor, workspace_id, persona)
     if refusal is not None:
         raise WorkRefused(refusal, persona)
-    if row.taken is None:
-        from agent_runtime.work.boards.work_store.writer import RowOp
+    from agent_runtime.chat_turn import LentRun
+    from agent_runtime.work.boards.work_store.writer import RowOp
 
-        writer.apply(RowOp(row.ref, Op.CLAIM, who, f"{request_id}:claim", {}))
-    return start_row_turn(executor, workspace_id, row, writer, persona=persona, claim_request=request_id,
-                          goal_mode=goal_mode, origin={**dict(origin), REPEATS_ORIGIN_KEY: repeats})
+    free = row.taken is None
+    if free:
+        # A name of its own each time: the row may have been claimed for this fire before, and freed again.
+        # MUTATION: name it "claim" alone and test_a_fire_whose_answer_is_lost's row stays free while its run works it.
+        writer.apply(RowOp(row.ref, Op.CLAIM, who, f"{request_id}:claim-{os.urandom(2).hex()}", {}))
+    run = start_row_turn(executor, workspace_id, row, writer, persona=persona, claim_request=request_id,
+                         goal_mode=goal_mode, origin={**dict(origin), REPEATS_ORIGIN_KEY: repeats})
+    # MUTATION: keep it and test_a_fire_whose_answer_is_lost's row is taken with nobody working it.
+    if free and isinstance(run, LentRun) and run.phase == "over":  # sent before its answer was lost, and done since
+        writer.apply(RowOp(row.ref, Op.RELEASE, who, f"{request_id}:over-{os.urandom(2).hex()}", {}))
+    return run
 
 
 def _find_row(ref: RowRef, sync: Callable[[str], Any], workspaces: Callable[[], list[str]], *,

@@ -139,6 +139,7 @@ class PersonaTurnExecutor:
         session owner sends it there (:meth:`submit_from`)."""
 
         origin = {**dict(origin), "owner": None, "gateway": False, "kind": "work", "work": a.request_id,
+                  "persona_instance_id": a.persona_instance_id,
                   "rows": [ref.items() for ref in a.rows]}
         if session_owner_chats():
             from agent_runtime.chat_turn import AuthorityClient
@@ -179,26 +180,49 @@ class PersonaTurnExecutor:
 
     def _submit_from(self, client: AuthorityClient, a: Assignment, origin: Mapping[str, Any],
                      workdir: str | None) -> LentRun:
-        from hermes_cli.gateway_client import GatewayRPCError
+        from agent_runtime.chat_turn import LentRun, run_arrived
 
-        home, root = self._ready_on(client, a.persona_instance_id, a.request_id)
-        skills = self._lent_skills(home, root, a)
-        keeps_going = a.goal_mode is GoalMode.UNTIL_DONE
-        goal = (a.brief.objective or a.brief.title).strip()
-        if keeps_going and not client.set_goal(home, root, goal, acceptance=a.brief.acceptance, max_turns=chat_goal.MAX_PASSES,
-                                               gates=a.brief.tests if a.goal_gates else ()):
-            raise WorkRefused(Reason.EXECUTOR_BUSY, f"chat root {root} already works a goal")
         author = f"work:{a.request_id}"
-        try:
-            run = _submit(client, home, root, render_brief(a), author, author, a.brief.title, origin,
-                          workdir=workdir, skill_prompt=skills, goal=goal if keeps_going else None)
-        except GatewayRPCError:  # refused: no run will come; any other failure is sent again under the same id
-            if keeps_going:
-                client.clear_goal(home, root)
-            raise
+        goal = (a.brief.objective or a.brief.title).strip() if a.goal_mode is GoalMode.UNTIL_DONE else None
+        # Before the send nothing went out: the outer rule would hold the row a minute for a run nobody was sent.
+        with _answered(lost=Reason.UNAVAILABLE):
+            home, root = self._ready_on(client, a.persona_instance_id, a.request_id)
+            if run_arrived(home, author):  # asked again: the run is the one it already has, and that is over
+                return LentRun(root, author, dict(origin), "over")
+            skills = self._lent_skills(home, root, a)
+            if goal is not None:
+                self._set_goal(client, home, root, a, author, goal, origin)
+        run = _submit(client, home, root, render_brief(a), author, author, a.brief.title, origin,
+                      workdir=workdir, skill_prompt=skills, goal=goal)
         receipts.emit("work.exec_start", run_id=run.run_id, request_id=a.request_id,
                       persona_instance_id=a.persona_instance_id, rows=[ref.id for ref in a.rows])
         return run
+
+    @staticmethod
+    def _set_goal(client: AuthorityClient, home: Path, root: str, a: Assignment, submission_id: str, goal: str,
+                  origin: Mapping[str, Any]) -> None:
+        """Set the run's goal on its chat, noted first: a goal no run came for is dropped by the serve's pass
+        (``settle_lent_runs``), and one an earlier run left there is not in this one's way."""
+
+        from agent_runtime.chat_turn import drop_run, note_run, settle_lent_runs
+
+        def asked() -> bool:
+            return client.set_goal(home, root, goal, acceptance=a.brief.acceptance, max_turns=chat_goal.MAX_PASSES,
+                                   gates=a.brief.tests if a.goal_gates else ())
+
+        for again in (True, False):
+            note_run(submission_id, root, dict(origin), home=str(home), goal=goal)
+            try:
+                if asked():
+                    return
+            except Exception:
+                note_run(submission_id, root, dict(origin), home=str(home), goal=goal, refused=True)
+                raise
+            drop_run(submission_id)
+            # MUTATION: skip this and test_a_run_no_owner_could_take's last claim is refused as busy.
+            if again:
+                settle_lent_runs(client, lambda _note: None, session_id=root)
+        raise WorkRefused(Reason.EXECUTOR_BUSY, f"chat root {root} already works a goal")
 
     def _ready_on(self, client: AuthorityClient, persona_instance_id: str, key: str) -> tuple[Path, str]:
         """The agent's profile home and its home chat there, an older chat moved in first: nobody may have opened it
@@ -294,9 +318,10 @@ _FOR_NOW = frozenset({"runtime_draining", "runtime_retired", "storage_unavailabl
 
 
 @contextmanager
-def _answered() -> Iterator[None]:
+def _answered(*, lost: Reason = Reason.UNKNOWN) -> Iterator[None]:
     """The chat owner's failures as ``WorkRefused``. ``work_unavailable`` (nothing was sent) and
-    ``work_outcome_unknown`` pass by themselves, and the same request again is the same run; any other is for good."""
+    ``work_outcome_unknown`` pass by themselves, and the same request again is the same run; any other is for good.
+    ``lost`` is what an answer that never came means here: before the message is sent, that nothing was."""
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError
 
@@ -307,8 +332,8 @@ def _answered() -> Iterator[None]:
         raise WorkRefused(reason, f"the chat's owner refused the turn: {refusal}") from refusal
     except GatewayUnavailableError as down:
         raise WorkRefused(Reason.UNAVAILABLE, f"no chat owner answers: {down}") from down
-    except (GatewayClientError, TimeoutError) as lost:
-        raise WorkRefused(Reason.UNKNOWN, f"the chat's owner did not answer: {lost}") from lost
+    except (GatewayClientError, TimeoutError) as silence:
+        raise WorkRefused(lost, f"the chat's owner did not answer: {silence}") from silence
 
 
 def _submit(client: AuthorityClient, home: Path, root: str, message: str, submission_id: str, author_id: str,
@@ -335,6 +360,7 @@ class LiveRun:
     client_message_id: str
     repeats: bool = False
     by_goal: bool = False  # its own turn is over: the chat's goal carries it on
+    arrived: bool = True  # False: sent, and its chat's owner does not know it yet
 
     @property
     def run_id(self) -> str:
@@ -352,12 +378,13 @@ def live_runs() -> list[LiveRun]:
     from agent_runtime.chat_turn import lent_runs
 
     found: dict[str, LiveRun] = {}
-    held = [(entry.args.get(send_queue.ORIGIN_ARG) or {}, entry.root_session_id, entry.client_message_id, False)
+    held = [(entry.args.get(send_queue.ORIGIN_ARG) or {}, entry.root_session_id, entry.client_message_id, "queued")
             for entry in send_queue.entries_from(WORKSPACE_ORIGIN_KEY)]
-    held += [(run.origin, run.root_session_id, run.submission_id, run.phase == "goal") for run in lent_runs(WORKSPACE_ORIGIN_KEY)]
-    for origin, root, message_id, by_goal in held:
+    held += [(run.origin, run.root_session_id, run.submission_id, run.phase) for run in lent_runs(WORKSPACE_ORIGIN_KEY)]
+    for origin, root, message_id, phase in held:
         request = str(origin.get("work") or "")
         if request:
             found.setdefault(request, LiveRun(str(origin[WORKSPACE_ORIGIN_KEY]), request, _rows(origin.get("rows")),
-                                              root, message_id, bool(origin.get(REPEATS_ORIGIN_KEY)), by_goal))
+                                              root, message_id, bool(origin.get(REPEATS_ORIGIN_KEY)),
+                                              phase == "goal", phase != "sending"))
     return list(found.values())
