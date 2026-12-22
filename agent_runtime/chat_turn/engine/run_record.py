@@ -17,13 +17,16 @@ import json
 import logging
 import time
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple
 
-from agent_runtime.chat_turn.engine.authority_client import AuthorityClient
+from agent_runtime.chat_turn.engine import chat_root_send_queue as send_queue
+
+if TYPE_CHECKING:
+    from agent_runtime.chat_turn.engine.authority_client import AuthorityClient
 
 __layer__ = "lanes"
 __all__ = ["LentRun", "drop_run", "end_the_runs_goal", "lent_runs", "lent_skills_prompt", "note_run", "relay_chain_of",
-           "run_record_path", "sent_runs", "submit_lent_run", "take_spent"]
+           "run_record_path", "scheduled_sends", "sent_runs", "submit_lent_run", "take_spent"]
 
 logger = logging.getLogger(__name__)
 
@@ -148,6 +151,30 @@ def lent_runs(origin_key: str) -> list[LentRun]:
 
     return [LentRun(note["root_session_id"], note["submission_id"], note["origin"], held)
             for path, note in _notes() if note["origin"].get(origin_key) and (held := _alive(path, note))]
+
+
+class ScheduledSend(NamedTuple):
+    """One schedule's fire that is not over: ``key`` names the schedule, ``queued`` says it waits for its chat."""
+
+    root_session_id: str
+    message_id: str
+    key: Any
+    origin: dict[str, Any]
+    queued_at: str
+    queued: bool
+
+
+def scheduled_sends() -> list[ScheduledSend]:
+    """The fires on the serve's own queue and those on their chats' owners. ``OSError``: the queue does not read."""
+
+    def send(root: str, message_id: str, origin: dict[str, Any], queued_at: str, queued: bool) -> ScheduledSend:
+        return ScheduledSend(root, message_id, origin[send_queue.SCHEDULE_ORIGIN_KEY], origin, queued_at, queued)
+
+    key = send_queue.SCHEDULE_ORIGIN_KEY
+    # MUTATION: list the queue alone and test_the_switch_alone's fire is nowhere while its owner runs it.
+    return [send(entry.root_session_id, entry.client_message_id, entry.args[send_queue.ORIGIN_ARG], entry.queued_at,
+                 entry.state != send_queue.STATE_RUNNING) for entry in send_queue.entries_from(key)] + [
+            send(run.root_session_id, run.submission_id, run.origin, "", run.phase == "queued") for run in lent_runs(key)]
 
 
 def end_the_runs_goal(client: AuthorityClient, session_id: str, submission_id: str, *, automated: bool) -> None:
