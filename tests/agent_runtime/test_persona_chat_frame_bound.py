@@ -9,17 +9,16 @@ The ``persona_chat_turn`` overlay ranks with the very same bound (``persona_chat
 
 from __future__ import annotations
 
-from persistence.conversation.sessions import SessionQuery, SessionWindow
-from persistence.conversation.messages import NewMessage
 
 import json
+from contextlib import closing
 
-from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import persona_chat_frame_history
-from agent_runtime.chats import RECENT_CHATS_LIMIT, persona_chat_root_lease
+from agent_runtime.chats import RECENT_CHATS_LIMIT
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
-from tests.agent_runtime.chat_root_helpers import home
+from tests.agent_runtime.chat_seed import chat_store, stored_chat
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
 INSTANCE = "personainst_dev_agent_1"
 
@@ -79,18 +78,14 @@ def test_every_instances_bound_chat_stays_in_the_frame(isolate_agent_runtime_roo
     assert kept == sorted([f"chat_{index:03d}" for index in range(12)] + [f"chat_{index:03d}" for index in range(30, 40)])
 
 
-def test_an_old_chat_with_a_turn_in_flight_stays_in_the_frame(isolate_agent_runtime_root):
-    """MUTATION (red recorded 2026-11-22): drop ``roots.update(row["session_id"] for row in inflight_turn_rows())`` in
-    ``live_chat_roots`` -> ``chat_002`` is cut."""
+def test_an_old_chat_with_a_turn_in_flight_stays_in_the_frame(isolate_agent_runtime_root, recorded_owner):  # noqa: F811
+    """MUTATION (seen red): drop ``| running`` from the roots ``live_chats`` answers -> ``chat_002`` is cut."""
 
-    sessions = _chats(30)
-    persist_mission_chat_turn(
-        session_id="chat_002", client_message_id="client_old", turn_id="turn_old", elements=None,
-        state="executing", metadata={"root_chat_session_id": "chat_002"},
-    )
+    with closing(chat_store()) as db:
+        stored_chat(db, "chat_002", "dev")
+    recorded_owner.start("chat_002")
 
-    with persona_chat_root_lease("chat_002"):  # a turn holds the chat, so its record reads executing
-        kept = _kept([_instance(INSTANCE, "chat_029")], sessions)
+    kept = _kept([_instance(INSTANCE, "chat_029")], _chats(30))
 
     assert "chat_002" in kept
     assert len(kept) == RECENT_CHATS_LIMIT + 2  # the bound chat and the live one, beside ten
@@ -111,7 +106,7 @@ def test_an_old_chat_with_a_waiting_question_stays_in_the_frame(isolate_agent_ru
     assert len(kept) == RECENT_CHATS_LIMIT + 2
 
 
-def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtime_root, home):
+def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtime_root):
     """60 chats, the instance bound to the OLDEST: one page of 40 and the pin, not every page.
 
     The kept rows are the full walk's rows field for field (preview, activity, title), and the
@@ -121,16 +116,13 @@ def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtim
     ``HistorySummary._session_pool`` -> every page of the store is read (``rows_read`` 60+).
     """
 
-    from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
     from agent_runtime.chats import persona_chat_history_summary
     from agent_runtime.vocabulary import ProjectionAccountant
 
-    db = default_persona_session_db()
+    db = chat_store()
     roots = [f"persona_chat_{INSTANCE}_{index:012d}" for index in range(60)]
     for root in roots:
-        assert ensure_persona_chat_session(session_db=db, session_id=root, persona_id="dev", title=root,
-                                           required=True)
-        db.messages.append(root, NewMessage(role="user", content=f"hello {root}"))
+        stored_chat(db, root, "dev", title=root, mission_chat_root_id=None, messages=[("user", f"hello {root}")])
     instances = [_instance(INSTANCE, roots[0])]
     rows_read = 0
     list_sessions = db.sessions.list_sessions
