@@ -9,13 +9,14 @@ the operator view's one text rule and bounds, the rest with its secret values ma
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
+from functools import partial
 from typing import Any
 
 from agent_runtime.serve_process.gateway_verbs import ATTACHES, PLUGIN
 from agent_runtime.vocabulary import (
-    OPERATOR_COMMAND_MAX, OPERATOR_TARGET_MAX, OPERATOR_TOOL_INPUT_MAX, operator_line, operator_text,
-    scrub_secret_value_tree)
+    OPERATOR_COMMAND_MAX, OPERATOR_PATCH_ARTIFACT_MAX, OPERATOR_TARGET_MAX, OPERATOR_TOOL_INPUT_MAX, operator_line,
+    operator_text, scrub_secret_value_tree, strict_int)
 
 __layer__ = "policy"
 __all__ = ["device_event", "device_refusal", "device_result", "device_rows"]
@@ -74,8 +75,16 @@ _REFUSED = frozenset({"execution_generation", "field", "fields", "reason", "retr
 _NEVER = frozenset({"api_content", "attachments", "attachments_v1", "cwd", "display_messages", "open_requests", "path",
                     "paths"})
 
+#: ``(tool, its arguments, its decoded result)`` -> the files the call changed and its diff's own, under the names a
+#: device reads (``gateway_gate._files_of``).
+FilesOf = Callable[[str, Any, Any], Mapping[str, Any]]
 
-def device_event(params: Any) -> dict[str, Any] | None:
+
+def _no_files(_name: str, _args: Any, _result: Any) -> Mapping[str, Any]:
+    return {}
+
+
+def device_event(params: Any, files_of: FilesOf = _no_files) -> dict[str, Any] | None:
     """The event as a device may see it, or None for one it may not."""
 
     kind = params.get("type") if isinstance(params, Mapping) else None
@@ -85,7 +94,9 @@ def device_event(params: Any) -> dict[str, Any] | None:
     if not isinstance(payload, Mapping):
         return {key: value for key, value in params.items() if key != "payload"}
     # MUTATION: show the payload as it came and test_a_device_chats_and_reads_no_more_than_today sees the key.
-    payload = _SHOWN.get(kind, dict)(payload)
+    raw, payload = payload, _SHOWN.get(kind, dict)(payload)
+    if kind == "tool.complete" and raw.get("result") is not None:
+        payload |= _call_end(str(raw.get("name") or ""), raw.get("args"), raw["result"], files_of)
     payload = {key: value for key, value in payload.items() if key not in _NEVER}
     if isinstance(payload.get("pending"), list):
         payload["pending"] = _pending(payload["pending"])
@@ -94,7 +105,7 @@ def device_event(params: Any) -> dict[str, Any] | None:
     return {**params, "payload": payload}
 
 
-def device_result(verb: str, result: Any) -> dict[str, Any]:
+def device_result(verb: str, result: Any, files_of: FilesOf = _no_files) -> dict[str, Any]:
     """A reply as a device may see it: a chat's messages and replayed events under the same rules."""
 
     shown = _only(result, _REPLY) if isinstance(result, Mapping) else {}
@@ -102,7 +113,9 @@ def device_result(verb: str, result: Any) -> dict[str, Any]:
         shown["path"] = result.get("path")  # the gate's name for it, never the staging path
     if isinstance(shown.get("info"), Mapping):
         shown["info"] = _only(shown["info"], _INFO)
-    for key, one in (("messages", _message), ("rows", _message), ("waited", _said), ("prompts", _prompt), ("events", device_event),
+    message = partial(_message, calls=_calls(shown.get("messages")) | _calls(shown.get("rows")), files_of=files_of)
+    for key, one in (("messages", message), ("rows", message), ("waited", _said), ("prompts", _prompt),
+                     ("events", partial(device_event, files_of=files_of)),
                      ("subagents", _helper), ("providers", _provider)):
         if isinstance(shown.get(key), list):
             # The replay's sequence stays the owner's: a client accepts a gap in ``seq``.
@@ -183,7 +196,41 @@ def _tool(payload: Mapping[str, Any]) -> dict[str, Any]:
     return shown
 
 
-def _message(row: Any) -> dict[str, Any] | None:
+def _call_end(name: str, args: Any, raw: Any, files_of: FilesOf) -> dict[str, Any]:
+    """How a finished call ended, which its shown text no longer says, and the files it changed."""
+
+    value = _decoded(raw)
+    if not isinstance(value, Mapping):
+        return {}
+    code = strict_int(value.get("exit_code"))
+    # MUTATION: answer {} and test_a_device_is_shown_how_a_call_ended's stopped command looks finished.
+    ended = {**({} if code is None else {"exit_code": code}),
+             **{word: True for word in ("timed_out", "stopped") if value.get(word) is True}}
+    files = dict(files_of(name, args, value))
+    if "patch_artifact" in files:
+        files["patch_artifact"] = operator_line(files["patch_artifact"], limit=OPERATOR_PATCH_ARTIFACT_MAX)
+    return ended | files
+
+
+def _calls(rows: Any) -> dict[str, Any]:
+    """The arguments of each call the stored rows make, by its id: a result's own row does not repeat them."""
+
+    return {call["id"]: _decoded((call.get("function") or {}).get("arguments"))
+            for row in (rows if isinstance(rows, list) else ()) if isinstance(row, Mapping)
+            for call in row.get("tool_calls") or () if isinstance(call, Mapping) and isinstance(call.get("id"), str)}
+
+
+def _stored_end(row: Mapping[str, Any], calls: Mapping[str, Any], files_of: FilesOf) -> dict[str, Any]:
+    """What ``tool.complete`` said of a call beside its text, off its stored row."""
+
+    from agent.tool_guardrails import classify_tool_failure
+
+    name, raw = str(row.get("tool_name") or row.get("name") or ""), row.get("content")
+    return {"is_error": classify_tool_failure(name, raw)[0],
+            **_call_end(name, calls.get(str(row.get("tool_call_id"))), raw, files_of)}
+
+
+def _message(row: Any, calls: Mapping[str, Any], files_of: FilesOf) -> dict[str, Any] | None:
     if not isinstance(row, Mapping):
         return None
     shown, metadata = _only(row, _ROW), row.get("display_metadata")
@@ -202,6 +249,7 @@ def _message(row: Any) -> dict[str, Any] | None:
     shown = _masked(shown)
     if row.get("role") == "tool" and "content" in row:
         shown["content"] = _output(row.get("tool_name") or row.get("name"), row.get("content"))
+        shown |= _stored_end(row, calls, files_of)
     if isinstance(row.get("tool_calls"), list):
         shown["tool_calls"] = [_call(call) for call in row["tool_calls"] if isinstance(call, Mapping)]
     return shown
@@ -254,15 +302,19 @@ def _arguments(raw: Any) -> dict[str, Any]:
     return shown
 
 
+def _decoded(raw: Any) -> Any:
+    if isinstance(raw, str) and raw.lstrip().startswith("{"):
+        try:
+            return json.loads(raw)
+        except ValueError:
+            pass
+    return raw
+
+
 def _output(name: Any, raw: Any) -> str:
     from agent_runtime.chat_turn import safe_operator_output, safe_operator_result
 
-    value = raw
-    if isinstance(raw, str) and raw.lstrip().startswith("{"):
-        try:
-            value = json.loads(raw)
-        except ValueError:
-            value = raw
+    value = _decoded(raw)
     return safe_operator_output(name if isinstance(name, str) else None, value) or safe_operator_result(value) or ""
 
 
