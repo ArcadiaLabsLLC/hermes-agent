@@ -136,7 +136,10 @@ class RunStore:
 
     def list(self, *, owner: str | None, install_id: str, workspaces: Mapping[str, str],
              workspace_id: str | None, limit: int, after: str | None) -> dict[str, Any]:
-        """One indexed snapshot. Filter permissions before the visible lookahead."""
+        """One indexed snapshot. Filter permissions before the visible lookahead.
+
+        A row carries the name its room or table was started under, read out of the stored start: a list names an
+        ended run too, which no active-rooms read holds."""
         if type(limit) is not int or not 1 <= limit <= 100:
             raise DefinitionError("invalid_limit", "limit")
         binding = digest({"v": 1, "owner": owner, "install": install_id,
@@ -159,7 +162,9 @@ class RunStore:
                 filters.append("r.workspace_id=?")
                 args.append(workspace_id)
             sql = """SELECT r.run_id,r.workspace_id,r.table_id,r.topic,r.created_at,r.revision,r.phase,
-                            h.next_seq-1 AS latest_seq
+                            h.next_seq-1 AS latest_seq,
+                            coalesce(json_extract(r.initial_json,'$.discussion.name'),
+                                     json_extract(r.initial_json,'$.table.spec.name')) AS name
                      FROM mc_discussion_runs r
                      LEFT JOIN hosted_rooms h ON h.room_id=r.run_id
                      WHERE """ + " AND ".join(filters) + " ORDER BY r.created_at DESC,r.run_id DESC LIMIT ?"

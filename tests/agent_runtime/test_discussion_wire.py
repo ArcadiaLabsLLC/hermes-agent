@@ -37,6 +37,9 @@ def test_producer_fixture(tmp_path):
         ] == [
             event["completion_detail"] for event in expected[key]["log"]["events"] if event["kind"] == "room.activity"
         ]
+    # MUTATION: read only ``$.discussion.name`` and a table's row has no name.
+    assert [row["name"] for row in cases["runs"]["runs"]] == [live["run"]["initial"]["table"]["spec"]["name"]]
+    assert cases["runs"]["runs"][0].keys() == expected["runs"]["runs"][0].keys()
     assert cases["room"]["run"]["table_id"] is None
     assert cases["room"]["run"]["initial"] == expected["room"]["run"]["initial"]
 

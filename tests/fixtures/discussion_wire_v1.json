@@ -777,7 +777,8 @@
         "revision": 2,
         "phase": "open",
         "latest_seq": 6,
-        "workspace_name": "Workspace"
+        "workspace_name": "Workspace",
+        "name": "Engineering"
       }
     ],
     "next_cursor": null

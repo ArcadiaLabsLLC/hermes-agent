@@ -48,8 +48,10 @@ def test_account_pages_are_stable_scoped_and_batched(tmp_path, monkeypatch):
         first = page()
         assert len([q for q in queries if "FROM mc_discussion_runs" in q]) == 1
         assert all(set(row) == {"workspace_id", "workspace_name", "table_id", "run_id", "topic",
-                                "created_at", "phase", "revision", "latest_seq"} for row in first["runs"])
+                                "created_at", "phase", "revision", "latest_seq", "name"} for row in first["runs"])
         assert all(row["latest_seq"] is None for row in first["runs"])
+        # MUTATION: read only ``$.table.spec.name`` and a room's row has no name.
+        assert {row["name"] for row in first["runs"]} == {spec().name}
         insert("backdated", created=1)
         cursor = first["next_cursor"]
         second = page(after=cursor)
@@ -66,5 +68,9 @@ def test_account_pages_are_stable_scoped_and_batched(tmp_path, monkeypatch):
         assert page(workspace_id="second")["runs"] == []
         operator = execute_discussion(service, "run.list", {}, actor_id="operator")
         assert {row["topic"] for row in operator["runs"]} == {"one", "three", "backdated", "private"}
+        with closing(connect()) as conn, conn:
+            conn.execute("UPDATE mc_discussion_runs SET phase='ended'")
+        ended = page(limit=10)["runs"]
+        assert ended and {(row["phase"], row["name"]) for row in ended} == {("ended", spec().name)}
     finally:
         service.close()
