@@ -357,6 +357,24 @@ def test_a_persona_turn_past_its_budget_or_wall_fails_and_a_lent_run_keeps_its_f
     assert "api_calls=2/1" in caplog.text and "wall_seconds=2" in caplog.text
 
 
+def test_the_token_limit_is_one_turns_not_the_whole_chats(persona_turns, caplog):
+    """Ten tokens in and four out a request here: five turns of a chat pass a limit no one of them does."""
+    from agent_runtime.agents import AgentStore
+
+    authority, model, persona = persona_turns
+    AgentStore().save(dataclasses.replace(persona, max_total_tokens=40))
+    chat = None
+    for number in range(5):
+        turn = authority.turn(f"message {number}", session_id=chat)
+        chat = turn.session_id
+        assert turn.outcome == "completed", caplog.text[-3000:]
+    model.script = [{"tool": "read_file", "args": {"path": "/none"}, "prompt_tokens": 30}, {"text": "over"}]
+    turn = authority.turn("a long one", session_id=chat)
+    assert turn.outcome == "failed" and "total_tokens=48/40" in caplog.text
+    assert "went past a limit set for its agent" in json.dumps(turn.events, default=str)
+    assert authority.turn("and on", session_id=chat).outcome == "completed"
+
+
 def test_a_turn_no_one_persona_governs_is_refused_before_the_model(persona_turns, monkeypatch, caplog):
     from agent_runtime.agents import AgentStore
     from agent_runtime.chat_turn.engine.run_record import run_record_path

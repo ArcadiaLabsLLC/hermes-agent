@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 
 _NO_MODEL = ("No model is chosen for this chat, so nothing was sent. Choose a model for the chat or its agent, "
              "then send the message again.")
+_LIMIT = "This reply went past a limit set for its agent, so it was ended. What it already did stays done."
 _MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
 
 
@@ -36,7 +37,7 @@ def authority_turn(turn_runner):
     """The persona's policy for the turn ``turn_runner`` (a gateway ``TurnRunner``) is about to run."""
 
     from agent_runtime.chat_turn.engine.authority_turn_facts import record_turn_facts
-    from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
+    from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError, RunBudgetExceeded
 
     from agent_runtime.chat_turn.engine.submission_lends import LendUnread
 
@@ -53,6 +54,9 @@ def authority_turn(turn_runner):
             yield
     except LendUnread as exc:
         seen["notice"] = exc.notice  # the reply's own text names no reason
+        raise
+    except RunBudgetExceeded:
+        seen["notice"] = {"code": "run_limit_reached", "title": _LIMIT, "text": _LIMIT}
         raise
     # MUTATION: drop this and test_an_agent_with_no_model_says_so's turn fails with no notice.
     except RuntimeError as exc:
@@ -543,6 +547,7 @@ def _door(turn, agent, ctx):
             kwargs["persist_user_display_metadata"] = {**kwargs["persist_user_display_metadata"], "display_text": words}
         added = "\n\n".join(text for text in (block, turn.tail.strip()) if text)
         gateway.update(message=user_message, kwargs=kwargs, inside=True)
+        counted = getattr(agent, "session_total_tokens", 0) or 0
         callbacks = {}
         try:
             turn.agent = agent
@@ -562,7 +567,10 @@ def _door(turn, agent, ctx):
             turn.answered = answered_with(agent, raw)
             if added and raw.get("api_calls") and not agent._turn_added_text_sent:
                 raise LendUnread("What was added to this message did not reach the model.")
-            result = _normalize_result(raw, agent=agent)
+            # A kept agent's count is the whole chat's; the limit is one turn's.
+            # MUTATION: leave it whole and test_the_token_limit_is_one_turns_not_the_whole_chats fails its third turn.
+            spent = {"total_tokens": raw["total_tokens"] - counted} if raw.get("total_tokens") else {}
+            result = _normalize_result({**raw, **spent}, agent=agent)
             _emit_budget_pressure_warning(result, request)
             _enforce_result_budgets(result, request, ledger=turn.ledger)
             return raw
