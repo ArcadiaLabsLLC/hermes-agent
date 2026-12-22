@@ -192,6 +192,7 @@ def test_a_row_and_a_schedule_each_run_once_and_an_until_done_row_is_continued_b
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
     monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")  # Eternia's own owner: a prompt is words, never a command
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     authority, model, persona = persona_turns
     client, home = AuthorityClient(authority.held["runner"], authority.loop), authority.home
     agent, turns, finished = mint_instance(persona).id, PersonaTurnExecutor(), tmp_path / "finished"
@@ -232,7 +233,7 @@ def test_a_row_and_a_schedule_each_run_once_and_an_until_done_row_is_continued_b
 
 
 @pytest.mark.parametrize("lies_in", ["the chat head's store", "its agent's own store"])
-def test_an_older_home_chat_is_taken_over_only_for_a_run_on_the_session_authority(persona_turns, older, lies_in):  # noqa: F811
+def test_an_older_home_chat_is_taken_over_only_for_a_run_on_the_session_authority(persona_turns, older, lies_in, monkeypatch):  # noqa: F811
     """Until the cut-over a row and a schedule go the old way and leave the chat as today's engine runs it; after it,
     a run that comes before anyone opened the chat takes it over and is not lost."""
     from agent_runtime.agents import PersonaInstanceStore
@@ -263,12 +264,13 @@ def test_an_older_home_chat_is_taken_over_only_for_a_run_on_the_session_authorit
         return found
 
     before = stored()
-
+    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS")
     turns.queue_message(agent, "water the plants", request_id="daily:0", origin={}, cmid_prefix="schedule-",
                         requested_by="schedule:daily:0")
     turns.start_from(Assignment((RowRef("repo", "q.md", "RT-1"),), agent, Brief(title="Row", objective="Row"), "row-0"), {})
     assert stored() == before and not any(row and row[1] for row in before)
 
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     client = AuthorityClient(authority.held["runner"], authority.loop)
     with persona_chat_root_lease(chat), pytest.MonkeyPatch.context() as patch, pytest.raises(WorkRefused) as busy:
         patch.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)

@@ -5,11 +5,12 @@ from __future__ import annotations
 
 import json
 import subprocess
+import time
 
 import pytest
 
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
-from tests.agent_runtime.test_authority_turn_requester import _PEER, _owner, _signed_in
+from tests.agent_runtime.test_authority_turn_requester import _PEER, _mutate, _owner, _signed_in
 
 pytestmark = pytest.mark.timeout(180)  # a real gateway start
 
@@ -131,3 +132,60 @@ def test_what_an_app_function_is_told_of_its_turn(persona_turns):  # noqa: F811
             "channel": "operator", "install_id": install_id(), "client_scope": ACCOUNT, "session_id": session_id,
             "turn_id": safe_assignment_token("msg 1"), "turn_request_id": "msg 1", "persona_instance_id": agent,
             "profile": "neko"}} if told else {})}, model.tool_results()[-1]
+
+
+@_with_tools
+def test_a_chat_works_in_the_folder_chosen_for_it_else_in_its_own(persona_turns, tmp_path):  # noqa: F811
+    """Never beside the owner process: an unnamed chat's files would land in the person's home folder."""
+    import os
+    import uuid
+    from dataclasses import replace
+
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.chat_turn import AuthorityClient, chat_folder, submit_lent_run
+    from gateway.owner_identity import host_owner_subject
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+
+    authority, model, persona = persona_turns
+    agent, project, moved, repo, lane = mint_instance(persona).id, *(tmp_path / n for n in ("project", "moved", "repo", "lane"))
+    for folder in (project, moved, repo, lane):
+        folder.mkdir()
+    authority.identity = _owner()
+
+    async def made(**named):
+        rpc, _ = await authority.client()
+        chat = (await rpc("session.create", request_id=uuid.uuid4().hex, source="gui", follow_profile_config=True,
+                          **named))["session_id"]
+        await _stamped(authority, agent, None)(chat)
+        return chat
+
+    def works_in(chat, **turn):
+        model.script = [{"tool": "terminal", "args": {"command": "pwd"}},
+                        {"tool": "write_file", "args": {"path": "made.txt", "content": "x"}}, {"text": "done"}]
+        assert authority.turn(session_id=chat, **turn).outcome == "completed", model.tool_results()
+        folder = json.loads(model.tool_results()[-2])["output"].strip()
+        assert os.path.exists(os.path.join(folder, "made.txt")), (folder, model.tool_results()[-1])
+        return folder
+
+    unnamed, named = authority.run(made()), authority.run(made(cwd=str(project)))
+    own = str(chat_folder(agent, unnamed))
+    assert works_in(unnamed) == own
+    model.script = [{"tool": "terminal", "args": {"command": "mkdir -p sub && cd sub && pwd"}}, {"text": "done"}]
+    authority.turn(session_id=unnamed)
+    assert works_in(unnamed) == os.path.join(own, "sub")  # where the agent left its shell
+    assert works_in(named) == str(project)
+
+    AgentStore().save(replace(persona, repo_scope=str(repo)))
+    assert works_in(authority.run(made())) == str(repo)  # today's order: the agent's own repository first
+    assert works_in(named) == str(project)
+    authority.run(_mutate(authority, named, "workspace", cwd=str(moved)))
+    assert works_in(named) == str(moved)
+
+    client = AuthorityClient(authority.held["runner"], authority.loop)
+    model.script = [{"tool": "terminal", "args": {"command": "pwd"}}, {"text": "done"}]
+    sent = submit_lent_run(client, authority.home, named, "tidy", subject=host_owner_subject(), submission_id="work:r:1",
+                           turn_author={"id": "work:r", "name": "Row", "is_bot": True}, workdir=str(lane))
+    while client.receipt(authority.home, named, sent["admission_id"])["status"] != "terminal":
+        time.sleep(0.1)
+    assert json.loads(model.tool_results()[-1])["output"].strip() == str(lane)
+    assert works_in(named) == str(moved)

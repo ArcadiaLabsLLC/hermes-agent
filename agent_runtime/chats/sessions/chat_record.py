@@ -51,6 +51,11 @@ class ChatNotFound(LookupError):
         self.reason = reason
 
 
+#: A root's mark that ``legacy_adoption`` settled an old engine's chat for the session owner: a model or a hide chosen
+#: since is the person's own.
+SETTLED_MARK = "old_engine_settled"
+
+
 @dataclass(frozen=True, slots=True)
 class ChatRecord:
     """A saved chat: the store it is in, its row, the row of the chat it continues (itself for a root) and the agent
@@ -65,6 +70,11 @@ class ChatRecord:
     @property
     def is_root(self) -> bool:
         return self.root["id"] == self.session_id
+
+    @property
+    def settled(self) -> bool:
+        """Whether the chat is an old engine's, settled for the session owner (``legacy_adoption``)."""
+        return bool(row_metadata(self.root).get(SETTLED_MARK))
 
     def require_owner(self, client_scope: str | None) -> str | None:
         """The account that owns the chat, or the one owner rule's ``ConversationOwnerError``."""

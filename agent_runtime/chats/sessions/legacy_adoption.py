@@ -19,7 +19,7 @@ from typing import Any
 
 from agent_runtime.agents import profile_agent
 from agent_runtime.chats.sessions import chat_session_db
-from agent_runtime.chats.sessions.chat_record import agent_chat_sql, chat_in
+from agent_runtime.chats.sessions.chat_record import SETTLED_MARK, agent_chat_sql, chat_in
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.persona_chat_session import chat_model_override_from_config, chat_session_model_config
@@ -32,9 +32,6 @@ __layer__ = "lanes"
 __all__ = ["adopt_chat", "adopt_legacy_chats", "adopt_legacy_chats_rpc", "settle_before_opening"]
 
 logger = logging.getLogger(__name__)
-
-#: A root's mark that :func:`_settle_old_chat` ran: a model or a hide chosen since is the person's own.
-_SETTLED = "old_engine_settled"
 
 #: Home's prepared chat (``home_next_chat``: an account's own independent chat) with a person's message in it. A group
 #: discussion's member chat, also hidden, is not independent; Eternia offers no way to hide a chat.
@@ -203,7 +200,7 @@ def _settle_old_chat(db: Any, head: Path, session_id: str) -> None:
     from agent_runtime.store import chat_root_config_lock
     from persistence.conversation.sessions import ReplaceSessionConfig
 
-    if (db.sessions.get(session_id).model_config or {}).get(_SETTLED):
+    if (db.sessions.get(session_id).model_config or {}).get(SETTLED_MARK):
         return
     pick = chat_model_override_from_config(chat_session_model_config(db, session_id)) or {}
     if pick.get("model"):
@@ -224,7 +221,7 @@ def _settle_old_chat(db: Any, head: Path, session_id: str) -> None:
             if pick.get("model"):  # the endpoint that billed the last reply is not the pick's
                 db.usage.set_billing_route(item, provider=pick["provider"] or "", base_url="")
             db.sessions.replace_session_config(item, ReplaceSessionConfig(
-                model_config={**(row.model_config or {}), **mark, _SETTLED: True}, model=name or None))
+                model_config={**(row.model_config or {}), **mark, SETTLED_MARK: True}, model=name or None))
 
 
 def adopt_legacy_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any]:
@@ -306,7 +303,7 @@ def _unsettled(home: Path, session_id: str | None = None) -> list[str]:
         rows = session_db_read_all(
             db, "SELECT id FROM sessions WHERE json_valid(model_config) AND ?1 IN "
                 "(source, json_extract(model_config,'$.source')) AND COALESCE(end_reason,'')<>?2 "
-                f"AND json_extract(model_config,'$.{_SETTLED}') IS NULL AND id=COALESCE(?3,id) "
+                f"AND json_extract(model_config,'$.{SETTLED_MARK}') IS NULL AND id=COALESCE(?3,id) "
                 "ORDER BY started_at DESC, id", [PERSONA_CHAT_SESSION_SOURCE, END_REASON_ADOPTED, session_id])
         return [item for (item,) in rows if (chat := chat_in(db, item)) is not None and chat.is_root]
 

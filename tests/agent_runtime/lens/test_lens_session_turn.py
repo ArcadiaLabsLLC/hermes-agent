@@ -23,6 +23,7 @@ def _tick(persona_turns, monkeypatch, tmp_path, *, script, **automation):  # noq
 
     authority, model, _persona = persona_turns
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path / "install"))
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     monkeypatch.setattr("agent_runtime.serve_process.lens_session_turn._POLL_SECONDS", 0.1)
     ensure_default_scope(boot=True)
     manifest = copy.deepcopy(_monitor(persona_id="neko"))

@@ -79,7 +79,7 @@ def _policy(turn_runner, run, record, lent, seen):
     chat = chat_in(store, ctx.session_id)
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
     found = _policy_from_persona(ctx, run, chat.instance_id if chat is not None else None,
-                                 _turn_account(store, ctx.session_id, run))
+                                 _turn_account(store, ctx.session_id, run), _folder_is_chosen(store, chat))
     if found is None:
         from agent_runtime.install_roots import launcher_spawned
 
@@ -124,7 +124,7 @@ def _policy(turn_runner, run, record, lent, seen):
         run_conversation = turn_runner._run_conversation_with_approval
 
         def with_policy(agent, *args):
-            with _door(turn, agent), _run_folder(ctx.session_key, request.workdir):
+            with _door(turn, agent), _run_folder(ctx.session_key, request.workdir, lent=bool(run.get("workdir"))):
                 return run_conversation(agent, *args)
 
         with _swapped(turn_runner, "_run_conversation_with_approval", with_policy):
@@ -374,14 +374,21 @@ def _swapped(owner, name, value):
 
 
 @contextmanager
-def _run_folder(session_key, workdir):
-    """The chat's recorded shell folder is this run's for the run, and put back before it is saved."""
+def _run_folder(session_key, workdir, *, lent):
+    """The shell's folder in this chat: a lent run's own for the run, put back before it is saved. In any other turn
+    the chat's starts where its agent works, and stays where the agent left it."""
     if workdir is None:
         yield
         return
+    from gateway.session_policy import active_policy
     from tools.terminal_tool import clear_session_cwd, get_session_cwd, record_session_cwd
 
     before = get_session_cwd(session_key)
+    if not lent:
+        if before is None or before == getattr(active_policy(), "cwd", None):  # the owner's, which nobody chose
+            record_session_cwd(session_key, str(workdir))
+        yield
+        return
     record_session_cwd(session_key, str(workdir))
     try:
         yield
@@ -520,6 +527,22 @@ def _run_record(submission_id, refusal):
     return json.loads(path.read_text(encoding="utf-8")), path
 
 
+def _folder_is_chosen(store, chat):
+    """Whether the person or a project chose the chat's folder: named when the chat was made, or moved there since.
+    An unnamed one is the folder the owner process happens to sit in, and an old chat's is what the old engine's sat
+    in: such a chat works where its agent's chats do (``mission_chat_workdir``)."""
+    from gateway.session_policy import active_policy
+
+    policy = active_policy()
+    if policy is None or chat is None:
+        return False
+    if "workspace" in store.runtime.policy_picks(chat.root["id"]):
+        return True
+    launch = json.loads(policy.request_json)
+    # MUTATION: answer True and test_a_chat_works_in_the_folder's unnamed chat writes beside the owner process.
+    return "cwd" in launch and launch.get("cwd_explicit") is not False and not chat.settled
+
+
 def _shown_origin(ctx, account):
     """Where what the turn makes in Eternia belongs: under the reply to this message, for the account its tools act
     for; None without one. The message is named by its submission id, which its viewers know it by."""
@@ -532,12 +555,13 @@ def _shown_origin(ctx, account):
     return operator_origin(install_id(), account[0], ctx.session_id, safe_assignment_token(sent), sent) if account else None
 
 
-def _policy_from_persona(ctx, run, instance_id, account):
+def _policy_from_persona(ctx, run, instance_id, account, folder_is_chosen):
     """``(runner, request, invocation)`` for the persona whose profile this turn runs in, composed by its chat lane,
     with what a lent run lent it; None when no persona owns the profile."""
     from hermes_constants import get_hermes_home, get_process_hermes_home
 
     from agent_runtime.agents import profile_persona_request
+    from agent_runtime.chat_turn.engine.mission_chat_workdir import MissionChatWorkdir
     from agent_runtime.runtime_config import load_agent_runtime_config
 
     sid, model = ctx.session_id, (ctx.user_config or {}).get("model")
@@ -550,6 +574,7 @@ def _policy_from_persona(ctx, run, instance_id, account):
         session_id=sid, root_chat_session_id=sid, client_message_id=str(ctx.inbound_message_id or ""),
         turn_id=str(ctx.inbound_message_id or ""), persona_instance_id=instance_id, turn_account=account,
         operator_origin=_shown_origin(ctx, account),
+        workdir=MissionChatWorkdir() if folder_is_chosen or run.get("workdir") else None,
         max_wall_seconds=run.get("max_wall_seconds"), preloaded_skill_prompt=run.get("skill_prompt"))
     if found is None:
         return None
